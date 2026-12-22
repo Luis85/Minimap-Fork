@@ -76,7 +76,8 @@ export const productModel = {
   testName: 'Zwei ähnliche Ziele',
   description: 'Markierungen nach einer Änderung der Seite wiederfinden.',
   candidateInfo: 'Punktzahl und Schlüssel zeigen, wie gut ein Element zur Markierung passt.',
-  decisionInfo: 'Mit passendem Schlüssel ab 90 Punkten und genügend Abstand zum zweiten Treffer automatisch zuordnen.',
+  decisionInfo: (auto: number) =>
+    `Mit passendem Schlüssel ab ${auto} Punkten und genügend Abstand zum zweiten Treffer automatisch zuordnen.`,
   testInfo: '95 und 64 Punkte mit passendem Schlüssel. Ein Abstand von 31 reicht für die Standardregel.',
   input: 'Eingabe',
   output: 'Ergebnis',

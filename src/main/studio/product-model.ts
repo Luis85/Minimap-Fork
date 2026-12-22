@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
+import { markingTable } from '../../shared/studio/marking-definition'
 import { readObjects } from '../../shared/studio/ecs-objects'
 import { readGroup } from '../../shared/studio/ecs-graph'
 import { createEcsRegistry } from '../../shared/studio/ecs-registry'
@@ -14,14 +15,14 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioProfile } from '../ports/studio-profile'
 import { createEcsRevisions } from './ecs-revisions'
 
-const version = { major: 1, minor: 0 }
+const modelVersion = { major: 1, minor: 0 }
 const registry = createEcsRegistry()
 registry.register('studio', [
   {
     owner: 'studio',
     name: 'model',
     kind: 'component',
-    version,
+    version: modelVersion,
     schema: [{ name: 'document', type: 'string' }],
     inputs: [],
     outputs: [],
@@ -42,11 +43,21 @@ function documentOf(raw: string | undefined) {
 }
 
 type VersionList = Array<{ graph: { nodes: Array<{ id: string; raw: string }> } }>
-function confirmed(choice: ReturnType<Selection['activeRule']>, history: VersionList) {
+// Nur die ausgelieferte Definition ist ausführbar. Das Profil bindet die
+// Auswahl an deren Inhalt. Eine geänderte Tabelle benötigt eine neue Freigabe.
+function binding(files: EnvironmentFiles, gap: number) {
+  return files.hash.sha256OfText(JSON.stringify([markingTable, gap]))
+}
+function confirmed(files: EnvironmentFiles, choice: ReturnType<Selection['activeRule']>, history: VersionList) {
   if (!choice) return null
   const node = history[choice.revision - 1]?.graph.nodes[0]
   const copy = node?.id === 'product' && documentOf(node.raw)?.copy
-  return copy && copy.major === version.major && copy.gap === choice.gap ? choice : null
+  if (!copy || copy.major !== markingTable.version.major || copy.gap !== choice.gap) return null
+  const compatible =
+    choice.definition === undefined
+      ? markingTable.version.major === 1 && markingTable.version.minor === 0
+      : choice.definition === binding(files, copy.gap)
+  return compatible ? { gap: choice.gap, revision: choice.revision } : null
 }
 
 function revisions(files: EnvironmentFiles, environment: AbsolutePath) {
@@ -58,12 +69,12 @@ export async function activeMarking(files: EnvironmentFiles, profile: Selection,
   const selection = profile.activeRule(environment)
   if (!selection) return
   const read = await revisions(files, environment).read()
-  return 'reason' in read ? undefined : confirmed(selection, read.revisions)?.gap
+  return 'reason' in read ? undefined : confirmed(files, selection, read.revisions)?.gap
 }
 
 export function productModel(files: EnvironmentFiles, profile: Selection, environment: AbsolutePath) {
   const versions = revisions(files, environment)
-  const active = (history: VersionList) => confirmed(profile.activeRule(environment), history)
+  const active = (history: VersionList) => confirmed(files, profile.activeRule(environment), history)
   async function load(): Promise<ProductResponse> {
     const read = await versions.read()
     if ('reason' in read)
@@ -81,7 +92,11 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
   async function save(command: Extract<ProductCommand, { action: 'save' }>): Promise<ProductResponse> {
     const { model, origin, expected } = command
     if (!readObjects(model.objects) || model.groups.some((group) => !readGroup(group))) return { reason: 'invalid' }
-    const raw = JSON.stringify({ id: 'studio:model', version, payload: { document: JSON.stringify(model) } })
+    const raw = JSON.stringify({
+      id: 'studio:model',
+      version: modelVersion,
+      payload: { document: JSON.stringify(model) }
+    })
     const result = await versions.edit({
       expected,
       origin,
@@ -103,9 +118,11 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
     )
       return { reason: 'conflict' }
     const copy = current.model.copy
-    if (!copy || copy.major !== version.major) return { reason: 'incompatible' }
+    if (!copy || copy.major !== markingTable.version.major) return { reason: 'incompatible' }
     const selection = { gap: copy.gap, revision: current.expected.revision }
-    return profile.selectRule(environment, selection) ? { ...current, active: selection } : { reason: 'unavailable' }
+    return profile.selectRule(environment, { ...selection, definition: binding(files, selection.gap) })
+      ? { ...current, active: selection }
+      : { reason: 'unavailable' }
   }
   return async (text: string): Promise<ProductResponse> => {
     const parsed = v.safeParse(commandSchema, text)

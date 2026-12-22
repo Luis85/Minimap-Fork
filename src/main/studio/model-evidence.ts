@@ -6,8 +6,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 const sources = [
   {
     kind: 'code',
-    path: childEntry(ROOT_ENTRY, 'src', 'shared', 'studio', 'marking-rule.ts'),
-    anchor: /^export function markingRule\s*\(/
+    path: childEntry(ROOT_ENTRY, 'src', 'shared', 'studio', 'marking-definition.ts'),
+    anchor: /^export const markingTable\s*=/
   },
   {
     kind: 'test',

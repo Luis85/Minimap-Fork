@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import RuleActivation from './RuleActivation.vue'
+import MarkingExplanation from './MarkingExplanation.vue'
 import RuleComparison from './RuleComparison.vue'
+import { markingTable } from '../../../../../shared/studio/marking-definition'
 import { THRESHOLDS } from '../../../../../shared/studio/marking-rule'
 import type { ProductModel, ProductView } from '../../../../../shared/studio/product-model'
 import { useProductMessages } from '../../../composables/use-product-messages'
@@ -28,7 +30,7 @@ const t = useProductMessages()
 const copy = computed(() => props.model.copy)
 const disabled = computed(() => props.dirty || !standard.value)
 const minimum = computed(() => copy.value?.gap ?? THRESHOLDS.gap)
-const incompatible = computed(() => !!copy.value && copy.value.major !== 1)
+const incompatible = computed(() => !!copy.value && copy.value.major !== markingTable.version.major)
 const showMarking = computed(() => standard.value || incompatible.value)
 const rows = computed(() => {
   const base: { label: string; gap: number }[] = [{ label: t.value.original, gap: THRESHOLDS.gap }]
@@ -41,7 +43,10 @@ const rows = computed(() => {
 })
 function change(gap: number) {
   if (!Number.isSafeInteger(gap) || gap < 0 || gap > 100 || incompatible.value) return
-  emit('edit', { ...props.model, copy: { major: 1, base: copy.value?.base ?? THRESHOLDS.gap, gap } })
+  emit('edit', {
+    ...props.model,
+    copy: { major: markingTable.version.major, base: copy.value?.base ?? THRESHOLDS.gap, gap }
+  })
 }
 </script>
 <template>
@@ -66,6 +71,13 @@ function change(gap: number) {
       </header>
       <RuleComparison :rows="rows" />
       <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
+      <MarkingExplanation
+        v-if="!incompatible"
+        :key="environment"
+        :gap="minimum"
+        :variant="copy ? t.copy : t.original"
+        :active-gap="environment ? (active?.gap ?? THRESHOLDS.gap) : undefined"
+      />
       <RuleActivation
         v-if="environment"
         :copy="copy"

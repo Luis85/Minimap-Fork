@@ -78,8 +78,8 @@ export const productModel: typeof de = {
   testName: 'Two similar targets',
   description: 'Find markers again after the page changes.',
   candidateInfo: 'Score and key show how well an element matches the marker.',
-  decisionInfo:
-    'Assign automatically with a matching key, a score of at least 90 and enough distance from the runner-up.',
+  decisionInfo: (auto: number) =>
+    `Assign automatically with a matching key, a score of at least ${auto} and enough distance from the runner-up.`,
   testInfo: 'Scores of 95 and 64 with a matching key. A gap of 31 meets the default rule.',
   input: 'Input',
   output: 'Result',

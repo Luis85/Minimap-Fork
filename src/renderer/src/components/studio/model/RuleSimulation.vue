@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { validMarkingScore } from '../../../studio/marking-score'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { previewRule, type RuleNode } from '../../../../../shared/studio/ecs-graph'
 import { markingDecision } from '../../../../../shared/studio/marking-rule'
@@ -13,7 +14,10 @@ const keyed = ref(true)
 const probe = computed(() => ({ top: top.value, second: second.value, keyed: keyed.value, gap: props.minimumGap }))
 const valid = computed(
   () =>
-    [top.value, second.value, props.minimumGap].every((n) => Number.isSafeInteger(n) && n >= 0 && n <= 100) &&
+    [top.value, second.value].every(validMarkingScore) &&
+    Number.isSafeInteger(props.minimumGap) &&
+    props.minimumGap >= 0 &&
+    props.minimumGap <= 100 &&
     second.value <= top.value
 )
 const decision = computed(() => markingDecision(top.value, second.value, keyed.value, props.minimumGap))
@@ -44,8 +48,8 @@ function changeGap(event: Event) {
   <section class="simulation">
     <strong>{{ t.preview }} · {{ revision }}</strong>
     <div v-if="path[0]?.kind === 'scores'" class="line">
-      <label>{{ t.top }} <input v-model.number="top" type="number" min="0" max="100" /></label>
-      <label>{{ t.second }} <input v-model.number="second" type="number" min="0" :max="top" /></label>
+      <label>{{ t.top }} <input v-model.number="top" step="0.1" type="number" min="0" max="100" /></label>
+      <label>{{ t.second }} <input v-model.number="second" step="0.1" type="number" min="0" :max="top" /></label>
       <label>{{ t.gap }} <input :value="minimumGap" type="number" min="0" max="100" @change="changeGap" /></label>
       <label><input v-model="keyed" type="checkbox" /> {{ t.keyed }}</label>
       <output>{{ valid ? t[decision] : t.failed }}</output>

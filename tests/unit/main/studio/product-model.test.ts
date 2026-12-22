@@ -1,3 +1,4 @@
+import { APP_FILES } from '@src/main/ports/app-data'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,7 +18,7 @@ async function open() {
   const profile = () => jsonStudio(appData)
   const run = (command: ProductCommand) => productModel(files, profile(), root)(JSON.stringify(command))
   const decide = (env = root) => markingDecision(95, 64, true, profile().activeRule(env)?.gap ?? THRESHOLDS.gap)
-  return { root, run, decide, profile }
+  return { root, run, decide, profile, appData }
 }
 
 it('wendet genau die geprüfte Kopie pro Umgebung an und behält sie beim Zurücksetzen', async () => {
@@ -66,4 +67,30 @@ it('verwirft fremde Objektdaten und aktiviert keine unbekannte Hauptversion', as
   if ('reason' in saved || !saved.expected) throw Error('Fassung fehlt')
   expect(await run({ action: 'activate', expected: saved.expected })).toEqual({ reason: 'incompatible' })
   expect(decide()).toBe('attached')
+})
+
+it('bindet die Auswahl an den Tabelleninhalt und aktiviert nie eine unbekannte Fassung', async () => {
+  const { root, run, profile, appData } = await open()
+  const model = { ...emptyModel(), copy: { major: 1, base: 30, gap: 32 } }
+  const save = await run({ action: 'save', origin: 'copy', expected: null, model })
+  if ('reason' in save || !save.expected) throw Error('Kopie fehlt')
+  const activate = () => run({ action: 'activate', expected: save.expected! })
+  await activate()
+  const stored = profile().activeRule(root)
+  expect(stored?.definition).toMatch(/^[a-f0-9]{64}$/)
+  const choice = { revision: 1, gap: 32 }
+  for (const replacement of [
+    { version: 2, ...choice, definition: '0'.repeat(64) },
+    { version: 2, ...choice },
+    { version: 3, ...choice }
+  ]) {
+    appData.setKey(APP_FILES.studioRules, root, replacement)
+    expect(await activeMarking(files, profile(), root)).toBeUndefined()
+    expect(await run({ action: 'load' })).toMatchObject({ active: null, model })
+  }
+  appData.setKey(APP_FILES.studioRules, root, { version: 1, ...choice })
+  expect(await activeMarking(files, profile(), root)).toBe(32)
+  expect(profile().activeRule(root)).toEqual(choice)
+  expect(await activate()).toMatchObject({ active: choice })
+  expect(profile().activeRule(root)).toEqual(stored)
 })

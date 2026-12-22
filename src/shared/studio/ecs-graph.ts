@@ -109,7 +109,7 @@ export function pathOf(graph: RuleGroup) {
 
 interface Probe {
   top: number
-  second: number
+  second: number | undefined
   keyed: boolean
   gap: number
 }

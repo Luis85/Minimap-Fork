@@ -4,10 +4,10 @@ import { absolutePath } from '@src/shared/brands'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 
 const environment = absolutePath('/minimap')
-const code = 'src/shared/studio/marking-rule.ts'
+const code = 'src/shared/studio/marking-definition.ts'
 const test = 'tests/unit/shared/studio/reanchor.test.ts'
 const docs = '.scratch/design-studio/issues/19-reanchoring.md'
-const rule = 'export function markingRule(gap: number) {'
+const rule = 'export const markingTable = {'
 const requirement = '---\nstudio: "studio:assignTarget"\n---\n- [x] Entscheidung: Beispiel'
 
 it('liest nur die drei bekannten Einträge des gewählten Projekts und liefert keine Inhalte', async () => {

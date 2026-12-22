@@ -1,7 +1,10 @@
+import * as v from 'valibot'
+import { markingTable } from './marking-definition'
+import { decisionTableCompiler } from './decision-table'
 import { createEcsRegistry } from './ecs-registry'
 
-export const THRESHOLDS = { auto: 90, gap: 30, suggest: 45 } as const
-const version = { major: 1, minor: 0 }
+export const THRESHOLDS = markingTable.parameters
+const version = markingTable.version
 const registry = createEcsRegistry()
 registry.register('studio', [
   {
@@ -29,35 +32,57 @@ registry.register('studio', [
   }
 ])
 
-export const markingDefinition = registry.find('studio:assignTarget')
+export const markingDefinition = registry.find(markingTable.id)
 export const candidateDefinition = registry.find('studio:candidate')
-export type MarkingDecision = 'attached' | 'suggested' | 'ambiguous' | 'missing'
+const outcomes = ['attached', 'suggested', 'ambiguous', 'missing'] as const
+export type MarkingDecision = (typeof outcomes)[number]
+const score = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(100))
+const compile = decisionTableCompiler({
+  id: markingTable.id,
+  version,
+  numbers: ['top', 'second', 'distance'] as const,
+  flags: ['keyed'] as const,
+  results: outcomes,
+  parameters: v.strictObject({ gap: score, auto: score, suggest: score }),
+  keys: ['gap', 'auto', 'suggest'] as const
+})
 
-// Nur der Abstand ist anpassbar. Die ausführbare Fassung entsteht einmal je
-// Aufrufgruppe, damit ein Wechsel während der Messung keine Ziele vermischt.
-export function markingRule(gap: number) {
-  const minimum = Number.isSafeInteger(gap) && gap >= 0 && gap <= 100 ? gap : THRESHOLDS.gap
-  const block = registry.read(
-    JSON.stringify({
-      id: 'studio:assignTarget',
-      version,
-      payload: { ...THRESHOLDS, gap: minimum }
-    })
-  )
-  const values = 'values' in block ? block.values : THRESHOLDS
-  const auto = Number(values.auto)
-  const suggest = Number(values.suggest)
-  const distance = Number(values.gap)
-  return (top: number, second: number | undefined, keyed: boolean): MarkingDecision => {
-    if (top < suggest) return 'missing'
-    const delta = top - (second ?? 0)
-    if (keyed && top >= auto && delta >= distance) return 'attached'
-    if (second !== undefined && second >= suggest && delta < distance) return 'ambiguous'
-    return 'suggested'
+function facts(top: number, second: number | undefined, keyed: boolean) {
+  return { top, second, keyed, distance: top - (second ?? 0) }
+}
+
+// Die Eingabe stammt aus der Anwendung oder der Vorschau. Die Validierung
+// erzeugt eine eigene Kopie. Nur die eingebaute Tabelle ist aktivierbar.
+export function compileMarking(input: unknown) {
+  const plan = compile(input)
+  if ('reason' in plan) return plan
+  return {
+    decide: (top: number, second: number | undefined, keyed: boolean) => plan.decide(facts(top, second, keyed)),
+    explain: (top: number, second: number | undefined, keyed: boolean) => plan.explain(facts(top, second, keyed))
   }
+}
+
+function configured(gap: number) {
+  const minimum = v.is(score, gap) ? gap : THRESHOLDS.gap
+  const table = { ...markingTable, parameters: { ...THRESHOLDS, gap: minimum } }
+  const plan = compileMarking(table)
+  if ('reason' in plan)
+    return {
+      decide: (): MarkingDecision => 'missing',
+      explain: () => ({ decision: 'missing' as const, rule: 'invalid-definition', trace: [] })
+    }
+  return plan
+}
+
+// Der Abstand ist die einzige in Version 1 freigegebene Änderung.
+export function markingRule(gap: number) {
+  return configured(gap).decide
 }
 
 export const standardMarking = markingRule(THRESHOLDS.gap)
 export function markingDecision(top: number, second: number | undefined, keyed: boolean, gap: number) {
   return markingRule(gap)(top, second, keyed)
+}
+export function explainMarking(top: number, second: number | undefined, keyed: boolean, gap: number) {
+  return configured(gap).explain(top, second, keyed)
 }

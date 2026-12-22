@@ -1,4 +1,21 @@
 export const modelRules = {
+  explanation: {
+    title: 'Wie kommt die Entscheidung zustande?',
+    guide:
+      'Die erste Zeile, für die alle Bedingungen stimmen, entscheidet. Testwerte ändern keine Markierungen. Bereits bestätigte Ziele bleiben geschützt.',
+    single: 'Nur ein Treffer',
+    distance: 'Abstand',
+    otherwise: 'Sonst',
+    matched: 'Trifft zu',
+    missed: 'Trifft nicht zu',
+    skipped: 'Übersprungen',
+    condition: 'Bedingungen',
+    status: 'Prüfung',
+    invalid:
+      'Gib Werte von 0 bis 100 mit höchstens einer Nachkommastelle ein. Der zweite Treffer darf den besten nicht übertreffen.',
+    noKey: 'Kein gleicher Schlüssel',
+    noSecond: 'Bei nur einem Treffer entspricht der Abstand seiner Punktzahl.'
+  },
   activation: 'Markierungen · Nur der Mindestabstand dieser Standardregel lässt sich aktivieren.',
   sandbox: 'Testgraph · Diese Änderungen gelten nur in der Vorschau.',
   discard: 'Änderungen verwerfen und Markierungen öffnen',

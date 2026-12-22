@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { markingTable } from '../../../../../shared/studio/marking-definition'
 import { computed, ref } from 'vue'
 import LibraryDetail from './LibraryDetail.vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
@@ -17,7 +18,7 @@ const filter = ref<EntryKind | 'all'>('all')
 const query = ref('')
 const rows = computed(() => library(props.model, t.value))
 const matches = computed(() => visibleEntries(rows.value, filter.value, query.value))
-const selected = ref(props.initial ?? 'studio:assignTarget')
+const selected = ref(props.initial ?? markingTable.id)
 const previous = ref<string[]>([])
 const current = computed(() => rows.value.find((item) => item.id === selected.value))
 const related = computed(() => {

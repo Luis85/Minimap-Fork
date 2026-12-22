@@ -1,5 +1,22 @@
 import type { modelRules as de } from '../de/model-rules'
 export const modelRules = {
+  explanation: {
+    title: 'How is the decision made?',
+    guide:
+      'The first row where all conditions hold determines the result. Test scores leave markers unchanged. Confirmed targets stay protected.',
+    single: 'Only one match',
+    distance: 'Gap',
+    otherwise: 'Otherwise',
+    matched: 'Matched',
+    missed: 'Did not match',
+    skipped: 'Skipped',
+    condition: 'Conditions',
+    status: 'Check',
+    invalid:
+      'Enter scores from 0 to 100 with at most one decimal place. The second score must not exceed the best score.',
+    noKey: 'No matching key',
+    noSecond: 'With only one match, its score is the gap.'
+  },
   activation: 'Markers · Only the minimum gap of this standard rule can be activated.',
   sandbox: 'Test graph · These changes apply only to the preview.',
   discard: 'Discard changes and open markers',

@@ -1,12 +1,24 @@
 <script setup lang="ts">
-import { markingDecision, THRESHOLDS } from '../../../../../shared/studio/marking-rule'
+import { computed } from 'vue'
+import { markingRule, THRESHOLDS } from '../../../../../shared/studio/marking-rule'
 import { useProductMessages } from '../../../composables/use-product-messages'
-defineProps<{ rows: { label: string; gap: number }[] }>()
+const props = defineProps<{ rows: { label: string; gap: number }[] }>()
 const t = useProductMessages()
-function outcome(second: number, gap: number) {
-  const result = markingDecision(95, second, true, gap)
-  return result === 'missing' ? t.value.missingTarget : t.value[result]
+const seconds = [64, 65, 66]
+function outcomes(gap: number) {
+  const decide = markingRule(gap)
+  return seconds.map((second) => decide(95, second, true))
 }
+const standard = outcomes(THRESHOLDS.gap)
+const comparison = computed(() =>
+  props.rows.map((row) => ({
+    ...row,
+    cells: outcomes(row.gap).map((outcome, index) => ({
+      label: outcome === 'missing' ? t.value.missingTarget : t.value[outcome],
+      changed: outcome !== standard[index]
+    }))
+  }))
+)
 </script>
 <template>
   <div class="scroll">
@@ -15,19 +27,15 @@ function outcome(second: number, gap: number) {
         <tr>
           <th>{{ t.version }}</th>
           <th>{{ t.minimum }}</th>
-          <th v-for="second in [64, 65, 66]" :key="second">95 / {{ second }}</th>
+          <th v-for="second in seconds" :key="second">95 / {{ second }}</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.label">
+        <tr v-for="row in comparison" :key="row.label">
           <th>{{ row.label }}</th>
           <td>{{ row.gap }}</td>
-          <td
-            v-for="second in [64, 65, 66]"
-            :key="second"
-            :class="{ changed: outcome(second, row.gap) !== outcome(second, THRESHOLDS.gap) }"
-          >
-            {{ outcome(second, row.gap) }}
+          <td v-for="(cell, i) in row.cells" :key="i" :class="{ changed: cell.changed }">
+            {{ cell.label }}
           </td>
         </tr>
       </tbody>

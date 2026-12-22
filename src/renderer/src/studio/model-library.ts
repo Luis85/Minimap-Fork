@@ -1,3 +1,4 @@
+import { markingTable } from '../../../shared/studio/marking-definition'
 import { readObjects } from '../../../shared/studio/ecs-objects'
 import { readGroup, type RuleGroup } from '../../../shared/studio/ecs-graph'
 import { candidateDefinition, markingDefinition } from '../../../shared/studio/marking-rule'
@@ -24,14 +25,15 @@ type Labels = typeof productModel
 function builtins(t: Labels): ModelEntry[] {
   const marker = 'studio:marker'
   const candidate = 'studio:candidate'
-  const action = 'studio:assignTarget'
+  const action = markingTable.id
   const test = 'studio:sample'
   return [
     {
       id: action,
       title: t.decision,
+      version: [markingTable.version.major, markingTable.version.minor].join('.'),
       kind: 'action',
-      text: t.decisionInfo,
+      text: t.decisionInfo(markingTable.parameters.auto),
       links: [candidate, marker, test],
       page: 'rules',
       ...(!markingDefinition && { status: 'missing' })
@@ -83,12 +85,12 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
       id: 'local:assignTarget',
       title: t.copy,
       kind: 'action',
-      text: t.decisionInfo,
+      text: t.decisionInfo(markingTable.parameters.auto),
       own: true,
       version: String(model.copy.major),
-      links: ['studio:assignTarget', 'studio:candidate', 'studio:sample'],
+      links: [markingTable.id, 'studio:candidate', 'studio:sample'],
       page: 'rules',
-      ...(model.copy.major !== 1 && { status: 'old' })
+      ...(model.copy.major !== markingTable.version.major && { status: 'old' })
     })
   model.groups.forEach((raw) => {
     const group = readGroup(raw)
