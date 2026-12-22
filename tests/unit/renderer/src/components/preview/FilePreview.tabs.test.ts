@@ -1,5 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
+import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import type { PaneId } from '@src/shared/pane'
@@ -59,4 +61,29 @@ it('ohne Tab, der die Datei hält, geht der Wächter mit dem Feld', async () => 
   expect(useEditingStore().hasUnsaved()).toBe(false)
   const back = await open(text('eins'), { api: first.api, pinia: first.pinia })
   expect(back.area().value).toBe('eins')
+})
+
+it('„In Tab verschieben …“ im Kopfmenü zeigt die Ziele und bringt das Feld in den gewählten Tab (app-rahmen/100)', async () => {
+  const { wrapper, api } = await open(text('x'))
+  const view = useViewStore()
+  await view.showWorkspace()
+  await view.open({ kind: 'file', path: 'andere.txt' })
+  const target = view.frontTab!.id
+  await view.newWorkspaceTab()
+  await view.navigate({ type: 'open', content: { kind: 'file', path: 'docs/notiz.txt' }, edge: 'right' })
+  const pane = view.paneOfFile('docs/notiz.txt')!
+  await wrapper.setProps({ pane })
+  const scope = effectScope()
+  scope.run(() => useEntryMenuStore().follow())
+  await wrapper.get('button.more').trigger('click')
+  expect(api.explorer.showMenu).toHaveBeenLastCalledWith(expect.objectContaining({ paneTab: true }))
+  api.emit('explorer.paneLayoutChosen', { path: 'docs/notiz.txt', action: 'tab' })
+  await flushPromises()
+  const choices = wrapper.findAll('[role="menu"] [role="menuitem"]')
+  expect(choices.map((choice) => choice.text())).toEqual(['Workspace', 'Neuer Workspace-Tab'])
+  await choices[0]!.trigger('click')
+  await flushPromises()
+  expect(view.frontTab!.id).toBe(target)
+  expect(view.paneOfFile('docs/notiz.txt')).toBe(pane)
+  scope.stop()
 })
