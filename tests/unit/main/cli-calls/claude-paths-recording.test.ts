@@ -106,7 +106,7 @@ const start: StartInput = {
   folder: '/projekt',
   model: 'opus',
   effort: 'high',
-  permissionMode: 'plan',
+  profile: 'read-only',
   name: 'Entwurf',
   prompt: 'Text'
 }
@@ -192,6 +192,27 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
   'background/start-entscheidungen': {
     path: 'claude-background',
     run: (p) => claudeCase.cli(p).startInBackground({ folder: '', interactionsConfig: '/d/i.json' }, '/projekt')
+  },
+  // Der Start ohne Klick (Q45) über seinen Weg `claude.autopilot`: dieselben Werkzeugsätze und Interaktionen wie `--bg`.
+  'autopilot/start-werkzeugsaetze': {
+    path: 'claude-autopilot',
+    run: (p) =>
+      claudeCase
+        .cli(p)
+        .startInBackground(
+          { folder: '', unattended: { autoHidden: false }, toolConfigs: [studioTools, extensionTools] },
+          '/projekt'
+        )
+  },
+  'autopilot/start-entscheidungen': {
+    path: 'claude-autopilot',
+    run: (p) =>
+      claudeCase
+        .cli(p)
+        .startInBackground(
+          { folder: '', unattended: { autoHidden: true }, interactionsConfig: '/d/i.json' },
+          '/projekt'
+        )
   },
   'background/fortsetzen': {
     path: 'claude-background',
