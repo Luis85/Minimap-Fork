@@ -27,6 +27,7 @@ const origin = computed(() => {
 <template>
   <strong>{{ target.path }}</strong>
   <small>{{ origin }}</small>
+  <button v-if="reason" class="button small" @click="load">{{ t.gitBar.retry }}</button>
   <DiffBody
     :label="target.path"
     :view="view"

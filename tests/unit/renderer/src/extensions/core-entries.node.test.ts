@@ -47,6 +47,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         parts: 'main',
         fixed: true
       },
+      {
+        id: 'git-control-center',
+        name: { de: 'Git-Kontrollzentrum', en: 'Git Control Center' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
       // Das Design-Studio ist seit erweiterungen/36 eine Kern-Erweiterung, frisch an; vor dem Systemmonitor wie im Ribbon.
       {
         id: 'design-studio',

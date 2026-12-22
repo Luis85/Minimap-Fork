@@ -1,6 +1,6 @@
 # Git-Kontrollzentrum · Funktionsvergleich
 
-**Stand 22. Dezember 2026.** Die erste Ansicht ist als nachgeladene [Hauptseite](../../../../src/renderer/src/components/git-bar/GitControlCenter.vue) eingebaut. Einstieg über die Git-Leiste. Links stehen Arbeitskopie, Worktrees und Branches, in der Mitte der Verlauf von HEAD, rechts die gewählte Änderung. Der Knopf „Git-Leiste“ öffnet die bestehenden Aktionen daneben. [Nutzerberichte und Bedienproben](vergleich.md).
+**Stand 22. Dezember 2026.** Die erste Ansicht ist als nachgeladene [Hauptseite](../../../../src/renderer/src/components/git-review/GitControlCenter.vue) eingebaut. Einstieg über die Git-Leiste. Links stehen Arbeitskopie, Worktrees und Branches, in der Mitte der Verlauf von HEAD, rechts die gewählte Änderung. Der Knopf „Git-Leiste“ öffnet die bestehenden Aktionen daneben. [Nutzerberichte und Bedienproben](vergleich.md).
 
 ## Was als Parität zählt
 

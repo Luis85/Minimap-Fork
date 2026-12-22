@@ -59,6 +59,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `git.status-changed` | A working copy changed between clean, changes, conflict and a running merge or rebase. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `clean`, `changes`, `conflict`, `operation` | `{"environment":"/projects/demo","checkout":"","state":"changes"}` | `src/main/ipc/plugins/git/events.ts` |
 | `git.upstream-changed` | The branch of a working copy is now in sync, ahead, behind or diverged against its upstream, or has none. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `none`, `in-sync`, `ahead`, `behind`, `diverged` | `{"environment":"/projects/demo","checkout":"","state":"ahead"}` | `src/main/ipc/plugins/git/events.ts` |
 
+### `git-control-center`
+
+Keine Ereignisse.
+
 ### `design-studio`
 
 Keine Ereignisse.

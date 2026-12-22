@@ -3,7 +3,10 @@ import { describe, it, expect } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
-import GitControlCenter from '@src/renderer/src/components/git-bar/GitControlCenter.vue'
+import GitControlCenter from '@src/renderer/src/components/git-review/GitControlCenter.vue'
+import GitBar from '@src/renderer/src/components/git-bar/GitBar.vue'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 const hash = 'a'.repeat(40)
 const commit = { hash, subject: 'Karte', author: 'Ada', parents: [], time: 1700000000000, refs: ['main'] }
 function repository() {
@@ -37,11 +40,30 @@ function repository() {
   return api
 }
 describe('Git-Kontrollzentrum', () => {
+  it('öffnet die Seite aus der Leiste und blendet den Einstieg bei abgeschalteter Erweiterung aus', async () => {
+    const api = repository()
+    api.answer(contract.gitBar.stashes, () => ({ ok: true, stashes: [] }))
+    api.answer(contract.gitBar.syncInfo, () => ({ ok: true, fetchedAt: null, remotes: ['origin'] }))
+    const { wrapper } = mountWithApp(GitBar, { api })
+    await flushPromises()
+    expect(wrapper.get('.center-link').text()).toContain('Git-Kontrollzentrum')
+    const settings = useSettingsStore()
+    settings.values = { ...settings.values, pluginSwitches: { 'git-control-center': 'off' } }
+    await flushPromises()
+    expect(wrapper.find('.center-link').exists()).toBe(false)
+    settings.values = { ...settings.values, pluginSwitches: {} }
+    await flushPromises()
+    await wrapper.get('.center-link').trigger('click')
+    await flushPromises()
+    expect(useViewStore().page).toBe('gitControlCenter')
+  })
   it('trennt für denselben Pfad beide Vergleiche', async () => {
     const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
     await flushPromises()
     const files = wrapper.findAll('aside button')
     expect(files).toHaveLength(2)
+    expect(files[0]!.text()).toContain('Vorgemerkt')
+    expect(files[1]!.text()).toContain('Arbeitskopie')
     await files[0]!.trigger('click')
     expect(wrapper.text()).toContain('HEAD → Index')
     await files[1]!.trigger('click')
@@ -61,6 +83,10 @@ describe('Git-Kontrollzentrum', () => {
     await wrapper.get('.file-row').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Leerer Baum → aaaaaaa')
+    await field.setValue('unbekannt')
+    expect(wrapper.text()).toContain('außerhalb des Filters')
+    await wrapper.get('.inspector [role=status] button').trigger('click')
+    expect(wrapper.get('[data-row]').attributes('aria-pressed')).toBe('true')
     expect(api.gitBar.history).toHaveBeenCalledTimes(1)
   })
   it('zeigt bei einem Lesefehler keinen sauberen Arbeitsordner', async () => {
@@ -68,7 +94,8 @@ describe('Git-Kontrollzentrum', () => {
     api.answer(contract.gitBar.workingState, () => ({ ok: false, reason: 'no-repo' }))
     const { wrapper } = mountWithApp(GitControlCenter, { api, language: 'en' })
     await flushPromises()
-    expect(wrapper.get('[role=alert]').text()).toBe('Not a Git repository')
+    expect(wrapper.get('[role=alert]').text()).toContain('Not a Git repository')
+    expect(wrapper.get('[role=alert] button').text()).toBe('Try again')
     expect(wrapper.find('aside').exists()).toBe(false)
   })
 })

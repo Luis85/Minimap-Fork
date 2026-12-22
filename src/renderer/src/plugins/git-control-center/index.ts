@@ -2,5 +2,5 @@ import { gitControlCenterPlugin } from '../../../../shared/plugins/git-control-c
 import { defineRendererPlugin } from '../define'
 
 export const gitControlCenterRenderer = defineRendererPlugin(gitControlCenterPlugin, {
-  pages: { gitControlCenter: { load: () => import('../../components/git-bar/GitControlCenter.vue') } }
+  pages: { gitControlCenter: { load: () => import('../../components/git-review/GitControlCenter.vue') } }
 })

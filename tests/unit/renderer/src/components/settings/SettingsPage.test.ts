@@ -129,6 +129,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         // Die Kontexthinweise im nativen Chat (M15, D41).
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
         'extension-system-monitor',
+        'extension-git-control-center',
         'extension-inbox',
         'extension-interactions',
         'extension-canvas',
