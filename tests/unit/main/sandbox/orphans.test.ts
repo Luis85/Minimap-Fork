@@ -136,13 +136,12 @@ describe('beim Start', () => {
   it('hört mit der App auf und notiert dabei kein gescheitertes Löschen', async () => {
     const target = setup()
     const path = await box('abc234')
-    let cleanup: ReturnType<typeof target.orphans.start>
     let ended: Promise<void> | void = undefined
     target.planData.mockImplementationOnce(async () => {
       ended = cleanup.shutdown()
       return target.forget
     })
-    cleanup = target.orphans.start()
+    const cleanup = target.orphans.start()
     await vi.waitFor(() => expect(ended).toBeDefined())
     await ended
     expect(existsSync(path)).toBe(true)

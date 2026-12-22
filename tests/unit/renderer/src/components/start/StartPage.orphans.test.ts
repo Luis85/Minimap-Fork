@@ -53,7 +53,8 @@ async function mountPage(
   const cards = () => mounted.wrapper.findAll('.card')
   const button = (card: number, text: string) =>
     cards()
-      [card]!.findAll('button')
+      .at(card)!
+      .findAll('button')
       .find((one) => one.text() === text)!
   const inDialog = (text: string) =>
     [...document.querySelectorAll<HTMLButtonElement>('.sandbox-remove button')].find((one) =>

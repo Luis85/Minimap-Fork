@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Sandbox-Projekt jederzeit löschen (Schnitt 2)
 
 **What to build:** „Sandbox löschen …“ im Ordnerumschalter und auf der Karte löscht eine offene Sandbox sofort, nicht erst beim Beenden.
@@ -20,3 +24,4 @@ Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 12, 16; [ADR 0045](../../
 ## Comments
 
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 5 (ff9eb33f8 bis e0a107719), Prüfung am Ende. Offen bis dahin: Löschen mit echter laufender Session und mit direktem Terminal, Ordner von einem anderen Programm gehalten.

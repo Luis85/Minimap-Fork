@@ -82,7 +82,9 @@ export function failureText(t: Messages, failure: ActionFailure): string {
       return t.sandbox.removeFailed[failure.reason]
     case 'keptWithout':
       return t.sandbox.keptWithout[failure.gap](failure.path)
-    default:
+    case 'forgetFailed':
+    case 'openFailed':
+    case 'restoreFailed':
       return t.start[failure.action](failure.error.text)
   }
 }
