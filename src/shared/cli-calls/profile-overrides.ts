@@ -11,6 +11,7 @@ import { OLLAMA_PROFILES, profileValues } from './profiles'
 import { valueProblem } from './values'
 import type {
   CallEntry,
+  CallValue,
   CallValues,
   ChosenProfile,
   CliCallReason,

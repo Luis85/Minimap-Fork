@@ -15,7 +15,7 @@ import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import {
   pathsOf as providerPaths,
   withEntry,
-  withProfile,
+  withoutProfile,
   withProfileEntry,
   type StoredPaths
 } from '@src/shared/cli-calls/stored'
@@ -30,11 +30,11 @@ type Change =
   | { part: 'entry'; entry: string; value: CallValue }
   | { part: 'extra'; args: readonly string[] }
   | { part: 'env'; variables: readonly ExtraVariable[] }
-  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue; shell?: boolean | undefined }
 
 type Reset =
   | { scope: 'entry'; path: string; entry: string }
-  | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string }
+  | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string; shell?: boolean | undefined }
   | { scope: 'profile'; path: string; profile: ProfileId }
   | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
   | { scope: 'provider'; provider: 'claude' | 'codex' | 'antigravity' | 'minimap' }
@@ -48,7 +48,7 @@ function problemOf(path: string, change: Change): CliCallReason | undefined {
     const problem =
       change.part === 'entry'
         ? entryProblem(path, change.entry, change.value)
-        : profileEntryProblem(path, change.profile, change.entry, change.value)
+        : profileEntryProblem(path, change.profile, change.entry, change.value, change.shell)
     return problem === 'unknown' ? 'value-invalid' : problem
   }
   if (change.part === 'extra') return extraProblems(path, change.args).find((reason) => reason !== undefined)
@@ -58,7 +58,8 @@ function problemOf(path: string, change: Change): CliCallReason | undefined {
 function changed(current: PathOverrides | undefined, change: Change): PathOverrides {
   if (change.part === 'entry') return withEntry(current, change.entry, change.value)
   if (change.part === 'extra') return { ...current, extra: change.args }
-  if (change.part === 'profile') return withProfileEntry(current, change.profile, change.entry, change.value)
+  if (change.part === 'profile')
+    return withProfileEntry(current, change.profile, change.entry, change.value, change.shell)
   return { ...current, env: change.variables }
 }
 
@@ -68,8 +69,8 @@ function resetPaths(paths: StoredPaths, target: Reset): Record<string, PathOverr
   if (target.scope === 'path') return { [target.path]: undefined }
   if (target.scope === 'entry') return { [target.path]: withEntry(current, target.entry, undefined) }
   if (target.scope === 'profile-entry')
-    return { [target.path]: withProfileEntry(current, target.profile, target.entry, undefined) }
-  if (target.scope === 'profile') return { [target.path]: withProfile(current, target.profile, undefined) }
+    return { [target.path]: withProfileEntry(current, target.profile, target.entry, undefined, target.shell) }
+  if (target.scope === 'profile') return { [target.path]: withoutProfile(current, target.profile) }
   return { [target.path]: { ...current, [target.scope]: undefined } }
 }
 
