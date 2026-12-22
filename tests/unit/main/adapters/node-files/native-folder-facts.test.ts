@@ -7,7 +7,7 @@ import { claudeProjectSlug, nativeFolderFactsReader } from '@src/main/adapters/n
 
 let base: string
 beforeEach(async () => {
-  base = await realpath(await mkdtemp(join(tmpdir(), 'minimap-ort-')))
+  base = await realpath(await mkdtemp(join(tmpdir(), 'minimap-ordner-')))
 })
 afterEach(async () => {
   await rm(base, { recursive: true, force: true })
@@ -47,10 +47,12 @@ it('liest Repository und Gedächtnis am Hauptordner, auch aus einem Worktree', a
   })
   const facts = nativeFolderFactsReader(git, shell)
   expect(await facts.facts('claude', tree)).toEqual({
-    repository: { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' },
-    memory: true
+    value: {
+      repository: { name: 'MichaelKayos/Minimap', url: 'https://github.com/MichaelKayos/Minimap' },
+      memory: true
+    }
   })
-  expect(await facts.openMemory('claude', tree)).toBe(true)
+  expect(await facts.openMemory('claude', tree)).toEqual({ value: true })
   expect(shell.openPath).toHaveBeenCalledWith(file)
 })
 
@@ -58,7 +60,7 @@ it('ohne Git: kein Repository, Gedächtnis am Ordner selbst', async () => {
   const folder = absolutePath(join(base, 'notizen'))
   await memoryOf(folder)
   const facts = nativeFolderFactsReader(host({}), { openPath: async () => null })
-  expect(await facts.facts('claude', folder)).toEqual({ memory: true })
+  expect(await facts.facts('claude', folder)).toEqual({ value: { memory: true } })
 })
 
 it('Codex und fehlende Datei: kein Gedächtnis, nichts geöffnet, nichts geschrieben', async () => {
@@ -66,9 +68,39 @@ it('Codex und fehlende Datei: kein Gedächtnis, nichts geöffnet, nichts geschri
   await memoryOf(folder)
   const shell = { openPath: vi.fn(async () => null) }
   const facts = nativeFolderFactsReader(host({}), shell)
-  expect(await facts.facts('codex', folder)).toEqual({ memory: false })
-  expect(await facts.openMemory('codex', folder)).toBe(false)
-  expect(await facts.facts('claude', absolutePath(join(base, 'anders')))).toEqual({ memory: false })
+  expect(await facts.facts('codex', folder)).toEqual({ value: { memory: false } })
+  expect(await facts.openMemory('codex', folder)).toEqual({ reason: 'missing' })
+  expect(await facts.facts('claude', absolutePath(join(base, 'anders')))).toEqual({ value: { memory: false } })
   expect(shell.openPath).not.toHaveBeenCalled()
   expect(await readdir(join(base, 'claude', 'projects'))).toEqual([claudeProjectSlug(folder)])
+})
+
+it('Bare-Repository mit Worktrees: nicht der Ordner über repo.git, sondern die Wurzel des Worktrees', async () => {
+  const tree = absolutePath(join(base, 'trees', 'a'))
+  await memoryOf(base)
+  const own = await memoryOf(tree)
+  const shell = { openPath: vi.fn(async () => null) }
+  const git = host({})
+  git.runGit.mockImplementation(async (args: readonly string[]) => {
+    const stdout = args.includes('--git-common-dir')
+      ? join(base, 'repo.git')
+      : args.includes('--show-toplevel')
+        ? tree
+        : ''
+    return stdout ? { stdout: stdout + '\n', stderr: '', exitCode: 0 } : { stdout: '', stderr: 'fatal', exitCode: 128 }
+  })
+  const facts = nativeFolderFactsReader(git, shell)
+  expect(await facts.openMemory('claude', tree)).toEqual({ value: true })
+  expect(shell.openPath).toHaveBeenCalledWith(own)
+})
+
+it('meldet Gründe statt Würfen: nicht lesbar, nicht geöffnet', async () => {
+  const folder = absolutePath(join(base, 'notizen'))
+  await memoryOf(folder)
+  const broken = { claudeDir: () => join(base, 'claude'), runGit: vi.fn(async () => Promise.reject(Error('kaputt'))) }
+  expect(await nativeFolderFactsReader(broken, { openPath: async () => null }).facts('claude', folder)).toEqual({
+    reason: 'unreadable'
+  })
+  const refusing = nativeFolderFactsReader(host({}), { openPath: async () => 'kein Programm' })
+  expect(await refusing.openMemory('claude', folder)).toEqual({ reason: 'unopened' })
 })

@@ -5,10 +5,9 @@ import { setup } from './native-harness'
 function reader() {
   return {
     facts: vi.fn().mockResolvedValue({
-      repository: { name: 'a/b', url: 'https://github.com/a/b' },
-      memory: true
+      value: { repository: { name: 'a/b', url: 'https://github.com/a/b' }, memory: true }
     }),
-    openMemory: vi.fn().mockResolvedValue(true)
+    openMemory: vi.fn().mockResolvedValue({ value: true })
   }
 }
 
@@ -36,9 +35,11 @@ it('liest Repository und Gedächtnis des Ordners einer Session, auch für ein be
   })
   expect(reads.facts).toHaveBeenCalledWith('claude', '/root')
   expect(await call(native.openMemory, id, a)).toEqual({ value: true })
-  reads.openMemory.mockResolvedValueOnce(false)
+  reads.openMemory.mockResolvedValueOnce({ reason: 'unopened' })
   expect(await call(native.openMemory, id, a)).toEqual({ reason: 'unavailable' })
-  reads.facts.mockRejectedValueOnce(Error('geheim'))
+  reads.openMemory.mockResolvedValueOnce({ reason: 'missing' })
+  expect(await call(native.openMemory, id, a)).toEqual({ reason: 'missing' })
+  reads.facts.mockResolvedValueOnce({ reason: 'unreadable' })
   expect(await call(native.folderFacts, id, a)).toEqual({ reason: 'unavailable' })
 })
 
