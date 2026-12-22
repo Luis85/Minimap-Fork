@@ -3,7 +3,10 @@
  * Zurücksetzen je Wert, je Teil, je Weg und je Anbieter; dazu die Abbildung der Profile (cli-aufrufe/29) mit Ändern und
  * Zurücksetzen je Wert, je Profil und aller Profile eines Wegs. Nur ein Fenster darf sie rufen (ohne `clients`): Sonst könnte ein
  * Agent mit „Steuern“, eine Erweiterung oder die CLI `minimap` seine eigene Isolation lockern. Das gewählte Programm je
- * Anbieter steht weiter in `providers.executable` (cli-aufrufe/07).
+ * Anbieter liest und setzt `program` (cli-aufrufe/07, 10); den Pfad liefert nur der Dateidialog des Fensters.
+ *
+ * Geheime Zusatzvariablen (Q22): Das Fenster bekommt ihren Wert nie, nur ob er gesetzt ist (`set`); beim Speichern
+ * behält eine Zeile mit `keep` den gespeicherten Wert der so benannten Variable, eine mit `value` ersetzt ihn.
  */
 import * as v from 'valibot'
 import { CLI_CALL_PATHS } from '../cli-calls/catalog'
@@ -17,6 +20,7 @@ const MAX_TEXT = 8192
 const pathId = v.picklist(CLI_CALL_PATHS.map((path) => path.id))
 const profileId = v.picklist(PROFILE_IDS)
 const provider = v.picklist(['claude', 'codex', 'antigravity', 'minimap'])
+const programProvider = v.picklist(['claude', 'codex', 'antigravity'])
 const text = v.pipe(v.string(), v.maxLength(MAX_TEXT))
 const words = v.pipe(v.array(text), v.maxLength(MAX_ITEMS))
 const callValue = v.union([
@@ -25,18 +29,22 @@ const callValue = v.union([
   v.object({ value: text }),
   v.object({ value: words })
 ])
-const variable = v.object({
-  name: v.pipe(v.string(), v.maxLength(256)),
-  value: text,
-  secret: v.optional(v.literal(true))
-})
-const variables = v.pipe(v.array(variable), v.maxLength(MAX_ITEMS))
+const variableName = v.pipe(v.string(), v.maxLength(256))
+const variable = v.object({ name: variableName, value: text, secret: v.optional(v.literal(true)) })
+/** Eine geheime Zusatzvariable, deren gespeicherter Wert bleibt: `keep` nennt sie mit ihrem bisherigen Namen. */
+const keptVariable = v.object({ name: variableName, secret: v.literal(true), keep: variableName })
+const variables = v.pipe(v.array(v.union([variable, keptVariable])), v.maxLength(MAX_ITEMS))
+/** Eine gespeicherte Zusatzvariable, wie das Fenster sie sieht: geheime ohne Wert. */
+const shownVariable = v.union([
+  v.strictObject({ name: v.string(), value: v.string() }),
+  v.strictObject({ name: v.string(), secret: v.literal(true), set: v.boolean() })
+])
 
 /** Die gespeicherten Abweichungen eines Wegs, wie `PathOverrides`; `profiles` je Profil und Eintrag. */
 const overrides = v.object({
   entries: v.optional(v.record(v.string(), callValue)),
   extra: v.optional(v.array(v.string())),
-  env: v.optional(v.array(variable)),
+  env: v.optional(v.array(shownVariable)),
   profiles: v.optional(v.record(v.string(), v.record(v.string(), callValue)))
 })
 
@@ -77,6 +85,9 @@ const preview = v.object({
   )
 })
 
+/** Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions) seine Vorschau (Q19). */
+const calls = v.array(v.object({ call: v.string(), preview }))
+
 const done = v.object({ saved: v.literal(true) })
 // `unsaved`: Die Datei ist von einer neueren Fassung oder nicht schreibbar.
 const refused = v.object({ reason: v.picklist([...CLI_CALL_REASONS, 'unsaved']) })
@@ -103,8 +114,32 @@ export const cliCalls = {
    */
   preview: request('cli-calls.preview', {
     in: v.object({ path: pathId, profile: v.optional(profileId), shell: v.optional(v.boolean()) }),
-    out: v.union([v.object({ preview, overrides, profiles }), v.object({ reason: v.picklist(CLI_CALL_REASONS) })]),
+    out: v.union([
+      v.object({
+        preview,
+        overrides,
+        profiles,
+        calls: v.optional(calls),
+        // Die Kennungen der Vorlagenvariablen, die die Zusätze des Wegs nennen (Q23).
+        variables: v.array(v.string())
+      }),
+      v.object({ reason: v.picklist(CLI_CALL_REASONS) })
+    ]),
     reads: true
+  }),
+  /**
+   * Das Programm eines Anbieters (cli-aufrufe/07): `read` sucht es (gewählt und geprüft, sonst automatisch), `choose`
+   * öffnet den Dateidialog des Fensters, `reset` kehrt zu automatisch zurück. `chosen`: ein Pfad ist gewählt.
+   */
+  program: request('cli-calls.program', {
+    in: v.object({ provider: programProvider, action: v.picklist(['read', 'choose', 'reset']) }),
+    out: v.union([
+      v.object({ file: v.string(), chosen: v.boolean() }),
+      v.object({
+        reason: v.picklist(['program-missing', 'program-incompatible', 'unsaved', 'canceled']),
+        chosen: v.boolean()
+      })
+    ])
   }),
   setOverride: request('cli-calls.overrides.set', {
     in: v.object({ path: pathId, change }),

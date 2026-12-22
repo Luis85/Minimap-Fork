@@ -137,14 +137,20 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
     const template = previewTemplate(environmentContext(ENVIRONMENT), app)
     const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell }, template)
     if ('reason' in preview) return preview
-    // Einfache Daten wie `plain` und `plainProfiles` der Route im Hauptprozess.
-    return plain({ preview, overrides, profiles: previewProfiles(path, overrides) }) as never
+    // Einfache Daten wie `plain` und `plainProfiles` der Route im Hauptprozess; geheime Werte nur als gesetzt
+    // (cli-aufrufe/10, Q22), die benutzten Vorlagenvariablen (Q23) bleiben im Clickdummy leer.
+    const env = overrides.env?.map(({ name, value, secret }) =>
+      secret ? { name, secret: true as const, set: value !== '' } : { name, value }
+    )
+    const shown = { ...overrides, ...(env && { env }) }
+    return plain({ preview, overrides: shown, profiles: previewProfiles(path, overrides), variables: [] }) as never
   })
   sample.answer(contract.cliCalls.setOverride, ({ path, change }) => {
     if (!cliCallPath(path)) return { reason: 'path-unsupported' as const }
-    const problem = problemOf(path, change)
+    // Zeilen mit `keep` (cli-aufrufe/10, Q22) kennt der Clickdummy nicht: Er gibt geheime Werte noch selbst heraus.
+    const problem = problemOf(path, change as never)
     if (problem) return { reason: problem }
-    paths = { ...paths, [path]: changed(paths[path], change) }
+    paths = { ...paths, [path]: changed(paths[path], change as never) }
     changedPaths([path])
     return { saved: true as const }
   })

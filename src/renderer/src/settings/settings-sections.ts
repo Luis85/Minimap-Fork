@@ -11,7 +11,7 @@ export const SETTINGS_GROUPS = {
   general: ['general'],
   documents: ['documents'],
   'environment-file': ['environment-file'],
-  providers: ['providers', 'connections', 'ollama'],
+  providers: ['providers', 'connections', 'calls', 'ollama'],
   inbox: ['inbox-messages', 'inbox-execution', 'inbox-communication', 'inbox-connections'],
   autopilot: ['autopilot'],
   workflow: ['workflow', 'workflow-templates'],

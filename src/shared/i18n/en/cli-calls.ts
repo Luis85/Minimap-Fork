@@ -102,6 +102,85 @@ export const cliCalls: Messages['cliCalls'] = {
     'ozone-platform': 'Without display',
     'environment-folder': 'Environment'
   },
+  view: {
+    providers: { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' },
+    resetAll: 'Reset all',
+    program: 'Program',
+    automatic: 'Automatic',
+    chosen: 'Chosen',
+    choose: 'Choose file',
+    path: 'Path',
+    paths: {
+      claude: {
+        chat: 'Chat',
+        'sealed-review': 'Review without tools',
+        turn: 'Agent turn',
+        background: 'Background session',
+        'background-answer': 'Answer to background session',
+        terminal: 'Terminal',
+        sessions: 'Session commands',
+        probe: 'Probes',
+        quota: 'Quota',
+        'commit-suggestion': 'Commit suggestion'
+      },
+      codex: {
+        chat: 'Chat',
+        probe: 'Probes',
+        terminal: 'Terminal',
+        quota: 'Quota'
+      },
+      antigravity: {
+        turn: 'Agent turn',
+        probe: 'Probes',
+        terminal: 'Terminal',
+        quota: 'Quota'
+      }
+    },
+    call: 'Invocation',
+    copy: 'Copy',
+    copied: 'Copied',
+    profile: 'Profile',
+    inherits: 'Inherited variables',
+    inheritsAll: 'Whole environment',
+    inheritsNone: 'None',
+    values: 'Values',
+    fixedValues: 'Fixed values',
+    remove: 'Remove',
+    reset: 'Reset',
+    apply: 'Apply',
+    add: 'Add',
+    extra: 'Extra arguments',
+    variables: 'Extra variables',
+    templateVariables: 'Template variables',
+    name: 'Name',
+    value: 'Value',
+    secret: 'secret',
+    secretSet: 'set',
+    secretUnset: 'not set',
+    states: {
+      default: 'Default',
+      changed: 'changed',
+      removed: 'removed',
+      fixed: 'fixed',
+      perCall: 'per call',
+      ready: 'Ready'
+    },
+    reasons: {
+      'program-missing': 'Program missing',
+      'program-incompatible': 'Program incompatible',
+      'flag-locked': 'Flag locked',
+      'flag-unknown': 'Flag unknown',
+      'value-invalid': 'Value invalid',
+      'path-unsupported': 'Invocation unavailable',
+      unsaved: 'Not saved'
+    },
+    consequences: {
+      'setting-sources': 'Reads hooks and settings from your Claude profile.',
+      'strict-mcp-config': 'Loads your own MCP servers.',
+      'disable-all-hooks': 'Lets your hooks run.',
+      'windows-sandbox': 'Changes the sandbox on Windows.'
+    }
+  },
   loosens: {
     mode: 'Loosens: fewer prompts',
     tools: 'Loosens: more tools',

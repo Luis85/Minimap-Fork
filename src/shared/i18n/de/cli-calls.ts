@@ -101,6 +101,91 @@ export const cliCalls = {
     'ozone-platform': 'Ohne Anzeige',
     'environment-folder': 'Umgebung'
   },
+  // Der Teil „Aufruf“ in Einstellungen › Anbieter (cli-aufrufe/10).
+  view: {
+    providers: { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' },
+    resetAll: 'Alle zurücksetzen',
+    program: 'Programm',
+    automatic: 'Automatisch',
+    chosen: 'Gewählt',
+    choose: 'Datei wählen',
+    path: 'Weg',
+    /** Die Namen der Wege je Anbieter (`<anbieter>.<weg>`). */
+    paths: {
+      claude: {
+        chat: 'Chat',
+        'sealed-review': 'Prüfung ohne Werkzeuge',
+        turn: 'Agenten-Turn',
+        background: 'Hintergrund-Session',
+        'background-answer': 'Antwort an Hintergrund-Session',
+        terminal: 'Terminal',
+        sessions: 'Befehle der Sessions',
+        probe: 'Proben',
+        quota: 'Kontingent',
+        'commit-suggestion': 'Commit-Vorschlag'
+      },
+      codex: {
+        chat: 'Chat',
+        probe: 'Proben',
+        terminal: 'Terminal',
+        quota: 'Kontingent'
+      },
+      antigravity: {
+        turn: 'Agenten-Turn',
+        probe: 'Proben',
+        terminal: 'Terminal',
+        quota: 'Kontingent'
+      }
+    },
+    call: 'Aufruf',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    profile: 'Profil',
+    inherits: 'Geerbte Variablen',
+    inheritsAll: 'Ganze Umgebung',
+    inheritsNone: 'Keine',
+    values: 'Werte',
+    fixedValues: 'Feste Werte',
+    remove: 'Entfernen',
+    reset: 'Zurücksetzen',
+    apply: 'Übernehmen',
+    add: 'Hinzufügen',
+    extra: 'Zusatzargumente',
+    variables: 'Zusatzvariablen',
+    templateVariables: 'Vorlagenvariablen',
+    name: 'Name',
+    value: 'Wert',
+    secret: 'geheim',
+    /** Ob eine geheime Zusatzvariable einen Wert hat; das Fenster kennt ihn nicht (Q22). */
+    secretSet: 'gesetzt',
+    secretUnset: 'nicht gesetzt',
+    /** Der Zustand eines Werts als Wort. */
+    states: {
+      default: 'Vorgabe',
+      changed: 'geändert',
+      removed: 'entfernt',
+      fixed: 'fest',
+      perCall: 'je Aufruf',
+      ready: 'Bereit'
+    },
+    /** Ein Grund als Wort (`CliCallReason` und `unsaved`), wie im Autopiloten. */
+    reasons: {
+      'program-missing': 'Programm fehlt',
+      'program-incompatible': 'Programm unpassend',
+      'flag-locked': 'Flag gesperrt',
+      'flag-unknown': 'Flag unbekannt',
+      'value-invalid': 'Wert ungültig',
+      'path-unsupported': 'Aufruf nicht verfügbar',
+      unsaved: 'Nicht gespeichert'
+    },
+    /** Die eine Zeile mit der Folge, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“). */
+    consequences: {
+      'setting-sources': 'Liest Hooks und Einstellungen aus deinem Claude-Profil.',
+      'strict-mcp-config': 'Lädt deine eigenen MCP-Server.',
+      'disable-all-hooks': 'Lässt deine Hooks laufen.',
+      'windows-sandbox': 'Ändert die Sandbox unter Windows.'
+    }
+  },
   // Die Folge einer Abweichung, die ein Profil lockert (cli-aufrufe/29, `PROFILE_CONSEQUENCES`).
   loosens: {
     mode: 'Lockert: weniger Rückfragen',

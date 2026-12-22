@@ -140,7 +140,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
-      routeCliCalls(router, parts.callOverrides, registry),
+      routeCliCalls(router, parts.callOverrides, registry, {
+        lookup: parts.programs,
+        dialog: system.dialog,
+        scopeOf
+      }),
       // Die Beispielwerte im Katalog der Vorlagenvariablen (cli-aufrufe/38).
       routeTemplateVariables(router, gitCli, registry, pathPlatformFor(platform.id)),
       routeExtensionHost(router, parts.extensionHost),

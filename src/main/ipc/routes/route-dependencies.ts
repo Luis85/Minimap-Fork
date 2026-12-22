@@ -164,6 +164,8 @@ export interface RouteDependencies
   prompts: import('../../prompts').Prompts
   /** Die Abweichungen je Weg der CLI-Aufrufe (cli-aufrufe/08). */
   callOverrides: import('../../cli-calls').CliCallOverrides
+  /** Das Programm je Anbieter (cli-aufrufe/07, 10): gewählt und geprüft, sonst automatisch. */
+  programs: import('../../cli-calls').ProgramLookup
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings

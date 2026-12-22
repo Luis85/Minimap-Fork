@@ -51,12 +51,12 @@ describe('Vorschau (cli-aufrufe/08)', () => {
     expect(preview.stdin).toBe('<prompt>')
   })
 
-  it('kürzt geheime Zusatzvariablen und Tokens, zeigt Minimaps eigene als fest', () => {
+  it('verbirgt geheime Zusatzvariablen ganz, kürzt Tokens, zeigt Minimaps eigene als fest (Q22)', () => {
     const preview = previewCall('claude.chat', overrides, sample)
     if ('reason' in preview) throw new Error(preview.reason)
     expect(preview.env).toEqual([
       { name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128', secret: false, fixed: false },
-      { name: 'API_KEY', value: 'gehe…', secret: true, fixed: false },
+      { name: 'API_KEY', value: '…', secret: true, fixed: false },
       { name: 'MINIMAP_AGENT_TOKEN', value: 'mma_…', secret: true, fixed: true },
       { name: 'MINIMAP_AGENT_DOOR', value: '/tmp/door', secret: false, fixed: true }
     ])

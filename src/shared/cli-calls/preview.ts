@@ -9,6 +9,7 @@
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
 import { composeFilled } from './compose'
+import { PATH_CALLS } from './path-calls'
 import { fillExtras, type UnavailableExtras } from './template'
 import type {
   CallEntry,
@@ -50,7 +51,7 @@ interface CallPreview {
 /** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
 export const placeholder = (id: string) => '<' + id + '>'
 
-/** Ein geheimer Wert, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
+/** Ein geheimer Wert Minimaps, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
 const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
 
 /** In `--settings`, `-c` und RPC steht der Wert als JSON-Text; dort ist der Platzhalter ein JSON-Text. */
@@ -89,7 +90,8 @@ function variables(path: CallPath, filled: PathOverrides, sample: PerCall['env']
   const own = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const extra = (filled.env ?? []).map(({ name, value, secret }) => ({
     name,
-    value: secret ? shortSecret(value) : value,
+    // Geheime Zusatzvariablen kommen nie ins Fenster, auch nicht ihr Anfang (cli-aufrufe/10, Q22).
+    value: secret ? '…' : value,
     secret: !!secret,
     fixed: false
   }))
@@ -115,8 +117,18 @@ export function previewCall(
 ): CallPreview | Refused<CliCallReason> {
   const path = cliCallPath(pathId)
   if (!path) return { reason: 'path-unsupported' }
+  return previewWith(path, overrides, placeholderValues(path, sample?.values, profile), sample?.env, profile, template)
+}
+
+function previewWith(
+  path: CallPath,
+  overrides: PathOverrides,
+  values: CallValues,
+  env: PerCall['env'],
+  profile: Pick<ChosenProfile, 'id' | 'shell'> | undefined,
+  template: PerCall['template']
+): CallPreview | Refused<CliCallReason> {
   const input = path.input && { kind: path.input, value: placeholder('prompt'), schema: placeholder('schema') }
-  const values = placeholderValues(path, sample?.values, profile)
   const system = path.systems?.[0]
   const chosen = profile && { ...profile, userRules: JSON.stringify(placeholder('permissions')) }
   const perCall = {
@@ -127,15 +139,34 @@ export function previewCall(
     ...(template && { template })
   }
   const filled = fillExtras(path, overrides, template, values)
-  const plan = composeFilled(pathId, filled.overrides, perCall)
+  const plan = composeFilled(path.id, filled.overrides, perCall)
   if ('reason' in plan) return plan
   return {
-    path: pathId,
+    path: path.id,
     args: [...plan.args],
-    env: variables(path, filled.overrides, sample?.env),
+    env: variables(path, filled.overrides, env),
     inherits: inherits(path),
     stdin: plan.stdin,
     ...(plan.rpc && { rpc: plan.rpc }),
     ...(filled.unavailable && { unavailable: filled.unavailable })
   }
+}
+
+/**
+ * Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions, `PATH_CALLS`) eine eigene Vorschau mit den
+ * Wörtern, die der Start nimmt (Q19); `undefined` für Wege ohne solche Liste. Ein Aufruf, der sich nicht
+ * zusammensetzen lässt, fehlt.
+ */
+export function previewCalls(
+  pathId: string,
+  overrides: PathOverrides,
+  template?: PerCall['template']
+): { call: string; preview: CallPreview }[] | undefined {
+  const path = cliCallPath(pathId)
+  const calls = PATH_CALLS[pathId]
+  if (!path || !calls) return undefined
+  return calls.flatMap(({ call, values }) => {
+    const preview = previewWith(path, overrides, values, undefined, undefined, template)
+    return 'reason' in preview ? [] : [{ call, preview }]
+  })
 }

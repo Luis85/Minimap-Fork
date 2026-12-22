@@ -13,7 +13,7 @@
  * der alte Wert weiter.
  */
 import { entryProblem, extraProblems, variableProblem } from '../../shared/cli-calls/compose'
-import { previewCall } from '../../shared/cli-calls/preview'
+import { previewCall, previewCalls } from '../../shared/cli-calls/preview'
 import { profileEntryProblem } from '../../shared/cli-calls/profile-overrides'
 import { previewProfiles } from '../../shared/cli-calls/profile-preview'
 import {
@@ -27,6 +27,7 @@ import {
 } from '../../shared/cli-calls/stored'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
 import { CLAUDE_SAFE_MODE_PATHS } from '../../shared/cli-calls/safe-mode'
+import { usedVariables } from '../../shared/cli-calls/template'
 import type {
   CallPath,
   CallValue,
@@ -44,12 +45,40 @@ import type { Logger } from '../ports/logger'
 type Saved = { saved: true } | Refused<'unsaved'>
 type Checked = Saved | Refused<CliCallReason>
 
-/** Was sich ändert: ein Richtlinienwert, die Zusatzargumente, die Zusatzvariablen oder ein Wert eines Profils. */
+/** Eine geheime Zusatzvariable, deren gespeicherter Wert bleibt (Q22): `keep` ist ihr bisheriger Name. */
+interface KeptVariable {
+  name: string
+  secret: true
+  keep: string
+}
+
+/**
+ * Was sich ändert: ein Richtlinienwert, die Zusatzargumente, die Zusatzvariablen oder ein Wert eines Profils. Das
+ * Fenster kennt geheime Werte nicht (Q22); eine Zusatzvariable mit `keep` behält den gespeicherten Wert.
+ */
 type OverrideChange =
   | { part: 'entry'; entry: string; value: CallValue }
   | { part: 'extra'; args: readonly string[] }
-  | { part: 'env'; variables: readonly ExtraVariable[] }
+  | { part: 'env'; variables: readonly (ExtraVariable | KeptVariable)[] }
   | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+
+/** Die Änderung mit den Zusatzvariablen fertig: Eine geheime mit `keep` nimmt ihren gespeicherten Wert, ein unbekannter ist `undefined`. */
+type ResolvedChange = Exclude<OverrideChange, { part: 'env' }> | { part: 'env'; variables: readonly ExtraVariable[] }
+
+function resolved(change: OverrideChange, current: PathOverrides | undefined): ResolvedChange | undefined {
+  if (change.part !== 'env') return change
+  const variables: ExtraVariable[] = []
+  for (const variable of change.variables) {
+    if (!('keep' in variable)) {
+      variables.push(variable)
+      continue
+    }
+    const kept = current?.env?.find((stored) => stored.secret && stored.name === variable.keep)
+    if (!kept) return undefined
+    variables.push({ name: variable.name, value: kept.value, secret: true })
+  }
+  return { part: 'env', variables }
+}
 
 /**
  * Was zurückgesetzt wird: ein Wert, die Zusatzargumente, die Zusatzvariablen, ein Wert eines Profils, ein Profil, alle
@@ -66,7 +95,7 @@ const unsaved = { reason: 'unsaved' } as const
 const unsupported = { reason: 'path-unsupported' } as const
 
 /** Der Grund gegen eine Änderung, wie ihn auch das Lesen gäbe; ein unbekannter Eintrag ist ein ungültiger Wert. */
-function changeProblem(path: string, change: OverrideChange): CliCallReason | undefined {
+function changeProblem(path: string, change: ResolvedChange): CliCallReason | undefined {
   if (change.part === 'entry' || change.part === 'profile') {
     const problem =
       change.part === 'entry'
@@ -78,7 +107,7 @@ function changeProblem(path: string, change: OverrideChange): CliCallReason | un
   return change.variables.map(variableProblem).find((reason) => reason !== undefined)
 }
 
-function changed(current: PathOverrides | undefined, change: OverrideChange): PathOverrides {
+function changed(current: PathOverrides | undefined, change: ResolvedChange): PathOverrides {
   if (change.part === 'entry') return withEntry(current, change.entry, change.value)
   if (change.part === 'extra') return { ...current, extra: change.args }
   if (change.part === 'profile') return withProfileEntry(current, change.profile, change.entry, change.value)
@@ -173,12 +202,18 @@ export function createCliCallOverrides({
       previewCall(path, current()[path] ?? {}, undefined, profile, template),
     /** Die Abbildung der Profile eines Wegs mit Zustand, Folge einer Lockerung und Warnung. */
     profiles: (path: string) => previewProfiles(path, current()[path] ?? {}),
+    /** Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions) seine Vorschau (Q19). */
+    calls: (path: string, template?: TemplateContext) => previewCalls(path, current()[path] ?? {}, template),
+    /** Die Vorlagenvariablen, die die Zusätze eines Wegs nennen (Q23); auch aus geheimen Werten, ohne sie zu zeigen. */
+    variables: (path: string): string[] => usedVariables(current()[path] ?? {}),
     /** Ändert einen Teil eines Wegs; eine Änderung, die Minimap nicht zulässt, wird nicht gespeichert. */
     set(path: string, change: OverrideChange): Checked {
       if (!cliCallPath(path)) return unsupported
-      const problem = changeProblem(path, change)
+      const ready = resolved(change, current()[path])
+      if (!ready) return { reason: 'value-invalid' }
+      const problem = changeProblem(path, ready)
       if (problem) return { reason: problem }
-      return saved([path], (stored) => ({ [path]: changed(stored[path], change) }))
+      return saved([path], (stored) => ({ [path]: changed(stored[path], ready) }))
     },
     /** Zurück zur Vorgabe: ein Wert, ein Teil, ein Weg oder alle Wege eines Anbieters. */
     reset(target: OverrideReset): Checked {

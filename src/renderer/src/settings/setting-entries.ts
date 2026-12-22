@@ -78,6 +78,13 @@ function providerEntries(t: Messages): SettingEntry[] {
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
     { label: p.cliOverview, section: 'connections', setting: 'cli' },
+    // Aufruf je Anbieter (cli-aufrufe/10)
+    { label: t.cliCalls.view.program, section: 'calls', setting: 'call-program' },
+    { label: t.cliCalls.view.path, section: 'calls', setting: 'call-path' },
+    { label: t.cliCalls.view.call, section: 'calls', setting: 'call-preview' },
+    { label: t.cliCalls.view.values, section: 'calls', setting: 'call-values' },
+    { label: t.cliCalls.view.extra, section: 'calls', setting: 'call-extra' },
+    { label: t.cliCalls.view.variables, section: 'calls', setting: 'call-variables' },
     // Ollama (ollama-integration/09, G23)
     { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
     { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },

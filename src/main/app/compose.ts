@@ -358,6 +358,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       platform,
       claudeCalls,
       callOverrides,
+      programs,
       cli,
       directTerminalFor: session.directTerminalFor,
       claudeStatus,

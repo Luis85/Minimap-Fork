@@ -102,7 +102,7 @@ onUnmounted(() => unfollow?.())
       <ProviderCallVariables
         :key="path"
         :path-id="path"
-        :env="shown.overrides.env ?? []"
+        :env="(shown.overrides.env ?? []) as never"
         :fixed="shown.preview.env.filter((variable) => variable.fixed)"
         :inherits="shown.preview.inherits"
       />
