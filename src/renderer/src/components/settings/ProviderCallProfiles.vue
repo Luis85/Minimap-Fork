@@ -18,7 +18,8 @@ import {
   type ProfileView
 } from '../../settings/profile-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
-import ProviderCallProfileRow, { type ProfileValue } from './ProviderCallProfileRow.vue'
+import type { ProfileValue } from './ProviderCallProfileEditor.vue'
+import ProviderCallProfileRow from './ProviderCallProfileRow.vue'
 
 const props = defineProps<{ pathId?: string | undefined; profiles: readonly ProfileView[] }>()
 const t = useMessages()
@@ -28,13 +29,29 @@ const store = useCliCallsStore()
 /** Der Grund je Zeile, bis ein Wert gespeichert ist. */
 const refused = reactive<Record<string, CliCallReason | 'unsaved'>>({})
 const keyOf = (profile: ProfileId, row: ProfileRowView) => `${profile}:${row.entry}`
-const anyChanged = computed(() => props.profiles.some((item) => item.rows.some((row) => row.state === 'changed')))
+/** „Profile zurücksetzen“ nur mit Weg und einer Abweichung. */
+const resettable = computed(
+  () => !!props.pathId && props.profiles.some((item) => item.rows.some((row) => row.state === 'changed'))
+)
 
-function summaryWord(item: ProfileView): string {
-  const { state, count } = profileSummary(item)
+function summaryWord(state: 'fixed' | 'changed' | 'default', count: number): string {
   if (state === 'fixed') return words.value.states.fixed
   return state === 'changed' ? `${words.value.states.changed} · ${count}` : words.value.states.default
 }
+
+/** Je Profil, was seine Kopfzeile zeigt, und seine Zeilen. */
+const groups = computed(() =>
+  props.profiles.map((item) => {
+    const { state, count } = profileSummary(item)
+    return {
+      item,
+      state,
+      word: summaryWord(state, count),
+      resettable: !!props.pathId && state === 'changed',
+      lines: entryLines(item)
+    }
+  })
+)
 
 async function save(profile: ProfileId, row: ProfileRowView, value: ProfileValue): Promise<void> {
   if (!props.pathId) return
@@ -62,18 +79,18 @@ function resetAll(): void {
   <template v-if="profiles.length">
     <h2 class="with-action" data-setting="call-profiles">
       {{ words.profiles }}
-      <span v-if="pathId && anyChanged" class="heading-end">
+      <span v-if="resettable" class="heading-end">
         <button class="button quiet" type="button" data-action="reset-profiles" @click="resetAll">
           {{ words.resetProfiles }}
         </button>
       </span>
     </h2>
     <details
-      v-for="item in profiles"
+      v-for="{ item, state, word, resettable: own, lines } in groups"
       :key="item.profile"
       class="call-profile"
       :data-profile="item.profile"
-      :data-state="profileSummary(item).state"
+      :data-state="state"
       :open="startsOpen(item)"
     >
       <summary>
@@ -85,9 +102,9 @@ function resetAll(): void {
           <span v-if="item.warns" class="state call-profile-warning">{{
             t.sessionDialogs.newSession.bypassWarning
           }}</span>
-          <span class="state" role="status">{{ summaryWord(item) }}</span>
+          <span class="state" role="status">{{ word }}</span>
           <button
-            v-if="pathId && profileSummary(item).state === 'changed'"
+            v-if="own"
             class="button quiet"
             type="button"
             data-action="reset-profile"
@@ -98,7 +115,7 @@ function resetAll(): void {
         </span>
       </summary>
       <ProviderCallProfileRow
-        v-for="line in entryLines(item)"
+        v-for="line in lines"
         :key="line.row.entry"
         :line="line"
         :path-id="pathId"
