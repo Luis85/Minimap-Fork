@@ -9,6 +9,7 @@ import {
   deadEnds,
   newTeam,
   teamCommand,
+  teamConfirmsSave,
   teams,
   type TeamName,
   type Member
@@ -18,6 +19,7 @@ import type { InboxProfileWrite } from '../../../../shared/agent-inbox/profile-e
 import type { InboxDiagnostic } from '../../../../shared/agent-inbox/model'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import FullConfirmation from '../sessions/FullConfirmation.vue'
 import InboxTeamReview from './InboxTeamReview.vue'
 import InboxTeamMember from './InboxTeamMember.vue'
 
@@ -33,6 +35,8 @@ const pending = ref(false)
 const warning = ref<InboxDiagnostic['reason']>()
 const prepared = ref<InboxProfileWrite[]>([])
 const reviewing = computed(() => prepared.value.length > 0)
+/** „Übernehmen“ mit `full` wartet an Ort und Stelle auf „Bestätigen“, bei jedem Übernehmen (cli-aufrufe/41). */
+const fullPending = ref(false)
 const saved = ref(new Set<string>())
 const selected = computed(() => members.value.filter((m) => m.chosen))
 const changes = computed(() => selected.value.filter((row) => !locked(row) && changed(row)))
@@ -54,6 +58,7 @@ function rebuild() {
   members.value = matrix ? store.profiles.map(contact) : newTeam(team.value, words.value.presets, store.profiles)
   warning.value = undefined
   prepared.value = []
+  fullPending.value = false
 }
 watch(team, rebuild, { immediate: true })
 watch(
@@ -95,8 +100,10 @@ async function inspect() {
   if (!warning.value) prepared.value = checked
   pending.value = false
 }
-async function apply() {
+async function apply(confirmed = false) {
   if (pending.value || !reviewing.value) return
+  fullPending.value = !confirmed && teamConfirmsSave(prepared.value)
+  if (fullPending.value) return
   pending.value = true
   for (const command of prepared.value) {
     const result = await store.saveProfile(command)
@@ -111,7 +118,8 @@ async function apply() {
   if (!warning.value) emit('close')
 }
 function back() {
-  if (reviewing.value) prepared.value = []
+  if (fullPending.value) fullPending.value = false
+  else if (reviewing.value) prepared.value = []
   else emit('close')
 }
 const title = computed(() =>
@@ -164,9 +172,12 @@ const canReview = computed(
       <p v-if="!members.length">{{ t.inbox.noMatches }}</p>
       <p v-if="warning" role="alert">{{ profileProblem(warning, t) }}</p>
     </div>
-    <footer>
+    <footer v-if="fullPending">
+      <FullConfirmation autofocus :label="words.capabilities.full" @confirm="apply(true)" @cancel="back" />
+    </footer>
+    <footer v-else>
       <button class="button" :disabled="pending" @click="back">{{ words.cancel }}</button>
-      <button v-if="reviewing" class="button primary" data-team-apply :disabled="pending" @click="apply">
+      <button v-if="reviewing" class="button primary" data-team-apply :disabled="pending" @click="apply()">
         {{ words.applyTeam }}
       </button>
       <button v-else class="button primary" data-team-review :disabled="!canReview" @click="inspect">
