@@ -11,6 +11,10 @@ export const tabs: TabsMessages = {
     kept: 'tab'
   },
   position: (n: number, of: number) => `Tab ${n} of ${of}`,
+  allTabs: 'All tabs',
+  search: 'Search tabs',
+  noHits: 'No matches',
+  moved: (n: number, of: number) => `Moved: tab ${n} of ${of}`,
   close: 'Close tab',
   keep: 'Keep tab',
   closeOthers: 'Close other tabs',

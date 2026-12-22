@@ -13,6 +13,12 @@ export const tabs = {
     kept: 'Tab'
   },
   position: (n: number, of: number) => `Tab ${n} von ${of}`,
+  /** „Alle Tabs“ rechts in der Leiste: eine Liste mit Suche (app-rahmen/99). */
+  allTabs: 'Alle Tabs',
+  search: 'Tabs suchen',
+  noHits: 'Keine Treffer',
+  /** Die Ansage nach Mod+Umschalt+Bild auf/ab (app-rahmen/99). */
+  moved: (n: number, of: number) => `Verschoben: Tab ${n} von ${of}`,
   close: 'Tab schließen',
   keep: 'Tab behalten',
   closeOthers: 'Andere Tabs schließen',

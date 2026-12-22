@@ -10,6 +10,7 @@ import { useNoticesStore } from '../stores/notices'
 import { useOverlaysStore } from '../stores/overlays'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
+import { announce } from './use-announcer'
 import { useMessages } from './use-i18n'
 import { useTabKeys } from './use-tab-keys'
 import { useOpenSession, useSidebarActions } from './use-sidebar-actions'
@@ -69,7 +70,11 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
     close: ({ tab }) => void mainView.closeTab(tab),
     // Am letzten Tab das Fenster wie sein ✕: Der Hauptprozess fragt und verbirgt es (ADR 0025, ADR 0040).
     closeWindow: () => appCommands.run('window-close'),
-    move: ({ tab, to }) => mainView.moveTab(tab, to)
+    // Die neue Stelle sagt die App an (app-rahmen/99); kein Schritt im Verlauf, keine andere Ansicht.
+    move: ({ tab, to }) => {
+      mainView.moveTab(tab, to)
+      announce(t.value.tabs.moved(to + 1, mainView.tabList.length))
+    }
   }
 
   /** In der Folge der Leiste (`planTab`). */

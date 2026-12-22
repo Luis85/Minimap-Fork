@@ -9,6 +9,7 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { liveText } from '@src/renderer/src/composables/use-announcer'
 
 vi.mock('@src/renderer/src/frame/go-commands', async (original) => {
   const actual = await original<typeof import('@src/renderer/src/frame/go-commands')>()
@@ -152,5 +153,15 @@ describe('useGoCommands: führt den Schritt aus planGo aus', () => {
     const { handlers } = setup({ do: 'tab', action: { move: -1 } })
     handlers['go-moveTabLeft']()
     expect(view.tabList[1]!.id).toBe(first)
+    expect(liveText.value).toBe('Verschoben: Tab 1 von 2')
+  })
+
+  it('am Rand verschiebt es nichts und sagt nichts an (app-rahmen/99)', async () => {
+    const view = useViewStore()
+    await view.newWorkspaceTab()
+    liveText.value = ''
+    const { handlers } = setup({ do: 'tab', action: { move: 1 } })
+    handlers['go-moveTabRight']()
+    expect(liveText.value).toBe('')
   })
 })
