@@ -101,6 +101,9 @@ export function createSandboxDeletion({
     return { deleted: true, remainder: !discarded }
   }
 
+  const note = (path: AbsolutePath, reason: NotDeleted['reason']) =>
+    files.update(path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
+
   async function run(asked: AbsolutePath, signal: AbortSignal, onlyUnchanged: boolean): Promise<DeletionResult> {
     const checked = await guard.check(asked)
     if ('reason' in checked) return checked
@@ -115,8 +118,7 @@ export function createSandboxDeletion({
   ): Promise<DeletionResult> {
     const refuse = async (reason: NotDeleted['reason']): Promise<DeletionResult> => {
       // Ohne Rückfrage abgebrochen, etwa weil der Nutzer sie gerade öffnet: Das ist kein gescheitertes Löschen.
-      if (!(onlyUnchanged && signal.aborted))
-        await files.update(checked.path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
+      if (!(onlyUnchanged && signal.aborted)) await note(checked.path, reason)
       return refusal(reason)
     }
     const held = onlyUnchanged ? await inUse(checked, signal) : await guard.freed(checked, signal)
@@ -172,6 +174,16 @@ export function createSandboxDeletion({
      * `running` und nach einem Abbruch mit `onlyUnchanged`; ohne `onlyUnchanged` können eigene Sessions schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
      */
     remove,
+
+    /**
+     * Sie bleibt beim Beenden, weil dort Fremdes arbeitet: Der nächste Start zeigt „Nicht gelöscht“ (Entscheidung 25).
+     * Löscht nichts, auch nicht, wenn der fremde Schreiber inzwischen fertig ist.
+     */
+    async noteForeignWriter(path: AbsolutePath): Promise<void> {
+      const checked = await guard.check(path)
+      if ('reason' in checked) return
+      await guard.alone(checked.id, () => note(checked.path, 'foreign-writer')).catch(failedWith(undefined))
+    },
 
     /**
      * Räumt auf, was früheres Löschen übrig ließ (`.loeschen-<Kennung>`), samt Daten. Ein Ordner ohne passende

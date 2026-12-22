@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSandboxesAtQuit } from '@src/main/sandbox'
+import { createSandboxesAtQuit, createSandboxOrphans } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import type { QuitSandboxChoice } from '@src/shared/sandbox/quitting'
@@ -27,6 +27,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     changesOf: (path) => changesOf(path),
     workOf: target.workOf,
     remove: target.remove,
+    noteForeignWriter: target.noteForeignWriter,
     closeIdle: (path) => target.workers.closeIdle([path]),
     keeping: {
       choosePlace: target.keeping.choosePlace,
@@ -236,6 +237,32 @@ describe('Löschen in den Schritten des Beendens', () => {
     target.work.agents = []
     await target.quitting.shutdown()
     expect(existsSync(path)).toBe(true)
+  })
+
+  it('nach dem nächsten Start heißt die mit fremdem Schreiber „Nicht gelöscht“, eine unbeantwortete „Verwaist“', async () => {
+    const target = setup()
+    const [foreign, open] = [await target.sandbox(), await target.sandbox()]
+    change(target)
+    target.work.agents = [agent(foreign)]
+    expect((await target.look()).rows.map(({ stays }) => stays)).toEqual([true, false])
+    // Solange das Beenden nicht geschieht, steht nichts in der Markierung.
+    expect((await target.sandboxes.markerOf(foreign))?.notDeleted).toBeUndefined()
+    await target.quitting.choosePlaces(undefined, null)
+    target.quitting.confirm()
+    await target.quitting.shutdown()
+
+    const next = deletionIn(root)
+    next.work.changes = async () => changed(3)
+    const orphans = createSandboxOrphans({
+      ...{ all: next.all, markerOf: next.sandboxes.markerOf, deletion: next, keeping: next.keeping, log: next.log },
+      changesOf: async () => changed(3),
+      lock: { acquire: () => true },
+      changed: () => {}
+    })
+    orphans.start()
+    await vi.waitFor(() => expect(orphans.list()).toHaveLength(2))
+    const noted = Object.fromEntries(orphans.list().map(({ path, notDeleted }) => [path, notDeleted]))
+    expect(noted).toEqual({ [foreign]: true, [open]: false })
   })
 
   it('nach einem abgebrochenen Beenden gilt keine Zustimmung mehr', async () => {
