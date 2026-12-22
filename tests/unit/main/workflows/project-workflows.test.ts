@@ -67,7 +67,10 @@ describe('Projekt-Workflows', () => {
     const content = async (file: string | undefined) => {
       const doc = readBpmn(await readFile(join('.minimap', 'workflows', file ?? ''), 'utf8'))
       if ('reason' in doc) throw new Error(`${file}: ${doc.reason}`)
-      const nodes = doc.definition.nodes.map((node) => ({ ...node, calledFile: undefined }))
+      const nodes = doc.definition.nodes.map((node) => ({
+        ...node,
+        settings: { ...node.settings, calledFile: undefined }
+      }))
       return { nodes, flows: doc.definition.flows }
     }
     for (const { id, file } of drafts) {
