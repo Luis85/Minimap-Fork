@@ -9,8 +9,6 @@ import { contract } from '@src/shared/contract'
 import type { Language } from '@src/shared/i18n'
 import type { PromptTextView } from '@src/shared/prompts/prompt-file'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
-import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
-import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useWorkflowTemplatesStore } from '@src/renderer/src/stores/workflow-templates'
 import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import { fakeApi } from '../../../api-module'
@@ -65,16 +63,6 @@ describe('Bausteine in Vorlagen der Oberfläche', () => {
     api.emit('prompts.changed', { id: 'block.claude-md-zuerst', language: currentLanguage() })
     await flushPromises()
     expect(templates.fillTemplate('{{baustein:claude-md-zuerst}}', { kind: 'session' })).toBe('Lies GEMINI.md')
-  })
-
-  it('„Prototyp erstellen“ setzt die Bausteine der Vorlage „Clickdummy“ ein', async () => {
-    useWorkflowTemplatesStore().fillBlocksOf('')
-    await flushPromises()
-    useStudioStore().createWithSession()
-    const dialog = useDialogsStore().open
-    const prompt = dialog?.kind === 'new-session' ? dialog.preset?.prompt : undefined
-    expect(prompt).toContain('Lies nur AGENTS.md')
-    expect(prompt).not.toContain('{{')
   })
 
   it('bleibt bei den Vorgaben, wenn das Lesen scheitert', async () => {

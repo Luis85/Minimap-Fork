@@ -8,7 +8,7 @@ import type { Language } from '@src/shared/i18n'
 import { absolutePath } from '@src/shared/brands'
 import { researchIdea } from '@src/main/studio-assistants'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
-import { replyCapture } from './reply-capture'
+import { replyCapture } from '@tests/unit/main/prompts/recordings/reply-capture'
 
 const signal = new AbortController().signal
 
