@@ -21,6 +21,7 @@ const project: RecentEnvironment = { name: 'Nordlicht', path: '/projekte/Nordlic
 const counts = (total: number, worktrees = 0): SandboxChangesReply => ({
   commits: total - worktrees,
   stashes: 0,
+  drafts: 0,
   files: 0,
   worktrees,
   total

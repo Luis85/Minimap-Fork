@@ -77,7 +77,7 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
     const [one, two, three] = [await target.sandbox(), await target.sandbox(), await target.sandbox()]
     target.countWith(async (path) =>
       path === one
-        ? { commits: 1, stashes: 0, files: 2, worktrees: 1, total: 4 }
+        ? { commits: 1, stashes: 0, files: 2, drafts: 0, worktrees: 1, total: 4 }
         : path === two
           ? { reason: 'unknown' }
           : changed(0)

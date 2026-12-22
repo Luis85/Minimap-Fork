@@ -269,7 +269,7 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
   describe('Sandbox löschen … (sandbox-projekt/08)', () => {
     const sandbox: Environment = { name: 'Sandbox · 22.12.2026 14:05', path: 'C:/s', sandbox: true }
     const total = 3
-    const changes = { commits: 0, stashes: 0, files: total, worktrees: 0, total }
+    const changes = { commits: 0, stashes: 0, files: total, drafts: 0, worktrees: 0, total }
     const mountSandbox = async (overrides: NonNullable<FakeApiOverrides['sandbox']> = {}, pick = true) => {
       const result = mountWithApp(FolderSwitcher, {
         props: { environment: sandbox },

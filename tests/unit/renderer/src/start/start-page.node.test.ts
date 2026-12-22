@@ -99,7 +99,7 @@ describe('overviewFailed', () => {
 
 describe('changesText', () => {
   it('sagt nur bei einer gelesenen Null „Unchanged“', () => {
-    const counts = (total: number) => ({ commits: 0, stashes: 0, files: 0, worktrees: total, total })
+    const counts = (total: number) => ({ commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: total, total })
     expect([counts(0), counts(1), counts(2), { reason: 'unknown' as const }].map((it) => changesText(en, it))).toEqual([
       'Unchanged',
       '1 change',
@@ -111,7 +111,14 @@ describe('changesText', () => {
 
 describe('lossTexts', () => {
   it('nennt Änderungen und Worktrees einzeln und zählt keinen Worktree doppelt', () => {
-    const counts = (total: number, worktrees: number) => ({ commits: 0, stashes: 0, files: 0, worktrees, total })
+    const counts = (total: number, worktrees: number) => ({
+      commits: 0,
+      stashes: 0,
+      files: 0,
+      drafts: 0,
+      worktrees,
+      total
+    })
     expect(lossTexts(en, counts(3, 2))).toEqual(['1 change', '2 worktrees'])
     expect(lossTexts(en, counts(1, 1))).toEqual(['1 worktree'])
     expect(lossTexts(en, counts(2, 0))).toEqual(['2 changes'])

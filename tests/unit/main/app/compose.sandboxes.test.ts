@@ -2,8 +2,11 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { readMarkdownDraft, writeMarkdownDraft } from '@src/main/adapters/app-data/markdown-drafts'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { compose } from '@src/main/app/compose'
+import { absolutePath } from '@src/shared/brands'
 import { CLEAN_STATE, fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
 import { fakeShell, parts, run, settle, started, useComposeFolder } from './compose-fakes'
@@ -74,6 +77,24 @@ describe('Beenden mit Sandbox-Projekten im Zusammenbau', () => {
     await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce(), { timeout: 9_000 })
     expect(started.order).toContain('git.stand')
     expect(existsSync(path)).toBe(true)
+  })
+
+  it('Text, den nur Minimap hält, bleibt samt Sandbox, auch über das Aufräumen des nächsten Starts', async () => {
+    const { emit, spy, own, git, path } = await withSandbox(0)
+    const data = createAppData((name) => absolutePath(join(run.folder, name)))
+    const draft = { path: 'notiz.md', expected: null, draft: { text: 'Gedanke', baseHash: null } }
+    expect(writeMarkdownDraft(data, absolutePath(path), draft)).toHaveProperty('revision')
+    emit('will-quit', { preventDefault: vi.fn() })
+    await vi.waitFor(() => expect(spy.quit).toHaveBeenCalledOnce(), { timeout: 9_000 })
+    expect(existsSync(path)).toBe(true)
+    started.order.length = 0
+    const next = fakeShell()
+    const composed = compose({ ...own, files: environmentFiles, sandbox: { ...own.sandbox, git } }, next.shell)
+    const listed = async () => await next.invoke('sandbox.orphans', PAGE)
+    await vi.waitFor(async () => expect(await listed()).toMatchObject([{ path }]), { timeout: 5_000 })
+    expect(existsSync(path)).toBe(true)
+    expect(readMarkdownDraft(data, absolutePath(path), 'notiz.md')).toMatchObject({ draft: { text: 'Gedanke' } })
+    composed.dispose()
   })
 
   it('hält eine andere Instanz die Sperre, fragt und löscht das Beenden nichts', async () => {

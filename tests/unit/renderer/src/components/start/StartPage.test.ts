@@ -362,7 +362,7 @@ describe('Sandbox-Projekt auf der Startseite (ADR 0045)', () => {
 })
 
 describe('Änderungen der Sandboxes (sandbox-projekt/03)', () => {
-  const counts = (total: number) => ({ commits: total, stashes: 0, files: 0, worktrees: 0, total })
+  const counts = (total: number) => ({ commits: total, stashes: 0, files: 0, drafts: 0, worktrees: 0, total })
 
   it('zeigt die Liste sofort, die Änderungen danach und beim Zurückkommen neu', async () => {
     let answer!: (reply: ReturnType<typeof counts>) => void

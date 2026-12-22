@@ -51,6 +51,18 @@ describe('Native Sessions eines Ordners', () => {
     expect(running.stop).not.toHaveBeenCalled()
   })
 
+  it('zählt Entwürfe mit Inhalt darin, leere und die anderer Ordner nicht (ADR 0045, Entscheidung 9)', () => {
+    const draft = (folder: string, text: string) => {
+      const one = item(folder)
+      const entry = { ...one.entry, draft: { revision: 'r', text, quote: '', items: [], references: [] } }
+      return { ...one, entry }
+    }
+    const items = { a: draft('/box', 'Idee'), b: draft('/box/tief', ' '), c: draft('/boxen', 'x'), d: item('/box') }
+    expect(work(items).draftsIn(inBox)).toBe(1)
+    const broken = nativeFolderWork(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn(), vi.fn())
+    expect(broken.draftsIn(inBox)).toEqual({ reason: 'unreadable' })
+  })
+
   it('meldet eine Session, die nicht aufhört', async () => {
     expect(await work({ stuck: item('/box', 'active', true) }).end(inBox)).toBe(false)
   })

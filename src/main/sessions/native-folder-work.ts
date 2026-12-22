@@ -6,7 +6,7 @@ import type { NativeEntry } from './native-store'
 
 /** Was das Löschen eines Ordners von einer Session im Register braucht. */
 interface FolderItem {
-  readonly entry: Pick<NativeEntry, 'environment' | 'cwd'>
+  readonly entry: Pick<NativeEntry, 'environment' | 'cwd' | 'draft'>
   readonly snapshot: Pick<NativeSnapshot, 'phase'>
   running(): boolean
   stop(): Promise<void>
@@ -15,6 +15,10 @@ interface FolderItem {
 }
 
 type Inside = (folder: string) => boolean
+
+/** Ob im Entwurf etwas steht, das nur er hat: Geschriebenes, Zitiertes, Vorgemerktes oder ein Plan. */
+const isWritten = ({ draft }: FolderItem['entry']): boolean =>
+  !!draft && (draft.text.trim() !== '' || draft.quote.trim() !== '' || draft.items.length > 0 || !!draft.plan)
 
 export function nativeFolderWork<T extends FolderItem>(
   registry: () => NativeReply<Map<SessionId, T>>,
@@ -35,6 +39,11 @@ export function nativeFolderWork<T extends FolderItem>(
     isOpen: (inside: Inside): boolean => open(inside).length > 0,
     /** Wie viele darin gerade arbeiten; eine freie zählt nicht. */
     runningIn: (inside: Inside): number => itemsIn(inside).filter(([, item]) => item.running()).length,
+    /** Wie viele darin einen Entwurf halten; ein Register, das sich nicht lesen lässt, ist nie „keiner“. */
+    draftsIn(inside: Inside): number | { reason: 'unreadable' } {
+      if ('reason' in registry()) return { reason: 'unreadable' }
+      return itemsIn(inside).filter(([, { entry }]) => isWritten(entry)).length
+    },
     /** Schließt nur die freien; keine Arbeit hört auf. */
     async closeIdle(inside: Inside): Promise<void> {
       const idle = open(inside).filter(([, item]) => !item.running())

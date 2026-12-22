@@ -7,6 +7,7 @@ import { containsPath, cwdMatches, pathPlatformFor } from '../../shared/path-con
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
+import type { FolderData } from '../ports/folder-data'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { RecentEnvironments } from '../ports/recents'
@@ -77,6 +78,23 @@ interface Host {
   dialog: Pick<DialogHost, 'chooseFolder'>
   recents: Pick<RecentEnvironments, 'remember'>
   running: () => RunningWork
+}
+
+/** Was der Nutzer zu Ordnern schrieb und nur Minimap hält: in den Dateien der App und in den Entwürfen nativer Chats. */
+export function unsavedTexts(
+  { platform, sandbox }: Pick<Needs, 'platform' | 'sandbox'>,
+  { appFiles, log, running }: Pick<Host, 'appFiles' | 'log' | 'running'>
+): FolderData['unsaved'] {
+  const paths = pathPlatformFor(platform.id)
+  const data = sandbox.data(appFiles.file, log, paths)
+  return async (folders) => {
+    const chats = running().nativeSessions.inFolders.draftsIn((path) =>
+      folders.some((folder) => containsPath(folder, path, paths))
+    )
+    if (typeof chats === 'object') return chats
+    const stored = await data.unsaved(folders)
+    return typeof stored === 'object' ? stored : chats + stored
+  }
 }
 
 /** Die beiden Wege, auf denen eine Sandbox endet. Sie teilen sich die Prüfung: Nie läuft beides zugleich. */

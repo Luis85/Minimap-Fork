@@ -12,7 +12,7 @@ import { createSandboxChanges } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 
 const TIMEOUT = { timeout: 60_000 }
-const none = { commits: 0, stashes: 0, files: 0, worktrees: 0, total: 0 }
+const none = { commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: 0, total: 0 }
 
 let temp = ''
 let path: AbsolutePath
@@ -34,7 +34,7 @@ const write = (name: string, text = 'neu\n') => writeFile(join(path, name), text
 function changes() {
   const log = { error: vi.fn() }
   const markerOf = async () => ({ version: 1 as const, id: 'abc234', createdAt: 1, profile: 'profil', firstCommit })
-  return createSandboxChanges({ git: sandboxGit({ runGit }), markerOf, log })(path)
+  return createSandboxChanges({ git: sandboxGit({ runGit }), markerOf, unsaved: async () => 0, log })(path)
 }
 
 beforeEach(async () => {

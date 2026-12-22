@@ -50,7 +50,7 @@ describe('RecentCard', () => {
   })
 
   describe('Sandbox-Projekt (sandbox-projekt/03)', () => {
-    const counts = (total: number) => ({ commits: 0, stashes: 0, files: total, worktrees: 0, total })
+    const counts = (total: number) => ({ commits: 0, stashes: 0, files: total, drafts: 0, worktrees: 0, total })
     /** Die Angaben der Karte als Wörter. */
     const details = async (props: object) => {
       const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true }), ...props })

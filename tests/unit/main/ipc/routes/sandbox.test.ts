@@ -18,7 +18,7 @@ const orphan = absolutePath('/sandboxes/sandbox-abc235')
 
 function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILURES)[number] }) {
   const openEnvironment = vi.fn(async () => {})
-  const changesOf = vi.fn(async () => ({ commits: 1, stashes: 0, files: 2, worktrees: 0, total: 3 }))
+  const changesOf = vi.fn(async () => ({ commits: 1, stashes: 0, files: 2, drafts: 0, worktrees: 0, total: 3 }))
   const orphans = {
     list: () => [{ path: orphan, name: 'Sandbox', createdAt: 1, notDeleted: false }],
     find: (asked: string) => (asked === orphan ? orphan : undefined),

@@ -45,6 +45,7 @@ export function agent(cwd: unknown, changes: Partial<ListedAgent> = {}): ListedA
 export const changed = (files: number): SandboxChangesReply => ({
   commits: 0,
   stashes: 0,
+  drafts: 0,
   files,
   worktrees: 0,
   total: files

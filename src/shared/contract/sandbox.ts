@@ -17,7 +17,7 @@ const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
 const changes = schemaOf<SandboxChangesReply>()(
   v.union([
-    v.object({ commits: count, stashes: count, files: count, worktrees: count, total: count }),
+    v.object({ commits: count, stashes: count, files: count, drafts: count, worktrees: count, total: count }),
     v.object({ reason: v.literal('unknown') })
   ])
 )

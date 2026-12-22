@@ -4,55 +4,22 @@ import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { AbsolutePath } from '../../../shared/brands'
-import { containsPath, folderKey, type PathPlatform } from '../../../shared/path-containment'
+import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { sha256OfText } from '../node-hash'
+import { isOwned, keyMatcher, pathMatcher, tupleOf, type Matcher } from './folder-match'
 import { EXTENSION_RULE, FOLDER_RULES, type Place, type Rule } from './folder-rules'
+import { textsIn } from './folder-texts'
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
-/** Ob ein Text einen der Ordner nennt: als Pfad, als Schlüssel mit Pfad darin oder als Hash. */
-interface Matcher {
-  isPath(text: string): boolean
-  isKey(key: string): boolean
-}
-
-/** Ein Schlüssel wie `["<Umgebung>","<Ticket>"]`. */
-function tupleOf(key: string): unknown[] {
-  if (!key.startsWith('[')) return []
-  try {
-    const parsed: unknown = JSON.parse(key)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function pathMatcher(folders: readonly string[], platform: PathPlatform): Matcher['isPath'] {
-  // `folderKey` faltet unter Windows mehr als A bis Z; darum zählt auch der Vergleich der gefalteten Pfade.
-  const folded = folders.map((folder) => folderKey(folder, platform))
-  return (text) =>
-    folders.some((folder) => containsPath(folder, text, platform)) ||
-    folded.some((folder) => containsPath(folder, folderKey(text, platform), platform))
-}
-
-const keyMatcher = (isPath: Matcher['isPath'], hashes: ReadonlySet<string>): Matcher => ({
-  isPath,
-  isKey: (key) =>
-    hashes.has(key) ||
-    isPath(key.replace(/^(?:folder|last):/, '')) ||
-    tupleOf(key).some((part) => typeof part === 'string' && isPath(part))
-})
-
 /** Der Behälter ohne die Einträge der Ordner; derselbe, wenn keiner dabei war. */
-function without(container: unknown, { owner = [], isPath, empties }: Place, matcher: Matcher): unknown {
-  const owned = (entry: unknown): boolean =>
-    isPath && typeof entry === 'string'
-      ? matcher.isPath(entry)
-      : isRecord(entry) && owner.some((field) => typeof entry[field] === 'string' && matcher.isPath(entry[field]))
+function without(container: unknown, place: Place, matcher: Matcher): unknown {
+  const { empties } = place
+  const owned = (entry: unknown): boolean => isOwned(entry, place, matcher)
   if (Array.isArray(container)) return container.some(owned) ? container.filter((entry) => !owned(entry)) : container
   if (!isRecord(container)) return container
   const gone = new Set(Object.keys(container).filter((key) => matcher.isKey(key) || owned(container[key])))
@@ -186,6 +153,15 @@ export function jsonFolderData(
   }
 
   return {
+    async unsaved(folders) {
+      const matcher = keyMatcher(pathMatcher(folders, platform), new Set())
+      try {
+        return textsIn((name) => data.readChecked(name), matcher)
+      } catch (error) {
+        log.error('folder-data.unsaved', error)
+        return { reason: 'unreadable' }
+      }
+    },
     async plan(folders) {
       const isPath = pathMatcher(folders, platform)
       const rules = await ruled()

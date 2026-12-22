@@ -21,7 +21,7 @@ async function mountPage(sandbox: NonNullable<FakeApiOverrides['sandbox']> = {})
       sandbox: {
         orphans: async () => [],
         removing: async () => [],
-        changes: async () => ({ commits: 0, stashes: 0, files: 2, worktrees: 1, total: 3 }),
+        changes: async () => ({ commits: 0, stashes: 0, files: 2, drafts: 0, worktrees: 1, total: 3 }),
         work: async () => ({ sessions: 1, terminals: 0 }),
         ...sandbox
       }
