@@ -15,7 +15,6 @@ interface RemovalQuestion {
 
 /** „Sandbox löschen …“ (sandbox-projekt/08): nachsehen, fragen, löschen. */
 export function useSandboxRemoval() {
-  const sandboxes = useSandboxStore()
   const question = ref<RemovalQuestion>()
   /** Diese sieht Minimap gerade an; bis dahin fragt nichts. */
   const checking = ref<string>()
@@ -38,7 +37,7 @@ export function useSandboxRemoval() {
   async function remove(): Promise<ActionFailure | undefined> {
     const asked = question.value
     question.value = undefined
-    return asked && sandboxRemoved(() => sandboxes.remove(asked.path))
+    return asked && sandboxRemoved(() => useSandboxStore().remove(asked.path))
   }
 
   return { question, checking, ask, remove, cancel: (): void => void (question.value = undefined) }
