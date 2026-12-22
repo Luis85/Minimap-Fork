@@ -192,7 +192,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   list: Sessions
   opener: EnvironmentOpener
   /** Sandbox-Projekte (ADR 0045). */
-  sandboxes: import('../../sandbox').Sandboxes
+  sandboxes: import('../../sandbox').Sandboxes & { changesOf: import('../../sandbox').SandboxChangesOf }
   language: AppLanguage
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */

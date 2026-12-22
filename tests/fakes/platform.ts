@@ -59,9 +59,13 @@ const CHECKED_IN = ['.minimap/worktree.json']
 
 /**
  * Das Repository einer neuen Sandbox (ADR 0045), nur im Ordner, in dem sie entsteht: `init` legt `.git` mit dem Branch
- * `main` an, `add` und `commit` gelingen, `rev-parse` nennt einen Hash.
+ * `main` an, `add` und `commit` gelingen, `rev-parse` nennt einen Hash. Eine fertige Sandbox ist immer unverändert.
  */
 async function sandboxAnswer(args: readonly string[], cwd: string | undefined): Promise<RecordedGit | undefined> {
+  if (cwd && args.includes('--git-dir=.git') && basename(dirname(cwd)) === 'Sandboxes') {
+    if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
+    return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+  }
   if (!cwd || !basename(dirname(cwd)).startsWith('.anlegen-')) return undefined
   if (args.includes('init')) {
     await mkdir(join(cwd, '.git'))

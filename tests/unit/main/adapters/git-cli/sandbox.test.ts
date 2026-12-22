@@ -16,6 +16,7 @@ const ok = (stdout = ''): GitRun => ({ stdout, stderr: '', exitCode: 0 })
 const hash = 'a'.repeat(40)
 const commit = { message: 'eins', excluded: ['.minimap/sandbox.json'] }
 
+/** Der Befehl hinter den Optionen von `git`. */
 const commandOf = (args: readonly string[]): string =>
   args.find((arg, index) => !arg.startsWith('-') && args[index - 1] !== '-c') ?? args[0] ?? ''
 
@@ -61,5 +62,31 @@ describe('Repository einer Sandbox', () => {
   it('weiß vorher, ob Git da ist', async () => {
     expect(await gitWith({ '--version': ok('git version 2.50.0') }).git.ready()).toBe(true)
     expect(await gitWith({ '--version': { reason: 'missing' } }).git.ready()).toBe(false)
+  })
+})
+
+describe('Stand einer Sandbox lesen', () => {
+  const clean = { 'rev-list': ok('0\n'), worktree: ok(`worktree ${'/s/sandbox-abc234'}\0HEAD ${hash}\0\0`) }
+  const read = (answers: Record<string, GitRun>) =>
+    gitWith({ ...clean, ...answers }).git.state(folder, { firstCommit: hash, excluded: commit.excluded })
+
+  it('ist leer, wenn nichts dazukam', async () => {
+    expect(await read({})).toEqual({ commits: 0, stashes: 0, files: 0, worktrees: [] })
+  })
+
+  it.each<[string, Record<string, GitRun>]>([
+    ['Zeitlimit', { status: { reason: 'timeout' } }],
+    ['eine Warnung trotz Erfolg', { status: { stdout: '', stderr: 'warning: could not open directory', exitCode: 0 } }],
+    ['Fehler bei den neuen Dateien', { 'ls-files': { stdout: '', stderr: '', exitCode: 128 } }],
+    ['erster Commit nicht lesbar', { 'cat-file': { stdout: '', stderr: 'fatal: kaputt', exitCode: 128 } }],
+    ['keine Zahl der Commits', { 'rev-list': ok('') }],
+    ['Fehler bei den Stashes', { stash: { stdout: '', stderr: '', exitCode: 1 } }],
+    ['leere Liste der Worktrees', { worktree: ok('') }]
+  ])('nennt einen Grund statt einer Null: %s', async (_name, answers) => {
+    expect(await read(answers)).toMatchObject({ reason: 'failed' })
+  })
+
+  it('sagt, dass Git fehlt', async () => {
+    expect(await read({ status: { reason: 'missing' } })).toEqual({ reason: 'missing' })
   })
 })
