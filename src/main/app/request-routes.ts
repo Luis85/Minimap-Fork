@@ -62,6 +62,7 @@ type DirectRoutes = Pick<
   | 'appFiles'
   | 'list'
   | 'opener'
+  | 'costs'
   | 'sandboxes'
   | 'language'
   | 'claudeReady'
@@ -112,7 +113,6 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
     ),
     imageNetwork: parts.imageNetwork,
-    costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
     sessions: wiring.actions,
     ...nativeTools(parts),

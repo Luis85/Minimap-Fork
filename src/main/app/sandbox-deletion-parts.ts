@@ -4,6 +4,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath, cwdMatches, pathPlatformFor } from '../../shared/path-containment'
+import type { CostParts } from '../costs'
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
@@ -39,6 +40,7 @@ export interface RunningWork {
   terminals: Terminals
   stop: StopDependencies
   nativeSessions: Pick<NativeSessions, 'inFolders'>
+  costBook: Pick<CostParts['book'], 'forget'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   agentProvider: { sessions: Pick<AgentSessions, 'listAgents'> }
   providers: Pick<ProviderRegistry, 'agents'>
@@ -166,7 +168,8 @@ export function sandboxEndings(
     const forget = await data.plan(folders)
     const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))
     return async () => {
-      // Zuerst das Register: Es hält seine Datei im Speicher und schriebe die Einträge sonst wieder hinein.
+      // Zuerst, was seine Datei im Speicher hält und sie später wieder schriebe: das Register und das Kostenbuch.
+      running().costBook.forget(inside)
       const native = running().nativeSessions.inFolders.forget(inside)
       if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
       const { failed } = await forget()

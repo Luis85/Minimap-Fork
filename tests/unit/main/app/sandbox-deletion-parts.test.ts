@@ -76,6 +76,9 @@ function setup() {
         }
       }
     },
+    costBook: {
+      forget: (inside: (folder: string) => boolean) => void calls.push(`kosten ${inside(box)} ${inside(`${box}5`)}`)
+    },
     registry: { environmentPages: () => state.windows.map((path) => ({ environment: { path } })) },
     agentProvider: {
       sessions: {
@@ -173,7 +176,7 @@ describe('fremd oder eigen', () => {
     target.state.startedHere = true
     expect(await target.use(box, never())).toEqual({ use: 'own' })
     expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
-    expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+    expect(target.calls).toEqual([`stop ${sid('s1')}`, 'kosten true false', 'forget true false'])
     expect(target.log.error).not.toHaveBeenCalled()
   })
 
@@ -224,7 +227,7 @@ it('nimmt nach dem Behalten den neuen Ordner ohne Kennzeichen in die Liste und v
   })
   expect(await readFile(join(temp, 'userData', 'environments.json'), 'utf8')).not.toContain('createdAt')
   expect(target.data.read(APP_FILES.recentItems)).toEqual({})
-  expect(target.calls).toEqual(['forget true false'])
+  expect(target.calls).toEqual(['kosten true false', 'forget true false'])
 })
 
 it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dort arbeitet', async () => {
@@ -238,7 +241,7 @@ it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dor
   expect(await target.keeping.move(box, place, ending)).toEqual({ reason: 'foreign-writer' })
   target.state.startedHere = true
   expect(await target.keeping.move(box, place, ending)).toMatchObject({ kept: true, gaps: [] })
-  expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+  expect(target.calls).toEqual([`stop ${sid('s1')}`, 'kosten true false', 'forget true false'])
 })
 
 it('zählt fürs Beenden gelistete, direkte und native Sessions einmal und Shells mit Programm (sandbox-projekt/09)', async () => {
