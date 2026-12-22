@@ -11,7 +11,13 @@ import {
   type ObjectType,
   type ObjectEntry
 } from './ecs-objects'
-import { emptyModel, markingCopySchema, productModelSchema, type ProductModel } from './product-model'
+import {
+  emptyModel,
+  sourceBaselineSchema,
+  markingCopySchema,
+  productModelSchema,
+  type ProductModel
+} from './product-model'
 
 // Die Hülle begrenzt das gesamte Dokument. Unbekannte oder nicht lesbare
 // Einträge bleiben im Original erhalten und gelangen nicht ins Arbeitsmodell.
@@ -21,6 +27,12 @@ const format = v.strictObject({ format: v.literal(2), definitions: v.array(slot)
 const decoded = v.pipe(v.string(), v.parseJson())
 const version = v.literal(1)
 const definition = v.variant('kind', [
+  v.strictObject({
+    kind: v.literal('baseline'),
+    id: v.literal('local:markingSources'),
+    version,
+    value: sourceBaselineSchema
+  }),
   v.strictObject({ kind: v.literal('type'), id: address, version, value: objectTypeSchema }),
   v.strictObject({ kind: v.literal('entry'), id: address, version, value: objectEntrySchema }),
   v.strictObject({ kind: v.literal('idea'), id: v.literal('idea'), version, value: productModelSchema.entries.idea }),
@@ -56,6 +68,7 @@ function known(raw: unknown): Known | undefined {
       if (value && row.id.startsWith('group:')) return { ...row, value }
       return
     }
+    case 'baseline':
     case 'idea':
     case 'copy':
       return row
@@ -167,6 +180,9 @@ function viewOf(byId: ReadonlyMap<string, Known>) {
       case 'idea':
         model.idea = row.value
         break
+      case 'baseline':
+        model.sourceBaseline = row.value
+        break
       case 'copy':
         model.copy = row.value
         break
@@ -237,6 +253,8 @@ function convert(model: ProductModel, revision: number, previous?: Revision) {
     if (!value) return
     rows.push({ kind: 'decision', id: 'local:decisionDraft', version: 1, value })
   }
+  if (model.sourceBaseline)
+    rows.push({ kind: 'baseline', id: 'local:markingSources', version: 1, value: model.sourceBaseline })
   if (model.copy) rows.push({ kind: 'copy', id: 'local:assignTarget', version: 1, value: model.copy })
   return rows
 }

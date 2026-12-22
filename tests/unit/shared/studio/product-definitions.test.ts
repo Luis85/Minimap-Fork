@@ -124,3 +124,19 @@ it('behält beim Ändern der ersten von zwei identischen Gruppen beide Kennungen
   expect(next?.model.groupIds).toEqual(['group:1:0', 'group:1:1', 'group:2:2'])
   expect(encodeProductRevision({ ...view.model, groupIds: ['group:foreign'] }, 2, view)).toBeUndefined()
 })
+
+it('behält den Vergleichsstand über Speichern und Wiederöffnen unabhängig vom Layout', () => {
+  const sourceBaseline = { code: 'v1', test: 'v2', docs: null }
+  const before = readProductRevision(encodeProductRevision({ ...emptyModel(), sourceBaseline }, 1))
+  expect(before?.model.sourceBaseline).toEqual(sourceBaseline)
+  const after = readProductRevision(encodeProductRevision({ ...before!.model, groups: [group('A')] }, 2, before))
+  expect(after?.byId.get('local:markingSources')).toMatchObject({ version: 1, value: sourceBaseline })
+  expect(
+    readProductRevision(
+      JSON.stringify({
+        format: 2,
+        definitions: [{ id: 'local:markingSources', kind: 'baseline', version: 2, value: sourceBaseline }]
+      })
+    )?.model.sourceBaseline
+  ).toBeUndefined()
+})

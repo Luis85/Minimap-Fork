@@ -241,3 +241,10 @@ Ablehnung, Ladefehler, Versionswechsel und Widerruf prüfen `tests/unit/main/stu
 1. Projektkarte öffnen, dann im Studio das Produktmodell und „Laufzeiten“ wählen.
 2. Unter „Ereignisabos“ das abgemeldete Ticket-Abo auswählen und dessen Filter prüfen.
 3. Nur aktive Registrierungen anzeigen. Die Auswahl verschwindet. Nach Aktualisierung gibt es genau ein aktives Abo für den Abruf der Laufzeiten.
+
+## 14. Vergleichsstand prüfen
+
+`quellenvergleich.e2e.mjs` · Die Revision einer Beispielregel über die Grenze zwischen Produktmodell und Dateisystem verfolgen.
+
+1. Im Studio unter Laufzeiten die lokale Regel prüfen, als Vergleichsstand vormerken und das Modell speichern.
+2. Modell verlassen, die Datei von außen ändern und erneut öffnen. Die Quellenprüfung fordert zum erneuten Test auf. Auch ein zweiter Abruf behält den gespeicherten Stand als Bezug.

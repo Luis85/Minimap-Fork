@@ -1,4 +1,14 @@
 export const modelEvidence = {
+  baseline: 'Vergleich mit der gespeicherten Fassung. „Quellen prüfen“ liest den aktuellen Stand.',
+  previous: 'Vergleichsstand',
+  pin: 'Als Vergleichsstand vormerken',
+  staged: 'Speichere das Produktmodell, um den Vergleichsstand zu übernehmen. Das bestätigt keinen Testlauf.',
+  unavailable: 'Stand unbekannt. Prüfe, ob die Quelle erreichbar und eindeutig ist.',
+  review: {
+    code: 'Markierungsregel erneut testen.',
+    test: 'Geänderten Test ausführen.',
+    docs: 'Anforderung mit der Regel abgleichen.'
+  },
   impact: {
     title: 'Was wäre betroffen?',
     uses: 'Verwendung',

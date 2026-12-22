@@ -1,4 +1,14 @@
 export const modelEvidence = {
+  baseline: 'Comparing against the saved baseline. Check sources to read the current state.',
+  previous: 'Baseline',
+  pin: 'Use as draft baseline',
+  staged: 'Save the product model to keep this baseline. This does not confirm a test run.',
+  unavailable: 'Unknown revision. Check that the source is accessible and unambiguous.',
+  review: {
+    code: 'Retest the marking rule.',
+    test: 'Run the updated test.',
+    docs: 'Compare the requirement with the rule.'
+  },
   impact: {
     title: 'What would be affected?',
     uses: 'Usage',

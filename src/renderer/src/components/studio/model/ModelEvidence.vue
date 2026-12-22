@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { sourceBaseline } from './source-baseline'
+import type { SourceBaseline } from '../../../../../shared/studio/product-model'
+import { computed, inject, ref, watch } from 'vue'
 import { currentLanguage } from '../../../composables/use-i18n'
 import { useStudioModelStore } from '../../../stores/studio-model'
 import { modelEvidence as de } from '../../../../../shared/i18n/de/model-evidence'
@@ -9,6 +11,7 @@ const props = defineProps<{ environment?: string | undefined }>()
 const emit = defineEmits<{ sources: [kinds: ('code' | 'docs' | 'test')[]] }>()
 const store = useStudioModelStore()
 const t = computed(() => ({ de, en })[currentLanguage()])
+const baseline = inject(sourceBaseline, undefined)
 const kinds = ['code', 'test', 'docs'] as const
 type ReadResult = Awaited<ReturnType<typeof store.evidence>>
 type Sources = Extract<ReadResult, { sources: unknown }>['sources']
@@ -53,12 +56,26 @@ async function check() {
     if (request === epoch) state.value = 'error'
   }
 }
+const observed = computed<SourceBaseline>(() => {
+  const at = (kind: (typeof kinds)[number]) => current.value?.find((s) => s.kind === kind)?.revision ?? null
+  return { code: at('code'), test: at('test'), docs: at('docs') }
+})
+const staged = computed(
+  () => baseline?.draft !== undefined && kinds.some((kind) => baseline.draft?.[kind] !== baseline.saved?.[kind])
+)
+// Eine nicht lesbare Quelle darf einen früheren Vergleichsstand nicht löschen.
+const canStage = computed(() => {
+  if (!baseline?.editable || !current.value?.length) return false
+  if (kinds.some((kind) => baseline.saved?.[kind] && !observed.value[kind])) return false
+  return kinds.some((kind) => observed.value[kind] !== baseline.draft?.[kind])
+})
 const rows = computed(() =>
   kinds.map((kind) => {
     const source = current.value?.find((s) => s.kind === kind)
-    const old = previous.value?.find((s) => s.kind === kind)
-    const change = old ? (old.revision === source?.revision ? t.value.same : t.value.changed) : t.value.found
-    return { kind, source, change: previous.value ? change : '' }
+    const reference = baseline?.saved
+    const before = reference ? reference[kind] : previous.value?.find((s) => s.kind === kind)?.revision
+    const change = before ? (before === source?.revision ? t.value.same : t.value.changed) : t.value.found
+    return { kind, source, before, change: reference || previous.value ? change : '' }
   })
 )
 </script>
@@ -69,9 +86,10 @@ const rows = computed(() =>
     <button type="button" class="button quiet" :disabled="!environment || state === 'pending'" @click="check">
       {{ current ? t.repeat : t.check }}
     </button>
+    <p v-if="baseline?.saved">{{ t.baseline }}</p>
     <p v-if="state" role="status">{{ t[state] }}</p>
     <dl v-else-if="current">
-      <template v-for="{ kind, source, change } in rows" :key="kind">
+      <template v-for="{ kind, source, change, before } in rows" :key="kind">
         <dt>{{ t[kind] }}</dt>
         <dd v-if="source">
           <code>{{ source.path }}:{{ source.line }}</code> <span>{{ change }}</span><br /><small>{{
@@ -79,8 +97,16 @@ const rows = computed(() =>
           }}</small>
         </dd>
         <dd v-else>{{ t.missing }}</dd>
+        <dd v-if="before && before !== source?.revision" class="previous">
+          {{ t.previous }} · <small>{{ before }}</small>
+          <div>{{ source ? t.review[kind] : t.unavailable }}</div>
+        </dd>
       </template>
     </dl>
+    <template v-if="baseline && current && !state">
+      <button v-if="canStage" type="button" class="button quiet" @click="baseline.stage(observed)">{{ t.pin }}</button>
+      <p v-if="staged" role="status">{{ t.staged }}</p>
+    </template>
   </section>
 </template>
 <style scoped>
@@ -91,6 +117,9 @@ dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.6em 1em;
+}
+.previous {
+  grid-column: 2;
 }
 dt {
   font-weight: 600;
