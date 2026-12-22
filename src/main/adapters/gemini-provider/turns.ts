@@ -106,6 +106,29 @@ function terminateChild(child: ChildProcess): NodeJS.Timeout {
   return force
 }
 
+type StartFailure = { reason: 'not-installed' | 'failed' }
+
+/** Der Grund eines Startfehlers: fehlt das Programm, ist es nicht installiert. */
+function startFailure(error: unknown): StartFailure {
+  return { reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' }
+}
+
+/** Startet `agy`; ein `agy.cmd` über sein Ziel (Q30), die Argumente samt Prompt unverändert als Liste. */
+function startAgy(binary: string, args: readonly string[], options: GeminiPrintOptions): ChildProcess | StartFailure {
+  const launch = programLaunch(binary, args)
+  if (!launch) return { reason: 'failed' }
+  try {
+    return spawn(launch.file, launch.args, {
+      cwd: options.cwd,
+      ...(options.env && { env: { ...process.env, ...options.env } }),
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true
+    })
+  } catch (error) {
+    return startFailure(error)
+  }
+}
+
 function spawnAgyPrint(
   binary: string,
   args: readonly string[],
@@ -132,22 +155,9 @@ function spawnAgyPrint(
       resolve(result)
     }
 
-    // Ein `agy.cmd` startet über sein Ziel (Q30), die Argumente samt Prompt unverändert als Liste.
-    const launch = programLaunch(binary, args)
-    if (!launch) {
-      resolve({ reason: 'failed' })
-      return
-    }
-    let child: ChildProcess
-    try {
-      child = spawn(launch.file, launch.args, {
-        cwd: options.cwd,
-        ...(options.env && { env: { ...process.env, ...options.env } }),
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true
-      })
-    } catch (error) {
-      resolve({ reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' })
+    const child = startAgy(binary, args, options)
+    if ('reason' in child) {
+      resolve(child)
       return
     }
 
@@ -170,7 +180,7 @@ function spawnAgyPrint(
     })
 
     child.on('error', (error) => {
-      finish({ reason: errorCodeOf(error) === 'ENOENT' ? 'not-installed' : 'failed' })
+      finish(startFailure(error))
     })
     child.on('close', (code) => {
       if (canceled) finish({ reason: 'canceled' })

@@ -6,6 +6,7 @@ import { terminalArgument } from '../../../shared/prompts/encode/terminal'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import type { ReadBranches } from '../../../shared/cli-calls/template'
 import { codexCall } from './call'
+import type { PlatformId } from '../../ports/host-platform'
 
 type Settings = () => { enabled: boolean }
 type Resolve = () => Promise<{ value: string } | { reason: 'incompatible' | 'not-installed' }>
@@ -32,7 +33,9 @@ export function codexTerminal(
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Start gefragt. */
   stored: StoredOverrides = () => ({}),
   /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
-  branches?: ReadBranches
+  branches?: ReadBranches,
+  /** Das System des Starts; den direkten Start gibt es nur unter Windows (`directTerminalOn`). */
+  system: PlatformId = 'win32'
 ): Direct {
   const disabled = { reason: 'unavailable' } as const
   async function executable() {
@@ -56,7 +59,7 @@ export function codexTerminal(
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
       const input = { kind: 'argument', value: argument.value } as const
       const request = { values: {}, input, overrides: stored('codex.terminal') }
-      const plan = await codexCall('codex.terminal', result.value, request, process.platform, { cwd, branches })
+      const plan = await codexCall('codex.terminal', result.value, request, system, { cwd, branches })
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
       return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }

@@ -55,13 +55,13 @@ it('erkennt Antigravity über die Programmsuche, ohne die CLI zu starten (cli-au
   const locate = vi.fn(async (provider: string) =>
     provider === 'antigravity' ? { file: '/opt/agy/bin/agy' } : { reason: 'program-missing' as const }
   )
-  const source = accountQuotas(locate, cliCallsOn({})).find((s) => s.id === 'antigravity')
+  const source = accountQuotas(locate, 'linux', cliCallsOn({})).find((s) => s.id === 'antigravity')
   expect(await source?.installed?.()).toBe(true)
   expect(locate).toHaveBeenCalledWith('antigravity')
-  const missing = accountQuotas(async () => ({ reason: 'program-incompatible' }), cliCallsOn({}))
+  const missing = accountQuotas(async () => ({ reason: 'program-incompatible' }), 'linux', cliCallsOn({}))
   expect(await missing.find((s) => s.id === 'antigravity')?.installed?.()).toBe(false)
   expect(await missing.find((s) => s.id === 'codex')?.read(new AbortController().signal)).toEqual([])
   // Ein `agy.cmd` gilt (Q30): es startet über die Shell.
-  const batch = accountQuotas(async () => ({ file: 'C:\\npm\\agy.cmd' }), cliCallsOn({}))
+  const batch = accountQuotas(async () => ({ file: 'C:\\npm\\agy.cmd' }), 'linux', cliCallsOn({}))
   expect(await batch.find((s) => s.id === 'antigravity')?.installed?.()).toBe(true)
 })

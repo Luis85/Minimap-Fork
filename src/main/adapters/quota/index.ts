@@ -12,6 +12,7 @@ import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
+import type { PlatformId } from '../../ports/host-platform'
 import { programLaunch } from '../agent-programs/batch-launch'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
@@ -49,6 +50,8 @@ async function antigravity(locate: LocateProgram, signal: AbortSignal, stored: S
 
 export function accountQuotas(
   locate: LocateProgram,
+  /** Das System des Starts, wie es der Katalog für `codex.quota` braucht. */
+  system: PlatformId,
   /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
   calls?: CliCalls,
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über den Startdienst. */
@@ -60,7 +63,7 @@ export function accountQuotas(
       id: 'codex',
       async read(signal) {
         const file = await fileOf(locate, 'codex')
-        return file ? codexQuota(file, signal, stored('codex.quota')) : []
+        return file ? codexQuota(file, signal, system, stored('codex.quota')) : []
       }
     },
     {

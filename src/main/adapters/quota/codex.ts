@@ -7,6 +7,7 @@ import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import type { CallPlan, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import { codexCall } from '../codex/call'
+import type { PlatformId } from '../../ports/host-platform'
 
 // Das CLI-Konto bleibt bei der CLI. Kein Zugriff auf auth.json und kein thread/start.
 const requests = [
@@ -18,9 +19,14 @@ const requests = [
   .join('')
 
 /** Der Aufruf aus dem Katalog (`codex.quota`): erbt die ganze Umgebung, die Anfragen gehen auf stdin. */
-export function codexQuota(file: string, signal: AbortSignal, overrides: PathOverrides = {}): Promise<QuotaWindow[]> {
+export function codexQuota(
+  file: string,
+  signal: AbortSignal,
+  system: PlatformId,
+  overrides: PathOverrides = {}
+): Promise<QuotaWindow[]> {
   const input = { kind: 'rpc-items', value: requests } as const
-  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, process.platform)
+  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, system)
   return plan instanceof Promise ? plan.then((ready) => read(file, ready, signal)) : read(file, plan, signal)
 }
 
