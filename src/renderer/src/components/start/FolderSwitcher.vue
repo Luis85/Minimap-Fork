@@ -2,7 +2,7 @@
 /**
  * Der Umschalter des Ordners in der Titelzeile einer Umgebung (app-rahmen/29):
  * Logo, Ordnername und Git-Branch. Er öffnet die zuletzt geöffneten Ordner,
- * „Ordner öffnen …“ und „Startseite“. Ein anderer Ordner öffnet sich in seinem
+ * „Ordner öffnen …“, „Sandbox-Projekt“ und „Startseite“. Ein anderer Ordner öffnet sich in seinem
  * Fenster; dieses bleibt offen und fragt nichts.
  *
  * Das Menü ist Teil der Oberfläche, kein App-Menü des Systems; Tastatur und
@@ -21,11 +21,13 @@ import {
 } from '../../../../shared/commands'
 import type { Environment, RecentEnvironment } from '../../../../shared/environment'
 import { api } from '../../app/api'
-import { readableError, type ReadableError } from '../../errors/readable-error'
+import { readableError } from '../../errors/readable-error'
 import { appShortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { usePopupMenu } from '../../composables/use-popup-menu'
+import { failureText, sandboxFailure, type ActionFailure } from '../../start/start-page'
 import { useGitBranchStore } from '../../stores/git-branch'
+import { useSandboxStore } from '../../stores/sandbox'
 import AppIcon from '../ui/AppIcon.vue'
 import BrandLogo from '../frame/BrandLogo.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
@@ -37,12 +39,13 @@ const texts = computed(() => t.value.environment.titleBar.folder)
 const menuId = useId()
 const folderShortcut = appShortcut.command('open-folder')
 const title = (id: UiCommandId): string => commandTitle(t.value, id)
-/** Die beiden Wege unter den Ordnern, aus dem Register. */
+/** Die Wege unter den Ordnern, aus dem Register. */
 const commands = computed(() => menuEntries(folderMenuCommands, t.value, undefined, api.host.id))
-const icons = { 'folder-choose': 'folder', 'folder-start-page': 'back' } as const satisfies Record<
-  FolderMenuCommandId,
-  string
->
+const icons = {
+  'folder-choose': 'folder',
+  'folder-sandbox': 'spark',
+  'folder-start-page': 'back'
+} as const satisfies Record<FolderMenuCommandId, string>
 
 const store = useGitBranchStore()
 const { branch } = storeToRefs(store)
@@ -69,7 +72,7 @@ async function load(): Promise<void> {
   try {
     recent.value = await api.environments.recent()
   } catch {
-    // Dann zeigt das Menü nur den aktuellen Ordner und die beiden Wege darunter.
+    // Dann zeigt das Menü nur den aktuellen Ordner und die Wege darunter.
     recent.value = []
   }
 }
@@ -96,7 +99,9 @@ async function show(focus: 'current' | 'last' | undefined): Promise<void> {
 /** Ein anderer Ordner öffnet sich oder der Ordnerdialog ist offen; beides meldet der Aufruf erst am Ende. */
 const busy = ref(false)
 /** Das Öffnen scheiterte: ein Hinweis unter dem Knopf, bis er geschlossen wird. */
-const failure = ref<ReadableError>()
+const failure = ref<ActionFailure>()
+/** Es entsteht ein Sandbox-Projekt; nur mit `busy`. */
+const creatingSandbox = ref(false)
 
 async function run(action: () => Promise<void>): Promise<void> {
   if (busy.value) return
@@ -105,7 +110,7 @@ async function run(action: () => Promise<void>): Promise<void> {
   try {
     await action()
   } catch (error) {
-    failure.value = readableError(error)
+    failure.value = { action: 'openFailed', error: readableError(error) }
   } finally {
     busy.value = false
   }
@@ -121,6 +126,14 @@ const runs: Handlers<FolderMenuCommandId, void> = {
   'folder-choose': () => {
     hide(true)
     void run(() => api.environments.chooseBeside())
+  },
+  'folder-sandbox': () => {
+    hide(true)
+    void run(async () => {
+      creatingSandbox.value = true
+      failure.value = await sandboxFailure(() => useSandboxStore().createBeside())
+      creatingSandbox.value = false
+    })
   },
   'folder-start-page': () => {
     hide(true)
@@ -147,14 +160,14 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       <bdi class="name truncate">{{ environment.name }}</bdi>
       <span v-if="busy" class="busy-word" role="status">
         <span class="spinner small" aria-hidden="true"></span>
-        {{ t.start.opening }}
+        {{ creatingSandbox ? t.sandbox.creating : t.start.opening }}
       </span>
       <span v-else-if="branch" class="branch truncate" :title="texts.branch(branch)">{{ branch }}</span>
       <AppIcon name="right" class="small chevron" />
     </button>
     <div v-if="failure" class="failure" role="alert">
-      <p>{{ t.start.openFailed(failure.text) }}</p>
-      <ErrorDetails :error="failure" />
+      <p>{{ failureText(t, failure) }}</p>
+      <ErrorDetails v-if="failure.error" :error="failure.error" />
       <button type="button" class="button quiet" @click="failure = undefined">
         {{ t.environment.view.closeNotice }}
       </button>
