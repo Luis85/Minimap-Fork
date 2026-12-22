@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/tabs.md
   - docs/adr/0040-tabs-im-hauptbereich.md
@@ -33,3 +34,4 @@ Plan: Entscheidung 9; Regeln „The Word Beside the Colour“ in DESIGN.md, Ents
 
 ## Comments
 - 2026-12-20: Übergabe an den Autopilot.
+- 2026-12-22: Gebaut in Welle 3 (78cf95028, 9f8358b31, 8614f771a, 6aba95f00), Prüfung am Ende. Zählregel `frame/tab-attention.ts` (wie `sessionsNeedingYou`), `TabStatus.vue` mit Punkt und Wort, unter 200 px Punkt und Zahl, Wort im Namen und Tooltip; Ansage über die eine Live-Region, gebündelt in 1 s („A und B brauchen dich“, ab drei „n Tabs brauchen dich“), nichts beim Laden, nichts für den vorderen Tab, ein neuer Tab ab seinem ersten Wert bekannt. E2E-Erwartungen in `06/im-losen-tab-nachsehen` und `06/anordnung-behalten` angepasst (Nordlicht-Session „Navigation abstimmen“ wartet), lokal nicht gelaufen.
