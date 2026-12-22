@@ -116,3 +116,14 @@ export interface TemplateVariable {
   /** Der Wert; `undefined`: ohne Wert, die Vorlage bekommt dort einen leeren Text. */
   resolve(context: TemplateContext): string | undefined
 }
+
+/**
+ * Was der Hauptprozess für die Beispielwerte im Katalog der Variablen liest (cli-aufrufe/38): Umgebung, Datum und
+ * Branch mit Basis, im Worktree als Worktree. Ticket, Feature, Epic und Konfiguration hat die Oberfläche schon.
+ */
+export interface TemplateExample {
+  environment: { name: string; path: string }
+  date: string
+  git?: { branch: string; base: string } | undefined
+  worktree?: { name: string; branch: string; base: string } | undefined
+}
