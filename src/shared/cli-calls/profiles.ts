@@ -103,8 +103,10 @@ export const CLAUDE_BACKGROUND_PROFILES: readonly ProfileEntry[] = [
 ]
 
 /**
- * Dieselbe Abbildung für `claude --bg` über Pipes (`claude.background`), dort fest (Q28): Die Antwort an
- * Hintergrund-Sessions erwartet einen bekannten Modus (`CLAUDE_RESPAWN_FLAGS`), also ändert keine Abweichung ihn.
+ * Dieselbe Abbildung für `claude --bg` über Pipes (`claude.background`), dort fest (Q28): keine eigene Abweichung.
+ * Die Werte kommen mit den Abweichungen aus `claude.terminal` (`profilesFrom`, Q44), damit jeder Dialogstart, über
+ * Pipes wie im Terminal, denselben Modus nimmt. Die Antwort an Hintergrund-Sessions prüft gegen `claude.turn`
+ * (`respawnModes`); eine Session aus dem Dialog hat dessen Isolation nicht und bekommt dort ohnehin keine Antwort.
  */
 export const CLAUDE_BACKGROUND_START_PROFILES: readonly ProfileEntry[] = fixed(CLAUDE_BACKGROUND_PROFILES)
 

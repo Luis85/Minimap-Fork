@@ -36,6 +36,21 @@ export function profileTable(id: string): ProfileTable {
   return { rows: path?.profiles ?? [], entries: path?.entries ?? [] }
 }
 
+/** Der Weg, dessen Abbildung mit Abweichungen die Werte des Profils gibt (Q44): `profilesFrom` oder er selbst. */
+export const profileSource = (id: string): string => cliCallPath(id)?.profilesFrom ?? id
+
+/**
+ * Die gespeicherten Abweichungen, wie ein Start oder die Vorschau eines Wegs sie nimmt: die Abweichungen der Profile
+ * vom Weg in `profilesFrom` (Q44), die übrigen vom Weg selbst. Eigene Abweichungen der Profile dort wirken nicht.
+ */
+export function withProfileSource(id: string, of: (path: string) => PathOverrides): PathOverrides {
+  const source = profileSource(id)
+  if (source === id) return of(id)
+  const { profiles: _own, ...rest } = of(id)
+  const { profiles } = of(source)
+  return { ...rest, ...(profiles && { profiles }) }
+}
+
 /** Wo die Abweichungen der Zeilen mit oder ohne Shell eines Profils stehen (Q42). */
 export const profileKey = (profile: ProfileId, shell = false): ProfileKey => (shell ? `${profile}+shell` : profile)
 
@@ -88,9 +103,10 @@ export function profileOverridesProblem(
   profile: ProfileId,
   overrides: Pick<PathOverrides, 'profiles'>
 ): CliCallReason | undefined {
+  const source = profileSource(id)
   for (const shell of [false, true])
     for (const [entry, value] of Object.entries(overrides.profiles?.[profileKey(profile, shell)] ?? {})) {
-      const problem = profileEntryProblem(id, profile, entry, value, shell)
+      const problem = profileEntryProblem(source, profile, entry, value, shell)
       if (problem && problem !== 'unknown') return problem
     }
   return undefined
@@ -99,13 +115,14 @@ export function profileOverridesProblem(
 /**
  * Die wirksamen Werte des gewählten Profils eines Wegs: die Abbildung, darüber die gültigen Abweichungen je Zeile. Für
  * die Zusammensetzung und für die Prüfungen der Adapter (Modus und Werkzeuge im `init` von Claude), damit beide
- * denselben Wert nehmen. `undefined` wie bei `profileValues`.
+ * denselben Wert nehmen; mit `profilesFrom` die Abbildung jenes Wegs (Q44). `undefined` wie bei `profileValues`.
  */
 export function effectiveProfile(
   id: string,
   chosen: ChosenProfile,
   overrides: Pick<PathOverrides, 'profiles'>
 ): CallValues | undefined {
-  const own = (shell: boolean) => usable(id, chosen.id, overrides.profiles?.[profileKey(chosen.id, shell)], shell)
-  return profileValues(profileTable(id).rows, chosen, own(false), own(true))
+  const source = profileSource(id)
+  const own = (shell: boolean) => usable(source, chosen.id, overrides.profiles?.[profileKey(chosen.id, shell)], shell)
+  return profileValues(profileTable(source).rows, chosen, own(false), own(true))
 }

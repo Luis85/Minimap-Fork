@@ -145,6 +145,7 @@ export const cliCalls: Messages['cliCalls'] = {
     resetProfiles: 'Reset profiles',
     /** Der Wert gilt nur mit der Unterwahl `shell` (Claude-Chat) oder dem Shell-Werkzeug (Codex). */
     withShell: 'with shell',
+    profilesFrom: (path: string) => `from ${path}`,
     /** Turn-`full`: die Regeln aus `settings.json` des Nutzers, erst zur Laufzeit bekannt. */
     userRules: 'User rules',
     /** Namen der Modi zur Wahl, die der Dialog „Neue Session“ nicht kennt (Q41: `default` im Chat und Turn). */

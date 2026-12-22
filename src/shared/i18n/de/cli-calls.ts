@@ -146,6 +146,8 @@ export const cliCalls = {
     resetProfiles: 'Profile zurücksetzen',
     /** Der Wert gilt nur mit der Unterwahl `shell` (Claude-Chat) oder dem Shell-Werkzeug (Codex). */
     withShell: 'mit Shell',
+    /** Die Werte des Profils kommen aus dem Profil eines anderen Wegs (Q44: `claude --bg` aus „Terminal“). */
+    profilesFrom: (path: string) => `aus ${path}`,
     /** Turn-`full`: die Regeln aus `settings.json` des Nutzers, erst zur Laufzeit bekannt. */
     userRules: 'Nutzerregeln',
     /** Namen der Modi zur Wahl, die der Dialog „Neue Session“ nicht kennt (Q41: `default` im Chat und Turn). */

@@ -57,6 +57,7 @@ const profiles = v.array(
     profile: profileId,
     warns: v.boolean(),
     locked: v.boolean(),
+    from: v.optional(v.string()),
     rows: v.array(
       v.object({
         entry: v.string(),

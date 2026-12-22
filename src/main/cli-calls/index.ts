@@ -4,7 +4,8 @@
  * mit der Umgebung der Plattform oder als Befehl für die PTY. Kein Anbieter baut Argumente selbst.
  * Programm und Umgebung löst die Plattform hinter dem Port auf (cli-aufrufe/07); die gespeicherten Abweichungen je Weg
  * (`stored`, cli-aufrufe/08) fragt jeder Start neu, so wirkt eine Änderung auf den nächsten Start; ebenso die
- * wirksame Abbildung eines Profils (`profile`, cli-aufrufe/29), die die Prüfungen der Adapter nehmen.
+ * wirksame Abbildung eines Profils (`profile`, cli-aufrufe/29), die die Prüfungen der Adapter nehmen. Die Abweichungen
+ * der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44: `claude --bg` folgt dem Terminalprofil).
  *
  * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
  * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Er nimmt die
@@ -17,7 +18,7 @@
  */
 import { composeCall } from '../../shared/cli-calls/compose'
 import { inheritance } from '../../shared/cli-calls/environment'
-import { effectiveProfile } from '../../shared/cli-calls/profile-overrides'
+import { effectiveProfile, withProfileSource } from '../../shared/cli-calls/profile-overrides'
 import type {
   CallPlan,
   CallRequest,
@@ -67,8 +68,10 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
 
 const HELP_LIMIT = 131072
 
-export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({}), branches?: ReadBranches): CliCalls {
+export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}), branches?: ReadBranches): CliCalls {
   let lastHelp: string | undefined
+  // Die Abweichungen der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44).
+  const stored: StoredOverrides = (path) => withProfileSource(path, given)
 
   /**
    * `claude --help` über die Probe des Katalogs mit ihren Abweichungen (etwa `safe-mode`, Q29); `undefined`, wenn sie
@@ -132,8 +135,9 @@ export function createCliCalls(cli: AgentCli, stored: StoredOverrides = () => ({
  * Ein Startdienst, der schon gebaut ist, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08): Der Zusammenbau
  * kennt sie erst nach den Teilen der Plattform (`AppParts.claudeCalls`). Ohne `stored` bleibt er, wie er ist.
  */
-export function withStoredOverrides(calls: CliCalls, stored?: StoredOverrides): CliCalls {
-  if (!stored) return calls
+export function withStoredOverrides(calls: CliCalls, given?: StoredOverrides): CliCalls {
+  if (!given) return calls
+  const stored: StoredOverrides = (path) => withProfileSource(path, given)
   const withStored = (path: string, request: CallRequest): CallRequest => ({
     ...request,
     overrides: merged(stored(path), request.overrides)

@@ -4,7 +4,7 @@
  * hängt nur am Profil, nie an einer Abweichung (Q11, Q16). Ollama steht unter `OLLAMA_TABLE`, nur lesend.
  */
 import { profileLoosening, type ProfileConsequence } from './profile-loosening'
-import { profileEntryProblem, profileKey, profileTable } from './profile-overrides'
+import { profileEntryProblem, profileKey, profileSource, profileTable } from './profile-overrides'
 import { offeredProfiles } from './profiles'
 import type { CallEntry, CallValue, PathOverrides, ProfileEntry, ProfileId, ProfileSource } from './types'
 
@@ -26,6 +26,8 @@ export interface ProfilePreview {
   readonly warns: boolean
   /** Kein Wert einstellbar (`read-only`, Codex-RPC, Ollama, `claude.background`). */
   readonly locked: boolean
+  /** Der Weg, aus dessen Profil die Werte kommen (Q44, `profilesFrom`); fehlt, wenn es der eigene ist. */
+  readonly from?: string
   readonly rows: readonly ProfileRowPreview[]
 }
 
@@ -57,8 +59,20 @@ function rowPreview(id: string, row: ProfileEntry, entries: readonly CallEntry[]
   } satisfies ProfileRowPreview
 }
 
-/** Die Profile eines Wegs (oder von Ollama) mit ihren gespeicherten Abweichungen; leer ohne Abbildung. */
+/** Ein Profil, dessen Werte aus `from` kommen: hier nicht einstellbar, ohne Folge einer Lockerung. */
+function inherited(item: ProfilePreview, from: string): ProfilePreview {
+  const rows = item.rows.map(({ loosens: _loosens, ...row }) => ({ ...row, state: 'locked' as const }))
+  return { ...item, locked: true, from, rows }
+}
+
+/**
+ * Die Profile eines Wegs (oder von Ollama) mit ihren gespeicherten Abweichungen; leer ohne Abbildung. Nimmt der Weg die
+ * Werte aus einem anderen (`profilesFrom`, Q44), zeigt er dessen wirksame Werte gesperrt, mit `from`; `overrides`
+ * sind dann die jenes Wegs (`withProfileSource`).
+ */
 export function previewProfiles(id: string, overrides: PathOverrides): ProfilePreview[] {
+  const source = profileSource(id)
+  if (source !== id) return previewProfiles(source, overrides).map((item) => inherited(item, source))
   const { rows, entries } = profileTable(id)
   return offeredProfiles(rows).map((profile) => {
     const own = rows.filter((row) => row.profile === profile).map((row) => rowPreview(id, row, entries, overrides))

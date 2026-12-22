@@ -108,3 +108,18 @@ it('füllt gespeicherte Zusatzargumente und Zusatzvariablen mit dem Kontext des 
   const command = calls.terminal('claude.terminal', started)
   expect('args' in command && command.args).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap/docs']))
 })
+
+it('der Start über Pipes nimmt die Abweichung des Terminalprofils (Q44), die eigene der Profile nicht', async () => {
+  const runClaude = vi.fn<ClaudeProcess['runClaude']>(async () => ({ stdout: '', stderr: '', exitCode: 0 }))
+  const dontAsk = { profiles: { workspace: { 'permission-mode': { value: 'dontAsk' } } } }
+  const stored: Record<string, object> = {
+    'claude.terminal': dontAsk,
+    'claude.background': { profiles: { workspace: { 'permission-mode': { value: 'auto' } } } }
+  }
+  const calls = cliCallsOn({ runClaude }, (path) => stored[path] ?? {})
+  const started = { values: {}, input: { kind: 'argument', value: '' }, profile: { id: 'workspace' } } as const
+  await calls.run('claude.background', started, { cwd: '/w' })
+  expect(runClaude.mock.calls[0]![0]).toEqual(['--bg', '--permission-mode=dontAsk'])
+  expect(calls.profile('claude.background', { id: 'workspace' })).toEqual({ 'permission-mode': { value: 'dontAsk' } })
+  expect(calls.profile('claude.terminal', { id: 'workspace' })).toEqual({ 'permission-mode': { value: 'dontAsk' } })
+})

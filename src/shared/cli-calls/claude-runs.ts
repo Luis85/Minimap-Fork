@@ -111,7 +111,7 @@ const path = (
   mode: CallPath['mode'],
   input: CallPath['input'],
   entries: readonly CallEntry[],
-  mapping?: Pick<CallPath, 'profiles' | 'modes'>
+  mapping?: Pick<CallPath, 'profiles' | 'modes' | 'profilesFrom'>
 ): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries, ...mapping })
 
 /** Der Prompt als Argument hinter `--`, nach den Zusatzargumenten; ein leerer entfällt. */
@@ -139,7 +139,8 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
       ...endpoint,
       ...worktree
     ],
-    { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES }
+    // Jeder Dialogstart folgt dem Terminalprofil (Q44), auch über Pipes.
+    { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES, profilesFrom: 'claude.terminal' }
   ),
   // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
   path('claude.background-answer', 'run', 'argument', [

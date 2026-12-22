@@ -25,6 +25,8 @@ export interface ProfileView {
   readonly profile: ProfileId
   readonly warns: boolean
   readonly locked: boolean
+  /** Der Weg, aus dessen Profil die Werte kommen (Q44). */
+  readonly from?: string | undefined
   readonly rows: readonly ProfileRowView[]
 }
 

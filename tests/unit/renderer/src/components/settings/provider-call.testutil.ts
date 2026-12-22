@@ -5,7 +5,7 @@
  */
 import { entryProblem, extraProblems, variableProblem } from '@src/shared/cli-calls/compose'
 import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
-import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
+import { profileEntryProblem, withProfileSource } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { pathsOf, withEntry, withoutProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
 import { usedVariables } from '@src/shared/cli-calls/template'
@@ -72,13 +72,15 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
 
   api.answer(contract.cliCalls.preview, ({ path, profile, shell }) => {
     const overrides = paths[path] ?? {}
-    const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell })
+    // Wie `createCliCallOverrides`: die Profile von `profilesFrom` (Q44).
+    const shown = withProfileSource(path, (id) => paths[id] ?? {})
+    const preview = previewCall(path, shown, undefined, profile && { id: profile, shell })
     if ('reason' in preview) return preview
-    const calls = previewCalls(path, overrides)
+    const calls = previewCalls(path, shown)
     return {
       preview: JSON.parse(JSON.stringify(preview)),
       overrides: plain(overrides),
-      profiles: JSON.parse(JSON.stringify(previewProfiles(path, overrides))),
+      profiles: JSON.parse(JSON.stringify(previewProfiles(path, shown))),
       ...(calls && { calls: JSON.parse(JSON.stringify(calls)) }),
       variables: usedVariables(overrides)
     }

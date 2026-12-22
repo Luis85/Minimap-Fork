@@ -164,6 +164,8 @@ async function startFakeBackground(args: readonly string[], cwd?: string): Promi
   if (args[0] === '--resume' && args[1] === RESUMABLE_SESSION)
     return appendBackground(RESUMABLE_SESSION, 'weiter16', cwd, 300)
 
+  // Der Aufruf über Pipes geht mit, damit ein Test ihn lesen kann (`pipe-start-args.json`, cli-aufrufe/31, Q44).
+  await writeFile(join(fixtureRoot, 'pipe-start-args.json'), JSON.stringify(['--bg', ...args]))
   await pause(2000)
   return {
     stdout: '',
