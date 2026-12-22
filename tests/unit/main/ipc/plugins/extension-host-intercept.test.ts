@@ -32,11 +32,18 @@ const step: TaskStep = {
   fields: {}
 }
 
-async function supervised(parts: MainPart[], read = async () => parts, disabled = () => [] as string[]) {
+async function supervised(
+  parts: MainPart[],
+  read = async () => parts,
+  disabled = () => [] as string[],
+  allowed = () => true
+) {
   const exits: Array<(code: number, stderr: string) => void> = []
   const host = createExtensionHost({
     start: () => ({ dispose: vi.fn(), onExit: (listener) => void exits.push(listener) }),
     parts: read,
+    environmentOf: () => '/a',
+    mayIntercept: (entry, root) => allowed() && (entry.key === entry.id || root === '/a'),
     disabled,
     safeMode: false,
     notify: vi.fn(),
@@ -54,6 +61,25 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Eingreifer der Nutzer-Erweiterungen', () => {
+  it('bindet eine Ordnerprüfung an ihr Projekt und verwirft die Antwort nach Widerruf', async () => {
+    let grant = true
+    const parts = [{ ...part('wache', { task: { reasons: [] } }), key: 'wache.f1' }]
+    const { host, asked, connection } = await supervised(parts, undefined, undefined, () => grant)
+    const list = createInterceptors(() => host.interceptors())
+    expect(list.list('task', '/b')).toEqual([])
+    expect(list.list('task')).toEqual([])
+    const [guard] = list.list('task', '/a')
+    expect(await guard?.handle({ ...step, environment: '/b' })).toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(0)
+    const reply = guard?.handle(step)
+    grant = false
+    host.reply(0, { output: 'alt' }, connection)
+    await expect(reply).resolves.toEqual({ failure: 'crash' })
+    expect(await guard?.handle(step)).toEqual({ failure: 'crash' })
+    expect(asked()).toHaveLength(1)
+    host.dispose()
+  })
+
   it('hält beide Ebenen beim Neustart und nimmt nur Antworten der neuen Verbindung an', async () => {
     const parts = [part('wache', { run: { reasons: [] }, task: { reasons: [] } })]
     const read = vi.fn(async () => parts)

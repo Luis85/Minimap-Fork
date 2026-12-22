@@ -1,20 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { sessionIdFrom, type AbsolutePath } from '../../../shared/brands'
-import { messages, processLanguage } from '../../../shared/i18n/current'
-import { modelIdeas as de } from '../../../shared/i18n/de/model-ideas'
-import { modelIdeas as en } from '../../../shared/i18n/en/model-ideas'
-import { proposalPair } from '../../../shared/studio/ecs-idea'
-import { hasCredentials } from '../../../shared/util/credentials'
-import type { ProviderPolicy, ProviderRegistry } from '../../providers'
-import type { WindowConnection } from '../../ports/connection'
-import type { DialogHost } from '../../ports/host-dialog'
-import type { Terminals } from '../../terminal'
+import { sessionIdFrom, type AbsolutePath } from '../../../../shared/brands'
+import { messages, processLanguage } from '../../../../shared/i18n/current'
+import { modelIdeas as de } from '../../../../shared/i18n/de/model-ideas'
+import { modelIdeas as en } from '../../../../shared/i18n/en/model-ideas'
+import { proposalPair } from '../../../../shared/studio/ecs-idea'
+import { hasCredentials } from '../../../../shared/util/credentials'
+import type { ModelSources } from '../../../studio-assistants'
+import type { WindowConnection } from '../../../ports/connection'
+import type { DialogHost } from '../../../ports/host-dialog'
+import type { Terminals } from '../../../terminal'
 
-export interface ModelSources {
-  providers?: Pick<ProviderRegistry, 'resolve'>
-  policy?: Pick<ProviderPolicy, 'allows'>
-}
 interface Parts extends ModelSources {
   lease: Terminals['withBackgroundLease']
   dialog: Pick<DialogHost, 'message'>

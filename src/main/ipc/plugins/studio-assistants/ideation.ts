@@ -15,7 +15,8 @@ import type { Terminals } from '../../../terminal'
 import type { AppRouter } from '../../sender'
 import { environmentPathIn } from '../../routes/window'
 import type { Turns } from './turns'
-import { proposeModel, type ModelSources } from '../../routes/model-proposals'
+import type { ModelSources } from '../../../studio-assistants'
+import { proposeModel } from './model-proposals'
 
 interface Parts extends ModelSources {
   provider: AgentProvider | undefined

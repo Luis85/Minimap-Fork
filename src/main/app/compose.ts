@@ -307,6 +307,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   function handleRequests(): void {
     const contextFiles = { appFiles, gitFiles, files, own, parts, platform, cli }
+    const eventPorts = { scopes, liveEvents, eventJournal, ownEvents, events, localEvents }
+    const providerPorts = { providers, preferences, policy, ownership }
+    const projectPorts = { gitFiles, git, files, watcher, board }
     const dependencies: RouteDependencies = {
       studioInventory: runtimes.read,
       ...(parts.imports && { imports: own(createImports(parts.imports(appFiles.file('outside-file-sync')))) }),
@@ -328,31 +331,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       nativeSessions,
       preview,
       extensions: parts.native.extensions,
-      providers,
-      preferences,
-      policy,
-      ownership,
+      ...providerPorts,
       ollama: loggedParts.ollama,
       windows: {
         showStartPage: windows.showStartWindow,
         showMenu: (page, point) => parts.menus.popupAppMenu(page, point)
       },
       commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
-      gitFiles,
-      git,
+      ...projectPorts,
       worktrees: git.worktrees,
-      files,
-      watcher,
-      board,
       leave,
       quit,
       registry,
-      scopes,
-      liveEvents,
-      eventJournal,
-      ownEvents,
-      events,
-      localEvents,
+      ...eventPorts,
       userExtensions,
       ...hosted.routes,
       images,

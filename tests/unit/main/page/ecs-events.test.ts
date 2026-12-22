@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { createApi } from '@src/shared/contract/client'
-import { observeTicketFacts } from '@src/main/studio/ecs-events'
+import { observeTicketFacts } from '@src/main/page/ecs-events'
 import { createFakeTransport } from '@tests/support/fake-transport'
 
 const root = absolutePath('/projekt')

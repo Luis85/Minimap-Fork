@@ -84,6 +84,8 @@ interface Options {
    * Nutzerdaten irgendeiner. Ohne Angabe keiner.
    */
   environmentOpen?(key: string): boolean
+  environmentOf?(key: string): string | undefined
+  mayIntercept?(part: MainPart, environment: string): boolean
   /** Meldet dem Fenster leise, dass eine Instanz (`<id>` oder `<id>.<scope>`) mit Grund abgeschaltet ist. */
   notify(key: string, reason: FailureReason): void
   log: Pick<Logger, 'error' | 'info'>
@@ -152,7 +154,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
   const failures = new Map<string, Failure>()
   // Ein Ausfall nimmt der Instanz die Verbindung, nicht die Pflichtprüfung.
   // Erst ein neuer Sollstand darf eine Erklärung entfernen (z. B. bewusst abgeschaltet).
-  let required: readonly Pick<MainPart, 'key' | 'manifest'>[] = []
+  let required: readonly { key: string; manifest: MainPart['manifest']; scope: string | null | undefined }[] = []
   const pending = new Map<number, { resolve(answer: Answer): void; timer: ReturnType<typeof setTimeout> }>()
   /** Der laufende Host und seine Haupt-Teile in Startfolge (`hostOrder`). */
   let current:
@@ -304,7 +306,11 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const parts = await options.parts()
     if (disposed) return []
     const off = new Set(options.disabled())
-    required = ordered(parts.filter(({ id }) => !off.has(id))).map(({ key, manifest }) => ({ key, manifest }))
+    required = ordered(parts.filter(({ id }) => !off.has(id))).map(({ key, id, manifest }) => ({
+      key,
+      manifest,
+      scope: key === id ? null : options.environmentOf?.(key)
+    }))
     forgetChanged(parts, off)
     failOversized(parts)
     failUnregistered(parts.filter(({ id }) => !off.has(id)))
@@ -387,7 +393,11 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const sender = connection
     // Ein Entzug gilt schon vor dem nächsten Abgleich der laufenden Haupt-Teile.
     const active = () =>
-      part && connection === sender && current?.parts.includes(part) && !options.disabled().includes(part.id)
+      part &&
+      connection === sender &&
+      current?.parts.includes(part) &&
+      !options.disabled().includes(part.id) &&
+      (options.mayIntercept?.(part, step.environment) ?? part.key === part.id)
     if (!connection || !active()) return Promise.resolve({ failure: 'crash' } as const)
     const payload = (call: number) => ({ call, key, level, step })
     return sent(connection, extensionHost.intercept.channel, payload, INTERCEPT_MS, notRunning).then(
@@ -400,12 +410,15 @@ export function createExtensionHost(options: Options): ExtensionHost {
   }
 
   function interceptors(): readonly Interceptor[] {
-    return required.flatMap(({ key, manifest }) =>
+    return required.flatMap(({ key, manifest, scope }) =>
       (['run', 'task'] as const).flatMap((level) => {
         const declared = manifest.intercepts[level]
         if (!declared) return []
         const handle = (step: RunStep | TaskStep) => intercept(key, level, step)
-        return [{ id: key, level, reasons: declared.reasons, handle }]
+        // Die Zuordnung bleibt auch beim Hostwechsel erhalten. Eine unbekannte
+        // Herkunft ist keine profilweite Erlaubnis.
+        const target = scope === null ? {} : { appliesTo: (environment: string) => scope === environment }
+        return [{ id: key, level, reasons: declared.reasons, handle, ...target }]
       })
     )
   }

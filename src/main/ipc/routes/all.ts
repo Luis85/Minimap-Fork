@@ -1,4 +1,3 @@
-import { activeMarking } from '../../studio'
 import type { NativeExtensions } from '../../ports/native-extensions'
 /**
  * Alle Routen der App an einer Stelle. Je Bereich prüft `router.area` beim Übersetzen, dass jeder Eintrag einen
@@ -106,7 +105,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
 export interface RouteDependencies extends ImportSources, ProfileRoutes {
-  studioInventory?: ReturnType<typeof import('../../studio').createRuntimeInventory>['read']
+  studioInventory?: ReturnType<typeof import('../../page/runtime-inventory').createRuntimeInventory>['read']
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -207,7 +206,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
-  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'>
+  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'> & Partial<Pick<PreviewGuests, 'activeMarking'>>
   /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */
   localTools: { offerStudio(calls: StudioToolCalls): Disposable }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
@@ -467,9 +466,7 @@ export function routeAll(
         log
       }),
       // Der Bereich `browser.*` bleibt Kern: Die Chat-Vorschau nutzt ihn ohne Studio (erweiterungen/30).
-      routeBrowser(router, parts.guests.studio, registry, (root) =>
-        plugins.running('design-studio') ? activeMarking(files, parts.studioProfile, root) : Promise.resolve(undefined)
-      )
+      routeBrowser(router, parts.guests.studio, registry, parts.guests.activeMarking)
     ],
     log
   )

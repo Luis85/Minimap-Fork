@@ -1,3 +1,4 @@
+import { publicInventory } from '../../../page/runtime-inventory'
 /**
  * Anfragen des Bereichs Studio (design-studio/08). Es zählt nur die Umgebung
  * des Fensters (S8); geschrieben wird nur hier im Hauptprozess (S2). Nach
@@ -15,7 +16,6 @@ import {
   changePrototype,
   productModel,
   readModelEvidence,
-  publicInventory,
   createPrototype,
   createStudioSources,
   createStudioWatch,
@@ -41,7 +41,7 @@ interface StudioParts {
   files: EnvironmentFiles
   watcher: FileWatcher
   studioProfile: StudioProfile
-  studioInventory?: ReturnType<typeof import('../../../studio').createRuntimeInventory>['read']
+  studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */

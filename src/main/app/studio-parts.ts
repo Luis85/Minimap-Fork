@@ -1,4 +1,4 @@
-import { createRuntimeInventory } from '../studio'
+import { createRuntimeInventory } from '../page/runtime-inventory'
 import type { LocalEvents } from '../page/local-events'
 import type { ProviderRegistry } from '../providers'
 import type { AppParts } from './app-parts'

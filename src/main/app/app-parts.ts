@@ -52,7 +52,9 @@ import type { EndpointVariables } from '../mcp-endpoint'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts {
-  runtimeInventory?: (read: ReturnType<typeof import('../studio').createRuntimeInventory>['read']) => void
+  runtimeInventory?: (
+    read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
+  ) => void
   /** Die Gastseiten der Chat-Vorschau und der Browser-Tabs (Port `BrowserHost`, design-studio/09, erweiterungen/30). */
   browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   autopilotLocks?(directory: string): AutopilotLocks

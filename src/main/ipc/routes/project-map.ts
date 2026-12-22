@@ -1,4 +1,4 @@
-import { observeTicketFacts } from '../../studio'
+import { observeTicketFacts } from '../../page/ecs-events'
 import type { EventsApi } from '../../../shared/contract/events/subscribe'
 import type { AbsolutePath } from '../../../shared/brands'
 import { projectMap } from '../../../shared/contract/project-map'

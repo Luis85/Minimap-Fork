@@ -4,7 +4,7 @@ import { absolutePath } from '@src/shared/brands'
 import { coreEventEntry } from '@src/shared/contract/events'
 import { createEventSink } from '@src/main/page/event-sink'
 import { localEvents } from '@src/main/page/local-events'
-import { createRuntimeInventory } from '@src/main/studio'
+import { createRuntimeInventory } from '@src/main/page/runtime-inventory'
 import { sid } from '@tests/fakes/session-id'
 
 const environment = absolutePath('/projekt')

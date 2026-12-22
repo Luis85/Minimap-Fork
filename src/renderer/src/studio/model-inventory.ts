@@ -3,7 +3,7 @@ import type { productModel } from '../../../shared/i18n/de/product-model'
 
 type Labels = typeof productModel.activity
 type Watcher = StudioInventory['watchers'][number]
-export interface InventoryEntry {
+interface InventoryEntry {
   key: string
   name: string
   kind: string

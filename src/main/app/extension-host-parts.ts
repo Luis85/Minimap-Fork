@@ -181,6 +181,12 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
+    environmentOf: userExtensions.environmentOf,
+    mayIntercept(part, environment) {
+      const root = userExtensions.environmentOf(part.key)
+      if (part.key !== part.id && root !== environment) return false
+      return userExtensions.keyOf(part.id, root) === part.key
+    },
     environmentOpen(key) {
       const pages = options.registry.environmentPages()
       const root = userExtensions.environmentOf(key)
