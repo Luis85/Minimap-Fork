@@ -2,7 +2,8 @@
 import { validMarkingScore } from '../../../studio/marking-score'
 import { computed, ref } from 'vue'
 import { markingTable } from '../../../../../shared/studio/marking-definition'
-import { explainMarking } from '../../../../../shared/studio/marking-rule'
+import { explainMarking, markingDistance } from '../../../../../shared/studio/marking-rule'
+import { currentLanguage } from '../../../composables/use-i18n'
 import { useModelRules } from '../../../composables/use-model-rules'
 import { useProductMessages } from '../../../composables/use-product-messages'
 
@@ -25,7 +26,8 @@ const sample = computed(() => {
   const explanation = explainMarking(...values, props.gap)
   const active = props.activeGap
   const live = active === undefined || active === props.gap ? undefined : explainMarking(...values, active)
-  return { explanation, live }
+  const distance = markingDistance(values[0], values[1]).toLocaleString(currentLanguage(), { maximumFractionDigits: 1 })
+  return { explanation, live, distance }
 })
 
 type Check = (typeof markingTable.rows)[number]['when'][number]
@@ -67,6 +69,7 @@ const rows = computed(() => {
     <p v-if="!sample" role="alert">{{ words.invalid }}</p>
     <template v-else>
       <output>
+        <small>{{ words.distance }} {{ sample.distance }}</small>
         <strong>{{ variant }} · {{ t.gap }} {{ gap }} → {{ t[sample.explanation.decision] }}</strong>
         <span v-if="sample.live"
           >{{ labels.active }} · {{ t.gap }} {{ activeGap }} → {{ t[sample.live.decision] }}</span

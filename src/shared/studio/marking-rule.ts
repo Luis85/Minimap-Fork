@@ -47,8 +47,12 @@ const compile = decisionTableCompiler({
   keys: ['gap', 'auto', 'suggest'] as const
 })
 
+export function markingDistance(top: number, second: number | undefined) {
+  return top - (second ?? 0)
+}
+
 function facts(top: number, second: number | undefined, keyed: boolean) {
-  return { top, second, keyed, distance: top - (second ?? 0) }
+  return { top, second, keyed, distance: markingDistance(top, second) }
 }
 
 // Die Eingabe stammt aus der Anwendung oder der Vorschau. Die Validierung

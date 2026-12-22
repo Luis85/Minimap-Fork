@@ -73,7 +73,7 @@ function change(gap: number) {
       <p v-if="incompatible" role="alert">{{ t.incompatible }}</p>
       <MarkingExplanation
         v-if="!incompatible"
-        :key="environment"
+        :key="environment ?? ''"
         :gap="minimum"
         :variant="copy ? t.copy : t.original"
         :active-gap="environment ? (active?.gap ?? THRESHOLDS.gap) : undefined"
