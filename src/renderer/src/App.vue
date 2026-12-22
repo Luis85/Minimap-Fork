@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, shallowRef } from 'vue'
 import type { QuitChoice, QuitQuestion } from '../../shared/contract/app'
+import type { QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import BackgroundStatus from './components/sessions/BackgroundStatus.vue'
 import StartupChecklist from './components/frame/StartupChecklist.vue'
 import { useProjectStartStore } from './stores/project-start'
@@ -10,6 +11,7 @@ import StartPage from './components/start/StartPage.vue'
 import TitleBarShell from './components/frame/TitleBarShell.vue'
 import { liveText } from './composables/use-announcer'
 import { followOnce, useFollowers } from './composables/use-followers'
+import { useSandboxMoving } from './composables/use-sandbox-moving'
 import { appView } from './frame/app-view'
 import { useMessages } from './composables/use-i18n'
 import { api } from './app/api'
@@ -51,6 +53,7 @@ const AppSearch = defineAsyncComponent(() => import('./components/search/AppSear
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 const QuitQuestionDialog = defineAsyncComponent(() => import('./components/dialogs/QuitQuestionDialog.vue'))
+const SandboxMovingDialog = defineAsyncComponent(() => import('./components/dialogs/SandboxMovingDialog.vue'))
 
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
 const environments = useEnvironmentStore()
@@ -61,12 +64,14 @@ const view = computed(() => appView(environment.value))
 const startup = useStartupStore()
 // Die Rückfrage beim Beenden kann jedes Fenster treffen, auch die Startseite (app-rahmen/27).
 const quitQuestion = shallowRef<QuitQuestion>()
+const moving = useSandboxMoving()
 const dialogs = useDialogsStore()
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
   startup,
   useSettingsStore(),
+  moving,
   {
     follow: followOnce(() => [
       api.app.onNotice(receiveNotice),
@@ -76,9 +81,9 @@ useFollowers([
     ])
   }
 ])
-function answerQuit(requestId: number, choice: QuitChoice): void {
+function answerQuit(requestId: number, choice: QuitChoice, sandboxes?: QuitSandboxAnswer[]): void {
   if (quitQuestion.value?.requestId === requestId) quitQuestion.value = undefined
-  api.app.answerQuit({ requestId, choice })
+  api.app.answerQuit({ requestId, choice, ...(sandboxes && { sandboxes }) })
 }
 
 // Die Suche gibt es in jedem Fenster, auch auf der Startseite (suche/02, Q26). Mod+K im Erfassen:
@@ -125,7 +130,14 @@ const { rows, retry } = useWindowStart()
     :window-kind="view === 'environment' ? 'environment' : 'start'"
     @close="dialogs.close('key-overview')"
   />
-  <QuitQuestionDialog v-if="quitQuestion" :key="quitQuestion.requestId" :question="quitQuestion" @answer="answerQuit" />
+  <QuitQuestionDialog
+    v-if="quitQuestion"
+    :key="quitQuestion.requestId"
+    :question="quitQuestion"
+    @shown="(requestId) => api.app.quitQuestionShown({ requestId })"
+    @answer="answerQuit"
+  />
+  <SandboxMovingDialog v-if="moving.names.value.length" :names="moving.names.value" />
   <!-- Der eine Live-Bereich des Fensters: Schritte, Abschluss und Fehler (T17). -->
   <p id="live-region" class="visually-hidden" role="status">{{ liveText }}</p>
 </template>
