@@ -9,7 +9,7 @@ import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { pathsOf, withEntry, withProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
 import { usedVariables } from '@src/shared/cli-calls/template'
-import type { ExtraVariable, PathOverrides } from '@src/shared/cli-calls/types'
+import type { CallValue, CliCallReason, ExtraVariable, PathOverrides, ProfileId } from '@src/shared/cli-calls/types'
 import { contract } from '@src/shared/contract'
 import type { HostInfo } from '@src/shared/host'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -27,6 +27,26 @@ const plain = (overrides: PathOverrides) =>
       })
     })
   )
+
+type ValueChange =
+  | { part: 'entry'; entry: string; value: CallValue }
+  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue }
+
+/** Ein Wert oder ein Wert der Abbildung eines Profils, geprüft wie im Hauptprozess. */
+function valueChange(
+  path: string,
+  current: PathOverrides | undefined,
+  change: ValueChange
+): PathOverrides | { reason: CliCallReason } {
+  const problem =
+    change.part === 'entry'
+      ? entryProblem(path, change.entry, change.value)
+      : profileEntryProblem(path, change.profile, change.entry, change.value)
+  if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
+  return change.part === 'entry'
+    ? withEntry(current, change.entry, change.value)
+    : withProfileEntry(current, change.profile, change.entry, change.value)
+}
 
 export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host: HostInfo = { id: 'darwin' }) {
   const paths: Record<string, PathOverrides | undefined> = { ...initial }
@@ -50,15 +70,10 @@ export function fakeCallsMain(initial: Record<string, PathOverrides> = {}, host:
   })
   api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
     const current = paths[path]
-    if (change.part === 'entry') {
-      const problem = entryProblem(path, change.entry, change.value)
-      if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
-      paths[path] = withEntry(current, change.entry, change.value)
-    }
-    if (change.part === 'profile') {
-      const problem = profileEntryProblem(path, change.profile, change.entry, change.value)
-      if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
-      paths[path] = withProfileEntry(current, change.profile, change.entry, change.value)
+    if (change.part === 'entry' || change.part === 'profile') {
+      const value = valueChange(path, current, change)
+      if ('reason' in value) return value
+      paths[path] = value
     }
     if (change.part === 'extra') {
       const problem = extraProblems(path, change.args).find((reason) => reason !== undefined)
