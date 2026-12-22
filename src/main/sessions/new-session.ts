@@ -33,7 +33,7 @@ import type { ClaudeData } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Terminals } from '../terminal'
-import type { WindowConnection } from '../ports/connection'
+import type { Connection, WindowConnection } from '../ports/connection'
 
 export type { StartInput }
 
@@ -82,8 +82,9 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
      */
     create(
       environmentPath: string,
-      request: Extract<WorktreeRequest, { kind: 'new' }>,
-      signal?: AbortSignal
+      request: Extract<WorktreeRequest, { kind: 'new' }> & { packageTitle?: string },
+      signal?: AbortSignal,
+      origin?: 'autopilot'
     ): Promise<{ path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure>
     /**
      * Bereitet einen Worktree vor (worktree-management/06): Dateien nach
@@ -421,7 +422,7 @@ export function startNewSession(
   dependencies: NewSessionDependencies,
   environmentPath: AbsolutePath,
   input: StartInput,
-  owner: WindowConnection,
+  owner: Connection,
   progress: (phase: StartPhase) => void = () => {},
   viaTerminal?: RunInTerminal,
   worktree?: WorktreeRequest,

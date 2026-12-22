@@ -10,8 +10,12 @@ export const settingsPage = {
   groups: {
     general: 'Allgemein',
     documents: 'Dokumente',
+    /** `ENVIRONMENT.md` des offenen Ordners (ADR 0038). */
+    'environment-file': 'Ordner',
     providers: providerSettings.title,
     inbox: 'Inbox',
+    /** Die Aktivierung der Entscheidungen in diesem Ordner (agent-driven-interactions/10). */
+    interactions: 'Entscheidungen',
     autopilot: 'Autopilot',
     workflow: 'Workflow',
     /** Die Liste der Erweiterungen (erweiterungen/07, Abnahme 06). */
@@ -23,12 +27,16 @@ export const settingsPage = {
   sections: {
     general: 'Allgemein',
     documents: 'Dokumente',
+    'environment-file': 'Ordner',
     providers: 'Vorgaben',
     connections: 'Verbindungen und Diagnose',
+    /** Der Eintrag Ollama (ollama-integration/09, G23). */
+    ollama: providerSettings.ollama,
     'inbox-messages': 'Nachrichten',
     'inbox-execution': 'Ausführung',
     'inbox-communication': 'Kommunikation',
     'inbox-connections': 'Verbindungen und Diagnose',
+    interactions: 'Entscheidungen',
     autopilot: 'Autopilot',
     workflow: 'Board',
     'workflow-templates': 'Vorlagen',
@@ -37,6 +45,11 @@ export const settingsPage = {
   },
   /** Die Geltung als Wort (Entscheidungen 2 und 16). */
   folderScope: 'Dieser Ordner',
+  /**
+   * Die Zeile der Gruppe „Entscheidungen“ (agent-driven-interactions/10): Sie gehört der Seite, damit der Filterindex
+   * ohne den Katalog der Erweiterung auskommt.
+   */
+  interactionsFolder: 'Entscheidungen in diesem Ordner',
   allFolders: 'Alle Ordner',
   filter: 'Einstellungen filtern',
   noHits: 'Keine Einstellung',

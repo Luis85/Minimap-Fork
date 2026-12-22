@@ -13,26 +13,26 @@ Für die Entwicklung braucht Minimap [Git](https://git-scm.com/downloads) ab Ver
 Du öffnest ein Projektverzeichnis, in Minimap eine **Umgebung**. Dort hast du zweierlei nebeneinander:
 
 - **Dein Projekt.** Im Datei-Explorer bewegst du dich durch die Dateien und liest sie direkt in der App, etwa die Projektdokumentation in Markdown.
-- **Deine Agenten.** Du siehst alle Claude-Code-**Sessions** in diesem Verzeichnis, egal ob sie in der App oder außerhalb gestartet wurden. Mit ihnen entwickelst du das Projekt weiter.
+- **Deine Agenten.** Du siehst alle Agenten-**Sessions** in diesem Verzeichnis, von Claude Code, Codex, Gemini oder Ollama, egal ob sie in der App oder außerhalb gestartet wurden. Mit ihnen entwickelst du das Projekt weiter.
 
 Beides greift ineinander: Soll ein Agent mit einer Datei arbeiten, ziehst du sie aus dem Explorer einfach in den Chat. Du musst dafür nicht mehrere Werkzeuge offen haben und zwischen ihnen wechseln.
 
 Der Mittelpunkt ist dabei nicht der Code-Editor, sondern die Zusammenarbeit mit den Agenten. Du siehst sofort, wer dich braucht, und machst genau dort weiter.
 
-Minimap ist eine Open-Source-Desktop-App (MIT-Lizenz). Version 1 entstand als private App für einen Nutzer; das Repository ist inzwischen öffentlich, und Minimap richtet sich an Entwicklerteams, die mit Claude-Code-Agenten arbeiten.
+Minimap ist eine Open-Source-Desktop-App (MIT-Lizenz). Version 1 entstand als private App für einen Nutzer; das Repository ist inzwischen öffentlich, und Minimap richtet sich an Entwicklerteams, die mit Coding-Agenten arbeiten. Heute mit Claude Code, Codex, Gemini und Ollama; alle großen Anbieter sind geplant.
 
 ### Was Minimap leisten soll
 
 - **Überblick behalten.** Ein Fenster zeigt eine Umgebung mit ihren Sessions als Raster aus Kacheln. Was dich braucht, steht vorn.
 - **Den Stand sofort verstehen.** Jede Session hat einen **Status** (*braucht dich*, *frei*, *läuft*, *beendet*) und einen **Ort**. Der Status ist an Farbe und Wort erkennbar. Auch die Helfer einer Session, ihre **Subagents**, sollen sichtbar sein.
 - **Live zusehen.** Sessions im Hintergrund laufen sichtbar in ihrer Kachel mit. Ein Klick öffnet das Vollbild.
-- **Arbeiten wie gewohnt.** Im eingebetteten Terminal läuft das normale `claude`-Programm. Minimap baut Claude Code nicht nach.
+- **Arbeiten wie gewohnt.** Im eingebetteten Terminal läuft das normale Programm des Anbieters, etwa `claude` oder `codex`. Minimap baut die Agenten-Werkzeuge nicht nach.
 - **Sessions steuern.** Neue Sessions starten, fremde Sessions lesen oder übernehmen, Sessions beenden, fortsetzen und umbenennen.
 - **Das Projekt im Blick.** Der Datei-Explorer steht neben den Sessions: Dateien finden, ansehen und in den Chat einer Session ziehen.
 
 ### Grundsätze
 
-- **Zurückhaltend gegenüber Claude Code:** keine Hooks und keine Änderungen an der Claude-Konfiguration.
+- **Zurückhaltend gegenüber den Agenten-Werkzeugen:** keine Hooks und keine Änderungen an der Konfiguration eines Anbieters.
 - **Vorsicht mit laufender Arbeit:** Schließt du ein Fenster oder die App, laufen angehängte Sessions im Hintergrund weiter. Die App soll verhindern, dass zwei Prozesse in dieselbe Session schreiben.
 - **Ruhig statt aufdringlich:** Hinweise erscheinen im Fenster, ohne Mitteilungen und ohne Ton. Braucht dich eine Session, während Minimap nicht vorn ist, trägt der Fenstertitel die Zahl, und unter Windows blinkt der Knopf in der Taskleiste. Unter macOS springt das Dock-Symbol einmal und trägt die Zahl (nicht auf einem Mac geprüft). Der Status steht immer auch als Wort da, nie nur als Farbe.
 

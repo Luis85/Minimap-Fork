@@ -204,7 +204,8 @@ const feature: Feature = {
   sunsetReason: '',
   epic: '',
   sessions: [],
-  specHash: 'spec'
+  specHash: 'spec',
+  autopilot: false
 }
 
 const exportFeature: Feature = {
@@ -284,6 +285,8 @@ function sampleMarkdown(mib: number): string {
 /** `host`: das System, für das die Oberfläche zeichnet; die Clickdummy-Werkbank wählt es (user-interface/17). */
 export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de', host: HostInfo = { id: 'linux' }) {
   const fake = createFakeTransport({ host, language })
+  // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
@@ -330,10 +333,9 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
   answer(app.mayDisablePlugin, same(true))
   answer(app.pluginFailures, same([]))
-  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start, Entwicklermodus aus.
+  // Die Gruppe „Erweiterungen“ der Einstellungen: keine Nutzer-Erweiterungen, kein abgesicherter Start.
   answer(contract.userExtensions.list, same([]))
   answer(contract.userExtensions.mode, same({ safeMode: false, announce: false }))
-  answer(contract.extensionDevelopment.state, same({ on: false, here: false }))
   answer(app.language, same(language))
   answer(settings.all, sampleSettings)
   answer(environments.recent, same(recent))

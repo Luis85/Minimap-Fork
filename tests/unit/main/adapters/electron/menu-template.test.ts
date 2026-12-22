@@ -64,6 +64,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     expect(own.map((item) => [item.label, item.accelerator])).toEqual([
       ['Neue Session', `${mod}+N`],
       ['Neue Session mit Optionen …', `${mod}+Shift+N`],
+      ['Arbeitsstand mit PR anlegen', `${mod}+Alt+N`],
       ['Neues Terminal', 'Control+Shift+T'],
       ['Datei suchen …', `${mod}+P`],
       ['Ordner öffnen …', host === 'darwin' ? 'Command+O' : 'Control+Shift+O'],
@@ -79,6 +80,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       ['Explorer', `${mod}+Shift+E`],
       ['Sessions', `${mod}+Shift+S`],
       ['Nächste Session, die dich braucht', `${mod}+Shift+A`],
+      ['Nächste Entscheidung', `${mod}+Shift+K`],
       // Die übrigen Ribbon-Bereiche ohne Kürzel (app-rahmen/64, Entscheidung 16).
       ['Workspace', undefined],
       ['Inbox', undefined],
@@ -86,6 +88,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       // Arbeitsstände (M15, 53); „Worktrees“ bleibt als früherer Weg zur Gruppe darunter (74).
       ['Arbeitsstände', undefined],
       ['Worktrees', undefined],
+      ['Pull Requests', undefined],
       ['Studio', undefined],
       ['Systemmonitor', undefined],
       // Strg+, bzw. Cmd+, öffnet die Einstellungen mit Fokus im Filter (app-rahmen/84).
@@ -118,6 +121,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     expect(off).toEqual([
       'Neue Session',
       'Neue Session mit Optionen …',
+      'Arbeitsstand mit PR anlegen',
       'Neues Terminal',
       'Datei suchen …',
       'Projekt einrichten …',
@@ -129,11 +133,13 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
       'Explorer',
       'Sessions',
       'Nächste Session, die dich braucht',
+      'Nächste Entscheidung',
       'Workspace',
       'Inbox',
       'Workflows',
       'Arbeitsstände',
       'Worktrees',
+      'Pull Requests',
       'Studio',
       'Systemmonitor',
       'Einstellungen',

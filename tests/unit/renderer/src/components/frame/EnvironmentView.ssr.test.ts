@@ -60,7 +60,7 @@ describe('EnvironmentView', () => {
     expect(html).not.toContain('class="views"')
     // „Alle zuklappen“ steht in den Kopfzeilen von Dateien und Sessions (suche/07, app-rahmen/66).
     expect(html.match(/<button type="button" class="icon-button square" data-action="collapse"/g)).toHaveLength(2)
-    expect(html).toContain('data-workspace-quick aria-label="Workspace-Menü öffnen"')
+    expect(html).not.toContain('data-workspace-quick')
     expect(html).toMatch(
       /<main class="workspace" aria-label="[^"]+"> <div class="content"> <div class="overview"> <div class="raster-top top"> <div class="overview-title"> <h1 tabindex="-1" class="page-title">Sessions<\/h1> <div class="list-buttons">/
     )

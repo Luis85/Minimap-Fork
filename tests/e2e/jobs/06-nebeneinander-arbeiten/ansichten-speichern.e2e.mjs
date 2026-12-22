@@ -178,8 +178,8 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect(currentName()).toContainText(wideView)
       })
 
-      await test.step('„Workspace öffnen“', async () => {
-        await openWorkspace().click()
+      await test.step('„Gehe zu › Workspace“', async () => {
+        await openWorkspace()
         await expect(fields()).toHaveCount(3)
         await expect(editorIn(field(0))).toHaveValue('notiz')
       })

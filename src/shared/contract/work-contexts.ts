@@ -66,6 +66,13 @@ import {
 } from '../work-contexts/session-links'
 import { event, none, request, schemaOf } from './define'
 
+/**
+ * Der Stand, den die Zustandskanäle der Arbeitskontexte tragen (architecture/138): wann der Kern die Änderung bestätigt
+ * hat, in Millisekunden seit 1970. Eine Ansicht, die danach gelesen hat, kennt ihn schon; vorher war es ein reines
+ * Signal unter `command`.
+ */
+export const confirmedAt = { at: v.pipe(v.number(), v.integer(), v.minValue(0)) }
+
 /** Ein Ergebnis für ein Fenster mit den Gründen des Bestands und der Prüfung; auch für Quellen (63). */
 export function access<T>(value: v.GenericSchema<unknown, T>) {
   return schemaOf<WorkContextAccess<T>>()(
@@ -103,7 +110,13 @@ export const workContexts = {
   list: request('work-contexts.list', { in: none, out: summaries, reads: true }),
   /** Legt einen Stand mit seiner ersten Revision an; dieselbe Vorgangs-ID legt nur einmal an. */
   create: request('work-contexts.create', {
-    in: v.object({ operationId: idSchema, title, entries, template: v.optional(templateSchema) }),
+    in: v.object({
+      operationId: idSchema,
+      title,
+      entries,
+      purpose: v.optional(v.literal('package')),
+      template: v.optional(templateSchema)
+    }),
     out: one
   }),
   /** Der bestätigte Inhalt mit offenen Konflikten. */
@@ -237,11 +250,15 @@ export const workContexts = {
     out: access<true>(v.literal(true))
   }),
   /** Erst nach der bestätigten Transaktion: Zustand oder Verknüpfungen eines Stands haben sich geändert. */
-  lifecycleChanged: event('work-contexts.lifecycle-changed', v.object({ id: idSchema })),
+  lifecycleChanged: event('work-contexts.lifecycle-changed', v.object({ id: idSchema, ...confirmedAt }), {
+    role: 'state'
+  }),
   /** Ein Ordner wurde neu zugeordnet: Listen neu laden. */
-  relinked: event('work-contexts.relinked', v.object({})),
+  relinked: event('work-contexts.relinked', v.object(confirmedAt), { role: 'state' }),
   /** Erst nach der bestätigten Transaktion: Die Struktur eines Stands hat sich geändert. */
-  structureChanged: event('work-contexts.structure-changed', v.object({ id: idSchema })),
+  structureChanged: event('work-contexts.structure-changed', v.object({ id: idSchema, ...confirmedAt }), {
+    role: 'state'
+  }),
   /** Die Meilensteine eines Stands (Ticket 56), älteste Revision zuerst. */
   milestones: request('work-contexts.milestones', {
     in: v.object({ id: idSchema }),
@@ -274,9 +291,11 @@ export const workContexts = {
     out: one
   }),
   /** Erst nach der bestätigten Transaktion: Die Meilensteine eines Stands haben sich geändert. */
-  milestonesChanged: event('work-contexts.milestones-changed', v.object({ id: idSchema })),
+  milestonesChanged: event('work-contexts.milestones-changed', v.object({ id: idSchema, ...confirmedAt }), {
+    role: 'state'
+  }),
   /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
-  accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema })),
+  accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema, ...confirmedAt }), { role: 'state' }),
   /**
    * Alle Zuordnungen von Ständen und Arbeitskopien des Projekts (Ticket 75), mit dem heutigen Zustand
    * der Arbeitskopie; Editor und Worktree-Ansicht lesen daraus ihre Richtung.
@@ -296,7 +315,7 @@ export const workContexts = {
     out: access<true>(v.literal(true))
   }),
   /** Erst nach der bestätigten Transaktion: Zuordnungen des Projekts haben sich geändert. */
-  assignmentsChanged: event('work-contexts.assignments-changed', v.object({})),
+  assignmentsChanged: event('work-contexts.assignments-changed', v.object(confirmedAt), { role: 'state' }),
   /**
    * Sessions und Stände des Projekts mit Startort, heutiger Rolle, vorbereitetem Anhang und den
    * Verwendungen des Grundkontexts (Ticket 58); der Reiter „Sessions“ und der Chat lesen daraus.
@@ -320,9 +339,9 @@ export const workContexts = {
     out: access<true>(v.literal(true))
   }),
   /** Erst nach der bestätigten Transaktion: Beziehungen oder Verwendungen von Sessions haben sich geändert. */
-  sessionsChanged: event('work-contexts.sessions-changed', v.object({})),
+  sessionsChanged: event('work-contexts.sessions-changed', v.object(confirmedAt), { role: 'state' }),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
-  changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema })),
+  changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema }), { role: 'state' }),
   /** Offene Vorschläge der Agenten und die Herkunft der heutigen Fassungen (Ticket 61); nur für den Nutzer. */
   contributions: request('work-contexts.contributions', {
     in: v.object({ id: idSchema }),
@@ -345,5 +364,7 @@ export const workContexts = {
     out: access<true>(v.literal(true))
   }),
   /** Erst nach der bestätigten Transaktion: Vorschläge eines Stands kamen hinzu oder wurden entschieden. */
-  suggestionsChanged: event('work-contexts.suggestions-changed', v.object({ id: idSchema }))
+  suggestionsChanged: event('work-contexts.suggestions-changed', v.object({ id: idSchema, ...confirmedAt }), {
+    role: 'state'
+  })
 }

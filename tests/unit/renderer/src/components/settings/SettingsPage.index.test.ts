@@ -1,6 +1,8 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
+import { interactionAccess } from '@src/shared/contract/interaction-access'
+import { native } from '@src/shared/contract/native'
 import { absolutePath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
 import { targets } from '@src/shared/provider-settings'
@@ -48,6 +50,22 @@ async function page(section: SectionId) {
   })
   api.answer(contract.providers.targets, () => [targets.background, targets.chat, targets.direct])
   api.answer(contract.autopilot.config, () => DEFAULT_AUTOPILOT)
+  // Die Aktivierung der Entscheidungen erscheint erst mit Stand und Fähigkeit der CLI (agent-driven-interactions/10).
+  api.answer(interactionAccess.state, () => ({
+    choice: 'default' as const,
+    globalDefault: false,
+    active: false,
+    source: 'default' as const,
+    available: true
+  }))
+  api.answer(native.capabilities, () => ({
+    value: { version: '2.1.353', models: [], profiles: ['read-only' as const], features: { interactions: 'confirmed' } }
+  }))
+  // Die Kontexte je Modell erscheinen nur mit einem installierten Modell (ollama-integration/09).
+  api.answer(contract.ollama.status, () => ({
+    availability: { state: 'ready' as const, version: '0.13.0' },
+    models: [{ name: 'qwen3:1.7b', size: 1, tools: true, thinking: false, contextLength: null }]
+  }))
   const { pinia } = seedWorkflow()
   const result = mountWithApp(SettingsPage, { api, pinia, attach: true })
   mounted = result.wrapper

@@ -1,9 +1,10 @@
+import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createHandoffJournal, createHandoffQueue } from '@src/main/studio'
+import { createHandoffQueue } from '@src/main/studio'
 import type { HandoffQueue, HandoffQueueParts } from '@src/main/studio/handoff-queue'
 import type { HandoffRequest } from '@src/main/studio/handoff-write'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
@@ -210,13 +211,17 @@ describe('Auftrag anlegen und zustellen (Q10, N5, S5, S8)', () => {
     const queue = make()
     const fremd = sid('3f2a9c1e-1b2c-4d5e-8f90-1234567890ff')
     expect(queue.pending(world.env, prototype, undefined)).toBe(false)
+    expect(queue.running()).toBe(0)
     await queue.send(world.env, await request(), kunde)
     expect(queue.pending(world.env, prototype, undefined)).toBe(true)
+    // Laufende Arbeit für Beenden und Abschalten des Studios (erweiterungen/36).
+    expect(queue.running()).toBe(1)
     expect(queue.pending(world.env, 'pr-01m9fh5nt0garhjtzz', kunde)).toBe(true)
     expect(queue.pending(world.env, 'pr-01m9fh5nt0garhjtzz', fremd)).toBe(false)
     expect(queue.pending(absolutePath(join(world.directory, 'anders')), prototype, kunde)).toBe(false)
     expect(queue.hold(world.env, handoff)).toEqual({ ok: true, state: 'held' })
     expect(queue.pending(world.env, prototype, kunde)).toBe(false)
+    expect(queue.running()).toBe(0)
     // Beim Tippen des Verweises: noch ausstehend; nach Enter „Gesendet“, nicht mehr.
     const terminal = world.terminals[kunde]!
     const write = terminal.write.bind(terminal)

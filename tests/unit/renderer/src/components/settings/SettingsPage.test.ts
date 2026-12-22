@@ -127,9 +127,16 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
         'extension-system-monitor',
         'extension-inbox',
+        'extension-interactions',
         'extension-canvas',
         'extension-worktrees',
-        'extensions-developer',
+        'extension-pull-requests',
+        // Seit erweiterungen/32 eine Kern-Erweiterung mit Schalter statt des Kästchens „Entwicklermodus“.
+        'extension-extension-development',
+        // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.
+        'extension-design-studio',
+        // Seit erweiterungen/31 eine Kern-Erweiterung mit Schalter, frisch an.
+        'extension-studio-assistants',
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',
@@ -168,12 +175,15 @@ describe('Seite Einstellungen ohne Gliederung (app-rahmen/84, Entscheidung 3)', 
     expect(pick.findAll('option').map((option) => option.text())).toEqual([
       'Allgemein',
       'Dokumente',
+      'Ordner',
       'Anbieter › Vorgaben',
       'Anbieter › Verbindungen und Diagnose',
+      'Anbieter › Ollama',
       'Inbox › Nachrichten',
       'Inbox › Ausführung',
       'Inbox › Kommunikation',
       'Inbox › Verbindungen und Diagnose',
+      'Entscheidungen',
       'Autopilot',
       'Workflow › Board',
       'Workflow › Vorlagen',
@@ -187,7 +197,7 @@ describe('Seite Einstellungen ohne Gliederung (app-rahmen/84, Entscheidung 3)', 
   })
 
   it('ohne laufende Inbox fehlt ihre Gruppe; stand ihr Abschnitt da, steht Allgemein da', async () => {
-    const { wrapper } = await page('inbox-messages', { sidebarCollapsed: true, disabledPlugins: ['inbox'] })
+    const { wrapper } = await page('inbox-messages', { sidebarCollapsed: true, pluginSwitches: { inbox: 'off' } })
     const options = wrapper.findAll('select.settings-page-pick option').map((option) => option.text())
     expect(options.some((option) => option.startsWith('Inbox'))).toBe(false)
     expect(useSettingsPageStore().section).toBe('general')

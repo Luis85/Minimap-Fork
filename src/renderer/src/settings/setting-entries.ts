@@ -30,6 +30,19 @@ function generalEntries(t: Messages): SettingEntry[] {
   ]
 }
 
+/** Ordner: die Felder von ENVIRONMENT.md (ADR 0038). */
+function environmentEntries(t: Messages): SettingEntry[] {
+  const words = t.environmentFile
+  return [
+    { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
+    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+      label: words.fields[key],
+      section: 'environment-file',
+      setting: 'environment-file'
+    }))
+  ]
+}
+
 function documentEntries(t: Messages): SettingEntry[] {
   const reader = t.files.reader
   const history = t.files.history
@@ -63,7 +76,13 @@ function providerEntries(t: Messages): SettingEntry[] {
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
-    { label: p.cliOverview, section: 'connections', setting: 'cli' }
+    { label: p.cliOverview, section: 'connections', setting: 'cli' },
+    // Ollama (ollama-integration/09, G23)
+    { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
+    { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },
+    { label: p.ollamaSettings.model, section: 'ollama', setting: 'ollama-model' },
+    { label: p.ollamaSettings.contexts, section: 'ollama', setting: 'ollama-contexts' },
+    { label: p.ollamaSettings.servers, section: 'ollama', setting: 'ollama-servers' }
   ]
 }
 
@@ -87,6 +106,14 @@ function inboxEntries(t: Messages): SettingEntry[] {
     { label: t.inboxAccess.heading, section: 'inbox-communication', setting: 'grants' },
     { label: t.inboxDiagnosis.check, section: 'inbox-connections', setting: 'diagnosis' },
     { label: t.inboxDiagnosis.recovery, section: 'inbox-connections', setting: 'diagnosis' }
+  ]
+}
+
+/** Entscheidungen (agent-driven-interactions/10): die Aktivierung in diesem Ordner. */
+function interactionEntries(t: Messages): SettingEntry[] {
+  return [
+    { label: t.settingsPage.groups.interactions, section: 'interactions', setting: 'interactions' },
+    { label: t.settingsPage.interactionsFolder, section: 'interactions', setting: 'interactions' }
   ]
 }
 
@@ -133,8 +160,10 @@ export function settingEntries(t: Messages): SettingEntry[] {
   return [
     ...generalEntries(t),
     ...documentEntries(t),
+    ...environmentEntries(t),
     ...providerEntries(t),
     ...inboxEntries(t),
+    ...interactionEntries(t),
     ...folderEntries(t),
     ...appEntries(t)
   ]

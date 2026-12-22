@@ -29,7 +29,7 @@ interface Options {
   running(): readonly ExtensionManifest[]
   /** Das Manifest der Erweiterung `id`, wenn sie für diesen Absender läuft; sonst `undefined`. */
   runningFor(sender: Connection, id: string): Promise<ExtensionManifest | undefined>
-  sink: OwnEventSink
+  sink: Pick<OwnEventSink, 'publishOwn'>
 }
 
 export interface ExtensionEvents {

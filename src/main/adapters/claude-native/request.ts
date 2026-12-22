@@ -1,6 +1,11 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
+import {
+  INTERACTIONS_SERVER,
+  interactionsStartArguments,
+  type InteractionsMcpServers
+} from '../../../shared/interactions/mcp'
 import { isolated } from './access'
 import type { ClaudeModes } from './protocol'
 
@@ -9,11 +14,24 @@ const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
 const none: ClaudeModes = { workspace: false, bypass: false }
 
+type Support = NonNullable<NativeCapabilities['features']['interactions']>
+
+/**
+ * Die Fähigkeit „Interaktionen“ (Ticket 10): ohne `--allowedTools` oder ohne Server dieses Builds nicht
+ * unterstützt; sonst unbestätigt, bis ein init den Server nennt. Zeigte der letzte Lauf keinen Server oder lehnte
+ * die CLI `mcp_set_servers` ab, gilt sie als nicht unterstützt, bis ein späterer Lauf ihn wieder bekommt.
+ */
+export function interactionsFeature(offered: boolean, seen: 'connected' | 'missing' | undefined): Support {
+  if (!offered || seen === 'missing') return 'unsupported'
+  return seen === 'connected' ? 'confirmed' : 'unconfirmed'
+}
+
 export function capabilities(
   projectSkills: boolean,
   version: string,
   approval: boolean,
-  modes: ClaudeModes = none
+  modes: ClaudeModes = none,
+  interactions: Support = 'unsupported'
 ): NativeCapabilities {
   const workspace = approval && modes.workspace
   const bypass = approval && modes.bypass
@@ -37,7 +55,8 @@ export function capabilities(
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
       'command-approval': approval ? 'confirmed' : 'unconfirmed',
-      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (keine MCP-Server, Forschung 46): Textweg.
+      interactions,
+      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (kein MCP-Server dafür, Forschung 46): Textweg.
       'work-context-tools': 'unsupported',
       // compact_boundary wird erkannt (isoliert getestet), aber ohne autorisierten echten Nachweis;
       // einen Auftrag mit korreliertem Abschluss bietet Minimap der CLI nicht an (Forschung 46, Ticket 71).
@@ -63,7 +82,36 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
   return { ask: [], allow: [] }
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean, sealed = false) {
+/**
+ * Die MCP-Konfiguration bleibt zu (leere Liste); `--strict-mcp-config` hält die Server des Nutzers fern. Mit
+ * `interactions` bekommt der Lauf genau die Werkzeuge des Servers (`--allowedTools`); den Server meldet `serversRequest`
+ * über stdin, weil `--safe-mode` Server aus `--mcp-config` weglässt (Ticket 05, Claude Code 2.1.353).
+ */
+function mcpArgs(interactions: boolean) {
+  return [
+    '--strict-mcp-config',
+    '--mcp-config',
+    JSON.stringify({ mcpServers: {} }),
+    ...(interactions ? interactionsStartArguments() : [])
+  ]
+}
+
+/**
+ * Die erste Zeile auf stdin eines Laufs mit Interaktionen: die Steueranfrage `mcp_set_servers` mit genau dem Server
+ * `minimap-interactions`. Sie wirkt auch unter `--safe-mode`; das Token steht so in keiner Befehlszeile.
+ */
+export function serversRequest(servers: InteractionsMcpServers): string {
+  const request = { subtype: 'mcp_set_servers', servers }
+  return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
+}
+
+/** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions`. */
+export function printArgs(
+  { sessionId, config }: NativeStart,
+  resume: boolean,
+  sealed = false,
+  interactions?: { servers: InteractionsMcpServers }
+) {
   const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
   const mode = sealed ? 'default' : permissionMode(config.profile)
@@ -89,9 +137,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, s
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    '--strict-mcp-config',
-    '--mcp-config',
-    JSON.stringify({ mcpServers: {} }),
+    ...mcpArgs(!sealed && !!interactions),
     '--no-chrome',
     '--settings',
     JSON.stringify({

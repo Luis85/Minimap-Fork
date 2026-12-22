@@ -71,10 +71,16 @@ export const useWorkContextsStore = defineStore('work-contexts', () => {
    * Legt einen Stand an, ohne den geöffneten Editor zu wechseln (Ticket 59: aus einem Chat); die
    * Liste nimmt ihn auf, offene Stände und ihre Entwürfe bleiben, wie sie sind.
    */
-  async function add(title: string, entries: WorkContextEntry[], template?: TemplateId) {
-    const operationId = crypto.randomUUID()
+  async function add(title: string, entries: WorkContextEntry[], template?: TemplateId, packageOperation?: string) {
+    const operationId = packageOperation ?? crypto.randomUUID()
     const created = settle(
-      await api.workContexts.create({ operationId, title, entries, ...(template && { template }) })
+      await api.workContexts.create({
+        operationId,
+        title,
+        entries,
+        ...(packageOperation && { purpose: 'package' as const }),
+        ...(template && { template })
+      })
     )
     if (created && !contexts.value.some(({ id }) => id === created.id)) {
       const { entries: _entries, conflicts: _conflicts, ...summary } = created

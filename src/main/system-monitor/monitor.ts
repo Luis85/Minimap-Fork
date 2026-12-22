@@ -20,12 +20,22 @@
  * Die Zeile „Claude Code“ (systemmonitor/03) schätzt `claude-code.ts` aus der
  * Prozessliste des Systems (Port `SystemProcesses`), ohne die Prozesse von
  * Electron und der Terminals. Unter Unix ist das dasselbe `ps` wie für `tree()`.
+ *
+ * Mit jeder Messung liest er den Arbeitsspeicher des Systems und hält die Stufe der Last einmal für alle Fenster
+ * (architecture/127): Wechselt sie, sagt er es `pressureChanged`; die erste Messung ist nur der Stand. Ohne Seite
+ * misst er nicht, also wechselt dann auch keine Stufe.
  */
 import type { TerminalId } from '../../shared/brands'
 import { monitor } from '../../shared/contract/monitor'
 import { shell } from '../../shared/contract/shell'
 import { terminal } from '../../shared/contract/terminal'
-import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
+import { pressureLevel, type PressureLevel } from '../../shared/system-monitor/pressure'
+import {
+  PROCESS_COMMAND_MAX,
+  type MonitoredTerminal,
+  type MonitorSnapshot,
+  type SystemMemory
+} from '../../shared/system-monitor/snapshot'
 import { poll } from '../../shared/util/follow'
 import { outsideRequests } from '../diagnostics'
 import { publish } from '../page/publish'
@@ -62,6 +72,8 @@ interface SystemMonitorParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusPage' | 'pageShown'>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
+  /** Die Stufe der Last hat gewechselt (architecture/127). */
+  pressureChanged?: ((level: PressureLevel) => void) | undefined
 }
 
 /** Ein Terminal für den Stand: mit dem Ordner seines Fensters, die Werte unter den Namen des Stands. */
@@ -87,18 +99,30 @@ function monitoredOf(
 }
 
 /** Der Zusammenbau baut das einmal; so teilen zwei Zusammenbauten kein Abo (architecture/99). */
-export function createSystemMonitor({ metrics, system, terminals, registry, scopeOf, log }: SystemMonitorParts) {
+export function createSystemMonitor(parts: SystemMonitorParts) {
+  const { metrics, system, terminals, registry, scopeOf, log } = parts
   const watchers = new WindowPart<MonitorOfWindow>()
+  /** Die Stufe der Last nach der letzten Messung, gleich aus welchem Fenster. */
+  let pressure: PressureLevel | undefined
+
+  function observePressure(memory: SystemMemory | undefined): void {
+    const next = pressureLevel(memory, pressure)
+    if (next === undefined || next === pressure) return
+    const known = pressure !== undefined
+    pressure = next
+    if (known) parts.pressureChanged?.(next)
+  }
 
   async function measure(): Promise<MonitorSnapshot> {
     const app = metrics.appProcesses()
+    const memory = metrics.systemMemory()
+    observePressure(memory)
     // Zugleich gefragt: Unter Unix teilen sich beide ein `ps` (terminal/74).
     const [trees, all] = await Promise.all([terminals.processTrees(), system.list()])
     const minimap = new Set([
       ...app.map(({ pid }) => pid),
       ...trees.flatMap(({ processes }) => (processes ?? []).map(({ pid }) => pid))
     ])
-    const memory = metrics.systemMemory()
     return {
       app,
       ...(memory && { memory }),

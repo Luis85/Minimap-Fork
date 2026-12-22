@@ -272,7 +272,7 @@ async function requestApproval(
     { ...turn, row },
     {
       kind: 'request_human',
-      body: messages().inbox.permissionQuestion
+      body: messages().agentMessages.permissionQuestion
     }
   )
   return approvalState(saved)

@@ -42,6 +42,8 @@ export const sidebar: SidebarMessages = {
   },
   /** Das Ribbon links der Seitenleiste (app-rahmen/65): Bereiche, Einstellungen, Ein- und Ausklappen. */
   ribbon: {
+    warning: 'Review',
+    imports: 'Import & Sync',
     label: 'Areas',
     areaLabel: (name: string, count: string) => `${name}, ${count}`,
     areas: {
@@ -50,8 +52,7 @@ export const sidebar: SidebarMessages = {
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Files',
-      workContexts: 'Work Contexts',
-      studio: 'Studio'
+      workContexts: 'Work Contexts'
     },
     settings: 'Settings',
     expand: 'Expand bar',
