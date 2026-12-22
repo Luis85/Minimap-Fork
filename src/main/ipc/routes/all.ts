@@ -125,6 +125,7 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
   /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
   coreApi?: CoreApiClient | undefined
+  remote?: import('../../ports/remote-control').RemoteControl | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -357,6 +358,14 @@ export function routeAll(
         jobs,
         parts.preview,
         parts.extensions,
+        {
+          profile: appFiles.file('remote-control'),
+          registry,
+          list,
+          terminals,
+          permitted: parts.policy?.terminal ?? (() => false),
+          host: parts.remote
+        },
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
