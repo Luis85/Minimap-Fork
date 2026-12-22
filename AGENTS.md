@@ -6,6 +6,10 @@ Issues live as local markdown files under `.scratch/<area>/`, grouped by product
 
 After implementing a ticket (also via `/implement`), tick the met acceptance criteria and move it to the review column (_Prüfspalte_, see **Spalte** in `GLOSSARY.md`) instead of closing it, as described under "Closing implementation tickets" in that file. A review session gives a verdict. Only the user closes the ticket. Before ticking criteria: locally only the fast loop (`npm run check:fast`, E2E `node tests/e2e/run.mjs --affected`, which runs the core without hits, and `npm run quality:change`), then push to the (draft) pull request; the green CI run (`CI grün`) of that commit counts. `npm run check` locally only on request or when there is no CI run. A failed run goes under `## Comments` with its output (same section).
 
+### Value stream
+
+`docs/wertstrom.md` describes the way from an idea to its evaluated outcome: phases, gates G1 to G11, profiles and the skill for each step. New work starts with `intake-work`, interrupted work with `run-value-stream`; every skill also runs alone. A plan carries requirements with IDs (`A1`…) and its `## Gates`; tickets name them in `**Anforderungen:**`. `npm run wertstrom:spur -- <plan>` lists requirements, evidence and gaps.
+
 ### Handoff to the Autopilot
 
 A grilling or clickdummy session works on a PR in the stage `design` (`start-pr` opens one, `stage-pr` moves it there from any stage). When it ends, ask the user how to go on: `implement-feature` builds all of the area's tickets now, as orchestrator with subagents; `ready-for-orchestrator` records the session, checks the tickets for unattended work and hands the ready ones to the Autopilot.
