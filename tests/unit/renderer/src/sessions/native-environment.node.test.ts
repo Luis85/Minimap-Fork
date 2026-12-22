@@ -7,7 +7,8 @@ import {
   limited,
   lineCounts,
   otherTrees,
-  producedFiles
+  producedFiles,
+  sessionBranch
 } from '@src/renderer/src/sessions/native-environment'
 
 describe('limited (höchstens vier, der Rest hinter „n weitere anzeigen“)', () => {
@@ -49,6 +50,44 @@ describe('otherTrees', () => {
   it('ohne Git: keine Zeilen', () => {
     expect(otherTrees([], { folder: '/p/x', root: '/p', rootBranch: null }, 'posix')).toEqual([])
   })
+  it('im Unterordner: weder der eigene Hauptordner noch der eigene Worktree gelten als übrig', () => {
+    const inRoot = otherTrees(trees, { folder: '/p/Minimap/src', root: '/p/Minimap', rootBranch: 'main' }, 'posix')
+    expect(inRoot.map((row) => row.name)).toEqual(['a', 'b'])
+    const inTree = otherTrees(
+      trees,
+      { folder: '/p/Minimap/.wt/a/src', root: '/p/Minimap', rootBranch: 'main' },
+      'posix'
+    )
+    expect(inTree.map((row) => row.name)).toEqual(['Minimap', 'b'])
+  })
+  it('unter Windows: Trenner und Schreibung zählen nicht', () => {
+    const windows = [tree('C:/Projects/Minimap/.wt/a', 'feature/a')]
+    const session = { folder: 'c:\\projects\\minimap\\.WT\\A\\src', root: 'C:\\Projects\\Minimap', rootBranch: 'main' }
+    expect(otherTrees(windows, session, 'win32').map((row) => row.name)).toEqual(['Minimap'])
+  })
+})
+
+describe('sessionBranch', () => {
+  const trees = [tree('/p/Minimap/.wt/a', 'feature/a'), tree('/p/Minimap/.wt/detached', null)]
+  const root = { path: '/p/Minimap', branch: 'main' }
+  it('nimmt den tiefsten Ordner, der den der Session enthält', () => {
+    expect(sessionBranch('/p/Minimap', trees, root, 'posix')).toBe('main')
+    expect(sessionBranch('/p/Minimap/src/app', trees, root, 'posix')).toBe('main')
+    expect(sessionBranch('/p/Minimap/.wt/a', trees, root, 'posix')).toBe('feature/a')
+    expect(sessionBranch('/p/Minimap/.wt/a/src', trees, root, 'posix')).toBe('feature/a')
+  })
+  it('ohne Branch, außerhalb oder ohne Ordner: unbekannt', () => {
+    expect(sessionBranch('/p/Minimap/.wt/detached/x', trees, root, 'posix')).toBeUndefined()
+    expect(sessionBranch('/p/anders', trees, root, 'posix')).toBeUndefined()
+    expect(sessionBranch(undefined, trees, root, 'posix')).toBeUndefined()
+    expect(sessionBranch('/p/Minimap-alt', trees, root, 'posix')).toBeUndefined()
+  })
+  it('unter Windows: Trenner und Schreibung zählen nicht', () => {
+    const windows = [tree('C:/Projects/Minimap/.wt/a', 'feature/a')]
+    const winRoot = { path: 'C:\\Projects\\Minimap', branch: 'main' }
+    expect(sessionBranch('c:\\projects\\minimap\\.WT\\a\\src', windows, winRoot, 'win32')).toBe('feature/a')
+    expect(sessionBranch('C:/projects/MINIMAP/docs', windows, winRoot, 'win32')).toBe('main')
+  })
 })
 
 describe('producedFiles (Dateien der Session)', () => {
@@ -85,13 +124,13 @@ describe('producedFiles (Dateien der Session)', () => {
     ).toEqual({ added: 2, removed: 3 })
   })
 
-  it('ordnet neue, geänderte, gelöschte, nicht verfügbare; gelöschte öffnen nicht', () => {
+  it('ordnet neue, geänderte, gelöschte, nicht verfügbare; gelöschte und nicht verfügbare öffnen nicht', () => {
     const files = producedFiles(set, '/p/Minimap', 'posix')
     expect(files.map((file) => [file.name, file.folder, file.state, file.added, file.removed, file.open])).toEqual([
       ['README.md', '', 'added', 1, 0, '.wt/a/README.md'],
       ['geändert.ts', 'src', 'modified', 2, 1, '.wt/a/src/geändert.ts'],
       ['alt.ts', 'src', 'deleted', 0, 2, undefined],
-      ['bild.png', '', 'unavailable', 0, 0, '.wt/a/bild.png']
+      ['bild.png', '', 'unavailable', 0, 0, undefined]
     ])
   })
 

@@ -4,8 +4,8 @@ import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
 import type { InventoryReader } from '../ports/native-inventory'
-import type { PlaceReader } from '../ports/native-place'
-import { nativePlaces } from './native-place'
+import type { FolderFactsReader } from '../ports/native-folder-facts'
+import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
@@ -31,11 +31,11 @@ import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
-/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ort (57), die Quelle `session.*`. */
+/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
 interface NativeExtras {
   index?: NativeIndex | undefined
   readInventory?: InventoryReader | undefined
-  readPlace?: PlaceReader | undefined
+  readFolderFacts?: FolderFactsReader | undefined
   sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
 }
 
@@ -47,7 +47,7 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readPlace, sessions }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
@@ -386,7 +386,7 @@ export function createNativeSessions(
     list,
     discover,
     inventory,
-    ...nativePlaces(readPlace),
+    ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
     ...shelf,

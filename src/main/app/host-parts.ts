@@ -1,4 +1,3 @@
-import { remoteHost } from './remote-host'
 import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
@@ -38,12 +37,7 @@ import type { Disposable } from '../ports/disposable'
 import type { AppFiles } from '../host'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
-import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
-import { nativeInventory, nativePlaceReader } from '../adapters/node-files/native-inventory'
-import { nativeExtensions } from '../adapters/extensions'
-import { codexProvider } from '../adapters/electron/codex-provider'
-import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
@@ -64,6 +58,7 @@ import { electronDiagnostics } from '../adapters/electron/diagnostics'
 import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
+import { nativeHostParts } from './native-host-parts'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
@@ -73,7 +68,6 @@ import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
-import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
@@ -175,24 +169,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
-    native: {
-      remote: remoteHost,
-      inventory: nativeInventory(platform, environmentFiles),
-      place: nativePlaceReader(platform, electronShell),
-      extensions: nativeExtensions(platform, environmentFiles),
-      index: nativeIndex(platform, github),
-      owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment) =>
-        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
-      claude: (owners, environment = noEndpointVariables, interactions) =>
-        nativeClaudeProvider(
-          withAgentEnvironment(platform, environment),
-          undefined,
-          environmentFiles,
-          owners,
-          interactions
-        )
-    },
+    native: nativeHostParts(platform, github),
     workflowHttp,
     workflowPorts: {
       workflowCipher: electronWorkflowCipher(safeStorage, platform.id),

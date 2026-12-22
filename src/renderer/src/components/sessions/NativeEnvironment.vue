@@ -4,15 +4,15 @@
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeEnvironment } from '../../composables/use-native-environment'
 import NativeEnvironmentFiles from './NativeEnvironmentFiles.vue'
-import NativeEnvironmentPlace from './NativeEnvironmentPlace.vue'
+import NativeEnvironmentFolder from './NativeEnvironmentFolder.vue'
 
-const props = defineProps<{ snapshot: NativeSnapshot; cwd?: string | undefined }>()
+const props = defineProps<{ snapshot: NativeSnapshot; cwd?: string | undefined; active?: boolean }>()
 const view = useNativeEnvironment(props)
 </script>
 
 <template>
   <div class="native-environment">
-    <NativeEnvironmentPlace
+    <NativeEnvironmentFolder
       :facts="view.facts.value"
       :memory-failed="view.memoryFailed.value"
       :actions="view.actions"

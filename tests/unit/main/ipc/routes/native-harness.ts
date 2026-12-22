@@ -28,7 +28,7 @@ export function setup(
   transfer?: Parameters<typeof routeNative>[4],
   provider: NativeAgentProvider = fakeNativeProvider(mode),
   remote?: import('@src/main/ports/remote-control').RemoteControl,
-  place?: import('@src/main/ports/native-place').PlaceReader
+  folderFacts?: import('@src/main/ports/native-folder-facts').FolderFactsReader
 ) {
   const a = page(1),
     b = page(2),
@@ -52,7 +52,7 @@ export function setup(
     {
       index,
       readInventory: inventory,
-      readPlace: place
+      readFolderFacts: folderFacts
     }
   )
   const windows = [a, b, other]

@@ -9,9 +9,6 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { InventoryReader } from '../../ports/native-inventory'
 import { inventorySettings } from './inventory-settings'
 
-// Die lokale Bestandsaufnahme einer Session hat zwei Leser: Werkzeuge (hier) und Ort (native-agent-sessions/57).
-export { nativePlaceReader } from './native-place'
-
 type Files = Pick<EnvironmentFiles, 'resolve' | 'readText' | 'list'>
 type Location = InventoryRecord['location']
 type Host = Pick<HostPlatform, 'claudeDir' | 'managedSettingsDir'>

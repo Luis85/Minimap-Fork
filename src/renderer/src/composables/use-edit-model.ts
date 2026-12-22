@@ -64,6 +64,8 @@ export function createEditModel(options: EditModelOptions) {
   /** Die Datei ist bearbeitbar und der Editor zeigt sie. */
   const editing = computed(() => base.value !== undefined)
   const dirty = computed(() => !!base.value && (base.value.text === undefined || draft.value !== base.value.text))
+  /** Eine neue Datei (`startNew`) entsteht auch leer: Ohne Stand auf der Platte gibt es auch unverändert zu speichern. */
+  const needsSave = computed(() => dirty.value || (base.value?.hash === null && base.value.text !== undefined))
 
   /** Nimmt einen Stand der Datei auf, wie ihn die Vorschau meldet. */
   function accept(preview: FilePreview): void {
@@ -107,8 +109,9 @@ export function createEditModel(options: EditModelOptions) {
 
   /**
    * Eine neue Datei, die noch fehlt (native-agent-sessions/57): leer und bearbeitbar, erwartet beim Speichern weiter
-   * keine Datei (`hash` `null`), überschreibt also keine, die inzwischen entstand. `false`: Der Editor kennt schon
-   * einen Stand der Datei oder hält Änderungen an einer gelöschten; dann gilt `accept`.
+   * keine Datei (`hash` `null`), überschreibt also keine, die inzwischen entstand. Speichern legt sie auch unverändert
+   * (leer) an. `false`: Der Editor kennt schon einen Stand der Datei oder hält Änderungen an einer gelöschten; dann
+   * gilt `accept`.
    */
   function startNew(): boolean {
     const current = base.value
@@ -172,7 +175,7 @@ export function createEditModel(options: EditModelOptions) {
   async function saveNow(silent: boolean, merge?: MergeChoice): Promise<boolean> {
     if (merge && !canMerge(merge)) return false
     const current = base.value
-    if (!current || !dirty.value) return true
+    if (!current || !needsSave.value) return true
     saving.value = true
     failure.value = ''
     try {

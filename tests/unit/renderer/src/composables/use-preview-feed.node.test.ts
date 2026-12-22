@@ -152,6 +152,38 @@ describe('usePreviewFeed (die Datei einer Vorschau und ihr Stand)', () => {
       expect(feed.session.model.base.value).toEqual({ text: '# Von außen', hash: '# Von außen' })
     })
 
+    it('nach dem ersten Speichern ist sie nicht mehr neu: ein späteres Löschen zeigt „fehlt“', async () => {
+      const fresh = new Set(['Plan.md'])
+      const { feed, services, send, save } = setup({ fresh })
+      feed.start()
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      feed.session.input('# Neu')
+      save()
+      await vi.waitFor(() => expect(feed.session.model.base.value).toEqual({ text: '# Neu', hash: 'neu' }))
+      send({ slot: pane, path: 'Plan.md', preview: text('# Neu', 'neu') })
+      expect(services.newFiles?.forgetNewFile).toHaveBeenCalledWith('Plan.md')
+      expect(fresh.has('Plan.md')).toBe(false)
+      expect(feed.firstVersion.value).toEqual({ path: 'Plan.md', revision: 'neu', text: '# Neu' })
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      expect(feed.preview.value).toEqual(missing)
+      expect(feed.session.model.editing.value).toBe(false)
+    })
+
+    it('Cmd+S auf der unberührten neuen Datei legt sie leer an', async () => {
+      const { feed, services, send, save } = setup({ fresh: new Set(['Plan.md']) })
+      feed.start()
+      send({ slot: pane, path: 'Plan.md', preview: missing })
+      save()
+      await vi.waitFor(() =>
+        expect(services.edits.savePreview).toHaveBeenCalledWith({
+          path: 'Plan.md',
+          text: '',
+          expectedHash: null,
+          overwrite: false
+        })
+      )
+    })
+
     it('ohne „Hinzufügen“ bleibt eine fehlende Datei fehlend', () => {
       const { feed, send } = setup()
       feed.start()

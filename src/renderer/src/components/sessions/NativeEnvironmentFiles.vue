@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Abschnitt „Dateien“ des Reiters „Umgebung“: was die Session angelegt, geändert oder gelöscht hat, aus derselben
 // Abfrage wie der Umfang „Session“ der Änderungsprüfung; unter 420 px ohne Zeilenzahlen (native-agent-sessions/57).
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { File, FileMinus, FilePlus, FileQuestion } from '@lucide/vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { NativeEnvironmentView } from '../../composables/use-native-environment'
@@ -11,14 +11,15 @@ import NativeEnvironmentMore from './NativeEnvironmentMore.vue'
 const props = defineProps<{ files: ProducedFile[]; actions: NativeEnvironmentView['actions'] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeEnvironment)
+const heading = useId()
 const allFiles = ref(false)
 const shown = computed(() => limited(props.files, allFiles.value))
 const fileIcons = { added: FilePlus, modified: File, deleted: FileMinus, unavailable: FileQuestion }
 </script>
 
 <template>
-  <section aria-labelledby="files-heading">
-    <h3 id="files-heading">{{ t.files }}</h3>
+  <section :aria-labelledby="heading" data-section="files">
+    <h3 :id="heading">{{ t.files }}</h3>
     <ul>
       <li v-for="file of shown.shown" :key="file.entry">
         <button

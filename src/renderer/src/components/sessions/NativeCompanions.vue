@@ -64,6 +64,7 @@ function finish(key: Companion, focus?: boolean) {
     <NativeEnvironment
       v-if="visited.includes('environment')"
       v-show="active === 'environment'"
+      :active="active === 'environment'"
       :snapshot="snapshot"
       :cwd="cwd"
     />

@@ -1,11 +1,11 @@
 import { stat } from 'node:fs/promises'
-import { dirname, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { targets } from '../../../shared/provider-settings'
-import { repositoryOf } from '../../../shared/sessions/native-place'
+import { repositoryOf } from '../../../shared/sessions/native-folder-facts'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { ShellHost } from '../../ports/host-shell'
-import type { PlaceReader } from '../../ports/native-place'
+import type { FolderFactsReader } from '../../ports/native-folder-facts'
 import { git } from '../git-cli/publish-access'
 import type { GitCall } from '../git-cli/publish-status'
 
@@ -23,12 +23,15 @@ const firstLine = (text: string | undefined) => text?.split(/\r?\n/)[0]?.trim() 
 
 /**
  * Wo Claude Code das Gedächtnis eines Ordners sucht: am Hauptordner des Repositorys (alle Worktrees teilen eines),
- * dann an der Wurzel der Arbeitskopie, ohne Git am Ordner selbst. Die erste vorhandene `MEMORY.md` gilt.
+ * dann an der Wurzel der Arbeitskopie, ohne Git am Ordner selbst. Die erste vorhandene `MEMORY.md` gilt. Den
+ * Hauptordner gibt es nur, wenn der gemeinsame Git-Ordner `.git` heißt; bei einem Bare-Repository mit Worktrees
+ * (`repo.git`) wäre sein übergeordneter Ordner ein fremder.
  */
 async function memoryCandidates(run: GitCall, cwd: AbsolutePath): Promise<string[]> {
   const common = firstLine(await run(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']))
   const top = firstLine(await run(cwd, ['rev-parse', '--show-toplevel']))
-  const roots = [common && isAbsolute(common) ? dirname(common) : undefined, top, cwd]
+  const main = common && isAbsolute(common) && basename(common) === '.git' ? dirname(common) : undefined
+  const roots = [main, top, cwd]
   return [...new Set(roots.filter((root): root is string => !!root))]
 }
 
@@ -39,7 +42,7 @@ async function isFile(path: string): Promise<boolean> {
   )
 }
 
-export function nativePlaceReader(host: Host, shell: Pick<ShellHost, 'openPath'>): PlaceReader {
+export function nativeFolderFactsReader(host: Host, shell: Pick<ShellHost, 'openPath'>): FolderFactsReader {
   const run = git(host)
   async function memoryFile(provider: string, cwd: AbsolutePath): Promise<string | undefined> {
     const base = host.claudeDir()
@@ -50,15 +53,28 @@ export function nativePlaceReader(host: Host, shell: Pick<ShellHost, 'openPath'>
     }
     return undefined
   }
+  // Git und Dateisystem melden Fehler sonst als Wurf: hier werden sie zum Grund.
   return {
     async facts(provider, cwd) {
-      const [remote, memory] = await Promise.all([run(cwd, ['remote', 'get-url', 'origin']), memoryFile(provider, cwd)])
-      const repository = repositoryOf(firstLine(remote))
-      return { ...(repository ? { repository } : {}), memory: !!memory }
+      try {
+        const [remote, memory] = await Promise.all([
+          run(cwd, ['remote', 'get-url', 'origin']),
+          memoryFile(provider, cwd)
+        ])
+        const repository = repositoryOf(firstLine(remote))
+        return { value: { ...(repository ? { repository } : {}), memory: !!memory } }
+      } catch {
+        return { reason: 'unreadable' }
+      }
     },
     async openMemory(provider, cwd) {
-      const file = await memoryFile(provider, cwd)
-      return !!file && (await shell.openPath(file)) === null
+      try {
+        const file = await memoryFile(provider, cwd)
+        if (!file) return { reason: 'missing' }
+        return (await shell.openPath(file)) === null ? { value: true } : { reason: 'unopened' }
+      } catch {
+        return { reason: 'unopened' }
+      }
     }
   }
 }
