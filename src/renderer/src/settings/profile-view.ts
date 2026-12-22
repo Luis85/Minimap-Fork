@@ -7,6 +7,7 @@
 import { cliCallPath } from '../../../shared/cli-calls/catalog'
 import type { ProfileConsequence } from '../../../shared/cli-calls/profile-loosening'
 import type { CallValue, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
+import { namedMode } from '../sessions/new-session-options'
 
 type Value = CallValue | ProfileSource
 
@@ -75,6 +76,19 @@ export function profileEditor(row: ProfileRowView, twin?: ProfileRowView): Profi
 export function modesOf(pathId: string, current: string): string[] {
   const modes = [...(cliCallPath(pathId)?.modes ?? [])]
   return modes.includes(current) ? modes : [current, ...modes]
+}
+
+/** Die Namen der Modi zur Wahl: die Modi von Claude und von `agy -i` aus dem Dialog „Neue Session“, dazu eigene. */
+export interface ModeWords {
+  readonly permissionModes: Readonly<Record<string, { readonly name: string }>>
+  readonly geminiModes: Readonly<Record<string, { readonly name: string }>>
+  readonly modes: Readonly<Record<string, string>>
+}
+
+/** Der Name eines Modus in der Wahl (Q41): beim Weg von `agy` dessen Modi, sonst die von Claude, sonst das Wort. */
+export function modeName(words: ModeWords, pathId: string, id: string): string {
+  const names = pathId.startsWith('antigravity.') ? words.geminiModes : words.permissionModes
+  return namedMode(names, id) ?? (Object.hasOwn(words.modes, id) ? words.modes[id] : undefined) ?? id
 }
 
 /** Der Text eines Werts im Feld oder lesend; `undefined` für Schalter und Nutzerregeln (eigene Wörter). */
