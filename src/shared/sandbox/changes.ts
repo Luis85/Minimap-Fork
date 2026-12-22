@@ -2,7 +2,7 @@
  * Was an einer Sandbox seit ihrem ersten Commit anders ist (ADR 0045, Entscheidung 9). Die Teile stehen einzeln, weil
  * Rückfragen Änderungen und Worktrees getrennt nennen; Sessions zählen nicht.
  */
-export interface SandboxChanges {
+interface SandboxChanges {
   /** Commits nach dem ersten, auf jedem Branch, Tag oder losgelösten HEAD; eine umgeschriebene Geschichte zählt mit. */
   commits: number
   stashes: number
