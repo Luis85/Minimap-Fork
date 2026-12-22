@@ -5,7 +5,13 @@ description: Findet und beseitigt Lücken im Arbeitsablauf einer Minimap-Umgebun
 
 # Eine Lücke in der Umgebung schließen
 
-Arbeite im geöffneten Projekt. Nutze `$ARGUMENTS`, die aktuelle Aufgabe und mitgegebene Dateien. Fehlt ein konkreter Fall, frage „Bei welchem Arbeitsschritt kommst du gerade nicht weiter, und was soll stattdessen passieren?“ Bei einem reinen Beratungsauftrag bleibe bei Recherche und Empfehlung.
+Arbeite im geöffneten Projekt. Nutze `$ARGUMENTS`, die aktuelle Aufgabe und mitgegebene Dateien. Bei einem reinen Beratungsauftrag bleibe bei Recherche und Empfehlung.
+
+## Mit /improve klären, was gebraucht wird
+
+Nutze vor der Werkzeugwahl [den Skill /improve](../improve/SKILL.md) im Modus „Zielklärung für /invent“. Führe seine Schritte hier aus. Übernimm eine bereits vorliegende Entscheidungsvorlage und ergänze nur fehlende Punkte. Kläre am konkreten Beispiel, für wen die Erfindung welchen Schritt verbessern soll und woran der Nutzer den Erfolg erkennt. Gleiche den Wunsch mit dem Backlog ab. Wenn eine Antwort die Lösung verändern würde, stelle die wichtigste offene Frage und warte. Sonst fahre direkt fort.
+
+Verwende Ziel, Grenzen und Belege aus dieser Klärung für die folgende Recherche. Wiederhole keine bereits erledigte Suche. Ist der Wunsch durch einen vorhandenen Weg erfüllt, demonstriere ihn am Beispiel. Ein vorgeschlagenes Plugin allein ist kein Grund, Code zu schreiben.
 
 ## Erst den einfachsten Weg prüfen
 

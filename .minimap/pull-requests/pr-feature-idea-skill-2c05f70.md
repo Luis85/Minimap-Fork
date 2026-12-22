@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-feature-idea-skill-2c05f70"
-title: "/idea für Ideensessions und /invent für Werkzeuge in der Minimap-Umgebung"
+title: "/idea, /improve und /invent für Ideen, Verbesserungen und Werkzeuge in Minimap"
 stage: "in-review"
 claim:
   status: "claimed"
@@ -57,13 +57,15 @@ github:
   synced_at: "2026-12-22T16:51:02.448Z"
 ---
 
-# /idea für Ideensessions und /invent für Werkzeuge in der Minimap-Umgebung
+# /idea, /improve und /invent für Ideen, Verbesserungen und Werkzeuge in Minimap
 
 `pr-feature-idea-skill-2c05f70` · [#325](https://github.com/MichaelKayos/Minimap/pull/325) · Stufe: in-review
 
 ## Worum es geht
 
 `/idea` bietet bestehende Ideen zur Weiterarbeit an. Für eine neue Idee richtet ein Aufruf den Minimap-Arbeitsstand, einen Worktree vom aktuellen `origin/main`, eine Ideennotiz und einen unveröffentlichten PR ein. Die Veröffentlichung als GitHub-Draft und laufende Änderungen auf GitHub brauchen eine Freigabe. Sobald die erste Version umrissen ist, lassen sich Epic, Feature und Tickets bestätigen und verknüpfen.
+
+`/improve` leitet aus dem aktuellen Kontext und dem Backlog Verbesserungsvorschläge ab. Es bereitet die nächste Entscheidung für ein Grilling vor. `/invent` nutzt diese Zielklärung, bevor es ein Werkzeug auswählt.
 
 `/invent` prüft bei Blockaden zuerst vorhandene Funktionen, Einstellungen und Werkzeuge. Für verbleibende Lücken zeigt der Skill, wo wiederverwendbare Befehle hingehören und wie eine Erweiterung für das geöffnete Projekt entsteht.
 
@@ -76,6 +78,7 @@ Kein separates Ticket.
 - `.claude/skills/idea/` enthält den Interviewablauf, die Befehle `list` und `start`, die Board-Zuordnung und einen Integrationstest.
 - `.minimap/templates/idea.md` startet den Skill mit optionalen Dateiverweisen.
 - `src/main/adapters/sqlite/work-context-worker.ts` lässt im Clientmodus Vormerkungen laufender App-Sessions unberührt.
+- `.claude/skills/improve/` und `.minimap/templates/improve.md` verbinden die Analyse vorhandener Abläufe mit dem Backlog.
 - `.claude/skills/invent/` führt durch die Recherche und enthält eine Anleitung für Projekt-Erweiterungen. `.minimap/templates/invent.md` ergänzt das Session-Menü.
 
 ## Prüfung
@@ -83,12 +86,14 @@ Kein separates Ticket.
 - Skill-Validierung und Formatierung erfolgreich.
 - `node --test .claude/skills/idea/idea.test.mjs` mit isoliertem Profil, Git-Remote, Studio-Idee, Erstanlage, Wiederaufnahme und Board-Zuordnung bestanden.
 - 19 Tests zu Arbeitsständen und Fortsetzungen bestanden.
-- Beide Session-Vorlagen mit und ohne Dateiverweise geprüft.
+- Alle drei Session-Vorlagen mit und ohne Dateiverweise geprüft.
 - 33 Tests zu Session-Vorlagen und Erweiterungs-API bestanden. Alle acht registrierten Erweiterungswerkzeuge sind im Leitfaden enthalten.
 
 ## Von Hand prüfen
 
 `/idea` starten und eine neue Idee auswählen. Lokal bleiben, die erste Version abgrenzen und die Zuordnung bestätigen. Nach einer Pause über `/idea` denselben Entwurf fortsetzen.
+
+`/improve` mit einem vorhandenen Ticket starten. Die Vorbereitung sollte die offenen Entscheidungen mit Fundstellen zeigen und das Board unverändert lassen. Anschließend sollte `/invent` die geklärten Ziele übernehmen.
 
 `/invent Wie viele Tickets sind offen?` sollte zunächst vorhandene Werkzeuge prüfen und für eine einmalige Auskunft keine Erweiterung anlegen.
 
