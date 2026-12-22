@@ -63,6 +63,8 @@ function conversation(
   // Das Profil, dessen Werte der Thread trägt (Q43): vor dem ersten Turn das Leseprofil; `bound` die gesendeten Werte.
   let threadProfile: ProfileId = 'read-only'
   let bound: string | undefined
+  // Ob der Thread einen Turn hat: Erst dann führt Codex einen Verlauf, den ein neuer Prozess fortsetzen kann.
+  let history = 'threadId' in input
   const server = runtime(
     backend,
     accountId,
@@ -111,12 +113,17 @@ function conversation(
 
   /**
    * Der Thread folgt dem Profil des Turns (Q43): Andere Werte setzen denselben Thread in einem neuen Prozess fort,
-   * denn ein zweites Fortsetzen im laufenden fände den eigenen Anspruch auf den Thread belegt.
+   * denn ein zweites Fortsetzen im laufenden fände den eigenen Anspruch auf den Thread belegt. Ein Thread ohne Turn
+   * hat noch keinen Verlauf, den Codex fortsetzen könnte („no rollout found“, gemessen mit 0.175.0): Sein erster Turn
+   * läuft im laufenden Prozess, Sandbox und Freigaben des Profils trägt `turn/start`.
    */
   async function follow(next: Started, profile: ProfileId) {
-    if (JSON.stringify(threadPolicy(next, profile)) === bound) return next
+    const policy = JSON.stringify(threadPolicy(next, profile))
+    if (policy === bound) return next
     threadProfile = profile
-    return connect(true)
+    if (history) return connect(true)
+    bound = policy
+    return next
   }
 
   async function open(): Promise<NativeReply<NativeSnapshot>> {
@@ -171,6 +178,7 @@ function conversation(
     active = turn
     const result = await turn.start()
     if ('reason' in result) active = undefined
+    else history = true
     return result
   }
 
