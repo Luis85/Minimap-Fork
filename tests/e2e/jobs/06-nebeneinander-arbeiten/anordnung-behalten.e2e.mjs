@@ -36,6 +36,7 @@ import {
   second,
   sessions,
   settingsFile,
+  third,
   ticketWithSession
 } from './ausgangslage.mjs'
 
@@ -213,6 +214,55 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
 
       await test.step('„Gehe zu › Workspace“', async () => {
         await openWorkspace()
+        await expect(activeField()).toContainText(note)
+      })
+    })
+
+    test('Drei Tabs stehen nach dem Neustart in derselben Reihenfolge wieder da, vorn der Workspace mit dem zweiten Feld aktiv', async () => {
+      test.setTimeout(120_000)
+      const shown = () => fields().filter({ visible: true })
+      const workspace = () => tabNamed(/^Workspace, 2 Felder, Tab 1 von 3$/)
+      let before
+
+      await test.step(`Umgebung Nordlicht öffnen, README.md und rechts daneben ${note}`, async () => {
+        await openProject()
+        await sidebarTab('explorer').click()
+        await fileRow('README.md').click()
+        await menuOf(fileRow(note))
+        await chooseInEntryMenu('Rechts daneben öffnen')
+        await expect.poll(tabNames).toEqual(['Workspace, 2 Felder, Tab 1 von 1'])
+        await expect(activeField()).toContainText(note)
+      })
+
+      await test.step(`${second} im losen Tab behalten, ${third} im neuen losen Tab`, async () => {
+        await fileRow(second).click()
+        await tabNamed(`${second}, loser Tab, Tab 2 von 2`).dblclick()
+        await fileRow(third).click()
+        await expect.poll(async () => (await tabNames()).length).toBe(3)
+      })
+
+      await test.step('Workspace-Tab anklicken; layouts.json hält drei Tabs, den Workspace vorn', async () => {
+        await workspace().click()
+        await expect(workspace()).toHaveAttribute('aria-selected', 'true')
+        before = await tabNames()
+        await expect
+          .poll(async () => {
+            const stored = await remembered()
+            return stored && { count: stored.tabs?.length, front: stored.front }
+          })
+          .toEqual({ count: 3, front: 0 })
+      })
+
+      await test.step('App neu starten, Nordlicht öffnen', async () => {
+        await restartAndOpenProject()
+      })
+
+      await test.step('Dieselben Tabs, derselbe vordere, dieselbe Anordnung und dasselbe aktive Feld', async () => {
+        await expect.poll(tabNames).toEqual(before)
+        await expect(workspace()).toHaveAttribute('aria-selected', 'true')
+        await expect(shown()).toHaveCount(2)
+        await expect(shown().nth(0)).toContainText('README.md')
+        await expect(editorIn(shown().nth(1))).toHaveValue('notiz')
         await expect(activeField()).toContainText(note)
       })
     })
