@@ -7,6 +7,7 @@ import { byRole, expect, find, findAll, inPage, pause, test, waitUntil } from '.
 import { host } from '../support/driver.mjs'
 import { projectName } from '../fixtures/fixtures.mjs'
 import { nordlicht } from '../support/nordlicht.mjs'
+import { backToGrid } from '../support/shared.mjs'
 
 /** Die letzten Zeilen in den Puffern der Shells in den Feldern, als Text. */
 const screenOf = () =>
@@ -184,7 +185,9 @@ nordlicht(({ openProject }) => {
           return at
         })
 
-      await test.step('Neue Shell: sie meldet sich, der Helfer hängt nicht', async () => {
+      await test.step('Zurück zum Raster, neue Shell: sie meldet sich, der Helfer hängt nicht', async () => {
+        // Nach dem Neuladen steht die Shell wieder vorn in ihrem Tab (app-rahmen/95); „Neues Terminal“ ist im Raster.
+        await backToGrid()
         await expect(newShell()).toBeEnabled({ timeout: 15_000 })
         await newShell().click()
         await waitUntil(async () => (await screenOf()).includes('fake$'), {

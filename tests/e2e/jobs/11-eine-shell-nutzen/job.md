@@ -76,7 +76,7 @@ Datei: `shell-beenden.e2e.mjs`
 Datei: `shell-uebersteht-das-neuladen.e2e.mjs`
 
 - **Auslöser:** Neuladen des Fensters, während in der Shell Programme laufen.
-- **Ergebnis:** Die Shell läuft weiter, ohne Rückfrage; die neue Seite zeigt Kachel, Namen und Ausgabe von vorher und von währenddessen, ohne zweiten Prozess. Eine neue Shell bekommt eine eigene Nummer.
+- **Ergebnis:** Die Shell läuft weiter, ohne Rückfrage; die neue Seite zeigt sie wieder vorn mit Namen und Ausgabe von vorher und von währenddessen, das Raster ihre Kachel, ohne zweiten Prozess. Eine neue Shell bekommt eine eigene Nummer.
 - **Grenzen:** Neuladen (Bereich des Fensters im Hauptprozess), PTY ohne Fenster, Fensterlayout (gekürzter Name).
 
 ### Journey: Die benannte Shell läuft durch das Neuladen weiter, ohne Rückfrage und ohne Lücke in der Ausgabe
@@ -85,10 +85,10 @@ Datei: `shell-uebersteht-das-neuladen.e2e.mjs`
 2. „Weitere Aktionen“ › „Terminal umbenennen“ → Feld „Terminalname“ mit der Tastatur.
 3. Langen Namen eintragen, „Umbenennen“ → Kopfzeile mit dem Namen.
 4. `warten` und `ticken` → `tick n` im Puffer.
-5. Neu laden → Kachel mit dem Namen.
-6. Kachel → der Name gekürzt vor „Terminal umbenennen“ und ✕, in einer Reihe.
-7. Puffer → die Ausgabe von vorher, das Programm schreibt weiter, keine Zeile fehlt.
-8. → keine Rückfrage zum laufenden Programm.
+5. Neu laden → das Terminal steht wieder vorn im losen Tab, Kopfzeile mit dem Namen (die Tabs kommen wieder, app-rahmen/95).
+6. Puffer → die Ausgabe von vorher, das Programm schreibt weiter, keine Zeile fehlt.
+7. → keine Rückfrage zum laufenden Programm.
+8. Zurück zum Raster → Kachel mit dem Namen; der Name gekürzt vor „Terminal umbenennen“ und ✕, in einer Reihe.
 9. Kachel öffnen → die Tastatur ist in der Shell.
 10. Strg+C → `WARTEN ENDE`, sobald der Kindprozess geschlossen ist.
 11. Noch einmal Strg+C → `TICKEN ENDE`.
