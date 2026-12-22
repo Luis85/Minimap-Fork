@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { repositoryHealth, provenance } from '@src/renderer/src/git-bar/center-health'
+import { repositoryHealth, provenance, fileSessions } from '@src/renderer/src/git-bar/center-health'
 import { attention } from '@src/renderer/src/pull-requests/attention'
 import type { Fact } from '@src/shared/work-contexts/events'
 import type { PullRequest } from '@src/shared/pull-requests'
@@ -47,6 +47,12 @@ const pr: PullRequest = {
   approval: null
 }
 describe('Zuordnung und Repository-Zustand', () => {
+  it('trennt eine Datei-Beobachtung vom Commit-Nachweis und vergleicht vollständige Pfade', () => {
+    const change: Fact = { ...fact, kind: 'files', source: 'observed', subject: 'src\\index.ts' }
+    expect(fileSessions('src/index.ts', [change, { ...change, session: 's2', state: 'discarded' }])).toEqual(['s1'])
+    expect(fileSessions('index.ts', [change])).toEqual([])
+    expect(provenance(hash, [change], [], []).sessions).toEqual([])
+  })
   it('ordnet nur vollständige, bestätigte Commit-IDs zu und hält PR-Sessions getrennt', () => {
     const links = provenance(
       hash,

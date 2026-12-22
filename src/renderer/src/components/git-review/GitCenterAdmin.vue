@@ -132,22 +132,36 @@ async function run() {
 <style scoped>
 form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: 8px;
   overflow-wrap: anywhere;
 }
-label {
+form label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
   min-width: 0;
   gap: 4px;
 }
 select,
 input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   font: inherit;
   min-width: 0;
   padding: 5px;
   border: 1px solid var(--field-line);
   color: inherit;
   background: var(--inset);
+}
+button {
+  white-space: normal;
+  height: auto;
+}
+small:empty,
+p:empty {
+  display: none;
 }
 </style>

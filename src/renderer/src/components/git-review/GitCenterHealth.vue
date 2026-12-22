@@ -69,7 +69,7 @@ async function openRequest(id: string) {
         >
           {{ file.path }}
         </button>
-        <p>{{ c.dirty }} · {{ health.dirty.length }} {{ c.trees }}</p>
+        <p>{{ c.trees }} · {{ c.dirty }} · {{ health.dirty.length }}</p>
         <button v-for="tree in health.dirty" :key="tree.path" class="row" @click="actions.openWorktree(tree.path)">
           {{ tree.branch ?? worktreeName(tree.path) }}
         </button>

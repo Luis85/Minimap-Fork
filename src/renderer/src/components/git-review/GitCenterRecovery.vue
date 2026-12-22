@@ -93,6 +93,12 @@ async function restore() {
   max-height: 270px;
   overflow: auto;
 }
+.button {
+  margin: 4px 12px;
+  max-width: calc(100% - 24px);
+  white-space: normal;
+  height: auto;
+}
 [aria-pressed='true'] {
   background: var(--selected);
 }

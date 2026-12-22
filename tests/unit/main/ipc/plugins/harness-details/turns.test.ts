@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
+import { nativeMessage } from '@src/shared/sessions/native-provider'
 import { nativeHistoryEntry } from '@src/main/ports/native-history'
 import { readTurns } from '@src/main/ipc/plugins/harness-details/turns'
 import { retainTimings } from '@src/main/sessions/native-store'
@@ -31,11 +32,17 @@ function entry(id: string, count: number) {
 }
 it('lädt nur den angeforderten Zug, auch bei gleicher Befehlskennung in anderen Sessions', () => {
   const a = entry(sessionId, 102)
+  a.conversation.history.at(-1)!.references = parse(nativeMessage.references, [
+    { kind: 'lines', entry: 'code.ts', from: 2, to: 5 },
+    { kind: 'file', entry: 'README.md' },
+    { kind: 'quote', text: 'privat' }
+  ])
   const b = entry('b26ed63f-8ae6-4daa-9320-9e234eacb755', 2)
   const result = readTurns([a, b], {})
   expect(result.rows).toHaveLength(100)
   expect(result.more).toBe(true)
   expect(result.detail).toMatchObject({ prompt: 'Text 101', prefix: 'Plan' })
+  expect(result.detail?.references).toEqual(['code.ts · 2–5', 'README.md', 'quote'])
   expect(result.rows[0]).not.toHaveProperty('prompt')
   expect(readTurns([a], { rowsOnly: true })).toMatchObject({ detail: null, more: true })
   const first = readTurns([a, b], { session: sessionId, through: 2 })

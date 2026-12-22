@@ -33,6 +33,8 @@ const choices = computed(() => {
 })
 const left = computed(() => choices.value.find((i) => i.id === base.value))
 const right = computed(() => choices.value.find((i) => i.id === tip.value))
+const same = computed(() => base.value !== tip.value && left.value?.hash === right.value?.hash)
+const enabled = computed(() => !!left.value && !!right.value && base.value !== tip.value)
 function compare() {
   if (left.value && right.value) emit('compare', left.value.hash, right.value.hash)
 }
@@ -43,18 +45,19 @@ function compare() {
     <p>{{ c.committedTips }}</p>
     <label
       >{{ c.base
-      }}<select v-model="base">
+      }}<select v-model="base" :title="left?.name">
         <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
       </select></label
     >
     <label
       >{{ c.tip
-      }}<select v-model="tip">
+      }}<select v-model="tip" :title="right?.name">
         <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
       </select></label
     >
-    <button class="button small" :disabled="!left || !right || base === tip" @click="compare">{{ c.compare }}</button>
-    <details v-if="left && right && base !== tip" @toggle="toggle">
+    <p v-if="same">{{ c.sameTip }}</p>
+    <button v-else class="button small" :disabled="!enabled" @click="compare">{{ c.compare }}</button>
+    <details v-if="enabled && left && right" @toggle="toggle">
       <summary>{{ c.dirty }}</summary>
       <template v-if="expanded">
         <GitTreeChanges :key="'left' + left.id + left.hash" :path="left.id" :head="left.hash" :label="left.name" />
@@ -71,15 +74,22 @@ function compare() {
 <style scoped>
 label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 6px 0;
 }
 select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   min-width: 0;
   color: inherit;
   background: var(--inset);
   border: 1px solid var(--field-line);
   padding: 5px;
   font: inherit;
+}
+button {
+  margin: 4px 12px 10px;
 }
 </style>

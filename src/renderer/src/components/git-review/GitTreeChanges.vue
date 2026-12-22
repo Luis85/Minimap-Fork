@@ -48,4 +48,8 @@ section {
   padding-block: 6px;
   border-bottom: 1px solid var(--line);
 }
+strong {
+  display: block;
+  padding: 4px 12px;
+}
 </style>
