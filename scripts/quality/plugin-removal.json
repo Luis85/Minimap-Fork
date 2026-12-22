@@ -18,6 +18,10 @@
       "src/shared/i18n/de/git-center.ts",
       "src/shared/i18n/en/git-center.ts",
       "src/renderer/src/components/git-review/GitCenterDiff.vue",
+      "src/renderer/src/components/git-review/GitCenterChanges.vue",
+      "src/renderer/src/components/git-review/GitCenterGraph.vue",
+      "src/renderer/src/components/git-review/GitCenterInspector.vue",
+      "src/renderer/src/components/git-review/GitCenterRefs.vue",
       "src/renderer/src/components/git-review/GitControlCenter.vue",
       "src/renderer/src/composables/use-git-center.ts",
       "tests/unit/renderer/src/components/git-bar/GitControlCenter.test.ts"

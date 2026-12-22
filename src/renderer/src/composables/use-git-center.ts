@@ -40,22 +40,26 @@ export function useGitCenter() {
     selection.value = undefined
     target.value = undefined
   }
+  function reconcile(result: Awaited<ReturnType<typeof readRepository>>) {
+    if (
+      !result.working.ok ||
+      result.working.head !== working.value?.head ||
+      result.working.branch !== working.value?.branch
+    ) {
+      reset()
+      return
+    }
+    if (!target.value || target.value.kind === 'commit') return
+    const files = Object.values(changeGroups(result.working.changes)).flat()
+    target.value = files.find((file) => isShownDiff(target.value, file.target))?.target
+  }
   async function refresh() {
     const current = next()
     busy.value = true
     try {
       const result = await readRepository(count.value)
       if (!current()) return
-      if (
-        !result.working.ok ||
-        result.working.head !== working.value?.head ||
-        result.working.branch !== working.value?.branch
-      )
-        reset()
-      else if (target.value && target.value.kind !== 'commit') {
-        const files = Object.values(changeGroups(result.working.changes)).flat()
-        target.value = files.find((file) => isShownDiff(target.value, file.target))?.target
-      }
+      reconcile(result)
       snapshot.value = result
       failed.value = false
     } catch (error) {

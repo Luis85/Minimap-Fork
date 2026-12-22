@@ -70,6 +70,26 @@ describe('Git-Kontrollzentrum', () => {
     expect(wrapper.text()).toContain('Index → Arbeitskopie')
     expect(api.gitBar.diff).toHaveBeenLastCalledWith({ kind: 'unstaged', path: 'app.ts', from: null })
   })
+  it('liest nach einer Aktualisierung den gewählten Diff neu und schließt ihn, wenn die Änderung entfällt', async () => {
+    const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
+    await flushPromises()
+    await wrapper.get('aside button').trigger('click')
+    await flushPromises()
+    const refresh = wrapper.get('header button:last-child')
+    await refresh.trigger('click')
+    await flushPromises()
+    expect(api.gitBar.diff).toHaveBeenCalledTimes(2)
+    api.answer(contract.gitBar.workingState, () => ({
+      ok: true,
+      head: hash,
+      branch: 'main',
+      upstream: null,
+      changes: []
+    }))
+    await refresh.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.inspector .diff').exists()).toBe(false)
+  })
   it('filtert lokal und öffnet Details ohne Branchwechsel', async () => {
     const { wrapper, api } = mountWithApp(GitControlCenter, { api: repository() })
     await flushPromises()
