@@ -82,7 +82,7 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
     expect(paths['claude.chat']).toEqual({ entries: { 'setting-sources': 'absent' } })
     expect(row().attributes('data-state')).toBe('removed')
     expect(row().text()).toContain('entfernt')
-    expect(row().get('.settings-row-note').text()).toBe('Liest Hooks und Einstellungen aus deinem Claude-Profil.')
+    expect(row().get('.settings-row-note').text()).toBe('liest Hooks')
     expect(lines(wrapper)[0]).not.toContain('--setting-sources')
     await row().findAll('button').at(-1)!.trigger('click')
     await flushPromises()

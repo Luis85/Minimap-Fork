@@ -11,6 +11,8 @@ import { cliCallPath } from './catalog'
 import { composeFilled } from './compose'
 import { PATH_CALLS } from './path-calls'
 import { fillExtras, type UnavailableExtras } from './template'
+import { effectiveProfile } from './profile-overrides'
+import { AUTOPILOT_PATH, unattendedMode } from '../autopilot/autopilot-profile'
 import type {
   CallEntry,
   CallPath,
@@ -117,7 +119,22 @@ export function previewCall(
 ): CallPreview | Refused<CliCallReason> {
   const path = cliCallPath(pathId)
   if (!path) return { reason: 'path-unsupported' }
-  return previewWith(path, overrides, placeholderValues(path, sample?.values, profile), sample?.env, profile, template)
+  const values = {
+    ...placeholderValues(path, sample?.values, profile),
+    ...unattendedValues(pathId, overrides, profile)
+  }
+  return previewWith(path, overrides, values, sample?.env, profile, template)
+}
+
+/**
+ * Der Modus des Autopiloten, wie ihn der Start ohne Klick setzt (Q49, `unattendedMode`): `bypassPermissions` aus einer
+ * Abweichung wird `auto`, damit die Vorschau dem Start gleicht. Ob Claude `auto` ausblendet, weiß nur der Start.
+ */
+function unattendedValues(pathId: string, overrides: PathOverrides, profile: ChosenProfile | undefined): CallValues {
+  if (pathId !== AUTOPILOT_PATH || !profile) return {}
+  const effective = effectiveProfile(pathId, profile, overrides)?.['permission-mode']
+  const mode = unattendedMode(typeof effective === 'object' ? [effective.value].flat()[0] : undefined, false)
+  return mode ? { 'permission-mode': { value: mode } } : {}
 }
 
 function previewWith(

@@ -71,9 +71,7 @@ describe('Profile im Teil „Aufruf“ (cli-aufrufe/31)', () => {
     })
     expect(paths['claude.chat']?.profiles?.workspace).toEqual({ 'permission-mode': { value: 'bypassPermissions' } })
     expect(wrapper.find('.settings-confirm').exists()).toBe(false)
-    expect(row(wrapper, 'workspace', 'permission-mode').get('[data-loosens]').text()).toBe(
-      'Lockert: weniger Rückfragen'
-    )
+    expect(row(wrapper, 'workspace', 'permission-mode').get('[data-loosens]').text()).toBe('weniger Rückfragen')
     expect(row(wrapper, 'workspace', 'permission-mode').text()).toContain('geändert')
     expect(words(wrapper, 'workspace')).toContain('geändert · 1')
     // Die Vorschau mit dem Profil zeigt sofort den Aufruf, den der nächste Chat nimmt.
@@ -231,7 +229,7 @@ describe('Zeile mit Shell für sich (Q42)', () => {
       'approval+shell': { 'permissions-ask': { value: '["Edit","Write"]' } }
     })
     expect(shellRow(wrapper, 'approval', 'permissions-ask').text()).toContain('geändert')
-    expect(shellRow(wrapper, 'approval', 'permissions-ask').get('[data-loosens]').text()).toContain('Lockert')
+    expect(shellRow(wrapper, 'approval', 'permissions-ask').get('[data-loosens]').text()).toBe('ohne Rückfrage')
     expect(row(wrapper, 'approval', 'permissions-ask').text()).toContain('Vorgabe')
     expect(row(wrapper, 'approval', 'permissions-ask').find('[data-loosens]').exists()).toBe(false)
   })

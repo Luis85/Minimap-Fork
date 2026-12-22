@@ -76,10 +76,10 @@ const de = {
   },
   /** Die eine Zeile mit der Folge, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“). */
   consequences: {
-    'setting-sources': 'Liest Hooks und Einstellungen aus deinem Claude-Profil.',
-    'strict-mcp-config': 'Lädt deine eigenen MCP-Server.',
-    'disable-all-hooks': 'Lässt deine Hooks laufen.',
-    'windows-sandbox': 'Ändert die Sandbox unter Windows.'
+    'setting-sources': 'liest Hooks',
+    'strict-mcp-config': 'eigene MCP-Server',
+    'disable-all-hooks': 'Hooks laufen',
+    'windows-sandbox': 'andere Sandbox'
   }
 }
 
@@ -151,10 +151,10 @@ const en: CallWords = {
     unsaved: 'Not saved'
   },
   consequences: {
-    'setting-sources': 'Reads hooks and settings from your Claude profile.',
-    'strict-mcp-config': 'Loads your own MCP servers.',
-    'disable-all-hooks': 'Lets your hooks run.',
-    'windows-sandbox': 'Changes the sandbox on Windows.'
+    'setting-sources': 'reads hooks',
+    'strict-mcp-config': 'own MCP servers',
+    'disable-all-hooks': 'hooks run',
+    'windows-sandbox': 'other sandbox'
   }
 }
 

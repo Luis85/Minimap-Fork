@@ -192,21 +192,21 @@ export const cliCalls = {
       'path-unsupported': 'Aufruf nicht verfügbar',
       unsaved: 'Nicht gespeichert'
     },
-    /** Die eine Zeile mit der Folge, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“). */
+    /** Die Folge als Wort, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“, Q48: Wörter, keine Sätze). */
     consequences: {
-      'setting-sources': 'Liest Hooks und Einstellungen aus deinem Claude-Profil.',
-      'strict-mcp-config': 'Lädt deine eigenen MCP-Server.',
-      'disable-all-hooks': 'Lässt deine Hooks laufen.',
-      'windows-sandbox': 'Ändert die Sandbox unter Windows.'
+      'setting-sources': 'liest Hooks',
+      'strict-mcp-config': 'eigene MCP-Server',
+      'disable-all-hooks': 'Hooks laufen',
+      'windows-sandbox': 'andere Sandbox'
     }
   },
   // Die Folge einer Abweichung, die ein Profil lockert (cli-aufrufe/29, `PROFILE_CONSEQUENCES`).
   loosens: {
-    mode: 'Lockert: weniger Rückfragen',
-    tools: 'Lockert: mehr Werkzeuge',
-    asks: 'Lockert: Werkzeuge ohne Rückfrage',
-    folder: 'Lockert: Zugriff außerhalb des Arbeitsordners',
-    other: 'Lockert womöglich das Profil'
+    mode: 'weniger Rückfragen',
+    tools: 'mehr Werkzeuge',
+    asks: 'ohne Rückfrage',
+    folder: 'außerhalb des Ordners',
+    other: 'womöglich lockerer'
   }
 }
 

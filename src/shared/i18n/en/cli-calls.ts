@@ -188,17 +188,17 @@ export const cliCalls: CliCallMessages = {
       unsaved: 'Not saved'
     },
     consequences: {
-      'setting-sources': 'Reads hooks and settings from your Claude profile.',
-      'strict-mcp-config': 'Loads your own MCP servers.',
-      'disable-all-hooks': 'Lets your hooks run.',
-      'windows-sandbox': 'Changes the sandbox on Windows.'
+      'setting-sources': 'reads hooks',
+      'strict-mcp-config': 'own MCP servers',
+      'disable-all-hooks': 'hooks run',
+      'windows-sandbox': 'other sandbox'
     }
   },
   loosens: {
-    mode: 'Loosens: fewer prompts',
-    tools: 'Loosens: more tools',
-    asks: 'Loosens: tools without prompting',
-    folder: 'Loosens: access outside the working folder',
-    other: 'May loosen the profile'
+    mode: 'fewer prompts',
+    tools: 'more tools',
+    asks: 'without prompting',
+    folder: 'outside the folder',
+    other: 'possibly looser'
   }
 }
