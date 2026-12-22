@@ -9,6 +9,12 @@ Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erk
 
 Ein Worktree an einem anderen Ort bleibt liegen. Er verliert sein Repository.
 
+Wer solche Daten im Speicher hält und später schreibt (das Register der nativen Chats, das Kostenbuch), vergisst den Ordner zuerst. Sonst entstünde seine Datei beim Beenden neu.
+
+## Was als Änderung zählt
+
+Neben dem, was Git sieht ([ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-texts.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
+
 ## Was bei den Anbietern bleibt
 
 Minimap liest und ändert diese Daten beim Löschen nicht ([ADR 0028](adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)). Sie nennen den Pfad der Sandbox weiter:
@@ -59,9 +65,11 @@ Minimap sieht nach, wenn eine Sandbox in „Zuletzt geöffnet“ steht, verwaist
 | ohne bereites Fenster oder mit dem Dialog des Systems | geht still | bleibt | bleibt | bleibt |
 | Abmelden von Windows (`session-end`) | geht still, wenn kein Fenster offen ist | bleibt | bleibt | bleibt |
 
-Was bleibt, findet der nächste Start. Ohne Zusage löscht Minimap nur mit `onlyUnchanged` und nie, was in der Rückfrage stand, auch wenn die Arbeit darin inzwischen geendet hat. Der Blick auf alle Sandboxes hat 4 Sekunden; was bis dahin offen ist, gilt als geändert. Fehlt die Liste selbst, geht nichts.
+Was bleibt, findet der nächste Start. Hielt Fremdes das Löschen auf, steht das in der Markierung (`foreign-writer`), und die Sandbox heißt dann „Nicht gelöscht“. Eine, über die der Nutzer nicht entscheiden konnte, etwa ohne bereites Fenster, heißt „Verwaist“.
 
-Gelöscht wird, nachdem die Terminals geendet haben, alle Sandboxes nebeneinander und mit 8 Sekunden Frist, unter den 10 Sekunden des Schritts. „Behalten …“ wählt den Ordner, bevor etwas endet, und verschiebt vor den Schritten des Beendens ohne diese Frist. Bricht der Nutzer die Wahl ab oder scheitert ein Umzug, läuft die App weiter.
+Ohne Zusage löscht Minimap nur mit `onlyUnchanged` und nie, was in der Rückfrage stand, auch wenn die Arbeit darin inzwischen geendet hat. Der Blick auf alle Sandboxes hat 4 Sekunden; was bis dahin offen ist, gilt als geändert. Fehlt die Liste selbst, geht nichts.
+
+Gelöscht wird, nachdem die Terminals geendet haben, alle Sandboxes nebeneinander und mit 8 Sekunden Frist, unter den 10 Sekunden des Schritts. „Behalten …“ wählt den Ordner, bevor etwas endet, und verschiebt vor den Schritten des Beendens ohne diese Frist. Bricht der Nutzer die Wahl oder den Umzug ab oder scheitert einer, läuft die App weiter, und nichts wird gelöscht ([Umzug abbrechen](sandbox-behalten.md#beim-beenden-abbrechen)).
 
 Unter Windows lässt sich ein Ordner nur umbenennen, wenn niemand ihn hält. Jeder Wächter auf einen Ordner einer Umgebung muss darum mit ihrem Fenster enden, sonst bleibt die Sandbox (`busy`).
 
@@ -75,25 +83,27 @@ Unter Windows lässt sich ein Ordner nur umbenennen, wenn niemand ihn hält. Jed
 4. **Fenster zu.** Aus dem Fenster der Sandbox kommt zuerst die Startseite, sonst endete mit dem letzten Fenster die App. Ab hier heißt die Karte „Wird gelöscht …“, und jedes Öffnen wartet.
 5. **Löschen** mit dem Baustein von oben, samt Änderungen. Ein direktes Terminal endet mit seinem Fenster; bis es aus der Liste seines Anbieters verschwindet, wartet Minimap höchstens 5 Sekunden.
 
-Verweigert der Baustein nach Schritt 4, gehen die geschlossenen Fenster wieder auf, und das der Sandbox nennt den Grund. Eigene Sessions können dann schon beendet sein. Endet die App dabei, bricht das Löschen an der nächsten sicheren Stelle ab wie beim Aufräumen, und kein Fenster geht mehr auf.
+Verweigert der Baustein nach Schritt 4, gehen die geschlossenen Fenster wieder auf, und das der Sandbox nennt den Grund. So auch bei `busy`: Ob ein Programm den Ordner hält, zeigt erst das Umbenennen, und dafür müssen die Fenster schon zu sein. Eigene Sessions können dann schon beendet sein. Endet die App dabei, bricht das Löschen an der nächsten sicheren Stelle ab wie beim Aufräumen, und kein Fenster geht mehr auf.
 
 ## Löschen ohne Rückfrage
 
-Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Dann beendet Minimap nichts: Läuft dort eine eigene Session, eine Shell oder ist ein Fenster offen, bleibt die Sandbox (`running`). Direkt vor dem Umbenennen zählt es die Änderungen noch einmal. Gibt es welche oder lässt sich der Stand nicht lesen, bleibt alles liegen (`changed`). Beides ist kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
+Wer ohne Rückfrage löscht, ruft `remove` mit `onlyUnchanged` auf. Dann beendet Minimap nichts: Läuft dort eine eigene Session, eine Shell oder ist ein Fenster offen, bleibt die Sandbox (`running`). Direkt vor dem Umbenennen zählt es die Änderungen noch einmal, und nach dem Umbenennen in `.loeschen-<Kennung>` ein letztes Mal: Was dazwischen gespeichert wurde, fällt so auf. Gibt es Änderungen, lässt sich der Stand nicht lesen oder reicht die Zeit nicht, bleibt alles liegen oder kommt an seinen Platz zurück (`changed`). Lässt es sich nicht zurückbenennen, verliert `.loeschen-<Kennung>` seine Markierung: So räumt es niemand weg. `running` und `changed` sind kein gescheitertes Löschen, darum steht es nicht als `notDeleted` in der Markierung.
 
 Bricht jemand dieses Löschen ab, etwa weil der Nutzer die Sandbox gerade öffnet, notiert Minimap das ebenso wenig.
+
+Eine Lücke bleibt: Stürzt die App genau zwischen dem Umbenennen und dem letzten Zählen ab, gilt der Ordner beim nächsten Start als Rest und geht. Verloren wäre nur, was in den Augenblicken zwischen dem vorletzten Zählen und dem Umbenennen gespeichert wurde.
 
 ## Aufräumen beim Start
 
 Nach dem ersten Fenster sieht Minimap die Sandboxes seines Profils durch (`createSandboxOrphans`), ohne dass etwas darauf wartet. Fehler stehen nur im Protokoll. Der fensterlose Betrieb räumt nicht auf.
 
 1. **Sperre.** Minimap nimmt die Sperre `sandboxes.lock` im Benutzerdatenordner (`src/main/adapters/app-data/instance-lock.ts`) und hält sie, bis die App endet. Nach einem Absturz gibt das System sie frei. Hält eine andere Instanz sie, räumt diese hier nichts auf.
-2. **Benutzt.** Was dieser Lauf anlegt oder öffnet, bleibt unberührt, auch ein halber Ordner `.anlegen-<Kennung>`.
+2. **Benutzt.** Was dieser Lauf anlegt oder öffnet, bleibt unberührt, auch ein halber Ordner `.anlegen-<Kennung>`. Geöffnet ist eine Sandbox auch, wenn nur ein Ordner darin oder einer ihrer Worktrees in `<Sandbox>.worktrees` offen ist.
 3. **Ansehen.** Geänderte Sandboxes und solche mit unbekanntem Stand sind verwaist und stehen sofort zuerst in „Zuletzt geöffnet“.
 4. **Löschen.** Unveränderte gehen still, wie im vorigen Abschnitt. Gelingt das nicht, sind auch sie verwaist.
 5. **Reste.** Zuletzt gehen `.loeschen-<Kennung>` und `.anlegen-<Kennung>` aus früheren Läufen.
 
-Öffnet der Nutzer eine Sandbox, an der Schritt 4 gerade arbeitet, gibt das Löschen auf, und das Fenster geht auf. War es schon zu weit, wartet das Öffnen auf das Ende; dann verschwindet die Karte, ohne Meldung.
+Öffnet der Nutzer eine Sandbox oder einen Ordner von ihr, an der Schritt 4 gerade arbeitet, gibt das Löschen auf, und das Fenster geht auf. War es schon zu weit, wartet das Öffnen auf das Ende; dann verschwindet die Karte, ohne Meldung.
 
 Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
 

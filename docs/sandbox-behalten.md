@@ -24,6 +24,10 @@ Nicht mit ziehen
 
 Bis Schritt 4 zu Ende ist, liegt bei jedem Grund die Sandbox vollständig an ihrem Ort. Scheitert etwas in Schritt 5, gilt sie trotzdem als behalten; das Ergebnis nennt es in `gaps`.
 
+## Beim Beenden abbrechen
+
+Während des Umzugs beim Beenden steht in jedem Fenster „Abbrechen“. Der laufende Umzug hört an der nächsten sicheren Stelle auf, so lange ist der Knopf gesperrt; das Beenden ist abgebrochen. Schon verschobene bleiben am neuen Ort. Von der angehaltenen liegt alles noch am alten, und eine halbe Kopie räumt Minimap weg. War sie schon umbenannt, wird ihr Umzug fertig. Mit „Löschen“ beantwortete bleiben liegen, denn gelöscht wird erst nach dem Umzug.
+
 ## Nach einem Absturz
 
 | Absturz | Was liegt | Was zu tun ist |
