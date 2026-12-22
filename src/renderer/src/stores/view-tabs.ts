@@ -7,14 +7,15 @@ import { computed, type ShallowRef } from 'vue'
 import type { PaneId } from '../../../shared/pane'
 import { panes as panesOf, single } from '../frame/layout'
 import { refresh, type Resolve } from '../frame/layout-memory'
+import type { Layout } from '../frame/layout'
 import type { NavigationStep, TabTarget } from '../frame/main-view'
-import { frontTab, retainedTab, withTabView, type Tab, type Tabs } from '../frame/tabs'
+import { frontTab, linkWorkspace, retainedTab, tabOfWorkspace, withTabView, type Tab, type Tabs } from '../frame/tabs'
 import type { View } from '../frame/view-history'
 import { layoutOf } from '../frame/view-reducer'
 
 interface TabHost {
   tabs: ShallowRef<Tabs>
-  navigate(steps: NavigationStep | readonly NavigationStep[]): Promise<boolean>
+  navigate(steps: NavigationStep | readonly NavigationStep[], how?: { valid?: () => boolean }): Promise<boolean>
   /** Eine neue Feld-ID des Fensters. */
   freshPane(): PaneId
 }
@@ -24,6 +25,10 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
   const front = computed<Tab | undefined>(() => frontTab(tabs.value))
   /** Der zuletzt benutzte Workspace-Tab, solange ein anderer vorn steht: Er bleibt dahinter montiert (Entscheidung 20). */
   const retained = computed<Tab | undefined>(() => retainedTab(tabs.value))
+  /** Der Workspace-Tab mit der Anordnung des Workspace: der vordere, sonst der zuletzt benutzte dahinter. */
+  const arrangementTab = computed<Tab | undefined>(() =>
+    front.value?.kind === 'workspace' ? front.value : retained.value
+  )
   /**
    * Die montierten Tabs mit Anordnung (`LayoutArea.vue`): der vordere und der zuletzt benutzte Workspace-Tab
    * dahinter, dieser unsichtbar und ohne Tastatur.
@@ -41,14 +46,19 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
       return layout ? panesOf(layout) : []
     })
   )
-  /** Die Tabs für die Leiste: Art, Ansicht (für den Titel) und bei Anordnungen die Zahl der Felder. */
+  /**
+   * Die Tabs für die Leiste: Art, Ansicht (für den Titel), bei Anordnungen die Zahl der Felder und bei Workspace-Tabs
+   * der gespeicherte Workspace oder die Zahl des unbenannten (app-rahmen/93).
+   */
   const tabList = computed(() =>
     tabs.value.list.map((tab) => ({
       id: tab.id,
       kind: tab.kind,
       view: tab.view,
       panes: tab.view.kind === 'open' ? panesOf(tab.view.layout).length : 0,
-      front: tab.id === front.value?.id
+      front: tab.id === front.value?.id,
+      ...(tab.workspaceId !== undefined && { workspaceId: tab.workspaceId }),
+      ...(tab.number !== undefined && { number: tab.number })
     }))
   )
 
@@ -75,9 +85,36 @@ export function useTabWays({ tabs, navigate, freshPane }: TabHost) {
     }
   }
 
+  /** Verknüpft den Workspace-Tab mit einem gespeicherten Workspace oder löst ihn davon; kein Weg, keine Rückfrage. */
+  function linkTab(id: number, workspaceId: string | undefined): void {
+    tabs.value = linkWorkspace(tabs.value, id, workspaceId)
+  }
+
+  /** „Andere Tabs schließen“: Der Tab kommt nach vorn, alle anderen schließen in einem Schritt mit einer Rückfrage. */
+  function closeOtherTabs(id: number): Promise<boolean> {
+    const others = tabs.value.list.filter((tab) => tab.id !== id)
+    if (!others.length) return Promise.resolve(true)
+    return navigate([
+      { type: 'front-tab', tab: id },
+      ...others.map((tab) => ({ type: 'close-tab' as const, tab: tab.id }))
+    ])
+  }
+
   return {
-    front,
-    retained,
+    frontTab: front,
+    retainedTab: retained,
+    arrangementTab,
+    tabOfWorkspace: (workspaceId: string): Tab | undefined => tabOfWorkspace(tabs.value, workspaceId),
+    linkTab,
+    closeOtherTabs,
+    /** „+“ (app-rahmen/93): ein leerer, unbenannter Workspace-Tab rechts neben dem vorderen, vorn. */
+    newWorkspaceTab: (): Promise<boolean> => navigate({ type: 'workspace-tab' }),
+    /**
+     * Ein gespeicherter Workspace als Tab: Ist er offen, kommt sein Tab nach vorn, sonst öffnet er rechts neben dem
+     * vorderen mit `layout`. `valid` verwirft einen veralteten Plan.
+     */
+    openWorkspaceTab: (workspaceId: string, layout: Layout | undefined, valid?: () => boolean): Promise<boolean> =>
+      navigate({ type: 'workspace-tab', workspaceId, ...(layout && { layout }) }, valid ? { valid } : {}),
     mountedTabs,
     tabPanes,
     tabList,

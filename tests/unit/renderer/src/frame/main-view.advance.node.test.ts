@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advance,
   arrangementOf,
+  closingOf,
   leavingOf,
   leftContents,
   mountedLayoutsOf,
@@ -12,7 +13,7 @@ import {
   type Step
 } from '@src/renderer/src/frame/main-view'
 import { panes, single, split, type Content, type Layout } from '@src/renderer/src/frame/layout'
-import { frontTab, initialTabs, retainedTab } from '@src/renderer/src/frame/tabs'
+import { frontTab, initialTabs, retainedTab, settleTabs } from '@src/renderer/src/frame/tabs'
 import type { View } from '@src/renderer/src/frame/view-history'
 import { frameOf } from '../../../builders'
 import { sid } from '@tests/fakes/session-id'
@@ -178,11 +179,56 @@ describe('der zuletzt benutzte Workspace-Tab (Entscheidung 20)', () => {
     expect(kinds(start)).toEqual(['loose', 'workspace'])
   })
 
+  it('der zuletzt aktive gespeicherte Workspace kommt beim Start als sein Tab dahinter', () => {
+    const start = withRemembered(initialTabsFrame(), two, 'w1')
+    expect(start.tabs.list[1]).toMatchObject({ kind: 'workspace', workspaceId: 'w1' })
+    expect(withRemembered(initialTabsFrame(), two).tabs.list[1]).toMatchObject({ number: 1 })
+  })
+
   it('ein gespeicherter Workspace füllt den Workspace-Tab und bringt ihn nach vorn', () => {
     const page = advance(inWorkspace(), { type: 'grid' })
     const switched = workspaceFrame(page, single('p7', file('z.md')))
     expect(frontTab(switched.tabs)?.id).toBe(0)
     expect(contents(switched)).toEqual([file('z.md')])
+  })
+})
+
+describe('Workspace-Tabs (app-rahmen/93)', () => {
+  const saved = single('p1', file('z.md'))
+
+  it('ein gespeicherter Workspace öffnet als eigener Tab rechts neben dem vorderen, mit neuen Feld-IDs', () => {
+    const before = inWorkspace()
+    const after = advance(before, { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
+    expect(kinds(after)).toEqual(['workspace', 'workspace'])
+    expect(frontTab(after.tabs)).toMatchObject({ id: 1, workspaceId: 'w1' })
+    expect(after.tabs.list[0]!.view).toBe(workspace)
+    expect(contents(after)).toEqual([file('z.md')])
+    expect(panes(arrangementOf(after)!)[0]!.id).toBe('p10')
+    expect(after.paneCount).toBe(10)
+  })
+
+  it('ist er schon offen, kommt sein Tab nach vorn, unverändert', () => {
+    const opened = advance(inWorkspace(), { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
+    const back = advance(opened, { type: 'front-tab', tab: 0 })
+    const again = advance(back, { type: 'workspace-tab', workspaceId: 'w1', layout: two })
+    expect(frontTab(again.tabs)?.id).toBe(1)
+    expect(again.tabs.list[1]!.view).toBe(opened.tabs.list[1]!.view)
+    expect(again.tabs.list).toHaveLength(2)
+  })
+
+  it('„+“: ein leerer, unbenannter Workspace-Tab „Workspace 2“ rechts neben dem vorderen', () => {
+    const start = inWorkspace()
+    const after = advance({ ...start, tabs: settleTabs(start.tabs) }, { type: 'workspace-tab' })
+    expect(frontTab(after.tabs)).toMatchObject({ id: 1, kind: 'workspace', number: 2 })
+    expect(frontTab(after.tabs)?.workspaceId).toBeUndefined()
+    expect(contents(after)).toEqual([undefined])
+  })
+
+  it('Schließen eines Tabs dahinter nennt seine Felder, deren Inhalt das Fenster verlässt', () => {
+    const opened = advance(inWorkspace(), { type: 'workspace-tab', workspaceId: 'w1', layout: saved })
+    const closed = advance(opened, { type: 'close-tab', tab: 0 })
+    expect(closingOf(opened, closed, [0])).toEqual(['p1', 'p2', 'p3'])
+    expect(closingOf(opened, opened, [0])).toEqual([])
   })
 })
 

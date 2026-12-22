@@ -17,6 +17,11 @@ export interface Tab {
   view: View
   /** Nur ein Workspace-Tab: die ID seines gespeicherten Workspace, ohne sie ist er ungespeichert. */
   workspaceId?: string
+  /**
+   * Nur ein unbenannter Workspace-Tab: seine Zahl im Titel („Workspace 2“), fest, solange er offen ist
+   * (app-rahmen/93). `settleTabs` vergibt sie.
+   */
+  number?: number
 }
 
 export interface Tabs {
@@ -71,11 +76,15 @@ export function withTabView(tabs: Tabs, id: number, view: View): Tabs {
   return withTab(tabs, id, (one) => ({ ...one, view }))
 }
 
+/** Ein neuer Tab; nur ein Workspace-Tab trägt die ID seines gespeicherten Workspace. */
+const newTab = (id: number, kind: TabKind, view: View, workspaceId?: string): Tab =>
+  kind === 'workspace' && workspaceId !== undefined ? { id, kind, view, workspaceId } : { id, kind, view }
+
 /** Legt einen Tab rechts neben dem vorderen an, ohne ihn nach vorn zu bringen, etwa die gemerkte Anordnung beim Start. */
-export function addBehind(tabs: Tabs, kind: Exclude<TabKind, 'loose'>, view: View): Tabs {
+export function addBehind(tabs: Tabs, kind: Exclude<TabKind, 'loose'>, view: View, workspaceId?: string): Tabs {
   const front = frontTab(tabs)
   const at = front ? tabs.list.indexOf(front) + 1 : 0
-  const tab: Tab = { id: tabs.next, kind, view }
+  const tab = newTab(tabs.next, kind, view, workspaceId)
   return { ...tabs, list: [...tabs.list.slice(0, at), tab, ...tabs.list.slice(at)], next: tabs.next + 1 }
 }
 
@@ -89,10 +98,55 @@ export function openLoose(tabs: Tabs, view: View): Tabs {
 /** Öffnet einen Tab rechts neben dem vorderen und bringt ihn nach vorn; ein loser ersetzt den bestehenden. */
 export function openTab(tabs: Tabs, kind: TabKind, view: View, workspaceId?: string): Tabs {
   if (kind === 'loose') return openLoose(tabs, view)
-  const id = tabs.next
-  return insertRightOfFront(
-    tabs,
-    kind === 'workspace' && workspaceId !== undefined ? { id, kind, view, workspaceId } : { id, kind, view }
+  return insertRightOfFront(tabs, newTab(tabs.next, kind, view, workspaceId))
+}
+
+/** Der Workspace-Tab des gespeicherten Workspace `workspaceId`; jeder ist höchstens einmal offen. */
+export const tabOfWorkspace = (tabs: Tabs, workspaceId: string): Tab | undefined =>
+  tabs.list.find((tab) => tab.kind === 'workspace' && tab.workspaceId === workspaceId)
+
+/**
+ * Verknüpft den Workspace-Tab `id` mit dem gespeicherten Workspace `workspaceId` („Als Workspace speichern …“) oder
+ * löst ihn, ohne ID, davon (Löschen in der Bibliothek): Er bleibt offen und heißt wieder „Workspace n“. Ein anderer
+ * Tab desselben Workspace verliert die Verknüpfung, denn jeder ist höchstens einmal offen.
+ */
+export function linkWorkspace(tabs: Tabs, id: number, workspaceId: string | undefined): Tabs {
+  const tab = tabById(tabs, id)
+  if (tab?.kind !== 'workspace' || tab.workspaceId === workspaceId) return tabs
+  const list = tabs.list.map((one): Tab => {
+    if (one.id !== id && (workspaceId === undefined || one.workspaceId !== workspaceId)) return one
+    const { workspaceId: _old, number: _number, ...rest } = one
+    return one.id === id && workspaceId !== undefined ? { ...rest, workspaceId } : rest
+  })
+  return settleTabs({ ...tabs, list })
+}
+
+/**
+ * Die Zahl für einen unbenannten Workspace-Tab (wie im Clickdummy): 1 („Workspace“), solange kein anderer
+ * Workspace-Tab offen ist, sonst die kleinste freie ab 2 unter den offenen unbenannten.
+ */
+function freeNumber(list: readonly Tab[], except: number): number {
+  const others = list.filter(({ id, kind }) => id !== except && kind === 'workspace')
+  const used = new Set(others.flatMap(({ number }) => number ?? []))
+  let number = others.length ? 2 : 1
+  while (used.has(number)) number++
+  return number
+}
+
+/** Ein gespeicherter Workspace-Tab trägt keine Zahl, ein unbenannter eine feste. */
+function numbered(list: Tab[]): Tab[] {
+  return list.reduce<Tab[]>(
+    (done, tab, at) => {
+      if (tab.kind !== 'workspace') return done
+      if (tab.workspaceId !== undefined && tab.number !== undefined) {
+        const { number: _gone, ...rest } = tab
+        done[at] = rest
+      } else if (tab.workspaceId === undefined && tab.number === undefined) {
+        done[at] = { ...tab, number: freeNumber(done, tab.id) }
+      }
+      return done
+    },
+    [...list]
   )
 }
 
@@ -141,18 +195,17 @@ function asArrangement(tab: Tab): Tab {
 }
 
 /**
- * Hält die Regeln des Modells nach jedem Schritt (app-rahmen/92): Ein geteilter loser oder fester Tab wird zum
- * Workspace-Tab (Entscheidung 5), ein Workspace-Tab trägt kein Overlay, und ein Workspace-Tab vorn ist der zuletzt
- * benutzte (Entscheidung 20). Ändert sich nichts, bleibt der Stand derselbe.
+ * Hält die Regeln des Modells nach jedem Schritt (app-rahmen/92, 93): Ein geteilter loser oder fester Tab wird zum
+ * Workspace-Tab (Entscheidung 5), ein Workspace-Tab trägt kein Overlay, ein unbenannter eine Zahl, und ein
+ * Workspace-Tab vorn ist der zuletzt benutzte (Entscheidung 20). Ändert sich nichts, bleibt der Stand derselbe.
  */
 export function settleTabs(tabs: Tabs): Tabs {
-  let changed = false
-  const list = tabs.list.map((tab) => {
+  const kinds = tabs.list.map((tab) => {
     const kind = tab.kind === 'workspace' || isSplit(tab.view) ? 'workspace' : tab.kind
-    const next = kind === 'workspace' ? asArrangement(kind === tab.kind ? tab : { ...tab, kind }) : tab
-    if (next !== tab) changed = true
-    return next
+    return kind === 'workspace' ? asArrangement(kind === tab.kind ? tab : { ...tab, kind }) : tab
   })
+  const list = numbered(kinds)
+  const changed = list.some((tab, at) => tab !== tabs.list[at])
   const settled = changed ? { ...tabs, list } : tabs
   const front = frontTab(settled)
   const workspace = front?.kind === 'workspace' ? front.id : tabById(settled, tabs.workspace)?.id

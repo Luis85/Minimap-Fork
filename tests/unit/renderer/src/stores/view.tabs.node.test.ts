@@ -50,7 +50,7 @@ describe('View-Store über den vorderen Tab (app-rahmen/91)', () => {
 describe('Wege der Tabs für die Leiste (app-rahmen/92)', () => {
   const kinds = () => view.tabList.map(({ kind }) => kind)
 
-  it('tabList nennt Art, Ansicht, Zahl der Felder und den vorderen Tab', async () => {
+  it('tabList nennt Art, Ansicht, Zahl der Felder, den vorderen Tab und die Zahl des unbenannten Workspace-Tabs', async () => {
     await view.showWorkspace()
     await view.open(file('a.md'))
     await view.open(file('b.md'))
@@ -58,10 +58,20 @@ describe('Wege der Tabs für die Leiste (app-rahmen/92)', () => {
     // Der Workspace-Tab entstand rechts neben dem losen Tab; die Seite kommt wieder in den losen.
     expect(view.tabList).toEqual([
       { id: 0, kind: 'loose', view: { kind: 'archive' }, panes: 0, front: true },
-      { id: 1, kind: 'workspace', view: view.tabs.list[1]!.view, panes: 2, front: false }
+      { id: 1, kind: 'workspace', view: view.tabs.list[1]!.view, panes: 2, front: false, number: 1 }
     ])
     expect(view.frontTab?.id).toBe(0)
     expect(view.retainedTab?.id).toBe(1)
+  })
+
+  it('Andere Tabs schließen lässt nur den Tab, der dann vorn steht (app-rahmen/93)', async () => {
+    await view.showWorkspace()
+    await view.newWorkspaceTab()
+    await view.navigate({ type: 'page', kind: 'archive' })
+    expect(view.tabList).toHaveLength(3)
+    const kept = view.tabList[1]!.id
+    expect(await view.closeOtherTabs(kept)).toBe(true)
+    expect(view.tabList.map(({ id, front }) => [id, front])).toEqual([[kept, true]])
   })
 
   it('„In neuem Tab öffnen“ legt einen festen Tab an; steht das Ziel schon in einem Tab, kommt dieser nach vorn', async () => {

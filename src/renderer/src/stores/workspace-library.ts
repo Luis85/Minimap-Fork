@@ -14,11 +14,11 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { useWorkspaceRestore } from '../composables/use-workspace-restore'
 import { fromStored, toStored } from '../frame/layout-memory'
+import { layoutOf } from '../frame/view-reducer'
 import { draftChanged, fillWorkspace, workspaceUsage } from '../frame/workspace-plan'
 import { latest } from '../util/latest'
 import { useLayoutMemoryStore } from './layout-memory'
 import { useViewStore } from './view'
-import { useViewHistoryStore } from './view-history'
 
 type EntryKind = 'preset' | 'view'
 type ApplyMode = 'keep' | 'empty'
@@ -34,16 +34,20 @@ const usableName = (name: string): boolean => name.trim().length > 0 && name.tri
 const same = (left: StoredLayout | undefined, right: StoredLayout | undefined): boolean =>
   JSON.stringify(left && [left.root, left.active]) === JSON.stringify(right && [right.root, right.active])
 
-/** Benannte Ansichten und der Vorlagenentwurf teilen nur den aktiven Workspace. */
+/**
+ * Die Bibliothek der Workspaces (app-rahmen/59, 93): gespeicherte Ansichten, der Vorlagenentwurf und die Vorlagen.
+ * Ein gespeicherter Workspace öffnet als eigener Workspace-Tab oder bringt seinen Tab nach vorn; der aktive ist der
+ * des vorderen Workspace-Tabs (`activeId`), und nur er merkt seine Änderungen.
+ */
 export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
   const view = useViewStore()
-  const history = useViewHistoryStore()
   const memory = useLayoutMemoryStore()
   const resolve = useWorkspaceRestore()
   const presets = shallowRef<LayoutPreset[]>([])
   const views = shallowRef<SavedView[]>([])
   const draft = shallowRef<WorkspaceDraft | null>(null)
-  const activeId = ref<string | null>(null)
+  /** Der gespeicherte Workspace (oder Entwurf) des vorderen Workspace-Tabs; `null`: Der Tab ist unbenannt. */
+  const activeId = computed<string | null>(() => view.arrangementTab?.workspaceId ?? null)
   const ready = ref(false)
   const pending = ref(false)
   const loadFailure = ref<Failure>()
@@ -139,28 +143,27 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     return draft.value?.id === activeId.value ? persistDraft() : ok
   }
 
+  /**
+   * Ein gespeicherter Workspace (Umschalter, Seitenleiste): Ist sein Tab offen, kommt er nach vorn; sonst öffnet er
+   * als neuer Workspace-Tab rechts neben dem vorderen. Kein anderer Tab und kein Verlauf ändert sich. `null`: der
+   * Bereich Workspace (`reopen`).
+   */
   async function select(id: string | null): Promise<Result> {
+    if (id === null) return reopen()
     const sameView = id === activeId.value
     const entry = find(id)
-    if (id && !entry) return fail('not-found')
-    const stored = entry?.layout ?? memory.remembered
-    if (sameView && (view.arrangement || !stored)) return reopen()
-    const valid = stillHere()
-    const facts = stored ? await resolve(stored) : undefined
-    const uncertain = id === null && !!facts?.sessionListFailed
-    const target = stored && facts ? fromStored(stored, 1, facts.resolve, !!entry || uncertain) : undefined
-    const switched = await view.switchWorkspace(target, {
-      history: 'reset',
-      valid,
-      onCommit: () => {
-        if (!sameView) void capture()
-        if (uncertain) memory.preserveProjection(target)
-        activeId.value = id
-      }
-    })
-    if (!switched) return fail('cancelled')
+    if (!entry) return fail('not-found')
+    const open = view.tabOfWorkspace(id)
+    const opened = open ? await view.showTab(open.id) : await openAsTab(id, entry.layout)
+    if (!opened) return fail('cancelled')
     if (retryDraft?.original.id === id) return persistDraft()
     return sameView ? ok : write({ kind: 'activate', id })
+  }
+
+  async function openAsTab(id: string, stored: StoredLayout): Promise<boolean> {
+    const valid = stillHere()
+    const facts = await resolve(stored)
+    return view.openWorkspaceTab(id, fromStored(stored, 1, facts.resolve, true), valid)
   }
 
   const openView = (id: string | null): Promise<Result> => whileReady(() => select(id))
@@ -200,43 +203,73 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     })
   }
 
+  /** Der Entwurf kommt in den vorderen Workspace-Tab (sonst den zuletzt benutzten, sonst einen neuen) und gehört zu ihm. */
   async function applyDraft(next: WorkspaceDraft): Promise<Result> {
     const target = fromStored(next.layout, 1, (content) => content, true)
+    const replaced = draft.value
     const switched = await view.switchWorkspace(target, {
+      workspaceId: next.id,
       onCommit: () => {
         void capture()
         const previous = retryDraft ? retryDraft.previous : draft.value
         retryDraft = { original: next, previous }
         draft.value = next
-        activeId.value = next.id
       }
     })
-    return switched ? persistDraft() : fail('cancelled')
+    if (!switched) return fail('cancelled')
+    if (replaced && replaced.id !== next.id) unlink(replaced.id)
+    return persistDraft()
   }
 
-  function saveView(name: string): Promise<Result> {
+  /** Der Tab eines gelöschten Workspace bleibt offen, mit seinen Feldern, und heißt wieder „Workspace n“. */
+  function unlink(id: string): void {
+    const tab = view.tabOfWorkspace(id)
+    if (tab) view.linkTab(tab.id, undefined)
+  }
+
+  /** Die gespeicherte Form der Anordnung des Tabs `tab`. */
+  function layoutOfTab(tab: number | undefined): StoredLayout | undefined {
+    const shown = view.tabs.list.find(({ id }) => id === tab)
+    const layout = shown?.kind === 'workspace' ? layoutOf(shown.view) : undefined
+    return layout && toStored(layout, true)
+  }
+
+  /** Der Entwurf, zu dem der Tab gehört, und ob er schon auf der Platte steht. */
+  function draftOfTab(tab: number): { id: string; persisted: boolean } | undefined {
+    const linked = view.tabs.list.find(({ id }) => id === tab)?.workspaceId
+    if (linked === undefined || linked !== draft.value?.id) return undefined
+    return { id: linked, persisted: linked === persistedDraftId }
+  }
+
+  /** Der Entwurf ist als Ansicht gespeichert: Er geht, ein ersetzter kommt zurück. */
+  function forgetSavedDraft({ id, persisted }: { id: string; persisted: boolean }): void {
+    lastSent.delete(id)
+    draft.value = retryDraft?.previous ?? null
+    retryDraft = undefined
+    if (persisted) persistedDraftId = undefined
+  }
+
+  /**
+   * „Als Workspace speichern …“ und „Neuer Workspace …“: nimmt die Anordnung des Workspace-Tabs `tab` (ohne ihn den
+   * vorderen) unter `name` in die Bibliothek; danach gehört der Tab zu ihm und merkt seine Änderungen selbst.
+   */
+  function saveView(name: string, tab = view.arrangementTab?.id): Promise<Result> {
     return whileReady(async () => {
       if (!usableName(name)) return fail('invalid-name')
-      const layout = layoutNow()
-      if (!layout) return fail('invalid-layout')
+      const layout = layoutOfTab(tab)
+      if (tab === undefined || !layout) return fail('invalid-layout')
       void capture()
       const entry = { id: crypto.randomUUID(), name: name.trim(), layout }
-      const fromDraft = activeId.value !== null && activeId.value === draft.value?.id
-      const draftId = fromDraft && activeId.value === persistedDraftId ? persistedDraftId : undefined
+      const fromDraft = draftOfTab(tab)
+      const draftId = fromDraft?.persisted ? fromDraft.id : undefined
       const result = await write({ kind: 'create-view', view: entry, ...(draftId && { draftId }) })
       if (!result.ok) return result
       void capture()
       updateView(entry)
       lastSent.set(entry.id, layout)
-      if (fromDraft) {
-        lastSent.delete(draft.value!.id)
-        draft.value = retryDraft?.previous ?? null
-        retryDraft = undefined
-        if (draftId) persistedDraftId = undefined
-      }
-      activeId.value = entry.id
-      view.retainWorkspaceSlots()
-      history.recordWorkspace('reset', view.view, view.view)
+      if (fromDraft) forgetSavedDraft(fromDraft)
+      view.linkTab(tab, entry.id)
+      view.retainWorkspaceSlots(tab)
       void capture()
       return result
     })
@@ -312,20 +345,16 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     return ok
   }
 
+  /** Löscht einen Eintrag; ist ein Workspace als Tab offen, bleibt der Tab unbenannt offen (`unlink`). */
   function remove(kind: EntryKind | 'draft', id: string): Promise<Result> {
     return whileReady(async () => {
       if (kind === 'preset') nextPresetRead()
-      if (kind !== 'preset' && activeId.value === id) {
-        const selected = await select(null)
-        if (!selected.ok) return selected
-      }
-      if (kind === 'draft') return discardDraft(id)
-      const result = await write({ kind: kind === 'preset' ? 'delete-preset' : 'delete-view', id })
-      if (result.ok) {
-        if (kind === 'preset') presets.value = presets.value.filter((entry) => entry.id !== id)
-        else views.value = views.value.filter((entry) => entry.id !== id)
-        lastSent.delete(id)
-      }
+      const result = kind === 'draft' ? await discardDraft(id) : await write({ kind: `delete-${kind}`, id })
+      if (!result.ok) return result
+      if (kind === 'preset') presets.value = presets.value.filter((entry) => entry.id !== id)
+      else if (kind === 'view') views.value = views.value.filter((entry) => entry.id !== id)
+      lastSent.delete(id)
+      if (kind !== 'preset') unlink(id)
       return result
     })
   }
@@ -355,8 +384,7 @@ export const useWorkspaceLibraryStore = defineStore('workspaceLibrary', () => {
     if (!entry || view.arrangement) return
     const facts = await resolve(entry.layout)
     if (!valid() || view.arrangement) return
-    activeId.value = entry.id
-    view.offerRemembered(entry.layout, facts.resolve, true)
+    view.offerRemembered(entry.layout, facts.resolve, true, entry.id)
   }
 
   const follow = followOnce(() => {

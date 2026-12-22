@@ -159,7 +159,7 @@ useEnvironmentFollowers({
       @drop="dropInWorkspace"
     >
       <!-- Die Tabs über dem Hauptbereich, immer zu sehen (app-rahmen/92); außerhalb von `.content` und seiner Größe. -->
-      <TabBar />
+      <TabBar :folder-name="environment.name" />
       <div ref="content" class="content">
         <SessionOverview
           ref="overview"

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import TabBar from '@src/renderer/src/components/frame/TabBar.vue'
 
 /** Drei Tabs: der lose mit dem Raster, ein fester mit dem Archiv, vorn ein Workspace-Tab mit leerem Feld. */
@@ -121,7 +122,11 @@ describe('TabBar (app-rahmen/92)', () => {
     await flushPromises()
     const menu = wrapper.get('[role="menu"]')
     expect(menu.attributes('aria-label')).toBe('Aktionen für Sessions')
-    expect(menu.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Tab behalten', 'Tab schließen'])
+    expect(menu.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
+      'Tab behalten',
+      'Andere Tabs schließen',
+      'Tab schließen'
+    ])
     expect(document.activeElement).toBe(menu.findAll('[role="menuitem"]')[0]!.element)
     await menu.findAll('[role="menuitem"]')[0]!.trigger('click')
     await flushPromises()
@@ -130,9 +135,87 @@ describe('TabBar (app-rahmen/92)', () => {
 
     await tabsOf(wrapper)[2]!.trigger('contextmenu')
     await flushPromises()
-    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Tab schließen'])
-    await wrapper.get('[role="menuitem"]').trigger('click')
+    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
+      'Als Workspace speichern …',
+      'Andere Tabs schließen',
+      'Tab schließen'
+    ])
+    await wrapper.findAll('[role="menuitem"]').at(-1)!.trigger('click')
     await flushPromises()
     expect(view.tabList.map(({ kind }) => kind)).toEqual(['kept', 'kept'])
+  })
+})
+
+describe('TabBar: Workspace-Tabs (app-rahmen/93)', () => {
+  /** Die Bibliothek mit „Review“, geladen; der vordere Workspace-Tab gehört zu ihm. */
+  async function withSaved() {
+    const mounted = await mountBar()
+    const library = useWorkspaceLibraryStore()
+    library.views = [{ id: 'w1', name: 'Review', layout: { root: { kind: 'pane' }, active: 0 } }]
+    library.ready = true
+    mounted.view.linkTab(mounted.view.frontTab!.id, 'w1')
+    await flushPromises()
+    return { ...mounted, library }
+  }
+
+  it('„+“ öffnet einen leeren, unbenannten Workspace-Tab „Workspace 2“ rechts neben dem vorderen', async () => {
+    const { wrapper, view } = await mountBar()
+    const plus = wrapper.get('button.tab-new')
+    expect(plus.attributes('aria-label')).toBe('Neuer Workspace-Tab')
+    await plus.trigger('click')
+    await flushPromises()
+    expect(tabsOf(wrapper).map((tab) => tab.text())).toEqual(['Sessions', 'Archiv', 'Workspace', 'Workspace 2'])
+    expect(view.frontTab).toMatchObject({ kind: 'workspace', number: 2 })
+  })
+
+  it('ein gespeicherter Workspace-Tab heißt wie in der Bibliothek und folgt dem Umbenennen', async () => {
+    const { wrapper, library } = await withSaved()
+    expect(tabsOf(wrapper)[2]!.attributes('aria-label')).toBe('Review, Workspace, 1 Feld, Tab 3 von 3')
+    library.views = [{ ...library.views[0]!, name: 'Prüfen' }]
+    await flushPromises()
+    expect(tabsOf(wrapper)[2]!.text()).toBe('Prüfen')
+  })
+
+  it('am gespeicherten Tab: „Umbenennen …“ im Menü und per Doppelklick, nicht „Als Workspace speichern …“', async () => {
+    const { wrapper } = await withSaved()
+    await tabsOf(wrapper)[2]!.trigger('contextmenu')
+    await flushPromises()
+    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
+      'Umbenennen …',
+      'Andere Tabs schließen',
+      'Tab schließen'
+    ])
+    await wrapper.get('[role="menuitem"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector<HTMLInputElement>('.workspace-name input')?.value).toBe('Review')
+    document.querySelector<HTMLButtonElement>('.workspace-name .close')?.click()
+    await flushPromises()
+    expect(document.querySelector('.workspace-name')).toBeNull()
+    await tabsOf(wrapper)[2]!.trigger('dblclick')
+    await flushPromises()
+    expect(document.querySelector('#workspace-name-title')?.textContent).toBe('Umbenennen')
+    document.querySelector<HTMLButtonElement>('.workspace-name .close')?.click()
+    await flushPromises()
+  })
+
+  it('„Als Workspace speichern …“ fragt nach dem Namen des unbenannten Tabs', async () => {
+    const { wrapper } = await mountBar()
+    useWorkspaceLibraryStore().ready = true
+    await tabsOf(wrapper)[2]!.trigger('contextmenu')
+    await flushPromises()
+    await wrapper.get('[role="menuitem"]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('#workspace-name-title')?.textContent).toBe('Als Ansicht speichern')
+    expect(document.querySelector<HTMLInputElement>('.workspace-name input')?.value).toBe('')
+  })
+
+  it('„Andere Tabs schließen“ lässt nur diesen Tab', async () => {
+    const { wrapper, view } = await mountBar()
+    await tabsOf(wrapper)[1]!.trigger('contextmenu')
+    await flushPromises()
+    const others = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Andere Tabs schließen')!
+    await others.trigger('click')
+    await flushPromises()
+    expect(view.tabList.map(({ kind, front }) => [kind, front])).toEqual([['kept', true]])
   })
 })

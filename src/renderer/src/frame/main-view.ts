@@ -21,12 +21,14 @@ import {
   closeTab,
   frontTab,
   keepTab,
+  linkWorkspace,
   looseTab,
   openLoose,
   openTab,
   retainedTab,
   settleTabs,
   tabById,
+  tabOfWorkspace,
   tabWith,
   withTabView,
   type Tab,
@@ -74,6 +76,12 @@ export type Step =
   | { type: 'overlay'; content: Content }
   /** Der Bereich Workspace: der zuletzt benutzte Workspace-Tab, ohne ihn ein neuer mit einem leeren Feld. */
   | { type: 'workspace' }
+  /**
+   * Ein Workspace-Tab (app-rahmen/93): Ist der gespeicherte Workspace `workspaceId` schon offen, kommt sein Tab nach
+   * vorn; sonst entsteht rechts neben dem vorderen ein neuer mit `layout` (neue Feld-IDs) oder einem leeren Feld,
+   * ohne `workspaceId` unbenannt („+“). Kein anderer Tab ändert sich.
+   */
+  | { type: 'workspace-tab'; workspaceId?: string; layout?: Layout }
   /** Ein fester Tab mit dem Ziel; steht es schon in einem Tab, kommt dieser nach vorn. */
   | ({ type: 'open-tab' } & TabTarget)
   | { type: 'keep-tab'; tab: number }
@@ -199,6 +207,15 @@ function openWorkspace(frame: Frame): Frame {
   if (workspace) return toFront(frame, workspace.id)
   const pane = layouts.single(paneIdOf(frame.paneCount + 1))
   return { tabs: openTab(frame.tabs, 'workspace', { kind: 'open', layout: pane }), paneCount: frame.paneCount + 1 }
+}
+
+function openWorkspaceTab(frame: Frame, step: Extract<Step, { type: 'workspace-tab' }>): Frame {
+  const open = step.workspaceId === undefined ? undefined : tabOfWorkspace(frame.tabs, step.workspaceId)
+  if (open) return toFront(frame, open.id)
+  let count = frame.paneCount
+  const fresh = (): PaneId => paneIdOf(++count)
+  const layout = step.layout ? layouts.adoptIds(step.layout, undefined, fresh) : layouts.single(fresh())
+  return { tabs: openTab(frame.tabs, 'workspace', { kind: 'open', layout }, step.workspaceId), paneCount: count }
 }
 
 /**
@@ -360,6 +377,7 @@ const ROUTES: { [K in Step['type']]: Route<K> } = {
   'move-to-sidebar': paneRoute((tab, step, workspace) => movePaneToSidebar(tab, step.pane, workspace)),
   overlay: (frame, step) => openOverlay(frame, step.content),
   workspace: (frame) => openWorkspace(frame),
+  'workspace-tab': openWorkspaceTab,
   'open-tab': openNewTab,
   'keep-tab': (frame, step) => ({ ...frame, tabs: keepTab(frame.tabs, step.tab) }),
   'front-tab': (frame, step) => toFront(frame, step.tab),
@@ -396,10 +414,11 @@ export function advance(frame: Frame, step: Step): Frame {
 }
 
 /**
- * Ein gespeicherter Workspace (Umschalter, Seitenleiste): Er kommt in den vorderen Workspace-Tab, sonst den zuletzt
- * benutzten, sonst einen neuen, und übernimmt dessen Laufzeit-IDs (bis Ticket 93 Workspaces als eigene Tabs öffnet).
+ * Eine Vorlage (`applyPreset`): Sie kommt in den vorderen Workspace-Tab, sonst den zuletzt benutzten, sonst einen
+ * neuen, und übernimmt dessen Laufzeit-IDs; mit `workspaceId` gehört der Tab danach zu diesem Entwurf. Ein gespeicherter Workspace öffnet dagegen als eigener Tab
+ * (`workspace-tab`, app-rahmen/93).
  */
-export function workspaceFrame(frame: Frame, target: Layout | undefined): Frame {
+export function workspaceFrame(frame: Frame, target: Layout | undefined, workspaceId?: string): Frame {
   const front = frontTab(frame.tabs)
   const home = isWorkspace(front) ? front : tabById(frame.tabs, frame.tabs.workspace)
   let count = frame.paneCount
@@ -409,15 +428,31 @@ export function workspaceFrame(frame: Frame, target: Layout | undefined): Frame 
   const view: View = { kind: 'open', layout }
   const tabs = home
     ? bringToFront(withTabView(frame.tabs, home.id, view), home.id)
-    : openTab(frame.tabs, 'workspace', view)
-  return { tabs: settleTabs(tabs), paneCount: count }
+    : openTab(frame.tabs, 'workspace', view, workspaceId)
+  const linked = home && workspaceId !== undefined ? linkWorkspace(tabs, home.id, workspaceId) : tabs
+  return { tabs: settleTabs(linked), paneCount: count }
 }
 
-/** Die gemerkte Anordnung beim Start (`layouts.json`): ein Workspace-Tab hinter dem vorderen, bis man ihn öffnet. */
-export function withRemembered(frame: Frame, layout: Layout): Frame {
-  const tabs = addBehind(frame.tabs, 'workspace', { kind: 'open', layout })
+/**
+ * Die gemerkte Anordnung beim Start (`layouts.json` oder der zuletzt aktive gespeicherte Workspace `workspaceId`):
+ * ein Workspace-Tab hinter dem vorderen, bis man ihn öffnet.
+ */
+export function withRemembered(frame: Frame, layout: Layout, workspaceId?: string): Frame {
+  const tabs = addBehind(frame.tabs, 'workspace', { kind: 'open', layout }, workspaceId)
   const added = tabs.list.find(({ id }) => id === frame.tabs.next)!
-  return { ...frame, tabs: { ...tabs, workspace: added.id } }
+  return { ...frame, tabs: settleTabs({ ...tabs, workspace: added.id }) }
+}
+
+/**
+ * Was beim Schließen von Tabs geht (app-rahmen/93): die Felder der geschlossenen Tabs, montiert oder nicht, deren
+ * Inhalt danach in keinem Tab mehr steht. Eine Datei mit Ungespeichertem darin fragt vorher.
+ */
+export function closingOf(before: Frame, after: Frame, closed: readonly number[]): PaneId[] {
+  const layoutsOf = closed.flatMap((id) => {
+    const tab = tabById(before.tabs, id)
+    return (tab && layoutOf(tab.view)) ?? []
+  })
+  return leavingOf(layoutsOf, heldLayoutsOf(after))
 }
 
 /** Die Felder von `before`, die gehen: Ihr Inhalt steht danach in keinem montierten Feld mehr. */

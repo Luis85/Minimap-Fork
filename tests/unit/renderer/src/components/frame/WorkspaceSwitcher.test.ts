@@ -219,7 +219,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
     await wrapper.findAll('.workspace-picker-actions button').at(-1)!.trigger('click')
 
     const preview = wrapper.get('.workspace-name-preview')
-    expect(preview.text()).toContain('Aktuelle Anordnung')
+    expect(preview.text()).toContain('Workspace')
     expect(preview.text()).toContain('Ordner Nordlicht')
     expect(preview.text()).toContain('1 von 1 belegt')
     await submitName(wrapper, 'Prüfung')

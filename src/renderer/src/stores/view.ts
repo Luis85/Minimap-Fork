@@ -147,20 +147,9 @@ export const useViewStore = defineStore('view', () => {
     return () => listeners.delete(listener)
   }
 
-  const {
-    front,
-    retained,
-    mountedTabs,
-    tabPanes,
-    tabList,
-    editTab,
-    refreshHidden,
-    openInNewTab,
-    keepTab,
-    showTab,
-    closeTab,
-    showWorkspace
-  } = useTabWays({ tabs, navigate, freshPane: () => paneIdOf(++paneCount) })
+  /** Die Wege der Tabs (`view-tabs.ts`); was die Leiste liest und auslöst, gibt der Store so weiter. */
+  const { editTab, ...tabWays } = useTabWays({ tabs, navigate, freshPane: () => paneIdOf(++paneCount) })
+  const { frontTab: front, arrangementTab, refreshHidden } = tabWays
   /** Die Anordnung des vorderen Tabs. */
   const layout = computed(() => layoutOf(view.value))
   /** Die Anordnung des Workspace: im vorderen Workspace-Tab oder im zuletzt benutzten dahinter. */
@@ -182,13 +171,14 @@ export const useViewStore = defineStore('view', () => {
 
   /**
    * Die gemerkte Anordnung der Umgebung steht bereit (`layouts.json`), mit neuen IDs: ein Workspace-Tab hinter dem
-   * vorderen (bis Ticket 95 alle Tabs merkt). Hat das Fenster inzwischen schon einen, bleibt es bei dem.
+   * vorderen (bis Ticket 95 alle Tabs merkt), mit `workspaceId` als Tab dieses gespeicherten Workspace. Hat das
+   * Fenster inzwischen schon einen, bleibt es bei dem.
    */
-  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false): void {
+  function offerRemembered(stored: StoredLayout, resolve: Resolve, durable = false, workspaceId?: string): void {
     if (arrangement.value) return
     const restored = fromStored(stored, paneCount + 1, resolve, durable)
     paneCount += storedPaneCount(stored)
-    if (restored) tabs.value = withRemembered(frameNow(), restored).tabs
+    if (restored) tabs.value = withRemembered(frameNow(), restored, workspaceId).tabs
   }
   /** Alle Felder in Lesereihenfolge; ohne Anordnung keins. */
   const panes = computed(() => (layout.value ? panesOf(layout.value) : []))
@@ -465,12 +455,12 @@ export const useViewStore = defineStore('view', () => {
     return true
   }
 
-  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze. */
-  function retainWorkspaceSlots(): void {
+  /** Eine gespeicherte Ansicht behält auch in freier Aufteilung ihre Plätze; ohne `tab` die des Workspace. */
+  function retainWorkspaceSlots(tab = arrangementTab.value?.id): void {
     const durable = (layout: Layout): Layout => (layout.durable ? layout : { ...layout, durable: true })
-    const hidden = front.value?.kind === 'workspace' ? undefined : retained.value
-    if (hidden)
-      editTab(hidden.id, (shown) => (shown.kind === 'open' ? { ...shown, layout: durable(shown.layout) } : shown))
+    if (tab === undefined) return
+    if (tab !== front.value?.id)
+      editTab(tab, (shown) => (shown.kind === 'open' ? { ...shown, layout: durable(shown.layout) } : shown))
     else changeLayout(durable)
     restorations.value += 1
   }
@@ -494,16 +484,7 @@ export const useViewStore = defineStore('view', () => {
     view: computed(() => view.value),
     /** Nur zum Lesen: Die Tabs ändern sich über `navigate` und die Wege der Tabs darunter (app-rahmen/91, 92). */
     tabs: computed(() => tabs.value),
-    tabList,
-    frontTab: front,
-    retainedTab: retained,
-    mountedTabs,
-    tabPanes,
-    openInNewTab,
-    keepTab,
-    showTab,
-    closeTab,
-    showWorkspace,
+    ...tabWays,
     navigate,
     navigatePluginPage,
     switchWorkspace,
@@ -518,7 +499,6 @@ export const useViewStore = defineStore('view', () => {
     isPaneLocked,
     setPaneLocked,
     sessionsInArrangement,
-    refreshHidden,
     offerRemembered,
     panes,
     activePane,

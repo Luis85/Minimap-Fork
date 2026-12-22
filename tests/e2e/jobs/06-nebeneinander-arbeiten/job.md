@@ -170,8 +170,8 @@ Datei: `zurueck-und-vor.e2e.mjs`
 
 Datei: `ansichten-speichern.e2e.mjs`
 
-- **Auslöser:** Workspace-Menü: „Neue Vorlage …“, eine Vorlage wählen, „Als Ansicht speichern …“, eine Ansicht wählen.
-- **Ergebnis:** Eine Vorlage legt leere Plätze an; eine Ansicht stellt Felder, Teilerlage und aktives Feld wieder her, mit derselben Shell, auch nach dem Neustart; was fehlt, steht als Lücke da.
+- **Auslöser:** Workspace-Menü: „Neue Vorlage …“, eine Vorlage wählen, „Als Ansicht speichern …“, eine Ansicht wählen; am Tab „Als Workspace speichern …“, „Neuer Workspace-Tab“, „Tab schließen“; eine Ansicht in der Seitenleiste.
+- **Ergebnis:** Eine Vorlage legt leere Plätze an; eine Ansicht stellt Felder, Teilerlage und aktives Feld wieder her, mit derselben Shell, auch nach dem Neustart; was fehlt, steht als Lücke da. Jede Ansicht öffnet als eigener Workspace-Tab oder bringt ihren Tab nach vorn; ein geschlossener bleibt in der Bibliothek (app-rahmen/93).
 - **Grenzen:** Dialoge im Fenster, Shells im Hauptprozess, `workspace-library.json`, Neustart.
 
 ### Journey: Zwei Ansichten stellen Felder, Teiler und aktives Feld wieder her, mit derselben Shell
@@ -195,6 +195,16 @@ Datei: `ansichten-speichern.e2e.mjs`
 4. App neu starten, Nordlicht öffnen → die Statusleiste nennt „Review breit“.
 5. Gehe zu › Workspace → drei Felder, im ersten „notiz“.
 6. Das zweite Feld → „Gespeichertes Terminal nicht verfügbar“, „Session oder Terminal wählen“ bedienbar; keine Shell im Hauptprozess.
+
+### Journey: Zwei Workspaces stehen als eigene Tabs nebeneinander; ein geschlossener öffnet aus der Seitenleiste wieder
+
+1. Umgebung Nordlicht öffnen, Gehe zu › Workspace → der Tab „Workspace“ vorn, ein leeres Feld.
+2. „Datei wählen“, `notiz.txt`; Kontextmenü des Tabs, „Als Workspace speichern …“, „Review breit“ → der Tab heißt „Review breit“.
+3. „Neuer Workspace-Tab“ → „Workspace 2“ vorn, ein leeres Feld; „Review breit“ bleibt in der Leiste.
+4. „Datei wählen“, `zweite-notiz.md`; „Als Ansicht speichern …“, „Review kompakt“ → der Tab heißt „Review kompakt“.
+5. Klick auf den Tab „Review breit“ → `notiz.txt`; Klick auf „Review kompakt“ → `zweite-notiz.md`.
+6. Kontextmenü des Tabs „Review breit“, „Tab schließen“ → der Tab ist weg; die Seitenleiste nennt „Review breit“ ohne „offen“, „Review kompakt“ mit „offen · 1 Feld“.
+7. „Review breit“ in der Seitenleiste → sein Tab vorn mit `notiz.txt`, „offen“; die Bibliothek im Hauptprozess kennt beide.
 
 ## 7. Im losen Tab nachsehen
 
