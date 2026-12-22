@@ -18,5 +18,5 @@ export const agentDoor = {
   /** Der Zustand jetzt. */
   state: request('agent-door.state', { in: none, out: state, reads: true }),
   /** Offen oder zu, nach dem Öffnen; an alle Fenster. */
-  stateChanged: event('agent-door.state-changed', state)
+  stateChanged: event('agent-door.state-changed', state, { role: 'state' })
 }

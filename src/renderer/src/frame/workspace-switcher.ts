@@ -10,13 +10,13 @@ export interface WorkspacePickerEntry {
   name: string
   layout?: Layout | undefined
   preset?: LayoutPreset | undefined
-  manage?: 'view' | 'preset' | undefined
+  manage?: WorkspaceMenuEntry['kind'] | undefined
 }
 
-/** Eine gespeicherte Ansicht oder Vorlage, wie ihr Menü sie bearbeitet. */
-export type WorkspaceMenuEntry = { id: string; name: string; kind: 'preset' | 'view' }
+/** Eine Vorlage, gespeicherte oder ungespeicherte Ansicht, wie ihr Menü sie bearbeitet. */
+export type WorkspaceMenuEntry = { id: string; name: string; kind: 'preset' | 'view' | 'draft' }
 
-/** Nur eine gespeicherte Ansicht oder Vorlage hat ein Menü (infrastructure/27, aus `use-workspace-row-menu.ts`). */
+/** Die Arbeitsanordnung hat als einzige kein Menü (infrastructure/27, aus `use-workspace-row-menu.ts`). */
 export function rowMenuEntry(row: WorkspacePickerEntry): WorkspaceMenuEntry | undefined {
   return row.id && row.manage ? { id: row.id, name: row.name, kind: row.manage } : undefined
 }
@@ -66,7 +66,9 @@ export function pickerGroups(sources: PickerSources): WorkspacePickerGroup[] {
     layout: sources.activeId ? cached : sources.arrangement
   }
   const { draft } = sources
-  const drafts: WorkspacePickerEntry[] = draft ? [{ ...draft, key: draft.id, layout: layoutPreview(draft.layout) }] : []
+  const drafts: WorkspacePickerEntry[] = draft
+    ? [{ ...draft, key: draft.id, manage: 'draft', layout: layoutPreview(draft.layout) }]
+    : []
   const views = sources.views.map((entry): WorkspacePickerEntry => ({
     ...entry,
     key: entry.id,

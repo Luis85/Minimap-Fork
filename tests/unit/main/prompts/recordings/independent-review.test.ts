@@ -4,6 +4,7 @@
  * Prozesses) dem Anbieter in `review` übergibt: Aufgabe, Zeilenumbruch, JSON aus Auftrag, Stand und Quellen.
  * Aufgenommen am Ersatz des Anbieters wie in `tests/unit/main/sessions/independent-review.test.ts`.
  */
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { afterEach, expect, it, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { useLanguage } from '@src/shared/i18n/current'
@@ -27,7 +28,13 @@ async function prompt(language: Language, brief: string) {
   const provider = fakeNativeProvider()
   const send = vi.fn(async (_: { prompt: string }) => ({ reason: 'unavailable' as const }))
   provider.review = send
-  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders(), files, () => true)
+  const sessions = createNativeSessions(
+    jsonNativeHistory(nativeAppData()),
+    provider,
+    fakeNativeFolders(),
+    files,
+    () => true
+  )
   await sessions.review(root, {
     providerId: provider.id,
     model: 'm',

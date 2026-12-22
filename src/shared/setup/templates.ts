@@ -24,10 +24,13 @@ interface BuiltinTemplate {
 
 const files = import.meta.glob<string>('./content/*/*.md', { query: '?raw', import: 'default', eager: true })
 
-/** Der Inhalt einer Datei unter `content/`, mit LF, auch wenn Git sie mit CRLF ausgecheckt hat. */
-function content(language: Language, id: SetupTemplateId): string {
-  const text = files[`./content/${language}/${id}.md`]
-  if (text === undefined) throw new Error(`setup template missing: ${language}/${id}`)
+/**
+ * Der Inhalt einer Datei `content/<sprache>/<name>.md`, mit LF, auch wenn Git sie mit CRLF
+ * ausgecheckt hat. Neben den Vorlagen auch der Standard-Skill `minimap-tickets` (setup-onboarding/07).
+ */
+export function content(language: Language, name: string): string {
+  const text = files[`./content/${language}/${name}.md`]
+  if (text === undefined) throw new Error(`setup template missing: ${language}/${name}`)
   return text.replace(/\r\n/g, '\n')
 }
 

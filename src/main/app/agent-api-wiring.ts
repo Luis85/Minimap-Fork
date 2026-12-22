@@ -33,7 +33,8 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { publish } from '../page/publish'
 import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
 import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door'
-import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { clientTokenRowsIn } from '../ipc/routes/client-tokens'
 import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
@@ -47,8 +48,11 @@ interface AgentApiSources {
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
   log: Pick<Logger, 'error'>
-  /** Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. */
-  door: { host: AgentDoorHost; userData: string }
+  /**
+   * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
+   * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
+   */
+  door: { host: AgentDoorHost; userData: string } | undefined
 }
 
 /**
@@ -59,11 +63,16 @@ interface AgentApiSources {
 function announced(
   clients: ClientTokens,
   access: ReturnType<typeof composeAccess>,
-  registry: Pick<WindowRegistry, 'pages'>
+  registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>,
+  platform: PathPlatform
 ): ClientTokens {
   const changed = (): void => {
     access.refresh()
-    for (const page of registry.pages()) publish(page, clientTokensContract.changed, {})
+    for (const page of registry.pages()) {
+      const environment = registry.environmentOf(page)?.path
+      const rows = environment ? clientTokenRowsIn(clients.list(), environment, platform) : []
+      publish(page, clientTokensContract.changed, rows)
+    }
   }
   return {
     ...clients,
@@ -120,30 +129,34 @@ export function composeAgentApiWiring(
       capture: api.capture
     })
   )
-  const door = sources.own(
-    composeAgentDoor({
-      // Die Tür folgt dem Schalter `mcpServerMinimap` bei jedem Aufruf, wie der Server am Endpunkt.
-      gate: gateWhileOn(gate, () => sources.settings.get('mcpServerMinimap')),
-      sessions: api.sessionTokens,
-      clients,
-      userData: api.door.userData,
-      system: sources.platform,
-      host: api.door.host,
-      onFailed: (reason) => api.log.error('agent-api.door', reason),
-      // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
-      onStateChanged: (state) => {
-        for (const page of sources.registry.pages()) publish(page, agentDoorContract.stateChanged, state)
-      }
-    })
-  )
+  const doorAt = api.door
+  const door =
+    doorAt &&
+    sources.own(
+      composeAgentDoor({
+        // Die Tür folgt dem Schalter `mcpServerMinimap` bei jedem Aufruf, wie der Server am Endpunkt.
+        gate: gateWhileOn(gate, () => sources.settings.get('mcpServerMinimap')),
+        sessions: api.sessionTokens,
+        clients,
+        userData: doorAt.userData,
+        system: sources.platform,
+        host: doorAt.host,
+        onFailed: (reason) => api.log.error('agent-api.door', reason),
+        // Das Wort „Lokale Tür“ in Einstellungen › MCP-Server folgt jedem Wechsel, in jedem Fenster.
+        onStateChanged: (state) => {
+          for (const page of sources.registry.pages()) publish(page, agentDoorContract.stateChanged, state)
+        }
+      })
+    )
   // Der Blick des eigenen Fensters für den Verweis „Bild“ im Composer (agenten-zugriff/11), ohne Tor.
   const glance = ownWindowGlance({ views: api.views, capture: api.capture })
   return {
     ...composed,
     agentAccess: { ...composed.agentAccess, glance },
     gate,
-    clientTokens: announced(clients, composed, sources.registry),
-    doorVariables: () => door.variables(),
-    agentDoor: { state: () => door.state() }
+    clientTokens: announced(clients, composed, sources.registry, platform),
+    doorVariables: () => door?.variables() ?? {},
+    // Ohne Tür gibt es kein Fenster, das nach ihr fragt.
+    agentDoor: { state: () => door?.state() ?? { state: 'opening' } }
   }
 }

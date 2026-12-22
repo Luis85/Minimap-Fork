@@ -8,7 +8,7 @@
  * `prompts.invalid`, mit Kennung, Sprache und Grund, nie mit dem Text. Ist sie nur gerade nicht lesbar, gelten die
  * Vorgaben ohne Hinweis, und der nächste Aufruf liest erneut.
  *
- * Schreiben geht in einem Zug über `appData.update`. Läuft die Änderung nicht (neuere Fassung) oder wirft der Port,
+ * Schreiben geht in einem Zug über `StoredFile.update`. Läuft die Änderung nicht (neuere Fassung) oder wirft der Port,
  * ist das Ergebnis `unsaved`.
  */
 import type { Language } from '../../shared/i18n'
@@ -28,19 +28,20 @@ import {
 } from '../../shared/prompts/prompt-file'
 import { withBlocks } from '../../shared/prompts/text-of'
 import type { PromptTextId } from '../../shared/prompts/texts/ids'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { StoredFile } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
 
 type Saved = { saved: true } | { reason: 'unsaved' }
 type Change = { id: PromptTextId; language: Language }
 
 export function createPrompts({
-  appData,
+  file,
   language,
   log,
   catalogue = PROMPT_CATALOGUE
 }: {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  /** Die Datei der Prompttexte (`CallFiles.prompts`). */
+  file: StoredFile
   /** Die Sprache der App, wie `AppLanguage.chosenLanguage` sie ergibt. */
   language: () => Language
   log: Pick<Logger, 'info' | 'warn'>
@@ -51,7 +52,7 @@ export function createPrompts({
   const listeners = new Set<(change: Change) => void>()
 
   function load(): PromptOverrides {
-    const stored = appData.readChecked(APP_FILES.prompts)
+    const stored = file.read()
     if (!stored.ok && stored.reason === 'io') {
       log.warn('prompts.read', { reason: stored.reason })
       return {}
@@ -72,7 +73,7 @@ export function createPrompts({
   function write(change: Change, next: (content: unknown) => Record<string, unknown>): Saved {
     let written = false
     try {
-      appData.update(APP_FILES.prompts, (content) => {
+      file.update((content) => {
         written = true
         return next(content)
       })

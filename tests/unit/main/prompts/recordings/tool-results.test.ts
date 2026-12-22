@@ -10,6 +10,7 @@
  * Englisch ist der Wortlaut von vor dem Umzug in den Katalog, Deutsch ist neu (P2). Die Texte kommen über
  * `createPrompts` wie in der App; ein Pfad mit `{{…}}` und `$&` bleibt wörtlich.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -38,7 +39,11 @@ import { expectGolden } from '@tests/unit/shared/prompts/golden'
 /** Die Texte in `language` wie in der App, ohne Abweichungen. */
 function textIn(language: Language): PromptTextOf {
   const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
-  const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  const prompts = createPrompts({
+    file: jsonCallFiles(appData).prompts,
+    language: () => language,
+    log: { info: () => {}, warn: () => {} }
+  })
   return (id) => prompts.filled(id)
 }
 

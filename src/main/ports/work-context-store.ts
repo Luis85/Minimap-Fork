@@ -88,6 +88,7 @@ export interface NewWorkContext {
   entries: WorkContextEntry[]
   provenance: Provenance
   /** Die Vorlage; ihre Struktur und Rechte werden beim Anlegen in den Stand kopiert (Ticket 54). */
+  purpose?: 'package' | undefined
   template?: TemplateId | undefined
 }
 
@@ -222,6 +223,7 @@ const newContext = v.object({
   title: workContextTitle,
   entries: entryList,
   provenance: provenanceSchema,
+  purpose: v.optional(v.literal('package')),
   template: v.optional(templateSchema)
 })
 const change = v.object({

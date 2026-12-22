@@ -64,6 +64,7 @@ function setup(
     owners,
     undefined,
     undefined,
+    undefined,
     cliCallsOver(print)
   )
   const events: NativeEvent[] = []

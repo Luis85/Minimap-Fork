@@ -6,7 +6,7 @@ import type {
   InboxSetupCommand
 } from '../../../shared/agent-inbox/project-setup'
 import type { AppFiles } from '../../host'
-import type { AppData } from '../../ports/app-data'
+import type { InboxProfile } from '../../ports/inbox-profile'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -26,18 +26,18 @@ interface AccessParts {
   gitFiles?: GitFiles
   platform?: Pick<HostPlatform, 'id'>
   files?: EnvironmentFiles
-  appData?: AppData
+  inboxProfile?: InboxProfile
 }
 
 const unavailable = { reason: 'unavailable' } as const
 const info = v.object({ value: v.object({ version: v.literal(2), registration_required: v.literal(true) }) })
 
 async function setup(parts: AccessParts, sender: Connection, command: InboxSetupCommand): Promise<InboxSetupResult> {
-  const { files, appData, inboxCoordinator, registry } = parts
+  const { files, inboxProfile, inboxCoordinator, registry } = parts
   const context = registry.environmentOf(sender)?.path
-  if (!context || !files || !appData || !inboxCoordinator) return unavailable
+  if (!context || !files || !inboxProfile || !inboxCoordinator) return unavailable
   const live = () => !sender.isClosed() && registry.environmentOf(sender)?.path === context
-  const result = await inboxCoordinator.run(context, (root) => projectSetup(files, appData, root, command, live))
+  const result = await inboxCoordinator.run(context, (root) => projectSetup(files, inboxProfile, root, command, live))
   if (!live()) return unavailable
   if ('reason' in result) {
     if (result.reason === 'stale' || result.reason === 'failed') return { reason: result.reason }

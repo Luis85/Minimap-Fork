@@ -12,6 +12,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
+import type { EventsSinceQuery } from '../../shared/extension-tools/events-since'
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
 import type { McpImage, McpToolAnnotations } from '../../shared/mcp/tool-content'
 import type { PathPlatform } from '../../shared/path-containment'
@@ -83,7 +84,7 @@ export interface McpToolServer {
 
 /**
  * Was der Server „extensions“ am Endpunkt braucht (mcp-server/04): die Vorlage aus dem Paket der App, die offenen
- * Umgebungen (für `X-Minimap-Folder`, Q18) und je Umgebung die eine Erweiterung (`ExtensionTools.atEndpoint`). Der
+ * Umgebungen (für `X-Minimap-Folder`, Q18) und je Umgebung die eine Erweiterung (`ExtensionToolAnswers.atEndpoint`). Der
  * Adapter dazu kommt aus den Teilen der App (`ExtensionHostAppParts.httpServer`), wie bei der Inbox.
  */
 export interface ExtensionToolsHttpParts {
@@ -94,7 +95,7 @@ export interface ExtensionToolsHttpParts {
   target(
     environment: AbsolutePath
   ):
-    | { readonly folder: string; ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer> }
+    | { readonly folder: string; ask(op: GatewayRequest['op'], since?: EventsSinceQuery): Promise<ExtensionToolAnswer> }
     | { reason: 'not-development-folder' }
 }
 

@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import type { NewSessionRequest } from '../../../shared/new-session'
 import type { Session } from '../../../shared/session'
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { startRequest, ticketLinkFor, type NewSessionInput } from '../sessions/new-session-form'
 import { confirmsStart } from '../sessions/new-session-options'

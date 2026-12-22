@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Language } from '@src/shared/i18n'
 import { absolutePath } from '@src/shared/brands'
-import { interviewTurn } from '@src/main/studio'
+import { interviewTurn } from '@src/main/studio-assistants'
 import type { Initiative, Interview } from '@src/shared/contract/interviews'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 import { replyCapture } from './reply-capture'

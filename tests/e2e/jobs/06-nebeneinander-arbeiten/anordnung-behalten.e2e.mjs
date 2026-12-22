@@ -26,6 +26,7 @@ import {
   fileRow,
   note,
   openTile,
+  gridHeading,
   openWorkspace,
   panesOf,
   remembered,
@@ -94,8 +95,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       await test.step('Zurück zum Raster', async () => {
         await backToGrid()
         await expect(askDialog()).not.toBeAttached()
-        // ohne Namen: Die Miniatur im Knopf ist ein Bild ohne Namen, ihre Felder Rechtecke.
-        await expect(find('svg.mini-layout', openWorkspace()).locator('rect')).toHaveCount(2)
+        await expect(gridHeading()).toBeVisible()
       })
 
       await test.step('layouts.json: zwei Dateien mit relativem Pfad, das linke Feld aktiv, nichts Ungespeichertes', async () => {
@@ -127,8 +127,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(askDialog()).not.toBeAttached()
       })
 
-      await test.step('„Workspace öffnen“', async () => {
-        await openWorkspace().click()
+      await test.step('„Gehe zu › Workspace“', async () => {
+        await openWorkspace()
         await expect(editorIn(fields().nth(1))).toHaveValue('notiz neu')
         await expect.poll(dividerAt).toBe(dividerBefore)
       })
@@ -190,7 +190,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
 
       await test.step('App neu starten, Nordlicht öffnen', async () => {
         await restartAndOpenProject()
-        await expect(openWorkspace()).toBeVisible()
+        await expect(gridHeading()).toBeVisible()
       })
 
       await test.step('Bereich „Dateien“ ist gewählt, die Seitenleiste hat die neue Breite', async () => {
@@ -198,8 +198,8 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(sidebarSeparator()).toHaveAttribute('aria-valuenow', String(widthBefore + 80))
       })
 
-      await test.step('„Workspace öffnen“', async () => {
-        await openWorkspace().click()
+      await test.step('„Gehe zu › Workspace“', async () => {
+        await openWorkspace()
         await expect(activeField()).toContainText(note)
       })
     })

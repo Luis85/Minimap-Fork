@@ -160,5 +160,5 @@ export const cliCalls = {
   }),
   resetOverride: request('cli-calls.overrides.reset', { in: reset, out: v.union([done, refused]) }),
   /** Abweichungen haben sich geändert (auch aus einem anderen Fenster); sie wirken auf den nächsten Start. */
-  changed: event('cli-calls.changed', v.object({ paths: v.array(v.string()) }))
+  changed: event('cli-calls.changed', v.object({ paths: v.array(v.string()) }), { role: 'state' })
 }

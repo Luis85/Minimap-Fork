@@ -32,7 +32,7 @@ function configOf(language: Language) {
     defaultFeaturePrompts[language],
     defaultBoardPrompts[language]
   )
-  return { ...config, epics: [{ id: 'konto', title: 'Konto und Zugang', description: 'Anmelden, Abmelden, Passwort.' }] }
+  return { ...config, epics: [{ id: 'konto', title: 'Konto und Zugang', description: 'Anmelden, Abmelden, Passwort.', features: [] }] }
 }
 
 const epicOf = (load: boolean): PromptEpic => ({

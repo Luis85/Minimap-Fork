@@ -39,6 +39,7 @@ import {
 } from '../../shared/setup/plan'
 import { setupHash, stripBom } from '../../shared/text-shape'
 import { workflowDefaults, readRepoConfig, writeRepoConfig, checkRoot, checkReference } from '../workflow'
+import { ticketsSkillItems, writeTicketsSkill, type TicketsSkillChoice } from './tickets-skill'
 
 /**
  * Das Anlegen der Startvorlagen für Sessions (session-templates/04). `plan`
@@ -60,7 +61,7 @@ export interface SessionTemplateSeeder {
   >
 }
 
-export interface SetupContext {
+export interface SetupContext extends TicketsSkillChoice {
   /** Der volle Pfad einer Benutzervorlage (`setup-templates/<name>` im Benutzerdatenordner, `AppFiles.file`). */
   userTemplatePath: (name: string) => AbsolutePath
   appVersion: string
@@ -259,7 +260,14 @@ export async function planSetup(
   if (state.configured) return { kind: 'configured', newer: state.newer }
   const plan = await fullPlan(files, environmentPath, root, context)
   if ('problem' in plan) return { kind: 'invalid', problem: plan.problem }
-  return { kind: 'ready', root: plan.root, rootLocked: plan.locked, agentFile: plan.agentFile, items: planItems(plan) }
+  const skill = await ticketsSkillItems(environmentPath, context, plan)
+  return {
+    kind: 'ready',
+    root: plan.root,
+    rootLocked: plan.locked,
+    agentFile: plan.agentFile,
+    items: [...planItems(plan), ...skill]
+  }
 }
 
 /** Legt eine Datei an, die es noch nicht gibt; nur im Ordner. `false`: Es gibt sie schon. */
@@ -329,6 +337,10 @@ export async function runSetup(
   try {
     await writeContent(run, plan.steps)
     await createRoot(run, plan)
+    // Vor `setup.json`: Scheitert der Skill, setzt ein neuer Lauf fort.
+    const skill = await writeTicketsSkill(environmentPath, context, plan)
+    run.created.push(...skill.created)
+    if (skill.failed) return { kind: 'failed', ...skill.failed, created: run.created }
     const failed = await writeConfig(run, plan, context)
     if (failed) return failed
     await writeRecord(run, plan, context)

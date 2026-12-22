@@ -1,7 +1,7 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { NewSessionRequest } from '../../../shared/new-session'
 import type { Session } from '../../../shared/session'
-import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { supportsStudioStart } from '../../../shared/studio/session-target'
 import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { isStartBlocked, isStartShortcut, type NewSessionInput } from '../sessions/new-session-form'
@@ -109,7 +109,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
             status: toValue(inputs.target.status)
           },
           {
-            unsupported: t.value.studio.reasons['unsupported-session'],
+            unsupported: t.value.sessionDialogs.newSession.unsupportedStudio,
             alternative: t.value.sessionDialogs.newSession.native.alternative
           }
         )

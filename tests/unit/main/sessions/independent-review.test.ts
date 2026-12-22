@@ -1,3 +1,5 @@
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
+import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { it, expect, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
@@ -22,9 +24,16 @@ function setup(promptText?: PromptTextOf) {
   const files = memoryFiles(fixture)
   const provider = fakeNativeProvider()
   const permit = vi.fn(() => true)
-  const sessions = createNativeSessions(nativeAppData(), provider, fakeNativeFolders(), files, permit, undefined, [], {
-    promptText
-  })
+  const sessions = createNativeSessions(
+    jsonNativeHistory(nativeAppData()),
+    provider,
+    fakeNativeFolders(),
+    files,
+    permit,
+    undefined,
+    [],
+    { promptText }
+  )
   const input = {
     providerId: provider.id,
     model: 'm',
@@ -134,7 +143,7 @@ const own = base.replace('Review independently.', 'Review strictly.')
 function prompts(text: string) {
   const stored = { texts: { 'review.independent': { en: { text, base } } } }
   return createPrompts({
-    appData: fakeAppData({ readChecked: () => ({ ok: true, value: stored }) }),
+    file: jsonCallFiles(fakeAppData({ readChecked: () => ({ ok: true, value: stored }) })).prompts,
     language: () => 'en',
     log: { info: vi.fn(), warn: vi.fn() }
   })

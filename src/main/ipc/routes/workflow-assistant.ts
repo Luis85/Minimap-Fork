@@ -3,29 +3,16 @@ import { profileIdSchema } from '../../../shared/agent-profiles/model'
 import { workflowAssistant } from '../../../shared/contract/workflow-assistant'
 import { messages } from '../../../shared/i18n/current'
 import { relativePath } from '../../../shared/workflow/paths'
-import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../shared/brands'
 import { readAgentProfile } from '../../agent-profiles'
-import type { AgentProvider } from '../../ports/agent-provider'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { DialogHost } from '../../ports/host-dialog'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { Terminals } from '../../terminal'
-import type { ScopeOf } from '../../page/connection-scope'
 import { askWorkflowAssistant } from '../../workflows'
 import type { AppRouter } from '../sender'
+import type { Assistants } from './assistants'
 import { environmentPathIn } from './window'
 
-interface Parts {
-  provider: AgentProvider | undefined
-  registry: Pick<WindowRegistry, 'environmentOf'>
-  files: EnvironmentFiles
-  dialog: Pick<DialogHost, 'message'>
-  scopeOf: ScopeOf
-  lease: Terminals['withBackgroundLease']
-  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
-  promptText: PromptTextOf
-}
+/** Der Dienst `assistants` des Kerns (erweiterungen/31), geteilt mit den Assistenten des Studios. */
+type Parts = Assistants
 async function known(files: EnvironmentFiles, root: AbsolutePath, kind: 'agent' | 'skill', name: string) {
   if (kind === 'agent') {
     const id = name.slice('agent:'.length)

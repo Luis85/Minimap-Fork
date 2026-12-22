@@ -1,5 +1,5 @@
 /**
- * Ein Lauf der eigenen Schleife (ADR 0029): Nachrichten und Werkzeuge an `/api/chat`, Text und Denken als
+ * Ein Lauf der eigenen Schleife (ADR 0029): Nachrichten und Werkzeuge an `/api/chat`, Text und Überlegung als
  * Ereignisse, Werkzeugaufrufe über das Register, Schreiben erst nach Freigabe, Ergebnisse als Nachricht `tool`
  * zurück, bis das Modell ohne Aufruf endet. Grenzen: 25 Werkzeugaufrufe je Lauf (G27), `num_ctx` (G7). Ein Absturz
  * des Servers wird nicht wiederholt (G18). Unterbrechen (G16): Der Stream endet, ein begonnenes Werkzeug läuft zu
@@ -34,6 +34,10 @@ export const STEP_LIMIT = 25
  * `num_ctx` 2048: 1790 und 1800 Tokens).
  */
 const WINDOW_FULL = 0.85
+
+/** Dieselbe Grenze wie bei Claude und Codex: so viel Überlegung je Lauf hält das Journal, der Rest fällt weg. */
+const REASONING_LIMIT = 256 * 1024
+const REASONING_CHUNK = 100000
 
 type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -81,32 +85,49 @@ function failureOf(reason: OllamaReason, setup: RunSetup, progress: Progress): N
   return failures[reason] ?? 'failed'
 }
 
-async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
+async function round(setup: RunSetup, progress: Progress) {
   const { context, emit } = setup
   let text = ''
   let thinking = ''
   const calls: OllamaToolCall[] = []
+  // Eine Überlegung wie bei Claude und Codex (native-agent-sessions/56): leerer Text markiert Beginn und Ende.
+  let pondering = false
+  const ponder = (part: string) => emit({ kind: 'reasoning', text: part, observedAt: Date.now() })
+  const settle = () => {
+    if (pondering) ponder('')
+    pondering = false
+  }
   const messages: OllamaMessage[] = [{ role: 'system', content: setup.system }, ...context.messages]
   const reply = await setup.api.chat(
     {
       model: setup.model.name,
       messages,
-      ...(tools.length && { tools: [...tools] }),
+      ...(progress.tools.length && { tools: [...progress.tools] }),
       // Nur an Modelle mit `thinking`: Sonst lehnt Ollama mit 400 ab (Befund §4). Aus ist die Vorgabe (G20).
       ...(setup.model.thinking && { think: setup.think }),
       contextLength: setup.contextLength
     },
     setup.signal,
     (part) => {
+      if (part.kind === 'thinking') {
+        if (!part.text) return
+        thinking += part.text
+        if (!pondering) ponder('')
+        pondering = true
+        const kept = part.text.slice(0, Math.max(0, REASONING_LIMIT - progress.pondered))
+        progress.pondered += kept.length
+        for (let i = 0; i < kept.length; i += REASONING_CHUNK) ponder(kept.slice(i, i + REASONING_CHUNK))
+        return
+      }
+      settle()
       if (part.kind === 'text') {
         text += part.text
         emit({ kind: 'text-delta', text: part.text })
-      } else if (part.kind === 'thinking') {
-        thinking += part.text
-        emit({ kind: 'thinking-delta', text: part.text })
       } else calls.push({ id: part.id, name: part.name, arguments: part.arguments })
     }
   )
+  // Bricht die Antwort ab, bleibt die Überlegung offen: Das Ende des Laufs zeigt sie als abgebrochen.
+  if (!('reason' in reply)) settle()
   // Auch ein abgebrochener Text bleibt im Kontext: Das Modell sieht, was es schon sagte.
   if (text || thinking || calls.length)
     context.messages.push({
@@ -163,6 +184,8 @@ interface Progress {
   steps: number
   /** Ob der Server in diesem Lauf schon antwortete. */
   answered: boolean
+  /** Gemeldete Zeichen der Überlegung in diesem Lauf, über alle Runden (`REASONING_LIMIT`). */
+  pondered: number
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
@@ -232,7 +255,7 @@ function brokenOff(
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
-  const { reply, calls } = await round(setup, progress.tools)
+  const { reply, calls } = await round(setup, progress)
   if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
@@ -256,7 +279,8 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
     offered: new Set(tools.map((tool) => tool.name)),
     usage: { input: 0, output: 0 },
     steps: 0,
-    answered: false
+    answered: false,
+    pondered: 0
   }
   setup.context.messages.push({ role: 'user', content: prompt })
   let end: RunEnd | undefined

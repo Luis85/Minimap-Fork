@@ -20,7 +20,10 @@ const byId = (id: string): TemplateVariable => templateVariables.find((variable)
 const describe_ = (variable: TemplateVariable): string => variable.description
 const all = { query: '', use: '' } as const
 
-const withEpic = { ...config, epics: [{ id: 'konto', title: 'Konto und Zugang', description: 'Anmelden.' }] }
+const withEpic = {
+  ...config,
+  epics: [{ id: 'konto', title: 'Konto und Zugang', description: 'Anmelden.', features: [] }]
+}
 const selected = ticket({
   path: '.scratch/anmeldung/issues/03-passwort.md',
   feature: 'anmeldung',

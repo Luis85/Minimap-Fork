@@ -1,7 +1,7 @@
 /**
  * Zeilen über eine lokale Pipe mit `node:net`, gemeinsam für die Pipe des Studios (`studio-tool/host.ts`) und die
  * lokale Tür der Agenten-API (`agent-api-door/host.ts`). Je Zeile eine JSON-Nachricht, je Antwort eine Zeile zurück,
- * in der Reihenfolge der Anfragen.
+ * in der Reihenfolge der Anfragen oder, mit `ordered: false`, sobald sie da ist.
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\<name>-<uuid>`, je Öffnen ein neuer zufälliger Name. Es gilt die
  *   Zugriffsliste, die Windows vorgibt (Lesen für Everyone), außer `secure` setzt eine eigene (die lokale Tür,
@@ -34,6 +34,11 @@ interface PipeLineOptions {
   socketName: string
   /** Länger darf eine Zeile nicht werden; sonst endet die Verbindung. */
   maxLine: number
+  /**
+   * Antworten in der Reihenfolge der Anfragen (Vorgabe) oder nebeneinander (`false`: „interactions“ mit langen
+   * Warteaufrufen, agent-driven-interactions/02).
+   */
+  ordered?: boolean
   /** Je neue Verbindung eine Gegenseite. */
   accept(): PipeLinePeer
 }
@@ -52,13 +57,23 @@ function parsed(line: string): unknown {
   }
 }
 
-/** Liest Zeilen einer Verbindung, gibt sie nacheinander an `peer` und schreibt jede Antwort als Zeile zurück. */
-function serve(socket: Socket, peer: PipeLinePeer, maxLine: number, ready: Promise<boolean>): void {
+interface ServeOptions {
+  maxLine: number
+  ordered: boolean
+  ready: Promise<boolean>
+}
+
+/**
+ * Liest Zeilen einer Verbindung, gibt sie an `peer` und schreibt jede Antwort als Zeile zurück: `ordered`
+ * nacheinander in der Reihenfolge der Anfragen, sonst nebeneinander, sobald sie da ist.
+ */
+function serve(socket: Socket, peer: PipeLinePeer, { maxLine, ordered, ready }: ServeOptions): void {
   let buffer = ''
   // Erst wenn die Pipe geschützt ist (`secure`), geht eine Zeile an `peer`; sonst endet die Verbindung ungelesen.
-  let queue = ready.then((secured) => {
+  const gate = ready.then((secured) => {
     if (!secured) socket.destroy()
   })
+  let queue = gate
   socket.setEncoding('utf8')
   socket.on('error', () => {})
   socket.on('close', () => peer.closed?.())
@@ -71,7 +86,7 @@ function serve(socket: Socket, peer: PipeLinePeer, maxLine: number, ready: Promi
     for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
       const message = parsed(buffer.slice(0, at))
       buffer = buffer.slice(at + 1)
-      queue = queue
+      const answered = (ordered ? queue : gate)
         .then(() => (socket.destroyed ? undefined : peer.receive(message)))
         .then((reply) => {
           if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
@@ -79,6 +94,7 @@ function serve(socket: Socket, peer: PipeLinePeer, maxLine: number, ready: Promi
         .catch(() => {
           socket.destroy()
         })
+      if (ordered) queue = answered
     }
   })
 }
@@ -140,7 +156,7 @@ export async function listenForLines(options: PipeLineOptions & ListenAt): Promi
   const server = createServer((socket) => {
     sockets.add(socket)
     socket.on('close', () => sockets.delete(socket))
-    serve(socket, options.accept(), options.maxLine, ready)
+    serve(socket, options.accept(), { maxLine: options.maxLine, ordered: options.ordered ?? true, ready })
   })
   const { address, folder } = options.at ?? reserveLineAddress(options)
   if (folder !== undefined && !(await ownFolder(folder))) return undefined

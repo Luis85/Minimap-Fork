@@ -6,6 +6,8 @@
  * sie zurück, und Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
  */
 import { codexSessionServerConfig, type SessionServerCommand } from '../agent-api/session-server'
+import type { AbsolutePath } from '../brands'
+import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
 import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
 
@@ -76,6 +78,35 @@ export function codexTurnPolicy({ profile, cwd }: { profile: ProfileId; cwd: str
   return {
     approvalPolicy: parsed(own['turn-approval-policy']) as string,
     sandboxPolicy: writes ? { ...sandbox, writableRoots: [cwd] } : sandbox
+  }
+}
+
+/**
+ * Der Wert des Eintrags `thread-config` (`config` in `thread/start` und `thread/resume`, agent-driven-interactions/41): nur dieser Server, jedes seiner Werkzeuge ohne
+ * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`. Der Eintrag ergänzt die Server
+ * aus `config.toml` des Profils, ersetzt sie nicht (Ticket 25); das isolierte Profil unter den App-Daten hat keine.
+ * `cwd`: der Ordner der Session, denn das Gateway löst ein Token nur aus einem Ordner der Umgebung ein. Codex 0.175.0
+ * startet einen Server ohne `cwd` im Ordner des Threads und hält sich an ein angegebenes (Ticket 25); der Eintrag
+ * macht den Start davon unabhängig.
+ */
+export function codexThreadConfig(
+  servers: InteractionsMcpServers,
+  cwd: AbsolutePath
+): Record<string, unknown> | undefined {
+  const entry = servers[INTERACTIONS_SERVER]
+  if (!entry) return undefined
+  const tools = Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
+  return {
+    mcp_servers: {
+      [INTERACTIONS_SERVER]: {
+        command: entry.command,
+        args: [...entry.args],
+        env: { ...entry.env },
+        cwd,
+        default_tools_approval_mode: 'approve',
+        tools
+      }
+    }
   }
 }
 
@@ -187,6 +218,8 @@ const chatEntries: CallEntry[] = [
   // Thread und Turn folgen dem Profil (Q43); ohne Profil das Leseprofil.
   rpc('thread-sandbox', 'thread/start.sandbox', 'call', CODEX_THREAD_POLICY.sandbox),
   rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'call', CODEX_THREAD_POLICY.approvalPolicy),
+  // Der Server `minimap-interactions` des Threads (agent-driven-interactions/41), nur mit einem Server, der ihn anbietet.
+  rpc('thread-config', 'thread/start.config', 'call'),
   rpc('turn-approval-policy', 'turn/start.approvalPolicy', 'call', readOnlyTurn.approvalPolicy),
   rpc('turn-sandbox-policy', 'turn/start.sandboxPolicy', 'call', readOnlyTurn.sandboxPolicy),
   inherit({ value: CODEX_ENVIRONMENT }),

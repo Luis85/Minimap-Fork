@@ -1,12 +1,10 @@
 import type { AbsolutePath, SessionId, EntryPath } from '../../shared/brands'
-import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import type { Failure } from '../../shared/failure'
+import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { gitFolder } from '../../shared/git/worktrees'
 import type { WorkflowConfig } from '../../shared/workflow/model'
 import { writeTicket, type BoardWrite } from '../workflow'
 
 type StartPlan = { config: WorkflowConfig; entry: EntryPath; stage: string | undefined }
-type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 type LinkDependencies = { files: BoardWrite['files']; board: BoardWrite['state']; language(): BoardWrite['language'] }
 
 export async function linkStarted(
@@ -53,31 +51,4 @@ async function linked(
   } catch {
     return false
   }
-}
-
-/** Ein gescheiterter Start mit der Ausgabe von Claude und dem, was bis dahin geschah. */
-export function startFailed(
-  { kind, message }: Failure,
-  worktree: string,
-  progress: { launched: boolean; verified: boolean; verifyCopy?: boolean | undefined }
-): StartFailure {
-  const output = keptOutput(toolOutput(message))
-  return {
-    reason: 'start-failed',
-    worktree,
-    ...(output && { output }),
-    failure: kind,
-    ...(progress.verified && progress.verifyCopy && { copyVerified: true as const }),
-    ...(progress.launched && { launched: true as const })
-  }
-}
-
-/**
- * Die Ausgabe von Claude in der Meldung eines gescheiterten Starts: Die erste
- * Zeile ist immer ein Satz der App (`Failed`), danach folgt, was Claude schrieb.
- * Den Satz nennt schon das Wort der Ursache (Q78); ohne Ausgabe bleibt nichts.
- */
-function toolOutput(message: string): string {
-  const lineBreak = message.indexOf('\n')
-  return lineBreak < 0 ? '' : message.slice(lineBreak + 1).trim()
 }

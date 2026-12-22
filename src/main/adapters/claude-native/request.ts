@@ -4,6 +4,7 @@ import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-co
 import type { ComposedInput } from '../../../shared/prompts/compose'
 import { claudeMessage } from '../../../shared/prompts/encode/claude'
 import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/prompts/input'
+import { INTERACTIONS_SERVER, type InteractionsMcpServers } from '../../../shared/interactions/mcp'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { CLAUDE_SAFE_MODE, claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
@@ -17,11 +18,24 @@ const models = ['default', 'sonnet', 'opus', 'haiku']
 
 const none: ClaudeModes = { workspace: false, bypass: false }
 
+type Support = NonNullable<NativeCapabilities['features']['interactions']>
+
+/**
+ * Die Fähigkeit „Interaktionen“ (Ticket 10): ohne `--allowedTools` oder ohne Server dieses Builds nicht
+ * unterstützt; sonst unbestätigt, bis ein init den Server nennt. Zeigte der letzte Lauf keinen Server oder lehnte
+ * die CLI `mcp_set_servers` ab, gilt sie als nicht unterstützt, bis ein späterer Lauf ihn wieder bekommt.
+ */
+export function interactionsFeature(offered: boolean, seen: 'connected' | 'missing' | undefined): Support {
+  if (!offered || seen === 'missing') return 'unsupported'
+  return seen === 'connected' ? 'confirmed' : 'unconfirmed'
+}
+
 export function capabilities(
   projectSkills: boolean,
   version: string,
   approval: boolean,
-  modes: ClaudeModes = none
+  modes: ClaudeModes = none,
+  interactions: Support = 'unsupported'
 ): NativeCapabilities {
   const workspace = approval && modes.workspace
   const bypass = approval && modes.bypass
@@ -45,7 +59,8 @@ export function capabilities(
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
       'command-approval': approval ? 'confirmed' : 'unconfirmed',
-      // Werkzeuge für Arbeitsstände bietet Minimap der CLI nicht an (Forschung 46): Textweg.
+      interactions,
+      // Minimap bietet der CLI keine Werkzeuge für Arbeitsstände an (kein MCP-Server dafür, Forschung 46): Textweg.
       'work-context-tools': 'unsupported',
       // compact_boundary wird erkannt (isoliert getestet), aber ohne autorisierten echten Nachweis;
       // einen Auftrag mit korreliertem Abschluss bietet Minimap der CLI nicht an (Forschung 46, Ticket 71).
@@ -57,26 +72,52 @@ export function capabilities(
 }
 
 /**
- * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung); die Argumente setzt der Startdienst aus dem
- * Aufrufkatalog zusammen (cli-aufrufe/02). `server`: der Server `minimap` der Agenten-API für diesen Turn
- * (agenten-zugriff/11). `safeMode`: `safe-mode` aus `cli-calls.json` (cli-aufrufe/08) setzt `--safe-mode`; er nimmt
- * auch `minimap` aus `--mcp-config`, darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11). Die übrigen
- * Abweichungen legt der Startdienst darüber.
+/** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
+interface TurnServers {
+  /** Der Server `minimap-interactions` dieses Laufs: `--allowedTools` im Aufruf, der Server über stdin. */
+  interactions?: { servers: InteractionsMcpServers } | undefined
+  /**
+   * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
+   * ob sie etwas dürfen, entscheidet das Tor.
+   */
+  server?: SessionServerCommand | undefined
+  /**
+   * `safe-mode` aus `cli-calls.json` (cli-aufrufe/08) setzt `--safe-mode`; er nimmt auch `minimap` aus `--mcp-config`,
+   * darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
+   */
+  safeMode?: boolean | undefined
+}
+
+/**
+ * Die erste Zeile auf stdin eines Laufs mit Interaktionen: die Steueranfrage `mcp_set_servers` mit genau dem Server
+ * `minimap-interactions`. Sie wirkt auch unter `--safe-mode`; das Token steht so in keiner Befehlszeile und, weil die
+ * Vorschau die Eingabe nur als Platzhalter zeigt, auch in keiner Vorschau (wie die Abfrage von `claude.quota`).
+ */
+export function serversRequest(servers: InteractionsMcpServers): string {
+  const request = { subtype: 'mcp_set_servers', servers }
+  return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
+}
+
+/**
+ * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung, nie mit `minimap-interactions` oder `minimap`); die
+ * Argumente setzt der Startdienst aus dem Aufrufkatalog zusammen (cli-aufrufe/02). Mit `interactions` bekommt der
+ * Lauf genau die Werkzeuge von `minimap-interactions` (`--allowedTools`) und den Server als erste Zeile der Eingabe
+ * (`serversRequest`). Die übrigen Abweichungen legt der Startdienst darüber.
  */
 export function printCall(
   start: NativeStart,
   resume: boolean,
   sealed = false,
-  server?: SessionServerCommand,
-  safeMode = false,
+  { interactions, server, safeMode = false }: TurnServers = {},
   input: ComposedInput = { kind: 'stream-json', value: '' }
 ): { path: string; request: CallRequest } {
+  const servers = sealed ? undefined : interactions?.servers
   return {
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
-      values: claudePrintValues(start, resume, sealed, server),
+      values: claudePrintValues(start, resume, sealed, { server, interactions: !!servers }),
       ...(!sealed && { profile: claudeChatProfile(start.config) }),
-      input,
+      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input,
       ...(safeMode && { overrides: CLAUDE_SAFE_MODE })
     }
   }
@@ -94,14 +135,8 @@ export async function startPrint(
 }
 
 /** Die Argumente, wie der Startdienst sie zusammensetzt; leer, wenn sich der Aufruf nicht zusammensetzen lässt. */
-export function printArgs(
-  start: NativeStart,
-  resume: boolean,
-  sealed = false,
-  server?: SessionServerCommand,
-  safeMode = false
-): string[] {
-  const { path, request } = printCall(start, resume, sealed, server, safeMode)
+export function printArgs(start: NativeStart, resume: boolean, sealed = false, servers: TurnServers = {}): string[] {
+  const { path, request } = printCall(start, resume, sealed, servers)
   const plan = composeCall(path, request.overrides ?? {}, request)
   return 'reason' in plan ? [] : [...plan.args]
 }

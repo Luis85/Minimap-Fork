@@ -17,13 +17,19 @@ import * as v from 'valibot'
 import { ACCESS_LEVELS } from './agent-api/access'
 import { holderKeySchema } from './agent-api/caller'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
-import { historyPolicy } from './markdown-history'
-import { LISTED_RIBBON_AREAS, STORED_RIBBON_AREAS, type ListedRibbonArea } from './ribbon-areas'
+import { historyPolicy } from './markdown-history-policy'
+import {
+  LISTED_RIBBON_AREAS,
+  STORED_RIBBON_AREAS,
+  USER_AREA,
+  type ListedRibbonArea,
+  type UserRibbonArea
+} from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
-import { providerTarget } from './sessions/provider-offer'
+import { providerTarget } from './sessions/provider-target'
 import { contextThresholdSchema, defaultContextThresholds } from './sessions/native-context-usage'
-import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { BACKLOG_SECTIONS } from './workflow/backlog-sections'
 import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
 import {
   OLLAMA_DEFAULT_PORT,
@@ -54,6 +60,11 @@ export type CloseButton = (typeof CLOSE_BUTTONS)[number]
 const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
 export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 
+/** Die `id` einer Erweiterung im Schalter. */
+const pluginId = v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))
+/** So viele Erweiterungen merkt sich der Schalter. */
+const MAX_PLUGIN_SWITCHES = 200
+
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
@@ -61,7 +72,18 @@ const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folde
  * Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`).
  * Ein gemerktes `worktrees` bleibt und gilt als Arbeitsstände (`storedRibbonAreas`, M15 Ticket 74).
  */
-const ribbonAreaList = v.pipe(v.array(v.picklist(LISTED_RIBBON_AREAS)), v.maxLength(LISTED_RIBBON_AREAS.length))
+/**
+ * Ein Bereich einer Nutzer-Erweiterung, `<id>.<bereich>` (erweiterungen/29): Das Schema kennt die installierten
+ * Erweiterungen nicht (es gilt auch im Hauptprozess), darum nimmt es jeden Wert dieser Form. Fehlt die Erweiterung,
+ * bleibt der Wert gemerkt, und beim Gebrauch gilt die Vorgabe (`areaRuns`, `orderedAreas`).
+ */
+const userArea = v.pipe(v.string(), v.maxLength(200), v.regex(USER_AREA)) as v.GenericSchema<UserRibbonArea>
+/** So viele Bereiche von Nutzer-Erweiterungen merken Reihenfolge und Ausblenden des Ribbons. */
+const MAX_USER_AREAS = 100
+const ribbonAreaList = v.pipe(
+  v.array(v.union([v.picklist(LISTED_RIBBON_AREAS), userArea])),
+  v.maxLength(LISTED_RIBBON_AREAS.length + MAX_USER_AREAS)
+)
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
@@ -171,14 +193,24 @@ const CORE_SETTINGS = {
    * Die Reihenfolge der Ribbon-Bereiche und die ausgeblendeten, für alle Ordner
    * (app-rahmen/77). Leer: die Vorgabe; fehlt ein Bereich in der Reihenfolge, steht er am Ende.
    */
-  ribbonOrder: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
-  ribbonHidden: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
+  ribbonOrder: v.optional(ribbonAreaList, (): (ListedRibbonArea | UserRibbonArea)[] => []),
+  ribbonHidden: v.optional(ribbonAreaList, (): (ListedRibbonArea | UserRibbonArea)[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
    * auch das frühere `sessions`, das die Oberfläche als Workspace liest (`ribbonAreaOf`).
    */
-  sidebarTabs: v.optional(perFolder(v.picklist(STORED_RIBBON_AREAS)), () => ({})),
+  projectMapView: v.optional(
+    perFolder(
+      v.object({
+        list: v.boolean(),
+        overview: v.boolean(),
+        days: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(3650)), 30)
+      })
+    ),
+    () => ({})
+  ),
+  sidebarTabs: v.optional(perFolder(v.union([v.picklist(STORED_RIBBON_AREAS), userArea])), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
   nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
@@ -243,10 +275,14 @@ const CORE_SETTINGS = {
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
   closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
   /**
-   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
-   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   * Der Schalter je Erweiterung, Kern wie Nutzer, mit ihrer `id` (erweiterungen/37, Q11): ausdrücklich `'on'` oder
+   * `'off'`; ohne Eintrag gilt die Vorgabe aus den Daten (`defaultSwitch`, sonst an). Gelesen nur über `switchedOff`.
+   * Eine Kennung ohne Erweiterung bleibt stehen und zählt nicht; eine, die keine sein kann, fällt weg.
    */
-  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => []),
+  pluginSwitches: v.optional(
+    v.pipe(v.record(pluginId, v.picklist(['on', 'off'])), v.maxEntries(MAX_PLUGIN_SWITCHES)),
+    () => ({})
+  ),
   /** „Mit der App starten“ für den MCP-Endpunkt (mcp-server/03, Q3): ab Werk aus. */
   mcpEndpointAutoStart: v.optional(v.boolean(), false),
   /** Der feste Port des MCP-Endpunkts (Q10); die Oberfläche ändert ihn nur im gestoppten Zustand (Q26). */
@@ -358,11 +394,26 @@ function salvage(schema: v.GenericSchema, raw: unknown): unknown {
   return raw
 }
 
+/** Der Schlüssel des Schalters vor erweiterungen/37: die Liste der abgeschalteten. */
+const legacyDisabled = listOf(pluginId)
+
+/**
+ * Ein gespeichertes `disabledPlugins` (vor erweiterungen/37) als Schalter: jede gültige `id` wird `'off'`. Der
+ * Aufrufer legt `pluginSwitches` darüber, ein ausdrücklicher Eintrag gewinnt. Der alte Schlüssel bleibt in der Datei;
+ * so bleibt eine, die einmal aus war und eingeschaltet wurde (`'on'`), auch nach erneutem Lesen an.
+ */
+function legacySwitches(stored: Readonly<Record<string, unknown>>): Record<string, 'off'> {
+  const read = v.safeParse(legacyDisabled, salvage(legacyDisabled, stored['disabledPlugins']))
+  const ids = read.success ? read.output.slice(0, MAX_PLUGIN_SWITCHES) : []
+  return Object.fromEntries(ids.map((id) => [id, 'off'] as const))
+}
+
 /**
  * Liest den Inhalt von `settings.json`: je Schlüssel der Wert nach seinem Schema,
  * sonst die Vorgabe. `invalid` nennt die Schlüssel, deren Wert nicht passte, fürs
  * Protokoll; fehlende Schlüssel zählen nicht, eine Liste, aus der nur einzelne
- * Einträge fielen, auch nicht. Unbekannte Schlüssel bleiben in der Datei.
+ * Einträge fielen, auch nicht. Unbekannte Schlüssel bleiben in der Datei. Ein altes
+ * `disabledPlugins` geht in `pluginSwitches` ein (`legacySwitches`).
  */
 export function readSettings(stored: Readonly<Record<string, unknown>>): {
   values: SettingValues
@@ -376,5 +427,10 @@ export function readSettings(stored: Readonly<Record<string, unknown>>): {
     if (read.success) values[key] = read.output
     else invalid.push(key)
   }
-  return { values: values as SettingValues, invalid }
+  const read = values as SettingValues
+  // Ausdrückliche zuerst, dann die alten bis zur Grenze: So gewinnt ein ausdrücklicher Eintrag auch am Rand.
+  const explicit = read.pluginSwitches
+  const legacy = Object.entries(legacySwitches(stored)).filter(([id]) => explicit[id] === undefined)
+  const switches = [...Object.entries(explicit), ...legacy]
+  return { values: { ...read, pluginSwitches: Object.fromEntries(switches.slice(0, MAX_PLUGIN_SWITCHES)) }, invalid }
 }

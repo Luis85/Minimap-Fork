@@ -5,6 +5,7 @@ import { isSessionServerTool } from '../../../shared/agent-api/session-server'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/server-identity'
 import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
 import type { CallValues } from '../../../shared/cli-calls/types'
+import { INTERACTION_TOOL_NAMES, INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
@@ -17,10 +18,16 @@ export interface OutputHooks {
   agentApi?: boolean
   /** Der Turn hat `minimap` bekommen, das init nennt ihn aber nicht. */
   serverMissing?(): void
+  /** Der Lauf hat den Server `minimap-interactions` bekommen; nur dann gelten er und seine Werkzeuge. */
+  interactions?: boolean
+  /** Mit `interactions`: was das init und die Antwort auf `mcp_set_servers` über den Server sagen (Ticket 10). */
+  servers?(outcome: 'connected' | 'missing' | 'refused'): void
   initialized(): void
   quota?(data: unknown): void
   control(data: unknown): void
   activity(item: Tool): void
+  /** Überlegung des Modells (native-agent-sessions/56): leerer Text heißt Beginn oder Ende. */
+  reasoning?(text: string, redacted?: true): void
   usage?(value: ContextReading | null): void
   /** Der Hauptlauf meldet eine Verdichtung (compact_boundary); vor dem Zurücksetzen der Messung. */
   compacted?(): void
@@ -37,15 +44,22 @@ const initialization = v.object({
 })
 const namedServer = v.object({ name: v.string() })
 
+/** Der Server und ob der Turn ihn bekam: `minimap-interactions` (Interaktionen), `minimap` (Agenten-API). */
+function offeredServer(name: string, hooks: OutputHooks | undefined) {
+  if (name === INTERACTIONS_SERVER) return hooks?.interactions === true
+  return name === AGENT_API_SERVER.name && hooks?.agentApi === true
+}
+
 /**
- * Ohne Agenten-API kein MCP-Server; mit ihr höchstens `minimap`, gleich in welchem Zustand er verbunden ist. Fehlt er,
+ * Nur Server, die der Turn bekam, jeder höchstens einmal: `minimap-interactions` mit Interaktionen, `minimap` mit der
+ * Agenten-API (agenten-zugriff/11), gleich in welchem Zustand verbunden; jeder andere bleibt verboten. Fehlt `minimap`,
  * läuft der Turn weiter (ohne die Werkzeuge der Agenten-API), meldet es aber (`serverMissing`).
  */
-function expectedServers(servers: unknown[], hooks: OutputHooks | undefined) {
-  if (!hooks?.agentApi) return servers.length === 0
-  if (servers.length > 1) return false
-  if (servers.length === 0) hooks.serverMissing?.()
-  return servers.every((server) => v.is(namedServer, server) && server.name === AGENT_API_SERVER.name)
+function serversAllowed(servers: readonly unknown[], hooks: OutputHooks | undefined) {
+  const names = servers.map((server) => (v.is(namedServer, server) ? server.name : ''))
+  if (new Set(names).size !== names.length || !names.every((name) => offeredServer(name, hooks))) return false
+  if (hooks?.agentApi && !names.includes(AGENT_API_SERVER.name)) hooks.serverMissing?.()
+  return true
 }
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
@@ -74,8 +88,8 @@ type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
 
 /** Die Werkzeuge der Agenten-API (`mcp__minimap__*`) nur, wenn der Lauf den Server bekam (agenten-zugriff/11). */
-function permittedTool(name: string, hooks: OutputHooks | undefined) {
-  return isSessionServerTool(name) ? hooks?.agentApi === true : permitted(name, hooks)
+function permittedTool(name: string, hooks: OutputHooks | undefined, server = false) {
+  return isSessionServerTool(name) ? hooks?.agentApi === true : permitted(name, hooks, server)
 }
 /**
  * Was das Profil des Laufs in der Abbildung des Aufrufkatalogs setzt (cli-aufrufe/28), mit den Abweichungen des
@@ -89,9 +103,13 @@ function profileValue(hooks: OutputHooks | undefined, entry: string) {
   return profileText(CLAUDE_CHAT_PROFILES, { id: hooks?.profile ?? 'read-only', shell: hooks?.shell === true }, entry)
 }
 
-/** Nur die Werkzeuge, die `--tools` des Profils nennt. */
-function permitted(name: string, hooks: OutputHooks | undefined) {
+/**
+ * Nur die Werkzeuge, die `--tools` des Profils nennt; die von `minimap-interactions` nur, wenn der Lauf den Server
+ * bekam und das init ihn nennt (`--allowedTools` im Aufrufweg `claude.chat`).
+ */
+function permitted(name: string, hooks: OutputHooks | undefined, server: boolean) {
   if (!hooks) return false
+  if (INTERACTION_TOOL_NAMES.includes(name)) return server && hooks.interactions === true
   return profileValue(hooks, 'tools')?.split(',').includes(name) ?? false
 }
 
@@ -117,6 +135,8 @@ function describeTool(name: string, input: unknown): Described {
   return isSessionServerTool(name) ? { action: 'other', target: name } : describe(name, input)
 }
 function describe(name: string, input: unknown): Described {
+  // Nur der Name: Inhalte einer Interaktion gehören nicht in den Verlauf der Werkzeuge.
+  if (INTERACTION_TOOL_NAMES.includes(name)) return { action: 'other', target: name }
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }
@@ -175,8 +195,11 @@ export function activities(hooks: OutputHooks | undefined) {
   let lastResult: Tool['status'] | undefined
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
-    if (!parsed.success || !parsed.output.tools.every((name) => permittedTool(name, hooks))) return false
-    if (!expectedServers(parsed.output.mcp_servers, hooks)) return false
+    if (!parsed.success || !serversAllowed(parsed.output.mcp_servers, hooks)) return false
+    const server = parsed.output.mcp_servers.some(
+      (entry) => v.is(namedServer, entry) && entry.name === INTERACTIONS_SERVER
+    )
+    if (!parsed.output.tools.every((name) => permittedTool(name, hooks, server))) return false
     if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)
     return true

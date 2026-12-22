@@ -1,3 +1,4 @@
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -44,7 +45,7 @@ function programs(
 }
 
 const lookup = (search: AgentPrograms = programs(), appData: AppData = data) =>
-  createProgramLookup({ appData, programs: search, log })
+  createProgramLookup({ files: jsonCallFiles(appData), programs: search, log })
 
 describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
   it('fehlende Datei: automatische Suche je Anbieter, ohne Prüfung der Version', async () => {

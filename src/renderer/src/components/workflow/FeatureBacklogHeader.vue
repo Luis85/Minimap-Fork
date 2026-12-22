@@ -2,7 +2,6 @@
 /** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“, die Aktionen, darunter „Kosten“ (kosten/06), und „⋯“. */
 import { computed } from 'vue'
 import type { NeedsYouEntry } from '../../../../shared/workflow/backlog'
-import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useViewStore } from '../../stores/view'
@@ -12,6 +11,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import BacklogMoreMenu from './BacklogMoreMenu.vue'
 import FeatureNeedsYouLine from './FeatureNeedsYouLine.vue'
 
+defineEmits<{ package: [] }>()
 const props = defineProps<{
   epicMode: boolean
   epicCount: number
@@ -23,7 +23,6 @@ const props = defineProps<{
 
 const board = useWorkflowStateStore()
 const workflowDialogs = useWorkflowDialogsStore()
-const interviews = useInterviewsStore()
 const view = useViewStore()
 const t = useMessages()
 
@@ -65,8 +64,14 @@ function newEpic(): void {
         <FeatureNeedsYouLine v-if="needsYou.length" :entries="needsYou" />
       </div>
       <div class="actions">
-        <button type="button" class="button quiet" data-ideate-backlog @click="interviews.open()">
-          <AppIcon name="chat" />{{ t.studio.interview.open }}
+        <button
+          v-if="board.features.length"
+          type="button"
+          class="button quiet"
+          data-work-package
+          @click="$emit('package')"
+        >
+          <AppIcon name="layers" /> {{ t.workflow.features.workPackage.open }}
         </button>
         <!-- Die Kosten des Ordners (kosten/06): eigene Seite, die Feature-Liste selbst zeigt keine Beträge. -->
         <button type="button" class="button quiet" data-open-costs @click="view.navigate({ type: 'costs' })">

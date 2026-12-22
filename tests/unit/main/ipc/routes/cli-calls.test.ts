@@ -2,6 +2,7 @@
  * Vertrag `cliCalls.*` (cli-aufrufe/08): Schreiben, auch der Zusatzvariablen, und Lesen nur aus dem Fenster; der
  * Erweiterungs-Host und lokale Verbindungen (CLI `minimap`, Agenten-API) werden abgewiesen.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, expect, it, vi } from 'vitest'
 import { routeCliCalls } from '@src/main/ipc/routes/cli-calls'
 import { createCliCallOverrides } from '@src/main/cli-calls'
@@ -17,7 +18,10 @@ import { routeHarness } from '@tests/support/route-harness'
 
 function setup(environment?: string) {
   const { appData } = memoryAppData()
-  const overrides = createCliCallOverrides({ appData, log: { info: vi.fn(), warn: vi.fn() } })
+  const overrides = createCliCallOverrides({
+    file: jsonCallFiles(appData).cliCalls,
+    log: { info: vi.fn(), warn: vi.fn() }
+  })
   const page = fakePage(1)
   const registry = {
     pages: () => [page],

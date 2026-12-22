@@ -1,3 +1,6 @@
+import type { Profile } from '../ports/profile'
+import type { PathPlatform } from '../../shared/path-containment'
+import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { CheckoutOwners } from '../ports/checkout-owners'
 import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
@@ -16,30 +19,32 @@ import type { MarkdownSource } from '../ports/markdown-source'
 import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
+import type { LocalToolHost } from '../ports/studio-tool'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
 import type { NativeIndex } from '../ports/native-index'
-import type { StudioAppParts } from './studio-parts'
 import type { ExtensionHostAppParts } from './extension-host-parts'
+import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
-import type { AppData } from '../ports/app-data'
 import type { CostParts } from '../costs'
 import type { CostBookNeeds } from './cost-parts'
 import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatcher } from '../ports/file-watcher'
-import type { GitCli } from '../ports/git-cli'
-import type { GitFiles, PreparationFiles, WorktreeFiles } from '../ports/git-files'
-import type { SetupShell } from '../ports/setup-shell'
+import type { FileWatcher, WatchInventory } from '../ports/file-watcher'
+import type { GitAdapters } from '../ports/git-adapters'
+import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { ImportParts } from '../outside-file-sync'
+import type { BrowserHost } from '../ports/browser-host'
 import type { Disposable } from '../ports/disposable'
+import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
@@ -57,7 +62,31 @@ import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
-export interface AppParts extends StudioAppParts {
+/** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
+interface ClaudeTurnParts {
+  /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+  interactions?: InteractionLaunch | undefined
+  /**
+   * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`, agenten-zugriff/11)
+   * bekommen (agenten-zugriff/15).
+   */
+  sessionTokens?: SessionVariables | undefined
+  agentApi?: SessionAgentApi | undefined
+  /** `safe-mode` aus `cli-calls.json` (cli-aufrufe/08), je Turn gelesen. */
+  safeMode?: (() => boolean) | undefined
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`. */
+  promptText?: PromptTextOf | undefined
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
+  stored?: StoredOverrides | undefined
+}
+
+export interface AppParts {
+  runtimeInventory?: (
+    read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
+  ) => void
+  /** Die Gastseiten der Chat-Vorschau und der Browser-Tabs (Port `BrowserHost`, design-studio/09, erweiterungen/30). */
+  browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
+  autopilotLocks?(directory: string): AutopilotLocks
   workflowHttp?: WorkflowHttp
   /**
    * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
@@ -73,6 +102,7 @@ export interface AppParts extends StudioAppParts {
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
     stored?: StoredOverrides
   ) => NonNullable<ProviderInstance['terminal']>
+  imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
@@ -82,6 +112,7 @@ export interface AppParts extends StudioAppParts {
   platform: HostPlatform
   /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
   claudeCalls: CliCalls
+  github: GitHubClient
   accountQuotas?: (
     locate: LocateProgram,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
@@ -90,19 +121,21 @@ export interface AppParts extends StudioAppParts {
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
+  watchInventory?: WatchInventory
   textSearch: TextSearch
-  gitFiles: GitFiles & WorktreeFiles & PreparationFiles
-  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017. */
-  gitCli: GitCli
+  /** Die Dateien des Git-Ordners; daraus und aus `gitCli` baut die Erweiterung Git den Port `Git` (architecture/134). */
+  gitFiles: GitAdapters['gitFiles']
+  /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
+  gitCli: GitAdapters['gitCli']
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
-  setupShell: SetupShell
+  setupShell: GitAdapters['setupShell']
   /**
    * Die Terminals: unter Windows im PTY-Helfer, sonst im Hauptprozess. Startet
    * nichts von selbst, erst mit `warmUp` oder dem ersten Terminal.
    */
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
-  appData(file: AppFiles['file'], log: Logger): AppData
+  profile(file: AppFiles['file'], log: Logger, paths: PathPlatform): Profile
   /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
   workContexts(file: AppFiles['file']): WorkContextStore
   /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
@@ -120,6 +153,7 @@ export interface AppParts extends StudioAppParts {
   /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */
   agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
+    remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
     inventory?: InventoryReader
     extensions?: NativeExtensions
@@ -135,24 +169,15 @@ export interface AppParts extends StudioAppParts {
       /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
       stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
-    /**
-     * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
-     * agenten-zugriff/11) bekommen (agenten-zugriff/15). `safeMode`: `safe-mode` aus `cli-calls.json`, je Turn gelesen.
-     * `promptText`: die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`.
-     */
+    /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      sessionTokens?: SessionVariables,
-      agentApi?: SessionAgentApi,
-      safeMode?: () => boolean,
-      promptText?: PromptTextOf,
-      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
-      stored?: StoredOverrides
+      turns?: ClaudeTurnParts
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
-  windows(parts: WindowParts): AppWindows
+  windows(parts: WindowParts, headless?: boolean): AppWindows
   /** Das native Menü und die Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
   /** Das Menü der App (`menu/menu.ts`); der Abbau nimmt seine Zuhörer ab. */
@@ -165,11 +190,22 @@ export interface AppParts extends StudioAppParts {
    * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
    * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
    */
-  pluginPorts: PluginPorts
+  // Die Sicherung beim Entfernen und der Autopilot brauchen den Git-Port auch ohne PR-Oberfläche.
+  pluginPorts: PluginPorts & import('../pull-requests').PrParts['ports']
+  /**
+   * Pipe und Dateien des Servers `minimap-interactions` für den Kern: Ist die Erweiterung „Interaktionen“ aus, leert er
+   * damit vor dem Wecken die Datei einer Session (R5). Die Erweiterung bekommt ihren eigenen aus `pluginPorts`.
+   */
+  interactionsTool?(appFiles: AppFiles): LocalToolHost
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */
   appTray?: AppTray
   /** Der Erweiterungs-Host-Prozess für Haupt-Teile von Nutzer-Erweiterungen (erweiterungen/12); ohne ihn läuft keiner. */
   extensionHost?: ExtensionHostAppParts
+  /**
+   * Die Verbindung der Kern-Erweiterungen im Prozess für ihre API v1 (erweiterungen/19); ohne sie scheitert erst eine
+   * Kern-Erweiterung, die `api` nutzt.
+   */
+  coreConnection?: CoreConnectionIpc
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die

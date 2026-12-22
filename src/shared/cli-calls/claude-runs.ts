@@ -6,12 +6,11 @@
  * (`claude.commit-suggestion`). Argument für Argument der heutige Aufruf (`fixtures/cli-aufrufe/`).
  */
 import { managedInboxTools, type TurnInput } from '../agent-provider'
-import { EXTENSION_ALLOWED_TOOLS } from '../extension-tools/tools'
 import type { Refused } from '../file-problem'
 import { terminalArgument } from '../prompts/encode/terminal'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
-import { REPORT_RESULT_TOOL, STUDIO_TOOLS } from '../studio/studio-tool'
+import { REPORT_RESULT_TOOL } from '../studio/studio-tool'
 import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
 import {
   CLAUDE_BACKGROUND_MODES,
@@ -90,8 +89,9 @@ const turnEntries: CallEntry[] = [
 
 /**
  * `claude --bg`: Ohne Wahl fehlt der Schalter; `=` hält auch einen Namen mit „-“ am Anfang als Wert. Mit `mcp-config`
- * nur der Server „studio“ oder „extensions“ (Spike 06 §2.3, erweiterungen/17), nur beim ersten Start: beim Fortsetzen
- * entstünde mit ihnen eine Kopie. Der Zugang der Arbeitsstände (Ticket 69) kommt ohne `--strict-mcp-config` dazu.
+ * nur die Server der Werkzeugsätze („studio“, „extensions“; Spike 06 §2.3, erweiterungen/17, 32, 36), nur beim ersten
+ * Start: beim Fortsetzen entstünde mit ihnen eine Kopie. Der Zugang der Arbeitsstände (Ticket 69) und, ohne
+ * Werkzeugsatz, der Server `minimap-interactions` (Q96) kommen ohne `--strict-mcp-config` nur dazu.
  */
 const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[] => [
   background,
@@ -103,7 +103,8 @@ const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[
   flag('--mcp-config', call('mcp-config')),
   flag('--strict-mcp-config', call('strict-mcp-config')),
   flag('--allowedTools', call('allowed-tools')),
-  flag('--mcp-config', joined('work-context-config'))
+  flag('--mcp-config', joined('work-context-config')),
+  flag('--mcp-config', joined('interactions-config'))
 ]
 
 const path = (
@@ -276,7 +277,7 @@ export function backgroundStartCall(
   | (Pick<PerCall, 'values' | 'template' | 'profile'> & { input: { kind: 'argument'; value: string } })
   | Refused<PromptReason> {
   const option = (id: string, value: string | undefined): CallValues => (value ? { [id]: text(value) } : {})
-  const mcp = start.mcpConfig ? STUDIO_TOOLS : start.extensionToolsConfig ? EXTENSION_ALLOWED_TOOLS : undefined
+  const tools = start.toolConfigs ?? []
   const prompt = terminalArgument(start.prompt ?? '')
   if ('reason' in prompt) return prompt
   const values: CallValues = {
@@ -284,12 +285,14 @@ export function backgroundStartCall(
     ...option('effort', start.effort),
     ...(!start.profile && option('permission-mode', start.permissionMode)),
     ...option('name', clean(start.name).trim()),
-    ...(mcp && {
-      'mcp-config': { value: [start.mcpConfig ?? start.extensionToolsConfig ?? ''] },
+    ...(tools.length > 0 && {
+      'mcp-config': { value: tools.map(({ config }) => config) },
       'strict-mcp-config': present,
-      'allowed-tools': { value: mcp }
+      'allowed-tools': { value: tools.flatMap(({ allowedTools }) => allowedTools) }
     }),
-    ...option('work-context-config', start.workContextConfig)
+    ...option('work-context-config', start.workContextConfig),
+    // Rein additiv, nicht neben einem Werkzeugsatz: Terminal-Sessions bleiben ohne Einschränkungen (Q96).
+    ...(!tools.length && option('interactions-config', start.interactionsConfig))
   }
   // Der Kontext des Starts füllt Zusatzargumente und Zusatzvariablen (cli-aufrufe/35).
   return {

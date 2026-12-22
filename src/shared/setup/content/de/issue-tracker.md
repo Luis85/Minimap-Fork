@@ -15,6 +15,21 @@ Das Workflow-Board in Minimap liest und schreibt diese Dateien. Halte dich an di
 
 ## Dateiformate
 
+### Produktideen
+
+Lege je Nummer eine Idee in einer Datei wie `{{tickets}}/ideen/03-suche.md` ab. Verwende mindestens zwei Ziffern. Der Ordner `ideen/` zählt nie als Feature.
+
+```markdown
+---
+title: "Projekt durchsuchen"
+description: "Ein Ticket an seinem Wortlaut finden."
+---
+
+**Status:** offen
+```
+
+Trage im Frontmatter der `spec.md` jedes Features seine Ideen einmal ein, etwa `ideas: ["ideen/03", "ideen/12"]`. Behalte beim Umbenennen die Nummer bei. Liste in der Idee keine Features auf. Unbekannte Nummern bleiben als Verweise erhalten. Schreibe nur `offen` oder `verworfen`. Die Karte zeigt `verfolgt`, sobald ein Feature die Idee nennt, und `umgesetzt`, wenn alle diese Features geschlossen sind. Ein von Hand gesetztes `verworfen` hat Vorrang.
+
 ### Feature: `spec.md`
 
 Jeder Feature-Ordner hat eine `spec.md`, die mit Frontmatter beginnt:

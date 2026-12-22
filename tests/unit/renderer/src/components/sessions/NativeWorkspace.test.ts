@@ -33,8 +33,7 @@ function desk() {
   const { wrapper } = mountWithApp(NativeWorkspace, {
     props: { ...props, busy: false, sessionId, planPanel: undefined },
     slots: {
-      default: () =>
-        h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [], texts: new Map() })
+      default: () => h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [] })
     },
     stubs: {
       NativeChangesDialog: true,

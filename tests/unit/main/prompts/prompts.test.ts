@@ -1,3 +1,4 @@
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,7 +28,8 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
 const fixture = (name: string) => copyFileSync(join(GOLDEN_ROOT, 'prompts-json', name), join(folder, APP_FILES.prompts))
 const stored = () => JSON.parse(readFileSync(join(folder, APP_FILES.prompts), 'utf8')) as unknown
-const service = (appData: AppData = data) => createPrompts({ appData, language: () => language, log })
+const service = (appData: AppData = data) =>
+  createPrompts({ file: jsonCallFiles(appData).prompts, language: () => language, log })
 const view = (prompts: ReturnType<typeof service>, id: string, lang: Language) =>
   prompts.texts().texts.find((text) => text.id === id && text.language === lang)
 
@@ -123,7 +125,7 @@ describe('Neue Vorgabe in einer neuen Fassung', () => {
       ...PROMPT_CATALOGUE,
       texts: { de: { ...texts.de, 'mail.summary': 'Neu.' }, en: { ...texts.en, 'mail.summary': 'New.' } }
     }
-    const next = createPrompts({ appData: data, language: () => language, log, catalogue })
+    const next = createPrompts({ file: jsonCallFiles(data).prompts, language: () => language, log, catalogue })
     expect(view(next, 'mail.summary', 'en')).toMatchObject({ text: 'Kurz.', default: 'New.', state: 'default-changed' })
     expect(view(next, 'mail.summary', 'de')).toMatchObject({ text: 'Neu.', state: 'default' })
     expect(next.text('mail.summary', 'de')).toBe('Neu.')

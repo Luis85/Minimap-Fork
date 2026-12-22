@@ -1,4 +1,5 @@
 import { sessionServersOf } from './session-servers'
+import type { DirectBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
@@ -18,11 +19,12 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
+import type { InteractionLaunch } from '../ports/interaction-launch'
 import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
-import type { AppData } from '../ports/app-data'
+import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
-import type { ProviderTarget } from '../../shared/sessions/provider-offer'
+import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
 import {
@@ -144,21 +146,33 @@ export function composeProviders(
     localServers,
     promptText
   }: ReturnType<AppParts['logged']>,
-  appData: AppData,
+  profile: ProviderProfile,
+  bindings: DirectBindings,
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
   status: () => ClaudeStatus,
-  environment?: EndpointVariables,
   /**
-   * Das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus der Server
-   * `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
+   * Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts, die Vorbereitung für `minimap-interactions` und
+   * (`endpoint`) das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus
+   * der Server `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
    */
-  endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void },
-  /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
-  programs?: ProgramLookup,
-  /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
-  overrides?: Pick<CliCallOverrides, 'of' | 'safeMode'>
+  {
+    environment,
+    interactions,
+    endpoint,
+    programs,
+    overrides
+  }: {
+    environment?: EndpointVariables
+    interactions?: InteractionLaunch
+    endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+    /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
+    programs?: ProgramLookup | undefined
+    /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
+    overrides?: Pick<CliCallOverrides, 'of' | 'safeMode'> | undefined
+  } = {},
+  runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
   const sessionTokens = endpoint?.tokenOfSession
   const claudeSafeMode = () => overrides?.safeMode() ?? false
@@ -175,7 +189,7 @@ export function composeProviders(
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
   }
-  const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), codexOf(programs))
+  const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
   const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
   const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
@@ -187,7 +201,14 @@ export function composeProviders(
     parts.directTerminal?.(preferences.codexTerminal, locate, stored),
     parts.native.claude &&
       own(
-        parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode, promptText, stored)
+        parts.native.claude(owners, environment, {
+          interactions,
+          sessionTokens,
+          agentApi: agentApis?.claude,
+          safeMode: claudeSafeMode,
+          promptText,
+          stored
+        })
       ),
     parts.accountQuotas?.(locate, stored)
   )
@@ -197,14 +218,15 @@ export function composeProviders(
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
   const ownership = createSessionOwnership()
-  const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)
+  const session = composeSessionParts(agentProvider, providers, sessionPreferences, bindings, ownership)
   void parts.platform.gitSupport?.check()
   const policy = createProviderPolicy(
-    appData,
+    profile.rules,
     pathPlatformFor(parts.platform.id),
     agentProvider.id,
     preferences.enabled,
-    parts.platform.gitSupport?.ready
+    parts.platform.gitSupport?.ready,
+    runtime
   )
   return {
     preferences,
@@ -240,6 +262,7 @@ function codexOf(programs: ProgramLookup | undefined): CodexProgram | undefined 
 
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
 export function composeStartupStatus(parts: {
+  checked?: (status: import('../../shared/agent-provider').ProvidersCheckStatus) => void
   platform: HostPlatform
   cli: ClaudeCli
   log: Logger
@@ -268,6 +291,7 @@ export function composeStartupStatus(parts: {
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady
+      parts.checked?.(status)
       updateReady()
       broadcast(appContract.providersStatusChanged, status)
     },

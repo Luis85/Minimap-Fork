@@ -338,14 +338,32 @@ describe('Vorlagen des Autopiloten', () => {
     expect(filled(language, 'bug-automatisch-beheben', 'bug')).toContain('stage: verify')
   })
 
-  it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, kein Merge, kein Push', () => {
-    // Der Absatz zum Worktree ist ein Baustein (cli-aufrufe/23).
+  it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, Push und Draft-PR ohne Merge', () => {
+    // Der Absatz zum Worktree und der Bericht sind Bausteine (cli-aufrufe/23).
     for (const id of autoIds) {
       const de = fillBausteine(byId(builtinTemplates('de', config), id).prompt, catalogueTexts('de'))
-      for (const word of ['Autopilot', 'Worktree', 'HEAD', 'kein Merge', 'kein Push', 'Subagents', 'Unklarheit'])
+      for (const word of [
+        'Autopilot',
+        'Worktree',
+        'HEAD',
+        'kein Merge',
+        'Pushe zuerst',
+        'Draft-PR',
+        'Subagents',
+        'Unklarheit'
+      ])
         expect(de).toContain(word)
       const en = fillBausteine(byId(builtinTemplates('en', config), id).prompt, catalogueTexts('en'))
-      for (const word of ['Autopilot', 'worktree', 'HEAD', 'no merge', 'no push', 'subagents', 'ambiguity'])
+      for (const word of [
+        'Autopilot',
+        'worktree',
+        'HEAD',
+        'no merge',
+        'Push first',
+        'draft PR',
+        'subagents',
+        'ambiguity'
+      ])
         expect(en).toContain(word)
     }
   })

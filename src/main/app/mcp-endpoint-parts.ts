@@ -25,6 +25,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { PlatformId } from '../ports/host-platform'
 import type { Broadcast } from '../page/publish'
+import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
 import type { McpHttpHost, McpTokenFile } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
@@ -44,12 +45,14 @@ interface McpEndpointSources {
   /** Erst beim ersten Start gefragt; die Einstellungen entstehen im Zusammenbau später. */
   settings: () => Pick<Settings, 'get'>
   broadcast: Broadcast
+  /** Der Sink, erst beim Erneuern gefragt: Er entsteht im Zusammenbau später (`mcp-endpoint.token-renewed`). */
+  events: () => Pick<EventSink, 'publish'>
   own: (resource: Shutdown) => unknown
 }
 
 const bound = ({ state }: McpEndpointState): boolean => state === 'starting' || state === 'running'
 
-export function createAppMcpEndpoint({ host, log, settings, broadcast, own }: McpEndpointSources): McpEndpoint {
+export function createAppMcpEndpoint({ host, log, settings, broadcast, events, own }: McpEndpointSources): McpEndpoint {
   const endpoint = createMcpEndpoint({
     ...host,
     log,
@@ -58,7 +61,8 @@ export function createAppMcpEndpoint({ host, log, settings, broadcast, own }: Mc
   })
   const unfollow = endpoint.onChange((state) => broadcast(contract.stateChanged, state))
   const unwatch = endpoint.onMonitorChange(() => broadcast(contract.monitorChanged, endpoint.monitor()))
-  const unrenew = endpoint.onTokenChange(() => broadcast(contract.tokenChanged, {}))
+  // Nie mit dem Token selbst: Das Fenster liest ihn mit `mcp-endpoint.token` (architecture/135).
+  const unrenew = endpoint.onTokenChange(() => events().publish('mcp-endpoint.token-renewed', {}))
   own({
     name: 'mcp-endpoint.stop',
     // Nur ein gebundener Endpunkt hält das Beenden an; sonst endet die App sofort (`quit-flow.ts`).
@@ -90,10 +94,16 @@ interface EndpointAppParts {
  */
 export function composeMcpEndpoint(
   parts: EndpointAppParts & { platform: { id: PlatformId } },
-  { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
+  {
+    appFiles,
+    log,
+    own,
+    headless
+  }: { headless?: boolean; appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
   later: () => {
     settings: Pick<Settings, 'get'>
     broadcast: Broadcast
+    events: Pick<EventSink, 'publish'>
     openEnvironments(): readonly AbsolutePath[]
     /** Die Adresse der lokalen Tür (`MINIMAP_AGENT_DOOR`, agenten-zugriff/16), neben dem Token je Session. */
     doorVariables(): Readonly<Record<string, string>>
@@ -111,12 +121,13 @@ export function composeMcpEndpoint(
     log,
     settings: () => later().settings,
     broadcast: (entry, value) => later().broadcast(entry, value),
+    events: () => later().events,
     own
   })
   // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
   const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
-  queueMicrotask(() => void mcpEndpoint.startWithApp())
+  if (!headless) queueMicrotask(() => void mcpEndpoint.startWithApp())
   // Die Tokens je Session gelten nur im Speicher und enden mit der App (agenten-zugriff/15).
   const sessionTokens = createSessionTokens()
   own({ dispose: () => sessionTokens.dispose() })

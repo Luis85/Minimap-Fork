@@ -111,6 +111,13 @@ const provision = v.strictObject({
 })
 export type ChatWorktreeRequest = v.InferOutput<typeof provision>
 export const newSession = {
+  packageWorktree: request('new-session.package-worktree', {
+    in: v.strictObject({ title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)) }),
+    out: v.variant('ok', [
+      v.object({ ok: v.literal(true), path: filledPath, branch: refName, base: refName }),
+      v.object({ ok: v.literal(false), incomplete: v.optional(filledPath) })
+    ])
+  }),
   provision: request('new-session.provision', {
     in: provision,
     out: v.variant('ok', [
@@ -144,7 +151,7 @@ export const newSession = {
   /** „Zurücksetzen“ im Dialog: vergisst die gemerkte Wahl. */
   resetChoices: request('new-session.reset-choices', { in: none, out: nothing }),
   /** Die gemerkte Wahl hat sich geändert, durch einen Start aus dem Dialog oder „Zurücksetzen“. */
-  choicesChanged: event('new-session.choices-changed', choices),
+  choicesChanged: event('new-session.choices-changed', choices, { role: 'state' }),
   /**
    * Was der Dialog zur Wahl eines Worktrees braucht (worktree-management/04):
    * ob Git taugt, die Basis, ob der Hauptordner Ungespeichertes hat, und Name,

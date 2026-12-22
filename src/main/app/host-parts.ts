@@ -1,11 +1,19 @@
+import { remoteHost } from './remote-host'
+import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
  * Aufzeichnung, Dialoge, Shell und Zwischenablage von Electron, dazu die Hülle der App (`hostShell`).
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
+import { realpath } from 'node:fs/promises'
+import { outsideFiles } from '../adapters/node-files/outside-files'
+import { createImportStore } from '../adapters/sqlite/import-store'
+import { importGit } from '../adapters/git-cli/import-git'
+import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { mkdirSync, readdirSync } from 'node:fs'
+import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -27,9 +35,9 @@ import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
 import type { Disposable } from '../ports/disposable'
+import type { AppFiles } from '../host'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
-import { nativeClaudeProvider } from '../adapters/claude-native'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
@@ -42,20 +50,32 @@ import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
 import { createSourcePolicy } from '../adapters/electron/guest-policy'
 import { createDenyProxy } from '../adapters/electron/guest-proxy'
+import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
+import { frozenSnapshots, interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
+import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
+import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
+import { electronExportRenderer } from '../adapters/electron/export-renderer'
+import { exportFiles } from '../adapters/node-files/export-file'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
 import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
-import { fileWatcher } from '../adapters/chokidar/file-watcher'
+import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
+import { createWatchHubs } from '../environment'
+import { createGitHubClient } from '../adapters/github-cli'
+import type { GitHubClient } from '../ports/github-client'
+import { createPersonalGit } from '../adapters/git-cli/personal'
+import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
@@ -81,30 +101,26 @@ import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
-import {
-  noEndpointVariables,
-  withAgentEnvironment,
-  withPrintSessionTokens,
-  type SessionVariables
-} from '../mcp-endpoint'
-import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
-import type { ClaudeProcess } from '../ports/claude-cli'
+import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
 import type { LocateProgram } from '../ports/agent-cli'
-import { serverCommand, studioToolHost } from '../adapters/studio-tool/host'
+import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
+import type { BrowserHost } from '../ports/browser-host'
+import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
+import type { Logger } from '../ports/logger'
+import type { GuestProposal } from '../../shared/interactions/guest-bridge'
+import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint'
+import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './app-parts'
-import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
-import { electronWindowCapture } from '../adapters/electron/window-capture'
-import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
+import { agentApiHostParts, nativeClaudeOn } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
-import { tokensWithServer } from './session-servers'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
@@ -114,22 +130,22 @@ import type { PromptTextId } from '../../shared/prompts/texts/ids'
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
-/** Die Plattform mit Token je Session für `claude -p`, wenn der Zusammenbau Tokens vergibt (agenten-zugriff/15). */
-function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platform: P, tokens?: SessionVariables): P {
-  return tokens ? withPrintSessionTokens(platform, tokens) : platform
-}
-
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
+  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const processList = sharedProcessList(listProcesses)
+  // Ein Wächter je Wurzel: Den Adapter bekommt nur der Verteiler, alle anderen ihn (architecture/137).
+  const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
   return {
     platform,
     claudeCalls,
+    github,
+    autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
@@ -139,6 +155,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
         accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
     }),
+    imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
@@ -148,14 +165,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         ...(consoleLine && { consoleLine }),
         policy: createSourcePolicy({ files: environmentFiles, proxy: createDenyProxy() })
       }),
-    watcher: fileWatcher,
+    watcher,
+    watchInventory: watcher.inventory,
     textSearch: ripgrepTextSearch,
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
-    appData: createAppData,
+    profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
     // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
     workContextMcp: (appFiles) =>
@@ -169,26 +187,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
-    // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
-    clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
-    agentDoorHost: (appFiles, system) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), system)),
-    windowCapture: electronWindowCapture(),
-    // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
-    agentApiServer: (appFiles) =>
-      serverCommand(
-        {
-          folder: appFiles.file('agent-api', 'server'),
-          packaged: appFiles.info().packaged,
-          system: platform.id,
-          execPath: process.execPath,
-          entry: mainEntry
-        },
-        { kind: 'minimap' }
-      ),
+    ...agentApiHostParts(platform.id, mainEntry),
     native: {
+      remote: remoteHost,
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
-      index: nativeIndex(platform),
+      index: nativeIndex(platform, github),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment, agentApi, locate, stored) =>
         codexProvider(
@@ -199,25 +203,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           agentApi,
           stored
         ),
-      // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
-      // Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
-      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode, promptText, stored) => {
-        const printing = withSessionTokensOf(
-          withAgentEnvironment(platform, environment),
-          sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
-        )
-        const calls = createCliCalls(claudeAgentCli(printing), stored, branches)
-        return nativeClaudeProvider(
-          printing,
-          undefined,
-          environmentFiles,
-          owners,
-          agentApi,
-          safeMode,
-          calls,
-          promptText
-        )
-      }
+      claude: nativeClaudeOn(platform, environmentFiles, branches)
     },
     workflowHttp,
     workflowPorts: {
@@ -234,41 +220,22 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
       // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
-      inProcess: extensionToolsInProcess,
-      // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
-      // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
-      tools: (appFiles) =>
-        extensionToolsHost({
-          folder: appFiles.file('extension-tools'),
-          packaged: appFiles.info().packaged,
-          system: platform.id,
-          execPath: process.execPath,
-          entry: mainEntry,
-          template: appFiles.bundled('packages', 'extension-api', 'template')
-        })
+      inProcess: extensionToolsInProcess
     },
-    windows: (parts) =>
+    // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar im Prozess (erweiterungen/19).
+    coreConnection: coreConnectionIpc(() => new MessageChannelMain()),
+    windows: (parts, headless = false) =>
       createWindows(
-        electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
+        electronWindowHost({ headless, host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),
         parts
       ),
     menus: electronMenuHost(platform.id),
     menu: installMenu,
     diagnostics: electronDiagnostics,
-    pluginPorts: pluginPortsOn(platform.id, processList),
-    // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
-    captureStore: studioCaptures,
-    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
-    studioTool: (appFiles) =>
-      studioToolHost({
-        folder: appFiles.file('studio-tool'),
-        packaged: appFiles.info().packaged,
-        system: platform.id,
-        execPath: process.execPath,
-        entry: mainEntry
-      }),
+    pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
+    interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
-      const data = claudeData(platform, log, fileWatcher)
+      const data = claudeData(platform, log, watcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
@@ -276,7 +243,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
       const findBinary = programFile(locate, 'antigravity')
-      const gemini = geminiProvider(platform, fileWatcher, {
+      const gemini = geminiProvider(platform, watcher, {
         environment,
         promptText,
         launch: (cli) => createCliCalls(cli, undefined, branches),
@@ -414,20 +381,155 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  * von `AppParts`: So bleibt ein Port stehen dürfen, dessen Erweiterung herausgenommen ist (keine Prüfung auf
  * überzählige Felder); er bleibt im Kern wie seine Adapter.
  */
-function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
+function pluginPortsOn(
+  system: PlatformId,
+  processList: SharedProcessList,
+  mainEntry: string,
+  platform: HostPlatform,
+  github: GitHubClient,
+  personal: boolean
+) {
   return {
+    // Die Werkzeuge „extensions“ der Erweiterungs-Entwicklung (erweiterungen/17, 32): Pipe, Dateien für `--mcp-config`
+    // unter den Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
+    extensionTools: (appFiles: Pick<AppFiles, 'file' | 'info' | 'bundled'>) =>
+      extensionToolsHost({
+        folder: appFiles.file('extension-tools'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry,
+        template: appFiles.bundled('packages', 'extension-api', 'template')
+      }),
+    // Die Aufnahmen des Design-Studios (design-studio/14, erweiterungen/36).
+    captureStore: studioCaptures,
+    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
+    studioTool: (appFiles: AppFiles) =>
+      studioToolHost({
+        folder: appFiles.file('studio-tool'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry
+      }),
+    pullRequestGit: createPullRequestGit(platform, github),
+    ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
     inboxHttpServer,
-    systemNotice: showSystemNotice
+    systemNotice: showSystemNotice,
+    ...interactionPorts(system, mainEntry)
   }
+}
+
+/** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
+function interactionPorts(system: PlatformId, mainEntry: string) {
+  type Proposals = (instance: string, proposal: GuestProposal) => void
+  type Restore = (instance: string) => SavedGuestState | undefined
+  type Network = {
+    of(instance: string): Readonly<Record<string, NetworkResult>> | undefined
+    released(instance: string): void
+  }
+  /**
+   * Ein Gast-Host je Prozess, auch wenn die Erweiterung aus- und wieder angeht: Sein Vorrat an Partitionen merkt sich,
+   * welche noch geleert wird, und gibt sie erst danach wieder aus. Vorschläge gehen an den App-Rahmen, der gerade läuft.
+   */
+  let guests: BrowserHost | undefined
+  let current: Proposals = () => {}
+  let currentCopies: GuestCopies | undefined
+  let currentRestore: Restore = () => undefined
+  let currentNetwork: Network | undefined
+  return {
+    canonicalPath: (path: string) => realpath(path).catch(() => undefined),
+    interactionGuests(
+      log: Pick<Logger, 'error'>,
+      proposals: Proposals,
+      copies?: GuestCopies,
+      restored?: Restore,
+      network?: Network
+    ): BrowserHost {
+      current = proposals
+      currentCopies = copies
+      currentRestore = restored ?? (() => undefined)
+      currentNetwork = network
+      guests ??= electronBrowserHost({
+        log,
+        policy: createInteractionPolicy({
+          files: packageFiles,
+          proxy: createDenyProxy(),
+          proposals: (instance, proposal) => current(instance, proposal),
+          restored: (instance) => currentRestore(instance),
+          network: {
+            of: (instance) => currentNetwork?.of(instance),
+            released: (instance) => currentNetwork?.released(instance)
+          },
+          // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
+          copies: {
+            of: (instance) => currentCopies?.of(instance),
+            shared: (instance) => currentCopies?.shared(instance),
+            read: readFileCopy,
+            released: (instance) => currentCopies?.released(instance)
+          }
+        })
+      })
+      return guests
+    },
+    interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
+    interactionSnapshots: (appFiles: AppFiles) => frozenSnapshots(appFiles.file('interaction-packages')),
+    interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
+    interactionExportRenderer: electronExportRenderer,
+    interactionExportFiles: () => exportFiles(),
+    interactionsTool: interactionsToolOn(system, mainEntry)
+  }
+}
+
+/**
+ * Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`: für die Erweiterung (`pluginPorts`) und für
+ * den Kern, der damit bei abgeschalteter Erweiterung die Datei einer Session vor dem Wecken leert (R5).
+ */
+function interactionsToolOn(system: PlatformId, mainEntry: string) {
+  return (appFiles: AppFiles) =>
+    interactionsToolHost({
+      folder: appFiles.file('interactions-tool'),
+      packaged: appFiles.info().packaged,
+      system,
+      execPath: process.execPath,
+      entry: mainEntry
+    })
 }
 
 export function systemProcessesOn(system: PlatformId, processList: SharedProcessList): SystemProcesses {
   return system === 'win32' ? noSystemProcesses : psSystemProcesses(processList)
 }
 
+/** Vor „bereit“: auch unter Linux ohne Display, kein Dock und kein gemeinsamer GPU-Cache. */
+export function prepareAutopilotProcess() {
+  app.dock?.hide()
+  if (app.isReady()) return
+  claimCache()
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
+  if (systemPlatform.id === 'linux') app.commandLine.appendSwitch('ozone-platform', 'headless')
+}
+
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
+
+/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
+ * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
+function claimCache() {
+  const base = join(app.getPath('userData'), 'autopilot-cache')
+  const locks = autopilotLocks(join(base, 'locks'))
+  mkdirSync(base, { recursive: true })
+  const last = readdirSync(base).length
+  for (let index = 0; index <= last; index++) {
+    const path = join(base, String(index))
+    mkdirSync(path, { recursive: true })
+    if (!locks.acquire(path)) continue
+    app.setPath('sessionData', path)
+    app.once('quit', locks.dispose)
+    return
+  }
+}

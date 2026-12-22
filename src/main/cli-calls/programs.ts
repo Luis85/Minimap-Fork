@@ -23,7 +23,7 @@ import {
 import type { Refused } from '../../shared/file-problem'
 import { executableFile } from '../../shared/provider-settings'
 import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-cli'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { CallFiles } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
 
 type Located = FoundProgram | Refused<ProgramReason>
@@ -34,11 +34,11 @@ const incompatible = { reason: 'program-incompatible' } as const
 const unsaved = { reason: 'unsaved' } as const
 
 export function createProgramLookup({
-  appData,
+  files,
   programs,
   log
 }: {
-  appData: Pick<AppData, 'readChecked' | 'update' | 'setKey'>
+  files: Pick<CallFiles, 'cliCalls' | 'legacyCodex'>
   programs: AgentPrograms
   log: Pick<Logger, 'info' | 'warn'>
 }) {
@@ -48,15 +48,14 @@ export function createProgramLookup({
 
   /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
   function legacyCodex(): string | undefined {
-    const stored = appData.readChecked(APP_FILES.providerSettings)
-    const file = stored.ok ? stored.value?.['file'] : undefined
+    const file = files.legacyCodex.read()
     return v.is(executableFile, file) ? file : undefined
   }
 
   function write(change: (content: unknown) => Record<string, unknown>): boolean {
     let written = false
     try {
-      appData.update(APP_FILES.cliCalls, (content) => {
+      files.cliCalls.update((content) => {
         written = true
         return change(content)
       })
@@ -73,12 +72,12 @@ export function createProgramLookup({
     if (!legacy) return programs
     if (!programs.codex && !write((content) => withProgram(content, 'codex', legacy)))
       return { ...programs, codex: legacy }
-    appData.setKey(APP_FILES.providerSettings, 'file', undefined)
+    files.legacyCodex.clear()
     return programs.codex ? programs : { ...programs, codex: legacy }
   }
 
   function load(): ChosenPrograms {
-    const stored = appData.readChecked(APP_FILES.cliCalls)
+    const stored = files.cliCalls.read()
     if (!stored.ok && stored.reason === 'io') {
       log.warn('cli-calls.read', { reason: stored.reason })
       return {}
@@ -138,7 +137,7 @@ export function createProgramLookup({
     /** Zurück zur automatischen Suche. */
     async reset(provider: ProgramProvider): Promise<Saved> {
       if (!write((content) => withProgram(content, provider, undefined))) return unsaved
-      if (provider === 'codex') appData.setKey(APP_FILES.providerSettings, 'file', undefined)
+      if (provider === 'codex') files.legacyCodex.clear()
       await programs.find(provider)
       return { saved: true }
     }

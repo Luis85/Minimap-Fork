@@ -114,11 +114,10 @@ describe('Abschnitt Client-Tokens', () => {
     wrapper.unmount()
   })
 
-  it('liest die Liste neu, wenn ein anderes Fenster ein Token anlegt oder widerruft (client-tokens.changed)', async () => {
+  it('übernimmt die Liste, wenn ein anderes Fenster ein Token anlegt oder widerruft (client-tokens.changed)', async () => {
     const { api, wrapper } = mounted([rowOf('client-1', 'Codex')])
     await flushPromises()
-    api.answer(clientTokens.list, () => [rowOf('client-1', 'Codex'), rowOf('client-2', 'Gemini')])
-    api.emit('clientTokens.changed', {})
+    api.emit('clientTokens.changed', [rowOf('client-1', 'Codex'), rowOf('client-2', 'Gemini')])
     await flushPromises()
     expect(wrapper.findAll('.client-name').map((name) => name.text())).toEqual(['Codex', 'Gemini'])
     wrapper.unmount()

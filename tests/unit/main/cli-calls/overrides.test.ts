@@ -2,6 +2,8 @@
  * Die Abweichungen je Weg im Hauptprozess (cli-aufrufe/08): lesen mit Rückfall und Protokoll, ändern, zurücksetzen,
  * Migration von `claudeSafeMode` und die Wirkung auf den nächsten Start über den Startdienst.
  */
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -31,7 +33,7 @@ const fixture = (name: string, file: string = APP_FILES.cliCalls) =>
   copyFileSync(join(FIXTURES, name), join(folder, file))
 const stored = () => JSON.parse(readFileSync(join(folder, APP_FILES.cliCalls), 'utf8')) as Record<string, unknown>
 const service = (legacySafeMode?: { get(): boolean; clear(): void }) =>
-  createCliCallOverrides({ appData: data, log, ...(legacySafeMode && { legacySafeMode }) })
+  createCliCallOverrides({ file: jsonCallFiles(data).cliCalls, log, ...(legacySafeMode && { legacySafeMode }) })
 
 const chat = {
   values: { tools: { value: 'Read' }, 'permission-mode': { value: 'default' }, 'session-id': { value: 's' } },
@@ -68,7 +70,9 @@ describe('Abweichungen lesen (cli-aufrufe/08)', () => {
     expect(service().of('claude.chat')).toEqual({})
     expect(log.info).toHaveBeenCalledWith('cli-calls.invalid', { reason: 'shape' })
     const programs = { find: vi.fn(async () => undefined), version: vi.fn(), identity: vi.fn(async () => undefined) }
-    expect(createProgramLookup({ appData: data, programs, log }).chosen('claude')).toBe('/usr/local/bin/claude')
+    expect(createProgramLookup({ files: jsonCallFiles(data), programs, log }).chosen('claude')).toBe(
+      '/usr/local/bin/claude'
+    )
   })
 })
 
@@ -152,7 +156,7 @@ describe('Ändern und Zurücksetzen (cli-aufrufe/08)', () => {
 describe('Migration von claudeSafeMode (cli-aufrufe/08)', () => {
   it('Datei mit claudeSafeMode: true ergibt --safe-mode in Chat, Prüfung, Proben und Kontingent; danach gilt nur cli-calls.json', () => {
     fixture('settings-safe-mode-2026-12.json', APP_FILES.settings)
-    const settings = createSettings({ appData: data, broadcast: () => {}, log })
+    const settings = createSettings({ store: jsonSettings(data), broadcast: () => {}, log })
     const legacy = { get: () => settings.get('claudeSafeMode'), clear: () => settings.set('claudeSafeMode', false) }
     const overrides = service(legacy)
     expect(overrides.safeMode()).toBe(true)

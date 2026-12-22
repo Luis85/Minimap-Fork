@@ -5,7 +5,7 @@ import type { SubmitServices } from '@src/renderer/src/composables/use-new-sessi
 import { m } from '@src/renderer/src/composables/use-i18n'
 import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
 import { emptyNewSessionInput } from '@src/renderer/src/sessions/new-session-form'
-import type { ProviderTarget } from '@src/shared/sessions/provider-offer'
+import type { ProviderTarget } from '@src/shared/sessions/provider-target'
 
 const terminal = { instanceId: 'claude', kind: 'terminal' } as ProviderTarget
 const nativeTarget = { instanceId: 'claude', kind: 'native' } as ProviderTarget
@@ -84,7 +84,7 @@ describe('useNewSessionStart (ob und wie der Dialog startet)', () => {
 
   it('kann das Studio nicht mit dem Ziel starten, sagt der Zustand das', () => {
     const { start } = setup({ prototype: 'p1' } as DialogPreset, nativeTarget)
-    expect(start.targetStatus.value).toBe(m().studio.reasons['unsupported-session'])
+    expect(start.targetStatus.value).toBe(m().sessionDialogs.newSession.unsupportedStudio)
     expect(start.chat.value).toBeUndefined()
   })
 

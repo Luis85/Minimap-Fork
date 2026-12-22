@@ -22,6 +22,10 @@ export const en: Record<PromptTextId, string> = {
   'inbox.section.requirements': 'Requirements and references:',
   'inbox.section.parent': 'Parent {{id}}:',
   'inbox.section.recent-history': 'Recent history:',
+  'review.pull-request':
+    'Review independently against the description, tickets, diff and commits. Mark assumptions, record evidence and findings. Do not edit files.',
+  'review.pull-request-fix': 'Address the selected findings and document the verification.',
+  'review.pull-request-describe': 'Draft a description following the project template. Keep manual contributions.',
   'review.independent':
     'Review independently. {{block.untrusted}} Files marked binary are not shown; list them under unchecked. Return only JSON with revision (unchanged), observations (nonempty string array), unchecked (string array including incomplete checks) and recommendation (one line "- YYYY-MM-DD, Review: abnehmen — …" / "- YYYY-MM-DD, Review: zurückgeben — …").',
   'delivery.explain-changes':
@@ -84,7 +88,7 @@ export const en: Record<PromptTextId, string> = {
   'block.warten': 'Wait for my next message',
   'block.bericht': 'Report the result, the checks you ran and open decisions',
   'block.autopilot-worktree':
-    'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.',
+    'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge. Push first to claim this ticket. Push the current ticket branch to the remote of the main folder. Ask only on real ambiguity.',
   'ollama.system':
     'You are a coding assistant inside Minimap, running on a local model.\nWorking folder: {{cwd}}\n{{tools}}\nAnswer in the language the user writes in. Be brief.',
   'ollama.tools.none': 'You have no tools in this session. Answer from the conversation only.',

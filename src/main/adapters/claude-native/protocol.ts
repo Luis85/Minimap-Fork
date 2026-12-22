@@ -8,7 +8,12 @@ const minimumPatch = 346
 
 /** Profile ohne Einzelfreigabe, die die installierte CLI laut `--help` anbietet. */
 export type ClaudeModes = { workspace: boolean; bypass: boolean }
-export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes }
+/**
+ * `interactions`: Die CLI nennt `--allowedTools`, mit dem ein Lauf genau die Werkzeuge von
+ * `minimap-interactions` erlaubt bekommt. Fehlt der Schalter, bleibt die Fähigkeit aus; der Lauf
+ * startet wie ohne Server, nie mit einem weiteren Profil.
+ */
+export type ClaudeRuntime = RuntimeReport & { modes: ClaudeModes; interactions: boolean }
 const noModes: ClaudeModes = { workspace: false, bypass: false }
 
 /** Liest die Auswahl hinter `--permission-mode` (`choices: "a", "b"`). Ohne Liste gilt kein Modus als belegt. */
@@ -62,7 +67,11 @@ export async function probeClaude(
   sealed = false,
   safeMode = false
 ): Promise<ClaudeRuntime> {
-  const blocked = (...args: Parameters<typeof blockedRuntime>) => ({ ...blockedRuntime(...args), modes: noModes })
+  const blocked = (...args: Parameters<typeof blockedRuntime>) => ({
+    ...blockedRuntime(...args),
+    modes: noModes,
+    interactions: false
+  })
   if (!print) return blocked('not-installed')
   try {
     if (signal.aborted || !(await available())) return blocked('permission-required')
@@ -75,7 +84,8 @@ export async function probeClaude(
     const help = await probe(print, signal, 'help')
     if ('reason' in help) return blocked(help.reason, version)
     if (!qualifiedFlags(help.value, sealed, safeMode)) return blocked('incompatible', version)
-    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
+    const interactions = /--allowedTools\b/.test(help.value)
+    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value), interactions }
   } catch {
     return blocked('unavailable')
   }

@@ -5,7 +5,12 @@
 export const sessionDialogs = {
   closeDialog: 'Dialog schließen',
   cancel: 'Abbrechen',
+  /** Die Rollenwahl in „Neue Session“ und im nativen Team (erweiterungen/26). */
+  agentRole: 'Agentenrolle',
+  noAgentRole: 'Ohne vorgegebene Rolle',
+  roleDetails: 'Vollständige Rollenanweisung',
   newSession: {
+    unsupportedStudio: 'Studio-Rückmeldungen benötigen eine Claude-Code-Session im Hintergrundterminal.',
     native: {
       failed: 'Die Agenten-Session konnte nicht gespeichert werden.',
       options: 'Optionen',

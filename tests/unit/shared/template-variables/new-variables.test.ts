@@ -16,7 +16,7 @@ const ticket: PromptTicket = {
   references: []
 }
 const feature = { title: 'Beispiel', path: entryPath('.scratch/beispiel'), hasSpec: true, epic: 'plattform' }
-const withEpics = { ...config, epics: [{ id: 'plattform', title: 'Plattform', description: '' }] }
+const withEpics = { ...config, epics: [{ id: 'plattform', title: 'Plattform', description: '', features: [] }] }
 
 const fill = (text: string, use: Parameters<typeof substitute>[1], context: TemplateContext) =>
   substitute(text, use, context).text

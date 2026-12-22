@@ -3,6 +3,7 @@
  * Sprache der App (`createPrompts`). Englisch ist dieselbe Aufzeichnung wie vor dem Umzug (cli-aufrufe/14 und
  * `inbox-sections.test.ts`); Deutsch ist neu.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, it } from 'vitest'
 import { turnPrompt } from '@src/main/agent-inbox/delivery-policy'
 import { createPrompts } from '@src/main/prompts'
@@ -13,7 +14,11 @@ import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
 function textIn(language: Language) {
   const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
-  const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  const prompts = createPrompts({
+    file: jsonCallFiles(appData).prompts,
+    language: () => language,
+    log: { info: () => {}, warn: () => {} }
+  })
   return (id: Parameters<typeof prompts.filled>[0]) => prompts.filled(id)
 }
 

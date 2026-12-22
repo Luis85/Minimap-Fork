@@ -39,8 +39,12 @@ export const useClientTokensStore = defineStore('client-tokens', () => {
     return revoked
   }
 
-  /** Hört `client-tokens.changed`: Ein anderes Fenster legte an oder widerrief, die Liste wird neu gelesen. */
-  const follow = followOnce(() => [api.clientTokens.onChanged(() => void load())])
+  /** Hört `client-tokens.changed`: Ein anderes Fenster legte an oder widerrief, die Liste kommt mit. */
+  const follow = followOnce(() => [
+    api.clientTokens.onChanged((next) => {
+      rows.value = next
+    })
+  ])
 
   return { rows, load, create, revoke, follow }
 })

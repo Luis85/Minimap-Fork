@@ -24,6 +24,10 @@ export const de: Record<PromptTextId, string> = {
   'inbox.section.requirements': 'Anforderungen und Verweise:',
   'inbox.section.parent': 'Elternnachricht {{id}}:',
   'inbox.section.recent-history': 'Jüngster Verlauf:',
+  'review.pull-request':
+    'Prüfe unabhängig anhand von Beschreibung, Tickets, Diff und Commits. Markiere Annahmen, dokumentiere Nachweise und Befunde. Ändere keine Dateien.',
+  'review.pull-request-fix': 'Bearbeite die ausgewählten Befunde und dokumentiere die Nachprüfung.',
+  'review.pull-request-describe': 'Entwirf eine Beschreibung anhand der Projektvorlage. Bewahre manuelle Beiträge.',
   'review.independent':
     'Prüfe unabhängig. {{block.untrusted}} Als binary markierte Dateien sind nicht gezeigt; nenne sie unter unchecked. Gib nur JSON zurück mit revision (unverändert), observations (nicht leere Liste von Texten), unchecked (Liste von Texten, auch für unvollständige Prüfungen) und recommendation (eine Zeile "- JJJJ-MM-TT, Review: abnehmen — …" / "- JJJJ-MM-TT, Review: zurückgeben — …").',
   'delivery.explain-changes':
@@ -87,7 +91,7 @@ export const de: Record<PromptTextId, string> = {
   'block.warten': 'Warte auf meine nächste Nachricht',
   'block.bericht': 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen',
   'block.autopilot-worktree':
-    'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.',
+    'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge. Pushe zuerst den aktuellen Ticket-Branch zum Remote des Hauptordners, um das Ticket zu beanspruchen. Frag nur bei echter Unklarheit.',
   'ollama.system':
     'Du bist ein Coding-Assistent in Minimap und läufst auf einem lokalen Modell.\nArbeitsordner: {{cwd}}\n{{tools}}\nAntworte in der Sprache, in der der Nutzer schreibt. Fasse dich kurz.',
   'ollama.tools.none': 'In dieser Session hast du keine Werkzeuge. Antworte nur aus dem Gespräch.',

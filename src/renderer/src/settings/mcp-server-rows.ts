@@ -73,7 +73,8 @@ type StatusPart =
 
 /**
  * Der Zustand einer Zeile; die Zahlen nur, solange der Endpunkt läuft und der Server an ist. An, aber nicht
- * eingehängt (die Inbox ist aus), heißt *nicht verfügbar*: Anfragen bekämen `server-disabled`.
+ * eingehängt (die Inbox ist aus oder noch nicht gestartet: kein Ordner offen, erweiterungen/41), heißt
+ * *nicht verfügbar*: Anfragen bekämen `server-disabled`.
  */
 export function statusParts(row: McpServerRowView, endpointRunning: boolean): StatusPart[] {
   if (row.path === undefined) return [{ kind: 'internal' }]

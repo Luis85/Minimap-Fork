@@ -14,7 +14,6 @@ import { messages } from '@src/shared/i18n/current'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
-import { APP_FILES } from '@src/main/ports/app-data'
 import { fakeAppTray } from '@tests/fakes/app-tray'
 import { compose } from '@src/main/app/compose'
 import { asContents, createFakeWebContents } from '@tests/unit/fake-window'
@@ -31,6 +30,18 @@ function startFailure(stdout: { mock: { calls: unknown[][] } }): unknown {
 }
 
 describe('compose', () => {
+  it('öffnet dem Studio nur die Lesesicht dieses Starts und räumt sie beim Beenden auf', () => {
+    const { shell } = fakeShell()
+    const observe = vi.fn<NonNullable<import('@src/main/app/app-parts').AppParts['runtimeInventory']>>()
+    const app = compose({ ...parts(), runtimeInventory: observe }, shell)
+    const read = observe.mock.calls[0]?.[0]
+    expect(read?.().providers).toContainEqual({ id: 'fake', availability: 'registered' })
+    expect(read?.().providers).toContainEqual({ id: 'codex', availability: 'unavailable' })
+    expect(read?.().instances).toEqual([])
+    app.dispose()
+    expect(read?.().providers).toEqual([])
+  })
+
   it('fragt Kontingente nach den Einstellungen ohne Chat ab und lässt den Fensterstart weiterlaufen', async () => {
     const { shell } = fakeShell()
     const read = vi.fn(async () => [])
@@ -381,9 +392,9 @@ describe('compose', () => {
             })
           })
         },
-        appData: (...args) => {
-          const data = given.appData(...args)
-          data.setKey(APP_FILES.inboxBackground, 'genehmigt', true)
+        profile: (...args) => {
+          const data = given.profile(...args)
+          data.inbox.setBackground('genehmigt', true)
           return data
         }
       },

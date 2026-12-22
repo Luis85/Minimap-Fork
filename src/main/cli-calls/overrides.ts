@@ -39,7 +39,7 @@ import type {
 } from '../../shared/cli-calls/types'
 import type { Refused } from '../../shared/file-problem'
 import type { TemplateContext } from '../../shared/template-variables/types'
-import { APP_FILES, type AppData } from '../ports/app-data'
+import type { StoredFile } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
 
 type Saved = { saved: true } | Refused<'unsaved'>
@@ -127,11 +127,12 @@ function reset(paths: StoredPaths, target: OverrideReset): Record<string, PathOv
 }
 
 export function createCliCallOverrides({
-  appData,
+  file,
   legacySafeMode,
   log
 }: {
-  appData: Pick<AppData, 'readChecked' | 'update'>
+  /** Die Datei der Aufrufe (`CallFiles.cliCalls`). */
+  file: StoredFile
   /** Der alte Schlüssel `claudeSafeMode` (agenten-zugriff/11), bis er umgezogen ist. */
   legacySafeMode?: { get(): boolean; clear(): void }
   log: Pick<Logger, 'info' | 'warn'>
@@ -142,7 +143,7 @@ export function createCliCallOverrides({
   function write(change: (paths: StoredPaths) => Record<string, PathOverrides | undefined>): boolean {
     let written = false
     try {
-      appData.update(APP_FILES.cliCalls, (content) => {
+      file.update((content) => {
         written = true
         return withPaths(content, change)
       })
@@ -166,7 +167,7 @@ export function createCliCallOverrides({
   }
 
   function load(): StoredPaths {
-    const stored = appData.readChecked(APP_FILES.cliCalls)
+    const stored = file.read()
     if (!stored.ok && stored.reason === 'io') {
       log.warn('cli-calls.read', { reason: stored.reason })
       return {}

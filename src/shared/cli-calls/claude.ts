@@ -5,6 +5,7 @@
  * Prüfung ohne Werkzeuge hat kein Profil, ihre Werte sind fest.
  */
 import { claudeSessionServerConfig, SESSION_SERVER_TOOLS, type SessionServerCommand } from '../agent-api/session-server'
+import { INTERACTION_TOOL_NAMES } from '../interactions/mcp'
 import type { NativeStart } from '../sessions/native-provider'
 import { CLAUDE_CHAT_PROFILES, CLAUDE_MODES } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathOverrides } from './types'
@@ -119,6 +120,10 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     }),
     flag('--strict-mcp-config', policy('strict-mcp-config')),
     flag('--mcp-config', call('mcp-config')),
+    // Genau die Werkzeuge von `minimap-interactions` (agent-driven-interactions/05, 10); den Server meldet die erste
+    // Zeile auf stdin (`serversRequest`). Ohne den Schalter in `--help` bleibt die Fähigkeit aus, die CLI gilt weiter
+    // (`interactions` in `adapters/claude-native/protocol.ts`), darum nicht in der Pflichtliste.
+    flag('--allowedTools', { ...fixedOr(sealed, 'allowed-tools', absent), help: false }),
     flag('--no-chrome', policy('no-chrome')),
     flag('--settings', { ...protocol('settings'), gathers: 'settings-key' }),
     flag('--model', call('model')),
@@ -183,18 +188,20 @@ export const CLAUDE_SAFE_MODE: PathOverrides = { entries: { 'safe-mode': 'presen
 /**
  * Die Werte je Aufruf von Chat und Prüfung (`sealed`). `server`: der Server `minimap` der Agenten-API für diesen Turn
  * (agenten-zugriff/11), nur er in `--mcp-config` und neben `--strict-mcp-config`; seine Werkzeuge ohne Rückfrage, denn
- * ob sie etwas dürfen, entscheidet das Tor. Die werkzeuglose Prüfung bekommt ihn nie.
+ * ob sie etwas dürfen, entscheidet das Tor. `interactions`: der Lauf bekommt `minimap-interactions` (über stdin) und
+ * mit `--allowedTools` genau dessen Werkzeuge. Die werkzeuglose Prüfung bekommt beide nie.
  */
 export function claudePrintValues(
   { sessionId, config }: NativeStart,
   resume: boolean,
   sealed: boolean,
-  server?: SessionServerCommand
+  { server, interactions = false }: { server?: SessionServerCommand | undefined; interactions?: boolean } = {}
 ): CallValues {
   const minimap = sealed ? undefined : server
   return {
     ...(minimap && { 'session-server-allow': json([SESSION_SERVER_TOOLS]) }),
     'mcp-config': { value: minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }) },
+    ...(interactions && !sealed && { 'allowed-tools': { value: INTERACTION_TOOL_NAMES } }),
     ...(config.model !== 'default' && { model: { value: config.model } }),
     ...(config.effort ? { effort: { value: config.effort } } : {}),
     [resume ? 'resume' : 'session-id']: { value: sessionId }

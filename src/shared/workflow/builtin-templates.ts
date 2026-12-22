@@ -28,7 +28,7 @@
  * `template-variables/bausteine.ts`): Der rohe Text zeigt `{{baustein:…}}`,
  * gefüllt wird er mit den wirksamen Prompttexten, auch überschriebenen.
  */
-import { CHECK_RED_LINE } from '../autopilot/check-red'
+import { CHECK_RED_LINE, QUESTION_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { catalogueTexts, fillPlaceholders } from '../prompts/text-of'
 import { reviewColumn } from './board'
@@ -254,6 +254,11 @@ interface AutoParts {
   report: string
 }
 
+/** Auch eigene Vorlagen bekommen den Hinweis, wenn niemand im Fenster antworten kann (Q99). */
+export function headlessNote(language: Language) {
+  return messagesFor(language).autopilot.headlessNote(QUESTION_LINE)
+}
+
 const autoParts: Record<Language, AutoParts> = {
   de: {
     task: '{{referenzen}}{{auftrag}}',
@@ -271,7 +276,8 @@ const autoParts: Record<Language, AutoParts> = {
       '6. Abschließen: Führe die vollen Prüfungen erneut aus. Sind sie grün, schließe ab, wie der Auftrag oben sagt.'
     ],
     red: `Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib unter „Comments“ ins Ticket eine Zeile, die mit \`${CHECK_RED_LINE}\` beginnt, darunter die Ausgabe der Prüfung.`,
-    report: '{{baustein:bericht}}. Ergänze Abweichungen unter „Comments“.'
+    report:
+      'Pushe zum Schluss die Änderungen und öffne oder ergänze einen Draft-PR in den ausgecheckten Branch des Hauptordners. {{baustein:bericht}}. Ergänze Abweichungen unter „Comments“.'
   },
   en: {
     task: '{{references}}{{task}}',
@@ -289,7 +295,8 @@ const autoParts: Record<Language, AutoParts> = {
       '6. Finish: run the full checks again. If they are green, finish as the task above says.'
     ],
     red: `If a check is red at the end, do not move the ticket on: leave stage as it is and write under "Comments" in the ticket a line starting with \`${CHECK_RED_LINE}\` (exactly these words), followed by the output of the check.`,
-    report: '{{baustein:bericht}}. Add deviations under "Comments".'
+    report:
+      'Finally push the changes and open or update a draft PR targeting the branch checked out in the main folder. {{baustein:bericht}}. Add deviations under "Comments".'
   }
 }
 

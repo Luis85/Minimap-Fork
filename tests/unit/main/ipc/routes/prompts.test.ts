@@ -1,3 +1,4 @@
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, expect, it, vi } from 'vitest'
 import { routePrompts } from '@src/main/ipc/routes/prompts'
 import { createPrompts } from '@src/main/prompts'
@@ -12,7 +13,11 @@ import { routeHarness } from '@tests/support/route-harness'
 
 function setup() {
   const { appData } = memoryAppData()
-  const prompts = createPrompts({ appData, language: () => 'de', log: { info: vi.fn(), warn: vi.fn() } })
+  const prompts = createPrompts({
+    file: jsonCallFiles(appData).prompts,
+    language: () => 'de',
+    log: { info: vi.fn(), warn: vi.fn() }
+  })
   const page = fakePage(1)
   const harness = routeHarness<Connection>((router) => routePrompts(router, prompts, { pages: () => [page] }))
   return { harness, page }

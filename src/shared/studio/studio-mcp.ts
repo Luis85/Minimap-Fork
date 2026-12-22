@@ -1,10 +1,12 @@
 /**
- * Der Server „studio“ als MCP über stdio (design-studio/24) mit `report_result` und den Werkzeugen des Prüftabs
- * (design-studio/20); das Protokoll steht in `../mcp/stdio-server.ts`. Jeder Aufruf geht an das Gateway (`call`); der
- * Server selbst entscheidet nichts und schreibt nichts.
+ * Der Server „studio“ als MCP über stdio (design-studio/24) mit `report_result`, den Werkzeugen des Prüftabs
+ * (design-studio/20) und denen des Dev-Browsers (agent-driven-interactions/61); das Protokoll steht in
+ * `../mcp/stdio-server.ts`. Jeder Aufruf geht an das Gateway (`call`); der Server selbst entscheidet nichts und
+ * schreibt nichts.
  */
 import { answerMcpLine } from '../mcp/stdio-server'
 import { checkToolList } from './check-tab'
+import { devToolList } from './dev-browser'
 import type { StudioRefusal } from './studio-refusal'
 import { REPORT_RESULT, reportResultInputSchema } from './studio-tool'
 
@@ -22,7 +24,7 @@ export const reportResultTool = {
   inputSchema: reportResultInputSchema
 }
 
-const tools = [reportResultTool, ...checkToolList]
+const tools = [reportResultTool, ...checkToolList, ...devToolList]
 
 /** Die Antwort auf eine Zeile; `undefined` für eine Benachrichtigung oder eine Antwort des Clients. */
 export function answerMcp(text: string, call: StudioCall): Promise<object | undefined> {

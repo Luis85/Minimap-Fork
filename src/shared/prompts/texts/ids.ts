@@ -51,6 +51,10 @@ export const PROMPT_TEXT_SPECS = {
   'inbox.section.requirements': { placeholders: [] },
   'inbox.section.parent': { placeholders: ['id'] },
   'inbox.section.recent-history': { placeholders: [] },
+  /** Die Aufträge der Prüfung eines Pull Requests (PrReview): Prüfen, Befunde bearbeiten, Beschreibung entwerfen. */
+  'review.pull-request': { placeholders: [] },
+  'review.pull-request-fix': { placeholders: [] },
+  'review.pull-request-describe': { placeholders: [] },
   /** Auftrag der unabhängigen Prüfung; die Urteilswörter liest `latestReviewVerdict`. */
   'review.independent': {
     placeholders: ['block.untrusted'],

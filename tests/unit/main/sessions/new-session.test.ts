@@ -1,3 +1,4 @@
+import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -15,7 +16,7 @@ import { byArgs } from '@tests/fakes/cli-calls'
 
 it('sperrt Schnellstart und Vorlage vor Worktree, Vorbereitung oder Prozess', async () => {
   const terminalAllowed = createProviderPolicy(
-    { readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) },
+    jsonProviderRules({ readChecked: () => ({ ok: true, value: { '/a': { trusted: false } } }) }),
     'posix',
     'test'
   ).terminal

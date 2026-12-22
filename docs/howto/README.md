@@ -1,10 +1,13 @@
 # Rezepte für häufige Änderungen
 
+[Einstieg über eine Änderung](architektur-einstieg.md) zeigt den vollständigen Weg am Systemmonitor, die Zuständigkeit jeder Schicht und wo die zugehörigen Prüfungen liegen.
+
 Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beispiel aus dem Repo. Zuerst [docs/architecture.md](../architecture.md) lesen. Stand: 9. Dezember 2026; die Rezepte werden nach jeder Welle des Plans `.scratch/architecture/specs/politur.md` nachgeführt.
 
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|
 | [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md) | Anfrage 3 bis 5, Ereignis 3 (auch je Session) |
+| [Profilspeicher wechseln](profilspeicher.md) | Je nach bestehendem Port und Adapter |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |
 | [Agentenanbieter ergänzen](agent-provider.md) | Zielrezept nach ADR 0020, abhängig von den Fähigkeiten |
 | [Prompttext oder Weg zum Modell](prompttext.md) | Text 3 (Kennung, de, en), dazu wörtlicher Test; Weg mit Kodierer 1 bis 2 mehr |

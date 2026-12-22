@@ -10,6 +10,7 @@
  * `createPrompts` wie in der App. Die Werkzeuge in der Anfrage kommen aus dem Ersatz des Registers
  * (`tests/fakes/local-tools.ts`), nicht aus dem echten. Bilder und Skills ergeben keinen Text (`encode/ollama.test.ts`).
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { nativeStart } from '@src/shared/sessions/native-provider'
@@ -36,7 +37,11 @@ afterEach(cleanUp)
 /** Die Texte in `language` wie in der App, ohne Abweichungen. */
 function textIn(language: Language): PromptTextOf {
   const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
-  const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  const prompts = createPrompts({
+    file: jsonCallFiles(appData).prompts,
+    language: () => language,
+    log: { info: () => {}, warn: () => {} }
+  })
   return (id) => prompts.filled(id)
 }
 

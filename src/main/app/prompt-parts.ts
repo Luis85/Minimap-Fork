@@ -5,9 +5,9 @@
  */
 import { createLanguage } from '../i18n'
 import type { Broadcast } from '../page/publish'
-import type { AppData } from '../ports/app-data'
 import type { AppShell } from '../ports/app-shell'
 import type { Logger } from '../ports/logger'
+import type { Profile } from '../ports/profile'
 import { createPrompts } from '../prompts'
 import { createSettings } from '../settings'
 import type { AppParts } from './app-parts'
@@ -15,20 +15,24 @@ import type { AppParts } from './app-parts'
 /** `broadcast` erst beim Melden gefragt: Die Fenster entstehen nach den Einstellungen. */
 export function settingsParts(
   {
-    appData,
+    profile,
     log,
     shell,
     parts
   }: {
-    appData: AppData
+    profile: Pick<Profile, 'settings' | 'calls'>
     log: Pick<Logger, 'error' | 'info' | 'warn'>
     shell: Pick<AppShell, 'preferredLanguages'>
     parts: Pick<AppParts, 'fixedLanguage'>
   },
   broadcast: () => Broadcast
 ) {
-  const settings = createSettings({ appData, broadcast: (entry, value) => broadcast()(entry, value), log })
+  const settings = createSettings({
+    store: profile.settings,
+    broadcast: (entry, value) => broadcast()(entry, value),
+    log
+  })
   const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
-  const prompts = createPrompts({ appData, language: () => language.chosenLanguage(), log })
+  const prompts = createPrompts({ file: profile.calls.prompts, language: () => language.chosenLanguage(), log })
   return { settings, language, prompts }
 }

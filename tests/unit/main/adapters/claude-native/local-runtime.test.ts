@@ -158,6 +158,7 @@ function adapter(file: string) {
     undefined,
     undefined,
     undefined,
+    undefined,
     cliCallsOver(print)
   )
 }

@@ -3,6 +3,7 @@
  * und zurücksetzen je Wert, je Profil und alle; `read-only` und Codex-RPC bleiben fest; der nächste Start und die
  * Prüfungen des Adapters nehmen die wirksame Abbildung.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,7 +27,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
-const service = () => createCliCallOverrides({ appData: data, log })
+const service = () => createCliCallOverrides({ file: jsonCallFiles(data).cliCalls, log })
 const stored = () => JSON.parse(readFileSync(join(folder, APP_FILES.cliCalls), 'utf8')) as Record<string, unknown>
 const mode = (value: string) =>
   ({ part: 'profile', profile: 'workspace', entry: 'permission-mode', value: { value } }) as const

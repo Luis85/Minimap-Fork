@@ -5,6 +5,7 @@
  * `--json-schema` aus `DECISION_JSON`. Englisch unverändert seit 14; Deutsch neu mit 17 (P2, Q14).
  * Nur kurze ASCII-Fälle: Das Kürzen prüft `tests/unit/shared/prompts/compose.test.ts`.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, expect, it } from 'vitest'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import { geminiTurns, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
@@ -39,7 +40,11 @@ function promptsIn(language: Language) {
     readChecked: () => ({ ok: true as const, value: {} }),
     update: () => {}
   }
-  return createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  return createPrompts({
+    file: jsonCallFiles(appData).prompts,
+    language: () => language,
+    log: { info: () => {}, warn: () => {} }
+  })
 }
 
 /** stdin von `claude -p`, abgegriffen am Ersatz für den Prozess. */

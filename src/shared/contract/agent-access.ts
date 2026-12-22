@@ -20,7 +20,7 @@ const holderInput = v.object({ holder: accessHolderSchema })
 export const agentAccess = {
   /** Der Stand der Umgebung dieses Fensters; danach kommt jede Änderung über `changed`. */
   list: request('agent-access.list', { in: none, out: windowAccessSchema, reads: true }),
-  changed: event('agent-access.changed', windowAccessSchema),
+  changed: event('agent-access.changed', windowAccessSchema, { role: 'state' }),
   /** „Erteilen“: höchstens die erbetene Stufe; Ansicht gilt ohne Frist. */
   grant: request('agent-access.grant', {
     in: grantInputSchema,

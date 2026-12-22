@@ -22,7 +22,13 @@ import {
   type AutopilotTemplates
 } from './unattended-start'
 
-/** Welche Features der Autopilot sieht (Q3): alle des Ordners oder die gewählten Features und die Features der gewählten Epics. */
+/**
+ * Die alte lokale Auswahl (Q3): alle Features des Ordners oder die gewählten
+ * Features und die Features der gewählten Epics. Der Wächter richtet sich nicht
+ * mehr danach, sondern nach der Markierung `autopilot: true` in der `spec.md`
+ * (always-on-agents/20, Q86); eine gespeicherte Auswahl dient nur noch dem
+ * Umzug ins Repo (Q109, `selection-offer.ts`). „Alle“ gilt als keine Auswahl.
+ */
 export type AutopilotScope = { kind: 'all' } | { kind: 'picked'; features: string[]; epics: string[] }
 
 /** Liegt das Feature im Geltungsbereich, direkt oder über sein Epic? Eingestellte prüft der Aufrufer. */
@@ -38,7 +44,11 @@ export interface AutopilotConfig {
   /** Der Schalter (Q10): bleibt gespeichert; beim nächsten Öffnen macht der Wächter weiter. */
   on: boolean
   /** Wie viele Sessions mit Status *läuft* der Autopilot zugleich hält (Q8): 1 bis `MAX_CONCURRENCY`. */
+  cleanupMerged?: boolean | undefined
+  reviewLimit?: number | undefined
   concurrency: number
+  /** Ohne Wert nur vor jedem Abholen (Q89). */
+  fetchMinutes?: number | undefined
   /** Die gewählte Vorlage je Einstieg (Q26). */
   templates: AutopilotTemplates
   /** Ohne Wert der Standardanbieter (`DEFAULT_PROVIDER_ID`). */
@@ -52,6 +62,8 @@ export interface AutopilotConfig {
 
 /** Höchstens so viele Sessions zugleich (Q8). */
 export const MAX_CONCURRENCY = 4
+export const DEFAULT_FETCH_MINUTES = 5
+export const fetchMinutesSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(35791))
 
 /** Ab Werk: aus, eine Session zur Zeit, aus „Bereit“, alle Features, Standardvorlagen (Q1, Q3, Q8). */
 export const DEFAULT_AUTOPILOT: AutopilotConfig = {
@@ -81,10 +93,15 @@ export const scopeSchema = v.variant('kind', [
  * nicht gesetzt (Q4). Mit denselben Grenzen wie der Vertrag: Ein zu langer
  * Wert fällt auf die Vorgabe zurück, statt die Antwort an den Dialog scheitern zu lassen.
  */
+export const reviewLimitSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+export const DEFAULT_REVIEW_LIMIT = 5
 const storedConfig = v.object({
+  fetchMinutes: orUndefined(fetchMinutesSchema),
   trigger: orUndefined(nameSchema),
   scope: orUndefined(scopeSchema),
   on: orUndefined(v.boolean()),
+  cleanupMerged: orUndefined(v.boolean()),
+  reviewLimit: orUndefined(reviewLimitSchema),
   concurrency: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY))),
   templates: orUndefined(
     v.object({ 'auto-ticket': orUndefined(nameSchema), 'auto-bug-ticket': orUndefined(nameSchema) })
@@ -106,9 +123,12 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
   const ticket = templates?.['auto-ticket']
   const bug = templates?.['auto-bug-ticket']
   return {
+    ...(parsed.output.fetchMinutes && { fetchMinutes: parsed.output.fetchMinutes }),
     trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
     scope: scope ?? DEFAULT_AUTOPILOT.scope,
     on: on ?? DEFAULT_AUTOPILOT.on,
+    ...(parsed.output.cleanupMerged !== undefined && { cleanupMerged: parsed.output.cleanupMerged }),
+    ...(parsed.output.reviewLimit !== undefined && { reviewLimit: parsed.output.reviewLimit }),
     concurrency: concurrency ?? DEFAULT_AUTOPILOT.concurrency,
     templates: {
       ...(ticket !== undefined && { 'auto-ticket': ticket }),

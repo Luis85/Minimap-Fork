@@ -2,6 +2,7 @@
  * Der Start ohne Klick nimmt Bausteine der Vorlage aus dem einen Dienst der Prompttexte (cli-aufrufe/23): ein
  * überschriebener Baustein wirkt auch in den Vorlagen des Autopiloten, in der Sprache des Starts.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { expect, it, vi } from 'vitest'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import { createPrompts } from '@src/main/prompts'
@@ -30,7 +31,7 @@ it('setzt einen im Dienst überschriebenen Baustein in die Vorlage des Autopilot
   const { deps } = startDependencies(runClaude)
   // Die App steht auf Englisch; der Start fragt den Dienst in seiner eigenen Sprache.
   const prompts = createPrompts({
-    appData: fakeAppData({ readChecked: () => ({ ok: true, value: stored }) }),
+    file: jsonCallFiles(fakeAppData({ readChecked: () => ({ ok: true, value: stored }) })).prompts,
     language: () => 'en',
     log: { info: vi.fn(), warn: vi.fn() }
   })

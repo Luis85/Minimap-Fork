@@ -49,5 +49,5 @@ export const prompts = {
   }),
   resetOverride: request('prompts.override.reset', { in: v.object({ id, language }), out: v.union([done, unsaved]) }),
   /** Ein Text hat sich geändert (Überschreiben oder Zurücksetzen, auch aus einem anderen Fenster). */
-  changed: event('prompts.changed', v.object({ id, language }))
+  changed: event('prompts.changed', v.object({ id, language }), { role: 'state' })
 }

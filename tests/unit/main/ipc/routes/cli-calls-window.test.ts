@@ -3,6 +3,7 @@
  * einer Probe eine eigene Zeile (Q19), die benutzten Vorlagenvariablen (Q23) und das Programm je Anbieter, dessen
  * Pfad nur der Dateidialog liefert.
  */
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, expect, it, vi } from 'vitest'
 import { routeCliCalls, type ProgramParts } from '@src/main/ipc/routes/cli-calls'
 import { createCliCallOverrides, createProgramLookup } from '@src/main/cli-calls'
@@ -19,7 +20,7 @@ const codex = 'C:\\Tools\\codex.exe'
 function setup(options: { dialog?: string | null; alive?: boolean } = {}) {
   const { appData } = memoryAppData()
   const log = { info: vi.fn(), warn: vi.fn() }
-  const overrides = createCliCallOverrides({ appData, log })
+  const overrides = createCliCallOverrides({ file: jsonCallFiles(appData).cliCalls, log })
   const installed: Record<string, string> = { [codex]: 'codex-cli 0.180.0' }
   const agentPrograms: AgentPrograms = {
     find: async (provider, chosen) =>
@@ -27,7 +28,7 @@ function setup(options: { dialog?: string | null; alive?: boolean } = {}) {
     version: async (_provider, file) => installed[file],
     identity: async (file) => (file in installed ? file + '#1' : undefined)
   }
-  const lookup = createProgramLookup({ appData, programs: agentPrograms, log })
+  const lookup = createProgramLookup({ files: jsonCallFiles(appData), programs: agentPrograms, log })
   const chooseExecutable = vi.fn(async () => (options.dialog === undefined ? codex : options.dialog))
   const programs: ProgramParts = {
     lookup,

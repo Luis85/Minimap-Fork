@@ -1,3 +1,4 @@
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { createRoleAuthority } from '@src/main/agent-inbox/role-authority'
 import { createAppData } from '@src/main/adapters/app-data'
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
@@ -41,7 +42,9 @@ describe('Agentenprofile schreiben', () => {
 
   it('bindet den Anbieterwechsel an Profilversion und Entscheidung über offene Aufträge', async () => {
     const id = 'code-pruefer'
-    const roles = createRoleAuthority(createAppData((...parts) => absolutePath(join(temp, 'data', ...parts))))
+    const roles = createRoleAuthority(
+      jsonInbox(createAppData((...parts) => absolutePath(join(temp, 'data', ...parts))))
+    )
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: { ...fields, provider: 'mailbox' } })
     const previous = await readAgentProfile(environmentFiles, root, id)
     if ('reason' in previous || !previous.profile) throw new Error('Profil fehlt')
@@ -81,7 +84,7 @@ describe('Agentenprofile schreiben', () => {
     const id = 'code-pruefer'
     let template = 'Lies die Unterlagen.'
     const roles = createRoleAuthority(
-      createAppData((...parts) => absolutePath(join(temp, 'data', ...parts))),
+      jsonInbox(createAppData((...parts) => absolutePath(join(temp, 'data', ...parts)))),
       async () => template
     )
     await saveInboxProfile(environmentFiles, root, { kind: 'new', fields: { ...fields, provider: 'claude-code' } })

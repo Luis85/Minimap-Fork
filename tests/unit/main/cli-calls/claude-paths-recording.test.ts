@@ -13,6 +13,8 @@ import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { EXTENSION_ALLOWED_TOOLS } from '@src/shared/extension-tools/tools'
+import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { sid } from '@tests/fakes/session-id'
 import { claudeCase, type Recorded } from './claude-paths-cases'
@@ -110,6 +112,12 @@ const start: StartInput = {
 }
 
 /** Fall → Weg und was der Fall auslöst; `claudeCase` baut die Adapter so, wie sie heute entstehen. */
+const studioTools = { server: 'studio' as const, config: '/d/studio.json', allowedTools: [...STUDIO_ALLOWED_TOOLS] }
+const extensionTools = {
+  server: 'extensions' as const,
+  config: '/d/ext.json',
+  allowedTools: [...EXTENSION_ALLOWED_TOOLS]
+}
 const cases: Record<string, { path: string; run: (platform: Required<ClaudeProcess>) => Promise<unknown> }> = {
   'turn/lesen': { path: 'claude-turn', run: (p) => claudeCase.turn(p, turn) },
   'turn/bearbeiten-fortsetzen': {
@@ -163,19 +171,27 @@ const cases: Record<string, { path: string; run: (platform: Required<ClaudeProce
   'background/start-studio': {
     path: 'claude-background',
     run: (p) =>
-      claudeCase.cli(p).startInBackground(
-        {
-          folder: '',
-          mcpConfig: '/d/studio.json',
-          extensionToolsConfig: '/d/ext.json',
-          workContextConfig: '/d/wc.json'
-        },
-        '/projekt'
-      )
+      claudeCase
+        .cli(p)
+        .startInBackground(
+          { folder: '', toolConfigs: [studioTools], workContextConfig: '/d/wc.json', interactionsConfig: '/d/i.json' },
+          '/projekt'
+        )
   },
   'background/start-erweiterung': {
     path: 'claude-background',
-    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', extensionToolsConfig: '/d/ext.json' }, '/projekt')
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', toolConfigs: [extensionTools] }, '/projekt')
+  },
+  // Mehrere Werkzeugsätze: alle Konfigurationen hinter einem `--mcp-config`, alle Werkzeuge in `--allowedTools`.
+  'background/start-werkzeugsaetze': {
+    path: 'claude-background',
+    run: (p) =>
+      claudeCase.cli(p).startInBackground({ folder: '', toolConfigs: [studioTools, extensionTools] }, '/projekt')
+  },
+  // Ohne Werkzeugsatz kommt `minimap-interactions` dazu, ohne `--strict-mcp-config` (Q96).
+  'background/start-entscheidungen': {
+    path: 'claude-background',
+    run: (p) => claudeCase.cli(p).startInBackground({ folder: '', interactionsConfig: '/d/i.json' }, '/projekt')
   },
   'background/fortsetzen': {
     path: 'claude-background',

@@ -18,7 +18,8 @@
     ".scratch/**",
     ".claude/worktrees/**",
     "tests/lint/typbasiert-proben/**",
-    "packages/extension-api/types/**"
+    "packages/extension-api/types/**",
+    "fixtures/erweiterungen/entfernen-probe/**"
   ],
   "rules": {
     "typescript/ban-ts-comment": "error",
@@ -205,6 +206,12 @@
     "vue/valid-next-tick": "error"
   },
   "overrides": [
+    {
+      "files": ["packages/extension-api/types/**/*.d.ts"],
+      "rules": {
+        "typescript/no-empty-object-type": "off"
+      }
+    },
     {
       "files": ["**/*.cjs"],
       "rules": {
