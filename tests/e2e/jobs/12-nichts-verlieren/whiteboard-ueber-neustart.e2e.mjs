@@ -13,6 +13,8 @@ const tool = (name) => byRole('button', name, tools())
 const note = () => overApp().getByText('Hier weiter')
 // ohne Namen: Die Striche sind für Vorleser ausgeblendet.
 const strokes = () => findAll('.strokes path', overApp())
+/** Die Wege der Striche; ein Pfeil hat seine Spitze im Weg. */
+const paths = () => strokes().evaluateAll((found) => found.map((path) => path.getAttribute('d')))
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Nichts verlieren › Whiteboard einer Seite über einen Neustart', () => {
@@ -21,6 +23,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     test('Nach dem Neustart steht es beim Einschalten wieder auf seiner Seite; „Whiteboard öffnen“ führt dorthin', async () => {
       test.setTimeout(120_000)
       let title
+      let drawn
 
       await test.step('Umgebung Nordlicht öffnen, Gehe zu › Feature Backlog, „Auf der App zeichnen“', async () => {
         cleanUp('Whiteboards')
@@ -30,13 +33,19 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(overApp()).toBeVisible()
       })
 
-      await test.step('Mit dem Stift einen Strich ziehen', async () => {
-        await tool('Stift').click()
-        await pointer.moveTo(overApp(), { x: -120, y: -60 })
-        await pointer.down()
-        await pointer.moveBy(160, 40, { duration: 80 })
-        await pointer.up()
-        await expect(strokes()).toHaveCount(1)
+      await test.step('Mit dem Stift einen Strich und mit dem Pfeil einen Pfeil ziehen', async () => {
+        for (const [name, y] of [
+          ['Stift', -60],
+          ['Pfeil', 40]
+        ]) {
+          await tool(name).click()
+          await pointer.moveTo(overApp(), { x: -120, y })
+          await pointer.down()
+          await pointer.moveBy(160, 40, { duration: 80 })
+          await pointer.up()
+        }
+        drawn = await paths()
+        expect(drawn).toHaveLength(2)
       })
 
       await test.step('Doppelklick, „Hier weiter“', async () => {
@@ -54,11 +63,11 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         expect(file.nodes.map(({ text }) => text)).toEqual(['Hier weiter'])
       })
 
-      await test.step('Neu starten, Gehe zu › Feature Backlog, einschalten: Strich und Notiz sind da', async () => {
+      await test.step('Neu starten, Gehe zu › Feature Backlog, einschalten: Strich, Pfeil und Notiz sind da', async () => {
         await restartAndOpenProject()
         await goTo('features')
         await toggle().click()
-        await expect(strokes()).toHaveCount(1)
+        await expect.poll(paths).toEqual(drawn)
         await expect(note()).toBeVisible()
       })
 
@@ -72,7 +81,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         const dialog = byRole('dialog', 'Whiteboard öffnen')
         await byRole('searchbox', 'Suchen', dialog).fill(title)
         await dialog.getByRole('button', { name: title }).click()
-        await expect(strokes()).toHaveCount(1)
+        await expect(strokes()).toHaveCount(2)
         await expect(note()).toBeVisible()
         await expect(blank()).toHaveCount(0)
       })

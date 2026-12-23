@@ -61,6 +61,17 @@ describe('Whiteboard mit dem Laserpointer (app-whiteboards/04)', () => {
     expect(document.activeElement).toBe(surface.element)
   })
 
+  it('Rollen und Doppelklick gehen an die App: kein Halt beim Rad, keine Notiz', async () => {
+    const { wrapper, surface } = await overField()
+    const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 })
+    surface.element.dispatchEvent(wheel)
+    expect(wheel.defaultPrevented).toBe(false)
+    expect(surface.classes()).toContain('through')
+    await surface.trigger('dblclick', { clientX: 40, clientY: 60 })
+    await flushPromises()
+    expect(wrapper.find('textarea').exists()).toBe(false)
+  })
+
   it('wechselt die Seite, wechselt die Zeichnung mit', async () => {
     const { store, view, strokes, drag } = await overField()
     store.tool = 'pen'
