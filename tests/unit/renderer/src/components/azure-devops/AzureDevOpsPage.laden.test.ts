@@ -74,6 +74,20 @@ describe('Lesen', () => {
     expect(reads()).toEqual([1, 1])
   })
 
+  it('ändern sich Dateien, die Work Items einmal, auch wenn sich dabei die Verbindung ändert', async () => {
+    const { api, service, reads } = await page(connected)
+    const changed = async () => {
+      api.emit('azureDevOps.backlogChanged', { items: 1, edited: 0 })
+      await flushPromises()
+    }
+    reads()
+    await changed()
+    expect(reads()).toEqual([1, 0])
+    service.state = { kind: 'unconfirmed', connection: sued, before: nord }
+    await changed()
+    expect(reads()).toEqual([1, 1])
+  })
+
   it('beim erneuten Öffnen einmal', async () => {
     const { wrapper, api, pinia, reads } = await page(connected)
     wrapper.unmount()

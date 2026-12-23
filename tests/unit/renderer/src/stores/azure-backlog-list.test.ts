@@ -26,7 +26,7 @@ describe('Liste der Work Items', () => {
   it('liest nach einem Abruf und nach jeder Änderung der Dateien neu, nicht bei jedem Schritt; mit der Seite endet das', async () => {
     const { api, service, store } = setUp()
     const page = effectScope()
-    page.run(() => store.follow())
+    page.run(() => store.follow(() => void store.refresh()))
     expect(api.azureDevOps.watch).toHaveBeenCalledOnce()
     api.emit('azureDevOps.backlogChanged', { items: 0, edited: 0, running: { done: 1, total: 3 } })
     await flushPromises()

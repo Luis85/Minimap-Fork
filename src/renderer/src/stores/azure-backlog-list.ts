@@ -56,10 +56,18 @@ export const useAzureBacklogListStore = defineStore('azure-backlog-list', () => 
     resetFilter()
   }
 
-  /** Solange die Seite steht, liest sie nach jedem Abruf und jeder Änderung der Dateien neu. */
-  const follow = followOnce(() => {
+  /**
+   * Solange die Seite steht, meldet `changed` jeden Abruf, der zu Ende ist, und jede Änderung der Dateien. Mit ihnen kann
+   * sich auch die Verbindung ändern, etwa durch einen Pull; darum entscheidet die Seite, was sie neu liest.
+   */
+  function follow(changed: () => void): void {
+    filesChanged = changed
+    followFiles()
+  }
+  let filesChanged = (): void => undefined
+  const followFiles = followOnce(() => {
     const stop = api.azureDevOps.onBacklogChanged((next) => {
-      if (!next.running) void refresh()
+      if (!next.running) filesChanged()
     })
     api.azureDevOps.watch()
     return [stop, () => api.azureDevOps.unwatch()]

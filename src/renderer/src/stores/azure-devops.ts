@@ -8,7 +8,6 @@ import type { AzureConnection } from '../../../shared/azure-devops/connection'
 import type { ConnectionReason } from '../../../shared/azure-devops/reasons'
 import type { ConnectionState } from '../../../shared/azure-devops/state'
 import { api } from '../app/api'
-import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
 type Outcome = { value: ConnectionState } | { reason: ConnectionReason }
@@ -35,13 +34,6 @@ export const useAzureDevOpsStore = defineStore('azure-devops', () => {
   async function refresh(): Promise<void> {
     if (!changing) await read()
   }
-
-  /** Mit den Dateien des Backlogs ändert sich auch die der Verbindung, etwa durch einen Pull (azure-devops/05). */
-  const follow = followOnce(() => [
-    api.azureDevOps.onBacklogChanged((next) => {
-      if (!next.running) void refresh()
-    })
-  ])
 
   async function change(run: () => Promise<Outcome>): Promise<void> {
     changing = true
@@ -75,5 +67,5 @@ export const useAzureDevOpsStore = defineStore('azure-devops', () => {
     if (!changing) await change(() => api.azureDevOps.disconnect({ ...from }))
   }
 
-  return { state, connection, reason, refresh, follow, connect, cancel, disconnect }
+  return { state, connection, reason, refresh, connect, cancel, disconnect }
 })

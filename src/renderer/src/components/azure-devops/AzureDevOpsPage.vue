@@ -47,15 +47,17 @@ function load(): void {
   void backlog.refresh()
   void list.refresh()
 }
-async function refresh(): Promise<void> {
+/** Liest die Verbindung neu, dann `rest`; bei einer anderen Verbindung liest schon, wer ihr folgt. */
+async function refresh(rest: () => void): Promise<void> {
   const before = shown.value
   await store.refresh()
-  // Sonst liest schon, wer dem neuen Stand folgt.
-  if (shown.value === before) load()
+  if (shown.value === before) rest()
 }
-useFollowers([{ follow: () => store.follow() }, { follow: () => backlog.follow() }, { follow: () => list.follow() }])
+// Den Stand des Backlogs bringt die Meldung selbst mit.
+const filesChanged = (): void => void refresh(() => void list.refresh())
+useFollowers([{ follow: () => backlog.follow() }, { follow: () => list.follow(filesChanged) }])
 onMounted(() => store.refresh())
-useDomEvent('window', 'focus', refresh)
+useDomEvent('window', 'focus', () => refresh(load))
 
 async function fetchItems(): Promise<void> {
   await backlog.fetch()
