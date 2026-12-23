@@ -1,0 +1,22 @@
+/** Die Zeile „GitHub“ über den Autopiloten (workflows/76); sie gehört zur Erweiterung „Pull Requests“. */
+import { flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import type { PrWatchState } from '@src/shared/pull-request-watch'
+import { workflow } from '@tests/support/autopilot-world'
+import { event, setup } from './autopilot-list.testutil'
+
+it('zeigt GitHub nur, solange ein eingeschalteter Autopilot auf Pull Requests hört, und liest auf Klick', async () => {
+  const { api, wrapper, row, click, primary } = await setup([workflow('A', event('pull-requests.merged'))])
+  const read = vi.fn(() => ({ value: { on: true, at: Date.now() } satisfies PrWatchState }))
+  api.answer(pullRequests.readNow, read)
+  api.emit('pullRequests.watchChanged', { on: true, at: null, reason: 'signed-out' })
+  await flushPromises()
+  expect(wrapper.text()).not.toContain('GitHub')
+  await click(row('a').get('[role=switch]'))
+  await click(primary())
+  await vi.waitFor(() => expect(wrapper.get('.github').text()).toBe('GitHub · nicht angemeldet'))
+  await click(wrapper.get('[aria-label="GitHub abgleichen"]'))
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(wrapper.get('.github').text()).toBe('GitHub · eben gelesen')
+})

@@ -656,6 +656,7 @@
       "src/renderer/src/plugins/pull-requests/**",
       "tests/unit/main/ipc/plugins/pull-requests.test.ts",
       "tests/unit/main/ipc/plugins/pull-requests/**",
+      "tests/unit/renderer/src/components/workflows/autopilots/AutopilotGithub.test.ts",
       "tests/web/plugins/pull-requests.ts"
     ]
   },
