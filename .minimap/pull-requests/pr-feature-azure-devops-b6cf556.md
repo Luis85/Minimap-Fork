@@ -96,7 +96,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 
 ## Offen
 
-- Die Gates G1 bis G5 sind nicht erfüllt: Ein unabhängiges Review fand 2 Befunde P0. Der technische ist im Entwurf behoben, aber nicht erneut geprüft; ein Nutzer mit Azure-Projekt fehlt.
+- Die Gates G1 bis G5 sind nicht erfüllt. Das zweite unabhängige Review fand keinen P0, aber 9 P1; sie sind im Entwurf bearbeitet, aber nicht erneut geprüft. Ein Nutzer mit Azure-Projekt fehlt.
 - Es gibt kein Testprojekt. Bis Ticket 08 gilt die Anbindung als nicht am echten Dienst geprüft.
 - Nicht in diesem Inkrement: Schreiben nach Azure DevOps, Azure DevOps Server.
 
