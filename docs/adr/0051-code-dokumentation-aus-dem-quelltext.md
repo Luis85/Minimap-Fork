@@ -26,4 +26,4 @@
 
 - Der volle Bau dauert Minuten und braucht mehrere Gigabyte Speicher; für die Arbeit gibt es die Vorschau eines Ordners.
 - Plugin und Theme hängen an der API von TypeDoc. Eine neue Version prüft der volle Bau.
-- Offen: ob die Seiten veröffentlicht werden. GitHub Pages trägt heute den PR-Bericht.
+- Die Seiten werden vorerst nicht veröffentlicht (Entscheidung des Nutzers, 23. Dezember 2026). GitHub Pages trägt den PR-Bericht; eine Veröffentlichung dort ersetzte ihn.

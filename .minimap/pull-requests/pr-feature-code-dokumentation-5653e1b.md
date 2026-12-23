@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-code-dokumentation-5653e1b"
 title: "Code-Dokumentation aus dem Quelltext"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-23T10:40:04.063Z"
@@ -13,7 +13,7 @@ branch: "feature/code-dokumentation"
 base: "main"
 worktree: ".claude/worktrees/feature-code-dokumentation"
 created_at: "2026-12-23T10:40:04.063Z"
-updated_at: "2026-12-23T10:41:32.491Z"
+updated_at: "2026-12-23T11:29:22.728Z"
 github:
   number: 337
   url: "https://github.com/MichaelKayos/Minimap/pull/337"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "470232a2a5ea6b6a6eb86c928ed26ba60ee7d3c7"
+  head_sha: "dbc3e83f0846dc701e3bd9ebecb96e9ee8e60e48"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 26
     failing: 0
-    pending: 3
-    skipped: 18
+    pending: 1
+    skipped: 17
     failing_names: []
-  additions: 2366
-  deletions: 47
-  changed_files: 59
-  commits: 3
+  additions: 2422
+  deletions: 48
+  changed_files: 61
+  commits: 6
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T10:41:27Z"
-  updated_at: "2026-12-23T10:41:30Z"
+  updated_at: "2026-12-23T11:29:20Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T10:41:32.491Z"
+  synced_at: "2026-12-23T11:29:22.728Z"
 ---
 
 # Code-Dokumentation aus dem Quelltext
 
-`pr-feature-code-dokumentation-5653e1b` · [#337](https://github.com/MichaelKayos/Minimap/pull/337) · Stufe: in-development
+`pr-feature-code-dokumentation-5653e1b` · [#337](https://github.com/MichaelKayos/Minimap/pull/337) · Stufe: in-review
 
 ## Worum es geht
 
@@ -67,7 +67,7 @@ Die Doc-Kommentare unter `src/` und die Dokumente unter `docs/` werden zu einer 
 
 ## Tickets
 
-- `.scratch/infrastructure/issues/39-code-dokumentation.md`: gebaut, der erste Lauf des Workflows steht aus
+- `.scratch/infrastructure/issues/39-code-dokumentation.md`: gebaut, in der Prüfspalte
 
 ## Änderungen
 
@@ -81,11 +81,11 @@ Die Doc-Kommentare unter `src/` und die Dokumente unter `docs/` werden zu einer 
 
 ## Prüfung
 
-- [ ] `npm run check:fast`: 11 Tests unter Last gescheitert; einzeln wiederholt bestehen alle bis auf `outside-scan.test.ts` (Frist 5 s, hier nicht geändert). Typen, oxlint bestanden
-- [ ] `node tests/e2e/run.mjs --affected`: nicht gelaufen, unter `src/` ändern sich nur Kommentare
-- [ ] `npm run quality:change`: vor dem Merge von main bestanden, mit Coverage der neuen Tests
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+- [ ] `npm run check:fast`: lokal scheiterten 11 Tests unter Last; einzeln wiederholt bestanden alle bis auf `outside-scan.test.ts` (Frist 5 s), der in der CI besteht
+- [ ] `node tests/e2e/run.mjs --affected`: lokal nicht gelaufen; E2E (Linux) in der CI bestanden (dbc3e83f0)
+- [x] `npm run quality:change` (dbc3e83f0)
+- [x] Workflow „Code-Dokumentation“ (dbc3e83f0)
+- [ ] `CI grün` auf dem letzten Commit: siehe Checks
 
 ## Von Hand prüfen
 
@@ -93,8 +93,8 @@ Die Doc-Kommentare unter `src/` und die Dokumente unter `docs/` werden zu einer 
 
 ## Offen
 
-- Ob die Seiten veröffentlicht werden: GitHub Pages trägt heute den PR-Bericht
-- ADR 0051 ist vorgeschlagen, nicht angenommen
+- Die Seiten werden vorerst nicht veröffentlicht, sie sind ein Artefakt der CI
+- 45 Module an den Grenzen haben noch keinen Kommentar (Liste in `doc-kommentare.test.ts`)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

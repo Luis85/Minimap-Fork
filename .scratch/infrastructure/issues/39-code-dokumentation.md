@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 39: Code-Dokumentation aus Doc-Kommentaren
 
 **What to build:** Eine erzeugte, durchsuchbare Code-Dokumentation aus TSDoc-Kommentaren und docs/, dazu eine Suche im Terminal für Agenten.
@@ -22,7 +26,8 @@
   - Beleg: test · tests/lint/doc-kommentare.test.ts 4 bestanden (45 Einträge) · dd228d910
 - [x] Rezept, ADR und `AGENTS.md` beschreiben Standard und Befehle.
   - Beleg: commit · docs/howto/code-dokumentieren.md, docs/adr/0051, AGENTS.md · dd228d910
-- [ ] Ein Workflow baut die Seiten und legt sie als Artefakt ab.
+- [x] Ein Workflow baut die Seiten und legt sie als Artefakt ab.
+  - Beleg: befehl · Workflow „Code-Dokumentation“ grün, Lauf 51318102149 · dbc3e83f0
 
 ## Comments
 
@@ -30,4 +35,9 @@
 
 - `npm run check:fast` vor dem Merge von main: 29.840 Tests bestanden, 11 gescheitert (Fristen und ENOTEMPTY bei voll ausgelastetem Rechner). Einzeln wiederholt bestehen alle bis auf `tests/unit/main/adapters/node-files/outside-scan.test.ts` („liefert vor dem Ende eine Seite und lässt sich abbrechen“, Frist 5 s). Der Test und sein Adapter sind hier nicht geändert; maßgeblich ist der CI-Lauf.
 - 69 Verstöße gegen TSDoc in 28 Dateien sind korrigiert, nur Kommentartext.
-- Offen: der Workflow „Code-Dokumentation“ lief noch nicht. Ob die Seiten veröffentlicht werden, entscheidet der Nutzer; GitHub Pages trägt heute den PR-Bericht.
+
+### 23.12.2026: zur Prüfung
+
+- CI auf dbc3e83f0: Unit-Tests, ESLint, Coverage und fallow, E2E (Linux) und Workflow „Code-Dokumentation“ bestanden, auch `outside-scan.test.ts`. Der erste Lauf auf ee4997122 war rot: `doc-kommentare.test.ts` fand zwei Verträge aus main ohne Kopfkommentar; sie sind ergänzt.
+- `npm run quality:change` auf dbc3e83f0: Exit 0.
+- Entscheidung des Nutzers: Die Seiten werden vorerst nicht veröffentlicht, sie bleiben Artefakt der CI.
