@@ -1,8 +1,12 @@
-/** Die Verbindung eines Ordners zu Azure DevOps (azure-devops/02): Stand, Verbinden mit Prüfung, Abbrechen, Trennen. */
+/**
+ * Azure DevOps in einem Ordner: die Verbindung (azure-devops/02) mit Stand, Verbinden, Abbrechen und Trennen, und das
+ * Backlog (azure-devops/03) mit Stand, Abruf und Abbrechen.
+ */
 import * as v from 'valibot'
+import { backlogStateSchema, fetchReasons, fetchResultSchema } from '../azure-devops/backlog'
 import { connectionReasons } from '../azure-devops/reasons'
 import { connectionStateSchema } from '../azure-devops/state'
-import { none, nothing, request } from './define'
+import { event, none, nothing, request } from './define'
 
 /** Roh: Ob die Namen gelten, entscheidet der Dienst und antwortet mit `invalid`. */
 const target = v.object({
@@ -20,5 +24,16 @@ export const azureDevOps = {
   connect: request('azure-devops.connect', { in: target, out: outcome }),
   /** Bricht die laufende Prüfung des Ordners ab. */
   cancel: request('azure-devops.cancel', { in: none, out: nothing }),
-  disconnect: request('azure-devops.disconnect', { in: target, out: outcome })
+  disconnect: request('azure-devops.disconnect', { in: target, out: outcome }),
+  /** Was im Ordner liegt und wann es geholt wurde; ohne Netz, ohne `az` und ohne Bestätigung. */
+  backlog: request('azure-devops.backlog', { in: none, out: backlogStateSchema, reads: true }),
+  /** Holt alle offenen Work Items und schreibt sie als Dateien; antwortet, wenn der Abruf zu Ende ist. */
+  fetch: request('azure-devops.fetch', {
+    in: none,
+    out: v.union([v.object({ value: fetchResultSchema }), v.object({ reason: v.picklist(fetchReasons) })])
+  }),
+  /** Bricht den Abruf des Ordners ab, gleich welches Fenster ihn begann. */
+  cancelFetch: request('azure-devops.cancel-fetch', { in: none, out: nothing }),
+  /** Der Stand nach jedem Schritt eines Abrufs, an jedes Fenster des Ordners. */
+  backlogChanged: event('azure-devops.backlog-changed', backlogStateSchema, { role: 'state' })
 }

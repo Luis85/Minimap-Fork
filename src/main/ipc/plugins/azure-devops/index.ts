@@ -1,13 +1,24 @@
 /**
- * Haupt-Teil der Kern-Erweiterung Azure DevOps (azure-devops/02): baut den Dienst der Verbindungen beim ersten Gebrauch
- * aus den Ports `azureDevOps` und `azureOrigin`. Die Bestätigungen liegen in den Daten der Erweiterung (`api.data`).
- * Eine Prüfung endet mit dem Fenster, das sie begann, und mit der Erweiterung.
+ * Haupt-Teil der Kern-Erweiterung Azure DevOps: baut beim ersten Gebrauch die Dienste der Verbindungen (azure-devops/02)
+ * und des Backlogs (azure-devops/03) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
+ * Abrufs liegen in den Daten der Erweiterung (`api.data`). Prüfung und Abruf enden mit dem Fenster, das sie begann, und
+ * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners.
  */
 import type { AbsolutePath } from '../../../../shared/brands'
 import { azureDevOps } from '../../../../shared/contract/azure-devops'
 import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops/contract'
-import { createAzureConnections, createConfirmations, type AzureConnectionsParts } from '../../../azure-devops'
+import {
+  createAzureBacklog,
+  createAzureConnections,
+  createConfirmations,
+  createFetchLog,
+  createFolderRecords,
+  type AzureConnectionsParts,
+  type BacklogFiles
+} from '../../../azure-devops'
+import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
+import { publish } from '../../../page/publish'
 import type { AzureDevOps, ReadOriginUrl } from '../../../ports/azure-devops'
 import type { Connection } from '../../../ports/connection'
 import type { WindowRegistry } from '../../../ports/window-registry'
@@ -17,9 +28,11 @@ import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface AzureDevOpsCore {
-  ports: { azureDevOps: AzureDevOps; azureOrigin: ReadOriginUrl }
-  files: AzureConnectionsParts['files']
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  ports: { azureDevOps(appFiles: Pick<AppFiles, 'file'>): AzureDevOps; azureOrigin: ReadOriginUrl }
+  /** Der private Ordner für die Bodys der Aufrufe (azure-devops/03). */
+  appFiles: Pick<AppFiles, 'file'>
+  files: AzureConnectionsParts['files'] & BacklogFiles
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
 }
 
@@ -28,20 +41,39 @@ type Context = CoreContext<AzureDevOpsCore, Record<never, never>, typeof azureDe
 export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
   fields: {
     ports: { azureDevOps: true, azureOrigin: true },
+    appFiles: { file: true },
     files: true,
-    registry: { environmentOf: true },
+    registry: { environmentOf: true, environmentPages: true },
     scopes: { scopeOf: true }
   } satisfies CoreFields<AzureDevOpsCore>,
-  provides: ({ api, core, own }: Context) =>
-    own(
+  provides({ api, core, own }: Context) {
+    const azure = core.ports.azureDevOps(core.appFiles)
+    const { files } = core
+    const records = createFolderRecords(api.data)
+    const connections = own(
       createAzureConnections({
-        azure: core.ports.azureDevOps,
+        azure,
         readOrigin: core.ports.azureOrigin,
-        files: core.files,
-        confirmations: createConfirmations(api.data)
+        files,
+        confirmations: createConfirmations(records)
       })
-    ),
-  routes(router, { core }, { provided: connections }) {
+    )
+    const backlog = own(
+      createAzureBacklog({
+        azure,
+        files,
+        confirmed: (root) => connections.confirmed(root),
+        log: createFetchLog(records),
+        now: () => Date.now(),
+        announce(root, state) {
+          for (const { environment, page } of core.registry.environmentPages())
+            if (environment.path === root) publish(page, azureDevOps.backlogChanged, state)
+        }
+      })
+    )
+    return { connections, backlog }
+  },
+  routes(router, { core }, { provided: { connections, backlog } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
     /** Ein Signal, das mit dem Fenster endet, solange `run` läuft. */
     async function whileOpen<T>(sender: Connection, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -72,6 +104,19 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         disconnect: async (input, sender) => {
           const path = root(sender)
           return path ? connections.disconnect(path, input) : { reason: 'unavailable' }
+        },
+        backlog: async (_, sender) => {
+          const path = root(sender)
+          return path ? backlog.state(path) : { items: 0, edited: 0 }
+        },
+        fetch: async (_, sender) => {
+          const path = root(sender)
+          if (!path) return { reason: 'unavailable' }
+          return whileOpen(sender, (signal) => backlog.fetch(path, signal))
+        },
+        cancelFetch: async (_, sender) => {
+          const path = root(sender)
+          if (path) await backlog.cancel(path)
         }
       })
     }

@@ -1,4 +1,4 @@
-/** Der Haupt-Teil von Azure DevOps (azure-devops/02) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
+/** Der Haupt-Teil von Azure DevOps (azure-devops/02, 03) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { azureDevOpsMain } from '@src/main/ipc/plugins/azure-devops'
@@ -12,6 +12,7 @@ import { createSettings } from '@src/main/settings'
 import { absolutePath } from '@src/shared/brands'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
 import { fakeAppData } from '@tests/fakes/app-data'
+import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
@@ -39,25 +40,34 @@ function dataClient() {
   return { client: (() => client) as unknown as CoreApiClient, data: () => data }
 }
 
-function setUp(folder: string | undefined = '/repo') {
+function setUp(folder = '/repo') {
   const files = memoryFiles({})
-  const project = vi.fn<AzureDevOps['project']>(async () => ({ value: { id: 'a1', name: 'Nordlicht App' } }))
+  const azure = fakeAzureDevOps()
+  const { project } = azure
+  project.mockResolvedValue({ value: { id: 'a1', name: 'Nordlicht App' } })
+  const environment = { path: absolutePath(folder), name: 'repo' }
+  const pages: ReturnType<typeof fakePage>[] = []
+  const openPort = vi.fn<(appFiles: { file(name: string): string }) => AzureDevOps>(() => azure)
   const log = { error: vi.fn(), info: vi.fn() }
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const api = dataClient()
   const parts = {
     ports: {
-      azureDevOps: { project },
+      azureDevOps: openPort,
       azureOrigin: async () => 'https://dev.azure.com/nordlicht/Nordlicht%20App/_git/app'
     },
+    appFiles: { file: (name: string) => `/app-daten/${name}` },
     files,
-    registry: { environmentOf: () => (folder ? { path: absolutePath(folder), name: 'repo' } : null) },
+    registry: {
+      environmentOf: () => (folder ? environment : null),
+      environmentPages: () => pages.map((page) => ({ environment, page }))
+    },
     scopes
   }
   const route = routeHarness((router) =>
     switchMainPlugins([azureDevOpsMain], router, parts as never, log, { settings, coreApi: api.client })
   )
-  return { route, project, files, settings, log, data: api.data }
+  return { route, project, azure, openPort, pages, files, settings, log, data: api.data }
 }
 
 /** Ein Aufruf des Projekts, der erst mit dem Abbruch endet. */
@@ -137,5 +147,81 @@ describe('Haupt-Teil von Azure DevOps', () => {
     expect(await route.call(azureDevOps.connect, nord, fakePage(1))).toEqual({ reason: 'signed-out' })
     expect(log.error).not.toHaveBeenCalled()
     expect(log.info).not.toHaveBeenCalled()
+  })
+})
+
+describe('Abruf über die Route (azure-devops/03)', () => {
+  const item = { id: 1, revision: 1, title: 'Eins', type: 'Bug', state: 'New' }
+
+  async function connected() {
+    const setting = setUp()
+    const { azure, route, pages } = setting
+    azure.workItemTypes.mockResolvedValue({ value: [] })
+    azure.openWorkItemIds.mockResolvedValue({ value: [1] })
+    azure.workItems.mockResolvedValue({ value: [item] })
+    const [first, second] = [fakePage(1), fakePage(2)]
+    pages.push(first, second)
+    await route.call(azureDevOps.connect, nord, first)
+    return { ...setting, first, second }
+  }
+  const waits = ({ azure }: Awaited<ReturnType<typeof connected>>) =>
+    azure.workItems.mockImplementationOnce(
+      (_, _ids, signal) =>
+        new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'cancelled' })))
+    )
+  const fetching = (page: ReturnType<typeof fakePage>) =>
+    page.send.mock.calls.filter(([channel]) => channel === azureDevOps.backlogChanged.channel).map(([, value]) => value)
+
+  it('schreibt die Dateien und meldet den Fortschritt an alle Fenster des Ordners', async () => {
+    const { route, files, first, second } = await connected()
+    expect(await route.call(azureDevOps.fetch, undefined, first)).toEqual({ value: { incomplete: false, kept: [] } })
+    expect([...files.contents().keys()]).toContain('.minimap/azure-devops/backlog/1.md')
+    const none = { items: 0, edited: 0 }
+    const after = await route.call(azureDevOps.backlog, undefined, second)
+    expect(after).toMatchObject({ items: 1, edited: 0, fetched: { incomplete: false } })
+    const steps = [
+      { ...none, running: { done: 0 } },
+      { ...none, running: { done: 0, total: 1 } },
+      { ...none, running: { done: 1, total: 1 } },
+      after
+    ]
+    expect(fetching(first)).toEqual(steps)
+    expect(fetching(second)).toEqual(steps)
+  })
+
+  it('zwei Fenster, ein Abruf: Das zweite beginnt keinen, sieht ihn und kann ihn abbrechen', async () => {
+    const setting = await connected()
+    const { route, azure, first, second } = setting
+    waits(setting)
+    const running = route.call(azureDevOps.fetch, undefined, first)
+    await vi.waitFor(() => expect(azure.workItems).toHaveBeenCalledOnce())
+    expect(await route.call(azureDevOps.fetch, undefined, second)).toEqual({ reason: 'fetching' })
+    expect(await route.call(azureDevOps.backlog, undefined, second)).toMatchObject({ running: { done: 0, total: 1 } })
+    await route.call(azureDevOps.cancelFetch, undefined, second)
+    expect(await running).toEqual({ reason: 'cancelled' })
+  })
+
+  it('schließt das Fenster oder wird die Erweiterung abgeschaltet, endet der Abruf', async () => {
+    const setting = await connected()
+    const { route, azure, settings, first, second } = setting
+    waits(setting)
+    const closed = route.call(azureDevOps.fetch, undefined, first)
+    await vi.waitFor(() => expect(azure.workItems).toHaveBeenCalledOnce())
+    scopes.endScopeOf(first)
+    expect(await closed).toEqual({ reason: 'cancelled' })
+    waits(setting)
+    const switched = route.call(azureDevOps.fetch, undefined, second)
+    await vi.waitFor(() => expect(azure.workItems).toHaveBeenCalledTimes(2))
+    settings.set('pluginSwitches', { 'azure-devops': 'off' })
+    expect(await switched).toEqual({ reason: 'cancelled' })
+  })
+
+  it('ohne offenen Ordner gibt es weder Stand noch Abruf', async () => {
+    const { route, azure } = setUp('')
+    const page = fakePage(1)
+    expect(await route.call(azureDevOps.backlog, undefined, page)).toEqual({ items: 0, edited: 0 })
+    expect(await route.call(azureDevOps.fetch, undefined, page)).toEqual({ reason: 'unavailable' })
+    await route.call(azureDevOps.cancelFetch, undefined, page)
+    expect(azure.workItemTypes).not.toHaveBeenCalled()
   })
 })

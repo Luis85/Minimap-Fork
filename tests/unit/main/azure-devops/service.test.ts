@@ -1,9 +1,15 @@
 /** Verbinden, Bestätigen, Abbrechen und Trennen (azure-devops/02) mit Dateien im Speicher und einem Port, der zählt. */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
-import { createAzureConnections, createConfirmations, type ConfirmationData } from '@src/main/azure-devops'
+import {
+  createAzureConnections,
+  createConfirmations,
+  createFolderRecords,
+  type ExtensionData
+} from '@src/main/azure-devops'
 import type { AzureAnswer, AzureDevOps, AzureProject } from '@src/main/ports/azure-devops'
 import { connectionText } from '@src/shared/azure-devops/connection'
+import { fakeAzureDevOps, memoryExtensionData } from '@tests/fakes/azure-devops'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 const root = absolutePath('/repo')
@@ -14,30 +20,15 @@ const sued = { organization: 'suedwind', project: 'Nordlicht App' }
 const found: AzureAnswer<AzureProject> = { value: { id: 'a1', name: 'Nordlicht App' } }
 const open = () => new AbortController().signal
 
-/** Die Daten der Erweiterung im Speicher; `fails` lässt das nächste Speichern scheitern. */
-function memoryData() {
-  let data: Record<string, unknown> = {}
-  const flags = { fails: false }
-  const api: ConfirmationData = {
-    loadData: async () => ({ data: structuredClone(data) }),
-    saveData: async (next) => {
-      if (flags.fails) return { reason: 'failed' }
-      data = structuredClone({ ...next })
-      return { saved: true }
-    }
-  }
-  return { api, flags, read: () => data }
-}
-
 function setUp(entries: Record<string, string> = {}, origin?: string) {
   const files = memoryFiles(entries)
-  const data = memoryData()
+  const data = memoryExtensionData()
   const project = vi.fn<AzureDevOps['project']>(async () => found)
   const connections = createAzureConnections({
-    azure: { project },
+    azure: { ...fakeAzureDevOps(), project },
     readOrigin: async () => origin,
     files,
-    confirmations: createConfirmations(data.api)
+    confirmations: createConfirmations(createFolderRecords(data.api))
   })
   const text = async (): Promise<string | undefined> => {
     const read = await files.readText(root, entryPath(FILE))
@@ -278,19 +269,20 @@ describe('Trennen', () => {
 
 describe('Bestätigungen', () => {
   it('zwei Ordner zugleich überschreiben sich nicht', async () => {
-    const data = memoryData()
-    const confirmations = createConfirmations(data.api)
+    const data = memoryExtensionData()
+    const confirmations = createConfirmations(createFolderRecords(data.api))
     await Promise.all([confirmations.set(root, nord), confirmations.set(other, sued)])
     expect(data.read()).toEqual({ connections: { [root]: nord, [other]: sued } })
   })
 
   it('unlesbare oder ungültige Daten bestätigen nichts', async () => {
     const saveData = async () => ({ saved: true }) as const
-    const broken = createConfirmations({ loadData: async () => ({ reason: 'unreadable' }), saveData })
+    const over = (data: ExtensionData) => createConfirmations(createFolderRecords(data))
+    const broken = over({ loadData: async () => ({ reason: 'unreadable' }), saveData })
     expect(await broken.of(root)).toBeUndefined()
-    const thrown = createConfirmations({ loadData: () => Promise.reject(new Error('zu')), saveData })
+    const thrown = over({ loadData: () => Promise.reject(new Error('zu')), saveData })
     expect(await thrown.of(root)).toBeUndefined()
-    const foreign = createConfirmations({
+    const foreign = over({
       loadData: async () => ({ data: { connections: { [root]: { organization: 'x' } } } }),
       saveData
     })

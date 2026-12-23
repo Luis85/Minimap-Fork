@@ -1,5 +1,5 @@
 /** Warum ein Zugriff auf Azure DevOps nicht ging (azure-devops/02, ADR 0050): die geschlossene Menge des Ports `AzureDevOps`. */
-const azureReasons = [
+export const azureReasons = [
   'program-missing',
   'extension-missing',
   'signed-out',
