@@ -47,4 +47,16 @@ Vom Nutzer am 23.12.2026 mit dem Entwurf angenommen:
 
 ## Reihenfolge
 
-71 und 72 zuerst, daneben 75. Dann 73 und 74, darauf 76 und 77. 78 zuletzt, zusammen mit [54](../issues/54-agenten-api-bereich-workflows.md).
+71 und 72 zuerst, daneben 75. Dann 73 und 74, darauf 76 und 77. 78 zuletzt.
+
+## Festlegungen für den Bau
+
+Damit die Tickets nebeneinander entstehen können:
+
+- **Ereignisse (71):** `pull-requests.label-added`, `.opened`, `.ready-for-review`, `.checks-finished`, `.review-submitted`, `.merged`. Jede Nutzlast trägt `environment`, `number`, `branch`, `base` und `commit` (Kopf des Pull Requests), dazu `label`, `result: 'passed' | 'failed'` oder `verdict: 'approved' | 'changes'`. Titel, Beschreibung und Kommentare stehen nie darin (Entscheidung 7). Ein Pull Request, der ohne Entwurfsstatus angelegt wird, meldet `opened` und `ready-for-review`.
+- **Eingaben (72):** Der Auslöser `kind: 'event'` bekommt `inputs`, eine Zuordnung vom Namen eines Startfelds auf ein Feld der Nutzlast. Die Felder und ihre Typen kommen aus dem Schema des Ereignisses.
+- **Abschluss (73):** `completion` eines Agentenschritts bekommt neben der Bestätigung eine Liste prüfbarer Bedingungen mit Frist. Mehrere gelten gemeinsam.
+- **Autopilot (74, 76):** Zustand und Freigabe bleiben in der Aktivierung (`src/main/workflows/triggers/storage.ts`). Rechte und `parallel` gehören dazu.
+- **Vorschlag (78):** Eigener Anwendungsfall im Katalog der Agenten-API. Er hängt nicht mehr an [54](../issues/54-agenten-api-bereich-workflows.md), weil der Katalog schon besteht und keine der dortigen Operationen gebraucht wird.
+
+Wellen: 71, 72, 75 · 73, 74 · 76 · 77, 78.
