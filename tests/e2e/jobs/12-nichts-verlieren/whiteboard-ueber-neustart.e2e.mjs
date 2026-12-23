@@ -34,9 +34,9 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       })
 
       await test.step('Mit dem Stift einen Strich und mit dem Pfeil einen Pfeil ziehen', async () => {
-        for (const [name, y] of [
-          ['Stift', -60],
-          ['Pfeil', 40]
+        for (const { name, y } of [
+          { name: 'Stift', y: -60 },
+          { name: 'Pfeil', y: 40 }
         ]) {
           await tool(name).click()
           await pointer.moveTo(overApp(), { x: -120, y })

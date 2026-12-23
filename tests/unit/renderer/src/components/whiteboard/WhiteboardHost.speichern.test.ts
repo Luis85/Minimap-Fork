@@ -141,7 +141,7 @@ describe('Leeres Whiteboard schließen (app-whiteboards/05)', () => {
     const { store, editing, press, name, answers, wrapper, surface, saveButton } = await drawn()
     answers.push(file())
     const word = wrapper.get('.tools [role="status"]')
-    saveButton().element.focus()
+    ;(saveButton().element as HTMLElement).focus()
     await saveButton().trigger('click')
     expect(wrapper.find('.whiteboard-save button.close').attributes('aria-label')).toBe('Dialog schließen')
     await name('Skizze')
