@@ -151,7 +151,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.status-changed", {
-    state: "conflict" | "clean" | "changes" | "operation";
+    state: "conflict" | "changes" | "clean" | "operation";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
 }> | CoreEventEntry<"git.upstream-changed", {
@@ -205,7 +205,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     base: string & v.Brand<"BranchName">;
     commit: string & v.Brand<"CommitHash">;
 }> | CoreEventEntry<"pull-requests.review-submitted", {
-    verdict: "changes" | "approved";
+    verdict: "approved" | "changes";
     environment: string & v.Brand<"AbsolutePath">;
     number: string & v.Brand<"PullRequestNumber">;
     branch: string & v.Brand<"BranchName">;
