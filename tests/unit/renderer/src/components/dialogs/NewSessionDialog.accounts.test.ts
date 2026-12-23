@@ -205,6 +205,7 @@ describe('Anmelden im Startdialog (Q18, D14)', () => {
       expect.objectContaining({ id: 'claude:arbeit', action: 'sign-in', method: 'subscription' })
     )
     expect(field().attributes('disabled')).toBeDefined()
+    expect(blocked(wrapper)).toBe(true)
     await finish({ done: true, state: signedIn })
     expect(started()).toEqual([
       expect.objectContaining({ name: 'Plan', prompt: 'Prüfen', account: 'claude:arbeit', providerId: 'claude' })

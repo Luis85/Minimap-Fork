@@ -45,7 +45,8 @@ function setup(preset?: DialogPreset, selected: ProviderTarget = terminal) {
         located: (target) => target,
         account: undefined,
         signingIn: state.signingIn,
-        signInDone: () => true
+        signInDone: () => true,
+        reason: undefined
       },
       moveTicket: false,
       link: undefined,

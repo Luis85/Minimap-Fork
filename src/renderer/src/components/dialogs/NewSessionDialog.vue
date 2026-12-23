@@ -8,7 +8,7 @@ import { emptyNewSessionInput } from '../../sessions/new-session-form'
 import { useNewSessionStart } from '../../composables/use-new-session-start'
 import { shortcutsFor } from '../../menus/shortcuts'
 import AppIcon from '../ui/AppIcon.vue'
-import ErrorDetails from '../ui/ErrorDetails.vue'
+import StartFormFailure from './StartFormFailure.vue'
 import SessionStartFolder from './SessionStartFolder.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import LinkSearch from '../sessions/LinkSearch.vue'
@@ -47,7 +47,7 @@ const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticke
 const target = useSessionTarget(props.preset)
 const { kind, key, choices, selected, loaded, native, direct, offer } = target
 const accountChoice = useAccountChoice(selected)
-const { accounts, id: accountId, visible: severalAccounts, reason: accountReason, signingIn } = accountChoice
+const { accounts, id: accountId, visible: severalAccounts, signingIn } = accountChoice
 const providers = useProviderSettingsStore()
 const sidebar = useSidebarActions()
 const launchDirect = useDirectStart()
@@ -109,6 +109,7 @@ const {
   targetStatus,
   securing,
   startBlocked,
+  blockedReason,
   directPending,
   directFailure,
   submit,
@@ -186,10 +187,7 @@ function openProviderSettings() {
     </header>
     <div class="fields">
       <TicketPreset v-if="ticket" :ticket="ticket" />
-      <div v-if="terminalFailure" class="failure" role="alert">
-        {{ terminalFailure.text }}
-        <ErrorDetails :error="terminalFailure" />
-      </div>
+      <StartFormFailure :failure="terminalFailure" />
 
       <!-- Der Auftrag bleibt beim Wechsel von Anbieter und Art erhalten. -->
       <label class="field">
@@ -306,8 +304,8 @@ function openProviderSettings() {
     <NewSessionActions
       :show-reset="showReset"
       :preparing="preparing"
-      :start-blocked="startBlocked || signingIn"
-      :start-hint="accountReason ?? startHint"
+      :start-blocked="startBlocked"
+      :start-hint="blockedReason"
       :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
       :full-pending="fullPending"
@@ -355,12 +353,6 @@ function openProviderSettings() {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.failure {
-  margin: 0;
-  color: var(--red);
-  overflow-wrap: anywhere;
 }
 
 /* Aussehen der Felder: styles/fields.css. */

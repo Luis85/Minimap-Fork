@@ -56,6 +56,8 @@ interface StartInputs {
     /** Das Konto für die Anfrage im Terminal; ohne Wahl nennt sie keins, der Hauptprozess nimmt das Standardkonto. */
     account: Value<Pick<AccountView, 'id'> | undefined>
     signingIn: Ref<boolean>
+    /** Warum das Konto nicht starten kann, als Wort. */
+    reason: Value<string | undefined>
     signInDone: (state: AccountState | undefined) => boolean
   }
   moveTicket: Value<boolean>
@@ -143,9 +145,12 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
   const terminalBlocked = () =>
     !toValue(inputs.ready) || toValue(inputs.selectedProviderBlocked) || toValue(inputs.invalidChoice)
   const agentReady = () => signsIn.value || !!inputs.agent()?.canStart
+  const accountBlocked = () => toValue(inputs.account.readiness) === 'blocked' || inputs.account.signingIn.value
+  /** Steht als Tooltip am Knopf. */
+  const blockedReason = computed(() => toValue(inputs.account.reason) ?? toValue(inputs.startHint))
   const startBlocked = computed(() =>
     isStartBlocked({
-      accountBlocked: toValue(inputs.account.readiness) === 'blocked',
+      accountBlocked: accountBlocked(),
       incompatible: incompatible.value,
       unconfirmed: !!requirement && !confirmed.value,
       mode: startMode({ native: native(), direct: direct() }),
@@ -219,6 +224,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     chat,
     targetStatus,
     startBlocked,
+    blockedReason,
     directPending,
     securing,
     directFailure,
