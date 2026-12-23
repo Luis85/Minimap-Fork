@@ -6,7 +6,7 @@ import { isAccountHold, type AccountHoldReason } from '../../shared/cli-calls/ty
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { SessionId } from '../../shared/brands'
 import type { ClaudeCli } from '../ports/claude-cli'
-import type { UnattendedAccount } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 import type { PromptRequest } from '../workflows'
 
 type Request = Pick<PromptRequest, 'environment' | 'cwd' | 'pastLimit'>

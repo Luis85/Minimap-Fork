@@ -6,7 +6,7 @@ import { targets } from '@src/shared/provider-settings'
 import { instanceId, providerTarget } from '@src/shared/sessions/provider-target'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
-import type { AccountHold } from '@src/main/providers'
+import type { AccountHold } from '@src/main/ports/unattended-account'
 import { workflowAccounts } from '@src/main/app/workflow-account'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 

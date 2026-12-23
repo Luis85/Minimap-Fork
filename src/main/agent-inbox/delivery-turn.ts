@@ -12,7 +12,7 @@ import { turnPrompt, type turnDeadline } from './delivery-policy'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
-import type { UnattendedAccount } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 export type TurnOutcome = { decision: TurnDecision } | { reason: DeliveryReason }
 

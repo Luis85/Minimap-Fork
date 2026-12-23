@@ -19,7 +19,8 @@ import { workflowAccounts } from './workflow-account'
 import type { WorkflowAgents } from './workflow-agents'
 import { nativePrompts } from './workflow-native-delivery'
 import type { NativeSessions } from '../sessions'
-import type { ProviderPolicy, UnattendedAccount } from '../providers'
+import type { ProviderPolicy } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 interface Parts {
   claimWriter: NativeFolders['claimWriter']

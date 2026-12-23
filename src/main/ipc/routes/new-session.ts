@@ -12,7 +12,7 @@ import {
   type NewSessionRequest,
   type WorktreeForm
 } from '../../../shared/new-session'
-import type { UnattendedAccount } from '../../providers'
+import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { ProviderStatusKeeper } from '../../claude-check'
 import type { Settings } from '../../settings'
 import type { SessionChoices } from '../../ports/session-choices'

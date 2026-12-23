@@ -4,7 +4,7 @@
  */
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 import type { ProviderPolicy } from './policy'
-import type { UnattendedAccount } from './unattended-account'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 export function accountTurns(
   accounts: Pick<UnattendedAccount, 'of'>,
