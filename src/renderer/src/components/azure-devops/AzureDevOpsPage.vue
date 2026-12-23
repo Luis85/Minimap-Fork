@@ -14,8 +14,7 @@ import { usePageHeading } from '../../composables/use-page-heading'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
-import AzureBacklog from './AzureBacklog.vue'
-import AzureConnect from './AzureConnect.vue'
+import AzureBody from './AzureBody.vue'
 import AzureOverwrite from './AzureOverwrite.vue'
 import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
@@ -29,9 +28,6 @@ const heading = useTemplateRef('heading')
 usePageHeading(heading)
 
 const connected = computed(() => (store.state?.kind === 'connected' ? store.state.connection : undefined))
-/** Die Datei nennt eine Verbindung, bestätigt oder nicht: Dann zeigt die Seite, was unter ihr im Projekt liegt. */
-const listed = computed(() => !!store.connection && !!list.items?.length)
-const empty = computed(() => connected.value && list.items && backlog.state?.fetched && !backlog.running)
 const asking = ref(false)
 
 function refresh(): void {
@@ -97,11 +93,7 @@ watch([() => store.state?.kind, () => !!backlog.running], async () => {
       <AzureStand v-if="connected" :connection="connected" />
       <AzureReason v-if="connected && store.reason" :reason="store.reason" />
     </header>
-    <div v-if="store.state" class="body">
-      <AzureConnect v-if="!connected" />
-      <AzureBacklog v-if="listed" :class="{ shared: !connected }" />
-      <p v-else-if="empty" class="notice" role="status">{{ t.azureDevOps.none }}</p>
-    </div>
+    <AzureBody v-if="store.state" />
     <AzureQuestion
       v-if="asking && connected"
       :title="t.azureDevOps.disconnectTitle"
@@ -119,9 +111,3 @@ watch([() => store.state?.kind, () => !!backlog.running], async () => {
     <AzureOverwrite v-if="backlog.question" :key="backlog.question.id" :question="backlog.question" />
   </section>
 </template>
-
-<style scoped>
-.shared {
-  margin-top: 24px;
-}
-</style>
