@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: ready
 ---
 
 # 62: Reste der Anbietertabelle: Modusnamen, Clickdummy, alte Namen
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Übrig aus 54.
 
@@ -28,3 +28,5 @@ stage: inbox
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.

@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: ready
 ---
 # 40: Port autopilotQuestions der Inbox prüfen oder entfernen
 
@@ -9,7 +9,7 @@ stage: backlog
 
 **Blocked by:** 27
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [spike-33](../research/spike-33.md) (Abschnitt „Rahmen (Gegenrichtung, F7)“, „Inbox → Autopilot“), [33](33-klaerung-autopilot-als-erweiterung.md) (Entscheidung 5), [27](27-pruef-domaene-des-workflows-von-der-inbox-loesen.md) (Prüf-Domäne des Workflows ohne Inbox), [spec.md](../spec.md) (Q11, Nachtrag 2026-12-20).
 
@@ -45,3 +45,5 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 2026-12-20: Angelegt aus der Klärung Autopilot (33, offene Frage 4 der Notiz spike-33) nach der Entscheidung des Nutzers für Variante (c). Plan folgt, wenn 27 umgesetzt ist und die offene Frage beantwortet ist.
 
 2026-12-21, Abgleich auf fa5c27469 (PR #289): nicht umgesetzt, nichts abgehakt, `stage` unverändert. Entscheidung 5 ist noch nicht vom Nutzer beantwortet. `git grep "AutopilotQuestionRuns\|autopilotQuestions\|autopilot-questions" -- src tests` liefert 25 Treffer, Port und E2E-Fake sind also unverändert da. Alle sieben Kriterien bleiben offen.
+
+2026-12-23, Nutzerentscheidung zu Entscheidung 5: (a) Der Port bleibt und wird angeschlossen, ein Lauf des Autopiloten kann mit einer Rückfrage in der Inbox anhalten. Entwurf und Umsetzung in PR #348.

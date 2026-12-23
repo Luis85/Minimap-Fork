@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: ready
 ---
 
 # 61: Zusatzvariablen neben einem Alias der Login-Shell
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Prüfung von 52, Kriterium 4 (Befund durch Lesen, nicht nachgestellt). Nur dieser Fall läuft über die Shell (ADR 0007).
 
@@ -25,3 +25,5 @@ Aus der Prüfung von 52, Kriterium 4 (Befund durch Lesen, nicht nachgestellt). N
   - Prüfung: standard · Unit-Test des Aufrufs, dazu der Lauf von Hand · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.

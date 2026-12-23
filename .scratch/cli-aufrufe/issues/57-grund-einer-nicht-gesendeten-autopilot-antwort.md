@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: ready
 ---
 
 # 57: Grund einer nicht gesendeten Autopilot-Antwort überall zeigen
@@ -10,7 +10,7 @@ stage: inbox
 
 **Blocked by:** erweiterungen/40
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Folgeticket von 53, Kriterium 2 (Nutzerentscheidung 2026-12-23). Der erste Teil hängt an der offenen Entscheidung 5 in `erweiterungen/40`: Der Port der Rückfrage hat im Kern keinen Adapter. Fällt der Port dort weg, entfällt dieser Teil.
 
@@ -28,3 +28,5 @@ Folgeticket von 53, Kriterium 2 (Nutzerentscheidung 2026-12-23). Der erste Teil 
   - Prüfung: standard · Unit-Test des Wächters ohne vorherigen Zustand „wartet auf Entscheidung“ · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.

@@ -1,5 +1,5 @@
 ---
-stage: clarify
+stage: ready
 ---
 
 # 63: Entscheidung: eigene Server in der Quota-Abfrage von Claude
@@ -8,7 +8,7 @@ stage: clarify
 
 **Type:** task
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 Aus der Prüfung von 55. Trägt der Nutzer dort eigene Server ein, bekommt die Abfrage sie; die Einstellungen zeigen dafür keine Folge, denn der Eintrag sagt `loosens: false`. Beim benachbarten `--strict-mcp-config` steht die Folge `own-servers`.
 
@@ -24,3 +24,5 @@ Aus der Prüfung von 55. Trägt der Nutzer dort eigene Server ein, bekommt die A
   - Prüfung: standard · `catalog.test.ts` · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): (a) `mcp-config` zeigt bei einem anderen Wert als der Vorgabe die Folge `own-servers`; der Wert bleibt einstellbar.

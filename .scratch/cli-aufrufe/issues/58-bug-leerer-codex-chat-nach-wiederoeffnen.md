@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: ready
 ---
 
 # 58: Bug: Leerer Codex-Chat lässt sich nach dem Wiederöffnen vermutlich nicht fortsetzen
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Messung zu Q43 (`research/codex-thread-profil.md`, „Offen“): `thread/resume` auf einen Thread ohne Turn scheitert bei codex-cli 0.175.0 mit „no rollout found“. Für das Wiederöffnen ist das nicht gemessen; zuerst nachstellen.
 
@@ -25,3 +25,5 @@ Aus der Messung zu Q43 (`research/codex-thread-profil.md`, „Offen“): `thread
   - Prüfung: standard · Unit-Test, dazu der Test am echten Server · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.

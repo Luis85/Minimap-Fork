@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: ready
 ---
 
 # 59: Ein Ablauf für die Bestätigung von „Ohne Rückfragen“
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Architekturprüfung vom 2026-12-23. Die Anzeige ist schon gemeinsam (`FullConfirmation.vue`), der wartende Zustand mit Bestätigen und Abbrechen nicht.
 
@@ -27,3 +27,5 @@ Aus der Architekturprüfung vom 2026-12-23. Die Anzeige ist schon gemeinsam (`Fu
   - Prüfung: standard · bestehende Tests ohne Änderung der Erwartung grün · manual
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.
