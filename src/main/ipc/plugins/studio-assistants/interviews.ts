@@ -1,3 +1,4 @@
+import type { PromptTextOf } from '../../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { interviews } from '../../../../shared/contract/interviews'
 import { messages } from '../../../../shared/i18n/current'
@@ -18,6 +19,8 @@ interface Parts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   dialog: Pick<DialogHost, 'message'>
+  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
+  promptText: PromptTextOf
   /** Die laufenden Züge über alle Fenster (`./turns.ts`); ohne zählt niemand mit. */
   turns?: Pick<Turns, 'track'>
 }
@@ -66,7 +69,7 @@ async function ask(parts: Parts, data: ResearchProfile, turn: Turn) {
     if ('reason' in approved) return approved
   }
   const result = await interviewTurn(
-    { provider, lease: parts.lease },
+    { provider, lease: parts.lease, promptText: parts.promptText },
     path,
     access.talk,
     access.initiative,

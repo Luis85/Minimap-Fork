@@ -85,7 +85,7 @@ export const inboxProfile = {
   targets: 'May write to',
   models: { default: 'Default', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Very high', max: 'Maximum' },
-  capabilities: { 'read-only': 'read only', edit: 'edit', full: 'own settings' },
+  capabilities: { 'read-only': 'read only', workspace: 'edit', full: 'own settings' },
   edit: 'Edit',
   openFile: 'Open file',
   save: 'Save',

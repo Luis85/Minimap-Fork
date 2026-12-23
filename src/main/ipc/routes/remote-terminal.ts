@@ -3,6 +3,7 @@ import type { TerminalScreen } from '../../../shared/terminal'
 import type { Session } from '../../../shared/session'
 import type { OpenEnvironment } from '../../ports/window-registry'
 import { deliverPrompt } from '../../terminal'
+import { bracketedPaste } from '../../../shared/prompts/encode/terminal'
 import { showsEmptyPrompt } from '../../../shared/rename/prompt-screen'
 import type { RemoteSources } from './remote-control'
 import type { RemoteView } from '../../ports/remote-control'
@@ -120,7 +121,7 @@ export function terminalAccess({ registry, list, terminals, permitted }: RemoteS
     }
     async function act(input: RemoteAction) {
       if (input.decision === 'key') return apply(input.sequence, undefined, keys[input.key])
-      if (input.decision === 'type') return apply(input.sequence, undefined, '\x1b[200~' + input.text + '\x1b[201~')
+      if (input.decision === 'type') return apply(input.sequence, undefined, bracketedPaste(input.text))
       return false
     }
     async function send(prompt: string, version: number) {

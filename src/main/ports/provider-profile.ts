@@ -11,8 +11,6 @@ export interface ProviderProfile {
   load(root: AbsolutePath, fallback: () => ProviderTarget): ProviderPreferences | undefined
   save(root: AbsolutePath, input: SavePreferences): Saved
   remember(root: AbsolutePath, target: ProviderTarget): Saved
-  executable(): string | null | undefined
-  setExecutable(file: string | undefined): Saved
   /** Ein nicht lesbarer Bestand sperrt alle Ordner, eine defekte Regel nur ihren Bereich. */
   rules(): [string, EnvironmentPolicy | undefined][] | undefined
 }

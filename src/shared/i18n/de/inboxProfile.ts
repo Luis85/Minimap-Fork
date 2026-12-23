@@ -86,7 +86,7 @@ export const inboxProfile = {
   targets: 'Darf schreiben an',
   models: { default: 'Standard', fable: 'Fable 5.2', opus: 'Opus 5.5', sonnet: 'Sonnet 5.5', haiku: 'Haiku 5.5' },
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
-  capabilities: { 'read-only': 'nur lesen', edit: 'bearbeiten', full: 'eigene Einstellungen' },
+  capabilities: { 'read-only': 'nur lesen', workspace: 'bearbeiten', full: 'eigene Einstellungen' },
   edit: 'Bearbeiten',
   openFile: 'Datei öffnen',
   save: 'Speichern',

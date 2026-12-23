@@ -20,7 +20,8 @@ export async function checkStart(probes: Record<Problem, () => Promise<boolean>>
 export function inspectStart(parts: AppParts, root: string, directory: string, log: Logger) {
   return checkStart({
     git: async () => (await parts.platform.gitSupport?.check())?.state === 'ready',
-    claude: async () => (await parts.platform.findClaude()).exitCode === 0,
+    // Die Programmsuche von Claude (cli-aufrufe/07), wie beim Start der App.
+    claude: async () => (await parts.agentPrograms.find('claude')) !== undefined,
     auth: async () => (await parts.logged(log).agentProvider.authStatus()) === 'signed-in',
     trust: () => trust(parts, root),
     offline: gitStartChecks(parts, root).reachable,

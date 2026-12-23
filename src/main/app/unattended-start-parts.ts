@@ -21,7 +21,7 @@ import { localTemplates, readTemplateLists, workflowConfigOf } from '../workflow
 /** Was der Start ohne Klick vom Zusammenbau bekommt: die Teile des Starts aus dem Dialog und mehr. */
 export interface UnattendedStartParts extends Omit<
   UnattendedStartDependencies,
-  'workflowConfigOf' | 'templatesOf' | 'language' | 'ownerOf' | 'autoModeHidden' | 'platform' | 'data'
+  'workflowConfigOf' | 'templatesOf' | 'language' | 'ownerOf' | 'autoModeHidden' | 'platform' | 'data' | 'prompts'
 > {
   platform: UnattendedStartDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   data: UnattendedStartDependencies['data'] & Pick<ClaudeData, 'autoModeHidden' | 'settingsVariables'>
@@ -29,6 +29,8 @@ export interface UnattendedStartParts extends Omit<
   appFiles: Pick<AppFiles, 'file'>
   local?: Connection | undefined
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /** Der eine Dienst der Prompttexte (cli-aufrufe/17): Bausteine der Vorlage mit den Abweichungen (23). */
+  prompts: NonNullable<UnattendedStartDependencies['prompts']>
   /** Merkt die Session als „automatisch“ (`markAutomatic` der Sessions-Daten); wirft nie. */
   markAutomatic(sessionId: SessionId): void
 }

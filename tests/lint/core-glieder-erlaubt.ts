@@ -51,7 +51,16 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       member: 'setupAllowed',
       reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
     },
-    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' }
+    { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
+    {
+      member: 'claudeCalls',
+      reason: 'Der Startdienst für den Commit-Vorschlag mit Claude (cli-aufrufe/02); die API v1 kennt keine Aufrufe.'
+    },
+    {
+      member: 'prompts',
+      reason:
+        'Prompttexte des Commit-Vorschlags mit den Abweichungen des Nutzers (cli-aufrufe/15); Innenleben des Kerns.'
+    }
   ],
   'system-monitor': [
     { member: 'ports.processMetrics', reason: 'Messwerte der Prozesse der App; die API v1 kennt keine Prozesse.' },
@@ -242,6 +251,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     {
       member: 'autopilotDecisions',
       reason: 'Entscheidungsläufe des Autopiloten (Port `AutopilotDecisionRuns`, Q94); Innenleben des Workflows.'
+    },
+    {
+      member: 'prompts',
+      reason: 'Prompttexte der Zustellung mit den Abweichungen des Nutzers (cli-aufrufe/18); Innenleben des Kerns.'
     }
   ],
   // Die Interaktionsseiten (agent-driven-interactions): Speicher im Profil, MCP-Server, Gäste und Übernahme ins Projekt.

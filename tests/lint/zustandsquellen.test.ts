@@ -20,6 +20,10 @@ const LISTENER_SETS: Record<string, string> = {
     'Der Sink meldet eine zu langsame Verbindung (Gegendruck); das ist keine Tatsache, nur Fluss.',
   'src/main/settings/settings.ts':
     'settings.onSet: Wert einer Einstellung, ein Zustand; Ursprung von extension.* (Liste in docs/ereignisse.md).',
+  'src/main/cli-calls/overrides.ts':
+    'callOverrides.onChanged: die Abweichungen der Aufrufe (cli-calls.json), ein Zustand, den der Kanal state cli-calls.changed trägt.',
+  'src/main/prompts/index.ts':
+    'prompts.onChanged: die Abweichungen der Prompttexte (prompts.json), ein Zustand, den der Kanal state prompts.changed trägt.',
   'src/main/i18n/index.ts': 'Die Sprache der App, ein Zustand für Menü und Fenster; kein Ereignis des Katalogs.',
   'src/main/claude-check/claude-ready.ts':
     'claudeReady.onChanged: ob Claude Code bereit ist, ein Zustand der App, den ein Kanal state trägt.',
