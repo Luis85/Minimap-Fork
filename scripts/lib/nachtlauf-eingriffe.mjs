@@ -6,7 +6,7 @@ import * as v from 'valibot'
 import { caseKey, messageSignature, stageOf, systemOf } from './nachtlauf.mjs'
 
 /** Ab so vielen gleichen Eingriffen je Lauf und System entsteht ein Issue, wie bei der Quarantäne ab zwei Fehlern. */
-export const INTERVENTION_MIN = 2
+const INTERVENTION_MIN = 2
 
 /**
  * @typedef {{ system: string, detail: string, kind: string, message: string, during: string }} Intervention
