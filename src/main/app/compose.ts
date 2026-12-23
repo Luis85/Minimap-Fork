@@ -35,9 +35,9 @@ import {
   legacySafeMode,
   registeredChat
 } from './provider-registry'
-import { createCliCallOverrides, createProgramLookup, withStoredOverrides } from '../cli-calls'
+import { createCliCallOverrides, createProgramLookup } from '../cli-calls'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
-import type { LocateProgram } from '../ports/agent-cli'
+import { laterPrograms } from './call-host-parts'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -98,17 +98,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
   const promptsLater = () => prompts
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit dem Profil; erst ein Start fragt sie.
-  const locate: LocateProgram = (provider) => programs.locate(provider)
+  const located = laterPrograms(() => programs)
   // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
   const stored: StoredOverrides = (path) => callOverrides.of(path)
+  // Der eine Startdienst für Menü, Terminal, Commit-Vorschlag und Kontingent (cli-aufrufe/45).
+  const claudeCalls = parts.claudeCalls(stored, located)
   const environment = mcpEndpoint.environment
-  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, locate, stored)
+  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, located, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
-  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
+  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms(appFiles), log, stored })
   const callOverrides = createCliCallOverrides({
     file: profile.calls.cliCalls,
     log,
@@ -143,13 +145,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           ...endpointParts,
           serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
         },
+        claudeCalls,
         programs,
         overrides: callOverrides
       },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
-  const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -347,7 +349,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     providers,
     broadcast,
-    locate,
+    locate: programs.locate,
     checked: runtimes.checked
   })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus

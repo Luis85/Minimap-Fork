@@ -1,5 +1,6 @@
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import { safeStorage } from 'electron'
+import type { CallPrograms } from '../../ports/agent-cli'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import { createAccess } from '../codex/access'
 import { planModels } from '../codex/catalogue'
@@ -12,8 +13,8 @@ import type { SessionServerFor } from '../../../shared/agent-api/session-server'
 
 export function codexProvider(
   { platform, root, version }: { platform: string; root: string; version: string },
-  /** Das Programm aus der einen Programmsuche (cli-aufrufe/07). */
-  find: () => Promise<string | undefined>,
+  /** Die eine Programmsuche (cli-aufrufe/07, 49). */
+  programs: CallPrograms,
   owners?: CheckoutOwners,
   environment?: () => Readonly<Record<string, string>>,
   agentApi?: SessionServerFor,
@@ -25,7 +26,7 @@ export function codexProvider(
     access: createAccess(credentials, planLogin(electronShell.openUrl)),
     isolatedProfile: credentials.matches,
     models: planModels,
-    server: localServer(platform, root, find, 'approval', owners, environment, agentApi, stored),
+    server: localServer(platform, root, programs, 'approval', owners, environment, agentApi, stored),
     version
   })
 }

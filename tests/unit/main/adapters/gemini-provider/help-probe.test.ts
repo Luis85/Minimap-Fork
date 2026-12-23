@@ -1,9 +1,8 @@
 /**
- * Die Probe `agy --help` (cli-aufrufe/05, Q9): je Programm und Version einmal gefragt; ein Zusatzargument, das die
+ * Die Probe `agy --help` (cli-aufrufe/05, Q9) aus der Programmsuche (cli-aufrufe/49, `programs.test.ts`): Ein Zusatzargument, das die
  * Hilfe nicht nennt, startet keinen Turn (`flag-unknown`); ohne lesbare Hilfe ist es nicht prüfbar und startet.
  */
 import { expect, it, vi } from 'vitest'
-import { createGeminiCli, type GeminiCliRunOutput } from '@src/main/adapters/gemini-provider/cli'
 import { geminiTurns, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
 import { launchCliCalls } from '@tests/fakes/cli-calls'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
@@ -11,33 +10,6 @@ import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 
 const HELP = 'Usage: agy [options]\n  --model <id>\n  --add-dir <path>\n  --print=<prompt>\n'
-const ok = (stdout: string): GeminiCliRunOutput => ({ ok: true, stdout, stderr: '', exitCode: 0 })
-
-it('fragt --help je Programm und Version einmal und liest die Hilfe ohne ANSI', async () => {
-  let version = '1.5.30'
-  const run = vi.fn(async (_binary: string, args: readonly string[]) =>
-    ok(args[0] === '--version' ? version : '\u001b[1m' + HELP + '\u001b[0m')
-  )
-  const cli = createGeminiCli({ findBinary: async () => '/agy', run })
-  expect(await cli.help()).toBe(HELP.trim())
-  expect(await cli.help()).toBe(HELP.trim())
-  const helpCalls = () => run.mock.calls.filter(([, args]) => args[0] === '--help')
-  expect(helpCalls()).toEqual([['/agy', ['--help'], { timeoutMs: 10_000 }]])
-  version = '1.6.0'
-  await cli.help()
-  expect(helpCalls()).toHaveLength(2)
-})
-
-it('liefert ohne lesbare Hilfe nichts (nicht prüfbar)', async () => {
-  const failing = createGeminiCli({
-    findBinary: async () => '/agy',
-    run: async () => ({ ok: true, stdout: '', stderr: 'nope', exitCode: 2 })
-  })
-  expect(await failing.help()).toBeUndefined()
-  const missing = createGeminiCli({ findBinary: async () => undefined })
-  expect(await missing.help()).toBeUndefined()
-})
-
 const input: TurnInput = {
   cwd: absolutePath('/projekt'),
   threadId: 'faden',

@@ -1,5 +1,5 @@
 /**
- * Das Kontingent je Anbieter. Das Programm kommt aus der einen Programmsuche (`LocateProgram`, cli-aufrufe/07):
+ * Das Kontingent je Anbieter. Das Programm kommt aus der einen Programmsuche (`CallPrograms`, cli-aufrufe/07, 49):
  * dasselbe `codex` und `agy` wie für Chat, Terminal und Turns, mit gewähltem Pfad.
  */
 import { execFile } from 'node:child_process'
@@ -10,17 +10,18 @@ import { callTemplate } from '../../../shared/cli-calls/template'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
-import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
+import type { CallPrograms, CliCalls } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import type { PlatformId } from '../../ports/host-platform'
 import { programLaunch } from '../agent-programs/batch-launch'
-import { createGeminiCli } from '../gemini-provider/cli'
 import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
+type QuotaPrograms = Pick<CallPrograms, 'locate' | 'help'>
+
 /** Der Pfad des Programms; ohne Fund oder bei unpassendem gewähltem Pfad keiner. */
-async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') {
+async function fileOf({ locate }: QuotaPrograms, provider: 'codex' | 'antigravity') {
   const found = await locate(provider)
   return 'reason' in found ? undefined : found.file
 }
@@ -29,15 +30,10 @@ async function fileOf(locate: LocateProgram, provider: 'codex' | 'antigravity') 
  * `agy usage --json` aus dem Weg `antigravity.quota` des Katalogs (cli-aufrufe/05); erbt die Umgebung. Mit
  * Zusatzargumenten wie die übrigen Wege von `agy` gegen `agy --help` geprüft (`flag-unknown`, Q9).
  */
-async function antigravity(
-  locate: LocateProgram,
-  signal: AbortSignal,
-  stored: StoredOverrides,
-  help: () => Promise<string | undefined>
-) {
-  const file = await fileOf(locate, 'antigravity')
+async function antigravity(programs: QuotaPrograms, signal: AbortSignal, stored: StoredOverrides) {
+  const file = await fileOf(programs, 'antigravity')
   const overrides = stored('antigravity.quota')
-  const known = overrides.extra?.length ? await help() : undefined
+  const known = overrides.extra?.length ? await programs.help('antigravity.quota') : undefined
   // Vorlagenvariablen der Zusätze mit Datum und Sprache der App (cli-aufrufe/35, Q26).
   const plan = composeCall('antigravity.quota', overrides, {
     values: {},
@@ -61,7 +57,7 @@ async function antigravity(
 }
 
 export function accountQuotas(
-  locate: LocateProgram,
+  programs: QuotaPrograms,
   /** Das System des Starts, wie es der Katalog für `codex.quota` braucht. */
   system: PlatformId,
   /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
@@ -69,21 +65,19 @@ export function accountQuotas(
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über den Startdienst. */
   stored: StoredOverrides = () => ({})
 ): AccountQuota[] {
-  // `agy --help` je Programm und Version einmal, wie bei Turns und Terminal.
-  const agy = createGeminiCli({ findBinary: () => fileOf(locate, 'antigravity'), stored })
   return [
     { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
     {
       id: 'codex',
       async read(signal) {
-        const file = await fileOf(locate, 'codex')
-        return file ? codexQuota(file, signal, system, stored('codex.quota')) : []
+        const file = await fileOf(programs, 'codex')
+        return file ? codexQuota(file, signal, system, stored('codex.quota'), programs.help) : []
       }
     },
     {
       id: 'antigravity',
-      installed: async () => !!(await fileOf(locate, 'antigravity')),
-      read: (signal) => antigravity(locate, signal, stored, () => agy.help())
+      installed: async () => !!(await fileOf(programs, 'antigravity')),
+      read: (signal) => antigravity(programs, signal, stored)
     }
   ]
 }

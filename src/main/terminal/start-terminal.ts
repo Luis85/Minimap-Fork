@@ -37,7 +37,7 @@ export const COLLECTED_LIMIT = 64 * 1024
  * Gibt die App ihn nach dem harten Beenden verloren, endet der Start mit 1.
  */
 export async function runInStartTerminal(
-  calls: Pick<CliCalls, 'terminal'> & Partial<Pick<CliCalls, 'terminalHelp'>>,
+  calls: Pick<CliCalls, 'terminal'> & Partial<Pick<CliCalls, 'terminalReady'>>,
   call: TerminalCall,
   cwd: string,
   { size, connection }: StartScreen,
@@ -50,12 +50,11 @@ export async function runInStartTerminal(
   env?: Readonly<Record<string, string>>
 ): Promise<ShellResult & { failure?: Failure }> {
   if (owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
-  // Zusatzargumente gegen `claude --help`, bevor die PTY startet (cli-aufrufe/08); ohne Zusätze oder mit frischer
-  // Hilfe startet sie ohne Warten.
-  const help = calls.terminalHelp?.('claude.terminal')
-  if (help) await help
-  if (help && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
-  const command = calls.terminal('claude.terminal', call)
+  // Zusatzargumente gegen `claude --help`, bevor die PTY startet (cli-aufrufe/08); ohne Zusätze startet sie ohne Warten.
+  const asked = calls.terminalReady?.('claude.terminal')
+  const ready = asked && (await asked)
+  if (asked && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
+  const command = calls.terminal('claude.terminal', call, ready)
   // Der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08); gestartet wird nichts.
   if ('reason' in command) return { stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) }
   return new Promise((resolve) => {

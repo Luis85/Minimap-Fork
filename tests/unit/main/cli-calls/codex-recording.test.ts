@@ -12,6 +12,8 @@ import { dirname, join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { agentPrograms } from '@src/main/adapters/agent-programs'
+import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
 import { probeProtocol } from '@src/main/adapters/codex/protocol'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
@@ -110,18 +112,20 @@ afterEach(() => {
 })
 
 /** Prüft die Installation wie heute; die Protokollprobe liefert ohne Schemadateien „blocked“, also ein Ersatz. */
-async function server(version = '0.175.0', session = false) {
+async function server(release = '0.175.0', session = false) {
   execFile.mockImplementation((_file, args: string[], _options, done) => {
-    if (args[0] === '--version') return done(null, { stdout: 'codex-cli ' + version + '\r\n' })
+    if (args[0] === '--version') return done(null, { stdout: 'codex-cli ' + release + '\r\n' })
     done(null, { stdout: '' })
   })
   mkdtemp.mockResolvedValue(schema)
   readFile.mockImplementation(async (path: string) => JSON.stringify(protocolDocument(path)))
   const agentApi = () => ({ server: minimap, variables: agentVariables, end: vi.fn() })
+  const platform = { id: 'win32' as const, shellVariables: async () => ({}), locateClaude: async () => undefined }
+  const { version, help } = agentPrograms(platform, undefined, root)
   const checked = await localServer(
     'win32',
     root,
-    async () => codex,
+    programsOver({ find: async () => ({ file: codex }), version, help }),
     'approval',
     undefined,
     () => endpoint,

@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createCliCalls, type ReadBranches } from '@src/main/cli-calls'
-import { codexCall } from '@src/main/adapters/codex/call'
+import { codexCall, codexProbe } from '@src/main/adapters/codex/call'
+import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
 import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
 import type { AgentCli } from '@src/main/ports/agent-cli'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
@@ -78,8 +79,8 @@ async function viaCodex(path: CallPath, overrides: PathOverrides): Promise<Compo
   const [platform] = (path.systems?.[0] ?? 'linux-x64').split('-')
   const system = { ...requestOf(path, overrides) }
   const id = path.id as Parameters<typeof codexCall>[0]
-  // Das Programm gibt es hier nicht: Ohne lesbare Hilfe gilt „nicht prüfbar“.
-  return codexCall(id, '/nicht/da/codex', system, platform!, { cwd, branches })
+  // Ohne Programmsuche keine Hilfe: Dann gilt „nicht prüfbar“.
+  return codexCall(id, system, platform!, { cwd, branches })
 }
 
 async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promise<Composed> {
@@ -104,7 +105,29 @@ async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promis
   }
 }
 
-/** Kontingent und Proben ohne Startdienst: wie `quota/index.ts`, mit Datum und Sprache der App. */
+/** Eine Probe von Codex, wie App Server und Protokollprobe sie zusammensetzen. */
+async function viaCodexProbe(path: CallPath, overrides: PathOverrides): Promise<Composed> {
+  return codexProbe(requestOf(path, {}).values, undefined, overrides)
+}
+
+/** Eine Probe von `agy` über den echten Runner bis zum Prozess, den der Test festhält. */
+async function viaAgyProbe(path: CallPath, overrides: PathOverrides): Promise<Composed> {
+  let started: Composed = { reason: 'value-invalid' }
+  const cli = createGeminiCli({
+    findBinary: async () => '/bin/agy',
+    stored: () => overrides,
+    run: async (_binary, args, options) => {
+      const env = Object.entries(options?.env ?? {}).filter((pair): pair is [string, string] => pair[1] !== undefined)
+      const variables = Object.fromEntries(env)
+      started = { path: path.id, provider: path.provider, mode: path.mode, args, env: variables, stdin: '' }
+      return { ok: true, stdout: '', stderr: '', exitCode: 0 }
+    }
+  })
+  await cli.authStatus()
+  return started
+}
+
+/** Kontingent ohne Startdienst: wie `quota/index.ts`, mit Datum und Sprache der App. */
 async function viaApp(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   const { overrides: given = {}, ...perCall } = requestOf(path, overrides)
   return composeCall(path.id, given, { ...perCall, template: callTemplate(undefined) })
@@ -114,10 +137,10 @@ const ENTRY: Record<string, (path: CallPath, overrides: PathOverrides) => Promis
   'codex.chat': viaCodex,
   'codex.terminal': viaCodex,
   'codex.quota': viaCodex,
-  'codex.probe': viaCodex,
+  'codex.probe': viaCodexProbe,
   'antigravity.terminal': viaAgyTerminal,
   'antigravity.quota': viaApp,
-  'antigravity.probe': viaApp
+  'antigravity.probe': viaAgyProbe
 }
 
 const between = (args: readonly string[]) => args.slice(args.indexOf('ANFANG') + 1, args.lastIndexOf('ENDE'))

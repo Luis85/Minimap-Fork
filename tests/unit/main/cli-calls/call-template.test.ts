@@ -121,7 +121,6 @@ describe('Anbieter, die selbst zusammensetzen (Q26)', () => {
     const env = [{ name: 'TAG', value: '{{datum}}' }]
     const quota = await codexCall(
       'codex.quota',
-      '/nicht/da',
       { values: {}, input: { kind: 'rpc-items', value: '' }, overrides: { env } },
       'linux'
     )
@@ -129,7 +128,7 @@ describe('Anbieter, die selbst zusammensetzen (Q26)', () => {
     expect(quota.env).toMatchObject({ TAG: today })
     const input = { kind: 'argument', value: 'x' } as const
     const overrides = { env: [{ name: 'ORT', value: '{{umgebung}}' }] }
-    const started = await codexCall('codex.terminal', '/nicht/da', { values: {}, input, overrides }, 'win32', { cwd })
+    const started = await codexCall('codex.terminal', { values: {}, input, overrides }, 'win32', { cwd })
     if ('reason' in started) throw new Error(started.reason)
     expect(started.env).toMatchObject({ ORT: cwd })
   })

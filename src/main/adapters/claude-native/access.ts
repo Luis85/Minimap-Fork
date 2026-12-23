@@ -9,14 +9,14 @@ import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudeProcess } from '../../ports/claude-cli'
 import type { NativePrintResult } from './request'
 
-/** Proben und Anmeldung über den Startdienst (`claude.probe`, cli-aufrufe/03). */
-export type Probes = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'overrides'>>
+/** Der Startdienst: die Anmeldung (`claude.probe`, cli-aufrufe/03), Version und Hilfe aus seiner Programmsuche (49). */
+export type Probes = Pick<CliCalls, 'start' | 'programs'> & Partial<Pick<CliCalls, 'overrides'>>
 /** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
 
 /** Eine Probe; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält seinen Grund (cli-aufrufe/08). */
 export async function probePrint(
-  probes: Probes,
+  probes: Pick<CliCalls, 'start'>,
   values: CallValues,
   options: AgentCliOptions,
   stdout: (text: string) => void

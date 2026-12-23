@@ -6,6 +6,7 @@ import type { ClaudeData } from '../../ports/claude-data'
 import type { Logger } from '../../ports/logger'
 import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
+import type { CliCalls } from '../../ports/agent-cli'
 import { messages } from '../../../shared/i18n/current'
 import { timeOperation } from '../../../shared/util/timing'
 import type { Sessions } from '../../sessions'
@@ -131,10 +132,12 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  // Zusatzargumente gegen `claude --help`, bevor die PTY startet, wie beim Start im Terminal (cli-aufrufe/45).
+  const ready = await dependencies.claudeCalls?.terminalReady('claude.terminal')
   const permission = () =>
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
-  return permission() ?? { id: sessionId, attachId, cwd: root, permission }
+  return permission() ?? { id: sessionId, attachId, cwd: root, permission, ...(ready && { ready }) }
 }
 
 function attachFailure(
@@ -153,6 +156,8 @@ function attachFailure(
 export interface TerminalDependencies {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   pty: Pick<PtyPort, 'reconnect'>
+  /** Der Startdienst von Claude (cli-aufrufe/45); ohne ihn hängt eine Session ohne Prüfung an. */
+  claudeCalls?: Pick<CliCalls, 'terminalReady'>
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isHiddenSession'>>

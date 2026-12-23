@@ -8,6 +8,7 @@ import { createProgramLookup } from '@src/main/cli-calls'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import type { ProgramProvider } from '@src/shared/cli-calls/overrides'
+import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { failingAppData } from '@tests/fakes/app-data'
 
 const FIXTURES = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe/cli-calls-json')
@@ -35,11 +36,12 @@ function programs(
   auto: Partial<Record<ProgramProvider, string>> = {}
 ): AgentPrograms & { find: ReturnType<typeof vi.fn>; version: ReturnType<typeof vi.fn> } {
   return {
-    find: vi.fn(async (provider: ProgramProvider, chosen?: string) => {
-      const file = chosen ?? auto[provider]
+    find: vi.fn(async (provider: ProgramProvider) => {
+      const file = auto[provider]
       return file ? { file } : undefined
     }),
     version: vi.fn(async (_provider: ProgramProvider, file: string) => installed[file]),
+    help: async () => undefined,
     identity: async (file: string) => (file in installed ? file + '#1' : undefined)
   }
 }
@@ -105,7 +107,10 @@ describe('Gewählter Pfad je Anbieter', () => {
     expect(stored()).toEqual({ version: 1, programs: { claude: '/opt/claude' } })
     expect(found.chosen('claude')).toBe('/opt/claude')
     expect(await found.locate('claude')).toEqual({ file: '/opt/claude' })
-    expect(search.find).toHaveBeenLastCalledWith('claude', '/opt/claude')
+    expect(search.find).not.toHaveBeenCalled()
+    // „Erneut prüfen“ liest die Umgebung der Login-Shell neu und behält den gewählten Pfad (cli-aufrufe/48).
+    expect(await found.locate('claude', { fresh: true })).toEqual({ file: '/opt/claude' })
+    expect(search.find).toHaveBeenLastCalledWith('claude', { fresh: true })
     expect(await found.reset('claude')).toEqual({ saved: true })
     expect(found.chosen('claude')).toBeUndefined()
     expect(await found.locate('claude')).toEqual({ file: '/usr/bin/claude' })
@@ -177,15 +182,79 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
   it('nennt die Version des gefundenen Programms, je Stand der Datei einmal gefragt', async () => {
     const search = programs({ '/usr/bin/claude': '2.1.352 (Claude Code)\n' }, { claude: '/usr/bin/claude' })
     const found = lookup(search)
-    expect(await found.version('claude')).toBe('2.1.352')
-    expect(await found.version('claude')).toBe('2.1.352')
+    expect(await found.version('claude')).toEqual({ version: '2.1.352' })
+    expect(await found.version('claude')).toEqual({ version: '2.1.352' })
     expect(search.version).toHaveBeenCalledTimes(1)
   })
 
-  it('ohne Programm oder lesbare Version keine Version', async () => {
-    expect(await lookup(programs()).version('codex')).toBeUndefined()
-    const found = lookup(programs({ '/opt/agy': 'kaputt' }, { antigravity: '/opt/agy' }))
-    expect(await found.version('antigravity')).toBeUndefined()
+  it('ohne Programm oder lesbare Version der Grund; ein zu altes Codex nennt seine Version dazu', async () => {
+    expect(await lookup(programs()).version('codex')).toEqual({ reason: 'program-missing' })
+    const found = lookup(
+      programs(
+        { '/opt/agy': 'kaputt', '/opt/codex': 'codex-cli 0.174.9' },
+        { antigravity: '/opt/agy', codex: '/opt/codex' }
+      )
+    )
+    expect(await found.version('antigravity')).toEqual({ reason: 'program-incompatible' })
+    expect(await found.version('codex')).toEqual({ reason: 'program-incompatible', version: '0.174.9' })
+  })
+
+  it('ein Alias der Login-Shell hat keine Datei zum Prüfen (ADR 0007)', async () => {
+    const search = programs({ claude: '2.1.352 (Claude Code)' })
+    search.find.mockResolvedValue({ file: 'claude', shell: 'alias' })
+    const found = lookup(search)
+    expect(await found.version('claude')).toEqual({ reason: 'unsupported' })
+    expect(await found.help('claude.terminal')).toBeUndefined()
+    expect(search.version).not.toHaveBeenCalled()
+  })
+
+  it('eine gescheiterte Probe wird nicht gemerkt, gleichzeitige Fragen starten eine (cli-aufrufe/49)', async () => {
+    const search = programs({ '/bin/claude': '2.1.352 (Claude Code)' }, { claude: '/bin/claude' })
+    search.version.mockResolvedValueOnce(undefined)
+    const help = vi.fn(async (): Promise<string | undefined> => 'Usage: claude --model')
+    help.mockResolvedValueOnce('kein Flag').mockRejectedValueOnce(new Error('verweigert'))
+    const found = lookup({ ...search, help })
+    expect(await found.version('claude')).toEqual({ reason: 'unanswered' })
+    await Promise.all([found.version('claude'), found.version('claude')])
+    expect(search.version).toHaveBeenCalledTimes(2)
+    expect(await found.help('claude.chat')).toBeUndefined()
+    expect(await found.help('claude.chat')).toBeUndefined()
+    expect(await found.help('claude.chat')).toContain('--model')
+    // Eine Hilfe für alle Wege von Claude.
+    expect(await found.help('claude.terminal')).toContain('--model')
+    expect(help).toHaveBeenCalledTimes(3)
+  })
+
+  it('ein ausgetauschtes Programm und geänderte Abweichungen der Probe fragen neu (cli-aufrufe/49)', async () => {
+    const search = programs({ '/bin/claude': '2.1.352 (Claude Code)' }, { claude: '/bin/claude' })
+    const help = vi.fn(async () => 'Usage: claude --model')
+    let state = 'eins'
+    let probe: PathOverrides = {}
+    const found = createProgramLookup({
+      files: jsonCallFiles(data),
+      programs: { ...search, help, identity: async () => state },
+      log,
+      stored: (path) => (path === 'claude.probe' ? probe : {})
+    })
+    const ask = async () => {
+      await found.version('claude')
+      await found.help('claude.chat')
+      return [search.version.mock.calls.length, help.mock.calls.length]
+    }
+    expect(await ask()).toEqual([1, 1])
+    expect(await ask()).toEqual([1, 1])
+    state = 'zwei'
+    expect(await ask()).toEqual([2, 2])
+    probe = { extra: ['--debug'] }
+    expect(await ask()).toEqual([3, 3])
+  })
+
+  it('liest eine Ausgabe mit Farben und Zeilenenden von Windows', async () => {
+    const search = programs({ '/opt/codex': 'codex-cli 0.178.0\r\n' }, { codex: '/opt/codex' })
+    const help = async () => '\u001b[1mUsage: codex\u001b[0m\r\n  --enable <FEATURE>\r\n'
+    const found = lookup({ ...search, help })
+    expect(await found.version('codex')).toEqual({ version: '0.178.0' })
+    expect(await found.help('codex.chat')).toBe('Usage: codex\n  --enable <FEATURE>')
   })
 
   it('fragt die Hilfe je Weg beim Programm seines Anbieters, merkt sie und nimmt keine Ausgabe ohne Flag', async () => {

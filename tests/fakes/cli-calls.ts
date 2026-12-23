@@ -4,24 +4,36 @@
  */
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
-import type { AgentCli, CliCalls } from '@src/main/ports/agent-cli'
+import type { AgentCli, CallPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
 import type { TerminalCall } from '@src/shared/claude/claude-cli'
 import { composeCall } from '@src/shared/cli-calls/compose'
+import { claudePrograms } from './programs'
 
 /** Mit `stored` die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-export const cliCallsOn = (process: Partial<ClaudeProcess>, stored?: StoredOverrides): CliCalls =>
-  createCliCalls(claudeAgentCli(process), stored)
+export const cliCallsOn = (
+  process: Partial<ClaudeProcess>,
+  stored?: StoredOverrides,
+  programs: CallPrograms = claudePrograms(process, stored)
+): CliCalls => createCliCalls(claudeAgentCli(process), stored, undefined, programs)
 
-export const cliCallsOver = (printClaude: NonNullable<ClaudeProcess['printClaude']>): CliCalls =>
-  cliCallsOn({ printClaude })
+/** Mit `identity` der Stand des Programms, etwa wenn ein Test es austauscht (cli-aufrufe/49). */
+export const cliCallsOver = (
+  printClaude: NonNullable<ClaudeProcess['printClaude']>,
+  identity?: () => string
+): CliCalls =>
+  cliCallsOn(
+    { printClaude },
+    undefined,
+    claudePrograms({ printClaude }, undefined, identity && (async () => identity()))
+  )
 
 /** Ein Port, der nur über Pipes startet; `run` und `terminal` gibt es hier nicht. */
 export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })
 
 /** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
-export const launchCliCalls: (cli: AgentCli) => CliCalls = createCliCalls
+export const launchCliCalls = (cli: AgentCli): CliCalls => createCliCalls(cli)
 
 /**
  * Ein Start im Terminal, der die Argumente sieht, die der Startdienst aus dem Aufruf des Wegs `claude.terminal`

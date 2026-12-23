@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createCliCallOverrides, createCliCalls, withStoredOverrides } from '@src/main/cli-calls'
+import { createCliCallOverrides, createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { pipeOnly } from '@tests/fakes/cli-calls'
@@ -180,11 +180,11 @@ describe('Wirkung auf den nächsten Start (cli-aufrufe/29)', () => {
     expect(modeOf(spawn.mock.calls[2]![0].args)).toBe('default')
   })
 
-  it('auch über die nachgereichten Abweichungen des Zusammenbaus und mit eigenen des Aufrufs', async () => {
+  it('auch mit eigenen Abweichungen des Aufrufs', async () => {
     const overrides = service()
     overrides.set('claude.chat', mode('dontAsk'))
     const spawn = vi.fn<AgentCli['spawn']>(async () => ({ exitCode: 0, stderr: '' }))
-    const calls = withStoredOverrides(createCliCalls(pipeOnly(spawn)), (path) => overrides.of(path))
+    const calls = createCliCalls(pipeOnly(spawn), (path) => overrides.of(path))
     expect(calls.profile('claude.chat', { id: 'workspace' })?.['permission-mode']).toEqual({ value: 'dontAsk' })
     const own = { ...chat('workspace'), overrides: { entries: { 'no-chrome': 'absent' } } } as const
     await calls.start('claude.chat', own, options, () => {})

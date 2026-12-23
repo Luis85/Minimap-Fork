@@ -2,6 +2,8 @@ import type { OpenEnvironment } from '@src/main/ports/window-registry'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { routeHarness } from '@tests/support/route-harness'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { attachCommand } from '@src/main/adapters/claude-cli'
+import type { CliCalls } from '@src/main/ports/agent-cli'
 import type { AttachId, Backgrounded } from '@src/main/ports/claude-cli'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { Whereabouts } from '@src/main/sessions/activity'
@@ -28,8 +30,11 @@ export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => voi
 
 const id = aid
 
-/** Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. */
-export function world(terminalAllowed?: TerminalDependencies['terminalAllowed']) {
+/**
+ * Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. Mit `claudeCalls` entsteht der Befehl
+ * von `claude attach` über den Startdienst, wie im Zusammenbau.
+ */
+export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'], claudeCalls?: CliCalls) {
   const scopes = createConnectionScopes(vi.fn())
   const ptys = fakePtyPort()
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
@@ -53,7 +58,8 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
   const terminals = createTerminals({
     runtime,
     runtimeEnvironment: () => home.path,
-    attachSession: (id) => platform.claudeTerminal(['attach', id]),
+    attachSession: (id, cwd, ready) =>
+      claudeCalls ? attachCommand(claudeCalls, id, cwd, ready) : platform.claudeTerminal(['attach', id]),
     pty: ptys.port,
     log,
     scopeOf: scopes.scopeOf
@@ -66,6 +72,7 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'])
     terminals,
     log,
     pty: ptys.port,
+    ...(claudeCalls && { claudeCalls }),
     ...(terminalAllowed && { terminalAllowed })
   }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))

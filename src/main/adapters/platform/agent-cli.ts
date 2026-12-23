@@ -26,8 +26,8 @@ export function claudeAgentCli(process: Partial<ClaudeProcess>): AgentCli {
       }
     }),
     ...(claudeTerminal && {
-      terminal({ args, env }) {
-        const command = claudeTerminal(args)
+      terminal({ args, env }, program) {
+        const command = program === undefined ? claudeTerminal(args) : claudeTerminal(args, program)
         return Object.keys(env).length ? { ...command, env: { ...command.env, ...env } } : command
       }
     })

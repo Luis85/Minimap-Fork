@@ -6,8 +6,8 @@ import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
-import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
-import type { LocateProgram } from '../ports/agent-cli'
+import { noPrograms, type CliCallOverrides, type ProgramLookup } from '../cli-calls'
+import type { CliCalls, LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -161,12 +161,15 @@ export function composeProviders(
     environment,
     interactions,
     endpoint,
+    claudeCalls,
     programs,
     overrides
   }: {
     environment?: EndpointVariables
     interactions?: InteractionLaunch
     endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+    /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für das Kontingent. */
+    claudeCalls?: CliCalls | undefined
     /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
@@ -191,14 +194,14 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
-  const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
+  const search = programs ?? noPrograms
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, search, stored))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, locate, stored),
+    parts.directTerminal?.(preferences.codexTerminal, search, stored),
     parts.native.claude &&
       own(
         parts.native.claude(owners, environment, {
@@ -207,10 +210,11 @@ export function composeProviders(
           agentApi: agentApis?.claude,
           safeMode: claudeSafeMode,
           promptText,
-          stored
+          stored,
+          programs
         })
       ),
-    parts.accountQuotas?.(locate, stored)
+    claudeCalls && parts.accountQuotas?.(search, claudeCalls, stored)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -265,7 +269,7 @@ export function composeStartupStatus(parts: {
   locate: LocateProgram
 }) {
   const { platform, cli, log, providers, broadcast, locate } = parts
-  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude') }
+  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude', { fresh: true }) }
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false

@@ -4,6 +4,7 @@ import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
+import type { TerminalReady } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -81,7 +82,8 @@ export interface AgentSessions {
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
   /** `cwd`: der Ordner, in dem die PTY anhängt; Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
-  attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
+  /** `ready`: was der Startdienst vor dem Befehl geklärt hat (`CliCalls.terminalReady`, cli-aufrufe/45). */
+  attach(attachId: AttachId, cwd?: string, ready?: TerminalReady): SessionResult<TerminalCommand>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>

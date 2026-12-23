@@ -102,8 +102,8 @@ async function program(
 /** Ein gefundenes Programm mit seiner Version, wenn sie sich lesen lässt (cli-aufrufe/10). */
 async function withVersion<Reply extends object>(lookup: ProgramLookup, provider: ProgramProvider, found: Reply) {
   if (!('file' in found)) return found
-  const version = await lookup.version(provider)
-  return version === undefined ? found : { ...found, version }
+  const answer = await lookup.version(provider)
+  return 'reason' in answer ? found : { ...found, version: answer.version }
 }
 
 /** Je gespeichertem Zusatzargument sein Zustand gegen die Hilfe der CLI (Q18); ohne Zusätze oder Programme keiner. */

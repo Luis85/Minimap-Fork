@@ -69,9 +69,9 @@ export function claudeProvider(
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
       startInBackground: (...args) => cli.startInBackground(...args),
       resumeInBackground: (...args) => cli.resumeInBackground(...args),
-      attach(attachId, cwd) {
+      attach(attachId, cwd, ready) {
         try {
-          return { ok: true, value: attachCommand(calls, attachId, cwd) }
+          return { ok: true, value: attachCommand(calls, attachId, cwd, ready) }
         } catch (error) {
           return { ok: false, failure: failureOf(error) }
         }

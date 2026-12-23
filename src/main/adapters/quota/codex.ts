@@ -7,6 +7,7 @@ import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import type { CallPlan, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import { codexCall } from '../codex/call'
+import type { CallPrograms } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
 
 // Das CLI-Konto bleibt bei der CLI. Kein Zugriff auf auth.json und kein thread/start.
@@ -23,10 +24,12 @@ export function codexQuota(
   file: string,
   signal: AbortSignal,
   system: PlatformId,
-  overrides: PathOverrides = {}
+  overrides: PathOverrides = {},
+  /** Die Hilfe der Programmsuche vor einem Aufruf mit Zusatzargumenten. */
+  help?: CallPrograms['help']
 ): Promise<QuotaWindow[]> {
   const input = { kind: 'rpc-items', value: requests } as const
-  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, system)
+  const plan = codexCall('codex.quota', { values: {}, input, overrides }, system, { help })
   return plan instanceof Promise ? plan.then((ready) => read(file, ready, signal)) : read(file, plan, signal)
 }
 
