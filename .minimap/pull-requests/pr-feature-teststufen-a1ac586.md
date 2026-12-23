@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-teststufen-a1ac586"
 title: "Teststufen: billig im Entwurf, teurer bis zum Merge"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-23T14:45:59.997Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/teststufen"
 base: "main"
 worktree: ".claude/worktrees/feature-teststufen"
 created_at: "2026-12-23T14:45:59.997Z"
-updated_at: "2026-12-23T14:45:59.997Z"
-github: null
+updated_at: "2026-12-23T14:51:20.347Z"
+github:
+  number: 340
+  url: "https://github.com/MichaelKayos/Minimap/pull/340"
+  node_id: "PR_kwDOWAAyNc8AAAABZeuLMg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "ba410bf1733583ffe0e192b631babe82c97453e3"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 529
+  deletions: 0
+  changed_files: 17
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-23T14:51:16Z"
+  updated_at: "2026-12-23T14:51:19Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-23T14:51:20.347Z"
 ---
 
 # Teststufen: billig im Entwurf, teurer bis zum Merge
 
-`pr-feature-teststufen-a1ac586` · noch nicht auf GitHub · Stufe: design
+`pr-feature-teststufen-a1ac586` · [#340](https://github.com/MichaelKayos/Minimap/pull/340) · Stufe: design
 
 ## Worum es geht
 
@@ -63,5 +101,9 @@ Dieser Stand enthält nur Plan und Tickets, keine Änderung an CI oder Skripten.
 - Die Umsetzung wartet auf den Merge von [PR #332](https://github.com/MichaelKayos/Minimap/pull/332).
 - Die Zielwerte sind geschätzt.
 - `CI grün` als Pflichtprüfung kann nur der Eigentümer des Repositorys einstellen.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-teststufen-a1ac586 -->
 
 ## Kommentare
