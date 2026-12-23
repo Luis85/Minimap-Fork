@@ -22,7 +22,12 @@ function stop(): void {
 </script>
 
 <template>
-  <ModalDialog busy class="modal-dialog question-dialog sandbox-moving" aria-labelledby="sandbox-moving-title">
+  <ModalDialog
+    busy
+    return-focus
+    class="modal-dialog question-dialog sandbox-moving"
+    aria-labelledby="sandbox-moving-title"
+  >
     <header class="dialog-heading">
       <h1 id="sandbox-moving-title" tabindex="-1" autofocus>{{ t.sandbox.quit.closing }}</h1>
     </header>

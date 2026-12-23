@@ -75,6 +75,8 @@ export const workflowSkill = {
   placeholder:
     'Ersetze Platzhalter in spitzen Klammern durch den passenden Befehl dieses Projekts. Findest du ihn nicht, frag den Nutzer.',
   script: 'Führe dieses Skript mit Node aus:',
+  row: (path: string, heading: string) =>
+    `Füge in ${path} unter ${heading} genau eine Tabellenzeile mit der Entscheidung an:`,
   file: (path: string) => `Schreibe die Datei ${path} mit diesem Inhalt:`,
   ticket: (path: string) => `Lege das Ticket ${path} mit diesem Inhalt an:`,
   messageUser: 'Teile dem Nutzer mit:',
@@ -92,7 +94,7 @@ export const workflowSkill = {
   pull: (head: string, base: string, title: string) =>
     `Öffne einen Pull Request als Entwurf von ${head} nach ${base} mit dem Titel „${title}“.`,
   secrets: (names: string) => `Zugangsdaten: ${names}. Hier stehen nur die Namen, die Werte gibt dir der Nutzer.`,
-  rights: { 'read-only': 'nur lesen, nichts ändern', edit: 'Dateien ändern', full: 'volle Rechte' },
+  rights: { 'read-only': 'nur lesen, nichts ändern', workspace: 'Dateien ändern', full: 'volle Rechte' },
   isolation: { worktree: 'in einem eigenen Git-Worktree arbeiten', workspace: 'direkt im Projektordner arbeiten' },
   tokens: (count: number) => `höchstens ${count} Tokens`,
   cost: (amount: number) => `Kosten höchstens ${amount}`,

@@ -17,7 +17,11 @@ import type { NativeReason } from '../../shared/sessions/native-values'
 import type { Disposable } from './disposable'
 
 export type NativeReply<T> = { value: T } | Refused<NativeReason>
-export type SkillCatalog = NativeReply<string[]> & { versions?: { id: string; version: string }[] }
+export type SkillCatalog = NativeReply<string[]> & {
+  versions?: { id: string; version: string }[]
+  /** Skills des Projekts, deren Kopf sich nicht lesen lässt: sichtbar, aber nicht wählbar (workflows/69). */
+  unreadable?: string[]
+}
 type Emit = (event: NativeEvent) => void
 type Acknowledgement = Promise<NativeReply<true>>
 

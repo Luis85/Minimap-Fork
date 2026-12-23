@@ -9,7 +9,7 @@ import { createdAtSchema } from './model'
  * `busy`: Eigenes endete nicht rechtzeitig, ein Programm hält den Ordner, oder Minimap behält
  * die Sandbox gerade (das merkt sich die Markierung nicht). Diese Gründe nennt die Markierung.
  */
-const NOTED_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy', 'failed'] as const
+export const NOTED_REFUSALS = ['not-sandbox', 'outside-root', 'foreign-writer', 'busy', 'failed'] as const
 
 /**
  * `changed`: Es sollte nur unverändert gelöscht werden, und sie hat Änderungen oder ihr Stand ist unbekannt.
@@ -22,7 +22,7 @@ export type DeletionRefusal = (typeof DELETION_REFUSALS)[number]
 /** `remainder`: Die Sandbox ist weg, Teile liegen noch als `.loeschen-<Kennung>` im Sandbox-Ordner. */
 export type DeletionResult = { deleted: true; remainder: boolean } | Refused<DeletionRefusal>
 
-/** Warum und wann das Löschen zuletzt nicht ging, für „Nicht gelöscht: …“ auf dem Startbildschirm. */
+/** Warum und wann das Löschen zuletzt nicht ging, für „Nicht gelöscht · …“ auf der Startseite. */
 export const notDeletedSchema = v.object({ reason: v.picklist(NOTED_REFUSALS), at: createdAtSchema })
 
 export type NotDeleted = v.InferOutput<typeof notDeletedSchema>

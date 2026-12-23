@@ -42,8 +42,11 @@ export interface ListedAgent {
  * Zusatzvariablen füllt (cli-aufrufe/35). `unattended`: der Start ohne Klick des Autopiloten (Q45) über seinen Weg
  * `claude.autopilot` mit dem Profil daraus; `autoHidden`: die Claude-Konfiguration blendet `auto` aus.
  */
-export type StartInput = NewSessionChoices &
+export type StartInput = Omit<NewSessionChoices, 'providerId' | 'effort'> &
   Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'account' | 'studio' | 'workContexts' | 'extension'>> & {
+    /** Die Instanz im Register und ihr Aufwand als Text: Beides kennt nur der Anbieter (workflows/82). */
+    providerId?: string | undefined
+    effort?: string | undefined
     unattended?: { autoHidden: boolean } | undefined
     workContextConfig?: string | undefined
     toolConfigs?: readonly SessionToolConfig[] | undefined

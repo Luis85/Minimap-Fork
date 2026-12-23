@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
+import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
+import type { StartSessionResult } from '@src/shared/session'
+import { targets } from '@src/shared/provider-settings'
+import { providerTarget } from '@src/shared/sessions/provider-target'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
@@ -9,7 +13,7 @@ const sessionId = sid('abc')
 const reuse = { level: 'full' as const, runId: 'test', nodeId: 'task', invocationId: 1 }
 function setup(attach = true, signedOut = false) {
   const page = fakePage(1)
-  const start = vi.fn(async () => ({ ok: true as const, sessionId }))
+  const start = vi.fn(async (): Promise<StartSessionResult> => ({ ok: true, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
   const scope = { alive: true }
   const terminals = {
@@ -42,6 +46,7 @@ function setup(attach = true, signedOut = false) {
   const port = createPromptPort({
     claimWriter,
     permitted,
+    accepts: async () => true,
     platform: 'posix',
     dialog: { message: async () => 1 },
     start,
@@ -57,6 +62,7 @@ function setup(attach = true, signedOut = false) {
     page,
     prompt: 'Lies README.md',
     target: 'new',
+    provider: targets.background,
     readOnly: true,
     stillAllowed: vi.fn(async () => true)
   }
@@ -71,6 +77,12 @@ describe('Interaktive Zustellung im Fenster', () => {
     })
     expect(start).not.toHaveBeenCalled()
     expect(resume).not.toHaveBeenCalled()
+  })
+  it('hält einen anderen Anbieter wegen des abgemeldeten Claude-Kontos nicht an (mehrere-konten/04)', async () => {
+    const { port, request, start } = setup(true, true)
+    const provider = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
+    expect(await port.send({ ...request, provider })).toEqual({ sessionId })
+    expect(start).toHaveBeenCalledOnce()
   })
   it.each([
     ['busy', 'checkout-busy'],
@@ -105,13 +117,26 @@ describe('Interaktive Zustellung im Fenster', () => {
     const { port, request, start, terminals, permitted } = setup()
     permitted.mockReturnValue(false)
     expect(await port.send({ ...request, model: 'sonnet' })).toEqual({ reason: 'fail' })
-    expect(permitted).toHaveBeenLastCalledWith(environment, environment, 'sonnet')
+    expect(permitted).toHaveBeenLastCalledWith(environment, environment, {
+      target: targets.background,
+      model: 'sonnet',
+      readOnly: true
+    })
     expect(await port.send({ ...request, target: 'selected:abc', reuse, readOnly: false, model: 'sonnet' })).toEqual({
       reason: 'fail'
     })
     expect(permitted).toHaveBeenLastCalledWith(environment, environment, undefined)
     expect(start).not.toHaveBeenCalled()
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
+  })
+  it.each([
+    ['workspace-trust', 'fail'],
+    ['not-started', 'fail'],
+    ['cli-failed', 'unknown']
+  ] as const)('unterscheidet einen sicher nicht erfolgten Start vom ungeklärten (%s)', async (kind, reason) => {
+    const { port, request, start } = setup()
+    start.mockResolvedValueOnce({ ok: false, failure: { kind, message: '' } })
+    expect(await port.send(request)).toEqual({ reason })
   })
   it('bestätigt einen Start nach Fensterverlust nicht', async () => {
     const { port, request, scope, start } = setup()
