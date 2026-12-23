@@ -3,16 +3,14 @@
  * der vorher gelesen wurde, und nur an Dateien, die ein Abruf angelegt hat. Was von Hand geändert ist, sagt der Plan;
  * ob es trotzdem geschieht, entscheidet der Nutzer (`backlog.ts`).
  */
-import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
+import { BACKLOG_FOLDER, sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { BacklogItem, KeptFile } from '../../shared/azure-devops/backlog'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { createSerially } from '../../shared/util/serially'
 import { mapLimited } from '../../shared/util/map-limited'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { WorkItem } from '../ports/azure-devops'
 import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
-
-const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops', 'backlog')
 
 type FileName = `${number}.md`
 export const nameOf = (id: number): FileName => `${id}.md`
@@ -59,7 +57,7 @@ export function createBacklogFolder(files: BacklogFiles) {
   const ownTurn = (): Promise<unknown> =>
     (lastTurn = lastTurn.then(() => new Promise<void>((resolve) => setImmediate(resolve))))
 
-  const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
+  const entry = (file: FileName): EntryPath => childEntry(BACKLOG_FOLDER, file)
 
   /** Eine eigene Datei mit ihrem Stand; `foreign`, wenn dort etwas anderes liegt. */
   async function readOwn(root: AbsolutePath, connection: AzureConnection, id: number) {
@@ -120,7 +118,7 @@ export function createBacklogFolder(files: BacklogFiles) {
   }
 
   async function scan(root: AbsolutePath): Promise<BacklogFile[]> {
-    const entries = await files.list(root, FOLDER, { stamps: true })
+    const entries = await files.list(root, BACKLOG_FOLDER, { stamps: true })
     const before = cache.get(root)
     const names = Array.isArray(entries) ? entries : []
     const own = names.flatMap(({ name, kind, stamp }) => {
@@ -146,7 +144,7 @@ export function createBacklogFolder(files: BacklogFiles) {
     apply,
     /** `false`: Es gibt den Ordner nicht, und er ließ sich nicht anlegen. */
     async make(root: AbsolutePath): Promise<boolean> {
-      const made = await files.makeFolder(root, FOLDER, { parents: true })
+      const made = await files.makeFolder(root, BACKLOG_FOLDER, { parents: true })
       return made === 'created' || made === 'exists'
     },
     /** Die Work Items dieser Verbindung, nach Nummer. */

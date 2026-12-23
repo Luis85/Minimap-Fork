@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import type { BacklogState } from '../../shared/azure-devops/backlog'
-import { CONNECTION_PATH } from '../../shared/azure-devops/connection'
+import { AZURE_FOLDER, BACKLOG_FOLDER, CONNECTION_PATH } from '../../shared/azure-devops/connection'
 import { follow, type Follower } from '../../shared/util/follow'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch, FileWatcher, WatchRule } from '../ports/file-watcher'
@@ -14,13 +14,11 @@ import type { Logger } from '../ports/logger'
 
 /** So lange sammelt er Meldungen: Ein Pull ändert viele Dateien. */
 const COLLECT_MS = 250
-const [MINIMAP = '', FOLDER = '', CONNECTION = ''] = CONNECTION_PATH.split('/')
+/** Der Name eines Eintrags direkt im Ordner von Azure DevOps. */
+const nameIn = (path: string): string => path.slice(AZURE_FOLDER.length + 1)
 const RULE: WatchRule = {
   depth: 1,
-  keep: [
-    { depth: 0, name: CONNECTION },
-    { depth: 0, name: 'backlog' }
-  ]
+  keep: [CONNECTION_PATH, BACKLOG_FOLDER].map((path) => ({ depth: 0, name: nameIn(path) }))
 }
 
 interface BacklogWatchParts {
@@ -63,7 +61,7 @@ export function createBacklogWatch({ watcher, log, read, busy }: BacklogWatchPar
       })
       follower = current
       watch = watcher.watch(
-        join(root, MINIMAP, FOLDER),
+        join(root, AZURE_FOLDER),
         RULE,
         (event) => {
           if (event.kind === 'error') failed(event.message)

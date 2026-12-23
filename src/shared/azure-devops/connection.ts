@@ -4,6 +4,7 @@
  * an die `az` CLI. Die Adresse steht nie in der Datei; sie entsteht nur hier aus dem geprüften Namen.
  */
 import * as v from 'valibot'
+import { childEntry, ROOT_ENTRY } from '../brands'
 
 /** Nur Buchstaben, Ziffern und Bindestrich, mit Buchstabe oder Ziffer an beiden Enden: nie Adresse, Host oder Option. */
 const organizationSchema = v.pipe(v.string(), v.maxLength(50), v.regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i))
@@ -45,9 +46,12 @@ export function readConnection(text: string): AzureConnection | undefined {
   }
 }
 
-/** Wo die Datei im Ordner liegt, und daneben das abgerufene Backlog. */
-export const CONNECTION_PATH = '.minimap/azure-devops/connection.json'
-export const BACKLOG_PATH = '.minimap/azure-devops/backlog/'
+/** Wo alles von Azure DevOps im Ordner liegt: die Datei der Verbindung und daneben das abgerufene Backlog. */
+export const AZURE_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops')
+export const CONNECTION_PATH = childEntry(AZURE_FOLDER, 'connection.json')
+export const BACKLOG_FOLDER = childEntry(AZURE_FOLDER, 'backlog')
+/** Der Ordner des Backlogs zum Anzeigen und als Anfang seiner Dateien. */
+export const BACKLOG_PATH = `${BACKLOG_FOLDER}/`
 
 /** Der Text von `connection.json`. */
 export const connectionText = ({ organization, project }: AzureConnection): string =>
