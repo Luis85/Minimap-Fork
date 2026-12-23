@@ -31,6 +31,16 @@ describe('Summen der Läufe je Kalenderwoche', () => {
     })
   })
 
+  it('misst die Schwelle an der Arbeitszeit: Langes Warten macht einen Lauf nicht lang', () => {
+    const clock = { worked: 20 * MINUTE, at: START + 20 * MINUTE, working: false }
+    const waited = ended('in-review', 140, { clock })
+    const worked = ended('stuck', 140, { ticket: 'b', clock: { ...clock, at: START + 95 * MINUTE, working: true } })
+    expect(countedChanges({}, [], [waited, worked])['2026-W52']).toEqual({
+      runs: { 'in-review': 1, stuck: 1 },
+      long: { stuck: 1 }
+    })
+  })
+
   it('zählt einen Lauf beim Ende und danach nicht wieder', () => {
     const done = ended('stuck', 5)
     const counts = countedChanges({}, [run()], [done])
