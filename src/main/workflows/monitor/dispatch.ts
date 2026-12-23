@@ -3,6 +3,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
+import { unsafeBranch } from '../../../shared/workflows/branch-inputs'
 import { taskEffect, type TaskEffect } from '../../../shared/workflows/effects'
 import type { WindowConnection } from '../../ports/connection'
 import type { EventSink } from '../../ports/event-sink'
@@ -158,6 +159,8 @@ export function createDispatch(parts: Delivery) {
           value: waits ? ({ kind: 'reject', blockedBy: 'window' } as const) : ({ kind: 'unknown' } as const)
         }
         if (parts.owns && !parts.owns(page)) return lost
+        if (right !== 'wait' && right !== 'human' && command.kind === 'execute' && unsafeBranch(run))
+          return { value: { kind: 'reject', blockedBy: 'branch-name' } }
         const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
         const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
         const folder = await folderFrom(prepare, { environment, command, node, run, stillAllowed, signal })

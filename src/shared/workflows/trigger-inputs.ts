@@ -3,10 +3,9 @@
  * Startfeld ein Feld der Nutzlast zu. Der Typ eines Nutzlastfelds kommt aus dem Schema des Ereignisses und muss dem des
  * Startfelds gleichen. Umgerechnet wird nichts: Eine Kennung wie die Nummer eines Pull Requests ist Text und bleibt es.
  */
-import { coreEventEntry } from '../contract/events'
 import { asObject } from '../util/as-object'
 import { confidential, type WorkflowField } from './settings'
-import { isCoreName } from './trigger-events'
+import { isCoreName, payloadEntries } from './trigger-events'
 import type { Trigger } from './triggers'
 
 type EventTrigger = Extract<Trigger, { kind: 'event' }>
@@ -43,7 +42,7 @@ function fits(field: WorkflowField, payload: PayloadType): boolean {
 /** Die Felder der Nutzlast des Ereignisses `name`, die das Startfeld `field` füllen können. */
 export function fittingPayload(name: string, field: WorkflowField): string[] {
   if (!isCoreName(name) || confidential(field)) return []
-  const entries = asObject(asObject(coreEventEntry(name).payload)['entries'])
+  const entries = payloadEntries(name)
   return Object.keys(entries).filter((key) => fits(field, payloadType(entries[key])))
 }
 

@@ -185,6 +185,7 @@ export const workflowMonitor = {
     'branch-exists': 'The new branch already exists.',
     'fetch-failed': 'The branch could not be fetched from GitHub.',
     'flag-locked': 'A flag in your own arguments is locked for this start.',
+    'branch-name': 'The branch name contains characters that a shell interprets.',
     window: "Waiting for the project's window.",
     unattended: "An agent step's provider cannot start unattended.",
     loop: 'The workflow would start itself again.',

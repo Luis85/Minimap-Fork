@@ -35,6 +35,8 @@ export const holdReasonSchema = v.picklist([
   'fetch-failed',
   // Minimap startete nicht: Ein Flag der eigenen Einstellungen ist für diesen Start gesperrt.
   'flag-locked',
+  // Der Branchname aus dem Ereignis enthält Zeichen, die eine Shell auswertet; er kommt in keinen Auftrag.
+  'branch-name',
   // Vor dem Senden war das Fenster der Umgebung weg oder am Laden; der Schritt geht weiter, wenn es wieder da ist.
   'window'
 ])

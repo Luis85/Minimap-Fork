@@ -37,7 +37,7 @@ export function isCoreName(name: string): name is CoreEventName {
 }
 
 /** Die Felder der Nutzlast des Ereignisses `name` mit ihrem Schema; eigene `ext.<id>.*` kennt nur ihre Erweiterung. */
-function payloadEntries(name: string): Record<string, unknown> {
+export function payloadEntries(name: string): Record<string, unknown> {
   return isCoreName(name) ? asObject(asObject(coreEventEntry(name).payload)['entries']) : {}
 }
 
@@ -86,14 +86,24 @@ const PROJECT_BRANDS: ReadonlyMap<unknown, ProjectValues> = new Map([
   ['LabelName', 'labels']
 ])
 
+/** Die Marken eines Schemas aus seinen Schritten. */
+const brandsOf = (pipe: unknown) => (Array.isArray(pipe) ? pipe : []).map((step) => asObject(step)['name'])
+
+/** Die Felder der Nutzlast von `name`, die einen Branch nennen. */
+export const branchFields = (name: string): string[] =>
+  Object.entries(payloadEntries(name)).flatMap(([field, schema]) =>
+    brandsOf(asObject(schema)['pipe']).includes('BranchName') ? [field] : []
+  )
+
 /** Ein Feld, das kein Text ist (etwa ein Objekt), nimmt keinen Filter an und fehlt. */
 function filterField(name: string, value: unknown): FilterField[] {
   const { type, wrapped, options, pipe } = asObject(value)
   if (type === 'optional' || type === 'exact_optional') return filterField(name, wrapped)
   if (type === 'picklist' && Array.isArray(options)) return [{ name, words: options.map(String) }]
   if (type !== 'string') return []
-  const steps: unknown[] = Array.isArray(pipe) ? pipe : []
-  const project = steps.map((step) => PROJECT_BRANDS.get(asObject(step)['name'])).find((source) => source)
+  const project = brandsOf(pipe)
+    .map((brand) => PROJECT_BRANDS.get(brand))
+    .find((source) => source)
   return [project ? { name, project } : { name }]
 }
 
