@@ -262,6 +262,8 @@ Jede Regel hat genau ein Werkzeug (architecture/107). **fallow** (`boundaries` i
 | Tests der Oberfläche ersetzen `app/api` nicht mit `vi.mock` | ESLint (`allowedCalls.fakeApiMock`) | `tests/lint/fake-api-ohne-mock.test.ts` |
 | Kein Zustand auf Modulebene im Hauptprozess (`let`, `new Map`, `new Set`, `new WindowPart`), kein `provide…`/`init…`; Adapter ausgenommen | ESLint (`allowedCalls.moduleState`, `allowedCalls.moduleSetter`) | `tests/lint/kein-zustand-auf-modulebene.test.ts`; zwei Aufrufe von `compose` teilen nichts: `tests/unit/main/app/compose.test.ts` |
 | `entryPath()`/`absolutePath()` aus einem `string` nur in den Adaptern, beim Öffnen der Umgebung und bei den Ordnern der App; sonst Schema (`v.brand`) oder `childEntry` | ESLint (`allowedCalls.brandFromString`) | `tests/lint/marken-an-raendern.test.ts` |
+| Doc-Kommentare unter `src/` sind gültiges TSDoc, sonst zeigt die Code-Dokumentation sie falsch ([ADR 0051](adr/0051-code-dokumentation-aus-dem-quelltext.md)) | ESLint (`tsdoc/syntax`) | `tests/lint/doc-kommentare.test.ts` |
+| Jeder Port, jeder Vertrag und jeder Einstieg einer Funktion im Hauptprozess sagt in einem Doc-Kommentar, wofür er da ist; die Liste der Ausnahmen darf nur schrumpfen | Test | `tests/lint/doc-kommentare.test.ts` |
 | Text der Oberfläche aus dem Katalog | Test | `tests/lint/feste-texte.test.ts` |
 | Fixtures unter `fixtures/`, Unit-Tests unter `tests/unit/` | Test | `tests/lint/fixtures-ort.test.ts`, `tests/lint/unterdrueckungen.test.ts` |
 | Toter Code, Import-Zyklen | fallow, blockiert | – |

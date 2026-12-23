@@ -31,6 +31,8 @@
     "vite.config.web.ts",
     // Clickdummy-Werkbank (user-interface/14, 16): serve.mjs und build.mjs starten Vite mit vite.config.ts, das den Einstieg des Clickdummys
     // an index.html hängt. Das Beispiel ist ein solcher Einstieg; die Clickdummys unter .scratch/ liest fallow nicht.
+    // Code-Dokumentation: build.mjs gibt TypeDoc die CSS-Datei als Pfad (customCss).
+    "scripts/code-doku/theme.css",
     "scripts/clickdummy/serve.mjs",
     "scripts/clickdummy/build.mjs",
     "scripts/clickdummy/vite.config.ts",
