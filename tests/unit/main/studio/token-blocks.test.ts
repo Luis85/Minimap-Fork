@@ -273,11 +273,11 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
     const updated: { entry: string; written: boolean }[] = []
     const files: EnvironmentFiles = {
       ...environmentFiles,
-      update: async (root, entry, ...rest) => {
-        const result = await environmentFiles.update(root, entry, ...rest)
-        updated.push({ entry, written: 'written' in result && result.written })
+      update: (async (...given: Parameters<EnvironmentFiles['update']>) => {
+        const result = await environmentFiles.update(...given)
+        updated.push({ entry: given[1], written: 'written' in result && result.written })
         return result
-      }
+      }) as EnvironmentFiles['update']
     }
     const own = create({ files, listedAfresh, listedNow })
     expect(await own.sync(env, tokens())).toEqual([proto, second.id])
