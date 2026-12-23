@@ -6,6 +6,8 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { localServer } from '@src/main/adapters/codex/process'
+import { codexCalls } from '@tests/fakes/codex-calls'
+import { programsOver } from '@tests/fakes/programs'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { checkoutOwners } from '@src/main/adapters/checkout-owners'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -22,7 +24,8 @@ const windowsPath = {
   id: 'win32' as const,
   shellVariables: async <Name extends string>() =>
     ({ PATH: process.env['PATH'] ?? '' }) as Partial<Record<Name, string>>,
-  locateClaude: async () => undefined
+  locateClaude: async () => undefined,
+  agentEnvironment: async () => ({ ...process.env })
 }
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -123,9 +126,11 @@ async function fixture(root: string, tools?: 'workspace') {
   const server = localServer(
     process.platform,
     join(root, 'profil'),
-    async () => (await agentPrograms(windowsPath).find('codex'))?.file,
-    tools,
-    checkoutOwners(join(root, 'owners'), nodeGitFiles)
+    codexCalls({
+      programs: programsOver(agentPrograms(windowsPath, undefined, join(root, 'profil'))),
+      environment: () => process.env
+    }),
+    { tools, owners: checkoutOwners(join(root, 'owners'), nodeGitFiles) }
   )
   const current = async () => ({ token: 'synthetic-minimap-only', account: open.accountId })
   const provider = createCodex({

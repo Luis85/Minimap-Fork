@@ -63,7 +63,8 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { CallPreparation } from '../cli-calls'
+import type { AgentPrograms, CallPrograms, CliCalls } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
@@ -83,6 +84,8 @@ interface ClaudeTurnParts {
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
   stored?: StoredOverrides | undefined
+  /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
+  programs?: CallPrograms | undefined
 }
 
 export interface AppParts {
@@ -98,14 +101,12 @@ export interface AppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
-  agentPrograms: AgentPrograms
-  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  /** Die automatische Programmsuche je Anbieter und die Proben `--version` und `--help` (cli-aufrufe/07, 49); den Rest hält `ProgramLookup`. */
+  agentPrograms(appFiles: Pick<AppFiles, 'file'>): AgentPrograms
+  /** `calls`: Der Startdienst bereitet den Aufruf des Terminals vor (cli-aufrufe/52). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    locate: LocateProgram,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
+    calls: CallPreparation
   ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
@@ -115,14 +116,15 @@ export interface AppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
-  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
-  claudeCalls: CliCalls
+  /**
+   * Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag
+   * und Kontingent. Er entsteht einmal, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08, 45) und der einen
+   * Programmsuche (cli-aufrufe/48).
+   */
+  claudeCalls(stored: StoredOverrides, programs?: CallPrograms): CliCalls
   github: GitHubClient
-  accountQuotas?: (
-    locate: LocateProgram,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
-  ) => import('../ports/account-quota').AccountQuota[]
+  /** `calls`: der Startdienst aus `claudeCalls`; Codex und `agy` nehmen daraus den vorbereiteten Aufruf (cli-aufrufe/52). */
+  accountQuotas?: (calls: CliCalls) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -177,13 +179,11 @@ export interface AppParts {
     /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
     codex(
       appFiles: AppFiles,
+      /** Der Startdienst: Er bereitet App Server und Proben vor (cli-aufrufe/52). */
+      calls: CallPreparation,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor,
-      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
-      locate?: LocateProgram,
-      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-      stored?: StoredOverrides
+      agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
     /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
@@ -239,9 +239,9 @@ export interface AppParts {
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
     localTools?: () => LocalToolSources,
-    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
-    locate?: LocateProgram,
+    programs?: CallPrograms,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
     stored?: StoredOverrides
   ): LoggedParts

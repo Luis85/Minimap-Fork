@@ -191,7 +191,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
-    const { workflow, snapshot, sessions, seenSince, deciding } = found
+    const { workflow, snapshot, sessions, seenSince, deciding, unsent } = found
     const queue = limitQueue(queueFor(found, config), found.increments, deps.runs.runs(environmentPath), starting)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
@@ -206,6 +206,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
         stuck: queue.stuck.map(({ ticket }) => ticket.path),
         deciding,
+        unsent,
         seenSince,
         now: now()
       })

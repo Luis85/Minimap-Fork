@@ -48,6 +48,12 @@ export function capabilityLevel(value: unknown): CapabilityProfile | undefined {
   return read.success ? read.output : undefined
 }
 
+/** Wie viel ein Profil erlaubt; die eine Rangfolge (cli-aufrufe/51). */
+const CAPABILITY_RANK: Readonly<Record<CapabilityProfile, number>> = { 'read-only': 0, workspace: 1, full: 2 }
+/** Ob `have` alles erlaubt, was `need` braucht; ein unbekanntes Profil nie. */
+export const coversCapability = (have: CapabilityProfile, need: CapabilityProfile): boolean =>
+  CAPABILITY_RANK[have] >= CAPABILITY_RANK[need]
+
 export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', 'unavailable', 'unknown'])
 export type ProviderAuthStatus = v.InferOutput<typeof providerAuthStatusSchema>
 
