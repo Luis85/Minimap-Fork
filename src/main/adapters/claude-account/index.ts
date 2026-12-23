@@ -111,6 +111,14 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
 /** So lange wartet der Kontozustand in den Einstellungen auf die Antwort der CLI. */
 const STATE_LIMIT = 15_000
 
+/** Die Anmeldung in der gefilterten Umgebung des Chats; ihre Kennung geht ins Register. */
+async function chatLogin(calls: CliCalls, place: Parameters<typeof probeLogin>[1]) {
+  const read = await probeLogin(calls, place)
+  if (!('login' in read)) return undefined
+  calls.admit?.(accountLogin(read.login))
+  return read.login
+}
+
 /**
  * Ob der Ordner des Kontos angemeldet ist. Es zählt die gefilterte Umgebung des Chats, in die kein Schlüssel der Shell
  * gelangt. Das erste Konto erbt die Umgebung (D12): Meldet die CLI es dort angemeldet, etwa mit einem API-Schlüssel, ist
@@ -118,9 +126,7 @@ const STATE_LIMIT = 15_000
  */
 async function signIn(calls: CliCalls, inherited: boolean) {
   const place = { cwd: tmpdir(), deadline: Date.now() + STATE_LIMIT, signal: AbortSignal.timeout(STATE_LIMIT) }
-  const read = await probeLogin(calls, place)
-  const own = 'login' in read ? read.login : undefined
-  if (own) calls.admit?.(accountLogin(own))
+  const own = await chatLogin(calls, place)
   if (own && (own.state === 'signed-in' || !inherited)) return own.state
   const shell = await shellLogin(calls, 'claude.sessions', place.cwd, STATE_LIMIT)
   return shell && shell.state !== 'invalid' ? shell.state : own?.state
