@@ -22,3 +22,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+23.12.2026 · Gebaut (491f13432 bis c727e36d6), Prüfung am Ende. Umgerechnet wird nichts: Die Nummer eines Pull Requests ist Text und passt nur in ein Textfeld. Fehlt beim Start ein nötiger Wert oder passt er nicht, setzt die Aktivierung mit `event-inputs` aus.
