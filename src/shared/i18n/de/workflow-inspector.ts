@@ -53,6 +53,7 @@ export const workflowInspector = {
   reuseCancel: 'Abbrechen',
   reuseConfirm: 'Einmal senden',
   sessionName: 'Name oder Session-ID',
+  provider: 'Anbieter',
   model: 'Modell',
   effort: 'Aufwand',
   rights: 'Rechte',

@@ -3,6 +3,7 @@ import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 import { computed, ref } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
+import { providerName } from '../../../sessions/session-identity'
 import type { EffectPlan } from '../../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 const props = defineProps<{
@@ -20,6 +21,11 @@ const saved = ref<string[]>([])
 const permissionList = computed(() =>
   ((props.plan ?? store.plan)?.permissions ?? []).filter((p) => !props.taskId || p.nodeIds.includes(props.taskId))
 )
+/** Der Anbieter, für den die Freigabe gilt; eine bestehende Session bringt ihren mit. */
+function agent({ provider }: EffectPlan['permissions'][number]) {
+  const words = t.value.providerSettings
+  return provider ? ' · ' + providerName(provider.instanceId, words) + ' · ' + words[provider.kind] : ''
+}
 function title(id: string) {
   return props.definition.nodes.find((n) => n.id === id)?.name || id
 }
@@ -37,7 +43,7 @@ async function remember(name: string) {
   <div v-for="p in permissionList" :key="p.key" class="grant">
     <label class="check-toggle"
       ><input v-model="checked" type="checkbox" :value="p.key" /><strong
-        >{{ l.rights[p.right] }} · {{ p.target }}</strong
+        >{{ l.rights[p.right] }} · {{ p.target }}{{ agent(p) }}</strong
       ></label
     >
     <div class="hint">

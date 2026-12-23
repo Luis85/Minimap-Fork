@@ -1,4 +1,5 @@
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import { targets } from '../../shared/provider-settings'
 import type { DialogHost } from '../ports/host-dialog'
 import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -13,10 +14,17 @@ import {
 } from '../sessions'
 import type { Terminals } from '../terminal'
 import { createInteractiveExecutor } from '../workflows'
-import { createPromptPort } from './workflow-session-delivery'
+import { createPromptPort, type PromptUse } from './workflow-session-delivery'
+import type { WorkflowAgents } from './workflow-agents'
+import { nativePrompts } from './workflow-native-delivery'
+import type { NativeSessions } from '../sessions'
+import type { ProviderPolicy } from '../providers'
 
 interface Parts {
   claimWriter: NativeFolders['claimWriter']
+  agents: WorkflowAgents
+  allows: ProviderPolicy['allows']
+  native: NativeSessions
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
   resume: ResumeDependencies
@@ -27,13 +35,25 @@ interface Parts {
   registry: Pick<WindowRegistry, 'environmentOf'>
 }
 
+/** Ein Auftrag startet ohne Klick am Anbieter, darum gilt die Regel für Automatisierung, je Anbieter und Art. */
+function permits(allows: ProviderPolicy['allows'], root: string, cwd: string, use?: PromptUse) {
+  const { target, model, readOnly } = use ?? { target: targets.background, model: undefined, readOnly: false }
+  const { instanceId, kind } = target
+  const native = kind === 'native' && { profile: readOnly ? ('read-only' as const) : ('approval' as const) }
+  // Ohne Modell wählt der native Start eines aus dem erlaubten Angebot und prüft es vor dem Senden.
+  return allows(root, { instanceId, kind, autonomous: true, model, preview: !!native && !model, ...native }, cwd)
+}
+
 export function createWorkflowInteractive(parts: Parts) {
+  const platform = pathPlatformFor(parts.start.platform.id)
   const port = createPromptPort({
     claimWriter: parts.claimWriter,
-    permitted: (root, cwd, model) => parts.start.terminalAllowed?.(root, cwd, model) ?? false,
+    permitted: (root, cwd, use) => permits(parts.allows, root, cwd, use),
+    accepts: (request, target) => parts.agents.accepts(target, request),
+    native: nativePrompts(parts.native, platform),
     list: parts.list,
     dialog: parts.dialog,
-    platform: pathPlatformFor(parts.start.platform.id),
+    platform,
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
@@ -57,5 +77,5 @@ export function createWorkflowInteractive(parts: Parts) {
         page
       )
   })
-  return createInteractiveExecutor({ ...port, text: parts.text })
+  return createInteractiveExecutor({ ...port, text: parts.text, agentFor: parts.agents.resolve })
 }

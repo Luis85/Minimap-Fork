@@ -7,6 +7,7 @@ import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { workflowDefinitionSchema } from '../workflows/model'
+import { providerTarget } from '../sessions/provider-target'
 import { interceptorIdSchema } from '../workflows/intercept'
 
 const key = v.pipe(name, v.nonEmpty())
@@ -106,6 +107,8 @@ export const workflowRuns = {
     out: v.union([v.object({ items: v.array(item), background: v.optional(v.array(backgroundStatus)) }), issue]),
     reads: true
   }),
+  /** Womit ein Auftrag gerade starten kann (workflows/82). */
+  agents: request('workflow-runs.agents', { in: none, out: v.array(providerTarget), reads: true }),
   preview: request('workflow-runs.preview', {
     in: v.object({ id: key, version: key, file: key }),
     out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),

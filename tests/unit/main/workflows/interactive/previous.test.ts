@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
+import { targets } from '@src/shared/provider-settings'
 import { startWorkflow, advanceWorkflow } from '@src/shared/workflows/engine'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
@@ -76,7 +77,11 @@ function context() {
     ]
   }
   const send = vi.fn(async (_request: PromptRequest) => ({ sessionId: sid('abc') }))
-  const executor = createInteractiveExecutor({ send, text: catalogueTexts('de') })
+  const executor = createInteractiveExecutor({
+    send,
+    text: catalogueTexts('de'),
+    agentFor: () => targets.background
+  })
   const input = {
     run,
     node: next,

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { targets } from '@src/shared/provider-settings'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
@@ -42,6 +43,7 @@ function setup(attach = true) {
   const port = createPromptPort({
     claimWriter,
     permitted,
+    accepts: async () => true,
     platform: 'posix',
     dialog: { message: async () => 1 },
     start,
@@ -56,6 +58,7 @@ function setup(attach = true) {
     page,
     prompt: 'Lies README.md',
     target: 'new',
+    provider: targets.background,
     readOnly: true,
     stillAllowed: vi.fn(async () => true)
   }
@@ -95,7 +98,11 @@ describe('Interaktive Zustellung im Fenster', () => {
     const { port, request, start, terminals, permitted } = setup()
     permitted.mockReturnValue(false)
     expect(await port.send({ ...request, model: 'sonnet' })).toEqual({ reason: 'fail' })
-    expect(permitted).toHaveBeenLastCalledWith(environment, environment, 'sonnet')
+    expect(permitted).toHaveBeenLastCalledWith(environment, environment, {
+      target: targets.background,
+      model: 'sonnet',
+      readOnly: true
+    })
     expect(await port.send({ ...request, target: 'selected:abc', reuse, readOnly: false, model: 'sonnet' })).toEqual({
       reason: 'fail'
     })

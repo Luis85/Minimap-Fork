@@ -52,7 +52,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   /** Bei verwalteten Starts unmittelbar vor dem CLI-Aufruf erneut prüfen. */
   canLaunch?: () => Promise<boolean>
   /** Direkter PTY-Start für Anbieter ohne Hintergrund-Attach. */
-  directTerminalFor?: ((providerId?: AgentProviderId) => DirectTerminalSessions | undefined) | undefined
+  directTerminalFor?: ((providerId?: string) => DirectTerminalSessions | undefined) | undefined
   /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
   createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>

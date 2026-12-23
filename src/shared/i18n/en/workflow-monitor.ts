@@ -60,6 +60,7 @@ export const workflowMonitor = {
   active: 'Active runs',
   start: 'Start run',
   workspace: 'Open in workspace',
+  allRights: 'All permissions',
   live: 'Live',
   snapshot: 'Checkpoint',
   source: 'Source version',

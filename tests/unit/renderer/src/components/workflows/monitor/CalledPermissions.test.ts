@@ -71,3 +71,28 @@ it('zeigt eine schon freigegebene Fassung nur als Wort', async () => {
   expect(wrapper.find('[data-workflow=kind] input').exists()).toBe(false)
   expect(primary().attributes('disabled')).toBeUndefined()
 })
+
+it('wählt mit einem Haken alle Rechte samt denen der Aufrufe und nimmt sie wieder zurück (workflows/81)', async () => {
+  const { wrapper, api, primary } = await mount([called('kind', 'Kind', false), called('enkel', 'Enkel', true)])
+  const boxes = () => wrapper.findAll<HTMLInputElement>('input[type=checkbox]').map(({ element }) => element.checked)
+  const all = wrapper.get<HTMLInputElement>('[data-action=all-rights] input')
+  expect(boxes().some(Boolean)).toBe(false)
+  expect(wrapper.get('[data-action=all-rights]').text()).toContain('0 / 2')
+  await all.setValue(true)
+  expect(boxes().every(Boolean)).toBe(true)
+  expect(primary().attributes('disabled')).toBeUndefined()
+  // Ein einzelnes Recht lässt sich danach abwählen.
+  await wrapper.get('.grant input').setValue(false)
+  expect(all.element.checked).toBe(false)
+  expect(all.element.indeterminate).toBe(true)
+  expect(wrapper.get('[data-action=all-rights]').text()).toContain('1 / 2')
+  expect(primary().attributes('disabled')).toBeDefined()
+  await all.setValue(true)
+  await all.setValue(false)
+  expect(boxes().some(Boolean)).toBe(false)
+  await all.setValue(true)
+  await primary().trigger('click')
+  await flushPromises()
+  const sent = vi.mocked(api.workflowRuns.start).mock.calls[0]?.[0]
+  expect(sent?.calls?.map((item) => [item.plan.id, item.keys])).toEqual([['kind', ['kind-a', 'kind-b']]])
+})

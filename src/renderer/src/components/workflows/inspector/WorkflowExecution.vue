@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { capabilityProfileSchema, renamedCapability } from '../../../../../shared/agent-provider'
+import { capabilityLevel, capabilityProfileSchema } from '../../../../../shared/agent-provider'
 import { sessionTargetName } from '../../../../../shared/workflows/effects'
 import { workflowIsolation } from '../../../../../shared/workflows/git'
 import { computed } from 'vue'
@@ -7,6 +7,7 @@ import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/wor
 import { setting, completions, completionRules } from '../../../workflows/forms'
 import { useMessages } from '../../../composables/use-i18n'
 import { useAgentProfiles } from '../../../composables/use-agent-defaults'
+import WorkflowAgent from './WorkflowAgent.vue'
 import WorkflowRoutes from './WorkflowRoutes.vue'
 import WorkflowSession from './WorkflowSession.vue'
 const props = defineProps<{ doc: WorkflowDefinition; node?: WorkflowNode }>()
@@ -24,18 +25,15 @@ const config = computed(() => (props.node ? props.node.settings : props.doc.sett
 const options = {
   session: ['new', 'previous', 'named', 'selected'],
   rights: capabilityProfileSchema.options,
-  isolation: ['worktree', 'workspace'],
-  effort: ['low', 'medium', 'high']
+  isolation: ['worktree', 'workspace']
 } as const
 const visible = computed(() => {
   const kind = props.node?.kind
-  if (kind === 'prompt' || !kind) return ['session', 'effort', 'rights', 'isolation'] as const
-  if (kind === 'agent') return ['effort', 'rights', 'isolation'] as const
+  if (kind === 'prompt' || !kind) return ['session', 'rights', 'isolation'] as const
   return ['rights', 'isolation'] as const
 })
+const agentDefaults = computed(() => ({ model: profile.value?.model ?? '', effort: profile.value?.effort ?? '' }))
 const defaults = computed(() => ({
-  model: profile.value?.model ?? '',
-  effort: profile.value?.effort ?? '',
   rights: profile.value?.capabilityProfile ?? 'read-only',
   session: 'new',
   isolation: 'worktree'
@@ -50,7 +48,7 @@ function choices(key: keyof typeof options) {
   return options[key].map((value) => ({ value, name: labels.value.choices[value] }))
 }
 /** Ein gespeichertes Recht darf noch den alten Namen `edit` tragen. */
-const current = (key: string, value: string) => (key === 'rights' ? String(renamedCapability(value)) : value)
+const current = (key: string, value: string) => (key === 'rights' ? (capabilityLevel(value) ?? value) : value)
 function caption(key: keyof typeof options) {
   const raw = current(key, inherited(key))
   return choices(key).find((choice) => choice.value === raw)?.name ?? (raw || labels.value.default)
@@ -83,18 +81,13 @@ function toggle(rule: (typeof completions)[number]) {
   <details>
     <summary>{{ labels.configuration }}</summary>
     <div class="stack">
-      <template v-if="modelVisible">
-        <label class="field"
-          ><span class="caption"
-            >{{ labels.model }} · {{ setting(config, 'model') ? labels.local : labels.inherit }}</span
-          >
-          <input
-            :value="setting(config, 'model')"
-            :placeholder="inherited('model') || labels.default"
-            @change="update('model', ($event.target as HTMLInputElement).value.trim())"
-          />
-        </label>
-      </template>
+      <WorkflowAgent
+        v-if="modelVisible"
+        :doc="doc"
+        :node="node"
+        :defaults="agentDefaults"
+        @patch="emit('patch', $event)"
+      />
       <label v-for="key in visible" :key="key" class="field">
         <span class="caption">{{ labels[key] }} · {{ setting(config, key) ? labels.local : labels.inherit }}</span>
         <select

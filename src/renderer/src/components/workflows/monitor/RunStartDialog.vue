@@ -7,8 +7,7 @@ import { exampleValue, readRows } from '../../../workflows/forms'
 import { grantsOf, missingCalls } from '../../../workflows/called-grants'
 import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
 import type { EngineValues } from '../../../../../shared/workflows/engine'
-import CalledPermissions from './CalledPermissions.vue'
-import RunPermissions from './RunPermissions.vue'
+import RunRights from './RunRights.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 
 const props = defineProps<{
@@ -102,8 +101,13 @@ onMounted(() => {
           :type="field.type === 'number' ? 'number' : 'text'"
         />
       </label>
-      <RunPermissions v-model="checked" :definition="definition" :task-id="task?.id" />
-      <CalledPermissions v-model="called" :calls="calls" />
+      <RunRights
+        v-model:checked="checked"
+        v-model:called="called"
+        :definition="definition"
+        :task-id="task?.id"
+        :calls="calls"
+      />
       <p v-if="store.problem" role="alert">{{ l.errors[store.problem] }}</p>
     </div>
     <footer>

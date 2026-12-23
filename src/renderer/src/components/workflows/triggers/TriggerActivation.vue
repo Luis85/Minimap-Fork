@@ -6,8 +6,7 @@ import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
 import { grantsOf, missingCalls } from '../../../workflows/called-grants'
 import ModalDialog from '../../ui/ModalDialog.vue'
-import CalledPermissions from '../monitor/CalledPermissions.vue'
-import RunPermissions from '../monitor/RunPermissions.vue'
+import RunRights from '../monitor/RunRights.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
@@ -96,8 +95,7 @@ onMounted(() => {
         <p class="hint" v-else-if="nextDate">{{ l.next }} · {{ nextDate }}</p>
       </section>
       <p class="hint">{{ l.change }}</p>
-      <RunPermissions v-model="checked" :definition="definition" />
-      <CalledPermissions v-model="called" :calls="store.calls" />
+      <RunRights v-model:checked="checked" v-model:called="called" :definition="definition" :calls="store.calls" />
       <p v-if="store.problem" role="alert">{{ t.workflows.monitor.errors[store.problem] }}</p>
     </div>
     <footer class="dialog-actions">
