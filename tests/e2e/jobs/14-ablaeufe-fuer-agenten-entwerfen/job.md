@@ -101,3 +101,23 @@ Datei: `ablauf-startet-auf-einen-commit.e2e.mjs` (architecture/133)
 8. Dateien in der Seitenleiste, Minimap beenden, Commit bei geschlossener App, Minimap starten, Nordlicht öffnen → ein zweiter Lauf im Journal.
 9. → Die Aktivierung hat den Commit als Stempel, nach dem längsten Abstand der Blicke des Wächters bleibt es bei zwei Läufen, die Aktivierung ist aktiv.
 10. Workflows, „Läufe“, den wartenden Lauf öffnen und bestätigen → im Journal zwei abgeschlossene Läufe, je Commit einer.
+
+## 5. Autopilot einrichten
+
+Datei: `autopilot-einrichten.e2e.mjs` (workflows/76)
+
+- **Auslöser:** Im Reiter „Autopiloten“ der Seite Workflows „Eigener Workflow“, Name und veröffentlichten Ablauf wählen, „Einschalten“; danach der Schalter der Zeile und „Entfernen“ im Dialog.
+- **Ergebnis:** Ein eigener Ablauf mit Auslöser liegt veröffentlicht im Projekt und ist lokal aktiviert. Der Schalter nimmt nur diese Aktivierung heraus und setzt sie nach dem Blick auf die Rechte wieder ein. Entfernen schaltet aus und archiviert den Entwurf.
+- **Grenzen:** Dialog im Fenster, IPC, Dateisystem, Aktivierung im Profil (`workflow-triggers.json`).
+
+`useActivations()` aus `ausgangslage.mjs` löscht nach der Journey die Aktivierungen.
+
+### Journey: Ein eigener Autopilot ist eingeschaltet, geht aus und wieder an und ist nach dem Entfernen archiviert
+
+1. „E2E Review“ von außen, Nordlicht öffnen, Workflows, den Entwurf veröffentlichen, zurück zur Bibliothek.
+2. Reiter „Autopiloten“ → nur „Ticket-Autopilot“ in der Liste.
+3. „Eigener Workflow“, Name „E2E Wache“, Workflow „E2E Review“ → „Darf ohne Rückfrage“ mit dem Recht des Schritts; im Profil keine Aktivierung.
+4. „Einschalten“ → Zeile „E2E Wache“ „wartet“; im Projekt `E2E Wache.bpmn` und eine zweite Fassung, im Profil eine aktive Aktivierung.
+5. Schalter der Zeile → „aus“, im Profil keine Aktivierung.
+6. Schalter der Zeile → Dialog mit den Rechten, „Einschalten“ → „wartet“, wieder eine Aktivierung.
+7. Zeile öffnen, „Entfernen“ → Zeile weg, keine Aktivierung, der Entwurf ist archiviert.

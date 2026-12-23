@@ -108,10 +108,16 @@ export async function commit(head) {
 /** Die Aktivierungen der Auslöser im Profil der App. */
 const triggersFile = async () => join(await host.paths.userData(), 'workflow-triggers.json')
 
-/** Die Aktivierung eines Ablaufs im Profil: Zustand, Stempel (der Commit, den sie zuletzt sah) und Cursor. */
-export async function activationOf(workflowId) {
+/** Alle Aktivierungen im Profil, je Ablauf eine: Zustand, Stempel (der Commit, den sie zuletzt sah) und Cursor. */
+export async function activations() {
   const text = await readFile(await triggersFile(), 'utf8').catch(() => '{"entries":[]}')
-  return JSON.parse(text).entries?.find((entry) => entry.id === workflowId)
+  return JSON.parse(text).entries ?? []
+}
+export const activationOf = async (workflowId) => (await activations()).find((entry) => entry.id === workflowId)
+
+/** Löscht nach jeder Journey die Aktivierungen im Profil. */
+export function useActivations() {
+  test.afterEach(async () => rm(await triggersFile(), { force: true }))
 }
 
 /**
