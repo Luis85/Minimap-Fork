@@ -260,7 +260,17 @@ const allowed: { file: string; text: string; why: string }[] = [
     file: 'src/main/ipc/plugins/define.ts',
     text: 'läuft nicht',
     why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
-  }
+  },
+  {
+    file: '**/backlog-file.ts',
+    text: 'Aus Azure DevOps übernommen',
+    why: 'Kennzeichen in der Datei eines Work Items; sie ist für jeden Rechner gleich, auch bei anderer Sprache (azure-devops/03)'
+  },
+  ...['ä', 'ö', 'ü', 'Ä', 'Ö', 'Ü', 'ß'].map((text) => ({
+    file: '**/html-tokens.ts',
+    text,
+    why: 'Das Zeichen zu einem HTML-Zeichenverweis wie `&auml;` (azure-devops/03)'
+  }))
 ]
 
 const sources = allSources.filter(

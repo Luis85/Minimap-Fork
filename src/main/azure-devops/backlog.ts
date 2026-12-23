@@ -5,7 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
-import type { BacklogState, FetchProgress, FetchReason, FetchResult, KeptFile } from '../../shared/azure-devops/backlog'
+import type { BacklogState, FetchProgress, FetchReason, FetchReport, KeptFile } from '../../shared/azure-devops/backlog'
 import type { AzureDevOps } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import { backlogText } from './backlog-file'
@@ -15,7 +15,7 @@ import type { FetchLog } from './fetch-log'
 import { createFieldMarkdown } from './markdown-text'
 import { readOpenItems, type OpenItem } from './read-open-items'
 
-type FetchOutcome = { value: FetchResult } | { reason: FetchReason }
+type FetchOutcome = { value: FetchReport } | { reason: FetchReason }
 
 interface BacklogParts {
   azure: AzureDevOps

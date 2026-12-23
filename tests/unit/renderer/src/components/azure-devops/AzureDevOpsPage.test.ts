@@ -2,7 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AzureDevOpsPage from '@src/renderer/src/components/azure-devops/AzureDevOpsPage.vue'
-import type { BacklogState, FetchReason, FetchResult } from '@src/shared/azure-devops/backlog'
+import type { BacklogState, FetchReason, FetchReport } from '@src/shared/azure-devops/backlog'
 import type { ConnectionReason } from '@src/shared/azure-devops/reasons'
 import type { ConnectionState } from '@src/shared/azure-devops/state'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
@@ -221,7 +221,7 @@ describe('Abrufen (azure-devops/03)', () => {
   const stand = (wrapper: Awaited<ReturnType<typeof page>>['wrapper']) =>
     wrapper.findAll('.stand span').map((one) => one.text())
 
-  type FetchOutcome = { value: FetchResult } | { reason: FetchReason }
+  type FetchOutcome = { value: FetchReport } | { reason: FetchReason }
   /** Eine Seite, deren Abruf erst mit `end` antwortet. */
   async function fetching(state: BacklogState = { items: 0, edited: 0 }) {
     const setting = await page(connected, { backlog: () => state })

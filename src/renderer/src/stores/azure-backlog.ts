@@ -4,18 +4,18 @@
  */
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
-import type { BacklogState, FetchReason, FetchResult } from '../../../shared/azure-devops/backlog'
+import type { BacklogState, FetchReason, FetchReport } from '../../../shared/azure-devops/backlog'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
-type Outcome = { value: FetchResult } | { reason: FetchReason }
+type Outcome = { value: FetchReport } | { reason: FetchReason }
 
 export const useAzureBacklogStore = defineStore('azure-backlog', () => {
   const state = shallowRef<BacklogState>()
   /** Warum der letzte eigene Abruf endete; einen Abruf, der schon läuft, zeigt `running`. */
   const reason = ref<Exclude<FetchReason, 'fetching'>>()
-  const result = shallowRef<FetchResult>()
+  const result = shallowRef<FetchReport>()
   const running = computed(() => state.value?.running)
   /** Zählt Lesen und Meldungen: Eine ältere Antwort überschreibt keinen neueren Stand. */
   let turn = 0

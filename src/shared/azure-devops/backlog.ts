@@ -22,14 +22,14 @@ const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const fetchProgressSchema = v.object({ done: count, total: v.optional(count) })
 export type FetchProgress = v.InferOutput<typeof fetchProgressSchema>
 
-export const fetchResultSchema = v.object({
+export const fetchReportSchema = v.object({
   /** Nicht jedes offene Work Item liegt mit seinem neuen Stand vor; von Hand geänderte Dateien allein zählen nicht. */
   incomplete: v.boolean(),
   /** Die Dateien, die der Abruf nicht angefasst hat, nach Nummer. */
   kept: v.array(v.object({ file: v.string(), why: v.picklist(keptReasons) }))
 })
-export type FetchResult = v.InferOutput<typeof fetchResultSchema>
-export type KeptFile = FetchResult['kept'][number]
+export type FetchReport = v.InferOutput<typeof fetchReportSchema>
+export type KeptFile = FetchReport['kept'][number]
 
 export const backlogStateSchema = v.object({
   /** Der letzte Abruf auf diesem Rechner, der bis zum Ende lief (Millisekunden seit 1970). */

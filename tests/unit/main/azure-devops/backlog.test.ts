@@ -288,8 +288,8 @@ describe('Nur ein Abruf je Ordner und nur mit der bestätigten Verbindung', () =
   })
 
   it.each([
-    ['getrennt', 'changed', ({ connections }: Setting) => connections.disconnect(root, nord)],
-    ['abgebrochen', 'cancelled', ({ backlog }: Setting) => void backlog.cancel(root)]
+    ['getrennt', 'changed', ({ connections }: Setting): Promise<unknown> => connections.disconnect(root, nord)],
+    ['abgebrochen', 'cancelled', ({ backlog }: Setting): void => void backlog.cancel(root)]
   ] as const)(
     'wird während des Schreibens %s, bleibt Geschriebenes ganz und es folgt nichts mehr',
     async (_, reason, stop) => {

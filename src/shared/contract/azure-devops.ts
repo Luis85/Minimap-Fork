@@ -3,7 +3,7 @@
  * Backlog (azure-devops/03) mit Stand, Abruf und Abbrechen.
  */
 import * as v from 'valibot'
-import { backlogStateSchema, fetchReasons, fetchResultSchema } from '../azure-devops/backlog'
+import { backlogStateSchema, fetchReasons, fetchReportSchema } from '../azure-devops/backlog'
 import { connectionReasons } from '../azure-devops/reasons'
 import { connectionStateSchema } from '../azure-devops/state'
 import { event, none, nothing, request } from './define'
@@ -30,7 +30,7 @@ export const azureDevOps = {
   /** Holt alle offenen Work Items und schreibt sie als Dateien; antwortet, wenn der Abruf zu Ende ist. */
   fetch: request('azure-devops.fetch', {
     in: none,
-    out: v.union([v.object({ value: fetchResultSchema }), v.object({ reason: v.picklist(fetchReasons) })])
+    out: v.union([v.object({ value: fetchReportSchema }), v.object({ reason: v.picklist(fetchReasons) })])
   }),
   /** Bricht den Abruf des Ordners ab, gleich welches Fenster ihn begann. */
   cancelFetch: request('azure-devops.cancel-fetch', { in: none, out: nothing }),
