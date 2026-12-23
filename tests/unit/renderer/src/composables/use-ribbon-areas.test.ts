@@ -28,7 +28,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     const { context, navigate, areas } = setup()
     await areas.choose('inbox')
     expect(useSidebarStore().areaOf(folder)).toBe('inbox')
-    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(navigate).toHaveBeenCalledWith({ type: 'page', kind: 'inbox' })
     // Über das Ribbon geöffnet: Im schmalen Fenster kehrt der Fokus beim Schließen dorthin zurück (app-rahmen/68).
     expect(context.reveal).toHaveBeenCalledWith('ribbon')
     expect(context.focusPanel).not.toHaveBeenCalled()
@@ -69,8 +69,8 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
   })
 
   it.each([
-    ['workflows', [{ type: 'park' }, { type: 'workflows' }]],
-    [registeredArea('studio').id, [{ type: 'park' }, { type: 'page', kind: 'studio' }]]
+    ['workflows', { type: 'workflows' }],
+    [registeredArea('studio').id, { type: 'page', kind: 'studio' }]
   ] as const)('die Übersicht von „%s“', async (area, steps) => {
     const { navigate, areas } = setup()
     await areas.choose(area)
@@ -96,7 +96,7 @@ describe('useRibbonAreas: Bereiche wählen (app-rahmen/65)', () => {
     expect(context.reveal).toHaveBeenCalledExactlyOnceWith()
     expect(context.focusPanel).toHaveBeenCalledOnce()
     await areas.show('inbox', { overview: true, focus: false })
-    expect(navigate).toHaveBeenCalledWith([{ type: 'park' }, { type: 'page', kind: 'inbox' }])
+    expect(navigate).toHaveBeenCalledWith({ type: 'page', kind: 'inbox' })
     expect(context.reveal).toHaveBeenCalledOnce()
   })
 

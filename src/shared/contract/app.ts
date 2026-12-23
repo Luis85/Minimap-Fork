@@ -12,7 +12,8 @@ import type { Environment } from '../environment'
 import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { MAX_STORED_PANES, storedLayout, storedSidebarContent } from './stored-layout'
+import { MAX_STORED_PANES, storedSidebarContent } from './stored-layout'
+import { storedTabs } from './stored-tabs'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { entry, MAX_PATH, requestId } from './values'
@@ -141,9 +142,9 @@ export const app = {
    */
   setLanguage: message('app.set-language', { in: languageSetting }),
   /**
-   * Die gemerkte Anordnung der Umgebung dieses Fensters (app-rahmen/43), dazu
-   * die Dateien darin, die sich nicht wiederherstellen lassen. `null` ohne
-   * Anordnung, `unavailable` bei ungültiger oder nicht lesbarer Anordnung.
+   * Die gemerkten Tabs der Umgebung dieses Fensters (app-rahmen/95, früher die eine Anordnung, app-rahmen/43),
+   * dazu die Dateien darin, die sich nicht wiederherstellen lassen; `legacy`: Es war ein alter Eintrag. `null` ohne
+   * Eintrag, `unavailable` bei ungültigem, unbekanntem oder nicht lesbarem.
    */
   layout: request('app.layout', {
     in: none,
@@ -151,7 +152,8 @@ export const app = {
       v.null(),
       v.literal('unavailable'),
       v.object({
-        layout: storedLayout,
+        tabs: storedTabs,
+        legacy: v.exactOptional(v.literal(true)),
         missing: v.pipe(v.array(v.pipe(v.string(), v.maxLength(MAX_PATH))), v.maxLength(MAX_STORED_PANES)),
         incomplete: v.exactOptional(v.literal(true))
       })
@@ -169,12 +171,12 @@ export const app = {
     reads: true
   }),
   /**
-   * Die Anordnung der Umgebung dieses Fensters hat sich geändert; `null`: Es
-   * gibt keine mehr. Der Hauptprozess schreibt gedrosselt und beim Schließen
+   * Die Tabs der Umgebung dieses Fensters haben sich geändert; `null`: Es
+   * gibt nichts mehr zu merken. Der Hauptprozess schreibt gedrosselt und beim Schließen
    * des Fensters (`main/windows/layout-store.ts`). Erst danach gilt sie als bestätigt.
    */
   setLayout: request('app.set-layout', {
-    in: v.union([v.nullable(storedLayout), v.object({ layout: v.nullable(storedLayout), ifStored: storedLayout })]),
+    in: v.union([v.nullable(storedTabs), v.object({ layout: v.nullable(storedTabs), ifStored: storedTabs })]),
     out: layoutWriteOutcome
   }),
   /**

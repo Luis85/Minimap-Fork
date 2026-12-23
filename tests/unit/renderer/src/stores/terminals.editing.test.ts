@@ -76,7 +76,9 @@ async function answer(id: string): Promise<void> {
 }
 
 describe('Wächter für ungespeicherte Dateien: andere Datei', () => {
+  // Im Workspace-Tab (app-rahmen/92); den losen Tab prüft der Block darunter.
   beforeEach(async () => {
+    await mainView.showWorkspace()
     await mainView.showFile('a.txt')
   })
 
@@ -106,8 +108,21 @@ describe('Wächter für ungespeicherte Dateien: andere Datei', () => {
   })
 })
 
+describe('Wächter für ungespeicherte Dateien im losen Tab (app-rahmen/92, Entscheidung 22)', () => {
+  it('eine andere Datei ersetzt die geänderte: Das fragt, „Abbrechen“ lässt sie stehen', async () => {
+    await mainView.showFile('a.txt')
+    editing.register('p1', dirty('a.txt'))
+    const shown = mainView.showFile('b.txt')
+    await answer('cancel')
+    await shown
+    expect(mainView.frontTab?.kind).toBe('loose')
+    expect(mainView.contentOf('p1')).toEqual({ kind: 'file', path: 'a.txt' })
+  })
+})
+
 describe('Wächter für ungespeicherte Dateien: Session-Wechsel', () => {
   beforeEach(async () => {
+    await mainView.showWorkspace()
     await mainView.showFile('a.txt')
     editing.register('p1', dirty('a.txt'))
   })

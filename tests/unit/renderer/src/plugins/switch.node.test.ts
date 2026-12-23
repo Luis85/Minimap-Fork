@@ -57,7 +57,7 @@ describe('Renderer-Teile mit dem Schalter der Liste (erweiterungen/07, Q11)', ()
     const view = useViewStore()
     const owner = effectScope()
     owner.run(() => pluginWindowCommands())
-    await view.navigate([{ type: 'park' }, { type: 'worktree', path: '/repo.worktrees/karte' }])
+    await view.navigate({ type: 'worktree', path: '/repo.worktrees/karte' })
     await vi.waitFor(() => expect(view.overviewWorktree).toEqual({ path: '/repo.worktrees/karte' }))
 
     usePluginStates().setEnabled('worktrees', false)

@@ -4,6 +4,7 @@
 // (tests/e2e/build/main.ts): Es schreibt seine Argumente als `ARGS-<base64>` und je Enter `PTY-<pid>-<n>`.
 import { Key, byRole, expect, find, findAll, inPage, keys, page, test } from '../../support/harness.mjs'
 import { joinedBuffer } from '../../support/terminal-text.mjs'
+import { backToGrid } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 
 // Ein Auftrag, den eine Shell zerlegen oder auswerten würde.
@@ -91,8 +92,15 @@ nordlicht(({ openProject }) => {
         await expect.poll(output).toContain(`PTY-${pid}-1`)
       })
 
-      await test.step('Neu laden: genau eine Kachel mit dem Terminal im Raster', async () => {
+      await test.step('Neu laden: das Terminal steht wieder vorn, mit seiner Ausgabe', async () => {
         await page().reload()
+        // Die Tabs kommen wieder, wie sie waren (app-rahmen/95); das Terminal gehört weiter dem Fenster.
+        await expect(terminalPane()).toBeVisible()
+        await expect.poll(output).toContain(`PTY-${pid}-1`)
+      })
+
+      await test.step('Zurück zum Raster: genau eine Kachel mit dem Terminal', async () => {
+        await backToGrid()
         await expect(byRole('button', /^Beendet \(/)).toBeVisible()
         await expect(terminalTiles()).toHaveCount(1)
       })

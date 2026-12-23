@@ -43,10 +43,18 @@ export type View =
   | { kind: 'workContext'; id?: string }
   | { kind: 'features'; epic?: string }
   | { kind: 'board'; feature: string; epic?: string }
-  | { kind: 'open'; layout: Layout; via?: Via; restoreShares?: true }
-  /** Mit `under` ein Overlay: Schließen führt zu dieser Ansicht zurück statt ins Raster. */
-  | { kind: 'detail'; layout: Layout; via?: Via; under?: View }
+  /** Mit `overlay` ein Overlay im losen Tab (`Overlay`): Schließen führt dorthin zurück, wo es geöffnet wurde. */
+  | { kind: 'open'; layout: Layout; via?: Via; restoreShares?: true; overlay?: Overlay }
   | { kind: 'starting'; via?: Via }
+
+/**
+ * Woher ein Overlay kam (git-integration, app-rahmen/92): `under` war der Inhalt des losen Tabs davor, ohne ihn
+ * entstand der lose Tab erst für das Overlay; `from` ist der Tab, der davor vorn stand.
+ */
+export interface Overlay {
+  under?: View
+  from?: number
+}
 
 /** Wie viele Ansichten der Verlauf behält; die ältesten fallen heraus. */
 export const MAX_ENTRIES = 50
@@ -76,9 +84,7 @@ export const empty: History = { entries: [], index: -1 }
  */
 export function viewKey(view: View): string {
   return JSON.stringify(
-    view.kind === 'open' || view.kind === 'detail'
-      ? { kind: view.kind, via: view.via, layout: layoutKey(view.layout) }
-      : view
+    view.kind === 'open' ? { kind: view.kind, via: view.via, layout: layoutKey(view.layout) } : view
   )
 }
 
@@ -88,9 +94,7 @@ export function viewKey(view: View): string {
  */
 function entryKey(view: View): string {
   return JSON.stringify(
-    view.kind === 'open' || view.kind === 'detail'
-      ? { kind: view.kind, via: view.via, layout: structureKey(view.layout) }
-      : view
+    view.kind === 'open' ? { kind: view.kind, via: view.via, layout: structureKey(view.layout) } : view
   )
 }
 
@@ -117,7 +121,7 @@ export type Resolves = (view: View) => boolean
 
 /** Die Inhalte einer Ansicht, die auf etwas zeigen, das verschwinden kann. */
 export function contentsOf(view: View): Content[] {
-  if (view.kind !== 'open' && view.kind !== 'detail') return []
+  if (view.kind !== 'open') return []
   return panes(view.layout).flatMap((pane) => (pane.content ? [pane.content] : []))
 }
 
