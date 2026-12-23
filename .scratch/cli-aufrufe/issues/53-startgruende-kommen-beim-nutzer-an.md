@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 53: Startgründe kommen bei jedem Anbieter an
@@ -34,3 +34,4 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
 
 - 2026-12-23 (Übergabe zur Prüfung): gebaut in f5b07403c, 6b71eae22, 52da9e46f, d1574d77c, 1ace4735a, 79c2d6f00, 95a73af11, 80ee01250, 470c1c31d, 4e6f31d0c, 713907d47. Prüfung auf 8937986f4: CI grün (Lauf 51422134875); lokal `npm run check:push` und `npm run quality:change -- --base 0a9df5e24` grün, Lint-Regeln 1160 bestanden. E2E nur in der CI (Linux, betroffene Specs), nicht lokal. Abgehakt 2 von 3; Spalte und Status unverändert.
   - Kriterium 2 bleibt offen. Erfüllt: Workflow-Assistent, Studio und Inbox nennen den Grund (`read-only-reply.test.ts`, `workflows/assistant.test.ts`), ebenso eine freigegebene Entscheidung des Autopiloten, die nicht hinausging (`AutopilotTickets.test.ts`, neben „braucht dich“ und unter „Hängengeblieben“). Offen: Die Rückfrage des Autopiloten speichert den Grund, aber `AutopilotQuestionRuns` hat im Kern keine Umsetzung, nur die Attrappe der E2E-Tests; es gibt also keine Stelle, die ihn zeigt. Verpasst die App den Zustand „wartet auf Entscheidung“ eines Laufs ganz, steht der Grund nicht dort. Die Inbox sagt jetzt „Programm fehlt“; Codex meldet auch `program-incompatible`.
+- 2026-12-23 (Nutzerentscheidung): Der offene Teil von Kriterium 2 ist in Folgeticket 57 verschoben (Rückfrage des Autopiloten, verpasster Zustand). Kriterium 2 bleibt nicht abgehakt; das Ticket steht in der Prüfspalte (`verify`).
