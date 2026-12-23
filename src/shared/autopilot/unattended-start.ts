@@ -163,7 +163,7 @@ export const affectedSchema = v.pipe(
 export const storedFailureFacts = {
   worktree: orUndefined(v.string()),
   output: orUndefined(v.pipe(v.string(), v.transform(maskCredentials))),
-  affected: orUndefined(v.pipe(affectedSchema, v.transform(maskedCommands))),
+  affected: orUndefined(v.pipe(affectedSchema, v.transform((list) => maskedCommands(list)))),
   worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
