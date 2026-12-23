@@ -97,6 +97,8 @@ nordlicht(({ openProject }) => {
         ])
         await byRole('button', 'Abrufen', page()).click()
         await expect(question()).toContainText('7.md')
+        // Enter überschreibt nichts.
+        await expect(byRole('button', 'Abbrechen Esc', question())).toBeFocused()
       })
 
       await test.step('„Behalten“ wählen', async () => {
