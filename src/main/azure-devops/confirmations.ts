@@ -3,7 +3,7 @@ import * as v from 'valibot'
 import { azureConnectionSchema, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { FolderRecords } from './folder-records'
 
-const KEY = 'connections'
+const KEY = 'connection'
 
 export interface Confirmations {
   of(root: string): Promise<AzureConnection | undefined>

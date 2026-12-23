@@ -64,7 +64,7 @@ describe('Verbinden', () => {
     probe.answer(found)
     expect(await running).toEqual({ value: { kind: 'connected', connection: nord } })
     expect(await text()).toBe(connectionText(nord))
-    expect(data.read()).toEqual({ connections: { [root]: nord } })
+    expect(data.read()).toEqual({ [root]: { folder: root, connection: nord } })
     expect(await connections.confirmed(root)).toEqual(nord)
   })
 
@@ -247,7 +247,7 @@ describe('Trennen', () => {
     await connections.connect(root, nord, open())
     expect(await connections.disconnect(root, nord)).toEqual({ value: { kind: 'none' } })
     expect(await text()).toBeUndefined()
-    expect(data.read()).toEqual({ connections: {} })
+    expect(data.read()).toEqual({})
     expect([...files.contents().keys()]).toEqual([backlog])
   })
 
@@ -273,7 +273,10 @@ describe('Bestätigungen', () => {
     const data = memoryExtensionData()
     const confirmations = createConfirmations(createFolderRecords(data.api))
     await Promise.all([confirmations.set(root, nord), confirmations.set(other, sued)])
-    expect(data.read()).toEqual({ connections: { [root]: nord, [other]: sued } })
+    expect(data.read()).toEqual({
+      [root]: { folder: root, connection: nord },
+      [other]: { folder: other, connection: sued }
+    })
   })
 
   it('unlesbare oder ungültige Daten bestätigen nichts', async () => {
@@ -284,7 +287,7 @@ describe('Bestätigungen', () => {
     const thrown = over({ loadData: () => Promise.reject(new Error('zu')), saveData })
     expect(await thrown.of(root)).toBeUndefined()
     const foreign = over({
-      loadData: async () => ({ data: { connections: { [root]: { organization: 'x' } } } }),
+      loadData: async () => ({ data: { [root]: { folder: root, connection: { organization: 'x' } } } }),
       saveData
     })
     expect(await foreign.of(root)).toBeUndefined()

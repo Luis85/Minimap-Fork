@@ -89,10 +89,10 @@ describe('Haupt-Teil von Azure DevOps', () => {
       value: { kind: 'connected', connection: nord }
     })
     expect([...files.contents().keys()]).toEqual([FILE])
-    expect(data()).toEqual({ connections: { '/repo': nord } })
+    expect(data()).toEqual({ '/repo': { folder: '/repo', connection: nord } })
     expect(await route.call(azureDevOps.disconnect, nord, page)).toEqual({ value: { kind: 'none', suggestion: nord } })
     expect([...files.contents().keys()]).toEqual([])
-    expect(data()).toEqual({ connections: {} })
+    expect(data()).toEqual({})
   })
 
   it('ohne offenen Ordner gibt es keine Verbindung', async () => {

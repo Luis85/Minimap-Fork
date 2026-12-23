@@ -7,7 +7,7 @@ import { azureConnectionSchema, sameConnection, type AzureConnection } from '../
 import type { BacklogState } from '../../shared/azure-devops/backlog'
 import type { FolderRecords } from './folder-records'
 
-const KEY = 'fetches'
+const KEY = 'fetch'
 const schema = v.object({ connection: azureConnectionSchema, at: v.number(), incomplete: v.boolean() })
 
 export type FetchLog = ReturnType<typeof createFetchLog>
