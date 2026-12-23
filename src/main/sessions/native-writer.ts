@@ -62,10 +62,10 @@ export function nativeWriter(ownership: SessionOwnership, current: () => NativeS
     lease?.release(true)
     lease = undefined
   }
-  /** Der Anbieter führt das Gespräch auf einem neuen Thread: Die Belegung folgt ihm. */
+  /** Der Anbieter führt das Gespräch auf einem neuen Thread: Die Belegung folgt ihm. Ob er frei war. */
   function follow() {
     closed()
-    reserve()
+    return reserve()
   }
   // Ein fehlgeschlagener Wiederanbindungsversuch belegt kein Ende einer zuvor verlorenen Quelle.
   async function bind<T>(run: () => Promise<NativeReply<T>>): Promise<NativeReply<T>> {

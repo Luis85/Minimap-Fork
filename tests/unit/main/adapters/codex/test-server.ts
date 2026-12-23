@@ -64,6 +64,8 @@ interface Runtime {
   answer?: Record<string, unknown>
   /** Codex kennt keinen Verlauf: `thread/resume` scheitert wie gemessen (`research/codex-thread-profil.md`). */
   noRollout?: boolean
+  /** Der Prozess endet beim Empfang von `turn/start`, ohne Antwort: Ob die Nachricht ankam, ist unklar. */
+  endsOnTurn?: boolean
   claim: Pipe['claim']
   markWriter?: Pipe['markWriter']
 }
@@ -91,6 +93,7 @@ function fixture(images: boolean, runtime: Runtime) {
       const data = asObject(JSON.parse(line))
       sent.push(data)
       if (!data['id'] || !data['method']) return
+      if (runtime.endsOnTurn && data['method'] === 'turn/start') return end()
       if (runtime.noRollout && data['method'] === 'thread/resume') {
         const error = { code: -32600, message: 'no rollout found for thread id thread' }
         notify(JSON.stringify({ id: data['id'], error }))
@@ -148,6 +151,8 @@ export function setup(
     events,
     emit,
     latest: () => instances.at(-1)!,
+    /** Alles, was an die App Server ging, über alle Prozesse. */
+    allSent: () => instances.flatMap((server) => server.sent),
     rotate: () => {
       token = 'new'
     }
