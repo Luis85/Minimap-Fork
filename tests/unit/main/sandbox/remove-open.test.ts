@@ -158,6 +158,15 @@ describe('bleibt', () => {
     }
   )
 
+  it('beginnt nach der Rückfrage eine fremde Session, sieht das Löschen sie', async () => {
+    const target = await setup()
+    expect(await target.removal.work(target.path)).toEqual({ sessions: 0, terminals: 0 })
+    target.work.agents = [agent(target.path)]
+    expect(await target.removal.remove(target.path, target.asking)).toEqual({ reason: 'foreign-writer' })
+    expect(target.order).toEqual([])
+    expect(existsSync(target.path)).toBe(true)
+  })
+
   it('will der Nutzer Ungespeichertes behalten, geschieht nichts', async () => {
     const target = await setup()
     target.windows.mayClose = false

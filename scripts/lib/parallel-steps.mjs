@@ -142,6 +142,21 @@ export async function runPhases(phases, run, io) {
   return { ok: true, failed: [] }
 }
 
+/**
+ * Bahnen nebeneinander, in denen jedes Glied läuft, auch wenn ein früheres scheitert (`check:push`). Ein Glied ist eine
+ * Folge von Schritten, die beim ersten roten endet (`runLane`), weil der nächste den vorigen braucht (Budget nach Build).
+ */
+export async function runLanes(lanes, run, io) {
+  const failed = await Promise.all(
+    lanes.map(async (lane) => {
+      const names = []
+      for (const chain of lane) names.push(...(await runPhases([[chain]], run, io)).failed)
+      return names
+    })
+  )
+  return { ok: failed.flat().length === 0, failed: failed.flat() }
+}
+
 /** Ausgabe ins Terminal, Zeit aus `performance`. */
 const terminalIo = { log: (text) => process.stdout.write(text), now: () => performance.now() }
 
@@ -151,6 +166,18 @@ const childIn = (root) => (step) => runChild(step.file, step.args, { cwd: root }
 /** Für `check`: die Phasen im Ordner `root`, Ausgabe ins Terminal; der Exit-Code des Ganzen. */
 export async function runPhasesInTerminal(phases, root) {
   const { ok } = await runPhases(phases, childIn(root), terminalIo)
+  return ok ? 0 : 1
+}
+
+/** Für `check:push`: alle Bahnen im Ordner `root`, am Ende die gescheiterten Glieder; der Exit-Code des Ganzen. */
+export async function runLanesInTerminal(lanes, root) {
+  const start = terminalIo.now()
+  const { ok, failed } = await runLanes(lanes, childIn(root), terminalIo)
+  const time = seconds(terminalIo.now() - start)
+  const verdict = ok
+    ? `Alles bestanden (${time})`
+    : `Gescheitert (${time}):${failed.map((name) => `\n- ${name}`).join('')}`
+  terminalIo.log(`\n${verdict}\n`)
   return ok ? 0 : 1
 }
 

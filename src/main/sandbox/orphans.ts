@@ -97,7 +97,9 @@ export function createSandboxOrphans(parts: OrphanParts) {
     }
     for (const one of unchanged) await removeSilently(one)
     if (ending.signal.aborted) return
-    await deletion.finishRemainders({ signal: ending.signal, staging: (id) => !created.has(id) })
+    const staging = (id: string) => !created.has(id)
+    const { restored } = await deletion.finishRemainders({ signal: ending.signal, staging })
+    for (const one of restored) await show(one)
   }
 
   /** Löscht sie samt Änderungen; der Nutzer hat zugestimmt. Eine verwaiste, die bleibt, steht danach wieder in der Liste. */
@@ -188,7 +190,7 @@ export function createSandboxOrphans(parts: OrphanParts) {
           path,
           name: sandboxName(createdAt),
           createdAt,
-          notDeleted: notDeleted !== undefined
+          ...(notDeleted && { notDeleted: notDeleted.reason })
         }))
         .sort((a, b) => b.createdAt - a.createdAt),
     /** Der eigene Pfad einer verwaisten: Nur was das Aufräumen selbst gefunden hat, gilt. */
