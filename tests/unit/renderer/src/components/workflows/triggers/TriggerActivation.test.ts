@@ -83,3 +83,26 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
   expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })
+
+it('nennt als Wort, dass eine Eingabe aus dem Ereignis fehlte (workflows/72)', async () => {
+  const api = createFakeApi()
+  const entry = { id: 'demo', version: '1', file: 'published', next: 0, missed: 0 }
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.triggers, () => ({
+    actor: 'human:here',
+    entries: [{ ...entry, status: 'paused' as const, reason: 'event-inputs' as const }]
+  }))
+  const definition: WorkflowDefinition = {
+    id: 'demo',
+    name: 'Demo',
+    version: '1',
+    nodes: [{ id: 's', x: 0, y: 0, width: 20, height: 20, kind: 'start', settings: { trigger: { kind: 'git' } } }],
+    flows: [],
+    lanes: []
+  }
+  const props = { definition, file: 'published', disabled: false }
+  const { wrapper } = mountWithApp(TriggerActivation, { api, props, language: 'de' })
+  await flushPromises()
+  expect(wrapper.get('[data-action=activate]').text()).toContain('Eingabe aus dem Ereignis fehlt oder passt nicht')
+  wrapper.unmount()
+})

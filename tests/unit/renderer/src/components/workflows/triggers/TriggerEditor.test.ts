@@ -70,3 +70,43 @@ it('zeigt einen Filter an, der nicht zur Nutzlast passt', async () => {
   expect(wrapper.find('[role=alert]').exists()).toBe(true)
   wrapper.unmount()
 })
+
+it('ordnet je Startfeld ein passendes Feld der Nutzlast zu und löst es wieder (workflows/72)', async () => {
+  const value = { kind: 'event', event: 'pull-requests.label-added' }
+  const settings = {
+    startFields: [
+      { name: 'pr', type: 'string', required: true },
+      { name: 'count', type: 'number' }
+    ]
+  }
+  const { wrapper } = mountWithApp(TriggerEditor, { props: { value, settings } })
+  const options = (name: string) =>
+    wrapper
+      .get(`[data-input=${name}]`)
+      .findAll('option')
+      .map((option) => option.attributes('value'))
+  expect(options('pr')).toEqual(['', 'environment', 'number', 'branch', 'base', 'commit', 'label'])
+  expect(options('count')).toEqual([''])
+  await wrapper.get('[data-input=pr]').setValue('number')
+  const mapped = { ...value, inputs: { pr: 'number' } }
+  expect(wrapper.emitted('change')?.at(-1)).toEqual([mapped])
+  await wrapper.setProps({ value: mapped })
+  expect(wrapper.find('[role=alert]').exists()).toBe(false)
+  await wrapper.get('[data-input=pr]').setValue('')
+  expect(wrapper.emitted('change')?.at(-1)).toEqual([value])
+  // Ein anderes Ereignis hat eine andere Nutzlast.
+  await wrapper.get('[data-trigger=event]').setValue('ticket.moved')
+  expect(wrapper.emitted('change')?.at(-1)).toEqual([{ kind: 'event', event: 'ticket.moved' }])
+  wrapper.unmount()
+})
+
+it('zeigt eine Zuordnung ohne Startfeld, damit sie sich lösen lässt; beim Warten keine', async () => {
+  const value = { kind: 'event', event: 'ticket.moved', inputs: { gone: 'to' } }
+  const { wrapper } = mountWithApp(TriggerEditor, { props: { value, settings: {} } })
+  expect(wrapper.get<HTMLSelectElement>('[data-input=gone]').element.value).toBe('to')
+  await wrapper.get('[data-input=gone]').setValue('')
+  expect(wrapper.emitted('change')?.at(-1)).toEqual([{ kind: 'event', event: 'ticket.moved' }])
+  await wrapper.setProps({ wait: true })
+  expect(wrapper.find('[data-input]').exists()).toBe(false)
+  wrapper.unmount()
+})

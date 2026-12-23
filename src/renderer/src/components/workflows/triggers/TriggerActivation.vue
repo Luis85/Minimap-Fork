@@ -21,7 +21,8 @@ const activeDialog = computed(() => (visible.value ? automatic.value : undefined
 const status = computed(() => {
   const row = current.value
   if (!row) return l.value.disabled
-  return row.reason === 'unwatched-path' ? l.value.unwatchedPath : l.value[row.status]
+  if (row.reason === 'unwatched-path') return l.value.unwatchedPath
+  return row.reason === 'event-inputs' ? l.value.eventInputs : l.value[row.status]
 })
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)

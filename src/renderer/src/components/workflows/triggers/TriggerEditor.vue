@@ -7,9 +7,10 @@ import { triggerSchema, waitSchema } from '../../../../../shared/workflows/trigg
 import { asObject } from '../../../../../shared/util/as-object'
 import TriggerSchedule from './TriggerSchedule.vue'
 import TriggerEvent from './TriggerEvent.vue'
+import TriggerInputs from './TriggerInputs.vue'
 import { coreEventNames } from '../../../../../shared/contract/events'
 
-const props = defineProps<{ value: unknown; wait?: boolean }>()
+const props = defineProps<{ value: unknown; wait?: boolean; settings?: unknown }>()
 const emit = defineEmits<{ change: [value: Record<string, unknown> | undefined] }>()
 const store = useWorkflowRunsStore()
 const t = useMessages()
@@ -28,6 +29,8 @@ function patch(fields: Record<string, unknown>) {
   const result: Record<string, unknown> = { kind: kind.value, ...raw.value, ...fields }
   if (result['owner'] === undefined) delete result['owner']
   if (result['where'] === undefined) delete result['where']
+  // Ein anderes Ereignis hat eine andere Nutzlast.
+  if (result['inputs'] === undefined || 'event' in fields) delete result['inputs']
   emit('change', result)
 }
 function select(next: string) {
@@ -68,6 +71,7 @@ function assign(value: string) {
     /></label>
     <TriggerSchedule v-if="kind === 'schedule' || kind === 'timer'" :raw="raw" @patch="patch" />
     <TriggerEvent v-if="kind === 'event'" :raw="raw" @patch="patch" />
+    <TriggerInputs v-if="kind === 'event' && !wait" :raw="raw" :settings="settings" @patch="patch" />
     <template v-if="!wait">
       <label class="field"
         ><span class="caption">{{ l.owner }}</span>
