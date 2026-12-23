@@ -142,6 +142,7 @@ export const autopilot = {
       'value-invalid': 'Wert ungültig',
       'program-incompatible': 'Programm unpassend',
       'path-unsupported': 'Aufruf nicht verfügbar',
+      'account-missing': 'Konto fehlt',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',

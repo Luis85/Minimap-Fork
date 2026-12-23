@@ -2,8 +2,9 @@
  * Die Zusammensetzung eines Aufrufs (cli-aufrufe/02, ADR 0045): rein, mit Gründen statt Ausnahmen. Die Argumente von
  * Claude-Chat und Prüfung vergleicht die Aufzeichnung (`tests/unit/main/cli-calls/claude-recording.test.ts`).
  */
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { composeCall, entryProblem, extraProblems, requiredFlags, variableProblem } from '@src/shared/cli-calls/compose'
+import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
 import type { CallValues } from '@src/shared/cli-calls/types'
 
 const input = { kind: 'stream-json', value: '{"type":"user"}\n' } as const
@@ -148,4 +149,30 @@ it.each([
   expect(plan({ env: [{ name, value: 'x' }] })).toEqual(
     reason ? { reason } : expect.objectContaining({ path: 'claude.chat' })
   )
+})
+
+describe('der Konfigurationsordner des Kontos (mehrere-konten/04)', () => {
+  const claudePaths = CLI_CALL_PATHS.filter(({ provider }) => provider === 'claude')
+  const stored = (name: string) => ({ env: [{ name, value: '/alt' }] })
+
+  it.each(claudePaths.map(({ id }) => id))('%s nennt ihn als festen Eintrag', (id) => {
+    expect(cliCallPath(id)?.entries).toContainEqual(
+      expect.objectContaining({ id: 'config-dir', kind: 'env', name: 'CLAUDE_CONFIG_DIR', role: 'protocol' })
+    )
+  })
+
+  it('lässt sich nicht als Zusatzvariable speichern', () => {
+    expect(variableProblem({ name: 'CLAUDE_CONFIG_DIR', value: '/x' })).toBe('flag-locked')
+    expect(variableProblem({ name: 'claude_config_dir', value: '/x' })).toBe('flag-locked')
+  })
+
+  it('eine schon gespeicherte wirkt weiter, solange kein Konto seinen Ordner gibt', () => {
+    expect(plan(stored('CLAUDE_CONFIG_DIR'))).toMatchObject({ env: { CLAUDE_CONFIG_DIR: '/alt' } })
+  })
+
+  it.each(['CLAUDE_CONFIG_DIR', 'claude_config_dir'])('der Ordner des Kontos geht vor %s', (name) => {
+    const env = { CLAUDE_CONFIG_DIR: '/konto' }
+    expect(plan(stored(name), { env } as never)).toMatchObject({ env })
+    expect(plan(stored(name), { env } as never)).not.toHaveProperty('env.claude_config_dir')
+  })
 })

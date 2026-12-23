@@ -34,6 +34,7 @@ export const delivery: typeof German = {
     'value-invalid': 'Value invalid',
     'program-incompatible': 'Program incompatible',
     'path-unsupported': 'Call unavailable',
+    'account-missing': 'Account missing',
     timeout: 'Time limit reached',
     canceled: 'Canceled',
     failed: 'Turn failed',

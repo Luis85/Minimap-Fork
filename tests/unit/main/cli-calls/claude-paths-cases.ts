@@ -15,7 +15,8 @@ import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { terminalCall } from '@src/shared/claude/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
-import { cliCallsOn } from '@tests/fakes/cli-calls'
+import { cliCallsOn as callsOn } from '@tests/fakes/cli-calls'
+import { accountCalls, type AccountAccess } from '@src/main/cli-calls/account-calls'
 import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
 import { CLAUDE_SAFE_MODE_PATHS } from '@src/shared/cli-calls/safe-mode'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
@@ -30,6 +31,19 @@ export interface Recorded {
 }
 
 type Platform = Required<ClaudeProcess>
+
+let access: AccountAccess = { folder: '/home/nutzer/.claude', inherited: true }
+/** Führt `run` in einem weiteren Konto aus (mehrere-konten/04), sonst gilt das erste. */
+export async function inAccount(folder: string, run: () => Promise<unknown>): Promise<void> {
+  const first = access
+  access = { folder, inherited: false }
+  try {
+    await run()
+  } finally {
+    access = first
+  }
+}
+const cliCallsOn: typeof callsOn = (...parts) => accountCalls(callsOn(...parts), () => access)
 const signal = () => new AbortController().signal
 const policy = {
   available: async () => true,

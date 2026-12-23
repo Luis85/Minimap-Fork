@@ -8,6 +8,7 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { isConfigFolderVariable } from './config-folder'
 import { extraArgsProblem } from './extras'
 import { fillExtras } from './template'
 import { hasNul, valueProblem } from './values'
@@ -202,6 +203,16 @@ export function variableProblem({ name, value }: { name: string; value: string }
   return undefined
 }
 
+/**
+ * Wie `variableProblem`, für schon gespeicherte Zusatzvariablen: Ein `CLAUDE_CONFIG_DIR` von vor den Konten
+ * (mehrere-konten/04) bleibt gültig, damit das erste Konto nicht still in einem anderen Ordner startet. Neu setzen lässt
+ * es sich nicht, und ein weiteres Konto legt seinen Ordner darüber.
+ */
+export const storedVariableProblem = (variable: { name: string; value: string }): CliCallReason | undefined => {
+  const problem = variableProblem(variable)
+  return problem === 'flag-locked' && isConfigFolderVariable(variable.name) ? undefined : problem
+}
+
 function environment(
   path: CallPath,
   overrides: PathOverrides,
@@ -210,13 +221,15 @@ function environment(
   const variables = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
   const env: Record<string, string> = {}
+  const protocol = Object.entries(own ?? {})
+  // Auch in anderer Schreibung: Unter Windows wären `Name` und `NAME` dieselbe Variable.
+  const given = new Set(protocol.map(([name]) => name.toUpperCase()))
   for (const variable of overrides.env ?? []) {
-    const problem = variableProblem(variable)
+    const problem = storedVariableProblem(variable)
     if (problem) return refuse(problem)
-    env[variable.name] = variable.value
+    if (!given.has(variable.name.toUpperCase())) env[variable.name] = variable.value
   }
   // Protokollvariablen zuletzt: nur die, die der Weg nennt.
-  const protocol = Object.entries(own ?? {})
   if (protocol.some(([name, value]) => !fixed.has(name.toUpperCase()) || value.includes('\0')))
     return refuse('value-invalid')
   return { env: { ...env, ...Object.fromEntries(protocol) } }

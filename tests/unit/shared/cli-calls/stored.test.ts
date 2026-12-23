@@ -54,6 +54,14 @@ describe('paths lesen (cli-aufrufe/08)', () => {
     ])
   })
 
+  it('ein CLAUDE_CONFIG_DIR von vor den Konten bleibt erhalten (mehrere-konten/04)', () => {
+    const env = [{ name: 'CLAUDE_CONFIG_DIR', value: '/alt' }]
+    expect(readCliCallPaths({ paths: { 'claude.background': { env } } })).toEqual({
+      paths: { 'claude.background': { env } },
+      invalid: []
+    })
+  })
+
   it('kein Teil nennt einen Wert, nur Weg, Teil, Eintrag und Grund', () => {
     const { invalid } = readCliCallPaths(fixture('abweichungen.json'))
     expect(JSON.stringify(invalid)).not.toMatch(/127\.0\.0\.1|geheim|acceptEdits/)

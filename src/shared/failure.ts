@@ -40,6 +40,8 @@ const FAILURE_KINDS = [
   'value-invalid',
   'program-incompatible',
   'path-unsupported',
+  /** Das Konto des Starts ist nicht mehr eingetragen (mehrere-konten/04). */
+  'account-missing',
   /**
    * Diese Art von Verbindung darf den Eintrag nicht rufen (architecture/113,
    * ADR 0024): Er nennt sie nicht in `clients`. Der Router weist ab, kein Handler läuft.

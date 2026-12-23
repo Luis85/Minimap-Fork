@@ -11,7 +11,7 @@ import { terminalArgument } from '../prompts/encode/terminal'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL } from '../studio/studio-tool'
-import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
+import { call, CLAUDE_PRINT_ENVIRONMENT, configFolder, flag, policy, protocol, setting, variable } from './claude'
 import {
   CLAUDE_AUTOPILOT_MODES,
   CLAUDE_AUTOPILOT_PROFILES,
@@ -44,8 +44,15 @@ const platformEnvironment: CallEntry = {
   label: 'platform-environment',
   default: 'present'
 }
-/** Der MCP-Endpunkt (`withAgentEnvironment`, für die PTY `withEnvironment`); die Werte legt die Plattform darüber. */
-const endpoint = [variable('mcp-token', 'MINIMAP_MCP_TOKEN', true), variable('mcp-port', 'MINIMAP_MCP_PORT')]
+/**
+ * Der MCP-Endpunkt (`withAgentEnvironment`, für die PTY `withEnvironment`); die Werte legt die Plattform darüber. Dazu
+ * auf jedem Weg der Konfigurationsordner des Kontos (mehrere-konten/04).
+ */
+const endpoint = [
+  variable('mcp-token', 'MINIMAP_MCP_TOKEN', true),
+  variable('mcp-port', 'MINIMAP_MCP_PORT'),
+  configFolder
+]
 /** Die Variablen des Worktrees (`worktreeEnvironment`, worktree-management/07), je Aufruf. */
 const worktree = [
   variable('worktree', 'MINIMAP_WORKTREE'),
@@ -219,12 +226,14 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     flag('--verbose', protocol('verbose')),
     flag('--input-format', protocol('input-format', { value: 'stream-json' })),
     flag('--output-format', protocol('output-format', { value: 'stream-json' })),
-    allowlist
+    allowlist,
+    configFolder
   ]),
   // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
   path('claude.commit-suggestion', 'run', 'stdin-text', [
     flag('-p', { ...protocol('print'), help: '--print' }),
-    allowlist
+    allowlist,
+    configFolder
   ])
 ]
 

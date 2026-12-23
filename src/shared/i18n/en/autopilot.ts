@@ -119,6 +119,7 @@ export const autopilot: AutopilotMessages = {
       'value-invalid': 'value invalid',
       'program-incompatible': 'program incompatible',
       'path-unsupported': 'call unavailable',
+      'account-missing': 'account missing',
       'link-failed': 'could not update ticket'
     },
     open: 'Open',

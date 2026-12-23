@@ -32,6 +32,7 @@ export const delivery = {
     'value-invalid': 'Wert ungültig',
     'program-incompatible': 'Programm unpassend',
     'path-unsupported': 'Aufruf nicht verfügbar',
+    'account-missing': 'Konto fehlt',
     timeout: 'Zeitgrenze erreicht',
     canceled: 'Abgebrochen',
     failed: 'Turn gescheitert',

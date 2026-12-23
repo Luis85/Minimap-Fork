@@ -17,7 +17,9 @@ export const CLI_CALL_STOPS = [
   'flag-locked',
   'flag-unknown',
   'value-invalid',
-  'path-unsupported'
+  'path-unsupported',
+  // Das Konto des Aufrufs ist nicht mehr eingetragen (mehrere-konten/04); nie nimmt er dafür ein anderes.
+  'account-missing'
 ] as const
 export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 
