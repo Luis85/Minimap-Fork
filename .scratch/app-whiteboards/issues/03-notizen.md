@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Notizen per Doppelklick
 
 **What to build:** Ein Doppelklick auf das Whiteboard legt an dieser Stelle eine einfache Notiz an.
@@ -29,3 +33,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 9
 - Teilt mit 04 die Zeichenfläche: nicht gleichzeitig bauen.
 
 ## Comments
+
+- 2026-12-23: gebaut in Welle 1 (453e3c0c0), Prüfung am Ende.

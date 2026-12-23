@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Auf der App zeichnen
 
 **What to build:** Ein Umschalter in der Titelzeile legt ein Whiteboard über die App; mit Stift und Pfeil zeichnet man darauf, jede Seite hat ihre eigene Zeichnung.
@@ -30,3 +34,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 4
 - `GLOSSARY.md`: „Whiteboard“ als eigener Begriff. Bisher steht das Wort dort unter „Canvas“ als zu vermeiden.
 
 ## Comments
+
+- 2026-12-23: gebaut in Welle 1 (312e64ca4, 0d06add81), Prüfung am Ende.
