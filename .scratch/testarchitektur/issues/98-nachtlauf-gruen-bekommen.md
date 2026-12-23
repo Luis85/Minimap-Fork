@@ -14,9 +14,9 @@ Am 23.12.2026 sind 23 Issues mit dem Label `nachtlauf` offen: Rauchtest im Brows
 
 ## Abnahmekriterien
 
-- [ ] Zu jedem offenen Issue `nachtlauf` gibt es ein Ticket oder einen Grund zum Schließen
+- [x] Zu jedem offenen Issue `nachtlauf` gibt es ein Ticket oder einen Grund zum Schließen
   - Prüfung: review · Liste unter Comments · manual
-- [ ] Warum macOS-Jobs nach 15 Minuten abbrachen, steht im Ticket
+- [x] Warum macOS-Jobs nach 15 Minuten abbrachen, steht im Ticket
   - Prüfung: standard · Lauf-ID und Ursache · manual
 - [ ] Drei Nachtläufe hintereinander sind grün oder rot nur wegen Fällen in Quarantäne
   - Prüfung: standard · drei Lauf-IDs · manual
@@ -35,8 +35,8 @@ Letzte Läufe: E2E 51275308653 und Flakes 51289839017 rot, Prüfungen 5126641920
 | 316 | Rauchtest im Browser (macOS) | Folge von 320 und 283; im nächsten Nachtlauf prüfen |
 | 299 | Wenn das Anhängen scheitert | nicht in den letzten Läufen; Ticket 90 |
 | 270, 254, 251, 158, 128 | Einzelfälle | nicht in den letzten Läufen; Tickets 92, 84, 83, 81, 82 |
-| 309 bis 314 | Plattform-Tests (windows), Probe „Entfernen“ | Prüfungen vom 23.12. grün; Kandidaten zum Schließen |
-| 293, 294, 318, 319, 321, 322, 323 | Einzelfälle und Sammelissue | nicht in den letzten Läufen, noch ohne Ticket; Kandidaten zum Schließen |
+| 309 bis 314 | Plattform-Tests (windows), Probe „Entfernen“ | Prüfungen vom 23.12. grün; am 23.12. geschlossen |
+| 293, 294, 318, 319, 321, 322, 323 | Einzelfälle und Sammelissue | nicht in den letzten Läufen; am 23.12. geschlossen |
 
 - Noch in keinem Nachtlauf, aber auf `main` immer rot: zwei Fälle in `smoke.web.mjs`, die die mit app-rahmen/92 entfallene „Detailansicht“ suchten. Auf den losen Tab umgestellt.
 - Browsersuite lokal in Chromium: 83 von 88 grün vor dieser Umstellung; die zwei Smoke-Fälle danach grün, drei `clickdummy-static`-Fälle brauchen den statischen Build, den ich lokal nicht gebaut habe.
