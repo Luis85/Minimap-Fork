@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 106: Stryker nachts
 
 **What to build:** Stryker prüft jede Nacht einen begrenzten Teil von `src/shared` und `src/main/ports`, merkt sich das Ergebnis und zeigt den Verlauf.
@@ -26,10 +30,12 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 - [x] Zuletzt geänderte Dateien kommen zuerst
   - Prüfung: standard · Test der Auswahl · manual
   - Beleg: test · `tests/unit/scripts/mutation.test.ts` (`mutationQueue`) · testarchitektur/106
-- [ ] Ein niedriger Wert macht den Nachtlauf nie rot; ein Absturz von Stryker schon
+- [x] Ein niedriger Wert macht den Nachtlauf nie rot; ein Absturz von Stryker schon
   - Prüfung: standard · Test des Workflows · manual
-- [ ] Die Zusammenfassung nennt Wert, überlebende Mutanten je Datei und die Änderung zur Vornacht
+  - Beleg: ci · Lauf 51435464039 grün mit 28,9 % für `claude-cli.ts`; Probe lokal mit einem werfenden Test: Exit 1, die nächste Datei lief weiter · 81473b777
+- [x] Die Zusammenfassung nennt Wert, überlebende Mutanten je Datei und die Änderung zur Vornacht
   - Prüfung: review · Zusammenfassung eines Laufs · manual
+  - Beleg: ci · Zusammenfassung von Lauf 51435464039: 66,2 % über 8 Dateien, je Datei Wert, Überlebende und Änderung („neu“) · 0e1833020
 
 ## Comments
 
@@ -39,3 +45,5 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 - 2026-12-23, Umfang: 420 Dateien haben eigene Tests. Bei gut einer Minute je Datei braucht der erste Durchgang etwa eine Woche mit 90 Minuten je Nacht.
 - 2026-12-23, ein Absturz macht die Nacht rot, in der er auftritt, und steht im Stand; die Datei kommt erst wieder dran, wenn sie oder ihre Tests sich ändern.
 - 2026-12-23, Grenze: Stryker läuft nur in Nächten mit neuem Stand von `main`. GitHub löscht einen Cache nach sieben Tagen ohne Zugriff; danach beginnt die Prüfung von vorn.
+
+**2026-12-23.** Ins Nachprüfen: Auf dem Runner schaffte der Lauf 8 Dateien in 5 Minuten; der erste Durchgang braucht damit etwa drei Nächte. Offen ist, dass die zweite Nacht weiterprüft: Der Stand liegt im Cache, gelesen hat ihn noch kein zweiter Lauf.

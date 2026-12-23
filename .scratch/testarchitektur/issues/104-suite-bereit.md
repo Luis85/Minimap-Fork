@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 104: Suite Bereit läuft nur unter Linux
 
 **What to build:** Ein bereiter PR fährt alles unter Linux; Windows und macOS starten nur bei passenden Pfaden und dann nur mit Plattform-Suite, PTY und Paket.
@@ -36,3 +40,5 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 1, 7, 8
 **Umgesetzt (23.12.2026):** Dazu Entscheidung 8: Ein Push auf `main` fährt weder Probe noch Node 26. Zu den Pfaden des Plans kamen `scripts/native/`, `tests/pty/`, `vitest.pty.config.ts`, `checks.yml` und die Aktion `setup`.
 
 - Offen: die Kosten an drei bereiten PRs ohne passende Pfade. PR 340 zählt nicht, er ändert `package.json`.
+
+**2026-12-23.** Ins Nachprüfen: Offen sind die Kosten an drei bereiten PRs.

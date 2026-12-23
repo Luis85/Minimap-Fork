@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 100: Suite für reine Doku
 
 **What to build:** Ein PR, der nur Doku ändert, prüft Format, ADR-Nummern und die Tests, die Doku oder Akten lesen, und sonst nichts.
@@ -36,3 +40,5 @@ Heute fährt reine Doku die ganze Schnellprüfung samt Typen und fallow. Mehrere
 - Quelltext und JSON unter `docs/`, `.claude/` und `.scratch/`, etwa die Skripte der Skills, zählen jetzt als Code: Sonst fielen für sie Typprüfung und oxlint weg.
 - 37 Testdateien, 51 s auf dem Entwicklungsrechner bei 60 % Last.
 - Offen: die Kosten an einem echten PR nur mit Doku.
+
+**2026-12-23.** Ins Nachprüfen: Offen sind nur die Kosten an einem echten PR mit reiner Doku.

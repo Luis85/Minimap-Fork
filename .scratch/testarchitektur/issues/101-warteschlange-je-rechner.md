@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 101: Schwere Prüfungen teilen sich den Rechner
 
 **What to build:** Schwere Befehle aller Sessions eines Rechners warten aufeinander, bis genug Speicher frei ist; auf kleinen Rechnern laufen ihre Schritte nacheinander.
@@ -47,3 +51,5 @@ Betrifft `check:fast`, `check:push`, `check`, `test:e2e*`, `build:*`, `quality:c
 - Kleiner Rechner: Plan getestet und mit `MINIMAP_KLEINER_RECHNER=1 npm run typecheck` hier gefahren (nacheinander, `vue-tsc` als übersprungen gemeldet). Der Lauf auf einem Rechner mit 8 GB fehlt.
 - Sechs gleichzeitige `check:fast`, gemessen am 23.12.2026 in sechs Worktrees, nicht erfüllt: Einer endete fehlerfrei, vier rissen zusammen acht Fristen, einer brach beim Start ab (`EPERM`, siehe unten). Höchstens zwei liefen zugleich, gesamt 2330 s, mindestens 5,8 GB frei. Die Messung trennt die Ursachen nicht: Andere Sessions ohne Warteschlange lasteten die CPU vorher zu 89 %, nachher zu 100 % aus, und auch der letzte Lauf, zuletzt allein, riss drei Fristen. Zu wiederholen, wenn alle Worktrees diesen Stand haben.
 - Behoben: Las ein anderer Befehl die Marke, scheiterte unter Windows das Umbenennen, und der Befehl brach ab. `whileLocked` versucht es erneut; gelingt es nicht, läuft der Befehl ohne Warteschlange.
+
+**2026-12-23.** Ins Nachprüfen: Offen sind der Lauf auf einem Rechner mit 8 GB und der Lasttest mit sechs `check:fast`, der bisher scheiterte. Er wird wiederholt, wenn alle Worktrees diesen Stand haben.

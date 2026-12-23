@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 105: Ein Nachtlauf und ein Wochenlauf
 
 **What to build:** Statt drei Nachtläufen gibt es einen, der nur bei neuem Stand von `main` läuft; Flake-Lauf und volle Unit-Tests unter Windows und macOS laufen wöchentlich.
@@ -39,3 +43,5 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 2, 3, 7, 8
 - Der Nachtlauf bleibt `electron-e2e.yml` unter seinem Namen und ruft `checks.yml` mit `teil: nacht` auf; „Nachtlauf melden“ und nachstarten.yml hören auf den Namen. Geplant 20:23 UTC, der Wochenlauf Sonntag 06:17 UTC.
 - Mit dem Label `alle-systeme` laufen im PR jetzt auch die Plattform-Jobs.
 - Offen, erst nach dem Merge zu belegen: ein geplanter Lauf mit Issues, eine Woche mit Ende vor 6 Uhr UTC, Screenshots, Zeiten und Caches.
+
+**2026-12-23.** Ins Nachprüfen: Der Nachtlauf lief einmal von Hand auf dem Branch (Lauf 51435464039). Zwei macOS-Jobs bekamen rund 20 Minuten keinen Runner und brachen ab; sie liefen im zweiten Versuch. „Nachtlauf melden“ mit `--dry-run` las die Berichte und fand keinen Fall. Offen ist, was erst geplante Läufe auf `main` zeigen.

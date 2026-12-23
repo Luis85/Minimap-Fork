@@ -1,10 +1,14 @@
+---
+stage: verify
+---
+
 # 98: Nachtlauf grün bekommen
 
 **What to build:** Jeder heute rote Fall des Nachtlaufs ist behoben, in Quarantäne mit Ticket oder als erledigt geschlossen; danach bedeutet Rot wieder etwas.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md)
 
@@ -41,3 +45,5 @@ Letzte Läufe: E2E 51275308653 und Flakes 51289839017 rot, Prüfungen 5126641920
 - Noch in keinem Nachtlauf, aber auf `main` immer rot: zwei Fälle in `smoke.web.mjs`, die die mit app-rahmen/92 entfallene „Detailansicht“ suchten. Auf den losen Tab umgestellt.
 - Browsersuite lokal in Chromium: 83 von 88 grün vor dieser Umstellung; die zwei Smoke-Fälle danach grün, drei `clickdummy-static`-Fälle brauchen den statischen Build, den ich lokal nicht gebaut habe.
 - macOS nach 15 Minuten: „macOS / Testbuild“ bekam in dem Lauf nie einen Runner zugewiesen (Name des Runners leer) und wurde abgebrochen. Ursache ist die Warteschlange von GitHub, nicht der Test.
+
+**2026-12-23.** Ins Nachprüfen: Offen sind drei Nachtläufe hintereinander. Der Nachtlauf auf dem Branch (Lauf 51435464039) hatte unter Linux und Windows keinen roten Fall.
