@@ -2,6 +2,7 @@
 import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { withDeletionSettled, withMovedTo } from '@src/shared/sandbox/marker'
 import { agent, deletionIn, marked, never, NOW, tempPlace } from './deletion.testutil'
@@ -67,6 +68,41 @@ describe('Reste des Löschens', () => {
     await mkdir(box('.loeschen-abc235'))
     expect((await deletionIn(root).finishRemainders({ signal: never() })).finished).toHaveLength(2)
     expect(await readdir(root)).toEqual([])
+  })
+
+  it.each(['.loeschen-abc234', 'sandbox-abc234'])(
+    'lässt die leere Hülle, solange %s.worktrees daneben liegt: Ein Löschen räumt sie zuerst weg',
+    async (name) => {
+      await mkdir(box('.loeschen-abc234/.minimap'), { recursive: true })
+      await mkdir(box(`${name}.worktrees/ast`), { recursive: true })
+      await writeFile(box(`${name}.worktrees/ast/w.txt`), 'w')
+      const target = deletionIn(root)
+      const report = await target.finishRemainders({ signal: never() })
+      expect(report).toEqual({ finished: [], remaining: ['.loeschen-abc234'], restored: [] })
+      expect(await readFile(box(`${name}.worktrees/ast/w.txt`), 'utf8')).toBe('w')
+      expect(target.planData).not.toHaveBeenCalled()
+    }
+  )
+
+  it('lässt die leere Hülle, wenn sich nicht sagen lässt, ob Worktrees daneben liegen', async () => {
+    await mkdir(box('.loeschen-abc234'))
+    const { kind } = sandboxFolders(undefined, async () => {})
+    const target = deletionIn(root, {
+      folders: { kind: async (path) => (path.endsWith('.worktrees') ? { reason: 'denied' } : kind(path)) }
+    })
+    expect(await target.finishRemainders({ signal: never() })).toMatchObject({ remaining: ['.loeschen-abc234'] })
+    expect(await readdir(root)).toEqual(['.loeschen-abc234'])
+  })
+
+  it('entfernt die leere Hülle neben einer neuen Sandbox mit derselben Kennung, deren Worktrees bleiben', async () => {
+    await mkdir(box('.loeschen-abc234'))
+    await marked(box('sandbox-abc234'), 'abc234')
+    await mkdir(box('sandbox-abc234.worktrees/ast'), { recursive: true })
+    await writeFile(box('sandbox-abc234.worktrees/ast/w.txt'), 'w')
+    const target = deletionIn(root)
+    expect(await target.finishRemainders({ signal: never() })).toMatchObject({ finished: ['.loeschen-abc234'] })
+    expect((await readdir(root)).sort()).toEqual(['sandbox-abc234', 'sandbox-abc234.worktrees'])
+    expect(await readFile(box('sandbox-abc234.worktrees/ast/w.txt'), 'utf8')).toBe('w')
   })
 
   it('lässt, was nicht als eigener Rest zu erkennen ist', async () => {
