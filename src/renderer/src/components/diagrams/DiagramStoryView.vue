@@ -12,6 +12,7 @@ import type { ViewMode } from '../../preview/file-view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import DiagramStepPicture from './DiagramStepPicture.vue'
 import DiagramStoryBar from './DiagramStoryBar.vue'
+import DiagramStorySteps from './DiagramStorySteps.vue'
 
 const props = defineProps<{ path: string; pane: PaneId; active: boolean }>()
 const emit = defineEmits<{ mode: [mode: ViewMode]; close: [] }>()
@@ -20,7 +21,8 @@ const t = useMessages()
 const { mode, story, at, stop, picture, failed, sources, go } = useDiagramStory({ path: props.path, pane: props.pane })
 watch(mode, (now) => emit('mode', now), { immediate: true })
 
-const count = computed(() => story.value?.stops.length ?? 0)
+const titles = computed(() => (story.value?.stops ?? []).map(({ title }) => title))
+const count = computed(() => titles.value.length)
 const heading = useTemplateRef<HTMLElement>('heading')
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
@@ -51,16 +53,7 @@ function onKey(event: KeyboardEvent): void {
     <LoadingNotice v-if="mode === 'loading'" class="wait" :label="t.diagramView.loading" />
     <template v-else-if="story && stop">
       <div class="story-layout">
-        <nav v-if="count > 1" class="steps" :aria-label="t.diagramStory.steps">
-          <ol>
-            <li v-for="(each, index) in story.stops" :key="index">
-              <button type="button" :aria-current="index === at ? 'step' : undefined" @click="show(index)">
-                <span class="number" aria-hidden="true">{{ index + 1 }}</span>
-                <span>{{ each.title }}</span>
-              </button>
-            </li>
-          </ol>
-        </nav>
+        <DiagramStorySteps v-if="count > 1" :at="at" :titles="titles" @go="show" />
         <div ref="scroller" class="step">
           <h2 ref="heading" tabindex="-1">{{ stop.title }}</h2>
           <p v-if="stop.text" class="text">{{ stop.text }}</p>
@@ -68,7 +61,7 @@ function onKey(event: KeyboardEvent): void {
           <DiagramStepPicture v-if="picture" :key="at" :picture="picture" :sources="sources" />
         </div>
       </div>
-      <DiagramStoryBar v-if="count > 1" :at="at" :titles="story.stops.map(({ title }) => title)" @go="show" />
+      <DiagramStoryBar v-if="count > 1" :at="at" :titles="titles" @go="show" />
     </template>
   </div>
 </template>
@@ -90,45 +83,6 @@ function onKey(event: KeyboardEvent): void {
   display: flex;
   flex: 1;
   min-height: 0;
-}
-.steps {
-  flex: none;
-  width: 216px;
-  padding: 20px 8px;
-  overflow-y: auto;
-  border-right: 1px solid var(--line);
-}
-.steps ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.steps button {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-m);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-m);
-  line-height: 1.4;
-  text-align: left;
-}
-.steps button:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.steps button[aria-current] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-}
-.number {
-  min-width: 1.2em;
-  font-variant-numeric: tabular-nums;
 }
 .step {
   flex: 1;
@@ -152,11 +106,7 @@ function onKey(event: KeyboardEvent): void {
   line-height: 1.5;
   text-wrap: pretty;
 }
-/* Neben den Schritten bliebe dem Bild zu wenig Breite; dann stehen sie in der Leiste unten zur Auswahl. */
 @container (width < 1120px) {
-  .steps {
-    display: none;
-  }
   .step {
     padding-inline: 16px;
   }
