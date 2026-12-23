@@ -4,6 +4,7 @@
  * startet die App `claude` direkt.
  */
 import { posix } from 'node:path'
+import { withoutForeignSession } from './foreign-session'
 
 export type ClaudeRuntime =
   /** Ein Programm: direkt starten. */
@@ -51,15 +52,17 @@ export function saysClaudeMissing(output: string): boolean {
   return /(?:^|\s)claude: none\s*$/.test(kindLine) && !pathLine.trim() && entries.some((entry) => /^PATH=./.test(entry))
 }
 
+/** Die Umgebung ohne Kennungen einer fremden Session: Auch eine Startdatei der Shell kann sie setzen (security/11). */
 export function parseClaudeRuntime(output: string): ClaudeRuntime {
   const [kindLine = '', pathLine = '', ...entries] = output.split('\0')
-  const env: Record<string, string> = {}
+  const exported: Record<string, string> = {}
   for (const entry of entries) {
     const equals = entry.indexOf('=')
     if (equals <= 0) continue
     const name = entry.slice(0, equals)
-    if (!SHELL_OWN.has(name) && !name.startsWith('minimap_')) env[name] = entry.slice(equals + 1)
+    if (!SHELL_OWN.has(name) && !name.startsWith('minimap_')) exported[name] = entry.slice(equals + 1)
   }
+  const env = withoutForeignSession(exported)
   const kind = /:\s*(\w+)\s*$/.exec(kindLine.trim())?.[1] ?? 'none'
   const file = pathLine.trim()
   if (kind === 'none') return { kind: 'missing', env }
