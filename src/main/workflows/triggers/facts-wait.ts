@@ -30,6 +30,7 @@ import type { WorkflowExecution, WorkflowExecutor, WorkflowOutcome } from '../ex
 import type { createDispatch } from '../monitor/dispatch'
 import type { createWorkflowRuns } from '../runs'
 import { factTargets, standingOf } from './facts'
+import { openPoint } from './open-point'
 
 /** So lange ruht die Session ohne Unterbrechung, bevor ihr Ergebnis zählt. */
 export const QUIET = 2 * 60_000
@@ -151,8 +152,8 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     page: WindowConnection | undefined,
     owns: () => boolean
   ) {
-    const last = run.checkpoints.at(-1)
-    if (!last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
+    const last = openPoint(run)
+    if (!last) return
     for (const pending of last.state.pending) {
       const marker = markerOf(run, pending)
       if (!marker || !pending.questionId) continue

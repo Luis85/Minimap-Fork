@@ -160,7 +160,7 @@ function setup(completion: unknown = green) {
     rests,
     needsYou,
     answer,
-    demand: () => awaitsEvent(profile(), environment, 'x.', { facts: true }),
+    demand: () => awaitsEvent(profile(), environment, 'x.'),
     monitor: () => monitor,
     /** Die App startet neu: nur das Journal bleibt. */
     async restart() {

@@ -24,6 +24,7 @@ import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { matchesEvent } from './events'
 import { scanWait } from './wait-journal'
+import { openPoint } from './open-point'
 
 /** Wann ein Warteknoten geprüft wird: von der Uhr, von einem Ereignis oder einmal beim Öffnen. */
 type WaitCheck = { kind: 'tick' } | { kind: 'open' } | { kind: 'event'; event: CoreEvent }
@@ -156,8 +157,8 @@ export async function resumeWaits(
   page: WindowConnection | undefined,
   check: WaitCheck
 ) {
-  const last = run.checkpoints.at(-1)
-  if (!last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
+  const last = openPoint(run)
+  if (!last) return
   for (const [index, pending] of last.state.pending.entries()) {
     const question = questionOf(run, pending)
     if (!question) continue

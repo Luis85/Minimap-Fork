@@ -7,6 +7,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { commitHash } from '../git/checkout-ids'
+import { isRecord } from '../util/as-object'
 import { labelName, REVIEW_VERDICTS } from '../pull-request-watch'
 import { templateReferences } from './bindings'
 import type { WorkflowDefinition } from './model'
@@ -63,8 +64,7 @@ export function factsOf(completion: unknown): FactsCompletion | undefined {
 
 /** Ob der Abschluss Bedingungen meint, auch unvollständige oder mit einer Bestätigung gemischte. */
 export function meansFacts(completion: unknown): boolean {
-  const object = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
-  return object(completion) || (Array.isArray(completion) && completion.some(object))
+  return isRecord(completion) || (Array.isArray(completion) && completion.some(isRecord))
 }
 
 /** Die Verweise der Bedingungen auf Werte des Laufs. */

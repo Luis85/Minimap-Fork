@@ -5,6 +5,7 @@
 import type { MonitoredRun, TriggerStatus } from '../../contract/workflow-runs'
 import type { WorkflowDefinition } from '../model'
 import { newestPublished } from '../newest-version'
+import { carriesPull } from '../trigger-events'
 import { automaticQuestion, triggerOf, type Trigger } from '../triggers'
 import type { Entry } from './library'
 
@@ -36,8 +37,7 @@ export interface Autopilot {
 /** Ausgesetzt heißt aus, bis ein Mensch zustimmt. */
 export const isOn = ({ state }: Pick<Autopilot, 'state'>): boolean => state !== 'off' && state !== 'paused'
 
-export const listensToPulls = (trigger: Trigger): boolean =>
-  trigger.kind === 'event' && trigger.event.startsWith('pull-requests.')
+export const listensToPulls = (trigger: Trigger): boolean => trigger.kind === 'event' && carriesPull(trigger.event)
 
 /** Das Startfeld, das der Auslöser mit der Nummer des Pull Requests füllt. */
 export function pullField(definition: WorkflowDefinition): string | undefined {

@@ -55,7 +55,7 @@ export function createPullRequestEvents(core: EventParts, scope: PluginScope<typ
       return core.ports.pullRequestGit.watched(root, known && open && { ...known, open })
     },
     store: core.prProfile.watch,
-    needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.', { facts: true }),
+    needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
     publish,
     changed: (root, state) => {
       for (const { page, environment } of core.registry.environmentPages())
