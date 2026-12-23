@@ -15,6 +15,7 @@ import {
   entryState,
   fixedState,
   joinWords,
+  keyParts,
   lockedEntries,
   looseningOf,
   pathName,
@@ -63,6 +64,16 @@ describe('Einträge', () => {
     expect(entryName(entry('claude.chat', 'setting-sources'))).toBe('--setting-sources')
     expect(entryName(entry('claude.chat', 'disable-all-hooks'))).toBe('--settings disableAllHooks')
     expect(entryName(entry('codex.chat', 'config.windows.sandbox'))).toBe('-c windows.sandbox')
+  })
+
+  it('bricht lange Schlüssel nur nach einem Punkt um, nicht mitten im Wort', () => {
+    expect(keyParts('-c model_providers.openai_chatgpt_plan.request_max_retries')).toEqual([
+      '-c model_providers.',
+      'openai_chatgpt_plan.',
+      'request_max_retries'
+    ])
+    expect(keyParts('--setting-sources')).toEqual(['--setting-sources'])
+    expect(keyParts('-c windows.sandbox').join('')).toBe('-c windows.sandbox')
   })
 
   it('hat Vorgabe, geändert und entfernt als Zustand', () => {

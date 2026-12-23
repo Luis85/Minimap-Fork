@@ -41,6 +41,12 @@ export function entryName(entry: CallEntry): string {
   return entry.name
 }
 
+/**
+ * Der Name eines Eintrags in Stücken, nach denen die Zeile umbrechen darf: nach jedem Punkt eines Schlüssels, damit
+ * lange Codex-Schlüssel (`-c model_providers.….request_max_retries`) nicht mitten im Wort brechen (cli-aufrufe/10).
+ */
+export const keyParts = (name: string): string[] => name.split(/(?<=\.)/)
+
 type EntryState = 'default' | 'changed' | 'removed'
 
 export function entryState(override: CallValue | undefined): EntryState {
