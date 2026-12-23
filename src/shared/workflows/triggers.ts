@@ -124,11 +124,11 @@ export function scheduleDue(trigger: Extract<Trigger, { kind: 'schedule' }>, nex
   const interval = trigger.minutes * 60000
   const count = Math.max(0, Math.floor((now - next) / interval) + 1)
   const late = now - next > 30000
-  if (!count || (late && trigger.missed === 'ask')) return { times: [], next, missed: count }
+  if (!count || (late && trigger.missed === 'ask')) return { times: [], next, missed: count, late }
   const take = late ? { skip: 0, latest: 1, bounded: trigger.limit, ask: 0 }[trigger.missed] : 1
   const after = next + interval * count
   const length = Math.min(take, count)
-  return { times: Array.from({ length }, (_, i) => after - (length - i) * interval), next: after, missed: 0 }
+  return { times: Array.from({ length }, (_, i) => after - (length - i) * interval), next: after, missed: 0, late }
 }
 
 export function detects(kind: WatchedEvent['kind'], previous: string, current: string) {

@@ -33,7 +33,8 @@ export async function baseline(trigger: Trigger, source: TriggerSources, all: Wo
   return { stamp, completed, next, ...(cursor ? { cursor } : {}) }
 }
 
-type Occurrence = { key: string; lineage: string[]; signal?: CoreEvent }
+/** `promised`: ein Nachholtermin, den die Einstellung `bounded` oder ein Mensch zusagte. */
+type Occurrence = { key: string; lineage: string[]; signal?: CoreEvent; promised?: true }
 export type Update = { patch: Partial<Activation>; events: Occurrence[] }
 /** Was ein Anlass ergibt: nichts, etwas, oder der Zustand ist gerade `unreadable` und wird später noch einmal gelesen. */
 export type Found = Update | 'unreadable' | undefined
@@ -61,9 +62,10 @@ export function scheduled(
   const until = decision ? row.next + row.missed * trigger.minutes * 60000 - 1 : source.now()
   const due = scheduleDue({ ...trigger, missed: decision ?? trigger.missed }, row.next, until)
   if (!due.missed && due.next === row.next) return undefined
+  const promised = due.late && (decision !== undefined || trigger.missed === 'bounded')
   return {
     patch: { next: due.next, missed: due.missed, status: due.missed ? 'waiting' : 'active' },
-    events: due.times.map((time) => ({ key: String(time), lineage: [] }))
+    events: due.times.map((time) => ({ key: String(time), lineage: [], ...(promised && { promised }) }))
   }
 }
 

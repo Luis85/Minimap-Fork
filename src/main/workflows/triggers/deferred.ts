@@ -16,23 +16,26 @@ const MOST = 100
 /** Nur Werte, nie die Nutzlast: Beim Start zählt, was der Auslöser zuordnet. */
 export function deferredOf(event: Update['events'][number], values: EngineValues): Deferred {
   const pull = event.signal && pullOf(event.signal)
-  return { key: event.key, lineage: event.lineage, values, ...(pull ? { pull } : {}) }
+  const { key, lineage, promised } = event
+  return { key, lineage, values, ...(pull && { pull }), ...(promised && { promised }) }
 }
 
 /**
  * Was nach neuen Vorkommnissen wartet. Je Pull Request bleibt nur das jüngste: Der Lauf liest ohnehin dessen
- * aktuellen Stand. Auch ein Zeitplan und eine Kurzform mit Stempel meinen den Stand von jetzt. `undefined`: zu viele.
+ * aktuellen Stand. Auch ein Zeitplan und eine Kurzform mit Stempel meinen den Stand von jetzt; nur zugesagte
+ * Nachholtermine bleiben und starten nacheinander, der nächste Termin nach ihnen. `undefined`: zu viele.
  */
 export function queued(row: Pick<Activation, 'deferred'>, trigger: Trigger, fresh: Deferred[]): Deferred[] | undefined {
   if (!fresh.length) return row.deferred ?? []
   const each = trigger.kind === 'event' || trigger.kind === 'completion'
-  const next: Deferred[] = each ? [...(row.deferred ?? [])] : []
+  const next = (row.deferred ?? []).filter(({ promised }) => each || promised)
   for (const item of fresh) {
     const older = next.findIndex(({ pull }) => pull && pull.number === item.pull?.number)
     if (older >= 0) next.splice(older, 1)
     next.push(item)
   }
-  return next.length <= MOST ? next : undefined
+  // Ein Zeitplan sagt bis zu 100 Termine auf einmal zu (`limit`); daneben ist noch Platz für die nächsten.
+  return next.length <= (each ? MOST : 2 * MOST) ? next : undefined
 }
 
 export const without = (row: Pick<Activation, 'deferred'>, item: Deferred) =>

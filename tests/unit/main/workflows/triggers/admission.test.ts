@@ -70,6 +70,21 @@ it('behält je Pull Request das jüngste und lässt nichts still fallen', () => 
   expect(queued({ deferred: many.slice(1) }, { kind: 'git' }, [item('neu')])?.map(({ key }) => key)).toEqual(['neu'])
 })
 
+it('behält zugesagte Termine neben dem nächsten und setzt erst bei zu vielen aus', () => {
+  const timed = { kind: 'schedule', minutes: 1, missed: 'bounded', limit: 100 } as const
+  const promised = Array.from({ length: 100 }, (_, index): Deferred => ({
+    key: 'p' + index,
+    lineage: [],
+    values: {},
+    promised: true
+  }))
+  const next: Deferred = { key: 'neu', lineage: [], values: {} }
+  expect(queued({ deferred: [...promised, { ...next, key: 'alt' }] }, timed, [next])).toEqual([...promised, next])
+  const again = promised.map((item) => ({ ...item, key: item.key + 'x' }))
+  expect(queued({ deferred: [...promised, next] }, timed, again)).toHaveLength(200)
+  expect(queued({ deferred: [...promised, ...again] }, timed, [next])).toBeUndefined()
+})
+
 it('liest eine Aktivierung ohne `parallel` als höchstens einen Lauf zugleich', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'admission-'))
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }))

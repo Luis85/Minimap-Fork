@@ -40,7 +40,9 @@ const deferred = v.strictObject({
   values: v.record(text, v.union([v.string(), v.boolean(), v.number()])),
   pull: v.optional(pullOriginSchema),
   /** Der Pull Request ist gemergt, und der Anspruch auf ihn ist geprüft. */
-  closed: v.optional(v.literal(true))
+  closed: v.optional(v.literal(true)),
+  /** Ein zugesagter Nachholtermin: Der nächste Termin ersetzt ihn nicht. */
+  promised: v.optional(v.literal(true))
 })
 const activation = v.strictObject({
   id: text,
