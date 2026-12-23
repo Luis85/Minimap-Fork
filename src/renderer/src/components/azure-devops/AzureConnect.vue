@@ -16,6 +16,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import AzureField from './AzureField.vue'
+import AzureGiven from './AzureGiven.vue'
 import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
 
@@ -57,33 +58,14 @@ function confirm(): void {
 </script>
 
 <template>
-  <div v-if="store.state?.kind === 'checking'" class="given">
-    <dl>
-      <dt>{{ t.azureDevOps.organization }}</dt>
-      <dd>{{ store.state.connection.organization }}</dd>
-      <dt>{{ t.azureDevOps.project }}</dt>
-      <dd>{{ store.state.connection.project }}</dd>
-    </dl>
+  <AzureGiven v-if="store.state?.kind === 'checking'" :connection="store.state.connection">
     <LoadingNotice :label="t.azureDevOps.checking" />
     <button type="button" class="button" @click="store.cancel()">{{ t.azureDevOps.cancel }}</button>
-  </div>
-  <div v-else-if="given" class="given">
-    <p class="attention" role="status">
-      {{ given.before ? t.azureDevOps.changedConnection : t.azureDevOps.unconfirmed }}
-    </p>
-    <dl>
-      <dt>{{ t.azureDevOps.organization }}</dt>
-      <dd>{{ given.connection.organization }}</dd>
-      <dt>{{ t.azureDevOps.project }}</dt>
-      <dd>{{ given.connection.project }}</dd>
-      <template v-if="given.before">
-        <dt>{{ t.azureDevOps.before }}</dt>
-        <dd>{{ given.before.organization }} / {{ given.before.project }}</dd>
-      </template>
-    </dl>
+  </AzureGiven>
+  <AzureGiven v-else-if="given" :connection="given.connection" :before="given.before" unconfirmed>
     <AzureReason v-if="store.reason" :reason="store.reason" />
     <button type="button" class="button primary" @click="ask(given.connection)">{{ t.azureDevOps.review }}</button>
-  </div>
+  </AzureGiven>
   <form v-else class="form-dialog" @submit.prevent="ready && ask(typed)">
     <AzureField
       id="azure-organization"
@@ -132,34 +114,13 @@ function confirm(): void {
 </template>
 
 <style scoped>
-form,
-.given {
+form {
   display: flex;
   flex-direction: column;
   gap: 14px;
   max-width: 420px;
 }
-form > .button,
-.given > .button {
+form > .button {
   align-self: flex-start;
-}
-.given p {
-  margin: 0;
-}
-.attention {
-  color: var(--amber);
-}
-.given dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 14px;
-  margin: 0;
-}
-.given dt {
-  color: var(--muted);
-}
-.given dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 </style>
