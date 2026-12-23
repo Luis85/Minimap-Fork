@@ -1,3 +1,4 @@
+import { githubCenterLink } from './github-center-link'
 import type { githubCenter as German } from '../de/github-center'
 export const githubCenter: typeof German = {
   openCommit: 'View local commit',
@@ -31,7 +32,7 @@ export const githubCenter: typeof German = {
   noAttention: 'No pending items',
   inboxHint: 'Sync GitHub to refresh checks, review requests and unresolved discussions.',
   notes: 'Open notes',
-  title: 'GitHub Control Center',
+  ...githubCenterLink,
   back: 'Back',
   search: 'Search by title, number, branch or author',
   searchShort: 'Search pull requests',

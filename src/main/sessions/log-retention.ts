@@ -3,7 +3,7 @@ import type { LogPolicy } from '../../shared/sessions/log-policy'
 import { excluded } from '../../shared/sessions/log-policy'
 import type { SavedDiff } from '../../shared/sessions/native-diff'
 
-export function diffId(session: string, sequence: number) {
+function diffId(session: string, sequence: number) {
   return session + '/' + sequence
 }
 type Source = { session: string; ordinal: number; at: number | null }

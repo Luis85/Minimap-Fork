@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { usePrMessages } from '../../composables/use-pr-messages'
+import { useGithubMessages } from '../../composables/use-github-messages'
 import { active } from '../../pull-requests/list'
 import { matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import GithubStacks from './GithubStacks.vue'
 import AppIcon from '../ui/AppIcon.vue'
 defineEmits<{ filter: [key: QueueFilter] }>()
 const store = usePullRequestsStore()
-const messages = usePrMessages()
+const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
 const keys = ['inbox', 'requested', 'failed', 'unresolved', 'changesRequested', 'blocked', 'notes', 'local'] as const
 const rows = computed(() =>

@@ -12,7 +12,7 @@ const entry = v.object({
   cause: v.nullable(v.picklist(['manual', 'rule', 'age', 'size']))
 })
 export type StorageRow = v.InferOutput<typeof entry>
-export const storagePlan = v.object({
+const storagePlan = v.object({
   policy: logPolicy,
   version: v.string(),
   rows: v.array(entry),

@@ -9,7 +9,7 @@ import { useGitCheckoutStore } from '../../stores/git-checkout'
 import GitRebasePause from './GitRebasePause.vue'
 import { useGitConflictsStore } from '../../stores/git-conflicts'
 import { conflictPaths, unresolved, openConflictOperation } from '../../git-bar/conflict-rules'
-import { useMessages } from '../../composables/use-i18n'
+import { useGitCenterMessages } from '../../composables/use-git-center-messages'
 
 const props = defineProps<{ working: WorkingState; hash: string | undefined }>()
 const emit = defineEmits<{ refresh: [] }>()
@@ -20,7 +20,7 @@ const conflictCount = computed(() =>
   unresolved(conflictPaths(props.working.changes).length, checkout.checkout?.conflicts)
 )
 const cannotContinue = computed(() => !!actions.running || conflictCount.value > 0)
-const messages = useMessages()
+const messages = useGitCenterMessages()
 const words = computed(() => messages.value.gitActions.revision)
 type Operation = Exclude<RevisionEdit['operation'], 'resume' | 'admin'>
 const operation = ref<Operation>('branch')

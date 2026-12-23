@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { usePrMessages } from '../../composables/use-pr-messages'
+import { useGithubMessages } from '../../composables/use-github-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, filters, matchesRequest, nameOf, prState } from '../../pull-requests/list'
 import { attention, inboxFilters, matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const selected = defineModel<QueueFilter>({ required: true })
 defineEmits<{ overview: [] }>()
-const messages = usePrMessages()
+const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
 const words = computed(() => messages.value.pullRequests)
 const store = usePullRequestsStore()

@@ -1,5 +1,5 @@
-import { githubCenter as de } from '../../i18n/de/github-center'
-import { githubCenter as en } from '../../i18n/en/github-center'
+import { githubCenterLink as de } from '../../i18n/de/github-center-link'
+import { githubCenterLink as en } from '../../i18n/en/github-center-link'
 import { definePlugin } from '../define'
 
 /** Die GitHub-Ansicht nutzt die Projektbindung und alle Freigaben der PR-Erweiterung. */

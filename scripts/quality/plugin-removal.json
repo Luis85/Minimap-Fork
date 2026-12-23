@@ -661,6 +661,8 @@
       "src/main/ipc/plugins/github-control-center/**",
       "src/renderer/src/plugins/github-control-center/**",
       "src/shared/i18n/*/github-center.ts",
+      "src/shared/i18n/*/github-center-link.ts",
+      "src/renderer/src/composables/use-github-messages.ts",
       "src/renderer/src/components/github-center/**",
       "tests/unit/renderer/src/components/github-center/**"
     ]

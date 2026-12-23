@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePrMessages } from '../../composables/use-pr-messages'
+import { useGithubMessages } from '../../composables/use-github-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { stackOrder } from '../../../../shared/pr-dependencies'
 import { active, nameOf } from '../../pull-requests/list'
 import { useRepositoryState } from '../../composables/use-repository-state'
 const { worktrees } = useRepositoryState()
 const store = usePullRequestsStore()
-const messages = usePrMessages()
+const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
 const rows = computed(() => stackOrder(store.items.filter(active)))
 function checkout(branch: string | null) {

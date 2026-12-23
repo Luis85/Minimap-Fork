@@ -22,7 +22,7 @@ function metrics(entry: Entry) {
     failures
   }
 }
-export function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
+function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
   const { snapshot } = session.conversation
   const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
   return {

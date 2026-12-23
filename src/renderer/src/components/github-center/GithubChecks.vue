@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { PrInspection } from '../../../../shared/pull-requests'
-import { useMessages } from '../../composables/use-i18n'
-import { usePrMessages } from '../../composables/use-pr-messages'
+import { useGithubMessages } from '../../composables/use-github-messages'
 const props = defineProps<{ inspection: PrInspection }>()
-const messages = useMessages()
-const pr = usePrMessages()
+const messages = useGithubMessages()
 const status = computed(() => {
-  if (props.inspection.checksPassed === undefined) return pr.value.pullRequests.unknown
-  return props.inspection.checksPassed ? pr.value.pullRequests.ciReady : pr.value.pullRequests.ciOpen
+  if (props.inspection.checksPassed === undefined) return messages.value.pullRequests.unknown
+  return props.inspection.checksPassed ? messages.value.pullRequests.ciReady : messages.value.pullRequests.ciOpen
 })
 </script>
 <template>

@@ -1,3 +1,4 @@
+import { githubCenterLink } from './github-center-link'
 export const githubCenter = {
   openCommit: 'Commit lokal ansehen',
   traceSession: 'Session-Ablauf',
@@ -30,7 +31,7 @@ export const githubCenter = {
   noAttention: 'Keine offenen Hinweise',
   inboxHint: 'GitHub abgleichen, um Checks, Review-Anfragen und offene Diskussionen zu aktualisieren.',
   notes: 'Offene Notizen',
-  title: 'GitHub-Kontrollzentrum',
+  ...githubCenterLink,
   back: 'Zurück',
   search: 'Titel, Nummer, Branch oder Autor suchen',
   searchShort: 'Pull Requests suchen',

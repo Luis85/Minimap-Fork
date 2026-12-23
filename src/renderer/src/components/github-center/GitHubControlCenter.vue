@@ -4,7 +4,7 @@ import { useInvestigation } from '../../composables/use-investigation'
 import { isFullHash } from '../../../../shared/git/history'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { usePrWorkspace } from '../../composables/use-pr-workspace'
-import { usePrMessages } from '../../composables/use-pr-messages'
+import { useGithubMessages } from '../../composables/use-github-messages'
 import PrHeading from '../pull-requests/PrHeading.vue'
 import PrDetail from '../pull-requests/PrDetail.vue'
 import PrComposer from '../pull-requests/PrComposer.vue'
@@ -15,7 +15,7 @@ import GithubChecks from './GithubChecks.vue'
 import '../pull-requests/pull-requests.css'
 import type { QueueFilter } from '../../pull-requests/attention'
 defineEmits<{ back: [] }>()
-const messages = usePrMessages()
+const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
 const words = computed(() => messages.value.pullRequests)
 const { store, listing, refresh, created } = usePrWorkspace()

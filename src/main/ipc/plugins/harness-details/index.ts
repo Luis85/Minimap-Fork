@@ -36,6 +36,13 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
     settings: { get: true, set: true }
   } satisfies CoreFields<HarnessCore>,
   routes: (router, { core, own }: Context) => {
+    function scope(sender: Parameters<WindowRegistry['environmentOf']>[0]) {
+      const root = core.registry.environmentOf(sender)?.path
+      if (!root) return
+      const found = core.nativeSessions.relations(root)
+      if ('reason' in found) return
+      return { root, entries: found.value, current: () => core.registry.environmentOf(sender)?.path === root }
+    }
     const policy = (root: string) => policyFor(core.settings.get('harnessRules'), root)
     own(core.nativeSessions.retainRunLogs(() => core.settings.get('alwaysSaveLogs'), policy))
     return {
@@ -48,22 +55,19 @@ export const harnessDetailsMain = defineMainPlugin(harnessDetailsWithContract, {
           return manageLogs(core, found.value, root, input)
         },
         search: async (input, sender) => {
-          const root = core.registry.environmentOf(sender)?.path
-          if (!root) return null
-          const found = core.nativeSessions.relations(root)
-          if ('reason' in found) return null
-          const results = await searchTurns(root, found.value, input, policy(root))
-          return core.registry.environmentOf(sender)?.path === root ? results : null
+          const project = scope(sender)
+          if (!project) return null
+          const { root, entries } = project
+          const results = await searchTurns(root, entries, input, policy(root))
+          return project.current() ? results : null
         },
         turns: async (input, sender) => {
-          const root = core.registry.environmentOf(sender)?.path
-          if (!root) return null
-          const found = core.nativeSessions.relations(root)
-          if ('reason' in found) return null
-          const snapshot = readTurns(found.value, input)
-          if (snapshot.detail)
-            await attachEvidence(core.nativeSessions, root, found.value, snapshot.detail, policy(root))
-          return core.registry.environmentOf(sender)?.path === root ? snapshot : null
+          const project = scope(sender)
+          if (!project) return null
+          const { root, entries } = project
+          const snapshot = readTurns(entries, input)
+          if (snapshot.detail) await attachEvidence(core.nativeSessions, root, entries, snapshot.detail, policy(root))
+          return project.current() ? snapshot : null
         }
       })
     }

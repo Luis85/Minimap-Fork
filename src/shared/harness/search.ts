@@ -11,7 +11,7 @@ export const turnQuery = v.object({
   until: v.nullable(number),
   offset: number
 })
-export const hit = v.object({
+const hit = v.object({
   key: v.string(),
   session: v.string(),
   ordinal: number,

@@ -1,3 +1,4 @@
+import { revisionMessages } from '../../shared/i18n/git-revision'
 import { executePlan } from './operation-plan'
 import { historyLogOf } from '../../shared/git/history'
 import { matchesPlan, type RebaseEdit } from '../../shared/git/rebase-plan'
@@ -5,7 +6,7 @@ import { workingStateOf } from '../../shared/git/working-changes'
 import { OPERATION_MARKERS, operationFrom } from '../../shared/git/checkout-status'
 import type { GitActionOutcome } from '../../shared/git/git-actions'
 import { stagedStamp } from './commit-review'
-import { messages } from '../../shared/i18n/current'
+import { processLanguage } from '../../shared/i18n/current'
 import { output, type PanelRun } from './panel-run'
 
 type Join = (...parts: string[]) => string
@@ -38,7 +39,7 @@ async function valid(run: PanelRun, edit: RebaseEdit, join: Join) {
   return !state.changes.length && amend?.trim() === edit.head
 }
 function question(edit: RebaseEdit) {
-  const words = messages().gitActions.rewrite
+  const words = revisionMessages[processLanguage()].rewrite
   if (edit.mode === 'split')
     return { title: words.split, action: words.split, body: edit.head + '\n' + words.splitHint }
   if (edit.mode === 'part') return { title: words.part, action: words.part, body: edit.head + '\n' + edit.message }

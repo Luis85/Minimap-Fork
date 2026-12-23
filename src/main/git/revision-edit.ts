@@ -1,10 +1,11 @@
+import { revisionMessages } from '../../shared/i18n/git-revision'
 import { adminCurrent, adminDescription } from './administration'
 import { executePlan } from './operation-plan'
 import type { RevisionEdit } from '../../shared/git/revision-edit'
 import { workingStateOf } from '../../shared/git/working-changes'
 import type { GitCli } from '../ports/git-cli'
 import type { PanelRun } from './panel-run'
-import { messages } from '../../shared/i18n/current'
+import { processLanguage } from '../../shared/i18n/current'
 import type { GitActionOutcome } from '../../shared/git/git-actions'
 import { OPERATION_MARKERS, operationFrom } from '../../shared/git/checkout-status'
 
@@ -53,7 +54,7 @@ function revisionGuard(run: PanelRun, edit: RevisionEdit, join: (...parts: strin
 }
 function description(edit: RevisionEdit) {
   if (edit.operation === 'admin') return adminDescription(edit.change)
-  const t = messages().gitActions.revision
+  const t = revisionMessages[processLanguage()].revision
   if (edit.operation === 'resume') return edit.process + ' · ' + t[edit.step]
   if (edit.operation === 'stash-files') return edit.paths.join('\n')
   if (edit.operation === 'rename') return edit.branch + ' → ' + edit.name
@@ -66,14 +67,15 @@ export async function runRevision(
   execute: (validate: () => Promise<boolean>) => Promise<GitActionOutcome>
 ): Promise<GitActionOutcome> {
   const validate = revisionGuard(run, edit, join)
-  const words = messages().gitActions.revision
+  const words = revisionMessages[processLanguage()].revision
   const action =
     edit.operation === 'admin'
-      ? messages().gitActions.admin[edit.change.op]
+      ? revisionMessages[processLanguage()].admin[edit.change.op]
       : edit.operation === 'resume'
         ? words[edit.step]
         : words[edit.operation]
-  const hint = edit.operation === 'admin' ? messages().gitActions.admin.warning : words.hints[edit.operation]
+  const hint =
+    edit.operation === 'admin' ? revisionMessages[processLanguage()].admin.warning : words.hints[edit.operation]
   const body = [edit.branch ?? 'HEAD', edit.head, description(edit), hint].join('\n')
   return executePlan(run, { title: action, action, body }, validate, execute)
 }

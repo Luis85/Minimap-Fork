@@ -1,5 +1,6 @@
+import { revisionMessages } from '../../shared/i18n/git-revision'
 import * as v from 'valibot'
-import { messages } from '../../shared/i18n/current'
+import { processLanguage } from '../../shared/i18n/current'
 import { endpoint, publishTag, type AdminEdit } from '../../shared/git/administration'
 import type { GitAction, GitActionOutcome } from '../../shared/git/git-actions'
 import type { GitCli } from '../ports/git-cli'
@@ -37,7 +38,7 @@ export async function sendTag(run: PanelRun, input: Publish): Promise<GitActionO
   const { remote, previous, object, name } = input
   const verify = async () =>
     (await tagMatches(run, input)) && (await remoteAddress(run.cli, run.target.root, remote)) === previous
-  const title = messages().gitActions.admin.publishTag
+  const title = revisionMessages[processLanguage()].admin.publishTag
   const body = [remote, previous, 'refs/tags/' + name, object].join('\n')
   return executePlan(run, { title, body, action: title }, verify, async (check) => {
     const result = await run.launch(
