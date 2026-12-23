@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Offene Work Items als Markdown abrufen
 
 **What to build:** Auf Klick liest Minimap alle offenen Work Items und legt je eines eine Markdown-Datei unter `.minimap/azure-devops/backlog/` an.
@@ -38,3 +42,5 @@ Eine schon vorhandene eigene Datei wird in diesem Ticket nur überschrieben, wen
   - Prüfung: review · Abgleich je Zustand · manual
 
 ## Comments
+
+2026-12-23 · Gebaut in `ee4e4ab9c` bis `05bf9f7c6`, Prüfung am Ende des Laufs. Lokal: Typen, `quality:change`, Probe „Entfernen“ und die neue Journey (Job 07, mit az-Ersatz) grün. `check:fast` lief einmal und war rot (2 Typfehler, behoben; 6 fachfremde Tests, einzeln grün). Am echten Dienst ungeprüft: Endpunkte über `invoke`, `$top` bei WIQL, `multilineFieldsFormat`, `System.Parent` im Paket und ob ein Prozess ohne Feld für Abnahmekriterien den Abruf scheitern lässt.
