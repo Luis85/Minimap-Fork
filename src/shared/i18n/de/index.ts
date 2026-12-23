@@ -31,6 +31,7 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { agentDefaults } from './agentDefaults'
+import { sandbox } from './sandbox'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
@@ -125,6 +126,7 @@ const coreDe = {
   costPrices,
   autopilot,
   ...workContextsDe,
+  sandbox,
   // Der Reiter „Umgebung“ der Begleitfläche (native-agent-sessions/57).
   nativeEnvironment
 }

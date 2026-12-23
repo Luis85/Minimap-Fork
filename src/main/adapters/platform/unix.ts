@@ -12,7 +12,7 @@ import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
-import { parseClaudeRuntime, type ClaudeRuntime } from './darwin-runtime'
+import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
 import { systemShellHost } from './shell-host'
@@ -105,6 +105,7 @@ export interface UnixFlavor {
   fallbackLocale: string
   managedSettingsDir: string
   desktopSessionsDirs: () => string[]
+  defaultProfileDirs: HostPlatform['defaultProfileDirs']
   /** Ob das gefundene `git` laufen kann, ohne das System etwas installieren zu lassen. Ohne Angabe: ja. */
   gitUsable?: (file: string) => Promise<boolean>
 }
@@ -154,6 +155,12 @@ export function createUnixPlatform(
       if (found.kind === 'direct') return { file: found.file }
       return found.kind === 'shell' ? { file: 'claude', shell: found.reason } : undefined
     },
+    // Eigener Aufruf statt der gemerkten Auflösung: Seitdem kann es installiert worden sein.
+    claudeMissing: () =>
+      shell(flavor.resolveScript).then(
+        ({ stdout }) => saysClaudeMissing(stdout),
+        () => false
+      ),
     async runClaude(args, options) {
       const found = await runtime().catch(() => undefined)
       if (found?.kind === 'direct') {
@@ -216,6 +223,7 @@ export function createUnixPlatform(
     // Wie Claude Code selbst und das Agent SDK.
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),
     desktopSessionsDirs: flavor.desktopSessionsDirs,
+    defaultProfileDirs: flavor.defaultProfileDirs,
     machineName: () => hostname(),
     claudeInstallCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
     shellTerminal: () => unixShellCommand(flavor, shellHost),
