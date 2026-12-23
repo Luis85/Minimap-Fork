@@ -6,7 +6,7 @@ import { e2eRoot } from './harness.mjs'
 const home = join(e2eRoot, 'azure-cli')
 const json = (value) => ({ stdout: JSON.stringify(value) })
 
-/** Ein Projekt mit diesen offenen Work Items, wie der Dienst sie liefert. */
+/** Ein Projekt mit diesen Work Items, wie der Dienst sie liefert; die Abfrage nennt nur die offenen. */
 export async function azureProject(name, items) {
   await mkdir(home, { recursive: true })
   const states = [
@@ -17,7 +17,9 @@ export async function azureProject(name, items) {
     version: json({ 'azure-cli': '2.85.0', extensions: { 'azure-devops': '1.0.3' } }),
     devops: json({ id: 'a1', name }),
     workItemTypes: json({ value: [{ name: 'User Story', states }] }),
-    wiql: json({ workItems: items.map(({ id }) => ({ id })) }),
+    wiql: json({
+      workItems: items.filter(({ fields }) => fields['System.State'] !== 'Closed').map(({ id }) => ({ id }))
+    }),
     workItemsBatch: { items }
   }
   await writeFile(join(home, 'az.json'), JSON.stringify(answers))

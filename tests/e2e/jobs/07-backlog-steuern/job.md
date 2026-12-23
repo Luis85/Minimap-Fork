@@ -319,18 +319,20 @@ Datei: `inkrement-planen.e2e.mjs`
 
 ## 15. Backlog aus Azure DevOps abrufen
 
-Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03)
+Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03, 04)
 
 - **Auslöser:** „Azure DevOps“ im Ribbon, „Verbinden“, dann „Abrufen“.
-- **Ergebnis:** Jedes offene Work Item liegt als `.minimap/azure-devops/backlog/<id>.md` im Projekt.
+- **Ergebnis:** Jedes offene Work Item liegt als `.minimap/azure-devops/backlog/<id>.md` im Projekt, erledigte sind weg, und von Hand Geändertes bleibt auf Wunsch.
 - **Grenzen:** Klick im Fenster, IPC, der Adapter mit einem Prozess an Stelle von `az` (`tests/fakes/azure-cli.mjs`, Antworten in `azure-cli/az.json` im Testprofil), Dateien auf der Platte. Das echte `az` startet nie. `afterEach` trennt die Verbindung und löscht `.minimap/azure-devops/` und die Antworten.
 
-### Journey: Die offenen Work Items liegen nach dem Abrufen als Dateien im Projekt
+### Journey: Die Dateien folgen den offenen Work Items, von Hand Geändertes bleibt
 
 1. Umgebung Nordlicht öffnen, „Azure DevOps“ im Ribbon → Formular mit „Verbinden“.
 2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
 3. „Abrufen“ → „2 offen“.
 4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur lesende Aufrufe.
+5. `7.md` außerhalb ergänzen; in Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
+6. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
 
 ## Projektbezug im Studio nachlesen
 

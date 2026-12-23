@@ -1,7 +1,7 @@
 // Job 07 „Backlog steuern“, Use Case 15 (job.md). Echt sind Fenster, IPC, der Adapter mit einem Prozess an Stelle von
-// `az` und die Dateien auf der Platte. Gründe, Abbruch, zwei Fenster und stehen gelassene Dateien prüfen
-// tests/unit/main/azure-devops/backlog.test.ts und tests/unit/renderer/src/components/azure-devops/.
-import { readdir, readFile, rm } from 'node:fs/promises'
+// `az` und die Dateien auf der Platte. Gründe, Abbruch, zwei Fenster und die übrigen Fälle beim Entfernen
+// und Überschreiben prüfen tests/unit/main/azure-devops/backlog*.test.ts und tests/unit/renderer/src/components/azure-devops/.
+import { appendFile, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { azureCalls, azureProject, removeAzure } from '../../support/azure-cli.mjs'
 import { byRole, expect, inPage, test } from '../../support/harness.mjs'
@@ -11,10 +11,17 @@ import { project, ribbonArea } from '../../support/shared.mjs'
 const nord = { organization: 'nordlicht', project: 'Nordlicht App' }
 const folder = join(project, '.minimap', 'azure-devops')
 const page = () => byRole('region', 'Azure DevOps')
+const question = () => byRole('alertdialog', 'Von Hand geänderte Dateien überschreiben?')
 const item = (id, title, more = {}) => ({
   id,
   rev: 1,
-  fields: { 'System.Title': title, 'System.WorkItemType': 'User Story', 'System.State': 'New', ...more }
+  fields: {
+    'System.Title': title,
+    'System.TeamProject': nord.project,
+    'System.WorkItemType': 'User Story',
+    'System.State': 'New',
+    ...more
+  }
 })
 
 nordlicht(({ openProject }) => {
@@ -39,7 +46,9 @@ nordlicht(({ openProject }) => {
     // 2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
     // 3. „Abrufen“ → „2 offen“.
     // 4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur Lesendes.
-    test('Die offenen Work Items liegen nach dem Abrufen als Dateien im Projekt', async () => {
+    // 5. `7.md` außerhalb ergänzen; in Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
+    // 6. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
+    test('Die Dateien folgen den offenen Work Items, von Hand Geändertes bleibt', async () => {
       await test.step('Umgebung Nordlicht öffnen, „Azure DevOps“ wählen', async () => {
         await openProject()
         await ribbonArea('azure-devops').click()
@@ -76,6 +85,26 @@ nordlicht(({ openProject }) => {
           '--resource=wiql',
           '--resource=workItemsBatch'
         ])
+      })
+
+      const edited = join(folder, 'backlog', '7.md')
+      await test.step('Eine Datei ergänzen und erneut abrufen', async () => {
+        await appendFile(edited, '\nEigene Notiz\n')
+        await azureProject(nord.project, [
+          item(7, 'Export umbenannt'),
+          item(8, 'Import prüfen', { 'System.State': 'Closed' }),
+          item(9, 'Archiv prüfen')
+        ])
+        await byRole('button', 'Abrufen', page()).click()
+        await expect(question()).toContainText('7.md')
+      })
+
+      await test.step('„Behalten“ wählen', async () => {
+        const before = await readFile(edited, 'utf8')
+        await byRole('button', 'Behalten', question()).click()
+        await expect(page()).toContainText('Stehen gelassen · 1')
+        expect((await readdir(join(folder, 'backlog'))).sort()).toEqual(['7.md', '9.md'])
+        expect(await readFile(edited, 'utf8')).toBe(before)
       })
     })
   })
