@@ -1,0 +1,60 @@
+/**
+ * Die Verbindung eines Ordners zu einem Projekt in Azure DevOps (azure-devops/02, ADR 0050): der Name der Organisation
+ * und das Projekt. Beide kommen vom Nutzer, aus `connection.json` oder aus `origin` und gehen erst nach diesen Schemas
+ * an die `az` CLI. Die Adresse steht nie in der Datei; sie entsteht nur hier aus dem geprüften Namen.
+ */
+import * as v from 'valibot'
+
+/** Nur Buchstaben, Ziffern und Bindestrich, mit Buchstabe oder Ziffer an beiden Enden: nie Adresse, Host oder Option. */
+export const organizationSchema = v.pipe(v.string(), v.maxLength(50), v.regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i))
+
+/**
+ * Die Namensregeln von Azure DevOps. `@` ist überall verboten: `az` ersetzt einen Wert, der damit beginnt, durch den
+ * Inhalt der genannten Datei.
+ */
+export const projectSchema = v.pipe(
+  v.string(),
+  v.minLength(1),
+  v.maxLength(64),
+  v.regex(/^[^/:\\~&%;@'"?<>|#$*}{,+=[\]\p{C}\p{Zl}\p{Zp}]+$/u),
+  v.regex(/^[^_.\s]/u),
+  v.regex(/[^.\s]$/u)
+)
+
+export const azureConnectionSchema = v.object({ organization: organizationSchema, project: projectSchema })
+export type AzureConnection = v.InferOutput<typeof azureConnectionSchema>
+
+const fileSchema = v.object({ version: v.literal(1), ...azureConnectionSchema.entries })
+
+export const isOrganization = (name: string): boolean => v.is(organizationSchema, name)
+export const isProject = (name: string): boolean => v.is(projectSchema, name)
+
+/** Die geprüfte Verbindung aus fremden Werten; `undefined`, wenn einer die Regeln verletzt. */
+export function checkedConnection(value: unknown): AzureConnection | undefined {
+  const checked = v.safeParse(azureConnectionSchema, value)
+  return checked.success ? checked.output : undefined
+}
+
+/** Die Verbindung aus dem Text von `connection.json`; eine ungültige Datei ist keine Verbindung. */
+export function readConnection(text: string): AzureConnection | undefined {
+  try {
+    const file = v.safeParse(fileSchema, JSON.parse(text.replace(/^\uFEFF/, '')))
+    return file.success ? checkedConnection(file.output) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Wo die Datei im Ordner liegt, und daneben das abgerufene Backlog. */
+export const CONNECTION_PATH = '.minimap/azure-devops/connection.json'
+export const BACKLOG_PATH = '.minimap/azure-devops/backlog/'
+
+/** Der Text von `connection.json`. */
+export const connectionText = ({ organization, project }: AzureConnection): string =>
+  `${JSON.stringify({ version: 1, organization, project }, null, 2)}\n`
+
+export const sameConnection = (one: AzureConnection, other: AzureConnection | undefined): boolean =>
+  one.organization === other?.organization && one.project === other.project
+
+/** Die einzige Stelle, an der die Adresse einer Organisation entsteht. */
+export const organizationUrl = (organization: string): string => `https://dev.azure.com/${organization}`
