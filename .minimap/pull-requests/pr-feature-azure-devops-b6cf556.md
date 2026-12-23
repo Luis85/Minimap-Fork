@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-azure-devops-b6cf556"
 title: "Azure DevOps: Backlog, Pull Requests und CI lesen"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T08:29:36.605Z"
@@ -13,7 +13,7 @@ branch: "feature/azure-devops"
 base: "main"
 worktree: ".claude/worktrees/feature-azure-devops"
 created_at: "2026-12-23T08:29:36.605Z"
-updated_at: "2026-12-23T08:30:20.340Z"
+updated_at: "2026-12-23T10:04:08.080Z"
 github:
   number: 336
   url: "https://github.com/MichaelKayos/Minimap/pull/336"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "77f32f08f8a988ad4d07cf971c73fcc69ec155cf"
+  head_sha: "af02b08a61e53146dae2c96d334fede700d10be7"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 1
     failing: 0
-    pending: 2
-    skipped: 12
+    pending: 1
+    skipped: 11
     failing_names: []
-  additions: 56
+  additions: 2346
   deletions: 0
-  changed_files: 1
-  commits: 1
+  changed_files: 29
+  commits: 13
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:30:14Z"
-  updated_at: "2026-12-23T08:30:16Z"
+  updated_at: "2026-12-23T10:04:03Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T08:30:20.340Z"
+  synced_at: "2026-12-23T10:04:08.080Z"
 ---
 
 # Azure DevOps: Backlog, Pull Requests und CI lesen
 
-`pr-feature-azure-devops-b6cf556` · [#336](https://github.com/MichaelKayos/Minimap/pull/336) · Stufe: design
+`pr-feature-azure-devops-b6cf556` · [#336](https://github.com/MichaelKayos/Minimap/pull/336) · Stufe: in-development
 
 ## Worum es geht
 
