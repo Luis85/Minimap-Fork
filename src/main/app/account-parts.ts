@@ -52,7 +52,10 @@ export async function runningSessions(
 type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
-    providers: Pick<ProviderRegistry, 'targets'> & { accounts: Pick<AccountInstances, 'sync' | 'agentOf'> }
+    providers: Pick<ProviderRegistry, 'targets'> & {
+      accounts: Pick<AccountInstances, 'sync' | 'agentOf'>
+      quota: Pick<ProviderRegistry['quota'], 'forget'>
+    }
     stored: StoredOverrides
   }
 
@@ -74,6 +77,7 @@ export function composeAccounts(
       providers.accounts.sync(register.further())
       changes.emit(register.list())
     },
+    loginChanged: providers.quota.forget,
     log
   })
   accounts.bind(register)

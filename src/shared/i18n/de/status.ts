@@ -77,11 +77,9 @@ export const status = {
   waitingFor: {
     'permission prompt': 'wartet auf deine Erlaubnis',
     'input needed': 'wartet auf deine Eingabe',
-    /** Die Zugangsprüfung hielt den Start an (mehrere-konten/04). */
+    /** Das Konto hielt den Start an (mehrere-konten/04). */
     'account-missing': 'Konto ist nicht mehr eingetragen',
     'account-duplicate': 'Konto ist doppelt eingetragen',
-    'other-access': 'anderer Zugang',
-    'access-unknown': 'Zugang nicht prüfbar',
     /** Ein Grund, den Minimap nicht kennt, in den Worten der CLI. */
     other: (reason: string): string => `wartet auf: ${reason}`
   },

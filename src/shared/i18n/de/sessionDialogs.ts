@@ -31,7 +31,7 @@ export const sessionDialogs = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Claude Code verwendet dein bestehendes Abo. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Die Abrechnung übernimmt Anthropic. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
+          'Claude Code verwendet deine bestehende Anmeldung, ob Abo oder API-Zugang. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Abgerechnet wird über den Zugang dieser Anmeldung. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
         ready: 'Claude Code ist bereit.',
         signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
         login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',

@@ -3,11 +3,10 @@
  * Migration über den Startdienst (`cliCallsOn`). Nur dieser Teil folgte ihr; Fälle und Aufzeichnungen blieben.
  */
 import { attachCommand, claudeCli } from '@src/main/adapters/claude-cli'
-import { checkAccess } from '@src/main/adapters/claude-native/access'
+import { checkAccess, probeLogin } from '@src/main/adapters/claude-native/access'
 import { probeClaude } from '@src/main/adapters/claude-native/protocol'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'
-import { claudePrintAuth } from '@src/main/adapters/claude-provider/auth'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
 import { createCommitSuggest } from '@src/main/git/commit-suggest'
@@ -47,7 +46,7 @@ export async function inAccount(folder: string, run: () => Promise<unknown>): Pr
 }
 const gate: AccountGate = { accessOf: () => access, admit: () => undefined, readable: () => true }
 const cliCallsOn: typeof callsOn = (...parts) => {
-  // Hier zählt nur der Aufruf: Die Zugangsprüfung vor dem Start prüft `claude-account`.
+  // Hier zählt nur der Aufruf: Was vor dem Start gegen das Konto spricht, prüft `claude-account`.
   const { checkStart: _check, ...calls } = accountCalls(callsOn(...parts), gate, 'konto')
   return calls
 }
@@ -84,7 +83,7 @@ export const claudeCase = {
   access: (platform: Platform, cwd?: string, safeMode = false) =>
     checkAccess(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal(), cwd),
   printAuth: (platform: Platform) =>
-    claudePrintAuth(cliCallsOn(platform), {
+    probeLogin(cliCallsOn(platform), {
       cwd: '/projekt',
       deadline: Date.now() + 1000,
       signal: signal()

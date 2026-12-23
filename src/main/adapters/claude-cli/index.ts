@@ -155,8 +155,8 @@ async function runInBackground(
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
-    // Der Zugang in genau dieser Umgebung (mehrere-konten/04, D4); stimmt er nicht, startet nichts.
-    const failure = await calls.checkStart?.(path, cwd)
+    // Das Konto in genau dieser Umgebung (mehrere-konten/04, D14); ohne Nutzer muss es angemeldet sein.
+    const failure = await calls.checkStart?.({ path, cwd, unattended: path === AUTOPILOT_PATH })
     if (failure) return { ok: false, failure }
     const ran = await calls.run(path, { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
     if ('reason' in ran) return { ok: false, failure: refusalFailure(ran.reason) }

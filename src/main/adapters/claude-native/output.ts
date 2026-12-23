@@ -2,7 +2,7 @@ import { createMeter } from './meter'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { SessionId } from '../../../shared/brands'
-import { isCliCallStop } from '../../../shared/cli-calls/types'
+import { isCallStop } from '../../../shared/cli-calls/types'
 import type { NativePrintResult } from './request'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
@@ -162,7 +162,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   /** Ohne Ausgabe beendet; ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts, nach einer Änderung wiederholbar. */
   function stopped(reason: Extract<NativePrintResult, { reason: unknown }>['reason']): Outcome {
     if (reason === 'canceled') return { kind: 'interrupted' }
-    return isCliCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
+    return isCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (response.usage)

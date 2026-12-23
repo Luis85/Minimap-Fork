@@ -40,12 +40,10 @@ const FAILURE_KINDS = [
   'value-invalid',
   'program-incompatible',
   'path-unsupported',
-  /** Das Konto des Starts ist nicht mehr eingetragen (mehrere-konten/04). */
+  /** Das Konto des Starts ist nicht mehr oder schon früher eingetragen (mehrere-konten/04): Es lief nichts. */
   'account-missing',
-  /** Die Zugangsprüfung vor dem Start (mehrere-konten/04): Es lief nichts, und kein anderes Konto sprang ein. */
   'account-duplicate',
-  'other-access',
-  'access-unknown',
+  /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
   'signed-out',
   /**
    * Diese Art von Verbindung darf den Eintrag nicht rufen (architecture/113,

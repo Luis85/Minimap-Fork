@@ -21,7 +21,7 @@ import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { pathRulesFor } from '../platform'
 import { isWorktreeGitDir } from '../../shared/git/repo-path'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
-import type { CliCallReason } from '../../shared/cli-calls/types'
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { AgentCliResult, CliCalls } from '../ports/agent-cli'
 import type { GitBarCli } from '../ports/git-cli'
 import type { GitFiles } from '../ports/git-files'
@@ -41,7 +41,7 @@ interface CommitSuggestParts {
 
 const fail = (reason: CommitSuggestReason): CommitSuggestOutcome => ({ ok: false, reason })
 
-type StartReason = Extract<AgentCliResult, { reason: string }>['reason'] | CliCallReason
+type StartReason = Extract<AgentCliResult, { reason: string }>['reason'] | CallRefusal
 
 /** Ein Grund des Starts als Grund des Vorschlags; einer des Startdiensts (`program-missing`) wie ein fehlendes Claude. */
 function mapPrintReason({ reason }: { reason: StartReason }): CommitSuggestReason {

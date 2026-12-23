@@ -41,7 +41,7 @@ export function safeVersion(version: string) {
   return /^\d{1,5}(?:\.\d{1,5}){1,3}$/.test(version) ? version : undefined
 }
 
-/** Gründe, die bei jedem Anbieter gleich heißen: Enden der eigenen Schleife (G7, G18, G27) und die Zugangsprüfung. */
+/** Gründe, die bei jedem Anbieter gleich heißen: Enden der eigenen Schleife (G7, G18, G27) und die des Kontos. */
 function fixedWord(t: Messages, reason: NativeReason | undefined) {
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]

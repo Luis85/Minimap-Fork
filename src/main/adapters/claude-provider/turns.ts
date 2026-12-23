@@ -7,7 +7,7 @@ import type { AgentTurns } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
 import { ClaudeTurnOutput } from './turn-output'
 import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
-import { claudePrintAuth } from './auth'
+import { loginStop } from '../claude-native/access'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 type Calls = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>
@@ -62,9 +62,9 @@ export function claudeTurns(
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const auth = await claudePrintAuth(calls, { cwd, deadline, signal }).catch(() => 'failed' as const)
-      if (auth !== 'signed-in') {
-        yield { kind: 'failure', reason: auth === 'unsupported' ? 'not-installed' : auth }
+      const stop = await loginStop(calls, { cwd, deadline, signal })
+      if (stop) {
+        yield { kind: 'failure', reason: stop }
         return
       }
       const permissions = input.capabilityProfile === 'full' ? await policy.permissions().catch(() => undefined) : {}

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeAccountQuota, claudeQuota } from '@src/main/adapters/quota/claude'
-import type { Readable } from '@src/main/ports/agent-cli'
+import type { AccountLogin, CliCalls, Readable } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
@@ -73,15 +73,20 @@ describe('Quelle eines Kontos (mehrere-konten/09)', () => {
     type: 'control_response',
     response: { request_id: 'quota', subtype: 'success', response: { rate_limits: { five_hour: { utilization: 7 } } } }
   }
-  function setup(readable: Readable, status: object = { ...login, email: 'a@example.invalid', orgId: 'org' }) {
+  function setup(
+    readable: Readable,
+    status: object = { ...login, email: 'a@example.invalid', orgId: 'org' },
+    more: Partial<CliCalls> = {},
+    windows = true
+  ) {
     const starts: string[] = []
     const printClaude: ClaudeProcess['printClaude'] = async (args, _options, write) => {
       const auth = args.includes('auth')
       starts.push(auth ? 'auth' : 'quota')
-      write(JSON.stringify(auth ? status : usage) + '\n')
+      write(JSON.stringify(auth ? status : windows ? usage : {}) + '\n')
       return { exitCode: 0, stderr: '' }
     }
-    const source = claudeAccountQuota('claude:arbeit', cliCallsOn({ printClaude }), () => readable)
+    const source = claudeAccountQuota('claude:arbeit', { ...cliCallsOn({ printClaude }), ...more }, () => readable)
     return { starts, read: () => source.read(new AbortController().signal) }
   }
 
@@ -98,20 +103,34 @@ describe('Quelle eines Kontos (mehrere-konten/09)', () => {
   })
 
   it('prüft sonst zuerst die Anmeldung und reicht nur ihre gehashte Kennung weiter', async () => {
-    const fits = vi.fn((_accountId: string) => true)
+    const fits = vi.fn((_login: AccountLogin) => true)
     const { starts, read } = setup(fits)
     expect(await read()).toMatchObject([{ used: 7 }])
     expect(starts).toEqual(['auth', 'quota'])
-    expect(fits.mock.calls[0]?.[0]).toMatch(/^[a-f0-9]{64}$/)
+    expect(fits.mock.calls).toEqual([[{ accountId: expect.stringMatching(/^[a-f0-9]{64}$/) }]])
   })
 
   it.each([
     ['abgemeldet', { loggedIn: false }, true],
-    ['Zugang über die API', { ...login, authMethod: 'api_key' }, true],
     ['Anmeldung eines früheren Kontos', undefined, false]
   ])('%s: keine Fenster und keine Abfrage', async (_name, status, fits) => {
     const { starts, read } = setup(() => fits, status)
     expect(await read()).toEqual([])
     expect(starts).toEqual(['auth'])
+  })
+
+  it('Zugang über die API: keine Fenster und kein Fehler', async () => {
+    const api = { loggedIn: true, authMethod: 'api_key' }
+    expect(await setup(() => true, api, {}, false).read()).toEqual([])
+  })
+
+  it('bei nur einem Konto erfährt das Register erst ohne Fenster, ob die Anmeldung wechselte', async () => {
+    const admit = vi.fn(() => undefined)
+    const known = { admit, accountIds: () => ({ own: 'o', known: 'k' }) }
+    const api = { loggedIn: true, authMethod: 'api_key' }
+    await setup(true, api, known).read()
+    expect(admit).not.toHaveBeenCalled()
+    await setup(true, api, known, false).read()
+    expect(admit).toHaveBeenCalledExactlyOnceWith({})
   })
 })

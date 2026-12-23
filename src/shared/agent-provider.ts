@@ -1,4 +1,4 @@
-import { CLI_CALL_STOPS, stopReasonOf, type CliCallReason } from './cli-calls/types'
+import { ACCOUNT_STOPS, CLI_CALL_STOPS, stopReasonOf, type CallRefusal } from './cli-calls/types'
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath } from './brands'
 
@@ -47,7 +47,7 @@ export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', '
 export type ProviderAuthStatus = v.InferOutput<typeof providerAuthStatusSchema>
 
 /** Ein Grund des Startdiensts als Grund des Turns (`program-missing` ist `not-installed`), damit er als Wort am Lauf steht (cli-aufrufe/08). */
-export const callRefusalReason = (reason: CliCallReason): TurnFailureReason => stopReasonOf(reason)
+export const callRefusalReason = (reason: CallRefusal): TurnFailureReason => stopReasonOf(reason)
 
 export const turnFailureReasonSchema = v.picklist([
   'not-installed',
@@ -62,6 +62,8 @@ export const turnFailureReasonSchema = v.picklist([
   'too-large',
   // Gründe des Startdiensts (cli-aufrufe/08): Der Aufruf ließ sich mit den Abweichungen des Nutzers nicht zusammensetzen.
   ...CLI_CALL_STOPS,
+  // Das Konto darf nicht starten (mehrere-konten/04).
+  ...ACCOUNT_STOPS,
   'timeout',
   'canceled',
   'failed',

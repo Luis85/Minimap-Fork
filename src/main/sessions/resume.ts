@@ -199,14 +199,14 @@ async function continueSession(
   return launchResumed(context, direct, accepted)
 }
 
-/** Eine gestoppte Session weckt erst das Anhängen; davor muss der Zugang ihres Kontos stimmen (mehrere-konten/04). */
+/** Eine gestoppte Session weckt erst das Anhängen; davor darf ihr Konto nicht dagegen sprechen (mehrere-konten/04). */
 async function wakeStopped(
   { deps, environmentPath, sessionId, cwd }: ResumeContext,
   attachId: AttachId
 ): Promise<ResumeClaim> {
   const refusal = await checkLaunch(deps, environmentPath, cwd)
   if (refusal) return refusal
-  const failure = await deps.cli.checkStart?.('claude.terminal', cwd, sessionId)
+  const failure = await deps.cli.checkStart?.({ path: 'claude.terminal', cwd }, sessionId)
   if (failure) return { failure }
   // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
   deps.holdStarting(attachId, sessionId)

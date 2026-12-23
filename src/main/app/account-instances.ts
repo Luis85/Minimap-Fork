@@ -1,7 +1,7 @@
 /**
  * Die Instanzen der weiteren Konten (mehrere-konten/04, ADR 0037): Jedes eingetragene Konto steht mit Chat, Turns und
  * Sessions im Register der Anbieter und verschwindet beim Entfernen, ohne Neustart. Ein Konto behält seine Bausteine,
- * auch wenn es umbenannt wird; Kennung und Ordner ändern sich nie. Ob es starten darf, entscheidet die Zugangsprüfung.
+ * auch wenn es umbenannt wird; Kennung und Ordner ändern sich nie. Ob es starten darf, entscheidet das Register.
  */
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeStatus } from '../../shared/claude-check'

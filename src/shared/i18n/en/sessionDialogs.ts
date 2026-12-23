@@ -28,7 +28,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Claude Code uses your existing subscription. Sign in and select your account in the Claude Code CLI. Anthropic handles billing. Sessions start in read-only mode. You can approve individual file changes in chat and separately enable requests for shell commands.',
+          'Claude Code uses your existing sign-in, whether subscription or API access. Sign in and select your account in the Claude Code CLI. Usage is billed through that sign-in. Sessions start in read-only mode. You can approve individual file changes in chat and separately enable requests for shell commands.',
         ready: 'Claude Code is ready.',
         signingIn: 'Finish signing in through Claude Code and check again.',
         login: 'Sign in to Claude Code with your preferred account and check again.',

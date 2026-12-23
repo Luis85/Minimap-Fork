@@ -1,6 +1,6 @@
 /**
  * Der Startdienst eines Kontos (mehrere-konten/04): Ordner als Eintrag des Katalogs, das erste Konto unverändert, und
- * die Zugangsprüfung vor dem Start in der Umgebung, die der Start bekommt.
+ * was vor dem Start gegen das Konto spricht, gelesen in der Umgebung, die der Start bekommt (D14).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { accountCalls, claudeAccounts } from '@src/main/adapters/claude-account'
@@ -17,7 +17,12 @@ const work = { folder: '/konten/arbeit', inherited: false }
 const first = { folder: '/home/a/.claude', inherited: true }
 
 /** `answer`: was `claude auth status` in der Umgebung des Aufrufs sagt. */
-function harness(access: ReturnType<AccountGate['accessOf']>, answer: object = known, stored?: StoredOverrides) {
+function harness(
+  access: ReturnType<AccountGate['accessOf']>,
+  answer: object = known,
+  stored?: StoredOverrides,
+  single = false
+) {
   const state = { access }
   const admit = vi.fn<AccountGate['admit']>(() => undefined)
   const cli = {
@@ -31,7 +36,7 @@ function harness(access: ReturnType<AccountGate['accessOf']>, answer: object = k
   }
   const calls = accountCalls(
     launchCliCalls(cli, stored),
-    { accessOf: () => state.access, admit, readable: () => true },
+    { accessOf: () => state.access, admit, readable: () => single || (() => true) },
     'claude:arbeit'
   )
   return { state, calls, cli, admit }
@@ -72,23 +77,32 @@ describe('Ordner des Kontos', () => {
   })
 })
 
-describe('Zugangsprüfung vor dem Start', () => {
+describe('Prüfung vor dem Start', () => {
   afterEach(() => vi.useRealTimers())
-  const start = ({ calls }: ReturnType<typeof harness>) =>
-    claudeCli(calls).startInBackground({ folder: '' }, '/projekt')
+  const input = { folder: '' }
+  const alone = { folder: '', unattended: { autoHidden: false } }
+  const session = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
+  type Parts = ReturnType<typeof harness>
+  const byUser = {
+    Hintergrund: ({ calls }: Parts) => claudeCli(calls).startInBackground(input, '/projekt'),
+    Fortsetzen: ({ calls }: Parts) => claudeCli(calls).resumeInBackground(session, '/projekt'),
+    'Terminal und Wecken': async ({ calls }: Parts) => {
+      const failure = await calls.checkStart?.({ path: 'claude.terminal', cwd: '/projekt' })
+      return failure ? { ok: false, failure } : { ok: true }
+    }
+  }
+  const unattended = ({ calls }: Parts) => claudeCli(calls).startInBackground(alone, '/projekt')
+  const ways = Object.entries({ ...byUser, Autopilot: unattended })
+  const probes = ({ cli }: Parts) => cli.run.mock.calls.filter(([{ args }]) => args.includes('auth')).length
 
   it.each([
-    ['claude.background', undefined],
-    ['claude.autopilot', { autoHidden: false }]
-  ])('%s: prüft mit der Umgebung und dem Ordner des Starts und ohne --setting-sources', async (path, unattended) => {
+    ['claude.background', input],
+    ['claude.autopilot', alone]
+  ])('%s: liest mit der Umgebung und dem Ordner des Starts und ohne --setting-sources', async (path, start) => {
     const stored: StoredOverrides = (asked) =>
       asked === path ? { env: [{ name: 'ANTHROPIC_BASE_URL', value: 'http://127.0.0.1:1' }] } : {}
     const { calls, cli } = harness(work, known, stored)
-    const result = await claudeCli(calls).startInBackground(
-      { folder: '', ...(unattended && { unattended }) },
-      '/projekt'
-    )
-    expect(result.ok).toBe(true)
+    expect((await claudeCli(calls).startInBackground(start, '/projekt')).ok).toBe(true)
     const [[probe, probeOptions], [run, runOptions]] = cli.run.mock.calls as [never, never] as [
       [{ args: string[]; env: object }, { cwd: string }],
       [{ args: string[]; env: object }, { cwd: string }]
@@ -102,51 +116,108 @@ describe('Zugangsprüfung vor dem Start', () => {
 
   it('gibt dem Konto die gehashte Kennung, nie die Adresse', async () => {
     const parts = harness(work)
-    expect(await start(parts)).toMatchObject({ ok: true })
-    expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', claudeAccountId(known))
+    expect(await byUser.Hintergrund(parts)).toMatchObject({ ok: true })
+    expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', { accountId: claudeAccountId(known) })
     expect(claudeAccountId(known)).toMatch(/^[a-f0-9]{64}$/)
   })
 
-  it.each([
-    ['API-Schlüssel', { ...signedIn, authMethod: 'api_key', apiKeySource: 'ANTHROPIC_API_KEY' }, 'other-access'],
-    ['apiKeyHelper', { ...signedIn, authMethod: 'api_key_helper' }, 'other-access'],
-    ['OAuth-Token', { ...signedIn, authMethod: 'oauth_token' }, 'other-access'],
-    ['abgemeldet', { loggedIn: false, authMethod: 'none' }, 'signed-out'],
-    ['unlesbar', {}, 'access-unknown']
-  ])('%s: startet nicht und nennt den Grund', async (_name, answer, kind) => {
-    for (const access of [first, work]) {
-      const parts = harness(access, answer)
-      expect(await start(parts)).toMatchObject({ ok: false, failure: { kind } })
+  const kinds: [string, object][] = [
+    ['API-Schlüssel', { ...signedIn, authMethod: 'api_key', apiKeySource: 'ANTHROPIC_API_KEY' }],
+    ['apiKeyHelper', { ...signedIn, authMethod: 'api_key_helper' }],
+    ['OAuth-Token', { ...signedIn, authMethod: 'oauth_token' }],
+    ['Bedrock', { loggedIn: true, authMethod: 'third_party', apiProvider: 'bedrock' }],
+    ['Vertex', { loggedIn: true, authMethod: 'third_party', apiProvider: 'vertex' }],
+    ['Console', { ...signedIn, subscriptionType: null }]
+  ]
+  it.each(kinds.flatMap(([kind, answer]) => ways.map(([way, start]) => ({ kind, way, answer, start }))))(
+    '$kind startet: $way (D14)',
+    async ({ answer, start }) => {
+      for (const access of [first, work]) {
+        const parts = harness(access, answer)
+        expect(await start(parts)).toMatchObject({ ok: true })
+        // Ohne genanntes Konto nimmt das Register die hinterlegte Kennung weg.
+        expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', {})
+      }
+    }
+  )
+
+  it.each(ways)('unlesbare Anmeldung hält nichts auf und ändert nichts Hinterlegtes: %s', async (_way, start) => {
+    const parts = harness(work, {})
+    expect(await start(parts)).toMatchObject({ ok: true })
+    expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', undefined)
+  })
+
+  it.each(Object.entries(byUser))('abgemeldet startet der Nutzer trotzdem: %s', async (_way, start) => {
+    expect(await start(harness(work, { loggedIn: false }))).toMatchObject({ ok: true })
+  })
+
+  it('abgemeldet startet ohne Nutzer nichts, auch bei nur einem Konto', async () => {
+    for (const single of [true, false]) {
+      const parts = harness(first, { loggedIn: false }, undefined, single)
+      expect(await unattended(parts)).toMatchObject({ ok: false, failure: { kind: 'signed-out' } })
       expect(parts.cli.run).toHaveBeenCalledOnce()
-      expect(parts.admit).not.toHaveBeenCalled()
     }
   })
 
-  it('ein anderes Konto als das hinterlegte startet nicht, auch nicht beim Fortsetzen', async () => {
+  it.each(ways)('ein doppeltes Konto startet nicht: %s', async (_way, start) => {
     const parts = harness(work)
-    parts.admit.mockReturnValue('other-access')
-    const refused = { ok: false, failure: { kind: 'other-access', message: 'Anderer Zugang' } }
-    expect(await start(parts)).toEqual(refused)
-    const id = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
-    expect(await claudeCli(parts.calls).resumeInBackground(id, '/projekt')).toEqual(refused)
-    expect(parts.cli.run.mock.calls.every(([{ args }]) => args.includes('auth'))).toBe(true)
+    parts.admit.mockReturnValue('account-duplicate')
+    expect(await start(parts)).toMatchObject({ ok: false, failure: { kind: 'account-duplicate' } })
+    expect(parts.cli.run).toHaveBeenCalledOnce()
   })
 
-  it('ohne Antwort startet nach der Frist nichts', async () => {
+  it.each(ways)('ein entferntes Konto startet nicht und fragt nichts: %s', async (_way, start) => {
+    const parts = harness(undefined)
+    parts.admit.mockReturnValue('account-missing')
+    expect(await start(parts)).toMatchObject({ ok: false, failure: { kind: 'account-missing' } })
+    expect(parts.cli.run).not.toHaveBeenCalled()
+  })
+
+  it('mit nur einem Konto fragt ein Start des Nutzers nichts ab', async () => {
+    for (const start of Object.values(byUser)) {
+      const parts = harness(first, known, undefined, true)
+      expect(await start(parts)).toMatchObject({ ok: true })
+      expect(probes(parts)).toBe(0)
+    }
+  })
+
+  it.each([
+    ['Nutzer', byUser.Hintergrund, 3_000],
+    ['Autopilot', unattended, 15_000]
+  ])('ohne Antwort startet %s nach der Frist', async (_who, start, limit) => {
     vi.useFakeTimers()
     const parts = harness(work)
-    parts.cli.run.mockReturnValue(new Promise(() => {}))
+    parts.cli.run.mockReturnValueOnce(new Promise(() => {}))
     const result = start(parts)
-    await vi.advanceTimersByTimeAsync(15_000)
-    expect(await result).toMatchObject({ ok: false, failure: { kind: 'access-unknown' } })
+    await vi.advanceTimersByTimeAsync(limit - 1)
     expect(parts.cli.run).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await result).toMatchObject({ ok: true })
   })
 })
 
-it('vor dem Register liest nur das erste Konto, und keins startet', () => {
+it('vor dem Register gibt es nur das erste Konto', () => {
   const accounts = claudeAccounts()
   const plain = launchCliCalls({ spawn: vi.fn() })
-  expect(accounts.calls(plain, 'claude').admit?.('x')).toBe('account-missing')
-  accounts.bind({ accessOf: () => first, admit: () => undefined, readable: () => true })
-  expect(accounts.calls(plain, 'claude').admit?.('x')).toBeUndefined()
+  expect(accounts.calls(plain, 'claude').admit?.({})).toBeUndefined()
+  expect(accounts.calls(plain, 'claude:arbeit').admit?.({})).toBe('account-missing')
+  accounts.bind({ accessOf: () => first, admit: () => 'account-duplicate', readable: () => true })
+  expect(accounts.calls(plain, 'claude').admit?.({})).toBe('account-duplicate')
+})
+
+it('nennt dem Chat eine Kennung je Instanz und Ordner und die hinterlegte, nie den Ordner im Klartext', () => {
+  const idsOf = (id: string, folder: string, accountId?: string) =>
+    accountCalls(
+      launchCliCalls({ spawn: vi.fn() }),
+      {
+        accessOf: () => ({ folder, inherited: false, ...(accountId && { accountId }) }),
+        admit: () => undefined,
+        readable: () => true
+      },
+      id
+    ).accountIds?.()
+  const own = idsOf('claude:a', '/a')?.own
+  expect(own).toMatch(/^[a-f0-9]{64}$/)
+  expect(idsOf('claude:a', '/a', 'x')).toEqual({ own, known: 'x' })
+  expect(new Set([own, idsOf('claude:b', '/a')?.own, idsOf('claude:a', '/b')?.own]).size).toBe(3)
 })

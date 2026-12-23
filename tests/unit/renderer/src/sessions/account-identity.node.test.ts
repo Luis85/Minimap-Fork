@@ -19,7 +19,3 @@ it.each(ACCOUNT_STOPS)('nennt %s in Worten: am Start und an der Session', (reaso
   expect(startReasonWord(reason, de, true)).toBe(de.nativeChat.accountStops[reason])
   expect(waitingWord({ status: 'needs-you', waitingFor: reason })).toBe(de.status.waitingFor[reason])
 })
-
-it('sagt „anderer Zugang“, wo die Session dich braucht', () => {
-  expect(waitingWord({ status: 'needs-you', waitingFor: 'other-access' })).toBe('anderer Zugang')
-})

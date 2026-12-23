@@ -24,7 +24,7 @@ import { instanceId } from '../../shared/sessions/provider-target'
 import { createSerially } from '../../shared/util/serially'
 import { parsedOr } from '../../shared/util/lenient'
 import type { AccountFolders } from '../ports/account-folders'
-import type { AccountPlace, Readable } from '../ports/agent-cli'
+import type { AccountLogin, AccountPlace, Readable } from '../ports/agent-cli'
 import type { StoredFile } from '../ports/call-files'
 import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
@@ -48,6 +48,8 @@ interface AccountParts {
   hasTarget(id: string): boolean
   /** Nach jeder gespeicherten Änderung die ganze Liste. */
   changed(accounts: AccountView[]): void
+  /** Der Ordner ist anders angemeldet als zuletzt gelesen: Was von der alten Anmeldung gemerkt ist, gilt nicht mehr. */
+  loginChanged?(id: string): void
   log: Pick<Logger, 'info' | 'warn'>
 }
 
@@ -61,13 +63,14 @@ export function createAccounts({
   running,
   hasTarget,
   changed,
+  loginChanged,
   log
 }: AccountParts) {
   // Zwei gleichzeitige „Eintragen“ prüften sonst beide gegen den Stand davor.
   const serially = createSerially()
   let cached: { content: unknown } | undefined
-  /** Die Kennungen, die das Kontingent zuletzt sah; nur im Speicher. */
-  const seen = new Map<string, string>()
+  /** Womit jeder Ordner zuletzt angemeldet war, aus Starts und Kontingent; nur im Speicher. */
+  const seen = new Map<string, string | undefined>()
 
   const parse = (content: unknown) => readAccounts(content, { firstFolder: firstFolder(), platform })
 
@@ -194,7 +197,7 @@ export function createAccounts({
   }
 
   /**
-   * Setzt die gehashte Kontokennung aus der Zugangsprüfung; `undefined` nimmt sie weg (abgemeldet). Was kein Hash ist,
+   * Setzt die gehashte Kontokennung aus der gelesenen Anmeldung; `undefined` nimmt sie weg. Was kein Hash ist,
    * lehnt es ab: Eine E-Mail-Adresse darf nie in die Datei. Ohne Änderung schreibt es nichts.
    */
   function setAccountId(
@@ -210,16 +213,26 @@ export function createAccounts({
   }
 
   /**
-   * Ob diese Anmeldung keinem früheren Konto gehört; anders als `admit` bindet es nichts. Es zählt, womit der Ordner
-   * gerade angemeldet ist, erst danach die hinterlegte Kennung.
+   * Merkt, womit der Ordner gerade angemeldet ist, und sagt, zu welchem früheren Konto er damit auch gehört (Q18).
+   * Gespeichert wird hier nichts. Eine zum ersten Mal gelesene Kennung ist kein Wechsel.
    */
-  function ownLogin(id: string, accountId: string): boolean {
+  function noteLogin(id: string, accountId: string | undefined): Account | undefined {
+    const accounts = current().map((account) => withLogin(account))
+    const before = accounts.find((account) => account.id === id)?.accountId
     seen.set(id, accountId)
-    const accounts = current().map((account) => {
-      const known = seen.get(account.id) ?? account.accountId
-      return { ...account, ...(known && { accountId: known }) }
-    })
-    return accounts.some((account) => account.id === id) && !duplicateOf(accounts, id, platform)
+    if (before && before !== accountId) loginChanged?.(id)
+    return duplicateOf(
+      accounts.map((account) => (account.id === id ? withLogin(account) : account)),
+      id,
+      platform
+    )
+  }
+  /** Das Konto mit der zuletzt gelesenen Kennung, sonst mit der hinterlegten. */
+  function withLogin(account: Account): Account {
+    if (!seen.has(account.id)) return account
+    const { accountId: _stored, ...rest } = account
+    const accountId = seen.get(account.id)
+    return { ...rest, ...(accountId && { accountId }) }
   }
 
   return {
@@ -258,22 +271,20 @@ export function createAccounts({
     readable(id: string): Readable {
       const accounts = current()
       if (!accounts.some((account) => account.id === id) || duplicateOf(accounts, id, platform)) return false
-      return accounts.length === 1 || ((accountId) => ownLogin(id, accountId))
+      return accounts.length === 1 || (({ accountId }) => !noteLogin(id, accountId))
     },
     /**
-     * Ob ein Start mit dieser Kontokennung aus der Zugangsprüfung zum Konto passt (mehrere-konten/04, D4). Ohne
-     * hinterlegte Kennung bindet der erste Start; gehört sie schon einem früheren Konto, startet er nicht (Q18), auch
-     * wenn sich die Bindung nicht speichern ließ.
+     * Ob das Konto starten darf (mehrere-konten/04, D14): nicht, wenn es entfernt ist oder früher schon eingetragen
+     * (Q18), auch wenn sich die Kennung nicht speichern lässt. Es übernimmt die gelesene Anmeldung, auch eine andere als
+     * die hinterlegte; `undefined`: nicht lesbar, dann zählt der letzte Stand.
      */
-    admit(id: string, accountId: string | undefined): AccountStop | undefined {
-      const accounts = current()
-      const account = accounts.find((item) => item.id === id)
+    admit(id: string, login: AccountLogin | undefined): AccountStop | undefined {
+      const account = current().find((item) => item.id === id)
       if (!account) return 'account-missing'
-      if (account.accountId && !accountId) return 'access-unknown'
-      if (account.accountId && account.accountId !== accountId) return 'other-access'
-      if (!account.accountId && accountId) setAccountId(id, accountId)
-      const now = accounts.map((item) => (item === account && accountId ? { ...item, accountId } : item))
-      return duplicateOf(now, id, platform) ? 'account-duplicate' : undefined
+      const accountId = login ? login.accountId : withLogin(account).accountId
+      const same = noteLogin(id, accountId)
+      if (login) setAccountId(id, accountId)
+      return same && 'account-duplicate'
     }
   }
 }

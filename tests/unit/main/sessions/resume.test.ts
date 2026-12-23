@@ -235,8 +235,8 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
   })
 })
 
-it('weckt eine gestoppte Session nicht, wenn die Zugangsprüfung ihres Kontos ablehnt (mehrere-konten/04)', async () => {
-  const checkStart = vi.fn(async () => ({ kind: 'other-access' as const, message: 'Anderer Zugang' }))
+it('weckt eine gestoppte Session nicht, wenn ihr Konto dagegen spricht (mehrere-konten/04)', async () => {
+  const checkStart = vi.fn(async () => ({ kind: 'account-duplicate' as const, message: 'doppelt' }))
   const deps = fake(
     { whereabouts: vi.fn(async () => ({ running: false, stoppedAttachId: 'gestoppt' as never })) },
     { checkStart }
@@ -244,9 +244,9 @@ it('weckt eine gestoppte Session nicht, wenn die Zugangsprüfung ihres Kontos ab
   const owner = window()
   expect(await resumeSession(deps, absolutePath('/umgebung'), sid('fremd'), owner)).toMatchObject({
     outcome: 'failed',
-    failure: { kind: 'other-access' }
+    failure: { kind: 'account-duplicate' }
   })
-  expect(checkStart).toHaveBeenCalledExactlyOnceWith('claude.terminal', expect.any(String), sid('fremd'))
+  expect(checkStart).toHaveBeenCalledExactlyOnceWith({ path: 'claude.terminal', cwd: expect.any(String) }, sid('fremd'))
   expect(deps.holdStarting).not.toHaveBeenCalled()
   scopes.endScopeOf(owner)
 })

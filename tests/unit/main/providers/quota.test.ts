@@ -218,4 +218,18 @@ describe('Je Konto (mehrere-konten/09)', () => {
     expect(await chats.read(work, 'cached')).toMatchObject({ source: 'chat', limit: { until: now + 9000 } })
     expect(chats.limitOf(claude)).toBeUndefined()
   })
+
+  it('verwirft nach einem Wechsel der Anmeldung Fenster, Limit und ältere Chatmeldungen (mehrere-konten/04)', async () => {
+    const reports = [{ ...at(100, now + 9000), reportedAt: now }]
+    const { service, second } = setup(() => reports)
+    second.mockResolvedValueOnce([at(100, now + 9000)]).mockResolvedValue([])
+    expect(await service.read(work, 'cached')).toMatchObject({ limit: { until: now + 9000 } })
+    vi.setSystemTime(now + 1)
+    service.forget(work)
+    expect(service.limitOf(work)).toBeUndefined()
+    expect(service.lastWindows(work)).toEqual([])
+    expect(await service.read(work, 'cached')).toEqual({ instanceId: work, source: 'unavailable', windows: [] })
+    reports.push({ ...at(20), reportedAt: now + 2 })
+    expect(await service.read(work, 'cached')).toMatchObject({ source: 'chat', windows: [{ used: 20 }] })
+  })
 })

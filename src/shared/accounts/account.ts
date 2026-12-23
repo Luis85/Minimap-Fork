@@ -30,10 +30,10 @@ export const FIRST_ACCOUNT = { id: targets.background.instanceId, provider: 'cla
 
 /**
  * Die Kontozustände (Entwurf, Tabelle „Kontozustände“), kein Sessionstatus. Das Register kennt nur `duplicate`; die
- * übrigen setzen Zugangsprüfung (04) und Kontingent (09).
+ * übrigen setzen Starts (04) und Kontingent (09).
  */
 const accountState = v.variant('kind', [
-  v.object({ kind: v.picklist(['signed-in', 'signed-out', 'unreachable', 'other-access']) }),
+  v.object({ kind: v.picklist(['signed-in', 'signed-out', 'unreachable']) }),
   /** `until`: Zeitpunkt in Millisekunden seit 1970, wenn der Anbieter ihn nennt. */
   v.object({ kind: v.literal('limited'), until: v.exactOptional(v.number()) }),
   /** `name`: das früher eingetragene Konto, zu dem dieser Ordner auch gehört (Q18). */

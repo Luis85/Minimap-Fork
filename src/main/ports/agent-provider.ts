@@ -4,6 +4,7 @@ import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
+import type { StartCheck } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -87,10 +88,10 @@ export interface AgentSessions {
   /** Das Konto einer gelisteten Session von Claude (mehrere-konten/09); `undefined`: keine von Claude oder unbekannt. */
   accountOf?(sessionId: SessionId): string | undefined
   /**
-   * Die Zugangsprüfung vor einem Start über `attach` (mehrere-konten/04), im Konto der Session; siehe
-   * `CliCalls.checkStart`.
+   * Ob das Konto gegen einen Start spricht (mehrere-konten/04, `CliCalls.checkStart`): das Konto von `sessionId`, sonst
+   * das erste.
    */
-  checkStart?(path: string, cwd: string, sessionId?: SessionId): Promise<Failure | undefined>
+  checkStart?(start: StartCheck, sessionId?: SessionId): Promise<Failure | undefined>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>
