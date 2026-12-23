@@ -430,7 +430,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     expect(await snapshot(root)).toEqual(before)
   })
 
-  it('geht es nicht zurück, hält kein späterer Start den geänderten Ordner für einen Rest', async () => {
+  it('geht es nicht zurück, zählt der nächste Start noch einmal und bringt sie an ihren Platz', async () => {
     const path = await deletionIn(root).sandbox()
     const { move } = sandboxFolders(undefined, async () => {})
     const target = deletionIn(root, {
@@ -441,11 +441,15 @@ describe('ohne Rückfrage nur unverändert', () => {
     target.work.changes = async (_path, aside) => changed(aside ? 1 : 0)
     expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
     expect(target.forget).not.toHaveBeenCalled()
-    const next = deletionIn(root)
     const aside = `.loeschen-${basename(path).slice(-6)}`
-    expect(await next.finishRemainders({ signal: never() })).toEqual({ finished: [], remaining: [aside], restored: [] })
-    expect(await readFile(box(aside, 'inhalt.txt'), 'utf8')).toBe('x')
-    expect(await readFile(box(`${aside}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
+    expect((await readdir(root)).sort()).toEqual([aside, `${aside}.worktrees`])
+    const next = deletionIn(root)
+    next.work.changes = async () => changed(1)
+    const report = await next.finishRemainders({ signal: never() })
+    expect(report).toMatchObject({ finished: [], remaining: [], restored: [{ path }] })
+    expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
+    expect(await readFile(join(path, 'inhalt.txt'), 'utf8')).toBe('x')
+    expect(await readFile(join(`${path}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
   })
 
   it.each<[string, () => Promise<ReturnType<typeof changed>>]>([

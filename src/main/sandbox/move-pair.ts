@@ -82,12 +82,18 @@ export async function restore(
   aside: MovedPair
 ): Promise<boolean> {
   if (await moveBack(parts, checked)) return true
-  // Ohne Markierung hält das Aufräumen sie nicht für einen Rest: Was dort noch dazukam, geht so nie verloren.
-  const marker = folderIn(aside.path, SANDBOX_MARKER_PATH)
-  const unmarked = await parts.folders.discard(marker, { signal: new AbortController().signal })
-  const left = unmarked === 'removed' ? 'removed' : 'left'
-  parts.report(`${aside.path}: changed and could not be moved back, marker ${left}`)
+  await unmark(parts, aside.path)
   return false
+}
+
+/** Ohne Markierung hält das Aufräumen den Ordner nicht für einen Rest: Was dort noch dazukam, geht so nie verloren. */
+export async function unmark(
+  { folders, report }: { folders: Pick<SandboxFolders, 'discard'>; report: (what: string) => void },
+  folder: AbsolutePath
+): Promise<void> {
+  const marker = folderIn(folder, SANDBOX_MARKER_PATH)
+  const unmarked = await folders.discard(marker, { signal: new AbortController().signal })
+  report(`${folder}: could not be moved back, marker ${unmarked === 'removed' ? 'removed' : 'left'}`)
 }
 
 /** Windows meldet einen Ordner, den ein Programm hält, als gesperrt oder verweigert. */

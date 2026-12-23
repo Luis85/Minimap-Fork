@@ -14,7 +14,7 @@ import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { isUnchanged, type SandboxChangesOf } from './changes'
 import type { CheckedSandbox, SandboxGuard } from './guard'
-import { isHeld, restore, setAside, type MovedPair } from './move-pair'
+import { isHeld, moveBack, setAside, unmark, type MovedPair } from './move-pair'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type PlanData, type RemainderOptions, type RemainderReport } from './remainders'
 import { settle, unsettle } from './settled'
@@ -94,6 +94,15 @@ export function createSandboxDeletion({
     notes: (signal) => !signal.aborted
   }
 
+  /**
+   * Zurück nach einem Vermerk, der vielleicht doch geschrieben ist. Bleibt sie liegen, darf der nächste Start sie nicht
+   * ohne Zählen löschen: Der Vermerk geht, und nur wenn das nicht sicher gelingt, die ganze Markierung.
+   */
+  async function takeBack(checked: CheckedSandbox, aside: AbsolutePath): Promise<void> {
+    if (await moveBack({ folders, report }, checked)) return
+    if (!(await unsettle(files, aside))) await unmark({ folders, report }, aside)
+  }
+
   /** Der letzte Schritt nach allen Prüfungen: umbenennen, löschen, eigene Daten entfernen. */
   async function discardNow(
     checked: CheckedSandbox,
@@ -108,11 +117,12 @@ export function createSandboxDeletion({
     const aside = await setAside({ folders, report }, checked, signal)
     if ('reason' in aside) return refuse(checked, policy, isHeld(aside) ? 'busy' : 'failed', signal)
     if (!(await policy.allows(checked, signal, aside))) {
-      await restore({ folders, report }, checked, aside)
+      // Geht es nicht zurück, bleibt die Markierung ohne Vermerk: Der nächste Start zählt und versucht es wieder.
+      await moveBack({ folders, report }, checked)
       return refusal('changed')
     }
     if (!policy.agreed && !(await settle(files, aside.path, now()))) {
-      await restore({ folders, report }, checked, aside)
+      await takeBack(checked, aside.path)
       return refuse(checked, policy, 'failed', signal)
     }
     // Ab hier ist die Sandbox weg: Kein Fehler macht daraus noch ein gescheitertes Löschen.
