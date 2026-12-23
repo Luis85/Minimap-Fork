@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 28: Ein Ticket-Anspruch für Autopilot und Workflow-Auslöser
 
 **What to build:** Die Regel „wer hält das Ticket“ (`ticketClaim`) zieht nach `src/shared/workflow`, und eine Reservierung je Ticket im Hauptprozess sorgt dafür, dass der Autopilot und ein Workflow-Auslöser auf `ready-for-agent` nie dasselbe Ticket nehmen.
@@ -32,3 +36,4 @@ Stand 2026-12-20, Code von PR #115:
 ## Comments
 
 - 2026-12-20, Triage: aus [24](24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) abgetrennt, `ready-for-agent`, Vorrang jetzt. Der Teil „höchstens einmal“ von 24 steht hier; 24 behält die gemeinsame Ablaufsteuerung, die Vorlage, Abgleich und Referenzstrecke und ist von diesem Ticket blockiert. Die Umbenennung der übrigen „claim“ (Lease der Inbox, `ledger.claim`) gehört nicht hierher, sondern nur zu [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md), Kriterium 4. `Status: claimed` und #72 (Multiplayer) sind weitere Wege, die dieses Ticket nicht abdeckt.
+- 2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commits b1ab85e74, 26fc244c1, dd0ce47ee. Wettlauf-Test vorher rot (4 von 4), danach grün. Bekannte Grenzen: allgemeine Ereignis-Auslöser (etwa `ticket.moved`) beanspruchen kein Ticket; ein Autopilot ohne Fenster ist ein eigener Prozess und sieht nur das Laufjournal, nicht die Reservierung im Speicher.
