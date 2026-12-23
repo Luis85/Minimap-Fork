@@ -9,7 +9,7 @@
 import type { Language } from '../i18n'
 import { assembleSkill, splitFrontmatter, yamlDoubleQuoted, type SkillFile } from '../workflows/skill/document'
 import { readFrontmatter } from '../workflows/skill/frontmatter'
-import { content, fillPlaceholders } from './templates'
+import { content, fillSetupPlaceholders } from './templates'
 
 /** Name und Ordner des Skills in beiden Zielen. */
 export const TICKETS_SKILL_NAME = 'minimap-tickets'
@@ -40,7 +40,7 @@ const inYamlString = (value: string): string => yamlDoubleQuoted(value).slice(1,
 const inLine = (value: string): string => value.replace(/[\r\n\u2028\u2029]+/g, ' ')
 
 const filled = (text: string, values: TicketsSkillValues, escape: (value: string) => string): string =>
-  fillPlaceholders(text, { project: escape(values.project), tickets: escape(values.tickets) }).replace(
+  fillSetupPlaceholders(text, { project: escape(values.project), tickets: escape(values.tickets) }).replace(
     /\{\{agentFile\}\}/g,
     values.agentFile
   )

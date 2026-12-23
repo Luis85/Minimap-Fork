@@ -16,14 +16,21 @@ const baseline = { primary, folder: null, policy: null, remember: false, direct:
 const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
   const { appData, files: saved } = memoryAppData()
-  const resolve = vi.fn(async (file?: string) => ({ value: file ?? '/auto/codex' }))
+  // Die Programmsuche im Speicher (cli-aufrufe/07): ein gewählter Pfad oder automatisch.
+  const chosen: string | undefined = undefined
+  const program = {
+    chosen: (): string | undefined => chosen,
+    locate: vi.fn(async (): Promise<{ file: string } | { reason: 'program-missing' }> => ({
+      file: chosen ?? '/auto/codex'
+    }))
+  }
   const preferences = createProviderPreferences(
     jsonProviderProfile(appData),
     () => primary,
     () => [primary, direct, chat, extra],
-    resolve
+    program
   )
-  return { preferences, saved, resolve }
+  return { preferences, saved, program }
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
@@ -76,42 +83,27 @@ describe('Lokale Anbietereinstellungen', () => {
     expect(preferences.save(root, { ...disable, confirm: true })).toHaveProperty('value')
     expect(preferences.enabled(chat)).toBe(false)
   })
-  it('erlaubt keine Programmdatei im Entwurf und übernimmt nur geprüfte lokale Wahlen für neue Starts', async () => {
-    const { preferences, resolve } = setup()
+  it('erlaubt keine Programmdatei im Entwurf und prüft nur: Wählen und Zurücksetzen gehen über cliCalls.program', async () => {
+    const { preferences, program } = setup()
     expect(safeParse(providers.savePreferences.input, { ...initial, file: '/tmp/other' }).success).toBe(false)
-    await preferences.executable(
-      'choose',
-      async () => '/local/codex',
-      () => true
-    )
-    const before = preferences.codexTerminal()
-    expect(before.file).toBe('/local/codex')
-    await preferences.executable(
-      'test',
-      async () => null,
-      () => true
-    )
-    expect(resolve).toHaveBeenLastCalledWith('/local/codex')
-    await preferences.executable(
-      'reset',
-      async () => null,
-      () => true
-    )
-    expect(preferences.codexTerminal().file).toBeUndefined()
-    expect(before.file).toBe('/local/codex')
+    // Die Route nimmt nur die Handlung „prüfen“, nie einen Pfad von der Seite (cli-aufrufe/07).
+    expect(safeParse(providers.executable.input, '/tmp/other').success).toBe(false)
+    expect(safeParse(providers.executable.input, 'choose').success).toBe(false)
+    expect(safeParse(providers.executable.input, 'reset').success).toBe(false)
+    expect(await preferences.executable()).toEqual({ value: '/auto/codex' })
+    program.chosen = () => '/local/codex'
+    expect(preferences.get(root)).toMatchObject({ value: { file: '/local/codex' } })
+    program.locate.mockResolvedValueOnce({ reason: 'program-missing' })
+    expect(await preferences.executable()).toEqual({ reason: 'not-installed' })
+    program.locate.mockResolvedValueOnce({ file: 'relativ/codex' })
+    expect(await preferences.executable()).toEqual({ reason: 'incompatible' })
   })
-  it('hält bei einem Ordnerwechsel die Auswahl zurück und verweigert beschädigte Vorgaben', async () => {
+  it('verweigert beschädigte Vorgaben', async () => {
     const { preferences, saved } = setup()
-    expect(
-      await preferences.executable(
-        'choose',
-        async () => '/x',
-        () => false
-      )
-    ).toEqual({ reason: 'canceled' })
     saved.set(APP_FILES.providerSettings, { defaults: { direct: true, command: 'other' } })
     expect(preferences.codexTerminal()).toEqual({ enabled: false })
     expect(preferences.get(root)).toEqual({ reason: 'storage' })
+    expect(await preferences.executable()).toEqual({ reason: 'storage' })
   })
 })
 

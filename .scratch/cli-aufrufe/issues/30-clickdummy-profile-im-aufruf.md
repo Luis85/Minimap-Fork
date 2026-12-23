@@ -18,3 +18,6 @@
   - Prüfung: critical · Abnahme des Nutzers im Ticket vermerkt · manual
 
 ## Comments
+
+- 2026-12-22: Clickdummy unter `.scratch/cli-aufrufe/prototype/profile/` (README mit Hash-Links und sieben offenen Fragen mit Empfehlung, Bilder je Zustand bei 1280 und 1030 px unter `bilder/`); baut auf `../aufruf/` auf. Abnahme durch den Nutzer offen.
+- 2026-12-22 (Abnahme Clickdummy, Orchestrator): Clickdummy abgenommen wie gebaut (Q33); Q36 (keine Rückfrage vor einer Lockerung, nur die Zeile mit der Folge), Q37 (Wahl „Profil“ auf jedem Weg mit Abbildung) und Q41 (übrige Fragen nach Empfehlung).

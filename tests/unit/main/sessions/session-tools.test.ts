@@ -7,7 +7,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
-import { sessionToolArguments } from '@src/shared/claude/claude-cli'
+import { newSessionArguments } from '@src/shared/claude/claude-cli'
+
+/** Die Schalter der Werkzeugsätze im Aufruf `claude --bg` (Aufrufkatalog `claude.background`, cli-aufrufe/03). */
+const toolArguments = (toolConfigs: Parameters<typeof newSessionArguments>[0]['toolConfigs']) =>
+  newSessionArguments({ folder: '', toolConfigs }).slice(1)
 import { sessionToolsFor, startTools, wakeSessionTools } from '@src/main/sessions/start-tools'
 import { sid } from '@tests/fakes/session-id'
 
@@ -49,7 +53,7 @@ describe('session-tools beim Start (erweiterungen/32)', () => {
       root: environment,
       start: { extension: { id: 'zaehler', place: 'folder' } }
     })
-    expect(sessionToolArguments(tools.configs.toolConfigs)).toEqual([
+    expect(toolArguments(tools.configs.toolConfigs)).toEqual([
       '--mcp-config',
       '/daten/erste.json',
       '/daten/zweite.json',
@@ -75,7 +79,7 @@ describe('session-tools beim Start (erweiterungen/32)', () => {
     expect(await sessionToolsFor({ all: () => [] }, place, {})).toEqual([])
     const tools = await startTools({}, place, { folder: '' })
     expect(tools.configs).toEqual({})
-    expect(sessionToolArguments(tools.configs.toolConfigs)).toEqual([])
+    expect(toolArguments(tools.configs.toolConfigs)).toEqual([])
   })
 
   it('bind und cancel erreichen jeden Anbieter mit seiner Datei', async () => {

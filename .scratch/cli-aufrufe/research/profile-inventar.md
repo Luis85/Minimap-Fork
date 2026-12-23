@@ -1,5 +1,7 @@
 # Inventar: Berechtigungsprofile je Anbieter und Weg (Stand 2026-12-21)
 
+> **Stand vor der Migration.** Dieses Inventar hält fest, wie die Berechtigungsprofile vor `cli-aufrufe/28` auf Flags, Einstellungen und RPC-Werte abgebildet waren, mit den alten Namen `edit` und `bypass` (Branch `feature/agenten-zugriff`, 21. Dezember 2026). Seitdem gilt ein Profilmodell (`read-only`, `approval`, `workspace`, `full`) und seine Abbildung steht im Aufrufkatalog (`src/shared/cli-calls/profiles.ts`, ADR 0045); `docs/breaking-changes.md` nennt die umbenannten Profile.
+
 Erhoben read-only im Branch `feature/agenten-zugriff`. Pfade relativ zu `src/`. „Inf.“ = abgeleitet, kein Kommentar im Code. Gemeint sind die Freigabeprofile, die bestimmen, was ein Agent ohne Rückfrage darf; nicht die Profile der Agenten in der Inbox (Rolle, Vorlage, Empfänger).
 
 Es gibt zwei Profilsätze und eine dritte, durchgereichte Liste. Jeder Anbieter bildet die Profile selbst auf Flags, Einstellungen oder RPC-Werte ab; nichts davon ist einstellbar, nur die Wahl des Profils.

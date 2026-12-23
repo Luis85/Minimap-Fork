@@ -4,6 +4,7 @@ import type { InventoryRoutes } from '../../page/runtime-inventory'
  * Zeilen bleiben; jede Route nimmt sich ihren Teil.
  */
 import type { NativeExtensions } from '../../ports/native-extensions'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { AppFiles, SystemHost } from '../../host'
 import type { ChatPreview, PreviewGuests } from '../../chat-preview'
 import type { StudioToolCalls } from '../../ports/local-tools'
@@ -98,6 +99,8 @@ export interface RouteDependencies
   workflowActors?: RunActors | undefined
   workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
+  /** Der Startdienst über `claude` (cli-aufrufe/03): Start im Terminal und Commit-Vorschlag. */
+  claudeCalls: CliCalls
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
   claudeStatus: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
@@ -158,6 +161,14 @@ export interface RouteDependencies
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/15, 17): derselbe Dienst wie für die Wege, die sie nehmen. */
+  prompts: import('../../prompts').Prompts
+  /** Die Abweichungen je Weg der CLI-Aufrufe (cli-aufrufe/08). */
+  callOverrides: import('../../cli-calls').CliCallOverrides
+  /** Das Programm je Anbieter (cli-aufrufe/07, 10): gewählt und geprüft, sonst automatisch. */
+  programs: import('../../cli-calls').ProgramLookup
+  /** Nur lesend: Branch, Basis und Worktrees für die Vorlagenvariablen der Starts (cli-aufrufe/35, 38). */
+  gitCli: import('../../ports/git-reads').ExampleReads
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings

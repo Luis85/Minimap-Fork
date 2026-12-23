@@ -99,6 +99,39 @@ it('liest das Archiv: ohne Angabe nicht archiviert, eine ungültige Angabe fäll
   expect(read({ archived: true })).toHaveProperty('value.0.archived', true)
   expect(read({ archived: 'ja' })).toHaveProperty('value.0.archived', undefined)
 })
+it('liest einen gespeicherten Chat mit dem alten Profilnamen `bypass` als `full` (cli-aufrufe/28, Q10)', () => {
+  const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
+  const config = { model: 'default', effort: null, profile: 'bypass', cwd: '/repo' }
+  const snapshot = {
+    sessionId,
+    phase: 'free',
+    accountId: 'one',
+    providerId: 'claude',
+    threadId: sessionId,
+    sequence: 2,
+    lastRun: { runId: 'lauf', config, result: { kind: 'completed' } }
+  }
+  const events = [
+    { sessionId, runId: 'lauf', kind: 'started', sequence: 1, config },
+    { sessionId, runId: 'lauf', kind: 'completed', sequence: 2 }
+  ]
+  const value = {
+    format: 1,
+    entries: [
+      {
+        environment: '/repo',
+        cwd: '/repo',
+        kind: 'native',
+        conversation: { snapshot, history: [{ commandId: 'lauf', prompt: 'Text', events }] }
+      }
+    ]
+  }
+  const read = nativeStore({ readChecked: () => ({ ok: true, value }) })
+  if (!('value' in read)) throw Error(read.reason)
+  const { conversation } = read.value[0]!
+  expect(conversation.snapshot.lastRun?.config.profile).toBe('full')
+  expect(conversation.history[0]?.events[0]).toMatchObject({ kind: 'started', config: { profile: 'full' } })
+})
 
 it('liest einen alten Verlauf mit Denkschritten von Ollama (`thinking-delta`) als Überlegung, ohne Verlust', () => {
   const read = nativeStore({ readChecked: () => ({ ok: true, value: structuredClone(journal) }) })

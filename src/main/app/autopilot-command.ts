@@ -5,7 +5,7 @@ import {
   reviewLimitSchema,
   type AutopilotConfig
 } from '../../shared/autopilot/config'
-import { autopilotPermissionModes } from '../../shared/autopilot/unattended-start'
+import { autopilotProfileOfMode, autopilotProfiles } from '../../shared/autopilot/autopilot-profile'
 import { efforts, sessionModelSchema } from '../../shared/new-session'
 
 const options = v.strictObject({
@@ -13,7 +13,7 @@ const options = v.strictObject({
   fetchMinutes: v.optional(fetchMinutesSchema),
   reviewLimit: v.optional(reviewLimitSchema),
   model: v.optional(sessionModelSchema),
-  permissionMode: v.optional(v.picklist(autopilotPermissionModes)),
+  profile: v.optional(v.picklist(autopilotProfiles)),
   effort: v.optional(v.picklist(efforts)),
   cleanupMerged: v.optional(v.boolean())
 })
@@ -45,8 +45,12 @@ function assign(flags: Record<string, unknown>, name: string, value: string) {
     case '--effort':
       flags['effort'] = value
       break
+    case '--profile':
+      flags['profile'] = value
+      break
+    // Das Wort von vor cli-aufrufe Q45, gelesen als Profil wie in der gespeicherten Konfiguration.
     case '--permission-mode':
-      flags['permissionMode'] = value
+      flags['profile'] = autopilotProfileOfMode(value) ?? value
       break
     default:
       return false

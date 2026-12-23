@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import type { TerminalScreen } from '../../shared/terminal'
 import { showsEmptyPrompt, holdsCommand, showsEmptyInput } from '../../shared/rename/prompt-screen'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
+import { bracketedPaste } from '../../shared/prompts/encode/terminal'
 
 interface Connection {
   screen(): Promise<TerminalScreen | undefined>
@@ -54,7 +55,7 @@ export async function deliverPrompt(access: Access, prompt: string) {
   if (!slot || !access.current()) return false
   const { connection, name } = slot
   // Das Terminal verarbeitet Zeilenumbrüche nur innerhalb eines eingefügten Blocks als Text.
-  if (!(await write(access, connection, '\x1b[200~' + prompt + '\x1b[201~'))) return false
+  if (!(await write(access, connection, bracketedPaste(prompt)))) return false
   const typed = await waitFor(access, async () => {
     const screen = await connection.screen()
     return screen && holdsCommand(screen, prompt, name) ? true : undefined

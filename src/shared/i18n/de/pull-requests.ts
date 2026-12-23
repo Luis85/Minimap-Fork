@@ -168,10 +168,6 @@ export const pullRequests = {
   preview: 'Vorschau',
   continue: 'Fortsetzen',
   unavailable: 'Noch kein lokaler Vergleich verfügbar',
-  reviewPrompt:
-    'Prüfe unabhängig anhand von Beschreibung, Tickets, Diff und Commits. Markiere Annahmen, dokumentiere Nachweise und Befunde. Ändere keine Dateien.',
-  fixPrompt: 'Bearbeite die ausgewählten Befunde und dokumentiere die Nachprüfung.',
-  describePrompt: 'Entwirf eine Beschreibung anhand der Projektvorlage. Bewahre manuelle Beiträge.',
   reviewed: 'Erfasst',
   previous: 'Zurück',
   next: 'Weiter',

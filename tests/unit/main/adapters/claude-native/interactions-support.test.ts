@@ -14,6 +14,7 @@ import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/inte
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = v.parse(nativeSessionId, 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072')
 const cwd = '/repo'
@@ -71,7 +72,11 @@ function provider(text: string, launch: InteractionLaunch | undefined, lines: ob
     { available: async () => true, permissions: async () => ({}) },
     undefined,
     undefined,
-    launch
+    launch,
+    undefined,
+    undefined,
+    // Der Startdienst über demselben Ersatz (cli-aufrufe/02): ohne ihn keine Turns.
+    cliCallsOver(print)
   )
   async function run() {
     const connected = await native.connection()

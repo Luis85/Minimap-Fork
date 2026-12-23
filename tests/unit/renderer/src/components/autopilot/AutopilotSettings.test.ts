@@ -102,11 +102,11 @@ describe('Felder des Abschnitts Autopilot der Einstellungen (app-rahmen/89)', ()
     expect(lastChange(wrapper)).toEqual({ ...draftOf(DEFAULT_AUTOPILOT), concurrency: 3 })
   })
 
-  it('Berechtigungsmodus ohne „Alles erlauben“, vorgewählt „Automatisch“', async () => {
+  it('Profile seines Wegs ohne full, vorgewählt „Arbeitsordner freigeben“ (cli-aufrufe Q45)', async () => {
     const wrapper = await mountSettings()
     const mode = wrapper.get('select.permission-mode')
-    expect(mode.findAll('option').map((one) => one.attributes('value'))).not.toContain('bypassPermissions')
-    expect((mode.element as HTMLSelectElement).value).toBe('auto')
+    expect(mode.findAll('option').map((one) => one.attributes('value'))).toEqual(['read-only', 'approval', 'workspace'])
+    expect((mode.element as HTMLSelectElement).value).toBe('workspace')
   })
 
   it('„Alle“ und „Ausgewählte“ als Gruppe in einer Zeile, die Auswahl der Features darunter', async () => {

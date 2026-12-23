@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { SectionId } from '../settings/settings-sections'
+import type { TemplateUseId } from '../../../shared/template-variables/types'
+import { VARIABLE_ANCHOR, type TemplatesTab } from '../workflow/templates-tabs'
 
 /**
  * Die Seite „Einstellungen“ (app-rahmen/84): welcher Abschnitt gezeigt wird, was im Filter steht, zu welcher Zeile ein
@@ -16,11 +18,22 @@ export const useSettingsPageStore = defineStore('settings-page', () => {
   const expand = shallowRef<{ readonly id: string }>()
   /** Der Fokus soll in den Filter; der sichtbare Filter löst das einmal ein. */
   const filterFocus = ref(false)
+  /**
+   * Reiter und Filter des Katalogs in Workflow › Vorlagen (cli-aufrufe/38). Sie stehen hier, weil die Seite das Ziel
+   * einlöst, bevor der Abschnitt lädt: Ein Ziel `variable-<id>` wechselt beim Öffnen auf „Variablen“ und leert den
+   * Filter, damit die Zeile da ist (Q40).
+   */
+  const templatesTab = ref<TemplatesTab>('templates')
+  const variableFilter = ref<{ query: string; use: TemplateUseId | '' }>({ query: '', use: '' })
 
   /** Zeigt einen Abschnitt; mit `setting` springt die Seite zu dieser Zeile und markiert sie kurz. */
   function open(next: SectionId, setting?: string): void {
     section.value = next
     target.value = setting === undefined ? undefined : { setting }
+    if (next === 'workflow-templates' && setting?.startsWith(VARIABLE_ANCHOR)) {
+      templatesTab.value = 'variables'
+      variableFilter.value = { query: '', use: '' }
+    }
   }
 
   /** Die offene Zeile, nur einmal. */
@@ -47,5 +60,18 @@ export const useSettingsPageStore = defineStore('settings-page', () => {
     return wanted
   }
 
-  return { section, query, target, filterFocus, expand, open, openExtension, takeTarget, requestFilter, takeFilter }
+  return {
+    section,
+    query,
+    target,
+    filterFocus,
+    expand,
+    templatesTab,
+    variableFilter,
+    open,
+    openExtension,
+    takeTarget,
+    requestFilter,
+    takeFilter
+  }
 })

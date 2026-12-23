@@ -30,6 +30,7 @@ import { timeOperation } from '../../../shared/util/timing'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { HostPlatform } from '../../ports/host-platform'
+import type { CliCalls } from '../../ports/agent-cli'
 import type { Logger } from '../../ports/logger'
 import { runInStartTerminal, type Terminals } from '../../terminal'
 import type { WindowConnection } from '../../ports/connection'
@@ -140,7 +141,9 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   chatAllowed?: (root: string, folder: string, providerId: string) => boolean
   settings?: Pick<Settings, 'get'>
   providersStatus?: Pick<ProviderStatusKeeper, 'status'>
-  platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'claudeTerminal' | 'shellVariables'>
+  platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
+  /** Der Startdienst für den Start im Terminal (`claude.terminal`, cli-aufrufe/03). */
+  claudeCalls: Pick<CliCalls, 'terminal'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
@@ -179,7 +182,7 @@ function manualStart(
 }
 
 export function routeNewSession(router: AppRouter, dependencies: NewSessionRouteDependencies): Disposable {
-  const { platform, data, files, pty, terminals, sessionChoices, log } = dependencies
+  const { platform, claudeCalls, data, files, pty, terminals, sessionChoices, log } = dependencies
   const environmentPathOf = environmentPathIn(dependencies.registry)
   // Die Variablen gelten, bis der Dialog neu aufgeht: Die Login-Shell braucht
   // spürbar lange, und jeder Wechsel im Dialog fragt neu.
@@ -236,10 +239,10 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
           : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
-          ((args, cwd, stop, env) =>
+          ((call, cwd, stop, env) =>
             runInStartTerminal(
-              platform,
-              args,
+              claudeCalls,
+              call,
               cwd,
               { size: terminal, connection },
               sender,

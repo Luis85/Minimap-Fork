@@ -24,6 +24,7 @@ import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
 import type { Settings } from '../../../settings'
+import type { Prompts } from '../../../prompts'
 import { inboxReviewThreads } from '../../routes/inbox-review'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -94,6 +95,8 @@ interface InboxCore {
   /** Der MCP-Endpunkt und der Schalter `mcpServerInbox` (mcp-server/05). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die Prompttexte in der Sprache der App für die Turns der Inbox (cli-aufrufe/18). */
+  prompts: Pick<Prompts, 'filled'>
   /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
   contributions?: Pick<PluginContributions, 'workflowDecisions' | 'interactionSessions'> | undefined
   /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
@@ -292,7 +295,8 @@ export const inboxMain = defineMainPlugin(inboxWithContract, {
     settings: { get: true, onSet: true },
     contributions: { workflowDecisions: true, interactionSessions: true },
     autopilot: { stateOf: true },
-    autopilotDecisions: true
+    autopilotDecisions: true,
+    prompts: { filled: true }
   } satisfies CoreFields<InboxCore>,
   provides: (context: CoreContext<InboxCore, Record<never, never>, typeof inboxWithContract>) =>
     provideInbox(context.core, context),

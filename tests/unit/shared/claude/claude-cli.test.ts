@@ -6,6 +6,7 @@ import {
   backgroundFailure,
   isAgentList,
   isAttachHelp,
+  needsBypassDisclaimer,
   newSessionArguments,
   readAgents
 } from '@src/shared/claude/claude-cli'
@@ -159,5 +160,19 @@ describe('Kurze IDs', () => {
     // Mit „-“ am Anfang wäre sie ein Schalter: `claude stop --all`.
     expect(attachIdFrom('--all')).toBeUndefined()
     expect(attachIdFrom(42)).toBeUndefined()
+  })
+})
+
+describe('Hinweis zu bypassPermissions beim Start im Terminal (cli-aufrufe/31)', () => {
+  const stored = (mode: string) => ({
+    of: (path: string) =>
+      path === 'claude.terminal' ? { profiles: { workspace: { 'permission-mode': { value: mode } } } } : {}
+  })
+
+  it('folgt dem wirksamen Modus, nicht der Kennung des Profils', () => {
+    expect(needsBypassDisclaimer('full', undefined)).toBe(true)
+    expect(needsBypassDisclaimer('workspace', undefined)).toBe(false)
+    expect(needsBypassDisclaimer('workspace', stored('bypassPermissions'))).toBe(true)
+    expect(needsBypassDisclaimer(undefined, stored('bypassPermissions'))).toBe(false)
   })
 })
