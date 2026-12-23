@@ -58,6 +58,18 @@ describe('vor der ersten Nachricht', () => {
     expect(item.snapshot.phase).toBe('ended')
   })
 
+  it('schließt nach verlorener Verbindung nur die alte Quelle, nie die wieder verbundene', async () => {
+    const { provider, item, draft, emit, sessionId, start } = await chat()
+    emit({ kind: 'connection-lost', sessionId, sequence: 1 })
+    expect(item.snapshot.phase).toBe('ended')
+    expect(await item.resume()).toHaveProperty('value')
+    const close = vi.spyOn(provider, 'close')
+    expect(await item.resume()).toHaveProperty('value')
+    expect(close).not.toHaveBeenCalled()
+    expect(await item.start(draft)).toHaveProperty('value')
+    expect(start).toHaveBeenCalledOnce()
+  })
+
   it('öffnet ein vom Nutzer beendetes Gespräch nicht von selbst wieder', async () => {
     const { item, draft, start } = await chat()
     expect(await item.close()).toEqual({ value: true })

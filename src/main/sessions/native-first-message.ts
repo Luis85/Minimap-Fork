@@ -33,7 +33,7 @@ export function nativeFirstMessage(
   }
 
   /** Ob die erste Nachricht die verlorene Verbindung selbst erneuern darf. */
-  const reconnects = () => dropped && empty()
+  const reconnects = () => dropped && !attached() && empty()
 
   /** Wartet begrenzt auf das Ende des alten Prozesses; bis dahin wiese der Anbieter das Fortsetzen als `busy` ab. */
   async function settled(): Promise<void> {
