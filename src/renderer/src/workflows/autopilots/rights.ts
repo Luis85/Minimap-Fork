@@ -16,7 +16,7 @@ export type ShownRight = Pick<Permission, 'right' | 'target' | 'level' | 'provid
   readonly workflow?: string
 }
 /** Was Minimap vor einem Start nennt: der eigene Plan und die Workflows, die er aufruft (workflows/64). */
-export interface LivePlan {
+interface LivePlan {
   readonly plan: EffectPlan
   readonly calls?: readonly CalledWorkflow[] | undefined
 }
