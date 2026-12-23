@@ -18,7 +18,7 @@ Endung `*.platform.test.ts`, eigenes Projekt in `vitest.config.ts`. Kandidaten: 
   - Prüfung: standard · Lauf unter Windows und macOS · manual
 - [x] Ein Test, der nach dem echten Betriebssystem überspringt und die Endung nicht hat, macht den Lint-Test rot
   - Prüfung: standard · Test unter `tests/lint/`, rot und grün · manual
-- [ ] Unter Linux läuft jeder Test der Suite weiter genau einmal
+- [x] Unter Linux läuft jeder Test der Suite weiter genau einmal
   - Prüfung: standard · Zahl der Tests vorher und nachher gleich · manual
 - [x] Die Windows-Fehler der letzten Nachtläufe in „Plattform-Tests“ sind durchgesehen: gehört der Fall in die Suite oder nicht
   - Prüfung: review · Liste unter Comments · manual
@@ -33,3 +33,4 @@ Endung `*.platform.test.ts`, eigenes Projekt in `vitest.config.ts`. Kandidaten: 
 - 2026-12-23, Regel rot und grün: `private-file` ohne die Endung meldet sie mit Zeile 31 und 45, mit Endung ist sie grün.
 - 2026-12-23, Zahl der Dateien: `vitest list --filesOnly` nennt vorher und nachher dieselben 3268 Dateien, jede im selben Projekt. Die Zahl der Tests unter Linux bestätigt der CI-Lauf.
 - 2026-12-23, Windows-Fehler: In den letzten 40 geplanten Läufen von „Prüfungen“ scheiterte ein Plattform-Job einmal (22.12., Job 157437525816), an `FilePreview.prompt.test.ts`. Der Fall gehört nicht in die Suite: Er wartete nicht auf die Prüfsumme des Dokuments, wie in Ticket 97. Mit verzögerter Prüfsumme nachgestellt (gleiche Meldung) und behoben.
+- 2026-12-23, Zahl der Tests unter Linux: Lauf 51387347719 mit 32.384 Tests in 3269 Dateien, `main` (Lauf 51381876007) mit 32.367 in 3267, übersprungen jeweils 45. Die Differenz von 17 sind die zwei neuen Testdateien (12 und 5 Tests). `CI grün` bestanden.
