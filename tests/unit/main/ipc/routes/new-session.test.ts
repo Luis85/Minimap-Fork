@@ -187,6 +187,7 @@ it.each(['geschlossen', 'gewechselt'])(
 
 describe('Konto eines Starts ohne Wahl (mehrere-konten/08)', () => {
   function setup(standard: string | undefined) {
+    const save = vi.fn()
     const startInBackground = vi.fn(async (_input: { account?: string }) => ({
       ok: false as const,
       failure: { kind: 'not-started' as const, message: '' }
@@ -195,7 +196,7 @@ describe('Konto eines Starts ohne Wahl (mehrere-konten/08)', () => {
       registry: { environmentOf: () => ({ path: '/repo' }) },
       platform: { id: 'linux' },
       files: { kind: async () => 'folder' },
-      sessionChoices: { load: () => ({ value: { folder: '' } }), save: vi.fn() },
+      sessionChoices: { load: () => ({ value: { folder: '' } }), save },
       unattendedAccount: { of: () => standard },
       cli: { startInBackground },
       terminals: { beginStart: () => Object.assign(vi.fn(), { hold: vi.fn() }) },
@@ -204,7 +205,7 @@ describe('Konto eines Starts ohne Wahl (mehrere-konten/08)', () => {
     const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
     const page = { ...fakePage(1), isClosed: () => false, send: vi.fn() } as unknown as Page
     const start = (input: object) => route.call(newSession.start, { requestId: 1, ...input }, page)
-    return { start, accounts: () => startInBackground.mock.calls.map(([input]) => input.account) }
+    return { start, save, accounts: () => startInBackground.mock.calls.map(([input]) => input.account) }
   }
   const request = { folder: '', name: '', prompt: '', remember: false }
 
@@ -214,6 +215,13 @@ describe('Konto eines Starts ohne Wahl (mehrere-konten/08)', () => {
     await start({ request })
     await start({ request: { ...request, account: 'claude' } })
     expect(accounts()).toEqual(['claude:arbeit', 'claude:arbeit', 'claude'])
+  })
+
+  it('merkt sich das im Dialog gewählte Konto nicht', async () => {
+    const { start, save } = setup('claude:arbeit')
+    await start({ request: { folder: '', name: '', prompt: '', account: 'claude:kunde' } })
+    expect(save).toHaveBeenCalledOnce()
+    expect(JSON.stringify(save.mock.calls)).not.toContain('kunde')
   })
 
   it('startet nichts, wenn es nicht lesbar ist', async () => {
