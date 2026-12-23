@@ -9,6 +9,9 @@
 export const QUESTION_LINE = '**Frage:**'
 export const CHECK_RED_LINE = '**Check rot:**'
 
+/** Die Zeile, die der Wächter nach einem Grenzstopp ins Ticket schreibt (laufgrenzen/05), in beiden Sprachen dieselbe. */
+export const limitLine = (minutes: number): string => `**An Grenze gestoppt:** Zeit, ${minutes} Minuten`
+
 /** Wie viele Zeilen `**Check rot:**` unter `## Comments` stehen (`Ticket.comments`). */
 export function checkRedCount(comments: string): number {
   return markerCount(comments, CHECK_RED_LINE)

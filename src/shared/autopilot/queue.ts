@@ -151,6 +151,8 @@ export interface AutopilotQueue {
   unpicked: UnpickedTicket[]
   claimed: WorktreeTicket[]
   stuck: WorktreeTicket[]
+  /** Abholbar, aber der letzte Lauf endete an der Grenze (`holdAtLimit`, laufgrenzen/05); ergänzt erst der Wächter. */
+  atLimit?: PickableTicket[]
 }
 
 type FeatureFacts = QueueInput['features'][number]

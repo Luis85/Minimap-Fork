@@ -15,7 +15,7 @@ import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
-import type { Session } from '@src/shared/session'
+import type { Session, StopSessionResult } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -89,8 +89,18 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     (_environment: string, ticketPath: string, settings: TicketStartSettings) =>
       new Promise<UnattendedStartOutcome>((resolve) => pending.push({ ticket: ticketPath, settings, finish: resolve }))
   )
+  /** `claude stop` (laufgrenzen/05): beendet ab Werk die Session; `mockResolvedValueOnce` lässt es scheitern. */
+  const stop = vi.fn(async (sessionId: string): Promise<StopSessionResult> => {
+    const one = sessions.find(({ id }) => id === sessionId)
+    if (!one) return { ok: true, stopped: false }
+    Object.assign(one, { status: 'ended', location: 'nowhere' })
+    return { ok: true, stopped: true }
+  })
+  const noteLimit = vi.fn(async () => true)
   const deps: AutopilotDependencies = {
     start,
+    stopSession: stop,
+    noteLimit,
     claimTicket: () => ({ dispose: () => {} }),
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
@@ -161,6 +171,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     deciding,
     pending,
     start,
+    stop,
+    noteLimit,
     published,
     wakes,
     configure: (config: Partial<AutopilotConfig>) => autopilot.saveConfig(ENV, { ...DEFAULT_AUTOPILOT, ...config }),

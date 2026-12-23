@@ -22,8 +22,10 @@ import {
   ownedWorktrees,
   createAutopilot,
   decidingSessions,
+  noteLimit,
   type UnattendedStart
 } from '../autopilot'
+import { stopRunning, type StopDependencies } from '../quit'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -69,6 +71,7 @@ interface AutopilotParts {
   board: Pick<Board, 'read' | 'watch' | 'state'>
   worktrees: Pick<GitWorktrees, 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
   sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
+  actions: { stop: StopDependencies }
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
@@ -93,6 +96,7 @@ function autopilotOf({
   board,
   worktrees,
   sessions,
+  actions,
   activity,
   scopeOf,
   log,
@@ -140,6 +144,8 @@ function autopilotOf({
     locks: headless ? undefined : locks,
     start: start.start,
     claimTicket: ticketClaims.claim,
+    stopSession: (sessionId) => stopRunning(actions.stop, sessionId),
+    noteLimit: (worktree, ticket, minutes) => noteLimit(files, worktree, ticket, minutes),
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,
     workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
@@ -193,7 +199,7 @@ type SharedParts = { nativeFolders: NativeFolders; workflows: WorkflowProfile } 
   UnattendedStartParts,
   'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'
 > &
-  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity' | 'ticketClaims'>
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'actions' | 'activity' | 'ticketClaims'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
 export async function reserveAutomaticFolder(
@@ -218,6 +224,7 @@ interface AutopilotOwners {
   sessions: AutopilotParts['sessions'] &
     Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed' | 'holdBackground'>
   nativeSessions: Pick<NativeSessions, 'overview'>
+  actions: AutopilotParts['actions']
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
 }
 
@@ -262,7 +269,7 @@ export function autopilotSessions(
  */
 export function autopilotWiring(
   parts: SharedParts,
-  { board, sessions, nativeSessions, worktrees }: AutopilotOwners,
+  { board, sessions, nativeSessions, actions, worktrees }: AutopilotOwners,
   expose?: (start: UnattendedStart) => void
 ) {
   const { nativeFolders, workflows, ...shared } = parts
@@ -281,5 +288,8 @@ export function autopilotWiring(
     markAutomatic: sessions.markAutomatic
   })
   expose?.(start)
-  return { ...autopilotOf({ ...shared, start, board, worktrees, sessions, activity, ticketClaims }), ticketClaims }
+  return {
+    ...autopilotOf({ ...shared, start, board, worktrees, sessions, actions, activity, ticketClaims }),
+    ticketClaims
+  }
 }

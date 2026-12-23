@@ -23,12 +23,14 @@ import {
   type UnattendedStartReason,
   type UnattendedStartOutcome
 } from './unattended-start'
+import { RUN_LIMITS, sameRun, type RunLimit } from './run-limit'
 import type { AutopilotState } from './watch'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
  * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *wartet auf Entscheidung*,
- * *hängengeblieben*, *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33, Q94).
+ * *hängengeblieben*, *an Grenze gestoppt*, *Vorbereitung gescheitert*, *Start
+ * gescheitert* (Q21, Q33, Q94, laufgrenzen/05).
  */
 export const RUN_OUTCOMES = [
   'running',
@@ -38,6 +40,7 @@ export const RUN_OUTCOMES = [
   'needs-you',
   'deciding',
   'stuck',
+  'limit-stopped',
   'prepare-failed',
   'start-failed'
 ] as const
@@ -57,7 +60,8 @@ export const MAX_RUNS = 50
  * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. `manual`:
  * über „Erneut starten“ (Q36). `checkRedSeen`: wie viele Zeilen `**Check rot:**`
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
- * erst eine weitere macht den Lauf zu *Check rot* (Q41).
+ * erst eine weitere macht den Lauf zu *Check rot* (Q41). `limit`: welche
+ * Grenze ihn stoppte; bleibt auch, wenn `lateReview` das Ergebnis danach ändert.
  */
 export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -67,6 +71,7 @@ export interface AutopilotRun extends StartFailureFacts {
   start: number
   end?: number | undefined
   result: RunOutcome
+  limit?: RunLimit | undefined
   reason?: UnattendedStartReason | undefined
   pullRequest?: PrBinding | undefined
   manual?: true | undefined
@@ -87,6 +92,7 @@ const storedRun = v.object({
   start: v.number(),
   end: orUndefined(v.number()),
   result: v.picklist(RUN_OUTCOMES),
+  limit: orUndefined(v.picklist(RUN_LIMITS)),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   pullRequest: orUndefined(prBinding),
@@ -96,7 +102,16 @@ const storedRun = v.object({
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 
-const capped = (runs: readonly AutopilotRun[]): AutopilotRun[] => runs.slice(-MAX_RUNS)
+/**
+ * Höchstens `MAX_RUNS`, die ältesten fallen weg. Ein Grenzstopp, der der letzte
+ * Lauf seines Tickets ist, bleibt vor anderen: Er hält das Ticket zurück (`holdAtLimit`).
+ */
+function capped(runs: readonly AutopilotRun[]): AutopilotRun[] {
+  const latest = new Map(runs.map((run) => [run.ticket, run]))
+  const spare = runs.slice(0, -1).filter((run) => run.result !== 'limit-stopped' || latest.get(run.ticket) !== run)
+  const dropped = new Set(spare.slice(0, Math.max(0, runs.length - MAX_RUNS)))
+  return runs.filter((run) => !dropped.has(run)).slice(-MAX_RUNS)
+}
 
 /** Liest den Verlauf eines Ordners; ungültige Einträge fallen weg, keine Liste gilt als leer. */
 export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
@@ -163,6 +178,19 @@ export function startedRun(
     ...closed,
     { ...added, ...(pullRequest && { pullRequest }), ...(manual && { manual: true as const }) }
   ])
+}
+
+/** Beendet den Lauf nach einem gelungenen Stopp an der Grenze; ist er nicht mehr offen, bleibt die Liste dieselbe. */
+export function limitStopped(
+  runs: readonly AutopilotRun[],
+  stopped: Pick<AutopilotRun, 'ticket' | 'start'>,
+  limit: RunLimit,
+  now: number
+): readonly AutopilotRun[] {
+  const at = runs.findIndex((run) => sameRun(run, stopped) && isOpen(run))
+  return at < 0
+    ? runs
+    : runs.map((run, index) => (index === at ? { ...run, result: 'limit-stopped' as const, limit, end: now } : run))
 }
 
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
@@ -242,8 +270,11 @@ function reviewed(ticket: RunObservation['tickets'][number], workflow: WorkflowC
   return isReviewColumn(column, workflow) || column === workflow.mapping.resolved
 }
 
+/** Die Enden, nach denen dieselbe Session das Ticket noch in die Prüfung bringen kann. */
+const LATE_OUTCOMES: readonly RunOutcome[] = ['stuck', 'check-red', 'limit-stopped']
+
 /**
- * Ein als *hängengeblieben* oder *Check rot* beendeter Lauf, dessen Session
+ * Ein als *hängengeblieben*, *Check rot* oder *an Grenze gestoppt* beendeter Lauf, dessen Session
  * das Ticket danach doch in die Prüfspalte brachte (etwa nach einer Antwort in
  * der freien Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur,
  * solange seine Session noch gelistet und nicht beendet ist.
@@ -254,7 +285,7 @@ function lateReview(
   { workflow, now }: RunObservation,
   find: FindSession
 ): RunChange | undefined {
-  if ((run.result !== 'stuck' && run.result !== 'check-red') || run.sessionId === undefined) return undefined
+  if (!LATE_OUTCOMES.includes(run.result) || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (!session || session.status === 'ended') return undefined
   return reviewed(ticket, workflow) ? { result: 'in-review', end: now } : undefined

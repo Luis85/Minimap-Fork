@@ -336,7 +336,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         workflows: profile.workflows,
         changed: tray.refresh
       },
-      { board, sessions, nativeSessions, worktrees: git.worktrees },
+      { board, sessions, nativeSessions, actions, worktrees: git.worktrees },
       parts.exposeUnattendedStart
     )
   )
