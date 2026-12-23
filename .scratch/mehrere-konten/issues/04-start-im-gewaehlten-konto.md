@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Start im gewählten Konto mit Zugangsprüfung
 
 **What to build:** Jeder Prozess einer Konto-Instanz startet mit deren `CLAUDE_CONFIG_DIR`, und vor dem Start prüft Minimap in der echten Umgebung der Session, ob Zugang und Konto stimmen.
@@ -28,3 +31,5 @@ Manuelle Prüfung (in 13): Mit `ANTHROPIC_API_KEY` in der Login-Shell startet ke
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits `8a1ec4350`, `4426acc9b`, `cc98a85a4`, `f85caa754`, `b7ab0cae9`, `3f7f0584b`. Das Entfernen zählt schon Sessions in nicht offenen Ordnern und fremden Terminals (Kriterium aus 03). Grenzen der Prüfung: `claude auth status` kennt kein `--settings`; „braucht dich“ eines Chats steht nur im Speicher und fehlt nach einem Neustart bis zum nächsten Versuch.
