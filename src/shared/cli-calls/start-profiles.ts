@@ -10,6 +10,7 @@ import { effectiveProfile } from './profile-overrides'
 import { offeredProfiles } from './profiles'
 import { CLI_PROVIDERS, type StartingSession } from './providers'
 import type { PathOverrides, ProfileId } from './types'
+import { textValue } from './values'
 
 /** Der Weg des Starts im Terminal je Anbieter der Sessions und sein Eintrag des Modus, aus der Tabelle. */
 const STARTS = Object.fromEntries(
@@ -38,9 +39,7 @@ export const offersStartProfile = (providerId: AgentProviderId, value: unknown):
 export function profileOfMode(providerId: AgentProviderId, mode: unknown): ProfileId | undefined {
   if (typeof mode !== 'string') return undefined
   const entry = STARTS[providerId].mode
-  return rowsOf(providerId).find(
-    (row) => row.entry === entry && typeof row.value === 'object' && 'value' in row.value && row.value.value === mode
-  )?.profile
+  return rowsOf(providerId).find((row) => row.entry === entry && textValue(row.value) === mode)?.profile
 }
 
 /**
@@ -53,6 +52,5 @@ export function startMode(
   overrides: Pick<PathOverrides, 'profiles'>
 ): string | undefined {
   if (!profile) return undefined
-  const value = effectiveProfile(startPath(providerId), { id: profile }, overrides)?.[STARTS[providerId].mode]
-  return typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
+  return textValue(effectiveProfile(startPath(providerId), { id: profile }, overrides)?.[STARTS[providerId].mode])
 }

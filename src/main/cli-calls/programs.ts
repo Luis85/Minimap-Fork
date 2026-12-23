@@ -3,10 +3,10 @@
  * überspringt die Suche und gilt nur mit passender Version (`programRelease`), sonst sucht der Port automatisch.
  * „Zurücksetzen“ nimmt den Pfad weg. Den Pfad liefert nur der Dateidialog des Fensters; die Seite nennt nie einen.
  *
- * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt,
- * von einer neueren Fassung oder ein Eintrag ungültig, sucht der Anbieter automatisch, und das Protokoll sagt es als
- * `cli-calls.invalid`, ohne Pfad. Die Version prüft der Port einmal je Stand der Datei: Die Statusabfrage von Claude
- * fragt alle zwei Sekunden. Der gewählte Pfad steht nur hier (cli-aufrufe/48); der Port ist eine reine Abfrage.
+ * Lesen, Merken, Melden und Schreiben macht der eine Stand der Datei (`store.ts`, cli-aufrufe/56), den die Abweichungen
+ * teilen; ein ungültiger Eintrag steht ohne Pfad im Protokoll, und der Anbieter sucht automatisch. Die Version prüft der
+ * Port einmal je Stand der Datei: Die Statusabfrage von Claude fragt alle zwei Sekunden. Der gewählte Pfad steht nur
+ * hier (cli-aufrufe/48); der Port ist eine reine Abfrage.
  *
  * Migration: Der Pfad der Codex-Terminals (`file` in `provider-settings.json`) wird beim ersten Lesen
  * `programs.codex`; erst wenn das geschrieben ist, fällt der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht
@@ -18,7 +18,6 @@ import {
   isProgramProvider,
   plainOutput,
   programRelease,
-  readCliCallFile,
   withProgram,
   type ChosenPrograms
 } from '../../shared/cli-calls/overrides'
@@ -35,15 +34,14 @@ import type {
   ProgramVersion
 } from '../ports/agent-cli'
 import type { CallFiles } from '../ports/call-files'
-import type { Logger } from '../ports/logger'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
+import { storedPart, type Saved } from '../stored-file'
+import type { CliCallStore } from './store'
 
 type Located = FoundProgram | Refused<ProgramReason>
-type Saved = { saved: true } | Refused<'unsaved'>
 
 const missing = { reason: 'program-missing' } as const
 const incompatible = { reason: 'program-incompatible' } as const
-const unsaved = { reason: 'unsaved' } as const
 
 /** Ohne ein einziges Flag ist eine Ausgabe keine Hilfe; sonst wäre jedes Zusatzargument unbekannt. */
 const isHelp = (output: string) => /(^|\s)--?[A-Za-z]/.test(plainOutput(output))
@@ -67,69 +65,41 @@ export const noPrograms: CallPrograms = {
 }
 
 export function createProgramLookup({
-  files,
+  store,
+  legacyCodex,
   programs,
-  log,
   stored = () => ({})
 }: {
-  files: Pick<CallFiles, 'cliCalls' | 'legacyCodex'>
+  /** Der Stand von `cli-calls.json`, derselbe wie für die Abweichungen. */
+  store: CliCallStore
+  legacyCodex: CallFiles['legacyCodex']
   programs: AgentPrograms
-  log: Pick<Logger, 'info' | 'warn'>
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08): Die Probe `--version` nimmt die ihres Wegs. */
   stored?: StoredOverrides
 }) {
-  let chosen: ChosenPrograms | undefined
   /** Die Ausgaben der Proben je Anbieter, Aufruf, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
   const outputs = new Map<string, Promise<string | undefined>>()
 
   /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
-  function legacyCodex(): string | undefined {
-    const file = files.legacyCodex.read()
+  function legacyPath(): string | undefined {
+    const file = legacyCodex.read()
     return v.is(executableFile, file) ? file : undefined
   }
 
-  function write(change: (content: unknown) => Record<string, unknown>): boolean {
-    let written = false
-    try {
-      files.cliCalls.update((content) => {
-        written = true
-        return change(content)
-      })
-    } catch {
-      written = false
-    }
-    chosen = undefined
-    return written
-  }
+  /** Speichert den Pfad eines Anbieters; `undefined` nimmt ihn weg. */
+  const choose = (provider: ProgramProvider, file: string | undefined): Saved =>
+    store.write((content) => withProgram(content, provider, file))
 
-  /** Zieht den alten Pfad um; bleibt er stehen, gilt er weiter. */
+  /** Zieht den alten Pfad um; bleibt er stehen, gilt er weiter. Ein schon gewählter geht vor. */
   function migrated(programs: ChosenPrograms): ChosenPrograms {
-    const legacy = legacyCodex()
+    const legacy = legacyPath()
     if (!legacy) return programs
-    if (!programs.codex && !write((content) => withProgram(content, 'codex', legacy)))
-      return { ...programs, codex: legacy }
-    files.legacyCodex.clear()
-    return programs.codex ? programs : { ...programs, codex: legacy }
+    const kept = programs.codex !== undefined || 'saved' in choose('codex', legacy)
+    if (kept) legacyCodex.clear()
+    return { codex: legacy, ...programs }
   }
 
-  function load(): ChosenPrograms {
-    const stored = files.cliCalls.read()
-    if (!stored.ok && stored.reason === 'io') {
-      log.warn('cli-calls.read', { reason: stored.reason })
-      return {}
-    }
-    if (!stored.ok) log.info('cli-calls.invalid', { reason: stored.reason })
-    const read = stored.ok ? readCliCallFile(stored.value) : { programs: {}, invalid: [] }
-    for (const invalid of read.invalid) log.info('cli-calls.invalid', { ...invalid })
-    try {
-      chosen = migrated(read.programs)
-    } catch {
-      chosen = read.programs
-    }
-    return chosen
-  }
-
-  const current = (): ChosenPrograms => chosen ?? load()
+  const current = storedPart(store, { select: (state) => state.programs, migrate: migrated, fallback: {} })
 
   /**
    * Eine Probe beim Programm: bei gleichem Stand der Datei und gleichen Abweichungen die gemerkte Ausgabe.
@@ -204,15 +174,16 @@ export function createProgramLookup({
     async choose(provider: ProgramProvider, file: string): Promise<Located | Refused<'unsaved'>> {
       const result = await check(provider, file)
       if ('reason' in result) return result
-      if (!write((content) => withProgram(content, provider, file))) return unsaved
-      return result
+      const saved = choose(provider, file)
+      return 'reason' in saved ? saved : result
     },
     /** Zurück zur automatischen Suche. */
     async reset(provider: ProgramProvider): Promise<Saved> {
-      if (!write((content) => withProgram(content, provider, undefined))) return unsaved
-      if (provider === 'codex') files.legacyCodex.clear()
+      const saved = choose(provider, undefined)
+      if ('reason' in saved) return saved
+      if (provider === 'codex') legacyCodex.clear()
       await programs.find(provider, { fresh: true })
-      return { saved: true }
+      return saved
     }
   }
 }

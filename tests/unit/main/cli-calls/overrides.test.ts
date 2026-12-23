@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createCliCallOverrides, createCliCalls, createProgramLookup } from '@src/main/cli-calls'
+import { createCliCallOverrides, createCliCalls, createCliCallStore, createProgramLookup } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
@@ -35,8 +35,9 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }))
 const fixture = (name: string, file: string = APP_FILES.cliCalls) =>
   copyFileSync(join(FIXTURES, name), join(folder, file))
 const stored = () => JSON.parse(readFileSync(join(folder, APP_FILES.cliCalls), 'utf8')) as Record<string, unknown>
+const store = () => createCliCallStore(jsonCallFiles(data).cliCalls, log)
 const service = (legacySafeMode?: { get(): boolean; clear(): void }) =>
-  createCliCallOverrides({ file: jsonCallFiles(data).cliCalls, log, ...(legacySafeMode && { legacySafeMode }) })
+  createCliCallOverrides({ store: store(), ...(legacySafeMode && { legacySafeMode }) })
 
 const chat = {
   values: { tools: { value: 'Read' }, 'permission-mode': { value: 'default' }, 'session-id': { value: 's' } },
@@ -78,9 +79,9 @@ describe('Abweichungen lesen (cli-aufrufe/08)', () => {
       help: vi.fn(),
       identity: vi.fn(async () => undefined)
     }
-    expect(createProgramLookup({ files: jsonCallFiles(data), programs, log }).chosen('claude')).toBe(
-      '/usr/local/bin/claude'
-    )
+    expect(
+      createProgramLookup({ store: store(), legacyCodex: jsonCallFiles(data).legacyCodex, programs }).chosen('claude')
+    ).toBe('/usr/local/bin/claude')
   })
 })
 

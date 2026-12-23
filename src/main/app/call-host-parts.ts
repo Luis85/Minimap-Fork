@@ -3,14 +3,12 @@
  * Prompttexte für die Anbieter. Aus `host-parts.ts` gelöst.
  */
 import type { CallPrograms } from '../ports/agent-cli'
-import type { PromptTextId } from '../../shared/prompts/texts/ids'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { AppParts } from './app-parts'
 
-/** Die Prompttexte der App, roh (`text`) und mit Bausteinen (`filled`); ohne Dienst keine. */
-export function promptsOf(prompts: Parameters<AppParts['logged']>[5]) {
-  if (!prompts) return {}
-  return { text: (id: PromptTextId) => prompts().text(id), filled: (id: PromptTextId) => prompts().filled(id) }
-}
+/** Die Prompttexte der App mit eingesetzten Bausteinen, für jeden Anbieter dieselben; ohne Dienst keine. */
+export const promptsOf = (prompts: Parameters<AppParts['logged']>[5]): PromptTextOf | undefined =>
+  prompts && ((id) => prompts().filled(id))
 
 /** Die Programmsuche, die erst nach den Teilen entsteht, die sie bekommen; gefragt wird sie erst bei einem Start. */
 export const laterPrograms = (programs: () => CallPrograms): CallPrograms => ({

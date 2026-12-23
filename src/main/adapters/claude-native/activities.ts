@@ -6,6 +6,7 @@ import { isSessionServerTool } from '../../../shared/agent-api/session-server'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/server-identity'
 import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
 import type { CallValues } from '../../../shared/cli-calls/types'
+import { textValue } from '../../../shared/cli-calls/values'
 import { INTERACTION_TOOL_NAMES, INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
@@ -98,10 +99,7 @@ function permittedTool(name: string, hooks: OutputHooks | undefined, server = fa
  * Nutzers, wie der Aufruf sie nahm (cli-aufrufe/29); ohne Lauf `read-only`.
  */
 function profileValue(hooks: OutputHooks | undefined, entry: string) {
-  if (hooks?.mapping) {
-    const value = hooks.mapping[entry]
-    return typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
-  }
+  if (hooks?.mapping) return textValue(hooks.mapping[entry])
   return profileText(CLAUDE_CHAT_PROFILES, { id: hooks?.profile ?? 'read-only', shell: hooks?.shell === true }, entry)
 }
 

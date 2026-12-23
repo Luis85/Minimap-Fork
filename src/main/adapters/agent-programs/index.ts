@@ -115,7 +115,7 @@ async function runProbe(
   try {
     if (cwd !== undefined) await mkdir(cwd, { recursive: true })
     const { stdout } = await promisify(execFile)(launch.file, launch.args, {
-      env: launchEnvironment(probe, await agentEnvironment(false)),
+      env: launchEnvironment(probe, await agentEnvironment(false), id === 'win32'),
       ...(cwd !== undefined && { cwd }),
       windowsHide: true,
       timeout: PROBE_TIMEOUT_MS

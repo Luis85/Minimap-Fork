@@ -23,7 +23,7 @@ import {
   CLAUDE_UNATTENDED
 } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
-import { placeholder } from './values'
+import { placeholder, textValue } from './values'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -383,7 +383,7 @@ const RESPAWN_PROFILES: readonly ChosenProfile[] = [{ id: 'read-only' }, { id: '
  */
 export function respawnModes(profile: (path: string, chosen: ChosenProfile) => CallValues | undefined): string[] {
   return RESPAWN_PROFILES.flatMap((chosen) => {
-    const mode = profile('claude.turn', chosen)?.['permission-mode']
-    return typeof mode === 'object' && typeof mode.value === 'string' ? [mode.value] : []
+    const mode = textValue(profile('claude.turn', chosen)?.['permission-mode'])
+    return mode === undefined ? [] : [mode]
   })
 }

@@ -12,7 +12,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { Disposable } from '../ports/disposable'
 import { composeHeadless } from './compose'
-import { createCliCallOverrides, createProgramLookup } from '../cli-calls'
+import { createCliCallOverrides, createCliCallStore, createProgramLookup } from '../cli-calls'
 import { legacySafeMode } from './provider-registry'
 import type { AppParts } from './app-parts'
 import { parseCommand, commandConfig } from './autopilot-command'
@@ -88,12 +88,11 @@ export async function autopilotCommand(
     }
     return 0
   }
-  const stored = createCliCallOverrides({
-    file: profile.calls.cliCalls,
-    log,
-    legacySafeMode: legacySafeMode(() => settings)
-  }).of
-  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms(appFiles), log, stored })
+  const callStore = createCliCallStore(profile.calls.cliCalls, log)
+  const stored = createCliCallOverrides({ store: callStore, legacySafeMode: legacySafeMode(() => settings) }).of
+  const { legacyCodex } = profile.calls
+  const agentPrograms = parts.agentPrograms(appFiles)
+  const programs = createProgramLookup({ store: callStore, legacyCodex, programs: agentPrograms, stored })
   const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
   if (problem) {
     emit({ event: problem })

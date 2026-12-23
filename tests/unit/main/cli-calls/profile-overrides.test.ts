@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createCliCallOverrides, createCliCalls } from '@src/main/cli-calls'
+import { createCliCallOverrides, createCliCalls, createCliCallStore } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { pipeOnly } from '@tests/fakes/cli-calls'
@@ -27,7 +27,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
-const service = () => createCliCallOverrides({ file: jsonCallFiles(data).cliCalls, log })
+const service = () => createCliCallOverrides({ store: createCliCallStore(jsonCallFiles(data).cliCalls, log) })
 const stored = () => JSON.parse(readFileSync(join(folder, APP_FILES.cliCalls), 'utf8')) as Record<string, unknown>
 const mode = (value: string) =>
   ({ part: 'profile', profile: 'workspace', entry: 'permission-mode', value: { value } }) as const

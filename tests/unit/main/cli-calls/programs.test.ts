@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
-import { createProgramLookup } from '@src/main/cli-calls'
+import { createCliCallStore, createProgramLookup } from '@src/main/cli-calls'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import type { ProgramProvider } from '@src/shared/cli-calls/providers'
@@ -46,8 +46,14 @@ function programs(
   }
 }
 
+/** Der Stand und der alte Schlüssel aus den Dateien von `appData`. */
+function filesOf(appData: AppData) {
+  const { cliCalls, legacyCodex } = jsonCallFiles(appData)
+  return { store: createCliCallStore(cliCalls, log), legacyCodex }
+}
+
 const lookup = (search: AgentPrograms = programs(), appData: AppData = data) =>
-  createProgramLookup({ files: jsonCallFiles(appData), programs: search, log })
+  createProgramLookup({ ...filesOf(appData), programs: search })
 
 describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
   it('fehlende Datei: automatische Suche je Anbieter, ohne Prüfung der Version', async () => {
@@ -231,9 +237,8 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
     let state = 'eins'
     let probe: PathOverrides = {}
     const found = createProgramLookup({
-      files: jsonCallFiles(data),
+      ...filesOf(data),
       programs: { ...search, help, identity: async () => state },
-      log,
       stored: (path) => (path === 'claude.probe' ? probe : {})
     })
     const ask = async () => {

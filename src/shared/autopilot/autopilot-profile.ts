@@ -6,6 +6,7 @@
  */
 import { offeredProfiles, CLAUDE_AUTOPILOT_PROFILES } from '../cli-calls/profiles'
 import type { ProfileId } from '../cli-calls/types'
+import { textValue } from '../cli-calls/values'
 
 /** Der Weg des Starts ohne Klick mit Claude. */
 export const AUTOPILOT_PATH = 'claude.autopilot'
@@ -34,8 +35,7 @@ export const autopilotProfile = (chosen: unknown): AutopilotProfile =>
 export function autopilotProfileOfMode(mode: unknown): AutopilotProfile | undefined {
   if (mode === 'acceptEdits') return 'workspace'
   if (mode === 'dontAsk') return 'read-only'
-  const row = CLAUDE_AUTOPILOT_PROFILES.find(
-    ({ value }) => typeof value === 'object' && 'value' in value && value.value === mode
-  )
+  const row =
+    typeof mode === 'string' ? CLAUDE_AUTOPILOT_PROFILES.find(({ value }) => textValue(value) === mode) : undefined
   return row && isAutopilotProfile(row.profile) ? row.profile : undefined
 }

@@ -21,6 +21,7 @@ import { CLI_PROVIDERS } from './providers'
 import { substitute } from '../template-variables/substitute'
 import type { TemplateContext } from '../template-variables/types'
 import type { CallPath, CallRequest, CallValues, CliCallReason, PathOverrides } from './types'
+import { textValue } from './values'
 
 /** Die Variablen eines Wegs einer Session: alle acht mit `uses` `cli`. */
 const SESSION_VARIABLES = ['project', 'environment', 'branch', 'base', 'provider', 'model', 'date', 'language'] as const
@@ -31,7 +32,7 @@ const APP_VARIABLES = ['provider', 'date', 'language'] as const
  * Die Kennungen der Variablen, die ein Weg kennt; das Modell nur ein Weg, der eines setzt (Eintrag `model`): Die
  * Antwort an eine Session im Hintergrund, der Commit-Vorschlag und das Terminal von Codex wählen keines.
  */
-export function knownVariables(pathId: string): readonly string[] {
+function knownVariables(pathId: string): readonly string[] {
   const path = cliCallPath(pathId)
   if (path?.knows === 'app') return APP_VARIABLES
   if (path?.knows !== 'session') return []
@@ -48,7 +49,7 @@ const texts = ({ extra, env }: PathOverrides): string[] => [...(extra ?? []), ..
 const usedIn = (text: string): string[] => (hasPlaceholder(text) ? substitute(text, 'cli', {}).used : [])
 
 /** Nennen Zusatzargumente oder Zusatzvariablen Branch oder Basis? Nur dann liest der Start dafür Git. */
-export const overridesNeedGit = (overrides: PathOverrides): boolean =>
+const overridesNeedGit = (overrides: PathOverrides): boolean =>
   texts(overrides).some((text) => usedIn(text).some((id) => id === 'branch' || id === 'base'))
 
 /** Die Kennungen der Variablen, die Zusatzargumente und Zusatzvariablen eines Wegs nennen, je einmal (Q23). */
@@ -82,11 +83,6 @@ function fillText(text: string, known: readonly string[], context: TemplateConte
   return onlyVariables && filled.trim() === '' ? 'dropped' : { text: filled }
 }
 
-const valueOf = (values: CallValues | undefined, id: string): string | undefined => {
-  const value = values?.[id]
-  return typeof value === 'object' && typeof value.value === 'string' && value.value ? value.value : undefined
-}
-
 /**
  * Füllt jeden Text einer Liste: was der Weg nicht kennt, nennt `unavailable` (mit `key` des Elements), leer
  * gewordene fallen weg.
@@ -116,7 +112,7 @@ const fillContext = (
 ): TemplateContext => ({
   ...given,
   provider: given?.provider ?? CLI_PROVIDERS[path.provider].session,
-  model: given?.model ?? valueOf(values, 'model')
+  model: given?.model ?? (textValue(values?.['model']) || undefined)
 })
 
 /**

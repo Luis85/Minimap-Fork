@@ -8,6 +8,7 @@
  * `*` nennt; die Variablen des Worktrees; die Zusatzvariablen des Nutzers; die Protokollvariablen, die Minimap selbst
  * braucht (die drei letzten schichtet `composeCall`). Bei Claude legt die Plattform ihre Umgebung erst beim Start
  * darunter: Sie löst sie zusammen mit dem Programm auf (ADR 0007), und `environment` nennt nur die übrigen Schichten.
+ * Unter Windows gewinnt die spätere auch bei anderer Schreibung des Namens (`layeredVariables`).
  *
  * Das Programm nennt die Programmsuche (cli-aufrufe/48). Bei Claude steht nur ein gewähltes im Aufruf; sonst nimmt die
  * Plattform das gemerkte, das auch ein Alias der Login-Shell sein kann.
@@ -106,7 +107,8 @@ export function callPreparation({
       if ('reason' in plan) return plan
       const program = await programOf(plan.provider)
       if ('reason' in program) return program
-      return { ...plan, ...program, environment: launchEnvironment(plan, await baseOf(plan)) }
+      const environment = launchEnvironment(plan, await baseOf(plan), platform?.id === 'win32')
+      return { ...plan, ...program, environment }
     }
   }
 }

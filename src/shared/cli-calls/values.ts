@@ -1,8 +1,17 @@
 /**
  * Ob ein Wert zu seinem Eintrag passt (cli-aufrufe/08, 29): dieselbe Prüfung für Abweichungen der Einträge und der
- * Profilabbildung, beim Speichern, Lesen und Zusammensetzen.
+ * Profilabbildung, beim Speichern, Lesen und Zusammensetzen. `textValue` und `listValue` lesen einen Wert aus
+ * (cli-aufrufe/56), überall dieselben.
  */
 import type { CallConsequence, CallEntry, CallValue, CliCallReason, ProfileSource } from './types'
+
+/** Der Text eines Werts; `undefined` für Schalter, Listen, eine Quelle oder ohne Wert. */
+export const textValue = (value: CallValue | ProfileSource | undefined): string | undefined =>
+  typeof value === 'object' && 'value' in value && typeof value.value === 'string' ? value.value : undefined
+
+/** Die Liste eines Werts; `undefined` für alles andere. */
+export const listValue = (value: CallValue | ProfileSource | undefined): readonly string[] | undefined =>
+  typeof value === 'object' && 'value' in value && typeof value.value !== 'string' ? value.value : undefined
 
 /** Ein Wert als JSON-Text, wie `-c` und `--settings` ihn nehmen. */
 export const jsonValue = (value: unknown): CallValue => ({ value: JSON.stringify(value) })

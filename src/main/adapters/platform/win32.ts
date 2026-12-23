@@ -1,5 +1,6 @@
 import { messages } from '../../../shared/i18n/current'
 import { absolutePath } from '../../../shared/brands'
+import { layeredVariables } from '../../../shared/cli-calls/environment'
 import { Failed } from '../../../shared/failure'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
@@ -67,7 +68,7 @@ function runInWorker(
   args: readonly string[],
   cwd?: string,
   command?: string,
-  env?: Readonly<Record<string, string>>
+  env: Readonly<Record<string, string>> = {}
 ): Promise<ShellResult> {
   const text = messages().failures.platform
   return startInWorker({
@@ -75,7 +76,7 @@ function runInWorker(
     file,
     args,
     cwd,
-    env: { ...claudeEnvironment(), ...env },
+    env: layeredVariables(true, claudeEnvironment(), env),
     timing: command,
     texts: { timeout: text.claudeTimeout, ended: text.claudeEnded }
   })
@@ -187,14 +188,16 @@ function printInWorker(
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   return new Promise((resolve) => {
     const { file, prefixArgs } = launch
+    const inherited = printEnvironment(claudeEnvironment())
     const input: WindowsPrint = {
       kind: 'minimap.windows-print',
       file,
       args: [...prefixArgs, ...args],
-      env: printEnvironment(claudeEnvironment()),
+      env: inherited,
       interactive: !!onInput,
       guarded: !!beforeInput,
-      options
+      // Hier geschichtet, nicht im Worker: Der lädt nur sich selbst und legt `options.env` unverändert darüber.
+      options: { ...options, env: layeredVariables(true, inherited, options.env ?? {}) }
     }
     let worker: Worker
     try {

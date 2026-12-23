@@ -8,7 +8,7 @@ import { createBackgroundTurns } from './background-turns'
 import { claudeAuthStatus } from './auth'
 import { claudeTurns } from './turns'
 import type { ClaudeTurnSettings } from './turn-settings'
-import type { PromptText } from '../../../shared/prompts/compose'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 export { claudeTurnSettings } from './turn-settings'
 
 export function claudeProvider(
@@ -16,7 +16,7 @@ export function claudeProvider(
   cli: ClaudeCli,
   data: ClaudeData,
   turnSettings?: ClaudeTurnSettings,
-  promptText?: PromptText
+  promptText?: PromptTextOf
 ): AgentProvider & { sessions: AgentSessions } {
   const {
     listSessions,

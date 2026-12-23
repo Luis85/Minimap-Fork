@@ -138,14 +138,14 @@ it('setzt den Prompt des Terminals nach die Zusatzargumente und lässt ihn leer 
 it('erbt je Weg: Allowlist ohne Rücksicht auf die Schreibung, im Kontingent und Terminal alles', () => {
   const source = { Path: 'bin', ComSpec: 'cmd', OPENAI_API_KEY: 'k', HOME: 'h', LEER: undefined }
   const env = { CODEX_HOME: 'p', ACCESS_TOKEN: 't' }
-  expect(launchEnvironment({ path: 'codex.chat', env }, source)).toEqual({ Path: 'bin', ComSpec: 'cmd', ...env })
-  expect(launchEnvironment({ path: 'codex.quota', env: {} }, source)).toEqual({
+  expect(launchEnvironment({ path: 'codex.chat', env }, source, true)).toEqual({ Path: 'bin', ComSpec: 'cmd', ...env })
+  expect(launchEnvironment({ path: 'codex.quota', env: {} }, source, true)).toEqual({
     Path: 'bin',
     ComSpec: 'cmd',
     OPENAI_API_KEY: 'k',
     HOME: 'h'
   })
-  expect(launchEnvironment({ path: 'unbekannt', env }, source)).toEqual(env)
+  expect(launchEnvironment({ path: 'unbekannt', env }, source, true)).toEqual(env)
 })
 
 it('erkennt in der Hilfe auch Flags mit Ziffern', () => {

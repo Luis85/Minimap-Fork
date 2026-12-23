@@ -9,9 +9,10 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { layeredVariables } from './environment'
 import { extraArgsProblem } from './extras'
 import { fillExtras } from './template'
-import { hasNul, valueProblem } from './values'
+import { hasNul, textValue, valueProblem } from './values'
 import { isRecord } from '../util/as-object'
 import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
@@ -91,7 +92,7 @@ function applyProfile(
 
 /** Wendet die Regel eines unbeaufsichtigten Wegs auf den wirksamen Modus an; andere Wege bleiben, wie sie sind. */
 function applyUnattended({ unattended }: CallPath, effective: Effective, hiddenModes: readonly string[] = []) {
-  const mode = unattended && text(effective.get(unattended.entry))
+  const mode = unattended && textValue(effective.get(unattended.entry))
   if (!unattended || mode === undefined) return
   const { never, hidden } = unattended
   const allowed = Object.hasOwn(never, mode) ? never[mode]! : mode
@@ -121,9 +122,6 @@ function effectiveValues(
   return [...effective.values()].some(hasNul) ? refuse('value-invalid') : effective
 }
 
-const text = (value: CallValue | undefined): string | undefined =>
-  typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
-
 /**
  * Legt einen Wert unter seinen Namen; ein Punkt trennt Ebenen (`permissions.ask`). Zwei Einträge mit demselben
  * Namen ergeben eine Liste aus beiden, in der Folge des Katalogs (die Werkzeuge des Servers in `permissions.allow`).
@@ -144,7 +142,7 @@ function settingsJson(path: CallPath, effective: Map<string, CallValue>): Compos
   const settings: Record<string, unknown> = {}
   for (const entry of path.entries) {
     if (entry.kind !== 'settings-key') continue
-    const value = text(effective.get(entry.id))
+    const value = textValue(effective.get(entry.id))
     if (value === undefined) continue
     try {
       place(settings, entry.name, JSON.parse(value))
@@ -167,7 +165,7 @@ function flagArgs(entry: CallEntry, value: CallValue | undefined, settings: stri
 
 /** Codex `-c name=wert`: der Wert steht schon als JSON-Text im Eintrag. */
 function configArgs(entry: CallEntry, value: CallValue | undefined): string[] {
-  const json = text(value)
+  const json = textValue(value)
   return json === undefined ? [] : ['-c', entry.name + '=' + json]
 }
 
@@ -177,7 +175,7 @@ function rpcValues(path: CallPath, effective: Map<string, CallValue>): Record<st
   if (!entries.length) return undefined
   return Object.fromEntries(
     entries.flatMap((entry) => {
-      const value = text(effective.get(entry.id))
+      const value = textValue(effective.get(entry.id))
       return value === undefined ? [] : [[entry.name, value]]
     })
   )
@@ -193,7 +191,7 @@ function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<
     if (entry.kind === 'config') head.push(...configArgs(entry, effective.get(entry.id)))
     if (entry.kind !== 'flag' && entry.kind !== 'argument') continue
     const drop = entry.dropWith
-    if (drop && text(effective.get(drop.entry)) === drop.value) continue
+    if (drop && textValue(effective.get(drop.entry)) === drop.value) continue
     ;(entry.takes === 'input' ? tail : head).push(...flagArgs(entry, effective.get(entry.id), settings))
   }
   return { head, tail }
@@ -217,7 +215,10 @@ export function variableProblem({ name, value }: { name: string; value: string }
   return undefined
 }
 
-/** Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. */
+/**
+ * Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. Jede Schreibung
+ * bleibt in dieser Folge stehen; ob `Path` und `PATH` dieselbe sind, entscheidet der Start (`launchEnvironment`).
+ */
 function environment(
   path: CallPath,
   overrides: PathOverrides,
@@ -226,17 +227,16 @@ function environment(
   const variables = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
   if (Object.values(worktree).some((value) => value.includes('\0'))) return refuse('value-invalid')
-  const env: Record<string, string> = { ...worktree }
   for (const variable of overrides.env ?? []) {
     const problem = variableProblem(variable)
     if (problem) return refuse(problem)
-    env[variable.name] = variable.value
   }
   // Protokollvariablen zuletzt: nur die, die der Weg nennt.
   const protocol = Object.entries(own ?? {})
   if (protocol.some(([name, value]) => !fixed.has(name.toUpperCase()) || value.includes('\0')))
     return refuse('value-invalid')
-  return { env: { ...env, ...Object.fromEntries(protocol) } }
+  const extra = (overrides.env ?? []).map(({ name, value }) => ({ [name]: value }))
+  return { env: layeredVariables(false, worktree, ...extra, own ?? {}) }
 }
 
 /** Ob es den Weg auf diesem System (`<plattform>-<arch>`) gibt; ohne `systems` überall. */

@@ -3,26 +3,48 @@
  * dem Namen `*`. Eine Liste von Namen gilt ohne Rücksicht auf die Schreibung (Windows), die Schreibung der Quelle
  * bleibt; `present` erbt alles. Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
  * Claude wendet seine Allowlist bisher auf der Plattform an (`printEnvironment`); Codex über diese Funktion.
+ *
+ * Unter Windows zählt die Schreibung eines Namens nicht. Bekäme ein Prozess `Path` und `PATH`, nähme Node die nach dem
+ * Alphabet erste, gleich welche Schicht sie setzte. Darum legt jede Stelle, an der die Umgebung eines Aufrufs fertig
+ * wird, die Schichten mit `layeredVariables` übereinander.
  */
 import { cliCallPath } from './catalog'
 import type { CallPlan } from './types'
 
 type Source = Readonly<Record<string, string | undefined>>
 
+/**
+ * Schichten von Variablen in einer Umgebung; die spätere gewinnt. `windows`: ohne Rücksicht auf die Schreibung, der
+ * Name bleibt wie in der ersten Schicht, die ihn nennt (so macht es auch Windows). Eine überschriebene Variable rückt
+ * ans Ende: Eine Schicht mit mehreren Schreibungen, wie `CallPlan.env`, behält damit ihre Folge.
+ */
+export function layeredVariables(windows: boolean, ...layers: readonly Source[]): Record<string, string> {
+  const merged = new Map<string, [name: string, value: string]>()
+  for (const [name, value] of layers.flatMap((layer) => Object.entries(layer))) {
+    if (value === undefined) continue
+    const key = windows ? name.toUpperCase() : name
+    const known = merged.get(key)?.[0] ?? name
+    merged.delete(key)
+    merged.set(key, [known, value])
+  }
+  return Object.fromEntries(merged.values())
+}
+
 /** Was ein Weg erbt: der Wert seines Eintrags `*` (`present`: alles, eine Liste: nur diese Namen), sonst nichts. */
 export const inheritance = (pathId: string) =>
   cliCallPath(pathId)?.entries.find((entry) => entry.kind === 'env' && entry.name === '*')?.default
 
-function inheritedVariables(pathId: string, source: Source): Record<string, string> {
+function inheritedVariables(pathId: string, source: Source): Source {
   const inherit = inheritance(pathId)
-  const defined = Object.entries(source).filter((pair): pair is [string, string] => pair[1] !== undefined)
-  if (inherit === 'present') return Object.fromEntries(defined)
+  if (inherit === 'present') return source
   if (typeof inherit !== 'object') return {}
   const names = new Set([inherit.value].flat().map((name) => name.toUpperCase()))
-  return Object.fromEntries(defined.filter(([name]) => names.has(name.toUpperCase())))
+  return Object.fromEntries(Object.entries(source).filter(([name]) => names.has(name.toUpperCase())))
 }
 
 /** Die Umgebung des Prozesses: das Geerbte aus `source`, darüber die Variablen des Aufrufs. */
-export function launchEnvironment(plan: Pick<CallPlan, 'path' | 'env'>, source: Source): Record<string, string> {
-  return { ...inheritedVariables(plan.path, source), ...plan.env }
-}
+export const launchEnvironment = (
+  plan: Pick<CallPlan, 'path' | 'env'>,
+  source: Source,
+  windows: boolean
+): Record<string, string> => layeredVariables(windows, inheritedVariables(plan.path, source), plan.env)

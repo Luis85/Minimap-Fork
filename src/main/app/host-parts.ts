@@ -217,7 +217,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, programs, stored) => {
       const data = claudeData(platform, log, watcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
-      const { text: promptText, filled } = promptsOf(prompts)
+      const promptText = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = createCliCalls(
@@ -235,14 +235,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, promptText)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
         // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
-        promptText: filled,
+        promptText,
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,

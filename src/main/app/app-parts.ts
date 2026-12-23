@@ -239,7 +239,7 @@ export interface AppParts {
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
     localTools?: () => LocalToolSources,
-    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
     programs?: CallPrograms,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */

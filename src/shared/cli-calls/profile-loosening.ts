@@ -8,7 +8,7 @@ import { cliCallPath } from './catalog'
 import { profileRow, profileTable } from './profile-overrides'
 import { CLI_PROVIDERS, type CliProvider } from './providers'
 import type { CallValue, ProfileId } from './types'
-import { sameValue } from './values'
+import { sameValue, textValue } from './values'
 
 export const PROFILE_CONSEQUENCES = ['mode', 'tools', 'asks', 'folder', 'other'] as const
 export type ProfileConsequence = (typeof PROFILE_CONSEQUENCES)[number]
@@ -24,11 +24,8 @@ function providerOf(pathId: string): CliProvider {
 
 const FOLDER_LIMITS = ['blockReadsOutsideWorkingDirectories', 'blockWritesOutsideWorkingDirectories']
 
-const textOf = (value: CallValue): string | undefined =>
-  typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
-
 function parsed(value: CallValue): unknown {
-  const text = textOf(value)
+  const text = textValue(value)
   if (text === undefined) return undefined
   try {
     return JSON.parse(text)
@@ -38,12 +35,12 @@ function parsed(value: CallValue): unknown {
 }
 
 /** Wie viel ein Modus erlaubt, nach der Tabelle des Anbieters; ein unbekannter gilt als der freieste. */
-const freedomOf = ({ freedom }: Modes, value: CallValue) => freedom[textOf(value) ?? ''] ?? Number.POSITIVE_INFINITY
+const freedomOf = ({ freedom }: Modes, value: CallValue) => freedom[textValue(value) ?? ''] ?? Number.POSITIVE_INFINITY
 
 /** Die Namen einer Liste; `absent` ist leer, `undefined`, wenn der Wert keine lesbare Liste ist. */
 function names(value: CallValue, json: boolean): string[] | undefined {
   if (value === 'absent') return []
-  if (!json) return textOf(value)?.split(',')
+  if (!json) return textValue(value)?.split(',')
   const list = parsed(value)
   return Array.isArray(list) && list.every((item) => typeof item === 'string') ? list : undefined
 }

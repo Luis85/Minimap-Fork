@@ -7,6 +7,8 @@
  */
 import type { AgentCli, PreparedCall } from '../../ports/agent-cli'
 import type { ClaudeProcess } from '../../ports/claude-cli'
+import type { HostPlatform } from '../../ports/host-platform'
+import { layeredVariables } from '../../../shared/cli-calls/environment'
 
 /** Variablen und gewähltes Programm des Aufrufs (cli-aufrufe/48, 52), nur wo es welche gibt. */
 const own = ({ environment, program }: PreparedCall) => ({
@@ -15,7 +17,7 @@ const own = ({ environment, program }: PreparedCall) => ({
 })
 
 /** `run` und `terminal` nur, wenn die Plattform sie kann; sonst nennt der Startdienst `path-unsupported`. */
-export function claudeAgentCli(process: Partial<ClaudeProcess>): AgentCli {
+export function claudeAgentCli(process: Partial<ClaudeProcess> & Partial<Pick<HostPlatform, 'id'>>): AgentCli {
   const { runClaude, claudeTerminal } = process
   return {
     pipes: !!process.printClaude,
@@ -33,7 +35,7 @@ export function claudeAgentCli(process: Partial<ClaudeProcess>): AgentCli {
       terminal({ args, environment, program }) {
         const command = program === undefined ? claudeTerminal(args) : claudeTerminal(args, program)
         if (!Object.keys(environment).length) return command
-        return { ...command, env: { ...command.env, ...environment } }
+        return { ...command, env: layeredVariables(process.id === 'win32', command.env ?? {}, environment) }
       }
     })
   } satisfies AgentCli
