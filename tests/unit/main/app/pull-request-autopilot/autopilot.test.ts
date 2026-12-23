@@ -131,22 +131,27 @@ describe('Ein Ereignis, das noch nicht starten kann', () => {
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
   })
 
-  it('hält den Schritt an, wenn das Fenster vor dem Senden verschwindet, und sendet später einmal', async () => {
-    const { world, label, tick, runs, start, prepareWorkspace } = await setUp()
-    prepareWorkspace.mockImplementationOnce(async () => {
-      world.loading = true
-      return { cwd: tree }
-    })
-    await label(2)
-    await vi.waitFor(() => expect(last(runs()[0])).toMatchObject({ blockedBy: 'window', state: { status: 'blocked' } }))
-    await tick()
-    expect(start).not.toHaveBeenCalled()
-    world.loading = false
-    await tick()
-    await tick()
-    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
-    expect(runs()).toHaveLength(1)
-  })
+  it.each(['loading', 'gone'] as const)(
+    'hält vor dem Senden ohne Fenster (%s) an und sendet später einmal',
+    async (kind) => {
+      const { world, label, tick, runs, start, prepareWorkspace } = await setUp()
+      prepareWorkspace.mockImplementationOnce(async () => {
+        world[kind] = true
+        return { cwd: tree }
+      })
+      await label(2)
+      await vi.waitFor(() =>
+        expect(last(runs()[0])).toMatchObject({ blockedBy: 'window', state: { status: 'blocked' } })
+      )
+      await tick()
+      expect(start).not.toHaveBeenCalled()
+      world[kind] = false
+      await tick()
+      await tick()
+      await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+      expect(runs()).toHaveLength(1)
+    }
+  )
 })
 
 describe('Aussetzen', () => {

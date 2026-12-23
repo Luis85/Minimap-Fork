@@ -83,6 +83,8 @@ export async function setUp(options: Setup = {}) {
     pulls: [pull(2), pull(3)],
     login: 'kim' as string | null,
     loading: false,
+    /** Das Fenster ist zu; dem Monitor gehört die Umgebung dann nicht. */
+    gone: false,
     session: 'working' as SessionActivity
   }
   const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
@@ -149,7 +151,7 @@ export async function setUp(options: Setup = {}) {
       changed: vi.fn(),
       triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id },
       facts: () => contributions.pullRequestFacts(),
-      owns: (sender) => sender === page,
+      owns: (sender) => sender === page && !world.gone,
       unattended: () => options.unattended ?? true,
       sessionActivity: async () => world.session
     })
