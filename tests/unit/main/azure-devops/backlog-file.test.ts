@@ -25,6 +25,7 @@ const item: WorkItem = {
 }
 const text = (change: Partial<WorkItem> = {}, connection = nord) =>
   backlogText({ ...item, ...change }, 'InProgress', connection, { sha256, markdown: createFieldMarkdown() })
+const manyKeys = (count: number) => Array.from({ length: count }, (_, index) => `k${index}: 1\n`).join('')
 const headOf = (file: string) => parse(splitHead(file)?.yaml ?? '') as Record<string, unknown>
 
 describe('Datei eines Work Items', () => {
@@ -161,7 +162,7 @@ describe('Zuordnen', () => {
   )
 
   it('ein überlanger Wert aus dem Repository kommt gekürzt an', () => {
-    const file = readBacklogFile(text().replace('title: Export prüfen', `title: ${'x'.repeat(100_000)}`), sha256)
+    const file = readBacklogFile(text().replace('title: Export prüfen', `title: ${'x'.repeat(5_000)}`), sha256)
     expect(file?.item.title).toHaveLength(1000)
   })
 
@@ -184,6 +185,8 @@ describe('Zuordnen', () => {
     ['Merge-Konflikt im Text', `${text()}<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n`],
     ['Nummer außerhalb der Nummern des Dienstes', text().replace('id: 7\n', 'id: 2147483648\n')],
     ['Nummer mit Nachkommastelle', text().replace('id: 7\n', 'id: 7.5\n')],
+    ['ein Kopf mit sehr vielen Schlüsseln', text().replace('schema_version', `${manyKeys(20_000)}schema_version`)],
+    ['ein sehr langer Kopf', text().replace('title: Export prüfen', `title: ${'x'.repeat(8_192)}`)],
     ['leer', '']
   ])('nicht zuzuordnen: %s', (_, file) => {
     expect(readBacklogFile(file, sha256)).toBeUndefined()

@@ -23,7 +23,52 @@ export const sameText = (one: string, other: string): boolean => unixText(one) =
 const present = (key: string, value: string | number | undefined) =>
   value === undefined || value === '' ? {} : { [key]: value }
 
-const optionalValue = (key: string, text: string | undefined) => present(key, text && safeValue(text))
+/**
+ * So lang ist ein Kopf höchstens, mit der Zeile der Prüfsumme. Der YAML-Parser braucht bei vielen Schlüsseln, Klammern
+ * oder Fehlern ein Mehrfaches der Länge: Bei 64 KB wären es Sekunden. Was `backlogText` schreibt, bleibt immer darunter.
+ */
+const MAX_HEAD = 8192
+const CHECKSUM_LINE = 'checksum: '.length + 64 + 1
+/** So lang ist ein Wert im Kopf höchstens; Azure DevOps lässt für Titel und Namen weniger zu. */
+const VALUE_LENGTH = 1000
+
+/** Vor dem Filter gekürzt, damit kein maskiertes Zeichen zerfällt. */
+const clipped = (text: string, length: number): string =>
+  text.length > length ? text.slice(0, length).replace(/[\uD800-\uDBFF]$/, '') : text
+
+/** Der Kopf ohne Prüfsumme, jeder fremde Text höchstens `length` lang. */
+function headText(
+  item: WorkItem,
+  category: string | undefined,
+  { organization, project }: AzureConnection,
+  length = VALUE_LENGTH
+): string {
+  const value = (text: string | undefined): string => (text ? safeValue(clipped(text, length)) : '')
+  const head = stringify(
+    {
+      source: 'azure-devops',
+      organization,
+      project,
+      id: item.id,
+      title: value(item.title),
+      type: value(item.type),
+      state: value(item.state),
+      ...present('category', value(category)),
+      ...present('parent', item.parent),
+      // Ob eine Mailadresse darin steht, entscheidet der ganze Name.
+      ...present('assigned', item.assigned && personName(item.assigned) && value(item.assigned)),
+      ...present('iteration', value(item.iteration)),
+      ...present('area', value(item.area)),
+      url: `${organizationUrl(organization)}/${encodeURIComponent(project)}/_workitems/edit/${item.id}`,
+      revision: item.revision,
+      schema_version: SCHEMA_VERSION
+    },
+    { lineWidth: 0 }
+  )
+  // Masken und Anführungszeichen machen einen Wert länger: dann alle Werte kürzer.
+  const fits = head.length + CHECKSUM_LINE <= MAX_HEAD
+  return fits || length < 1 ? head : headText(item, category, { organization, project }, Math.floor(length / 2))
+}
 
 /** Der Text der Datei; `category` ist die Kategorie des Zustands, `markdown` macht aus einem Feld Markdown. */
 export function backlogText(
@@ -32,27 +77,7 @@ export function backlogText(
   connection: AzureConnection,
   tools: { sha256: Sha256OfText; markdown: (field: WorkItemText) => string }
 ): string {
-  const { organization, project } = connection
-  const head = stringify(
-    {
-      source: 'azure-devops',
-      organization,
-      project,
-      id: item.id,
-      title: safeValue(item.title),
-      type: safeValue(item.type),
-      state: safeValue(item.state),
-      ...optionalValue('category', category),
-      ...present('parent', item.parent),
-      ...present('assigned', item.assigned && personName(item.assigned)),
-      ...optionalValue('iteration', item.iteration),
-      ...optionalValue('area', item.area),
-      url: `${organizationUrl(organization)}/${encodeURIComponent(project)}/_workitems/edit/${item.id}`,
-      revision: item.revision,
-      schema_version: SCHEMA_VERSION
-    },
-    { lineWidth: 0 }
-  )
+  const head = headText(item, category, connection)
   const section = (title: string, field: WorkItemText | undefined): string => {
     const text = field && tools.markdown(field)
     return text ? `\n## ${title}\n\n${text}\n` : ''
@@ -71,18 +96,13 @@ const MAX_ID = 2 ** 31 - 1
 
 const idSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ID))
 
-/**
- * So lang zeigt die Seite einen Wert höchstens; Azure DevOps lässt für Titel und Namen weniger zu. Eine Datei aus dem
- * Repository kann jeden Text enthalten.
- */
-const SHOWN_LENGTH = 1000
-/** Ein Wert zum Anzeigen, ohne die Maske aus `safeValue`; was kein Text ist, fehlt. */
+/** Ein Wert zum Anzeigen, ohne die Maske aus `safeValue` und nicht länger als ein geschriebener; was kein Text ist, fehlt. */
 const shown = v.fallback(
   v.optional(
     v.pipe(
       v.string(),
       // Ein maskiertes Zeichen hat höchstens fünf.
-      v.transform((value) => shownValue(value.slice(0, 5 * SHOWN_LENGTH)).slice(0, SHOWN_LENGTH))
+      v.transform((value) => shownValue(value.slice(0, 5 * VALUE_LENGTH)).slice(0, VALUE_LENGTH))
     )
   ),
   undefined
@@ -109,6 +129,7 @@ export interface BacklogFile {
 }
 
 function headOf(yaml: string): v.InferOutput<typeof headSchema> | undefined {
+  if (yaml.length > MAX_HEAD) return undefined
   try {
     const head = v.safeParse(headSchema, parse(yaml, { logLevel: 'error' }))
     return head.success ? head.output : undefined
@@ -121,7 +142,7 @@ function headOf(yaml: string): v.InferOutput<typeof headSchema> | undefined {
 const CHECKSUM = /^checksum: ([0-9a-f]{64})\n/m
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/m
 
-/** `undefined`: nicht zuzuordnen, etwa eine fremde Datei, ein Merge-Konflikt oder eine neuere Fassung. */
+/** `undefined`: nicht zuzuordnen, etwa eine fremde Datei, ein Merge-Konflikt, eine neuere Fassung oder ein zu langer Kopf. */
 export function readBacklogFile(raw: string, sha256: Sha256OfText): BacklogFile | undefined {
   const text = unixText(raw)
   const head = headOf(splitHead(text)?.yaml ?? '')

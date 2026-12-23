@@ -46,6 +46,14 @@ export function createBacklogFolder(files: BacklogFiles) {
   /** Je Ordner ein Lesen nach dem anderen: Das nächste findet die meisten Dateien im Zwischenspeicher. */
   const serially = createSerially()
 
+  /**
+   * Eine Datei zu lesen kann den Prozess kurz belegen, und viele kommen zugleich von der Platte. Jede wartet darum auf
+   * eine eigene Runde der Ereignisschleife; dazwischen kommt alles andere dran.
+   */
+  let lastTurn: Promise<unknown> = Promise.resolve()
+  const ownTurn = (): Promise<unknown> =>
+    (lastTurn = lastTurn.then(() => new Promise<void>((resolve) => setImmediate(resolve))))
+
   const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
 
   /** Eine eigene Datei mit ihrem Stand; `foreign`, wenn dort etwas anderes liegt. */
@@ -99,7 +107,9 @@ export function createBacklogFolder(files: BacklogFiles) {
 
   async function readFile(root: AbsolutePath, name: FileName): Promise<BacklogFile | undefined> {
     const read = await files.readText(root, entry(name), { maxBytes: FILE_BYTES })
-    const file = 'reason' in read ? undefined : readBacklogFile(read.text, sha256)
+    if ('reason' in read) return undefined
+    await ownTurn()
+    const file = readBacklogFile(read.text, sha256)
     return file && nameOf(file.item.id) === name ? file : undefined
   }
 
