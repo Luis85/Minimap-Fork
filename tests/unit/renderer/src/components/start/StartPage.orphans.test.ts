@@ -11,6 +11,8 @@ import { KEEP_REFUSALS } from '@src/shared/sandbox/keeping'
 import type { OrphanedSandbox, OrphanKeepReply } from '@src/shared/sandbox/orphan'
 import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
+// Die Rückfrage lädt die Seite erst beim Fragen; hier ist sie schon da.
+import '@src/renderer/src/components/start/SandboxRemoveDialog.vue'
 
 const words = de.sandbox.orphan
 const orphan = (id: string, notDeleted?: OrphanedSandbox['notDeleted']): OrphanedSandbox => ({

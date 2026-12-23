@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onWindowNotice } from '../../frame/window-notices'
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -28,8 +28,10 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import StartupChecklist from '../frame/StartupChecklist.vue'
 import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
-import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 import StartNotices from './StartNotices.vue'
+
+/** Lädt erst mit der ersten Rückfrage. */
+const SandboxRemoveDialog = defineAsyncComponent(() => import('./SandboxRemoveDialog.vue'))
 
 defineProps<{ initialSteps?: LoadRow[] }>()
 const recent = loadPlan(['recent'])

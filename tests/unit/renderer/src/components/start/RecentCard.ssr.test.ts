@@ -89,7 +89,6 @@ describe('RecentCard', () => {
     })
 
     it.each([
-      ['checking', 'Wird geprüft …'],
       ['removing', 'Wird gelöscht …'],
       ['moving', 'Wird verschoben']
     ])('nennt als Wort, was Minimap gerade mit ihr tut: %s', async (doing, word) => {

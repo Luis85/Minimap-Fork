@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import type { Environment, RecentEnvironment } from '@src/shared/environment'
 import { de } from '@src/shared/i18n/de'
 import type { SandboxReply } from '@src/shared/sandbox/model'
-import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
+import type { SandboxRemoveReply, SandboxWorkReply } from '@src/shared/sandbox/removal'
 import type { FakeApiOverrides } from '@tests/unit/fake-api'
 import SandboxRemoveDialog from '@src/renderer/src/components/start/SandboxRemoveDialog.vue'
 import FolderSwitcher from '@src/renderer/src/components/start/FolderSwitcher.vue'
@@ -357,7 +357,21 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
       expect(wrapper.find('.failure').exists()).toBe(false)
     })
 
-    it('fragt nicht, wo Fremdes arbeitet, sondern nennt den Grund', async () => {
+    it('fragt sofort; Abbrechen gibt den Umschalter frei, und die späte Antwort zeigt nichts', async () => {
+      let answer!: (reply: SandboxWorkReply) => void
+      const { wrapper, dialog } = await mountSandbox({ work: () => new Promise((resolve) => (answer = resolve)) })
+      expect(dialog.get('.detail').text()).toBe(`3 Änderungen · ${words.removal.checking}`)
+      expect(dialog.get('.danger').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.busy-word').exists()).toBe(false)
+      await dialog.get('.cancel').trigger('click')
+      expect(document.activeElement).toBe(wrapper.get('button.switch').element)
+      answer({ reason: 'foreign-writer' })
+      await flushPromises()
+      expect(wrapper.findComponent(SandboxRemoveDialog).exists()).toBe(false)
+      expect(wrapper.find('.failure').exists()).toBe(false)
+    })
+
+    it('schließt die Frage, wo Fremdes arbeitet, und nennt den Grund', async () => {
       const { wrapper } = await mountSandbox({ work: async () => ({ reason: 'foreign-writer' }) })
       expect(wrapper.findComponent(SandboxRemoveDialog).exists()).toBe(false)
       expect(wrapper.get('.failure p').text()).toBe(words.removeFailed['foreign-writer'])

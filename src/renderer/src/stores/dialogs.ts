@@ -76,6 +76,10 @@ export interface ConfirmQuestion {
   body?: string | undefined
   /** Der Knopf für Ja, etwa „Beenden“. */
   action: string
+  /** Der längste Text, den `action` noch bekommt: So viel Platz hat der Knopf von Anfang an, und keiner rückt. */
+  actionRoom?: string | undefined
+  /** Die Erklärung kommt noch: Ja ist gesperrt, vorgewählt ist „Abbrechen“, und die fertige wird vorgelesen. */
+  pending?: boolean | undefined
   /** Ja zerstört etwas: Der Knopf ist rot, vorgewählt ist „Abbrechen“. Sonst ist Ja vorgewählt. */
   destructive?: boolean | undefined
   /** Eine Kennung als Klasse am Dialog, etwa `stop-question` (Stile, E2E). */

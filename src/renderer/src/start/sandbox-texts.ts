@@ -3,11 +3,11 @@ import type { Messages } from '../../../shared/i18n'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { SandboxWorkReply } from '../../../shared/sandbox/removal'
 
-/** Was Minimap gerade mit ihr tut: nachsehen, was verloren ginge, sie löschen oder verschieben. */
-export type SandboxDoing = 'checking' | 'removing' | 'moving'
+/** Was Minimap gerade mit ihr tut: sie löschen oder verschieben. */
+export type SandboxDoing = 'removing' | 'moving'
 
 export const doingText = ({ sandbox }: Messages, doing: SandboxDoing): string =>
-  doing === 'moving' ? sandbox.quit.moving : sandbox.removal[doing]
+  doing === 'moving' ? sandbox.quit.moving : sandbox.removal.removing
 
 /** So viel braucht der Text von `SandboxChangesReply`. */
 type Loss = { total: number; worktrees: number } | Extract<SandboxChangesReply, { reason: unknown }>
