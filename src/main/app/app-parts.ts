@@ -129,6 +129,8 @@ export interface AppParts {
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
     stored?: StoredOverrides
   ) => import('../ports/account-quota').AccountQuota[]
+  /** Das Kontingent eines weiteren Kontos von Claude (mehrere-konten/09), im Ordner des Kontos gelesen. */
+  furtherQuota?: (id: string, stored?: StoredOverrides) => import('../ports/account-quota').AccountQuota
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher

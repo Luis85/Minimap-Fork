@@ -91,7 +91,11 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
     })
   )
   const calls = folder
-    ? accountCalls(plain, { accessOf: () => ({ folder, inherited: false }), admit: () => undefined }, 'konto')
+    ? accountCalls(
+        plain,
+        { accessOf: () => ({ folder, inherited: false }), admit: () => undefined, readable: () => true },
+        'konto'
+      )
     : plain
   const { path, request } = printCall(start, item.resume ?? false, item.sealed, serversOf(item), {
     kind: 'stream-json',

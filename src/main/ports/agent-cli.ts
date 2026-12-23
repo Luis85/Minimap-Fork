@@ -104,13 +104,21 @@ export interface AccountGate {
   /** Der Konfigurationsordner; `inherited`: das erste Konto, das die Umgebung erbt (D12). */
   accessOf(id: string): { folder: string; inherited: boolean } | undefined
   admit(id: string, accountId: string | undefined): AccountStop | undefined
+  readable(id: string): Readable
 }
+
+/**
+ * Ob Minimap das Kontingent eines Kontos lesen darf (mehrere-konten/09). Eine Funktion: erst nach dem Blick auf die
+ * Anmeldung, mit deren gehashter Kennung; so steht nie das Kontingent eines anderen Zugangs unter seinem Namen.
+ */
+export type Readable = boolean | ((accountId: string | undefined) => boolean)
 
 /** Der Startdienst je Konto (mehrere-konten/04): Er gibt den Ordner bei und prüft den Zugang vor dem Start. */
 export interface ClaudeAccounts {
   /** Verbindet das Register der Konten, sobald es steht. */
   bind(gate: AccountGate): void
   calls(calls: CliCalls, id: string): CliCalls
+  readable: AccountGate['readable']
   /** Der Konfigurationsordner eines weiteren Kontos; `undefined`: das erste (D12) oder keins. */
   folderOf(id: string): string | undefined
 }

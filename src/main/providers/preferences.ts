@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { isDeepStrictEqual } from 'node:util'
+import { providerOfInstance } from '../../shared/accounts/instance'
 import type { ProviderProfile } from '../ports/provider-profile'
 import {
   executableFile,
@@ -28,8 +29,11 @@ export interface CodexProgram {
 }
 const storage = { reason: 'storage' } as const
 const invalid = { reason: 'invalid-options' } as const
+/** Ein abgeschalteter Anbieter ist es für jedes seiner Konten (mehrere-konten/09). */
+const isDisabled = ({ disabled }: Pick<Defaults, 'disabled'>, instanceId: string) =>
+  disabled.some((id) => id === instanceId || id === providerOfInstance(instanceId))
 function permitted(settings: Defaults, target: Pick<ProviderUse, 'instanceId' | 'kind'>) {
-  if (settings.disabled.some((id) => id === target.instanceId)) return false
+  if (isDisabled(settings, target.instanceId)) return false
   return target.kind !== 'terminal' || target.instanceId !== targets.direct.instanceId || settings.direct
 }
 export function createProviderPreferences(
@@ -70,7 +74,7 @@ export function createProviderPreferences(
   }
   function active(instanceId: string) {
     const settings = current()
-    return !!settings && !settings.disabled.some((id) => id === instanceId)
+    return !!settings && !isDisabled(settings, instanceId)
   }
   function enabled(use: ProviderUse) {
     const settings = current()

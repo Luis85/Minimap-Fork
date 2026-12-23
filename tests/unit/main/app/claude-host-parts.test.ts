@@ -1,8 +1,10 @@
 /** Claude je Konto auf einer Plattform (mehrere-konten/04): Ordner, Kennung und Zugangsprüfung eines weiteren Kontos. */
 import { expect, it, vi } from 'vitest'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
-import { claudeAgentsOn } from '@src/main/app/claude-host-parts'
+import { claudeAgentsOn, quotaParts } from '@src/main/app/claude-host-parts'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
+import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
+import { createCliCalls } from '@src/main/cli-calls'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { absolutePath } from '@src/shared/brands'
 import { turnInputSchema } from '@src/shared/agent-provider'
@@ -43,7 +45,8 @@ function setup(authMethod = 'claude.ai') {
   const admit = vi.fn(() => undefined)
   accounts.bind({
     accessOf: (key) => (key === id ? { folder: '/konten/arbeit', inherited: false } : { folder: '', inherited: true }),
-    admit
+    admit,
+    readable: () => true
   })
   const agentOf = claudeAgentsOn(platform, {
     accounts,
@@ -54,7 +57,7 @@ function setup(authMethod = 'claude.ai') {
     branches: async () => ({}) as never,
     promptText: undefined
   })
-  return { platform, runClaude, printClaude, agentOf }
+  return { platform, accounts, runClaude, printClaude, agentOf }
 }
 const input = { folder: '', name: '', prompt: 'Los' }
 
@@ -101,4 +104,18 @@ it('führt den Chat eines weiteren Kontos unter dessen Instanz', () => {
   expect(chat.id).toBe(id)
   expect(nativeClaudeProvider(platform).id).toBe('claude')
   chat.dispose()
+})
+
+it('fragt das Kontingent je Konto in dessen Ordner, im ersten ohne die Variable (mehrere-konten/09)', async () => {
+  const { platform, accounts, printClaude } = setup()
+  const parts = quotaParts(platform, createCliCalls(claudeAgentCli(platform)), accounts)
+  const signal = new AbortController().signal
+  const [first] = parts.accountQuotas(async () => ({ reason: 'program-missing' }))
+  expect(first?.id).toBe('claude')
+  await first?.read(signal)
+  expect(JSON.stringify(printClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
+  printClaude.mockClear()
+  await parts.furtherQuota(id).read(signal)
+  expect(printClaude).toHaveBeenCalledOnce()
+  expect(printClaude.mock.calls[0]?.[1]).toMatchObject({ env: { CLAUDE_CONFIG_DIR: '/konten/arbeit' } })
 })

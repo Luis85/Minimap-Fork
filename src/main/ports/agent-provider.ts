@@ -84,6 +84,8 @@ export interface AgentSessions {
   attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
   /** Merkt das Konto einer Session, die über das Start-Terminal begann (mehrere-konten/04). */
   noteStarted?(attachId: AttachId, account: string | undefined): void
+  /** Das Konto einer gelisteten Session von Claude (mehrere-konten/09); `undefined`: keine von Claude oder unbekannt. */
+  accountOf?(sessionId: SessionId): string | undefined
   /**
    * Die Zugangsprüfung vor einem Start über `attach` (mehrere-konten/04), im Konto der Session; siehe
    * `CliCalls.checkStart`.

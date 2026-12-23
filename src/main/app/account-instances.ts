@@ -6,6 +6,7 @@
 import { messages } from '../../shared/i18n/current'
 import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AccountPlace } from '../ports/agent-cli'
+import type { AccountQuota } from '../ports/account-quota'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -23,10 +24,11 @@ export interface AccountInstances extends Disposable {
 }
 
 export function createAccountInstances(
-  providers: Pick<ProviderRegistry, 'register' | 'unregister'>,
+  providers: Pick<ProviderRegistry, 'register' | 'unregister' | 'quota'>,
   status: () => ClaudeStatus,
   agentFor?: (account: AccountPlace) => AccountAgent,
-  chatFor?: (account: AccountPlace) => NativeAgentProvider & Disposable
+  chatFor?: (account: AccountPlace) => NativeAgentProvider & Disposable,
+  quotaFor?: (id: string) => AccountQuota
 ): AccountInstances {
   const live = new Map<string, { agent: AccountAgent; chat: (NativeAgentProvider & Disposable) | undefined }>()
 
@@ -36,10 +38,12 @@ export function createAccountInstances(
     const chat = chatFor?.(account)
     if ('reason' in providers.register(backgroundInstance(agent, status, chat)))
       throw new Error(messages().failures.providerRegistry.invalid)
+    if (quotaFor) providers.quota.add(quotaFor(account.id))
     live.set(account.id, { agent, chat })
   }
   function drop(id: string): void {
     providers.unregister(id)
+    providers.quota.remove(id)
     live.get(id)?.chat?.dispose()
     live.delete(id)
   }

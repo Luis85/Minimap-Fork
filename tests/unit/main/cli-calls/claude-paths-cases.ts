@@ -45,7 +45,7 @@ export async function inAccount(folder: string, run: () => Promise<unknown>): Pr
     access = first
   }
 }
-const gate: AccountGate = { accessOf: () => access, admit: () => undefined }
+const gate: AccountGate = { accessOf: () => access, admit: () => undefined, readable: () => true }
 const cliCallsOn: typeof callsOn = (...parts) => {
   // Hier zählt nur der Aufruf: Die Zugangsprüfung vor dem Start prüft `claude-account`.
   const { checkStart: _check, ...calls } = accountCalls(callsOn(...parts), gate, 'konto')

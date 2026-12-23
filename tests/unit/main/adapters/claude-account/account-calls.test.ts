@@ -29,7 +29,11 @@ function harness(access: ReturnType<AccountGate['accessOf']>, answer: object = k
     })),
     terminal: vi.fn<NonNullable<AgentCli['terminal']>>(() => ({ file: 'claude', args: [], env: {}, startMarker: null }))
   }
-  const calls = accountCalls(launchCliCalls(cli, stored), { accessOf: () => state.access, admit }, 'claude:arbeit')
+  const calls = accountCalls(
+    launchCliCalls(cli, stored),
+    { accessOf: () => state.access, admit, readable: () => true },
+    'claude:arbeit'
+  )
   return { state, calls, cli, admit }
 }
 
@@ -143,6 +147,6 @@ it('vor dem Register liest nur das erste Konto, und keins startet', () => {
   const accounts = claudeAccounts()
   const plain = launchCliCalls({ spawn: vi.fn() })
   expect(accounts.calls(plain, 'claude').admit?.('x')).toBe('account-missing')
-  accounts.bind({ accessOf: () => first, admit: () => undefined })
+  accounts.bind({ accessOf: () => first, admit: () => undefined, readable: () => true })
   expect(accounts.calls(plain, 'claude').admit?.('x')).toBeUndefined()
 })

@@ -1,6 +1,9 @@
-import { it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { createQuotaService } from '@src/main/providers/quota'
 import { targets } from '@src/shared/provider-settings'
+import { instanceId } from '@src/shared/sessions/provider-target'
+import type { QuotaWindow } from '@src/shared/provider-quota'
+import { parse } from 'valibot'
 
 const claude = targets.background.instanceId
 const codex = targets.chat.instanceId
@@ -17,12 +20,11 @@ it('startet vor dem ersten Chat, teilt laufende Abfragen und sperrt deaktivierte
     () => []
   )
   const start = service.start()
-  expect(read).toHaveBeenCalledTimes(1)
   expect(await service.ids()).toEqual([codex])
-  expect(await service.read(codex, true)).toEqual({ instanceId: codex, source: 'account', windows: [window] })
+  expect(await service.read(codex, 'now')).toEqual({ instanceId: codex, source: 'account', windows: [window] })
   await start
-  await service.read(claude, true)
-  await service.read(codex, false)
+  await service.read(claude, 'now')
+  await service.read(codex, 'cached')
   expect(read).toHaveBeenCalledTimes(1)
   service.dispose()
 })
@@ -35,7 +37,7 @@ it('hält die Modellgruppen der zusätzlich installierten CLI getrennt von Start
   )
   const ids = await service.ids()
   expect(ids).toEqual(['antigravity'])
-  expect((await service.read(ids[0]!, false)).windows).toEqual([window])
+  expect((await service.read(ids[0]!, 'cached')).windows).toEqual([window])
   service.dispose()
 })
 it('lässt andere Anbieter bei einer hängenden Abfrage antworten und bricht beim Beenden ab', async () => {
@@ -53,8 +55,8 @@ it('lässt andere Anbieter bei einer hängenden Abfrage antworten und bricht bei
     () => [codex, claude],
     () => [window]
   )
-  const pending = service.read(codex, false)
-  expect((await service.read(claude, false)).source).toBe('chat')
+  const pending = service.read(codex, 'cached')
+  expect((await service.read(claude, 'cached')).source).toBe('chat')
   service.dispose()
   expect((await pending).source).toBe('unavailable')
 })
@@ -70,12 +72,150 @@ it('aktualisiert auf Wunsch und verwirft zurückgesetzte Zeitfenster', async () 
     )
     await service.start()
     clock.mockReturnValue(4000)
-    await service.read(codex, true)
+    await service.read(codex, 'now')
     expect(read).toHaveBeenCalledTimes(2)
     clock.mockReturnValue(5500)
-    expect((await service.read(codex, false)).windows).toEqual([])
+    expect((await service.read(codex, 'cached')).windows).toEqual([])
     service.dispose()
   } finally {
     clock.mockRestore()
   }
+})
+
+describe('Je Konto (mehrere-konten/09)', () => {
+  const work = parse(instanceId, 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11')
+  const other = parse(instanceId, 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c12')
+  const now = 1_000_000
+  const at = (used: number, resetsAt: number | null = null) => ({ used, minutes: 300, resetsAt, reportedAt: now })
+  afterEach(() => void vi.useRealTimers())
+
+  function setup(chat: () => QuotaWindow[] = () => []) {
+    vi.useFakeTimers({ now })
+    const targeted = [claude, codex, work]
+    const first = vi.fn(async (): Promise<QuotaWindow[]> => [at(10)])
+    const second = vi.fn(async (_signal: AbortSignal): Promise<QuotaWindow[]> => [at(90, now + 1000)])
+    const service = createQuotaService(
+      [{ id: claude, read: first }],
+      () => true,
+      () => targeted,
+      chat
+    )
+    service.add({ id: work, read: second })
+    return { service, first, second, targeted }
+  }
+
+  it('hält jedes Konto mit eigener Quelle und eigenem Zwischenspeicher, ohne Summe', async () => {
+    const { service, first, second } = setup()
+    await service.start()
+    expect(await service.read(claude, 'cached')).toEqual({ instanceId: claude, source: 'account', windows: [at(10)] })
+    expect((await service.read(work, 'cached')).windows).toEqual([at(90, now + 1000)])
+    vi.setSystemTime(now + 3000)
+    await service.read(work, 'now')
+    expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 2])
+  })
+
+  it('nennt die Konten beieinander in der Reihenfolge ihres Eintragens', async () => {
+    const { service, targeted } = setup()
+    targeted.push(other)
+    expect(await service.ids()).toEqual([claude, work, other, codex])
+  })
+
+  it('startet die Konten nacheinander; ein scheiterndes hält das nächste nicht auf', async () => {
+    const { service, first, second } = setup()
+    let fail = (_error: Error) => {}
+    first.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    const start = service.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(first).toHaveBeenCalledOnce()
+    expect(second).not.toHaveBeenCalled()
+    fail(new Error('kaputt'))
+    await start
+    expect((await service.read(work, 'cached')).source).toBe('account')
+    expect((await service.read(claude, 'cached')).source).toBe('unavailable')
+  })
+
+  it('verwirft Stand und späte Antwort eines entfernten Kontos', async () => {
+    let chats: QuotaWindow[] = []
+    const { service, second, targeted } = setup(() => chats)
+    let answer = (_windows: QuotaWindow[]) => {}
+    second.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const pending = service.read(work, 'cached')
+    await vi.advanceTimersByTimeAsync(0)
+    // Auch eine letzte Chatmeldung seines Anbieters zählt nicht mehr.
+    chats = [at(50)]
+    service.remove(work)
+    expect(second.mock.calls[0]?.[0].aborted).toBe(true)
+    answer([at(100)])
+    expect(await pending).toEqual({ instanceId: work, source: 'unavailable', windows: [] })
+    chats = []
+    targeted.pop()
+    expect(service.lastWindows(work)).toEqual([])
+    expect((await service.read(work, 'now')).source).toBe('unavailable')
+    expect(second).toHaveBeenCalledOnce()
+  })
+
+  it('startet eine wartende Abfrage nach dem Entfernen nicht mehr', async () => {
+    const { service, first, second } = setup()
+    let answer = (_windows: QuotaWindow[]) => {}
+    first.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const start = service.start()
+    service.remove(work)
+    answer([])
+    await start
+    expect(second).not.toHaveBeenCalled()
+  })
+
+  it('liest nach einem Turn nur dessen Konto und höchstens einmal je Minute', async () => {
+    const { service, first, second } = setup()
+    service.turnEnded(work)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(second, 'vor dem Start, etwa ohne Fenster').not.toHaveBeenCalled()
+    second.mockImplementation(async () => [at(90)])
+    await service.start()
+    await vi.advanceTimersByTimeAsync(59_000)
+    service.turnEnded(work)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(second).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    service.turnEnded(work)
+    await vi.advanceTimersByTimeAsync(0)
+    expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 2])
+  })
+
+  it('behält das zuletzt gelesene resetsAt nach Ablauf und nach einer leeren Antwort', async () => {
+    const { service, second } = setup()
+    await service.read(work, 'cached')
+    second.mockResolvedValue([])
+    vi.setSystemTime(now + 5000)
+    expect(await service.read(work, 'cached')).toEqual({ instanceId: work, source: 'unavailable', windows: [] })
+    expect(second).toHaveBeenCalledTimes(2)
+    expect(service.lastWindows(work)).toEqual([at(90, now + 1000)])
+    expect(service.lastWindows(claude)).toEqual([])
+  })
+
+  it('nennt das Limit je Konto bis zum Zurücksetzen, auch wenn die nächste Abfrage scheitert', async () => {
+    const { service, second } = setup()
+    second.mockResolvedValueOnce([at(100, now + 9000)]).mockResolvedValue([])
+    expect(await service.read(work, 'cached')).toMatchObject({ limit: { until: now + 9000 } })
+    expect(await service.read(claude, 'cached')).not.toHaveProperty('limit')
+    vi.setSystemTime(now + 3000)
+    await service.read(work, 'now')
+    expect(service.limitOf(work)).toEqual({ until: now + 9000 })
+    vi.setSystemTime(now + 9000)
+    expect(service.limitOf(work)).toBeUndefined()
+  })
+
+  it('merkt auch das Limit aus einer Chatmeldung, je Instanz', async () => {
+    const report = { ...at(100, now + 9000), reportedAt: now + 1 }
+    const { service } = setup()
+    expect(service.limitOf(work)).toBeUndefined()
+    const chats = createQuotaService(
+      [],
+      () => true,
+      () => [claude, work],
+      (id) => (id === work ? [report] : [])
+    )
+    expect(await chats.read(work, 'cached')).toMatchObject({ source: 'chat', limit: { until: now + 9000 } })
+    expect(chats.limitOf(claude)).toBeUndefined()
+  })
 })

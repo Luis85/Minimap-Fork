@@ -7,8 +7,10 @@
  * Die Liste nennt aus weiteren Konten nur solche Sessions. Alle übrigen Sessions eines Kontos und seine Transkripte
  * liest erst mehrere-konten/03.
  */
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { isFurtherAccount } from '../../shared/accounts/instance'
 import { refusalFailure } from '../../shared/cli-calls/refusal'
+import type { SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentSessions, BackgroundTurnControl, SessionResult } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
@@ -37,6 +39,8 @@ function boundAccounts(store: AccountBindings) {
 
 export function accountSessions(first: AgentSessions, agentOf: AgentOf, store: AccountBindings): AgentSessions {
   const bound = boundAccounts(store)
+  /** Was die letzte Liste des ersten Kontos nannte. */
+  let firstIds: ReadonlySet<SessionId> = new Set()
   /** Die Sessions des Kontos; ohne Konto das erste, bei einem entfernten `undefined`. */
   const of = (account: string | undefined) =>
     account && isFurtherAccount(account) ? agentOf(account)?.sessions : first
@@ -54,13 +58,18 @@ export function accountSessions(first: AgentSessions, agentOf: AgentOf, store: A
     for (const { sessionId } of own) bound.add(sessionId, account)
     return own
   }
+  async function firstAgents(options: Parameters<AgentSessions['listAgents']>[0]) {
+    const listed = await first.listAgents(options)
+    if (listed.ok) firstIds = new Set(listed.value.map(({ sessionId }) => sessionId))
+    return listed
+  }
   async function listAgents(
     options?: Parameters<AgentSessions['listAgents']>[0]
   ): Promise<SessionResult<ListedAgent[]>> {
     const accounts = [...bound.accounts()]
-    if (!accounts.length) return first.listAgents(options)
+    if (!accounts.length) return firstAgents(options)
     const [own, ...others] = await Promise.all([
-      first.listAgents(options),
+      firstAgents(options),
       ...accounts.map((account) => boundAgents(account, options))
     ])
     return own.ok ? { ok: true, value: [...own.value, ...others.flat()] } : own
@@ -81,6 +90,7 @@ export function accountSessions(first: AgentSessions, agentOf: AgentOf, store: A
     noteStarted(attachId, account) {
       if (account && isFurtherAccount(account)) bound.add(attachId, account)
     },
+    accountOf: (sessionId) => bound.of(sessionId) ?? (firstIds.has(sessionId) ? FIRST_ACCOUNT.id : undefined),
     async startInBackground(input, ...rest) {
       const sessions = of(input.account)
       if (!sessions) return missing()

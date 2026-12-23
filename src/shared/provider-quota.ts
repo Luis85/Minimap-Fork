@@ -9,10 +9,20 @@ export const quotaWindow = v.object({
   reportedAt: v.number()
 })
 export type QuotaWindow = v.InferOutput<typeof quotaWindow>
-export const quotaRequest = v.object({ instanceId, force: v.boolean() })
+/**
+ * Wie alt ein Ergebnis sein darf: `cached` nach den Regeln des Zwischenspeichers, `recent` höchstens eine Minute (ein
+ * Turn endete, der Startdialog ging auf; mehrere-konten/09), `now` neu gelesen („Aktualisieren“).
+ */
+const quotaAge = v.picklist(['cached', 'recent', 'now'])
+export type QuotaAge = v.InferOutput<typeof quotaAge>
+export const quotaRequest = v.object({ instanceId, age: quotaAge })
+/** Das Konto ist am Limit; `until` in Millisekunden seit 1970, wenn der Anbieter den Zeitpunkt nennt. */
+const accountLimit = v.object({ until: v.exactOptional(v.number()) })
+export type AccountLimit = v.InferOutput<typeof accountLimit>
 export const providerQuota = v.object({
   instanceId,
   source: v.picklist(['account', 'chat', 'unavailable']),
-  windows: v.array(quotaWindow)
+  windows: v.array(quotaWindow),
+  limit: v.exactOptional(accountLimit)
 })
 export type ProviderQuota = v.InferOutput<typeof providerQuota>

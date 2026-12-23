@@ -50,6 +50,14 @@ describe('Lokale Anbietereinstellungen', () => {
       expect(update).not.toHaveBeenCalled()
     }
   )
+  it('schaltet mit Claude auch jedes weitere Konto ab (mehrere-konten/09)', () => {
+    const { preferences } = setup()
+    const work = parse(providerTarget, { instanceId: 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11', kind: 'native' })
+    expect(preferences.active(work.instanceId)).toBe(true)
+    preferences.save(root, { ...initial, primary: chat, disabled: [primary.instanceId], confirm: true })
+    expect(preferences.active(work.instanceId)).toBe(false)
+    expect(preferences.enabled(work)).toBe(false)
+  })
   it('lässt einen alten Entwurf im zweiten Fenster keine neuere Sperre überschreiben', () => {
     const { preferences } = setup()
     const first = { ...initial, policy: { trusted: false }, disabled: [chat.instanceId], confirm: true }
