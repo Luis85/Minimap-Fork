@@ -121,6 +121,36 @@ describe('Wörter', () => {
     expect(splitWords('--add-dir "../mit leer" \'x y\' --flag')).toEqual(['--add-dir', '../mit leer', 'x y', '--flag'])
     expect(splitWords(joinWords(['a b', '', '--c']))).toEqual(['a b', '', '--c'])
   })
+
+  it.each([
+    ['-c \'x="a b"\'', ['-c', 'x="a b"']],
+    ['--flag="a b" --x=\'c d\'', ['--flag=a b', '--x=c d']],
+    ['--dir C:\\Mein\\Ordner\\ "C:\\Mit Leer\\"', ['--dir', 'C:\\Mein\\Ordner\\', 'C:\\Mit Leer\\']],
+    ['a""b "" \'\'', ['ab', '', '']],
+    ['5" don\'t', ['5"', "don't"]],
+    ['  ', []]
+  ])('trennt %s wie eine Shell, den Rückstrich wörtlich', (typed, expected) => {
+    expect(splitWords(typed)).toEqual(expected)
+  })
+
+  it.each([
+    ['x="a b"', `'x="a b"'`],
+    ["it's", `"it's"`],
+    ['--add-dir', '--add-dir'],
+    ['C:\\a\\b', 'C:\\a\\b'],
+    [`"a'`, `'"'"a'"`]
+  ])('schreibt das Wort %s als %s', (word, typed) => {
+    expect(joinWords([word])).toBe(typed)
+  })
+
+  it('ergibt jede Folge aus Buchstabe, Leerraum, Anführungszeichen, Rückstrich und = wieder', () => {
+    const signs = ['a', ' ', '"', "'", '\\', '=']
+    let words = ['']
+    for (let length = 0; length < 4; length++)
+      words = ['', ...words.flatMap((word) => signs.map((sign) => word + sign))]
+    for (const word of words) expect(splitWords(joinWords([word, 'x', word])), word).toEqual([word, 'x', word])
+    expect(splitWords(joinWords(words))).toEqual(words)
+  })
 })
 
 describe('Zeilen der Zusatzvariablen (Q22)', () => {

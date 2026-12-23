@@ -113,16 +113,30 @@ export function shownWord(word: string): string {
   return "'" + word.replaceAll("'", "'\\''") + "'"
 }
 
-/** Trennt die Eingabe der Zusatzargumente in Wörter; Anführungszeichen halten Leerraum zusammen. */
-export function splitWords(text: string): string[] {
-  const words: string[] = []
-  for (const match of text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) words.push(match[1] ?? match[2] ?? match[3] ?? '')
-  return words
+/**
+ * Trennt die Eingabe der Zusatzargumente in Wörter. Anführungszeichen halten Leerraum zusammen, auch mitten im Wort
+ * (`--flag="a b"`), und fallen weg; eines ohne Gegenstück bleibt stehen. Der Rückstrich ist ein Zeichen wie jedes
+ * andere, damit Windows-Pfade sich ohne Verdoppeln tippen lassen.
+ */
+export const splitWords = (text: string): string[] =>
+  (text.match(/(?:"[^"]*"|'[^']*'|\S)+/g) ?? []).map((word) =>
+    word.replace(/"([^"]*)"|'([^']*)'/g, (_quoted, double?: string, single?: string) => double ?? single ?? '')
+  )
+
+/** Ein Wort in der Eingabe: so wie es ist, sonst in den Anführungszeichen, die es nicht enthält. */
+function typedWord(word: string): string {
+  if (/^[^\s"']+$/.test(word)) return word
+  if (!word.includes('"')) return `"${word}"`
+  if (!word.includes("'")) return `'${word}'`
+  // Mit beiden: Stücke in doppelten, die doppelten selbst in einfachen Anführungszeichen.
+  return word
+    .split('"')
+    .map((part) => part && `"${part}"`)
+    .join(`'"'`)
 }
 
 /** Die Wörter zurück in die Eingabe, so dass `splitWords` sie wieder ergibt. */
-export const joinWords = (words: readonly string[]): string =>
-  words.map((word) => (word === '' || /\s/.test(word) ? `"${word}"` : word)).join(' ')
+export const joinWords = (words: readonly string[]): string => words.map(typedWord).join(' ')
 
 /** Eine gespeicherte Zusatzvariable, wie das Fenster sie bekommt: geheime ohne Wert (Q22). */
 export type ShownVariable = { name: string; value: string } | { name: string; secret: true; set: boolean }

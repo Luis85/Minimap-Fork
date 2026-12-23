@@ -112,6 +112,17 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
     expect(paths['claude.chat']?.extra).toEqual(['--add-dir', '../docs'])
   })
 
+  it('lässt gespeicherte Wörter mit Anführungszeichen bei einer weiteren Eingabe, wie sie sind', async () => {
+    const saved = ['--agents', '{"a": "b c"}', 'C:\\Mit Leer\\']
+    const { wrapper, paths } = await section({ 'claude.chat': { extra: saved } })
+    const input = wrapper.get<HTMLInputElement>('.call-extra-input')
+    expect(input.element.value).toBe(`--agents '{"a": "b c"}' "C:\\Mit Leer\\"`)
+    await input.setValue(input.element.value + ' --notiz')
+    await wrapper.get('.call-extra').trigger('submit')
+    await flushPromises()
+    expect(paths['claude.chat']?.extra).toEqual([...saved, '--notiz'])
+  })
+
   it('nennt eine Variable, die der Weg nicht kennt, als Wort am Zusatzargument (Q26)', async () => {
     const { wrapper } = await section({ 'claude.probe': { extra: ['--notiz', '{{projekt}}'] } })
     await choosePath(wrapper, 'claude.probe')
