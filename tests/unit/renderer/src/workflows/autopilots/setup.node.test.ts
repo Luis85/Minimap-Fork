@@ -183,6 +183,28 @@ describe('Entfernen', () => {
     expect((await items()).find(({ version }) => !version)?.archived).toBe(true)
   })
 
+  it('gibt den Namen frei: Neu einrichten geht beliebig oft und behält den angezeigten Namen', async () => {
+    const { ports, state, only, items } = setup()
+    for (const file of ['Prüfen.bpmn', 'Prüfen 2.bpmn', 'Prüfen 3.bpmn']) {
+      expect(await createAutopilot(ports, form, shown)).toMatchObject({ ok: true })
+      expect(await only()).toMatchObject({ state: 'waiting', entry: { name: 'Prüfen' }, draft: { file } })
+      // Solange er da ist, bleibt sein Name vergeben, gleich wie seine Datei heißt.
+      expect(await createAutopilot(ports, form, shown)).toMatchObject({ problem: { problem: { reason: 'exists' } } })
+      done(await removeAutopilot(ports, await only()))
+    }
+    expect(state.entries).toEqual([])
+    expect((await items()).filter(({ version }) => !version)).toHaveLength(3)
+  })
+
+  it('gibt den Namen auch zum Umbenennen frei', async () => {
+    const { ports, only, change } = setup()
+    done(await createAutopilot(ports, form, shown))
+    done(await removeAutopilot(ports, await only()))
+    done(await createAutopilot(ports, { ...form, name: 'Anders' }, shown))
+    expect(await change({ name: 'Prüfen' })).toMatchObject({ ok: true })
+    expect(await only()).toMatchObject({ entry: { name: 'Prüfen' }, draft: { file: 'Prüfen 2.bpmn' } })
+  })
+
   it('geht auch ohne Entwurf', async () => {
     const { ports, library, list, only } = setup()
     done(await createAutopilot(ports, form, shown))

@@ -8,7 +8,7 @@ import type { RunReason } from '../../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { validateWorkflow } from '../../../../shared/workflows/validation'
-import { workflowFile, type Entry } from '../../../../shared/workflows/autopilots/library'
+import { freeFile, workflowFile, type Entry } from '../../../../shared/workflows/autopilots/library'
 import {
   buildDefinition,
   nextVersion,
@@ -18,7 +18,10 @@ import {
 import type { Autopilot } from '../../../../shared/workflows/autopilots/list'
 import { agreed, liveRights, type ShownRight } from './rights'
 
-type Library = Pick<MinimapApi['workflows'], 'archive' | 'create' | 'open' | 'publish' | 'remove' | 'rename' | 'save'>
+type Library = Pick<
+  MinimapApi['workflows'],
+  'archive' | 'create' | 'list' | 'open' | 'publish' | 'remove' | 'rename' | 'save'
+>
 interface SetupPorts {
   readonly workflows: Library
   readonly workflowRuns: Pick<MinimapApi['workflowRuns'], 'activate' | 'deactivate' | 'preview'>
@@ -68,16 +71,25 @@ async function enable(
 
 const baseOf = ({ file, revision }: Pick<WorkflowDocument, 'file' | 'revision'>) => ({ file, revision })
 
+/** Eine freie Datei für den Namen; ein entfernter Autopilot gibt seinen wieder frei. */
+async function fileFor(library: Library, name: string): Promise<{ file: string } | SetupProblem> {
+  const listing = await library.list()
+  if ('reason' in listing) return inLibrary(listing)
+  const free = freeFile(name, listing)
+  if ('file' in free) return free
+  return free.reason === 'invalid' ? { kind: 'name' } : inLibrary({ entry: name, reason: 'exists' })
+}
+
 /** Ein eigener Workflow aus Vorlage oder gewählter Fassung. Lässt er sich nicht veröffentlichen, bleibt keiner zurück. */
 export async function createAutopilot(
   ports: SetupPorts,
   form: AutopilotForm,
   shown: readonly ShownRight[]
 ): Promise<SetupOutcome> {
-  const file = workflowFile(form.name)
-  if (!file) return refused({ kind: 'name' })
+  const free = await fileFor(ports.workflows, form.name)
+  if ('kind' in free) return refused(free)
   const definition = buildDefinition(form, 'workflow-' + crypto.randomUUID())
-  const draft = await ports.workflows.create({ file, definition })
+  const draft = await ports.workflows.create({ file: free.file, definition })
   if ('reason' in draft) return refused(inLibrary(draft))
   const published = await ports.workflows.publish({ ...baseOf(draft), version: 'v1' })
   if ('reason' in published) {
@@ -129,8 +141,9 @@ async function prepareDraft(
   published: WorkflowDefinition,
   next: WorkflowDefinition
 ): Promise<Prepared | SetupProblem> {
-  const file = next.name === published.name && entry ? entry.file : workflowFile(next.name)
-  if (!file) return { kind: 'name' }
+  const free = next.name === published.name && entry ? entry : await fileFor(library, next.name)
+  if ('kind' in free) return free
+  const { file } = free
   if (!entry) return newDraft(library, file, next)
   const before = await library.open({ file: entry.file })
   if ('reason' in before) return inLibrary(before)

@@ -11,7 +11,7 @@ import type { Refused } from '../../../shared/file-problem'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import { withAgent } from '../../../shared/workflows/autopilots/agent'
 import { buildDefinition, missingFields, startFields, withInputs } from '../../../shared/workflows/autopilots/form'
-import { usableWorkflows, workflowFile } from '../../../shared/workflows/autopilots/library'
+import { freeFile, usableWorkflows } from '../../../shared/workflows/autopilots/library'
 import type { AutopilotProposal, EventTrigger } from '../../../shared/workflows/autopilots/proposal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { isCoreName } from '../../../shared/workflows/trigger-events'
@@ -61,14 +61,13 @@ async function sourceOf(
   return { source: { kind: 'workflow', id: entry.id }, definition: doc.definition }
 }
 
-/** Der Name wird zur Datei des Workflows; frei ist er, wenn dort noch keine liegt. */
+/** Der Name wird zur Datei des Workflows; frei ist er nach derselben Regel wie beim Einrichten (`freeFile`). */
 async function nameProblem(name: string, library: Library): Promise<ProposalReason | undefined> {
-  const file = workflowFile(name)?.toLowerCase()
-  if (!file) return 'invalid-name'
   const listing = await library.list()
   if ('reason' in listing) return 'unavailable'
-  const files = [...listing.items.map((item) => item.file), ...listing.problems.map(({ entry }) => entry)]
-  return files.some((taken) => taken.toLowerCase() === file) ? 'name-taken' : undefined
+  const free = freeFile(name, listing)
+  if ('file' in free) return undefined
+  return free.reason === 'taken' ? 'name-taken' : 'invalid-name'
 }
 
 /** Die Umgebung setzt der Auslöser selbst; ein Filter darauf passt nie zu etwas anderem. */

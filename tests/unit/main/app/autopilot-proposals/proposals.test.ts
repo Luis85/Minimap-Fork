@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
 import { buildDefinition } from '@src/shared/workflows/autopilots/form'
 import { MOST_PROPOSALS } from '@src/shared/workflows/autopilots/limits'
-import { workflow } from '@tests/support/autopilot-world'
+import { done, workflow } from '@tests/support/autopilot-world'
 import { codex, elsewhere, gemini, onMoved, ours, proposalHarness, template } from './harness'
 
 const own = { name: 'Abnahme', template: 'pruefen' }
@@ -89,6 +89,16 @@ describe('Vorschlagen', () => {
     expect(await all.propose({ name: 'Bau', workflow: 'bau' })).toMatchObject(refusal('name-taken'))
     await all.answer('autopilots.withdraw', { proposal })
     expect({ on: all.activations(), files: [...all.files.contents()] }).toEqual(before)
+  })
+
+  it('schlägt den Namen eines entfernten Autopiloten wieder vor', async () => {
+    const all = proposalHarness()
+    await all.publish(workflow('Bau', onMoved))
+    expect(await all.propose({ ...own, name: 'Bau' })).toMatchObject(refusal('name-taken'))
+    const draft = done(await all.library.open({ file: 'Bau.bpmn' }))
+    done(await all.library.archive({ file: draft.file, revision: draft.revision, archived: true }))
+    await all.proposed({ ...own, name: 'Bau' })
+    expect(await all.listed()).toMatchObject([{ name: 'Bau' }])
   })
 
   it('ersetzt mit `proposal` den eigenen und zählt die Fassung hoch', async () => {
