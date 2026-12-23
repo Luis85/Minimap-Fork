@@ -10,6 +10,7 @@ import { stat } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import { codexProbeValues } from '../../../shared/cli-calls/codex'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { composeProbe } from '../../../shared/cli-calls/probe'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { overridesNeedTemplate, withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
 import type { CallPlan, CallRequest, CliCallReason, PathOverrides } from '../../../shared/cli-calls/types'
@@ -26,7 +27,7 @@ export const codexProbe = (
   values: CallRequest['values'],
   env?: Record<string, string>,
   overrides: PathOverrides = {}
-): Composed => composeCall('codex.probe', overrides, { values, ...(env && { env }) })
+): Composed => composeProbe('codex', values, overrides, env)
 
 const helpCache = new Map<string, string>()
 

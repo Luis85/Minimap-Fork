@@ -13,9 +13,9 @@ import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
 import { agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import { codexProbeValues } from '../../../shared/cli-calls/codex'
-import { composeCall } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import { PROBE_PATHS, type ProgramProvider } from '../../../shared/cli-calls/overrides'
+import type { ProgramProvider } from '../../../shared/cli-calls/overrides'
+import { composeProbe } from '../../../shared/cli-calls/probe'
 import type { CallValues, PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentPrograms } from '../../ports/agent-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
@@ -80,9 +80,6 @@ async function search(platform: ProgramPlatform, provider: 'codex' | 'antigravit
  * (Vorschau = Start; bei Claude auch `safe-mode`, Q29). Die Hilfe von Codex ist die seines Unterbefehls: `codex --help`
  * für das Terminal, sonst `codex app-server --help` (Q14).
  */
-function probeOf(provider: ProgramProvider, values: CallValues, overrides: PathOverrides) {
-  return composeCall(PROBE_PATHS[provider], overrides, { values })
-}
 const versionValues = (provider: ProgramProvider): CallValues => {
   if (provider === 'claude') return { version: 'present' }
   return provider === 'codex' ? codexProbeValues('version') : agyProbeValues('version')
@@ -107,7 +104,7 @@ function launchOf(provider: ProgramProvider, file: string, id: PlatformId, args:
 async function runProbe(
   provider: ProgramProvider,
   file: string,
-  probe: ReturnType<typeof probeOf>,
+  probe: ReturnType<typeof composeProbe>,
   id: PlatformId
 ): Promise<string | undefined> {
   const launch = 'reason' in probe ? undefined : launchOf(provider, file, id, probe.args)
@@ -132,9 +129,9 @@ export function agentPrograms(platform: ProgramPlatform, home: () => string = ho
       return file && (await isProgram(file, platform.id)) ? { file } : undefined
     },
     version: (provider, file, overrides = {}) =>
-      runProbe(provider, file, probeOf(provider, versionValues(provider), overrides), platform.id),
+      runProbe(provider, file, composeProbe(provider, versionValues(provider), overrides), platform.id),
     help: (provider, file, path, overrides = {}) =>
-      runProbe(provider, file, probeOf(provider, helpValues(provider, path), overrides), platform.id),
+      runProbe(provider, file, composeProbe(provider, helpValues(provider, path), overrides), platform.id),
     async identity(file) {
       const info = await stat(file).catch(() => undefined)
       return info?.isFile() ? JSON.stringify([file, info.ino, info.size, info.mtimeMs, info.ctimeMs]) : undefined

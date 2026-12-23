@@ -23,10 +23,12 @@ export function codexQuota(
   file: string,
   signal: AbortSignal,
   system: PlatformId,
-  overrides: PathOverrides = {}
+  overrides: PathOverrides = {},
+  /** Die Abweichungen von `codex.probe` für die Probe `--help` vor einem Aufruf mit Zusatzargumenten. */
+  probe: PathOverrides = {}
 ): Promise<QuotaWindow[]> {
   const input = { kind: 'rpc-items', value: requests } as const
-  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, system)
+  const plan = codexCall('codex.quota', file, { values: {}, input, overrides }, system, { probe })
   return plan instanceof Promise ? plan.then((ready) => read(file, ready, signal)) : read(file, plan, signal)
 }
 

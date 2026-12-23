@@ -17,6 +17,7 @@
  * Er nimmt Branch und Basis nur aus dem Kontext des Aufrufers (`fillStartInput`).
  */
 import { composeCall } from '../../shared/cli-calls/compose'
+import { composeProbe } from '../../shared/cli-calls/probe'
 import { inheritance } from '../../shared/cli-calls/environment'
 import { effectiveProfile, withProfileSource } from '../../shared/cli-calls/profile-overrides'
 import type {
@@ -81,11 +82,7 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
    */
   async function claudeHelp(): Promise<string | undefined> {
     const overrides = stored('claude.probe')
-    const probe = composeCall(
-      'claude.probe',
-      overrides,
-      withCallTemplate({ values: { help: 'present' }, overrides }, undefined)
-    )
+    const probe = composeProbe('claude', { help: 'present' }, overrides)
     if ('reason' in probe) return undefined
     let text = ''
     const options = { deadline: Date.now() + 10000, signal: AbortSignal.timeout(10000) }

@@ -77,7 +77,7 @@ export function accountQuotas(
       id: 'codex',
       async read(signal) {
         const file = await fileOf(locate, 'codex')
-        return file ? codexQuota(file, signal, system, stored('codex.quota')) : []
+        return file ? codexQuota(file, signal, system, stored('codex.quota'), stored('codex.probe')) : []
       }
     },
     {

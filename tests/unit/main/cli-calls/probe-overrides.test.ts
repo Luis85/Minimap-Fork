@@ -3,7 +3,7 @@
  * `claude.probe` (auch `safe-mode`, Q29), `codex.probe` und `antigravity.probe`, die Proben von Codex und `agy`.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
+import { createGeminiCli, type GeminiCliDeps } from '@src/main/adapters/gemini-provider/cli'
 import { codexProbe } from '@src/main/adapters/codex/call'
 import { createProgramLookup } from '@src/main/cli-calls'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
@@ -46,5 +46,23 @@ describe('Proben mit Abweichungen', () => {
     const cli = createGeminiCli({ findBinary: async () => '/opt/agy', run, stored })
     await cli.version()
     expect(run).toHaveBeenCalledWith('/opt/agy', expect.arrayContaining(['--quiet']), expect.anything())
+  })
+
+  it('Zusatzvariablen von antigravity.probe gelten bei Anmeldung, Modellen, Version und Hilfe (cli-aufrufe/46)', async () => {
+    const envs: Record<string, unknown> = {}
+    const run: NonNullable<GeminiCliDeps['run']> = async (_binary, args, options) => {
+      envs[args.at(-1)!] = options?.env
+      return { ok: true, stdout: 'Usage: agy --model', stderr: '', exitCode: 0 }
+    }
+    const probe: PathOverrides = { env: [{ name: 'HTTPS_PROXY', value: 'http://proxy' }] }
+    const stored = (path: string): PathOverrides => (path === 'antigravity.probe' ? probe : {})
+    const cli = createGeminiCli({ findBinary: async () => '/opt/agy', run, stored })
+    await cli.authStatus()
+    await cli.listModels()
+    await cli.version()
+    await cli.help()
+    expect(Object.keys(envs)).toHaveLength(4)
+    // Über der geerbten Umgebung, wie die Vorschau es zeigt.
+    for (const env of Object.values(envs)) expect(env).toEqual({ ...process.env, HTTPS_PROXY: 'http://proxy' })
   })
 })
