@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { onWindowNotice } from '../../frame/window-notices'
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
+import { useStartFocus } from '../../composables/use-start-focus'
 import { useStartOverviews } from '../../composables/use-start-overviews'
-import { focusNextEntry } from '../../menus/roving-focus'
 import { shortcutsFor } from '../../menus/shortcuts'
 import {
   ariaShortcut,
-  indexAfterForget,
   needYouCount,
   noEnvironments as listIsEmpty,
   overviewFailed as numbersMissing
@@ -57,7 +56,7 @@ const {
   },
   usable: () => useStartReportStore().markUsable(),
   loadOverviews: () => loadOverviews(),
-  changed: () => void restoreFocus()
+  changed: () => void focusAfterForget(takeFocusAfterForget())
 })
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
@@ -70,6 +69,11 @@ const notice = ref<WindowNotice>()
 const list = useTemplateRef<HTMLUListElement>('list')
 const createButton = useTemplateRef<HTMLButtonElement>('createButton')
 const notices = useTemplateRef<InstanceType<typeof StartNotices>>('notices')
+const { focusAfterForget, focusEntry, rememberEntry, refocus, moveFocus } = useStartFocus({
+  list,
+  createButton,
+  undoButton: () => notices.value?.undoButton
+})
 /** Öffnen, Entfernen und Rückgängig; scheitert etwas, steht ein Hinweis über der Liste, die Karten bleiben. */
 const {
   actionFailure,
@@ -127,42 +131,6 @@ onUnmounted(() => {
   dispose()
 })
 
-/** Die Einträge, die die Pfeiltasten der Reihe nach erreichen: Karten und das Entfernen fehlender Ordner. */
-function entries(): HTMLElement[] {
-  return Array.from(list.value?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])
-}
-
-/** Nach dem Entfernen bleibt die Tastatur in der Liste, beim letzten Eintrag geht sie zu „Rückgängig“. */
-async function restoreFocus(): Promise<void> {
-  const index = takeFocusAfterForget()
-  if (index === undefined) return
-  await nextTick()
-  const items = entries()
-  const target = items[indexAfterForget(index, items.length)] ?? notices.value?.undoButton
-  target?.focus()
-}
-
-/** Nach „Behalten …“ und „Löschen“ einer verwaisten, außer der Nutzer ist inzwischen woanders. */
-function focusEntry(index: number): void {
-  const active = document.activeElement
-  if (active && active !== document.body && !list.value?.contains(active)) return
-  const items = entries()
-  const target = items[indexAfterForget(index, items.length)] ?? createButton.value
-  target?.focus()
-}
-
-/** Der Eintrag, in dem die Tastatur zuletzt stand, auch auf einem seiner Knöpfe. */
-let lastEntry = 0
-function rememberEntry({ target }: FocusEvent): void {
-  lastEntry = Array.from(list.value?.children ?? []).indexOf((target as Element).closest('li')!)
-}
-
-/** Verschwand das Element mit dem Fokus, etwa der Knopf eines Hinweises, geht er zum letzten Eintrag zurück. */
-async function refocus(): Promise<void> {
-  await nextTick()
-  if (document.activeElement === document.body) focusEntry(lastEntry)
-}
-
 function closeNotice(): void {
   notice.value = undefined
   void refocus()
@@ -171,11 +139,6 @@ function closeNotice(): void {
 function closeFailure(): void {
   actionFailure.value = undefined
   void refocus()
-}
-
-/** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
-function moveFocus(event: KeyboardEvent): void {
-  focusNextEntry(event, entries(), document.activeElement as HTMLElement)
 }
 </script>
 
