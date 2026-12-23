@@ -3,7 +3,8 @@
  * Der vertrauenswürdige App-Rahmen einer Custom-Seite (agent-driven-interactions/04, bedienung.md, Q53): Kopf mit Titel,
  * Herkunft, Statuswort und Fassung, in der Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
  * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen schickt ihn. Über der Fläche des Gastes
- * liegt nichts aus der App: Die native Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein
+ * liegt nichts aus der App: Die native Ansicht des Gastes stünde darüber. Unter dem Whiteboard steht dort ihr Bild
+ * (`use-interaction-freeze.ts`). Ein Kurztyp hat keinen Gast: Sein Baustein
  * (`QuickBlock`, Ticket 11, Q89) steht in derselben Fläche, mit Kopf, Fuß, Sperre, Rückweg und Prüfung (Ticket 17).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -12,6 +13,7 @@ import { shownInFrame, type FrameItem } from '../../../../shared/interactions/fr
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
+import { useInteractionFreeze } from '../../composables/use-interaction-freeze'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
 import { hasDraft, previewOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
@@ -90,10 +92,15 @@ const technicalShown = computed(() => showTechnical.value && Boolean(technical.v
 const writingOwn = computed(() => writing.value && open.value)
 const stopHere = computed(() => Boolean(tabId.value) && !elsewhere.value)
 
+const showing = computed(() => !props.hidden && !loading.value)
+const { image, concealed } = useInteractionFreeze(surfaceElement, {
+  interactionId: () => props.item.interactionId,
+  guest: () => (showing.value && tabId.value) || undefined
+})
 useGuestBounds(
   surfaceElement,
   () => tabId.value || undefined,
-  () => !props.hidden && !loading.value,
+  () => showing.value && !concealed.value,
   () => ++generation,
   () => undefined,
   ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
@@ -172,6 +179,7 @@ function mainShortcut(event: KeyboardEvent): void {
       <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
+      <img v-else-if="image" class="frozen" :src="image" :alt="t.interactions.feedback.pageImage" />
       <QuickBlock
         v-else-if="local && item.block"
         :item="item"
@@ -299,6 +307,12 @@ function mainShortcut(event: KeyboardEvent): void {
   min-height: 240px;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
+}
+
+.frozen {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Ein Baustein steht in der Fläche selbst; sie rollt, wenn er höher ist. */

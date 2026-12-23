@@ -35,9 +35,8 @@ const shown = computed(() =>
 )
 
 onMounted(async () => {
-  const frozen = await feedback.freeze(props.item.interactionId)
-  // Schon geschlossen: Das Auftauen kam vor dem Einfrieren an, darum hier noch einmal.
-  if (!alive) return feedback.thaw(props.item.interactionId)
+  const frozen = await feedback.freeze(props.item.interactionId, 'mark')
+  if (!alive) return
   if ('reason' in frozen) {
     failed.value = true
     return
@@ -49,7 +48,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   alive = false
   if (image.value) URL.revokeObjectURL(image.value)
-  feedback.thaw(props.item.interactionId)
+  feedback.thaw(props.item.interactionId, 'mark')
 })
 
 function pick(event: MouseEvent): void {

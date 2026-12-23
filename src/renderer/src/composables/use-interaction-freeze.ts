@@ -1,0 +1,75 @@
+/**
+ * Unter dem Whiteboard steht die Seite einer Interaktion als Bild (app-whiteboards/04): Die native Ansicht läge sonst
+ * über Zeichnung und Laserpunkt und nähme deren Klicks. Wie beim Browser-Tab (`use-guest-freeze.ts`), nur über den Rahmen
+ * der Interaktionen, dessen `freezeGuest` die Ansicht gleich mit verbirgt.
+ */
+import { nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
+import { createFreezer } from '../browser/freeze'
+import { useInteractionFeedbackStore } from '../stores/interaction-feedback'
+import { useWhiteboardStore } from '../stores/whiteboard'
+
+const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()))
+/** Ein Teiler meldet viele Größen; ein neues Bild kommt danach. */
+const RENEW_MS = 200
+
+export function useInteractionFreeze(
+  surface: Readonly<Ref<HTMLElement | null>>,
+  { interactionId, guest }: { interactionId: () => string; guest: () => string | undefined }
+) {
+  const feedback = useInteractionFeedbackStore()
+  const whiteboard = useWhiteboardStore()
+  const image = shallowRef<string>()
+  /** Ohne Bild ist die Ansicht verborgen. */
+  const concealed = shallowRef(false)
+
+  function show(jpeg: Uint8Array | undefined): void {
+    if (image.value) URL.revokeObjectURL(image.value)
+    image.value = jpeg && URL.createObjectURL(new Blob([jpeg.slice()], { type: 'image/jpeg' }))
+  }
+
+  /** Zu welcher Frage der eingefrorene Gast gehört; beim Auftauen zeigt der Rahmen vielleicht schon die nächste. */
+  const owners = new Map<string, string>()
+  const freezer = createFreezer({
+    async freeze(tabId) {
+      const owner = interactionId()
+      owners.set(tabId, owner)
+      // Erst muss ihr Rechteck gemeldet sein (`useGuestBounds`), sonst gibt es noch nichts aufzunehmen.
+      await nextTick()
+      const frozen = await feedback.freeze(owner, 'whiteboard')
+      return 'reason' in frozen ? { reason: 'failed' } : { frozenId: tabId, jpeg: frozen.jpeg }
+    },
+    hide: () => {},
+    thaw(tabId) {
+      feedback.thaw(owners.get(tabId) ?? interactionId(), 'whiteboard')
+      owners.delete(tabId)
+    },
+    conceal: () => (concealed.value = true),
+    reveal: () => (concealed.value = false),
+    show,
+    frame
+  })
+
+  watch(
+    () => (whiteboard.shown ? guest() : undefined),
+    (tabId) => void (tabId ? freezer.cover(tabId) : freezer.uncover()),
+    { immediate: true }
+  )
+
+  let renewal: ReturnType<typeof setTimeout> | undefined
+  let observer: ResizeObserver | undefined
+  onMounted(() => {
+    observer = new ResizeObserver(() => {
+      clearTimeout(renewal)
+      const tabId = guest()
+      if (image.value && tabId) renewal = setTimeout(() => void freezer.renew(tabId), RENEW_MS)
+    })
+    if (surface.value) observer.observe(surface.value)
+  })
+  onScopeDispose(() => {
+    observer?.disconnect()
+    clearTimeout(renewal)
+    void freezer.uncover()
+    show(undefined)
+  })
+  return { image, concealed }
+}
