@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 51: Bug: Workflows kennen das Profil `workspace` nicht überall
@@ -20,11 +20,17 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
 
 ## Abnahmekriterien
 
-- [ ] Der Export einer Aufgabe mit `workspace` behält Modell, Zeitlimit, Warten und Rechte; mit `edit` ebenso.
+- [x] Der Export einer Aufgabe mit `workspace` behält Modell, Zeitlimit, Warten und Rechte; mit `edit` ebenso.
+  - Beleg: test · workflows/skill/rights.test.ts · 8937986f4
   - Prüfung: standard · Unit-Test, vorher rot · manual
-- [ ] Der Inspektor bietet `workspace` an, zeigt sein Wort und liest `edit` als `workspace`.
+- [x] Der Inspektor bietet `workspace` an, zeigt sein Wort und liest `edit` als `workspace`.
+  - Beleg: test · WorkflowRights.test.ts · 8937986f4
   - Prüfung: standard · Komponententest · manual
-- [ ] Eine Rangfolge der Profile neben dem Schema.
+- [x] Eine Rangfolge der Profile neben dem Schema.
+  - Beleg: test · agent-provider.capability.test.ts · 8937986f4
   - Prüfung: standard · Suche im Code, bestehende Tests grün · manual
 
 ## Comments
+
+- 2026-12-23 (Übergabe zur Prüfung): gebaut in 3139417d5, cbccc6be9. Prüfung auf 8937986f4: CI grün (Lauf 51422134875); lokal `npm run check:push` und `npm run quality:change -- --base 0a9df5e24` grün, Lint-Regeln 1160 bestanden. E2E nur in der CI (Linux, betroffene Specs), nicht lokal. Abgehakt 3 von 3; Spalte auf Prüfung (`verify`) gesetzt, Status unverändert.
+  - main hatte dieselbe Lücke in der Freigabe von Läufen zugleich geschlossen; es gilt die Fassung von main. Die Rangfolge steht je Anbieter, ein Modus eines fremden Anbieters zählt als der freieste.

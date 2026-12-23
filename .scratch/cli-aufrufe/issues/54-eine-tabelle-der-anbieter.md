@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 54: Eine Tabelle der Anbieter
@@ -22,13 +22,20 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
 
 ## Abnahmekriterien
 
-- [ ] Programm, Sitzungsanbieter, Probe, Startwege, Aliasse und Versionsmuster stehen je Anbieter an einer Stelle; Auswahllisten und Vereinigungstypen sind abgeleitet.
+- [x] Programm, Sitzungsanbieter, Probe, Startwege, Aliasse und Versionsmuster stehen je Anbieter an einer Stelle; Auswahllisten und Vereinigungstypen sind abgeleitet.
+  - Beleg: test · shared/cli-calls/providers.test.ts · 8937986f4
   - Prüfung: standard · Typprüfung, Suche im Code · manual
-- [ ] Was ein Weg an Vorlagenvariablen kennt und seine Werte für die Vorschau stehen am Weg im Katalog; ein fehlender Eintrag scheitert beim Übersetzen.
+- [x] Was ein Weg an Vorlagenvariablen kennt und seine Werte für die Vorschau stehen am Weg im Katalog; ein fehlender Eintrag scheitert beim Übersetzen.
+  - Beleg: test · providers.test.ts (@ts-expect-error, geprüft von npm run typecheck) · 8937986f4
   - Prüfung: standard · Typtest · manual
-- [ ] Die Regel für unbeaufsichtigte Wege ist eine Angabe am Weg, angewandt in einer Funktion für Vorschau und Start; kein Zyklus mehr.
+- [x] Die Regel für unbeaufsichtigte Wege ist eine Angabe am Weg, angewandt in einer Funktion für Vorschau und Start; kein Zyklus mehr.
+  - Beleg: test · cli-calls/unattended.test.ts; fallow ohne Zyklus · 8937986f4
   - Prüfung: standard · Unit-Test, `fallow` · manual
-- [ ] Ein erfundener fünfter Anbieter im Test braucht nur Tabelle, Wege und Adapter; das Rezept nennt genau diese Schritte (offen aus 11 #2, 32).
+- [x] Ein erfundener fünfter Anbieter im Test braucht nur Tabelle, Wege und Adapter; das Rezept nennt genau diese Schritte (offen aus 11 #2, 32).
+  - Beleg: test · cli-calls/fifth-provider.test.ts; docs/howto/agent-provider.md · 8937986f4
   - Prüfung: standard · Test mit Fake-Anbieter, Rezept durchgespielt · manual
 
 ## Comments
+
+- 2026-12-23 (Übergabe zur Prüfung): gebaut in 6c4c806fa, 925002755, 3ef3199fc, 8c95c8302, 69a4b8123, b08ff8c5c, 7c44c1bbe, 729c5ecc6, 8937986f4. Prüfung auf 8937986f4: CI grün (Lauf 51422134875); lokal `npm run check:push` und `npm run quality:change -- --base 0a9df5e24` grün, Lint-Regeln 1160 bestanden. E2E nur in der CI (Linux, betroffene Specs), nicht lokal. Abgehakt 4 von 4; Spalte auf Prüfung (`verify`) gesetzt, Status unverändert.
+  - Der erfundene Anbieter ersetzt Tabelle und Katalog im Test; die Namen im i18n-Katalog, die ein echter braucht, nennt das Rezept. Übrig: Der Clickdummy `.scratch/cli-aufrufe/prototype/aufruf/` führt eine eigene Liste der Anbieter.

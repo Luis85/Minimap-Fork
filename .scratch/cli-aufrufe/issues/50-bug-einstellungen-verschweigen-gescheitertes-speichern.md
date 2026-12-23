@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 50: Bug: Einstellungen verschweigen gescheitertes Speichern
@@ -20,13 +20,20 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
 
 ## Abnahmekriterien
 
-- [ ] Scheitert das Zurücksetzen einer Zeile, eines Profils, aller Profile oder eines Anbieters, steht „nicht gespeichert“ dort.
+- [x] Scheitert das Zurücksetzen einer Zeile, eines Profils, aller Profile oder eines Anbieters, steht „nicht gespeichert“ dort.
+  - Beleg: test · ProviderCallUnsaved.test.ts · 8937986f4
   - Prüfung: standard · Komponententest je Fall, vorher rot · manual
-- [ ] Eine Ausnahme beim Speichern oder Zurücksetzen eines Prompttexts wird zu `unsaved`; der Entwurf bleibt.
+- [x] Eine Ausnahme beim Speichern oder Zurücksetzen eines Prompttexts wird zu `unsaved`; der Entwurf bleibt.
+  - Beleg: test · prompt-texts.save.test.ts, PromptTextsTab.test.ts · 8937986f4
   - Prüfung: standard · Store- und Komponententest, vorher rot · manual
-- [ ] Eine späte Antwort für das vorige Profil ersetzt die Vorschau nicht.
+- [x] Eine späte Antwort für das vorige Profil ersetzt die Vorschau nicht.
+  - Beleg: test · ProviderCallUnsaved.test.ts · 8937986f4
   - Prüfung: standard · Komponententest mit verzögerter Antwort, vorher rot · manual
-- [ ] Ein Helfer für „Ausnahme wird `unsaved`“; Speichern lädt die Texte einmal.
+- [x] Ein Helfer für „Ausnahme wird `unsaved`“; Speichern lädt die Texte einmal.
+  - Beleg: test · prompt-texts.save.test.ts; orUnsaved in util/or-unsaved.ts · 8937986f4
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
+
+- 2026-12-23 (Übergabe zur Prüfung): gebaut in 3d77d491c, 82eaf6ef4, 0b8ecb863, dbffa5950, 0f57468f4. Prüfung auf 8937986f4: CI grün (Lauf 51422134875); lokal `npm run check:push` und `npm run quality:change -- --base 0a9df5e24` grün, Lint-Regeln 1160 bestanden. E2E nur in der CI (Linux, betroffene Specs), nicht lokal. Abgehakt 4 von 4; Spalte auf Prüfung (`verify`) gesetzt, Status unverändert.
+  - Nach einem gelungenen Zurücksetzen steht kein altes Fehlerwort mehr. Ausnahme: das eigene Wort des Schalters „Abgesicherter Modus“ und nicht gespeicherte Entwürfe der Zusatzfelder behalten ihres. Dabei behoben (71a08f5c6): Das Feld Zusatzargumente verfälschte Wörter mit Anführungszeichen; in der echten App mit Codex nachgeprüft.

@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 55: Regeln der Aufrufwerte aus dem Fenster nach shared und main
@@ -21,13 +21,19 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
 
 ## Abnahmekriterien
 
-- [ ] Die Regel der Lockerung steht am Eintrag des Katalogs; ein Richtlinieneintrag ohne Angabe scheitert im Test des Katalogs.
+- [x] Die Regel der Lockerung steht am Eintrag des Katalogs; ein Richtlinieneintrag ohne Angabe scheitert im Test des Katalogs.
+  - Beleg: test · shared/cli-calls/catalog.test.ts · 8937986f4
   - Prüfung: standard · Unit-Test · manual
-- [ ] Der abgesicherte Modus ist ein Schreibvorgang im Hauptprozess: alle Wege oder keiner, ein Ereignis; der Schalter zeigt auch einen gemischten Stand.
+- [x] Der abgesicherte Modus ist ein Schreibvorgang im Hauptprozess: alle Wege oder keiner, ein Ereignis; der Schalter zeigt auch einen gemischten Stand.
+  - Beleg: test · cli-calls/overrides.test.ts, ProviderClaudeSafeMode.test.ts · 8937986f4
   - Prüfung: standard · Unit-Test mit gescheitertem Schreiben, Komponententest · manual
-- [ ] „Gleich der Vorgabe heißt zurücksetzen“ gilt an einer Stelle für Werte und Profile.
+- [x] „Gleich der Vorgabe heißt zurücksetzen“ gilt an einer Stelle für Werte und Profile.
+  - Beleg: test · cli-calls/overrides.test.ts · 8937986f4
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
 
 2026-12-23, Nutzerentscheidung: Auch `--restricted` („mehr Werkzeuge“) und `--no-chrome` („nutzt Chrome“) zeigen beim Entfernen die Folge.
+
+- 2026-12-23 (Übergabe zur Prüfung): gebaut in 1e8291a26, a5e190b0b, ed333f2ed. Prüfung auf 8937986f4: CI grün (Lauf 51422134875); lokal `npm run check:push` und `npm run quality:change -- --base 0a9df5e24` grün, Lint-Regeln 1160 bestanden. E2E nur in der CI (Linux, betroffene Specs), nicht lokal. Abgehakt 3 von 3; Spalte auf Prüfung (`verify`) gesetzt, Status unverändert.
+  - `mcp-config` der Quota-Abfrage von Claude gilt als nicht lockernd (`loosens: false`), auch wenn der Nutzer dort eigene Server einträgt.
