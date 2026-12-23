@@ -310,7 +310,7 @@ it('prüft Claude Code nach externer Anmeldung erneut und bietet keine Minimap-A
   await provider.setValue('claude')
   await flushPromises()
   expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde dich in Claude Code')
-  expect(wrapper.get('.claude-hint').text()).toContain('Abrechnung')
+  expect(wrapper.get('.claude-hint').text()).toContain('Abgerechnet')
   expect(wrapper.find('.sign-in').exists()).toBe(false)
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   api.answer(native.connection, () => ready)
