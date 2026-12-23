@@ -10,13 +10,15 @@ import { claudeCli } from '../adapters/claude-cli'
 import { claudeData } from '../adapters/claude-data'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls, type ReadBranches } from '../cli-calls'
+import { accountQuotas } from '../adapters/quota'
+import { claudeAccountQuota } from '../adapters/quota/claude'
+import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
 import { withAgentEnvironment, type EndpointVariables } from '../mcp-endpoint'
-import type { AccountPlace, ClaudeAccounts } from '../ports/agent-cli'
+import type { AccountPlace, ClaudeAccounts, CliCalls } from '../ports/agent-cli'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
-import type { AccountAgent } from './app-parts'
+import type { AccountAgent, AppParts } from './app-parts'
 
 interface Shared {
   log: Logger
@@ -38,5 +40,20 @@ export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account
     const calls = accounts.calls(plain, id)
     const agent = claudeProvider(calls, claudeCli(calls), preferences, claudeTurnSettings(place), promptText, id)
     return { ...agent, preferences }
+  }
+}
+
+/** Das Kontingent je Konto (mehrere-konten/09): jede Quelle über den Startdienst ihres Kontos, das erste wie bisher. */
+export function quotaParts(
+  platform: Pick<HostPlatform, 'id'>,
+  calls: CliCalls,
+  accounts: ClaudeAccounts
+): Required<Pick<AppParts, 'accountQuotas' | 'furtherQuota'>> {
+  const furtherQuota = (id: string, stored?: StoredOverrides) =>
+    claudeAccountQuota(id, accounts.calls(withStoredOverrides(calls, stored), id), () => accounts.readable(id))
+  return {
+    accountQuotas: (locate, stored) =>
+      accountQuotas(locate, platform.id, furtherQuota(FIRST_ACCOUNT.id, stored), stored),
+    furtherQuota
   }
 }

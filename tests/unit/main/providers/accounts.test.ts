@@ -254,3 +254,42 @@ describe('Zugang vor dem Start (mehrere-konten/04)', () => {
     expect(accounts.admit('claude:weg', hash('a'))).toBe('account-missing')
   })
 })
+
+describe('Kontingent lesen (mehrere-konten/09)', () => {
+  const check = (accounts: ReturnType<typeof setup>['accounts'], id: string, login: string) => {
+    const allowed = accounts.readable(id)
+    return typeof allowed === 'boolean' ? allowed : allowed(login)
+  }
+
+  it('fragt bei nur einem Konto nicht nach der Anmeldung, auch wenn eine Kennung hinterlegt ist', () => {
+    const { accounts } = setup()
+    accounts.setAccountId('claude', hash('a'))
+    expect(accounts.readable('claude')).toBe(true)
+    expect(accounts.readable('claude:weg')).toBe(false)
+  })
+
+  it('liest bei mehreren Konten jedes mit der Anmeldung seines Ordners und bindet dabei nichts', async () => {
+    const { accounts, added, changed } = setup()
+    const { id } = await added('Arbeit', work)
+    accounts.setAccountId('claude', hash('a'))
+    changed.mockClear()
+    expect(check(accounts, 'claude', hash('a'))).toBe(true)
+    expect(check(accounts, id, hash('b'))).toBe(true)
+    // Der Ordner des ersten Kontos ist inzwischen anders angemeldet, und zwar wie „Arbeit“.
+    expect(check(accounts, 'claude', hash('b'))).toBe(true)
+    expect(check(accounts, id, hash('b'))).toBe(false)
+    expect(accounts.accessOf(id)).not.toHaveProperty('accountId')
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('liest dieselbe Anmeldung nur einmal, ob gebunden oder erst gesehen', async () => {
+    const { accounts, added } = setup()
+    const { id } = await added('Arbeit', work)
+    expect(check(accounts, 'claude', hash('a'))).toBe(true)
+    expect(check(accounts, id, hash('a'))).toBe(false)
+    accounts.setAccountId('claude', hash('a'))
+    accounts.setAccountId(id, hash('a'))
+    expect(accounts.readable(id)).toBe(false)
+    expect(check(accounts, 'claude', hash('a'))).toBe(true)
+  })
+})

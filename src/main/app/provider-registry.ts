@@ -29,6 +29,8 @@ import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
+import type { LocalEvents } from '../page/local-events'
+import { quotaAfterRun, quotaAfterTurns } from './quota-turns'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
@@ -206,8 +208,9 @@ export function composeProviders(
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
+  const furtherQuota = parts.furtherQuota && ((id: string) => parts.furtherQuota!(id, stored))
   registerAdditional(providers, configuredProviders)
-  const instances = own(createAccountInstances(providers, status, accountAgent, chatOf))
+  const instances = own(createAccountInstances(providers, status, accountAgent, chatOf, furtherQuota))
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
   const ownership = createSessionOwnership()
@@ -225,7 +228,7 @@ export function composeProviders(
     agentProvider.id,
     preferences.enabled,
     parts.platform.gitSupport?.ready,
-    runtime
+    quotaAfterRun(providers.quota, runtime)
   )
   return {
     preferences,
@@ -261,10 +264,15 @@ export function composeStartupStatus(parts: {
   log: Logger
   providers: ProviderRegistry
   broadcast: Broadcast
+  /** Woher die Enden der Turns kommen und welches Konto eine Session von Claude hat (mehrere-konten/09). */
+  events: Pick<LocalEvents, 'on'>
+  sessions: Pick<AgentSessions, 'accountOf'>
+  own: ReturnType<typeof createLifecycle>['own']
   /** Die eine Programmsuche (cli-aufrufe/07): Wo Claude liegt, prüft der erste Schritt. */
   locate: LocateProgram
 }) {
   const { platform, cli, log, providers, broadcast, locate } = parts
+  parts.own(quotaAfterTurns(parts.events, providers.quota, (id) => parts.sessions.accountOf?.(id)))
   const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude') }
   const claudeReady = createClaudeReady()
   let claudeOk = false

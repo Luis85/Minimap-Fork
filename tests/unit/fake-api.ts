@@ -118,6 +118,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     }
   }))
   fake.answer(contract.providers.quotaIds, () => [])
+  // Nur das erste Konto, ohne eigene Zeile (mehrere-konten/09).
+  fake.answer(contract.accounts.list, () => [])
   fake.answer(contract.providers.targets, () => [targets.background, targets.chat, targets.gemini])
   fake.answer(contract.providers.offer, (target) => ({
     value: {

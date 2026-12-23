@@ -10,12 +10,11 @@ import { callTemplate } from '../../../shared/cli-calls/template'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountQuota } from '../../ports/account-quota'
-import type { CliCalls, LocateProgram } from '../../ports/agent-cli'
+import type { LocateProgram } from '../../ports/agent-cli'
 import type { StoredOverrides } from '../../../shared/cli-calls/types'
 import type { PlatformId } from '../../ports/host-platform'
 import { programLaunch } from '../agent-programs/batch-launch'
 import { createGeminiCli } from '../gemini-provider/cli'
-import { claudeQuota } from './claude'
 import { codexQuota } from './codex'
 import { antigravityWindows } from './parse'
 
@@ -64,15 +63,15 @@ export function accountQuotas(
   locate: LocateProgram,
   /** Das System des Starts, wie es der Katalog für `codex.quota` braucht. */
   system: PlatformId,
-  /** Der Startdienst für `claude.quota`; ohne ihn liest Claude kein Kontingent. */
-  calls?: CliCalls,
-  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über den Startdienst. */
+  /** Das erste Konto von Claude (`claudeAccountQuota`); ohne es liest Claude kein Kontingent. */
+  claude?: AccountQuota,
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); Claude bekommt sie über seinen Startdienst. */
   stored: StoredOverrides = () => ({})
 ): AccountQuota[] {
   // `agy --help` je Programm und Version einmal, wie bei Turns und Terminal.
   const agy = createGeminiCli({ findBinary: () => fileOf(locate, 'antigravity'), stored })
   return [
-    { id: 'claude', read: async (signal) => (calls ? claudeQuota(calls, signal) : []) },
+    ...(claude ? [claude] : []),
     {
       id: 'codex',
       async read(signal) {

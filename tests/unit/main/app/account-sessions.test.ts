@@ -11,6 +11,7 @@ import { parse } from 'valibot'
 const work = parse(instanceId, 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11')
 const cwd = '/repo'
 const session = '0c0ffee0-0000-4000-8000-000000000001' as SessionId
+const foreign = 'feedface-0000-4000-8000-000000000004' as SessionId
 const attachId = '0c0ffee0' as AttachId
 const input = { folder: '', name: '', prompt: '' }
 
@@ -37,9 +38,9 @@ function setup() {
   const calls: string[] = []
   const { appData } = memoryAppData()
   const accounts = new Map([[work as string, sessionsOf('arbeit', calls, [{ sessionId: session, attachId }])]])
-  const open = () =>
+  const open = (first = sessionsOf('erstes', calls)) =>
     accountSessions(
-      sessionsOf('erstes', calls),
+      first,
       (id) => (accounts.has(id) ? { sessions: accounts.get(id)!, preferences: {} as never } : undefined),
       jsonAccountBindings(appData)
     )
@@ -86,6 +87,17 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     expect(await sessions.listAgents()).toMatchObject({ ok: true, value: [{ sessionId: session }] })
     await sessions.stop(attachId)
     expect(calls).toEqual(['erstes.list', 'arbeit.list', 'arbeit.stop'])
+  })
+
+  it('nennt das Konto einer gelisteten Session, bei einer fremden keins (mehrere-konten/09)', async () => {
+    const { calls, open } = setup()
+    const sessions = open(sessionsOf('erstes', calls, [{ sessionId: foreign }]))
+    sessions.noteStarted?.(attachId, work)
+    expect(sessions.accountOf?.(foreign)).toBeUndefined()
+    await sessions.listAgents()
+    expect(sessions.accountOf?.(session)).toBe(work)
+    expect(sessions.accountOf?.(foreign)).toBe('claude')
+    expect(sessions.accountOf?.('feedface-0000-4000-8000-000000000003' as SessionId)).toBeUndefined()
   })
 
   it('behält die Session nach /clear unter ihrer neuen ID beim Konto', async () => {

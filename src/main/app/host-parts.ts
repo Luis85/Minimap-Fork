@@ -34,10 +34,8 @@ import { foreignServers } from '../local-agent'
 import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
 import type { AppFiles } from '../host'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
+import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
-import type { StoredOverrides } from '../../shared/cli-calls/types'
-import { accountQuotas } from '../adapters/quota'
 import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
@@ -96,7 +94,6 @@ import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
 import { noEndpointVariables } from '../mcp-endpoint'
-import type { LocateProgram } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -116,7 +113,7 @@ import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
 import { programFile, promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
-import { claudeAgentsOn } from './claude-host-parts'
+import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -148,10 +145,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     agentPrograms: agentPrograms(platform),
     ...directTerminalOn(platform),
-    ...(host === systemPlatform && {
-      accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
-        accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
-    }),
+    ...(host === systemPlatform && quotaParts(platform, claudeCalls, accounts)),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     accountFolders: nodeAccountFolders,

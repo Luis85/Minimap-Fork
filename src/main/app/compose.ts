@@ -348,7 +348,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     cli,
     log,
     providers,
-    broadcast,
+    ...{ broadcast, own, events: localEvents, sessions: agentProvider.sessions },
     locate,
     checked: runtimes.checked
   })

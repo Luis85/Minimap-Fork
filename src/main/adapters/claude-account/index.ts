@@ -92,13 +92,15 @@ export function claudeAccounts(): ClaudeAccounts {
   const gate: AccountGate = {
     accessOf: (id) =>
       bound ? bound.accessOf(id) : id === FIRST_ACCOUNT.id ? { folder: '', inherited: true } : undefined,
-    admit: (id, accountId) => (bound ? bound.admit(id, accountId) : 'account-missing')
+    admit: (id, accountId) => (bound ? bound.admit(id, accountId) : 'account-missing'),
+    readable: (id) => (bound ? bound.readable(id) : id === FIRST_ACCOUNT.id)
   }
   return {
     bind(register) {
       bound = register
     },
     calls: (calls, id) => accountCalls(calls, gate, id),
+    readable: gate.readable,
     folderOf(id) {
       const account = gate.accessOf(id)
       return account?.inherited ? undefined : account?.folder

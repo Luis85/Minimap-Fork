@@ -8,6 +8,7 @@ import { useSettingsStore } from '../stores/settings'
 import { useStartupStore } from '../stores/startup'
 import type { DialogPreset } from '../sessions/dialog-preset'
 import { useMessages } from './use-i18n'
+import { readQuotaForStart } from './use-provider-quota'
 
 function key(target: ProviderTarget) {
   if (sameTarget(target, targets.background) || sameTarget(target, targets.chat)) return target.kind
@@ -50,6 +51,7 @@ export function useSessionTarget(preset?: DialogPreset) {
     }
   }
   onMounted(load)
+  onMounted(() => void readQuotaForStart())
   const enabled = computed(
     () => loaded.value && store.current && selected.value && !store.current.disabled.includes(selected.value.instanceId)
   )

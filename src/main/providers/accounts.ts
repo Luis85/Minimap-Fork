@@ -24,7 +24,7 @@ import { instanceId } from '../../shared/sessions/provider-target'
 import { createSerially } from '../../shared/util/serially'
 import { parsedOr } from '../../shared/util/lenient'
 import type { AccountFolders } from '../ports/account-folders'
-import type { AccountPlace } from '../ports/agent-cli'
+import type { AccountPlace, Readable } from '../ports/agent-cli'
 import type { StoredFile } from '../ports/call-files'
 import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
@@ -66,6 +66,8 @@ export function createAccounts({
   // Zwei gleichzeitige „Eintragen“ prüften sonst beide gegen den Stand davor.
   const serially = createSerially()
   let cached: { content: unknown } | undefined
+  /** Die Kennungen, die das Kontingent zuletzt sah; nur im Speicher. */
+  const seen = new Map<string, string>()
 
   const parse = (content: unknown) => readAccounts(content, { firstFolder: firstFolder(), platform })
 
@@ -207,6 +209,19 @@ export function createAccounts({
     return 'reason' in result ? result : { saved: true }
   }
 
+  /**
+   * Ob diese Anmeldung keinem früheren Konto gehört; anders als `admit` bindet es nichts. Es zählt, womit der Ordner
+   * gerade angemeldet ist, erst danach die hinterlegte Kennung.
+   */
+  function ownLogin(id: string, accountId: string): boolean {
+    seen.set(id, accountId)
+    const accounts = current().map((account) => {
+      const known = seen.get(account.id) ?? account.accountId
+      return { ...account, ...(known && { accountId: known }) }
+    })
+    return accounts.some((account) => account.id === id) && !duplicateOf(accounts, id, platform)
+  }
+
   return {
     list,
     /** Die weiteren Konten für ihre Instanzen; fragt anders als `list` nicht nach Startzielen. */
@@ -235,6 +250,15 @@ export function createAccounts({
       if (!account) return undefined
       const { folder, accountId } = account
       return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
+    },
+    /**
+     * Ob das Kontingent des Kontos gelesen werden darf (mehrere-konten/09): ein doppeltes nie, damit dieselbe
+     * Anmeldung nicht zweimal gefragt wird. Bei nur einem Konto gibt es nichts zu verwechseln, es liest wie bisher.
+     */
+    readable(id: string): Readable {
+      const accounts = current()
+      if (!accounts.some((account) => account.id === id) || duplicateOf(accounts, id, platform)) return false
+      return accounts.length === 1 || ((accountId) => ownLogin(id, accountId))
     },
     /**
      * Ob ein Start mit dieser Kontokennung aus der Zugangsprüfung zum Konto passt (mehrere-konten/04, D4). Ohne
