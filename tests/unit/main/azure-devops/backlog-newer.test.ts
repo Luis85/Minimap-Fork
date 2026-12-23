@@ -48,3 +48,46 @@ describe('Ein Pull während des Lesens', () => {
     expect(setting.text(2)).toBe(newer)
   })
 })
+
+describe('Eine lange offene Frage', () => {
+  /** 1 ist von Hand geändert und in Azure DevOps neu; 2 ist dort erledigt. Die Frage beantwortet der Test nach `later`. */
+  async function asked(later: (setting: Setting) => void): Promise<Setting> {
+    const setting = await fetched()
+    await setting.put(1, `${setting.text(1)}\nNotiz\n`)
+    setting.service.items = [itemOf(1, { revision: 2, title: 'Neu' }), itemOf(2, { revision: 2, ...closed })]
+    setting.azure.workItemStandings.mockClear()
+    setting.clock.now = 5_000
+    setting.ask.mockImplementationOnce(async () => {
+      setting.clock.now = 9_000
+      later(setting)
+      return 'overwrite'
+    })
+    return setting
+  }
+
+  it('entfernt danach, was immer noch erledigt ist; als Zeit gilt das Ende des Lesens', async () => {
+    const setting = await asked(() => undefined)
+    expect(await setting.fetch()).toEqual(complete)
+    expect(setting.azure.workItemStandings.mock.calls.map(([, ids]) => ids)).toEqual([[2], [2]])
+    expect([...setting.contents().keys()]).toHaveLength(1)
+    expect((await setting.backlog.state(root)).fetched).toEqual({ at: 5_000, incomplete: false })
+  })
+
+  it.each([
+    ['wieder offen', 'changed', [itemOf(1, { revision: 2 }), itemOf(2, { revision: 3 })], true],
+    ['nicht mehr zu sehen', 'unseen', [itemOf(1, { revision: 2 })], false]
+  ] as const)('ist es inzwischen %s, bleibt die Datei und ist genannt', async (_, why, items, incomplete) => {
+    const setting = await asked(({ service }) => (service.items = [...items]))
+    const before = setting.text(2)
+    expect(await setting.fetch()).toEqual({ value: { incomplete, kept: [{ file: '2.md', why }] } })
+    expect(setting.text(2)).toBe(before)
+    expect(setting.text(1)).toContain('# Neu')
+  })
+
+  it('scheitert das Nachlesen, endet der Abruf mit dem Grund und ändert keine Datei', async () => {
+    const setting = await asked(({ azure }) => azure.workItemStandings.mockResolvedValueOnce({ reason: 'signed-out' }))
+    const before = setting.contents()
+    expect(await setting.fetch()).toEqual({ reason: 'signed-out' })
+    expect(setting.contents()).toEqual(before)
+  })
+})

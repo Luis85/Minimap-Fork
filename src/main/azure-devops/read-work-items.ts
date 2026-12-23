@@ -30,10 +30,18 @@ interface OpenItem {
  */
 type Standing = 'closed' | 'open' | 'unseen'
 
+/** `revision` fehlt, wenn der Dienst sie nicht nennt. */
+interface MissingItem {
+  id: number
+  standing: Standing
+  revision: number | undefined
+}
+
 interface WorkItemsRead {
   open: OpenItem[]
-  /** `revision` fehlt, wenn der Dienst sie nicht nennt. */
-  missing: { id: number; standing: Standing; revision: number | undefined }[]
+  missing: MissingItem[]
+  /** Wo diese Work Items jetzt stehen. */
+  standings(ids: readonly number[]): Promise<Read<MissingItem[]>>
 }
 
 /** Die Kategorie des Zustands: Derselbe Name kann je Art etwas anderes heißen. */
@@ -74,8 +82,8 @@ async function readMissing(
   asked: Ask,
   ids: readonly number[],
   categoryOf: ReturnType<typeof categories>
-): Promise<Read<WorkItemsRead['missing']>> {
-  const missing: WorkItemsRead['missing'] = []
+): Promise<Read<MissingItem[]>> {
+  const missing: MissingItem[] = []
   const project = projectName.toLowerCase()
   while (missing.length < ids.length) {
     const batch = ids.slice(missing.length, missing.length + WORK_ITEMS_AT_ONCE)
@@ -122,7 +130,10 @@ export async function readWorkItems(reading: Reading): Promise<Read<WorkItemsRea
   const open = items.map((item) => ({ item, category: categoryOf(item) }))
   const queried = new Set(ids.value)
   const absent = (await known()).filter((id) => !queried.has(id))
-  const missing = await readMissing(reading, asked, absent, categoryOf)
+  const standings: WorkItemsRead['standings'] = (some) => readMissing(reading, asked, some, categoryOf)
+  const missing = await standings(absent)
   if ('reason' in missing) return missing
-  return { value: { open: open.filter(({ category }) => !isClosedCategory(category)), missing: missing.value } }
+  return {
+    value: { open: open.filter(({ category }) => !isClosedCategory(category)), missing: missing.value, standings }
+  }
 }

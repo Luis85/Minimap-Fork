@@ -59,6 +59,9 @@ type EditedPlan = Plan & FileChange
 
 const isEdited = (plan: Plan): plan is EditedPlan => 'change' in plan && !!plan.edited
 const changeOf = ({ change }: FileChange): KeptAnswer['change'] => (change.kind === 'remove' ? 'remove' : 'update')
+/** Warum eine Datei bleibt, deren Work Item nicht erledigt ist. Wieder offen: Der nächste Abruf holt den neuen Stand. */
+const whyStaying = (standing: 'open' | 'unseen' | undefined): KeptFile['why'] =>
+  standing === 'open' ? 'changed' : 'unseen'
 /** Was auch der nächste Abruf so ließe, macht diesen nicht unvollständig. */
 const isSettled = ({ why }: KeptFile): boolean => why === 'edited' || why === 'unseen'
 
@@ -120,8 +123,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     for (const { id, standing, revision } of missing) {
       if (signal.aborted) return []
       if (standing === 'closed') add(id, revision, await folder.planRemoval(root, connection, { id, revision }))
-      // Wieder offen: Der nächste Abruf holt den neuen Stand.
-      else add(id, revision, { file: nameOf(id), kept: standing === 'open' ? 'changed' : 'unseen' })
+      else add(id, revision, { file: nameOf(id), kept: whyStaying(standing) })
     }
     return plans
   }
@@ -135,7 +137,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     connection: AzureConnection,
     plans: readonly Plan[],
     ask: (files: EditedFile[]) => Promise<OverwriteAnswer | undefined>
-  ): Promise<{ plans: readonly FilePlan[]; answers: KeptAnswer[] } | undefined> {
+  ): Promise<{ plans: readonly Plan[]; answers: KeptAnswer[]; asked: boolean } | undefined> {
     const before = new Map((await answers.of(root, connection)).map((answer) => [answer.id, answer]))
     const isAnswered = (plan: EditedPlan): boolean => {
       const answer = before.get(plan.id)
@@ -157,8 +159,32 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
         : []
     )
     return {
-      plans: plans.map((plan) => (staying(plan) ? { file: plan.file, kept: 'edited' } : plan)),
+      plans: plans.map((plan) => (staying(plan) ? { id: plan.id, file: plan.file, kept: 'edited' } : plan)),
+      asked: files.length > 0,
       answers: [...[...before.values()].filter(({ id }) => !asked.has(id)), ...kept]
+    }
+  }
+
+  /**
+   * Eine Frage kann lange offen sein: Danach verschwindet nur, was auch jetzt noch als erledigt gilt. Scheitert das
+   * Nachlesen, endet der Abruf mit dem Grund, und keine Datei ist geändert.
+   */
+  async function stillClosed(
+    plans: readonly Plan[],
+    standings: WorkItems['standings']
+  ): Promise<{ value: readonly Plan[] } | { reason: FetchReason }> {
+    const removals = new Set(
+      plans.flatMap((plan) => ('change' in plan && plan.change.kind === 'remove' ? plan.id : []))
+    )
+    const read = await standings([...removals])
+    if ('reason' in read) return read
+    const now = new Map(read.value.map(({ id, standing }) => [id, standing]))
+    return {
+      value: plans.map((plan) => {
+        const standing = now.get(plan.id)
+        if (!removals.has(plan.id) || standing === 'closed') return plan
+        return { id: plan.id, file: plan.file, kept: whyStaying(standing) }
+      })
     }
   }
 
@@ -214,6 +240,8 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     const read = await readWorkItems({ azure, connection, projectName, signal, allowed, progress, known })
     if (signal.aborted) return { reason: 'cancelled' }
     if ('reason' in read) return read
+    // So alt ist der Stand der Dateien, auch wenn eine Frage danach lange offen bleibt.
+    const readAt = now()
     const plans = await planned(root, connection, read.value, signal)
     if (signal.aborted) return { reason: 'cancelled' }
     const wanted = await decided(root, connection, plans, (files) => ask(files, signal))
@@ -221,12 +249,15 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     if (!(await allowed())) return { reason: 'changed' }
     // Vor dem Schreiben: Bricht es ab, gilt die Antwort trotzdem.
     await remember(root, connection, wanted.answers)
-    const done = await carriedOut(root, allowed, wanted.plans, signal)
+    const current = wanted.asked ? await stillClosed(wanted.plans, read.value.standings) : { value: wanted.plans }
+    if (signal.aborted) return { reason: 'cancelled' }
+    if ('reason' in current) return current
+    const done = await carriedOut(root, allowed, current.value, signal)
     if ('reason' in done) return done
     // Auch ohne Schreiben gilt der Abruf nur für die Verbindung, mit der er lief.
     if (!(await allowed())) return { reason: 'changed' }
     const incomplete = !done.value.every(isSettled)
-    await log.save(root, { connection, at: now(), incomplete })
+    await log.save(root, { connection, at: readAt, incomplete })
     return { value: { incomplete, kept: done.value } }
   }
 
