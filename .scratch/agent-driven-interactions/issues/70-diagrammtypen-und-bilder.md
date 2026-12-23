@@ -28,4 +28,4 @@ Plan: [Diagramme ohne laufende App](../specs/diagramme-ohne-app.md)
 - 2026-12-23: Umgesetzt. Typecheck, oxlint, `quality:change` und die betroffenen Unit-Tests (30687) sind lokal grün. Kriterien bleiben offen, bis die CI auf dem Commit grün ist.
 - 2026-12-23: Die CI war auf 660a9cc0f ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51393888737)) und ee212cd72 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51414385882)) rot, Job „Probe Entfernen (interactions)“: `Systemkontext.vue(29,11): error TS2339: Property 'interactions' does not exist`. Der Clickdummy hing am Katalog der Erweiterung `interactions`; seit 57973ba91 nicht mehr.
 - 2026-12-23: `CI grün` auf 7781cb225 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51431547614)). Er deckt Linux ab; macOS, Windows und das Paket liefen noch nicht.
-- 2026-12-23: Offen für den Nutzer: Belege dürfen jetzt überall im Projekt liegen, auch beim Baustein `architecture` in der App.
+- 2026-12-23: Entscheidung des Nutzers: Belege dürfen überall im Projekt liegen, auch beim Baustein `architecture` in der App.

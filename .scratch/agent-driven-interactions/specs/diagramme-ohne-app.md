@@ -10,6 +10,7 @@ Der Agent liest das Projekt und schreibt eine Diagrammdatei. Prüfen, Anordnen u
 2. Das Layout des Systemkontexts kommt zuerst, als Clickdummy (Nutzer, 23. Dezember 2026). Mit dem Auftrag zum Bau gilt es als angenommen.
 3. Das System lässt sich einfach um Diagrammtypen erweitern, zeigt ein Projekt auf vielen Detailstufen und gibt dem Agenten einfache Werkzeuge, um Zusammenhänge als Geschichte zu zeigen (Nutzer, 23. Dezember 2026).
 4. Der Diagramm-Generator ist eine Kern-Erweiterung von Minimap und folgt Architektur und Mustern des Projekts (Nutzer, 23. Dezember 2026).
+5. Belege dürfen überall im Projekt liegen, auch beim Baustein `architecture` in der App (Nutzer, 23. Dezember 2026).
 
 ## Festlegungen beim Bau
 
