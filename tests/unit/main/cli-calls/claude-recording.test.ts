@@ -95,7 +95,12 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
   const calls = folder
     ? accountCalls(
         plain,
-        { accessOf: () => ({ folder, inherited: false }), admit: () => undefined, readable: () => true },
+        {
+          accessOf: () => ({ folder, inherited: false }),
+          admit: () => undefined,
+          readable: () => true,
+          reachable: async () => true
+        },
         'konto'
       )
     : plain

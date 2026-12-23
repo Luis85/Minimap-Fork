@@ -19,6 +19,7 @@ import type { Disposable } from '../../../../ports/disposable'
 import type { GitCli } from '../../../../ports/git-cli'
 import type { GitFiles } from '../../../../ports/git-files'
 import type { HostPlatform } from '../../../../ports/host-platform'
+import type { UnattendedAccount } from '../../../../providers'
 import type { CliCalls } from '../../../../ports/agent-cli'
 import type { WindowConnection } from '../../../../ports/connection'
 import type { PtyPort } from '../../../../ports/pty'
@@ -33,7 +34,9 @@ export interface GitActionsRouteParts {
   pty: Pick<PtyPort, 'spawn'>
   platform: Pick<HostPlatform, 'gitTerminal' | 'gitSupport'>
   /** Der Startdienst für den Commit-Vorschlag (`claude.commit-suggestion`, cli-aufrufe/03). */
-  claudeCalls: Pick<CliCalls, 'pipes' | 'start'>
+  claudeCalls: Pick<CliCalls, 'pipes' | 'start' | 'forAccount'>
+  /** Der Vorschlag läuft im Standardkonto des Ordners und nie in einem anderen (mehrere-konten/08). */
+  unattendedAccount: Pick<UnattendedAccount, 'of'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
@@ -51,6 +54,7 @@ export function routeGitActions(
     pty,
     platform,
     claudeCalls,
+    unattendedAccount,
     pathPlatform,
     registry,
     scopeOf,
@@ -75,7 +79,10 @@ export function routeGitActions(
   const suggest = createCommitSuggest({
     cli: gitCli,
     files: gitFiles,
-    calls: claudeCalls,
+    calls(folder) {
+      const account = unattendedAccount.of(folder)
+      return account && (claudeCalls.forAccount?.(account) ?? claudeCalls)
+    },
     promptText,
     platform: pathPlatform
   })

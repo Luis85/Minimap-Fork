@@ -131,7 +131,7 @@ export function routeAll(
     gitFiles,
     worktreeHolds,
     setupAllowed,
-    assistants: { ...assistants, providers: parts.providers, policy: parts.policy }
+    assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
