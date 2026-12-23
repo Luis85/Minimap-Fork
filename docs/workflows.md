@@ -46,7 +46,7 @@ Jede Promptaufgabe kann ihren Anbieter nennen (Inspektor, **Anbieter**). Zur Wah
 Läufe melden ihre Übergänge als Ereignisse des Kerns (architecture/128, Katalog in [ereignisse.md](ereignisse.md)). Erweiterungen, die CLI und andere Workflows hören darauf, statt das Laufjournal abzufragen. Die Nutzlast nennt nur Kennungen und Wörter: Lauf, Workflow, Aufgabe (Knoten), nie Eingaben, Antworten oder Geheimnisse.
 
 - `workflow.run-started`: Umgebung, Workflow, Lauf, Auslöser (`manual`, `event`, `schedule`, `completion`) und bei Bedarf `source`, der auslösende Lauf (Aufrufer, Ursprung eines Neustarts oder einer Abzweigung, der beendete Lauf eines Abschluss-Auslösers). Aufrufe, Neustarts, Abzweigungen und Wiederholungen einer Prüfung zählen als `manual`.
-- `workflow.run-waiting`: worauf der Lauf wartet: `human` (Rückfrage, Pause, unklarer Ausgang, angehaltene Aufgabe), `event` oder `timer` (Warteknoten), `limit` mit `limit: 'steps'` oder `'budget'`, `interceptor` (ein Eingreifer fiel aus: „Prüfung ausgefallen“). `agent` ist vorgesehen und wird noch nicht gemeldet. Eine Wartephase meldet sich einmal; ein Wechsel des Grunds meldet sie neu.
+- `workflow.run-waiting`: worauf der Lauf wartet: `human` (Rückfrage, Pause, unklarer Ausgang, angehaltene Aufgabe), `event` oder `timer` (Warteknoten), `limit` mit `limit: 'steps'` oder `'budget'`, `interceptor` (ein Eingreifer fiel aus: „Prüfung ausgefallen“). `agent`: Minimap prüft die Bedingungen eines Promptschritts und wartet auf das Ergebnis des Agenten. Eine Wartephase meldet sich einmal; ein Wechsel des Grunds meldet sie neu.
 - `workflow.run-resumed`: Der Lauf arbeitet wieder, nach Warten oder nach einem Ende, das sich fortsetzen lässt (Wiederholung nach `failed`, Abgleich nach `unknown`).
 - `workflow.run-ended`: `completed`, `failed`, `stopped`, `cancelled`, `unknown` oder `rejected` (ein Eingreifer lehnte den Lauf vor dem Beginn ab, mit `by` und `reason`); nach einem Halt an einer Grenze mit `limit`. Stoppen und Abbrechen melden das Ende auch für jeden aufgerufenen Teilprozess, der dadurch endet.
 - `workflow.task-started`: direkt bevor eine Aufgabe ausgeführt wird, mit der Art des Knotens. Die Fortsetzung nach einer Antwort ist kein neuer Start.
@@ -81,12 +81,38 @@ Die Kurzformen bleiben und werden beim Lesen abgebildet (`wakesOf` in `src/share
 - **Pfade außerhalb des Wächters:** Der Wächter der Umgebung sieht nichts unter `.minimap/`, `.claude/`, `.git/`, `node_modules/` und nichts tiefer als 7 Ebenen. Ein Auslöser `file` oder `feature` auf so einen Pfad ist ein Befund der Prüfung; eine gespeicherte Aktivierung damit steht „Ausgesetzt – Pfad außerhalb des Wächters“.
 - **Offen:** Ereignisse `ext.<id>.*` kommen nur, solange die Erweiterung läuft und vertraut ist; einen eigenen Zustand „braucht X“ zeigt die Aktivierung dafür noch nicht.
 
+## Abschluss durch geprüfte Bedingungen
+
+Ein Promptschritt endet mit deiner Bestätigung oder mit **Geprüfte Bedingungen** (workflows/73): einer Liste, die ganz gelten muss, und einer Frist in Minuten. Minimap prüft sie selbst auf GitHub, nie am Text des Agenten; weder Agent noch Erweiterung können den Schritt als erfüllt melden.
+
+```json
+{ "kind": "facts", "pull": "{{start.pr}}", "minutes": 240, "conditions": [{ "kind": "checks-passed" }, { "kind": "label", "label": "done" }] }
+```
+
+| Bedingung | gilt, wenn |
+| --- | --- |
+| `checks-passed` | die CI auf dem aktuellen Commit des Pull Requests grün ist; ohne CI gilt sie nicht |
+| `draft` | er ein Entwurf ist (`true`) oder keiner (`false`) |
+| `label` | er das Label trägt |
+| `review` | das jüngste Review mit Urteil auf seinem aktuellen Commit `approved` oder `changes` ist |
+| `opened` | nach dem Beginn des Schritts ein Pull Request von `branch` entstand |
+
+- **Welcher Pull Request:** `pull` ist genau ein Verweis auf einen Wert des Laufs mit der Nummer. `opened` braucht keinen; `branch` nennt den Branch, auch mit Verweisen. Ein geschlossener Pull Request oder einer aus einem Fork erfüllt nichts. Ohne gültige Nummer oder gültigen Branch sendet Minimap den Auftrag nicht.
+- **Solange die Session arbeitet,** wartet der Schritt, auch wenn die Bedingungen schon gelten: Ein weiterer Commit kann sie noch ändern.
+- **Ruht oder endet sie** zwei Minuten lang, liest Minimap einmal frisch. Gilt alles, ist der Schritt fertig. Fehlt nur das Ende der CI auf dem aktuellen Commit, wartet er weiter bis zur Frist. Sonst, auch wenn GitHub nicht lesbar ist, steht der Lauf auf „braucht dich“.
+- **Lässt sich nicht sagen, ob sie arbeitet,** endet der Schritt nur mit erfüllten Bedingungen oder mit der Frist.
+- **Mit der Frist** liest Minimap noch einmal: Gilt alles, ist der Schritt fertig, sonst braucht er dich. Sie zählt ab dem Beginn des Schritts, auch über einen Neustart der App; der Auftrag geht dabei nicht noch einmal raus.
+- **„Braucht dich“** ist dieselbe Entscheidung wie bei einer Bestätigung: abschließen, ablehnen und wiederholen oder den Lauf beenden. Während Minimap prüft, lässt sich der Lauf nur anhalten, stoppen oder abbrechen.
+- **GitHub** liest Minimap dafür im selben Takt wie für die Auslöser ([ADR 0050](adr/0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)). Ist die Erweiterung Pull Requests aus, gilt keine Bedingung als erfüllt.
+- **„Prüfen“** meldet unvollständige oder unpassende Angaben als `factsCompletion`: fehlende Frist, leere Liste, unbekannter Verweis, gemischt mit einer Bestätigung, Ausgaben oder Formularfelder am selben Schritt.
+
 ## Autopiloten
 
 Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter; die Zeile öffnet seine Einstellungen. Darunter steht jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat: Auslöser, Zustand, laufender oder letzter Lauf, Schalter. Der Zustand kommt aus der lokalen Aktivierung und den Läufen, einen eigenen Bestand gibt es nicht.
 
 - **Einrichten:** **Eigener Workflow** nimmt die Schritte eines veröffentlichten Workflows, dazu Name, Ereignis mit Filter und Eingaben. **Einschalten** legt daraus einen eigenen Workflow an, veröffentlicht und aktiviert ihn. Mitgelieferte Vorlagen (`src/renderer/src/workflows/autopilots/templates.ts`) sind mit „Einrichten“ und „Einschalten“ an.
 - **Rechte:** Der Dialog zeigt vor dem Klick, was der Autopilot ohne Rückfrage darf. Braucht die veröffentlichte Fassung etwas anderes, schaltet er nicht ein, sondern zeigt die neuen Rechte. Auch der Schalter einer Zeile führt beim Einschalten über den Dialog; Ausschalten wirkt sofort.
+- **Fertig, wenn:** Hat der Workflow geprüfte Bedingungen, nennt der Dialog sie.
 - **Ändern:** **Speichern** veröffentlicht die nächste Fassung und schaltet sie ein. Enthält der Entwurf unveröffentlichte Änderungen, ändert der Dialog nichts. Andere Auslöser als Ereignisse ändert der Editor.
 - **Ausgesetzt:** Eine neuere veröffentlichte Fassung oder andere Rechte setzen die Aktivierung aus (`version`, `rights`), bis ein Mensch im Dialog zustimmt. Eine ältere Fassung lässt sich nicht aktivieren.
 - **Entfernen** schaltet aus und archiviert den Entwurf. Die Fassungen und ihre Läufe bleiben.

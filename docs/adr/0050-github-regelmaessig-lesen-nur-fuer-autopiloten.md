@@ -6,7 +6,7 @@
 
 **Entscheidung.**
 
-- **Lesen nur bei Bedarf.** Minimap liest die Pull Requests einer offenen Umgebung regelmäßig, solange dort eine Aktivierung mit einem Auslöser `pull-requests.*` aktiv ist oder ein Lauf auf ein solches Ereignis wartet. Endet das letzte davon oder schließt das letzte Fenster der Umgebung, endet der Takt. Sonst fragt Minimap GitHub wie bisher: auf Wunsch und beim Holen des Autopiloten (ADR 0029).
+- **Lesen nur bei Bedarf.** Minimap liest die Pull Requests einer offenen Umgebung regelmäßig, solange dort eine Aktivierung mit einem Auslöser `pull-requests.*` aktiv ist oder ein Lauf auf ein solches Ereignis wartet. Ebenso zählt ein Lauf, dessen Schritt auf geprüfte Bedingungen am Pull Request wartet ([73](../../.scratch/workflows/issues/73-abschluss-durch-fakten.md)); nach dem Ende seiner Session und mit seiner Frist liest Minimap je einmal außerhalb des Takts. Endet das letzte davon oder schließt das letzte Fenster der Umgebung, endet der Takt. Sonst fragt Minimap GitHub wie bisher: auf Wunsch und beim Holen des Autopiloten (ADR 0029).
 - **Alle 5 Minuten, ein Lesen nach dem anderen.** Nach einem Fehler wächst die Pause bis auf 30 Minuten. „Jetzt lesen“ wartet nicht auf den Takt. Eine Synchronisierung von Hand löst dasselbe Lesen aus.
 - **Ereignisse aus einem Vergleich.** Minimap speichert je Umgebung den letzten Stand (Branch, Ziel, Kopf, Entwurf, Labels, Prüfungen, Kennungen der Reviews) und meldet, was sich geändert hat. Das erste Lesen meldet nichts. Weil der Stand die App überlebt, kommt auch, was geschah, während sie zu war. Hört nichts mehr zu, geht der Stand: Wer später wieder einschaltet, bekommt nichts Altes.
 - **Erst speichern, dann melden.** Stürzt die App dazwischen ab, fehlt ein Ereignis; zweimal kommt es nie.
