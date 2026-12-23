@@ -347,6 +347,14 @@ function retry(): void {
   white-space: nowrap;
 }
 
+/* Mit Kontoname gibt zuerst die Herkunft nach (ihr Tooltip nennt sie ganz), damit Subagents und Ticket stehen bleiben. */
+.tile-meta:has(.provider-badge.named) .location {
+  min-width: 13px;
+  flex-shrink: 20;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 /* Das Ticket steht immer ganz rechts, mit und ohne Ort und Subagents. */
 .tile-meta :deep(.ticket-link),
 .tile-meta :deep(.link-offer),

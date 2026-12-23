@@ -66,7 +66,7 @@ const icon = computed(() => providerIcon(props.providerId))
 /* Ein langer Kontoname kürzt; Zeichen und Anfang des Anbieters bleiben. */
 .provider-badge.named {
   flex-shrink: 1;
-  min-width: 11ch;
+  min-width: 15ch;
   max-width: 28ch;
 }
 
