@@ -14,7 +14,7 @@ import { triggerOf } from '../../../shared/workflows/triggers'
 import type { createWorkflowLibrary } from '../library'
 import type { Refusal } from '../monitor/consent'
 import type { createWorkflowPolicy } from '../policy'
-import { withCalls } from '../with-calls'
+import { startsAgents, startsAlone, withCalls } from '../with-calls'
 import { circular } from './cycles'
 import { valuesBefore } from './event-inputs'
 import type { Activation, createActivations } from './storage'
@@ -35,7 +35,7 @@ export interface Checks {
   library: Library
   policy: Pick<ReturnType<typeof createWorkflowPolicy>, 'granted' | 'readable'>
   preview: (target: Target & { file: string }) => Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Refusal>
-  /** Ob jeder Agentenschritt der Fassung ohne Menschen starten kann (workflows/74). */
+  /** Ob jeder Agentenschritt der Fassung ohne Menschen starten kann (workflows/74); fehlt es, startet keiner. */
   unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   /** Ob noch offen ist, welche Anbieter starten können: Nach dem Start der App prüft Minimap sie erst. */
   checking?: (() => boolean) | undefined
@@ -128,7 +128,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     if (row.unattended) return false
     const doc = own ? { definition: own } : await read(row)
     const all = 'definition' in doc ? await withCalls(doc.definition, library) : undefined
-    return all?.some(({ nodes }) => nodes.some(({ kind }) => kind === 'prompt' || kind === 'agent'))
+    return all && startsAgents(all)
   }
 
   /** Rechte und Anbieter; während die Anbieter geprüft werden, sagt eine Ablehnung nichts. */
@@ -139,7 +139,7 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     if (plan.file !== row.file) return { paused: 'version' }
     if (!policy.readable()) return WAIT
     if (calls.some((item) => !item.granted)) return { paused: 'rights' }
-    if (checks.unattended?.(allOf(definition, calls)) === false) return { paused: 'unattended' }
+    if (!startsAlone(allOf(definition, calls), checks.unattended)) return { paused: 'unattended' }
     const agreed = plan.permissions.length && plan.permissions.every(({ key }) => row.keys.includes(key))
     return agreed && policy.granted(plan) ? { plan } : { paused: 'rights' }
   }

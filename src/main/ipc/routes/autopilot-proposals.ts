@@ -52,7 +52,7 @@ export function routeAutopilotProposals(router: AppRouter, parts: Parts, accepts
       return (parts.contributions?.autopilotTemplates() ?? []).flatMap((of) => of(language, text))
     },
     agents: (environment) => parts.workflowActors?.agents?.(environment) ?? [],
-    unattended: (environment, definitions) => parts.workflowActors?.unattended?.(environment, definitions) !== false,
+    unattended: (environment, definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,
     accepts,
     changed(environment) {
       for (const { page, environment: shown } of registry.environmentPages())

@@ -159,7 +159,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       decisions: () => parts.contributions?.workflowDecisions(),
       facts: () => parts.contributions?.pullRequestFacts(),
       sessionActivity: parts.workflowActors?.sessionActivity,
-      unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) !== false,
+      unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,
       checking: parts.workflowActors?.checking,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,

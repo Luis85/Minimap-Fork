@@ -71,7 +71,8 @@ const box = { x: 0, y: 0, width: 40, height: 30 }
 async function bind(
   kind: 'human' | 'prompt' | 'wait' | 'decision',
   decisions?: WorkflowDecisions,
-  facts?: { completion: object; port: PullRequestFacts }
+  facts?: { completion: object; port: PullRequestFacts },
+  start?: Record<string, unknown>
 ) {
   const { root, registry, sender, peer, other, switchProject } = windows()
   const files = memoryFiles({ '.minimap/workflows/README.md': 'Test' })
@@ -82,7 +83,7 @@ async function bind(
     settings: facts ? {} : { budget: { cost: 1, tokens: 10 } },
     lanes: [],
     nodes: [
-      { ...box, id: 'start', kind: 'start' },
+      { ...box, id: 'start', kind: 'start', ...(start && { settings: start }) },
       kind === 'wait' || kind === 'decision'
         ? {
             ...box,
@@ -195,6 +196,14 @@ it('prüft die Bedingungen eines Schritts mit dem Stand, den die Erweiterung bei
   expect(port.read).toHaveBeenCalledOnce()
   expect(execute).toHaveBeenCalledOnce()
 }, 25_000)
+
+it('schaltet einen Agentenschritt nicht ein, wenn niemand sagt, ob er ohne Menschen startet', async () => {
+  const timed = { trigger: { kind: 'schedule', minutes: 1, missed: 'latest', limit: 1 } }
+  const { call, sender, source } = await bind('prompt', undefined, undefined, timed)
+  const { plan } = checked(await call(workflowRuns.preview, source, sender))
+  const input = { plan, keys: plan.permissions.map((p) => p.key), values: {} }
+  expect(await call(workflowRuns.activate, input, sender)).toEqual({ reason: 'unattended' })
+})
 
 it('verweigert den Start nach Entzug der zuvor geprüften Rechte', async () => {
   const { call, sender, input, authority, execute, items } = await setup()

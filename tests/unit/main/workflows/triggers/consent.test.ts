@@ -103,6 +103,18 @@ describe('Aktivierungen von vor workflows/74', () => {
     await vi.waitFor(() => expect(context.list()).toHaveLength(1))
   })
 
+  it('gilt ohne Auskunft über Starts ohne Menschen als nicht erlaubt, beim Einschalten und vor jedem Start', async () => {
+    const context = harness(directory, timed, undefined, agent)
+    ok(await context.activate())
+    context.source.unattended = undefined
+    const monitor = context.fresh()
+    expect(await context.activate(monitor)).toEqual({ reason: 'unattended' })
+    context.source.now += 60_000
+    await monitor.tick()
+    expect(row(monitor)).toMatchObject({ status: 'paused', reason: 'unattended' })
+    expect(context.list()).toEqual([])
+  })
+
   it('startet auch zum nächsten Termin nichts, wenn niemand die Umgebung neu öffnete', async () => {
     const { monitor, source, list } = await old(timed, agent)
     source.now += 2 * 60_000

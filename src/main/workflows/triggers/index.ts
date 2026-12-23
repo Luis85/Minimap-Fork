@@ -26,6 +26,7 @@ import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
 import { resumeWindow, usable } from './window-wait'
 import { inputs } from '../monitor/inputs'
+import { startsAlone } from '../with-calls'
 import type { createFactsWait, FactSources } from './facts-wait'
 import { idleRuns } from './idle'
 import { resumeDecisions, type DecisionSource } from './decision-wait'
@@ -89,7 +90,7 @@ export function createTriggers(parts: Parts) {
     if (!live.plan.permissions.length) return { reason: 'denied' }
     if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
 
-    if (parts.unattended?.(allOf(definition, live.calls)) === false) return { reason: 'unattended' }
+    if (!startsAlone(allOf(definition, live.calls), parts.unattended)) return { reason: 'unattended' }
     return parts.approve(live.plan, live.calls, input)
   }
 

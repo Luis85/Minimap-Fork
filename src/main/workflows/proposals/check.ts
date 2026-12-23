@@ -21,7 +21,7 @@ import { validateWorkflow } from '../../../shared/workflows/validation'
 import type { ProposalInput, ProposalReason } from '../../ports/autopilot-proposals'
 import type { createWorkflowLibrary } from '../library'
 import { circular } from '../triggers/cycles'
-import { withCalls } from '../with-calls'
+import { startsAlone, withCalls } from '../with-calls'
 import { valuesBefore } from '../triggers/event-inputs'
 
 type Library = Pick<ReturnType<typeof createWorkflowLibrary>, 'list' | 'version'>
@@ -112,7 +112,7 @@ async function definitionProblem(
   if (circular(definition, [...active])) return 'could-loop'
   const all = await withCalls(definition, library)
   if (!all) return 'invalid-workflow'
-  return unattended(all) ? undefined : 'not-unattended'
+  return startsAlone(all, unattended) ? undefined : 'not-unattended'
 }
 
 /** Der geprüfte Vorschlag, oder der erste Grund dagegen. */

@@ -85,6 +85,8 @@ export function harness(
     /** Ob der Anbieter startet, und ob Minimap das noch prüft. */
     connected: true,
     checking: false,
+    /** Ob Agenten ohne Menschen starten; `undefined`: Niemand gibt darüber Auskunft. */
+    unattended: (() => true) as (() => boolean) | undefined,
     /** Warum die Datei der Fassung gerade nicht zu lesen ist. */
     broken: undefined as LibraryProblem['reason'] | undefined,
     /** Welche Ablagen gerade nicht lesbar sind. */
@@ -128,6 +130,7 @@ export function harness(
         })
       },
       checking: () => source.checking,
+      unattended: source.unattended,
       executors: [actor],
       events,
       authority: () => ({ allowed: true, level: 'full', connected: source.connected, fingerprint: source.fingerprint }),

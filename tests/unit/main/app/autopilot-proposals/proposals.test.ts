@@ -171,9 +171,19 @@ describe('Gründe', () => {
     expect(all.page.send).not.toHaveBeenCalled()
   })
 
-  it('not-unattended: Kein Anbieter startet ohne Menschen', async () => {
-    const all = proposalHarness({ unattended: () => false })
-    expect(await all.propose(own)).toMatchObject(refusal('not-unattended'))
+  it.each([
+    ['kein Anbieter startet ohne Menschen', () => false],
+    ['niemand sagt, ob einer es tut', null]
+  ])('not-unattended: %s; ohne Agentenschritt spielt es keine Rolle', async (_why, unattended) => {
+    const settings = { completion: 'confirmation', prompt: 'Prüfe', rights: 'read-only' }
+    const onEnded = { trigger: { kind: 'event', event: 'workflow.run-ended' } }
+    const agent = { ...template, id: 'agent', definition: workflow('Agent', onEnded, { kind: 'prompt', settings }) }
+    const all = proposalHarness({ unattended, templates: [template, agent] })
+    expect(await all.propose({ name: 'Mit', template: 'agent' })).toMatchObject(refusal('not-unattended'))
+    expect(await all.propose(own)).toMatchObject({ ok: true })
+    expect(await proposalHarness({ templates: [agent] }).propose({ name: 'Mit', template: 'agent' })).toMatchObject({
+      ok: true
+    })
   })
 
   it('too-many-proposals je Umgebung; ändern geht weiter', async () => {

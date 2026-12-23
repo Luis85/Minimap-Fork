@@ -43,7 +43,8 @@ export function proposalHarness({
   templates = [template],
   off = [] as string[],
   names = { 'client:codex': 'Codex', 'client:gemini': 'Gemini', 'agent:minimap': 'Minimap' } as Record<string, string>,
-  unattended = (): boolean => true
+  /** `null`: Niemand gibt darüber Auskunft. */
+  unattended = (() => true) as (() => boolean) | null
 } = {}) {
   const { workflows } = workflowStores()
   const files = memoryFiles({})
@@ -61,7 +62,10 @@ export function proposalHarness({
       {
         workflows,
         files,
-        workflowActors: { agents: () => [{ ...targets.background, unattended: true }], unattended },
+        workflowActors: {
+          agents: () => [{ ...targets.background, unattended: true }],
+          unattended: unattended ?? undefined
+        },
         contributions: { autopilotTemplates: () => [() => templates] },
         prompts: { filled: () => '' },
         language: { chosenLanguage: () => 'de' },
