@@ -168,3 +168,45 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   child.emit('close', 1)
   expect(exited).toHaveBeenCalledOnce()
 })
+
+it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgebung, Ende mit dem Prozess', async () => {
+  const child = Object.assign(new EventEmitter(), {
+    pid: 7,
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: vi.fn(() => true)
+  })
+  spawn.mockReturnValue(child)
+  const end = vi.fn()
+  const sessions: unknown[] = []
+  const minimap = { command: 'C:\\Minimap\\Minimap.exe', args: ['--minimap-mcp-server=minimap'] }
+  const agentApi = vi.fn((session: unknown) => {
+    sessions.push(session)
+    return { server: minimap, variables: { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }, end }
+  })
+  const checked = await localServer('win32', root, 'approval', undefined, () => ({}), agentApi)()
+  if ('reason' in checked) throw Error()
+  await checked.connect('account', 'test')
+  const plain = spawn.mock.calls.at(-1)
+  expect(plain?.[1].join(' ')).not.toContain('mcp_servers')
+  expect(agentApi).not.toHaveBeenCalled()
+  const session = { cwd: 'C:\\repo', sessionId: 's1' }
+  await checked.connect('account', 'test', session as never)
+  const [, args, options] = spawn.mock.calls.at(-1)!
+  expect(sessions).toEqual([session])
+  expect(args).toEqual(
+    expect.arrayContaining([
+      '-c',
+      'mcp_servers.minimap.command="C:\\\\Minimap\\\\Minimap.exe"',
+      'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]',
+      'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN","MINIMAP_AGENT_DOOR"]'
+    ])
+  )
+  expect(args.join(' ')).not.toContain('mma_geheim')
+  expect(options.env).toMatchObject({ MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' })
+  expect(end).not.toHaveBeenCalled()
+  child.emit('exit', 0)
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(end).toHaveBeenCalledOnce()
+})

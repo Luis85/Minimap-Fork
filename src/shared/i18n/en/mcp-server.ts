@@ -33,6 +33,11 @@ export const mcpServer: McpServerMessages = {
     copyFailed: 'Not copied',
     renew: 'Renew token …'
   },
+  door: {
+    label: 'Local door',
+    states: { opening: 'opening', open: 'open', closed: 'closed' },
+    reasons: { 'listen-failed': 'listening', 'access-list-failed': 'access list', 'file-failed': 'file' }
+  },
   renew: {
     title: (connections: number) =>
       connections
@@ -72,7 +77,7 @@ export const mcpServer: McpServerMessages = {
     label: 'Change',
     empty: 'No change'
   },
-  servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' },
+  servers: { extensions: 'extensions', inbox: 'inbox', minimap: 'minimap', studio: 'studio' },
   server: {
     on: 'on',
     off: 'off',
@@ -94,6 +99,7 @@ export const mcpServer: McpServerMessages = {
     disconnect: 'Disconnect',
     columns: { time: 'Time', tool: 'Tool', duration: 'Duration', result: 'Result' },
     duration: (ms: number) => `${ms} ms`,
+    glanceTaken: 'Glance captured',
     results: {
       ok: 'ok',
       'folder-missing': 'no folder',
@@ -130,7 +136,22 @@ export const mcpServer: McpServerMessages = {
       busy: 'busy',
       expired: 'expired',
       limit_reached: 'limit reached',
-      uncertain: 'uncertain'
+      uncertain: 'uncertain',
+      'unknown-operation': 'unknown operation',
+      'no-caller': 'unknown caller',
+      'no-access': 'no access',
+      'access-pending': 'access requested',
+      'access-expired': 'access expired',
+      'access-revoked': 'access ended',
+      'outside-scope': 'other environment',
+      'user-active': 'user is working',
+      'server-disabled': 'server off',
+      'api-version-mismatch': 'version mismatch',
+      'reply-too-large': 'reply too large',
+      'operation-failed': 'failed',
+      'no-window': 'no window',
+      'window-hidden': 'window hidden',
+      'capture-failed': 'capture failed'
     }
   }
 }

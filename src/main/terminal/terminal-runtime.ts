@@ -374,7 +374,8 @@ export function openAttachPty(
     env,
     cols: size.cols,
     rows: size.rows,
-    tree: session.command ? 'session' : 'descendants'
+    tree: session.command ? 'session' : 'descendants',
+    ...(session.command && { agentSession: session.id })
   })
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)

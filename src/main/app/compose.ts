@@ -24,6 +24,7 @@ import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
+import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
@@ -73,12 +74,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(logUncaught(process, log))
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
-  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9),
+  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre offene Umgebung.
+  const openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path)
+  const endpointParts = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
     settings,
     broadcast,
-    events
+    events,
+    openEnvironments,
+    doorVariables: () => agentApi.doorVariables()
   }))
+  const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const { localTools, offers } = localToolsOf(() => hosted.inProcess)
   const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
@@ -107,8 +113,16 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       own,
       () => settings,
       () => claudeStatus.status(),
-      // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner.
-      { environment: mcpEndpoint.environment, interactions: { prepare: contributions.interactionLaunch } },
+      // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner. Turns
+      // ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
+      {
+        environment: mcpEndpoint.environment,
+        interactions: { prepare: contributions.interactionLaunch },
+        endpoint: {
+          ...endpointParts,
+          serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
+        }
+      },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
@@ -193,6 +207,24 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
+  // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
+  // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
+  const clientTokenFile = parts.clientTokenFile(appFiles)
+  // Ohne Fenster keine Tür: Der Autopilot teilt das Profil mit der App und überschriebe ihre Datei.
+  const door = headless ? undefined : { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
+  const agentApi = composeAgentApiWiring(
+    { events, settings, files, registry, own, platform: platform.id },
+    {
+      endpoint: mcpEndpoint,
+      sessionTokens,
+      clientTokenFile,
+      views: windows.views,
+      capture: parts.windowCapture,
+      log,
+      door
+    }
+  )
+  parts.exposeClientTokens?.(agentApi.clientTokens)
   const opener = createEnvironmentOpener({
     recents: profile.recents.environments,
     dialog,
@@ -332,6 +364,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     }
     const running = {
       mcpEndpoint,
+      agentAccess: agentApi.agentAccess,
+      clientTokens: agentApi.clientTokens,
+      agentDoor: agentApi.agentDoor,
       startReport,
       tray,
       autopilot,

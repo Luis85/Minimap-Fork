@@ -128,6 +128,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         ...RIBBON_AREAS.map((area) => `ribbon-${area}`),
         // Die Kontexthinweise im nativen Chat (M15, D41).
         ...[0, 1, 2].map((index) => `context-threshold-${index}`),
+        // Abgesicherter Modus von Claude Code (agenten-zugriff/11).
+        'claude-safe-mode',
         'extension-system-monitor',
         'extension-harness-details',
         'extension-git-control-center',
@@ -146,7 +148,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',
-        'mcp-server-inbox'
+        'mcp-server-inbox',
+        'mcp-server-minimap'
       ].sort()
     )
   })

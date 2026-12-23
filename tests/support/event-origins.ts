@@ -57,5 +57,8 @@ export const ORIGINS: Record<CoreEventName, Origin> = {
   'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
   'mcp-endpoint.token-renewed': ['core', 'src/main/app/mcp-endpoint-parts.ts'],
+  'access.requested': ['core', 'src/main/agent-api/access-register.ts'],
+  'access.granted': ['core', 'src/main/agent-api/access-register.ts'],
+  'access.ended': ['core', 'src/main/agent-api/access-register.ts'],
   ...PLUGIN_ORIGINS
 }

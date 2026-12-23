@@ -109,6 +109,8 @@ const reference = v.variant('kind', [
     text: v.pipe(v.string(), v.maxLength(4096))
   }),
   v.strictObject({ kind: v.literal('attachment'), name: attachmentName }),
+  // Der Blick des eigenen Fensters als Bild (agenten-zugriff/11); aufgenommen erst beim Senden, im Hauptprozess.
+  v.strictObject({ kind: v.literal('glance') }),
   v.strictObject({ kind: v.literal('skill'), id: skillId, version: v.optional(identifier) })
 ])
 export const nativeMessage = {

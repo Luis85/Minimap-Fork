@@ -74,6 +74,7 @@ async function setup() {
       undefined,
       undefined,
       undefined,
+      undefined,
       contextGate(store, async () => ({ projectId }))
     )
   )

@@ -99,7 +99,7 @@ describe('Aufruf je Profil', () => {
     expect(flag(args, '--tools')?.split(',')).toContain('Bash')
     expect(args).not.toContain('--disallowedTools')
     expect(args).not.toContain('--restricted')
-    expect(args).toEqual(expect.arrayContaining(['--safe-mode', '--setting-sources', '--strict-mcp-config']))
+    expect(args).toEqual(expect.arrayContaining(['--setting-sources', '--strict-mcp-config']))
     expect(JSON.parse(flag(args, '--settings')!).permissions).toMatchObject({
       blockReadsOutsideWorkingDirectories: true,
       blockWritesOutsideWorkingDirectories: true,

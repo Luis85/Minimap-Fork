@@ -21,6 +21,11 @@
   "boundaries": {
     "zones": [
       {
+        "name": "agent-api",
+        "patterns": ["src/main/agent-api/**"],
+        "publicFiles": ["src/main/agent-api/index.ts"]
+      },
+      {
         "name": "agent-profiles",
         "patterns": ["src/main/agent-profiles/**"],
         "publicFiles": ["src/main/agent-profiles/index.ts"]
@@ -125,6 +130,7 @@
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
+      { "name": "view", "patterns": ["src/main/view/**"], "publicFiles": ["src/main/view/index.ts"] },
       { "name": "windows", "patterns": ["src/main/windows/**"], "publicFiles": ["src/main/windows/index.ts"] },
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
@@ -177,6 +183,9 @@
       // Von unten nach oben; eine Zeile nennt nur Ordner, die über ihr stehen.
       // Agentenprofile gehören zum Kern (erweiterungen/08); die Inbox liest sie, schreibt und zeigt sie.
       { "from": "agent-profiles", "allow": [] },
+      // Die Agenten-API (agenten-zugriff/07): das Register der Zugriffe kennt nur Ports und shared; die Handler von
+      // Anwendungsfall 1 lesen den Stand der Ansicht je Fenster (agenten-zugriff/08).
+      { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
       { "from": "diagnostics", "allow": [] },
@@ -198,6 +207,8 @@
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
+      // Die Ansicht je Fenster (agenten-zugriff/05): Ihr Stand endet mit dem Fensterbereich; sonst Ports und shared.
+      { "from": "view", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflows", "allow": ["providers"] },
       // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Laufjournal und Worktrees über den Port `Git`
@@ -220,7 +231,7 @@
       // Board und Einrichtung nichts aus dem Explorer (architecture/37): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
-      { "from": "windows", "allow": ["host", "i18n", "page"] },
+      { "from": "windows", "allow": ["host", "i18n", "page", "view"] },
       // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
       // derselben Grenze wie `app.openExternal` (windows: `LINKS_PER_WINDOW`).
       { "from": "explorer", "allow": ["diagnostics", "environment", "host", "page", "windows"] },
@@ -341,6 +352,7 @@
       {
         "from": "assembly",
         "allow": [
+          "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
@@ -374,6 +386,7 @@
           "work-contexts",
           "pull-requests",
           "page",
+          "view",
           "git-plugin",
           "git-entry",
           "design-studio",

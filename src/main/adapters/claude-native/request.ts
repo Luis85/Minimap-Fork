@@ -1,13 +1,18 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
-import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
+import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-context'
 import {
   INTERACTIONS_SERVER,
   interactionsStartArguments,
   type InteractionsMcpServers
 } from '../../../shared/interactions/mcp'
-import { isolated } from './access'
+import { isolated, SAFE_MODE } from './access'
 import type { ClaudeModes } from './protocol'
+import {
+  claudeSessionServerConfig,
+  SESSION_SERVER_TOOLS,
+  type SessionServerCommand
+} from '../../../shared/agent-api/session-server'
 
 const models = ['default', 'sonnet', 'opus', 'haiku']
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
@@ -83,15 +88,17 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
 }
 
 /**
- * Die MCP-Konfiguration bleibt zu (leere Liste); `--strict-mcp-config` hält die Server des Nutzers fern. Mit
- * `interactions` bekommt der Lauf genau die Werkzeuge des Servers (`--allowedTools`); den Server meldet `serversRequest`
- * über stdin, weil `--safe-mode` Server aus `--mcp-config` weglässt (Ticket 05, Claude Code 2.1.353).
+ * Die MCP-Konfiguration: `--strict-mcp-config` hält die Server des Nutzers fern. In `--mcp-config` steht höchstens der
+ * Server `minimap` der Agenten-API (agenten-zugriff/11), sonst eine leere Liste. Mit `interactions` bekommt der Lauf
+ * genau die Werkzeuge von `minimap-interactions` (`--allowedTools`); diesen Server meldet `serversRequest` über stdin,
+ * denn `--safe-mode` (Einstellung `claudeSafeMode`) ließe Server aus `--mcp-config` weg (Ticket 05, Claude Code
+ * 2.1.353).
  */
-function mcpArgs(interactions: boolean) {
+function mcpArgs(interactions: boolean, minimap: SessionServerCommand | undefined) {
   return [
     '--strict-mcp-config',
     '--mcp-config',
-    JSON.stringify({ mcpServers: {} }),
+    minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }),
     ...(interactions ? interactionsStartArguments() : [])
   ]
 }
@@ -105,20 +112,39 @@ export function serversRequest(servers: InteractionsMcpServers): string {
   return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
 }
 
-/** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions`. */
+/** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
+interface TurnServers {
+  /** Der Server `minimap-interactions` dieses Laufs. */
+  interactions?: { servers: InteractionsMcpServers } | undefined
+  /**
+   * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
+   * ob sie etwas dürfen, entscheidet das Tor.
+   */
+  server?: SessionServerCommand | undefined
+  /**
+   * Die Einstellung `claudeSafeMode` setzt `--safe-mode`; er nimmt auch `minimap` aus `--mcp-config`, darum gibt der
+   * Aufrufer dann keinen Server (agenten-zugriff/11).
+   */
+  safeMode?: boolean | undefined
+}
+
+/** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions` oder `minimap`. */
 export function printArgs(
   { sessionId, config }: NativeStart,
   resume: boolean,
   sealed = false,
-  interactions?: { servers: InteractionsMcpServers }
+  { interactions, server, safeMode = false }: TurnServers = {}
 ) {
-  const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
-  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
+  const { ask, allow: writes } = sealed ? { ask: [], allow: [] } : writeTools(config)
+  const minimap = sealed ? undefined : server
+  const allow = minimap ? [...writes, SESSION_SERVER_TOOLS] : writes
+  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !writes.includes(name))
   const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
+    ...(safeMode ? [SAFE_MODE] : []),
     ...isolated,
-    // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen halten --safe-mode und
-    // --setting-sources fern, die Werkzeuge --tools und die Prüfung beim init.
+    // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen des Nutzers hält --setting-sources fern,
+    // die Werkzeuge --tools und die Prüfung beim init.
     ...(mode === 'bypassPermissions' ? [] : ['--restricted']),
     '-p',
     '--verbose',
@@ -128,7 +154,7 @@ export function printArgs(
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    sealed ? '' : [readTools, ...ask, ...allow].join(','),
+    sealed ? '' : [readTools, ...ask, ...writes].join(','),
     ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
@@ -137,7 +163,7 @@ export function printArgs(
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    ...mcpArgs(!sealed && !!interactions),
+    ...mcpArgs(!sealed && !!interactions, minimap),
     '--no-chrome',
     '--settings',
     JSON.stringify({
@@ -197,8 +223,9 @@ function contextBlock(
     if (!instructions || payload !== undefined) return
     return { text: JSON.stringify({ ...ref, instructions }), bytes: Buffer.byteLength(instructions) }
   }
-  if (ref.kind === 'attachment' && imageFile.test(ref.name)) {
-    const image = payload && imageSource(ref.name, payload)
+  const imageName = imageNameOf(ref)
+  if (imageName !== undefined) {
+    const image = payload && imageSource(imageName, payload)
     if (!image) return
     return { text: JSON.stringify(ref), bytes: 0, image }
   }

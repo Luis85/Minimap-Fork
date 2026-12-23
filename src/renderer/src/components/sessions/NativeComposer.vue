@@ -22,6 +22,7 @@ import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import NativeComposerWork from './NativeComposerWork.vue'
 import NativePageContext from './NativePageContext.vue'
+import NativeGlanceButton from './NativeGlanceButton.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerSettings, composing, offersInteractions } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
@@ -87,11 +88,8 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
 const interaction = computed(() => (offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined))
-const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
-  props.sessionId,
-  draft,
-  skills
-)
+const composerTexts = useNativeComposerTexts(props.sessionId, draft, skills)
+const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = composerTexts
 const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
@@ -126,7 +124,6 @@ watch(
   },
   { immediate: true, flush: 'post' }
 )
-
 function togglePicker() {
   if (problem.value || !query.value) return openPicker('files')
   dismiss()
@@ -254,6 +251,7 @@ function leave(event: FocusEvent) {
       >
         <Plus aria-hidden="true" />
       </button>
+      <NativeGlanceButton :capabilities="capabilities" :draft="draft" />
       <NativeMailButtons v-if="controls" :mail="controls" :allowed="allowed" @dismiss="dismiss" />
       <NativeOptions
         v-if="settings"

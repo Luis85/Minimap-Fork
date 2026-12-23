@@ -3,6 +3,7 @@ import { jsonProfile } from '@src/main/adapters/app-data/profile'
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
  */
+import { memoryAgentDoor } from '../../../fakes/agent-door'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +41,8 @@ import { memoryJournal } from '@tests/fakes/event-journal'
 import { channelMain } from '@tests/connection-ipc/node-port'
 import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
 export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
@@ -278,6 +281,9 @@ export function parts(id: PlatformId = 'linux') {
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
+    clientTokenFile: () => memoryClientTokenFile(),
+    agentDoorHost: () => memoryAgentDoor().host,
+    windowCapture: fakeWindowCapture().capture,
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
