@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Umgebung gestarteter Sessions: zwei Lecks
 
 **What to build:** Zwei Lecks in der Umgebung, die Minimap gestarteten Sessions mitgibt, schließen: `MINIMAP_MCP_TOKEN` fehlt als Geheimnis im Katalog, und `claudeEnvironment` lässt Kennungen fremder Claude-Sessions durch.
@@ -26,3 +30,4 @@
 
 - 2026-12-20, Triage: `ready-for-agent`. Entschieden: `MINIMAP_MCP_PORT` ist kein Geheimnis (Kriterium 1). `MINIMAP_MCP_TOKEN` erreicht jede PTY mit Absicht (Q9, `compose.ts:113`); Leck 1 ist nur der Katalogeintrag `secret`. Kriterium 2 ist erweitert: Neben `claudeEnvironment` unter Windows auch die Wege unter macOS und Linux, die heute nichts filtern (`unix.ts` `terminalEnvironment`, `runClaude`, `runInLoginShell`). Pfade und Zeilen am 2026-12-20 im Code von PR #115 geprüft; die Dateien liegen unter `src/main/adapters/platform/`. Hinweis, nicht entschieden: `shellEnvironment` (`src/main/adapters/platform/shell-launch.ts:159`) nutzt dieselbe Liste `FOREIGN_TERMINAL`; stehen die drei Namen dort, fehlen sie auch in Shells, aus denen jemand `claude` von Hand startet.
 - 2026-12-20 · Bezug: agenten-zugriff (#280)/15 und /16: `MINIMAP_AGENT_TOKEN` und `MINIMAP_CLIENT_TOKEN` stehen als `secret: true` in `ENV_HANDOFFS` (`src/shared/env-catalog.ts`), `MINIMAP_AGENT_DOOR` als `secret: false`. Kriterium 1 nennt sie mit; wer zuletzt zusammenführt, gleicht `ENV_HANDOFFS` ab. `claude --bg` bekommt dort noch kein Agenten-Token.
+- 2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commits 5a7b1e77d, 58614a572. Tests vorher rot (12), danach grün. Die Liste `FOREIGN_SESSION` gilt auf allen Systemen, auch für einfache Shells. Offen: Gegenprobe an der laufenden App (Terminal und `claude --bg`). Rest: Ist `claude` ein Alias oder eine Funktion und setzt die eigene Startdatei der Shell einen der Namen, erreicht er `claude` noch. Weitere Kennungen aus der Recherche (`CLAUDE_CODE_CHILD_SESSION`, `CLAUDE_JOB_DIR`, `CLAUDE_PID`) nennt das Ticket nicht, sie gehen weiter durch.
