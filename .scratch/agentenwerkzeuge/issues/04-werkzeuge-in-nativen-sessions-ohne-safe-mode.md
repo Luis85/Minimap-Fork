@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-info — wartet auf das Grilling 02
+**Status:** wontfix — weiter in agenten-zugriff/11, 23 und 27
 
 [Spec](../spec.md) · [01](01-spike-deklaratives-werkzeug.md) (Ergebnis, `research/spike-01/evidence/bisect-native.txt`) · [02](02-rechte-eines-werkzeugs-grillen.md) · `src/main/adapters/claude-native/request.ts`, `src/main/adapters/claude-native/activities.ts`
 
@@ -28,3 +28,4 @@ Entscheidung des Nutzers am 2026-12-19: `--safe-mode` wird für native Sessions 
 - 2026-12-20, Triage: Dieses Ticket trägt Kriterium 1 des geschlossenen Spikes [01](01-spike-deklaratives-werkzeug.md) für native Sessions: Kriterium 4 (Konfiguration von Claude Code unverändert) und Kriterium 5 (echte native Session mit Steuerprotokoll).
 - 2026-12-20, Triage: `needs-info`, bis das Rechte-Grilling [02](02-rechte-eines-werkzeugs-grillen.md) entschieden ist. Entschieden: Das deklarative Gateway (Spike: etwa 12–19 Personentage) bekommt später eigene Tickets und wird jetzt nicht gebaut; native Claude-Sessions bekommen bis dahin keine Werkzeuge. Die Kriterien gelten unverändert für den späteren Bau.
 - 2026-12-20 · Bezug: agenten-zugriff (#280)/11 gibt Claude nativ den Server `minimap` der Agenten-API über `--mcp-config` und behält `--safe-mode` (`isolated` in `src/main/adapters/claude-native/access.ts`). Nach Spike 01 lädt Claude ihn so nicht. Dieses Ticket entscheidet den Weg und die Sicherheitsprüfung für beide; agenten-zugriff/11 Kriterium 2 wartet darauf.
+- 2026-12-23: Entfällt, der Nutzer hat zugestimmt. Am 21. Dezember hat er entschieden, dass `--safe-mode` nur noch eine Einstellung ist, ab Werk aus. Gebaut hat das [agenten-zugriff/11](../../agenten-zugriff/issues/11-native-sessions-blick-und-werkzeuge.md). Wie `minimap` in native Sessions kommt, legt [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md) fest: gemessen in [23](../../agenten-zugriff/issues/23-spike-zustellung-des-einen-servers.md), gebaut in [27](../../agenten-zugriff/issues/27-ein-zustellweg-je-anbieter.md). Die Sicherheitsprüfung (Kriterium 3, critical) ist nach agenten-zugriff/23 umgezogen.

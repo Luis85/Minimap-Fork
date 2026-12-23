@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage — zurückgestellt
+**Status:** needs-triage — zurückgestellt, bis agents-actors-and-personas/71 ein Paket braucht
 
 [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) (Baustein B) · [Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Abschnitte 1 B und 3 · `handoff` und 64-KiB-Grenze der Inbox (`.scratch/agent-inbox/spec.md`)
 
@@ -22,3 +22,4 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rech
 ## Comments
 
 - 2026-12-20, Triage: zurückgestellt, bis ein verbrauchender Draft-PR gemergt ist. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Gebaut ist heute nur der `handoff` der Inbox; die übrigen Fassungen stehen in offenen PRs.
+- 2026-12-23: Der Auslöser „ein verbrauchender Draft-PR gemergt“ ist eingetreten. #100 hat aber eine eigene Form gebaut: `BaseContext` in `src/shared/work-contexts/base-context.ts` nimmt Abschnitte eines Arbeitsstands mit, keine Quellen mit Version und Grenze. Das Ticket bleibt zurückgestellt, mit neuem Grund (abgeleitet): Entschieden wird, wenn der mitgelieferte Agent ([agents-actors-and-personas/71](../../agents-actors-and-personas/issues/71-mitgelieferter-agent.md)) ein Kontextpaket braucht. Dann zeigt sich, ob `handoff` und `BaseContext` als Vorlage reichen.

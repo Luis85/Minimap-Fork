@@ -26,3 +26,4 @@
 18.12.2026 · Recherche ITER-01: später. Erst klären, ob eine abgeschlossene Kopie die spätere Lösung wirklich ausblendet (EXP-14), wie stark drei gleiche Läufe streuen (EXP-15) und ob die Läufe unter die Abo-Bedingungen fallen (EXP-05).
 
 - 2026-12-20, Triage: `ready-for-agent`, später. Entschieden: Die Mechanik des Prüfstands wird gegen Ollama gebaut und gemessen; dazu einige Läufe mit dem Claude-Abo, die der Nutzer vorher freigibt (Kriterium 2 angepasst). Damit ist EXP-05 (Abo-Bedingungen) für die Masse der Läufe umgangen. [02](02-vorlage-je-modellstufe.md) bleibt von diesem Ticket blockiert.
+- 2026-12-23: Bleibt für später. Tokens, Kosten und Zeiten liest der Prüfstand aus [kosten](../../kosten/spec.md) (Vergleich: [kosten/19](../../kosten/issues/19-lauf-regressionen.md)) und aus dem Verlauf je Session (#324), statt sie selbst zu definieren. Eigen bleiben Ergebnis und Rückfragen.

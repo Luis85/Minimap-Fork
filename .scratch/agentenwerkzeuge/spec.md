@@ -1,14 +1,14 @@
 ---
 title: "Werkzeuge von Agenten"
 description: "Agenten bauen Werkzeuge, die andere Agenten nutzen können. Ein Werkzeug bringt seine Rechte mit, gibt aber nie mehr, als der aufrufende Agent schon darf."
-epic: "agent-harness"
+epic: "agentic-development"
 ---
 
 # Werkzeuge von Agenten
 
 Ein Agent soll ein Werkzeug bauen dürfen, das andere Agenten später nutzen, ähnlich wie der Code Mode von Claude Code. Das Werkzeug bringt seine eigenen Rechte mit. Die Idee kam am 18. Dezember 2026 vom Product Owner während der Harness-Recherche.
 
-**Stand 18. Dezember 2026.** Idee mit Rechercheergebnis, noch nicht gegrillt. Gehört zum Epic [Agent Harness](../agent-harness/spec.md).
+**Stand 23. Dezember 2026.** Idee mit Rechercheergebnis und Spike. Der Nutzer hat am 23. Dezember entschieden: Dass Agenten eigene Werkzeuge als deklarative Daten bauen, bleibt als eine offene Frage stehen ([02](issues/02-rechte-eines-werkzeugs-grillen.md)). [03](issues/03-werkzeugregister.md) und [04](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md) entfallen. Die Grundsätze stehen in [Agent Harness](../agent-harness/spec.md).
 
 ## Was die Recherche zeigt
 
@@ -20,7 +20,7 @@ Ein Agent soll ein Werkzeug bauen dürfen, das andere Agenten später nutzen, ä
 
 ## Gebaute Grundlage: das Werkzeugregister der Ollama-Schleife
 
-Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md)) und hat dafür ein Register gebaut ([ollama-integration](../ollama-integration/spec.md) G8, G28, Tickets 05, 10, 11). Es gilt nur für die eigene Schleife und nimmt die Frage aus [03](issues/03-werkzeugregister.md) nicht vorweg (G28).
+Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md)) und hat dafür ein Register gebaut ([ollama-integration](../ollama-integration/spec.md) G8, G28, Tickets 05, 10, 11). Es gilt nur für die eigene Schleife (G28). Minimaps eigene Werkzeuge stehen im Katalog der Agenten-API (ADR 0034).
 
 - **Geschlossene Quellen:** `ToolSource = 'own' | 'extensions' | 'studio' | 'mail' | 'foreign-mcp'` (`src/shared/local-agent/tools.ts:17`). `own` sind die fünf eigenen Werkzeuge (G14), `extensions`, `studio` und `mail` Minimaps eigene MCP-Werkzeuge direkt im Prozess, ohne stdio-Server ([ollama-integration/10](../ollama-integration/issues/10-minimap-mcp-werkzeuge.md)), `foreign-mcp` die selbst eingetragener Server ([ollama-integration/11](../ollama-integration/issues/11-mcp-client-eigene-server.md)).
 - **Freigabe je Quelle:** Ein Werkzeug aus `foreign-mcp` hat per Typ immer `approval: 'required'`, `readOnlyHint` zählt nicht (G13, `src/main/local-agent/registry.ts:14–17`). Bei gleichem Namen gilt das erste Werkzeug, die eigenen stehen vorn (`registry.ts:65–70`).
@@ -28,18 +28,15 @@ Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 00
 - **Rechteregel:** Für fremde Werkzeuge gilt die Schnittmenge aus Werkzeug und Session wie oben (G28). Fremde MCP-Server laufen trotzdem mit den Rechten des Nutzers und sind nicht auf den Arbeitsordner begrenzt (G38).
 - **Studio:** `report_result` ist als Quelle `studio` verdrahtet, aber erst erreichbar, wenn das Studio Ollama-Sessions startet ([ollama-integration/18](../ollama-integration/issues/18-studio-freigabe-im-prozess.md), [19](../ollama-integration/issues/19-studio-startet-ollama.md); G38).
 
-## Bezug zu laufender Arbeit
+## Seither entschieden
 
-- Draft-PR #49: MCP-Werkzeuge zum Bauen von Erweiterungen (`scaffold_extension`, `build_extension`) mit Vertrauensfrage je Ordner und Inhaltshash. Bietet Erweiterungen nicht als Werkzeug für Agenten an.
-- Draft-PR #75: `define_component`, Definitionen sind Daten und bringen keine neuen Werkzeuge.
-- Draft-PR #111: Host-Werkzeuge für Codex und eine Freigabe je Session mit Budget, geprüft im Hauptprozess.
+- **Katalog und ein Server** ([ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md), [ADR 0047](../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)): Minimaps Werkzeuge sind Operationen der Agenten-API und erreichen Sessions über den Server `minimap`. Das Recht eines Aufrufers ist seine Stufe.
+- **Kern-Erweiterungen** sollen Operationen beitragen ([agenten-zugriff/24](../agenten-zugriff/issues/24-operationen-aus-kern-erweiterungen.md), noch nicht gebaut). Für Erweiterungen von Nutzern ist das nicht vorgesehen.
+- **#49, #75 und #111** sind gemergt. Keiner davon lässt Agenten eigene Werkzeuge für andere Agenten anlegen.
 
 ## Offene Fragen
 
-- Wer darf ein Werkzeug anlegen, und wer gibt es für andere Agenten frei?
-- Wo liegt ein Werkzeug: in den Nutzerdaten oder im Repo? Im Repo wäre es eine Projektdatei.
-- Wie sieht ein Agent, welche Werkzeuge es gibt, wenn die Liste erst beim Start der Session feststeht?
-- 2026-12-19: Wie kämen von Agenten gebaute Werkzeuge in das Register der Ollama-Schleife: als neue `ToolSource` mit eigener Freigaberegel, als `foreign-mcp` über das Gateway aus dem Spike, oder gar nicht, solange [03](issues/03-werkzeugregister.md) offen ist? Nicht entschieden.
+- Wie kommt ein von einem Agenten gebautes Werkzeug in den Katalog der Agenten-API? Was dafür schon feststeht, nennt [02](issues/02-rechte-eines-werkzeugs-grillen.md). Der Spike unten zeigt, dass ein deklaratives Werkzeug hinter einem Gateway geht.
 
 ## Ergebnis des Spikes
 
@@ -94,7 +91,7 @@ Das Gateway selbst hängt nicht vom Anbieter ab: Pipe, Token und Prüfung bleibe
 - Das ausgelieferte Paket kann kein Node-Skript als MCP-Prozess starten, weil die Fuse `runAsNode` aus ist. Eine echte Umsetzung bräuchte ein eigenes Programm wie `resources/bin/minimap-inbox(.exe)` aus `turn-settings.ts` oder einen Unterbefehl davon.
 - Das Werkzeug kann nur lesen. `write` ist in der Rechtesprache vorgesehen, aber nicht gebaut.
 
-**Entscheidung des Nutzers (2026-12-19): `--safe-mode` aufgeben.** Für native Sessions, denen Minimap Werkzeuge mitgibt, wird `--safe-mode` nicht mehr übergeben; die Rechte kommen über `--settings` mit `permissions.allow`. Das braucht eine eigene Sicherheitsprüfung (kritisches Kriterium in [04](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md)). Kriterium 1 des Spikes bleibt offen, bis 04 gebaut ist. Die Sicherheitsfrage aus [02](issues/02-rechte-eines-werkzeugs-grillen.md) ist damit für diesen Punkt beantwortet.
+**Entscheidung des Nutzers (2026-12-19): `--safe-mode` aufgeben.** (Am 21. Dezember weiter gefasst: `--safe-mode` ist nur noch eine Einstellung, ab Werk aus, auch ohne Werkzeuge; [agenten-zugriff/11](../agenten-zugriff/issues/11-native-sessions-blick-und-werkzeuge.md). Die Sicherheitsprüfung steht jetzt in [agenten-zugriff/23](../agenten-zugriff/issues/23-spike-zustellung-des-einen-servers.md).) Für native Sessions, denen Minimap Werkzeuge mitgibt, wird `--safe-mode` nicht mehr übergeben; die Rechte kommen über `--settings` mit `permissions.allow`. Das braucht eine eigene Sicherheitsprüfung (kritisches Kriterium in [04](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md)). Kriterium 1 des Spikes bleibt offen, bis 04 gebaut ist. Die Sicherheitsfrage aus [02](issues/02-rechte-eines-werkzeugs-grillen.md) ist damit für diesen Punkt beantwortet.
 
 **Aufwand für eine echte Umsetzung** (grob, ein Aktionstyp `read-text`, ohne Register und ohne UI):
 
@@ -117,6 +114,6 @@ Zusammen sind das etwa 12–19 Personentage. Jeder weitere Aktionstyp, etwa Schr
 ## Tickets
 
 - [01 · Spike: ein deklaratives Werkzeug hinter Minimaps Gateway](issues/01-spike-deklaratives-werkzeug.md)
-- [02 · Rechte eines Werkzeugs grillen](issues/02-rechte-eines-werkzeugs-grillen.md)
-- [03 · Ein Register für Agentenwerkzeuge](issues/03-werkzeugregister.md)
-- [04 · Werkzeuge in nativen Sessions ohne `--safe-mode`](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md)
+- [02 · Wie kommt ein von einem Agenten gebautes Werkzeug in den Katalog?](issues/02-rechte-eines-werkzeugs-grillen.md) (offen, später)
+- [03 · Ein Register für Agentenwerkzeuge](issues/03-werkzeugregister.md) (entfällt, ersetzt durch ADR 0034 und 0047)
+- [04 · Werkzeuge in nativen Sessions ohne `--safe-mode`](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md) (entfällt, weiter in agenten-zugriff/11, 23 und 27)

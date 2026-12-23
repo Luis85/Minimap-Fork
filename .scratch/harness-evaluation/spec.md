@@ -1,14 +1,18 @@
 ---
 title: "Harness-Prüfstand"
 description: "Änderungen an Vorlagen, Skills, AGENTS.md und Verhaltensregeln an wiederholbaren Tickets messen, bevor sie gelten."
-epic: "agent-harness"
+epic: "agentic-development"
 ---
 
 # Harness-Prüfstand
 
 Was ein Agent sieht, ändert sich bei uns ständig: Session-Vorlagen, Skills wie `implement-ticket`, `AGENTS.md`, Prompts der eigenen Modellaufrufe und bald Verhaltensbäume. Ob eine Änderung hilft, schätzen wir heute nach Gefühl. FreeHand verlangt für jede Änderung an dem, was das Modell sieht, einen Benchmark-Beleg (`CONTRIBUTING.md`). Die Ablationen des Papers zeigen, dass vorgegebene Abläufe starke Modelle Genauigkeit und Geld kosten können ([Recherche](../agent-harness/research/freehand/uebernahme.md)).
 
-**Stand 18. Dezember 2026.** Idee und offene Fragen, noch nicht gegrillt. Gehört zum Epic [Agent Harness](../agent-harness/spec.md).
+**Stand 23. Dezember 2026.** Idee und offene Fragen, noch nicht gegrillt; beide Tickets bleiben für später. Die Grundsätze stehen in [Agent Harness](../agent-harness/spec.md).
+
+**Kennzahlen (abgeleitet am 23. Dezember 2026):** Der Prüfstand definiert keine eigenen. Tokens und Kosten kommen aus [kosten](../kosten/spec.md), Vergleiche zwischen Läufen aus [kosten/19](../kosten/issues/19-lauf-regressionen.md), Flusskennzahlen aus [workflows/68](../workflows/issues/68-flusskennzahlen-aus-laeufen.md), Zeiten und Verlauf je Session aus der Seite zu #324 ([Doku](../../docs/harness-details.md)).
+
+**Bis dahin (H5):** Es gilt die Regel des Skills [improve-value-stream](../../.claude/skills/improve-value-stream/SKILL.md): Jede Änderung nennt die Zahl oder Beobachtung, an der man ihre Wirkung sieht, und das Datum dafür.
 
 ## Idee
 

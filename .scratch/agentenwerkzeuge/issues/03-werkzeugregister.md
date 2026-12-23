@@ -6,7 +6,7 @@
 
 **Blocked by:** 02, agent-harness/01
 
-**Status:** needs-triage
+**Status:** wontfix — ersetzt durch ADR 0034 und ADR 0047
 
 [Spec](../spec.md) · Draft-PR #75 `specs/vertrag.md` · Draft-PR #49 `specs/architektur.md` Abschnitt 10 · M15-Ticket 69 (Draft-PR #100) · Host-Werkzeuge für Codex in Draft-PR #111 · `src/main/adapters/studio-tool/host.ts`
 
@@ -27,3 +27,4 @@
 
 - 2026-12-20, Triage: Status bleibt. Wird `ready-for-agent`, sobald das Rechte-Grilling [02](02-rechte-eines-werkzeugs-grillen.md) entschieden ist.
 - 2026-12-20 · Abgrenzung zu agenten-zugriff (#280): Minimaps eigene Werkzeuge stehen seit ADR 0034 im Katalog der Agenten-API (`src/shared/agent-api/catalog.ts`, `defineOperation`) und im einen Server `minimap`; welche Session ihn bekommt, regelt `src/main/app/session-servers.ts`. Dieses Ticket behandelt nur von Agenten gebaute und fremde Werkzeuge und gleicht gegen diesen Katalog ab.
+- 2026-12-23: Entfällt, der Nutzer hat zugestimmt. Die Frage ist beantwortet: Es gibt einen Server `minimap`, und Minimaps Werkzeuge sind Operationen im Katalog der Agenten-API ([ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md), [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)). Von Agenten gebaute Werkzeuge stehen als offene Frage in [02](02-rechte-eines-werkzeugs-grillen.md).

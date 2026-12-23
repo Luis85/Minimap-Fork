@@ -84,4 +84,4 @@ Alle am 18. Dezember 2026 abgerufen.
 
 **Nicht oder nur teilweise gelesen.** Vom Paper ist der Anfang wörtlich gelesen. Abschnitt 5 (Ablationen) und die Anhänge liegen nur als Zusammenfassung vor, und das Ende ist ungelesen. Ebenfalls ungelesen sind `docs/benchmarks.md`, `docs/gateway.md` und der Quellcode unter `src/`. Das Eintragsformat der Hooks fehlt in der abgerufenen Seite.
 
-**Minimap-Stand.** Commit `6b987b634` auf `main`. Die laufenden Draft-PRs sind in [spec.md](../../spec.md#bezug-zu-laufender-arbeit) eingeordnet.
+**Minimap-Stand.** Commit `6b987b634` auf `main`. Die laufenden Draft-PRs sind in [spec.md](../../spec.md#seither-entschieden) eingeordnet.
