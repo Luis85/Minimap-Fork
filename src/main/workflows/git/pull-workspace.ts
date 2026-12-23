@@ -12,7 +12,7 @@ import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
-import { localTip, type ReadPullTip } from './pull-tip'
+import { localTip, type PullTip, type ReadPullTip } from './pull-tip'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
 
 type Input = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
@@ -109,6 +109,21 @@ async function known(parts: Sources, input: Input, entry: Checkout): Promise<Pre
   return { cwd: entry.path }
 }
 
+/** Nimmt oder legt den Worktree auf dem geholten Stand an, oder nennt, warum es nicht geht. */
+async function take(parts: Sources, input: Input, slots: Slots, key: string, tip: PullTip) {
+  const { environment: root, pull } = input
+  const found = await existing(parts, root, pull.branch)
+  if (found && 'reason' in found) return found
+  const made = !!found && madeForRun(slots, found)
+  if (tip.behind) {
+    const own = made || (!!found && parts.automatic(root, found))
+    const held = await forward(parts, input, found ?? undefined, own, tip.head)
+    if (held) return held
+  }
+  if (found) return { ...found, ...(made && { made }) }
+  return (await make(parts, input, key, tip.head)) ?? missing
+}
+
 /** Der Worktree für einen Schritt des Laufs oder warum er anhält; in einem fremden Stand ändert sich nichts. */
 export async function pullWorkspace(parts: Sources, readTip: ReadPullTip, input: Input): Promise<Prepared> {
   const { environment: root, run, pull } = input
@@ -119,16 +134,9 @@ export async function pullWorkspace(parts: Sources, readTip: ReadPullTip, input:
   if (entry) return known(parts, input, entry)
   const tip = await readTip(root, pull.branch)
   if ('reason' in tip) return tip
-  const found = await existing(parts, root, pull.branch)
-  if (found && 'reason' in found) return found
-  const made = !!found && madeForRun(slots, found)
-  if (tip.behind) {
-    const own = made || (!!found && parts.automatic(root, found))
-    const held = await forward(parts, input, found ?? undefined, own, tip.head)
-    if (held) return held
-  }
-  const taken = found ? { ...found, ...(made && { made }) } : await make(parts, input, key, tip.head)
-  if (!taken || !save(parts.data, key, taken, 'first')) return missing
+  const taken = await take(parts, input, slots, key, tip)
+  if ('reason' in taken) return taken
+  if (!save(parts.data, key, taken, 'first')) return missing
   parts.adopt?.(root, taken.path)
   return { cwd: taken.path }
 }
