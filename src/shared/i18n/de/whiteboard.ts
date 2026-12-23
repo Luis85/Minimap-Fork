@@ -6,6 +6,8 @@ export const whiteboard = {
   board: 'Whiteboard',
   tools: { pen: 'Stift', arrow: 'Pfeil' },
   inks: { white: 'Weiß', blue: 'Blau', yellow: 'Gelb', red: 'Rot' },
+  note: 'Notiz',
+  deleteNote: 'Notiz löschen',
   undo: 'Rückgängig',
   clear: 'Alles löschen',
   close: 'Whiteboard schließen'

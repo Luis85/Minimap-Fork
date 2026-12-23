@@ -14,8 +14,17 @@ export interface Stroke {
   readonly color: string
 }
 
+/** Eine Notiz (app-whiteboards/03); `x` und `y` sind ihre linke obere Ecke. */
+export interface Note {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+  readonly text: string
+}
+
 export interface Board {
   readonly strokes: readonly Stroke[]
+  readonly notes: readonly Note[]
 }
 
 /** Die Farben des Stifts. Sie sind Daten der Zeichnung, nicht der Gestaltung der App. */
@@ -23,12 +32,26 @@ export const INKS = { white: '#eef2fa', blue: '#97baff', yellow: '#ffd15c', red:
 
 export const STROKE_WIDTH = 4
 
-export const emptyBoard: Board = { strokes: [] }
+export const NOTE_SIZE = { width: 200, height: 120 } as const
 
-export const isEmpty = (board: Board): boolean => board.strokes.length === 0
+export const emptyBoard: Board = { strokes: [], notes: [] }
 
-const freshId = (board: Board): string => newId(new Set(board.strokes.map(({ id }) => id)))
+export const isEmpty = (board: Board): boolean => board.strokes.length === 0 && board.notes.length === 0
+
+const freshId = (board: Board): string => newId(new Set([...board.strokes, ...board.notes].map(({ id }) => id)))
 
 export function withStroke(board: Board, stroke: Omit<Stroke, 'id'>): Board {
   return { ...board, strokes: [...board.strokes, { id: freshId(board), ...stroke }] }
+}
+
+export function withNote(board: Board, note: Omit<Note, 'id'>): Board {
+  return { ...board, notes: [...board.notes, { id: freshId(board), ...note }] }
+}
+
+export function withNoteChange(board: Board, id: string, change: Partial<Omit<Note, 'id'>>): Board {
+  return { ...board, notes: board.notes.map((note) => (note.id === id ? { ...note, ...change } : note)) }
+}
+
+export function withoutNote(board: Board, id: string): Board {
+  return { ...board, notes: board.notes.filter((note) => note.id !== id) }
 }

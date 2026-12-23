@@ -6,6 +6,8 @@ export const whiteboard: WhiteboardMessages = {
   board: 'Whiteboard',
   tools: { pen: 'Pen', arrow: 'Arrow' },
   inks: { white: 'White', blue: 'Blue', yellow: 'Yellow', red: 'Red' },
+  note: 'Note',
+  deleteNote: 'Delete note',
   undo: 'Undo',
   clear: 'Clear all',
   close: 'Close whiteboard'

@@ -4,7 +4,15 @@
  * der gezeigten Seite. Mit Stift und Pfeil gehören ihr Maus und Tasten, die App darunter ist `inert` (`App.vue`).
  */
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { emptyBoard, INKS, isEmpty, STROKE_WIDTH, withStroke, type Stroke } from '../../../../shared/whiteboard/board'
+import {
+  emptyBoard,
+  INKS,
+  isEmpty,
+  STROKE_WIDTH,
+  withStroke,
+  type Board,
+  type Stroke
+} from '../../../../shared/whiteboard/board'
 import { useMessages } from '../../composables/use-i18n'
 import { useWhiteboardDrawing } from '../../composables/use-whiteboard-drawing'
 import { useWhiteboardKeys } from '../../composables/use-whiteboard-keys'
@@ -13,12 +21,14 @@ import { useWhiteboardStore } from '../../stores/whiteboard'
 import type { WhiteboardAction } from '../../whiteboard/keys'
 import { pageKey } from '../../whiteboard/page'
 import { extended, longEnough, strokePath, type Point } from '../../whiteboard/strokes'
+import WhiteboardNotes from './WhiteboardNotes.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
 const t = useMessages()
 const store = useWhiteboardStore()
 const view = useViewStore()
 const surface = useTemplateRef('surface')
+const notes = useTemplateRef('notes')
 const color = ref<string>(INKS.red)
 /** Der Strich, der gerade entsteht. */
 const live = shallowRef<Omit<Stroke, 'id'>>()
@@ -54,6 +64,9 @@ function finish(): void {
   if (stroke && longEnough(stroke.points)) change(withStroke(board.value, stroke))
 }
 
+/** Was auf einer Seite beim Wechsel noch im Feld einer Notiz stand, kommt erst danach an und gehört ihr. */
+const changeOn = (next: Board, at: string): void => (at === page.value ? change(next) : store.draw(at, next))
+
 const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAction, { kind: K }>) => void } = {
   // Esc bricht zuerst den Strich ab, den die Maus gerade zieht.
   close: () => (live.value ? drop() : store.close()),
@@ -62,9 +75,10 @@ const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAct
 }
 useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action))
 
+const focus = (): void => surface.value?.focus({ preventScroll: true })
 const focused = (): boolean => !!surface.value?.contains(document.activeElement)
 let returning = false
-onMounted(() => surface.value?.focus({ preventScroll: true }))
+onMounted(focus)
 onBeforeUnmount(() => (returning = focused()))
 onUnmounted(() => returning && store.returnFocus())
 </script>
@@ -79,7 +93,10 @@ onUnmounted(() => returning && store.returnFocus())
     @pointermove="move"
     @pointerup="finish"
     @pointercancel="drop"
+    @dblclick="notes?.add(place($event))"
   >
+    <WhiteboardNotes ref="notes" :key="page" :board="board" :page="page" @change="changeOn" @focus-lost="focus" />
+    <!-- Striche liegen über den Notizen, nehmen aber keine Klicks. -->
     <svg class="strokes" aria-hidden="true">
       <path
         v-for="stroke in board.strokes"

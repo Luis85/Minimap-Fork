@@ -15,7 +15,7 @@ const ICONS = { pen: 'rename', arrow: 'drawArrow' } as const
 </script>
 
 <template>
-  <div class="tools" role="toolbar" :aria-label="t.whiteboard.board" @pointerdown.stop>
+  <div class="tools" role="toolbar" :aria-label="t.whiteboard.board" @pointerdown.stop @dblclick.stop>
     <button
       v-for="{ id, key } in TOOLS"
       :key="id"

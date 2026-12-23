@@ -104,6 +104,9 @@
   --danger-fill-hover: #ffc4c6;
   --on-danger: #3a1214;
   --button-line-hover: #46546a;
+  /* Whiteboard über der App. */
+  --note-ground: #f3e3b3;
+  --note-ink: #2a2417;
   /* Suchtreffer und Rückmeldungen im Dokument. */
   --find-match: #ffe291;
   --find-match-text: #1f242d;
