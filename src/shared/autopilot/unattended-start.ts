@@ -13,7 +13,7 @@ import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-pr
 import { orUndefined } from '../util/lenient'
 import type { Effort, SessionModel } from '../new-session'
 import type { AutopilotProfile } from './autopilot-profile'
-import { isCallStop, type CallStop } from '../cli-calls/types'
+import { isCallRefusal, type CallRefusal } from '../cli-calls/types'
 import type { InstanceId } from '../sessions/provider-target'
 import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
@@ -179,7 +179,7 @@ export const storedFailureFacts = {
  * `workspace-trust` (Claude Code verlangt die Bestätigung des Ordners),
  * `not-found` (`claude --bg` lief, die Session fand sich nicht), `too-large`
  * (der Agenten-Turn lehnte den Prompt als zu groß ab), die Gründe des Startdiensts (cli-aufrufe/08: `flag-unknown`
- * und die übrigen aus `CLI_CALL_STOPS`, dazu `ACCOUNT_STOPS`). Die Wörter
+ * und die übrigen aus `CALL_REFUSALS`). Die Wörter
  * stehen in `autopilot.tickets.causes` der Kataloge; bei `worktree-failed` mit
  * Grund von Git nennt die Oberfläche dessen Wort.
  */
@@ -189,10 +189,9 @@ export type StartCause =
   | 'workspace-trust'
   | 'checkout-busy'
   | 'not-found'
-  | 'too-large'
   | 'signed-out'
   | 'rate-limited'
-  | CallStop
+  | CallRefusal
 
 export function startCause(
   failed: { reason: Exclude<UnattendedStartReason, 'no-window'> } & StartFailureFacts
@@ -203,8 +202,7 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
-  if (failure === 'too-large' || failure === 'signed-out' || failure === 'rate-limited') return failure
-  if (isCallStop(failure)) return failure
+  if (failure === 'signed-out' || failure === 'rate-limited' || isCallRefusal(failure)) return failure
   return launched ? 'not-found' : reason
 }
 

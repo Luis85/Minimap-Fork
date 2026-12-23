@@ -58,6 +58,12 @@
         "patterns": ["src/main/cli-calls/**"],
         "publicFiles": ["src/main/cli-calls/index.ts"]
       },
+      // Lesen, Merken, Melden und Schreiben einer Datei der Aufrufe oder Prompttexte (cli-aufrufe/56).
+      {
+        "name": "stored-file",
+        "patterns": ["src/main/stored-file/**"],
+        "publicFiles": ["src/main/stored-file/index.ts"]
+      },
       {
         "name": "diagnostics",
         "patterns": ["src/main/diagnostics/**"],
@@ -195,8 +201,10 @@
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
-      // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports und shared; der Zusammenbau gibt ihn den Anbietern.
-      { "from": "cli-calls", "allow": [] },
+      // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports, shared und der Stand seiner Datei; der Zusammenbau gibt ihn
+      // den Anbietern.
+      { "from": "cli-calls", "allow": ["stored-file"] },
+      { "from": "stored-file", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       // Ein Eintrag je Ordner in einer Datei der App-Daten (Autopilot, Interaktionsseiten).
       { "from": "host", "allow": [] },
@@ -206,7 +214,7 @@
       // Der MCP-Endpunkt (mcp-server/03) kennt nur Ports und shared; Einstellungen und Fenster gibt ihm der Zusammenbau.
       { "from": "mcp-endpoint", "allow": [] },
       // Die Prompttexte (cli-aufrufe/15): Katalog aus shared, Abweichungen über den Port der App-Daten.
-      { "from": "prompts", "allow": [] },
+      { "from": "prompts", "allow": ["stored-file"] },
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },

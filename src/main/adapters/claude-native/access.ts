@@ -6,27 +6,16 @@ import { FIRST_ACCOUNT } from '../../../shared/accounts/account'
 import { claudeLogin, type ClaudeLogin } from '../../../shared/claude/login'
 import { accountLogin, folderAccountId } from '../claude-account/account-id'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
-import { isCallRefusal, stopReasonOf, type AccountStop, type CallValues } from '../../../shared/cli-calls/types'
+import type { AccountStop } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudeProcess } from '../../ports/claude-cli'
-import type { NativePrintResult } from './request'
+import { startPrint } from './request'
 
-/** Proben und Anmeldung über den Startdienst (`claude.probe`, cli-aufrufe/03). */
-export type Probes = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'overrides' | 'admit' | 'accountIds'>>
-/** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
+/** `claude -p` der Plattform. */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
-
-/** Eine Probe; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält seinen Grund (cli-aufrufe/08). */
-export async function probePrint(
-  probes: Probes,
-  values: CallValues,
-  options: AgentCliOptions,
-  stdout: (text: string) => void
-): Promise<NativePrintResult> {
-  const result = await probes.start('claude.probe', { values }, options, stdout)
-  return isCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
-}
-
+/** Der Startdienst: die Anmeldung (`claude.probe`, cli-aufrufe/03), Version und Hilfe aus seiner Programmsuche (49). */
+export type Probes = Pick<CliCalls, 'start' | 'programs'> &
+  Partial<Pick<CliCalls, 'overrides' | 'admit' | 'accountIds'>>
 // Der Startdienst startet `claude -p` nur direkt aufgelöst in einer gefilterten Umgebung.
 // --bare würde die Anmeldung des Nutzers abschalten und einen API-Schlüssel verlangen.
 // Mit `--setting-sources ''` lädt Claude Code 2.1.353 keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers (Messung
@@ -52,12 +41,13 @@ const isUnreadable = (reason: NativeReason) => UNREADABLE.some((known) => known 
  * es zählt der Ordner des Kontos. Auch bei geteilten Blöcken bestätigt ein abgeschnittener JSON-Präfix nichts.
  */
 export async function probeLogin(
-  print: Probes,
+  print: Pick<CliCalls, 'start'>,
   options: AgentCliOptions
 ): Promise<{ login: ClaudeLogin } | { reason: NativeReason }> {
+  const probe = { path: 'claude.probe', request: { values: CLAUDE_AUTH_STATUS } }
   let stdout = ''
   const deadline = Math.min(options.deadline, Date.now() + LOGIN_LIMIT)
-  const result = await probePrint(print, CLAUDE_AUTH_STATUS, { ...options, deadline }, (part) => {
+  const result = await startPrint(print, probe, { ...options, deadline }, (part) => {
     stdout += part.slice(0, OUTPUT_LIMIT + 1 - stdout.length)
   }).catch(() => ({ reason: 'failed' }) as const)
   if ('reason' in result) return result
@@ -73,7 +63,7 @@ export async function probeLogin(
  * Programm, sagt es der Start selbst.
  */
 export async function loginStop(
-  print: Probes,
+  print: Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>,
   options: AgentCliOptions
 ): Promise<AccountStop | 'signed-out' | 'canceled' | undefined> {
   const read = await probeLogin(print, options)

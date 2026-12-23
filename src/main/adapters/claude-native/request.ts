@@ -7,10 +7,9 @@ import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/
 import { INTERACTIONS_SERVER, type InteractionsMcpServers } from '../../../shared/interactions/mcp'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
-import { CLAUDE_SAFE_MODE, claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
-import { composeCall } from '../../../shared/cli-calls/compose'
+import { claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
 import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
-import { isCallRefusal, stopReasonOf, type CallRequest, type CallStop } from '../../../shared/cli-calls/types'
+import { isStartRefusal, stopReasonOf, type CallStop, type PerCall } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { AgentCliOptions, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 
@@ -71,21 +70,16 @@ export function capabilities(
   }
 }
 
-/**
 /** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
 interface TurnServers {
   /** Der Server `minimap-interactions` dieses Laufs: `--allowedTools` im Aufruf, der Server über stdin. */
   interactions?: { servers: InteractionsMcpServers } | undefined
   /**
    * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
-   * ob sie etwas dürfen, entscheidet das Tor.
+   * ob sie etwas dürfen, entscheidet das Tor. Im abgesicherten Modus gibt der Aufrufer keinen: `--safe-mode` nähme
+   * ihn aus `--mcp-config`.
    */
   server?: SessionServerCommand | undefined
-  /**
-   * `safe-mode` aus `cli-calls.json` (cli-aufrufe/08) setzt `--safe-mode`; er nimmt auch `minimap` aus `--mcp-config`,
-   * darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
-   */
-  safeMode?: boolean | undefined
 }
 
 /**
@@ -102,23 +96,22 @@ export function serversRequest(servers: InteractionsMcpServers): string {
  * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung, nie mit `minimap-interactions` oder `minimap`); die
  * Argumente setzt der Startdienst aus dem Aufrufkatalog zusammen (cli-aufrufe/02). Mit `interactions` bekommt der
  * Lauf genau die Werkzeuge von `minimap-interactions` (`--allowedTools`) und den Server als erste Zeile der Eingabe
- * (`serversRequest`). Die übrigen Abweichungen legt der Startdienst darüber.
+ * (`serversRequest`). Die Abweichungen, auch `--safe-mode`, legt der Startdienst darüber.
  */
 export function printCall(
   start: NativeStart,
   resume: boolean,
   sealed = false,
-  { interactions, server, safeMode = false }: TurnServers = {},
+  { interactions, server }: TurnServers = {},
   input: ComposedInput = { kind: 'stream-json', value: '' }
-): { path: string; request: CallRequest } {
+): { path: string; request: PerCall } {
   const servers = sealed ? undefined : interactions?.servers
   return {
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
       values: claudePrintValues(start, resume, sealed, { server, interactions: !!servers }),
       ...(!sealed && { profile: claudeChatProfile(start.config) }),
-      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input,
-      ...(safeMode && { overrides: CLAUDE_SAFE_MODE })
+      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input
     }
   }
 }
@@ -127,8 +120,8 @@ export function printCall(
 export type NativePrintResult = AgentCliResult | Refused<CallStop | 'not-installed'>
 
 /**
- * Startet einen Turn über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält
- * seinen Grund (`stopReasonOf`), damit der Lauf ihn als Wort nennt.
+ * Startet einen Turn oder eine Probe über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet
+ * nicht und behält seinen Grund (`stopReasonOf`), damit der Lauf ihn als Wort nennt.
  */
 export async function startPrint(
   calls: Pick<CliCalls, 'start'>,
@@ -137,14 +130,7 @@ export async function startPrint(
   stdout: (text: string) => void
 ): Promise<NativePrintResult> {
   const result = await calls.start(path, request, options, stdout)
-  return isCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
-}
-
-/** Die Argumente, wie der Startdienst sie zusammensetzt; leer, wenn sich der Aufruf nicht zusammensetzen lässt. */
-export function printArgs(start: NativeStart, resume: boolean, sealed = false, servers: TurnServers = {}): string[] {
-  const { path, request } = printCall(start, resume, sealed, servers)
-  const plan = composeCall(path, request.overrides ?? {}, request)
-  return 'reason' in plan ? [] : [...plan.args]
+  return isStartRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
 }
 
 /** Ein Bild aus der Data-URL der Oberfläche: Art nach der Endung, kanonisches base64, passende Signatur. */

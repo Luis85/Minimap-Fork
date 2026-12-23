@@ -157,7 +157,9 @@ describe('Dieselbe Session-ID in zwei Ordnern (D5)', () => {
     }
     const actions = [`rename ${both}`, `archive ${both}`, `resume ${both}`, `stop ${attachId}`, `remove ${attachId}`]
     expect(calls).toEqual(['erstes', 'arbeit'].flatMap((name) => actions.map((action) => `${name}.${action}`)))
-    expect(sessions.attach(short, cwd)).toMatchObject({ value: { args: ['arbeit', attachId] } })
+    // Die Route bereitet das Anhängen im Ordner des Kontos vor, mit der ID, die dessen CLI kennt.
+    expect(sessions.attachPlace?.(short)).toEqual({ account: WORK.id, attachId })
+    expect(sessions.attachPlace?.(attachId)).toMatchObject({ attachId })
     expect(await sessions.metadata.readHostApp(1, second)).toBe(`arbeit ${both}`)
   })
 

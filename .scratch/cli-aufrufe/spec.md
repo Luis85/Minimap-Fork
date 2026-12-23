@@ -81,26 +81,40 @@ Ein Aufrufweg hat die Kennung `<anbieter>.<weg>`. Vorschlag nach dem Inventar:
 
 **Ein Weg „Agenten-Turn“ (Q6).** Autopilot, Inbox und Antwort nur lesend sind ein Weg `claude.turn` mit einem Satz Abweichungen. Was sie unterscheidet, ist das Profil (`read-only`, `edit`, `full`) und die MCP-Konfiguration; beides ist `call` und folgt der Verwendung.
 
-Je Eintrag:
+Je Weg (`CallPath` in `src/shared/cli-calls/types.ts`) die Einträge in der Folge der Befehlszeile und, wo der Weg Profile anbietet, deren Abbildung als eigene Zeilen:
 
 ```ts
+interface CallPath {
+  id: string                   // '<anbieter>.<weg>'
+  provider: 'claude' | 'codex' | 'antigravity' | 'minimap'
+  mode: 'pipe' | 'run' | 'terminal'
+  entries: CallEntry[]         // in der Folge der Befehlszeile
+  profiles?: ProfileEntry[]    // die Abbildung der Profile (drittes Teil); ein anderes Profil ist `value-invalid`
+  modes?: string[]             // Modi, auf die eine Abweichung der Abbildung den Modus setzen darf (Q16, Q41)
+  profilesFrom?: string        // Weg, dessen Abbildung hier gilt (Q44: `claude.background` nimmt `claude.terminal`)
+  // dazu `systems`, `input`
+}
+
 interface CallEntry {
-  id: string                 // stabil, etwa 'setting-sources', 'safe-mode', 'config.windows.sandbox'
-  kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc'
+  id: string                   // stabil, etwa 'setting-sources', 'safe-mode', 'config.windows.sandbox'
+  kind: 'flag' | 'config' | 'settings-key' | 'env' | 'rpc' | 'argument'
   role: 'protocol' | 'policy' | 'call'
-  default: CallValue          // 'present' | 'absent' | { value: string } | { value: string[] }
-  label: MessageKey           // Katalog src/shared/i18n/de|en/
-  consequence?: MessageKey    // eine Zeile, nur wo eine Änderung die Isolation lockert (siehe Sicherheit)
-  secret?: true               // Tokens: in der Vorschau gekürzt
-  profile?: ProfileId         // nur in der Abbildung eines Profils (drittes Teil)
+  name: string                 // Flag, Schlüssel oder Name der Variable
+  default: CallValue           // 'present' | 'absent' | { value: string } | { value: string[] }
+  label: keyof CliCallMessages['entries']   // Name im Katalog der Texte, de und en
+  secret?: true                // Tokens: in der Vorschau gekürzt
+  // dazu Regeln der Zusammensetzung: `help`, `gathers`, `dropWith`, `joined`, `takes`, `perCall`
 }
 ```
+
+Ein Eintrag trägt kein Profil. Ob ein anderer Wert als die Vorgabe die Isolation lockert, sagt jeder Richtlinieneintrag selbst (`loosens`: die Folge oder `false`; cli-aufrufe/55), gerechnet mit `callLoosening` in `src/shared/cli-calls/values.ts`, Wörter unter `cliCalls.view.consequences`, siehe Sicherheit; für die Abbildung der Profile `profileLoosening` (drittes Teil).
 
 - `flag`: Argument der Befehlszeile (`--setting-sources ''`, `--safe-mode`).
 - `config`: Codex `-c schlüssel=wert` (`windows.sandbox=unelevated`, `features.shell_snapshot=false` …); einstellbar wie ein Flag.
 - `settings-key`: ein Wert im JSON von Claudes `--settings` (`disableAllHooks`, `autoMemoryEnabled`); einstellbar. `--settings` selbst ist Protokoll, sein Inhalt entsteht aus diesen Einträgen.
 - `env`: Umgebungsvariable. Tokens, Tür, Endpunkt und `CODEX_HOME` sind `protocol` und gekürzt; die Allowlist (`printEnvironment`, `planEnvironment`) steht je Weg als Liste von Namen lesend da. Dazu kommen Zusatzvariablen des Nutzers je Weg (Q8, unten).
 - `rpc`: Parameter im Protokoll statt in der Befehlszeile (Codex `approvalPolicy`, `sandbox`/`sandboxPolicy`). Nur lesend, in der Vorschau gezeigt; ihr Wert folgt dem gewählten Chat-Profil (Q7). Codex muss sie im Thread zurückmelden (`codex/runtime.ts:125-129`); eine Änderung bräche diese Prüfung.
+- `argument`: Wörter ohne Flag, etwa ein Unterbefehl (`agy usage --json`); ihr Wert ist die Liste der Wörter.
 - `call`: Werte, die Minimap je Aufruf setzt (Modell, Effort, Profil, Session-ID, `--resume`, Name, Prompt). In der Vorschau als Platzhalter (`<modell>`, `<prompt>`), nicht hier einstellbar.
 
 ### Zusammensetzung und Start
@@ -306,17 +320,29 @@ Heute: Chat `read-only`, `approval` (mit `shell`), `workspace`, `bypass`; Turn `
 
 ### Abbildung im Aufrufkatalog
 
-Was ein Profil je Anbieter und Weg bedeutet, steht im Aufrufkatalog als Einträge mit `profile`, Rolle `policy` (einstellbar) oder `protocol` (fest):
+Was ein Profil je Anbieter und Weg bedeutet, steht im Aufrufkatalog als Zeilen `ProfileEntry` am Weg (`CallPath.profiles`, Daten in `src/shared/cli-calls/profiles.ts`). Eine Zeile setzt den Wert eines Eintrags des Wegs, solange ihr Profil gewählt ist:
+
+```ts
+interface ProfileEntry {
+  profile: ProfileId              // 'read-only' | 'approval' | 'workspace' | 'full'
+  entry: string                   // Kennung des Eintrags im Weg
+  role: 'protocol' | 'policy'     // fest oder einstellbar (cli-aufrufe/29)
+  value: CallValue | { source: 'user-rules' }   // „Nutzerregeln“: erst der Aufruf kennt den Wert
+  shell?: true                    // gilt nur mit Shell (Unterwahl `shell` im Claude-Chat, Shell-Werkzeug bei Codex)
+}
+```
+
+Abweichungen stehen je Zeile unter `paths.<weg>.profiles.<profil>` bzw. `<profil>+shell` (Q42). Die Folge einer Abweichung, die lockert, rechnet `profileLoosening` (`src/shared/cli-calls/profile-loosening.ts`) gegen die Vorgabe der Zeile: eine geschlossene Menge `mode`, `tools`, `asks`, `folder`, `other` (`PROFILE_CONSEQUENCES`), im Zweifel `other`; ihre Wörter stehen unter `cliCalls.loosens` (Q48). Ob `full` warnt und bestätigt wird, hängt nie davon ab.
 
 - **Claude-Chat:** `--permission-mode`, `--tools`, `--disallowedTools`, `--settings.permissions` (`ask`, `allow`, `deny`) je Profil.
 - **Agenten-Turn Claude:** `--permission-mode`, `--tools`, Regeln in `--settings`; Turn-`full` nimmt die Regeln aus `settings.json` des Nutzers zur Laufzeit (`turn-settings.ts:109`), als Wert mit Quelle „Nutzerregeln“, nicht als fester Text.
 - **Antigravity:** `--mode` je Profil.
 - **Codex:** `approvalPolicy`, `sandboxPolicy` je Profil, Art `rpc`, nur lesend (Q7).
-- **Ollama:** welche Werkzeuge angeboten werden, als Einträge mit `profile` im Katalog (Q16), ohne Weg mit Prozess; nur lesend im Teil des Anbieters Ollama in Einstellungen › Anbieter.
+- **Ollama:** welche Werkzeuge angeboten werden, als Zeilen `OLLAMA_PROFILES` (`profiles.ts`, unter der Kennung `ollama` über `profileTable`, Q16), ohne Weg mit Prozess; nur lesend im Teil des Anbieters Ollama in Einstellungen › Anbieter.
 
 **Fest bleibt, was das Protokoll prüft:** Claude muss im `init` den Modus melden, den die Abbildung setzt (`request.ts:56`); die Prüfung nimmt den wirksamen Wert, nicht den festen. `--restricted` fällt mit `bypassPermissions` weg (`request.ts:89-91`), als Regel der Zusammensetzung. Codex muss `sandbox` und `approvalPolicy` zurückmelden (`runtime.ts:125-129`); deshalb dort nur lesend.
 
-**`read-only` bleibt lesend (Q16: nicht einstellbar).** Inbox (Postfächer, Austausch, Entwurf), Studio und Antwort nur lesend verlassen sich darauf (`profile-writer.ts:43`, `exchange.ts:185`, `dispatch-plan.ts:87,109`, `continuation.ts:92`, `read-only-reply.ts:69`), ebenso die Regel `readOnly` der Umgebung (`provider-policy.ts:41-53`). Die Einträge, die Schreiben sperren (keine Schreibwerkzeuge, `deny`, Planmodus, Sandbox `readOnly`), sind in `read-only` `protocol`; eine Abweichung, die dort Schreiben erlaubt, ergibt `flag-locked`. Lockern lassen sich nur die übrigen Profile; dann steht die Zeile mit der Folge daneben.
+**`read-only` bleibt lesend (Q16: nicht einstellbar).** Inbox (Postfächer, Austausch, Entwurf), Studio und Antwort nur lesend verlassen sich darauf (`profile-writer.ts:43`, `exchange.ts:185`, `dispatch-plan.ts:87,109`, `continuation.ts:92`, `read-only-reply.ts:69`), ebenso die Regel `readOnly` der Umgebung (`provider-policy.ts:41-53`). Die Einträge, die Schreiben sperren (keine Schreibwerkzeuge, `deny`, Planmodus, Sandbox `readOnly`), sind in `read-only` `protocol`; eine Abweichung, die dort Schreiben erlaubt, ergibt `flag-locked`. Lockern lassen sich nur die übrigen Profile; dann steht die Folge als Wort daneben (`profileLoosening`).
 
 **`full` wird bestätigt (Q11).** Heute: angeboten nur bei bestätigtem Merkmal `bypass`, Warnung `bypassHint`/`bypassWarning`, rot in Dialog und Zusammenfassung; die Wahl setzt das Profil sofort (`use-native-options.ts:111-113`). Künftig fragt die Wahl von `full` einmal je Session nach, an Ort und Stelle (kein Dialog des Systems), bevor sie wirkt; bis zur Bestätigung bleibt das vorige Profil. Dasselbe gilt im Dialog „Neue Session“ bei jedem Start mit `full` und beim Speichern eines Inbox-Agenten mit `full` (Q16). Eine Abweichung der Abbildung nimmt Warnung und Bestätigung nie weg (Tickets 40, 41).
 
@@ -444,6 +470,19 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q47 Server und Werkzeuge des Chats fest:** `--strict-mcp-config` und die Zeilen `tools` jedes Profils auf `claude.chat` (und der Prüfung ohne Werkzeuge) sind Protokoll: Die Prüfung beim `init` des nativen Chats erwartet genau die Server und Werkzeuge des Aufrufs. Eine gespeicherte Abweichung davon fällt beim Lesen weg und steht als `cli-calls.invalid` im Protokoll; der Teil „Aufruf“ zeigt die Werte fest. Die Wege im Terminal bleiben einstellbar (Pro-Modus). (Entscheidung des Nutzers, 2026-12-22.)
 - **Q48 Folgen als Wörter:** Die Folge einer Lockerung (`cliCalls.view.consequences`, `cliCalls.loosens` aus `profile-loosening.ts`) steht als kurzes Wort, keine Sätze: eine Wortgruppe je Folge, etwa „liest Hooks“, „mehr Werkzeuge“, „ohne Rückfrage“. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q49 Unbeaufsichtigte Wege im Pro-Modus:** Autopilot und `claude.background` nehmen Zusätze und Abweichungen des Modus wie die übrigen Wege: ein Zusatz wie `--dangerously-skip-permissions` oder ein lockererer Modus ist erlaubt, das Risiko trägt der Nutzer. Es bleibt nur die Sperre von Q45 gegen das Profil `full` und `bypassPermissions` als Vorgabe. Die Vorschau des Autopiloten zeigt den Modus wie der Start (`unattendedMode`: `bypassPermissions` wird `auto`). (Entscheidung des Nutzers, 2026-12-22.)
+
+### Nutzerentscheidungen zu den Abweichungen (2026-12-23)
+
+Nach der Übergabe zur Prüfung (PR #315, gemergt in `main`): wie die gebauten Abweichungen von Spec und Tickets gelten.
+
+- Nutzerentscheidung 2026-12-23: **16 #1** angenommen: die Grenze von 50 Verweisen prüft das Schema von `nativeStart` (`nativeMessage.references`, `src/shared/sessions/native-provider.ts`), bevor der Prompt entsteht, nicht der Schutzsatz (P4).
+- Nutzerentscheidung 2026-12-23: **18 #1/#2** in Folgeticket 43 verschoben: Rolle und Vorlage über Platzhalter des Katalogs, Verlauf als `PromptInput`, damit die Texte der Inbox im Katalog bearbeitbar werden; bis dahin hängt `src/shared/prompts/inbox.ts` sie hinter die Abschnittsnamen.
+- Nutzerentscheidung 2026-12-23: **34 #1** in Folgeticket 44 verschoben: die Erwähnung `@pfad` der Variable `datei` baut der Resolver im Variablenverzeichnis, nicht der Renderer.
+- Nutzerentscheidung 2026-12-23: **35 #2** angenommen: Prompttexte füllen ihre Platzhalter mit Absicht über `fillPlaceholders` (`replaceOnce`, nur ihre eigenen Namen), nicht über das Verzeichnis (`substitute`): eingesetzte Werte werden nicht noch einmal gelesen, so löst vom Nutzer getippter Text keine Ersetzung aus.
+- Nutzerentscheidung 2026-12-23: **26** angenommen: keine Tafel, welche Regel des Schutzsatzes auf welchem Weg gilt; die Regeln stehen im Kodierer je Anbieter (`GuardRules`), die Doku verweist dorthin (`docs/howto/prompttext.md`, Schritt 7).
+- Nutzerentscheidung 2026-12-23: **32** die Doku folgt dem Code: Profile sind Zeilen `ProfileEntry` am Weg (`CallPath.profiles`), die Folge einer Lockerung ist `profileLoosening` (`cliCalls.loosens`). Die Abschnitte „Katalog“ und „Abbildung im Aufrufkatalog“ dieser Spec sind darauf umgeschrieben.
+- Nutzerentscheidung 2026-12-23: **13 #2, 17 #2, 19 #2** nach P5 und P6 umformuliert und abgehakt: ein zu langer Prompt wird mit `too-large` abgelehnt, nicht gekürzt (P6); Steuerzeichen im Nutzertext werden entfernt, nicht abgelehnt (P5).
+- Nutzerentscheidung 2026-12-23: Tickets mit offenen Handprüfungen (etwa 07, 10, 11, 25, 31, 38, 40, 41) bleiben in der Prüfspalte (`stage: verify`), auch wenn nicht alle Kriterien abgehakt sind.
 
 ## Offene Fragen
 

@@ -30,6 +30,8 @@ const FAILURE_KINDS = [
   'invalid-input',
   /** Der Prompt ist über der Grenze des Agenten-Turns; er wird nicht gekürzt (cli-aufrufe, Entscheidung P6). */
   'too-large',
+  /** Ein Agenten-Turn fand das Programm seines Anbieters nicht (cli-aufrufe/53); es lief kein Prozess. */
+  'not-installed',
   /**
    * Gründe des Startdiensts (cli-aufrufe/08): Ein Zusatzargument oder eine Abweichung trifft ein festes Flag, die CLI
    * nennt ein Flag nicht in `--help`, ein Wert passt nicht, das gewählte Programm passt nicht oder den Weg gibt es hier

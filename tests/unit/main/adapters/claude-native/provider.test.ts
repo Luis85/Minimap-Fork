@@ -65,7 +65,8 @@ function setup(
     undefined,
     undefined,
     undefined,
-    cliCallsOver(print)
+    // Eine andere Version oder Hilfe heißt: Das Programm wurde ausgetauscht (cli-aufrufe/49).
+    cliCallsOver(print, () => JSON.stringify(cli))
   )
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))

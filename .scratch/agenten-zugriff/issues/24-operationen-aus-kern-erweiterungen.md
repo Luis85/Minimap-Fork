@@ -18,7 +18,11 @@ Baut auf #280 (`feature/agenten-zugriff`) auf, als Folgearbeit nach dessen Merge
   - Prüfung: standard · Test: Erweiterung an, aus global, aus nur für einen Ordner · manual
 - [ ] Ein Schalter mitten in der Session wirkt beim nächsten Aufruf; mit `list_changed` (falls 23 es belegt) meldet der Server die neue Liste.
   - Prüfung: standard · Test mit Fake-Erweiterung · manual
+- [ ] Eine Operation nennt ihre eigenen Gründe mit Klasse (fehlt, Konflikt, sonst); Exit-Codes, Wörter und die Gründe der Überwachung (`src/shared/mcp/monitor.ts:29-41`, heute von Hand gepflegt) leiten sich daraus ab, eine Worttabelle für CLI und MCP-Einstellungen.
+  - Prüfung: standard · Unit-Test: der Grund einer Erweiterung steht in der Überwachung nicht als `tool-failed` · manual
 - [ ] Rezepte `docs/howto/neue-operation-der-agenten-api.md` und `docs/howto/neue-kern-erweiterung.md` nennen den Weg; `docs/architecture.md` beschreibt den vereinigten Katalog.
   - Prüfung: review · Inhalt mit dem Code vergleichen · manual
 
 ## Comments
+
+2026-12-23: Kriterium zu den Gründen aus der Architekturprüfung ergänzt.

@@ -306,7 +306,9 @@ export function routeAll(
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
         ...{ data, sessions: list, registry, terminals, scopes, log, pty },
-        terminalAllowed: parts.policy?.attach
+        terminalAllowed: parts.policy?.attach,
+        claudeCalls: parts.claudeCalls,
+        attachPlace: parts.cli.attachPlace
       }),
       routeShell(router, shellParts),
       routeSessions(router, {

@@ -18,7 +18,7 @@ import { insideByPath } from './inside'
 import type { createSandboxKeeping } from './keep'
 import type { ListedSandbox } from './listing'
 import type { Sandboxes } from './sandboxes'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 
 interface OrphanParts {
   all: () => Promise<ListedSandbox[]>

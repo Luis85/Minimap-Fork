@@ -113,7 +113,7 @@ const {
   securing,
   startBlocked,
   directPending,
-  directFailed,
+  directFailure,
   submit,
   fullPending,
   confirmFull,
@@ -292,7 +292,7 @@ function openProviderSettings() {
         :direct="direct"
         :direct-folder="directFolder"
         :linked="directLink"
-        :failed="directFailed"
+        :failure="directFailure"
       />
     </div>
 

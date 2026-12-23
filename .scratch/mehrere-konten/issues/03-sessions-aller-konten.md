@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 03: Sessions aller Konten lesen und unterscheiden
 
 **What to build:** Raster, Verlauf, Verbrauch und Jobs zeigen die Sessions aller registrierten Konfigurationsordner, jede ihrem Konto zugeordnet.
@@ -34,3 +37,5 @@ Weg nach [01](01-sessions-je-konfigurationsordner.md) und R1: SDK-Aufrufe je Kon
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 4, Prüfung am Ende. Commits `af3b1db25`, `9bfb5a37a`, `46e51d6d2`, `095b04814`, `460a11be7`, `97aa68dd3`. Trägt eine zweite Session dieselbe ID in einem anderen Konto, bekommt sie einen eigenen Namen in der App (`session-accounts.json`). Grenzen: Ein Kontoordner, der hängt, hält die Liste bis zu 30 s auf; die Schreibreservierung je Konto ist an der Reservierung selbst geprüft, nicht mit echten Starts.

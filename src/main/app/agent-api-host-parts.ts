@@ -70,12 +70,12 @@ export function nativeClaudeOn(
   branches?: ReadBranches
 ): NonNullable<AppParts['native']['claude']> {
   return (owners, environment = noEndpointVariables, turns = {}) => {
-    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, accounts, account } = turns
+    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, programs, accounts, account } = turns
     const printing = withSessionTokensOf(
       withAgentEnvironment(placeOf(platform, account), environment),
       sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
     )
-    const plain = createCliCalls(claudeAgentCli(printing), stored, branches)
+    const plain = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
     const calls = boundTo(plain, accounts, account)
     return nativeClaudeProvider(printing, undefined, files, owners, interactions, agentApi, safeMode, calls, promptText)
   }

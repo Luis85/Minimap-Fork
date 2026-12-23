@@ -189,7 +189,10 @@ export function accountSessions(
       if (sessions !== first) ids.bind(attachId, account)
       return { ok: true, value: { ...resumed.value, attachId } }
     },
-    attach: (attachId, cwd) => holding(attachId)?.attach(ids.remoteAttach(attachId), cwd) ?? missing(),
+    attachPlace(attachId) {
+      const account = ids.accountOf(attachId)
+      return { ...(account && { account }), attachId: ids.remoteAttach(attachId) }
+    },
     async checkStart(start, sessionId) {
       const sessions = sessionId ? holding(sessionId) : first
       return sessions ? sessions.checkStart?.(start) : refusalFailure('account-missing')

@@ -4,6 +4,7 @@ import type { Failure } from '../../shared/failure'
 import type { SessionResult } from '../ports/agent-provider'
 import { uncertainLaunch } from '../../shared/sessions/background-writer'
 import { launchAttempt, type backgroundWriter } from './background-writer'
+import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { messages } from '../../shared/i18n/current'
 import { timeOperation } from '../../shared/util/timing'
 import type { StartPhase } from '../../shared/session-progress'
@@ -71,8 +72,7 @@ async function runInTerminal(
   }
   const call = terminalCall(input)
   // Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts.
-  if ('reason' in call)
-    return { ok: false, failure: { kind: 'too-large', message: messages().failures.newSession.promptTooLong } }
+  if ('reason' in call) return { ok: false, failure: refusalFailure('too-large') }
   const { stdout, exitCode, failure: interrupted } = await run(call, cwd, undefined, env, input.account)
   if (interrupted) return { ok: false, failure: interrupted }
   const attachId = exitCode === 0 ? backgroundedAttachId(stdout, true) : undefined

@@ -11,6 +11,8 @@ import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSidebarChatStore } from '@src/renderer/src/stores/sidebar-chat'
 import RightSidebarComposer from '@src/renderer/src/components/frame/RightSidebarComposer.vue'
+import { CALL_REFUSALS, type CallRefusal } from '@src/shared/cli-calls/types'
+import { messagesFor } from '@src/shared/i18n'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -34,9 +36,9 @@ const opened = parse(conversation, {
   }
 })
 
-function setup(folders = true) {
+function setup(folders = true, refused?: CallRefusal) {
   const folderList = [{ key: 'root', path: '/repo', busy: false }]
-  const open = vi.fn(async () => ({ value: opened }))
+  const open = vi.fn(async () => (refused ? { reason: refused } : { value: opened }))
   const folderFiles = vi.fn(async () => ({ value: [entryPath('README.md')] }))
   const mounted = mountWithApp(RightSidebarComposer, {
     api: {
@@ -94,6 +96,16 @@ describe('RightSidebarComposer', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(pending().references).toEqual([])
+    wrapper.unmount()
+  })
+
+  it.each(CALL_REFUSALS)('nennt %s mit seinem Wort, wenn die CLI so nicht startet (cli-aufrufe/53)', async (reason) => {
+    const { wrapper } = setup(true, reason)
+    await write(wrapper, 'Hallo')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role=status]').text()).toBe(messagesFor('de').failures.refusals[reason])
+    expect(wrapper.get('textarea').element.value).toBe('Hallo')
     wrapper.unmount()
   })
 

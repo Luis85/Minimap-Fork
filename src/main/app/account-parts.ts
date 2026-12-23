@@ -3,9 +3,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
-import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { claudeLoginCommands } from '../adapters/claude-account/login-command'
-import { withStoredOverrides } from '../cli-calls'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
 import type { CliCalls } from '../ports/agent-cli'
@@ -57,23 +55,23 @@ export async function runningSessions(
   return found.size
 }
 
-type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
+type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
     providers: Pick<ProviderRegistry, 'targets'> & {
       accounts: Pick<AccountInstances, 'sync' | 'agentOf'>
       quota: Pick<ProviderRegistry['quota'], 'forget' | 'limitOf' | 'onRead'>
     }
-    stored: StoredOverrides
+    /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */
+    claudeCalls: CliCalls
   }
 
 export function composeAccounts(
-  { platform, accountFolders, claudeCalls, accounts, log, providers, stored }: Needs,
+  { platform, accountFolders, claudeCalls: calls, accounts, log, providers }: Needs,
   profile: Pick<Profile, 'accounts'>,
   late: () => SessionParts
 ): { accounts: Accounts; claudeCalls: CliCalls } {
   const changes = createStateSource<[accounts: AccountView[]]>()
-  const calls = withStoredOverrides(claudeCalls, stored)
   let last = ''
   function show(list: AccountView[]) {
     last = JSON.stringify(list)

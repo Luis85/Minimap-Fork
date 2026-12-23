@@ -16,7 +16,7 @@ const KEPT_MS = 5 * 60_000
 /** `callsOf`: der Startdienst eines Kontos; `calls` fragt die Hilfe, sie ist für jedes Konto dieselbe. */
 export function claudeLoginCommands(
   calls: Pick<CliCalls, 'run'>,
-  callsOf: (id: string) => Pick<CliCalls, 'terminal'>,
+  callsOf: (id: string) => Pick<CliCalls, 'prepare' | 'terminal'>,
   now: () => number = Date.now
 ): AccountLoginCommands {
   let kept: { options: LoginOptions; at: number } | undefined
@@ -39,6 +39,10 @@ export function claudeLoginCommands(
       if (kept && now() - kept.at < KEPT_MS) return Promise.resolve(kept.options)
       return (reading ??= read().finally(() => (reading = undefined)))
     },
-    command: (id, action, method) => callsOf(id).terminal('claude.sign-in', { values: claudeLoginCall(action, method) })
+    async command(id, action, method) {
+      const own = callsOf(id)
+      const prepared = await own.prepare('claude.sign-in', { values: claudeLoginCall(action, method) })
+      return 'reason' in prepared ? prepared : own.terminal(prepared)
+    }
   }
 }
