@@ -1,4 +1,5 @@
 import type { Failure } from '../../shared/failure'
+import { maskCredentials } from '../../shared/util/credentials'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
 import {
   keptAffected,
@@ -48,6 +49,17 @@ export function launchFailure(
     ...(progress.verified && verifyCopy && { copyVerified: true as const }),
     ...(progress.launched && { launched: true as const })
   }
+}
+
+/**
+ * Ein Wurf beim Start (darf nicht vorkommen) für Protokoll und Stand, beide ohne Geheimnisse: Die Meldung kann den
+ * Befehl mit seinen Variablen nennen.
+ */
+export function thrownFailure(thrown: unknown): { error: Error; failure: StartFailure } {
+  const message = thrown instanceof Error ? thrown.message : String(thrown)
+  const error = new Error(maskCredentials(message))
+  if (thrown instanceof Error && thrown.stack) error.stack = maskCredentials(thrown.stack)
+  return { error, failure: { reason: 'start-failed', output: keptOutput(message) } }
 }
 
 /**

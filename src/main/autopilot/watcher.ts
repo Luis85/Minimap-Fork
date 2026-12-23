@@ -35,10 +35,11 @@ import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
 import { limitDeadlines } from '../../shared/autopilot/run-limit'
+import { thrownFailure } from './start-failures'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHeld } from './ticket-held'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
-import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
   afterStart,
@@ -312,9 +313,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let result: UnattendedStartOutcome
     try {
       result = await deps.start(environmentPath, ticket, settings)
-    } catch (error) {
+    } catch (thrown) {
+      const { error, failure } = thrownFailure(thrown)
       log.error(`Autopilot startet ${ticket}`, error)
-      result = { reason: 'start-failed', output: keptOutput(error instanceof Error ? error.message : String(error)) }
+      result = failure
     } finally {
       starts.starting.delete(ticket)
     }

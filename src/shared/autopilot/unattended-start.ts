@@ -159,20 +159,24 @@ export const affectedSchema = v.pipe(
   v.maxLength(KEPT_AFFECTED)
 )
 
-/** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`. Alte Ausgaben stehen dort noch mit Geheimnissen und werden hier maskiert (always-on-agents/29). */
+/** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`, danach durch `readFailureFacts`. Alte Ausgaben stehen dort noch mit Geheimnissen und werden hier maskiert (always-on-agents/29). */
 export const storedFailureFacts = {
   worktree: orUndefined(v.string()),
   output: orUndefined(v.pipe(v.string(), v.transform(maskCredentials))),
-  affected: orUndefined(
-    v.pipe(
-      affectedSchema,
-      v.transform((list) => maskedCommands(list))
-    )
-  ),
+  affected: orUndefined(affectedSchema),
   worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
   sessionId: orUndefined(sessionIdSchema)
+}
+
+/**
+ * Gelesene Felder mit maskierten Befehlen: Nur bei `setup-approval` stehen in `affected` Befehle, sonst Pfade. Die
+ * bleiben, wie sie sind; am Pfad des Tickets erkennt der Wächter, dass dessen Kopie fehlt (`needsTicketCopy`).
+ */
+export function readFailureFacts<T extends StartFailureFacts>(facts: T): T {
+  if (facts.failure !== 'setup-approval' || !facts.affected) return facts
+  return { ...facts, affected: maskedCommands(facts.affected) }
 }
 
 /**

@@ -32,6 +32,7 @@ import { limitStreak, stopFailureSchema, type StopFailure } from './run-limit'
 import { occupiedSlots } from './slots'
 import {
   failureFacts,
+  readFailureFacts,
   storedFailureFacts,
   UNATTENDED_START_REASONS,
   type StartFailureFacts,
@@ -108,7 +109,7 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
   const parsed = v.safeParse(failedStart, stored)
   if (!parsed.success) return undefined
   const { ticket, reason, at, copyPending, ...facts } = parsed.output
-  return { ticket, reason, at, ...(copyPending && { copyPending }), ...failureFacts(facts) }
+  return { ticket, reason, at, ...(copyPending && { copyPending }), ...failureFacts(readFailureFacts(facts)) }
 }
 
 /** Liest, was der Wächter gespeichert hat; ungültige Teile fallen weg, ein ungültiger Start allein. */
