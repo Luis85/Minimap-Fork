@@ -1,7 +1,8 @@
 <script setup lang="ts">
-/** Eine Notiz (app-whiteboards/03): Ziehen verschiebt sie, Doppelklick oder Enter ändert, Entf löscht sie. */
+/** Eine Notiz (app-whiteboards/03): Ziehen oder die Pfeiltasten verschieben sie, Doppelklick oder Enter ändert, Entf löscht sie. */
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { NOTE_SIZE, type Note } from '../../../../shared/whiteboard/board'
+import { BOARD_LIMITS } from '../../../../shared/whiteboard/schema'
 import { useMessages } from '../../composables/use-i18n'
 import { longEnough } from '../../whiteboard/strokes'
 import AppIcon from '../ui/AppIcon.vue'
@@ -50,6 +51,22 @@ function drag(event: PointerEvent): void {
   if (start) offset.value = { x: event.clientX - start.x, y: event.clientY - start.y }
 }
 
+/** Je Druck so weit, in CSS-Pixeln. */
+const STEP = 10
+const STEPS: Partial<Record<string, readonly [x: number, y: number]>> = {
+  ArrowLeft: [-STEP, 0],
+  ArrowRight: [STEP, 0],
+  ArrowUp: [0, -STEP],
+  ArrowDown: [0, STEP]
+}
+
+function nudge(event: KeyboardEvent): void {
+  const step = STEPS[event.key]
+  if (!step || event.ctrlKey || event.metaKey || event.altKey) return
+  event.preventDefault()
+  emit('move', props.note.x + step[0], props.note.y + step[1])
+}
+
 function drop(): void {
   start = undefined
   const { x, y } = offset.value
@@ -80,6 +97,7 @@ onBeforeUnmount(commit)
     @pointerup="drop"
     @pointercancel="drop"
     @dblclick.stop="edit"
+    @keydown.self="nudge"
     @keydown.enter.self.prevent="edit"
     @keydown.delete.self.prevent="emit('remove')"
   >
@@ -88,6 +106,7 @@ onBeforeUnmount(commit)
       ref="field"
       v-model="draft"
       :aria-label="t.whiteboard.note"
+      :maxlength="BOARD_LIMITS.text"
       spellcheck="false"
       @blur="commit"
       @keydown.esc.prevent="leave"
@@ -130,7 +149,8 @@ onBeforeUnmount(commit)
   cursor: grabbing;
 }
 
-.note:focus-visible {
+.note:focus-visible,
+.note:has(textarea:focus) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

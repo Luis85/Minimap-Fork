@@ -1,5 +1,6 @@
 /** Worte zu den Dateien der Whiteboards (app-whiteboards/05). */
 import { FILE_REASONS, fileReasonText, type FileReason } from '../../../shared/file-problem'
+import { isoDay } from '../../../shared/template-variables/app'
 import type { Messages } from '../../../shared/i18n'
 import type { WhiteboardReason } from '../../../shared/whiteboard/saved'
 
@@ -16,6 +17,5 @@ const two = (value: number): string => String(value).padStart(2, '0')
 
 /** Der Vorschlag beim ersten Speichern: „Whiteboard 2026-08-01 14.05“. */
 export function suggestedName(now: Date): string {
-  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
-  return `Whiteboard ${day} ${two(now.getHours())}.${two(now.getMinutes())}`
+  return `Whiteboard ${isoDay(now)} ${two(now.getHours())}.${two(now.getMinutes())}`
 }

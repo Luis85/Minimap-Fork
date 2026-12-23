@@ -1,9 +1,11 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NOTE_SIZE } from '@src/shared/whiteboard/board'
 import { pageKey } from '@src/renderer/src/whiteboard/page'
 import { mountWhiteboard } from './WhiteboardSurface.testutil'
 
 enableAutoUnmount(afterEach)
+afterEach(() => void vi.restoreAllMocks())
 
 /** Das Whiteboard mit einer Notiz „Idee“ bei 40, 60. */
 async function withNote() {
@@ -98,6 +100,44 @@ describe('Notizen auf dem Whiteboard (app-whiteboards/03)', () => {
       seen.push(state())
     }
     expect(seen).toEqual([[], [['Neu', '50px']], [['Neu', '40px']], [['Idee', '40px']], []])
+  })
+
+  it('N legt sie in der Mitte an, mit dem Fokus darin; die nächste versetzt, damit beide zu sehen sind', async () => {
+    const { surface, wrapper, press, field, write, notes, store } = await withNote()
+    await wrapper.get('[aria-label="Idee"]').trigger('keydown', { key: 'Delete' })
+    vi.spyOn(surface.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 30, 1000, 600))
+    for (const text of ['eins', 'zwei']) {
+      await press('n')
+      await flushPromises()
+      expect(document.activeElement).toBe(field().element)
+      await write(text)
+    }
+    const { width, height } = NOTE_SIZE
+    const [x, y] = [500 - width / 2, 300 - height / 2]
+    const at = notes().map(({ element }) => [element.style.left, element.style.top])
+    expect(at).toEqual([
+      [`${x}px`, `${y}px`],
+      [`${x + 24}px`, `${y + 24}px`]
+    ])
+    store.tool = 'laser'
+    await flushPromises()
+    await press('n')
+    await flushPromises()
+    expect(field().exists()).toBe(false)
+  })
+
+  it('Pfeiltasten verschieben die Notiz mit dem Fokus; „Rückgängig“ nimmt es zurück', async () => {
+    const { notes, press, field } = await withNote()
+    const place = () => [notes()[0]!.element.style.left, notes()[0]!.element.style.top]
+    notes()[0]!.element.focus()
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) await press(key)
+    expect(place()).toEqual(['50px', '60px'])
+    await press('z', { ctrlKey: true })
+    expect(place()).toEqual(['50px', '70px'])
+    await press('Enter')
+    await flushPromises()
+    await field().trigger('keydown', { key: 'ArrowRight' })
+    expect(place()).toEqual(['50px', '70px'])
   })
 
   it('ein Doppelklick beim Schreiben verwirft das Geschriebene nicht', async () => {

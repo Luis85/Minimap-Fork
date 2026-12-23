@@ -33,7 +33,12 @@ function submit(): void {
   >
     <header class="dialog-heading">
       <h1 id="whiteboard-save-title">{{ t.whiteboard.saveTitle }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.files.editing.cancel" @click="emit('close')">
+      <button
+        type="button"
+        class="button quiet close"
+        :aria-label="t.sessionDialogs.closeDialog"
+        @click="emit('close')"
+      >
         <AppIcon name="close" />
       </button>
     </header>

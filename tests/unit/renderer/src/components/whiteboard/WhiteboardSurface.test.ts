@@ -71,6 +71,17 @@ describe('Whiteboard über der App (app-whiteboards/02)', () => {
     expect(strokes()).toHaveLength(1)
   })
 
+  it('sperrt sich ein Knopf der Leiste mit seinem Klick, geht der Fokus in die Fläche', async () => {
+    const { button, drag, surface } = mountWhiteboard()
+    for (const name of ['Rückgängig', 'Alles löschen']) {
+      await drag([0, 0], [50, 50])
+      button(name).element.focus()
+      await button(name).trigger('click')
+      expect(button(name).attributes()).toHaveProperty('disabled')
+      expect(document.activeElement).toBe(surface.element)
+    }
+  })
+
   it('jede Seite zeigt ihre eigene Zeichnung; „Rückgängig“ beginnt nach einem Wechsel neu', async () => {
     const { view, button, drag, strokes } = mountWhiteboard()
     await drag([0, 0], [50, 50])

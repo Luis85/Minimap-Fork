@@ -11,6 +11,11 @@ describe('Whiteboard: Tasten', () => {
     expect(key('A')).toEqual({ kind: 'tool', tool: 'arrow' })
   })
 
+  it('N legt eine Notiz an', () => {
+    expect(key('n')).toEqual({ kind: 'note' })
+    expect(key('n', { ctrlKey: true })).toBeUndefined()
+  })
+
   it('Esc schließt, Strg oder Cmd nimmt mit Z zurück und speichert mit S', () => {
     expect(key('Escape')).toEqual({ kind: 'close' })
     expect(key('z', { ctrlKey: true })).toEqual({ kind: 'undo' })

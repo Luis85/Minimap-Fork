@@ -105,6 +105,63 @@ export const keyCatalog = {
     title: (m) => m.search.openSessions,
     where: (m) => m.keyOverview.where.sessionTree
   },
+  // Das Whiteboard (`whiteboard/keys.ts`, app-whiteboards/02); gespeichert wird es nur in einer Umgebung.
+  'whiteboard-laser': {
+    area: 'view',
+    keys: ['L'],
+    title: (m) => m.whiteboard.tools.laser,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
+  'whiteboard-pen': {
+    area: 'view',
+    keys: ['P'],
+    title: (m) => m.whiteboard.tools.pen,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
+  'whiteboard-arrow': {
+    area: 'view',
+    keys: ['A'],
+    title: (m) => m.whiteboard.tools.arrow,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
+  'whiteboard-note': {
+    area: 'view',
+    keys: ['N'],
+    title: (m) => m.keyOverview.actions.newNote,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
+  'whiteboard-move-note': {
+    area: 'view',
+    keys: ['Left', 'Up', 'Right', 'Down'],
+    title: (m) => m.keyOverview.actions.moveNote,
+    where: (m) => m.keyOverview.where.whiteboardNote,
+    windows: both,
+    series: true
+  },
+  'whiteboard-undo': {
+    area: 'view',
+    keys: ['Mod+Z'],
+    title: (m) => m.whiteboard.undo,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
+  'whiteboard-save': {
+    area: 'view',
+    keys: ['Mod+S'],
+    title: (m) => m.whiteboard.saveTitle,
+    where: (m) => m.keyOverview.where.whiteboard
+  },
+  'whiteboard-close': {
+    area: 'view',
+    keys: ['Esc'],
+    title: (m) => m.whiteboard.close,
+    where: (m) => m.keyOverview.where.whiteboard,
+    windows: both
+  },
   // Terminal unter Windows und Linux (`docs/user-flows.md`, Abschnitt 22); unter macOS gelten Cmd+C und Cmd+V wie überall.
   'terminal-paste': {
     area: 'terminal',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Die Leiste des Whiteboards unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, öffnen, speichern, schließen. */
+import { onBeforeUpdate, onUpdated, useTemplateRef } from 'vue'
 import { INKS } from '../../../../shared/whiteboard/board'
 import { useMessages } from '../../composables/use-i18n'
 import type { WhiteboardStorage } from '../../composables/use-whiteboard-files'
@@ -10,14 +11,23 @@ import AppIcon from '../ui/AppIcon.vue'
 defineProps<{ empty: boolean; undoable: boolean; storage?: WhiteboardStorage | undefined }>()
 const tool = defineModel<Tool>('tool', { required: true })
 const color = defineModel<string>('color', { required: true })
-const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; close: [] }>()
+/** `focusLost`: Der Knopf mit dem Fokus hat sich gesperrt. */
+const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; close: []; focusLost: [] }>()
 
 const t = useMessages()
 const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
+
+// Vor der Änderung merken: Der Browser nimmt einem gesperrten Knopf den Fokus.
+const root = useTemplateRef('root')
+let focused: Element | null = null
+onBeforeUpdate(() => (focused = document.activeElement))
+onUpdated(() => {
+  if (focused && root.value?.contains(focused) && focused.matches(':disabled')) emit('focusLost')
+})
 </script>
 
 <template>
-  <div class="tools" role="toolbar" :aria-label="t.whiteboard.board" @pointerdown.stop @dblclick.stop>
+  <div ref="root" class="tools" role="toolbar" :aria-label="t.whiteboard.board" @pointerdown.stop @dblclick.stop>
     <button
       v-for="{ id, key } in TOOLS"
       :key="id"
@@ -76,7 +86,7 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
         <AppIcon name="folder" />
       </button>
       <span v-if="storage.name" class="name" :title="storage.name">{{ storage.name }}</span>
-      <span v-if="storage.state" class="word">{{ t.whiteboard[storage.state] }}</span>
+      <span class="word" role="status">{{ storage.state && t.whiteboard[storage.state] }}</span>
       <button type="button" class="button small" :disabled="storage.state !== 'unsaved'" @click="emit('save')">
         {{ t.files.editing.save }}
       </button>
@@ -157,7 +167,7 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
   opacity: 0.35;
 }
 
-.ink[aria-pressed='true'] {
+.ink[aria-pressed='true']:not(:disabled) {
   border-color: var(--accent);
 }
 
@@ -177,6 +187,10 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
 .word {
   padding-inline: 2px 4px;
   color: var(--muted);
+}
+
+.word:empty {
+  padding: 0;
 }
 
 /* Warum das Speichern nicht ging, über der Leiste. */

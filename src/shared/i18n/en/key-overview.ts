@@ -39,7 +39,9 @@ export const keyOverview: KeyOverviewMessages = {
     copyOnly: 'Copy only',
     newLine: 'New line',
     selectText: 'Select text',
-    copyOrPaste: 'Copy selection, otherwise paste'
+    copyOrPaste: 'Copy selection, otherwise paste',
+    newNote: 'New note',
+    moveNote: 'Move note'
   },
   where: {
     readingView: 'reading view, preview',
@@ -51,7 +53,9 @@ export const keyOverview: KeyOverviewMessages = {
     focusedTicket: 'focused ticket',
     markdown: 'Markdown preview',
     selection: 'selection in a document',
-    nativeSession: 'native session'
+    nativeSession: 'native session',
+    whiteboard: 'Whiteboard',
+    whiteboardNote: 'Whiteboard, focused note'
   },
   keys: {
     Home: 'Home',

@@ -20,6 +20,7 @@ import {
   emptyBoard,
   INKS,
   isEmpty,
+  NOTE_SIZE,
   STROKE_WIDTH,
   withStroke,
   type Board,
@@ -84,6 +85,14 @@ function finish(): void {
   if (stroke && longEnough(stroke.points)) change(withStroke(board.value, stroke))
 }
 
+/** Eine neue Notiz ohne Maus: in der Mitte, versetzt, wenn dort schon eine liegt. */
+function addInMiddle(): void {
+  const { width, height } = surface.value!.getBoundingClientRect()
+  let [x, y] = [(width - NOTE_SIZE.width) / 2, (height - NOTE_SIZE.height) / 2]
+  while (board.value.notes.some((note) => note.x === x && note.y === y)) [x, y] = [x + 24, y + 24]
+  notes.value?.add({ x, y })
+}
+
 /** Was auf einer Seite beim Wechsel noch im Feld einer Notiz stand, kommt erst danach an und gehört ihr. */
 const changeOn = (next: Board, at: string): void => (at === page ? change(next) : store.draw(at, next))
 
@@ -92,6 +101,7 @@ const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAct
   close: () => (live.value ? drop() : emit('close')),
   undo,
   save: () => storage && emit('save'),
+  note: () => !pointing.value && addInMiddle(),
   tool: ({ tool }) => (store.tool = tool)
 }
 
@@ -111,7 +121,12 @@ function commitNote(): void {
   const active = document.activeElement
   if (active instanceof HTMLElement && focused() && isTypingTarget(active)) active.blur()
 }
-defineExpose({ commitNote })
+/** Ist das Element mit dem Fokus weg oder gesperrt, geht er in die Fläche: Sonst hätte ihn nichts. */
+function keepFocus(): void {
+  const active = document.activeElement
+  if (!active || active === document.body || active.matches(':disabled')) focus()
+}
+defineExpose({ commitNote, keepFocus })
 
 let returning = false
 onMounted(focus)
@@ -164,6 +179,7 @@ onUnmounted(() => returning && store.returnFocus())
       @open="emit('open')"
       @save="emit('save')"
       @close="emit('close')"
+      @focus-lost="focus"
     />
   </section>
 </template>

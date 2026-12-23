@@ -128,10 +128,25 @@ describe('Leeres Whiteboard speichern (app-whiteboards/05)', () => {
 })
 
 describe('Leeres Whiteboard schließen (app-whiteboards/05)', () => {
-  it('leer oder gespeichert schließt es ohne Frage', async () => {
+  it('leer schließt es ohne Frage', async () => {
     const { store, editing, press } = await mountInFolder()
     store.openBlank()
     await flushPromises()
+    await press('Escape')
+    await flushPromises()
+    expect([store.shown, editing.asking]).toEqual([false, undefined])
+  })
+
+  it('gespeichert schließt es ohne Frage; der Stand steht als Meldung da, der Fokus in der Fläche', async () => {
+    const { store, editing, press, name, answers, wrapper, surface, saveButton } = await drawn()
+    answers.push(file())
+    const word = wrapper.get('.tools [role="status"]')
+    saveButton().element.focus()
+    await saveButton().trigger('click')
+    expect(wrapper.find('.whiteboard-save button.close').attributes('aria-label')).toBe('Dialog schließen')
+    await name('Skizze')
+    expect(word.text()).toBe('Gespeichert')
+    expect(document.activeElement).toBe(surface.element)
     await press('Escape')
     await flushPromises()
     expect([store.shown, editing.asking]).toEqual([false, undefined])
