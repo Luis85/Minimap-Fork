@@ -321,7 +321,11 @@ function pluginPortsOn(
     pullRequestGit: createPullRequestGit(platform, github),
     ...(personal && { prPersonalGit: createPersonalGit(platform, () => github.login()) }),
     // Azure DevOps über `az` (azure-devops/02): mit einem Ersatz der Plattform (E2E) startet nie das echte Programm.
-    azureDevOps: azureCliOn(system, personal ? {} : { program: () => undefined }),
+    azureDevOps: (appFiles: Pick<AppFiles, 'file'>) =>
+      azureCliOn(system, {
+        bodyFolder: appFiles.file('azure-devops'),
+        ...(!personal && { program: () => undefined })
+      }),
     azureOrigin: originUrl(gitCliOn(platform)),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),

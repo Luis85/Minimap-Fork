@@ -1,15 +1,20 @@
 /**
  * Ersatz für `az` in Tests (azure-devops/02): Er spricht mit keinem Dienst. Seine Antworten stehen in `az.json` im
  * Arbeitsordner, je Befehl eine; jeden Aufruf schreibt er mit Argumenten, Arbeitsordner und Umgebung in `calls.jsonl`.
+ * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, sonst die des ersten Arguments. `items` antwortet mit den
+ * Work Items, deren Nummern im Body stehen; der Body steht mit im Aufruf.
  * `hang` startet ein Kind, nennt dessen Nummer in `child.pid` und endet nicht von selbst.
  */
 import { spawn } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 const args = process.argv.slice(2)
-appendFileSync('calls.jsonl', `${JSON.stringify({ args, cwd: process.cwd(), env: process.env })}\n`)
+const valueOf = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)
+const bodyFile = valueOf('in-file')
+const body = bodyFile && JSON.parse(readFileSync(bodyFile, 'utf8'))
+appendFileSync('calls.jsonl', `${JSON.stringify({ args, body, cwd: process.cwd(), env: process.env })}\n`)
 const answers = JSON.parse(readFileSync('az.json', 'utf8'))
-const answer = answers[args[0]] ?? {}
+const answer = answers[valueOf('resource') ?? args[0]] ?? {}
 
 if (answer.hang) {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' })
@@ -17,6 +22,8 @@ if (answer.hang) {
   setInterval(() => {}, 1000)
 } else {
   if (answer.bytes) process.stdout.write('x'.repeat(answer.bytes))
+  if (answer.items)
+    process.stdout.write(JSON.stringify({ value: answer.items.filter(({ id }) => body.ids.includes(id)) }))
   if (answer.stdout !== undefined) process.stdout.write(answer.stdout)
   if (answer.stderr !== undefined) process.stderr.write(answer.stderr)
   process.exitCode = answer.exitCode ?? 0

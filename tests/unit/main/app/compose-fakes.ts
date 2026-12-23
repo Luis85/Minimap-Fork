@@ -22,6 +22,7 @@ import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
+import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
@@ -259,7 +260,7 @@ export function parts(id: PlatformId = 'linux') {
       sync: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
-    azureDevOps: { project: async () => ({ reason: 'program-missing' as const }) },
+    azureDevOps: () => fakeAzureDevOps(),
     azureOrigin: async () => undefined,
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },

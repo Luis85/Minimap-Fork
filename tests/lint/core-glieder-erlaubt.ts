@@ -342,9 +342,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     },
     {
       member: 'files',
-      reason: '`.minimap/azure-devops/connection.json` mit `expect`, Anlegen und Löschen; `api.files` liest nur Text.'
+      reason: 'Dateien unter `.minimap/azure-devops/` mit `expect`, Anlegen und Löschen; `api.files` liest nur Text.'
     },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' },
+    { member: 'appFiles', reason: 'Privater Ordner für die Bodys der Aufrufe von `az`; Dateien der App.' },
     { member: 'scopes', reason: 'Die Prüfung endet mit dem Fenster, das sie begann; die API v1 kennt keine Fenster.' }
   ]
 }

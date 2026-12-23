@@ -1,5 +1,14 @@
 /** Der Adapter mit einem Ersatz für `az` als echtem Prozess (`tests/fakes/azure-cli.mjs`); kein Aufruf verlässt den Rechner. */
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,6 +30,7 @@ afterEach(() => rmSync(home, { recursive: true, force: true, maxRetries: 10, ret
 
 interface Call {
   args: string[]
+  body?: Record<string, unknown>
   cwd: string
   env: Record<string, string>
 }
@@ -36,10 +46,11 @@ const calls = (): Call[] => {
 const version = { stdout: JSON.stringify({ 'azure-cli': '2.85.0', extensions: { 'azure-devops': '1.0.3' } }) }
 const found = { stdout: JSON.stringify({ id: 'a1', name: 'Übersicht Süd', state: 'wellFormed' }) }
 
-function client(answers: Record<string, object>, options: AzureCliOptions = {}) {
+function client(answers: Record<string, object>, options: Partial<AzureCliOptions> = {}) {
   writeFileSync(join(home, 'az.json'), JSON.stringify({ version, devops: found, ...answers }))
   return azureCliOn(system, {
     home,
+    bodyFolder: join(home, 'bodys'),
     env: { ...process.env, AZURE_DEVOPS_EXT_PAT: SECRET, GITHUB_TOKEN: SECRET },
     program: () => ({ file: process.execPath, before: [standIn] }),
     ...options
@@ -56,7 +67,7 @@ const alive = (pid: number): boolean => {
 
 describe('Port AzureDevOps über az (azure-devops/02)', () => {
   it('bietet nur benannte lesende Vorgänge', () => {
-    expect(Object.keys(client({}))).toEqual(['project'])
+    expect(Object.keys(client({}))).toEqual(['project', 'workItemTypes', 'openWorkItemIds', 'workItems'])
   })
 
   it('project: prüft die Erweiterung und liest das Projekt mit genau diesen Argumenten; Umlaute bleiben', async () => {
@@ -163,5 +174,165 @@ describe('Port AzureDevOps über az (azure-devops/02)', () => {
   it('ein schon abgebrochener Aufruf startet nichts', async () => {
     expect(await client({}).project(connection, AbortSignal.abort())).toEqual({ reason: 'cancelled' })
     expect(calls()).toEqual([])
+  })
+})
+
+describe('Work Items über az devops invoke (azure-devops/03)', () => {
+  const bodies = () => (existsSync(join(home, 'bodys')) ? readdirSync(join(home, 'bodys')) : [])
+  const invoke = (resource: string, ...rest: string[]) => [
+    'devops',
+    'invoke',
+    '--org=https://dev.azure.com/nordlicht',
+    '--area=wit',
+    `--resource=${resource}`,
+    '--route-parameters=project=Übersicht Süd',
+    ...rest
+  ]
+  const end = ['--api-version=7.1', '--detect', 'false']
+  const json = ['--output', 'json']
+
+  it('liest die Zustände je Art', async () => {
+    const value = [
+      { name: 'Bug', color: 'x', states: [{ name: 'Done', color: 'x', category: 'Completed' }] },
+      { name: 'Übersicht' }
+    ]
+    const azure = client({ workItemTypes: { stdout: JSON.stringify({ count: 2, value, continuation_token: null }) } })
+    expect(await azure.workItemTypes(connection, never())).toEqual({
+      value: [
+        { name: 'Bug', states: [{ name: 'Done', category: 'Completed' }] },
+        { name: 'Übersicht', states: [] }
+      ]
+    })
+    expect(calls().map(({ args }) => args)).toEqual([[...invoke('workItemTypes'), ...end, ...json]])
+  })
+
+  it('fragt offene Nummern je Art ab; fremde Namen bleiben Text, der Body steht nur in der Datei', async () => {
+    const azure = client({ wiql: { stdout: '{"workItems":[{"id":3,"url":"x"},{"id":9}]}' } })
+    const types = [
+      {
+        name: "Bug' OR 1=1",
+        states: [
+          { name: 'Active', category: 'InProgress' },
+          { name: 'Gelöst', category: 'Completed' },
+          { name: '@geheim.txt', category: 'Removed' }
+        ]
+      },
+      { name: 'Idee', states: [{ name: 'Neu', category: 'Proposed' }] }
+    ]
+    expect(await azure.openWorkItemIds(connection, types, 2001, never())).toEqual({ value: [3, 9] })
+    const [call] = calls()
+    const file = call?.args.find((arg) => arg.startsWith('--in-file='))
+    expect(file).toContain(join(home, 'bodys'))
+    expect(call?.args).toEqual([
+      ...invoke('wiql', '--query-parameters=$top=2001'),
+      ...end,
+      '--http-method=POST',
+      file,
+      ...json
+    ])
+    expect(call?.body).toEqual({
+      query:
+        'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project' +
+        " AND ([System.WorkItemType] <> 'Bug'' OR 1=1' OR [System.State] NOT IN ('Gelöst', '@geheim.txt'))" +
+        ' ORDER BY [System.Id]'
+    })
+    expect(bodies()).toEqual([])
+  })
+
+  it('liest ein Paket mit Feldern, Format und Anzeigename', async () => {
+    const fields = { 'System.Title': 'Eins', 'System.WorkItemType': 'Bug', 'System.State': 'Active' }
+    const azure = client({
+      workItemsBatch: {
+        items: [
+          {
+            id: 3,
+            rev: 5,
+            fields: {
+              ...fields,
+              'System.Parent': 1,
+              'System.AssignedTo': { displayName: 'Kim Beispiel', uniqueName: 'kim@example.org' },
+              'System.IterationPath': 'Süd\\Sprint 1',
+              'System.AreaPath': 'Süd',
+              'System.Description': '**a**',
+              'Microsoft.VSTS.Common.AcceptanceCriteria': '<p>b</p>'
+            },
+            multilineFieldsFormat: { 'System.Description': 'Markdown' }
+          },
+          { id: 4, rev: 1, fields: { ...fields, 'System.AssignedTo': 'Kim Beispiel <kim@example.org>' } },
+          { id: 5, rev: 1, fields }
+        ]
+      }
+    })
+    const answer = await azure.workItems(connection, [3, 4], never())
+    const same = { title: 'Eins', type: 'Bug', state: 'Active' }
+    expect(answer).toEqual({
+      value: [
+        {
+          ...same,
+          id: 3,
+          revision: 5,
+          parent: 1,
+          assigned: 'Kim Beispiel',
+          iteration: 'Süd\\Sprint 1',
+          area: 'Süd',
+          description: { text: '**a**', format: 'markdown' },
+          criteria: { text: '<p>b</p>' }
+        },
+        { ...same, id: 4, revision: 1, assigned: 'Kim Beispiel' }
+      ]
+    })
+    expect(calls()[0]?.body).toMatchObject({ ids: [3, 4], errorPolicy: 'fail' })
+  })
+
+  it('der Body verschwindet auch nach Fehler, Abbruch und Zeitgrenze', async () => {
+    const failing = client({ wiql: { stderr: 'TF400813: x', exitCode: 1 } })
+    expect(await failing.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'signed-out' })
+    expect(bodies()).toEqual([])
+
+    const controller = new AbortController()
+    const running = client({ wiql: { hang: true } }).openWorkItemIds(connection, [], 10, controller.signal)
+    await vi.waitFor(() => expect(existsSync(join(home, 'child.pid'))).toBe(true), { timeout: 30_000 })
+    expect(bodies()).toHaveLength(1)
+    controller.abort()
+    expect(await running).toEqual({ reason: 'cancelled' })
+    expect(bodies()).toEqual([])
+
+    const slow = client({ wiql: { hang: true } }, { timeoutMs: 3_000 })
+    expect(await slow.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'timeout' })
+    expect(bodies()).toEqual([])
+  })
+
+  it('räumt weg, was ein Absturz liegen ließ', async () => {
+    mkdirSync(join(home, 'bodys'))
+    writeFileSync(join(home, 'bodys', 'alt.json'), '{}')
+    await client({ wiql: { stdout: '{"workItems":[]}' } }).openWorkItemIds(connection, [], 10, never())
+    expect(bodies()).toEqual([])
+  })
+
+  it('ohne Datei für den Body startet az nicht', async () => {
+    writeFileSync(join(home, 'belegt'), '')
+    const azure = client({}, { bodyFolder: join(home, 'belegt', 'darin') })
+    expect(await azure.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'unavailable' })
+    expect(calls()).toEqual([])
+  })
+
+  it('kein Aufruf mit einem Projekt, das auf eine Datei zeigt', async () => {
+    const azure = client({})
+    const evil = { ...connection, project: '@geheim.txt' }
+    expect(await azure.workItemTypes(evil, never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.openWorkItemIds(evil, [], 10, never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItems(evil, [1], never())).toEqual({ reason: 'unavailable' })
+    expect(calls()).toEqual([])
+  })
+
+  it('eine Antwort in anderer Form ist kein leerer Stand', async () => {
+    const azure = client({
+      workItemTypes: { stdout: '' },
+      wiql: { stdout: '{}' },
+      workItemsBatch: { stdout: '{"value":[{"id":3}]}' }
+    })
+    expect(await azure.workItemTypes(connection, never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItems(connection, [3], never())).toEqual({ reason: 'unavailable' })
   })
 })

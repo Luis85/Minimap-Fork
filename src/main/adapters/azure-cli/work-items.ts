@@ -1,0 +1,121 @@
+/**
+ * Work Items lesen (azure-devops/03): die Abfrage in WIQL und die Antworten des Dienstes. Namen von Arten und Zuständen
+ * kommen vom Dienst; sie stehen nur als Text in Anführungszeichen in der Abfrage. Nach der Dokumentation von Microsoft
+ * gebaut, am echten Dienst nicht geprüft (ADR 0050).
+ */
+import * as v from 'valibot'
+import { isClosedCategory, type WorkItem, type WorkItemText, type WorkItemType } from '../../ports/azure-devops'
+
+const DESCRIPTION = 'System.Description'
+const CRITERIA = 'Microsoft.VSTS.Common.AcceptanceCriteria'
+const FIELDS = [
+  'System.Title',
+  'System.WorkItemType',
+  'System.State',
+  'System.Parent',
+  'System.AssignedTo',
+  'System.IterationPath',
+  'System.AreaPath',
+  DESCRIPTION,
+  CRITERIA
+]
+
+const quoted = (name: string): string => `'${name.replaceAll("'", "''")}'`
+
+/**
+ * WIQL kennt keine Kategorien: Je Art sind ihre erledigten Zustände ausgenommen. Eine Art ohne solche und eine unbekannte
+ * bleiben ganz in der Abfrage; sie fehlen nicht still.
+ */
+export function openQuery(types: readonly WorkItemType[]): string {
+  const conditions = types.flatMap(({ name, states }) => {
+    const closed = states.filter(({ category }) => isClosedCategory(category)).map((state) => quoted(state.name))
+    if (closed.length === 0) return []
+    return [` AND ([System.WorkItemType] <> ${quoted(name)} OR [System.State] NOT IN (${closed.join(', ')}))`]
+  })
+  return (
+    'SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project' +
+    `${conditions.join('')} ORDER BY [System.Id]`
+  )
+}
+
+/** `errorPolicy: 'fail'`: Fehlt eines, scheitert der Aufruf, statt es still wegzulassen. */
+export const batchBody = (ids: readonly number[]) => ({ ids, fields: FIELDS, errorPolicy: 'fail' })
+
+const id = v.pipe(v.number(), v.integer(), v.minValue(1))
+
+export const typesAnswer = v.pipe(
+  v.object({
+    value: v.array(
+      v.object({
+        name: v.string(),
+        states: v.optional(v.array(v.object({ name: v.string(), category: v.optional(v.string(), '') })), [])
+      })
+    )
+  }),
+  v.transform(({ value }): WorkItemType[] => value)
+)
+
+export const idsAnswer = v.pipe(
+  v.object({ workItems: v.array(v.object({ id })) }),
+  v.transform(({ workItems }) => workItems.map((item) => item.id))
+)
+
+const text = v.optional(v.string())
+/** Eine Person ist ein Objekt oder, in älteren Fassungen, „Name <Adresse>“. */
+const person = v.optional(
+  v.union([
+    v.pipe(
+      v.string(),
+      v.transform((name) => name.replace(/\s*<[^<>]*>\s*$/, ''))
+    ),
+    v.pipe(
+      v.object({ displayName: v.optional(v.string()) }),
+      v.transform(({ displayName }) => displayName)
+    )
+  ])
+)
+
+const itemAnswer = v.pipe(
+  v.object({
+    id,
+    rev: v.number(),
+    fields: v.object({
+      'System.Title': v.string(),
+      'System.WorkItemType': v.string(),
+      'System.State': v.string(),
+      'System.Parent': v.optional(id),
+      'System.AssignedTo': person,
+      'System.IterationPath': text,
+      'System.AreaPath': text,
+      [DESCRIPTION]: text,
+      [CRITERIA]: text
+    }),
+    multilineFieldsFormat: v.optional(v.record(v.string(), v.unknown()), {})
+  }),
+  v.transform(({ id, rev, fields, multilineFieldsFormat }): WorkItem => {
+    const long = (name: typeof DESCRIPTION | typeof CRITERIA): WorkItemText | undefined => {
+      const value = fields[name]
+      const format = String(multilineFieldsFormat[name]).toLowerCase()
+      if (value === undefined) return undefined
+      return format === 'html' || format === 'markdown' ? { text: value, format } : { text: value }
+    }
+    return {
+      id,
+      revision: rev,
+      title: fields['System.Title'],
+      type: fields['System.WorkItemType'],
+      state: fields['System.State'],
+      parent: fields['System.Parent'],
+      assigned: fields['System.AssignedTo'],
+      iteration: fields['System.IterationPath'],
+      area: fields['System.AreaPath'],
+      description: long(DESCRIPTION),
+      criteria: long(CRITERIA)
+    }
+  })
+)
+
+export const itemsAnswer = v.pipe(
+  v.object({ value: v.array(itemAnswer) }),
+  v.transform(({ value }) => value)
+)
