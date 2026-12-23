@@ -22,7 +22,7 @@ import type { WorktreeView } from '../git/worktrees'
 import { folderKey, type PathPlatform } from '../path-containment'
 import type { Session } from '../session'
 import { asObject } from '../util/as-object'
-import { orUndefined } from '../util/lenient'
+import { orUndefined, parsedOr } from '../util/lenient'
 import { isLiveSession, sessionLookup } from '../workflow/board'
 import { ticketLocation } from '../workflow/markdown'
 import { CLAIM_REASONS } from '../workflow/ticket-claim'
@@ -100,7 +100,7 @@ const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
   paused: orUndefined(pauseSchema),
   failures: orUndefined(v.array(v.unknown())),
-  stopFailures: orUndefined(v.array(stopFailureSchema)),
+  stopFailures: orUndefined(v.array(v.unknown())),
   limitsSince: orUndefined(v.number())
 })
 
@@ -112,16 +112,17 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
   return { ticket, reason, at, ...(copyPending && { copyPending }), ...failureFacts(readFailureFacts(facts)) }
 }
 
-/** Liest, was der Wächter gespeichert hat; ungültige Teile fallen weg, ein ungültiger Start allein. */
+/** Liest, was der Wächter gespeichert hat; ungültige Teile fallen weg, ein ungültiger Start oder gescheiterter Stopp allein. */
 export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   const parsed = v.safeParse(storedMemory, asObject(stored))
   if (!parsed.success) return EMPTY_MEMORY
-  const { streak, paused, failures, stopFailures, limitsSince } = parsed.output
+  const { streak, paused, failures, limitsSince } = parsed.output
+  const stopFailures = (parsed.output.stopFailures ?? []).flatMap((one) => parsedOr(stopFailureSchema, one) ?? [])
   return {
     streak: streak ?? 0,
     ...(paused && { paused }),
     failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined),
-    ...(stopFailures?.length && { stopFailures }),
+    ...(stopFailures.length > 0 && { stopFailures }),
     ...(limitsSince !== undefined && { limitsSince })
   }
 }

@@ -34,7 +34,7 @@ import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
-import { limitDeadlines } from '../../shared/autopilot/run-limit'
+import { holdAtLimit, limitDeadlines } from '../../shared/autopilot/run-limit'
 import { thrownFailure } from './start-failures'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHeld } from './ticket-held'
@@ -147,10 +147,11 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const current = store.config(environmentPath)
     if (!fresh || !current.on || store.memory(environmentPath).paused) return undefined
     if (!sameTarget(path, prior.increments, fresh.increments)) return
+    const runs = deps.runs.runs(environmentPath)
     return limitQueue(
-      queueFor(fresh, current, path),
+      holdAtLimit(queueFor(fresh, current, path), runs),
       fresh.increments,
-      deps.runs.runs(environmentPath),
+      runs,
       startsOf(environmentPath).starting,
       path
     )
@@ -174,7 +175,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
     const { workflow, snapshot, sessions, seenSince, deciding } = found
-    const queue = limitQueue(queueFor(found, config), found.increments, deps.runs.runs(environmentPath), starting)
+    // Erst die an der Grenze gestoppten Tickets zurückhalten: Sie sollen keinen Platz ihres PRs belegen.
+    const before = deps.runs.runs(environmentPath)
+    const queue = limitQueue(holdAtLimit(queueFor(found, config), before), found.increments, before, starting)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
@@ -229,6 +232,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
     const offer = selectionOffer(config.scope, snapshot.features)
+    // Die Starts eben riefen schon `reserveTicket`; `facts` hält noch die Liste davor.
     show(environmentPath, { ...watchState({ ...facts, held: starts.held }), ...(offer && { selectionOffer: offer }) })
   }
 
