@@ -317,6 +317,21 @@ Datei: `inkrement-planen.e2e.mjs`
 3. Das Paket vormerken und die beiden offenen Tickets in der Auswahl prüfen.
 4. Drei abwählen. Nur Zwei bleibt vorgemerkt. Kein Lauf hat begonnen.
 
+## 15. Backlog aus Azure DevOps abrufen
+
+Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03)
+
+- **Auslöser:** „Azure DevOps“ im Ribbon, „Verbinden“, dann „Abrufen“.
+- **Ergebnis:** Jedes offene Work Item liegt als `.minimap/azure-devops/backlog/<id>.md` im Projekt.
+- **Grenzen:** Klick im Fenster, IPC, der Adapter mit einem Prozess an Stelle von `az` (`tests/fakes/azure-cli.mjs`, Antworten in `azure-cli/az.json` im Testprofil), Dateien auf der Platte. Das echte `az` startet nie. `afterEach` trennt die Verbindung und löscht `.minimap/azure-devops/` und die Antworten.
+
+### Journey: Die offenen Work Items liegen nach dem Abrufen als Dateien im Projekt
+
+1. Umgebung Nordlicht öffnen, „Azure DevOps“ im Ribbon → Formular mit „Verbinden“.
+2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
+3. „Abrufen“ → „2 offen“.
+4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur lesende Aufrufe.
+
 ## Projektbezug im Studio nachlesen
 
 Auf der Projektkarte führt eine verknüpfte Aufgabe zur Regel im Produktmodell. Der Rückweg erhält die Auswahl. Eine Aufgabe ohne Bezug bleibt ohne Schreibwirkung auf der Karte.

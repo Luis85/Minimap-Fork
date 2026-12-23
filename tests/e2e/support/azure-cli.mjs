@@ -1,0 +1,36 @@
+// Die Antworten des Ersatzes für `az` (tests/fakes/azure-cli.mjs) im Testprofil, gelesen von tests/e2e/build/azure-cli.ts.
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { e2eRoot } from './harness.mjs'
+
+const home = join(e2eRoot, 'azure-cli')
+const json = (value) => ({ stdout: JSON.stringify(value) })
+
+/** Ein Projekt mit diesen offenen Work Items, wie der Dienst sie liefert. */
+export async function azureProject(name, items) {
+  await mkdir(home, { recursive: true })
+  const states = [
+    { name: 'New', category: 'Proposed' },
+    { name: 'Closed', category: 'Completed' }
+  ]
+  const answers = {
+    version: json({ 'azure-cli': '2.85.0', extensions: { 'azure-devops': '1.0.3' } }),
+    devops: json({ id: 'a1', name }),
+    workItemTypes: json({ value: [{ name: 'User Story', states }] }),
+    wiql: json({ workItems: items.map(({ id }) => ({ id })) }),
+    workItemsBatch: { items }
+  }
+  await writeFile(join(home, 'az.json'), JSON.stringify(answers))
+}
+
+/** Die Argumente jedes Aufrufs, in der Reihenfolge. */
+export async function azureCalls() {
+  const lines = await readFile(join(home, 'calls.jsonl'), 'utf8')
+  return lines
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line).args)
+}
+
+/** Danach gilt `az` wieder als nicht installiert. */
+export const removeAzure = () => rm(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })

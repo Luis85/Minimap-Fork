@@ -1,0 +1,82 @@
+// Job 07 „Backlog steuern“, Use Case 15 (job.md). Echt sind Fenster, IPC, der Adapter mit einem Prozess an Stelle von
+// `az` und die Dateien auf der Platte. Gründe, Abbruch, zwei Fenster und stehen gelassene Dateien prüfen
+// tests/unit/main/azure-devops/backlog.test.ts und tests/unit/renderer/src/components/azure-devops/.
+import { readdir, readFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { azureCalls, azureProject, removeAzure } from '../../support/azure-cli.mjs'
+import { byRole, expect, inPage, test } from '../../support/harness.mjs'
+import { nordlicht } from '../../support/nordlicht.mjs'
+import { project, ribbonArea } from '../../support/shared.mjs'
+
+const nord = { organization: 'nordlicht', project: 'Nordlicht App' }
+const folder = join(project, '.minimap', 'azure-devops')
+const page = () => byRole('region', 'Azure DevOps')
+const item = (id, title, more = {}) => ({
+  id,
+  rev: 1,
+  fields: { 'System.Title': title, 'System.WorkItemType': 'User Story', 'System.State': 'New', ...more }
+})
+
+nordlicht(({ openProject }) => {
+  test.describe('Backlog steuern › Backlog aus Azure DevOps abrufen', () => {
+    test.beforeEach(() =>
+      azureProject(nord.project, [
+        item(7, 'Export prüfen', {
+          'System.AssignedTo': { displayName: 'Kim Beispiel', uniqueName: 'kim@example.org' },
+          'System.Description': '<p>Alle <b>Rechnungen</b></p><img src=x onerror=alert(1) alt="Skizze">'
+        }),
+        item(8, 'Import prüfen')
+      ])
+    )
+    test.afterEach(async () => {
+      // Vergisst auch die Bestätigung im Profil.
+      await inPage((from) => window.minimap.azureDevOps.disconnect(from), nord)
+      await rm(folder, { recursive: true, force: true })
+      await removeAzure()
+    })
+
+    // 1. Umgebung Nordlicht öffnen, „Azure DevOps“ im Ribbon → Formular mit „Verbinden“.
+    // 2. Organisation und Projekt eintragen, verbinden, Rückfrage bestätigen → „Noch nicht abgerufen“.
+    // 3. „Abrufen“ → „2 offen“.
+    // 4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur Lesendes.
+    test('Die offenen Work Items liegen nach dem Abrufen als Dateien im Projekt', async () => {
+      await test.step('Umgebung Nordlicht öffnen, „Azure DevOps“ wählen', async () => {
+        await openProject()
+        await ribbonArea('azure-devops').click()
+        await expect(byRole('button', 'Verbinden', page())).toBeVisible()
+      })
+
+      await test.step('Mit dem Projekt verbinden', async () => {
+        await byRole('textbox', 'Organisation', page()).fill(nord.organization)
+        await byRole('textbox', 'Projekt', page()).fill(nord.project)
+        await byRole('button', 'Verbinden', page()).click()
+        await byRole('button', 'Verbinden', byRole('alertdialog', 'Mit Azure DevOps verbinden?')).click()
+        await expect(page()).toContainText('Noch nicht abgerufen')
+      })
+
+      await test.step('„Abrufen“ klicken', async () => {
+        await byRole('button', 'Abrufen', page()).click()
+        await expect(page()).toContainText('2 offen')
+      })
+
+      await test.step('Die Dateien liegen im Projekt', async () => {
+        expect((await readdir(join(folder, 'backlog'))).sort()).toEqual(['7.md', '8.md'])
+        const text = await readFile(join(folder, 'backlog', '7.md'), 'utf8')
+        expect(text).toContain('source: azure-devops\norganization: nordlicht\nproject: Nordlicht App\nid: 7\n')
+        expect(text).toContain('assigned: Kim Beispiel\n')
+        expect(text).toContain('## Beschreibung\n\nAlle **Rechnungen**\n\nSkizze\n')
+        expect(text).not.toMatch(/<img|example\.org/)
+        const resources = (await azureCalls()).map(
+          (args) => args.find((arg) => arg.startsWith('--resource=')) ?? args[0]
+        )
+        expect(resources).toEqual([
+          'version',
+          'devops',
+          '--resource=workItemTypes',
+          '--resource=wiql',
+          '--resource=workItemsBatch'
+        ])
+      })
+    })
+  })
+})
