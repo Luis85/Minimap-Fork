@@ -9,9 +9,9 @@ import type { BacklogState } from '../../../../shared/azure-devops/backlog'
 import { azureDevOps } from '../../../../shared/contract/azure-devops'
 import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops/contract'
 import {
-  BacklogWatch,
   createAzureBacklog,
   createAzureConnections,
+  createBacklogWatch,
   createConfirmations,
   createFetchLog,
   createKeptAnswers,
@@ -19,7 +19,8 @@ import {
   createOverwriteQuestions,
   type AzureConnectionsParts,
   type BacklogFiles,
-  type FetchWindow
+  type FetchWindow,
+  type BacklogWatch
 } from '../../../azure-devops'
 import type { AppFiles } from '../../../host'
 import { WindowPart, type ConnectionScopes } from '../../../page/connection-scope'
@@ -93,14 +94,13 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
     const { watcher, log } = core
     /** Der Wächter der Dateien für dieses Fenster; er endet mit ihm. */
     const watchOf = (window: Connection): BacklogWatch =>
-      watches.of(
-        core.scopes.scopeOf(window),
-        () =>
-          new BacklogWatch({
-            ...{ watcher, log },
-            read: (root) => backlog.state(root),
-            busy: (root) => backlog.busy(root)
-          })
+      watches.of(core.scopes.scopeOf(window), () =>
+        createBacklogWatch({
+          watcher,
+          log,
+          read: (root) => backlog.state(root),
+          busy: (root) => backlog.busy(root)
+        })
       )
     return { connections, backlog, questions, viewed, watchOf }
   },

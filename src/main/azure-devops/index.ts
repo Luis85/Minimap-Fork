@@ -1,6 +1,6 @@
 /** Azure DevOps im Hauptprozess: die Verbindung eines Ordners (azure-devops/02) und sein Backlog (azure-devops/03). */
 export { createAzureBacklog, type FetchWindow } from './backlog'
-export { BacklogWatch } from './backlog-watch'
+export { createBacklogWatch, type BacklogWatch } from './backlog-watch'
 export type { BacklogFiles } from './backlog-folder'
 export { createConfirmations } from './confirmations'
 export { createFetchLog } from './fetch-log'

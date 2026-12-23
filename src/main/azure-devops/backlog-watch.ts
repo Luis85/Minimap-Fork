@@ -32,45 +32,46 @@ interface BacklogWatchParts {
 }
 
 /** Der Wächter eines Fensters; nach `dispose` kann er neu beginnen. */
-export class BacklogWatch implements Disposable {
-  private readonly parts: BacklogWatchParts
-  private follower: Follower | undefined
-  private watch: FileWatch | undefined
-
-  constructor(parts: BacklogWatchParts) {
-    this.parts = parts
-  }
-
+export interface BacklogWatch extends Disposable {
   /** Ab jetzt bekommt `publish` jeden neuen Stand der Dateien; den ersten liest die Seite selbst. */
-  start(root: AbsolutePath, publish: (state: BacklogState) => void): void {
-    this.dispose()
-    const { watcher, log, read, busy } = this.parts
-    const failed = (error: unknown): void => log.error('Backlog aus Azure DevOps lesen', error)
-    const follower = follow<BacklogState>({
-      read: () => read(root),
-      // Zahlen und Zeit bleiben gleich, wenn sich nur ein Titel ändert.
-      same: () => false,
-      publish,
-      collectMs: COLLECT_MS,
-      pausePerRead: 2,
-      failed
-    })
-    this.follower = follower
-    this.watch = watcher.watch(
-      join(root, MINIMAP, FOLDER),
-      RULE,
-      (event) => {
-        if (event.kind === 'error') failed(event.message)
-        else if (event.kind !== 'ready' && !busy(root)) follower.touch()
-      },
-      { environment: root, owner: 'azure-devops' }
-    )
+  start(root: AbsolutePath, publish: (state: BacklogState) => void): void
+}
+
+export function createBacklogWatch({ watcher, log, read, busy }: BacklogWatchParts): BacklogWatch {
+  let follower: Follower | undefined
+  let watch: FileWatch | undefined
+  const failed = (error: unknown): void => log.error('Backlog aus Azure DevOps lesen', error)
+
+  function dispose(): void {
+    follower?.close()
+    watch?.close()
+    follower = undefined
+    watch = undefined
   }
 
-  dispose(): void {
-    this.follower?.close()
-    this.watch?.close()
-    this.follower = undefined
-    this.watch = undefined
+  return {
+    start(root, publish) {
+      dispose()
+      const current = follow<BacklogState>({
+        read: () => read(root),
+        // Zahlen und Zeit bleiben gleich, wenn sich nur ein Titel ändert.
+        same: () => false,
+        publish,
+        collectMs: COLLECT_MS,
+        pausePerRead: 2,
+        failed
+      })
+      follower = current
+      watch = watcher.watch(
+        join(root, MINIMAP, FOLDER),
+        RULE,
+        (event) => {
+          if (event.kind === 'error') failed(event.message)
+          else if (event.kind !== 'ready' && !busy(root)) current.touch()
+        },
+        { environment: root, owner: 'azure-devops' }
+      )
+    },
+    dispose
   }
 }
