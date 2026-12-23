@@ -4,6 +4,7 @@ import { effectPlanSchema } from './effects'
 import { engineStateSchema, readEngineState } from './engine'
 import { interventionSchema } from './intercept'
 import { readWorkflow, workflowDefinitionSchema } from './model'
+import { pullOriginSchema } from './pull-origin'
 
 const id = v.pipe(v.string(), v.nonEmpty())
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -22,9 +23,16 @@ export const holdReasonSchema = v.picklist([
   'uncertain',
   // Eingriffe (architecture/136): ein Eingreifer lehnte die Aufgabe ab, oder er fiel aus (Prüfung ausgefallen).
   'rejected',
-  'interceptor'
+  'interceptor',
+  // Der Worktree des Pull Requests (workflows/74): fremde Änderungen, nur im Haupt-Checkout, oder keiner zu haben.
+  'worktree-changed',
+  'branch-in-main',
+  'worktree-missing',
+  // Vor dem Senden war das Fenster der Umgebung weg oder am Laden; der Schritt geht weiter, wenn es wieder da ist.
+  'window'
 ])
 export type HoldReason = v.InferOutput<typeof holdReasonSchema>
+
 const checkpoint = v.object({
   sequence,
   at: count,
@@ -73,6 +81,9 @@ const snapshot = v.object({
   testNodeId: v.optional(id),
   approved: v.optional(effectPlanSchema),
   occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
+  pull: v.optional(pullOriginSchema),
+  /** Eine Aktivierung startete ihn, kein Mensch: Seine neuen Sessions fragen nicht vor jedem Schreiben (workflows/74). */
+  unattended: v.optional(v.literal(true)),
   definition: workflowDefinitionSchema,
   source: v.optional(
     v.object({

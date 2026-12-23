@@ -1,5 +1,5 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
-import type { RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
+import type { RunActivation, RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
@@ -7,6 +7,8 @@ import { triggerOf } from '../../../shared/workflows/triggers'
 import { newestPublished } from '../../../shared/workflows/newest-version'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
+import type { EngineValues } from '../../../shared/workflows/engine'
+import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
@@ -16,10 +18,15 @@ import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createWorkflowPolicy } from '../policy'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
-import { valuesBefore, valuesFrom } from './event-inputs'
+import type { PullRequestFacts } from '../../ports/pull-request-facts'
+import { admission, claimOf } from './admission'
+import { deferredOf, queued, without, type Deferred } from './deferred'
+import { valuesBefore, valuesOf } from './event-inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
+import { resumeWindow, usable } from './window-wait'
+import { inputs } from '../monitor/inputs'
 import type { createFactsWait } from './facts-wait'
 import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { circular } from './cycles'
@@ -27,6 +34,8 @@ import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from '
 
 type Outcome = { ok: true } | Failure
 type Library = ReturnType<typeof createWorkflowLibrary>
+/** Womit es nach einem Vorkommnis weitergeht. */
+type Next = { row: Activation } | Failure
 interface Verified {
   definition: WorkflowDefinition
   plan: EffectPlan
@@ -51,6 +60,11 @@ interface Parts {
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
   changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Dieselbe Prüfung auf Geheimnisse wie beim Start von Hand (`monitor/index.ts`). */
+  secret: (values: EngineValues) => boolean
+  facts?: (() => PullRequestFacts | undefined) | undefined
+  /** Ob jeder Agentenschritt der Fassung ohne Menschen starten kann (workflows/74). */
+  unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
@@ -60,19 +74,26 @@ export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
   return !!trigger && (!trigger.owner || trigger.owner === actor)
 }
 
+const allOf = (own: WorkflowDefinition, calls: readonly CalledWorkflow[]) => [own, ...calls.map((c) => c.definition)]
+
 export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, policy, accept } = parts
   const storage = createActivations(data, environment, parts.events)
+  /** Geprüfte Fassungen: Sie ändern sich nicht, und was nur wartet, braucht keine zweite Prüfung je Takt. */
+  const known = new Map<string, WorkflowDefinition>()
+  /** Die Ereignisse zu wartenden Vorkommnissen, solange die App läuft; ihre Nutzlast kommt in keine Ablage. */
+  const signals = new Map<string, CoreEvent>()
 
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, reason, next, missed }) => ({
+    const entries = state.entries.map(({ file, id, version, status, reason, parallel, next, missed }) => ({
       file,
       id,
       version,
       status,
       ...(reason ? { reason } : {}),
+      parallel: parallel ?? 1,
       next,
       missed
     }))
@@ -98,7 +119,7 @@ export function createTriggers(parts: Parts) {
     return !!newest && newest.version !== version
   }
 
-  async function approveActivation(input: RunStart): Promise<Outcome> {
+  async function approveActivation(input: RunStart, definition: WorkflowDefinition): Promise<Outcome> {
     const { id, version, file } = input.plan
     const live = await parts.preview({ id, version, file })
     if ('reason' in live) return live
@@ -106,10 +127,11 @@ export function createTriggers(parts: Parts) {
     if (!live.plan.permissions.length) return { reason: 'denied' }
     if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
 
+    if (parts.unattended?.(allOf(definition, live.calls)) === false) return { reason: 'unattended' }
     return parts.approve(live.plan, live.calls, input)
   }
 
-  async function activate(input: RunStart): Promise<Outcome> {
+  async function activate(input: RunActivation): Promise<Outcome> {
     await parts.ready
     const { id, version, file } = input.plan
     const state = storage.identify()
@@ -130,8 +152,10 @@ export function createTriggers(parts: Parts) {
     if ('reason' in all) return all
     const initial = await baseline(trigger, source, all.runs)
     if (!initial) return { reason: 'unavailable' }
-    const grant = await approveActivation(input)
+    const grant = await approveActivation(input, doc.definition)
     if ('reason' in grant) return grant
+    // Wer die Zahl nicht nennt (Editor), ändert sie nicht.
+    const parallel = input.parallel ?? state.entries.find((entry) => entry.id === id)?.parallel
     const row: Activation = {
       id,
       version,
@@ -143,6 +167,8 @@ export function createTriggers(parts: Parts) {
       ...initial,
       missed: 0,
       status: 'active',
+      ...(parallel ? { parallel } : {}),
+      ...carried(state.entries, id, trigger),
       nonce: crypto.randomUUID()
     }
     if (!storage.register(row, state.entries)) return { reason: 'conflict' }
@@ -150,8 +176,14 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
 
-  function pause(row: Activation, reason?: Activation['reason']): Outcome {
-    if (storage.replace(row, { status: 'paused', ...(reason ? { reason } : {}) })) parts.changed('')
+  /** Speichern an einem eingeschalteten Autopiloten verliert nicht, was schon wartet. */
+  function carried(rows: readonly Activation[], id: string, trigger: Activation['trigger']): Partial<Activation> {
+    const before = rows.find((entry) => entry.id === id && entry.status === 'active')
+    return before?.deferred?.length && sameJson(before.trigger, trigger) ? { deferred: before.deferred } : {}
+  }
+
+  function pause(row: Activation, reason?: Activation['reason'], patch: Partial<Activation> = {}): Failure {
+    if (storage.replace(row, { ...patch, status: 'paused', ...(reason ? { reason } : {}) })) parts.changed('')
     return { reason: 'changed' }
   }
 
@@ -169,8 +201,11 @@ export function createTriggers(parts: Parts) {
     const { plan } = result
     if (!plan.permissions.length) return refused
     if (result.calls.some((item) => !item.granted)) return { paused: 'rights' }
+    if (parts.unattended?.(allOf(doc.definition, result.calls)) === false) return { paused: 'unattended' }
     if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return { paused: 'rights' }
-    return valuesBefore(doc.definition) ? { definition: doc.definition, plan } : refused
+    if (!valuesBefore(doc.definition)) return refused
+    known.set(row.id + '@' + row.version, doc.definition)
+    return { definition: doc.definition, plan }
   }
 
   /**
@@ -189,39 +224,101 @@ export function createTriggers(parts: Parts) {
     const checked = update.events.length ? await verify(row) : undefined
     if (checked && 'paused' in checked) return pause(row, checked.paused)
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
-    // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
-    // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
-    const reserved = storage.replace(row, update.patch)
+    const fresh = checked ? collected(update.events, checked.definition) : []
+    if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
+    for (const { key, signal } of update.events) if (signal) signals.set(key, signal)
+    const deferred = queued(row, row.trigger, fresh)
+    if (!deferred) return pause(row, 'backlog', update.patch)
+    // Cursor und wartende Vorkommnisse in einem Zug: Danach ist jedes entweder hier oder gestartet.
+    const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
     if (!reserved) return { reason: 'conflict' }
     parts.changed('')
-    for (const event of update.events) {
-      const stop = await startOne(reserved, page, event)
-      if (stop) return stop
+    return drain(reserved, page)
+  }
+
+  /** Die Vorkommnisse mit ihren Werten; ohne passende Daten oder mit einem Geheimnis darin startet nichts. */
+  function collected(
+    events: Update['events'],
+    definition: WorkflowDefinition
+  ): Deferred[] | { paused: Activation['reason'] } {
+    const items: Deferred[] = []
+    for (const event of events) {
+      const values = valuesOf(definition, event.signal)
+      const fields = values && inputs(definition, values)
+      if (!fields) return { paused: 'event-inputs' }
+      if (parts.secret(fields)) return { paused: 'sensitive' }
+      const item = deferredOf(event, values)
+      const claim = item.pull ? claimOf(item.pull, parts.facts?.(), environment, source.now()) : 'start'
+      if (claim !== 'drop') items.push(claim === 'closed' ? { ...item, closed: true } : item)
+    }
+    return items
+  }
+
+  /** Startet, was wartet und jetzt darf, das älteste zuerst; der Rest bleibt für den nächsten Takt. */
+  async function drain(row: Activation, page: WindowConnection | undefined): Promise<Outcome> {
+    let current = row
+    for (const item of row.deferred ?? []) {
+      const next = await startOne(current, page, item)
+      if ('reason' in next) return next
+      current = next.row
     }
     return { ok: true }
   }
 
-  /** Startet einen Lauf für ein reserviertes Ereignis; ein Ergebnis heißt: hier aufhören. */
-  async function startOne(
-    reserved: Activation,
-    page: WindowConnection | undefined,
-    event: Update['events'][number]
-  ): Promise<Outcome | undefined> {
-    const current = await verify(reserved)
-    if ('paused' in current) return pause(reserved, current.paused)
+  function admitted(row: Activation, item: Deferred, definition: WorkflowDefinition, page?: WindowConnection) {
+    const all = runs.list()
+    if ('reason' in all || !usable(page)) return 'wait'
+    return admission({ row, item, runs: all.runs, facts: parts.facts?.(), environment, now: source.now(), definition })
+  }
+
+  function strike(row: Activation, item: Deferred) {
+    signals.delete(item.key)
+    return storage.replace(row, { deferred: without(row, item) })
+  }
+
+  /** Was ohne Start zu tun ist; `undefined` heißt starten. Streichen und Aussetzen stehen danach in der Ablage. */
+  function refused(row: Activation, item: Deferred, verdict: ReturnType<typeof admitted>): Next | undefined {
+    if (verdict === 'start') return undefined
+    if (verdict === 'wait') return { row }
+    if (verdict === 'loop') return pause(row, 'loop')
+    const struck = strike(row, item)
+    return struck ? { row: struck } : { reason: 'conflict' }
+  }
+
+  /** Ob die Erweiterung des Ereignisses inzwischen aus ist. Nach einem Neustart fehlt es; dann zählt nur der Anspruch. */
+  function revoked({ key }: Deferred) {
+    const signal = signals.get(key)
+    return !!signal && source.accepts?.(signal) === false
+  }
+
+  /** Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. */
+  async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
+    const before = known.get(row.id + '@' + row.version)
+    const early = before && refused(row, item, admitted(row, item, before, page))
+    if (early) return early
+    const current = await verify(row)
+    if ('paused' in current) return pause(row, current.paused)
     const { definition, plan } = current
-    // Ohne passende Daten startet nichts: Die Aktivierung setzt aus und nennt den Grund.
-    const fields = valuesFrom(definition, event.signal)
-    if (!fields) return pause(reserved, 'event-inputs')
+    const fields = inputs(definition, item.values)
+    if (!fields) return pause(row, 'event-inputs')
+    if (parts.secret(fields)) return pause(row, 'sensitive')
+    const stopped = refused(row, item, admitted(row, item, definition, page))
+    if (stopped) return stopped
     const runId = crypto.randomUUID()
-    const trigger = runTrigger({ definition, occurrence: event })
-    const source = trigger === 'completion' ? event.key : undefined
-    const subject = { definition, runId, origin: 'start' as const, trigger, source, values: fields }
+    const occurrence = { key: item.key, lineage: item.lineage }
+    const trigger = runTrigger({ definition, occurrence })
+    const from = trigger === 'completion' ? item.key : undefined
+    const subject = { definition, runId, origin: 'start' as const, trigger, source: from, values: fields }
     const verdict = await parts.beforeRun?.(subject)
-    if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
+    if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
-    if (event.signal && parts.source.accepts?.(event.signal) === false) return
+    // Ab hier ohne Unterbrechung: noch einmal zulassen, streichen, starten. So startet nichts doppelt.
+    const late = refused(row, item, revoked(item) ? 'drop' : admitted(row, item, definition, page))
+    if (late) return late
+    const struck = strike(row, item)
+    if (!struck) return { reason: 'conflict' }
     const values = verdict?.values ?? fields
+    const inherited = { pull: item.pull, unattended: true as const }
     const result = accept(
       runs.start(
         definition,
@@ -230,13 +327,14 @@ export function createTriggers(parts: Parts) {
         undefined,
         plan,
         undefined,
-        { key: event.key, lineage: event.lineage },
+        occurrence,
         undefined,
-        verdict?.gate
+        verdict?.gate,
+        inherited
       ),
       page
     )
-    return 'reason' in result ? pause(reserved) : undefined
+    return 'reason' in result ? pause(struck) : { row: struck }
   }
 
   /** Aktive Aktivierungen; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
@@ -248,6 +346,11 @@ export function createTriggers(parts: Parts) {
       if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
       return false
     })
+  }
+
+  /** Was wartet, bekommt bei jedem Takt und beim Öffnen eine neue Chance. */
+  async function drainAll(page?: WindowConnection) {
+    for (const entry of active(page)) if (entry.deferred?.length) await drain(entry, page)
   }
 
   /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
@@ -262,6 +365,7 @@ export function createTriggers(parts: Parts) {
    */
   async function open(page?: WindowConnection) {
     for (const entry of active(page)) await settle(entry, page, (all) => caughtUp(entry, source, all))
+    await drainAll(page)
     await waits(page, { kind: 'open' })
   }
 
@@ -284,12 +388,13 @@ export function createTriggers(parts: Parts) {
       // Benannte Entscheidungen und geprüfte Bedingungen fragt die Uhr, kein Ereignis.
       if (mode.kind !== 'tick' || !checks.owns()) continue
       await resumeDecisions(parts.decisions, environment, run, runs, accept, page, checks.owns)
+      resumeWindow(run, runs, accept, page)
       await parts.resumeFacts(environment, run, runs, accept, page, checks.owns)
     }
     if (mode.kind !== 'event') remaining = next
   }
 
-  /** Nur Zeitpläne und Zeitgeber bleiben an der Uhr; kein Zustand wird abgefragt. */
+  /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick(page?: WindowConnection) {
     const state = storage.read()
     if (!state || (parts.owns && !parts.owns(page))) return
@@ -302,6 +407,7 @@ export function createTriggers(parts: Parts) {
         if ('paused' in checked) pause(entry, checked.paused)
       }
     }
+    await drainAll(page)
     await waits(page, { kind: 'tick' })
   }
 

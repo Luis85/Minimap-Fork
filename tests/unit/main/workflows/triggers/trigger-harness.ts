@@ -112,9 +112,11 @@ export function harness(
     })
   const monitor = fresh()
   const plan = async () => ok(await monitor.preview(version)).plan
-  async function activate(target = monitor) {
+  /** Ohne `parallel` arbeitet höchstens ein Lauf zugleich (workflows/74). */
+  async function activate(target = monitor, parallel?: number) {
     const p = await plan()
-    return target.triggers.activate({ plan: p, values: {}, keys: p.permissions.map((row) => row.key) })
+    const keys = p.permissions.map((row) => row.key)
+    return target.triggers.activate({ plan: p, values: {}, keys, parallel })
   }
   /** Meldet ein Ereignis, ohne einen Monitor zu wecken: Die App war zu, oder kein Fenster zeigte die Umgebung. */
   function happen(name: CoreEventName, payload: Record<string, string>): CoreEvent {

@@ -9,6 +9,7 @@ import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource 
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
@@ -45,6 +46,8 @@ interface Parts extends FactSources {
   cipher?: WorkflowCipher | undefined
   authority: WorkflowAuthority
   prepareWorkspace?: PrepareWorkspace | undefined
+  /** Ob alle Agentenschritte dieser Definitionen ohne Menschen starten können (workflows/74). */
+  unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
@@ -77,11 +80,9 @@ export function createRunMonitor(parts: Parts) {
         : { allowed: false, connected: false, level: 'read-only' }
   })
   const rules = ruleBasis(environment, runs, library, policy)
-  const gates = createGates({
-    interceptors: parts.interceptors,
-    environment,
-    secret: (text) => sensitive(text, secrets.contains)
-  })
+  /** Ob in Eingaben oder Text ein Geheimnis steht; dieselbe Prüfung für jeden Start. */
+  const secret = (value: unknown) => sensitive(value, secrets.contains)
+  const gates = createGates({ interceptors: parts.interceptors, environment, secret })
   /**
    * Die eine Stelle vor dem Start eines Laufs, nach allen Prüfungen und vor dem ersten Prüfpunkt (architecture/128,
    * 136): Start, Wiederholung einer Prüfung, Auslöser, Aufruf aus einem anderen Lauf, Neustart und Abzweigung fragen
@@ -167,7 +168,7 @@ export function createRunMonitor(parts: Parts) {
     if ('reason' in doc || doc.file !== ready.plan.file) return { reason: 'changed' }
     const fields = inputs(doc.definition, input.values)
     if (!fields) return { reason: 'inputs' }
-    if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
+    if (secret(fields)) return { reason: 'sensitive' }
     const grant = await consent.approve(ready.plan, ready.calls, input)
     if ('reason' in grant) return grant
     const runId = crypto.randomUUID()
@@ -206,7 +207,7 @@ export function createRunMonitor(parts: Parts) {
       return { reason: 'changed' }
     const fields = inputs(doc.definition, {})
     if (!fields) return { reason: 'inputs' }
-    if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
+    if (secret(fields)) return { reason: 'sensitive' }
     const runId = crypto.randomUUID()
     const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
     const { values, gate } = await beforeRun(subject)
@@ -374,7 +375,8 @@ export function createRunMonitor(parts: Parts) {
     approve: consent.approve,
     accept: delivery.accept,
     ready,
-    beforeRun
+    beforeRun,
+    secret
   })
   return {
     triggers,

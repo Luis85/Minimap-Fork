@@ -4,54 +4,14 @@ import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import { uncommittedOf } from '../../../shared/git/worktree-details'
 import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
-import { checkout, type Checkout, type WorkflowProfile } from '../../ports/workflow-profile'
-import type { GitResult, GitWorkflow } from '../../ports/git'
+import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
+import { pullWorkspace, tipOf } from './pull-workspace'
+import { output, read, safe, save, text, verified, type Sources } from './slots'
 
 type Context = Parameters<PrepareWorkspace>[0]
-export interface Sources {
-  /** Die Schritte der Workflows aus dem Port `Git` (architecture/134). */
-  git: GitWorkflow
-  data: WorkflowProfile
-  hash: (text: string) => string
-  create: (
-    root: AbsolutePath,
-    base: string,
-    short: string,
-    signal?: AbortSignal
-  ) => Promise<{ path: string; branch: string } | undefined>
-  real: (path: string) => Promise<string | undefined>
-  remove: (root: AbsolutePath, folder: AbsolutePath) => Promise<boolean>
-}
 const unavailable = { reason: 'unavailable' } as const
 const changed = { reason: 'changed' } as const
-function read(data: Sources['data']) {
-  const value = data.workspaces.read()
-  return 'reason' in value ? undefined : (value.value?.slots ?? {})
-}
-
-/** Vor dem Anlegen reservieren. Eine abgebrochene Anlage bleibt bis zur Klärung gesperrt. */
-function save(data: Sources['data'], key: string, value: Checkout | null) {
-  return (
-    data.workspaces.change((current) => {
-      const slots = current?.slots ?? {}
-      if (slots[key] !== (value === null ? undefined : null)) return undefined
-      return { slots: { ...slots, [key]: value } }
-    }) === 'saved'
-  )
-}
-
-function output(read: GitResult<string, string>) {
-  return 'value' in read ? read.value : undefined
-}
-
-export function text(read: GitResult<string, string>) {
-  return output(read)?.trim()
-}
-export async function safe(git: Pick<GitWorkflow, 'safe'>, repo: string) {
-  const result = await git.safe(repo)
-  return 'value' in result && result.value
-}
 
 function scope({ command, run }: Context) {
   const state = run.checkpoints.at(-1)?.state
@@ -63,22 +23,17 @@ function scope({ command, run }: Context) {
   return key
 }
 
+const IN_FOLDER: readonly string[] = ['prompt', 'file', 'ticket', 'git', 'script', 'command']
+
 function needsFolder(input: Context) {
   const effect = taskEffect(input.run.definition, input.node)
   if ('reason' in effect) return false
+  // Zu einem Pull Request gehört sein Stand, auch wenn der Schritt nur liest (workflows/74).
+  if (input.run.pull) return IN_FOLDER.includes(effect.right)
   if (effect.right === 'git')
     return effect.level === 'full' || ['compare', 'resolve'].includes(gitAction(input.node)?.operation ?? '')
   if (effect.right === 'script' || effect.right === 'command') return effect.level === 'full'
   return ['prompt', 'file', 'ticket'].includes(effect.right) && effect.level !== 'read-only'
-}
-
-async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
-  const listed = text(await parts.git.listWorktrees(root))
-  const rows = listed && parseWorktreeList(listed)
-  if (!rows) return false
-  const found = rows.find((item) => item.branch === entry.branch && !item.prunable && !item.bare)
-  if (!found || entry.path === root) return false
-  return (await parts.real(found.path)) === entry.path && (await parts.real(entry.path)) === entry.path
 }
 
 export function workspaces(parts: Sources) {
@@ -91,7 +46,8 @@ export function workspaces(parts: Sources) {
 
   async function allocate(input: Context, key: string) {
     const root = input.environment
-    const base = input.run.review?.head ?? text(await parts.git.head(root))
+    const { review, pull } = input.run
+    const base = review?.head ?? (pull ? await tipOf(parts.git, root, pull.branch) : text(await parts.git.head(root)))
     if (!base || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) return unavailable
     if (input.signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return changed
     if (!save(data, key, null)) return changed
@@ -130,6 +86,11 @@ export function workspaces(parts: Sources) {
     const branch = scope(input)
     if (!branch) return changed
     const action = gitAction(node)
+    if (!branch.length && run.pull) {
+      // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
+      if (action?.operation === 'cleanup') return changed
+      return pullWorkspace(parts, { ...input, pull: run.pull }).catch(() => ({ reason: 'worktree-missing' as const }))
+    }
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
       if (run.review && !(await cleanRevision(environment, run.review.head))) return changed
       return action?.operation === 'cleanup' ? changed : { cwd: environment }

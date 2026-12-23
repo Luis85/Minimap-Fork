@@ -1,9 +1,10 @@
 import { absolutePathSchema, eventIdSchema } from '../../shared/brands'
-import { PAUSE_REASONS } from '../../shared/contract/workflow-runs'
+import { parallelRuns, PAUSE_REASONS } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
 import { usageSchema } from '../../shared/workflows/effects'
 import { triggerSchema } from '../../shared/workflows/triggers'
 import { workflowRunSchema } from '../../shared/workflows/journal'
+import { pullOriginSchema } from '../../shared/workflows/pull-origin'
 import type { AtomicStore } from './atomic-store'
 import { renameStored } from '../../shared/util/rename-stored'
 
@@ -32,6 +33,15 @@ const ledger = v.strictObject({
 export const policies = v.strictObject({ projects: v.array(ledger) })
 
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+/** Ein Vorkommnis, das noch keinen Lauf gestartet hat (workflows/74), mit den Werten für ihn, nie mit der Nutzlast. */
+const deferred = v.strictObject({
+  key: text,
+  lineage: v.array(text),
+  values: v.record(text, v.union([v.string(), v.boolean(), v.number()])),
+  pull: v.optional(pullOriginSchema),
+  /** Der Pull Request war schon beim Ereignis geschlossen, etwa nach dem Merge. */
+  closed: v.optional(v.literal(true))
+})
 const activation = v.strictObject({
   id: text,
   version: text,
@@ -51,6 +61,9 @@ const activation = v.strictObject({
    * ab hier nach (`events.since`). Fehlt er (ältere Ablage, noch kein Ereignis), gilt nur der Vergleich mit `stamp`.
    */
   cursor: v.optional(eventIdSchema),
+  /** So viele ihrer Läufe arbeiten höchstens zugleich (workflows/74); ohne Angabe einer. */
+  parallel: v.optional(parallelRuns),
+  deferred: v.optional(v.array(deferred)),
   /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
   reason: v.optional(v.picklist(PAUSE_REASONS))
 })

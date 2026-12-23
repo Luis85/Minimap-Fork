@@ -14,6 +14,7 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowExecution, WorkflowExecutor, WorkflowOutcome } from '../executor'
 import { factTargets } from '../triggers/facts'
+import { usable } from '../triggers/window-wait'
 
 const options = v.object({
   skill: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9._-]+$/u)))
@@ -31,6 +32,8 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   prompt: string
   target: string
   readOnly: boolean
+  /** Eine Aktivierung startete den Lauf: Die Session fragt nicht vor jedem Schreiben und darf nicht mergen (workflows/74). */
+  unattended?: boolean | undefined
   reuse?: { level: 'full'; nodeId: string; runId: string; invocationId: number } | undefined
   stillAllowed: () => Promise<boolean>
   signal?: AbortSignal | undefined
@@ -134,8 +137,15 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
     target,
     stillAllowed,
     readOnly: effect.level === 'read-only',
+    ...(run.unattended && { unattended: true }),
     signal
   }
+}
+
+/** Es ging nichts raus. Liegt es am Fenster, wartet ein unbeaufsichtigter Lauf darauf (`triggers/window-wait.ts`). */
+function notSent({ run, page }: WorkflowExecution): WorkflowOutcome {
+  const gone = !page || !usable(page)
+  return run.unattended && gone ? { kind: 'reject', blockedBy: 'window' } : { kind: 'fail' }
 }
 
 /** Sendet den Auftrag; danach fragt der Schritt einen Menschen oder, mit Bedingungen, Minimap selbst. */
@@ -144,11 +154,12 @@ async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffe
   // Ohne Pull Request, an dem sich etwas prüfen lässt, geht der Auftrag nicht raus.
   if (facts && !factTargets(facts, input.run.checkpoints.at(-1)?.state.values ?? {})) return { kind: 'fail' }
   const request = preparedPrompt(port, input, effect)
-  if (!request) return { kind: 'fail' }
+  if (!request) return notSent(input)
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
   const since = (port.now ?? Date.now)()
   const result = await port.send(request)
   if ('sessionId' in result) return facts ? check(input, facts, since, result.sessionId) : ask(input, result.sessionId)
+  if (result.reason === 'fail') return notSent(input)
   return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
 }
 

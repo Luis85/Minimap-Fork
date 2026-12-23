@@ -21,6 +21,7 @@ import type { NativeSessions } from '../sessions'
 import type { ProviderPolicy } from '../providers'
 
 interface Parts {
+  autoHidden: (folder: string) => Promise<boolean>
   claimWriter: NativeFolders['claimWriter']
   agents: WorkflowAgents
   allows: ProviderPolicy['allows']
@@ -50,6 +51,7 @@ export function createWorkflowInteractive(parts: Parts) {
     claimWriter: parts.claimWriter,
     permitted: (root, cwd, use) => permits(parts.allows, root, cwd, use),
     accepts: (request, target) => parts.agents.accepts(target, request),
+    autoHidden: parts.autoHidden,
     native: nativePrompts(parts.native, platform),
     list: parts.list,
     dialog: parts.dialog,

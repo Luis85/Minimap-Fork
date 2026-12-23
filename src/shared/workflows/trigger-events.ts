@@ -15,10 +15,12 @@
  *
  * Jedes Ereignis mit einem Feld `environment` gilt nur für die eigene Umgebung.
  */
+import * as v from 'valibot'
 import { coreEventEntry, coreEventNames, type CoreEvent, type CoreEventName } from '../contract/events'
 import { matchesWhere, type WhereData } from '../contract/events/where'
 import { watchedEntry } from '../environment/watch-scope'
 import { asObject } from '../util/as-object'
+import { pullOriginSchema, type PullOrigin } from './pull-origin'
 import type { ObservedWait, Trigger } from './triggers'
 
 /** Ein Ereignis, das weckt, mit seinem Filter. */
@@ -46,6 +48,20 @@ function payloadFields(name: string): string[] {
 /** Nur die Ereignisse der Workflow-Läufe bezeichnen mit run einen Eintrag im Laufjournal. */
 export function carriesRun(name: string) {
   return name.startsWith('workflow.') && payloadFields(name).includes('run')
+}
+
+/** Ob ein Ereignis von einem Pull Request handelt: Seine Nutzlast nennt Nummer, Branch, Basis und Kopf. */
+export function carriesPull(name: string): boolean {
+  const fields = payloadFields(name)
+  return ['number', 'branch', 'base', 'commit'].every((field) => fields.includes(field))
+}
+
+/** Der Pull Request eines Ereignisses (workflows/74): Nummer und Branch, sonst nichts daraus. */
+export function pullOf({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>): PullOrigin | undefined {
+  if (!carriesPull(name)) return undefined
+  const { number, branch } = asObject(payload)
+  const pull = v.safeParse(pullOriginSchema, { number, branch })
+  return pull.success ? pull.output : undefined
 }
 
 /** Ob die Nutzlast des Ereignisses `name` die Umgebung nennt. */

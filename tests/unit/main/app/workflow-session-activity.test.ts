@@ -23,7 +23,7 @@ function activityOf(changes: Changes, { known = true, id = 'a' } = {}) {
 
 it.each([
   [{ status: 'running' }, 'working'],
-  [{ status: 'needs-you' }, 'working'],
+  [{ status: 'needs-you' }, 'asking'],
   [{ status: 'free' }, 'resting'],
   [{ status: 'ended' }, 'resting'],
   [{ kind: 'native', status: undefined }, 'resting'],

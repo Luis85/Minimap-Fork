@@ -57,6 +57,11 @@ function recursive(runs: Parts['runs'], parent: WorkflowRun, child: string) {
   }
 }
 
+/** Der aufgerufene Lauf arbeitet im Worktree des ersten und startet Sessions wie er (workflows/74). */
+function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
+  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended }
+}
+
 export function createChildCalls(parts: Parts) {
   const waiting = new Map<string, (result: WorkflowOutcome) => void>()
   function observe(id: string, page?: WindowConnection) {
@@ -172,7 +177,8 @@ export function createChildCalls(parts: Parts) {
       },
       undefined,
       run.review,
-      verdict.gate
+      verdict.gate,
+      inheritedFrom(run)
     )
     if ('reason' in start) return { kind: 'reject' }
     // Ein Eingang im Journal ist noch kein Abschluss. Ohne belegtes Ende bleibt

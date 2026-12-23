@@ -1,0 +1,216 @@
+/**
+ * Ein Autopilot auf Pull Requests vom Lesen der Erweiterung bis zur Session (workflows/74). Ersetzt sind GitHub, Git und
+ * der Start der Session; Ereignisse, Ablage, Auslöser und Lauf sind echt.
+ */
+import { vi } from 'vitest'
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonSettings } from '@src/main/adapters/app-data/settings'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { createPromptPort } from '@src/main/app/workflow-session-delivery'
+import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
+import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
+import type { WatchedPull } from '@src/main/ports/pull-request-watch'
+import { localEvents } from '@src/main/page/local-events'
+import type { StartInput } from '@src/main/sessions'
+import { createSettings } from '@src/main/settings'
+import { createInteractiveExecutor, createRunMonitor, type SessionActivity } from '@src/main/workflows'
+import { absolutePath } from '@src/shared/brands'
+import type { CoreEvent } from '@src/shared/contract/events'
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { targets } from '@src/shared/provider-settings'
+import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
+import { fakePage } from '@tests/fakes/connection'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { fakeGit } from '@tests/fakes/git'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { sid } from '@tests/fakes/session-id'
+import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
+import { routeHarness } from '@tests/support/route-harness'
+
+const root = absolutePath('/projects/demo')
+export const tree = absolutePath('/projects/demo.worktrees/feature-2')
+const settled = () => new Promise<void>((done) => setImmediate(done))
+const shape = { x: 1, y: 1, width: 20, height: 30 }
+
+const trigger = {
+  kind: 'event',
+  event: 'pull-requests.label-added',
+  where: { label: 'ready-for-dev' },
+  inputs: { pr: 'number' }
+}
+const job = { prompt: 'Setze PR {{start.pr}} um', rights: 'workspace', completion: 'confirmation' }
+
+interface Setup {
+  /** Einstellungen des Agentenschritts, die von `job` abweichen. */
+  readonly step?: Record<string, unknown>
+  readonly on?: Record<string, unknown>
+  readonly parallel?: number
+  readonly unattended?: boolean
+}
+const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
+  id: 'umsetzen',
+  version: 'v1',
+  name: 'Umsetzen',
+  settings: { startFields: [{ name: 'pr', type: 'string', required: true }] },
+  nodes: [
+    {
+      ...shape,
+      id: 'start',
+      kind: 'start',
+      settings: { trigger: { ...trigger, ...on } }
+    },
+    { ...shape, id: 'job', kind: 'prompt', settings: { ...job, ...step } },
+    { ...shape, id: 'end', kind: 'end' }
+  ],
+  lanes: [],
+  flows: [
+    { id: 'one', sourceId: 'start', targetId: 'job' },
+    { id: 'two', sourceId: 'job', targetId: 'end' }
+  ]
+})
+
+export async function setUp(options: Setup = {}) {
+  const definition = workflow(options)
+  const { appData } = memoryAppData()
+  const log = { error: vi.fn(), info: vi.fn() }
+  const events = recordingEvents()
+  const local = localEvents(vi.fn())
+  const workflows = jsonWorkflows(appData)
+  const world = {
+    pulls: [pull(2), pull(3)],
+    login: 'kim' as string | null,
+    loading: false,
+    session: 'working' as SessionActivity
+  }
+  const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
+  const pages = [{ page, environment: { path: root, name: 'demo' } }]
+  const parts = {
+    git: fakeGit(),
+    files: memoryFiles({}),
+    prProfile: jsonPullRequests(appData),
+    workflows,
+    workContexts: { projectId: async () => ({ value: 'project' }) },
+    ports: { pullRequestGit: { watched: async () => pullsRead(world.pulls, undefined, world.login) } },
+    autopilot: { touch: vi.fn() },
+    registry: { environmentOf: () => pages[0]?.environment, environmentPages: () => pages }
+  }
+  const sink = {
+    publish: ((name: never, payload: never) => {
+      events.publish(name, payload)
+      relay()
+    }) as typeof events.publish,
+    publishPlugin(name: string, payload: unknown) {
+      const refused = events.publishPlugin(name, payload)
+      relay()
+      return refused
+    }
+  }
+  function relay() {
+    const last = events.events.at(-1)
+    if (last) local.deliver(last)
+  }
+  const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
+  const contributions = createPluginContributions(log)
+  const feed = { on: local.on, since: async () => ({ events: [], more: false }) }
+  const route = routeHarness((router) =>
+    switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events: sink, contributions, feed })
+  )
+  const start = vi.fn(async (_request: unknown, _input: StartInput) => ({ ok: true as const, sessionId: sid('abc') }))
+  const port = createPromptPort({
+    permitted: () => true,
+    autoHidden: async () => false,
+    accepts: async () => true,
+    start,
+    resume: vi.fn(),
+    list: { schedulePush: vi.fn() },
+    terminals: {},
+    dialog: {},
+    platform: 'linux',
+    scopeOf: () => ({ alive: true }),
+    project: () => root
+  } as never)
+  const prepareWorkspace = vi.fn(async () => ({ cwd: tree }))
+  const open = () =>
+    createRunMonitor({
+      data: workflows,
+      environment: root,
+      library: {
+        version: async () => ({ definition, file: 'umsetzen.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } })
+      },
+      executors: [
+        createInteractiveExecutor({ ...port, text: catalogueTexts('de'), agentFor: () => targets.background })
+      ],
+      prepareWorkspace,
+      events: sink,
+      authority: () => ({ allowed: true, level: 'full', connected: true }),
+      changed: vi.fn(),
+      triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id },
+      facts: () => contributions.pullRequestFacts(),
+      owns: (sender) => sender === page,
+      unattended: () => options.unattended ?? true,
+      sessionActivity: async () => world.session
+    })
+  const app = { monitor: open() }
+  const woken: Promise<void>[] = []
+  local.every((event: CoreEvent) => void woken.push(app.monitor.wake(event, page)))
+  contributions.environmentOpened(root)
+  const { plan } = await app.monitor.preview({ id: 'umsetzen', version: 'v1' }).then((live) => {
+    if ('reason' in live) throw new Error(live.reason)
+    return live
+  })
+  const input = { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
+  const activated = await app.monitor.triggers.activate({ ...input, parallel: options.parallel })
+  await settled()
+  /** Der nächste Durchgang liest diese Pull Requests; danach ist jedes Ereignis verarbeitet. */
+  async function read(...pulls: WatchedPull[]) {
+    world.pulls = pulls
+    await route.call(pullRequests.readNow, undefined, page)
+    await Promise.all(woken)
+    await settled()
+  }
+  const runs = () => {
+    const listed = app.monitor.list()
+    if ('reason' in listed) throw new Error(listed.reason)
+    return listed.items.map(({ run }) => run)
+  }
+  async function tick() {
+    await app.monitor.tick(page)
+    await settled()
+  }
+  /** Das Label ein weiteres Mal: Erst fehlt es, dann ist es wieder da. */
+  async function label(number: number, changes: Partial<WatchedPull> = {}) {
+    const others = world.pulls.filter((entry) => entry.number !== number)
+    await read(...others, pull(number, changes))
+    await read(...others, pull(number, { ...changes, labels: labels('ready-for-dev') }))
+  }
+  function cancel(index = 0) {
+    const run = runs()[index]
+    const sequence = run?.checkpoints.at(-1)?.sequence
+    if (!run || sequence === undefined) throw new Error('Lauf fehlt')
+    return app.monitor.control({ kind: 'cancel', runId: run.runId, sequence }, page)
+  }
+  const row = () => {
+    const status = app.monitor.triggers.status()
+    return 'reason' in status ? undefined : status.entries[0]
+  }
+  return {
+    world,
+    app,
+    page,
+    activated,
+    input,
+    read,
+    label,
+    tick,
+    runs,
+    row,
+    cancel,
+    start,
+    prepareWorkspace,
+    /** Ein neuer Monitor auf derselben Ablage, wie nach einem Neustart der App. */
+    restart: () => void (app.monitor = open())
+  }
+}

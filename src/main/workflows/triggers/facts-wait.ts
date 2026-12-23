@@ -7,6 +7,8 @@
  * Die Regel:
  * - Arbeitet die Session, wartet der Schritt bis zur Frist, auch wenn die Bedingungen schon gelten: Ein weiterer
  *   Commit kann sie noch ändern.
+ * - Wartet sie auf einen Menschen, gilt sie als arbeitend. In einem unbeaufsichtigten Lauf braucht er dich, wenn sie
+ *   `QUIET` lang wartet, nicht erst zur Frist (workflows/74).
  * - Ruht oder endet sie und bleibt es `QUIET` so (GitHub meldet die CI erst kurz nach dem Push), liest Minimap einmal
  *   frisch. Gilt alles, ist der Schritt fertig. Fehlt nur das Ende der CI auf dem aktuellen Commit, wartet er
  *   weiter bis zur Frist; ein Lesen, das dabei scheitert, ändert daran nichts. Sonst, auch ohne lesbares GitHub,
@@ -36,8 +38,8 @@ const MET = 'met'
 const OPEN = 'open'
 type Verdict = typeof MET | typeof OPEN
 
-/** `working` auch, wenn sie auf eine Erlaubnis wartet; ohne Wert lässt es sich nicht sagen. */
-export type SessionActivity = 'working' | 'resting' | undefined
+/** `asking`, wenn sie auf einen Menschen wartet; ohne Wert lässt es sich nicht sagen. */
+export type SessionActivity = 'working' | 'asking' | 'resting' | undefined
 
 export interface FactSources {
   /** Der Stand der Pull Requests; ohne die Erweiterung, die ihn liest, keiner. */
@@ -48,6 +50,7 @@ export interface FactSources {
 /** Was der Takt sich je Frage merkt; nach einem Neustart beginnt es neu. */
 interface Memory {
   quietSince?: number | undefined
+  askingSince?: number | undefined
   /** Das eigene Lesen: ab wann es zählt und ob es zu Ende ist. */
   read?: { from: number; done: boolean } | undefined
   /** Nach dem Ende der Session lief nur noch die CI. */
@@ -124,7 +127,11 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     const at = now()
     if (at >= marker.due) return atDeadline(memory, environment, run, marker)
     const activity = await sources.sessionActivity?.(environment, marker.sessionId).catch(() => undefined)
-    if (activity === 'working') {
+    if (activity !== 'asking') memory.askingSince = undefined
+    else memory.askingSince ??= at
+    // Einem unbeaufsichtigten Lauf sieht niemand zu: Eine Frage der Session wird bald seine eigene (workflows/74).
+    if (run.unattended && memory.askingSince !== undefined && at - memory.askingSince >= QUIET) return OPEN
+    if (activity === 'working' || activity === 'asking') {
       Object.assign(memory, { quietSince: undefined, read: undefined, awaitingChecks: false })
       return undefined
     }

@@ -1,7 +1,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { EngineCommand, EngineValues } from '../../shared/workflows/engine'
 import type { WorkflowUsage } from '../../shared/workflows/effects'
-import type { WorkflowRun } from '../../shared/workflows/journal'
+import type { HoldReason, WorkflowRun } from '../../shared/workflows/journal'
 import type { WorkflowNode } from '../../shared/workflows/model'
 import type { WindowConnection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
@@ -22,11 +22,16 @@ export interface WorkflowExecution {
   signal?: AbortSignal | undefined
 }
 
+/** Warum ein Schritt anhält, bevor etwas geschah: Er lässt sich gefahrlos wiederholen. */
+type BlockedBefore = 'checkout-busy' | 'window' | PullWorkspaceReason
+/** Warum der Worktree des Pull Requests nicht zu haben ist (workflows/74). */
+type PullWorkspaceReason = Extract<HoldReason, 'worktree-changed' | 'branch-in-main' | 'worktree-missing'>
+
 export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }
   | { kind: 'ask'; questionId: string }
   | { kind: 'fail' | 'unknown' | 'timeout' }
-  | { kind: 'reject'; blockedBy?: 'checkout-busy' }
+  | { kind: 'reject'; blockedBy?: BlockedBefore | undefined }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
 
 /** Die Verfügbarkeit erteilt kein Recht. Nur die Ausführungssteuerung startet über policy.perform. */
@@ -37,4 +42,4 @@ export interface WorkflowExecutor {
 
 export type PrepareWorkspace = (
   input: Pick<WorkflowExecution, 'environment' | 'run' | 'node' | 'command' | 'stillAllowed' | 'signal'>
-) => Promise<{ cwd: AbsolutePath } | { reason: 'unavailable' | 'changed' | 'denied' }>
+) => Promise<{ cwd: AbsolutePath } | { reason: 'unavailable' | 'changed' | 'denied' | PullWorkspaceReason }>

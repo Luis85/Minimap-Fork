@@ -213,7 +213,7 @@ describe('Nachholen beim Öffnen der Umgebung', () => {
   it('liest für kind: event verpasste Ereignisse über den Cursor nach, je passendem einen Lauf', async () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.moved', where: { to: 'done' } })
     context.happen('ticket.created', { environment: '/a', ticket: moved.ticket })
-    ok(await context.activate())
+    ok(await context.activate(undefined, 2))
     context.happen('ticket.moved', moved)
     context.happen('ticket.moved', { ...moved, to: 'review' })
     context.happen('ticket.moved', { ...moved, ticket: '.scratch/a/issues/02-b.md' })
@@ -228,7 +228,7 @@ describe('Nachholen beim Öffnen der Umgebung', () => {
     const context = harness(directory, { kind: 'event', event: 'ticket.created' })
     const payload = { environment, ticket: moved.ticket }
     context.happen('ticket.created', payload)
-    ok(await context.activate())
+    ok(await context.activate(undefined, 2))
     const first = context.happen('ticket.created', payload)
     const second = context.happen('ticket.created', { ...payload, ticket: '.scratch/a/issues/02-b.md' })
     vi.spyOn(context.journal, 'since')

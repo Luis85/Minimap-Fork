@@ -48,6 +48,24 @@ function localCost(effect: TaskEffect, command: EngineCommand) {
   return local || message || confirmation ? { estimate: { tokens: 0, cost: 0 } } : {}
 }
 
+type Unprepared = Extract<Awaited<ReturnType<PrepareWorkspace>>, { reason: unknown }>['reason']
+/** Gründe ohne Aussage, was geschah; die übrigen halten den Schritt an, bevor er etwas sendet (workflows/74). */
+const isUncertain = (reason: Unprepared) => reason === 'unavailable' || reason === 'changed' || reason === 'denied'
+
+/** Der Ordner für einen Schritt, der einen braucht, sonst das Ergebnis, mit dem er nicht beginnt. */
+async function folderFrom(
+  prepare: PrepareWorkspace | undefined,
+  input: Parameters<PrepareWorkspace>[0] & { stillAllowed: () => Promise<boolean>; signal: AbortSignal }
+): Promise<{ cwd?: AbsolutePath } | { value: WorkflowOutcome }> {
+  if (!prepare) return {}
+  const prepared = await prepare(input)
+  if ('reason' in prepared && !isUncertain(prepared.reason))
+    return { value: { kind: 'reject', blockedBy: prepared.reason } }
+  if ('reason' in prepared || input.signal.aborted || !(await input.stillAllowed()))
+    return { value: { kind: 'unknown' } }
+  return prepared
+}
+
 export function createDispatch(parts: Delivery) {
   const { environment, executors, runs, policy, changed } = parts
   const paused = new Map<string, EngineCommand[]>()
@@ -112,7 +130,10 @@ export function createDispatch(parts: Delivery) {
   }
 
   async function perform(run: WorkflowRun, command: EngineCommand, signal: AbortSignal, page?: Owner): Promise<Reply> {
-    if (terminated(run, signal) || (parts.owns && !parts.owns(page))) return { reason: 'denied' }
+    if (terminated(run, signal)) return { reason: 'denied' }
+    // Vor dem Senden wartet ein unbeaufsichtigter Schritt auf das Fenster, statt zu scheitern (workflows/74).
+    const waits = !!run.unattended && command.kind === 'execute'
+    if (parts.owns && !parts.owns(page)) return { reason: waits ? 'window' : 'denied' }
     const node = run.definition.nodes.find((n) => n.id === command.nodeId)
     const checkpoint = run.checkpoints.at(-1)
     if (!node || !checkpoint) return { reason: 'stale' }
@@ -133,15 +154,15 @@ export function createDispatch(parts: Delivery) {
         const { node, run } = fields ? changedTask(current, read, fields) : { node: read, run: current }
         const stillAllowed = async () => (await check()) && !terminated(run, signal)
         if (terminated(run, signal)) return { value: { kind: 'unknown' } }
-        if (parts.owns && !parts.owns(page)) return { value: { kind: 'unknown' } }
+        const lost = {
+          value: waits ? ({ kind: 'reject', blockedBy: 'window' } as const) : ({ kind: 'unknown' } as const)
+        }
+        if (parts.owns && !parts.owns(page)) return lost
         const asking = run.checkpoints.at(-1)?.state.compensating === node.id && command.kind === 'execute'
         const prepare = right === 'wait' || asking ? undefined : parts.prepareWorkspace
-        const prepared = prepare && (await prepare({ environment, command, node, run, stillAllowed, signal }))
-        if (
-          prepared &&
-          ('reason' in prepared || signal.aborted || !(await stillAllowed()) || (parts.owns && !parts.owns(page)))
-        )
-          return { value: { kind: 'unknown' } }
+        const folder = await folderFrom(prepare, { environment, command, node, run, stillAllowed, signal })
+        if ('value' in folder) return folder
+        if (folder.cwd && parts.owns && !parts.owns(page)) return lost
         taskStarted(run, node, command)
         return executor.execute({
           node,
@@ -149,7 +170,7 @@ export function createDispatch(parts: Delivery) {
           secrets,
           command,
           environment,
-          cwd: prepared?.cwd,
+          cwd: folder.cwd,
           callChild: parts.callChild,
           stillAllowed,
           signal,

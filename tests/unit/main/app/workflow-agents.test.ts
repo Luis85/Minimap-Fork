@@ -53,7 +53,7 @@ function definitionOf(settings: Record<string, unknown>, base: Record<string, un
 }
 const promptNode = (definition: WorkflowDefinition): WorkflowNode => definition.nodes[1]!
 
-function setup({ ready = true, answer = 'Fertig', busy = false, writes = false } = {}) {
+function setup({ ready = true, answer = 'Fertig', busy = false, writes = false, able = false } = {}) {
   const started = vi.fn<(input: NativeStart) => void>()
   const fake = fakeNativeProvider('complete', 'neu', (input, finish) => {
     started(input)
@@ -79,7 +79,9 @@ function setup({ ready = true, answer = 'Fertig', busy = false, writes = false }
     : fake
   const registry = createProviderRegistry()
   const availability = async () => ({ value: { models: [{ id: 'opus', efforts: ['low'], defaultEffort: null }] } })
-  registry.register({ instanceId: 'claude', terminal: { strategy: 'background', jobs: {} as never, availability } })
+  const background = { strategy: 'background', jobs: {} as never, availability } as const
+  const terminal = able ? { ...background, unattended: true as const } : background
+  registry.register({ instanceId: 'claude', terminal })
   registry.register({ instanceId: 'neu', native })
   const allows = vi.fn(() => true)
   const claim = vi.fn(fakeNativeFolders().claim)
@@ -111,7 +113,7 @@ function setup({ ready = true, answer = 'Fertig', busy = false, writes = false }
   } as unknown as RouteDependencies
   const actors = withWorkflowActors(parts, fakeSetupShell(), { realPath: async (path) => path }).workflowActors
   if (!actors) throw new Error('Ausführer fehlen')
-  const { authority, executors, agents } = actors
+  const { authority, executors, agents, unattended } = actors
   const plan = (definition: WorkflowDefinition) => {
     const built = buildPlan(environment, definition, 'w.bpmn', authority)
     if ('reason' in built) throw new Error(built.reason)
@@ -139,7 +141,21 @@ function setup({ ready = true, answer = 'Fertig', busy = false, writes = false }
       value.kind === 'ask' ? (JSON.parse(value.questionId) as { sessionId: SessionId }).sessionId : undefined
     return { value, sessionId }
   }
-  return { execute, plan, agents, started, page, preferences, nativeSessions, message, allows, claim, authority }
+  return {
+    execute,
+    plan,
+    agents,
+    unattended,
+    registry,
+    started,
+    page,
+    preferences,
+    nativeSessions,
+    message,
+    allows,
+    claim,
+    authority
+  }
 }
 const neu = { instanceId: 'neu', kind: 'native' }
 
@@ -248,5 +264,20 @@ describe('Anbieter eines Auftrags', () => {
     expect(await agents.accepts(target!, { model: 'gross', effort: 'tief' })).toBe(true)
     expect(await agents.accepts(target!, { model: 'fremd' })).toBe(false)
     expect(await agents.accepts(target!, { effort: 'max' })).toBe(false)
+  })
+})
+
+describe('Autopilot ohne Menschen (workflows/74)', () => {
+  it('nimmt nur Anbieter, die unbeaufsichtigt starten und dabei Werkzeuge verweigern', () => {
+    expect(setup().unattended?.(environment, [definitionOf({})])).toBe(false)
+    const { unattended } = setup({ able: true })
+    expect(unattended?.(environment, [definitionOf({})])).toBe(true)
+    expect(unattended?.(environment, [definitionOf({ provider: neu })])).toBe(false)
+  })
+
+  it('prüft auch aufgerufene Workflows und weist eine bestehende Session ab', () => {
+    const { unattended } = setup({ able: true })
+    expect(unattended?.(environment, [definitionOf({}), definitionOf({ provider: neu })])).toBe(false)
+    expect(unattended?.(environment, [definitionOf({ session: 'named:Review', rights: 'full' })])).toBe(false)
   })
 })

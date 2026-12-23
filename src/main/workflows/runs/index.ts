@@ -36,7 +36,20 @@ type Step =
   | EngineEvent
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
-type Origin = Pick<WorkflowRun, 'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review'>
+type Origin = Pick<
+  WorkflowRun,
+  'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review' | 'pull' | 'unattended'
+>
+/** Was ein Lauf von seiner Aktivierung oder seinem Aufrufer übernimmt (workflows/74). */
+type Inherited = Pick<WorkflowRun, 'pull' | 'unattended'>
+
+/**
+ * Neu starten und abzweigen tut ein Mensch: Der Lauf bleibt am Pull Request und in demselben Worktree, seine Sessions
+ * fragen aber wieder nach.
+ */
+function byHand({ pull, runId }: WorkflowRun): Inherited {
+  return pull ? { pull: { ...pull, owner: pull.owner ?? runId } } : {}
+}
 
 /**
  * Was die Eingreifer vor dem Lauf sagten (architecture/136): ihre Einträge fürs Journal, und ob sie ihn anhielten
@@ -103,6 +116,8 @@ function record(
       occurrence: origin.occurrence,
       review: origin.review,
       testNodeId: origin.testNodeId,
+      pull: origin.pull,
+      unattended: origin.unattended,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },
@@ -187,10 +202,12 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     source?: WorkflowRun['source'],
     occurrence?: WorkflowRun['occurrence'],
     review?: WorkflowRun['review'],
-    gate?: RunGate
+    gate?: RunGate,
+    inherited: Inherited = {}
   ): Change {
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
-    const origin = { definition, approved, source: source && { ...source, kind: 'call' as const }, occurrence, review }
+    const called = source && { ...source, kind: 'call' as const }
+    const origin = { definition, approved, source: called, occurrence, review, ...inherited }
     const bounded = { ...limits, ...gate?.limits }
     if (gate?.hold) return hold(origin, [], runId, values ?? {}, bounded, gate)
     const transition = startWorkflow(definition, runId, values, bounded)
@@ -257,7 +274,8 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     const origin = {
       definition: last.run.definition,
       approved: last.run.approved,
-      source: { runId, sequence: expected, kind: 'restart' as const }
+      source: { runId, sequence: expected, kind: 'restart' as const },
+      ...byHand(last.run)
     }
     const { initial, limits } = last.state
     if (gate?.hold) return hold(origin, [], newRunId, initial, { ...limits, ...gate.limits }, gate)
@@ -289,7 +307,8 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     const origin = {
       definition: parent.run.definition,
       approved: parent.run.approved,
-      source: { runId, sequence, kind: 'fork' as const }
+      source: { runId, sequence, kind: 'fork' as const },
+      ...byHand(parent.run)
     }
     if (gate?.hold) return hold(origin, [], newRunId, state.initial, state.limits, gate)
     return storage.commit(record(origin, [], now(), { kind: 'fork' }, { state, commands: [] }, gate?.interventions), 0)

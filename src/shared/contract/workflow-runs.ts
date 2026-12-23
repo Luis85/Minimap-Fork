@@ -44,7 +44,9 @@ const reason = v.picklist([
   'missing',
   'exists',
   'corrupt',
-  'inputs'
+  'inputs',
+  // Der Anbieter eines Agentenschritts kann nicht unbeaufsichtigt starten (workflows/74).
+  'unattended'
 ])
 /** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
 const issue = v.object({ reason, workflow: v.optional(key) })
@@ -60,15 +62,17 @@ const item = v.object({ run: workflowRunSchema, usage: v.array(usage) })
 const keys = v.pipe(v.array(text), v.maxLength(1000))
 /** Ein aufgerufener Workflow mit seinen Rechten; `granted`: Diese Fassung ist auf diesem Gerät schon freigegeben. */
 const calledWorkflow = v.object({ plan: effectPlanSchema, definition: workflowDefinitionSchema, granted: v.boolean() })
+const startFields = {
+  plan: effectPlanSchema,
+  keys,
+  /** Die Freigaben für die Workflows, die der Lauf aufruft. */
+  calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
+  values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
+}
+const bounded = (value: object) => JSON.stringify(value).length <= 1000000
 const start = v.pipe(
-  v.object({
-    plan: effectPlanSchema,
-    keys,
-    /** Die Freigaben für die Workflows, die der Lauf aufruft. */
-    calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
-    values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
-  }),
-  v.check((value) => JSON.stringify(value).length <= 1000000)
+  v.object(startFields),
+  v.check((value) => bounded(value))
 )
 const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
@@ -76,18 +80,37 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
  * Wächters der Umgebung und bekäme nie ein Ereignis; `event-inputs`, dem Ereignis fehlte eine zugeordnete Eingabe, oder ihr Wert
  * passte nicht (workflows/72); `version`, es gibt eine neuere veröffentlichte Fassung; `rights`, der Lauf braucht Rechte,
- * denen niemand zugestimmt hat (workflows/76). Ohne Grund: Fassung prüfen.
+ * denen niemand zugestimmt hat (workflows/76); `sensitive`, ein Wert des Ereignisses sieht aus wie ein Geheimnis; `loop`, er
+ * lief in kurzer Zeit zu oft; `backlog`, zu viele Ereignisse warten; `unattended`, der Anbieter eines Agentenschritts kann nicht
+ * unbeaufsichtigt starten (workflows/74). Ohne Grund: Fassung prüfen.
  */
-export const PAUSE_REASONS = ['unwatched-path', 'event-inputs', 'version', 'rights'] as const
+export const PAUSE_REASONS = [
+  'unwatched-path',
+  'event-inputs',
+  'version',
+  'rights',
+  'sensitive',
+  'loop',
+  'backlog',
+  'unattended'
+] as const
+/** So viele Läufe eines Autopiloten arbeiten höchstens zugleich (workflows/74); ohne Angabe einer. */
+export const MOST_PARALLEL = 10
+export const parallelRuns = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
 const activation = v.object({
   id: key,
   version: key,
   file: key,
   status: v.picklist(['waiting', 'active', 'paused']),
   reason: v.optional(v.picklist(PAUSE_REASONS)),
+  parallel: parallelRuns,
   next: v.number(),
   missed: v.number()
 })
+const activate = v.pipe(
+  v.object({ ...startFields, parallel: v.optional(parallelRuns) }),
+  v.check((value) => bounded(value))
+)
 const triggerStatus = v.object({ actor: key, entries: v.array(activation) })
 const catchUp = v.object({ file: key, next: v.number(), decision: v.picklist(['latest', 'bounded', 'skip']) })
 export type CatchUp = v.InferOutput<typeof catchUp>
@@ -96,6 +119,7 @@ export type RunReason = v.InferOutput<typeof reason>
 export type RunControl = v.InferOutput<typeof control>
 export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
+export type RunActivation = v.InferOutput<typeof activate>
 export type MonitoredRun = v.InferOutput<typeof item>
 export const workflowRuns = {
   basis: request('workflow-runs.basis', {
@@ -125,7 +149,7 @@ export const workflowRuns = {
     out: ok
   }),
   triggers: request('workflow-runs.triggers', { in: none, out: v.union([triggerStatus, issue]) }),
-  activate: request('workflow-runs.activate', { in: start, out: ok }),
+  activate: request('workflow-runs.activate', { in: activate, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
   /**

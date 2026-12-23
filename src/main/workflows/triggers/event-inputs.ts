@@ -19,8 +19,8 @@ export function valuesBefore(definition: WorkflowDefinition) {
   return inputs(definition, {}, Object.keys(mapping(definition)))
 }
 
-/** Die Werte mit den Daten des Ereignisses; `undefined`, wenn einer fehlt, der nötig ist, oder nicht passt. */
-export function valuesFrom(definition: WorkflowDefinition, signal: CoreEvent | undefined) {
+/** Nur was das Ereignis bringt, ohne Vorgaben; `undefined`, wenn ein Wert kein einfacher ist. */
+export function valuesOf(definition: WorkflowDefinition, signal: CoreEvent | undefined): EngineValues | undefined {
   const payload = asObject(signal?.payload)
   const values: EngineValues = {}
   for (const [name, source] of Object.entries(mapping(definition))) {
@@ -29,5 +29,5 @@ export function valuesFrom(definition: WorkflowDefinition, signal: CoreEvent | u
     if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') return undefined
     values['start.' + name] = value
   }
-  return inputs(definition, values)
+  return values
 }

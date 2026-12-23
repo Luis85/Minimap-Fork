@@ -1,0 +1,101 @@
+/**
+ * Ob ein Vorkommnis jetzt einen Lauf startet (workflows/74), geprüft vor dem Start, damit keine abgewiesenen Läufe liegen
+ * bleiben. Die Antwort:
+ * - `start`.
+ * - `wait`: Der Autopilot hat schon so viele Läufe, wie zugleich erlaubt sind, am selben Pull Request schreibt noch
+ *   einer, oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das Vorkommnis bleibt und startet später,
+ *   höchstens einmal.
+ * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen.
+ * - `loop`: Der Autopilot lief in kurzer Zeit zu oft. Ob ein Label von einem Menschen oder von seiner eigenen Session
+ *   kam, sagt GitHub nicht, denn beide sind derselbe Login; darum begrenzt die Zahl einen Kreis.
+ */
+import type { AbsolutePath } from '../../../shared/brands'
+import { taskEffect } from '../../../shared/workflows/effects'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { PullRequestFacts } from '../../ports/pull-request-facts'
+import type { Deferred } from './deferred'
+import type { Activation } from './storage'
+
+type Admission = 'start' | 'wait' | 'drop' | 'loop'
+
+const DAY = 24 * 60 * 60_000
+/** So oft startet ein Autopilot je Pull Request in 24 Stunden, und so oft insgesamt durch Pull Requests. */
+const STARTS_PER_PULL = 3
+const STARTS_PER_DAY = 20
+/** Ein älteres Lesen sagt nichts über die Zuweisung von jetzt, etwa nach dem Ruhezustand des Rechners. */
+const FRESH = 10 * 60_000
+
+const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled', 'failed', 'rejected']
+
+/** Auch ein Lauf, der jemanden braucht, arbeitet noch: Seine Session und ihr Worktree sind nicht fertig. */
+function ongoing(run: WorkflowRun): boolean {
+  return !ENDED.includes(run.checkpoints.at(-1)?.state.status ?? 'stopped')
+}
+
+/** Ob ein Schritt mehr darf als lesen; ein aufgerufener Workflow könnte es. */
+function writes(definition: WorkflowDefinition): boolean {
+  return definition.nodes.some((node) => {
+    const effect = taskEffect(definition, node)
+    if ('reason' in effect || effect.right === 'human' || effect.right === 'wait') return false
+    return effect.right === 'workflow' || effect.level !== 'read-only'
+  })
+}
+
+interface Asked {
+  readonly row: Activation
+  readonly item: Deferred
+  readonly runs: readonly WorkflowRun[]
+  readonly facts: PullRequestFacts | undefined
+  readonly environment: AbsolutePath
+  readonly now: number
+  /** Die Fassung, die starten würde. */
+  readonly definition: WorkflowDefinition
+}
+
+type Claim = Admission | 'closed'
+
+/** Wem der Pull Request gehört, nach dem letzten Lesen; ohne Zuweisung und Login startet nichts. */
+export function claimOf(
+  pull: NonNullable<Deferred['pull']>,
+  facts: PullRequestFacts | undefined,
+  environment: AbsolutePath,
+  now: number
+): Claim {
+  const reading = facts?.latest(environment)
+  if (!reading || 'reason' in reading || now - reading.at > FRESH) return 'wait'
+  const found = reading.pulls.find(({ number }) => String(number) === pull.number)
+  if (!found || found.fork) return 'drop'
+  const { login } = reading
+  if (!login || !found.assignees) return 'wait'
+  if (found.assignees.some((name) => name.toLowerCase() !== login.toLowerCase())) return 'drop'
+  return found.open ? 'start' : 'closed'
+}
+
+/** `closed` am Vorkommnis: Es galt schon einem geschlossenen Pull Request, der eigene Anspruch ist geprüft. */
+function claimed({ item, facts, environment, now }: Asked): Admission {
+  if (!item.pull || item.closed) return 'start'
+  const claim = claimOf(item.pull, facts, environment, now)
+  return claim === 'closed' ? 'drop' : claim
+}
+
+function looping({ row, item, runs, now }: Asked): boolean {
+  if (!item.pull) return false
+  const recent = runs.filter(
+    (run) => run.occurrence && run.pull && run.definition.id === row.id && now - (run.checkpoints[0]?.at ?? 0) < DAY
+  )
+  const same = recent.filter((run) => run.pull?.number === item.pull?.number)
+  return same.length >= STARTS_PER_PULL || recent.length >= STARTS_PER_DAY
+}
+
+export function admission(asked: Asked): Admission {
+  const { row, item, runs, definition } = asked
+  const claim = claimed(asked)
+  if (claim !== 'start') return claim
+  const active = runs.filter(ongoing)
+  const own = active.filter((run) => run.occurrence && run.definition.id === row.id)
+  if (own.length >= (row.parallel ?? 1)) return 'wait'
+  const busy = active.some((run) => run.pull && run.pull.number === item.pull?.number && writes(run.definition))
+  if (busy && writes(definition)) return 'wait'
+  return looping(asked) ? 'loop' : 'start'
+}

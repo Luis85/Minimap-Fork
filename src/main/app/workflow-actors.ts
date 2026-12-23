@@ -66,8 +66,10 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
       return 'value' in status ? status.value : null
     },
     real: (path) => gitFiles.realPath(path),
-    async create(root, base, short, signal) {
-      const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)
+    adopt: (root, path) => worktrees.adopt(root, path),
+    async create(root, base, short, signal, pull) {
+      const named = pull && { pullRequestBranch: pull.branch, existingBranch: pull.existing }
+      const tree = await worktrees.create(root, { kind: 'new', base, short, ...named }, signal)
       return 'path' in tree ? tree : undefined
     },
     async remove(root, folder) {
@@ -137,6 +139,13 @@ export function withWorkflowActors(
   ) => parts.policy.allows(root, { instanceId: id, kind: 'terminal', autonomous: true, model }, cwd)
   const interactive = createWorkflowInteractive({
     agents,
+    autoHidden: async (folder) => {
+      try {
+        return await data.autoModeHidden(folder, await platform.shellVariables(data.settingsVariables))
+      } catch {
+        return true
+      }
+    },
     allows: parts.policy.allows,
     native: parts.nativeSessions,
     claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
@@ -181,6 +190,7 @@ export function withWorkflowActors(
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts, agents),
       agents: agents.list,
+      unattended: agents.unattended,
       sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }
   }

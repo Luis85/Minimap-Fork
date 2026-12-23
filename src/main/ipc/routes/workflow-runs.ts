@@ -27,6 +27,7 @@ import { environmentPathIn, windowStillIn } from './window'
 import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
@@ -41,6 +42,8 @@ export interface RunActors {
   agents?: ((environment: AbsolutePath) => ProviderTarget[]) | undefined
   /** Ob die Session eines geprüften Schritts noch arbeitet (workflows/73). */
   sessionActivity?: ((environment: AbsolutePath, session: SessionId) => Promise<SessionActivity>) | undefined
+  /** Ob jeder Agentenschritt ohne Menschen starten kann (workflows/74). */
+  unattended?: ((environment: AbsolutePath, definitions: readonly WorkflowDefinition[]) => boolean) | undefined
 }
 interface Options {
   trackActivity?: import('../../../shared/registration').TrackActivity
@@ -155,6 +158,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       decisions: () => parts.contributions?.workflowDecisions(),
       facts: () => parts.contributions?.pullRequestFacts(),
       sessionActivity: parts.workflowActors?.sessionActivity,
+      unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) !== false,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),

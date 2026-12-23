@@ -56,7 +56,7 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
   it('liefert für ein nachgeholtes Ereignis dieselben Eingaben wie für ein sofort empfangenes', async () => {
     const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     context.happen('ticket.changed', { environment, ticket: moved.ticket })
-    ok(await context.activate())
+    ok(await context.activate(undefined, 2))
     await context.deliver('ticket.moved', moved)
     await vi.waitFor(() => expect(context.values()).toHaveLength(1))
     context.happen('ticket.moved', moved)

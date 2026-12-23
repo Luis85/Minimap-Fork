@@ -169,7 +169,7 @@ it('prüft die Bedingungen eines Schritts mit dem Stand, den die Erweiterung bei
   const opened = pull(8, { createdAt: 5 })
   let at = 0
   const port = {
-    latest: () => (at ? { at, pulls: [opened] } : undefined),
+    latest: () => (at ? { at, pulls: [opened], login: 'kim' } : undefined),
     read: vi.fn(async () => {
       at = Date.now()
       return true
