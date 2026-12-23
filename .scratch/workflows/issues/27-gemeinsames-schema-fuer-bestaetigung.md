@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 27: Gemeinsames Schema für Bestätigung mit erneuter Prüfung
 
 **What to build:** Ein Schema in `src/shared` für „Bestätigung gebunden an Ziel und Stand, vor der Wirkung neu prüfen“ mit einer reinen Prüfung `stillValid` und geschlossener Menge von Gründen, damit Workflows, Delegation und die Vorschläge der Draft-PRs dieselbe Regel nutzen.
@@ -44,3 +48,4 @@ Das gemeinsame Schema ist `confirmationSchema` in `src/shared/workflows/confirma
 ## Comments
 
 - 2026-12-20, Triage: `ready-for-agent`, später (nach [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)). Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Workflows und Delegation (#111) sind gebaut.
+- 2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits 521425807, 6743b1863. `confirmationSchema` und `stillValid` in `src/shared/workflows/confirmation.ts`. Die gespeicherte Form der Freigaben ändert sich nicht. Eine abgelaufene Freigabe melden die Workflows weiter als `denied`, weil ihr Vertrag `expired` nicht kennt.
