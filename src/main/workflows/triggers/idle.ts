@@ -10,6 +10,7 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { questionSession } from '../settled-sessions'
 import type { FactSources } from './facts-wait'
+import { awaitingWindow } from './window-wait'
 
 /** So lange nach dem Senden darf eine Session in der Liste noch fehlen, ohne als ruhend zu gelten. */
 const LISTED = 2 * 60_000
@@ -19,9 +20,9 @@ type Activity = FactSources['sessionActivity']
 async function idle(run: WorkflowRun, environment: AbsolutePath, now: number, activity: Activity): Promise<boolean> {
   const last = run.checkpoints.at(-1)
   if (!last) return true
-  const { state, blockedBy, at } = last
+  const { state, at } = last
   // Fehlt nur das Fenster, geht der Lauf von selbst weiter.
-  if (state.status === 'running' || blockedBy === 'window') return false
+  if (state.status === 'running' || awaitingWindow(run).length) return false
   for (const { status, questionId = '' } of state.pending) {
     if (status === 'running') return false
     if (status !== 'waiting') continue
