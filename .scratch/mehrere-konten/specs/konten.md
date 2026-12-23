@@ -1,6 +1,6 @@
 # Mehrere Konten: Entwurf
 
-Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D11).
+Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D14).
 
 ## Ausgangslage im Code
 
@@ -59,7 +59,7 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **Q10 · Ollama:** Ollama ist eine Instanz ohne Konto. Hier gilt nur der lokale Server. Entfernte Hosts gehören zu `ollama-integration/16`, Ollama-Cloud kommt später.
 
-**Q11 · Zugang aus der Umgebung:** Vor jedem Start prüft Minimap den Zugang mit `claude auth status`, und zwar in derselben Umgebung und mit denselben Einstellungsquellen wie die Session. Die heutige Probe mit `--setting-sources ''` und gefilterter Umgebung sieht weder einen `apiKeyHelper` noch einen Schlüssel aus der Shell und reicht dafür nicht. Meldet die CLI eine andere Zugangsart oder ein anderes Konto als hinterlegt, startet Minimap nicht und nennt den Grund „anderer Zugang“. Variablen entfernt Minimap nicht.
+**Q11 · Zugang aus der Umgebung:** (geändert am 23. Dezember 2026, D14) Minimap ist es gleich, ob ein Konto ein Abo, einen API-Schlüssel, Bedrock oder Vertex nutzt. Die Zugangsart sperrt keinen Start. Variablen entfernt Minimap nicht.
 
 **Q12 · Codex jetzt:** Für Codex wird nichts Neues gebaut. Codex erscheint in der Kontenliste mit seinen beiden heutigen Zugängen, der CLI-Anmeldung in `~/.codex` und der Chat-Anmeldung von Minimap, je mit Kontozustand und Kontingent. Mehrere Codex-Konten je `CODEX_HOME` sind ein eigenes Ticket.
 
@@ -105,7 +105,7 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D3 · Instanz-IDs:** Das erste Konto behält die ID `claude`. So gelten Bindungen, Ordnerregeln und Vorgaben unverändert weiter. Weitere Konten bekommen eine eigene, stabile ID.
 
-**D4 · Zugangsprüfung je Startweg:** Geprüft wird mit der Umgebung und den Einstellungsquellen, die der Weg wirklich benutzt (Q11). Terminal- und Hintergrund-Starts erben die Shell, ein `ANTHROPIC_API_KEY` oder `apiKeyHelper` sperrt sie also. Chat und Turns laufen mit gefilterter Umgebung und eigenen Einstellungsquellen; dort zählt nur, was sie sehen.
+**D4 · Zugangsprüfung je Startweg:** ersetzt durch D14.
 
 **D5 · Gleiche Session-ID in zwei Ordnern:** Das sind zwei Sessions. Liste, Verträge und Reservierung unterscheiden sie nach Konto. Doppelte IDs innerhalb eines Ordners bleiben mehrdeutig wie bisher.
 
@@ -125,6 +125,16 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D13 · Umbenennen und Archivieren:** Benennt oder archiviert der Nutzer eine Session, schreibt das Agent SDK wie bisher in ihr Transkript im Konfigurationsordner. Das ist die einzige Ausnahme von „Minimap schreibt nichts hinein“ (Q9) und geschieht nur auf Klick.
 
+**D14 · Keine Sperre nach Zugangsart** (Entscheidung des Nutzers, 23. Dezember 2026): Der App ist es egal, ob der Nutzer ein API-Konto oder ein Abo angelegt hat. Das gilt für alle Konten und alle Wege, auch für den Chat. Daraus folgt:
+
+- Den Zustand und den Grund „anderer Zugang“ gibt es nicht.
+- Meldet ein Ordner inzwischen eine andere Kontokennung, übernimmt Minimap sie. Nennt die CLI keine, etwa bei API-Zugang, hat das Konto keine.
+- Antwortet `claude auth status` nicht oder unlesbar, startet Minimap trotzdem. Der Ordner des Kontos ist gesetzt, ein anderes Konto kann also nicht einspringen.
+- Ein abgemeldetes Konto hält nur Läufe ohne Nutzer an (Autopilot, Inbox, Workflows: „braucht dich“, „abgemeldet“). Ein Terminal öffnet der Nutzer weiter wie bisher und kann sich darin anmelden.
+- Weiter abgelehnt werden ein entferntes Konto und dasselbe Konto ein zweites Mal (Q18), soweit die Kennung bekannt ist.
+- Konten mit API-Zugang haben keine Kontingentfenster des Abos. Minimap zeigt dort keine und meldet keinen Fehler.
+- Die gefilterte Umgebung des Chats bleibt: Ein Schlüssel aus der Shell gelangt nicht hinein, es zählt die Anmeldung im Ordner des Kontos.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:
@@ -136,11 +146,10 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 | `limited` | Limit bis {Zeit} | limit until {time} | nein |
 | `unreachable` | nicht erreichbar | unreachable | nein |
 | `duplicate` | gleiches Konto wie „{Name}“ | same account as "{name}" | nein |
-| `other-access` | anderer Zugang | other access | nein |
 
 ## Abgrenzung
 
-- **API-Schlüssel und Console-Anmeldungen** sind keine Konten im Sinn dieses Bereichs. Console-Profile ohne API-Schlüssel liegen außerhalb des Konfigurationsordners, getrennte Ordner halten sie also nicht auseinander. Meldet ein Ordner einen solchen Zugang, ist sein Zustand „anderer Zugang“.
+- **Console-Profile ohne API-Schlüssel** liegen außerhalb des Konfigurationsordners. Getrennte Ordner halten sie nicht auseinander, zwei solche Konten nutzen also dieselbe Anmeldung.
 - Gemini, entfernte Ollama-Hosts und Ollama-Cloud gehören nicht dazu.
 - Es gibt kein Gesamtkontingent, keinen Vorschlag für ein freies Konto, keine Übergabe eines Gesprächs an ein anderes Konto und kein Kopieren von Einstellungen zwischen Ordnern.
 

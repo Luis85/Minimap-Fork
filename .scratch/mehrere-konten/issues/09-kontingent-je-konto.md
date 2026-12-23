@@ -18,6 +18,8 @@
   - Prüfung: review · Test der Auslöser · manual
 - [ ] Die Statusleiste zeigt bei mehr als einem Konto jedes mit Namen und eigenen Fenstern, sonst wie bisher (D7).
   - Prüfung: standard · Komponententest mit einem und zwei Konten · studio
+- [ ] Ein Konto mit API-Zugang zeigt keine Fenster und keinen Fehler (D14).
+  - Prüfung: standard · Unit-Test ohne Abo-Kontingent · manual
 - [ ] Es gibt keine Summe, keinen Vergleich und keinen Vorschlag für ein anderes Konto (Q5, Q19).
   - Prüfung: critical · Review der Oberfläche und des Katalogs · manual
 - [ ] Das zuletzt gelesene `resetsAt` je Konto bleibt auch nach Ablauf des Zwischenspeichers für Ticket 10 verfügbar, ohne Kontoinhalte auf die Platte zu schreiben.

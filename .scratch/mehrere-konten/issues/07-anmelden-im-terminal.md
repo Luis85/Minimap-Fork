@@ -14,6 +14,8 @@
 
 - [ ] Das Terminal läuft mit `CLAUDE_CONFIG_DIR` des Kontos und startet den Anmelde- bzw. Abmeldebefehl, den die installierte CLI laut `--help` anbietet, ohne feste Version (Q17). Fehlt der Befehl, ist der Knopf gesperrt und nennt den Grund (D11).
   - Prüfung: review · Test der Befehlserkennung mit Fake-Hilfe · manual
+- [ ] Bietet die CLI neben dem Abo eine Anmeldung über die Console an, kann der Nutzer beides wählen (D14).
+  - Prüfung: standard · Test mit Fake-Hilfe mit und ohne `--console` · studio
 - [ ] Solange eine Session des Kontos läuft, lehnt Minimap das Abmelden mit Grund ab (D9).
   - Prüfung: review · Test mit laufender Session · manual
 - [ ] Endet das Terminal, liest Minimap `claude auth status` und zeigt den neuen Kontozustand. Ist die Kennung neu, wird sie gespeichert. Gehört sie schon zu einem anderen Konto, wird der Zustand `duplicate`.

@@ -61,7 +61,7 @@ _Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
 Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
 
 **Kontozustand** (_English_: account state):
-Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit}, nicht erreichbar, gleiches Konto wie „{Name}“, anderer Zugang. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
+Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit}, nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
 
 **Gespräch** (_English_: conversation):
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.

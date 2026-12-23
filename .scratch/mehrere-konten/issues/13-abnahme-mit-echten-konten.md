@@ -16,7 +16,7 @@
   - Prüfung: critical · Abnahme unter Windows x64 und macOS · manual
 - [ ] Eine Session aus einem fremden Terminal mit eigenem `CLAUDE_CONFIG_DIR` erscheint mit ihrem Konto.
   - Prüfung: critical · Abnahme · manual
-- [ ] Ein `ANTHROPIC_API_KEY` in der Shell verhindert den Start im Terminal und im Hintergrund mit dem Grund „anderer Zugang“.
+- [ ] Ein Konto mit API-Zugang startet wie ein Konto mit Abo (D14).
   - Prüfung: critical · Abnahme · manual
 - [ ] Am Limit wechselt Minimap nie das Konto, und der Autopilot wartet.
   - Prüfung: critical · Abnahme oder synthetisches Limit · manual
