@@ -1,15 +1,14 @@
 /**
- * Was `claude auth status --json` über den Zugang sagt (mehrere-konten/04, Q11), rein. Gemessen mit Claude Code 2.1.357:
- * `authMethod` ist `claude.ai` nur, wenn die Umgebung das Konto auch benutzt; mit `ANTHROPIC_API_KEY`, `apiKeyHelper`,
- * `ANTHROPIC_AUTH_TOKEN` oder `CLAUDE_CODE_OAUTH_TOKEN` steht dort `api_key`, `api_key_helper` oder `oauth_token`,
- * auch neben einer bestehenden Anmeldung. `email` und `orgId` können `null` sein.
+ * Was `claude auth status --json` über die Anmeldung sagt (mehrere-konten/04, D14), rein. Welche Zugangsart gilt (Abo,
+ * API-Schlüssel, `apiKeyHelper`, Token, Bedrock, Vertex), ist Minimap gleich: Es zählt nur, ob die CLI angemeldet ist.
+ * Gemessen mit Claude Code 2.1.357: `email` und `orgId` nennt sie nur für die eigene Anmeldung, sonst fehlen sie oder
+ * sind `null`.
  */
 import * as v from 'valibot'
 
 const shape = v.object({
   loggedIn: v.boolean(),
-  authMethod: v.optional(v.string()),
-  apiProvider: v.optional(v.string())
+  subscriptionType: v.fallback(v.nullish(v.string()), undefined)
 })
 const identity = v.object({
   email: v.pipe(v.string(), v.trim(), v.email()),
@@ -18,22 +17,22 @@ const identity = v.object({
 export type ClaudeIdentity = v.InferOutput<typeof identity>
 
 /**
- * `unconfirmed`: angemeldet, aber ohne Anmeldeart (ältere CLI) oder mit einem Fehlercode; `other-access`: nicht die
- * Anmeldung des Kontos. `identity` fehlt, wenn die CLI das Konto nicht nennt.
+ * `invalid`: unlesbar, oder angemeldet mit einem Fehlercode. `identity` fehlt, wenn die CLI das Konto nicht nennt,
+ * `subscription` sagt, ob sie ein Abo nennt; davon hängt kein Start ab.
  */
-type ClaudeLogin =
-  | { state: 'invalid' | 'signed-out' | 'unconfirmed' | 'other-access' }
-  | { state: 'signed-in'; identity?: ClaudeIdentity }
+export type ClaudeLogin =
+  | { state: 'invalid' | 'signed-out' }
+  | { state: 'signed-in'; subscription: boolean; identity?: ClaudeIdentity }
 
 export function claudeLogin(data: unknown, exitCode: number): ClaudeLogin {
   const read = v.safeParse(shape, data)
   if (!read.success) return { state: 'invalid' }
-  const { loggedIn, authMethod, apiProvider } = read.output
-  if (!loggedIn) return { state: 'signed-out' }
-  // Ältere CLIs melden keinen `apiProvider`.
-  if ((authMethod && authMethod !== 'claude.ai') || (apiProvider && apiProvider !== 'firstParty'))
-    return { state: 'other-access' }
-  if (!authMethod || exitCode !== 0) return { state: 'unconfirmed' }
+  if (!read.output.loggedIn) return { state: 'signed-out' }
+  if (exitCode !== 0) return { state: 'invalid' }
   const known = v.safeParse(identity, data)
-  return { state: 'signed-in', ...(known.success && { identity: known.output }) }
+  return {
+    state: 'signed-in',
+    subscription: !!read.output.subscriptionType,
+    ...(known.success && { identity: known.output })
+  }
 }

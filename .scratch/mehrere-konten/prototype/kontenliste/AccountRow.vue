@@ -37,7 +37,7 @@ const detail = computed(() => {
   return [props.account.folder, quota].filter(Boolean).join(' · ')
 })
 const ollama = computed(() => props.account.fixed === 'ollama')
-const canSignIn = computed(() => !ollama.value && ['signed-out', 'other-access'].includes(props.account.state))
+const canSignIn = computed(() => !ollama.value && props.account.state === 'signed-out')
 const canSignOut = computed(() => !ollama.value && ['signed-in', 'limited'].includes(props.account.state))
 const field = useTemplateRef<HTMLInputElement>('field')
 const keep = useTemplateRef<HTMLButtonElement>('keep')

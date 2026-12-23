@@ -68,12 +68,10 @@ export const nativeChat = {
   interrupting: 'Interrupting task …',
   reconnecting: 'Checking connection …',
   accountChanged: 'Sign in with the original account to resume.',
-  /** Die Zugangsprüfung vor dem Start (mehrere-konten/04). */
+  /** Das Konto darf nicht starten (mehrere-konten/04). */
   accountStops: {
     'account-missing': 'This account is no longer registered.',
-    'account-duplicate': 'The same account is already registered.',
-    'other-access': 'Different access: this account’s sign-in is not in effect here.',
-    'access-unknown': 'Could not verify access.'
+    'account-duplicate': 'The same account is already registered.'
   },
   threadMissing: 'The provider cannot find the original session. You can still read its saved history.',
   folderMissing: 'The original working folder is missing or has been replaced.',
@@ -179,7 +177,7 @@ export const nativeChat = {
     'context-full': 'Context full',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
-  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
+  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login” in a terminal, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',

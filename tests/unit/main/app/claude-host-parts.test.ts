@@ -1,4 +1,4 @@
-/** Claude je Konto auf einer Plattform (mehrere-konten/04): Ordner, Kennung und Zugangsprüfung eines weiteren Kontos. */
+/** Claude je Konto auf einer Plattform (mehrere-konten/04): Ordner, Kennung und Anmeldung eines weiteren Kontos. */
 import { expect, it, vi } from 'vitest'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeAgentsOn, quotaParts } from '@src/main/app/claude-host-parts'
@@ -14,14 +14,15 @@ import { sid } from '@tests/fakes/session-id'
 const account = { id: 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11', folder: '/konten/arbeit' } as never
 const id = 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11'
 
-/** Eine Umgebung mit `ANTHROPIC_API_KEY`: Die CLI meldet darin den Schlüssel statt der Anmeldung. */
-function setup(authMethod = 'claude.ai') {
+/** `login`: was die CLI über die Anmeldung sagt. */
+function setup(login: object = {}) {
   const status = JSON.stringify({
     loggedIn: true,
-    authMethod,
+    authMethod: 'claude.ai',
     apiProvider: 'firstParty',
     email: 'a@b.invalid',
-    orgId: 'o'
+    orgId: 'o',
+    ...login
   })
   const runClaude = vi.fn(async (args: readonly string[], _options?: { env?: object; cwd?: string }) => ({
     stdout: args.includes('auth') ? status : 'backgrounded · 0b2bcfa8',
@@ -46,7 +47,7 @@ function setup(authMethod = 'claude.ai') {
   accounts.bind({
     accessOf: (key) => (key === id ? { folder: '/konten/arbeit', inherited: false } : { folder: '', inherited: true }),
     admit,
-    readable: () => true
+    readable: () => () => true
   })
   const agentOf = claudeAgentsOn(platform, {
     accounts,
@@ -78,24 +79,40 @@ it('startet im ersten Konto ohne die Variable (D12)', async () => {
   expect(JSON.stringify(runClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
 })
 
-it.each([undefined, account])('startet mit ANTHROPIC_API_KEY weder Hintergrund noch Turn, Konto %#', async (place) => {
-  const { agentOf, runClaude, printClaude } = setup('api_key')
-  const agent = agentOf(place)
-  expect(await agent.sessions.startInBackground(input, '/repo')).toMatchObject({
-    ok: false,
-    failure: { kind: 'other-access' }
-  })
-  expect(runClaude).toHaveBeenCalledOnce()
-  const turn = parse(turnInputSchema, {
+const turnOf = () =>
+  parse(turnInputSchema, {
     cwd: absolutePath('/repo'),
     ...{ threadId: 't', agentId: 'a', deliveryId: 'd', runId: 'r', prompt: 'Los', capabilityProfile: 'read-only' },
     session: { kind: 'new', id: sid('e27bedb3-e7c3-49ad-b11b-a1a8435f1072') },
     deadline: Date.now() + 60_000
   })
-  const events = []
-  for await (const event of agent.turns!.startTurn(turn, new AbortController().signal)) events.push(event)
-  expect(events).toEqual([{ kind: 'failure', reason: 'other-access' }])
-  expect(printClaude.mock.calls.every(([args]) => args.includes('auth'))).toBe(true)
+/** Startet einen Turn; nennt seine Fehlergründe und ob außer der Anmeldung ein Prozess lief. */
+async function turn({ agentOf, printClaude }: ReturnType<typeof setup>, place?: never) {
+  const reasons = []
+  for await (const event of agentOf(place).turns!.startTurn(turnOf(), new AbortController().signal))
+    if (event.kind === 'failure') reasons.push(event.reason)
+  return { reasons, ran: printClaude.mock.calls.some(([args]) => !args.includes('auth')) }
+}
+
+it.each(
+  ['api_key', 'api_key_helper', 'oauth_token', 'third_party'].flatMap((method) => [
+    { method, place: undefined, name: 'erstes Konto' },
+    { method, place: account, name: 'weiteres Konto' }
+  ])
+)('startet mit $method Hintergrund und Turn, $name (D14)', async ({ method, place }) => {
+  const parts = setup({ authMethod: method, email: null, orgId: null })
+  expect(await parts.agentOf(place).sessions.startInBackground(input, '/repo')).toMatchObject({ ok: true })
+  expect((await turn(parts, place)).ran).toBe(true)
+})
+
+it('startet abgemeldet keinen Turn, wohl aber eine Session des Nutzers', async () => {
+  const parts = setup({ loggedIn: false })
+  expect(await parts.agentOf().sessions.startInBackground(input, '/repo')).toMatchObject({ ok: true })
+  expect(await turn(parts)).toEqual({ reasons: ['signed-out'], ran: false })
+})
+
+it('startet einen Turn auch, wenn die Anmeldung nicht lesbar ist', async () => {
+  expect((await turn(setup({ loggedIn: 'kaputt' }))).ran).toBe(true)
 })
 
 it('führt den Chat eines weiteren Kontos unter dessen Instanz', () => {
@@ -116,6 +133,8 @@ it('fragt das Kontingent je Konto in dessen Ordner, im ersten ohne die Variable 
   expect(JSON.stringify(printClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
   printClaude.mockClear()
   await parts.furtherQuota(id).read(signal)
-  expect(printClaude).toHaveBeenCalledOnce()
-  expect(printClaude.mock.calls[0]?.[1]).toMatchObject({ env: { CLAUDE_CONFIG_DIR: '/konten/arbeit' } })
+  // Erst die Anmeldung, dann das Kontingent.
+  expect(printClaude).toHaveBeenCalledTimes(2)
+  for (const [, options] of printClaude.mock.calls)
+    expect(options).toMatchObject({ env: { CLAUDE_CONFIG_DIR: '/konten/arbeit' } })
 })

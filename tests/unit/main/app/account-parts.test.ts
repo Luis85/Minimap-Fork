@@ -49,7 +49,8 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   }
   const providers = {
     targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
-    accounts: { sync: vi.fn(), agentOf: () => undefined }
+    accounts: { sync: vi.fn(), agentOf: () => undefined },
+    quota: { forget: vi.fn() }
   }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
@@ -60,8 +61,11 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
   live.push(session('a', added.account.id, 'app'))
   expect(await accounts.remove(added.account.id)).toEqual({ reason: 'sessions-running', running: 1 })
-  // Der Startdienst je Konto fragt dasselbe Register: ein weiteres Konto bindet beim ersten Start.
+  // Der Startdienst je Konto fragt dasselbe Register: ein Wechsel der Anmeldung verwirft das Kontingent.
   const own = parts.accounts.calls(parts.claudeCalls, added.account.id)
-  expect(own.admit?.('a'.repeat(64))).toBeUndefined()
-  expect(own.admit?.('b'.repeat(64))).toBe('other-access')
+  expect(own.admit?.({ accountId: 'a'.repeat(64) })).toBeUndefined()
+  expect(providers.quota.forget).not.toHaveBeenCalled()
+  expect(own.admit?.({ accountId: 'b'.repeat(64) })).toBeUndefined()
+  expect(providers.quota.forget).toHaveBeenCalledExactlyOnceWith(added.account.id)
+  expect(own.accountIds?.().known).toBe('b'.repeat(64))
 })

@@ -155,6 +155,11 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
   return reason === 'activation-limit' || reason === 'delegation-limit' || reason === 'chain-timeout'
 }
 
+/** Der Anbieter hält die Zustellung an; sie geht weiter, sobald er bereit oder wieder angemeldet ist. */
+export function isProviderStop(reason: DeliveryReason | undefined): boolean {
+  return reason === 'provider-unavailable' || reason === 'signed-out'
+}
+
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>
 export type DeliverySnapshot = v.InferOutput<typeof deliverySnapshotSchema>
 export type DeliverySettings = v.InferOutput<typeof deliverySettingsSchema>

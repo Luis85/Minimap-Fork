@@ -54,8 +54,8 @@ export async function runInStartTerminal(
   // Hilfe startet sie ohne Warten.
   const help = calls.terminalHelp?.('claude.terminal')
   if (help) await help
-  // Der Zugang des Kontos in der Umgebung dieses Starts (mehrere-konten/04, D4), vor jedem Aufruf neu.
-  const access = calls.checkStart?.('claude.terminal', cwd)
+  // Ein entferntes oder doppeltes Konto startet nicht (mehrere-konten/04); abgemeldet öffnet das Terminal trotzdem.
+  const access = calls.checkStart?.({ path: 'claude.terminal', cwd })
   const denied = access && (await access)
   if (denied) return { stdout: '', stderr: '', exitCode: 1, failure: denied }
   if ((help || access) && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }

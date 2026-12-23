@@ -36,8 +36,6 @@ export const delivery: typeof German = {
     'path-unsupported': 'Call unavailable',
     'account-missing': 'Account missing',
     'account-duplicate': 'Duplicate account',
-    'other-access': 'Different access',
-    'access-unknown': 'Access not verifiable',
     timeout: 'Time limit reached',
     canceled: 'Canceled',
     failed: 'Turn failed',

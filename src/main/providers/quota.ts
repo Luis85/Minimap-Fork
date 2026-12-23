@@ -60,7 +60,13 @@ function cached(source: AccountQuota, appSignal: AbortSignal, queue: Serially, k
     })
     return pending
   }
-  return { read, remove: () => removed.abort() }
+  return {
+    read,
+    remove: () => removed.abort(),
+    forget() {
+      last = undefined
+    }
+  }
 }
 
 /**
@@ -79,6 +85,9 @@ export function createQuotaService(
   const optional = new Map<Id, Promise<boolean>>()
   /** Das zuletzt Gelesene je Instanz, auch nach dem Zurücksetzen und nach einer leeren Antwort. */
   const known = new Map<Id, QuotaWindow[]>()
+  /** Seit wann die heutige Anmeldung gilt, sobald sie einmal wechselte; ältere Meldungen eines Chats zählen nicht. */
+  const since = new Map<Id, number>()
+  const fromChat = (id: Id) => chat(id).filter(({ reportedAt }) => reportedAt >= (since.get(id) ?? 0))
   let started = false
 
   function add(source: AccountQuota) {
@@ -99,6 +108,14 @@ export function createQuotaService(
     readers.get(id)?.remove()
     readers.delete(id)
     known.delete(id)
+    since.delete(id)
+  }
+  /** Der Ordner ist anders angemeldet (mehrere-konten/04, D14): Fenster und Limit der alten Anmeldung verfallen. */
+  function forget(changed: string) {
+    const id = v.parse(instanceId, changed)
+    readers.get(id)?.forget()
+    known.delete(id)
+    since.set(id, Date.now())
   }
   for (const source of sources) add(source)
 
@@ -113,7 +130,7 @@ export function createQuotaService(
   }
   /** Die zuletzt gelesenen Fenster, auch abgelaufene, mit ihrem `resetsAt`; fragt nichts ab (mehrere-konten/10). */
   function lastWindows(id: Id): QuotaWindow[] {
-    const windows = latestWindows([...(known.get(id) ?? []), ...chat(id)])
+    const windows = latestWindows([...(known.get(id) ?? []), ...fromChat(id)])
     if (windows.length) known.set(id, windows)
     return windows
   }
@@ -125,7 +142,7 @@ export function createQuotaService(
     const limit = limitOf(id)
     const state = { instanceId: id, ...(limit && { limit }) }
     if (account.length) return { ...state, source: 'account', windows: account }
-    const recent = chat(id)
+    const recent = fromChat(id)
     return { ...state, source: recent.length ? 'chat' : 'unavailable', windows: recent }
   }
   async function read(id: Id, wanted: QuotaAge): Promise<ProviderQuota> {
@@ -145,5 +162,16 @@ export function createQuotaService(
     const id = v.safeParse(instanceId, ended)
     if (started && id.success) void read(id.output, 'recent')
   }
-  return { add, remove, ids, read, lastWindows, limitOf, start, turnEnded, dispose: () => lifetimeController.abort() }
+  return {
+    add,
+    remove,
+    forget,
+    ids,
+    read,
+    lastWindows,
+    limitOf,
+    start,
+    turnEnded,
+    dispose: () => lifetimeController.abort()
+  }
 }

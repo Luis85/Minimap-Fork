@@ -35,6 +35,9 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
+    signedOut: async (cwd, id) =>
+      (await parts.resume.cli.checkStart?.({ path: 'claude.background', cwd, unattended: true }, id))?.kind ===
+      'signed-out',
     start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
       startNewSession(
         { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },

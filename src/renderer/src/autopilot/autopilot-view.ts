@@ -239,9 +239,9 @@ export function causeWord(failed: FailedStart): string | undefined {
   return words.autopilot.tickets.causes[startCause({ ...failed, reason: failed.reason })]
 }
 
-/** Hielt die Zugangsprüfung den Start an (mehrere-konten/04), braucht der Lauf den Nutzer; `cause` nennt den Grund. */
+/** Hielt das Konto den Start an (mehrere-konten/04): entfernt, doppelt oder abgemeldet. Dann braucht der Lauf den Nutzer; `cause` nennt den Grund. */
 const failedWord = ({ reason, failure }: FailedStart): RunOutcome =>
-  isAccountStop(failure) ? 'needs-you' : failedResult(reason)
+  isAccountStop(failure) || failure === 'signed-out' ? 'needs-you' : failedResult(reason)
 
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({

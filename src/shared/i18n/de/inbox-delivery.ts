@@ -18,7 +18,7 @@ export const delivery = {
     resolved: 'Ende bestätigt',
 
     'not-installed': 'Claude Code fehlt',
-    'signed-out': 'Nicht angemeldet',
+    'signed-out': 'Abgemeldet',
     offline: 'Offline',
     'rate-limited': 'Rate limit',
     'session-not-found': 'Session nicht gefunden',
@@ -34,8 +34,6 @@ export const delivery = {
     'path-unsupported': 'Aufruf nicht verfügbar',
     'account-missing': 'Konto fehlt',
     'account-duplicate': 'Konto doppelt',
-    'other-access': 'Anderer Zugang',
-    'access-unknown': 'Zugang nicht prüfbar',
     timeout: 'Zeitgrenze erreicht',
     canceled: 'Abgebrochen',
     failed: 'Turn gescheitert',

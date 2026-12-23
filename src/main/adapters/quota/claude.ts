@@ -2,7 +2,8 @@ import { tmpdir } from 'node:os'
 import type { AccountQuota } from '../../ports/account-quota'
 import type { CliCalls, Readable } from '../../ports/agent-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
-import { checkAccess } from '../claude-native/access'
+import { accountLogin } from '../claude-account/account-id'
+import { probeLogin } from '../claude-native/access'
 import { startPrint } from '../claude-native/request'
 import { claudeWindows } from './parse'
 
@@ -35,11 +36,28 @@ export async function claudeQuota(calls: CliCalls, signal: AbortSignal) {
  * Zugang ohne Abo, etwa über die API, hat keine Fenster; das ist kein Fehler.
  */
 export function claudeAccountQuota(id: string, calls: CliCalls, readable: () => Readable): AccountQuota {
-  async function mayRead(signal: AbortSignal) {
-    const allowed = readable()
-    if (typeof allowed === 'boolean') return allowed
-    const login = await checkAccess(calls, async () => true, signal, tmpdir())
-    return login.state === 'ready' && allowed(login.accountId)
+  async function readLogin(signal: AbortSignal) {
+    const read = await probeLogin(calls, { cwd: tmpdir(), deadline: Date.now() + 10_000, signal })
+    return 'login' in read
+      ? { signedIn: read.login.state === 'signed-in', account: accountLogin(read.login) }
+      : undefined
   }
-  return { id, read: async (signal) => (calls.pipes && (await mayRead(signal)) ? claudeQuota(calls, signal) : []) }
+  async function mayRead(allowed: Exclude<Readable, boolean>, signal: AbortSignal) {
+    const login = await readLogin(signal)
+    return !!login?.account && allowed(login.account) && login.signedIn
+  }
+  return {
+    id,
+    async read(signal) {
+      const allowed = readable()
+      if (!calls.pipes || !allowed) return []
+      if (allowed !== true) return (await mayRead(allowed, signal)) ? claudeQuota(calls, signal) : []
+      const windows = await claudeQuota(calls, signal)
+      // Bei nur einem Konto fragt vorher niemand nach der Anmeldung. Ohne Fenster kann das Abo durch einen API-Zugang
+      // ersetzt sein; dann gilt ein gemerktes Limit nicht mehr (D14).
+      if (!windows.length && !signal.aborted && calls.accountIds?.().known)
+        calls.admit?.((await readLogin(signal))?.account)
+      return windows
+    }
+  }
 }

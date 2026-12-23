@@ -9,6 +9,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/overrides'
 import type {
   AccountStop,
+  CallRefusal,
   CallPlan,
   CallRequest,
   CallValues,
@@ -99,19 +100,32 @@ export interface AgentCli {
   terminal?(plan: CallPlan): TerminalCommand
 }
 
+/** Eine gelesene Anmeldung; ohne `accountId`: abgemeldet, oder die CLI nennt das Konto nicht (API-Zugang, D14). */
+export interface AccountLogin {
+  accountId?: string
+}
+
+/** Ein Start, nach dessen Konto gefragt wird, bevor er läuft (`CliCalls.checkStart`). */
+export interface StartCheck {
+  path: string
+  cwd: string
+  /** Ein Lauf ohne Nutzer (Autopilot, Workflow): Er startet abgemeldet nicht, denn niemand kann sich dort anmelden. */
+  unattended?: boolean
+}
+
 /** Die Konten, wie der Startdienst sie braucht; umgesetzt in `providers/accounts.ts`. */
 export interface AccountGate {
   /** Der Konfigurationsordner; `inherited`: das erste Konto, das die Umgebung erbt (D12). */
-  accessOf(id: string): { folder: string; inherited: boolean } | undefined
-  admit(id: string, accountId: string | undefined): AccountStop | undefined
+  accessOf(id: string): { folder: string; inherited: boolean; accountId?: string } | undefined
+  admit(id: string, login: AccountLogin | undefined): AccountStop | undefined
   readable(id: string): Readable
 }
 
 /**
  * Ob Minimap das Kontingent eines Kontos lesen darf (mehrere-konten/09). Eine Funktion: erst nach dem Blick auf die
- * Anmeldung, mit deren gehashter Kennung; so fragt Minimap dieselbe Anmeldung nicht zweimal.
+ * Anmeldung, die das Register sich dabei merkt; so fragt Minimap dieselbe Anmeldung nicht zweimal.
  */
-export type Readable = boolean | ((accountId: string) => boolean)
+export type Readable = boolean | ((login: AccountLogin) => boolean)
 
 /** Der Startdienst je Konto (mehrere-konten/04): Er gibt den Ordner bei und prüft den Zugang vor dem Start. */
 export interface ClaudeAccounts {
@@ -146,9 +160,9 @@ export interface CliCalls {
     request: CallRequest,
     options: AgentCliOptions,
     stdout: (text: string) => void
-  ): Promise<AgentCliResult | Refused<CliCallReason>>
+  ): Promise<AgentCliResult | Refused<CallRefusal>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
-  run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
+  run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CallRefusal>>
   /**
    * Fragt vor einem Befehl für die PTY die Hilfe der CLI, wenn der Weg Zusatzargumente hat (zwischengespeichert);
    * `terminal` prüft sie danach gegen sie (`flag-unknown`). Ohne lesbare Hilfe bleibt es „nicht prüfbar“;
@@ -156,19 +170,21 @@ export interface CliCalls {
    */
   terminalHelp(path: string): Promise<void> | undefined
   /**
-   * Ob das Konto mit dieser gehashten Kennung starten darf (mehrere-konten/04, D4), für Wege, die den Zugang schon in
-   * der Umgebung ihres Starts gelesen haben (Chat, Turns). `undefined` als Kennung: Die CLI nannte das Konto nicht.
-   * Bindet beim ersten Mal. Fehlt es, gehört der Startdienst zu keinem Konto.
+   * Ob das Konto starten darf (mehrere-konten/04, D14), für Wege, die die Anmeldung in der Umgebung ihres Starts selbst
+   * lesen (Chat, Turns). Das Register übernimmt die gelesene Kennung; `undefined`: Sie war nicht lesbar, und es ändert
+   * nichts. Fehlt es, gehört der Startdienst zu keinem Konto.
    */
-  admit?(accountId: string | undefined): AccountStop | undefined
+  admit?(login: AccountLogin | undefined): AccountStop | undefined
+  /** Die Kennungen des Kontos für den Chat: `own` fest je Instanz und Ordner, `known` die zuletzt gelesene, gehasht. */
+  accountIds?(): { own: string; known?: string }
   /**
-   * Die Zugangsprüfung vor einem Start mit der Umgebung der Shell (Terminal, Hintergrund, Autopilot, Wecken):
-   * `claude auth status` im selben Ordner, mit der ganzen Umgebung, den Zusatzvariablen von `path` und allen Quellen
-   * der Einstellungen. Ein Fehler heißt: nicht starten. `undefined`: Der Start darf.
+   * Ob das Konto vor einem Start mit der Umgebung der Shell (Terminal, Hintergrund, Autopilot, Wecken) dagegen spricht:
+   * entfernt, doppelt eingetragen oder, ohne Nutzer, abgemeldet (D14). Ein Fehler heißt: nicht starten. Ist die
+   * Anmeldung nicht lesbar, startet es. Bei nur einem Konto fragt ein Start des Nutzers nichts ab.
    */
-  checkStart?(path: string, cwd: string): Promise<Failure | undefined>
+  checkStart?(start: StartCheck): Promise<Failure | undefined>
   /** Derselbe Startdienst für ein anderes Konto (mehrere-konten/04); nur einer mit Konto kennt die übrigen. */
   forAccount?(id: string): CliCalls
   /** Der Befehl für die PTY eines Wegs `terminal`. */
-  terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
+  terminal(path: string, request: CallRequest): TerminalCommand | Refused<CallRefusal>
 }

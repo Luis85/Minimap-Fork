@@ -223,42 +223,73 @@ it('bietet ein weiteres Konto nicht zum Start an, solange seine Instanz kein Sta
 })
 
 describe('Zugang vor dem Start (mehrere-konten/04)', () => {
-  it('bindet beim ersten Start und lehnt danach jedes andere Konto ab', async () => {
+  const login = (digit: string) => ({ accountId: hash(digit) })
+
+  it('übernimmt, was der Ordner meldet, auch ein anderes Konto; eine nicht lesbare Anmeldung ändert nichts', async () => {
     const { accounts, added } = setup()
     const { id } = await added('Arbeit', work)
-    expect(accounts.admit(id, hash('a'))).toBeUndefined()
-    expect(accounts.accessOf(id)?.accountId).toBe(hash('a'))
-    expect(accounts.admit(id, hash('b'))).toBe('other-access')
-    expect(accounts.admit(id, undefined)).toBe('access-unknown')
-    expect(accounts.accessOf(id)?.accountId).toBe(hash('a'))
+    for (const digit of ['a', 'b']) {
+      expect(accounts.admit(id, login(digit))).toBeUndefined()
+      expect(accounts.accessOf(id)?.accountId).toBe(hash(digit))
+    }
+    expect(accounts.admit(id, undefined)).toBeUndefined()
+    expect(accounts.accessOf(id)?.accountId).toBe(hash('b'))
   })
 
-  it('startet auch ohne genannte Kennung, bindet dann aber nicht', () => {
+  it('nimmt die Kennung weg, wenn die CLI kein Konto nennt, etwa beim Zugang über die API', () => {
+    const { accounts } = setup()
+    accounts.admit('claude', login('a'))
+    expect(accounts.admit('claude', {})).toBeUndefined()
+    expect(accounts.accessOf('claude')).not.toHaveProperty('accountId')
+  })
+
+  it('schreibt ohne genannte Kennung nichts', () => {
     const { accounts, stored } = setup()
-    expect(accounts.admit('claude', undefined)).toBeUndefined()
+    for (const unnamed of [undefined, {}]) expect(accounts.admit('claude', unnamed)).toBeUndefined()
     expect(stored()).toBeUndefined()
   })
 
-  it('ein doppeltes Konto startet nicht, schon beim ersten Start', async () => {
+  it('zwei Ordner ohne genanntes Konto gelten nicht als doppelt', async () => {
     const { accounts, added } = setup()
     const { id } = await added('Arbeit', work)
-    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
-    expect(accounts.admit(id, hash('a'))).toBe('account-duplicate')
-    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
+    expect(accounts.admit('claude', {})).toBeUndefined()
+    expect(accounts.admit(id, {})).toBeUndefined()
   })
 
-  it('auch wenn sich die Bindung nicht speichern lässt; ein unbekanntes Konto nie', () => {
+  it('ein doppeltes Konto startet nicht, bis sein Ordner anders angemeldet ist', async () => {
+    const { accounts, added } = setup()
+    const { id } = await added('Arbeit', work)
+    expect(accounts.admit('claude', login('a'))).toBeUndefined()
+    expect(accounts.admit(id, login('a'))).toBe('account-duplicate')
+    expect(accounts.admit(id, undefined)).toBe('account-duplicate')
+    expect(accounts.admit('claude', login('a'))).toBeUndefined()
+    expect(accounts.admit(id, {})).toBeUndefined()
+    expect(accounts.admit(id, login('b'))).toBeUndefined()
+  })
+
+  it('auch wenn sich die Kennung nicht speichern lässt; ein entferntes Konto nie', () => {
     const { accounts, log } = setup({ appData: failingAppData({ write: new Error('voll') }) })
-    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
+    expect(accounts.admit('claude', login('a'))).toBeUndefined()
     expect(log.warn).toHaveBeenCalled()
-    expect(accounts.admit('claude:weg', hash('a'))).toBe('account-missing')
+    for (const read of [undefined, {}, login('a')]) expect(accounts.admit('claude:weg', read)).toBe('account-missing')
+  })
+
+  it('meldet einen Wechsel der Anmeldung, nicht aber die erste oder dieselbe Kennung', () => {
+    const loginChanged = vi.fn()
+    const { accounts } = setup({ loginChanged })
+    for (const read of [{}, login('a'), login('a'), undefined]) accounts.admit('claude', read)
+    expect(loginChanged).not.toHaveBeenCalled()
+    accounts.admit('claude', login('b'))
+    accounts.admit('claude', {})
+    accounts.admit('claude', {})
+    expect(loginChanged.mock.calls).toEqual([['claude'], ['claude']])
   })
 })
 
 describe('Kontingent lesen (mehrere-konten/09)', () => {
   const check = (accounts: ReturnType<typeof setup>['accounts'], id: string, login: string) => {
     const allowed = accounts.readable(id)
-    return typeof allowed === 'boolean' ? allowed : allowed(login)
+    return typeof allowed === 'boolean' ? allowed : allowed({ accountId: login })
   }
 
   it('fragt bei nur einem Konto nicht nach der Anmeldung, auch wenn eine Kennung hinterlegt ist', () => {

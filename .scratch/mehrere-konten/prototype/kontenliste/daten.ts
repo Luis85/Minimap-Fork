@@ -7,7 +7,7 @@
 import { reactive } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 
-export type AccountState = 'signed-in' | 'signed-out' | 'limited' | 'unreachable' | 'duplicate' | 'other-access'
+export type AccountState = 'signed-in' | 'signed-out' | 'limited' | 'unreachable' | 'duplicate'
 export type AccountProvider = 'claude' | 'codex' | 'ollama'
 
 export interface QuotaShare {
@@ -103,7 +103,8 @@ const moreStates: Account[] = [
     provider: 'claude',
     name: 'Console',
     folder: '~/.claude-console',
-    state: 'other-access',
+    // API-Zugang: angemeldet wie jedes Konto, nur ohne Kontingentfenster (D14).
+    state: 'signed-in',
     windows: [],
     running: 0
   }

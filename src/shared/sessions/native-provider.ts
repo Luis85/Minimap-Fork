@@ -19,7 +19,8 @@ import {
 } from './native-values'
 
 export const nativeConnection = v.variant('state', [
-  v.strictObject({ state: v.literal('ready'), subscription: v.literal(true), accountId }),
+  /** `subscription`: ob der Anbieter ein Abo nennt; Claude läuft auch ohne (mehrere-konten/04, D14). */
+  v.strictObject({ state: v.literal('ready'), subscription: v.boolean(), accountId }),
   v.strictObject({
     state: v.picklist(['missing', 'sign-in-required', 'unavailable', 'incompatible', 'signing-in']),
     subscription: v.literal(false),

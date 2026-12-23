@@ -107,9 +107,9 @@ export function accountSessions(first: AgentSessions, agentOf: AgentOf, store: A
       return resumed
     },
     attach: (attachId, cwd) => holding(attachId)?.attach(attachId, cwd) ?? missing(),
-    async checkStart(path, cwd, sessionId) {
+    async checkStart(start, sessionId) {
       const sessions = sessionId ? holding(sessionId) : first
-      return sessions ? sessions.checkStart?.(path, cwd) : refusalFailure('account-missing')
+      return sessions ? sessions.checkStart?.(start) : refusalFailure('account-missing')
     },
     stop: async (attachId) => holding(attachId)?.stop(attachId) ?? missing(),
     remove: async (attachId) => holding(attachId)?.remove(attachId) ?? missing(),

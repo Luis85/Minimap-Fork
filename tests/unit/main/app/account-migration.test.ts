@@ -55,7 +55,8 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
       log: { info: vi.fn(), warn: vi.fn() },
       providers: {
         targets: () => [targets.background, targets.claudeChat],
-        accounts: { sync: vi.fn(), agentOf: () => undefined }
+        accounts: { sync: vi.fn(), agentOf: () => undefined },
+        quota: { forget: vi.fn() }
       },
       stored: () => ({})
     },

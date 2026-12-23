@@ -7,16 +7,15 @@ import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
 
-/** Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. */
+/**
+ * Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. Kein Grund
+ * des Zusammensetzens (`CliCallReason`): Vorschau und Abweichungen in den Einstellungen kennen ihn nicht.
+ */
 export const ACCOUNT_STOPS = [
-  // Das Konto des Aufrufs ist nicht mehr eingetragen (mehrere-konten/04); nie nimmt er dafür ein anderes.
+  // Das Konto des Aufrufs ist nicht mehr eingetragen; nie nimmt er dafür ein anderes.
   'account-missing',
   // Dasselbe Konto ist früher schon eingetragen (Q18).
-  'account-duplicate',
-  // Die Umgebung des Starts nutzt nicht die Anmeldung des Kontos: API-Schlüssel, Token oder ein anderes Konto (Q11).
-  'other-access',
-  // Die Zugangsprüfung antwortete nicht oder unlesbar; ohne sie startet nichts.
-  'access-unknown'
+  'account-duplicate'
 ] as const
 export type AccountStop = (typeof ACCOUNT_STOPS)[number]
 export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
@@ -31,24 +30,27 @@ export const CLI_CALL_STOPS = [
   'flag-locked',
   'flag-unknown',
   'value-invalid',
-  'path-unsupported',
-  ...ACCOUNT_STOPS
+  'path-unsupported'
 ] as const
-export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
 export const CLI_CALL_REASONS = ['program-missing', ...CLI_CALL_STOPS] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 
+/** Warum der Startdienst nichts startet: Der Aufruf lässt sich nicht zusammensetzen, oder das Konto darf nicht. */
+export type CallRefusal = CliCallReason | AccountStop
+/** Ein Grund des Startdiensts, der einen Lauf mit seinem Wort anhält. */
+export type CallStop = Exclude<CallRefusal, 'program-missing'>
+
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
-export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
+export const stopReasonOf = (reason: CallRefusal): CallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason
-export const isCliCallStop = (reason: unknown): reason is CliCallStop =>
-  CLI_CALL_STOPS.some((known) => known === reason)
+export const isCallStop = (reason: unknown): reason is CallStop =>
+  isAccountStop(reason) || CLI_CALL_STOPS.some((known) => known === reason)
 
 /** Ein Ergebnis, das ein Grund des Startdiensts ist, nicht einer des gestarteten Prozesses. */
-export const isCliCallRefusal = (result: object): result is Refused<CliCallReason> =>
-  'reason' in result && CLI_CALL_REASONS.some((reason) => reason === result.reason)
+export const isCallRefusal = (result: object): result is Refused<CallRefusal> =>
+  'reason' in result && (result.reason === 'program-missing' || isCallStop(result.reason))
 
 /** `present` und `absent` für Flags ohne Wert; ein Wert für Flags mit Wert, Schlüssel in `--settings` (als JSON) und Listen. */
 export type CallValue = 'present' | 'absent' | { readonly value: string } | { readonly value: readonly string[] }

@@ -1,11 +1,11 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
 import { respawnModes } from '../../../shared/cli-calls/claude-runs'
-import { isCliCallStop, type CallRequest } from '../../../shared/cli-calls/types'
+import { isCallStop, type CallRequest } from '../../../shared/cli-calls/types'
 import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
+import { loginStop } from '../claude-native/access'
 import { startPrint } from '../claude-native/request'
-import { claudePrintAuth } from './auth'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 /** Über `claude -p` wie die Turns (`claude.background-answer`): Anhalten und Fortsetzen mit der Antwort. */
@@ -28,7 +28,7 @@ export function createBackgroundTurns(
       })
       if ('reason' in result) {
         // Ein Grund des Startdiensts: Es lief nichts, wie ohne CLI (cli-aufrufe/08).
-        return result.reason === 'unsupported' || result.reason === 'not-installed' || isCliCallStop(result.reason)
+        return result.reason === 'unsupported' || result.reason === 'not-installed' || isCallStop(result.reason)
           ? { reason: 'unavailable' }
           : { reason: 'unclear' }
       }
@@ -51,12 +51,8 @@ export function createBackgroundTurns(
       if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(sessionId)) return { reason: 'failed' }
       if ('reason' in reply) return { reason: reply.reason === 'too-large' ? 'too-large' : 'failed' }
       if (!(await policy.available().catch(() => false))) return { reason: 'unavailable' }
-      const auth = await claudePrintAuth(calls, {
-        cwd,
-        deadline: Date.now() + 10_000,
-        signal: new AbortController().signal
-      }).catch(() => 'failed' as const)
-      if (auth !== 'signed-in') return { reason: 'unavailable' }
+      const options = { cwd, deadline: Date.now() + 10_000, signal: new AbortController().signal }
+      if (await loginStop(calls, options)) return { reason: 'unavailable' }
       // Zusätzliche Flags verzweigen die Unterhaltung. Die gespeicherten Optionen müssen vor dem Senden feststehen,
       // der Modus geprüft gegen den wirksamen Aufruf mit den gespeicherten Abweichungen (cli-aufrufe/29, Q28).
       const modes = respawnModes((path, chosen) => calls.profile(path, chosen))

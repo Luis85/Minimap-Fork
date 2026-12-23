@@ -72,7 +72,7 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     await open().startInBackground({ ...input, account: work }, cwd)
     const again = open()
     expect((await touch(again)).every((result) => result.ok)).toBe(true)
-    await again.checkStart?.('claude.terminal', cwd, session)
+    await again.checkStart?.({ path: 'claude.terminal', cwd }, session)
     await again.backgroundTurns?.stop(attachId, cwd)
     await again.metadata.startedSessionId(attachId, cwd, 0)
     expect(calls).toEqual(
@@ -121,7 +121,9 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     const refused = { ok: false, failure: expect.objectContaining({ kind: 'account-missing' }) }
     expect(await touch(sessions)).toEqual([refused, refused, refused, refused])
     expect(await sessions.startInBackground({ ...input, account: work }, cwd)).toEqual(refused)
-    expect(await sessions.checkStart?.('claude.terminal', cwd, session)).toMatchObject({ kind: 'account-missing' })
+    expect(await sessions.checkStart?.({ path: 'claude.terminal', cwd }, session)).toMatchObject({
+      kind: 'account-missing'
+    })
     expect(calls).toEqual([])
   })
 

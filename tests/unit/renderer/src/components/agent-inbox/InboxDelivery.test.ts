@@ -77,6 +77,7 @@ describe('Zustellungen in der Inbox', () => {
     ['awaiting_approval', 'permission-contact-unavailable', false, ['Abbrechen']],
     ['awaiting_approval', 'manual', false, ['Ausführen', 'Abbrechen']],
     ['blocked', 'provider-unavailable', false, ['Erneut ausführen', 'Abbrechen']],
+    ['blocked', 'signed-out', false, ['Erneut ausführen', 'Abbrechen']],
     ['blocked', 'cycle', false, ['Abbrechen']],
     ['uncertain', 'unclear', false, ['Erneut ausführen', 'Abbrechen']],
     ['completed', undefined, false, []],

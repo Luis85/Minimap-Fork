@@ -67,11 +67,9 @@ export const status: StatusMessages = {
   waitingFor: {
     'permission prompt': 'waiting for your permission',
     'input needed': 'waiting for your input',
-    /** Die Zugangsprüfung hielt den Start an (mehrere-konten/04). */
+    /** Das Konto hielt den Start an (mehrere-konten/04). */
     'account-missing': 'account is no longer registered',
     'account-duplicate': 'account is registered twice',
-    'other-access': 'different access',
-    'access-unknown': 'access not verifiable',
     other: (reason) => `waiting for: ${reason}`
   },
   originHint: {

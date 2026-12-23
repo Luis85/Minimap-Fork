@@ -31,7 +31,15 @@ export interface InboxAttentionItem {
   id: string
   threadId: string
   messageId: string
-  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
+  kind:
+    | 'question'
+    | 'decision_request'
+    | 'permission-required'
+    | 'failed'
+    | 'uncertain'
+    | 'approval'
+    | 'limit'
+    | 'signed-out'
   priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
 }
@@ -73,6 +81,8 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
+  // Ohne Nutzer startet ein abgemeldetes Konto nicht (mehrere-konten/04, D14); erst er kann es wieder anmelden.
+  if (status === 'blocked' && reason === 'signed-out') return reason
   if ((attempt > 0 || coordinated) && needsIntervention(status, reason)) return status
   return undefined
 }

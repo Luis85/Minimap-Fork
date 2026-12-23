@@ -25,7 +25,7 @@ function archived({ archived, conversation }: NativeEntry) {
   return !!archived && conversation.snapshot.phase === 'ended'
 }
 
-/** Der Status in der Liste; hielt die Zugangsprüfung die ruhende Session an, braucht sie den Nutzer. */
+/** Der Status in der Liste; hielt das Konto die ruhende Session an, braucht sie den Nutzer. */
 function shownStatus(snapshot: NativeSnapshot, uncertain: boolean, denied?: AccountStop) {
   if (denied && snapshot.phase !== 'active') return { status: 'needs-you', waitingFor: denied } as const
   return { status: uncertain ? undefined : nativeStatus(snapshot) }
@@ -87,7 +87,7 @@ export function nativeOverview(
 ) {
   let revision = 0
   const accounts = new Map<string, number>()
-  /** Sessions, die die Zugangsprüfung zuletzt anhielt (mehrere-konten/04); nur im Speicher, der nächste Start prüft neu. */
+  /** Sessions, die ihr Konto zuletzt anhielt (mehrere-konten/04); nur im Speicher, der nächste Start prüft neu. */
   const denied = new WeakMap<NativeEntry, AccountStop>()
   function summarize(entry: NativeEntry) {
     const { providerId, accountId } = entry.conversation.snapshot
@@ -130,7 +130,7 @@ export function nativeOverview(
     else if (isAccountStop(result.reason)) denied.set(entry, result.reason)
     if (denied.get(entry) !== before) changed(entry.environment)
   }
-  /** Hielt die Zugangsprüfung einen Start oder das Fortsetzen an, steht die Session auf „braucht dich“ mit dem Grund. */
+  /** Hielt das Konto einen Start oder das Fortsetzen an, steht die Session auf „braucht dich“ mit dem Grund. */
   function tracked<T extends Attempts>(item: T): T {
     const { entry, start, resume } = item
     // In dieselbe Unterhaltung: Eine Kopie hielte ihre Getter auf dem Stand von jetzt an.

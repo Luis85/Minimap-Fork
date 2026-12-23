@@ -24,7 +24,7 @@ Das Panel **Prototyp** unten rechts (gestrichelt, nicht Teil der App) hat Zustä
 | Hash | Was |
 |---|---|
 | `#liste` | Anbieter › Konten (Vorgabe) |
-| `#zustaende` | alle sechs Kontozustände: angemeldet, abgemeldet, Limit bis 14:00, nicht erreichbar, gleiches Konto wie „Arbeit“, anderer Zugang |
+| `#zustaende` | alle fünf Kontozustände: angemeldet, abgemeldet, Limit bis 14:00, nicht erreichbar, gleiches Konto wie „Arbeit“; dazu ein Konto mit API-Zugang, angemeldet und ohne Kontingent |
 | `#hinzufuegen` | „Konto hinzufügen“ mit dem Namen „Labor“ |
 | `#ordner-anlegen` | Hinzufügen: Rückfrage, ob `~/.claude-labor` leer angelegt wird |
 | `#umbenennen` | „Kunde“ umbenennen |

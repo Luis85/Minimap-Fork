@@ -66,7 +66,8 @@ async function turn(
   if (!provider || !turns) return { reason: 'unavailable' } as const
   if (allow && !(await allow())) return denied
   if (signal.aborted) return cancelled
-  if ((await provider.authStatus()) !== 'signed-in') return { reason: 'auth' } as const
+  // Eine nicht lesbare Anmeldung (`unknown`) hält nichts auf (mehrere-konten/04, D14); der Turn sagt, was fehlt.
+  if (['signed-out', 'unavailable'].includes(await provider.authStatus())) return { reason: 'auth' } as const
   const id = sessionIdFrom(randomUUID())
   if (!id || signal.aborted) return cancelled
   const input: TurnInput = {
