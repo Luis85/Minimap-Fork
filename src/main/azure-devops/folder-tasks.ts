@@ -40,10 +40,15 @@ export function createFolderTasks<About extends object>(): FolderTasks<About> {
       const task: Task<About> = { about, controller, ended: Promise.resolve() }
       running.set(root, task)
       const signal = window ? AbortSignal.any([controller.signal, window]) : controller.signal
-      const work = run(signal).finally(async () => {
-        running.delete(root)
-        await after?.()
-      })
+      const whole = async () => {
+        try {
+          return await run(signal)
+        } finally {
+          running.delete(root)
+          await after?.()
+        }
+      }
+      const work = whole()
       task.ended = work.catch(() => undefined)
       return work
     },
