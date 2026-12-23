@@ -16,8 +16,8 @@ import { reportIntervention, runningCase } from './interventions.mjs'
 import { explainLaunchFailure, profileOwners } from './profile-holder.mjs'
 import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
 import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
-import { restoreSeededProfile } from '../../../scripts/lib/e2e-profile.mjs'
-import { freeProfile, launchWithin, startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
+import { resetProfile } from '../../../scripts/lib/e2e-profile.mjs'
+import { freeProfile, launchWithin, startWithRetry, withExtraTime } from '../../../scripts/lib/e2e-start.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { selector } from './selector.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
@@ -42,36 +42,58 @@ const defaultTimeout = 10_000
 // ---------------------------------------------------------------------------
 // App und Fenster
 
-/** Zustand der laufenden App dieses Workers. `launchedAt`: wann das Gerüst sie gestartet hat. */
-/** @type {{ app: import('@playwright/test').ElectronApplication | undefined, current: import('@playwright/test').Page | undefined, launchedAt: number | undefined, stopLogs: () => void }} */
-const session = { app: undefined, current: undefined, launchedAt: undefined, stopLogs: () => {} }
+/**
+ * Zustand der laufenden App dieses Workers. `launchedAt`: wann das Gerüst sie gestartet hat. `child`: ihr Prozess;
+ * `app.process()` wirft, sobald nach einem Absturz die Verbindung fort ist.
+ */
+/** @type {{ app: import('@playwright/test').ElectronApplication | undefined, child: import('node:child_process').ChildProcess | undefined, current: import('@playwright/test').Page | undefined, launchedAt: number | undefined, stopLogs: () => void }} */
+const session = { app: undefined, child: undefined, current: undefined, launchedAt: undefined, stopLogs: () => {} }
 
 /**
- * Was ein zweiter Start höchstens kostet: das Ende des ersten, die Fristen für Prozess und Fenster und etwas Luft.
- * Der laufende Fall, Hook oder Aufbau des Workers bekommt sie dazu, sonst liefe seine Zeit mitten darin ab.
+ * Was ein Start höchstens kostet: zweimal die Fristen für Prozess und Fenster, dazwischen das Ende des ersten Prozesses.
+ * Der laufende Fall, Hook oder Aufbau des Workers bekommt es für die Dauer des Starts dazu (`withTime`).
  */
-const retryTime = 200_000
+const startTime = 300_000
+/** Ebenso das Ende nach einem Absturz: 20 s Warten, dann das harte Ende. */
+const crashTime = 80_000
+/** Die Frist für Aufbau und Abbau des Workers, ohne die Zeit eines Eingriffs. */
+const workerTime = process.platform === 'win32' ? 100_000 : 70_000
 
 /**
  * Startet Minimap; läuft der Start in die Frist, genau einmal neu (scripts/lib/e2e-start.mjs, testarchitektur/96).
+ * @param {() => void} keepTime wenn der Fall die Zeit des Starts dazubekommt
  * @param {Record<string, string>} [env]
  * @param {string[]} [args]
  */
-function launch(env = {}, args = []) {
+function launch(keepTime, env = {}, args = []) {
   return startWithRetry({
     ...hardEnd(() => session.app),
     start: () => startOnce(env, args),
     report: (message) => {
       reportIntervention(message)
-      grantTime(retryTime)
+      keepTime()
     }
   })
 }
 
-/** Gibt dem laufenden Fall, Hook oder Aufbau des Workers mehr Zeit. @param {number} ms */
-function grantTime(ms) {
+/**
+ * Gibt dem laufenden Fall, Hook oder Aufbau des Workers für `run` mehr Zeit (`withExtraTime`). `limit`: seine Frist,
+ * ohne Angabe die des Falls. Ein Fall, der schon in seine Frist lief, bekommt nichts mehr: Die Zeit ginge an seinen Abbau.
+ * @template T
+ * @param {number} extra
+ * @param {(keep: () => void) => Promise<T>} run
+ * @param {number} [limit]
+ * @returns {Promise<T>}
+ */
+function withTime(extra, run, limit) {
   const running = runningCase()
-  running?.setTimeout(running.timeout + ms)
+  const over = () => running?.status === 'timedOut'
+  if (!running?.timeout || over()) return run(() => {})
+  /** @param {number} ms */
+  const set = (ms) => {
+    if (!over()) running.setTimeout(ms)
+  }
+  return withExtraTime({ limit: limit ?? running.timeout, set }, extra, run)
 }
 
 /**
@@ -85,9 +107,9 @@ const hardEnd = (appOf) => ({
     const app = appOf()
     session.app = undefined
     session.current = undefined
-    if (!app) return
+    if (!app || !session.child) return
     session.stopLogs()
-    await killHard(app.process())
+    await killHard(session.child)
   },
   holders: () => profileOwners(profile),
   kill: async (/** @type {number[]} */ pids) => void (await Promise.all(pids.map(killTree))),
@@ -127,6 +149,7 @@ async function startOnce(env, args) {
     app.on('window', emulateFocus)
   }
   session.app = app
+  session.child = app.process()
   impactLaunched(app)
   await startTracing(app)
   await fixWindowSize(app)
@@ -256,13 +279,13 @@ export const launchedAt = () => session.launchedAt
  * @param {{ afterCrash?: boolean, afterExit?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
  */
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
-  if (afterCrash) await endCrashedApp()
+  if (afterCrash) await withTime(crashTime, endCrashedApp)
   if (afterExit) {
     const process = electronApp().process()
     await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
   }
   await shutdown().then(whileClosed)
-  await launch(env, args)
+  await withTime(startTime, (keepTime) => launch(keepTime, env, args))
 }
 
 /**
@@ -270,27 +293,36 @@ export async function restartApp({ afterCrash = false, afterExit = false, env = 
  * ihn das Gerüst hart, und der Fall geht weiter: Er prüft, was nach dem Absturz geschieht, und ob der Prozess an
  * `process.crash()` oder am harten Beenden stirbt, macht dafür keinen Unterschied. Beides kommt ohne Aufräumen der App.
  * Der Eingriff steht im Ergebnis des Laufs (testarchitektur/96).
+ * @param {() => void} keepTime
  */
-async function endCrashedApp() {
+async function endCrashedApp(keepTime) {
   const app = electronApp()
-  const child = app.process()
-  const ended = await waitUntil(() => hasEnded(child), { timeout: 20_000 }).catch(() => false)
+  const { child } = session
+  const ended = await waitUntil(() => !child || hasEnded(child), { timeout: 20_000 }).catch(() => false)
   if (ended) return
   reportIntervention('Der absichtlich abgestürzte Hauptprozess endete nicht binnen 20 s und wurde hart beendet.')
-  grantTime(60_000)
+  keepTime()
   if (!(await freeProfile(hardEnd(() => app))))
     throw new Error('Der absichtlich abgestürzte Hauptprozess ließ sich nicht beenden.')
 }
 
 /**
- * Nach einem gescheiterten Fall startet Playwright einen neuen Worker: Er beginnt mit dem Profil, wie die Stufe es
- * anlegte, damit kein Rest den nächsten Fall stört (scripts/lib/e2e-profile.mjs, testarchitektur/96).
+ * Startet die App eines Workers. Nach einem gescheiterten Fall startet Playwright einen neuen: Er beginnt mit dem Profil,
+ * wie die Stufe es anlegte, damit kein Rest den nächsten Fall stört (scripts/lib/e2e-profile.mjs, testarchitektur/96).
+ * @param {boolean} afterFailure
  */
-async function cleanProfileAfterFailure() {
-  await restoreSeededProfile(e2eRoot).catch((error) =>
-    reportIntervention(`Testprofil nach einem gescheiterten Fall nicht zurückgesetzt: ${error?.message ?? error}`)
+const launchForWorker = (afterFailure) =>
+  withTime(
+    startTime,
+    async (keepTime) => {
+      if (afterFailure) {
+        keepTime()
+        await resetProfile(e2eRoot, { ...hardEnd(() => session.app), report: reportIntervention })
+      }
+      await launch(keepTime)
+    },
+    workerTime
   )
-}
 
 /**
  * Führt `fn` im Hauptprozess aus. Nur für das Gerüst und den Treiber (`driver.mjs`);
@@ -613,14 +645,13 @@ export const test = base.extend(
       // oxlint-disable-next-line no-empty-pattern -- Playwright liest die Fixture-Abhängigkeiten aus dem Muster.
       async ({}, use, workerInfo) => {
         try {
-          if (workerInfo.workerIndex > 0) await cleanProfileAfterFailure()
-          await launch()
+          await launchForWorker(workerInfo.workerIndex > 0)
           await use(session)
         } finally {
           await shutdown()
         }
       },
-      { scope: 'worker', auto: true, timeout: process.platform === 'win32' ? 100_000 : 70_000 }
+      { scope: 'worker', auto: true, timeout: workerTime }
     ],
     // Je Fall: gesehene Texte (MINIMAP_E2E_SEEN, Feinschliff 23), die Fehler im Protokoll
     // (support/logged-errors.mjs) und bei einem Fehler ein Bild und der Trace (support/trace.mjs).

@@ -18,6 +18,11 @@ export type StartSteps<T> = EndSteps & {
 export declare function isStartTimeout(error: unknown): error is Error
 export declare function freeProfile(steps: EndSteps): Promise<boolean>
 export declare function startWithRetry<T>(steps: StartSteps<T>): Promise<T>
+export declare function withExtraTime<T>(
+  clock: { limit: number; set: (ms: number) => void; now?: () => number },
+  extra: number,
+  run: (keep: () => void) => Promise<T>
+): Promise<T>
 export declare function launchWithin<T>(
   launch: (timeout: number) => Promise<T>,
   timeout: number,
