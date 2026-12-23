@@ -35,21 +35,22 @@ Nicht enthalten: Work Items ändern oder anlegen; Pull Requests in Azure DevOps 
 
 ## Entwurf
 
-Vorschlag, noch nicht unabhängig geprüft.
+Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md) (vorgeschlagen) und [Was die az CLI liefert](../research/azure-devops-lesen/az-cli.md). Kein Aufruf wurde an einer echten Organisation geprüft (Entscheidung 9).
 
-**Gemessen am 23.12.2026** (Windows 11, az 2.85.0, Erweiterung `azure-devops` 1.0.3, ohne Zugriff auf ein Projekt):
+**Zugang** (A3, A7, A9). Port `AzureDevOps` unter `core.ports` der Erweiterung, Adapter `src/main/adapters/azure-cli/`. Der Port kennt nur benannte lesende Vorgänge. Der Adapter startet az ohne Shell aus festen Orten, unter Windows `python.exe -X utf8 -IBm azure.cli`, sonst `az`; Arbeitsordner ist der Nutzerordner, nie das Projekt. Immer dabei: `--org`, `--project` (wo es ihn gibt), `--detect false`, `--output json`, `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no`, Telemetrie aus. Zeitgrenze 90 s je Aufruf, höchstens zwei Aufrufe zugleich, Abbrechen beendet den Prozess. Bodys für `invoke` stehen in einer privaten Datei unter den App-Daten und werden danach gelöscht. Antworten liest Valibot. Gründe: `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied` (ein Grund, weil der Dienst beides nicht trennt), `timeout`, `cancelled`, `too-many`, `unavailable`.
 
-- `az.cmd` lässt sich aus Node ohne Shell nicht starten (`EINVAL`). Der Aufruf, den `az.cmd` selbst macht, `python.exe -IBm azure.cli …` aus demselben Installationsordner, funktioniert.
-- `az version` dauerte 2,5 bis 4,3 s, der erste Befehl der Erweiterung (`az repos pr list -h`) 27,5 s. Die Zeitgrenze von 25 s aus dem GitHub-Adapter reicht dafür nicht.
+**Verbindung** (A2). `.minimap/azure-devops/connection.json` mit `version`, `organization` und `project`, im Repository geteilt, ohne Konto und Geheimnis. Zeigt `origin` auf Azure Repos, sind beide Felder vorgeschlagen. Minimap schreibt die Datei erst nach einer gelungenen Probe am Projekt. Trennen löscht nur diese Datei; das Abbild bleibt liegen.
 
-**Aufbau** nach [Neue Kern-Erweiterung](../../../docs/howto/neue-kern-erweiterung.md) und `docs/howto/port-mit-adapter.md`:
+**Backlog** (A4, A10). Ein Abruf liest Zustände je Typ, dann IDs, dann Pakete zu 200. Er schreibt erst, wenn alles gelesen ist: je Work Item `.minimap/azure-devops/backlog/<id>.md` mit ID, Titel, Typ, Status, Kategorie, übergeordneter ID, Zuständig (nur Anzeigename), Iteration, Bereich, Adresse und Revision im Frontmatter, darunter Beschreibung und Abnahmekriterien. `backlog/index.json` hält Zeitpunkt, Verbindung und Prüfsumme je Datei. Grenze 5000 Work Items, darüber `too-many` statt eines stillen Teilstands.
 
-- Erweiterung `azure-devops` mit Daten, Haupt-Teil und Renderer-Teil; eigener Port und Adapter `src/main/adapters/azure-cli/`, der als einziger `az` startet: feste Installationsorte, keine Shell, `--output json`, `--only-show-errors`, `--detect false`, Organisation und Projekt immer ausdrücklich.
-- Der PR-Dienst bekommt statt des festen `GitHubClient` eine schmale lesende Schnittstelle je Anbieter (Liste, Details). GitHub bleibt der erste Anbieter, Azure DevOps kommt über die Erweiterung dazu. Schreibende Wege bleiben bei GitHub.
-- PR-Datensätze bekommen neben `github` ein Feld `azure`. `github` bleibt, wie es ist; eine Migration entfällt.
-- Je Work Item eine Datei `.minimap/azure-devops/backlog/<id>.md` mit Frontmatter (ID, Typ, Status, Zuständig, übergeordnetes Work Item, Iteration, Bereich, URL, Revision) und der Beschreibung als Markdown. Der Ordner ist ein Abbild: Der Abruf überschreibt ihn, eigene Notizen gehören nicht hinein. Das Board unter `.scratch/` bleibt unberührt.
+- Nicht mehr offene Work Items: Datei wird entfernt, der Verlauf steht in Git.
+- Von Hand geänderte Dateien (Prüfsumme weicht ab): Minimap nennt sie und fragt, bevor es sie überschreibt oder entfernt. Dateien ohne Eintrag im Index fasst es nie an.
+- HTML wird im Hauptprozess ohne neues Paket in einfaches Markdown gewandelt (Absätze, Überschriften, Listen, Links mit `http(s)`, Code, fett, kursiv; alles andere als Text). Bilder werden Links, nichts wird nachgeladen. Auch vorhandenes Markdown geht durch denselben Filter für rohes HTML. Eine Zeile über dem Text kennzeichnet den Inhalt als aus Azure DevOps übernommen.
+- Seite „Azure DevOps“ im Ribbon: Liste mit Hierarchie, Typ und Status als Wort, Filter, Stand mit Uhrzeit, „Abrufen“ und „Abbrechen“; ein Klick öffnet die Datei. Sie liest nur Dateien, geht also ohne Netz. Work Items mit einem Elternteil außerhalb der Liste stehen auf oberster Ebene.
 
-**Alternativen.** Ein Feld `remote` für alle Anbieter statt `azure` neben `github` wäre einheitlicher, verlangt aber eine Migration der Datensätze und der PR-Skills, die `github.*` lesen. Direkte HTTP-Aufrufe wären schneller als `az`, widersprechen aber A3.
+**Pull Requests** (A5, A7, A8). Fähigkeit `pull-request-source` mit `list` und `inspect`, beide asynchron. `PullRequest` bekommt ein Feld `azure` (Organisation, Projekt, Repository, Nummer, Adresse, Draft, Kopf, Autor); im Datensatz `.minimap/pull-requests/<id>.md` steht nichts Neues. Der PR-Dienst hält die Azure-Liste mit eigenem Zeitpunkt neben der von GitHub: Scheitert ein Anbieter, bleibt der Stand des anderen. Gezeigt werden die offenen PRs aller Repositories des Projekts und die letzten 200 abgeschlossenen. Ein lokaler PR gilt als verbunden, wenn `origin` zu Projekt und Repository passt und genau ein offener Azure-PR dieselbe Quelle und dasselbe Ziel hat. Den Diff liefert Git, wenn beide Commits lokal da sind; sonst steht dort „Diff nicht verfügbar“. Ist die Erweiterung aus, fehlen Azure-PRs in der Liste.
+
+**CI und Status** (A6). `inspect` liest Policies, Läufe zu `refs/pull/<id>/merge` und externe Status. Die Checks gelten als bestanden, wenn jede blockierende Policy `approved` oder `notApplicable` ist; fehlt eine Antwort, ist der Stand unbekannt, nie bestanden. Läufe zählen nur, wenn `sourceVersion` der aktuelle Merge-Commit ist, sonst heißen sie „veraltet“.
 
 **Verhältnis zu [#324](https://github.com/MichaelKayos/Minimap/pull/324)** (gelesen am 23.12.2026, Stand `a31a62090`, offen, kein Draft). Das GitHub-Kontrollzentrum ist dort eine dünne Erweiterung mit `uses: ['pull-requests']`: keine eigenen Routen, alles läuft über den PR-Dienst und `GitHubClient`. Für Azure DevOps folgt daraus:
 
@@ -59,14 +60,9 @@ Vorschlag, noch nicht unabhängig geprüft.
 - Nicht wiederverwenden: `pull-requests.workflows` (`src/shared/pr-actions.ts`) verlangt `besitzer/repository` und kennt Protokolle und Wiederholen von GitHub Actions. Pipeline-Läufe bekommen eine eigene lesende Anfrage der Erweiterung.
 - Verbindung und Backlog berühren #324 nur in den Listen der Erweiterungen und im Zusammenbau.
 
-**Merge-Schutz.** `pr-git.ts` und `finishMerge` in `src/main/pull-requests/index.ts` behandeln einen PR ohne `github` als rein lokal und erlauben den lokalen Merge. Ein mit Azure DevOps verbundener PR braucht dort im Hauptprozess eine Sperre (A7).
+**Merge-Schutz** (A7). `pr-git.ts` und `finishMerge` in `src/main/pull-requests/index.ts` behandeln einen PR ohne `github` als rein lokal und erlauben den lokalen Merge. Für einen PR mit `azure` lehnt der Hauptprozess Push, Veröffentlichen, Merge, Koppeln und Kommentieren mit `unsupported` ab, gleich was die Oberfläche schickt.
 
-**Risiken** (am echten Dienst ungeprüft, siehe Entscheidung 9):
-
-- Liefert `az boards query` alle nötigen Felder und mehr als eine Seite, auch die Hierarchie? Der Befehl kann nur flache Abfragen.
-- Welche Rohwerte liefern Policies und Läufe, und wie bilden sie sich auf die Wörter der PR-Ansicht ab?
-- Beschreibungen kommen als HTML oder Markdown. Die Umwandlung muss fremden Inhalt unschädlich machen.
-- Installationsorte unter macOS und Linux.
+**Alternativen.** Ein Feld `azure` im Datensatz (erster Vorschlag): entfällt, weil sich die Verbindung ableiten lässt ([ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)). `az boards query`: kappt still bei etwa 1000. Weitere in ADR 0050.
 
 ## Entscheidungen
 

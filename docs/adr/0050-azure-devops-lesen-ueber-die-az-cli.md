@@ -1,0 +1,26 @@
+# Azure DevOps lesen über die az CLI
+
+23. Dezember 2026 · Vorgeschlagen, Annahme durch den Nutzer mit Gate G5. Plan: [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md), Belege: [Was die az CLI liefert](../../.scratch/azure-devops/research/azure-devops-lesen/az-cli.md). Die Nummern bis 0049 sind auf anderen Zweigen vergeben.
+
+**Ausgangslage.** Minimap kennt als entfernten Dienst nur GitHub, über `gh` mit der Anmeldung der Person ([ADR 0021](0021-chat-git-und-github.md)). Backlog, Pull Requests und CI eines Azure-DevOps-Projekts sollen dazukommen, zuerst nur lesend.
+
+**Entscheidung.**
+
+- **Nur az, nur mit der Anmeldung der Person.** Ein Adapter startet `az` ohne Shell aus festen Installationsorten. Minimap speichert kein Token, meldet nicht an und installiert nichts; die Selbstinstallation von Erweiterungen ist für den Prozess abgeschaltet.
+- **Eine feste Liste lesender Aufrufe.** Der Port bietet Vorgänge wie „offene Work Items“, keinen freien Aufruf. `az devops invoke` mit POST kommt nur für `wiql` und `workItemsBatch` vor, die lesen.
+- **Das Backlog im Repository ist ein Abbild.** Die Wahrheit liegt in Azure DevOps. Ein Abruf schreibt nur auf Klick und nur Dateien, die er selbst angelegt hat.
+- **Pull Requests über eine Fähigkeit.** Der Kern erklärt die Fähigkeit `pull-request-source` (Haupt, viele Anbieter, nur Kern). Die Erweiterung `azure-devops` bietet sie an, die PR-Erweiterung fragt sie; keine importiert die andere. GitHub bleibt, wo es ist.
+
+**Warum.** Wer az nutzt, ist schon angemeldet, und die Regeln der Organisation gelten weiter. Die feste Liste macht „nur lesend“ prüfbar statt versprochen. Über die Fähigkeit lässt sich Azure DevOps abschalten und entfernen, ohne die PR-Erweiterung zu ändern.
+
+**Verworfen.**
+
+- **REST direkt mit eigenem Token:** schneller, aber Minimap müsste ein Geheimnis verwalten.
+- **GitHub gleich mit auf die Fähigkeit umbauen:** größerer Umbau an schreibenden Wegen ohne Nutzen für dieses Inkrement.
+- **Work Items als Tickets unter `.scratch/`:** Das Board würde sie ändern, und Azure DevOps wüsste nichts davon.
+
+**Folgen.**
+
+- Abrufe dauern Sekunden bis etwa eine halbe Minute; sie laufen auf Klick, sind abbrechbar und zeigen den letzten Stand mit Uhrzeit.
+- Inhalte fremder Work Items liegen im Repository und werden von Agenten gelesen. Sie sind als fremde Daten gekennzeichnet; vor dem ersten Abruf fragt Minimap nach.
+- Schreiben nach Azure DevOps braucht eine eigene Entscheidung.
