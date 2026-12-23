@@ -18,7 +18,7 @@ it('startet den zusammengesetzten Aufruf über den Port, mit Zusatzvariablen und
   })
   const stdout = vi.fn()
   const overrides = { env: [{ name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128' }] }
-  const result = await createCliCalls(pipeOnly(spawn)).start('claude.chat', { ...request, overrides }, options, stdout)
+  const result = await createCliCalls(pipeOnly(spawn), () => overrides).start('claude.chat', request, options, stdout)
   expect(result).toEqual({ exitCode: 0, stderr: '' })
   expect(stdout).toHaveBeenCalledWith('ausgabe')
   const [plan, given] = spawn.mock.calls[0]!
@@ -30,8 +30,8 @@ it('startet den zusammengesetzten Aufruf über den Port, mit Zusatzvariablen und
 it('gibt den Grund der Zusammensetzung zurück und startet dann nichts', async () => {
   const spawn = vi.fn<AgentCli['spawn']>()
   const calls = createCliCalls(pipeOnly(spawn))
-  const locked = { ...request, overrides: { env: [{ name: 'MINIMAP_AGENT_TOKEN', value: 'mma_x' }] } }
-  expect(await calls.start('claude.chat', locked, options, () => {})).toEqual({ reason: 'flag-locked' })
+  const locked = createCliCalls(pipeOnly(spawn), () => ({ env: [{ name: 'MINIMAP_AGENT_TOKEN', value: 'mma_x' }] }))
+  expect(await locked.start('claude.chat', request, options, () => {})).toEqual({ reason: 'flag-locked' })
   expect(await calls.start('codex.chat', request, options, () => {})).toEqual({ reason: 'path-unsupported' })
   expect(spawn).not.toHaveBeenCalled()
 })

@@ -20,15 +20,7 @@ import { isProgramProvider } from '../../shared/cli-calls/overrides'
 import { withProfileSource } from '../../shared/cli-calls/profile-overrides'
 import { CLI_PROVIDERS, type ProgramProvider } from '../../shared/cli-calls/providers'
 import { withGitTemplate, type ReadBranches } from '../../shared/cli-calls/template'
-import type {
-  CallPath,
-  CallPlan,
-  CallRequest,
-  CallValues,
-  PathOverrides,
-  ProfileId,
-  StoredOverrides
-} from '../../shared/cli-calls/types'
+import type { CallPath, CallPlan, PerCall, PathOverrides, StoredOverrides } from '../../shared/cli-calls/types'
 import type { Refused } from '../../shared/file-problem'
 import type { CallPrograms, CliCalls, ProgramReason } from '../ports/agent-cli'
 import type { HostPlatform } from '../ports/host-platform'
@@ -46,20 +38,6 @@ interface PreparationParts {
   platform?: CallPlatform | undefined
 }
 
-/** Die gespeicherten Abweichungen, darüber die des Aufrufs; die Abbildung je Profil Wert für Wert. */
-function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverrides {
-  if (!given) return own
-  const profiles: Partial<Record<ProfileId, CallValues>> = { ...own.profiles }
-  for (const [id, values] of Object.entries(given.profiles ?? {}) as [ProfileId, CallValues][])
-    profiles[id] = { ...profiles[id], ...values }
-  return {
-    entries: { ...own.entries, ...given.entries },
-    extra: [...(own.extra ?? []), ...(given.extra ?? [])],
-    env: [...(own.env ?? []), ...(given.env ?? [])],
-    profiles
-  }
-}
-
 /** Die Plattform löst Programm und Grundumgebung beim Start zusammen auf (Claude, ADR 0007). */
 const byPlatform = (provider: ProgramProvider) => CLI_PROVIDERS[provider].program.search === 'platform'
 
@@ -74,11 +52,10 @@ export function callPreparation({
   // Die Abweichungen der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44).
   const stored: StoredOverrides = (path) => withProfileSource(path, given)
 
-  /** Der Aufruf mit Abweichungen, Kontext der Vorlagenvariablen und der Hilfe, wenn er Zusatzargumente hat (Q9). */
-  async function completed(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
-    const own = { ...given, overrides: merged(stored(path), given.overrides) }
-    const request = await withGitTemplate(path, own, cwd, branches)
-    if (request.help !== undefined || !request.overrides?.extra?.length || cliCallPath(path)?.unchecked) return request
+  /** Der Aufruf mit dem Kontext der Vorlagenvariablen und der Hilfe, wenn der Weg Zusatzargumente hat (Q9). */
+  async function completed(path: string, given: PerCall, overrides: PathOverrides, cwd: string | undefined) {
+    const request = await withGitTemplate(path, given, overrides, cwd, branches)
+    if (request.help !== undefined || !overrides.extra?.length || cliCallPath(path)?.unchecked) return request
     const help = await programs.help(path).catch(() => undefined)
     return help === undefined ? request : { ...request, help }
   }
@@ -101,7 +78,8 @@ export function callPreparation({
     overrides: stored,
     async prepare(path, given, cwd) {
       if (!cliCallPath(path)) return { reason: 'path-unsupported' }
-      const { overrides = {}, ...perCall } = await completed(path, given, cwd)
+      const overrides = stored(path)
+      const perCall = await completed(path, given, overrides, cwd)
       const system = platform && platform.id + '-' + process.arch
       const plan = composeCall(path, overrides, { ...perCall, ...(system && { system }) })
       if ('reason' in plan) return plan

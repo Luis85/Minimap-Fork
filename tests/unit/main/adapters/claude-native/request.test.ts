@@ -84,19 +84,6 @@ it.each(['read-only', 'approval'])('begrenzt Werkzeuge, Ordner und Rückkanal im
   expect(claudeInput(input({ config: { ...config, profile } }))).toBeDefined()
 })
 
-it.each(['read-only', 'full'])(
-  'setzt --safe-mode nur mit der Option, die übrige Abschirmung bleibt im Profil %s (agenten-zugriff/11)',
-  (profile) => {
-    const turn = input({ config: { ...config, profile } })
-    expect(printArgs(turn, false)).not.toContain('--safe-mode')
-    const safe = printArgs(turn, false, false, { safeMode: true })
-    expect(safe.filter((arg) => arg === '--safe-mode')).toHaveLength(1)
-    expect(safe).toEqual(expect.arrayContaining(['--strict-mcp-config', '--setting-sources']))
-    expect(flag(safe, '--setting-sources')).toBe('')
-    expect(printArgs(turn, false, true)).not.toContain('--safe-mode')
-  }
-)
-
 it('gibt den Server minimap nur mit Befehl, ohne Token, und erlaubt nur seine Werkzeuge (agenten-zugriff/11)', () => {
   const server = {
     command: 'C:\\Minimap\\Minimap.exe',

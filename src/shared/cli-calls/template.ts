@@ -20,7 +20,7 @@ import { cliCallPath } from './catalog'
 import { CLI_PROVIDERS } from './providers'
 import { substitute } from '../template-variables/substitute'
 import type { TemplateContext } from '../template-variables/types'
-import type { CallPath, CallRequest, CallValues, CliCallReason, PathOverrides } from './types'
+import type { CallPath, CallValues, CliCallReason, PathOverrides, PerCall } from './types'
 import { textValue } from './values'
 
 /** Die Variablen eines Wegs einer Session: alle acht mit `uses` `cli`. */
@@ -179,8 +179,8 @@ const callNeedsGit = (pathId: string, overrides: PathOverrides, context: Templat
 export type ReadBranches = (cwd: string) => Promise<{ branch: string; base: string } | undefined>
 
 /** Der Aufruf mit dem Kontext seiner Vorlagenvariablen, wenn seine Zusätze welche nennen (Q26); ohne Git. */
-export function withCallTemplate(request: CallRequest, cwd: string | undefined): CallRequest {
-  if (!overridesNeedTemplate(request.overrides ?? {})) return request
+export function withCallTemplate(request: PerCall, overrides: PathOverrides, cwd: string | undefined): PerCall {
+  if (!overridesNeedTemplate(overrides)) return request
   return { ...request, template: callTemplate(request.template, cwd) }
 }
 
@@ -191,13 +191,14 @@ export function withCallTemplate(request: CallRequest, cwd: string | undefined):
  */
 export async function withGitTemplate(
   path: string,
-  given: CallRequest,
+  given: PerCall,
+  overrides: PathOverrides,
   cwd: string | undefined,
   branches: ReadBranches | undefined
-): Promise<CallRequest> {
-  const request = withCallTemplate(given, cwd)
+): Promise<PerCall> {
+  const request = withCallTemplate(given, overrides, cwd)
   const { template } = request
-  if (!template || !cwd || !branches || !callNeedsGit(path, request.overrides ?? {}, template)) return request
+  if (!template || !cwd || !branches || !callNeedsGit(path, overrides, template)) return request
   const git = await branches(cwd).catch(() => undefined)
   return git ? { ...request, template: { ...template, git } } : request
 }

@@ -9,7 +9,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/providers'
 import type {
   CallPlan,
-  CallRequest,
+  PerCall,
   CallValues,
   ChosenProfile,
   CliCallReason,
@@ -170,19 +170,19 @@ export interface CliCalls {
    * Prüfung gegen die Hilfe, Zusammensetzen, Programm und Umgebung; oder der Grund, aus dem nichts startet. Für die
    * Adapter, die selbst starten; `start` und `run` gehen über dieselbe Vorbereitung.
    */
-  prepare(path: string, request: CallRequest, cwd?: string): Promise<PreparedCall | Refused<CliCallReason>>
+  prepare(path: string, request: PerCall, cwd?: string): Promise<PreparedCall | Refused<CliCallReason>>
   /**
    * Bereitet den Aufruf vor und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
    * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
    */
   start(
     path: string,
-    request: CallRequest,
+    request: PerCall,
     options: AgentCliOptions,
     stdout: (text: string) => void
   ): Promise<AgentCliResult | Refused<CliCallReason>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
-  run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
+  run(path: string, request: PerCall, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /** Der Befehl für die PTY aus einem vorbereiteten Aufruf eines Wegs `terminal`; ohne Warten. */
   terminal(plan: PreparedCall): TerminalCommand | Refused<CliCallReason>
 }

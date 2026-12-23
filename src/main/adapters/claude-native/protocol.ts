@@ -1,6 +1,5 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { Probes } from './access'
-import { CLAUDE_SAFE_MODE } from '../../../shared/cli-calls/claude'
 import { untilAborted } from '../../../shared/util/until-aborted'
 import type { ProgramVersion } from '../../ports/agent-cli'
 import { requiredFlags } from '../../../shared/cli-calls/compose'
@@ -33,12 +32,10 @@ export function unattendedModes(help: string): ClaudeModes {
  * (cli-aufrufe/02, 08): ein entferntes Flag wird nicht verlangt, `--safe-mode` nur, wenn der Weg ihn mit `safe-mode`
  * setzt (Q29); die werkzeuglose Prüfung dazu `--no-session-persistence`.
  */
-function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean, print: Probes) {
+function qualifiedFlags(help: string, sealed: boolean, print: Probes) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
   const path = sealed ? 'claude.sealed-review' : 'claude.chat'
-  const own = print.overrides?.(path) ?? {}
-  const overrides = safeMode ? { ...own, entries: { ...own.entries, ...CLAUDE_SAFE_MODE.entries } } : own
-  const needed = requiredFlags(path, overrides)
+  const needed = requiredFlags(path, print.overrides?.(path) ?? {})
   return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
@@ -54,10 +51,9 @@ export async function inspectClaude(
   print: Probes | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
-  sealed = false,
-  safeMode = false
+  sealed = false
 ): Promise<RuntimeReport> {
-  const { version, protocol, reason } = await probeClaude(print, available, signal, sealed, safeMode)
+  const { version, protocol, reason } = await probeClaude(print, available, signal, sealed)
   return { version, protocol, reason }
 }
 
@@ -66,8 +62,7 @@ export async function probeClaude(
   print: Probes | undefined,
   available: () => Promise<boolean>,
   signal: AbortSignal,
-  sealed = false,
-  safeMode = false
+  sealed = false
 ): Promise<ClaudeRuntime> {
   const blocked = (...args: Parameters<typeof blockedRuntime>) => ({
     ...blockedRuntime(...args),
@@ -90,7 +85,7 @@ export async function probeClaude(
     const help = await untilAborted(print.programs.help(path), signal, undefined)
     if (signal.aborted) return blocked('canceled')
     if (help === undefined) return blocked('unavailable', version)
-    if (!qualifiedFlags(help, sealed, safeMode, print)) return blocked('incompatible', version)
+    if (!qualifiedFlags(help, sealed, print)) return blocked('incompatible', version)
     const interactions = /--allowedTools\b/.test(help)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help), interactions }
   } catch {

@@ -85,7 +85,7 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
     ['für die Basis in einer Zusatzvariable', { env: [{ name: 'B', value: '{{base}}' }] }, 1]
   ])('liest Git nur, wenn die Zusätze es brauchen: %s', async (_name, overrides, reads) => {
     const branches = vi.fn(async () => ({ branch: 'b', base: 'main' }))
-    const { template } = await withGitTemplate('claude.chat', { values, input, overrides }, '/projekt', branches)
+    const { template } = await withGitTemplate('claude.chat', { values, input }, overrides, '/projekt', branches)
     expect(branches).toHaveBeenCalledTimes(reads)
     expect(template?.git).toEqual(reads ? { branch: 'b', base: 'main' } : undefined)
   })

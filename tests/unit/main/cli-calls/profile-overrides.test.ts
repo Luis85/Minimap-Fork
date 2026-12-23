@@ -179,17 +179,6 @@ describe('Wirkung auf den nächsten Start (cli-aufrufe/29)', () => {
     await calls.start('claude.chat', chat('read-only'), options, () => {})
     expect(modeOf(spawn.mock.calls[2]![0].args)).toBe('default')
   })
-
-  it('auch mit eigenen Abweichungen des Aufrufs', async () => {
-    const overrides = service()
-    overrides.set('claude.chat', mode('dontAsk'))
-    const spawn = vi.fn<AgentCli['spawn']>(async () => ({ exitCode: 0, stderr: '' }))
-    const calls = createCliCalls(pipeOnly(spawn), (path) => overrides.of(path))
-    expect(calls.profile('claude.chat', { id: 'workspace' })?.['permission-mode']).toEqual({ value: 'dontAsk' })
-    const own = { ...chat('workspace'), overrides: { entries: { 'no-chrome': 'absent' } } } as const
-    await calls.start('claude.chat', own, options, () => {})
-    expect(modeOf(spawn.mock.calls[0]![0].args)).toBe('dontAsk')
-  })
 })
 
 describe('Dialogstart folgt dem Terminalprofil (Q44)', () => {

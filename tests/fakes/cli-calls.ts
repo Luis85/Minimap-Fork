@@ -6,7 +6,7 @@ import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli, CallPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import type { CallRequest, StoredOverrides } from '@src/shared/cli-calls/types'
+import type { PerCall, StoredOverrides } from '@src/shared/cli-calls/types'
 import type { TerminalCall } from '@src/shared/claude/claude-cli'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { claudePrograms } from './programs'
@@ -21,18 +21,15 @@ export const cliCallsOn = (
 /** Mit `identity` der Stand des Programms, etwa wenn ein Test es austauscht (cli-aufrufe/49). */
 export const cliCallsOver = (
   printClaude: NonNullable<ClaudeProcess['printClaude']>,
-  identity?: () => string
+  identity?: () => string,
+  stored?: StoredOverrides
 ): CliCalls =>
-  cliCallsOn(
-    { printClaude },
-    undefined,
-    claudePrograms({ printClaude }, undefined, identity && (async () => identity()))
-  )
+  cliCallsOn({ printClaude }, stored, claudePrograms({ printClaude }, stored, identity && (async () => identity())))
 
 /** Der Befehl der PTY für einen Aufruf, wie Start und Anhängen ihn bekommen: vorbereitet, dann als Befehl (cli-aufrufe/52). */
 export async function terminalCommand(
   calls: Pick<CliCalls, 'prepare' | 'terminal'>,
-  call: CallRequest,
+  call: PerCall,
   cwd?: string
 ): Promise<ReturnType<CliCalls['terminal']>> {
   const prepared = await calls.prepare('claude.terminal', call, cwd)

@@ -1,6 +1,6 @@
 import { announcedCopy, attachIdFrom, backgroundedAttachId } from '../../../shared/claude/claude-cli'
 import { respawnModes } from '../../../shared/cli-calls/claude-runs'
-import { isCallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
+import { isCallRefusal, type PerCall } from '../../../shared/cli-calls/types'
 import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
@@ -14,7 +14,7 @@ export function createBackgroundTurns(
   policy: ClaudeTurnSettings
 ): BackgroundTurnControl {
   async function run(
-    request: CallRequest,
+    request: PerCall,
     cwd: string,
     guard?: () => Promise<boolean>
   ): Promise<BackgroundTurnResult<string>> {

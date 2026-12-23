@@ -4,7 +4,7 @@ import { claudeQuota } from '@src/main/adapters/quota/claude'
 import { noPrograms } from '@tests/fakes/programs'
 import type { LocateProgram } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE } from '@tests/fakes/safe-mode'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', async () => {

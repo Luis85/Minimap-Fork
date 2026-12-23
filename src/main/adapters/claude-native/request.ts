@@ -7,9 +7,9 @@ import { imageKindOf, readPromptInput, type PromptInput } from '../../../shared/
 import { INTERACTIONS_SERVER, type InteractionsMcpServers } from '../../../shared/interactions/mcp'
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
-import { CLAUDE_SAFE_MODE, claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
+import { claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
 import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
-import { isCliCallRefusal, stopReasonOf, type CallRequest, type CliCallStop } from '../../../shared/cli-calls/types'
+import { isCliCallRefusal, stopReasonOf, type PerCall, type CliCallStop } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { AgentCliOptions, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 
@@ -77,14 +77,10 @@ interface TurnServers {
   interactions?: { servers: InteractionsMcpServers } | undefined
   /**
    * Der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11); seine Werkzeuge ohne Rückfrage, denn
-   * ob sie etwas dürfen, entscheidet das Tor.
+   * ob sie etwas dürfen, entscheidet das Tor. Im abgesicherten Modus gibt der Aufrufer keinen: `--safe-mode` nähme
+   * ihn aus `--mcp-config`.
    */
   server?: SessionServerCommand | undefined
-  /**
-   * `safe-mode` aus `cli-calls.json` (cli-aufrufe/08) setzt `--safe-mode`; er nimmt auch `minimap` aus `--mcp-config`,
-   * darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
-   */
-  safeMode?: boolean | undefined
 }
 
 /**
@@ -101,23 +97,22 @@ export function serversRequest(servers: InteractionsMcpServers): string {
  * Weg und Werte eines Turns (`sealed`: die werkzeuglose Prüfung, nie mit `minimap-interactions` oder `minimap`); die
  * Argumente setzt der Startdienst aus dem Aufrufkatalog zusammen (cli-aufrufe/02). Mit `interactions` bekommt der
  * Lauf genau die Werkzeuge von `minimap-interactions` (`--allowedTools`) und den Server als erste Zeile der Eingabe
- * (`serversRequest`). Die übrigen Abweichungen legt der Startdienst darüber.
+ * (`serversRequest`). Die Abweichungen, auch `--safe-mode`, legt der Startdienst darüber.
  */
 export function printCall(
   start: NativeStart,
   resume: boolean,
   sealed = false,
-  { interactions, server, safeMode = false }: TurnServers = {},
+  { interactions, server }: TurnServers = {},
   input: ComposedInput = { kind: 'stream-json', value: '' }
-): { path: string; request: CallRequest } {
+): { path: string; request: PerCall } {
   const servers = sealed ? undefined : interactions?.servers
   return {
     path: sealed ? 'claude.sealed-review' : 'claude.chat',
     request: {
       values: claudePrintValues(start, resume, sealed, { server, interactions: !!servers }),
       ...(!sealed && { profile: claudeChatProfile(start.config) }),
-      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input,
-      ...(safeMode && { overrides: CLAUDE_SAFE_MODE })
+      input: servers ? { ...input, value: serversRequest(servers) + input.value } : input
     }
   }
 }

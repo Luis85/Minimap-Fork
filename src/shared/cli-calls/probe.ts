@@ -25,6 +25,6 @@ export function composeProbe(
   const calls = cliCallPath(probe)?.calls ?? 'single'
   const values = calls === 'single' ? undefined : calls.find((item) => item.call === call)?.values
   if (!values) return { reason: 'path-unsupported' }
-  const request = withCallTemplate({ values, overrides, ...(env && { env }) }, undefined)
+  const request = withCallTemplate({ values, ...(env && { env }) }, overrides, undefined)
   return composeCall(probe, overrides, request)
 }

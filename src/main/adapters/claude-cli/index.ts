@@ -15,7 +15,7 @@ import {
 } from '../../../shared/claude/claude-cli'
 import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE } from '../../../shared/autopilot/autopilot-profile'
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
-import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
+import type { PerCall, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { SessionResult } from '../../ports/agent-provider'
@@ -119,7 +119,7 @@ function startUnattended(
 /** Führt ein `claude --bg …` aus und liest die kurze ID der Session. `name` nennt den Befehl in der Fehlermeldung. */
 async function runInBackground(
   calls: Calls,
-  request: CallRequest,
+  request: PerCall,
   cwd: string,
   name: string,
   worktree?: Readonly<Record<string, string>>,

@@ -222,7 +222,7 @@ export type ProfileOverrides = Readonly<Partial<Record<ProfileKey, CallValues>>>
 /** Die gespeicherten Abweichungen eines Wegs, wie der Startdienst sie je Start fragt. */
 export type StoredOverrides = (pathId: string) => PathOverrides
 
-/** Was je Aufruf dazukommt. */
+/** Was je Aufruf dazukommt: Das gibt ein Anbieter dem Startdienst. */
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
@@ -255,9 +255,4 @@ export interface CallPlan {
   readonly stdin: string
   /** Die Einträge `rpc` mit Wert als JSON-Text, nur lesend (Codex, Q7); fehlt bei Wegen ohne solche Einträge. */
   readonly rpc?: Readonly<Record<string, string>>
-}
-
-/** Was ein Anbieter dem Startdienst je Aufruf gibt. */
-export interface CallRequest extends PerCall {
-  readonly overrides?: PathOverrides
 }

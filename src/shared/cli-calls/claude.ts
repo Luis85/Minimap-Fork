@@ -8,7 +8,7 @@ import { claudeSessionServerConfig, SESSION_SERVER_TOOLS, type SessionServerComm
 import { INTERACTION_TOOL_NAMES } from '../interactions/mcp'
 import type { NativeStart } from '../sessions/native-provider'
 import { CLAUDE_CHAT_PROFILES, CLAUDE_MODES } from './profiles'
-import type { CallEntry, CallPath, CallValues, ChosenProfile, PathOverrides } from './types'
+import type { CallEntry, CallPath, CallValues, ChosenProfile } from './types'
 import { jsonValue as json } from './values'
 
 /**
@@ -194,13 +194,6 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
     entries: claudePrintEntries(true)
   }
 ]
-
-/**
- * `--safe-mode` als Abweichung (cli-aufrufe/08): Er steht in `cli-calls.json` als `safe-mode` von Chat, Prüfung,
- * Proben und Kontingent (`CLAUDE_SAFE_MODE_PATHS`, Q29); damit verlangt die Probe ihn in `--help`, und ein Turn
- * bekommt den Server `minimap` nicht (agenten-zugriff/11).
- */
-export const CLAUDE_SAFE_MODE: PathOverrides = { entries: { 'safe-mode': 'present' } }
 
 /**
  * Die Werte je Aufruf von Chat und Prüfung (`sealed`). `server`: der Server `minimap` der Agenten-API für diesen Turn

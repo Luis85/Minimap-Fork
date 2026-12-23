@@ -19,7 +19,7 @@ import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { inheritance } from '@src/shared/cli-calls/environment'
 import { previewCall } from '@src/shared/cli-calls/preview'
 import { previewTemplate } from '@src/shared/cli-calls/template'
-import type { CallEntry, CallPath, CallPlan, CallRequest, CallValues, PathOverrides } from '@src/shared/cli-calls/types'
+import type { CallEntry, CallPath, CallPlan, PerCall, CallValues, PathOverrides } from '@src/shared/cli-calls/types'
 import { processLanguage } from '@src/shared/i18n/current'
 import { isoDay } from '@src/shared/template-variables/app'
 import { environmentContext } from '@src/shared/template-variables/environment'
@@ -47,9 +47,9 @@ function placeholderValues(path: CallPath): CallValues {
   )
 }
 
-function requestOf(path: CallPath, overrides: PathOverrides): CallRequest {
+function requestOf(path: CallPath): PerCall {
   const input = path.input && { kind: path.input, value: '<prompt>', schema: '<schema>' }
-  return { values: placeholderValues(path), ...(input && { input }), overrides }
+  return { values: placeholderValues(path), ...(input && { input }) }
 }
 
 /** Ein Port, der den Aufruf festhält, statt zu starten. */
@@ -66,11 +66,11 @@ async function viaService(path: CallPath, overrides: PathOverrides): Promise<Com
   const plans: CallPlan[] = []
   const calls = createCliCalls(
     capturing(plans),
-    () => ({}),
+    () => overrides,
     branches,
     programsOver({ find: async () => ({ file: '/bin/cli' }) })
   )
-  const request = requestOf(path, overrides)
+  const request = requestOf(path)
   const options = { cwd, deadline: Date.now() + 1000, signal: new AbortController().signal }
   const viaRun = path.mode === 'run' && typeof inheritance(path.id) !== 'object'
   const result =
@@ -87,7 +87,7 @@ async function viaService(path: CallPath, overrides: PathOverrides): Promise<Com
 async function viaCodex(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   const [id = 'linux'] = (path.systems?.[0] ?? 'linux-x64').split('-') as [PlatformId]
   // Ohne lesbare Hilfe gilt „nicht prüfbar“.
-  return codexCalls({ id, branches }).prepare(path.id, requestOf(path, overrides), cwd)
+  return codexCalls({ id, branches, stored: () => overrides }).prepare(path.id, requestOf(path), cwd)
 }
 
 async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promise<Composed> {

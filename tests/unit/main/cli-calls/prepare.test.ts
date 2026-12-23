@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { callPreparation, createCliCalls, noPrograms } from '@src/main/cli-calls'
 import type { CallPrograms, PreparedCall } from '@src/main/ports/agent-cli'
-import type { CallRequest, StoredOverrides } from '@src/shared/cli-calls/types'
+import type { PerCall, StoredOverrides } from '@src/shared/cli-calls/types'
 
 // `codex.chat` gibt es nur auf Windows x64; der Lauf der Tests darf auf jedem Rechner stattfinden.
 beforeEach(() => void vi.stubGlobal('process', Object.create(process, { arch: { value: 'x64' } })))
@@ -26,13 +26,13 @@ const service = (stored?: StoredOverrides, search: Partial<CallPrograms> = {}, o
   callPreparation({ stored, programs: { ...programs, ...search }, platform: on })
 
 const prompt = { kind: 'argument', value: 'Text' } as const
-const calls: Readonly<Record<string, CallRequest>> = {
+const calls: Readonly<Record<string, PerCall>> = {
   'codex.terminal': { values: {}, input: prompt },
   'codex.quota': { values: {}, input: { kind: 'rpc-items', value: '' } },
   'antigravity.terminal': { values: {}, input: prompt },
   'antigravity.quota': { values: {} }
 }
-async function ready(path: string, request: CallRequest, own = service()): Promise<PreparedCall> {
+async function ready(path: string, request: PerCall, own = service()): Promise<PreparedCall> {
   const prepared = await own.prepare(path, request, '/projekt')
   if ('reason' in prepared) throw new Error(prepared.reason)
   return prepared
@@ -47,7 +47,7 @@ describe('Grundumgebung', () => {
   })
 
   it('der App Server von Codex erbt daraus nur seine Liste', async () => {
-    const values = { ...calls['codex.quota'], env: { CODEX_HOME: '/profil', ACCESS_TOKEN: 't' } } as CallRequest
+    const values = { ...calls['codex.quota'], env: { CODEX_HOME: '/profil', ACCESS_TOKEN: 't' } } as PerCall
     const { environment } = await ready('codex.chat', values)
     expect(environment).toMatchObject({ PATH: '/login/bin', CODEX_HOME: '/profil', ACCESS_TOKEN: 't' })
     expect(environment).not.toHaveProperty('ORT')
@@ -69,7 +69,7 @@ describe('Vorrang der Umgebung im Terminal', () => {
   const own = [{ name: 'ORT', value: 'nutzer' }]
 
   it('agy: Plattform, Worktree, Zusatzvariablen des Nutzers', async () => {
-    const call = { ...calls['antigravity.terminal'], worktree } as CallRequest
+    const call = { ...calls['antigravity.terminal'], worktree } as PerCall
     expect((await ready('antigravity.terminal', call)).environment).toMatchObject({ ORT: 'worktree', HOME: LOGIN.HOME })
     const prepared = await ready(
       'antigravity.terminal',
@@ -90,7 +90,7 @@ describe('Vorrang der Umgebung im Terminal', () => {
   })
 
   it('keine der beiden verdeckt eine Protokollvariable', async () => {
-    const call = { ...calls['codex.quota'], env: { CODEX_HOME: '/p', ACCESS_TOKEN: 't' } } as CallRequest
+    const call = { ...calls['codex.quota'], env: { CODEX_HOME: '/p', ACCESS_TOKEN: 't' } } as PerCall
     const { environment } = await ready('codex.chat', { ...call, worktree: { CODEX_HOME: '/fremd' } })
     expect(environment).toMatchObject({ CODEX_HOME: '/p' })
     const locked = service(() => ({ env: [{ name: 'CODEX_HOME', value: '/fremd' }] }))

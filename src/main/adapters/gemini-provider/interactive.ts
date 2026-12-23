@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalCall, antigravityTerminalInput } from '../../../shared/cli-calls/antigravity'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
-import { stopReasonOf, type CallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
+import { stopReasonOf, type CallRefusal, type PerCall } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { Refused } from '../../../shared/file-problem'
 import type { ListedAgent } from '../../../shared/sessions/provider-io'
@@ -91,7 +91,7 @@ export function createGeminiDirectTerminal(
 
   /** Ein Aufruf, der sich nicht vorbereiten lässt, startet nicht und nennt seinen Grund. */
   async function command(
-    { values, profile, template }: Pick<CallRequest, 'values' | 'profile' | 'template'>,
+    { values, profile, template }: Pick<PerCall, 'values' | 'profile' | 'template'>,
     prompt: string | undefined,
     cwd: string,
     worktree: SessionEnv | undefined

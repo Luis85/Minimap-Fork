@@ -60,8 +60,6 @@ interface Active {
   server?: SessionServerCommand | undefined
   /** Meldet, dass `minimap` im init fehlt (`SessionAgentApi.missing`). */
   missing?: (() => void) | undefined
-  /** Mit `--safe-mode` gestartet (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
-  safeMode?: boolean
 }
 type Result = NativeReply<true>
 /** Was ein Turn vor dem Start bekommt: den Server `minimap-interactions` und ob er mit `--safe-mode` läuft. */
@@ -120,7 +118,7 @@ async function run(
   const send = (text: string) =>
     session.emit({ kind: 'text-delta', text, runId, sessionId, sequence: ++session.state.sequence })
   const shell = config.shell === true
-  const servers = { interactions, server: active.server, safeMode: active.safeMode }
+  const servers = { interactions, server: active.server }
   const call = printCall(input, session.resume, false, servers, stdin)
   const output = readOutput(sessionId, send, () => stop.abort(), {
     profile: config.profile,
@@ -201,8 +199,9 @@ export function nativeClaudeProvider(
   /** Die Agenten-API für die Turns (agenten-zugriff/11); ohne sie bekommt `--mcp-config` keinen Server `minimap`. */
   agentApi?: SessionAgentApi,
   /**
-   * Die Einstellung `claudeSafeMode`, je Turn gelesen (agenten-zugriff/11): an, dann mit `--safe-mode` und ohne
-   * `minimap`, denn die CLI ließe ihn ohnehin weg; so fehlt er erwartet und steht nicht im Protokoll.
+   * Ob der Chat im abgesicherten Modus startet (`CliCallOverrides.safeMode`), je Turn gelesen (agenten-zugriff/11):
+   * dann ohne `minimap`, denn die CLI ließe ihn ohnehin weg; so fehlt er erwartet und steht nicht im Protokoll. Das
+   * Flag selbst setzt der Startdienst aus denselben Abweichungen.
    */
   safeMode: () => boolean = () => false,
   /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
@@ -221,7 +220,7 @@ export function nativeClaudeProvider(
   const signal = lifetime.signal
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
-  const inspectRuntime = () => inspectClaude(print, available, signal, false, safeMode())
+  const inspectRuntime = () => inspectClaude(print, available, signal)
   async function verify({ accountId, cwd }: NativeOpen, within = signal): Promise<Result> {
     const auth = await checkAccess(print, available, within, cwd)
     if (signal.aborted) return { reason: 'unavailable' }
@@ -291,8 +290,7 @@ export function nativeClaudeProvider(
       interactions: prepared,
       noted,
       server,
-      missing,
-      safeMode: safe
+      missing
     }
     session.active = active
     active.done = Promise.resolve()
@@ -324,10 +322,9 @@ export function nativeClaudeProvider(
   async function authorize(
     session: Session,
     input: NativeStart,
-    safe: boolean,
     signal: AbortSignal
   ): Promise<Result & { interactions?: boolean }> {
-    const runtime = await probeClaude(print, available, signal, false, safe)
+    const runtime = await probeClaude(print, available, signal)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
@@ -355,15 +352,14 @@ export function nativeClaudeProvider(
       const skills = await session.skills.resolve(input.references)
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
-      const safe = safeMode()
-      const result = await authorize(session, input, safe, AbortSignal.any([signal, pending.signal]))
+      const result = await authorize(session, input, AbortSignal.any([signal, pending.signal]))
       if ('reason' in result) return result
       const prepared = await prepare(input, result.interactions)
       if (sessions.get(input.sessionId) !== session || signal.aborted) {
         await prepared?.release()
         return { reason: 'connection-lost' }
       }
-      return await launch(turns, session, input, stdin, { interactions: prepared, safe })
+      return await launch(turns, session, input, stdin, { interactions: prepared, safe: safeMode() })
     } finally {
       session.pending = undefined
     }
