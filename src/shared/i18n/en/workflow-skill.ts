@@ -86,7 +86,7 @@ export const workflowSkill: typeof de = {
     `Send an HTTP request (${method}) to the target "${name}". The user knows the address and the access.`,
   pull: (head, base, title) => `Open a draft pull request from ${head} into ${base} with the title "${title}".`,
   secrets: (names) => `Credentials: ${names}. Only the names are listed here; the user gives you the values.`,
-  rights: { 'read-only': 'read only, change nothing', edit: 'change files', full: 'full rights' },
+  rights: { 'read-only': 'read only, change nothing', workspace: 'change files', full: 'full rights' },
   isolation: { worktree: 'work in a separate Git worktree', workspace: 'work directly in the project folder' },
   tokens: (count) => `at most ${count} tokens`,
   cost: (amount) => `cost at most ${amount}`,
