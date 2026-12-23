@@ -9,6 +9,9 @@ import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
 
+/** Keine Programmsuche: jedes Programm fehlt. */
+export { noPrograms } from '@src/main/cli-calls'
+
 export function programsOver(programs: Partial<AgentPrograms>, stored?: StoredOverrides): ProgramLookup {
   return createProgramLookup({
     files: {

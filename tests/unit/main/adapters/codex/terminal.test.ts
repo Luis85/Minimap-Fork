@@ -3,7 +3,7 @@ import { absolutePath } from '@src/shared/brands'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import type { LocateProgram } from '@src/main/ports/agent-cli'
 import { CODEX as file, codexCalls } from '@tests/fakes/codex-calls'
-import { noPrograms } from '@src/main/cli-calls'
+import { noPrograms } from '@tests/fakes/programs'
 import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
 import { directConformance } from '@tests/agent-providers/conformance'
 

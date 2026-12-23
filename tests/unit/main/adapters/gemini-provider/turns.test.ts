@@ -3,7 +3,7 @@ import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@s
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { noPrograms } from '@src/main/cli-calls'
+import { noPrograms } from '@tests/fakes/programs'
 import type { CliCalls } from '@src/main/ports/agent-cli'
 import { agyCalls } from '@tests/fakes/agy-calls'
 

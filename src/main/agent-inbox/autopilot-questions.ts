@@ -10,7 +10,7 @@ import type { Disposable } from '../ports/disposable'
 const unclear = { reason: 'unclear' } as const
 type BackgroundState = { state: 'free' | 'stopped'; attachId: AttachId } | { state: 'busy' | 'unknown' }
 /** Fortgesetzt, oder nicht: mit einem Grund aus `CallRefusal`, wenn sicher nichts gesendet wurde (cli-aufrufe/53). */
-export type Resumed = { value: true } | Refused<CallRefusal | 'unclear'>
+type Resumed = { value: true } | Refused<CallRefusal | 'unclear'>
 /** Was der Lauf danach festhält. */
 export const afterResume = (sent: Resumed) =>
   'value' in sent

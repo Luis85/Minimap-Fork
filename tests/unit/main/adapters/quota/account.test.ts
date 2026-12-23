@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
-import { noPrograms } from '@src/main/cli-calls'
+import { noPrograms } from '@tests/fakes/programs'
 import type { LocateProgram } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'

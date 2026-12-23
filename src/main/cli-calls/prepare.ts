@@ -33,7 +33,7 @@ import type { HostPlatform } from '../ports/host-platform'
 /** Was die Vorbereitung von der Plattform braucht: das System für Wege mit `systems` und die Grundumgebung. */
 export type CallPlatform = Pick<HostPlatform, 'id' | 'agentEnvironment'>
 
-export interface PreparationParts {
+interface PreparationParts {
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Aufruf neu gefragt. */
   stored?: StoredOverrides | undefined
   /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
@@ -58,7 +58,7 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
 }
 
 /** Diese Proben rufen je einen anderen Unterbefehl; die Hilfe ihres Anbieters nennt dessen Flags nicht. */
-const UNCHECKED = new Set(['codex.probe', 'antigravity.probe'])
+const UNCHECKED = ['codex.probe', 'antigravity.probe']
 
 export type CallPreparation = Pick<CliCalls, 'programs' | 'overrides' | 'prepare'>
 
@@ -75,7 +75,7 @@ export function callPreparation({
   async function completed(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
     const own = { ...given, overrides: merged(stored(path), given.overrides) }
     const request = await withGitTemplate(path, own, cwd, branches)
-    if (request.help !== undefined || !request.overrides?.extra?.length || UNCHECKED.has(path)) return request
+    if (request.help !== undefined || !request.overrides?.extra?.length || UNCHECKED.includes(path)) return request
     const help = await programs.help(path).catch(() => undefined)
     return help === undefined ? request : { ...request, help }
   }

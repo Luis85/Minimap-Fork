@@ -42,12 +42,19 @@ export function safeVersion(version: string) {
   return /^\d{1,5}(?:\.\d{1,5}){1,3}$/.test(version) ? version : undefined
 }
 
-export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
-  const labels = t.sessionDialogs.newSession.native
+/** Gründe mit demselben Wort bei jedem Anbieter: das Ende der eigenen Schleife und ein Lauf, der nicht begann. */
+function sharedHint(t: Messages, reason: NativeReason | undefined) {
   // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
   if (isCallRefusal(reason)) return t.failures.refusals[reason]
+  return undefined
+}
+
+export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
+  const shared = sharedHint(t, reason)
+  if (shared) return shared
+  const labels = t.sessionDialogs.newSession.native
   const claude = provider === targets.claudeChat.instanceId
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired
