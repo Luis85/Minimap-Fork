@@ -23,6 +23,7 @@ import { useKeys } from './composables/use-keys'
 import { useStartReportStore } from './stores/start-report'
 import { useSettingsStore } from './stores/settings'
 import { useStartupStore } from './stores/startup'
+import { useWhiteboardStore } from './stores/whiteboard'
 import { receiveNotice } from './frame/window-notices'
 import { followCommands } from './menus/window-commands'
 import { questionMarkOpens } from './util/typing-target'
@@ -52,6 +53,8 @@ const EnvironmentView = defineAsyncComponent({
 const AppSearch = defineAsyncComponent(() => import('./components/search/AppSearch.vue'))
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
+// Das Whiteboard ebenso (app-whiteboards/02).
+const WhiteboardSurface = defineAsyncComponent(() => import('./components/whiteboard/WhiteboardSurface.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
@@ -65,6 +68,7 @@ const startup = useStartupStore()
 const quitQuestion = shallowRef<QuitQuestion>()
 const moving = useSandboxMoving()
 const dialogs = useDialogsStore()
+const whiteboard = useWhiteboardStore()
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
@@ -110,15 +114,22 @@ const { rows, retry } = useWindowStart()
   <div class="app-frame" :data-claude="startup.claude?.state">
     <TitleBar v-if="view === 'environment' && environment" :environment="environment" />
     <TitleBarShell v-else />
-    <GitRequirement v-if="view !== 'loading'" :key="environment?.path ?? 'start'" :project="!!environment" />
+    <GitRequirement
+      v-if="view !== 'loading'"
+      :key="environment?.path ?? 'start'"
+      :project="!!environment"
+      :inert="whiteboard.blocking"
+    />
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
-    <div class="app-view lined" :class="{ fixed: view === 'environment' }">
+    <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="whiteboard.blocking">
       <StartupChecklist v-if="view === 'loading'" :label="t.environment.app.opening" :rows="rows" :retry="retry" />
       <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
       <StartPage v-else :initial-steps="rows" />
     </div>
   </div>
-  <BackgroundStatus />
+  <BackgroundStatus :inert="whiteboard.blocking" />
+  <!-- Nach der App im Dokument: Beim Schließen ist sie schon wieder bedienbar, wenn der Fokus zurückkehrt. -->
+  <WhiteboardSurface v-if="whiteboard.shown" />
   <ClaudeTroubleshootDialog
     v-if="startup.troubleshooting && startup.problem"
     :problem="startup.problem"

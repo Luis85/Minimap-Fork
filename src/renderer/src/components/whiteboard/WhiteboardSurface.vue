@@ -1,0 +1,131 @@
+<script setup lang="ts">
+/**
+ * Das Whiteboard über der App (app-whiteboards/02): eine durchsichtige Fläche unter der Titelzeile mit der Zeichnung
+ * der gezeigten Seite. Mit Stift und Pfeil gehören ihr Maus und Tasten, die App darunter ist `inert` (`App.vue`).
+ */
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { emptyBoard, INKS, isEmpty, STROKE_WIDTH, withStroke, type Stroke } from '../../../../shared/whiteboard/board'
+import { useMessages } from '../../composables/use-i18n'
+import { useWhiteboardDrawing } from '../../composables/use-whiteboard-drawing'
+import { useWhiteboardKeys } from '../../composables/use-whiteboard-keys'
+import { useViewStore } from '../../stores/view'
+import { useWhiteboardStore } from '../../stores/whiteboard'
+import type { WhiteboardAction } from '../../whiteboard/keys'
+import { pageKey } from '../../whiteboard/page'
+import { extended, longEnough, strokePath, type Point } from '../../whiteboard/strokes'
+import WhiteboardToolbar from './WhiteboardToolbar.vue'
+
+const t = useMessages()
+const store = useWhiteboardStore()
+const view = useViewStore()
+const surface = useTemplateRef('surface')
+const color = ref<string>(INKS.red)
+/** Der Strich, der gerade entsteht. */
+const live = shallowRef<Omit<Stroke, 'id'>>()
+
+const page = computed(() => pageKey(view.view, view.frontTab?.workspaceId))
+const { board, change, undo, undoable } = useWhiteboardDrawing(() => page.value)
+
+const drop = (): void => {
+  live.value = undefined
+}
+watch([page, () => store.tool], drop)
+
+function place(event: MouseEvent): Point {
+  const box = surface.value?.getBoundingClientRect()
+  return { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }
+}
+
+function start(event: PointerEvent): void {
+  if (event.button !== 0) return
+  surface.value?.setPointerCapture(event.pointerId)
+  const { x, y } = place(event)
+  live.value = { tool: store.tool, points: [x, y], color: color.value }
+}
+
+function move(event: PointerEvent): void {
+  const stroke = live.value
+  if (stroke) live.value = { ...stroke, points: extended(stroke.tool, stroke.points, place(event)) }
+}
+
+function finish(): void {
+  const stroke = live.value
+  drop()
+  if (stroke && longEnough(stroke.points)) change(withStroke(board.value, stroke))
+}
+
+const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAction, { kind: K }>) => void } = {
+  // Esc bricht zuerst den Strich ab, den die Maus gerade zieht.
+  close: () => (live.value ? drop() : store.close()),
+  undo,
+  tool: ({ tool }) => (store.tool = tool)
+}
+useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action))
+
+const focused = (): boolean => !!surface.value?.contains(document.activeElement)
+let returning = false
+onMounted(() => surface.value?.focus({ preventScroll: true }))
+onBeforeUnmount(() => (returning = focused()))
+onUnmounted(() => returning && store.returnFocus())
+</script>
+
+<template>
+  <section
+    ref="surface"
+    class="whiteboard"
+    :aria-label="t.whiteboard.overApp"
+    tabindex="-1"
+    @pointerdown="start"
+    @pointermove="move"
+    @pointerup="finish"
+    @pointercancel="drop"
+  >
+    <svg class="strokes" aria-hidden="true">
+      <path
+        v-for="stroke in board.strokes"
+        :key="stroke.id"
+        :d="strokePath(stroke)"
+        :stroke="stroke.color"
+        :stroke-width="STROKE_WIDTH"
+      />
+      <path v-if="live" :d="strokePath(live)" :stroke="live.color" :stroke-width="STROKE_WIDTH" />
+    </svg>
+    <WhiteboardToolbar
+      v-model:tool="store.tool"
+      v-model:color="color"
+      :empty="isEmpty(board)"
+      :undoable="undoable"
+      @undo="undo"
+      @clear="change(emptyBoard)"
+      @close="store.close()"
+    />
+  </section>
+</template>
+
+<style scoped>
+.whiteboard {
+  position: fixed;
+  inset: var(--title-bar-height) 0 0;
+  z-index: 100;
+  overflow: hidden;
+  /* Der Rahmen zeigt, dass die App darunter gerade nicht reagiert. */
+  outline: 1px solid var(--line-accent);
+  outline-offset: -1px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.strokes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.strokes path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+</style>
