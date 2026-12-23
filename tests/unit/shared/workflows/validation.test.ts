@@ -1,5 +1,6 @@
 import * as v from 'valibot'
-import { taskSettingsSchema } from '@src/shared/workflows/settings'
+import { ptyText } from '@src/shared/prompts/encode/terminal'
+import { commandPrompt, taskSettingsSchema } from '@src/shared/workflows/settings'
 import { describe, expect, it } from 'vitest'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode } from '@src/shared/workflows/model'
 import { validateWorkflow } from '@src/shared/workflows/validation'
@@ -202,6 +203,9 @@ describe('Schritte, die sicher blockieren (workflows/67)', () => {
   const prompt = (settings: Record<string, unknown>) => findings(withTask({ ...completed, ...settings }, 'prompt'))
   it.each(['/implement-ticket x', '  !git status', '/'])('meldet den nie gesendeten Auftrag %j', (text) => {
     expect(prompt({ prompt: text })).toContainEqual(['review', 'commandPrompt'])
+  })
+  it.each(['/x', '  !x', '\n/x', 'x', 'a/b!', '- /x'])('urteilt über %j wie das Senden ins Terminal', (text) => {
+    expect(commandPrompt(text)).toBe('reason' in ptyText(text))
   })
   it('nimmt / und ! mitten im Auftrag an', () => {
     expect(prompt({ prompt: 'Lies src/main!' })).toEqual([])
