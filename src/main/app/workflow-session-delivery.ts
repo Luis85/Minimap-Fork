@@ -1,18 +1,27 @@
+import * as v from 'valibot'
 import { terminal } from '../../shared/contract/terminal'
 import { ptyText } from '../../shared/prompts/encode/terminal'
+import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
 import { lendWriter, type StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
 import type { NativeFolders } from '../ports/native-folders'
+import { providerTarget, type ProviderTarget } from '../../shared/sessions/provider-target'
+import type { NativePrompts } from './workflow-native-delivery'
 import { deliverPrompt } from './workflow-prompt'
 import { confirmSession, resolveSession, stillSelected, type ConsentParts } from './workflow-session-consent'
 
 interface Parts extends ConsentParts {
   claimWriter?: NativeFolders['claimWriter']
-  permitted: (root: string, cwd: string, model: string | undefined) => boolean
+  /** Ohne `use`: Eine bestehende Session im Terminal prüft ihr Fortsetzen selbst mit ihrem Anbieter. */
+  permitted: (root: string, cwd: string, use?: PromptUse) => boolean
+  /** Ob der Anbieter Modell und Aufwand des Auftrags kennt. */
+  accepts: (request: PromptRequest, target: ProviderTarget) => Promise<boolean>
+  native?: NativePrompts | undefined
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
   /** Ob das Konto des Laufs abgemeldet ist (mehrere-konten/04, D14); mit `id` das Konto dieser Session. */
@@ -20,9 +29,12 @@ interface Parts extends ConsentParts {
   scopeOf: (page: WindowConnection) => { alive: boolean }
   project: (page: WindowConnection) => AbsolutePath | undefined
 }
+export type PromptUse = Pick<PromptRequest, 'model' | 'readOnly'> & { target: ProviderTarget }
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
 const signedOut = { reason: 'signed-out' } as const
+/** Danach läuft sicher keine Session, etwa im Ordner ohne Vertrauen: Der Schritt ist gescheitert, nicht ungeklärt. */
+const neverStarted: readonly FailureKind[] = ['workspace-trust', 'bypass-disclaimer', 'not-started', 'invalid-input']
 
 /**
  * Der Text für die PTY über den Kodierer `terminal` (cli-aufrufe/20): ohne Rand, `!` und `/` am Anfang (Befehle der
@@ -105,11 +117,68 @@ async function existing(parts: Parts, request: PromptRequest, prompt: string, al
   }
 }
 
+/** Eine neue Session im Terminal, über den Start der manuellen Sessions. */
+async function startTerminal(
+  parts: Parts,
+  request: PromptRequest,
+  target: ProviderTarget,
+  prompt: string,
+  alive: Current
+) {
+  // Die Anmeldung gehört zum Konto von Claude; ein anderer Anbieter prüft seine selbst.
+  const claude = isClaudeInstance(target.instanceId)
+  if (claude && (await parts.signedOut?.(request.cwd ?? request.environment))) return signedOut
+  if (!(await parts.accepts(request, target))) return failed
+  const { model, effort, page } = request
+  const result = await parts.start(request, {
+    folder: '',
+    providerId: target.instanceId,
+    model,
+    effort,
+    prompt,
+    profile: request.readOnly ? 'read-only' : 'approval'
+  })
+  if (!result.ok) return neverStarted.includes(result.failure.kind) ? failed : uncertain
+  if (!(await allowed(request, alive))) return uncertain
+  parts.list.schedulePush()
+  publish(page, terminal.show, result.sessionId)
+  return { sessionId: result.sessionId }
+}
+
+type NativeSession = NonNullable<ReturnType<NativePrompts['find']>>
+
+async function sendNative(
+  { native, ...parts }: Parts,
+  request: PromptRequest,
+  target: ProviderTarget,
+  session: NativeSession | undefined,
+  prompt: string,
+  alive: Current
+) {
+  if (!native) return failed
+  const result = session
+    ? await native.reuse(session, request, prompt, alive, (shown) => confirmSession(parts, request, shown, prompt))
+    : await native.start(request, target, prompt, alive)
+  if ('sessionId' in result) publish(request.page, terminal.show, result.sessionId)
+  return result
+}
+
+/** Der Anbieter des Auftrags: bei einer bestehenden nativen Session ihrer, bei einer neuen der gewählte. */
+function targetOf(request: PromptRequest, session: NativeSession | undefined): ProviderTarget | undefined {
+  if (!session) return request.target === 'new' ? request.provider : undefined
+  const parsed = v.safeParse(providerTarget, { instanceId: session.snapshot.providerId, kind: 'native' })
+  return parsed.success ? parsed.output : undefined
+}
+
 /** Verwendet dieselbe Fensterbindung, Startreservierung und Fortsetzung wie die manuellen Sessions. */
 export function createPromptPort(parts: Parts) {
   return {
     async send(request: PromptRequest) {
-      const { page, environment, target, signal, model, effort } = request
+      const { page, environment, signal } = request
+      const session = request.target === 'new' ? undefined : parts.native?.find(request)
+      const target = targetOf(request, session)
+      if (!target && (session || request.target === 'new')) return failed
+      const model = session ? session.snapshot.lastRun?.config.model : request.model
       const scope = parts.scopeOf(page)
       const alive = () =>
         scope.alive &&
@@ -117,23 +186,17 @@ export function createPromptPort(parts: Parts) {
         !page.isClosed() &&
         !page.isLoading() &&
         parts.project(page) === environment &&
-        parts.permitted(environment, request.cwd ?? environment, target === 'new' ? model : undefined)
+        parts.permitted(
+          environment,
+          request.cwd ?? environment,
+          target && { target, model, readOnly: request.readOnly }
+        )
       const prompt = instruction(request)
       if (!prompt || !(await allowed(request, alive))) return failed
       const guarded = { ...request, stillAllowed: () => allowed(request, alive) }
-      if (target !== 'new') return existing(parts, guarded, prompt, alive)
-      if (await parts.signedOut?.(request.cwd ?? environment)) return signedOut
-      const result = await parts.start(guarded, {
-        folder: '',
-        model,
-        effort,
-        prompt,
-        profile: request.readOnly ? 'read-only' : 'approval'
-      })
-      if (!result.ok || !(await allowed(request, alive))) return uncertain
-      parts.list.schedulePush()
-      publish(page, terminal.show, result.sessionId)
-      return { sessionId: result.sessionId }
+      if (!target) return existing(parts, guarded, prompt, alive)
+      if (target.kind === 'native') return sendNative(parts, guarded, target, session, prompt, alive)
+      return startTerminal(parts, guarded, target, prompt, alive)
     }
   }
 }

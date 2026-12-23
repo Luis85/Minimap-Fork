@@ -42,6 +42,11 @@ export const storedCapabilityProfileSchema = v.pipe(
   v.transform((value) => (value === 'edit' ? 'workspace' : value))
 )
 export type CapabilityProfile = v.InferOutput<typeof capabilityProfileSchema>
+/** Die Rechtestufe aus gespeicherten Daten; `undefined` für einen Wert, den es nicht gibt (workflows/80). */
+export function capabilityLevel(value: unknown): CapabilityProfile | undefined {
+  const read = v.safeParse(storedCapabilityProfileSchema, value)
+  return read.success ? read.output : undefined
+}
 
 export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', 'unavailable', 'unknown'])
 export type ProviderAuthStatus = v.InferOutput<typeof providerAuthStatusSchema>

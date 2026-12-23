@@ -279,7 +279,7 @@ describe('Löschen in den Schritten des Beendens', () => {
     orphans.start()
     await vi.waitFor(() => expect(orphans.list()).toHaveLength(2))
     const noted = Object.fromEntries(orphans.list().map(({ path, notDeleted }) => [path, notDeleted]))
-    expect(noted).toEqual({ [foreign]: true, [open]: false })
+    expect(noted).toEqual({ [foreign]: 'foreign-writer', [open]: undefined })
   })
 
   it('nach einem abgebrochenen Beenden gilt keine Zustimmung mehr', async () => {

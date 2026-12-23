@@ -26,9 +26,9 @@ Done when: `git rev-list --count HEAD..origin/<base>` is 0 and the merge is comm
 
 ## 3. Run the fast loop
 
-As `docs/agents/issue-tracker.md` ("Closing implementation tickets") says: `npm run check:fast`, `npm run build:e2e` then `node tests/e2e/run.mjs --affected`, and `npm run quality:change`. Fix what fails; a timeout under load in an unrelated test is re-run alone and both results are noted.
+As `docs/agents/issue-tracker.md` ("Closing implementation tickets") says: `npm run check:fast`, `npm run build:e2e` then `node tests/e2e/run.mjs --affected`, `npm run quality:change`, and `npm run check:push` before each push. Fix what fails; a timeout under load in an unrelated test is re-run alone and both results are noted.
 
-Done when: all three are green, or each failure is fixed or shown to fail on the base too.
+Done when: all are green, or each failure is fixed or shown to fail on the base too.
 
 ## 4. Push and wait for CI
 

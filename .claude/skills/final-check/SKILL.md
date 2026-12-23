@@ -70,7 +70,7 @@ Done when: each picked finding is committed, and the docs that described the old
 
 ## 6. Check and keep the lesson
 
-Run `npm run check:fast -- origin/main`, `npm run quality:change` and the affected E2E (`npm run build:e2e`, `node tests/e2e/run.mjs --affected`). After a push, the green CI run of that commit counts.
+Run `npm run check:fast -- origin/main`, `npm run quality:change` and the affected E2E (`npm run build:e2e`, `node tests/e2e/run.mjs --affected`). Before the push, `npm run check:push`; after it, the green CI run of that commit counts.
 
 If the same kind of finding came up before (search `docs/retros/`, `docs/review/` and the tickets), propose the one rule, type or lint that makes it impossible: a type that demands the row, a lint under `tests/lint/`, a line in a recipe. Change `AGENTS.md` or a lint only on the user's yes.
 

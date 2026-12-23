@@ -5,6 +5,7 @@ import {
   checkFastSteps,
   checkPhases,
   runLane,
+  runLanes,
   runPhases,
   runSteps,
   typecheckSteps
@@ -104,6 +105,16 @@ describe('checkFastSteps', () => {
       'clickdummy'
     ])
   })
+
+  it('lässt die Typprüfung aus, wenn kein Code geändert ist, und startet die Tests, die geänderte Doku lesen', () => {
+    const steps = checkFastSteps('node', '/r', ['--changed'], { code: false, readers: ['tests/unit/a.test.ts'] })
+    expect(steps.map(({ name }) => name)).toEqual([
+      'oxlint',
+      'Vitest (betroffene Tests)',
+      'Vitest (Tests, die geänderte Doku lesen)'
+    ])
+    expect(steps.at(-1)?.args.slice(1, 4)).toEqual(['run', '--passWithNoTests', 'tests/unit/a.test.ts'])
+  })
 })
 
 describe('checkPhases', () => {
@@ -118,7 +129,7 @@ describe('checkPhases', () => {
   })
 })
 
-describe('runLane und runPhases', () => {
+describe('runLane, runPhases und runLanes', () => {
   const step = (name: string) => ({ name, file: 'node', args: [] })
   const codes: Record<string, number> = { rot: 1 }
   const run = (ran: string[]) => async (s: { name: string }) => {
@@ -152,5 +163,22 @@ describe('runLane und runPhases', () => {
     })
     expect(outcome).toEqual({ ok: true, failed: [] })
     expect(ran.sort()).toEqual(['a', 'b', 'c'])
+  })
+
+  it('fährt mit runLanes jedes Glied trotz eines roten davor, aber nicht den Rest des roten Glieds', async () => {
+    const ran: string[] = []
+    const outcome = await runLanes(
+      [
+        [[step('rot'), step('b')], [step('c')]],
+        [[step('d')], [step('rot')]]
+      ],
+      run(ran),
+      {
+        log: () => {},
+        now: () => 0
+      }
+    )
+    expect(outcome).toEqual({ ok: false, failed: ['rot → b', 'rot'] })
+    expect(ran.sort()).toEqual(['c', 'd', 'rot', 'rot'])
   })
 })

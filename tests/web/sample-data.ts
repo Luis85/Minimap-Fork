@@ -373,6 +373,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(terminal.attach, same({ ok: true, attached: true }))
   answer(terminal.showElsewhere, same(false))
   answer(setup.status, same(status))
+  answer(contract.projectMap.plans, () => ({ plans: [] }))
   answer(contract.projectMap.show, ({ days }) =>
     projectGraph({
       board: snapshot,

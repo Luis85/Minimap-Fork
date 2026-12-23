@@ -1,3 +1,4 @@
+import { efforts } from '../../shared/agent-provider'
 import { randomUUID } from 'node:crypto'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { TurnEvent, TurnFailureReason } from '../../shared/agent-provider'
@@ -50,7 +51,7 @@ export async function ticketTurn(
       session: { kind: 'new', id: sessionIdFrom(runId)! },
       capabilityProfile: 'workspace',
       model: input.model,
-      effort: input.effort,
+      effort: efforts.find((item) => item === input.effort),
       deadline: Date.now() + 30 * 60_000
     },
     signal

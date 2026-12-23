@@ -7,8 +7,6 @@ defineProps<{
   name: string
   sandbox?: boolean | undefined
   disabled: boolean
-  /** Minimap sieht vor der Rückfrage nach: Der Knopf behält den Fokus, damit sie ihn zurückgeben kann. */
-  checking: boolean
 }>()
 defineEmits<{ forget: []; remove: [] }>()
 const t = useMessages()
@@ -22,7 +20,6 @@ const t = useMessages()
     :aria-label="t.sandbox.removal.named(name)"
     :title="t.sandbox.removal.action"
     :disabled="disabled"
-    :aria-disabled="checking || undefined"
     @click="$emit('remove')"
   >
     <AppIcon name="trash" class="small" />

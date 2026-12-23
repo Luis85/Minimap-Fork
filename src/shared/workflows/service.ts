@@ -33,7 +33,14 @@ const shell = { ...common, cwd: v.optional(path) }
 export const serviceActionSchema = v.variant('kind', [
   v.strictObject({ ...shell, kind: v.literal('command'), target: fixed }),
   v.strictObject({ ...shell, kind: v.literal('script'), target: script }),
-  v.strictObject({ ...common, kind: v.literal('file'), target: path, text: body }),
+  v.strictObject({
+    ...common,
+    kind: v.literal('file'),
+    target: path,
+    text: body,
+    /** Statt einer neuen Datei: die Entscheidung dieses Gates als Zeile in die Tabelle unter der Überschrift. */
+    decision: v.optional(v.strictObject({ nodeId: fixed, heading: v.pipe(fixed, v.regex(/^#{1,6} \S/)) }))
+  }),
   v.strictObject({ ...common, kind: v.literal('ticket'), target: ticket, text: v.pipe(body, v.nonEmpty()) }),
   v.strictObject({
     ...common,

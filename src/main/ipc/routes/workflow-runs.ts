@@ -25,6 +25,7 @@ import { environmentPathIn, windowStillIn } from './window'
 import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
 import { runningInJournal, type JournalPage } from '../../workflows'
@@ -34,6 +35,8 @@ export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
   executors: WorkflowExecutor[]
   authority: WorkflowAuthority
+  /** Womit ein Auftrag gerade starten kann, für die Wahl im Editor (workflows/82). */
+  agents?: ((environment: AbsolutePath) => ProviderTarget[]) | undefined
 }
 interface Options {
   trackActivity?: import('../../../shared/registration').TrackActivity
@@ -227,6 +230,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       const background = checks.status(path(sender))
       return 'items' in result && background.length ? { ...result, background } : result
     },
+    agents: (_, sender) => parts.workflowActors?.agents?.(path(sender)) ?? [],
     preview: (input, sender) => monitor(sender).preview(input),
     testService: (input, sender) => monitor(sender).testService(input, sender),
     start: (input, sender) => monitor(sender).start(input, sender),
