@@ -15,7 +15,7 @@ node $D render system.json --view context --out context.png
 node $D story system.json --out story           # one picture per step and story/index.html
 ```
 
-Every command prints JSON. Exit 1 names the place (`path`) and the `rule` to fix in the file, exit 2 the correct usage. A `.png` needs an installed Chrome, Edge or Chromium (`MINIMAP_DIAGRAM_BROWSER` names another one); without it you get an `.svg` and the reason in `png`.
+Every command prints JSON. Exit 1 names the place (`path`) and the `rule` to fix in the file, exit 2 the correct usage, exit 3 an unexpected `error`. A `.png` needs an installed Chrome, Edge or Chromium (`MINIMAP_DIAGRAM_BROWSER` names another one); without it you get an `.svg` and the reason in `png`.
 
 ## 1. Read
 

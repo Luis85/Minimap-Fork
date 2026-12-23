@@ -57,6 +57,7 @@ describe('Diagramm-Kommandos', () => {
     expect(await run('check', file, '--root', folder)).toMatchObject({ code: 0, result: { ok: true, sources: [] } })
   })
 
+  // Gewollt: Zieht eine belegte Datei um, ist die Story veraltet, und dieser Test nennt die Stelle.
   it('die Story über Minimap ist gültig und jeder Beleg steht im Projekt', async () => {
     const checked = await run('check', resolve('docs/diagramme/minimap.json'), '--root', resolve('.'))
     expect(checked).toMatchObject({ code: 0, result: { sources: [] } })

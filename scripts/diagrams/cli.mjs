@@ -1,6 +1,6 @@
 // Die Kommandos für Diagramme ohne laufende App: types, docs, check, render, story. Ein Agent ruft sie über das Bündel
 // neben dem Skill `explain-system` auf; sie lesen das Projekt nur und schreiben nur, was `--out` nennt.
-// Die Ausgabe ist immer ein JSON-Objekt. Exit 0: gut, 1: die Diagrammdatei hat einen Fehler, 2: der Aufruf hat einen.
+// Die Ausgabe ist immer ein JSON-Objekt. Exit 0: gut, 1: die Diagrammdatei hat einen Fehler, 2: der Aufruf hat einen, 3 (aus dem Einstieg): unerwartet.
 import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'

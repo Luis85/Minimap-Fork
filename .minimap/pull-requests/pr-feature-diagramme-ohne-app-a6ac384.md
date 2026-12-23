@@ -84,7 +84,7 @@ Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern 
 
 ## Prüfung
 
-- [x] `npm run check:fast` (Typecheck, oxlint und betroffene Unit-Tests einzeln)
+- [ ] `npm run check:fast`
 - [ ] `node tests/e2e/run.mjs --affected`
 - [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
