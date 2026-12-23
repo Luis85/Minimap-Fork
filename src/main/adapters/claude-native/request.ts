@@ -8,7 +8,6 @@ import { INTERACTIONS_SERVER, type InteractionsMcpServers } from '../../../share
 import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { CLAUDE_SAFE_MODE, claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
-import { composeCall } from '../../../shared/cli-calls/compose'
 import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
 import { isCliCallRefusal, stopReasonOf, type CallRequest, type CliCallStop } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
@@ -138,13 +137,6 @@ export async function startPrint(
 ): Promise<NativePrintResult> {
   const result = await calls.start(path, request, options, stdout)
   return isCliCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
-}
-
-/** Die Argumente, wie der Startdienst sie zusammensetzt; leer, wenn sich der Aufruf nicht zusammensetzen lässt. */
-export function printArgs(start: NativeStart, resume: boolean, sealed = false, servers: TurnServers = {}): string[] {
-  const { path, request } = printCall(start, resume, sealed, servers)
-  const plan = composeCall(path, request.overrides ?? {}, request)
-  return 'reason' in plan ? [] : [...plan.args]
 }
 
 /** Ein Bild aus der Data-URL der Oberfläche: Art nach der Endung, kanonisches base64, passende Signatur. */

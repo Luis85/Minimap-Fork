@@ -84,7 +84,7 @@ function decisionWorld() {
     lease: async (_id, work) => work(),
     inspect: vi.fn(async () => ({ state: 'busy' as const })),
     stop: vi.fn(async () => true),
-    resume: vi.fn(async () => true)
+    resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }
   const coordinator = createAutopilotDecisions({ runs: store, sessions, decisions: () => undefined, body: () => '' })
   const observe = autopilotDecisionWaits({

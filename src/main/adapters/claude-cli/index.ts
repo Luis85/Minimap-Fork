@@ -19,19 +19,10 @@ import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { SessionResult } from '../../ports/agent-provider'
-import type { AgentRunOptions, CliCalls, TerminalReady } from '../../ports/agent-cli'
+import type { AgentRunOptions, CliCalls } from '../../ports/agent-cli'
 import { messages } from '../../../shared/i18n/current'
-import { environmentContext } from '../../../shared/template-variables/environment'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
-import type {
-  AttachId,
-  Backgrounded,
-  ClaudeCli,
-  ListedAgent,
-  ShellResult,
-  StartInput,
-  TerminalCommand
-} from '../../ports/claude-cli'
+import type { AttachId, Backgrounded, ClaudeCli, ListedAgent, ShellResult, StartInput } from '../../ports/claude-cli'
 
 export type { AttachId } from '../../ports/claude-cli'
 
@@ -42,12 +33,9 @@ export function checkedAttachId(value: string): AttachId {
   return attachId
 }
 
-type Calls = Pick<CliCalls, 'run' | 'terminal' | 'profile'>
+type Calls = Pick<CliCalls, 'run' | 'profile'>
 /** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
-const promptRefused = (): SessionResult<Backgrounded> => ({
-  ok: false,
-  failure: { kind: 'too-large', message: messages().failures.newSession.promptTooLong }
-})
+const promptRefused = (): SessionResult<Backgrounded> => ({ ok: false, failure: refusalFailure('too-large') })
 
 /**
  * Ein Befehl der Sessions (`claude.sessions`), einmal mit der Umgebung der Plattform. Lässt er sich nicht
@@ -113,25 +101,6 @@ export function claudeCli(calls: Calls): ClaudeCli {
 }
 
 /**
- * Wie eine PTY `claude attach` startet (`claude.terminal`). Das Wie kommt von der Plattform. `cwd`: der Ordner der
- * PTY, die Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26); Branch und Basis kennt das Anhängen
- * nicht, ein Argument nur aus ihnen fällt weg. `ready`: was `terminalReady` davor geklärt hat (cli-aufrufe/45).
- */
-export function attachCommand(
-  calls: Pick<CliCalls, 'terminal'>,
-  attachId: AttachId,
-  cwd?: string,
-  ready?: TerminalReady
-): TerminalCommand {
-  const values = { attach: { value: [checkedAttachId(attachId)] } }
-  const template = cwd ? { template: { environment: environmentContext(cwd) } } : {}
-  const request = { values, input: { kind: 'argument', value: '' }, ...template } as const
-  const command = calls.terminal('claude.terminal', request, ready)
-  if ('reason' in command) throw new Failed(refusalFailure(command.reason))
-  return command
-}
-
-/**
  * Der Start ohne Klick (Q45): über `claude.autopilot` mit seinem Profil (ab Werk `workspace`, also `auto`); der Modus
  * des wirksamen Aufrufs nie `bypassPermissions` und ohne `auto`, wenn Claude es ausblendet (`unattendedMode`).
  */
@@ -155,12 +124,12 @@ async function runInBackground(
   request: CallRequest,
   cwd: string,
   name: string,
-  env?: Readonly<Record<string, string>>,
+  worktree?: Readonly<Record<string, string>>,
   path = 'claude.background'
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
-    const ran = await calls.run(path, { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
+    const ran = await calls.run(path, { ...request, ...(worktree && { worktree }) }, { cwd, timing: 'bg' })
     if ('reason' in ran) return { ok: false, failure: refusalFailure(ran.reason) }
     result = ran
   } catch (error) {

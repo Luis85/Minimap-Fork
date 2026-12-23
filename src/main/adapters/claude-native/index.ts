@@ -41,7 +41,8 @@ interface Session {
   emit: Emit
   resume: boolean
   previous: NativeStart['runId'] | undefined
-  pending: boolean
+  /** Ein Start vor seinem Prozess; das Schließen der Session bricht sein Warten ab. */
+  pending?: AbortController | undefined
   /** Das Fehlen von `minimap` im init ist für diese Session schon gemeldet. */
   serverMissingReported?: boolean
   active?: Active | undefined
@@ -100,8 +101,7 @@ function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles):
     emit,
     skills: projectSkills(cwd, files),
     resume: lastRun !== null,
-    previous: lastRun?.runId,
-    pending: false
+    previous: lastRun?.runId
   }
 }
 
@@ -222,9 +222,10 @@ export function nativeClaudeProvider(
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
   const inspectRuntime = () => inspectClaude(print, available, signal, false, safeMode())
-  async function verify({ accountId, cwd }: NativeOpen): Promise<Result> {
-    const auth = await checkAccess(print, available, signal, cwd)
+  async function verify({ accountId, cwd }: NativeOpen, within = signal): Promise<Result> {
+    const auth = await checkAccess(print, available, within, cwd)
     if (signal.aborted) return { reason: 'unavailable' }
+    if (within.aborted) return { reason: 'canceled' }
     if (auth.state !== 'ready') return { reason: auth.reason }
     return auth.accountId === accountId ? ok : { reason: 'wrong-account' }
   }
@@ -323,13 +324,14 @@ export function nativeClaudeProvider(
   async function authorize(
     session: Session,
     input: NativeStart,
-    safe: boolean
+    safe: boolean,
+    signal: AbortSignal
   ): Promise<Result & { interactions?: boolean }> {
     const runtime = await probeClaude(print, available, signal, false, safe)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
-    const verified = await verify({ ...session.state, cwd: input.config.cwd })
+    const verified = await verify({ ...session.state, cwd: input.config.cwd }, signal)
     return 'reason' in verified ? verified : { ...verified, interactions: runtime.interactions }
   }
   /** Nur eine aktivierte Umgebung mit passender CLI bekommt den Server; sonst startet der Lauf wie bisher. */
@@ -347,13 +349,14 @@ export function nativeClaudeProvider(
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
     if (!turns) return { reason: 'unsupported' }
-    session.pending = true
+    const pending = new AbortController()
+    session.pending = pending
     try {
       const skills = await session.skills.resolve(input.references)
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
       const safe = safeMode()
-      const result = await authorize(session, input, safe)
+      const result = await authorize(session, input, safe, AbortSignal.any([signal, pending.signal]))
       if ('reason' in result) return result
       const prepared = await prepare(input, result.interactions)
       if (sessions.get(input.sessionId) !== session || signal.aborted) {
@@ -362,7 +365,7 @@ export function nativeClaudeProvider(
       }
       return await launch(turns, session, input, stdin, { interactions: prepared, safe })
     } finally {
-      session.pending = false
+      session.pending = undefined
     }
   }
   async function interrupt({ sessionId, runId }: NativeInterrupt): Promise<Result> {
@@ -375,6 +378,7 @@ export function nativeClaudeProvider(
   async function close(sessionId: SessionId): Promise<Result> {
     const session = sessions.get(sessionId)
     if (!session) return { reason: 'wrong-session' }
+    session.pending?.abort()
     if (session.active) {
       session.active.stop.abort()
       await session.active.done

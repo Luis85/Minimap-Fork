@@ -4,10 +4,13 @@
  */
 import { vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
-import { createProgramLookup, type ProgramLookup } from '@src/main/cli-calls'
-import type { AgentPrograms } from '@src/main/ports/agent-cli'
+import { createProgramLookup, noPrograms as missingPrograms, type ProgramLookup } from '@src/main/cli-calls'
+import type { AgentPrograms, CallPrograms } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
+
+/** Keine Programmsuche: jedes Programm fehlt. */
+export const noPrograms: CallPrograms = missingPrograms
 
 export function programsOver(programs: Partial<AgentPrograms>, stored?: StoredOverrides): ProgramLookup {
   return createProgramLookup({
@@ -38,6 +41,7 @@ export function claudePrograms(
     id: 'linux',
     shellVariables: async () => ({}),
     locateClaude: async () => undefined,
+    agentEnvironment: async () => ({}),
     ...(printClaude && { printClaude })
   })
   const find: AgentPrograms['find'] = async (provider) => (provider === 'claude' ? { file: '/bin/claude' } : undefined)

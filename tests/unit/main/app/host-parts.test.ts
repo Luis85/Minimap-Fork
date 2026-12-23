@@ -5,7 +5,6 @@
  * (ollama-integration/11).
  */
 import { describe, expect, it, vi } from 'vitest'
-import { noPrograms } from '@src/main/cli-calls'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { AppFiles } from '@src/main/host'
 import type { Logger } from '@src/main/ports/logger'
@@ -45,10 +44,7 @@ vi.mock('@src/main/adapters/node-pty/win32/pty', () => ({
   windowsPty: fake.windowsPty,
   jobObjectAddon: fake.jobObjectAddon
 }))
-vi.mock('@src/main/adapters/codex/terminal', () => ({
-  codexTerminal: fake.codexTerminal,
-  terminalProgram: (locate: unknown) => ({ locate })
-}))
+vi.mock('@src/main/adapters/codex/terminal', () => ({ codexTerminal: fake.codexTerminal }))
 
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
 vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
@@ -59,21 +55,13 @@ const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-
 
 const log = {} as Logger
 const appFiles = { info: () => ({ packaged: true }), bundled: vi.fn() } as unknown as AppFiles
-const platformOf = (id: HostPlatform['id']) =>
-  ({ id, shellTerminal: () => ({ env: { PATH: '/bin' } }) }) as unknown as HostPlatform
+const platformOf = (id: HostPlatform['id']) => ({ id }) as unknown as HostPlatform
 
 describe('Bausteine je Plattform', () => {
   it('Codex im Terminal gibt es nur unter Windows x64', () => {
-    const programs = { ...noPrograms, locate: vi.fn() }
     expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
     expect(directTerminalOn(platformOf('linux'), 'x64')).toEqual({})
-    const parts = directTerminalOn(platformOf('win32'), 'x64')
-    const settings = () => ({ enabled: true })
-    expect(parts.directTerminal?.(settings, programs)).toEqual({ kind: 'codex' })
-    const env = fake.codexTerminal.mock.calls[0]?.[2] as () => unknown
-    // Das Programm kommt aus der einen Programmsuche (cli-aufrufe/07).
-    expect(fake.codexTerminal.mock.calls[0]?.slice(0, 2)).toEqual([settings, { locate: programs.locate }])
-    expect(env()).toEqual({ PATH: '/bin' })
+    expect(directTerminalOn(platformOf('win32'), 'x64')).toEqual({ directTerminal: fake.codexTerminal })
   })
 
   it('fragt nur unter Linux den StatusNotifierWatcher am DBus', async () => {

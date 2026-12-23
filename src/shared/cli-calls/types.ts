@@ -25,6 +25,14 @@ export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 export const CLI_CALL_REASONS = ['program-missing', ...CLI_CALL_STOPS] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 
+/**
+ * Warum ein Lauf gar nicht erst begann (cli-aufrufe/53), mit eigenem Wort in der Oberfläche (`failures.refusals`): Die
+ * CLI fehlt, der Prompt ist zu lang (P6), oder der Startdienst hält an. Jeder andere Grund kommt vom laufenden Prozess.
+ */
+export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS] as const
+export type CallRefusal = (typeof CALL_REFUSALS)[number]
+export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
+
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason
@@ -189,6 +197,8 @@ export interface PerCall {
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
+  /** Die Variablen des Worktrees (`worktreeEnvironment`), unter den Zusatzvariablen (cli-aufrufe/52). */
+  readonly worktree?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
   readonly help?: string
   /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */

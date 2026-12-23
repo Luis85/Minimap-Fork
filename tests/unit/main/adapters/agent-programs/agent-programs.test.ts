@@ -29,7 +29,8 @@ function platformWith(id: PlatformId, path: string[]) {
   return {
     id,
     shellVariables: async <Name extends string>() => ({ PATH: path.join(separator) }) as Partial<Record<Name, string>>,
-    locateClaude: vi.fn(async (_search?: ProgramSearch) => ({ file: '/auto/claude' }))
+    locateClaude: vi.fn(async (_search?: ProgramSearch) => ({ file: '/auto/claude' })),
+    agentEnvironment: async () => ({ ...process.env })
   }
 }
 

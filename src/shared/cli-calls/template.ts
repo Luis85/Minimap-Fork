@@ -89,7 +89,7 @@ export const overridesNeedGit = (overrides: PathOverrides): boolean =>
 export const usedVariables = (overrides: PathOverrides): string[] => [...new Set(texts(overrides).flatMap(usedIn))]
 
 /** Nennen Zusatzargumente oder Zusatzvariablen überhaupt eine Variable? Ohne braucht der Aufruf keinen Kontext. */
-export const overridesNeedTemplate = (overrides: PathOverrides): boolean => texts(overrides).some(hasPlaceholder)
+const overridesNeedTemplate = (overrides: PathOverrides): boolean => texts(overrides).some(hasPlaceholder)
 
 /** Zusätze mit einer Variable, die der Weg nicht kennt: Zusatzargumente nach Stelle, Zusatzvariablen nach Namen. */
 export interface UnavailableExtras {
@@ -200,7 +200,7 @@ const defined = (context: TemplateContext | undefined): TemplateContext =>
  * Startordner (`cwd`), darüber, was der Aufrufer schon weiß (der Schritt des Starts, `fillStartInput`). Branch und
  * Basis liest der Startdienst dazu, wenn die Zusätze sie nennen.
  */
-export function callTemplate(given: TemplateContext | undefined, cwd?: string, now = new Date()): TemplateContext {
+function callTemplate(given: TemplateContext | undefined, cwd?: string, now = new Date()): TemplateContext {
   return {
     date: isoDay(now),
     language: processLanguage(),

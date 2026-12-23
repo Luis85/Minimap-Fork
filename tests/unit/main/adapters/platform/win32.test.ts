@@ -229,6 +229,13 @@ describe('Windows-Plattform', () => {
     expect(JSON.parse(result.stdout)).toEqual(['xterm-256color', 'truecolor'])
   })
 
+  it('gibt Codex und agy die Umgebung der App; nur im Terminal mit dessen Kennung (cli-aufrufe/52)', async () => {
+    vi.stubEnv('TERM', 'fremd')
+    vi.stubEnv('FORCE_HYPERLINK', undefined)
+    expect(await windowsPlatform.agentEnvironment(false)).toEqual({ ...process.env })
+    expect(await windowsPlatform.agentEnvironment(true)).toEqual(windowsPlatform.claudeTerminal([]).env)
+  })
+
   it('liefert den Exit-Code und stderr des CLI-Prozesses', async () => {
     const script = 'console.error("Beispielfehler"); process.exitCode = 7'
     const result = await windowsPlatform.runClaude(['-e', script])

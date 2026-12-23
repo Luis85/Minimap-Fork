@@ -63,6 +63,7 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { CallPreparation } from '../cli-calls'
 import type { AgentPrograms, CallPrograms, CliCalls } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
@@ -102,12 +103,10 @@ export interface AppParts {
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   /** Die automatische Programmsuche je Anbieter und die Proben `--version` und `--help` (cli-aufrufe/07, 49); den Rest hält `ProgramLookup`. */
   agentPrograms(appFiles: Pick<AppFiles, 'file'>): AgentPrograms
-  /** `programs`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  /** `calls`: Der Startdienst bereitet den Aufruf des Terminals vor (cli-aufrufe/52). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    programs: CallPrograms,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
+    calls: CallPreparation
   ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
@@ -124,13 +123,8 @@ export interface AppParts {
    */
   claudeCalls(stored: StoredOverrides, programs?: CallPrograms): CliCalls
   github: GitHubClient
-  accountQuotas?: (
-    programs: CallPrograms,
-    /** Der Startdienst aus `claudeCalls`, für das Kontingent von Claude. */
-    calls: CliCalls,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
-  ) => import('../ports/account-quota').AccountQuota[]
+  /** `calls`: der Startdienst aus `claudeCalls`; Codex und `agy` nehmen daraus den vorbereiteten Aufruf (cli-aufrufe/52). */
+  accountQuotas?: (calls: CliCalls) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -185,13 +179,11 @@ export interface AppParts {
     /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
     codex(
       appFiles: AppFiles,
+      /** Der Startdienst: Er bereitet App Server und Proben vor (cli-aufrufe/52). */
+      calls: CallPreparation,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor,
-      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
-      programs?: CallPrograms,
-      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-      stored?: StoredOverrides
+      agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
     /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(

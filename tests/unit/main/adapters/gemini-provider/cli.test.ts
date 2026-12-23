@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { agyCalls } from '@tests/fakes/agy-calls'
 import {
   createGeminiCli,
   parseModelsOutput,
@@ -41,68 +42,64 @@ describe('gemini-provider CLI', () => {
       stderr: '',
       exitCode: 0
     }))
-    const cli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const cli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run
     })
 
     await expect(cli.authStatus()).resolves.toBe('signed-in')
-    expect(run).toHaveBeenCalledWith('/opt/homebrew/bin/agy', ['login', '--status'], { timeoutMs: 10_000 })
+    expect(run).toHaveBeenCalledWith('/opt/homebrew/bin/agy', ['login', '--status'], { timeoutMs: 10_000, env: {} })
   })
 
   it('meldet authStatus als signed-out bei Exit-Code 1', async () => {
-    const cli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const cli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: '', stderr: 'Not signed in', exitCode: 1 })
     })
 
     await expect(cli.authStatus()).resolves.toBe('signed-out')
   })
 
+  it('nennt an den Proben den Grund mit dem Wort des Katalogs (cli-aufrufe/53)', async () => {
+    const missing = createGeminiCli(agyCalls({ file: null }))
+    expect(await missing.probeList()).toMatchObject({ stderr: 'Programm fehlt', exitCode: 127 })
+    expect(await missing.probeAttach()).toMatchObject({ stderr: 'Aufruf nicht verfügbar', exitCode: 1 })
+  })
+
   it('meldet authStatus als unavailable, wenn die Binary fehlt oder ENOENT auftritt', async () => {
-    const missing = createGeminiCli({
-      findBinary: async () => undefined
-    })
+    const missing = createGeminiCli(agyCalls({ file: null }))
     await expect(missing.authStatus()).resolves.toBe('unavailable')
 
-    const enoent = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const enoent = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: false, code: 'ENOENT', message: 'spawn ENOENT' })
     })
     await expect(enoent.authStatus()).resolves.toBe('unavailable')
   })
 
   it('meldet authStatus als unknown bei unerwartetem Exit-Code oder Timeout', async () => {
-    const unexpectedExit = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const unexpectedExit = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: '', stderr: 'boom', exitCode: 2 })
     })
     await expect(unexpectedExit.authStatus()).resolves.toBe('unknown')
 
-    const timeout = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const timeout = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: false, code: 'ETIMEDOUT', message: 'timed out' })
     })
     await expect(timeout.authStatus()).resolves.toBe('unknown')
   })
 
   it('liefert geparste Modelle und fällt bei Fehlern sauber auf eine leere Liste zurück', async () => {
-    const okCli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const okCli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: REALISTIC_MODELS_OUTPUT, stderr: '', exitCode: 0 })
     })
     const models = await okCli.listModels()
     expect(models).toHaveLength(5)
     expect(models[0]).toEqual({ id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' })
 
-    const failingCli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const failingCli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: false, code: 'EIO', message: 'broken pipe' })
     })
     await expect(failingCli.listModels()).resolves.toEqual([])
 
-    const nonZeroCli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
+    const nonZeroCli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: '', stderr: 'not signed in', exitCode: 1 })
     })
     await expect(nonZeroCli.listModels()).resolves.toEqual([])

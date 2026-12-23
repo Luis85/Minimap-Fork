@@ -4,7 +4,7 @@
  */
 import { expect, it, vi } from 'vitest'
 import { geminiTurns, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { agyCalls } from '@tests/fakes/agy-calls'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
@@ -26,13 +26,8 @@ async function turnWith(extra: readonly string[] | undefined, help: string | und
   const print = vi.fn<GeminiPrintRunner>(async () => ({ exitCode: 0, stderr: '' }))
   const askHelp = vi.fn(async () => help)
   const turns = geminiTurns({
-    platform: 'darwin',
-    launch: launchCliCalls,
-    findBinary: async () => '/agy',
-    authStatus: async () => 'signed-in',
-    print,
-    help: askHelp,
-    ...(extra && { overrides: () => ({ extra }) })
+    calls: agyCalls({ help: askHelp, ...(extra && { stored: () => ({ extra }) }) }, print),
+    authStatus: async () => 'signed-in'
   })
   const events: TurnEvent[] = []
   for await (const event of turns.startTurn(input, new AbortController().signal)) events.push(event)

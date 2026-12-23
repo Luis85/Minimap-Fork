@@ -3,7 +3,9 @@ import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@s
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { noPrograms } from '@tests/fakes/programs'
+import type { CliCalls } from '@src/main/ports/agent-cli'
+import { agyCalls } from '@tests/fakes/agy-calls'
 
 const cwd = absolutePath('/Users/dev/Projekte/App')
 const requestedSession = sid('11111111-1111-4111-8111-111111111111')
@@ -71,11 +73,11 @@ function createHarness(
   }
 
   const turns = geminiTurns({
-    platform: 'darwin',
-    launch: launchCliCalls,
-    findBinary: async () => ('binary' in options ? options.binary : '/opt/homebrew/bin/agy'),
+    calls: agyCalls(
+      { file: 'binary' in options ? (options.binary ?? null) : '/opt/homebrew/bin/agy' },
+      options.print ?? defaultPrint
+    ),
     authStatus: async () => options.authStatus ?? 'signed-in',
-    print: options.print ?? defaultPrint,
     now: options.now
   })
   return { turns, captured }
@@ -217,6 +219,24 @@ describe('geminiTurns', () => {
     const events = await collect(turns.startTurn(turnInput(), new AbortController().signal))
     expect(events.at(-1)).toEqual({ kind: 'result', decision: { kind: 'no_reply' } })
     expect(terminalEvents(events)).toHaveLength(1)
+  })
+
+  it('nennt jeden Grund des Startdiensts und den zu langen Prompt am Turn (cli-aufrufe/53)', async () => {
+    const reasonOf = async (calls: CliCalls, prompt = 'Text') => {
+      const turns = geminiTurns({ calls, authStatus: async () => 'signed-in', now: () => 0 })
+      const input = { ...turnInput(), prompt, deadline: 1000 }
+      return (await collect(turns.startTurn(input, new AbortController().signal))).at(-1)
+    }
+    const extra = (arg: string) => agyCalls({ stored: () => ({ extra: [arg] }), help: async () => '  --print' })
+    const unfit = {
+      ...agyCalls(),
+      programs: { ...noPrograms, locate: async () => ({ reason: 'program-incompatible' }) }
+    }
+    expect(await reasonOf(extra('--gibt-es-nicht'))).toEqual({ kind: 'failure', reason: 'flag-unknown' })
+    expect(await reasonOf(extra('--print'))).toEqual({ kind: 'failure', reason: 'flag-locked' })
+    expect(await reasonOf(agyCalls(), 'a'.repeat(200_000))).toEqual({ kind: 'failure', reason: 'too-large' })
+    expect(await reasonOf(agyCalls({ file: null }))).toEqual({ kind: 'failure', reason: 'not-installed' })
+    expect(await reasonOf(unfit as CliCalls)).toEqual({ kind: 'failure', reason: 'program-incompatible' })
   })
 
   it('meldet not-installed bei fehlendem Binary oder Pre-flight unavailable', async () => {

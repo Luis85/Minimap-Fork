@@ -3,6 +3,7 @@
  * darüber liegt, geht nicht an den Anbieter und heißt für Studio und Workflow-Assistent `too-large` (Entscheidung P6),
  * ebenso ein Turn, der den Prompt als zu groß ablehnt.
  */
+import { CALL_REFUSALS } from '@src/shared/cli-calls/types'
 import { expect, it } from 'vitest'
 import type { TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
@@ -49,4 +50,40 @@ it('lässt Steuerzeichen, die JSON stehen lässt, wie bisher durch: geprüft wir
   const { result, prompts } = await send(prompt)
   expect(result).toEqual({ body: '{}' })
   expect(prompts).toEqual([prompt])
+})
+
+it.each(CALL_REFUSALS)(
+  'gibt %s des Turns als eigenen Grund an Studio und Assistent weiter (cli-aufrufe/53)',
+  async (reason) => {
+    const { ports } = replyCapture()
+    ports.provider.turns.startTurn = async function* (): AsyncGenerator<TurnEvent> {
+      yield { kind: 'failure', reason }
+    }
+    // Ohne Programm antwortet auch die Probe der Anmeldung nicht; das heißt nicht „nicht angemeldet“.
+    const provider = { ...ports.provider, authStatus: async () => 'unavailable' as const }
+    const signal = new AbortController().signal
+    const result = await readOnlyReply(
+      { ...ports, provider },
+      absolutePath('/projekt'),
+      'studio-research',
+      'Frage',
+      signal
+    )
+    expect(result).toEqual({ reason })
+  }
+)
+
+it.each(['signed-out', 'unknown'] as const)('fragt bei der Anmeldung %s nicht', async (status) => {
+  const { ports, prompts } = replyCapture()
+  const provider = { ...ports.provider, authStatus: async () => status }
+  const signal = new AbortController().signal
+  const result = await readOnlyReply(
+    { ...ports, provider },
+    absolutePath('/projekt'),
+    'studio-research',
+    'Frage',
+    signal
+  )
+  expect(result).toEqual({ reason: 'auth' })
+  expect(prompts).toEqual([])
 })

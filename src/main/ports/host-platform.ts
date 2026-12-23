@@ -74,6 +74,11 @@ export interface HostPlatform extends ClaudeProcess {
    * Was nicht gesetzt ist, fehlt.
    */
   shellVariables<Name extends string>(names: readonly Name[]): Promise<Partial<Record<Name, string>>>
+  /**
+   * Die Grundumgebung, mit der jeder Agent startet, dieselbe wie bei Claude Code (cli-aufrufe/52): unter macOS und Linux
+   * die der Login-Shell (ADR 0007), mit `terminal` dazu Farben und eine Locale; scheitert die Login-Shell, die der App.
+   */
+  agentEnvironment(terminal: boolean): Promise<Record<string, string | undefined>>
   /** Ordner mit den Einstellungen, die eine Firma für Claude Code vorgibt. */
   managedSettingsDir(): string
   /** Ordner, in dem Claude Code seine Daten ablegt. */

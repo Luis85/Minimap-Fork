@@ -2,8 +2,8 @@
  * Die Zusammensetzung eines Aufrufs (cli-aufrufe/02, ADR 0045): rein, für Start und Vorschau dieselbe. Folge:
  * Protokolleinträge und Richtlinieneinträge (Vorgabe oder Abweichung), die Abbildung des gewählten Profils
  * (cli-aufrufe/28) und die Werte je Aufruf in der Folge des Katalogs, dann Zusatzargumente (mit gefüllten
- * Vorlagenvariablen auf jedem Weg, cli-aufrufe/35, Q26); Umgebung aus Zusatzvariablen und zuletzt Protokollvariablen, damit keine
- * Zusatzvariable sie verdeckt. Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
+ * Vorlagenvariablen auf jedem Weg, cli-aufrufe/35, Q26); Umgebung aus den Variablen des Worktrees, darüber die
+ * Zusatzvariablen und zuletzt die Protokollvariablen, damit keine sie verdeckt (cli-aufrufe/52). Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
  */
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
@@ -202,14 +202,16 @@ export function variableProblem({ name, value }: { name: string; value: string }
   return undefined
 }
 
+/** Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. */
 function environment(
   path: CallPath,
   overrides: PathOverrides,
-  own: PerCall['env']
+  { env: own, worktree = {} }: Pick<PerCall, 'env' | 'worktree'>
 ): Composed<{ env: Record<string, string> }> {
   const variables = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
-  const env: Record<string, string> = {}
+  if (Object.values(worktree).some((value) => value.includes('\0'))) return refuse('value-invalid')
+  const env: Record<string, string> = { ...worktree }
   for (const variable of overrides.env ?? []) {
     const problem = variableProblem(variable)
     if (problem) return refuse(problem)
@@ -256,7 +258,7 @@ export function composeFilled(pathId: string, overrides: PathOverrides, perCall:
   const extra = overrides.extra ?? []
   const extraProblem = extraArgsProblem(path, extra, perCall.help)
   if (extraProblem) return refuse(extraProblem)
-  const variables = environment(path, overrides, perCall.env)
+  const variables = environment(path, overrides, perCall)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
   // Nimmt ein Eintrag die Eingabe, geht nichts auf stdin.

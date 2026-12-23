@@ -5,6 +5,7 @@
 import { expect, it, vi } from 'vitest'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
+import { programsOver } from '@tests/fakes/programs'
 
 const HELP = 'Usage: agy [options]\n  --add-dir <path>\n  --model <id>\n'
 const options = { cwd: '/projekt', deadline: Date.now() + 1000, signal: new AbortController().signal }
@@ -17,7 +18,12 @@ const request = (extra: string[], help?: string) => ({
 
 it('weist ein Zusatzargument, das --help nicht nennt, vor dem Start ab', async () => {
   const spawn = vi.fn<AgentCli['spawn']>(async () => ({ exitCode: 0, stderr: '' }))
-  const calls = createCliCalls({ spawn })
+  const calls = createCliCalls(
+    { spawn },
+    undefined,
+    undefined,
+    programsOver({ find: async () => ({ file: '/bin/agy' }) })
+  )
   expect(await calls.start('antigravity.turn', request(['--unbekannt'], HELP), options, () => {})).toEqual({
     reason: 'flag-unknown'
   })
@@ -26,7 +32,12 @@ it('weist ein Zusatzargument, das --help nicht nennt, vor dem Start ab', async (
 
 it('startet ein bekanntes Zusatzargument, und ohne lesbare Hilfe jedes', async () => {
   const spawn = vi.fn<AgentCli['spawn']>(async () => ({ exitCode: 0, stderr: '' }))
-  const calls = createCliCalls({ spawn })
+  const calls = createCliCalls(
+    { spawn },
+    undefined,
+    undefined,
+    programsOver({ find: async () => ({ file: '/bin/agy' }) })
+  )
   await calls.start('antigravity.turn', request(['--add-dir', 'docs'], HELP), options, () => {})
   await calls.start('antigravity.turn', request(['--unbekannt']), options, () => {})
   expect(spawn.mock.calls.map(([plan]) => plan.args.at(-2))).toEqual(['docs', '--unbekannt'])

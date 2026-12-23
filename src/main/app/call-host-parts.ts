@@ -1,8 +1,8 @@
 /**
- * Aufrufe und Prompts im Zusammenbau (cli-aufrufe/07, 15): der Pfad eines Programms aus der Programmsuche und die
+ * Aufrufe und Prompts im Zusammenbau (cli-aufrufe/07, 15): die Programmsuche, die erst später entsteht, und die
  * Prompttexte für die Anbieter. Aus `host-parts.ts` gelöst.
  */
-import type { CallPrograms, LocateProgram } from '../ports/agent-cli'
+import type { CallPrograms } from '../ports/agent-cli'
 import type { PromptTextId } from '../../shared/prompts/texts/ids'
 import type { AppParts } from './app-parts'
 
@@ -19,11 +19,3 @@ export const laterPrograms = (programs: () => CallPrograms): CallPrograms => ({
   version: (provider) => programs().version(provider),
   help: (path) => programs().help(path)
 })
-
-/** Der Pfad des Programms aus der Programmsuche (cli-aufrufe/07); ohne Suche oder ohne Fund keiner. */
-export function programFile(locate: LocateProgram | undefined, provider: 'antigravity') {
-  return async () => {
-    const found = await locate?.(provider)
-    return found && 'file' in found ? found.file : undefined
-  }
-}

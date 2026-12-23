@@ -158,7 +158,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => registry.environmentOf(owner)?.path,
     ownership,
-    attachSession: attach,
+    attachSession: ({ prepared }) => attach(prepared!),
     pty,
     log,
     scopeOf,

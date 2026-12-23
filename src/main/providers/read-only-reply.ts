@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 import { turnEventSchema, type TurnEvent, type TurnFailureReason, type TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { isCallRefusal } from '../../shared/cli-calls/types'
 import { measure } from '../../shared/prompts/clip'
 import { hasCredentials } from '../../shared/util/credentials'
 export interface ReplyPorts {
@@ -21,8 +22,8 @@ const tooLarge = { reason: 'too-large' } as const
  * würden heute gültige Prompts abweisen. Darüber heißt es `too-large`, wie beim Agenten-Turn selbst (Entscheidung P6).
  */
 const REPLY_LIMIT_BYTES = 60000
-/** Ein Turn, der den Prompt als zu groß ablehnt, heißt auch hier `too-large` (P6); jeder andere Fehler `failed`. */
-const failureOf = (reason: TurnFailureReason) => (reason === 'too-large' ? tooLarge : failed)
+/** Begann der Turn gar nicht erst, behält der Grund sein Wort (P6, cli-aufrufe/53); jeder andere Fehler heißt `failed`. */
+const failureOf = (reason: TurnFailureReason) => (isCallRefusal(reason) ? { reason } : failed)
 function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
   switch (event.kind) {
     case 'session-bound':
@@ -66,7 +67,9 @@ async function turn(
   if (!provider || !turns) return { reason: 'unavailable' } as const
   if (allow && !(await allow())) return denied
   if (signal.aborted) return cancelled
-  if ((await provider.authStatus()) !== 'signed-in') return { reason: 'auth' } as const
+  // `unavailable`: Die Probe der Anmeldung lief nicht; der Turn prüft selbst und nennt den Grund.
+  const access = await provider.authStatus()
+  if (access !== 'signed-in' && access !== 'unavailable') return { reason: 'auth' } as const
   const id = sessionIdFrom(randomUUID())
   if (!id || signal.aborted) return cancelled
   const input: TurnInput = {

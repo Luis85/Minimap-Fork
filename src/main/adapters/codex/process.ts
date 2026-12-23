@@ -9,28 +9,14 @@ import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
+import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { pathSupported } from '../../../shared/cli-calls/compose'
-import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import type { PathOverrides, StoredOverrides } from '../../../shared/cli-calls/types'
-import type { CallPrograms } from '../../ports/agent-cli'
-import { codexCall, codexProbe, codexSystem } from './call'
+import type { CliCalls, PreparedCall } from '../../ports/agent-cli'
 
 /** Die Session, für die ein App Server startet: Jede Session hat ihren eigenen Prozess (`runtime` je Gespräch). */
 export interface ServerSession {
   cwd: string
   sessionId: SessionId
-}
-
-/** Die Umgebung der Proben aus dem Katalog (`codex.probe`): das Erlaubte aus `source`, Profil und Token darüber. */
-export function planEnvironment(
-  home: string,
-  token: string,
-  source: NodeJS.ProcessEnv = process.env,
-  overrides: PathOverrides = {}
-) {
-  const probe = codexProbe({}, { CODEX_HOME: home, ACCESS_TOKEN: token }, overrides)
-  if ('reason' in probe) throw new Error(probe.reason)
-  return launchEnvironment(probe, source)
 }
 
 export interface Pipe {
@@ -45,13 +31,13 @@ export interface Pipe {
 /** Der Grund der Programmsuche als Grund der Prüfung; `unanswered` heißt, die Probe der Version lief nicht durch. */
 const SEARCH_REASONS = {
   'program-missing': 'not-installed',
-  'program-incompatible': 'incompatible',
+  'program-incompatible': 'program-incompatible',
   unsupported: 'incompatible',
   unanswered: 'failed'
 } as const
 
 /** Datei und Version des Programms, oder warum es nicht taugt; ein zu altes nennt seine Version dazu. */
-async function installed(programs: Pick<CallPrograms, 'locate' | 'version'>) {
+async function installed({ programs }: Calls) {
   const located = await programs.locate('codex')
   if ('reason' in located) return { reason: SEARCH_REASONS[located.reason] }
   const found = await programs.version('codex')
@@ -59,37 +45,36 @@ async function installed(programs: Pick<CallPrograms, 'locate' | 'version'>) {
   return { reason: SEARCH_REASONS[found.reason], ...(found.version && { version: found.version }) }
 }
 
+/** Was der App Server vom Startdienst braucht (cli-aufrufe/52): den vorbereiteten Aufruf, Programm und Version. */
+type Calls = Pick<CliCalls, 'prepare' | 'programs'>
+
+interface ServerParts {
+  tools?: 'approval' | 'workspace' | undefined
+  owners?: CheckoutOwners | undefined
+  /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
+  environment?: (() => Readonly<Record<string, string>>) | undefined
+  /** Der Server `minimap` mit Token je Session für den App Server einer Session (agenten-zugriff/11). */
+  agentApi?: SessionServerFor | undefined
+}
+
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
 export function localServer(
   platform: string,
   root: string,
-  /** Programm, Version und Hilfe aus der einen Programmsuche (cli-aufrufe/07, 49), bei jeder Prüfung neu gefragt. */
-  programs: Pick<CallPrograms, 'locate' | 'version' | 'help'>,
-  tools: 'approval' | 'workspace' = 'approval',
-  owners?: CheckoutOwners,
-  /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
-  environment: () => Readonly<Record<string, string>> = () => ({}),
-  /** Der Server `minimap` mit Token je Session für den App Server einer Session (agenten-zugriff/11). */
-  agentApi?: SessionServerFor,
-  /** Die gespeicherten Abweichungen (cli-aufrufe/08), bei jedem Start des Servers neu gefragt. */
-  stored: StoredOverrides = () => ({})
+  calls: Calls,
+  { tools = 'approval', owners, environment, agentApi }: ServerParts = {}
 ) {
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
-    if (!pathSupported('codex.chat', codexSystem(platform))) return { reason: 'incompatible' } as const
+    if (!pathSupported('codex.chat', platform + '-' + process.arch)) return { reason: 'incompatible' } as const
     try {
-      const found = await installed(programs)
+      const found = await installed(calls)
       if ('reason' in found) return found
       const { file, version } = found
-      // Die Proben mit den gespeicherten Abweichungen von `codex.probe`, wie die Vorschau sie zeigt.
-      const probe = stored('codex.probe')
-      const env = planEnvironment(root, '', process.env, probe)
       await mkdir(root, { recursive: true })
       const key = await fileIdentity(file, version)
       const evidence =
-        cached?.key === key
-          ? cached.evidence
-          : await probeProtocol(file, root, env, probe).catch(() => 'blocked' as const)
+        cached?.key === key ? cached.evidence : await probeProtocol(calls, file, root).catch(() => 'blocked' as const)
       if (evidence === 'blocked' || (await fileIdentity(file, version)) !== key)
         return { reason: 'incompatible', version } as const
       cached = { key, evidence }
@@ -103,11 +88,19 @@ export function localServer(
         connect: async (account: string, token: string, session?: ServerSession) => {
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
-          if ((await fileIdentity(file, version)) !== key) return
           const minimap = session && agentApi?.(session)
-          const extra = { ...environment(), ...minimap?.variables }
-          const start = { file, home, platform, extra, overrides: stored('codex.chat'), help: programs.help }
-          return connect({ ...start, token, ...(minimap && { minimap }) }, approval, account, owners)
+          const plan = await calls.prepare('codex.chat', {
+            values: codexServerValues(approval, minimap?.server),
+            input: { kind: 'rpc-items', value: '' },
+            env: { ...environment?.(), ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
+          })
+          // Es startet genau das geprüfte Programm, auch wenn die Vorbereitung dazwischen gewartet hat.
+          const changed = !('reason' in plan) && (plan.program !== file || (await fileIdentity(file, version)) !== key)
+          if ('reason' in plan || changed) {
+            minimap?.end()
+            return { reason: 'reason' in plan ? stopReasonOf(plan.reason) : 'failed' } as const
+          }
+          return connect({ plan, file, home, ...(minimap && { minimap }) }, account, owners)
         }
       }
     } catch {
@@ -131,40 +124,22 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
 }
 
 interface ServerStart {
-  overrides: PathOverrides
-  /** Die Hilfe der Programmsuche vor einem Start mit Zusatzargumenten. */
-  help: CallPrograms['help']
+  plan: PreparedCall
   file: string
   home: string
-  platform: string
-  token: string
-  /** Die Variablen des Endpunkts und des Servers `minimap`; Protokollvariablen des Wegs `codex.chat`. */
-  extra: Readonly<Record<string, string>>
   minimap?: IssuedSessionServer
 }
 
-/** Der Aufruf des App Servers aus dem Katalog (`codex.chat`); ein Grund startet nichts und beendet das Token. */
-async function connect(
-  { file, home, platform, token, extra, minimap, overrides, help }: ServerStart,
-  approval: boolean,
+/** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`) mit stehenden Pipes. */
+function connect(
+  { plan, file, home, minimap }: ServerStart,
   account: string,
-  owners?: CheckoutOwners
-): Promise<Pipe | undefined> {
-  const request = {
-    values: codexServerValues(approval, minimap?.server),
-    input: { kind: 'rpc-items', value: '' },
-    env: { ...extra, CODEX_HOME: home, ACCESS_TOKEN: token },
-    overrides
-  } as const
-  const plan = await codexCall('codex.chat', request, platform, { help })
-  if ('reason' in plan) {
-    minimap?.end()
-    return undefined
-  }
+  owners: CheckoutOwners | undefined
+): Pipe {
   const child = started(minimap, () =>
     spawn(file, [...plan.args], {
       cwd: home,
-      env: launchEnvironment(plan, process.env),
+      env: plan.environment,
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'ignore']
     })

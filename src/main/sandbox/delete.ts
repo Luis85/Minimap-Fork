@@ -16,7 +16,7 @@ import type { CheckedSandbox, SandboxGuard } from './guard'
 import { isHeld, restore, setAside, type MovedPair } from './move-pair'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type PlanData, type RemainderOptions, type RemainderReport } from './remainders'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { SandboxUse, SandboxWorkers } from './workers'
 
 interface DeletionParts {

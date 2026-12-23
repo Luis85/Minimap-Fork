@@ -9,7 +9,6 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, it, vi } from 'vitest'
-import type { PlatformId } from '@src/main/ports/host-platform'
 
 const started = vi.hoisted(() => [] as { file: string; args: readonly string[]; options: Record<string, unknown> }[])
 
@@ -24,9 +23,10 @@ vi.mock('node:child_process', async (original) => {
   return { ...actual, execFile }
 })
 
-const { noPrograms } = await import('@src/main/cli-calls')
+const { agyCalls } = await import('@tests/fakes/agy-calls')
 const { accountQuotas } = await import('@src/main/adapters/quota')
 
+const environment = { PATH: '/usr/bin' }
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 
 function expectRecorded(name: string, value: unknown) {
@@ -46,17 +46,16 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas(
-      { ...noPrograms, locate: async () => ({ file: binary }) },
-      process.platform as PlatformId
-    ).find((item) => item.id === 'antigravity')
+    const source = accountQuotas(agyCalls({ file: binary, environment })).find((item) => item.id === 'antigravity')
     const signal = new AbortController().signal
     expect(await source?.read(signal)).toEqual([])
     expect(started).toHaveLength(1)
     const [{ file, args, options }] = started as [(typeof started)[number]]
     expect(file).toBe(binary)
-    const { cwd, signal: given, ...rest } = options
+    const { cwd, signal: given, env, ...rest } = options
     expect(given).toBe(signal)
+    // Die Aufzeichnung nennt nur, was zur Grundumgebung dazukommt: nichts.
+    expect(env).toEqual(environment)
     expectRecorded('antigravity-quota/nutzung', { args, cwd: cwd === tmpdir() ? '<tmp>' : cwd, options: rest })
   } finally {
     vi.unstubAllEnvs()

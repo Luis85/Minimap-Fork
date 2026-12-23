@@ -6,7 +6,8 @@
  * Arbeitsordner kann zu einem fremden Projekt gehören.
  *
  * Die Proben laufen, wie die Wege ihres Anbieters starten (cli-aufrufe/49): Claude über `printClaude` der Plattform mit
- * gefilterter Umgebung, Codex in Minimaps Profil statt in dem des Nutzers, `agy` mit der geerbten Umgebung.
+ * gefilterter Umgebung, Codex in Minimaps Profil statt in dem des Nutzers, `agy` mit der Grundumgebung der
+ * Plattform (cli-aufrufe/52), unter macOS und Linux der der Login-Shell.
  */
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
@@ -24,7 +25,7 @@ import type { AgentPrograms } from '../../ports/agent-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { programLaunch } from './batch-launch'
 
-type ProgramPlatform = Pick<HostPlatform, 'id' | 'shellVariables' | 'locateClaude' | 'printClaude'>
+type ProgramPlatform = Pick<HostPlatform, 'id' | 'shellVariables' | 'locateClaude' | 'printClaude' | 'agentEnvironment'>
 
 /** Wo die Installation von Codex unter Windows über npm die `codex.exe` ablegt. */
 const CODEX_NPM =
@@ -132,7 +133,7 @@ async function runProbe(
   provider: ProgramProvider,
   file: string,
   probe: Probe,
-  id: PlatformId,
+  { id, agentEnvironment }: Pick<ProgramPlatform, 'id' | 'agentEnvironment'>,
   cwd: string | undefined
 ): Promise<string | undefined> {
   const launch = 'reason' in probe ? undefined : launchOf(provider, file, id, probe.args)
@@ -140,7 +141,7 @@ async function runProbe(
   try {
     if (cwd !== undefined) await mkdir(cwd, { recursive: true })
     const { stdout } = await promisify(execFile)(launch.file, launch.args, {
-      env: launchEnvironment(probe, process.env),
+      env: launchEnvironment(probe, await agentEnvironment(false)),
       ...(cwd !== undefined && { cwd }),
       windowsHide: true,
       timeout: PROBE_TIMEOUT_MS
@@ -163,7 +164,7 @@ export function agentPrograms(
     const probe = composeProbe(provider, values, overrides, env)
     return provider === 'claude'
       ? runClaudeProbe(platform, file, probe)
-      : runProbe(provider, file, probe, platform.id, profile)
+      : runProbe(provider, file, probe, platform, profile)
   }
   return {
     async find(provider, given) {

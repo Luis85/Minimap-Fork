@@ -229,6 +229,10 @@ export function createUnixPlatform(
       }
       return found
     },
+    async agentEnvironment(terminal) {
+      const env = (await runtime().catch(() => undefined))?.env ?? inheritedVariables()
+      return terminal ? terminalEnvironment(env, flavor.fallbackLocale) : { ...env }
+    },
     managedSettingsDir: () => flavor.managedSettingsDir,
     // Wie Claude Code selbst und das Agent SDK.
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),

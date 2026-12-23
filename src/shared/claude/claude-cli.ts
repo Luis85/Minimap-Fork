@@ -55,6 +55,12 @@ export function terminalCall(start: StartInput | 'bypass-disclaimer'): TerminalC
   return { ...call, values: { background: 'present', ...call.values } }
 }
 
+/** `claude attach` in der PTY (`claude.terminal`), mit der kurzen ID der Session. */
+export const attachCall = (attachId: AttachId): TerminalCall => ({
+  values: { attach: { value: [attachId] } },
+  input: { kind: 'argument', value: '' }
+})
+
 /**
  * Ob ein Start im Terminal den Hinweis zu `bypassPermissions` verlangt: nach dem Modus, den das Profil mit den
  * gespeicherten Abweichungen von `claude.terminal` setzt, nicht nach der Kennung des Profils (cli-aufrufe/31).
