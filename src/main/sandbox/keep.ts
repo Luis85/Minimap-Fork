@@ -9,7 +9,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import { containsPath, cwdMatches, entryInside, type PathPlatform } from '../../shared/path-containment'
 import { worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { KeepGap, KeepRefusal, KeepResult } from '../../shared/sandbox/keeping'
-import { SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
+import { SANDBOX_MARKER_PATH, withMovedTo } from '../../shared/sandbox/marker'
 import type { WindowConnection } from '../ports/connection'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { DialogHost } from '../ports/host-dialog'
@@ -121,14 +121,15 @@ export function createSandboxKeeping({
   }
 
   /**
-   * Was nach dem Umzug kommt. Zuerst die Liste, damit der Nutzer den Ordner auch nach einem Absturz findet; zuletzt das
+   * Was nach dem Umzug kommt. Die alte Kopie nennt den neuen Ordner: Nach einem Absturz zieht das Aufräumen beim Start
+   * mit um, was der Nutzer schrieb, statt es zu löschen. Dann die Liste, damit der Nutzer den Ordner auch nach einem Absturz findet; zuletzt das
    * Löschen der alten Kopie, das am längsten dauert und das `finishRemainders` vollenden kann.
    */
   async function settle(
     checked: CheckedSandbox,
     moved: Relocated,
     linked: readonly LinkedPlace[],
-    forget: () => Promise<boolean>,
+    forget: (to: readonly AbsolutePath[]) => Promise<boolean>,
     signal: AbortSignal
   ): Promise<KeepResult> {
     const { path, worktrees, aside } = moved
@@ -140,23 +141,29 @@ export function createSandboxKeeping({
         .catch((error: unknown) => String(error))
       if (problem === undefined) return
       report(`${path}: ${gap}: ${problem}`)
-      gaps.push(gap)
+      if (!gaps.includes(gap)) gaps.push(gap)
     }
+    if (aside && aside.worktrees !== 'left')
+      await step('data', async () => {
+        const noted = await files.update(aside.path, SANDBOX_MARKER_PATH, (text) => withMovedTo(text, path))
+        return 'reason' in noted ? noted.reason : undefined
+      })
     await step('recents', () => {
       const saved = recents.remember(path, now())
       return 'reason' in saved ? saved.reason : undefined
     })
+    const bases = { path, worktrees: worktrees === 'left' ? checked.worktrees : folderIn(worktreesFolderName(path)) }
     if (linked.length > 0)
       await step('links', async () => {
-        const bases = { path, worktrees: worktrees === 'left' || !worktrees ? checked.worktrees : worktrees }
         const refused = await git.repair(
           path,
           linked.map(({ base, rest }) => (base ? folderIn(bases[base], rest) : folderIn(rest)))
         )
         return refused && (refused.detail ?? refused.reason)
       })
+    // Nach dem Verbinden: Erst dann kennt Git die Worktrees am neuen Ort.
+    await step('data', async () => ((await forget([bases.path, bases.worktrees])) ? undefined : 'incomplete'))
     await step('marker', () => unmark(path))
-    await step('data', async () => ((await forget()) ? undefined : 'incomplete'))
     if (worktrees === 'left') await step('worktrees', () => 'left behind')
     if (aside)
       await step('source', async () => {
@@ -226,17 +233,5 @@ export function createSandboxKeeping({
     }
   }
 
-  return {
-    choosePlace,
-    move,
-    /** Beides nacheinander: fragen, dann verschieben. */
-    async keep(
-      sandbox: AbsolutePath,
-      page: WindowConnection | null,
-      options: KeepOptions
-    ): Promise<KeepResult | { cancelled: true }> {
-      const chosen = await choosePlace(sandbox, page)
-      return 'place' in chosen ? move(sandbox, chosen.place, options) : chosen
-    }
-  }
+  return { choosePlace, move }
 }

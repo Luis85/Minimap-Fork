@@ -3,6 +3,7 @@ import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { withMovedTo } from '@src/shared/sandbox/marker'
 import { agent, deletionIn, marked, never, tempPlace } from './deletion.testutil'
 
 let temp: string
@@ -25,7 +26,17 @@ describe('Reste des Löschens', () => {
     expect(report).toEqual({ finished: ['.loeschen-abc234'], remaining: [] })
     expect(await readdir(root)).toEqual([])
     expect(target.planData).toHaveBeenCalledExactlyOnceWith([box('sandbox-abc234'), box('sandbox-abc234.worktrees')])
-    expect(target.forget).toHaveBeenCalledTimes(1)
+    expect(target.forget).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
+  it('nimmt aus der alten Kopie einer behaltenen mit, was der Nutzer schrieb, statt es zu löschen', async () => {
+    const folder = await marked(box('.loeschen-abc234'), 'abc234')
+    const marker = join(folder, '.minimap', 'sandbox.json')
+    const kept = join(temp, 'projekte', 'sandbox-abc234')
+    await writeFile(marker, withMovedTo(await readFile(marker, 'utf8'), kept) ?? '')
+    const target = deletionIn(root)
+    expect(await target.finishRemainders({ signal: never() })).toMatchObject({ finished: ['.loeschen-abc234'] })
+    expect(target.forget).toHaveBeenCalledExactlyOnceWith([kept, `${kept}.worktrees`])
   })
 
   it('räumt auch die Worktrees, die beim Umbenennen stehen blieben, wenn dort niemand arbeitet', async () => {

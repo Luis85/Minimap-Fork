@@ -1,36 +1,18 @@
 // Job 01 „Projekt aufnehmen“, Use Case 7 (job.md). Ordner, Fenster und Löschen sind echt; `git` ersetzt die Plattform des
 // Testprofils: Geändert ist eine Sandbox dort, sobald `notiz.md` darin liegt (`sandboxState`).
-import { existsSync } from 'node:fs'
-import { readdir, rm, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
-import {
-  byRole,
-  clickClosingWindow,
-  e2eRoot,
-  expect,
-  expectOnlyWindows,
-  inPage,
-  switchTo,
-  test
-} from '../../support/harness.mjs'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { byRole, clickClosingWindow, expect, expectOnlyWindows, switchTo, test } from '../../support/harness.mjs'
 import { environmentReady, showStartPage, switchToNewWindow } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { clearSandboxes, sandboxFolders, sandboxes, shownFolder } from '../../support/sandboxes.mjs'
 
-const sandboxes = join(e2eRoot, 'profile', 'Sandboxes')
-const sandboxFolders = async () => (existsSync(sandboxes) ? (await readdir(sandboxes)).sort() : [])
-const shownFolder = () => inPage(() => window.minimap.app.environment()).then(({ path }) => basename(path))
 const question = () => byRole('alertdialog', /^„Sandbox · .+“ löschen\?$/)
 const card = () => byRole('list', 'Zuletzt geöffnet').getByRole('button', { name: /^Sandbox · .+ löschen …$/ })
 
 nordlicht(({ startPage }) => {
   test.describe('Projekt aufnehmen › Sandbox-Projekt löschen', () => {
-    test.afterAll(async () => {
-      await inPage(async () => {
-        for (const { name, path } of await window.minimap.environments.recent())
-          if (name.startsWith('Sandbox · ')) await window.minimap.environments.forget(path)
-      })
-      await rm(sandboxes, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-    })
+    test.afterAll(clearSandboxes)
 
     // 1. Sandbox anlegen, eine Datei hineinlegen → nur ihr Fenster ist offen.
     // 2. Ordnerumschalter → „Sandbox löschen …“ → Rückfrage mit „1 Änderung“, Fokus auf „Abbrechen“.

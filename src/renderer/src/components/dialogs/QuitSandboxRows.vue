@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { QuitSandbox, QuitSandboxChoice } from '../../../../shared/sandbox/quitting'
 import { useMessages } from '../../composables/use-i18n'
-import { lossTexts } from '../../start/start-page'
+import { lossTexts } from '../../start/sandbox-texts'
 
 /**
  * Die Sandbox-Projekte in der Rückfrage beim Beenden (sandbox-projekt/09): je Zeile Name, Zustand als Wort und die

@@ -21,7 +21,7 @@ async function mountPage(sandbox: NonNullable<FakeApiOverrides['sandbox']> = {})
       sandbox: {
         orphans: async () => [],
         removing: async () => [],
-        changes: async () => ({ commits: 0, stashes: 0, files: 2, worktrees: 1, total: 3 }),
+        changes: async () => ({ commits: 0, stashes: 0, files: 2, drafts: 0, worktrees: 1, total: 3 }),
         work: async () => ({ sessions: 1, terminals: 0 }),
         ...sandbox
       }
@@ -44,6 +44,7 @@ it('fragt mit Änderungen und Laufendem; Abbrechen löscht nichts und gibt den F
   const dialog = wrapper.get('.sandbox-remove')
   expect(dialog.get('.detail').text()).toBe('2 Änderungen · 1 Worktree · 1 Session läuft')
   expect(dialog.get('.danger').text()).toBe(words.quit.stopAndRemove)
+  expect(dialog.get('.close').attributes('aria-label')).toBe(de.sessionDialogs.closeDialog)
   await dialog.get('.cancel').trigger('click')
   await flushPromises()
   expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
@@ -62,7 +63,8 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   await flushPromises()
   const card = wrapper.get('.cards .card')
   expect(card.attributes('disabled')).toBeDefined()
-  expect(card.get('[role="status"]').text()).toBe(words.removal.removing)
+  expect(card.get('.doing').text()).toBe(words.removal.removing)
+  expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.removing}`)
   api.emit('environments.recentChanged', [project])
   api.emit('sandbox.removingChanged', [])
   finish({ deleted: true })
@@ -70,6 +72,13 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   expect(wrapper.findAll('.cards .card')).toHaveLength(1)
   expect(document.activeElement).toBe(wrapper.get('.cards .card').element)
   expect(wrapper.find('.notice.error').exists()).toBe(false)
+})
+
+it('sagt, dass sie gerade geprüft wird, solange die Rückfrage noch fehlt', async () => {
+  const { wrapper, ask } = await mountPage({ work: () => new Promise(() => {}) })
+  await ask()
+  expect(wrapper.get('.cards .card .doing').text()).toBe(words.removal.checking)
+  expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.checking}`)
 })
 
 it('zeigt beim Öffnen der Startseite schon, was ein anderes Fenster gerade löscht', async () => {

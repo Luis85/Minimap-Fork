@@ -11,6 +11,8 @@ interface SandboxChanges {
    * `.gitignore`, die sich selbst ausblendet, zählt.
    */
   files: number
+  /** Texte des Nutzers, die nur Minimap hält: ungespeicherte aus dem Editor, Entwürfe von Nachrichten und Notizen. */
+  drafts: number
   /** Angemeldete Worktrees und was sonst noch im Ordner für Worktrees neben der Sandbox liegt. */
   worktrees: number
   /** Alles zusammen; nur `0` heißt „Unverändert“. */

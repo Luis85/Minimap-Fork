@@ -2,6 +2,7 @@
 import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { deletedFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'
+import { SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
 import type { CheckedSandbox } from './guard'
@@ -47,6 +48,24 @@ export const setAside = (
   checked: CheckedSandbox,
   signal: AbortSignal
 ): Promise<MovedPair | MoveRefusal> => movePair(parts, checked, checked.root, deletedFolderName(checked.id), signal)
+
+/** Legt eine beiseitegelegte Sandbox wieder an ihren Platz; ob sie dort vollständig liegt. */
+export async function restore(
+  parts: { folders: Pick<SandboxFolders, 'move' | 'kind' | 'discard'>; report: (what: string) => void },
+  { id, root, path }: CheckedSandbox,
+  aside: MovedPair
+): Promise<boolean> {
+  const worktrees = folderIn(root, worktreesFolderName(deletedFolderName(id)))
+  // Ohne das Signal des Aufrufers: Zurück geht es auch nach einem Abbruch.
+  const back = await movePair(parts, { path: aside.path, worktrees }, root, basename(path))
+  if (!('reason' in back) && back.worktrees !== 'left') return true
+  // Ohne Markierung hält das Aufräumen sie nicht für einen Rest: Was dort noch dazukam, geht so nie verloren.
+  const marker = folderIn(aside.path, SANDBOX_MARKER_PATH)
+  const unmarked = await parts.folders.discard(marker, { signal: new AbortController().signal })
+  const left = unmarked === 'removed' ? 'removed' : 'left'
+  parts.report(`${aside.path}: changed and could not be moved back, marker ${left}`)
+  return false
+}
 
 /** Windows meldet einen Ordner, den ein Programm hält, als gesperrt oder verweigert. */
 export const isHeld = ({ reason }: MoveRefusal): boolean => reason === 'locked' || reason === 'denied'

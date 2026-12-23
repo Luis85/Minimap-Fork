@@ -3,6 +3,8 @@
  * Zweifel ist etwas fremd: eine Liste, die sich nicht lesen lässt, eine Session ohne Ordner, eine, deren Start durch
  * diesen Lauf der App nicht belegt ist. Was hier nicht auffällt, steht in docs/sandbox-loeschen.md.
  */
+import { isAbsolute } from 'node:path'
+import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
@@ -12,6 +14,9 @@ import { untilAborted } from './until-aborted'
 export type Inside = (folder: string) => boolean
 
 type SeenAgent = Pick<ListedAgent, 'sessionId' | 'attachId' | 'cwd' | 'kind' | 'pid' | 'state'>
+
+/** Der Ordner, den ein Programm für seine Session nennt. */
+export const folderSchema = v.pipe(v.string(), v.check(isAbsolute), v.brand('AbsolutePath'))
 
 /** `foreign` schlägt `own`; `free`: Dort läuft nichts, was Minimap sieht. */
 export type SandboxUse = 'foreign' | 'own' | 'free'
@@ -57,10 +62,11 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
 
   /** Eine Session kann ihren Ordner anders schreiben, etwa über einen Verweis; darum zählt auch der aufgelöste Pfad. */
   async function worksIn(agent: SeenAgent, inside: Inside): Promise<boolean> {
-    // Ohne Ordner bleibt offen, wo sie arbeitet.
-    if (typeof agent.cwd !== 'string' || agent.cwd === '') return true
-    if (inside(agent.cwd)) return true
-    const real = await resolve(agent.cwd as AbsolutePath)
+    const cwd = v.safeParse(folderSchema, agent.cwd)
+    // Ohne vollen Pfad bleibt offen, wo sie arbeitet.
+    if (!cwd.success) return true
+    if (inside(cwd.output)) return true
+    const real = await resolve(cwd.output)
     return real !== undefined && inside(real)
   }
 

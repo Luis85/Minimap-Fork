@@ -12,7 +12,7 @@ import { createSandboxChanges } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 
 const TIMEOUT = { timeout: 60_000 }
-const none = { commits: 0, stashes: 0, files: 0, worktrees: 0, total: 0 }
+const none = { commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: 0, total: 0 }
 
 let temp = ''
 let path: AbsolutePath
@@ -31,10 +31,13 @@ async function git(...args: string[]): Promise<string> {
 }
 const write = (name: string, text = 'neu\n') => writeFile(join(path, name), text)
 
-function changes() {
+function changes(aside?: AbsolutePath) {
   const log = { error: vi.fn() }
   const markerOf = async () => ({ version: 1 as const, id: 'abc234', createdAt: 1, profile: 'profil', firstCommit })
-  return createSandboxChanges({ git: sandboxGit({ runGit }), markerOf, log })(path)
+  return createSandboxChanges({ git: sandboxGit({ runGit }), markerOf, unsaved: async () => 0, log })(
+    path,
+    aside && { path: aside, firstCommit }
+  )
 }
 
 beforeEach(async () => {
@@ -155,6 +158,22 @@ describe('Änderungen mit echtem Git', () => {
     await git('worktree', 'add', '--quiet', '-b', 'c', `${path}.worktrees/tief/c`)
     await mkdir(`${path}.worktrees/rest`)
     expect(await changes()).toEqual({ ...none, worktrees: 4, total: 4 })
+  })
+
+  it('zählt am umbenannten Ordner genauso, auch einen Worktree mit altem Ort', TIMEOUT, async () => {
+    const aside = absolutePath(join(temp, '.loeschen-abc234'))
+    await rename(path, aside)
+    expect(await changes(aside)).toEqual(none)
+    await writeFile(join(aside, 'neu.txt'), 'n')
+    expect(await changes(aside)).toEqual({ ...none, files: 1, total: 1 })
+    await rm(join(aside, 'neu.txt'))
+    await rename(aside, path)
+    expect(await changes()).toEqual(none)
+    await git('worktree', 'add', '--quiet', '-b', 'a', `${path}.worktrees/a`)
+    await rename(path, aside)
+    await rename(`${path}.worktrees`, `${aside}.worktrees`)
+    expect(await changes(aside)).toMatchObject({ files: 0, worktrees: expect.any(Number) })
+    expect(await changes(aside)).not.toMatchObject({ worktrees: 0 })
   })
 
   it('ist unbekannt, wenn sich der Ordner der Worktrees nicht lesen lässt', TIMEOUT, async () => {

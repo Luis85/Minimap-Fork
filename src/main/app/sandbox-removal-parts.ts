@@ -10,7 +10,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { createSandboxRemoval, type Inside } from '../sandbox'
 import type { AppWindows, Leave } from '../windows'
 import type { sandboxParts } from './sandbox-parts'
-import { closeWindowsIn } from './sandbox-quit-parts'
+import { closeWindowsIn } from './sandbox-windows'
 
 const LIMITS = { lookMs: 4_000, checkMs: 10_000, settleMs: 5_000, pollMs: 200 }
 /** Antwortet ein Fenster bis dahin nicht, fragt es gerade den Nutzer: Dann soll man es sehen. */

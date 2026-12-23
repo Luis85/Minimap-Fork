@@ -28,6 +28,8 @@ export interface CheckedSandbox {
   path: AbsolutePath
   /** Der Ordner ihrer Worktrees; es muss ihn nicht geben. */
   worktrees: AbsolutePath
+  /** Woran sich zeigt, ob sie noch unverändert ist. */
+  firstCommit: string
 }
 
 interface Look {
@@ -49,7 +51,7 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     const marker = await markerOf(path)
     if (!marker) return { reason: 'not-sandbox' }
     const worktrees = folderIn(root, worktreesFolderName(basename(path)))
-    return { id: marker.id, root, path, worktrees }
+    return { id: marker.id, root, path, worktrees, firstCommit: marker.firstCommit }
   }
 
   /** Alles, was zu ihr gehört: sie selbst, der Ordner ihrer Worktrees und jeder Worktree, den Git verzeichnet. */

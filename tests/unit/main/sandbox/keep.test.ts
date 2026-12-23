@@ -7,6 +7,7 @@ import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import type { SandboxFolders } from '@src/main/ports/sandbox-folders'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
+import { parseSandboxMarker } from '@src/shared/sandbox/marker'
 import { agent, deletionIn, marked, never, NOW, snapshot, tempPlace } from './deletion.testutil'
 
 let temp: string
@@ -77,7 +78,7 @@ describe.each<[string, () => Parameters<typeof deletionIn>[1]]>([
     expect(await readdir(join(kept, '.minimap'))).not.toContain('sandbox.json')
     expect(target.remember.mock.calls).toEqual([[kept, NOW + 2]])
     expect(target.planData).toHaveBeenCalledExactlyOnceWith([path, `${path}.worktrees`])
-    expect(target.forget).toHaveBeenCalledTimes(1)
+    expect(target.forget).toHaveBeenCalledExactlyOnceWith([kept, `${kept}.worktrees`])
     expect(target.log.error).not.toHaveBeenCalled()
   })
 
@@ -283,6 +284,20 @@ describe('Gründe, aus denen sie bleibt', () => {
   })
 
   describe('beim Kopieren auf ein anderes Laufwerk', () => {
+    it('nennt in der alten Kopie den neuen Ordner, bevor die Daten umziehen: Ein Absturz verliert sie dann nicht', async () => {
+      const target = deletionIn(root, otherDrive())
+      const path = await target.sandbox()
+      const seen: unknown[] = []
+      target.forget.mockImplementation(async () => {
+        const aside = (await readdir(root)).find((name) => /^\.loeschen-\w+$/.test(name)) ?? ''
+        const text = await readFile(join(root, aside, '.minimap', 'sandbox.json'), 'utf8')
+        seen.push(parseSandboxMarker(text)?.movedTo)
+        return true
+      })
+      expect(await target.keeping.move(path, place, options())).toMatchObject({ kept: true, gaps: [] })
+      expect(seen).toEqual([join(place, basename(path))])
+    })
+
     const last = 'w.txt'
 
     it('aborted: mittendrin abgebrochen, die Quelle ist vollständig, die Kopie weg', async () => {
@@ -412,19 +427,18 @@ describe('Ort wählen', () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     const before = await snapshot(temp)
-    expect(await target.keeping.keep(path, null, options())).toEqual({ cancelled: true })
+    expect(await target.keeping.choosePlace(path, null)).toEqual({ cancelled: true })
     expect(target.chooseFolder).toHaveBeenCalledExactlyOnceWith(null)
     expect(await snapshot(temp)).toEqual(before)
     expect(target.planData).not.toHaveBeenCalled()
   })
 
-  it('zieht an den gewählten Ort, auch über einen Verweis dorthin', async () => {
+  it('nennt den gewählten Ort ohne Verweise', async () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     await symlink(place, at('verweis'), 'junction')
     target.chooseFolder.mockResolvedValue(at('verweis'))
-    const kept = { kept: true, path: join(place, basename(path)), gaps: [] }
-    expect(await target.keeping.keep(path, null, options())).toEqual(kept)
+    expect(await target.keeping.choosePlace(path, null)).toEqual({ place })
   })
 
   it('nennt einen unbrauchbaren Ort gleich bei der Wahl und fragt nicht zu etwas, das keine Sandbox ist', async () => {

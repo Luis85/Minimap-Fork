@@ -1,15 +1,12 @@
 // Job 12 „Nichts verlieren“, Use Case 8 (job.md). Ordner, Fenster und Löschen sind echt; `git` ersetzt die Plattform des
 // Testprofils: Nur `notiz.md` zählt als Änderung (`sandboxState` in tests/fakes/platform.ts).
-import { existsSync } from 'node:fs'
-import { readdir, rm, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   Key,
   byRole,
   clickClosingWindow,
-  e2eRoot,
   expect,
-  inPage,
   keys,
   restartApp,
   switchTo,
@@ -20,11 +17,8 @@ import {
 import { host } from '../../support/driver.mjs'
 import { environmentReady, switchToNewWindow, windowTitles } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { clearSandboxes, sandboxFolders, sandboxes, shownFolder } from '../../support/sandboxes.mjs'
 
-const sandboxes = join(e2eRoot, 'profile', 'Sandboxes')
-
-const sandboxFolders = async () => (existsSync(sandboxes) ? (await readdir(sandboxes)).sort() : [])
-const shownFolder = () => inPage(() => window.minimap.app.environment()).then(({ path }) => basename(path))
 const question = () => byRole('alertdialog', 'Minimap beenden?')
 
 /** Die Rückfrage kommt in dem Fenster, das den Fokus hat, sonst in irgendeinem: Dorthin wechseln. */
@@ -42,14 +36,7 @@ const switchToQuestion = () =>
 
 nordlicht(({ startPage }) => {
   test.describe('Nichts verlieren › Beenden mit Sandbox-Projekten', () => {
-    // Scheitert die Journey davor, bleiben Ordner und Einträge sonst für die nächste Datei stehen.
-    test.afterAll(async () => {
-      await inPage(async () => {
-        for (const { name, path } of await window.minimap.environments.recent())
-          if (name.startsWith('Sandbox · ')) await window.minimap.environments.forget(path)
-      })
-      await rm(sandboxes, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-    })
+    test.afterAll(clearSandboxes)
 
     test('Die Rückfrage nennt nur die geänderte Sandbox; nach „Beenden“ sind beide Ordner fort', async () => {
       let both

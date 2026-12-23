@@ -15,7 +15,7 @@ import {
 } from '../sandbox'
 import { setupContext } from '../setup'
 import type { AppParts } from './app-parts'
-import { sandboxEndings, type RunningWork } from './sandbox-deletion-parts'
+import { sandboxEndings, unsavedTexts, type RunningWork } from './sandbox-deletion-parts'
 
 interface Host {
   appFiles: AppFiles
@@ -51,10 +51,19 @@ export function sandboxParts(
   })
   const { markerOf } = sandboxes
   let createdNow = false
-  const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, log })
   const parts = { platform, files, sandbox }
+  const unsaved = unsavedTexts(parts, { appFiles, log, running })
+  const changesOf = createSandboxChanges({ git: sandbox.git, markerOf, unsaved, log })
   const endings = sandboxEndings(parts, { appFiles, log, dialog, recents, running }, { place, markerOf, changesOf })
-  const orphans: SandboxOrphans = createSandboxOrphans({ ...endings, markerOf, changesOf, lock, changed, log })
+  const orphans: SandboxOrphans = createSandboxOrphans({
+    ...endings,
+    platform: pathPlatformFor(platform.id),
+    markerOf,
+    changesOf,
+    lock,
+    changed,
+    log
+  })
   return {
     ...sandboxes,
     async create() {

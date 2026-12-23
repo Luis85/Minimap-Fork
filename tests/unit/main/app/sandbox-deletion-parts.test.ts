@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
+import { readMarkdownDraft, writeMarkdownDraft } from '@src/main/adapters/app-data/markdown-drafts'
 import { jsonRecents } from '@src/main/adapters/app-data/recents'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
@@ -70,11 +71,18 @@ function setup() {
         runningIn: () => state.native,
         closeIdle: async () => void calls.push('chats zu'),
         end: async () => true,
-        forget: (inside: (folder: string) => boolean) => {
-          calls.push(`forget ${inside(box)} ${inside(`${box}5`)}`)
+        moveDrafts: async (_inside: unknown, moved: (folder: string) => string | undefined) => {
+          calls.push(`umzug ${moved(box)}`)
+          return { value: true }
+        },
+        forget: (inside: (folder: string) => boolean, { keepDrafts = false } = {}) => {
+          calls.push(`${keepDrafts ? 'rest' : 'forget'} ${inside(box)} ${inside(`${box}5`)}`)
           return { value: true }
         }
       }
+    },
+    costBook: {
+      forget: (inside: (folder: string) => boolean) => void calls.push(`kosten ${inside(box)} ${inside(`${box}5`)}`)
     },
     registry: { environmentPages: () => state.windows.map((path) => ({ environment: { path } })) },
     agentProvider: {
@@ -173,7 +181,7 @@ describe('fremd oder eigen', () => {
     target.state.startedHere = true
     expect(await target.use(box, never())).toEqual({ use: 'own' })
     expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
-    expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+    expect(target.calls).toEqual([`stop ${sid('s1')}`, 'kosten true false', 'forget true false'])
     expect(target.log.error).not.toHaveBeenCalled()
   })
 
@@ -224,7 +232,38 @@ it('nimmt nach dem Behalten den neuen Ordner ohne Kennzeichen in die Liste und v
   })
   expect(await readFile(join(temp, 'userData', 'environments.json'), 'utf8')).not.toContain('createdAt')
   expect(target.data.read(APP_FILES.recentItems)).toEqual({})
-  expect(target.calls).toEqual(['forget true false'])
+  expect(target.calls).toEqual(['kosten true false', `umzug ${kept}`, 'rest true false'])
+})
+
+describe('ungespeicherter Text beim Behalten (ADR 0045, Entscheidung 13)', () => {
+  const draft = (text: string) => ({ path: 'notiz.md', expected: null, draft: { text, baseHash: null } })
+  async function withDrafts() {
+    const target = setup()
+    const place = absolutePath(join(temp, 'projekte'))
+    await mkdir(place)
+    await mkdir(join(`${box}.worktrees`, 'ast'), { recursive: true })
+    writeMarkdownDraft(target.data, box, draft('Gedanke'))
+    writeMarkdownDraft(target.data, absolutePath(join(`${box}.worktrees`, 'ast')), draft('Im Ast'))
+    const textAt = (folder: string) => readMarkdownDraft(target.data, absolutePath(folder), 'notiz.md')
+    return { ...target, place, textAt }
+  }
+
+  it('steht danach im neuen Ordner und in seinem Worktree', async () => {
+    const { keeping, place, textAt } = await withDrafts()
+    expect(await keeping.move(box, place, { signal: never() })).toMatchObject({ kept: true, gaps: [] })
+    const kept = join(place, 'sandbox-abc234')
+    expect(textAt(kept)).toMatchObject({ draft: { text: 'Gedanke' } })
+    expect(textAt(join(`${kept}.worktrees`, 'ast'))).toMatchObject({ draft: { text: 'Im Ast' } })
+    expect(textAt(box)).toEqual({ draft: null })
+  })
+
+  it('bleibt nach einem Abbruch, wo er ist, und geht nach „Löschen“', async () => {
+    const { keeping, place, textAt, remove } = await withDrafts()
+    expect(await keeping.move(box, place, { signal: AbortSignal.abort() })).toEqual({ reason: 'aborted' })
+    expect(textAt(box)).toMatchObject({ draft: { text: 'Gedanke' } })
+    expect(await remove(box, never())).toMatchObject({ deleted: true })
+    expect(textAt(box)).toEqual({ draft: null })
+  })
 })
 
 it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dort arbeitet', async () => {
@@ -238,7 +277,8 @@ it('behält nicht, solange ein eigenes Fenster offen ist oder jemand Fremdes dor
   expect(await target.keeping.move(box, place, ending)).toEqual({ reason: 'foreign-writer' })
   target.state.startedHere = true
   expect(await target.keeping.move(box, place, ending)).toMatchObject({ kept: true, gaps: [] })
-  expect(target.calls).toEqual([`stop ${sid('s1')}`, 'forget true false'])
+  const moved = `umzug ${join(place, 'sandbox-abc234')}`
+  expect(target.calls).toEqual([`stop ${sid('s1')}`, 'kosten true false', moved, 'rest true false'])
 })
 
 it('zählt fürs Beenden gelistete, direkte und native Sessions einmal und Shells mit Programm (sandbox-projekt/09)', async () => {

@@ -5,6 +5,7 @@
 import { readdir } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
+import { worktreesFolderName } from '../../../shared/sandbox/folder-name'
 import type { GitRun } from '../../ports/git-cli'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { SandboxGitRefusal, SandboxGitState } from '../../ports/sandbox-git'
@@ -137,7 +138,7 @@ function isWithin(folder: string, path: string): boolean {
 
 /** Was in `<sandbox>.worktrees` liegt, ohne dass Git es als Worktree kennt: Auch das ginge beim Löschen mit. */
 async function readStray(folder: AbsolutePath, linked: readonly string[]): Promise<string[] | SandboxGitRefusal> {
-  const beside = `${folder}.worktrees`
+  const beside = worktreesFolderName(folder)
   try {
     const paths = (await readdir(beside)).map((name) => join(beside, name))
     return paths.filter((path) => !linked.some((worktree) => isWithin(path, worktree)))

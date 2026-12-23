@@ -3,10 +3,13 @@
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import { movedPath, type FolderMove } from '../../shared/moved-path'
 import { containsPath, cwdMatches, pathPlatformFor } from '../../shared/path-containment'
+import type { CostParts } from '../costs'
 import type { AppFiles } from '../host'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
+import type { FolderData } from '../ports/folder-data'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { RecentEnvironments } from '../ports/recents'
@@ -20,6 +23,7 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
+  folderIn,
   type Inside,
   type PlanData,
   type SandboxChangesOf,
@@ -38,6 +42,7 @@ export interface RunningWork {
   terminals: Terminals
   stop: StopDependencies
   nativeSessions: Pick<NativeSessions, 'inFolders'>
+  costBook: Pick<CostParts['book'], 'forget'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   agentProvider: { sessions: Pick<AgentSessions, 'listAgents'> }
   providers: Pick<ProviderRegistry, 'agents'>
@@ -77,6 +82,23 @@ interface Host {
   dialog: Pick<DialogHost, 'chooseFolder'>
   recents: Pick<RecentEnvironments, 'remember'>
   running: () => RunningWork
+}
+
+/** Was der Nutzer zu Ordnern schrieb und nur Minimap hält: in den Dateien der App und in den Entwürfen nativer Chats. */
+export function unsavedTexts(
+  { platform, sandbox }: Pick<Needs, 'platform' | 'sandbox'>,
+  { appFiles, log, running }: Pick<Host, 'appFiles' | 'log' | 'running'>
+): FolderData['unsaved'] {
+  const paths = pathPlatformFor(platform.id)
+  const data = sandbox.data(appFiles.file, log, paths)
+  return async (folders) => {
+    const chats = running().nativeSessions.inFolders.draftsIn((path) =>
+      folders.some((folder) => containsPath(folder, path, paths))
+    )
+    if (typeof chats === 'object') return chats
+    const stored = await data.unsaved(folders)
+    return typeof stored === 'object' ? stored : chats + stored
+  }
 }
 
 /** Die beiden Wege, auf denen eine Sandbox endet. Sie teilen sich die Prüfung: Nie läuft beides zugleich. */
@@ -144,15 +166,25 @@ export function sandboxEndings(
     }
   })
 
+  const movedFolder = (move: FolderMove) => (folder: string) => {
+    const moved = movedPath(folder, move, paths)
+    return moved === undefined ? undefined : folderIn(moved)
+  }
   const planData: PlanData = async (folders) => {
     const forget = await data.plan(folders)
     const inside: Inside = (path) => folders.some((folder) => containsPath(folder, path, paths))
-    return async () => {
-      // Zuerst das Register: Es hält seine Datei im Speicher und schriebe die Einträge sonst wieder hinein.
-      const native = running().nativeSessions.inFolders.forget(inside)
-      if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
-      const { failed } = await forget()
-      return failed.length === 0 && !('reason' in native)
+    return async (to) => {
+      // Zuerst, was seine Datei im Speicher hält und sie später wieder schriebe: das Register und das Kostenbuch.
+      running().costBook.forget(inside)
+      const { inFolders } = running().nativeSessions
+      const natives = [
+        ...(to ? [await inFolders.moveDrafts(inside, movedFolder({ from: folders, to }))] : []),
+        inFolders.forget(inside, { keepDrafts: !!to })
+      ]
+      for (const native of natives)
+        if ('reason' in native) log.error('sandbox.data', new Error(`native Sessions: ${native.reason}`))
+      const { failed } = await forget(to)
+      return failed.length === 0 && natives.every((native) => 'value' in native)
     }
   }
   const { folders, git } = sandbox

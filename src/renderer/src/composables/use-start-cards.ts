@@ -3,9 +3,11 @@ import { followValue } from '../../../shared/contract/follow-value'
 import type { RecentEnvironment } from '../../../shared/environment'
 import type { SessionOverviews } from '../../../shared/session'
 import { api } from '../app/api'
+import { doingText, type SandboxDoing } from '../start/sandbox-texts'
 import { startCards, type ActionFailure, type StartCard } from '../start/start-page'
 import { useSandboxStore } from '../stores/sandbox'
 import { useDomEvent } from './use-dom-event'
+import { useMessages } from './use-i18n'
 import { useOrphans } from './use-orphans'
 import { useSandboxChanges } from './use-sandbox-changes'
 import { useSandboxRemoval } from './use-sandbox-removal'
@@ -47,6 +49,20 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
   /** Die Sandboxes, die Minimap gerade löscht, auch auf Wunsch eines anderen Fensters. */
   const removing = ref<ReadonlySet<string>>(new Set())
 
+  function doing(path: string): SandboxDoing | undefined {
+    if (working.value?.path === path) return working.value.doing
+    if (removing.value.has(path)) return 'removing'
+    return removal.checking.value === path ? 'checking' : undefined
+  }
+  const t = useMessages()
+  const doingNow = computed(() => {
+    for (const { environment } of cards.value ?? []) {
+      const now = doing(environment.path)
+      if (now) return `${environment.name}: ${doingText(t.value, now)}`
+    }
+    return ''
+  })
+
   let unfollow: (() => void)[] = []
   onMounted(() => {
     const followRemoving = followValue(
@@ -81,8 +97,10 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     foreign,
     working,
     asked,
-    checking: removal.checking,
-    removing,
+    /** Was Minimap gerade mit dieser Sandbox tut. */
+    doing,
+    /** Dasselbe Wort mit ihrem Namen, zum Vorlesen; leer, wenn nichts läuft. */
+    doingNow,
     /** „Löschen“ einer verwaisten oder „Sandbox löschen …“. */
     async ask({ environment, orphan }: StartCard): Promise<void> {
       if (orphan) return void (askedPath.value = environment.path)

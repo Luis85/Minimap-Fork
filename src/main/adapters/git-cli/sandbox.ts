@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { SandboxGit } from '../../ports/sandbox-git'
+import { codeOf } from '../node-files/write'
 import { oid } from './publish-status'
 import { NEUTRAL, refusalOf } from './sandbox-run'
 import { readSandboxState } from './sandbox-state'
@@ -31,8 +32,7 @@ export function sandboxGit(platform: Pick<HostPlatform, 'runGit'>): SandboxGit {
         await mkdir(join(folder, '.git', 'info'), { recursive: true })
         await writeFile(join(folder, '.git', 'info', 'exclude'), excluded.map((entry) => `/${entry}\n`).join(''))
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
-        return { reason: code === 'ENOSPC' ? 'no-space' : 'failed', detail: String(error) }
+        return { reason: codeOf(error) === 'ENOSPC' ? 'no-space' : 'failed', detail: String(error) }
       }
       const added = refusalOf('add', await git('add', '--all'))
       if (added) return added

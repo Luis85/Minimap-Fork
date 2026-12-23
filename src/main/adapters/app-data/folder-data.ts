@@ -4,55 +4,37 @@ import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { AbsolutePath } from '../../../shared/brands'
-import { containsPath, folderKey, type PathPlatform } from '../../../shared/path-containment'
+import { movedPath, type FolderMove } from '../../../shared/moved-path'
+import { folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { asObject, isRecord } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { sha256OfText } from '../node-hash'
+import { carried, type Carrier } from './folder-carry'
+import { isOwned, keyMatcher, ownKeyPath, pathMatcher, tupleOf, type Matcher } from './folder-match'
 import { EXTENSION_RULE, FOLDER_RULES, type Place, type Rule } from './folder-rules'
+import { FOLDER_TEXTS, STAYS_BEHIND, textsIn, type Count } from './folder-texts'
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
-/** Ob ein Text einen der Ordner nennt: als Pfad, als Schlüssel mit Pfad darin oder als Hash. */
-interface Matcher {
-  isPath(text: string): boolean
-  isKey(key: string): boolean
+/** Eine Datei mit ihren Behältern; `count`, wenn sie Texte des Nutzers hält. */
+interface Ruled {
+  key: string
+  name: AppFile
+  places: readonly Place[]
+  count: Count | undefined
 }
 
-/** Ein Schlüssel wie `["<Umgebung>","<Ticket>"]`. */
-function tupleOf(key: string): unknown[] {
-  if (!key.startsWith('[')) return []
-  try {
-    const parsed: unknown = JSON.parse(key)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
+const countOf = (key: string): Count | undefined => {
+  const count = Object.entries(FOLDER_TEXTS).find(([name]) => name === key)?.[1]
+  return typeof count === 'function' ? count : undefined
 }
-
-function pathMatcher(folders: readonly string[], platform: PathPlatform): Matcher['isPath'] {
-  // `folderKey` faltet unter Windows mehr als A bis Z; darum zählt auch der Vergleich der gefalteten Pfade.
-  const folded = folders.map((folder) => folderKey(folder, platform))
-  return (text) =>
-    folders.some((folder) => containsPath(folder, text, platform)) ||
-    folded.some((folder) => containsPath(folder, folderKey(text, platform), platform))
-}
-
-const keyMatcher = (isPath: Matcher['isPath'], hashes: ReadonlySet<string>): Matcher => ({
-  isPath,
-  isKey: (key) =>
-    hashes.has(key) ||
-    isPath(key.replace(/^(?:folder|last):/, '')) ||
-    tupleOf(key).some((part) => typeof part === 'string' && isPath(part))
-})
 
 /** Der Behälter ohne die Einträge der Ordner; derselbe, wenn keiner dabei war. */
-function without(container: unknown, { owner = [], isPath, empties }: Place, matcher: Matcher): unknown {
-  const owned = (entry: unknown): boolean =>
-    isPath && typeof entry === 'string'
-      ? matcher.isPath(entry)
-      : isRecord(entry) && owner.some((field) => typeof entry[field] === 'string' && matcher.isPath(entry[field]))
+function without(container: unknown, place: Place, matcher: Matcher): unknown {
+  const { empties } = place
+  const owned = (entry: unknown): boolean => isOwned(entry, place, matcher)
   if (Array.isArray(container)) return container.some(owned) ? container.filter((entry) => !owned(entry)) : container
   if (!isRecord(container)) return container
   const gone = new Set(Object.keys(container).filter((key) => matcher.isKey(key) || owned(container[key])))
@@ -65,11 +47,15 @@ function without(container: unknown, { owner = [], isPath, empties }: Place, mat
   )
 }
 
-/** Wendet `place` unter seinem Weg an, ohne etwas anderes in der Datei zu ändern. */
-function withoutAt(value: unknown, [step, ...rest]: readonly string[], place: Place, matcher: Matcher): unknown {
-  if (step === undefined) return without(value, place, matcher)
+/** Ändert den Behälter unter diesem Weg, ohne etwas anderes in der Datei zu ändern. */
+function changedAt(
+  value: unknown,
+  [step, ...rest]: readonly string[],
+  change: (container: unknown) => unknown
+): unknown {
+  if (step === undefined) return change(value)
   if (!isRecord(value) || !Object.hasOwn(value, step)) return value
-  const inner = withoutAt(value[step], rest, place, matcher)
+  const inner = changedAt(value[step], rest, change)
   return inner === value[step] ? value : { ...value, [step]: inner }
 }
 
@@ -80,7 +66,7 @@ function pathsIn(value: unknown, isPath: Matcher['isPath'], found: Set<string>):
   } else if (Array.isArray(value)) for (const entry of value) pathsIn(entry, isPath, found)
   else if (isRecord(value))
     for (const [key, entry] of Object.entries(value)) {
-      const text = key.replace(/^(?:folder|last):/, '')
+      const text = ownKeyPath(key).path
       if (isPath(text)) found.add(text)
       for (const part of tupleOf(key)) pathsIn(part, isPath, found)
       pathsIn(entry, isPath, found)
@@ -140,17 +126,20 @@ export function jsonFolderData(
     if (!read) throw new Error(`${name}: nicht lesbar`)
   }
 
-  async function ruled(): Promise<[AppFile, readonly Place[]][]> {
-    const all = Object.entries(FOLDER_RULES).map(([name, rule]): [AppFile, Rule] => [
-      APP_FILES[name as keyof typeof APP_FILES],
+  async function ruled(): Promise<Ruled[]> {
+    const all = Object.entries(FOLDER_RULES).map(([key, rule]): [string, AppFile, Rule] => [
+      key,
+      APP_FILES[key as keyof typeof APP_FILES],
       rule
     ])
     for (const id of await names(file('extension-data')))
       all.push(
-        [`extension-data/${id}/data.json`, EXTENSION_RULE],
-        [`extension-data/${id}/settings.json`, EXTENSION_RULE]
+        ['', `extension-data/${id}/data.json`, EXTENSION_RULE],
+        ['', `extension-data/${id}/settings.json`, EXTENSION_RULE]
       )
-    return all.flatMap(([name, rule]): [AppFile, readonly Place[]][] => ('kept' in rule ? [] : [[name, rule]]))
+    return all.flatMap(([key, name, rule]) =>
+      'kept' in rule ? [] : [{ key, name, places: rule, count: countOf(key) }]
+    )
   }
 
   /** Die Bindungen der Inbox an diese Ordner und die Kennungen der Inboxen, die es nur für sie gibt. */
@@ -186,12 +175,21 @@ export function jsonFolderData(
   }
 
   return {
+    async unsaved(folders) {
+      const matcher = keyMatcher(pathMatcher(folders, platform), new Set())
+      try {
+        return textsIn((name) => data.readChecked(name), matcher)
+      } catch (error) {
+        log.error('folder-data.unsaved', error)
+        return { reason: 'unreadable' }
+      }
+    },
     async plan(folders) {
       const isPath = pathMatcher(folders, platform)
       const rules = await ruled()
       const paths = new Set<string>(folders)
       for (const folder of folders) for (const name of await names(folder)) paths.add(join(folder, name))
-      for (const [name] of rules) {
+      for (const { name } of rules) {
         const read = data.readChecked(name)
         if (read.ok) pathsIn(read.value, isPath, paths)
       }
@@ -199,7 +197,21 @@ export function jsonFolderData(
       const { bindings, ids } = await inboxes(isPath)
       const matcher = keyMatcher(isPath, hashes)
 
-      return async () => {
+      function carrierTo(to: readonly AbsolutePath[]): Carrier {
+        const move: FolderMove = { from: folders, to }
+        const moved = new Map<string, string>()
+        for (const path of paths) {
+          const target = movedPath(path, move, platform)
+          if (target === undefined) continue
+          const after = spellings(target, platform)
+          for (const [index, spelled] of spellings(path, platform).entries())
+            moved.set(sha256OfText(spelled), sha256OfText(after[index] ?? target))
+        }
+        return { path: (text) => movedPath(text, move, platform), hash: (key) => moved.get(key) }
+      }
+
+      return async (to) => {
+        const carrier = to && carrierTo(to)
         const failed: string[] = []
         const step = async (name: string, run: () => unknown): Promise<void> => {
           try {
@@ -209,12 +221,22 @@ export function jsonFolderData(
             log.error('folder-data.forget', error)
           }
         }
-        for (const [name, places] of rules)
-          await step(name, () => {
-            change(name, (current) =>
-              places.reduce((value, place) => withoutAt(value, place.at, place, matcher), current)
-            )
-          })
+        /** Alt und neu wechseln in einem Schreiben: Scheitert es, steht der alte Eintrag noch da. */
+        const clear = ({ key, name, places, count }: Ruled): void => {
+          let left = 0
+          const blocked = () => void left++
+          const next = (container: unknown, place: Place): unknown =>
+            carrier && count
+              ? carried(container, place, { matcher, carrier, count, blocked })
+              : without(container, place, matcher)
+          change(name, (current) =>
+            carrier && STAYS_BEHIND.has(key)
+              ? current
+              : places.reduce((value, place) => changedAt(value, place.at, (inner) => next(inner, place)), current)
+          )
+          if (left > 0) throw new Error(`${name}: occupied (${left})`)
+        }
+        for (const rule of rules) await step(rule.name, () => clear(rule))
         await step(APP_FILES.inboxBackground, () => {
           change(APP_FILES.inboxBackground, (current) =>
             Object.fromEntries(Object.entries(asObject(current)).filter(([id]) => !ids.has(id)))

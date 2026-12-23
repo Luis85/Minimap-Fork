@@ -10,7 +10,7 @@ import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
-import { changesText } from '../../start/start-page'
+import { changesText, doingText, type SandboxDoing } from '../../start/sandbox-texts'
 import { formatTime, formatWhen } from '../../util/format'
 import SandboxChip from '../ui/SandboxChip.vue'
 import OrphanDetails from './OrphanDetails.vue'
@@ -22,8 +22,8 @@ defineProps<{
   orphan?: OrphanedSandbox | undefined
   /** In der verwaisten arbeitet Fremdes, oder es lässt sich nicht nachsehen. */
   foreign?: boolean
-  /** Minimap löscht sie gerade. */
-  removing?: boolean
+  /** Was Minimap gerade mit ihr tut, als Wort; vorgelesen wird es außerhalb der Karte (StartPage.vue). */
+  doing?: SandboxDoing | undefined
 }>()
 const t = useMessages()
 </script>
@@ -31,9 +31,9 @@ const t = useMessages()
 <template>
   <span class="card-details">
     <SandboxChip v-if="environment.sandbox" />
-    <OrphanDetails v-if="orphan" :orphan="orphan" :changes="changes" :foreign="foreign" />
+    <span v-if="doing" class="doing">{{ doingText(t, doing) }}</span>
+    <OrphanDetails v-else-if="orphan" :orphan="orphan" :changes="changes" :foreign="foreign" />
     <span v-else-if="environment.missing" class="missing-note">{{ t.start.missing }}</span>
-    <span v-else-if="removing" role="status">{{ t.sandbox.removal.removing }}</span>
     <template v-else>
       <template v-if="overview">
         <span>{{ t.start.sessionCount(overview.count) }}</span>

@@ -26,7 +26,9 @@ const markerSchema = v.object({
   /** Der Hash des ersten Commits: der Stand, ab dem etwas eine Änderung ist. */
   firstCommit: v.pipe(v.string(), v.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
   /** Das letzte gescheiterte Löschen. Fehlt es oder ist es unlesbar, gilt die Markierung trotzdem. */
-  notDeleted: v.fallback(v.optional(notDeletedSchema), undefined)
+  notDeleted: v.fallback(v.optional(notDeletedSchema), undefined),
+  /** Nur in der alten Kopie einer behaltenen Sandbox: ihr neuer Ordner. */
+  movedTo: v.fallback(v.optional(v.string()), undefined)
 })
 
 export type SandboxMarker = v.InferOutput<typeof markerSchema>
@@ -47,8 +49,14 @@ export const sandboxMarkerText = (marker: Omit<SandboxMarker, 'version'>): strin
  * Der Text der Markierung mit dem Grund eines gescheiterten Löschens; alles andere darin bleibt. `undefined`, wenn der
  * Text keine gültige Markierung ist.
  */
-export function withNotDeleted(text: string, notDeleted: NotDeleted): string | undefined {
+export const withNotDeleted = (text: string, notDeleted: NotDeleted): string | undefined =>
+  withFields(text, { notDeleted })
+
+/** Der Text der Markierung einer alten Kopie mit dem Ordner, in den die Sandbox zog. */
+export const withMovedTo = (text: string, movedTo: string): string | undefined => withFields(text, { movedTo })
+
+function withFields(text: string, fields: Partial<SandboxMarker>): string | undefined {
   if (!parseSandboxMarker(text)) return undefined
   const marker: unknown = JSON.parse(stripBom(text))
-  return isRecord(marker) ? `${JSON.stringify({ ...marker, notDeleted }, null, 2)}\n` : undefined
+  return isRecord(marker) ? `${JSON.stringify({ ...marker, ...fields }, null, 2)}\n` : undefined
 }

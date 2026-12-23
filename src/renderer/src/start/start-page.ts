@@ -10,7 +10,7 @@ import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { KeepRefusal } from '../../../shared/sandbox/keeping'
 import type { DeletionRefusal } from '../../../shared/sandbox/deletion'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
-import type { SandboxRemoveReply, SandboxWorkReply } from '../../../shared/sandbox/removal'
+import type { SandboxRemoveReply } from '../../../shared/sandbox/removal'
 import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
 
@@ -127,37 +127,6 @@ export function startCards(
       changes: changes[card.environment.path]
     }))
   )
-}
-
-/** So viel braucht der Text von `SandboxChangesReply`. */
-type Loss = { total: number; worktrees: number } | Extract<SandboxChangesReply, { reason: unknown }>
-
-/** „Unverändert“ nur, wenn es feststeht. */
-export function changesText(t: Messages, changes: Loss): string {
-  if ('reason' in changes) return t.sandbox.changesUnknown
-  return changes.total === 0 ? t.sandbox.unchanged : t.sandbox.changes(changes.total)
-}
-
-/** Was mit einer Sandbox verloren ginge: Änderungen und Worktrees einzeln, keiner doppelt gezählt. */
-export function lossTexts(t: Messages, changes: Loss): string[] {
-  if ('reason' in changes || changes.total === 0) return [changesText(t, changes)]
-  const { total, worktrees } = changes
-  const others = total - worktrees
-  return [
-    ...(others > 0 ? [t.sandbox.changes(others)] : []),
-    ...(worktrees > 0 ? [t.sandbox.orphan.worktrees(worktrees)] : [])
-  ]
-}
-
-/** Was in einer Sandbox läuft und mit ihr endet. */
-export function workTexts(t: Messages, work: SandboxWorkReply | undefined): string[] {
-  if (!work) return []
-  if ('reason' in work) return [t.sandbox.removal.workUnknown]
-  const { sessions, terminals } = work
-  return [
-    ...(sessions > 0 ? [t.sandbox.quit.sessions(sessions)] : []),
-    ...(terminals > 0 ? [t.sandbox.quit.terminals(terminals)] : [])
-  ]
 }
 
 /** Wie viele Ordner eine Session haben, die dich braucht; ein fehlender Ordner zählt nicht. */

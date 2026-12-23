@@ -6,7 +6,7 @@ import { DELETION_REFUSALS } from '../sandbox/deletion'
 import { KEEP_GAPS, KEEP_REFUSALS } from '../sandbox/keeping'
 import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../sandbox/orphan'
 import type { SandboxRemoveReply, SandboxWorkReply } from '../sandbox/removal'
-import { event, none, request, schemaOf } from './define'
+import { event, none, nothing, request, schemaOf } from './define'
 import { filledPath } from './values'
 
 const reply = schemaOf<SandboxReply>()(
@@ -17,7 +17,7 @@ const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
 const changes = schemaOf<SandboxChangesReply>()(
   v.union([
-    v.object({ commits: count, stashes: count, files: count, worktrees: count, total: count }),
+    v.object({ commits: count, stashes: count, files: count, drafts: count, worktrees: count, total: count }),
     v.object({ reason: v.literal('unknown') })
   ])
 )
@@ -84,5 +84,7 @@ export const sandbox = {
   removeOrphan: request('sandbox.remove-orphan', { in: filledPath, out: removed }),
   /** Welche Sandboxes gerade umziehen: Ein Fenster kann erst währenddessen entstehen. */
   moving: request('sandbox.moving', { in: none, out: moving, reads: true }),
-  movingChanged: event('sandbox.moving-changed', moving, { role: 'state' })
+  movingChanged: event('sandbox.moving-changed', moving, { role: 'state' }),
+  /** „Abbrechen“ beim Umzug: Er hört an der nächsten sicheren Stelle auf, und Minimap läuft weiter. */
+  stopMoving: request('sandbox.stop-moving', { in: none, out: nothing })
 }

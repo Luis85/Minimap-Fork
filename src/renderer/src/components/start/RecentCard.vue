@@ -7,6 +7,7 @@ import type { SessionOverview } from '../../../../shared/session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { statusClass } from '../../sessions/status'
+import type { SandboxDoing } from '../../start/sandbox-texts'
 import AppIcon from '../ui/AppIcon.vue'
 import RecentCardButtons from './RecentCardButtons.vue'
 import StartCardDetails from './StartCardDetails.vue'
@@ -27,12 +28,10 @@ defineProps<{
   orphan?: OrphanedSandbox | undefined
   /** In der verwaisten arbeitet Fremdes, oder es lässt sich nicht nachsehen: Dann löscht Minimap sie nicht. */
   foreign?: boolean
-  /** Die verwaiste, an der Minimap gerade arbeitet. Solange geht an keiner etwas. */
-  working?: string | undefined
-  /** Minimap sieht nach, was mit dieser Sandbox verloren ginge. */
-  checking?: boolean
-  /** Minimap löscht diese Sandbox gerade. */
-  removing?: boolean
+  /** Minimap arbeitet gerade an einer verwaisten. Solange geht an keiner etwas. */
+  working?: boolean
+  /** Was Minimap gerade mit dieser Sandbox tut. */
+  doing?: SandboxDoing | undefined
 }>()
 defineEmits<{ open: []; forget: []; keep: []; remove: [] }>()
 const t = useMessages()
@@ -41,20 +40,32 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
 
 <template>
   <li>
-    <div v-if="orphan" class="card orphan status-needs-you" :aria-busy="working === environment.path">
+    <div v-if="orphan" class="card orphan status-needs-you" :aria-busy="doing !== undefined">
       <AppIcon name="folder" class="folder" />
       <StartCardLabel :name="environment.name" :path="environment.path">
-        <StartCardDetails :environment="environment" :changes="changes" :orphan="orphan" :foreign="foreign" />
+        <StartCardDetails
+          :environment="environment"
+          :changes="changes"
+          :orphan="orphan"
+          :foreign="foreign"
+          :doing="doing"
+        />
       </StartCardLabel>
-      <span v-if="working === environment.path" class="spinner" aria-hidden="true"></span>
+      <span v-if="doing" class="spinner" aria-hidden="true"></span>
       <span class="actions" role="group" :aria-label="environment.name">
-        <button type="button" class="button" data-entry :disabled="working !== undefined" @click="$emit('keep')">
+        <button
+          type="button"
+          class="button"
+          data-entry
+          :disabled="working || doing !== undefined"
+          @click="$emit('keep')"
+        >
           {{ t.sandbox.orphan.keep }}
         </button>
         <button
           type="button"
           class="button quiet"
-          :disabled="foreign || working !== undefined"
+          :disabled="foreign || working || doing !== undefined"
           @click="$emit('remove')"
         >
           {{ t.sandbox.orphan.remove }}
@@ -82,8 +93,8 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
         type="button"
         class="card"
         :class="statusClass(overview?.status)"
-        :disabled="opening !== undefined || removing"
-        :aria-busy="opening === environment.path || checking || removing"
+        :disabled="opening !== undefined || doing === 'removing'"
+        :aria-busy="opening === environment.path || doing !== undefined"
         :aria-keyshortcuts="forgetKey"
         data-entry
         @click="$emit('open')"
@@ -91,18 +102,18 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
       >
         <AppIcon name="folder" class="folder" />
         <StartCardLabel :name="environment.name" :path="environment.path">
-          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" :removing="removing" />
+          <StartCardDetails :environment="environment" :overview="overview" :changes="changes" :doing="doing" />
         </StartCardLabel>
         <!-- Platz für die Knöpfe, die über der Karte liegen (RecentCardButtons.vue): Name und Pfad laufen nicht darunter. -->
         <span class="forget-slot" :class="{ two: environment.sandbox }" aria-hidden="true"></span>
-        <span v-if="opening === environment.path || checking || removing" class="spinner" aria-hidden="true"></span>
+        <span v-if="opening === environment.path || doing" class="spinner" aria-hidden="true"></span>
         <AppIcon v-else name="right" class="arrow" />
       </button>
       <RecentCardButtons
         :name="environment.name"
         :sandbox="environment.sandbox"
-        :remove-disabled="opening !== undefined || checking || removing"
-        :forget-disabled="opening !== undefined || removing"
+        :remove-disabled="opening !== undefined || doing !== undefined"
+        :forget-disabled="opening !== undefined || doing === 'removing'"
         @forget="$emit('forget')"
         @remove="$emit('remove')"
       />

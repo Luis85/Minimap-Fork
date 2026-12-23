@@ -3,7 +3,7 @@ import { useSandboxChanges } from '@src/renderer/src/composables/use-sandbox-cha
 import type { RecentEnvironment } from '@src/shared/environment'
 import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
 
-const counts = (total: number) => ({ commits: 0, stashes: 0, files: total, worktrees: 0, total })
+const counts = (total: number) => ({ commits: 0, stashes: 0, files: total, drafts: 0, worktrees: 0, total })
 const folder = (path: string, extra: Partial<RecentEnvironment> = { sandbox: true }): RecentEnvironment => ({
   name: path,
   path,

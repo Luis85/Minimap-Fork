@@ -1,5 +1,7 @@
 // ADR 0045, Entscheidung 9: was an einer Sandbox eine Änderung ist, mit Git als Attrappe.
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import type { FolderData } from '@src/main/ports/folder-data'
 import type { SandboxGitRefusal, SandboxGitState } from '@src/main/ports/sandbox-git'
 import { createSandboxChanges } from '@src/main/sandbox'
 import { absolutePath } from '@src/shared/brands'
@@ -12,16 +14,18 @@ const worktree = `${path}.worktrees/idee`
 interface Situation {
   state?: SandboxGitState | SandboxGitRefusal
   known?: boolean
+  drafts?: Awaited<ReturnType<FolderData['unsaved']>>
 }
 
-function changesWith({ state = CLEAN_STATE, known = true }: Situation = {}) {
+function changesWith({ state = CLEAN_STATE, known = true, drafts = 0 }: Situation = {}) {
   const log = { error: vi.fn() }
   const git = { state: vi.fn(fakeSandboxGit({ state }).state) }
   const markerOf = async () => (known ? marker : undefined)
-  return { changesOf: createSandboxChanges({ git, markerOf, log }), git, log }
+  const unsaved = vi.fn(async () => drafts)
+  return { changesOf: createSandboxChanges({ git, markerOf, unsaved, log }), git, log, unsaved }
 }
 
-const none = { commits: 0, stashes: 0, files: 0, worktrees: 0, total: 0 }
+const none = { commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: 0, total: 0 }
 
 describe('Änderungen einer Sandbox', () => {
   it('hat gleich nach dem Anlegen keine und misst am ersten Commit der Markierung', async () => {
@@ -48,7 +52,14 @@ describe('Änderungen einer Sandbox', () => {
     expect(await changesOf(path)).toEqual({ ...none, ...expected })
   })
 
+  it('zählt Text, den nur Minimap hält, in der Sandbox und bei ihren Worktrees', async () => {
+    const { changesOf, unsaved } = changesWith({ drafts: 2 })
+    expect(await changesOf(path)).toEqual({ ...none, drafts: 2, total: 2 })
+    expect(unsaved).toHaveBeenCalledExactlyOnceWith([path, join(`${path}.worktrees`)])
+  })
+
   it.each<[string, Situation]>([
+    ['ein Speicher mit Entwürfen ist nicht lesbar', { drafts: { reason: 'unreadable' } }],
     ['Git fehlt', { state: { reason: 'missing' } }],
     ['Git scheitert oder antwortet nicht', { state: { reason: 'failed', detail: 'git status: timeout' } }],
     ['keine gültige Markierung', { known: false }]

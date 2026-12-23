@@ -14,6 +14,7 @@ import {
   createSandboxListing,
   createSandboxWorkOf,
   createSandboxWorkers,
+  type SandboxChangesOf,
   type WorkerParts
 } from '@src/main/sandbox'
 import { setupContext } from '@src/main/setup'
@@ -45,6 +46,7 @@ export function agent(cwd: unknown, changes: Partial<ListedAgent> = {}): ListedA
 export const changed = (files: number): SandboxChangesReply => ({
   commits: 0,
   stashes: 0,
+  drafts: 0,
   files,
   worktrees: 0,
   total: files
@@ -67,7 +69,7 @@ function fakeWork() {
     stopped: [] as SessionId[],
     onEnd: async () => {},
     /** Was die Zählung der Änderungen sagt. */
-    changes: async (): Promise<SandboxChangesReply> => changed(0)
+    changes: (async () => changed(0)) as SandboxChangesOf
   }
   const parts: Pick<WorkerParts, 'listings' | 'heldElsewhere' | 'own'> = {
     listings: () => [async () => [], async () => (work.unreadable ? undefined : work.agents)],
@@ -118,7 +120,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const { work, parts } = fakeWork()
   const platform = pathPlatformFor(process.platform)
   const workers = createSandboxWorkers({ platform, resolve: folders.resolve, ...parts })
-  const forget = vi.fn(async () => true)
+  const forget = vi.fn(async (_to?: readonly AbsolutePath[]) => true)
   const planData = vi.fn(async (_folders: readonly AbsolutePath[]) => forget)
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })
   const workOf = createSandboxWorkOf({ guard, workers })
@@ -128,7 +130,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     place,
     guard,
     workers,
-    changesOf: () => work.changes(),
+    changesOf: (...given) => work.changes(...given),
     planData,
     log,
     now: () => NOW + 1

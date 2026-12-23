@@ -5,13 +5,12 @@
  */
 import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
-import { deletedFolderName, keepingFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'
+import { keepingFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { KeepRefusal } from '../../shared/sandbox/keeping'
-import { SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
 import type { CheckedSandbox } from './guard'
-import { isHeld, movePair, setAside, type FolderPair, type MovedPair } from './move-pair'
+import { isHeld, movePair, restore, setAside, type FolderPair, type MovedPair } from './move-pair'
 
 interface RelocationParts {
   folders: SandboxFolders
@@ -92,19 +91,6 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
     return now === stamps.worktrees && (await folders.stamp(aside.path)) === stamps.path
   }
 
-  /** Legt die Quelle wieder an ihren Platz; ob sie dort vollständig liegt. */
-  async function restore({ id, root, path }: CheckedSandbox, aside: MovedPair): Promise<boolean> {
-    const worktrees = folderIn(root, worktreesFolderName(deletedFolderName(id)))
-    const back = await movePair(parts, { path: aside.path, worktrees }, root, basename(path))
-    if (!('reason' in back) && back.worktrees !== 'left') return true
-    // Ohne Markierung hält das Aufräumen sie nicht für einen Rest: Was dort noch dazukam, geht so nie verloren.
-    const unmarked = await folders.discard(folderIn(aside.path, SANDBOX_MARKER_PATH), { signal: unlimited() })
-    report(
-      `${aside.path}: changed after copying and could not be moved back, marker ${unmarked === 'removed' ? 'removed' : 'left'}`
-    )
-    return false
-  }
-
   async function copyOver(
     { checked, parent, ready, signal }: Move,
     staging: AbsolutePath
@@ -130,7 +116,9 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
     if ('reason' in aside) return withdraw(isHeld(aside) ? 'busy' : 'failed')
     if (await isAsCopied(checked, aside, copied.stamps)) return { ...placed, aside }
     // Jemand schrieb noch hinein, nachdem die Kopie fertig war. Geht es nicht zurück, bleibt die Kopie.
-    return (await restore(checked, aside)) ? withdraw('failed') : { ...placed, aside: { ...aside, worktrees: 'left' } }
+    return (await restore(parts, checked, aside))
+      ? withdraw('failed')
+      : { ...placed, aside: { ...aside, worktrees: 'left' } }
   }
 
   return async function relocate(move: Move): Promise<Relocated | Refusal> {

@@ -4,14 +4,14 @@
  * Nutzer in der Rückfrage nicht gesehen und mit „Löschen“ beantwortet hat, geht nur unverändert und ohne Arbeit darin.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
-import { worktreesFolderName } from '../../shared/sandbox/folder-name'
+import type { PathPlatform } from '../../shared/path-containment'
 import type { KeepRefusal } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
 import type { QuitSandbox, QuitSandboxAnswer } from '../../shared/sandbox/quitting'
 import type { WindowConnection } from '../ports/connection'
 import type { SandboxChangesOf } from './changes'
 import type { createSandboxDeletion } from './delete'
+import { insideByPath } from './inside'
 import type { createSandboxKeeping } from './keep'
 import type { createSandboxListing } from './listing'
 import { untilAborted } from './until-aborted'
@@ -23,9 +23,13 @@ interface AtQuitParts {
   changesOf: SandboxChangesOf
   workOf: SandboxWorkOf
   remove: ReturnType<typeof createSandboxDeletion>['remove']
+  /** Vermerkt an einer, dass Fremdes ihr Löschen aufhielt. */
+  noteForeignWriter: ReturnType<typeof createSandboxDeletion>['noteForeignWriter']
   /** Schließt freie Chats darin; sie hielten ein Löschen ohne Rückfrage sonst auf. */
   closeIdle(path: AbsolutePath): Promise<void>
   keeping: Pick<ReturnType<typeof createSandboxKeeping>, 'choosePlace' | 'move'>
+  /** Was zu ihr gehört, auch ein Worktree, der anderswo liegt. */
+  insideOf(path: AbsolutePath): Promise<Inside>
   platform: PathPlatform
   /** Ohne Warten: ob diese Instanz Sandboxes löschen darf und es welche geben kann. Sonst hält nichts das Beenden an. */
   present(): boolean
@@ -45,6 +49,7 @@ interface AtQuitParts {
 
 interface Entry {
   path: AbsolutePath
+  inside: Inside
   row: QuitSandbox
 }
 
@@ -59,12 +64,9 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   let answered: AbsolutePath[] = []
   let agreed: ReadonlySet<AbsolutePath> = new Set()
   const ending = new AbortController()
+  /** „Abbrechen“ während des Verschiebens; für jedes Verschieben eine neue. */
+  let stopping = new AbortController()
   let moving: Promise<unknown> = Promise.resolve()
-
-  const insideOf =
-    (path: AbsolutePath): Inside =>
-    (folder) =>
-      [path, worktreesFolderName(path)].some((one) => cwdMatches(one, folder, platform))
 
   function withdraw(): void {
     asked = []
@@ -78,9 +80,10 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     { path, marker }: Awaited<ReturnType<typeof all>>[number],
     signal: AbortSignal
   ): Promise<Entry | undefined> {
-    const [changes, work] = await Promise.all([
+    const [changes, work, inside] = await Promise.all([
       untilAborted(parts.changesOf(path), signal, { reason: 'unknown' as const }),
-      parts.workOf(path, signal)
+      parts.workOf(path, signal),
+      untilAborted(parts.insideOf(path), signal, insideByPath(path, platform))
     ])
     const known = 'reason' in changes ? undefined : changes
     const running = typeof work === 'string' ? { sessions: 0, terminals: 0 } : work
@@ -93,7 +96,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
       ...running,
       stays: work === 'foreign'
     }
-    return { path, row }
+    return { path, inside, row }
   }
 
   async function look() {
@@ -113,9 +116,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     let outside = [...running]
     asked = asked.map((entry) => {
       if (entry.row.stays) return entry
-      const inside = insideOf(entry.path)
-      const here = outside.filter(({ cwd }) => inside(cwd)).length
-      outside = outside.filter(({ cwd }) => !inside(cwd))
+      const here = outside.filter(({ cwd }) => entry.inside(cwd)).length
+      outside = outside.filter(({ cwd }) => !entry.inside(cwd))
       return { ...entry, row: { ...entry.row, sessions: Math.max(entry.row.sessions, here) } }
     })
     return { rows: asked.map(({ row }) => row), outside }
@@ -147,14 +149,19 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
 
   /** Nacheinander: Kopieren auf ein anderes Laufwerk wird nebeneinander nicht schneller. */
   async function moveAll(): Promise<{ name: string; reason: KeepRefusal } | undefined> {
+    const signal = AbortSignal.any([ending.signal, stopping.signal])
+    let last = ''
     try {
       for (const [index, { entry, place }] of kept.entries()) {
+        last = entry.row.name
+        if (signal.aborted) break
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
-        const result = await keeping.move(entry.path, place, { signal: ending.signal, endOwn: true })
+        const result = await keeping.move(entry.path, place, { signal, endOwn: true })
         if ('reason' in result) return { name: entry.row.name, reason: result.reason }
         parts.moved(entry.path)
       }
-      return undefined
+      // Auch wenn das letzte beim Abbruch schon fertig wurde: Die App endet dann nicht.
+      return signal.aborted ? { name: last, reason: 'aborted' } : undefined
     } finally {
       parts.showMoving([])
     }
@@ -163,8 +170,8 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   async function moveKept(transition: symbol): Promise<boolean> {
     const [first] = kept
     if (!first) return true
-    const insides = kept.map(({ entry }) => insideOf(entry.path))
-    const closed = await parts.closeWindows((folder) => insides.some((inside) => inside(folder)), transition)
+    stopping = new AbortController()
+    const closed = await parts.closeWindows((folder) => kept.some(({ entry }) => entry.inside(folder)), transition)
     if (ending.signal.aborted) return false
     const work = closed ? moveAll() : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
@@ -179,14 +186,16 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     const listed = await untilAborted(all(), signal, [])
     // Was in der Rückfrage stand, geht nur mit Zusage: Eine Shell darin hat bis hier geendet und fiele nicht mehr auf.
     const untouched = new Set(asked.map((entry) => entry.path))
-    await Promise.all(
-      listed.map(async ({ path }) => {
+    const held = asked.filter(({ row }) => row.stays).map(({ path }) => parts.noteForeignWriter(path))
+    await Promise.all([
+      ...held,
+      ...listed.map(async ({ path }) => {
         const onlyUnchanged = !agreed.has(path)
         if (onlyUnchanged && (unlisted || untouched.has(path))) return
         if (onlyUnchanged) await untilAborted(parts.closeIdle(path), signal, undefined)
         await parts.remove(path, signal, { onlyUnchanged })
       })
-    )
+    ])
   }
 
   return {
@@ -195,6 +204,11 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     look,
     choosePlaces,
     moveKept,
+    /**
+     * „Abbrechen“ beim Verschieben: Es hört an der nächsten sicheren Stelle auf, und `moveKept` ergibt `false`. Schon
+     * verschobene bleiben am neuen Ort; von der angehaltenen liegt alles noch am alten.
+     */
+    stopMoving: (): void => stopping.abort(),
     /** Das Beenden ist beschlossen: Ab jetzt gilt, was der Nutzer beantwortet hat. */
     confirm(): void {
       if (!ending.signal.aborted) agreed = new Set(answered)

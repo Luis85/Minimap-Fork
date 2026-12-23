@@ -4,12 +4,12 @@ import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSandboxesAtQuit } from '@src/main/sandbox'
+import { createSandboxesAtQuit, createSandboxOrphans } from '@src/main/sandbox'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { pathPlatformFor } from '@src/shared/path-containment'
+import { cwdMatches, pathPlatformFor } from '@src/shared/path-containment'
 import type { QuitSandboxChoice } from '@src/shared/sandbox/quitting'
 import { session } from '@tests/unit/builders'
-import { agent, changed, deletionIn, tempPlace } from './deletion.testutil'
+import { agent, changed, deletionIn, snapshot, tempPlace } from './deletion.testutil'
 
 let root: AbsolutePath
 let temp: string
@@ -20,13 +20,18 @@ afterEach(() => clean())
 function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
   const target = deletionIn(root)
   const calls: string[] = []
-  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[] }
+  const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[], elsewhere: '' }
   const refused = vi.fn(async (_name: string, _reason: string) => {})
   const quitting = createSandboxesAtQuit({
     all: target.all,
     changesOf: (path) => changesOf(path),
     workOf: target.workOf,
     remove: target.remove,
+    noteForeignWriter: target.noteForeignWriter,
+    insideOf: async (path) => (folder) =>
+      [path, `${path}.worktrees`, ...(state.elsewhere ? [state.elsewhere] : [])].some((one) =>
+        cwdMatches(one, folder, pathPlatformFor(process.platform))
+      ),
     closeIdle: (path) => target.workers.closeIdle([path]),
     keeping: {
       choosePlace: target.keeping.choosePlace,
@@ -42,7 +47,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     moved: () => void calls.push('liste'),
     limits
   })
-  let changesOf = (_path: AbsolutePath) => target.work.changes()
+  let changesOf = (path: AbsolutePath) => target.work.changes(path)
   const answer = async (choices: Record<string, QuitSandboxChoice>) =>
     quitting.choosePlaces(
       Object.entries(choices).map(([id, choice]) => ({ id, choice })),
@@ -77,7 +82,7 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
     const [one, two, three] = [await target.sandbox(), await target.sandbox(), await target.sandbox()]
     target.countWith(async (path) =>
       path === one
-        ? { commits: 1, stashes: 0, files: 2, worktrees: 1, total: 4 }
+        ? { commits: 1, stashes: 0, files: 2, drafts: 0, worktrees: 1, total: 4 }
         : path === two
           ? { reason: 'unknown' }
           : changed(0)
@@ -114,6 +119,15 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
       rows: [expect.objectContaining({ id: idOf(path), stays: true })],
       outside: [foreign]
     })
+  })
+
+  it('rechnet eine Session in einem Worktree, der anderswo liegt, zur Zeile ihrer Sandbox', async () => {
+    const target = setup()
+    await target.sandbox()
+    change(target)
+    target.state.elsewhere = join(temp, 'anderswo')
+    const there = session({ id: 'a', cwd: join(temp, 'anderswo', 'src') })
+    expect(await target.look([there])).toEqual({ rows: [expect.objectContaining({ sessions: 1 })], outside: [] })
   })
 
   it('was nach der Zeitgrenze nicht feststeht, gilt als geändert, und die Session darin gehört trotzdem zur Zeile', async () => {
@@ -238,6 +252,33 @@ describe('Löschen in den Schritten des Beendens', () => {
     expect(existsSync(path)).toBe(true)
   })
 
+  it('nach dem nächsten Start heißt die mit fremdem Schreiber „Nicht gelöscht“, eine unbeantwortete „Verwaist“', async () => {
+    const target = setup()
+    const [foreign, open] = [await target.sandbox(), await target.sandbox()]
+    change(target)
+    target.work.agents = [agent(foreign)]
+    expect((await target.look()).rows.map(({ stays }) => stays)).toEqual([true, false])
+    // Solange das Beenden nicht geschieht, steht nichts in der Markierung.
+    expect((await target.sandboxes.markerOf(foreign))?.notDeleted).toBeUndefined()
+    await target.quitting.choosePlaces(undefined, null)
+    target.quitting.confirm()
+    await target.quitting.shutdown()
+
+    const next = deletionIn(root)
+    next.work.changes = async () => changed(3)
+    const orphans = createSandboxOrphans({
+      ...{ all: next.all, markerOf: next.sandboxes.markerOf, deletion: next, keeping: next.keeping, log: next.log },
+      changesOf: async () => changed(3),
+      platform: pathPlatformFor(process.platform),
+      lock: { acquire: () => true },
+      changed: () => {}
+    })
+    orphans.start()
+    await vi.waitFor(() => expect(orphans.list()).toHaveLength(2))
+    const noted = Object.fromEntries(orphans.list().map(({ path, notDeleted }) => [path, notDeleted]))
+    expect(noted).toEqual({ [foreign]: true, [open]: false })
+  })
+
   it('nach einem abgebrochenen Beenden gilt keine Zustimmung mehr', async () => {
     const target = setup()
     const path = await target.sandbox()
@@ -337,6 +378,44 @@ describe('Behalten beim Beenden', () => {
     expect(await target.quitting.moveKept(Symbol())).toBe(false)
     expect(target.calls).toEqual(['fenster'])
     expect(target.refused).toHaveBeenCalledWith(expect.any(String), 'running')
+  })
+
+  it('„Abbrechen“ hält beim laufenden Verschieben an: Verschobene bleiben dort, alles andere bleibt, wie es war', async () => {
+    const target = setup()
+    const { paths, place } = await chosen(target, 2)
+    const removed = await target.sandbox()
+    await target.look()
+    const [first, second] = paths as [AbsolutePath, AbsolutePath]
+    await target.answer({ [idOf(first)]: 'keep', [idOf(second)]: 'keep', [idOf(removed)]: 'remove' })
+    const before = await snapshot(second)
+    // Beim zweiten Umzug, nachdem der erste fertig ist.
+    target.planData.mockImplementationOnce(async () => target.forget)
+    target.planData.mockImplementationOnce(async () => (target.quitting.stopMoving(), target.forget))
+    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    expect(target.calls.at(-1)).toBe('zeigt 0')
+    expect(target.refused).not.toHaveBeenCalled()
+    expect(existsSync(first)).toBe(false)
+    expect(existsSync(join(place, first.slice(root.length + 1), 'inhalt.txt'))).toBe(true)
+    expect(await snapshot(second)).toEqual(before)
+    expect(existsSync(join(place, second.slice(root.length + 1)))).toBe(false)
+    expect(existsSync(removed)).toBe(true)
+
+    // Beim nächsten Beenden gilt der Abbruch nicht mehr.
+    target.quitting.withdraw()
+    await target.look()
+    await target.answer({ [idOf(second)]: 'keep' })
+    expect(await target.quitting.moveKept(Symbol())).toBe(true)
+    expect(existsSync(second)).toBe(false)
+  })
+
+  it('„Abbrechen“ hält das Beenden auch dann auf, wenn das letzte Verschieben schon fertig wird', async () => {
+    const target = setup()
+    const { paths } = await chosen(target)
+    target.forget.mockImplementationOnce(async () => (target.quitting.stopMoving(), true))
+    expect(await target.quitting.moveKept(Symbol())).toBe(false)
+    expect(target.refused).not.toHaveBeenCalled()
+    expect(existsSync(paths[0]!)).toBe(false)
+    expect(target.calls).toContain('liste')
   })
 
   it('das Ende der Sitzung bricht ein langsames Verschieben ab; die geänderte Sandbox ist noch da', async () => {

@@ -1,5 +1,6 @@
 /** Reste im Sandbox-Ordner (ADR 0045): ein abgebrochenes Löschen zu Ende bringen, ein abgebrochenes Anlegen wegräumen. */
 import { basename, dirname } from 'node:path'
+import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import {
   deletedFolderName,
@@ -14,7 +15,7 @@ import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
 import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
-import type { SandboxWorkers } from './workers'
+import { folderSchema, type SandboxWorkers } from './workers'
 
 export interface RemainderOptions {
   signal: AbortSignal
@@ -30,9 +31,10 @@ export interface RemainderReport {
 
 /**
  * Minimaps eigene Daten zu diesen Ordnern. Berechnet jetzt, solange es die Ordner gibt, was zu ihnen gehört; entfernt es
- * erst mit dem Aufruf des Ergebnisses: `true`, wenn alles weg ist. Beides wirft nicht.
+ * erst mit dem Aufruf des Ergebnisses: `true`, wenn alles weg ist. Beides wirft nicht. Mit `to` sind die Ordner dorthin
+ * umgezogen: Was der Nutzer schrieb, zieht mit, nur der Rest geht.
  */
-export type PlanData = (folders: readonly AbsolutePath[]) => Promise<() => Promise<boolean>>
+export type PlanData = (folders: readonly AbsolutePath[]) => Promise<(to?: readonly AbsolutePath[]) => Promise<boolean>>
 
 interface RemainderParts {
   files: Pick<EnvironmentFiles, 'readText'>
@@ -62,20 +64,25 @@ export async function discardBoth(
 }
 
 export function createRemainders({ files, folders, place, guard, workers, planData, report }: RemainderParts) {
-  /** Ob unter dem Namen zum Löschen wirklich eine Sandbox dieses Profils liegt oder nur noch ihre leere Hülle. */
-  async function isRemainder(folder: AbsolutePath, id: string): Promise<boolean> {
-    if ((await folders.kind(folderIn(dirname(folder)), basename(folder))) !== 'folder') return false
+  /**
+   * Ob unter dem Namen zum Löschen wirklich eine Sandbox dieses Profils liegt oder nur noch ihre leere Hülle; mit dem
+   * neuen Ort, wenn es die alte Kopie einer behaltenen ist.
+   */
+  async function remainderAt(folder: AbsolutePath, id: string): Promise<{ movedTo?: AbsolutePath } | undefined> {
+    if ((await folders.kind(folderIn(dirname(folder)), basename(folder))) !== 'folder') return undefined
     const read = await files.readText(folder, SANDBOX_MARKER_PATH)
     if (!('reason' in read)) {
       const marker = parseSandboxMarker(read.text)
-      return marker?.id === id && marker.profile === place.profile
+      if (marker?.id !== id || marker.profile !== place.profile) return undefined
+      const movedTo = v.safeParse(folderSchema, marker.movedTo)
+      return movedTo.success ? { movedTo: movedTo.output } : {}
     }
     const isEmpty = async (path: AbsolutePath, except?: string) => {
       const names = await folders.names(path)
       return !('reason' in names) && names.every((name) => name === except)
     }
     const markerFolder = dirname(SANDBOX_MARKER_PATH)
-    return (await isEmpty(folder, markerFolder)) && (await isEmpty(folderIn(folder, markerFolder)))
+    return (await isEmpty(folder, markerFolder)) && (await isEmpty(folderIn(folder, markerFolder))) ? {} : undefined
   }
 
   /** Den Ordner der Worktrees, der beim Umbenennen stehen blieb, wenn dort niemand mehr arbeitet. */
@@ -97,13 +104,15 @@ export function createRemainders({ files, folders, place, guard, workers, planDa
   /** Bringt ein abgebrochenes Löschen zu Ende, auch für die Daten: Der frühere Lauf kam vielleicht nicht mehr dazu. */
   async function finish(root: AbsolutePath, id: string, signal: AbortSignal): Promise<boolean> {
     const folder = folderIn(root, deletedFolderName(id))
-    if (!(await isRemainder(folder, id))) return false
+    const remainder = await remainderAt(folder, id)
+    if (!remainder) return false
     const worktrees = await worktreesLeft(root, id, signal)
     if (worktrees === 'busy') return false
     const former = sandboxFolderName(id)
     if (!(await folders.has(root, former))) {
       const forget = await planData([former, worktreesFolderName(former)].map((name) => folderIn(root, name)))
-      await forget()
+      const { movedTo } = remainder
+      await forget(movedTo && [movedTo, folderIn(worktreesFolderName(movedTo))])
     }
     return discardBoth({ folders, report }, folder, worktrees, signal)
   }

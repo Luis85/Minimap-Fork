@@ -38,6 +38,9 @@ describe('Rückfrage beim Beenden mit Sessions, Terminals und Sandboxes zugleich
   it('nennt je Sandbox ihre Zustände als Wort und lässt wählen; „Löschen“ ist vorgewählt, fremd bleibt ohne Wahl', () => {
     const wrapper = open()
     expect(wrapper.get('h1').text()).toBe(question.message)
+    // Ohne Erklärung beschreiben die Zeilen den Dialog.
+    expect(wrapper.get('dialog').attributes('aria-describedby')).toBe('quit-question-sandboxes')
+    expect(wrapper.get('#quit-question-sandboxes').findAll('.sandbox-row')).toHaveLength(4)
     const rows = wrapper.findAll('.sandbox-row')
     const words = (index: number) => rows[index]!.findAll('.details > *').map((one) => one.text())
     expect(words(0)).toEqual(['3 Änderungen', '1 Worktree'])
