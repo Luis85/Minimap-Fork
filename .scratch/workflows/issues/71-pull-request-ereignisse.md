@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 71: Pull Requests im Ereigniskatalog
 
 **What to build:** Label gesetzt, angelegt, bereit für Review, Prüfungen beendet, Review abgegeben und gemergt sind Ereignisse des Katalogs. Minimap liest GitHub dafür regelmäßig, solange ein Autopilot sie braucht.
@@ -28,3 +31,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+23.12.2026 · Gebaut in Welle 1 (15b0a5837 bis f6e288d66), Prüfung am Ende. Offline, abgemeldet und Anfragegrenze liegen als Gründe vor (`PR_WATCH_REASONS`); das Wort dazu zeigt erst 76.
