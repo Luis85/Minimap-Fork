@@ -14,7 +14,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { createStateSource } from '../page/state-source'
 import type { AccountView } from '../../shared/accounts/account'
 import type { Accounts } from '../ipc/routes/accounts'
-import { createAccounts, type ProviderRegistry } from '../providers'
+import { createAccounts, createAccountStates, type ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
@@ -54,7 +54,7 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
     log: Pick<Logger, 'info' | 'warn'>
     providers: Pick<ProviderRegistry, 'targets'> & {
       accounts: Pick<AccountInstances, 'sync' | 'agentOf'>
-      quota: Pick<ProviderRegistry['quota'], 'forget'>
+      quota: Pick<ProviderRegistry['quota'], 'forget' | 'limitOf' | 'onRead'>
     }
     stored: StoredOverrides
   }
@@ -65,6 +65,25 @@ export function composeAccounts(
   late: () => SessionParts
 ): { accounts: Accounts; claudeCalls: CliCalls } {
   const changes = createStateSource<[accounts: AccountView[]]>()
+  const calls = withStoredOverrides(claudeCalls, stored)
+  let last = ''
+  function show(list: AccountView[]) {
+    last = JSON.stringify(list)
+    changes.emit(list)
+  }
+  /** Meldet die Liste nur, wenn sich ein Zustand geändert hat. */
+  function refresh() {
+    const list = register.list()
+    if (JSON.stringify(list) !== last) show(list)
+  }
+  const states = createAccountStates({
+    ids: () => register.list().map(({ id }) => id),
+    accessOf: (id) => register.accessOf(id),
+    folders: accountFolders,
+    signIn: (id) => accounts.signIn(calls, id),
+    limitOf: providers.quota.limitOf,
+    changed: refresh
+  })
   const register = createAccounts({
     store: profile.accounts,
     folders: accountFolders,
@@ -72,19 +91,21 @@ export function composeAccounts(
     platform: pathPlatformFor(platform.id),
     running: (id) => runningSessions(id, late(), () => providers.accounts.agentOf(id)?.sessions.listAgents()),
     hasTarget: (id) => providers.targets().some(({ instanceId }) => instanceId === id),
+    stateOf: states.of,
     // Erst die Instanzen, dann melden: `startable` fragt sie.
     changed: () => {
       providers.accounts.sync(register.further())
-      changes.emit(register.list())
+      show(register.list())
     },
     loginChanged: providers.quota.forget,
     log
   })
   accounts.bind(register)
   providers.accounts.sync(register.further())
+  providers.quota.onRead(refresh)
   return {
-    accounts: { ...register, onChanged: changes.on },
+    accounts: { ...register, check: states.check, onChanged: changes.on },
     // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.
-    claudeCalls: accounts.calls(withStoredOverrides(claudeCalls, stored), FIRST_ACCOUNT.id)
+    claudeCalls: accounts.calls(calls, FIRST_ACCOUNT.id)
   }
 }

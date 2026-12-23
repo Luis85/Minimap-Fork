@@ -92,7 +92,8 @@ describe('Konto eintragen', () => {
     ['', work, 'invalid-name'],
     ['claude', work, 'duplicate-name'],
     ['Neu', '.claude-neu', 'folder-not-absolute'],
-    ['Neu', '~/.claude-neu', 'folder-not-absolute'],
+    ['Neu', '~fremd/.claude-neu', 'folder-not-absolute'],
+    ['Neu', '~/fehlt', 'folder-missing'],
     ['Neu', '/home/a/datei', 'not-a-folder'],
     ['Neu', '/home/a/fehlt', 'folder-missing'],
     ['Neu', home + '/', 'duplicate-folder']
@@ -101,6 +102,16 @@ describe('Konto eintragen', () => {
     expect(await add(name, folder)).toEqual({ reason })
     expect(stored()).toBeUndefined()
     expect(created).toEqual([])
+  })
+
+  it('löst „~“ zum Heimatordner auf, speichert den vollen Pfad und zeigt ihn wieder kurz (mehrere-konten/06)', async () => {
+    const { add, stored, accounts, created } = setup({ folders: memoryAccountFolders([], { home: '/home/a' }).folders })
+    expect(await add('Labor', '~/.claude-labor')).toEqual({ reason: 'folder-missing' })
+    expect(await add('Labor', '~/.claude-labor', true)).toMatchObject({ account: { folder: '~/.claude-labor' } })
+    expect(stored()?.accounts.at(-1)).toMatchObject({ folder: '/home/a/.claude-labor' })
+    expect(created).toEqual([])
+    expect(accounts.list().map(({ folder }) => folder)).toEqual(['~/.claude', '~/.claude-labor'])
+    expect(accounts.shown('/anders')).toBe('/anders')
   })
 
   it('erkennt denselben Ordner hinter einem Verweis, auch bei zwei gleichzeitigen Aufrufen', async () => {
@@ -190,6 +201,17 @@ describe('Gehashte Kontokennung', () => {
     await accounts.remove(a.id)
     expect(row(b.id)).toMatchObject({ startable: true })
     expect(row(b.id)).not.toHaveProperty('state')
+  })
+
+  it('zeigt den gelesenen Zustand, bei einem doppelten Konto aber „gleiches Konto wie“ (mehrere-konten/06)', async () => {
+    const { accounts, added } = setup({ stateOf: () => ({ kind: 'signed-in' }) })
+    const { id } = await added('Arbeit', work)
+    accounts.setAccountId('claude', hash('b'))
+    accounts.setAccountId(id, hash('b'))
+    expect(accounts.list().map(({ state }) => state)).toEqual([
+      { kind: 'signed-in' },
+      { kind: 'duplicate', name: 'Claude' }
+    ])
   })
 
   it('nimmt nur einen Hash an, lässt sich leeren und steht nicht in der Liste für das Fenster', () => {

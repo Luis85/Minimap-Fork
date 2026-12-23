@@ -1,4 +1,5 @@
 import { mkdir, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import type { AccountFolders } from '../../ports/account-folders'
 import { resolvedThroughLinks } from './real-folder'
 
@@ -6,6 +7,7 @@ const isMissing = (error: unknown) =>
   error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')
 
 export const nodeAccountFolders: AccountFolders = {
+  home: () => homedir(),
   real: resolvedThroughLinks,
   async kind(path) {
     try {

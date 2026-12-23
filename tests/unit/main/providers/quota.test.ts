@@ -233,3 +233,18 @@ describe('Je Konto (mehrere-konten/09)', () => {
     expect(await service.read(work, 'cached')).toMatchObject({ source: 'chat', windows: [{ used: 20 }] })
   })
 })
+
+it('meldet jedes Lesen, damit der Kontozustand einem Limit folgt (mehrere-konten/06)', async () => {
+  const full = { ...window, used: 100 }
+  const service = createQuotaService(
+    [{ id: claude, read: async () => [full] }],
+    () => true,
+    () => [claude],
+    () => []
+  )
+  const limits: unknown[] = []
+  service.onRead(() => limits.push(service.limitOf(claude)))
+  await service.read(claude, 'cached')
+  expect(limits).toEqual([{}])
+  service.dispose()
+})

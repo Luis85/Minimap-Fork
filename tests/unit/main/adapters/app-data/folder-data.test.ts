@@ -93,6 +93,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   data.setKey(f.workspaceLibrary, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `last:${root}`, { a: 1 })
+  data.setKey(f.providerSettings, `account:${root}`, 'claude')
   data.setKey(f.reviewHistoryOff, sha(root), true)
   for (const target of [f.assignments, f.reviewChatLinks, f.pointEvidence, f.reviewCompletions, f.inboxDrafts])
     data.setKey(target, tuple('t.md'), { a: 1 })

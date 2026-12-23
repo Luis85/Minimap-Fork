@@ -3,11 +3,17 @@ import type { AccountFolders } from '@src/main/ports/account-folders'
 
 export function memoryAccountFolders(
   existing: readonly string[] = [],
-  { links = {}, other = [], full = false }: { links?: Record<string, string>; other?: string[]; full?: boolean } = {}
+  {
+    links = {},
+    other = [],
+    full = false,
+    home = '/heim'
+  }: { links?: Record<string, string>; other?: string[]; full?: boolean; home?: string } = {}
 ) {
   const found = new Set(existing)
   const created: string[] = []
   const folders: AccountFolders = {
+    home: () => home,
     real: async (path) => links[path] ?? path,
     kind: async (path) => (other.includes(path) ? 'other' : found.has(links[path] ?? path) ? 'folder' : 'missing'),
     async create(path) {

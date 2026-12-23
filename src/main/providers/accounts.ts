@@ -15,8 +15,10 @@ import {
   FIRST_ACCOUNT,
   type Account,
   type AccountReason,
+  type AccountState,
   type AccountView
 } from '../../shared/accounts/account'
+import { fromHome, shortFolder } from '../../shared/accounts/home'
 import { duplicateOf, isFullPath, nameTaken, readAccounts, withAccounts } from '../../shared/accounts/register'
 import type { Refused } from '../../shared/file-problem'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
@@ -46,6 +48,8 @@ interface AccountParts {
   running(id: string): Promise<number | undefined>
   /** Ob das Register der Anbieter für die Instanz ein Startziel hat. */
   hasTarget(id: string): boolean
+  /** Der gelesene Zustand eines Kontos (`account-states.ts`); ein doppeltes erkennt das Register selbst. */
+  stateOf?(id: string): AccountState | undefined
   /** Nach jeder gespeicherten Änderung die ganze Liste. */
   changed(accounts: AccountView[]): void
   /** Der Ordner ist anders angemeldet als zuletzt gelesen: Was von der alten Anmeldung gemerkt ist, gilt nicht mehr. */
@@ -62,6 +66,7 @@ export function createAccounts({
   platform,
   running,
   hasTarget,
+  stateOf,
   changed,
   loginChanged,
   log
@@ -89,17 +94,20 @@ export function createAccounts({
   }
   const current = () => parse(load()).accounts
 
+  const shown = (folder: string) => shortFolder(folder, folders.home(), platform)
+
   function view(account: Account, accounts: readonly Account[]): AccountView {
     const { id, provider, name, folder } = account
     const same = duplicateOf(accounts, id, platform)
+    const state: AccountState | undefined = same ? { kind: 'duplicate', name: same.name } : stateOf?.(id)
     return {
       id,
       provider,
       name,
-      folder,
+      folder: shown(folder),
       first: id === FIRST_ACCOUNT.id,
       startable: !same && hasTarget(id),
-      ...(same && { state: { kind: 'duplicate', name: same.name } })
+      ...(state && { state })
     }
   }
   function list(): AccountView[] {
@@ -166,8 +174,9 @@ export function createAccounts({
     return stored.ok || stored.reason === 'corrupt'
   }
 
-  async function addNow({ provider, name: typed, folder, create }: NewAccount) {
+  async function addNow({ provider, name: typed, folder: typedFolder, create }: NewAccount) {
     const name = parsedOr(accountName, typed)
+    const folder = fromHome(typedFolder, folders.home(), platform)
     if (!name) return refused('invalid-name')
     if (nameTaken(current(), { provider, name })) return refused('duplicate-name')
     const problem = await folderProblem({ provider, folder, create })
@@ -237,6 +246,8 @@ export function createAccounts({
 
   return {
     list,
+    /** Ein Ordner, wie das Fenster ihn zeigt. */
+    shown,
     /** Die weiteren Konten für ihre Instanzen; fragt anders als `list` nicht nach Startzielen. */
     further: (): AccountPlace[] =>
       current()

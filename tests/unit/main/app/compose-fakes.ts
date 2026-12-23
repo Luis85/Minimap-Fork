@@ -286,6 +286,7 @@ export function parts(id: PlatformId = 'linux') {
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
     accountFolders: {
+      home: () => '/heim',
       real: async (path) => path,
       kind: async () => 'folder' as const,
       create: async () => ({ created: true as const })

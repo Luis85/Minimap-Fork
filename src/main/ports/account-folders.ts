@@ -6,6 +6,8 @@
 import type { Refused } from '../../shared/file-problem'
 
 export interface AccountFolders {
+  /** Der Heimatordner des Nutzers, für `~`. */
+  home(): string
   /** Der Pfad nach dem Auflösen aller Verweise, auch wenn es den Ordner noch nicht gibt; `undefined`: nicht aufzulösen. */
   real(path: string): Promise<string | undefined>
   /** Was an dem Pfad liegt; `failed`: Es ließ sich nicht feststellen, etwa ohne Rechte. */

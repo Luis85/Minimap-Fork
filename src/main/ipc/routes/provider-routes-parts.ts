@@ -4,6 +4,7 @@
  */
 import type { ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
+import type { DialogHost } from '../../ports/host-dialog'
 import type { OllamaProbe } from '../../ports/ollama-api'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { ProviderPolicy, ProviderPreferencesPort, ProviderRegistry } from '../../providers'
@@ -18,6 +19,7 @@ interface ProviderRouteParts {
   preferences: ProviderPreferencesPort
   ollama?: OllamaProbe | undefined
   accounts: Accounts
+  system: { dialog: Pick<DialogHost, 'chooseFolder'> }
 }
 
 export function routeProviderSection(
@@ -30,6 +32,6 @@ export function routeProviderSection(
   return [
     routeProviders(router, parts.providers, windows, scopeOf, parts.policy, parts.preferences, settingsChanged),
     routeOllama(router, parts.ollama),
-    routeAccounts(router, parts.accounts, windows)
+    routeAccounts(router, parts.accounts, windows, parts.system.dialog)
   ]
 }

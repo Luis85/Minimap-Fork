@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { isDeepStrictEqual } from 'node:util'
-import { providerOfInstance } from '../../shared/accounts/instance'
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
 import type { ProviderProfile } from '../ports/provider-profile'
 import {
   executableFile,
@@ -44,13 +45,31 @@ export function createProviderPreferences(
 ) {
   const known = (target: ProviderTarget) => registered().some((item) => sameTarget(item, target))
   const current = () => data.defaults(fallback)
+  const isAccount = (id: string) => isClaudeInstance(id) && registered().some(({ instanceId }) => instanceId === id)
   function get(root: AbsolutePath): Reply {
-    const value = data.load(root, fallback)
+    const loaded = data.load(root, fallback)
+    if (!loaded) return storage
+    const { account, folderAccount, ...rest } = loaded
+    // Ein entferntes Konto ist kein Standardkonto mehr; das nächste Speichern nimmt es auch aus der Datei.
+    const accounts = {
+      ...(account && isAccount(account) && { account }),
+      ...(folderAccount && isAccount(folderAccount) && { folderAccount })
+    }
     // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07), nicht mehr in `provider-settings.json`.
-    return value ? { value: { ...value, file: program?.chosen() ?? null } } : storage
+    return { value: { ...rest, ...accounts, file: program?.chosen() ?? null } }
   }
-  function validTargets({ primary, folder, direct }: SavePreferences) {
+  /**
+   * Das Standardkonto eines Ordners (mehrere-konten/06, Q3): seins, sonst das für alle Ordner, sonst das erste. Dialog,
+   * Autopilot, Inbox und Workflows fragen hier. `undefined`: Die Vorgaben sind nicht lesbar; dann nie eins raten.
+   */
+  function defaultAccount(root: AbsolutePath): ProviderTarget['instanceId'] | undefined {
+    const settings = get(root)
+    if ('reason' in settings) return undefined
+    return settings.value.folderAccount ?? settings.value.account ?? FIRST_ACCOUNT.id
+  }
+  function validTargets({ primary, folder, direct, account, folderAccount }: SavePreferences) {
     if (!known(primary) || (folder && !known(folder))) return false
+    if ([account, folderAccount].some((id) => id && !isAccount(id))) return false
     return direct || ![primary, folder].some((target) => target && sameTarget(target, targets.direct))
   }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
@@ -97,6 +116,6 @@ export function createProviderPreferences(
       return { reason: 'unavailable' }
     }
   }
-  return { get, save, remember, enabled, active, codexTerminal, executable, registered }
+  return { get, defaultAccount, save, remember, enabled, active, codexTerminal, executable, registered }
 }
 export type ProviderPreferencesPort = ReturnType<typeof createProviderPreferences>
