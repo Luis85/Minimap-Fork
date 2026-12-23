@@ -41,23 +41,24 @@ Zeichnen über der App mit einem eigenen Whiteboard je Seite und ein leeres Whit
 5. Mit dem Laserpointer gehen Klicks und Scrollen an die App; mit Stift und Pfeil ist sie gesperrt. · Beim Zeigen weiter vorführen. · Nutzer, 23.12.2026, betrifft A10
 6. Gespeichert wird in `Whiteboards/` im geöffneten Ordner, der Ort ist einstellbar. · Nutzer, 23.12.2026, betrifft A11
 
-## Annahmen im Clickdummy
+7. Zeichnungen hängen in der ersten Version fest an der Fläche des Fensters: Sie scrollen nicht mit und sind in einem kleineren Fenster abgeschnitten. · Mitscrollen ist deutlich aufwendiger. · Nutzer, 23.12.2026, betrifft A1, A9
+8. Ungespeicherte Zeichnungen auf Seiten gehen beim Schließen des Fensters ohne Rückfrage verloren. · Schnelles Kritzeln soll nicht stören. · Nutzer, 23.12.2026, betrifft A9
+9. Der Clickdummy ist angenommen, mit den Festlegungen unten. · Nutzer, 23.12.2026, betrifft A1 bis A11
 
-Vom Nutzer noch nicht entschieden:
+## Festlegungen aus dem Clickdummy
 
 - Eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten (Session, Datei …) oder eine Ansicht wie Archiv oder ein Board. Teilung und aktives Feld zählen nicht.
 - Je Seite gibt es ein Whiteboard. Es heißt wie die Seite, speichert ohne Rückfrage nach dem Namen und erscheint beim Einschalten von selbst. „Whiteboard öffnen“ in der Leiste zeigt alle gespeicherten und führt bei dem einer Seite dorthin.
-- Ungespeichertes auf einer Seite bleibt, bis das Fenster schließt, und fragt dann nicht nach.
 - Mit dem Laserpointer gehört auch der Doppelklick der App. Notizen entstehen mit Stift oder Pfeil.
 - Der Speicherort steht als Feld `whiteboards` in `ENVIRONMENT.md` (Einstellungen › Ordner, neben „Backlog“). Ein neuer Ort verschiebt vorhandene Dateien nicht.
 - Die Titelzeile bleibt frei, damit Umschalter und Fensterknöpfe erreichbar sind.
-- Zeichnungen hängen an der Fläche des Fensters: Sie scrollen nicht mit, und in einem kleineren Fenster sind sie abgeschnitten.
 - Die Datei nennt ihre Seite in `metadata.minimap.page`, Pfeile stehen als Strich mit `tool: "arrow"`. Beides kennt das Format aus PR #79 noch nicht.
 
-## Technisch offen
+## Technik
 
-- Die Gastseite des eingebauten Browsers liegt als eigene View über der App und friert unter einem Overlay ein (`use-guest-freeze.ts`). Mit durchlässigem Laserpointer liegt kein Overlay im Stapel: Über der lebenden Gastseite wären Punkt und Zeichnung nicht zu sehen. Vor den Tickets klären.
-- Sessions und Ansichten, die es nicht mehr gibt: wohin ihr gespeichertes Whiteboard beim Öffnen führt.
+- **Eingebauter Browser:** Die Gastseite ist eine eigene `WebContentsView` über der App (`browser-guest.ts`), Punkt und Zeichnung lägen darunter. Mit Stift und Pfeil friert sie über den Stapel der Overlays von selbst ein. Mit dem Laserpointer liegt kein Overlay im Stapel; dann friert sie über `coversGuest` ein, solange das Whiteboard an ist. Folge: Die Gastseite steht als Bild da und nimmt keine Klicks an, der Rest der App bleibt bedienbar (Ausnahme zu A10, aus dem Code gelesen, nicht ausprobiert).
+- **Speichern:** `canvas.save` mit `create` schreibt über `files.update`. Ob dabei ein fehlender Ordner entsteht, klärt Ticket 05.
+- **Seite fehlt:** Gibt es die Seite eines gespeicherten Whiteboards nicht mehr, öffnet es sich auf leerer Fläche. Vorschlag, im Clickdummy nicht gezeigt.
 
 ## Gates
 
@@ -65,3 +66,5 @@ Vom Nutzer noch nicht entschieden:
 | --- | --- | --- | --- | --- |
 | G1 | 2026-12-23 | übersprungen | Luis85 | Der Nutzer nennt Problem und Lösung selbst |
 | G2 | 2026-12-23 | übersprungen | Luis85 | Umfang steht im Auftrag, kleinste nützliche Lösung |
+| G3 | 2026-12-23 | übersprungen | Luis85 | Anforderungen aus Auftrag und Entscheidungen des Nutzers, keine eigene Prüfung |
+| G4 | 2026-12-23 | bestanden | Luis85 | Clickdummy angenommen (Entscheidung 9), ohne `review-plan` |

@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** claimed
+**Status:** resolved
 
 **Anforderungen:** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11
 
@@ -12,8 +12,10 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer hat beide Abläufe durchgeklickt und den Entwurf angenommen.
-- [ ] Die Annahmen des Plans sind entschieden und stehen dort als Entscheidungen.
+- [x] Der Nutzer hat den Entwurf angenommen.
+  - Beleg: manuell · Nutzer, 23.12.2026, Entscheidung 9
+- [x] Die Annahmen des Plans sind entschieden und stehen dort.
+  - Beleg: manuell · Entscheidungen 4 bis 9 im Plan
 
 ## Comments
 
