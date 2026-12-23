@@ -375,6 +375,13 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
       const { wrapper } = await mountSandbox({ work: async () => ({ reason: 'foreign-writer' }) })
       expect(wrapper.findComponent(SandboxRemoveDialog).exists()).toBe(false)
       expect(wrapper.get('.failure p').text()).toBe(words.removeFailed['foreign-writer'])
+      const toggle = wrapper.get('button.switch').element
+      expect(document.activeElement).toBe(toggle)
+      const close = wrapper.get('.failure button')
+      ;(close.element as HTMLElement).focus()
+      await close.trigger('click')
+      expect(wrapper.find('.failure').exists()).toBe(false)
+      expect(document.activeElement).toBe(toggle)
     })
 
     it('nennt nach dem Wiederöffnen, warum das Löschen scheiterte', async () => {

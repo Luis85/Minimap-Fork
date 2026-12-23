@@ -142,13 +142,26 @@ it.each(['foreign-writer', 'busy'] as const)('nennt den Grund %s, und die Karte 
   await flushPromises()
   expect(wrapper.get('.notice.error p').text()).toBe(words.removeFailed[reason])
   expect(wrapper.findAll('.cards .card')).toHaveLength(2)
+  expect(document.activeElement).toBe(wrapper.get('.cards .card').element)
 })
 
-it('schließt die Frage, wo Fremdes arbeitet, und nennt den Grund', async () => {
-  const { wrapper, ask } = await mountPage({ work: async () => ({ reason: 'foreign-writer' }) })
+it('schließt die Frage, wo Fremdes arbeitet, und nennt den Grund; der Fokus geht zurück', async () => {
+  const { wrapper, ask, trash } = await mountPage({ work: async () => ({ reason: 'foreign-writer' }) })
   await ask()
   expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
   expect(wrapper.get('.notice.error p').text()).toBe(words.removeFailed['foreign-writer'])
+  expect(document.activeElement).toBe(trash().element)
+})
+
+it('setzt den Fokus nach dem Schließen des Hinweises auf die Karte, an der er zuletzt war', async () => {
+  const { wrapper, ask } = await mountPage({ work: async () => ({ reason: 'foreign-writer' }) })
+  await ask()
+  const close = wrapper.get('.notice.error button')
+  ;(close.element as HTMLElement).focus()
+  await close.trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.notice.error').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('.cards .card').element)
 })
 
 it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async () => {
@@ -157,4 +170,5 @@ it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async 
   api.emit('environments.recentChanged', [project])
   await flushPromises()
   expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('.cards .card').element)
 })

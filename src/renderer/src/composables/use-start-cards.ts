@@ -19,6 +19,8 @@ interface StartCardsPage {
   failure: Ref<ActionFailure | undefined>
   /** Setzt die Tastatur auf den Eintrag an dieser Stelle; ist der Nutzer woanders, bleibt sie dort. */
   focusEntry: (index: number) => void
+  /** Setzt sie auf den letzten Eintrag, wenn das Element mit dem Fokus verschwand. */
+  refocus: () => Promise<void>
 }
 
 /**
@@ -26,7 +28,7 @@ interface StartCardsPage {
  * zuerst (sandbox-projekt/06). Dazu „Behalten …“ der verwaisten und das Löschen jeder Sandbox (sandbox-projekt/08), samt
  * Rückfrage.
  */
-export function useStartCards({ environments, overviews, failure, focusEntry }: StartCardsPage) {
+export function useStartCards({ environments, overviews, failure, focusEntry, refocus }: StartCardsPage) {
   /** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
   const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
   const { orphans, foreign, moving, look, follow, keep } = useOrphans({
@@ -85,17 +87,16 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     const { value } = removal.question
     const card = value && cards.value?.find(({ environment }) => environment.path === value.path)
     if (!card || (card.orphan === undefined) !== (value.seen !== undefined)) return undefined
-    const {
-      path,
-      name,
-      seen = { changes: card.changes ?? { reason: 'unknown' }, work: { sessions: 0, terminals: 0 } }
-    } = value
+    const { path, name, seen = { changes: card.changes, work: { sessions: 0, terminals: 0 } } } = value
     return { path, name, ...seen }
   })
 
   // Sonst hielte die unsichtbare Frage jede weitere auf.
   watch([removal.question, asked], () => {
-    if (removal.question.value && !asked.value) removal.cancel()
+    if (!removal.question.value || asked.value) return
+    removal.cancel()
+    // Mit der Karte verschwand der Knopf, der fragte.
+    void refocus()
   })
 
   let stopWaiting = (): void => {}

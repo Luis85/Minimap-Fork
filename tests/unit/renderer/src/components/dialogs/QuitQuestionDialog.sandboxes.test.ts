@@ -88,6 +88,14 @@ describe('Rückfrage beim Beenden mit Sessions, Terminals und Sandboxes zugleich
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith(4, 'cancel')
   })
 
+  it('schließt den Dialog beim Verschwinden: So gibt der Browser den Fokus zurück', () => {
+    // happy-dom merkt sich nicht, wer den Fokus vorher hatte.
+    const wrapper = open()
+    const close = vi.spyOn(wrapper.get('dialog').element as HTMLDialogElement, 'close')
+    wrapper.unmount()
+    expect(close).toHaveBeenCalledOnce()
+  })
+
   it('meldet, dass die Frage zu sehen ist', () => {
     expect(open().emitted('shown')).toEqual([[4]])
   })
