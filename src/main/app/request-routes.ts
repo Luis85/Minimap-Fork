@@ -68,6 +68,8 @@ type DirectRoutes = Pick<
   | 'appFiles'
   | 'list'
   | 'opener'
+  | 'costs'
+  | 'sandboxes'
   | 'language'
   | 'claudeReady'
   | 'settings'
@@ -122,7 +124,6 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
     claimTicket: workflowTicketClaim(direct.ticketClaims, direct.autopilot),
     imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
-    costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
     sessions: wiring.actions,
     ...nativeTools(parts),

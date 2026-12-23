@@ -308,8 +308,16 @@ type ShellMenuCommandId = keyof typeof shellMenuCommands
 /** „Ordner ▾“ in der Titelzeile, unter den zuletzt geöffneten Ordnern (app-rahmen/29). */
 export const folderMenuCommands = {
   'folder-choose': { title: (m) => m.environment.titleBar.folder.openFolder },
-  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage }
-} as const satisfies Group<string, void>
+  'folder-sandbox': { title: (m) => m.sandbox.create },
+  'folder-start-page': { title: (m) => m.environment.titleBar.folder.startPage },
+  // Nur im Fenster einer Sandbox (sandbox-projekt/08).
+  'folder-sandbox-remove': {
+    title: (m) => m.sandbox.removal.action,
+    visible: (s) => s.sandbox,
+    section: 'remove',
+    danger: true
+  }
+} as const satisfies Group<string, { sandbox: boolean }>
 
 export type FolderMenuCommandId = keyof typeof folderMenuCommands
 

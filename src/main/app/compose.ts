@@ -28,19 +28,13 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
-import {
-  composeProviders,
-  automaticTurns,
-  composeStartupStatus,
-  legacySafeMode,
-  registeredChat
-} from './provider-registry'
-import { createCliCallOverrides, createProgramLookup, withStoredOverrides } from '../cli-calls'
+import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
+import { withStoredOverrides } from '../cli-calls'
+import { callSettings } from './call-settings'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import type { LocateProgram } from '../ports/agent-cli'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
-import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { appQuitFlow } from './quit-parts'
@@ -59,6 +53,7 @@ import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
+import { composeSandboxes } from './sandbox-wiring'
 import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
@@ -109,12 +104,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
-  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
-  const callOverrides = createCliCallOverrides({
-    file: profile.calls.cliCalls,
-    log,
-    legacySafeMode: legacySafeMode(() => settings)
-  })
+  const { programs, callOverrides } = callSettings(profile.calls, parts.agentPrograms, { log, stored }, () => settings)
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -246,13 +236,22 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     }
   )
   parts.exposeClientTokens?.(agentApi.clientTokens)
-  const opener = createEnvironmentOpener({
-    recents: profile.recents.environments,
-    dialog,
-    registry,
-    windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
-    mayCloseShells
-  })
+  // Die Sandbox-Projekte (ADR 0048) und das Öffnen von Ordnern: Jedes fragt das andere.
+  const { sandboxes, opener } = composeSandboxes(
+    parts,
+    {
+      ...{ appFiles, policy, prompts, log, dialog, windows, leave, scopeOf, broadcast, mayCloseShells, own },
+      recents: profile.recents.environments,
+      restarting: () => hosted.restarting(),
+      quitting: () => quitting.isQuitting()
+    },
+    () => ({
+      ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
+      costBook: costs.book,
+      claudeChosen: () => programs.chosen('claude') !== undefined,
+      stop: actions.stop
+    })
+  )
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
@@ -281,6 +280,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
   const { git } = own(gitService)
+  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log }))
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -405,6 +405,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       system,
       appFiles,
       opener,
+      costs,
+      sandboxes: sandboxes.routes,
       language,
       prompts,
       claudeReady,
@@ -443,14 +445,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: anyGuest(guests.studio, contributions) }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
-  // dann höchstens `quitWaitMs` auf die Terminals warten.
+  // dann höchstens `quitWaitMs` auf die Terminals warten und zuletzt die Sandboxes löschen.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
-  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile)
+  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile, sandboxes.atQuit)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitParts = { quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions }
   const quitting = appQuitFlow(
     { on, quit: shell.quit.bind(shell) },
-    { ...quitParts, dialog, registry, log, steps: lifecycle.quitSteps }
+    { ...quitParts, sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps }
   )
 
   // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
@@ -473,7 +475,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   }
   const menuWindows = { windows, registry, language, claudeReady, events: localEvents, log }
   const readyParts = { lifecycle, own, failure, on, startReport, schemes, language, pty, workflow, menu: parts.menu }
-  const afterReady = { hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests }
+  const afterReady = {
+    ...{ hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests },
+    orphans: sandboxes.orphans
+  }
   startWhenReady(shell, { ...readyParts, ...afterReady, menuParts: { ...menuParts, ...menuWindows } }, (menu) => {
     appMenu = menu
   })
