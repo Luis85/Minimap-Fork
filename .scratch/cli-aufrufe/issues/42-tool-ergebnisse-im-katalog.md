@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 42: Werkzeugergebnisse im Katalog
 
 **What to build:** Jeder Wortlaut, den Minimap selbst einem Modell als Werkzeugergebnis oder Antwort auf einen Werkzeugaufruf schreibt, steht für alle unterstützten Anbieter im Katalog der Prompttexte (ADR 0046), in de und en, überschreibbar und zurücksetzbar wie die übrigen Texte. Protokollwerte (Enums, JSON-Schlüssel, Gründe als Wort) bleiben fest. Auftrag des Nutzers (2026-12-21): „we must have tool-results from all supported providers readily available in the catalog“.
@@ -56,17 +60,24 @@ Nicht Teil dieses Tickets (keine Ergebnisse): die Beschreibungen der Werkzeuge u
 
 ## Abnahmekriterien
 
-- [ ] Jeder Text der Klasse „Katalog“ steht unter seiner Kennung in de und en im Katalog; Werte (Pfad, Zahlen, Satz eines Grunds) kommen über Platzhalter in einem Durchgang (`fillPlaceholders`), ein `{{…}}` oder `$&` in einem Pfad bleibt stehen; Namen von Werkzeugparametern, die das Modell wörtlich braucht (`offset`, `old`, `new`, `edit_file`), sind gesperrt.
+- [x] Jeder Text der Klasse „Katalog“ steht unter seiner Kennung in de und en im Katalog; Werte (Pfad, Zahlen, Satz eines Grunds) kommen über Platzhalter in einem Durchgang (`fillPlaceholders`), ein `{{…}}` oder `$&` in einem Pfad bleibt stehen; Namen von Werkzeugparametern, die das Modell wörtlich braucht (`offset`, `old`, `new`, `edit_file`), sind gesperrt.
   - Prüfung: standard · `catalogue.test.ts` je Kennung, Test der Platzhalter · manual
-- [ ] Englisch Byte für Byte wie die Aufzeichnung aus dem Code vor dem Umzug (`fixtures/prompts/tool-results/*.en.json`), Deutsch neu aufgezeichnet; eine Abweichung des Nutzers wirkt im nächsten Werkzeugergebnis.
+  - Beleg: test · tool-results.test.ts (Pfad mit {{…}} und $& bleibt), catalogue.test.ts (gesperrte Parameter) · 7d8ee0892
+- [x] Englisch Byte für Byte wie die Aufzeichnung aus dem Code vor dem Umzug (`fixtures/prompts/tool-results/*.en.json`), Deutsch neu aufgezeichnet; eine Abweichung des Nutzers wirkt im nächsten Werkzeugergebnis.
   - Prüfung: standard · `recordings/tool-results.test.ts` · manual
-- [ ] Die Sprache folgt der App, je Aufruf gefragt: Schleife von Ollama über `ConversationDeps.promptText`, Claude über `LoggedParts.promptText`; ohne Dienst die englischen Vorgaben.
+  - Beleg: test · recordings/tool-results.test.ts: en gleich der Aufzeichnung vor dem Umzug, de neu, Abweichung wirkt · 7d8ee0892
+- [x] Die Sprache folgt der App, je Aufruf gefragt: Schleife von Ollama über `ConversationDeps.promptText`, Claude über `LoggedParts.promptText`; ohne Dienst die englischen Vorgaben.
   - Prüfung: standard · `loop.test.ts`, `decisions.test.ts` grün · manual
-- [ ] Die neuen Kennungen stehen in `prompts.texts` wie die übrigen Texte (Liste der Einstellungen, Ticket 25).
+  - Beleg: test · host-parts.test.ts, recordings/tool-results.test.ts je Sprache; Rückfall catalogueTexts('en') · 7d8ee0892
+- [x] Die neuen Kennungen stehen in `prompts.texts` wie die übrigen Texte (Liste der Einstellungen, Ticket 25).
   - Prüfung: standard · `prompts.test.ts` · manual
-- [ ] In `run.ts`, `tools.ts`, `text.ts`, `read-tools.ts`, `write-tools.ts` und `decisions.ts` steht kein freier Wortlaut für ein Modell mehr.
+  - Beleg: test · prompts.test.ts: neue Kennungen in prompts.texts, überschreibbar · 7d8ee0892
+- [x] In `run.ts`, `tools.ts`, `text.ts`, `read-tools.ts`, `write-tools.ts` und `decisions.ts` steht kein freier Wortlaut für ein Modell mehr.
   - Prüfung: review · Suche im Code · manual
+  - Beleg: befehl · Suche in run.ts, tools.ts, text.ts, read-tools.ts, write-tools.ts, decisions.ts: nur Kennungen, in tools.ts nur Beschreibungen der Werkzeuge · 7d8ee0892
 
 ## Comments
 - 2026-12-21 (Umsetzung, Writer): 43 Texte in de und en im Katalog (`ollama.result.*` 42, `claude.result.denied`); Gründe über `ollama.result.error` mit `{{message}}`, die Kennung je Grund vom Typ `ToolReason` abgeleitet; Sprache der Schleife über `RunSetup.text` und `ToolContext.text`, Claude über `LoggedParts.promptText` → `composeProviders` → `native.claude` → `decisions`, ohne Änderung an `compose.ts`; en gleich den Aufzeichnungen aus dem Code vor dem Umzug (`fixtures/prompts/tool-results/*.en.*`), de neu; Codex und `agy` haben keinen freien Wortlaut in Werkzeugergebnissen, die MCP-Server über stdio bleiben fest (Kindprozesse ohne Dienst der Prompts).
 - 2026-12-21 (Umsetzung, Writer): auf 1fee5aac5 nachgezogen (Konflikte nur in den Importen von `claude-native/index.ts` und `app-parts.ts`); `check:fast -- 1fee5aac5`: Typen und oxlint bestanden, Vitest 14 669 grün, 1 Lastflake (`workflows/monitor/coordinator.test.ts`, Zeitlimit 5 s) allein grün; `quality:change` Exit 0, kein neuer Befund.
+- 2026-12-23 (Übergabe zur Prüfung): gebaut in 8abcf4407, 7539aa718, db425267b, 8edb87575. CI grün auf 7d8ee0892 (Lauf 51204486755). Bekannte Flakes: Windows-Paket-Rauchtest (App nach 15 s nicht beendet) und macOS vitest 15-min-Zeitlimit, beide im Wiederholungslauf grün. Abgehakt 5 von 5; Spalte auf Prüfung (`verify`) gesetzt, Status unverändert.
+  - Von Hand prüfen: `ollama.result.declined` in den Einstellungen ändern und eine Änderung im Ollama-Chat ablehnen.
