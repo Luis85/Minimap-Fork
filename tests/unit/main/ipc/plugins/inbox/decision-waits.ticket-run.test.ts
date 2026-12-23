@@ -12,7 +12,7 @@ import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import { createBookController, createInteractionGateway, createInteractionLaunch } from '@src/main/interaction-mcp'
 import { autopilotDecisionWaits } from '@src/main/ipc/plugins/inbox/decision-waits'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import { newSessionArguments } from '@src/shared/claude/claude-cli'
+import { backgroundArgs } from '@tests/fakes/background-args'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import {
   INTERACTIONS_SERVER,
@@ -122,13 +122,13 @@ describe('Argumente eines Terminal-Starts mit dem Server (Q96)', () => {
       workContextConfig: '/d/wc.json',
       prompt: 'Los jetzt'
     }
-    const plain = newSessionArguments(start)
-    const added = newSessionArguments({ ...start, interactionsConfig: '/d/session-1.json' })
+    const plain = backgroundArgs(start)
+    const added = backgroundArgs({ ...start, interactionsConfig: '/d/session-1.json' })
     expect(added.filter((arg) => arg !== '--mcp-config=/d/session-1.json')).toEqual(plain)
     expect(added).toHaveLength(plain.length + 1)
     // Neben Studio und Erweiterung (eigener Server, `--strict-mcp-config`) kommt er nicht dazu.
     expect(
-      newSessionArguments({
+      backgroundArgs({
         folder: '',
         toolConfigs: [{ server: 'studio', config: '/d/s.json', allowedTools: ['mcp__studio__report_result'] }],
         interactionsConfig: '/d/i.json'

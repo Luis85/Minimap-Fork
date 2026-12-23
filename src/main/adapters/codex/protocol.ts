@@ -89,7 +89,7 @@ function approvals(d: Document) {
     method(d, 'item/fileChange/requestApproval', 'FileChangeRequestApprovalParams', keys)
   )
 }
-export function inspectProtocol(client: unknown, notifications: unknown, server: unknown): Evidence {
+function inspectProtocol(client: unknown, notifications: unknown, server: unknown): Evidence {
   if (!v.is(protocol, client) || !requests(client)) return 'blocked'
   if (
     !v.is(protocol, notifications) ||

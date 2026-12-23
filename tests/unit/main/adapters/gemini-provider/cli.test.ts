@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { agyCalls } from '@tests/fakes/agy-calls'
-import {
-  createGeminiCli,
-  parseModelsOutput,
-  stripAnsiAndSpinner,
-  type GeminiCliRunOutput
-} from '@src/main/adapters/gemini-provider/cli'
+import { createGeminiCli, stripAnsiAndSpinner, type GeminiCliRunOutput } from '@src/main/adapters/gemini-provider/cli'
 
 const REALISTIC_MODELS_OUTPUT = [
   '\u001b[2K\r⠋ Fetching available models...\r\u001b[2K\rgemini-4-neon-high             Gemini 4 Neon (High)',
@@ -22,17 +17,6 @@ describe('gemini-provider CLI', () => {
   it('entfernt ANSI-Sequenzen und Spinner-Präfixe zuverlässig', () => {
     const cleaned = stripAnsiAndSpinner('\u001b[36m⠋ Lade...\r\u001b[0mFertig\nZweite Zeile')
     expect(cleaned).toBe('Fertig\nZweite Zeile')
-  })
-
-  it('parst die zweispaltige Modell-Ausgabe von agy models', () => {
-    const models = parseModelsOutput(REALISTIC_MODELS_OUTPUT)
-    expect(models).toEqual([
-      { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
-      { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' },
-      { id: 'gemini-4-hydrogen-low', label: 'Gemini 4 Hydrogen (Low)' },
-      { id: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)' },
-      { id: 'claude-sonnet-5-5-medium', label: 'Claude Sonnet 5.5 (Medium)' }
-    ])
   })
 
   it('meldet authStatus als signed-in bei Exit-Code 0', async () => {
@@ -96,9 +80,14 @@ describe('gemini-provider CLI', () => {
     const okCli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: REALISTIC_MODELS_OUTPUT, stderr: '', exitCode: 0 })
     })
-    const models = await okCli.listModels()
-    expect(models).toHaveLength(5)
-    expect(models[0]).toEqual({ id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' })
+    // Die zweispaltige Ausgabe von `agy models`, ohne Zeilen, die nicht passen.
+    expect(await okCli.listModels()).toEqual([
+      { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)' },
+      { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' },
+      { id: 'gemini-4-hydrogen-low', label: 'Gemini 4 Hydrogen (Low)' },
+      { id: 'gemini-pro-orchestrator', label: 'Orchestrator (Carbon)' },
+      { id: 'claude-sonnet-5-5-medium', label: 'Claude Sonnet 5.5 (Medium)' }
+    ])
 
     const failingCli = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: false, code: 'EIO', message: 'broken pipe' })

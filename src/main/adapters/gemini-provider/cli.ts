@@ -66,7 +66,7 @@ export function stripAnsiAndSpinner(text: string): string {
     .join('\n')
 }
 
-export function parseModelsOutput(stdout: string): GeminiModel[] {
+function parseModelsOutput(stdout: string): GeminiModel[] {
   const cleaned = stripAnsiAndSpinner(stdout)
   const models: GeminiModel[] = []
   for (const rawLine of cleaned.split('\n')) {

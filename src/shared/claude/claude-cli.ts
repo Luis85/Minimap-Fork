@@ -27,16 +27,6 @@ export const commandNames = {
   stop: 'claude stop'
 } as const
 
-/**
- * Die Argumente für `claude --bg` (`claude.background`), wie der Startdienst sie zusammensetzt; leer, wenn sich der
- * Aufruf nicht zusammensetzen lässt. Ohne Wahl fehlt der Schalter (`backgroundStartCall`).
- */
-export function newSessionArguments(input: StartInput): string[] {
-  const call = backgroundStartCall(input)
-  const plan = 'reason' in call ? call : composeCall('claude.background', {}, call)
-  return 'reason' in plan ? [] : [...plan.args]
-}
-
 /** Ein Aufruf des Wegs `claude.terminal`: Werte, Profil, Eingabe und Kontext des Starts, die der Startdienst zusammensetzt. */
 export type TerminalCall = Pick<PerCall, 'values' | 'input' | 'template' | 'profile'>
 
