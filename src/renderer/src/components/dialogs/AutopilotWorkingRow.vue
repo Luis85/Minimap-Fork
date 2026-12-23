@@ -3,7 +3,8 @@
  * Eine Zeile unter „In Arbeit“ im Reiter „Tickets“ (always-on-agents/08, Q33):
  * Punkt und Wort im Ton der Session, *startet* ohne Farbe, keine Zeit, nur
  * „gerade“ für ein frisch abgeholtes Ticket (Q45), Worktree und „Öffnen“,
- * sobald es eine Session gibt.
+ * sobald es eine Session gibt. Ging eine freigegebene Entscheidung nicht hinaus,
+ * steht der Grund als Wort daneben (cli-aufrufe/53).
  */
 import { computed } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -36,6 +37,7 @@ const status = computed(() => {
     <span class="status" :class="status.tone"
       ><span class="status-dot" aria-hidden="true"></span><span class="status-word">{{ status.word }}</span></span
     >
+    <span v-if="row.cause" class="cause">{{ row.cause }}</span>
     <span v-if="row.fresh" class="fresh">{{ t.autopilot.tickets.fresh }}</span>
     <span v-if="row.worktree" class="worktree"
       ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span

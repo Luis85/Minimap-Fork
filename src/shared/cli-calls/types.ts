@@ -6,6 +6,7 @@ import type { Refused } from '../file-problem'
 import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
+import type { CliProviderId } from './providers'
 
 /**
  * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
@@ -24,6 +25,14 @@ export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
 export const CLI_CALL_REASONS = ['program-missing', ...CLI_CALL_STOPS] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
+
+/**
+ * Warum ein Lauf gar nicht erst begann (cli-aufrufe/53), mit eigenem Wort in der Oberfläche (`failures.refusals`): Die
+ * CLI fehlt, der Prompt ist zu lang (P6), oder der Startdienst hält an. Jeder andere Grund kommt vom laufenden Prozess.
+ */
+export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS] as const
+export type CallRefusal = (typeof CALL_REFUSALS)[number]
+export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
 
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
 export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
@@ -45,6 +54,9 @@ export type CallValues = Readonly<Record<string, CallValue>>
  */
 type CallRole = 'protocol' | 'policy' | 'call'
 
+/** Die Folge, wenn ein Wert die Isolation lockert; ihr Wort steht unter `cliCalls.view.consequences` (Q48). */
+export type CallConsequence = keyof CliCallMessages['view']['consequences']
+
 /** Der Name eines Eintrags im Katalog der Texte (`cliCalls.entries`, de und en). */
 type CliCallLabel = keyof CliCallMessages['entries']
 
@@ -65,6 +77,11 @@ export interface CallEntry {
   readonly name: string
   readonly default: CallValue
   readonly label: CliCallLabel
+  /**
+   * Nur und immer bei `policy` (cli-aufrufe/55): die Folge, wenn ein anderer Wert als die Vorgabe die Isolation lockert
+   * (`callLoosening`), sonst `false`.
+   */
+  readonly loosens?: CallConsequence | false
   /** Tokens: in Vorschau und Protokoll gekürzt. */
   readonly secret?: true
   /** Name in `--help`, wenn er vom Flag abweicht (`-p` → `--print`); `false`: nicht über `--help` geprüft. */
@@ -122,15 +139,47 @@ export interface ChosenProfile {
  */
 type CallMode = 'pipe' | 'run' | 'terminal'
 
+/** Ein fester Aufruf eines Wegs, der je Aufruf andere Wörter setzt (cli-aufrufe/10, Q19). */
+export interface PathCall {
+  /** Stabil je Weg; zugleich das Wort, mit dem die Oberfläche den Aufruf nennt. */
+  readonly call: string
+  /** Dieselben Werte wie beim Start; was erst der Aufruf kennt (Session, Zielordner), als Platzhalter. */
+  readonly values: CallValues
+}
+
+/**
+ * Die Sicherheitsregel eines Wegs, den niemand beaufsichtigt (always-on-agents Q15): Er läuft nie ohne Rückfragen. Die
+ * Zusammensetzung wendet sie zuletzt an, nach Profil, Abweichungen und Werten je Aufruf.
+ */
+export interface UnattendedRule {
+  /** Der Eintrag des Freigabemodus. */
+  readonly entry: string
+  /** Verbotene Modi und was stattdessen gilt. */
+  readonly never: Readonly<Record<string, string>>
+  /** Was für einen Modus gilt, den die Konfiguration der CLI ausblendet (`PerCall.hiddenModes`). */
+  readonly hidden: Readonly<Record<string, string>>
+}
+
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude' | 'codex' | 'antigravity' | 'minimap'
+  readonly provider: CliProviderId
   readonly mode: CallMode
   /** Nur auf diesen Systemen (`<plattform>-<arch>`, etwa `win32-x64`); sonst `path-unsupported`. Fehlt: überall. */
   readonly systems?: readonly string[]
   /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, `agy usage`, Befehle der Sessions). */
   readonly input?: ComposedInput['kind']
+  /**
+   * Welche Vorlagenvariablen der Weg kennt (Q26): `session` alle acht einer Session, das Modell nur mit einem Eintrag
+   * `model`; `app` ohne Session und Ordner nur Anbieter, Datum und Sprache; `none` keine.
+   */
+  readonly knows: 'session' | 'app' | 'none'
+  /** `single`: Die Vorschau zeigt einen Aufruf; eine Liste: je Aufruf (Proben, Befehle der Sessions) eine Zeile. */
+  readonly calls: 'single' | readonly PathCall[]
+  /** Der Aufruf der Probe mit der Hilfe dieses Wegs, wo er eine eigene hat (Q14); sonst die seines Anbieters. */
+  readonly helpCall?: string
+  /** Zusatzargumente gehen ungeprüft: Jeder Aufruf ist ein anderer Unterbefehl, die Hilfe nennt dessen Flags nicht. */
+  readonly unchecked?: true
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
   /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */
@@ -142,6 +191,8 @@ export interface CallPath {
    * die von `claude.terminal`. Die eigene Abbildung bleibt fest und dient nur der Anzeige.
    */
   readonly profilesFrom?: string
+  /** Nur bei einem Weg ohne Klick des Nutzers (`claude.autopilot`). */
+  readonly unattended?: UnattendedRule
 }
 
 /** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */
@@ -175,16 +226,20 @@ export type ProfileOverrides = Readonly<Partial<Record<ProfileKey, CallValues>>>
 /** Die gespeicherten Abweichungen eines Wegs, wie der Startdienst sie je Start fragt. */
 export type StoredOverrides = (pathId: string) => PathOverrides
 
-/** Was je Aufruf dazukommt. */
+/** Was je Aufruf dazukommt: Das gibt ein Anbieter dem Startdienst. */
 export interface PerCall {
   /** Werte der Einträge mit Rolle `call`. */
   readonly values: CallValues
   /** Das Profil: seine Abbildung im Katalog setzt ihre Einträge vor den Werten je Aufruf. */
   readonly profile?: ChosenProfile
+  /** Die Modi, die die Konfiguration der CLI ausblendet; wirkt nur auf Wegen mit `unattended`. */
+  readonly hiddenModes?: readonly string[]
   /** Fehlt, wenn der Weg keine Eingabe nimmt oder dieser Aufruf keine hat (Terminal ohne Prompt). */
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
+  /** Die Variablen des Worktrees (`worktreeEnvironment`), unter den Zusatzvariablen (cli-aufrufe/52). */
+  readonly worktree?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
   readonly help?: string
   /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */
@@ -193,20 +248,15 @@ export interface PerCall {
   readonly template?: TemplateContext
 }
 
-/** Der Aufruf, den der Port startet. Das Programm sucht bisher die Plattform (`provider`), cli-aufrufe/07 den Port. */
+/** Der zusammengesetzte Aufruf eines Wegs, ohne Programm: Das ergänzt der Startdienst (`PreparedCall`), bei Claude die Plattform. */
 export interface CallPlan {
   readonly path: string
   readonly provider: CallPath['provider']
   readonly mode: CallMode
   readonly args: readonly string[]
-  /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
+  /** Zusatz- und Protokollvariablen; was der Weg erbt, legt `launchEnvironment` darunter, bei Claude die Plattform. */
   readonly env: Readonly<Record<string, string>>
   readonly stdin: string
   /** Die Einträge `rpc` mit Wert als JSON-Text, nur lesend (Codex, Q7); fehlt bei Wegen ohne solche Einträge. */
   readonly rpc?: Readonly<Record<string, string>>
-}
-
-/** Was ein Anbieter dem Startdienst je Aufruf gibt. */
-export interface CallRequest extends PerCall {
-  readonly overrides?: PathOverrides
 }

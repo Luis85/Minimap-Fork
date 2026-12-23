@@ -24,6 +24,7 @@ import {
   type UnattendedStartOutcome
 } from './unattended-start'
 import type { AutopilotState } from './watch'
+import type { CallRefusal } from '../cli-calls/types'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
@@ -54,7 +55,9 @@ export const MAX_RUNS = 50
  * Ein Lauf. Zeiten in ms seit 1970. `end` fehlt, solange der Lauf offen ist
  * (*läuft*, *braucht dich*). Bei einem gescheiterten Start: `reason` (der Grund
  * des Starts, genauer als das Wort), `output` (die Ausgabe des gescheiterten
- * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. `manual`:
+ * Schritts, schon gekürzt), `failure` und `launched` wie beim Start. Bei *braucht
+ * dich* und *hängengeblieben* nennt `failure`, warum die freigegebene Entscheidung
+ * nicht hinausging (cli-aufrufe/53), bis die Session wieder arbeitet. `manual`:
  * über „Erneut starten“ (Q36). `checkRedSeen`: wie viele Zeilen `**Check rot:**`
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
  * erst eine weitere macht den Lauf zu *Check rot* (Q41).
@@ -165,6 +168,12 @@ export function startedRun(
   ])
 }
 
+/** Eine freigegebene Entscheidung, die ihre Session sicher nicht bekam, und warum (cli-aufrufe/53). */
+export interface UnsentDecision {
+  sessionId: string
+  failure: CallRefusal
+}
+
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
 export interface RunObservation {
   workflow: WorkflowConfig
@@ -180,6 +189,7 @@ export interface RunObservation {
    * auf die Entscheidung, statt hängenzubleiben.
    */
   deciding?: readonly string[] | undefined
+  unsent?: readonly UnsentDecision[] | undefined
   /** Wann die Lesung begann: Läufe, die danach starteten, sieht sie noch nicht. */
   seenSince: number
   now: number
@@ -187,7 +197,7 @@ export interface RunObservation {
 
 type ObservedSession = RunObservation['sessions'][number]
 type FindSession = (id: string) => ObservedSession | undefined
-type RunChange = Pick<AutopilotRun, 'result' | 'end'>
+type RunChange = Pick<AutopilotRun, 'result' | 'end' | 'failure'>
 
 /**
  * Das neue Ergebnis eines offenen Laufs, `undefined` ohne Änderung. `seen`:
@@ -196,7 +206,7 @@ type RunChange = Pick<AutopilotRun, 'result' | 'end'>
 function outcome(
   run: AutopilotRun,
   ticket: RunObservation['tickets'][number],
-  { workflow, pending, stuck, deciding = [], now }: RunObservation,
+  { workflow, pending, stuck, deciding = [], unsent = [], now }: RunObservation,
   { find, seen, questions }: { find: FindSession; seen: number; questions: number }
 ): RunChange | undefined {
   if (reviewed(ticket, workflow)) return { result: 'in-review', end: now }
@@ -204,9 +214,10 @@ function outcome(
   if (checkRedCount(ticket.comments) > seen) return { result: 'check-red', end: now }
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
-  if (deciding.includes(run.sessionId) && !isWorking(session)) return { result: 'deciding' }
+  if (deciding.includes(run.sessionId) && !isWorking(session)) return { result: 'deciding', failure: undefined }
   // Die Anmeldung endete, ohne dass die Session weiterarbeitet (abgelehnt, unklar): Der Lauf braucht dich (I9).
-  if (run.result === 'deciding' && !isWorking(session)) return { result: 'needs-you' }
+  if (run.result === 'deciding' && !isWorking(session))
+    return { result: 'needs-you', failure: unsent.find(({ sessionId }) => sessionId === run.sessionId)?.failure }
   return sessionOutcome(session, stuck.includes(run.ticket), now)
 }
 
@@ -223,7 +234,7 @@ function sessionOutcome(session: ObservedSession | undefined, queueStuck: boolea
   if (!session) return stuck
   const { status } = session
   if (status === undefined) return undefined
-  if (status === 'running' || status === 'needs-you') return { result: status }
+  if (status === 'running' || status === 'needs-you') return { result: status, failure: undefined }
   // Frei: hängengeblieben nur, wenn die Warteschlange das Ticket so sieht (Q13); sonst hält es etwa eine
   // andere Session, oder es steht wieder in der Auslöserspalte. Einen roten Check ohne die feste Zeile
   // `**Check rot:**` (Q41) erkennt der Verlauf nicht: hängengeblieben.
@@ -298,9 +309,9 @@ function observedOpen(
   const { checkRedSeen: seen = 0, questionSeen: questions = 0 } = first ?? run
   const result =
     run.start >= observation.seenSince ? undefined : outcome(run, ticket, observation, { find, seen, questions })
-  const same = !result || (result.result === run.result && result.end === run.end)
-  if (same && !first) return run
-  return { ...run, ...first, ...result }
+  const next = { ...run, ...result }
+  const same = next.result === run.result && next.end === run.end && next.failure === run.failure
+  return same && !first ? run : { ...next, ...first }
 }
 
 /**

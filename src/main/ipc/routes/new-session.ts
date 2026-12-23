@@ -143,7 +143,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   providersStatus?: Pick<ProviderStatusKeeper, 'status'>
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   /** Der Startdienst für den Start im Terminal (`claude.terminal`, cli-aufrufe/03). */
-  claudeCalls: Pick<CliCalls, 'terminal'>
+  claudeCalls: Pick<CliCalls, 'prepare' | 'terminal'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>

@@ -84,9 +84,9 @@ function setup() {
       states.set(run.sessionId, { state: 'stopped', attachId })
       return true
     }),
-    resume: vi.fn(async (_root, run) => {
+    resume: vi.fn<AutopilotQuestionSessions['resume']>(async (_root, run) => {
       states.set(run.sessionId, { state: 'busy' })
-      return true
+      return { value: true }
     })
   }
   const port: WorkflowDecisions = {
@@ -125,6 +125,18 @@ async function untilWaiting(service: ReturnType<ReturnType<typeof setup>['make']
 
 describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
   afterEach(() => vi.useRealTimers())
+
+  it('hält fest, warum der Auftrag nach der Freigabe sicher nicht hinausging (cli-aufrufe/53)', async () => {
+    const { store, sessions, book, make, free } = setup()
+    vi.mocked(sessions.resume).mockResolvedValueOnce({ reason: 'flag-unknown' })
+    const service = make()
+    store.add(String(root), decisionRun(first, 'release-1'))
+    free(first)
+    await untilWaiting(service)
+    book('release-1').answer('yes')
+    await service.tick(root)
+    expect(store.all(String(root))[0]).toMatchObject({ phase: 'uncertain', failure: 'flag-unknown' })
+  })
 
   it('hält nur den betroffenen Lauf an und setzt ihn nach der Freigabe einmal fort', async () => {
     const { store, sessions, book, make, free, phase } = setup()

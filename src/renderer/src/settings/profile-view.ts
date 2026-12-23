@@ -5,6 +5,7 @@
  * `shared/cli-calls/profile-preview.ts`); Zustand, Folge und Warnung rechnet der Hauptprozess.
  */
 import { cliCallPath } from '../../../shared/cli-calls/catalog'
+import { CLI_PROVIDERS } from '../../../shared/cli-calls/providers'
 import type { ProfileConsequence } from '../../../shared/cli-calls/profile-loosening'
 import type { CallValue, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
 import { namedMode } from '../sessions/new-session-options'
@@ -68,7 +69,7 @@ export function profileEditor(row: ProfileRowView, twin?: ProfileRowView): Profi
   const form = row.default === 'absent' && twin ? twin.default : row.default
   if (isUserRules(form)) return 'rules'
   if (form === 'present' || form === 'absent') return 'switch'
-  if (row.entry === 'permission-mode' || row.entry === 'mode') return 'mode'
+  if (Object.values(CLI_PROVIDERS).some(({ modes }) => modes?.entry === row.entry)) return 'mode'
   return 'text'
 }
 
