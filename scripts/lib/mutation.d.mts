@@ -1,9 +1,9 @@
 // Typen für tests/unit/scripts/mutation.test.ts (tsc liest .mjs ohne allowJs nicht).
 export interface MutationResult {
   hash: string
-  killed?: number
-  survived?: number
-  failed?: string
+  killed?: number | undefined
+  survived?: number | undefined
+  failed?: string | undefined
 }
 export declare function ownTests(file: string, tests: readonly string[]): string[]
 export declare function fingerprint(texts: readonly string[]): string
