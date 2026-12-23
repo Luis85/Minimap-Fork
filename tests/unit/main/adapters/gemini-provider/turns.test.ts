@@ -76,6 +76,7 @@ function createHarness(
   }
 
   const turns = geminiTurns({
+    platform: 'darwin',
     launch: launchCliCalls,
     findBinary: async () => ('binary' in options ? options.binary : '/opt/homebrew/bin/agy'),
     authStatus: async () => options.authStatus ?? 'signed-in',
@@ -268,6 +269,12 @@ describe('geminiTurns', () => {
     const printTimeoutEvents = await collect(printTimeout.turns.startTurn(turnInput(), new AbortController().signal))
     expect(printTimeoutEvents.at(-1)).toEqual({ kind: 'failure', reason: 'timeout' })
     expect(terminalEvents(printTimeoutEvents)).toHaveLength(1)
+  })
+
+  it('reicht ein nicht bestätigtes Ende als unclear bis zum Turn (cli-aufrufe/47)', async () => {
+    const { turns } = createHarness({ print: async () => ({ reason: 'unclear' }) })
+    const events = await collect(turns.startTurn(turnInput(), new AbortController().signal))
+    expect(events).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'unclear' }])
   })
 
   it('meldet invalid-result bei ungültigem structured_output oder fehlendem result-Event', async () => {
