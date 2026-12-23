@@ -53,7 +53,7 @@ export function routeProviders(
     targets: (which, page) => {
       if (!rootOf(page)) return []
       const targets = which === 'all' && preferences ? preferences.registered() : registry.targets()
-      // Weitere Konten bietet erst die Kontowahl an (mehrere-konten/08); bis dahin kennt sie kein Startdialog.
+      // Ein Ziel nennt den Anbieter; sein Konto wählt der Startdialog oder das Standardkonto (mehrere-konten/08).
       return targets.filter(({ instanceId }) => !isFurtherAccount(instanceId))
     },
     offer: async (input, page) => {

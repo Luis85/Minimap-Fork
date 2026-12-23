@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { contract } from '@src/shared/contract'
 import { conversation } from '@src/shared/contract/native'
+import { targets } from '@src/shared/provider-settings'
+import { instanceId } from '@src/shared/sessions/provider-target'
 import type { PullRequest } from '@src/shared/pull-requests'
 import { usePrDraftsStore } from '@src/renderer/src/stores/pr-drafts'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
@@ -100,6 +102,23 @@ describe('Aufträge am PR', () => {
       action: { kind: 'link-session', id: 'local', session: sessionId }
     })
     expect(api.native.start).toHaveBeenCalledWith(expect.objectContaining({ prompt: 'CSV', sessionId }))
+  })
+  it('startet Claude im Standardkonto des Ordners; die geöffnete Session bleibt darin (mehrere-konten/08)', async () => {
+    const { api, store, draft, links } = setup()
+    const preferences = (account: string) => () => ({
+      value: {
+        ...{ primary: targets.background, folder: null, last: null, direct: false, remember: false },
+        ...{ disabled: [], file: null, policy: null, folderAccount: parse(instanceId, account) }
+      }
+    })
+    draft.provider = 'claude'
+    api.answer(contract.providers.preferences, preferences('claude:arbeit'))
+    vi.mocked(links.choose).mockResolvedValueOnce(false)
+    await store.submit('new:', { fields })
+    api.answer(contract.providers.preferences, preferences('claude:kunde'))
+    await store.submit('new:', { fields })
+    expect(api.native.open).toHaveBeenCalledExactlyOnceWith({ providerId: 'claude:arbeit', folder: 'wt' })
+    expect(vi.mocked(api.native.capabilities).mock.calls).toEqual([['claude:arbeit'], ['claude:arbeit']])
   })
   it('legt nach einem Fehler beim Verknüpfen keine Session, keinen PR und keinen Stand doppelt an', async () => {
     const { api, store, draft, links } = setup()
