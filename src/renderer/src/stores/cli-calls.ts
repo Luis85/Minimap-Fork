@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { reactive } from 'vue'
+import { reactive, shallowRef } from 'vue'
 import type { CliCallReason, ProfileId } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import type { ProgramProvider } from '../../../shared/cli-calls/providers'
@@ -22,6 +22,12 @@ type ResetTarget = Parameters<typeof api.cliCalls.resetOverride>[0]
 export const useCliCallsStore = defineStore('cli-calls', () => {
   /** Je Anbieter das zuletzt gelesene Programm; fehlt, bis es gelesen ist. */
   const programs = reactive<Partial<Record<ProgramProvider, ProgramState>>>({})
+
+  /**
+   * Was zuletzt mit einem Schreiben für mehrere Wege gelang: alles eines Anbieters oder ein Eintrag auf seinen Wegen.
+   * Die Zeilen nehmen daran ihr Wort eines früheren Fehlers weg.
+   */
+  const overwritten = shallowRef<{ provider: ProgramProvider; entry?: string }>()
 
   /** Ein Richtlinienwert, sofort gespeichert; gleich der Vorgabe setzt der Hauptprozess zurück. */
   function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
@@ -56,13 +62,17 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     return orUnsaved(() => api.cliCalls.setOverride({ path, change: { part: 'env', variables } }))
   }
 
-  function reset(target: ResetTarget): Promise<Saved> {
-    return orUnsaved(() => api.cliCalls.resetOverride(target))
+  async function reset(target: ResetTarget): Promise<Saved> {
+    const reply = await orUnsaved(() => api.cliCalls.resetOverride(target))
+    if ('saved' in reply && target.scope === 'provider') overwritten.value = { provider: target.provider }
+    return reply
   }
 
   /** Der Schalter „abgesicherter Modus“ von Claude (Q29): ein Schreiben für alle seine Wege (cli-aufrufe/55). */
-  function setClaudeSafeMode(on: boolean): Promise<Saved> {
-    return orUnsaved(() => api.cliCalls.setOverride({ scope: 'safe-mode', on }))
+  async function setClaudeSafeMode(on: boolean): Promise<Saved> {
+    const reply = await orUnsaved(() => api.cliCalls.setOverride({ scope: 'safe-mode', on }))
+    if ('saved' in reply) overwritten.value = { provider: 'claude', entry: 'safe-mode' }
+    return reply
   }
 
   /**
@@ -76,5 +86,5 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     } else if (action !== 'read') programs[provider] = { ...reply, chosen: !!programs[provider]?.chosen }
   }
 
-  return { programs, setEntry, setProfileEntry, setExtra, setVariables, reset, setClaudeSafeMode, program }
+  return { programs, overwritten, setEntry, setProfileEntry, setExtra, setVariables, reset, setClaudeSafeMode, program }
 })

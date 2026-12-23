@@ -8,7 +8,7 @@
  * `claude.background`, Ollama) beginnen zugeklappt (Q41). Kommen die Werte aus dem Profil eines anderen Wegs (Q44:
  * `claude.background` aus „Terminal“), steht das als Wort vor dem Zustand. Ohne `pathId` (Ollama) nur lesend und ohne Flags.
  */
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CliCallReason, ProfileId } from '../../../../shared/cli-calls/types'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
@@ -38,6 +38,16 @@ const wordOf = (key: string) => {
   return reason && words.value.reasons[reason]
 }
 const keyOf = (profile: ProfileId, row: ProfileRowView) => `${profile}:${row.entry}${row.shell ? ':shell' : ''}`
+function clear(gone: (key: string) => boolean): void {
+  for (const key of Object.keys(refused)) if (gone(key)) delete refused[key]
+}
+// „Alle zurücksetzen“ schreibt auch die Profile dieses Wegs.
+watch(
+  () => store.overwritten,
+  (written) => {
+    if (written && !written.entry && written.provider === cliCallPath(props.pathId ?? '')?.provider) clear(() => true)
+  }
+)
 /** „Profile zurücksetzen“ nur mit Weg und einer Abweichung. */
 const resettable = computed(
   () => !!props.pathId && props.profiles.some((item) => item.rows.some((row) => row.state === 'changed'))
@@ -74,15 +84,22 @@ async function save(profile: ProfileId, row: ProfileRowView, value: ProfileValue
   const key = keyOf(profile, row)
   delete refused[key]
   const reply = await store.setProfileEntry(props.pathId, { profile, entry: row.entry, shell: row.shell }, value)
-  if ('reason' in reply) refused[key] = reply.reason
+  settle(key, reply)
 }
 
-/** Setzt zurück; ein Grund steht dort, wo der Knopf ist. Gelungen fallen auch die Gründe darunter weg. */
+/**
+ * Ein Grund steht an seiner Stelle (Zeile, Profil, `ALL`). Gelungen fällt er dort weg, ebenso darunter und darüber:
+ * Das Wort am Profil gilt nicht mehr, wenn eine seiner Zeilen geschrieben ist.
+ */
+function settle(key: string, reply: Awaited<ReturnType<typeof store.reset>>): void {
+  if ('reason' in reply) refused[key] = reply.reason
+  else clear((other) => key === ALL || other === ALL || other.startsWith(`${key}:`) || key.startsWith(`${other}:`))
+}
+
+/** Setzt zurück; ein Grund steht dort, wo der Knopf ist. */
 async function reset(key: string, target: Parameters<typeof store.reset>[0]): Promise<void> {
   delete refused[key]
-  const reply = await store.reset(target)
-  if ('reason' in reply) refused[key] = reply.reason
-  else for (const below of Object.keys(refused)) if (key === ALL || below.startsWith(`${key}:`)) delete refused[below]
+  settle(key, await store.reset(target))
 }
 
 function resetRow(profile: ProfileId, row: ProfileRowView): void {

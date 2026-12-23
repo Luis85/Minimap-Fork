@@ -7,7 +7,7 @@
  * Wert die Isolation lockert, steht genau eine Zeile mit der Folge; beim abgesicherten Modus der Satz, den die App
  * schon hat. Ein abgewiesener Wert behält seinen Grund als Wort, gespeichert wird nichts.
  */
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CallEntry, CallValue, CallValues } from '../../../../shared/cli-calls/types'
 import { callLoosening } from '../../../../shared/cli-calls/values'
@@ -25,6 +25,14 @@ const store = useCliCallsStore()
 const refused = reactive<Record<string, keyof typeof words.value.reasons>>({})
 
 const path = computed(() => cliCallPath(props.pathId))
+// „Alle zurücksetzen“ und der Schalter „abgesicherter Modus“ schreiben auch die Zeilen dieses Wegs.
+watch(
+  () => store.overwritten,
+  (written) => {
+    if (written?.provider !== path.value?.provider) return
+    for (const id of Object.keys(refused)) if ((written?.entry ?? id) === id) delete refused[id]
+  }
+)
 const entries = computed(() => path.value?.entries ?? [])
 const readOnly = computed(() => !!path.value && !settablePath(path.value))
 const policy = computed(() => entries.value.filter((entry) => entry.role === 'policy'))

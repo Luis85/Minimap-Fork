@@ -9,6 +9,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { contract } from '@src/shared/contract'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import ProviderCallSection from '@src/renderer/src/components/settings/ProviderCallSection.vue'
+import { useCliCallsStore } from '@src/renderer/src/stores/cli-calls'
 import { fakeCallsMain } from './provider-call.testutil'
 
 const UNSAVED = 'Nicht gespeichert'
@@ -65,6 +66,77 @@ describe.each(failures)('Zurücksetzen scheitert mit: %s', (_name, answer) => {
     await wrapper.get(button).trigger('click')
     await flushPromises()
     expect(word().exists()).toBe(false)
+  })
+})
+
+describe('Ein gelungenes Schreiben für alle nimmt das Wort der Zeilen weg', () => {
+  const unsaved = () => ({ reason: 'unsaved' as const })
+  const SAFE_MODE = '[data-setting=call-safe-mode]'
+  const SOURCES = '[data-setting=call-setting-sources]'
+  const MODE = '[data-profile="workspace"] [data-entry="permission-mode"]:not([data-shell])'
+
+  /** Zeilen der Werte und Profile, deren Schreiben scheiterte; danach antwortet der Hauptprozess wieder. */
+  async function failedRows(...rows: string[]) {
+    const world = fakeCallsMain(changed)
+    const write = world.api.cliCalls.setOverride.getMockImplementation()!
+    const reset = world.api.cliCalls.resetOverride.getMockImplementation()!
+    const result = mountWithApp(ProviderCallSection, { api: world.api })
+    mounted = result.wrapper
+    await flushPromises()
+    const { wrapper } = result
+    const word = (row: string) => wrapper.get(row).find('.state.error').exists()
+    world.api.cliCalls.setOverride.mockImplementation(async () => unsaved())
+    world.api.cliCalls.resetOverride.mockImplementation(async () => unsaved())
+    for (const row of rows) {
+      const input = wrapper.get(row).find('input, select')
+      await input.trigger('change')
+      await flushPromises()
+      expect(word(row), row).toBe(true)
+    }
+    const recover = () => {
+      world.api.cliCalls.setOverride.mockImplementation(write)
+      world.api.cliCalls.resetOverride.mockImplementation(reset)
+    }
+    return { wrapper, word, recover }
+  }
+
+  it('„Alle zurücksetzen“: an Werten und Profilen', async () => {
+    const { wrapper, word, recover } = await failedRows(SOURCES, MODE)
+    await wrapper.get('.call-reset-all').trigger('click')
+    await flushPromises()
+    // Auch „Alle zurücksetzen“ scheiterte: Die Wörter bleiben.
+    expect([word(SOURCES), word(MODE)]).toEqual([true, true])
+    recover()
+    await wrapper.get('.call-reset-all').trigger('click')
+    await flushPromises()
+    expect([word(SOURCES), word(MODE)]).toEqual([false, false])
+  })
+
+  it('der Schalter „abgesicherter Modus“: nur an seiner Zeile', async () => {
+    const { word, recover } = await failedRows(SAFE_MODE, SOURCES, MODE)
+    recover()
+    expect(await useCliCallsStore().setClaudeSafeMode(true)).toEqual({ saved: true })
+    await flushPromises()
+    expect([word(SAFE_MODE), word(SOURCES), word(MODE)]).toEqual([false, true, true])
+  })
+
+  it('am Profil, sobald eine seiner Zeilen zurückgesetzt ist', async () => {
+    const { wrapper, recover } = await failedRows()
+    const head = () => wrapper.get('[data-profile="workspace"] > summary')
+    await head().get('[data-action=reset-profile]').trigger('click')
+    await wrapper.get('[data-action=reset-profiles]').trigger('click')
+    await flushPromises()
+    expect(head().find('.state.error').exists()).toBe(true)
+    recover()
+    await wrapper.get(MODE + ' .call-profile-control > button:last-child').trigger('click')
+    await flushPromises()
+    expect(head().find('.state.error').exists()).toBe(false)
+    // Auch eine neue Änderung bringt das alte Wort nicht zurück.
+    const select = wrapper.get(MODE).get<HTMLSelectElement>('select')
+    await select.setValue('auto')
+    await flushPromises()
+    expect(wrapper.find('[data-action=reset-profile]').exists()).toBe(true)
+    expect(wrapper.findAll('.state.error')).toHaveLength(0)
   })
 })
 
