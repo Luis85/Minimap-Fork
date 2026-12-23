@@ -24,6 +24,8 @@ Weg nach [01](01-sessions-je-konfigurationsordner.md) und R1: SDK-Aufrufe je Kon
   - Prüfung: standard · bestehende Tests der Sessionliste, Test mit defektem Ordner · manual
 - [ ] Umbenennen, Archivieren und Fortsetzen wirken im Ordner des Kontos der Session. Die Schreibreservierung unterscheidet auch Terminal- und Hintergrund-Sessions nach Konto.
   - Prüfung: review · Test mit gleicher Session-ID in zwei Ordnern · manual
+- [ ] Vor dem Entfernen eines Kontos zählt Minimap auch laufende Sessions aus Ordnern, die gerade nicht offen sind, und aus fremden Terminals.
+  - Prüfung: standard · Test mit laufender Session in einem nicht offenen Ordner · manual
 - [ ] Nach dem Entfernen eines Kontos verschwinden seine Sessions aus dem Raster. Nach erneutem Hinzufügen erscheinen sie wieder (Q13).
   - Prüfung: standard · Test entfernen und hinzufügen · manual
 

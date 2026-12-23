@@ -121,6 +121,10 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D11 · Anmeldebefehl:** Claude Code 2.1.357 bietet `claude auth login` und `claude auth logout`, sichtbar erst in `claude auth --help`. Fehlt der Befehl, bleibt der Knopf gesperrt und nennt den Grund.
 
+**D12 · Erstes Konto erbt die Umgebung:** Für das erste Konto setzt Minimap `CLAUDE_CONFIG_DIR` nicht, es läuft wie bisher. Mit gesetzter Variable, auch auf `~/.claude`, suchte die CLI `.claude.json` und den Eintrag im Schlüsselbund an anderer Stelle. Nur weitere Konten bekommen die Variable.
+
+**D13 · Umbenennen und Archivieren:** Benennt oder archiviert der Nutzer eine Session, schreibt das Agent SDK wie bisher in ihr Transkript im Konfigurationsordner. Das ist die einzige Ausnahme von „Minimap schreibt nichts hinein“ (Q9) und geschieht nur auf Klick.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:

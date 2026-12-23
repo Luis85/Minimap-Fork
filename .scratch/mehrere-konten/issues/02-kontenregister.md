@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 02: Kontenregister
 
 **What to build:** Minimap hält je Claude-Konto eine eigene Instanz mit Namen, Konfigurationsordner und gehashter Kontokennung in den App-Daten und übernimmt den heutigen Ordner als erstes Konto.
@@ -26,3 +29,5 @@
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commits `0eb2f2e0c`, `3be1ad926`, `700569a59`, `07c43ee45`, `70a372ead`. Volle Web-Typprüfung und alle Fenstertests liefen lokal wegen des Speichers nicht, sie kommen aus der CI. Offen für 04 und 07: Die Kontokennung setzt noch niemand, `duplicate` nach Kennung greift erst dann.
