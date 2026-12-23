@@ -8,7 +8,7 @@
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md).
 
-Stand beim Merge: macOS lief zuletzt nur in früheren CI-Läufen mit; auf dem gemergten Commit fand der Job „Plattform (macos)“ keinen Runner.
+Stand beim Merge: Der Job „Plattform (macos)“ lief für diesen PR nie zu Ende; auf dem gemergten Commit fand er keinen Runner. Unter macOS ist also nichts geprüft.
 
 ## Abnahmekriterien
 
