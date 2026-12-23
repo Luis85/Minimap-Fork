@@ -38,7 +38,7 @@ import { timeLimit } from './time-limit'
 import { hasOpenRun, holdAtLimit, limitDeadlines } from '../../shared/autopilot/run-limit'
 import { thrownFailure } from './start-failures'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
-import { ticketHeld } from './ticket-held'
+import { ticketHolder } from './ticket-held'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
@@ -505,9 +505,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
       store.saveMemory(environmentPath, resumed(store.memory(environmentPath), now()))
       read(environmentPath)
     },
-    /** Hält eine Session das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
-    ticketHeld: (environmentPath: AbsolutePath, ticket: string, withoutClaude: () => Promise<boolean>) =>
-      ticketHeld(deps, environmentPath, ticket, withoutClaude),
+    /** Wer hält das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
+    ticketHeld: ticketHolder(deps, { folder: (root) => folders.get(keyOf(root)), elsewhere: store.elsewhere }),
     retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)

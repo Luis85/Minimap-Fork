@@ -1,6 +1,8 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { skipAllIf } from '@tests/support/skip'
 import { withoutForeignSession } from '@src/main/adapters/platform/foreign-session'
@@ -9,7 +11,13 @@ import { createMacPlatform } from '@src/main/adapters/platform/darwin'
 import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
 import { launchEnvironment } from '@src/shared/cli-calls/environment'
+import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { PROBE_PATHS } from '@src/shared/cli-calls/overrides'
+import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
+import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
+import { accountQuotas } from '@src/main/adapters/quota'
+import { absolutePath } from '@src/shared/brands'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 // Die Kennungen einer fremden Claude-Code-Session (security/11) fehlen in jeder Umgebung, mit der Minimap `claude`
 // startet; Anmeldung beim Anbieter und Minimaps eigene Variablen bleiben. Die Suite kann selbst in einer Session von
@@ -49,6 +57,12 @@ beforeEach(() => {
   for (const [name, value] of Object.entries({ ...FOREIGN, ...KEPT })) vi.stubEnv(name, value)
 })
 afterEach(() => vi.unstubAllEnvs())
+
+it('die Mess-Skripte laden win32-launch.ts mit Node direkt, ohne Bundler', () => {
+  const file = join(import.meta.dirname, '../../../../../src/main/adapters/platform/win32-launch.ts')
+  const code = `import(${JSON.stringify(pathToFileURL(file).href)}).then((it) => console.log(typeof it.claudeEnvironment))`
+  expect(execFileSync('node', ['-e', code], { encoding: 'utf8' }).trim()).toBe('function')
+})
 
 describe('Windows', () => {
   it('claudeEnvironment: aus der Umgebung der App, für Terminal, claude --bg und Pipes', () => {
@@ -133,4 +147,63 @@ it('withoutForeignSession: unter Windows in jeder Schreibweise, sonst genau', ()
 it('die Proben von claude (--version, --help) erben sie nicht', () => {
   const env = launchEnvironment({ path: PROBE_PATHS.claude, env: OWN }, process.env)
   expectClean(env, { CLAUDE_CONFIG_DIR: KEPT.CLAUDE_CONFIG_DIR, ...OWN })
+})
+
+describe('das Aufrufmodul lässt sie auf jedem Weg weg (ADR 0045)', () => {
+  it.each(CLI_CALL_PATHS.map(({ id }) => id))('%s', (path) => {
+    const lower = Object.fromEntries(Object.entries(FOREIGN).map(([name, value]) => [name.toLowerCase(), value]))
+    const env = launchEnvironment({ path, env: OWN }, { ...process.env, ...lower })
+    expectClean(env, OWN)
+    expect(Object.keys(env).filter((name) => name.toUpperCase() in FOREIGN)).toEqual([])
+  })
+
+  it('wer alles erbt, behält jede andere Variable', () => {
+    expect(launchEnvironment({ path: 'codex.quota', env: {} }, { ...FOREIGN, ...KEPT, Path: 'bin' })).toEqual({
+      ...KEPT,
+      Path: 'bin'
+    })
+  })
+})
+
+describe('agy und das Kontingent als echte Prozesse', () => {
+  skipAllIf(process.platform === 'win32', 'das Ersatzprogramm ist ein Skript für /bin/sh')
+  let folder: string
+  let program: string
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), 'minimap-fremd-'))
+    program = join(folder, 'agy')
+    writeFileSync(program, `#!/bin/sh\nenv > "${join(folder, 'env.txt')}"\n`)
+    chmodSync(program, 0o755)
+  })
+  afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+  /** Die Umgebung, die das Programm zuletzt bekam. */
+  const received = () =>
+    Object.fromEntries(
+      readFileSync(join(folder, 'env.txt'), 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('='))
+        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+    )
+
+  it('das Terminal von agy', async () => {
+    const direct = createGeminiDirectTerminal(
+      async () => program,
+      () => folder,
+      'linux'
+    )
+    const started = await direct.startCommand({ folder: '', prompt: 'x' }, absolutePath(folder), OWN)
+    expectClean(started.ok ? started.value.env : FOREIGN, { ...KEPT, ...OWN })
+  })
+
+  it('die Probe von agy', async () => {
+    await createGeminiCli({ findBinary: async () => program }).authStatus()
+    expectClean(received())
+  })
+
+  it.each(['antigravity', 'codex'])('das Kontingent von %s', async (id) => {
+    const quota = accountQuotas(async () => ({ file: program }), 'linux', cliCallsOn({})).find((one) => one.id === id)
+    await quota?.read(new AbortController().signal).catch(() => [])
+    expectClean(received())
+  })
 })

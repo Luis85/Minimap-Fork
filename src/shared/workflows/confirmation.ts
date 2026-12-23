@@ -3,9 +3,14 @@ import * as v from 'valibot'
 const text = v.pipe(v.string(), v.nonEmpty())
 
 /**
- * Eine Bestätigung, gebunden an ihr Ziel und dessen Stand (workflows/27). Nur das Ziel ist Pflicht: Jede Bestätigung
- * nennt die Teile, an die sie wirklich gebunden ist. Die Freigabe eines Workflows bindet Datei und Rechte, aber
- * keine Fassung, und läuft nur ab, wenn sie einen Ablauf nennt.
+ * Die Bestätigung der Workflows, gebunden an ihr Ziel und dessen Stand (workflows/27). Nur sie nutzen sie: die Prüfung
+ * unter `src/main/workflows/policy/` und die gespeicherte Freigabe (`src/main/ports/workflow-profile.ts`). Sie ist
+ * kein gemeinsames Schema: Die Freigaben an einem Arbeitsstand (`grantSchema` in `src/shared/work-contexts/access.ts`,
+ * M15) und die Zugriffe der Agenten-API (`src/shared/agent-api/access.ts`) sind absichtlich eigene, mit eigenem
+ * Empfänger, eigener Dauer und eigenem Widerruf.
+ *
+ * Nur das Ziel ist Pflicht: Jede Bestätigung nennt die Teile, an die sie wirklich gebunden ist. Die Freigabe eines
+ * Workflows bindet Datei und Rechte, aber keine Fassung, und läuft nur ab, wenn sie einen Ablauf nennt.
  */
 export const confirmationSchema = v.strictObject({
   target: text,

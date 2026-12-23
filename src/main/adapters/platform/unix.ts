@@ -202,7 +202,7 @@ export function createUnixPlatform(
       return {
         file: flavor.shell,
         args: shellArgs(`printf %s ${startMarker}\n${claudeTerminalCommand(args)}`),
-        env: terminalEnvironment(withoutForeignSession(process.env), flavor.fallbackLocale),
+        env: terminalEnvironment(withoutForeignSession(process.env, 'posix'), flavor.fallbackLocale),
         startMarker
       }
     },
@@ -317,7 +317,7 @@ function runInLoginShell(
   const child = spawnCommand(shell, shellArgs(wrapInMarkers(command, marker)), {
     cwd: options.cwd,
     // Die Variablen der App ohne die Kennungen einer fremden Session (security/11), eigene (worktree-management/07) dazu.
-    env: { ...withoutForeignSession(process.env), ...options.env },
+    env: { ...withoutForeignSession(process.env, 'posix'), ...options.env },
     // Eigene Sitzung ohne Terminal: Die interaktive Shell kann so bei
     // `npm run dev` nicht das Terminal an sich ziehen.
     detached: true

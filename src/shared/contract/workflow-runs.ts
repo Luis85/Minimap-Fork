@@ -43,8 +43,10 @@ const reason = v.picklist([
   'exists',
   'corrupt',
   'inputs',
-  // Wiederholen oder Neustart: Jemand hält das Ticket, oder ob es jemand hält, ist nicht bekannt (workflows/28).
+  // Wiederholen oder Neustart: Jemand hält das Ticket, hier oder auf einem anderen Rechner, oder ob es jemand hält,
+  // ist nicht bekannt (workflows/28).
   'held',
+  'ticket-remote',
   'ticket-unknown'
 ])
 const issue = v.object({ reason })
@@ -74,9 +76,10 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
 export const PAUSE_REASONS = ['unwatched-path'] as const
 /**
  * Warum das letzte Ereignis keinen Lauf startete (workflows/28): `held`, der Autopilot oder ein anderer Lauf hält das
- * Ticket, das Ereignis ist verbraucht; `unknown`, das ist noch nicht bekannt, der Start folgt, sobald es das ist.
+ * Ticket, `remote`, ein anderer Rechner; das Ereignis ist verbraucht. `unknown`, das ist noch nicht bekannt, `headless`,
+ * ein Autopilot ohne Fenster könnte es gerade starten; der Start folgt, sobald es frei ist.
  */
-const NOT_STARTED_REASONS = ['held', 'unknown'] as const
+const NOT_STARTED_REASONS = ['held', 'remote', 'unknown', 'headless'] as const
 export type NotStarted = (typeof NOT_STARTED_REASONS)[number]
 const activation = v.object({
   id: key,

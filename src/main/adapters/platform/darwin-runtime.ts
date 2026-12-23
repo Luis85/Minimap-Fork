@@ -62,7 +62,7 @@ export function parseClaudeRuntime(output: string): ClaudeRuntime {
     const name = entry.slice(0, equals)
     if (!SHELL_OWN.has(name) && !name.startsWith('minimap_')) exported[name] = entry.slice(equals + 1)
   }
-  const env = withoutForeignSession(exported)
+  const env = withoutForeignSession(exported, 'posix')
   const kind = /:\s*(\w+)\s*$/.exec(kindLine.trim())?.[1] ?? 'none'
   const file = pathLine.trim()
   if (kind === 'none') return { kind: 'missing', env }

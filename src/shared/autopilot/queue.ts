@@ -246,14 +246,25 @@ function ticketState(ticket: Ticket, input: QueueInput, column: string | undefin
   return stateOf(ticket, { input, column, worktree, claim, working })
 }
 
-/** Neuester Anspruch zuerst. Mit Worktree gilt der lokale Stand (Q108). */
-function remoteTicket(input: QueueInput, ticket: Ticket, queue: AutopilotQueue) {
-  if (!input.claims || !isOpenWork(ticket)) return false
-  const claim = input.claims.find(
+/**
+ * Der fremde Anspruch auf das Ticket (ADR 0029 „Der Autopilot holt und spult vor“), auch für den Workflow-Auslöser
+ * (`ticketHeld`): sein Branch auf dem Remote. Neuester zuerst. Mit Worktree gilt der lokale Stand (Q108).
+ */
+export function remoteClaimOn(
+  ticket: Ticket,
+  { claims, worktrees }: Pick<QueueInput, 'claims' | 'worktrees'>
+): RemoteClaim | undefined {
+  if (!claims || !isOpenWork(ticket)) return undefined
+  return claims.find(
     ({ feature, number, branch }) =>
       ownsTicket({ kind: 'ticket', feature, number }, ticket) &&
-      !input.worktrees.some((tree) => tree.branch === branch && tree.state?.kind !== 'missing')
+      !worktrees.some((tree) => tree.branch === branch && tree.state?.kind !== 'missing')
   )
+}
+
+/** Ordnet ein Ticket mit fremdem Anspruch ein: *auf anderem Rechner*, nach sieben Tagen abgelaufen. */
+function remoteTicket(input: QueueInput, ticket: Ticket, queue: AutopilotQueue) {
+  const claim = remoteClaimOn(ticket, input)
   if (!claim) return false
   const until = claim.time + 7 * 24 * 60 * 60 * 1000 + 1
   if (until <= (input.now ?? 0)) (queue.expired ??= []).push(ticket.path)

@@ -1,10 +1,12 @@
 /**
  * Die Umgebung eines Starts (cli-aufrufe/04, ADR 0045): was ein Weg von seiner Quelle erbt, steht im Eintrag `env` mit
  * dem Namen `*`. Eine Liste von Namen gilt ohne Rücksicht auf die Schreibung (Windows), die Schreibung der Quelle
- * bleibt; `present` erbt alles. Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
+ * bleibt; `present` erbt alles. Auf keinem Weg erbt der Prozess die Kennungen einer fremden Session (`FOREIGN_SESSION`,
+ * security/11). Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
  * Claude wendet seine Allowlist bisher auf der Plattform an (`printEnvironment`); Codex über diese Funktion.
  */
 import { cliCallPath } from './catalog'
+import { FOREIGN_SESSION } from './foreign-session'
 import type { CallPlan } from './types'
 
 type Source = Readonly<Record<string, string | undefined>>
@@ -15,7 +17,9 @@ export const inheritance = (pathId: string) =>
 
 function inheritedVariables(pathId: string, source: Source): Record<string, string> {
   const inherit = inheritance(pathId)
-  const defined = Object.entries(source).filter((pair): pair is [string, string] => pair[1] !== undefined)
+  const defined = Object.entries(source).filter(
+    (pair): pair is [string, string] => pair[1] !== undefined && !FOREIGN_SESSION.includes(pair[0].toUpperCase())
+  )
   if (inherit === 'present') return Object.fromEntries(defined)
   if (typeof inherit !== 'object') return {}
   const names = new Set([inherit.value].flat().map((name) => name.toUpperCase()))

@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, it, vi } from 'vitest'
 import type { PlatformId } from '@src/main/ports/host-platform'
+import { launchEnvironment } from '@src/shared/cli-calls/environment'
 
 const started = vi.hoisted(() => [] as { file: string; args: readonly string[]; options: Record<string, unknown> }[])
 
@@ -53,7 +54,9 @@ it('Kontingent wie aufgezeichnet', async () => {
     expect(started).toHaveLength(1)
     const [{ file, args, options }] = started as [(typeof started)[number]]
     expect(file).toBe(binary)
-    const { cwd, signal: given, ...rest } = options
+    const { cwd, signal: given, env, ...rest } = options
+    // Die geerbte Umgebung hängt vom Rechner ab; nur fremde Kennungen fehlen darin (security/11).
+    expect(env).toEqual(launchEnvironment({ path: 'antigravity.quota', env: {} }, process.env))
     expect(given).toBe(signal)
     expectRecorded('antigravity-quota/nutzung', { args, cwd: cwd === tmpdir() ? '<tmp>' : cwd, options: rest })
   } finally {

@@ -72,6 +72,32 @@ describe('Reservierung des Tickets vor dem Lauf', () => {
     expect(flow.source.reads).toBe(reads)
   })
 
+  it('nennt einen anderen Rechner als Halter und verbraucht das Ereignis', async () => {
+    const { flow, become, entry } = await setup()
+    flow.claims.claim.mockResolvedValueOnce({ reason: 'remote' })
+    await become('ready')
+    await flow.monitor.tick()
+    await flow.monitor.listed()
+    expect(flow.list()).toEqual([])
+    expect(entry()).toMatchObject({ status: 'active', notStarted: 'remote' })
+  })
+
+  it('wartet auf einen Autopiloten ohne Fenster und fragt mit der Uhr nach, bis das Ticket frei ist', async () => {
+    const { flow, become, entry } = await setup()
+    flow.claims.claim.mockResolvedValue({ reason: 'headless' })
+    await become('ready')
+    await flow.monitor.tick()
+    expect(flow.list()).toEqual([])
+    expect(entry()).toMatchObject({ status: 'active', notStarted: 'headless' })
+    flow.claims.claim.mockResolvedValue({ dispose: vi.fn() })
+    await flow.monitor.tick()
+    expect(flow.list()).toHaveLength(1)
+    expect(entry()).not.toHaveProperty('notStarted')
+    const { reads } = flow.source
+    await flow.monitor.tick()
+    expect(flow.source.reads).toBe(reads)
+  })
+
   it('holt den Start nach einem Neustart der App beim Öffnen nach', async () => {
     const { flow, become } = await setup()
     flow.claims.claim.mockResolvedValueOnce({ reason: 'unknown' })
@@ -118,6 +144,10 @@ describe('Reservierung des Tickets vor dem Lauf', () => {
     expect(await retry()).toEqual({ reason: 'held' })
     flow.claims.claim.mockResolvedValueOnce({ reason: 'unknown' })
     expect(await retry()).toEqual({ reason: 'ticket-unknown' })
+    flow.claims.claim.mockResolvedValueOnce({ reason: 'headless' })
+    expect(await retry()).toEqual({ reason: 'ticket-unknown' })
+    flow.claims.claim.mockResolvedValueOnce({ reason: 'remote' })
+    expect(await retry()).toEqual({ reason: 'ticket-remote' })
     expect(last().state.status).toBe('failed')
     expect(await retry()).toEqual({ runId })
     expect(dispose).toHaveBeenCalledTimes(1)

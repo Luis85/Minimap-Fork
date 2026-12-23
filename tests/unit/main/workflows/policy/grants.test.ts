@@ -19,7 +19,7 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true })
 })
 
-/** Eine Ablage, wie sie vor dem gemeinsamen Schema (workflows/27) auf der Platte stand. */
+/** Eine Ablage, wie sie vor `confirmationSchema` (workflows/27) auf der Platte stand. */
 function stored(grants: object[]) {
   const path = join(folder, APP_FILES.workflowPolicy)
   writeFileSync(path, JSON.stringify({ projects: [{ environment, grants, entries: [], secrets: [] }] }))
