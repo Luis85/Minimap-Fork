@@ -21,6 +21,7 @@ import { answerInboxQuestion } from '@src/main/agent-inbox/question-actions'
 import { askedQuestions, decidingSessions, unsentDecisions } from '@src/main/autopilot'
 import { createAutopilot } from '@src/main/autopilot/watcher'
 import { autopilotAsks } from '@src/main/ipc/plugins/inbox/autopilot-asks'
+import type { AutopilotQuestionRuns } from '@src/main/ports/autopilot-questions'
 import type { WatchEvent } from '@src/main/ports/file-watcher'
 import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
 import { inboxAttention } from '@src/shared/agent-inbox/questions'
@@ -29,6 +30,7 @@ import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
+import { sid } from '@tests/fakes/session-id'
 import { settled, ticket, world } from '../../../autopilot/watcher-world'
 
 const attachId = attachIdFrom('frage13')!
@@ -51,7 +53,11 @@ afterEach(async () => {
 })
 
 /** Ein Prozess der App auf `data`; ein zweiter auf denselben Daten ist ein Neustart. */
-function app(w: ReturnType<typeof world>, data: ReturnType<typeof memoryAppData>['appData']) {
+function app(
+  w: ReturnType<typeof world>,
+  data: ReturnType<typeof memoryAppData>['appData'],
+  register = (store: AutopilotQuestionRuns) => store.register
+) {
   const platform = pathPlatformFor(process.platform === 'win32' ? 'win32' : 'linux')
   const log = { error: vi.fn() }
   const store = createAutopilotQuestionStore(data, log, platform)
@@ -99,7 +105,9 @@ function app(w: ReturnType<typeof world>, data: ReturnType<typeof memoryAppData>
     }
   }
   const questions = createAutopilotQuestions({ runs: store, sessions, inbox: model })
-  const askQuestion = vi.fn(autopilotAsks({ coordinator, runs: store, platform, log }))
+  const askQuestion = vi.fn(
+    autopilotAsks({ coordinator, runs: { list: store.list, register: register(store) }, platform, log })
+  )
   const autopilot = createAutopilot({
     ...w.deps,
     decidingSessions: (at) => decidingSessions(decisions, at, store),
@@ -196,4 +204,36 @@ it('trägt die Zeile aus dem Ticket bis zur fortgesetzten Session, über einen N
   await settled()
   expect(second.sent).toHaveBeenCalledExactlyOnceWith('JSON')
   expect(first.sent).not.toHaveBeenCalled()
+}, 60_000)
+
+it('stellt nach einem Abbruch zwischen Veröffentlichung und Anmeldung dieselbe Frage, nie eine zweite', async () => {
+  const { appData } = memoryAppData()
+  const w = world(appData)
+  const ask = {
+    ticket: ticket('01').path,
+    title: 'T01',
+    startedAt: 100,
+    sessionId: sid(session),
+    cwd: root,
+    line: 1,
+    text: 'CSV oder JSON?'
+  }
+  // Die App endet genau vor der Anmeldung: Die Frage steht, der Lauf nicht.
+  const first = app(w, appData, () => async () => {
+    throw new Error('beendet')
+  })
+  expect(await first.askQuestion(root, ask)).toBe('unavailable')
+  const published = (await first.read()).threads
+  expect(published).toHaveLength(1)
+  expect(await first.store.list(root)).toEqual([])
+  for (const part of owned.splice(0).reverse()) await part.dispose()
+
+  const second = app(w, appData)
+  expect(await second.askQuestion(root, ask)).toBe('asked')
+  const { threads } = await second.read()
+  expect(threads).toHaveLength(1)
+  expect(threads[0]!.messages).toHaveLength(1)
+  expect(await second.store.list(root)).toEqual([
+    expect.objectContaining({ threadId: published[0]!.id, questionId: published[0]!.messages[0]!.id })
+  ])
 }, 60_000)

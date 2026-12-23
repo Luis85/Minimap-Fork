@@ -16,9 +16,9 @@ import type { Session } from '../../../../shared/session'
 import { footerOf } from '../../autopilot/autopilot-dialog'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
-import { useInboxSidebar } from '../../composables/use-inbox-sidebar'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useAutopilotStore, type AutopilotOutcome } from '../../stores/autopilot'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
@@ -32,7 +32,7 @@ const emit = defineEmits<{ close: [] }>()
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
 const sidebar = useSidebarActions()
-const inbox = useInboxSidebar()
+const slots = usePluginSlotsStore()
 const t = useMessages()
 
 const busy = ref(false)
@@ -69,9 +69,9 @@ function openSession(session: Session): void {
 }
 
 /** „Zur Frage“ am wartenden Ticket: erst schließen, dann die Inbox an der Frage (agent-inbox/13). */
-function openQuestion({ threadId, messageId }: RunQuestion): void {
+function openQuestion(question: RunQuestion): void {
   emit('close')
-  void inbox.openInboxChat(threadId, messageId)
+  void slots.openQuestion?.(question)
 }
 
 /** Das Zahnrad: schließt und öffnet die Seite Einstellungen beim Abschnitt Autopilot (app-rahmen/89). */

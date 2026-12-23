@@ -18,7 +18,7 @@ import type {
 import type { Logger } from '../../../ports/logger'
 
 /** Der Absender; kein Profil trägt ihn, darum bekommt kein Agent die Antwort zugestellt. */
-export const AUTOPILOT_ACTOR = 'agent:minimap-autopilot'
+const AUTOPILOT_ACTOR = 'agent:minimap-autopilot'
 /** So oft versucht sie es, wenn der Stamm kurz gesperrt ist (Git schreibt gerade, ein anderer Vorgang läuft). */
 const ATTEMPTS = 3
 

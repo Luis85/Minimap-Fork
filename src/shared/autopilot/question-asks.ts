@@ -10,7 +10,7 @@ import { questionTexts } from './check-red'
 import { isOpen, reviewed, type AutopilotRun, type RunObservation } from './runs'
 import { askedLines } from './run-waits'
 
-export interface QuestionAsk {
+interface QuestionAsk {
   ticket: string
   title: string
   startedAt: number

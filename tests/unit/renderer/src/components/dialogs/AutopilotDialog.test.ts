@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { AutopilotView } from '@src/shared/autopilot/runs'
 import { contract } from '@src/shared/contract'
@@ -8,7 +8,6 @@ import AutopilotDialog from '@src/renderer/src/components/dialogs/AutopilotDialo
 import { useAutopilotStore } from '@src/renderer/src/stores/autopilot'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
-import { useInboxChatOpenStore } from '@src/renderer/src/stores/inbox-chat-open'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -124,18 +123,6 @@ describe('Dialog „Autopilot“, Kopf und Fuß', () => {
 })
 
 describe('Dialog „Autopilot“ offen (Q47)', () => {
-  it('„Zur Frage“ schließt und öffnet die Unterhaltung an der Frage (agent-inbox/13)', async () => {
-    const question = { threadId: 'chat-1', messageId: 'frage-1' }
-    const run = { ticket: path('02'), sessionId: sid('a'), start: 1, result: 'deciding' as const, question }
-    const { wrapper } = await mountDialog(view({ on: true, runs: [run] }))
-    const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
-    await wrapper.get('.working .to-question').trigger('click')
-    await flushPromises()
-    expect(wrapper.emitted('close')).toHaveLength(1)
-    expect(navigate).toHaveBeenCalledWith({ type: 'page', kind: 'inbox' })
-    expect(useInboxChatOpenStore().request).toEqual(question)
-  })
-
   it('meldet beim Öffnen und Schließen, dass der Wächter auch ausgeschaltet liest', async () => {
     const { wrapper, api } = await mountDialog(view())
     expect(api.autopilot.dialog).toHaveBeenLastCalledWith({ open: true })

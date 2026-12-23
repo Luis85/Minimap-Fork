@@ -29,7 +29,9 @@ const ticketText = (comments) =>
 
 const dialog = () => byRole('dialog', 'Autopilot')
 const waitingRow = () =>
-  byRole('listitem', undefined, byRole('region', /^In Arbeit/, dialog())).filter({ hasText: title })
+  byRole('region', /^In Arbeit/, dialog())
+    .getByRole('listitem')
+    .filter({ hasText: title })
 const attention = () => byRole('button', new RegExp(title), byRole('region', 'Was dich braucht'))
 const answerField = () => conversation(title).getByRole('textbox', { name: 'Anmerkung' })
 const orchestrator = () =>

@@ -13,6 +13,7 @@ import type { RunQuestion } from '../../../../shared/autopilot/run-waits'
 import type { Session } from '../../../../shared/session'
 import type { WorkingRow } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { statusClass } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
 import AutopilotTicketRow from './AutopilotTicketRow.vue'
@@ -20,6 +21,7 @@ import AutopilotTicketRow from './AutopilotTicketRow.vue'
 const props = defineProps<{ row: WorkingRow }>()
 const emit = defineEmits<{ open: [session: Session]; question: [question: RunQuestion] }>()
 
+const slots = usePluginSlotsStore()
 const t = useMessages()
 
 const status = computed(() => {
@@ -44,7 +46,12 @@ const status = computed(() => {
     <span v-if="row.worktree" class="worktree"
       ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span
     >
-    <button v-if="row.question" type="button" class="button to-question small" @click="emit('question', row.question)">
+    <button
+      v-if="row.question && slots.openQuestion"
+      type="button"
+      class="button to-question small"
+      @click="emit('question', row.question)"
+    >
       {{ t.autopilot.tickets.toQuestion }}
     </button>
     <button v-if="row.session" type="button" class="button open small" @click="emit('open', row.session)">
