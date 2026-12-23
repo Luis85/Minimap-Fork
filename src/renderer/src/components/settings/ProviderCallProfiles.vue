@@ -29,8 +29,13 @@ const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
 
-/** Der Grund je Zeile, bis ein Wert gespeichert ist. */
+/** Der Grund je Zeile, je Profil und für alle Profile (`ALL`), bis das Schreiben dort gelingt. */
 const refused = reactive<Record<string, CliCallReason | 'unsaved'>>({})
+const ALL = '*'
+const wordOf = (key: string) => {
+  const reason = refused[key]
+  return reason && words.value.reasons[reason]
+}
 const keyOf = (profile: ProfileId, row: ProfileRowView) => `${profile}:${row.entry}${row.shell ? ':shell' : ''}`
 /** „Profile zurücksetzen“ nur mit Weg und einer Abweichung. */
 const resettable = computed(
@@ -72,18 +77,32 @@ async function save(profile: ProfileId, row: ProfileRowView, value: ProfileValue
   if ('reason' in reply) refused[key] = reply.reason
 }
 
-function reset(profile: ProfileId, row?: ProfileRowView): void {
+/** Setzt zurück; ein Grund steht dort, wo der Knopf ist. Gelungen fallen auch die Gründe darunter weg. */
+async function reset(key: string, target: Parameters<typeof store.reset>[0]): Promise<void> {
+  delete refused[key]
+  const reply = await store.reset(target)
+  if ('reason' in reply) refused[key] = reply.reason
+  else for (const below of Object.keys(refused)) if (key === ALL || below.startsWith(`${key}:`)) delete refused[below]
+}
+
+function resetRow(profile: ProfileId, row: ProfileRowView): void {
   if (!props.pathId) return
-  if (!row) void store.reset({ scope: 'profile', path: props.pathId, profile })
-  else {
-    delete refused[keyOf(profile, row)]
-    const shell = row.shell ? { shell: true } : {}
-    void store.reset({ scope: 'profile-entry', path: props.pathId, profile, entry: row.entry, ...shell })
-  }
+  const shell = row.shell ? { shell: true } : {}
+  void reset(keyOf(profile, row), {
+    scope: 'profile-entry',
+    path: props.pathId,
+    profile,
+    entry: row.entry,
+    ...shell
+  })
+}
+
+function resetProfile(profile: ProfileId): void {
+  if (props.pathId) void reset(profile, { scope: 'profile', path: props.pathId, profile })
 }
 
 function resetAll(): void {
-  if (props.pathId) void store.reset({ scope: 'profiles', path: props.pathId })
+  if (props.pathId) void reset(ALL, { scope: 'profiles', path: props.pathId })
 }
 </script>
 
@@ -92,6 +111,7 @@ function resetAll(): void {
     <h2 class="with-action" data-setting="call-profiles">
       {{ words.profiles }}
       <span v-if="resettable" class="heading-end">
+        <span v-if="wordOf(ALL)" class="state error" role="status">{{ wordOf(ALL) }}</span>
         <button class="button quiet" type="button" data-action="reset-profiles" @click="resetAll">
           {{ words.resetProfiles }}
         </button>
@@ -115,12 +135,13 @@ function resetAll(): void {
             t.sessionDialogs.newSession.bypassWarning
           }}</span>
           <span class="state" role="status">{{ word }}</span>
+          <span v-if="wordOf(item.profile)" class="state error" role="status">{{ wordOf(item.profile) }}</span>
           <button
             v-if="own"
             class="button quiet"
             type="button"
             data-action="reset-profile"
-            @click.prevent="reset(item.profile)"
+            @click.prevent="resetProfile(item.profile)"
           >
             {{ words.reset }}
           </button>
@@ -134,7 +155,7 @@ function resetAll(): void {
         :locked="item.locked"
         :refused="refused[keyOf(item.profile, line.row)]"
         @save="(value) => save(item.profile, line.row, value)"
-        @reset="reset(item.profile, line.row)"
+        @reset="resetRow(item.profile, line.row)"
       />
     </details>
   </template>
@@ -184,7 +205,8 @@ function resetAll(): void {
   font-size: var(--text-s);
 }
 
-.call-profile-words .call-profile-warning {
+.call-profile-words .call-profile-warning,
+.call-profile-words .state.error {
   color: var(--red);
 }
 </style>
