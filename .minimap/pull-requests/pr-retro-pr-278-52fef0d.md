@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-retro-pr-278-52fef0d"
 title: "Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-23T07:13:35.035Z"
@@ -13,7 +13,7 @@ branch: "retro/pr-278"
 base: "main"
 worktree: ".claude/worktrees/retro-pr-278"
 created_at: "2026-12-23T07:13:35.035Z"
-updated_at: "2026-12-23T14:00:26.390Z"
+updated_at: "2026-12-23T16:04:44.287Z"
 github:
   number: 332
   url: "https://github.com/MichaelKayos/Minimap/pull/332"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "a4c24d66955b205f56b9b61ed65776885d4d4187"
+  head_sha: "d2abd307e514ec73cba77f140c45547d8c3d4c60"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,23 +43,23 @@ github:
     pending: 0
     skipped: 11
     failing_names: []
-  additions: 2324
-  deletions: 252
-  changed_files: 82
-  commits: 30
+  additions: 3503
+  deletions: 409
+  changed_files: 132
+  commits: 56
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T07:14:21Z"
-  updated_at: "2026-12-23T14:00:24Z"
+  updated_at: "2026-12-23T16:04:42Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T14:00:26.390Z"
+  synced_at: "2026-12-23T16:04:44.287Z"
 ---
 
 # Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt
 
-`pr-retro-pr-278-52fef0d` · [#332](https://github.com/MichaelKayos/Minimap/pull/332) · Stufe: in-development
+`pr-retro-pr-278-52fef0d` · [#332](https://github.com/MichaelKayos/Minimap/pull/332) · Stufe: in-review
 
 ## Worum es geht
 
@@ -86,15 +86,18 @@ Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbo
 - **`npm run check:push`:** `scripts/quality/check-push.mjs`; Unit-Tests fährt weiter `check:fast`.
 - **ADR-Nummern:** `tests/lint/adr-nummern.test.ts`, läuft auch in der Schnellprüfung und damit bei reiner Doku. Regel in `docs/agents/domain.md`.
 - **E2E-Gerüst:** `scripts/lib/e2e-start.mjs`, `e2e-profile.mjs`, `tests/e2e/support/`. Ein hängender Start wird einmal wiederholt und immer gemeldet.
+- **E2E `workflow-einrichten`:** wartet nach dem Wiederöffnen auf den gemerkten Tab statt auf das Raster, das nur kurz zu sehen ist.
 - **Nachtlauf:** `nachtlauf-melden.yml` liest jetzt auch grüne Läufe. Zwei gleiche Eingriffe je Lauf und System werden ein Issue.
 - **Skill `implement-feature`:** `main` nach jeder Welle, Push nur mit grüner Prüfung, große Tickets vorher schneiden.
 - **Retro:** `docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md`
 
 ## Prüfung
 
-- [ ] `npm run check:push`
-- [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+- [x] `npm run check:push`: grün
+- [x] E2E lokal unter Windows (Absturz, Sandbox, `workflow-einrichten`): grün
+- [x] `npm run quality:change`: kein blockierender Fund, nur Warnungen zur Komplexität
+- [x] `CI grün` auf `d2abd307e`, als Entwurf; die volle E2E-Suite und das Paket laufen, sobald der PR bereit ist
+- [x] Regeln aus `DEFINITION_OF_DONE.md` erfüllt
 
 ## Von Hand prüfen
 
