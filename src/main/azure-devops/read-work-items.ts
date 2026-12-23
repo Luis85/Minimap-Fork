@@ -44,11 +44,11 @@ function categories(types: readonly WorkItemType[]) {
     byType.get(type)?.get(state)
 }
 
-const OPEN_CATEGORIES: ReadonlySet<string | undefined> = new Set(['Proposed', 'InProgress', 'Resolved'])
+const OPEN_CATEGORIES: readonly (string | undefined)[] = ['Proposed', 'InProgress', 'Resolved']
 
 function standingOf(category: string | undefined): Standing {
   if (isClosedCategory(category)) return 'closed'
-  return OPEN_CATEGORIES.has(category) ? 'open' : 'unseen'
+  return OPEN_CATEGORIES.includes(category) ? 'open' : 'unseen'
 }
 
 export interface Reading {

@@ -50,7 +50,7 @@ type WorkItems = Extract<Awaited<ReturnType<typeof readWorkItems>>, { value: unk
 
 const isEdited = (plan: FilePlan): plan is FileChange => 'change' in plan && !!plan.edited
 /** Was auch der nächste Abruf so ließe, macht diesen nicht unvollständig. */
-const SETTLED: ReadonlySet<KeptFile['why']> = new Set(['edited', 'unseen'])
+const isSettled = ({ why }: KeptFile): boolean => why === 'edited' || why === 'unseen'
 
 interface AzureBacklog extends Disposable {
   state(root: AbsolutePath): Promise<BacklogState>
@@ -160,7 +160,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     if ('reason' in done) return done
     // Auch ohne Schreiben gilt der Abruf nur für die Verbindung, mit der er lief.
     if (!(await allowed())) return { reason: 'changed' }
-    const incomplete = done.value.some(({ why }) => !SETTLED.has(why))
+    const incomplete = !done.value.every(isSettled)
     await log.save(root, { connection, at: now(), incomplete })
     return { value: { incomplete, kept: done.value } }
   }
