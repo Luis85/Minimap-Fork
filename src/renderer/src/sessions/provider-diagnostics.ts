@@ -41,12 +41,18 @@ export function safeVersion(version: string) {
   return /^\d{1,5}(?:\.\d{1,5}){1,3}$/.test(version) ? version : undefined
 }
 
-export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
-  const labels = t.sessionDialogs.newSession.native
-  // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
+/** Gründe, die bei jedem Anbieter gleich heißen: Enden der eigenen Schleife (G7, G18, G27) und die Zugangsprüfung. */
+function fixedWord(t: Messages, reason: NativeReason | undefined) {
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
   if (isAccountStop(reason)) return t.nativeChat.accountStops[reason]
+  return undefined
+}
+
+export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
+  const labels = t.sessionDialogs.newSession.native
+  const fixed = fixedWord(t, reason)
+  if (fixed) return fixed
   const claude = isClaudeInstance(provider)
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired

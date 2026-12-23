@@ -21,7 +21,7 @@ export type ClaudeIdentity = v.InferOutput<typeof identity>
  * `unconfirmed`: angemeldet, aber ohne Anmeldeart (ältere CLI) oder mit einem Fehlercode; `other-access`: nicht die
  * Anmeldung des Kontos. `identity` fehlt, wenn die CLI das Konto nicht nennt.
  */
-export type ClaudeLogin =
+type ClaudeLogin =
   | { state: 'invalid' | 'signed-out' | 'unconfirmed' | 'other-access' }
   | { state: 'signed-in'; identity?: ClaudeIdentity }
 

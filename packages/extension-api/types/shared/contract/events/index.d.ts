@@ -24,7 +24,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "unknown" | "failed" | "interrupted" | "completed";
+    result: "unknown" | "failed" | "completed" | "interrupted";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
@@ -52,7 +52,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "start" | "attach" | "direct";
+    kind: "shell" | "start" | "direct" | "attach";
     end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
 }>, CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
@@ -187,7 +187,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"session.run-finished", {
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
-    result: "unknown" | "failed" | "interrupted" | "completed";
+    result: "unknown" | "failed" | "completed" | "interrupted";
     sessionId: string & v.Brand<"SessionId">;
     kind: "native" | "cli";
     provider?: (string & v.Brand<"NativeProviderId">) | undefined;
@@ -215,7 +215,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
-    kind: "shell" | "start" | "attach" | "direct";
+    kind: "shell" | "start" | "direct" | "attach";
     end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
 }> | CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;

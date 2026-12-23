@@ -1,6 +1,6 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
-import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
+import { nativeStatus, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
@@ -25,12 +25,17 @@ function archived({ archived, conversation }: NativeEntry) {
   return !!archived && conversation.snapshot.phase === 'ended'
 }
 
+/** Der Status in der Liste; hielt die Zugangsprüfung die ruhende Session an, braucht sie den Nutzer. */
+function shownStatus(snapshot: NativeSnapshot, uncertain: boolean, denied?: AccountStop) {
+  if (denied && snapshot.phase !== 'active') return { status: 'needs-you', waitingFor: denied } as const
+  return { status: uncertain ? undefined : nativeStatus(snapshot) }
+}
+
 function summary(entry: NativeEntry, accountNumber: number, denied?: AccountStop): Session {
   const { snapshot, history } = entry.conversation
   const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
   const model = snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
-  const stop = snapshot.phase === 'active' ? undefined : denied
   const lastMessage = turn?.prompt.slice(0, 500)
   return {
     id: snapshot.sessionId,
@@ -41,8 +46,7 @@ function summary(entry: NativeEntry, accountNumber: number, denied?: AccountStop
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: archived(entry),
-    status: stop ? 'needs-you' : uncertain ? undefined : nativeStatus(snapshot),
-    ...(stop && { waitingFor: stop }),
+    ...shownStatus(snapshot, uncertain, denied),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,

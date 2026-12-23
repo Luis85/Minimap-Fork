@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { accountCalls, claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeAccountId } from '@src/main/adapters/claude-account/account-id'
 import { claudeCli } from '@src/main/adapters/claude-cli'
-import { createCliCalls } from '@src/main/cli-calls'
 import type { AccountGate, AgentCli } from '@src/main/ports/agent-cli'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
+import { launchCliCalls } from '@tests/fakes/cli-calls'
 import { sid } from '@tests/fakes/session-id'
 
 const signedIn = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }
@@ -29,7 +29,7 @@ function harness(access: ReturnType<AccountGate['accessOf']>, answer: object = k
     })),
     terminal: vi.fn<NonNullable<AgentCli['terminal']>>(() => ({ file: 'claude', args: [], env: {}, startMarker: null }))
   }
-  const calls = accountCalls(createCliCalls(cli, stored), { accessOf: () => state.access, admit }, 'claude:arbeit')
+  const calls = accountCalls(launchCliCalls(cli, stored), { accessOf: () => state.access, admit }, 'claude:arbeit')
   return { state, calls, cli, admit }
 }
 
@@ -141,7 +141,7 @@ describe('Zugangsprüfung vor dem Start', () => {
 
 it('vor dem Register liest nur das erste Konto, und keins startet', () => {
   const accounts = claudeAccounts()
-  const plain = createCliCalls({ spawn: vi.fn() })
+  const plain = launchCliCalls({ spawn: vi.fn() })
   expect(accounts.calls(plain, 'claude').admit?.('x')).toBe('account-missing')
   accounts.bind({ accessOf: () => first, admit: () => undefined })
   expect(accounts.calls(plain, 'claude').admit?.('x')).toBeUndefined()
