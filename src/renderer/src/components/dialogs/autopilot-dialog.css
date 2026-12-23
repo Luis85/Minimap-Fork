@@ -1,6 +1,6 @@
 /*
  * Der Dialog „Autopilot“ und seine Teile (always-on-agents/08), aus dem
- * Clickdummy `.scratch/always-on-agents/prototype/autopilot/clickdummy.html`.
+ * Clickdummy `.scratch/autopilot-dialog/prototype/autopilot/clickdummy.html`.
  * Rahmen, Kopf und Fuß: `modal-dialog` (styles/dialogs.css), Abschnitte der
  * Tickets: `.config-sections` (styles/dialogs.css). Die Einstellungen stehen
  * seit app-rahmen/89 auf der Seite Einstellungen, mit deren CSS.

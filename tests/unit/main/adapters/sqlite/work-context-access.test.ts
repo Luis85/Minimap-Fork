@@ -37,7 +37,8 @@ async function seeded(store: WorkContextStore) {
   return { projectId: bound.value.projectId, id: made.value.id }
 }
 
-describe('Abschnittsrechte und Freigaben im Bestand (Ticket 51)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Abschnittsrechte und Freigaben im Bestand (Ticket 51)', { timeout: 30_000 }, () => {
   let directory: string
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'minimap-work-context-access-'))

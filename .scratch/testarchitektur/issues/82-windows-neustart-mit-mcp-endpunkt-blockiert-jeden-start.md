@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 82: Unter Windows blockiert der Neustart mit MCP-Endpunkt jeden weiteren Start der E2E
 
 **What to build:** Unter Windows endet die App in `eigenschaften/mcp-endpunkt-endet-mit-der-app.e2e.mjs` beim Neustart nicht; der nächste Start beendet sich sofort mit Code 0, und jeder spätere Fall desselben Workers scheitert mit `electron.launch: Process failed to launch!`.
@@ -32,11 +35,11 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
 
 ## Abnahmekriterien
 
-- [ ] Ein Test zeigt unter Windows: Mit `mcpEndpointAutoStart: true` endet der Hauptprozess beim Beenden, und der nächste Start bekommt die Sperre auf das Profil; er scheitert vor der Änderung.
+- [x] Ein Test zeigt unter Windows: Mit `mcpEndpointAutoStart: true` endet der Hauptprozess beim Beenden, und der nächste Start bekommt die Sperre auf das Profil; er scheitert vor der Änderung.
   - Prüfung: critical · E2E-Eigenschaft unter Windows · manual
-- [ ] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr; der Windows-Teil der Gruppe fake läuft im Flake-Lauf in allen Durchgängen ohne `Process failed to launch!`.
+- [x] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr; der Windows-Teil der Gruppe fake läuft im Flake-Lauf in allen Durchgängen ohne `Process failed to launch!`.
   - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
-- [ ] Keine neue Quarantäne, keine gelockerte Wartezeit.
+- [x] Keine neue Quarantäne, keine gelockerte Wartezeit.
   - Prüfung: standard · Diff von `tests/e2e` · manual
 
 ## Comments
@@ -48,3 +51,12 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
   - Behoben in `src/main/app/quit-flow.ts`: Das letzte `app.quit()` kommt per `setTimeout(quit, 0)`. Test `tests/unit/main/app/quit-flow.deferred.test.ts` (scheitert ohne die Änderung); `quit-flow.test.ts` wartet im Fall mit dem hängenden Schritt einen Timer länger.
   - Mit der Änderung enden 5 von 5 Neustarts mit Endpunkt von selbst (5 bis 38 s), vorher 0 von 4 binnen 120 s.
   - Noch offen, getrennt davon: Auf diesem Rechner (unter Last mehrerer Sessions) braucht das Ende des Prozesses nach `quit` unter Windows 3 bis 60 s, auch ohne Endpunkt; Playwright wartet zusätzlich auf den crashpad-handler. Damit reißt `mcp-endpunkt-endet-mit-der-app.e2e.mjs` lokal sein Zeitbudget von 45 s (zwei Neustarts mit je 15 s Grenze). In der CI unter Windows enden Neustarts anderer Fälle binnen 15 s; der Lauf von PR #264 zeigt, ob das hier auch reicht.
+- 2026-12-20: Korrektur zum Kommentar vom 2026-12-19: Der Lauf von PR #264 zeigt nichts dazu, denn die Windows-E2E laufen im Pull Request nur mit dem Label `alle-systeme` (ADR 0023); AGENTS.md sagte anderes (korrigiert in testarchitektur/86).
+  - Von Hand auf `main` (`5ff8708a3`, mit der Änderung), Electron E2E mit `systeme: alle`, [Lauf 50564005922](https://github.com/MichaelKayos/Minimap/actions/runs/50564005922): „Windows / Electron“ in allen drei Teilen grün, darin `mcp-endpunkt-endet-mit-der-app.e2e.mjs`. Vor der Änderung scheiterte der Fall lokal 4 von 4.
+  - Die langsamen Enden lokal (5 bis 38 s) kamen von Last durch meine parallelen Läufe, nicht vom Produkt: Ohne Playwright endet die App nach dem Schließen in 0,3 bis 0,8 s mit Endpunkt und 2,7 s ohne (je 5 von 5), mit Playwright ohne Testlauf in 0,2 s, im Testlauf je Neustart in 0,2 s. Danach lief der Fall lokal 3 von 3 grün, ohne hartes Beenden.
+  - `tests/e2e`: keine Quarantäne, keine gelockerte Frist; die Grenze von 15 s bleibt, danach beendet die Testumgebung den Prozessbaum hart.
+  - Offen: das zweite Kriterium. Flake-Lauf mit drei Durchgängen gestartet ([Lauf 50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335)).
+- 2026-12-20: Flake-Lauf [50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335) auf `main` (`5ff8708a3`), 3 Durchgänge: Windows in keinem Durchgang `Process failed to launch!` (Durchgang 1 und 3: 186 von 186; Durchgang 2: 185, gescheitert `backlog-ueberblicken` an `EPERM … lstat` des Wächters, testarchitektur/89). Linux ebenfalls ohne gescheiterten Start; dort scheiterte `mcp-endpunkt-endet-mit-der-app` einmal an „Fenster laden: ERR_FAILED“ (testarchitektur/81), nicht am Neustart. Alle Kriterien erfüllt, in die Prüfspalte.
+- 2026-12-19, Windows, Gruppe fake, scheitert immer (5 von 5), [Lauf 50462009922, Versuch 1](https://github.com/MichaelKayos/Minimap/actions/runs/50462009922): Error: electron.launch: Process failed to launch! ([Kommentar im Issue](https://github.com/MichaelKayos/Minimap/issues/128#issuecomment-7866736155))
+- 2026-12-19, Linux, Gruppe fake, wackelt (1 von 5), [Lauf 50462009922, Versuch 1](https://github.com/MichaelKayos/Minimap/actions/runs/50462009922): Error: Unerwartete Fehler im Protokoll (testarchitektur/75). Behebe sie, oder erwarte einen gewollten Fehler mit expectMainError/expectRendererError aus tests/e2e/support/logged-errors.mjs: ([Kommentar im Issue](https://github.com/MichaelKayos/Minimap/issues/128#issuecomment-7866736155))
+- 2026-12-19, Ursache der Folgefehler #129–#157 und #166–#250 (als Duplikat geschlossen). Ticket: `testarchitektur/82`. Der zweite Start endet in `src/main/app/compose.ts` mit `shell.exit(0)`, weil die alte Instanz die Sperre aufs Profil noch hält. ([Kommentar im Issue](https://github.com/MichaelKayos/Minimap/issues/128#issuecomment-7869227226))

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 19, 20, 21, always-on-agents/04, always-on-agents/08
+**Blocked by:** 19, 20, 21, always-on-agents/04, autopilot-dialog/04
 
 **Status:** needs-triage
 

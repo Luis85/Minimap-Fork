@@ -11,6 +11,7 @@ import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { forwardLogs } from './forward-logs.mjs'
+import { explainLaunchFailure } from './profile-holder.mjs'
 import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
 import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
@@ -58,17 +59,20 @@ async function launch(env = {}, args = []) {
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
+  const profile = join(e2eRoot, 'profile')
   // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
-  const app = await _electron.launch({
-    args: [
-      entry,
-      `--user-data-dir=${join(e2eRoot, 'profile')}`,
-      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
-      ...args
-    ],
-    env: { ...definedEnvironment(), ...env },
-    timeout: 30_000
-  })
+  const app = await _electron
+    .launch({
+      args: [
+        entry,
+        `--user-data-dir=${profile}`,
+        `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
+        ...args
+      ],
+      env: { ...definedEnvironment(), ...env },
+      timeout: 30_000
+    })
+    .catch(async (error) => Promise.reject(await explainLaunchFailure(error, profile)))
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
   if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
@@ -247,10 +251,11 @@ export async function clickClosingWindow(locator) {
 export const launchedAt = () => session.launchedAt
 
 /**
- * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern.
- * @param {{ afterCrash?: boolean, env?: Record<string, string>, args?: string[] }} [options]
+ * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern;
+ * `whileClosed` läuft, solange die App zu ist.
+ * @param {{ afterCrash?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
  */
-export async function restartApp({ afterCrash = false, env = {}, args = [] } = {}) {
+export async function restartApp({ afterCrash = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) {
     const process = electronApp().process()
     await waitUntil(() => process.exitCode !== null || process.signalCode !== null, {
@@ -258,7 +263,7 @@ export async function restartApp({ afterCrash = false, env = {}, args = [] } = {
       timeoutMsg: 'Der absichtlich abgestürzte Hauptprozess wurde nicht beendet.'
     })
   }
-  await shutdown()
+  await shutdown().then(whileClosed)
   await launch(env, args)
 }
 

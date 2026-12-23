@@ -40,7 +40,8 @@ async function created(store: WorkContextStore) {
 }
 const attempt = { revision: 1, sections: ['goal'], derivations: [], digest: '0123456789abcdef', previous: 'absent' }
 
-describe('Austauschfassungen im Bestand (Ticket 67)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Austauschfassungen im Bestand (Ticket 67)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

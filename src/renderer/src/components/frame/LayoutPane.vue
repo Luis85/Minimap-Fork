@@ -15,6 +15,7 @@ import { paneElementId } from '../../frame/pane-element'
 import { gitPaneOf, worktreePreviewOf } from '../../frame/pane-views'
 import { boxStyle, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
 import FilePreview from '../preview/FilePreview.vue'
@@ -30,14 +31,8 @@ const EmptyPane = defineAsyncComponent(() => import('./EmptyPane.vue'))
 const EmptyDropZone = defineAsyncComponent(() => import('./EmptyDropZone.vue'))
 /** Die Worktree-Kopie eines Tickets (worktree-management/23) lädt erst, wenn es eine gibt. */
 const TicketCopyPreview = defineAsyncComponent(() => import('../preview/TicketCopyPreview.vue'))
-/** Der Diff aus der Git-Leiste (git/06) lädt erst, wenn es einen gibt. */
-const WorktreeReview = defineAsyncComponent(() => import('../git-bar/WorktreeReview.vue'))
-const GitDiffPane = defineAsyncComponent(() => import('../git-bar/GitDiffPane.vue'))
 /** Der Diff aus der Ansicht eines Worktrees (worktree-management/30) lädt erst, wenn es einen gibt. */
 const WorktreeDiffPane = defineAsyncComponent(() => import('../sessions/WorktreeDiffPane.vue'))
-/** Die Tabelle der Remote-Branches (git-integration/11) lädt erst, wenn sie offen ist. */
-const GitRemoteBranchesPane = defineAsyncComponent(() => import('../git-bar/GitRemoteBranchesPane.vue'))
-const paneComponents = { diff: GitDiffPane, worktreeDiff: WorktreeDiffPane, remote: GitRemoteBranchesPane }
 
 const props = defineProps<{ pane: Pane; box: Box | undefined; sessions: Session[] }>()
 const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | undefined] }>()
@@ -45,6 +40,13 @@ const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | 
 const terminals = useTerminalsStore()
 const mainView = useViewStore()
 const drag = useDragStore()
+/** Die Felder aus Git (Prüfung im Worktree, Diff der Git-Leiste, Remote-Branches) meldet die Erweiterung an (architecture/134). */
+const pluginSlots = usePluginSlotsStore()
+const paneComponents = computed(() => ({
+  diff: pluginSlots.panes.gitDiff,
+  worktreeDiff: WorktreeDiffPane,
+  remote: pluginSlots.panes.gitRemote
+}))
 const terminal = useTemplateRef('terminal')
 
 const terminalId = computed(() => terminalOf(props.pane.content))
@@ -58,7 +60,8 @@ const worktreeFile = computed(() => worktreeFileOf(props.pane.content))
 const worktreePreview = computed(() => worktreePreviewOf(props.pane.content))
 const gitPane = computed(() => {
   const shown = gitPaneOf(props.pane.content, props.pane.id)
-  return shown && { ...shown, component: paneComponents[shown.kind] }
+  const component = shown && paneComponents.value[shown.kind]
+  return shown && component && { ...shown, component }
 })
 function nativeTitle(session: Session) {
   return session.title ?? session.model ?? session.cwd
@@ -69,7 +72,11 @@ const current = computed(() => mainView.isSplit && mainView.activePane === props
 const covered = computed(() => mainView.maximized !== undefined && mainView.maximized !== props.pane.id)
 const hasKeys = computed(() => mainView.activePane === props.pane.id)
 const sectionStyle = computed(() => (props.box ? boxStyle(props.box) : undefined))
-const sectionTabIndex = computed(() => (props.box ? undefined : -1))
+/** Allein im losen oder festen Tab (app-rahmen/92): Ohne Terminal oder Vorschau bekommt das Feld selbst den Fokus. */
+const alone = computed(
+  () => mainView.frontTab?.kind !== 'workspace' && mainView.panes.length === 1 && mainView.activePane === props.pane.id
+)
+const sectionTabIndex = computed(() => (props.box && !alone.value ? undefined : -1))
 const fadeMode = computed(() => (fade.value ? 'steps' : 'steps-switch'))
 const showDropZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
 const showEmptyDropZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
@@ -128,7 +135,7 @@ function typeAhead(event: KeyboardEvent): void {
 <template>
   <section
     class="field"
-    :class="{ active: current, covered, maximized: mainView.maximized === pane.id, detail: !box }"
+    :class="{ active: current, covered, maximized: mainView.maximized === pane.id, alone }"
     :inert="covered"
     :style="sectionStyle"
     :tabindex="sectionTabIndex"
@@ -164,8 +171,9 @@ function typeAhead(event: KeyboardEvent): void {
       embedded
       @close="terminals.closePane(pane.id)"
     />
-    <WorktreeReview
-      v-else-if="worktreeFile?.review"
+    <component
+      :is="pluginSlots.panes.worktreeReview"
+      v-else-if="worktreeFile?.review && pluginSlots.panes.worktreeReview"
       :key="JSON.stringify(worktreeFile)"
       :pane="pane.id"
       :worktree="worktreeFile.worktree"
@@ -246,10 +254,6 @@ function typeAhead(event: KeyboardEvent): void {
 .field.active {
   outline: 1px solid var(--line-accent);
   outline-offset: -1px;
-}
-
-.field.detail {
-  inset: 0;
 }
 
 /* Nicht `display: none`: Das Terminal behält seine Größe und seinen Platz. */

@@ -47,7 +47,8 @@ async function projectWithContext(store: WorkContextStore, facts: CheckoutFacts)
   return { projectId: bound.projectId, id: made.id, checkoutId: bound.checkoutId }
 }
 
-describe('Manuelle Wiederverknüpfung (Ticket 57, offener Punkt aus 49)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Manuelle Wiederverknüpfung (Ticket 57, offener Punkt aus 49)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

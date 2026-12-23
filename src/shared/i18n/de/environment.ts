@@ -98,7 +98,6 @@ export const environment = {
     noneNeedsYou: 'Keine Session braucht dich gerade.',
     besideNeedsContent: 'Teilen geht, sobald eine Session oder Datei offen ist.',
     mainArea: 'Hauptbereich',
-    itemDetail: 'Detailansicht',
     /** Eine Seite des Hauptbereichs, deren Code noch lädt (MainPages.vue, workflow-board/56). */
     pageLoading: 'Wird geladen …',
     backToGrid: 'Zurück zu den Sessions',
@@ -111,10 +110,7 @@ export const environment = {
     sessions: 'Sessions',
     ended: (count: number) => `Beendet (${count})`,
     archive: (count: number) => `Archiv (${count})`,
-    /** Der Knopf vor „Beendet“, solange es eine gemerkte Anordnung gibt (app-rahmen/43). */
-    openLayout: 'Workspace öffnen',
     layoutPanes: (count: number) => `· ${count} ${count === 1 ? 'Feld' : 'Felder'}`,
-    openLayoutTitle: 'Den Workspace mit der gemerkten Anordnung öffnen',
     /** Auf der Kachel einer Session, die in der Anordnung steht. */
     inLayout: 'in der Anordnung',
     countsLabel: 'Sessions je Status',

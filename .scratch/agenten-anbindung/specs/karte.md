@@ -429,9 +429,9 @@ Umgesetzt, warten auf die Abnahme; sie bleiben in ihrem Bereich, bis sie geschlo
 - always-on-agents/03 — Start im Worktree aus dem Hauptprozess — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/04 — Der Wächter — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/05 — Vorlagen für den Autopilot — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/06 — Kennzeichnung „automatisch“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/07 — Verlauf der Läufe — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/08 — Knopf und Dialog „Autopilot“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
+- autopilot-dialog/02 — Kennzeichnung „automatisch“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
+- autopilot-dialog/03 — Verlauf der Läufe — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
+- autopilot-dialog/04 — Knopf und Dialog „Autopilot“ — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/10 — Nachschliff nach dem Bau — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/11 — Vertrauensabfrage im neuen Worktree — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
 - always-on-agents/12 — Seltener neu lesen — ready-for-agent (stage verify) — passt, weil Autopilot (src/main/autopilot)
@@ -558,8 +558,8 @@ Produktfunktionen bleiben in ihrem Fachbereich. Technische Tickets bleiben, wenn
 
 #### always-on-agents
 
-- always-on-agents/09 — Autopilot ohne offenes Fenster — needs-triage — passt, weil Autopilot (src/main/autopilot)
-- always-on-agents/15 — Aufräumen im Verlauf — ready-for-agent — passt, weil Autopilot (src/main/autopilot)
+- autopilot-ohne-fenster/01 — Autopilot ohne offenes Fenster — needs-triage — passt, weil Autopilot (src/main/autopilot)
+- autopilot-dialog/05 — Aufräumen im Verlauf — ready-for-agent — passt, weil Autopilot (src/main/autopilot)
 
 ### Hinweise
 

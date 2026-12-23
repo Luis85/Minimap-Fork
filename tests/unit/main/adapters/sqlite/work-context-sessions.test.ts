@@ -55,7 +55,8 @@ const reservation = (attached: { revision: number; digest: string }, commandId =
   commandId
 })
 
-describe('Sessions und Verwendungen im Bestand (Ticket 58)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Sessions und Verwendungen im Bestand (Ticket 58)', { timeout: 30_000 }, () => {
   it('hält höchstens ein Schreibziel je Session; das frühere bleibt als Bezug', async () => {
     const store = memoryWorkContextStore()
     const first = await seeded(store)
@@ -174,7 +175,8 @@ describe('Sessions und Verwendungen im Bestand (Ticket 58)', () => {
   })
 })
 
-describe('Genau ein Schreibziel je Session, auch in den Freigaben (D12, S-21)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Genau ein Schreibziel je Session, auch in den Freigaben (D12, S-21)', { timeout: 30_000 }, () => {
   /** Ein zweiter Stand im selben Projekt. */
   async function second(store: WorkContextStore, projectId: string) {
     const made = await store.create(projectId, {

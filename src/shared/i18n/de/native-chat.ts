@@ -1,4 +1,7 @@
 import { nativeQueue } from './native-queue'
+import { nativeBlocks } from './native-blocks'
+import { nativeIntent } from './native-intent'
+import { nativeReading } from './native-reading'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
@@ -40,6 +43,9 @@ export const nativeChat = {
     assistant: 'Assistent'
   },
   queue: nativeQueue,
+  blocks: nativeBlocks,
+  intent: nativeIntent,
+  reading: nativeReading,
   nativeManagement: {
     close: 'Agenten-Session beenden',
     closeHint: 'Der Verlauf bleibt unter „Beendet“ lesbar. Du kannst die Session dort fortsetzen.',
@@ -164,8 +170,16 @@ export const nativeChat = {
   claudeExpired:
     'Die Anmeldung bei Claude Code ist abgelaufen. Führe „claude auth login --claudeai“ im Terminal aus und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
+  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27).
+  runEnds: {
+    'step-limit': 'Schrittgrenze erreicht',
+    'context-full': 'Kontext voll',
+    'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
+  },
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',
-  observed: 'Beobachtete Änderung'
+  observed: 'Beobachtete Änderung',
+  /** Eine abgeschlossene Dateiänderung ohne Patch des Anbieters: von Claude gemeldet oder von Minimap für Ollama ausgeführt. */
+  changed: 'Geändert'
 }

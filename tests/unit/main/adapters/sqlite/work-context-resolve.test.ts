@@ -26,7 +26,8 @@ const change = (base: number, changes: EntryChange[], more: Partial<WorkContextC
 })
 const edit = (text: string, base?: number): EntryChange => ({ kind: 'edit', id: ziel.id, text, ...(base && { base }) })
 
-describe('Konflikte über den normalen Änderungsweg entscheiden (Ticket 55)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Konflikte über den normalen Änderungsweg entscheiden (Ticket 55)', { timeout: 30_000 }, () => {
   let store: WorkContextStore
   let projectId: string
   let id: string

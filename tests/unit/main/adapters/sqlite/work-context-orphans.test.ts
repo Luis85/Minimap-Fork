@@ -75,7 +75,8 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-describe('Vormerkungen aus einem früheren Lauf (Tickets 58 und 63; D22)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Vormerkungen aus einem früheren Lauf (Tickets 58 und 63; D22)', { timeout: 30_000 }, () => {
   it('rechnet Grundkontext und Quellen beim Öffnen als ungewiss ab; der Anhang geht nicht noch einmal hinaus', async () => {
     const store = storeAt(path)
     const { projectId } = await reserved(store)

@@ -2,6 +2,8 @@ import { providerConformance } from '@tests/agent-providers/conformance'
 import { directProvider } from '@tests/fakes/direct-provider'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
+import { ollamaOn } from '@src/main/adapters/ollama'
+import { targets } from '@src/shared/provider-settings'
 import { setup } from '../adapters/codex/test-server'
 import { createProviderRegistry } from '@src/main/providers'
 import { absolutePath } from '@src/shared/brands'
@@ -54,4 +56,15 @@ it('prüft den zusätzlichen Chat getrennt und blockiert ihn ohne bestätigte Sa
   }
   expect(signIn).not.toHaveBeenCalled()
   expect(open).not.toHaveBeenCalled()
+})
+
+// Hier nur die Aufnahme ins Register. Die gemeinsame Prüfung mit startbarem Chat (`providerConformance`) und die von
+// Probe und Modellen (`ollamaConformance`) laufen in `tests/unit/main/adapters/ollama/conformance.test.ts`.
+it('nimmt Ollama nur als Chat auf, ohne Terminal und ohne Startprüfung der Terminal-Anbieter (G1)', () => {
+  const { instance } = ollamaOn('linux')
+  expect(instance).toEqual({ instanceId: 'ollama', native: expect.objectContaining({ id: 'ollama' }) })
+  const registry = createProviderRegistry()
+  expect(registry.register(instance)).toEqual({ value: true })
+  expect(registry.targets('all')).toEqual([targets.ollama])
+  expect(registry.agents()).toEqual([])
 })

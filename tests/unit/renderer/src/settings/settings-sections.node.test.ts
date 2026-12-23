@@ -21,14 +21,16 @@ describe('Register der Seite Einstellungen (app-rahmen/84, Entscheidungen 3, 13 
     expect(Object.keys(SETTINGS_GROUPS)).toEqual([
       'general',
       'documents',
+      'environment-file',
       'providers',
       'inbox',
+      'interactions',
       'autopilot',
       'workflow',
       'extensions',
       'mcp-server'
     ])
-    expect(SETTINGS_GROUPS.providers).toEqual(['providers', 'connections'])
+    expect(SETTINGS_GROUPS.providers).toEqual(['providers', 'connections', 'calls', 'ollama'])
     expect(SETTINGS_GROUPS.inbox).toEqual([
       'inbox-messages',
       'inbox-execution',
@@ -63,12 +65,14 @@ describe('Register der Seite Einstellungen (app-rahmen/84, Entscheidungen 3, 13 
     expect(pickLabel(en, 'connections')).toBe('Providers › Connections and diagnosis')
   })
 
-  it('nur dieser Ordner: Inbox, Autopilot und Workflow als Ganzes', () => {
+  it('nur dieser Ordner: ENVIRONMENT.md, Inbox, Entscheidungen, Autopilot und Workflow als Ganzes', () => {
     expect(sectionIds.filter(isFolderSection)).toEqual([
+      'environment-file',
       'inbox-messages',
       'inbox-execution',
       'inbox-communication',
       'inbox-connections',
+      'interactions',
       'autopilot',
       'workflow',
       'workflow-templates'
@@ -90,6 +94,7 @@ describe('Register der Seite Einstellungen (app-rahmen/84, Entscheidungen 3, 13 
     expect(shownGroups(new Set())).toEqual([
       'general',
       'documents',
+      'environment-file',
       'providers',
       'autopilot',
       'workflow',

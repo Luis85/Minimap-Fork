@@ -10,10 +10,12 @@ import { useRibbonAreas } from '../../composables/use-ribbon-areas'
 import { pluginWindowCommands, providePluginSlots } from '../../plugins'
 import { useSidebarDrawer } from '../../composables/use-sidebar-drawer'
 import { useTerminalSlots } from '../../composables/use-terminal-slots'
+import { useUserExtensionCommands } from '../../composables/use-user-extension-commands'
 import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar-drop'
 import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
 import { activePaneElement } from '../../frame/pane-element'
+import { TAB_PANEL_ID, tabElementId } from '../../frame/tab-bar'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
@@ -22,7 +24,6 @@ import { useGitBarStore } from '../../stores/git-bar'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
-import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore } from '../../stores/workspace-switcher'
 import EnvironmentDialogs from '../dialogs/EnvironmentDialogs.vue'
 import AppRibbon from './AppRibbon.vue'
@@ -38,6 +39,7 @@ import RightSidebarDrop from './RightSidebarDrop.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
+import TabBar from './TabBar.vue'
 
 /** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
@@ -52,7 +54,6 @@ const drag = useDragStore()
 const drawer = useDrawerStore()
 const mainView = useViewStore()
 const workspaceSwitcher = useWorkspaceSwitcherStore()
-const workspace = useWorkspaceLibraryStore()
 const t = useMessages()
 const content = ref<HTMLElement>()
 const overview = useTemplateRef('overview')
@@ -71,16 +72,15 @@ const { newSessionOpen, fullscreen, overviewHidden, showLayout, activeContextSes
   dialogs
 )
 
-const { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid } = workspaceFocus({
+const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   paneElement: (inside) => (content.value ? activePaneElement(mainView.activePane, inside, content.value) : undefined),
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
   overlaid: () => newSessionOpen.value || drawerVisible.value,
-  hasDetail: () => !!mainView.detail,
+  alone: () => !!mainView.layout && mainView.frontTab?.kind !== 'workspace',
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
-  openActive: () => workspace.openActive(),
   rendered: () => nextTick()
 })
 
@@ -104,6 +104,8 @@ const {
 const { project, background } = useEnvironmentLifecycle(() => props.environment.path)
 // Stores, Suche und Einstellungen bekommen die Beiträge der Erweiterungen (erweiterungen/05).
 providePluginSlots()
+// Kürzel und Menü-Einträge der Nutzer-Erweiterungen (erweiterungen/28), mit „Gehe zu“ ihrer Bereiche (29).
+useUserExtensionCommands(areas.show)
 useEnvironmentFollowers({
   'sidebar-toggle': () => void sidebarDrawer.toggleSidebar(),
   'git-bar-toggle': () => useGitBarStore().toggle(),
@@ -157,12 +159,19 @@ useEnvironmentFollowers({
       @dragleave="leaveWorkspace"
       @drop="dropInWorkspace"
     >
-      <div ref="content" class="content">
+      <!-- Die Tabs über dem Hauptbereich, immer zu sehen (app-rahmen/92); außerhalb von `.content` und seiner Größe. -->
+      <TabBar :folder-name="environment.name" />
+      <div
+        :id="TAB_PANEL_ID"
+        ref="content"
+        class="content"
+        role="tabpanel"
+        :aria-labelledby="mainView.frontTab ? tabElementId(mainView.frontTab.id) : undefined"
+      >
         <SessionOverview
           ref="overview"
           :hidden="overviewHidden"
           :environment-path="environment.path"
-          @open-layout="openArrangement"
           @slot="(id, slot) => setSlot(tileSlots, id, slot)"
           @shell-slot="(id, slot) => setSlot(shellSlots, id, slot)"
         />

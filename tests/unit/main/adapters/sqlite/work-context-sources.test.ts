@@ -89,7 +89,8 @@ async function status(store: WorkContextStore, projectId: string, contextId: str
   return sourceStatus(source, uses)
 }
 
-describe('Wissensquellen im Bestand (Ticket 63)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Wissensquellen im Bestand (Ticket 63)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

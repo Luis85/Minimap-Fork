@@ -2,7 +2,7 @@ name: Nachtlauf melden
 
 # Ein roter geplanter Lauf auf main (Prüfungen, Electron E2E, Flake-Lauf) wird zu GitHub-Issues (testarchitektur/66): je
 # gescheitertem Fall höchstens ein offenes Issue mit dem Label `nachtlauf`, ein weiterer roter Lauf ergänzt es als
-# Kommentar. `npm run nachtlauf:tickets` übernimmt die Issues lokal als Ticket nach .scratch/testarchitektur/issues/
+# Kommentar; viele neue Fälle mit derselben Meldung teilen sich ein Issue (testarchitektur/86). `npm run nachtlauf:tickets` übernimmt die Issues lokal als Ticket nach .scratch/testarchitektur/issues/
 # (docs/electron-testing.md, „Flakes und Quarantäne“). Kein Pull Request und kein Schreibrecht auf Branches.
 # Läuft vom Stand auf main (workflow_run) und checkt nur diesen aus, nie den Code des gemeldeten Laufs. Die Fälle
 # liest scripts/nachtlauf/melden.mjs aus den Artefakten des Laufs; Titel und Meldungen der Tests gehen nur als

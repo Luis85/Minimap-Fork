@@ -60,7 +60,8 @@ async function listed(store: WorkContextStore, projectId: string, id: string) {
   return reply.value
 }
 
-describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Technische Ereignisse im Bestand (Ticket 62)', { timeout: 30_000 }, () => {
   it('schreibt einen Testlauf in den aktiven Stand, mit Herkunft system', async () => {
     const { store, projectId, a } = await seeded()
     const reply = await store.recordFact(projectId, test('r1'))
@@ -174,7 +175,8 @@ describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
     expect(await store.answerClosing(projectId, a, 'unbekannt', 'later')).toEqual({ reason: 'not-found' })
   })
 
-  it('hebt eine Datei der Fassung vor Ticket 62 an, ohne Inhalte zu verlieren', async () => {
+  // Eine alte Datei anlegen und anheben dauert unter Windows in CI länger als 5 s (8 s gemessen).
+  it('hebt eine Datei der Fassung vor Ticket 62 an, ohne Inhalte zu verlieren', { timeout: 30_000 }, async () => {
     const dir = await mkdtemp(join(tmpdir(), 'wc-62-'))
     const path = join(dir, 'work-contexts.sqlite')
     try {

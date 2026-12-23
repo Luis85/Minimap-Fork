@@ -12,8 +12,10 @@ import {
   type CoreRibbonArea,
   type RibbonArea
 } from '../../../shared/ribbon-areas'
+import type { PluginAreaInfo } from '../../../shared/plugins/registry'
 import type { Session } from '../../../shared/session'
 import type { Edge } from './layout'
+import { isTabCommand, tabActionOf, type TabAction } from './tab-keys'
 
 /** Was das aktive Feld tut: vergrößern, schließen, teilen oder das Nachbarfeld in Richtung `edge` aktiv machen (app-rahmen/41). */
 export type PaneAction = 'maximize' | 'close' | { split: 'right' | 'bottom' } | { focus: Edge }
@@ -42,17 +44,28 @@ const AREA_STEPS: Record<CoreRibbonArea, AreaStep> = {
   explorer: { overview: false, focus: true },
   // Arbeitsstände zeigen ihre Übersicht und die Liste (M15, Ticket 53), wie Studio.
   workContexts: { overview: true, focus: true },
-  studio: { overview: true, focus: true }
+  projectMap: { overview: true, focus: false }
 }
 
 /** Ein Abschnitt in der Seitenleiste eines Bereichs, der früher ein eigener Bereich war. */
 export type AreaSection = 'sessions' | 'worktrees'
 
 /** Der Schritt eines Bereichs: im Kern aus `AREA_STEPS`, bei einer Erweiterung aus ihren Daten (erweiterungen/18). */
-function areaStep(area: RibbonArea): AreaStep {
+function areaStep(area: RibbonArea, users: readonly PluginAreaInfo[] = []): AreaStep {
   if (isCoreRibbonArea(area)) return AREA_STEPS[area]
-  const plugin = pluginRibbonArea(area)
+  const plugin = pluginRibbonArea(area, users)
   return { overview: plugin?.overview === true, focus: plugin?.focus === true }
+}
+
+/**
+ * „Gehe zu“ eines Bereichs einer Nutzer-Erweiterung (erweiterungen/29): Ihr Befehl heißt `<id>.go-<bereich>`
+ * (`command` in `users`) und kommt über das App-Menü; der Schritt steht in ihrem Manifest. Ein fremder Name, ein
+ * Dialog oder die Suche darüber: nichts.
+ */
+export function planUserGo(command: string, users: readonly PluginAreaInfo[], covered: boolean): GoPlan {
+  const area = users.find((one) => one.command === command)
+  if (covered || !area) return { do: 'nothing' }
+  return { do: 'area', area: area.id as RibbonArea, ...areaStep(area.id as RibbonArea, users) }
 }
 
 /**
@@ -81,6 +94,8 @@ type GoPlan =
   | { do: 'notice'; notice: 'noneNeedsYou' | 'besideNeedsContent' }
   /** Am aktiven Feld: teilen (das neue Feld ist leer und aktiv, app-rahmen/38), vergrößern und wiederherstellen (app-rahmen/42), schließen oder das Nachbarfeld wählen (app-rahmen/41). */
   | { do: 'pane'; action: PaneAction }
+  /** An den Tabs (app-rahmen/98): wechseln, öffnen, schließen, verschieben. */
+  | { do: 'tab'; action: TabAction }
 
 export interface GoState {
   /** Dialog oder Dateisuche liegt darüber (user-interface/03). */
@@ -147,6 +162,8 @@ function planPane(command: PaneCommand, state: GoState): GoPlan {
 export function planGo(command: GoCommand, state: GoState): GoPlan {
   if (state.covered) return { do: 'nothing' }
   if (isRibbonArea(command)) return { do: 'area', area: command, ...areaStep(command) }
+  // Die Tabs (app-rahmen/98) aus ihrer Tabelle, damit die Weiche schmal bleibt.
+  if (isTabCommand(command)) return { do: 'tab', action: tabActionOf(command) }
   switch (command) {
     case 'sessions':
     case 'worktrees':

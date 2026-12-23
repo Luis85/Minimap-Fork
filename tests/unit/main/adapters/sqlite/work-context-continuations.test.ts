@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { workContextClient, type WorkContextStore } from '@src/main/ports/work-context-store'
 import { workContextDatabase } from '@src/main/adapters/sqlite/work-context-worker'
-import { SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
+import { openStore, SCHEMA_STEPS } from '@src/main/adapters/sqlite/work-context-schema'
 import type { CheckoutFacts } from '@src/shared/work-contexts/binding'
 import type { AgentRecipient } from '@src/shared/work-contexts/access'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
@@ -16,8 +16,8 @@ const fresh: AgentRecipient = { kind: 'agent', session: 'neu', instance: 'claude
 const user = { kind: 'user' } as const
 const uuid = () => crypto.randomUUID()
 
-function storeAt(path: string): WorkContextStore {
-  const execute = workContextDatabase(path)
+function storeAt(path: string, mode: 'startup' | 'client' = 'startup'): WorkContextStore {
+  const execute = workContextDatabase(path, undefined, mode)
   let now = 1000
   return workContextClient(
     async (request) => execute(structuredClone(request)),
@@ -63,7 +63,8 @@ const reservation = (commandId: string, recipient: AgentRecipient = fresh) => ({
   commandId
 })
 
-describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {
@@ -164,15 +165,27 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     await store.close()
   })
 
-  it('übernimmt einen Bestand der vorigen Fassung ohne Verlust', async () => {
-    const execute = workContextDatabase(path, SCHEMA_STEPS.slice(0, -1))
-    const old = workContextClient(async (request) => execute(structuredClone(request)))
-    const a = await projectOf(old)
-    const draft = { operationId: uuid(), title: 'Alt', entries: [], provenance: { origin: 'user' } as const }
-    const context = valueOf(await old.create(a, draft))
-    await old.close()
+  it.each([14, 15])('übernimmt einen Bestand aus Fassung %i ohne Verlust', async (version) => {
+    // Den Altbestand mit den damaligen Spalten anlegen. Der heutige Schreiber kennt bereits purpose.
+    const opened = openStore(path, SCHEMA_STEPS.slice(0, version))
+    if ('reason' in opened) throw new Error(opened.reason)
+    const a = uuid()
+    const id = uuid()
+    const { db } = opened
+    try {
+      db.prepare("INSERT INTO projects VALUES(?,'git','g-a','/a/.git',1)").run(a)
+      db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,1)').run(id, a)
+      db.prepare(
+        "INSERT INTO revisions(contextId,revision,generation,origin,title,created) VALUES(?,1,1,'user','Alt',1)"
+      ).run(id)
+      db.exec('UPDATE store SET generation=1')
+    } finally {
+      db.close()
+    }
     const store = storeAt(path)
-    expect(valueOf(await store.read(a, context.id)).title).toBe('Alt')
+    const context = valueOf(await store.read(a, id))
+    expect(context.title).toBe('Alt')
+    expect(context.purpose).toBeUndefined()
     expect(valueOf(await store.continuations(a))).toEqual([])
     await store.close()
   })
@@ -244,6 +257,10 @@ describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
     const a = await projectOf(store)
     const { id, binding } = await prepared(store, a)
     valueOf(await store.reserveContinuation(a, reservation('c1')))
+    // Ein parallel gestarteter Client lässt die Vormerkung der laufenden App in Ruhe.
+    const client = storeAt(path, 'client')
+    expect(valueOf(await client.continuations(a))[0]?.outcome).toBe('pending')
+    await client.close()
     // Absturz zwischen Vormerkung und Abrechnung.
     await store.close()
     const again = storeAt(path)

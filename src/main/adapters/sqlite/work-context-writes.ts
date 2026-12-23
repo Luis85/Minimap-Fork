@@ -92,7 +92,12 @@ export function create(db: DatabaseSync, request: Op<'create'>) {
     if (!db.prepare('SELECT 1 FROM projects WHERE projectId=?').get(projectId)) return refuse('not-found')
     if (new Set(entries.map((entry) => entry.id)).size !== entries.length) return refuse('invalid')
     const id = randomUUID()
-    db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,?)').run(id, projectId, at)
+    db.prepare('INSERT INTO contexts(contextId,projectId,revision,created,purpose) VALUES(?,?,1,?,?)').run(
+      id,
+      projectId,
+      at,
+      request.purpose ?? null
+    )
     addRevision(db, { id, revision: 1, title, provenance: request.provenance, operationId: request.operationId, at })
     for (const entry of entries) writeEntry(db, id, 1, { kind: 'add', ...entry })
     if (request.template) applyTemplate(db, id, request.template, at)

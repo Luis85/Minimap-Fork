@@ -331,8 +331,87 @@ const mentions = (issue, run) =>
   [issue.body, ...issue.comments.map((one) => one.body)].some((text) => text.includes(runMarker(run)))
 
 /**
+ * Ab so vielen neuen Fällen mit derselben Meldung in einem Lauf gibt es ein Issue für alle statt eines je Fall
+ * (testarchitektur/86): Am 2026-12-19 scheiterten 115 Fälle mit „electron.launch: Process failed to launch!“, weil
+ * ein hängendes Ende die Sperre aufs Profil hielt; jeder bekam ein eigenes Issue.
+ */
+export const GROUP_MIN = 5
+
+/**
+ * Die Meldung ohne Zahlen, eine Zeile: Sie fasst Fälle derselben Ursache zusammen, etwa Zeitüberschreitungen mit
+ * verschiedenen Grenzen. Ohne Meldung leer.
+ * @param {string} message
+ */
+export const messageSignature = (message) => flat(oneLine(message).replace(/\d+/g, 'N'))
+
+/**
+ * Der Text eines Issues für viele Fälle derselben Meldung: dieselben Abschnitte wie bei einem Fall, dazu „Fälle“.
+ * @param {string} key
+ * @param {readonly Finding[][]} groups je Fall die Zeilen
+ * @param {RunInfo} run
+ */
+function groupedBody(key, groups, run) {
+  const all = groups.flat()
+  const systems = [...new Set(all.map((one) => one.system).filter(Boolean))].join(', ')
+  const workflows = [...new Set(all.map((one) => one.workflow))].join(', ')
+  const message = oneLine(all.find((one) => one.message)?.message ?? '')
+  return [
+    `<!-- nachtlauf:${key} -->`,
+    runMarker(run),
+    '## Was passiert',
+    '',
+    `Im Nachtlauf (${[workflows, systems].filter(Boolean).join(', ')}) scheitern ${groups.length} Fälle mit derselben Meldung: ${message} Meist ein Folgefehler: Die Ursache liegt im ersten roten Fall oder Job davor.`,
+    '',
+    '## Fälle',
+    '',
+    ...groups.map((group) => `- ${flat(group[0]?.label ?? '')}`),
+    '',
+    '## Läufe',
+    '',
+    ...all.map((one) => runLine(one, run)),
+    '',
+    'Weitere rote Läufe ergänzen dieses Issue als Kommentar. `npm run nachtlauf:tickets` übernimmt es als Ticket nach `.scratch/testarchitektur/issues/`.',
+    ''
+  ].join('\n')
+}
+
+/**
+ * Der Kommentar für einen weiteren Lauf an einem Issue für viele Fälle: je Fall eine Zeile.
+ * @param {readonly Finding[][]} groups
+ * @param {RunInfo} run
+ */
+const groupedComment = (groups, run) =>
+  [
+    runMarker(run),
+    `${groups.length} Fälle:`,
+    ...groups.map(
+      (group) => `- ${flat(group[0]?.label ?? '')}: ${runLine(/** @type {Finding} */ (group[0]), run).slice(2)}`
+    ),
+    ''
+  ].join('\n')
+
+/**
+ * Teilt die Fälle ohne offenes Issue nach ihrer Meldung: ab `GROUP_MIN` Fällen gleicher Meldung ein Bündel, sonst
+ * einzeln.
+ * @param {readonly Finding[][]} groups
+ */
+function bundle(groups) {
+  /** @type {Map<string, Finding[][]>} */
+  const bySignature = new Map()
+  for (const group of groups) {
+    const signature = messageSignature(group.find((one) => one.message)?.message ?? '')
+    if (!signature) continue
+    bySignature.set(signature, [...(bySignature.get(signature) ?? []), group])
+  }
+  const bundles = [...bySignature].filter(([, list]) => list.length >= GROUP_MIN)
+  const bundled = new Set(bundles.flatMap(([, list]) => list))
+  return { bundles, single: groups.filter((group) => !bundled.has(group)) }
+}
+
+/**
  * Plant je Schlüssel höchstens ein offenes Issue: ein neues, wenn keines offen ist, sonst einen Kommentar. Nennt
- * das Issue den Lauf schon, ändert sich nichts.
+ * das Issue den Lauf schon, ändert sich nichts. Viele neue Fälle mit derselben Meldung bekommen zusammen ein Issue,
+ * dessen Schlüssel aus der Meldung kommt; ein weiterer Lauf mit derselben Meldung ergänzt es.
  * @param {readonly Finding[]} findings
  * @param {readonly OpenIssue[]} open offene Issues mit dem Label
  * @param {RunInfo} run
@@ -341,17 +420,34 @@ const mentions = (issue, run) =>
 export function planIssues(findings, open, run) {
   /** @type {IssueAction[]} */
   const actions = []
+  const openFor = (/** @type {string} */ key) => open.find((one) => issueKey(one.body) === key)
+  /** @type {Finding[][]} */
+  const fresh = []
   for (const [key, group] of groupFindings(findings)) {
-    const issue = open.find((one) => issueKey(one.body) === key)
+    const issue = openFor(key)
+    if (!issue) fresh.push(group)
+    else if (!mentions(issue, run))
+      actions.push({ action: 'comment', key, number: issue.number, body: commentBody(group, run) })
+  }
+  const { bundles, single } = bundle(fresh)
+  for (const [signature, groups] of bundles) {
+    const key = caseKey('nachtlauf-meldung', signature)
+    const issue = openFor(key)
     if (issue && mentions(issue, run)) continue
-    if (issue) actions.push({ action: 'comment', key, number: issue.number, body: commentBody(group, run) })
-    else
+    if (issue) actions.push({ action: 'comment', key, number: issue.number, body: groupedComment(groups, run) })
+    else {
+      const title = `Nachtlauf rot: ${groups.length} Fälle mit „${signature}“`
       actions.push({
         action: 'create',
         key,
-        title: issueTitle(/** @type {Finding} */ (group[0])),
-        body: issueBody(group, run)
+        title: title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE - 2)}…“` : title,
+        body: groupedBody(key, groups, run)
       })
+    }
+  }
+  for (const group of single) {
+    const first = /** @type {Finding} */ (group[0])
+    actions.push({ action: 'create', key: first.key, title: issueTitle(first), body: issueBody(group, run) })
   }
   return actions
 }

@@ -37,7 +37,8 @@ async function created(store: WorkContextStore, projectId: string, title: string
 }
 const at = (facts: Known, checkoutId: string) => ({ checkoutId, path: facts.path, folder: facts.folder })
 
-describe('Zuordnung von Arbeitsständen und Arbeitskopien im Bestand (Ticket 75)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Zuordnung von Arbeitsständen und Arbeitskopien im Bestand (Ticket 75)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

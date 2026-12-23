@@ -1,6 +1,6 @@
 # Schließen legt das Fenster in den Tray
 
-Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mit [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md). Tickets: [app-rahmen/78–81](../../.scratch/app-rahmen/spec.md). Löst [always-on-agents/09](../../.scratch/always-on-agents/issues/09-autopilot-ohne-fenster.md).
+Entschieden im Grilling vom 15. Dezember 2026 (Q7–Q13, Q17–Q20), zusammen mit [ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md). Tickets: [app-rahmen/78–81](../../.scratch/app-rahmen/spec.md). Löst [autopilot-ohne-fenster/01](../../.scratch/autopilot-ohne-fenster/issues/01-autopilot-ohne-fenster.md).
 
 **Ausgangslage.** Der Hauptprozess ist der Kern (ADR 0024); die Fenster sind seine Clients. Heute endet ein Fenster mit dem Schließen, und mit seinem Bereich enden seine Terminals: `claude attach` (die Session läuft in Claude Code weiter) und seine Shells (ADR 0018). Unter Windows und Linux beendet das letzte geschlossene Fenster die App, außer die Inbox stellt im Hintergrund zu (agent-inbox/48: dann bleibt ein Symbol im Statusbereich mit Status, „Öffnen“, Notstopp und „Beenden“, `src/main/adapters/electron/inbox-tray.ts`). Der Autopilot beobachtet nur Ordner, die ein Fenster zeigt.
 

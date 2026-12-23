@@ -7,6 +7,8 @@ export const providerSettings = {
     account: 'CLI-Konto',
     chat: 'Letzte Chatmeldung',
     antigravity: 'Antigravity',
+    // Ollama läuft auf dem Rechner (G21): kein Konto, kein Kontingent, kein Preis.
+    local: 'lokal',
     failed: 'Kontingente nicht verfügbar',
     weekly: 'Wöchentlich',
     hours: (n: number) => `${n} Stunden`,
@@ -46,16 +48,15 @@ export const providerSettings = {
   cliOverview: 'CLI-Status',
   inherit: 'Globale Vorgabe',
   remember: 'Letzte Auswahl pro Ordner merken',
+  claudeSafeMode: 'Claude Code im abgesicherten Modus starten',
+  claudeSafeModeNote:
+    'Claude-Sessions in Minimap starten dann ohne MCP-Server, also ohne minimap: keine Ansicht, kein Blick.',
   installations: 'Installationen',
   enabled: 'Aktiviert',
   direct: 'Codex im Terminal · Experimentell',
   background: 'Claude Code · Terminal',
   chat: 'Codex · Chat',
   program: 'Programm für neue Codex-Terminals',
-  automatic: 'Automatisch suchen',
-  choose: 'Datei wählen',
-  reset: 'Zurücksetzen',
-  test: 'Pfad prüfen',
   check: 'Installation prüfen',
   access: 'Chat-Verbindung prüfen',
   signOut: 'Chat abmelden',
@@ -85,6 +86,53 @@ export const providerSettings = {
   claudeShort: 'Claude',
   gemini: 'Gemini',
   codex: 'Codex',
+  ollama: 'Ollama',
+  // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaModelsUnreadable: 'Modelle nicht lesbar',
+  ollamaStates: {
+    ready: 'Bereit',
+    'not-running': 'Läuft nicht',
+    'not-installed': 'Nicht installiert'
+  },
+  // Der Eintrag „Ollama“ unter Anbieter (ollama-integration/09, G23).
+  ollamaSettings: {
+    state: 'Zustand',
+    port: 'Port',
+    model: 'Standardmodell',
+    none: 'Keine Vorgabe',
+    contexts: 'Kontext je Modell',
+    context: (model: string) => `Kontext für ${model}`,
+    tools: 'Werkzeuge',
+    chatOnly: 'Nur Chat',
+    recheck: 'Erneut prüfen',
+    // Eigene MCP-Server der Schleife (ollama-integration/11, G12).
+    servers: 'MCP-Server',
+    server: 'MCP-Server',
+    addServer: 'Server hinzufügen',
+    edit: 'Bearbeiten',
+    remove: 'Entfernen',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    name: 'Name',
+    scope: 'Geltung',
+    transport: 'Verbindung',
+    stdio: 'Programm (stdio)',
+    http: 'HTTP',
+    command: 'Befehl',
+    args: 'Argumente je Zeile',
+    env: 'Variablen je Zeile (NAME=Wert)',
+    url: 'URL',
+    failures: {
+      invalid: {
+        name: 'Name ungültig',
+        command: 'Befehl ungültig',
+        args: 'Argumente ungültig',
+        env: 'Variable ungültig',
+        url: 'Adresse ungültig'
+      },
+      duplicate: 'Name schon vergeben'
+    }
+  },
   active: 'Aktiv',
   inactive: 'Deaktiviert',
   terminal: 'Terminal',

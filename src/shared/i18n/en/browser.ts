@@ -3,7 +3,8 @@ import type { BrowserMessages } from '../de/browser'
 /** Texts: see ../index.ts. Section `browser`: the Studio browser view (design-studio/09). */
 export const browser: BrowserMessages = {
   heading: 'Studio',
-  tabs: 'Tabs',
+  model: 'Product model',
+  tabs: 'Browser tabs',
   draftUnavailable: 'The source of this comment is unavailable.',
   resumeDraft: 'Resume comment',
   draftFailure: {
@@ -38,7 +39,6 @@ export const browser: BrowserMessages = {
     elements: 'Mark elements',
     area: 'Mark area'
   },
-  leaveMode: 'Stop marking',
   loading: 'Loading',
   empty: {
     title: 'No tab open',

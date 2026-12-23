@@ -46,6 +46,8 @@ export declare function findingsFromJobs(
   covered: ReadonlySet<string>
 ): Finding[]
 export declare function issueTitle(finding: Finding): string
+export declare const GROUP_MIN: number
+export declare function messageSignature(message: string): string
 export declare function issueBody(findings: readonly Finding[], run: RunInfo): string
 export declare function commentBody(findings: readonly Finding[], run: RunInfo): string
 export declare function issueKey(body: string): string | undefined

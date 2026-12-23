@@ -44,7 +44,8 @@ async function bound(store: WorkContextStore) {
   return { projectId, id: context.id, revision: context.revision }
 }
 
-describe('Endgültiges Löschen und Fortsetzungen (Tickets 70 und 72)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Endgültiges Löschen und Fortsetzungen (Tickets 70 und 72)', { timeout: 30_000 }, () => {
   let directory = ''
   let path = ''
   beforeEach(async () => {

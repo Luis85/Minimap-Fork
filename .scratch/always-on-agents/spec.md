@@ -1,11 +1,11 @@
 ---
-title: "Always on Agents"
-description: "Let an agent loop automatically implement your ready tickets."
-epic: "agentic-development"
+title: "Autopilot: Abholen und Starten"
+description: "Der Wächter holt freigegebene Tickets und startet je Ticket einen Orchestrator im eigenen Worktree, ohne Klick und ohne Merge."
+epic: "autopilot"
 sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 ---
 
-# Always on Agents
+# Autopilot: Abholen und Starten
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
@@ -36,7 +36,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Ohne Nutzer entscheiden** (Q6): Basis ist der aktuelle `HEAD` des Hauptordners, das Ergebnis bleibt auf dem Worktree-Branch `minimap/<feature>/<nn-slug>`. Minimap legt den Worktree vor dem Start an; im Automatikbetrieb immer mit Worktree. Die Session fragt nur bei echter Unklarheit und steht dann auf *braucht dich*.
 - **Ende eines Laufs** (Q7): Ticket in der Prüfspalte (`stage: verify`). Worktree und Branch bleiben, kein Merge, kein Aufräumen. Ist der Check rot, bleibt das Ticket in „Bauen“ mit Kommentar; kein automatischer neuer Versuch.
 - **Gleichzeitigkeit** (Q8): ab Werk 1, einstellbar bis 4. Nur eine Session mit Status *läuft* belegt einen Platz; *braucht dich* und *frei* geben ihn frei.
-- **Reihenfolge** (Q9): Epic-Reihenfolge, dann Feature alphabetisch, dann kleinste Ticketnummer.
+- **Reihenfolge** (Q9, geändert durch [Q87](specs/rechneruebergreifend.md#priorität)): Wie im Feature Backlog, je Feature die kleinste Ticketnummer zuerst.
 - **Lebensdauer** (Q10): Der Wächter läuft nur, solange ein Fenster mit dem Ordner offen ist. Gestartete Sessions laufen als `claude --bg` trotzdem weiter. Der Schalter bleibt gespeichert; beim nächsten Öffnen macht der Wächter weiter. Betrieb ohne Fenster (Tray) später als eigenes Ticket.
 - **Ort im Code** (Q11): im Hauptprozess, mit dem vorhandenen Dateiwächter auf `.scratch/` und der Statusabfrage (`claude agents --json`). Er schreibt das Ticket selbst; dafür kommt ein Schreibweg für `sessions:` und `stage` in den Hauptprozess, den heute die Oberfläche geht.
 - **Der Worktree ist der Anspruch** (Q12): Minimap legt zuerst den Worktree mit Branch `minimap/<feature>/<nn-slug>` an; ein Ticket mit Worktree ist beansprucht, ablesbar aus `git worktree list`, auch nach einem Neustart. `stage` und `sessions:` schreibt Minimap in die Kopie des Tickets im Worktree (`worktree-management` Q10), nie in den Hauptordner.
@@ -104,9 +104,9 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Clickdummy nachgezogen** (Q67): Untertitel ohne „0 von m läuft“, keine Zeit unter „In Arbeit“.
 - **Vorlagen in anderen Repos** (Q68): Schon angelegte Vorlagen bleiben unberührt; ohne Marke endet ein roter Check dort als *hängengeblieben*.
 - **Timeouts unter Last** (Q69): eigenes Ticket in `technik`, nicht hier.
-- **Aufräumen im Verlauf** (Q70): doppelt gespeicherte Ausgabe und Neulesen beim Nachtrag gehen in Ticket 15.
+- **Aufräumen im Verlauf** (Q70): doppelt gespeicherte Ausgabe und Neulesen beim Nachtrag gehen in Ticket 15 (jetzt `autopilot-dialog/05`).
 - **Recherche Vertrauensabfrage** (Q71): Ticket 11 ist `ready-for-agent` und läuft jetzt.
-- **Tray** (Q72): Ticket 09 bleibt `needs-triage`.
+- **Tray** (Q72): Ticket 09 (jetzt `autopilot-ohne-fenster/01`) bleibt `needs-triage`.
 - **Review und Merge** (Q73): frische Review über den ganzen Branch (Spec, Integration, Standards); Merge in den Branch von PR #20 und Push durch den Nutzer.
 - **Ticket 05** (Q74): steht auf diesem Branch in der Prüfspalte; der Merge bringt Code und Ticketstand auf PR #20 zusammen.
 - **„Erneut starten“ bei unbekanntem Status** (Q75, ändert Q55): Ist der Status einer Session im Worktree oder die Session-Liste noch unbekannt, lehnt „Erneut starten“ ab, bis er bekannt ist.
@@ -119,6 +119,10 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Befehle und Dateien einer gescheiterten Vorbereitung** (Q82, präzisiert Q78): Sind die Befehle der Vorbereitung nicht zugelassen oder ließen sich Dateien nicht kopieren, stehen die Befehle bzw. Dateien als eigenes Feld unter dem Ursachenwort in „Hängengeblieben“, nicht unter „Ausgabe“.
 - **Session nach `launched`** (Q83): Taucht nach einem Start mit `launched` binnen 5 Minuten eine Session im Worktree auf, übernimmt der Autopilot sie als „automatisch“; eine spätere gilt als Session des Nutzers.
 - **Git-Prüfung scheitert** (Q84): Scheitert die Frage an Git, ob der Worktree eines Fehlstarts noch da ist, gilt er als vorhanden; das Ticket bleibt unter „Hängengeblieben“, nie zwei Worktrees für ein Ticket.
+
+### Über Rechner hinweg (Grilling 2026-12-19)
+
+Plan in [specs/rechneruebergreifend.md](specs/rechneruebergreifend.md), Entscheidungen Q85–Q116, Tickets 18–28, dazu `workflow-board/59–62` und `the-minimap-cli/01–05`. Kurz: Markierung „Autopilot“ und Priorität stehen im Repo (Q85, Q86, Q93; ändert Q3, Q4 und Q51), der Wächter holt in der Reihenfolge des Feature Backlogs (Q87; ändert Q9), holt und spult vor (Q89, [ADR 0029](../../docs/adr/0029-der-autopilot-holt-und-spult-vor.md)), erkennt Ansprüche anderer Rechner am Remote-Branch (Q94, Q108), bremst bei zu viel Ungeprüftem (Q96), und läuft auch ohne Fenster (Q91, [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md)).
 
 ## Dialog „Autopilot“
 
@@ -133,7 +137,7 @@ Ergibt sich aus den Entscheidungen; der Clickdummy prüft die Anordnung.
 
 ## Verlauf der Läufe (Schnittstelle)
 
-Für `dreaming-and-agentic-improvement` und den Dialog (always-on-agents/07, Q21, Q22, Q33). Nur die Struktur; wann und wie sie gelesen wird, entscheidet jener Bereich, hier läuft kein Zeitplan.
+Für `dreaming-and-agentic-improvement` und den Dialog (autopilot-dialog/03, Q21, Q22, Q33). Nur die Struktur; wann und wie sie gelesen wird, entscheidet jener Bereich, hier läuft kein Zeitplan.
 
 - **Datei:** `autopilot-runs.json` im Benutzerdatenordner der App, nur lokal je Rechner. Ein JSON-Objekt mit einem Schlüssel je Ordner (`folderKey`: unter Windows mit `/` und in Kleinbuchstaben, sonst der Pfad, wie er ist) und dem Wert: Liste der Läufe, die ältesten zuerst, höchstens die letzten 50 (`MAX_RUNS`). Daneben steht `version`, die Fassung der App, die zuletzt schrieb.
 - **Schema:** `readAutopilotRuns` in `src/shared/autopilot/runs.ts` (Valibot); ein ungültiger Eintrag fällt weg, eine ungültige Datei oder ein ungültiger Wert gilt als leer.
@@ -171,6 +175,18 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Menschliche Kapazität begrenzen** (G16, widerspricht Q8): Nach Q8 gibt eine Session auf *braucht dich* ihren Platz frei. Die Recherche schlägt vor, auch den Menschen als Engpass zu zählen: Der Wächter holt nichts mehr, wenn eine einstellbare Zahl Tickets in der Prüfspalte wartet oder Sessions auf *braucht dich* stehen. Sonst wächst der Stapel ungeprüfter Arbeit. Erst nach Erfahrung mit Q8 entscheiden.
 - **Schutzschalter** (Risiko 11.3, erweitert Q14): Q14 hält nach 3 gescheiterten Starts an. Offen ist, ob auch mehrere Läufe mit rotem Check (Q7) in Folge den Wächter anhalten sollen.
 - **Budgets** (G27): Q28 schließt Kostengrenzen aus, `kosten` ebenso. Die Recherche sieht sie höchstens als Opt-in, und erst wenn `kosten` verlässlich misst.
+
+## Features des Epics „Autopilot“
+
+Diese Spec hält die Entscheidungen des ganzen Autopiloten (Q1–Q84); die anderen Features verweisen hierher.
+
+- **Autopilot: Abholen und Starten** (dieser Ordner): Auswahl der Tickets, Start im Worktree, Wächter, Vorlagen für den Orchestrator, Worktree-Wahl und die Nacharbeiten nach dem Bau.
+- [Autopilot: Dialog und Verlauf](../autopilot-dialog/spec.md): Knopf und Dialog „Autopilot“, Kennzeichnung „automatisch“, Verlauf der Läufe, Clickdummy.
+- [Autopilot ohne Fenster](../autopilot-ohne-fenster/spec.md): der Wächter läuft weiter, wenn kein Fenster des Ordners offen ist.
+
+Am 2026-12-20 zogen die Tickets 01, 06, 07, 08 und 15 nach `autopilot-dialog`, 09 nach `autopilot-ohne-fenster`; die alte Nummer steht in ihrer Zeile **Früher:**, die Zuordnung in [docs/agents/scratch-migration/autopilot.tsv](../../docs/agents/scratch-migration/autopilot.tsv).
+
+**Verwandte Tickets in anderen Bereichen:** [agent-inbox/13](../agent-inbox/issues/13-orchestrator-fragen.md) (Fragen des Orchestrators), [workflows/24](../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (Autopilot auf gemeinsamen Ablauf), [gemini-integration/07](../gemini-integration/issues/07-agent-inbox-autopilot-gemini-turns.md) (Autopilot mit Gemini), [integrationsreview/03](../integrationsreview/issues/03-ticketfassung.md) und [integrationsreview/07](../integrationsreview/issues/07-warteschlange.md) (Befunde der Integrationsreview), [testarchitektur/24](../testarchitektur/issues/24-autopilot-journey-sieht-alten-stand.md) (E2E-Journey „Tickets ohne Klick starten“).
 
 ## Tickets
 

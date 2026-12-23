@@ -47,8 +47,9 @@ const both = 'both' satisfies KeyWindows
 const ctrlTerminal = ['win32', 'linux'] as const satisfies readonly PlatformId[]
 
 export const keyCatalog = {
-  // Rollen von Electron: Verhalten und Kürzel bringt Electron mit, darum nicht im Register.
-  'close-window': { area: 'general', keys: ['Mod+W'], title: (m) => m.menu.file.close, windows: both },
+  // Rollen von Electron: Verhalten und Kürzel bringt Electron mit, darum nicht im Register. Mod+W schließt in einer
+  // Umgebung den Tab (`go-closeTab`, app-rahmen/98), nur die Startseite schließt damit das Fenster.
+  'close-window': { area: 'general', keys: ['Mod+W'], title: (m) => m.menu.file.close, windows: 'start' },
   quit: { area: 'general', keys: ['Command+Q'], title: (m) => m.menu.app.quit, windows: both, hosts: ['darwin'] },
   // Die Suche, Dateiauswahl und Dialoge (`docs/user-flows.md`, „Tastenkürzel“).
   'search-choose': {
@@ -63,10 +64,14 @@ export const keyCatalog = {
   'search-tabs': {
     area: 'search',
     keys: ['Control+Tab', 'Control+Shift+Tab'],
-    title: (m) => m.keyOverview.actions.nextTab,
+    title: (m) => m.keyOverview.actions.nextSearchFilter,
     windows: both
   },
   'search-close': { area: 'search', keys: ['Esc'], title: (m) => m.keyOverview.actions.closeOverlay, windows: both },
+  // Zweite Tasten der Tabs neben dem Register (`frame/tab-keys.ts`); dieselbe Zeile wie „Gehe zu › Nächster Tab“.
+  'tab-next-page': { area: 'go', keys: ['Control+PageDown'], title: (m) => m.menu.go.nextTab },
+  'tab-previous-page': { area: 'go', keys: ['Control+PageUp'], title: (m) => m.menu.go.previousTab },
+  'tab-number': { area: 'go', keys: ['Mod+1', 'Mod+8'], title: (m) => m.keyOverview.actions.showTab, series: true },
   'pane-escape': {
     area: 'panes',
     keys: ['Esc'],

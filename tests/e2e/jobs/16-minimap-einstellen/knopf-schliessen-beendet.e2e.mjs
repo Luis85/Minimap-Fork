@@ -8,7 +8,6 @@ import { host } from '../../support/driver.mjs'
 import { expect, inPage, restartApp, test, waitUntil } from '../../support/harness.mjs'
 import { openProject } from '../../support/session-tree.mjs'
 import { restartAfterLastWindowClosed } from '../../support/system.mjs'
-import { allowMainError } from '../../support/logged-errors.mjs'
 
 /** Setzt „Fenster schließen“ in der laufenden App, wie die Seite Einstellungen es tut. */
 const choose = (value) =>
@@ -30,8 +29,6 @@ test.describe('Minimap einstellen › Knopf Schließen', () => {
   // 4. „Fenster schließen“ auf „App beenden“ → gespeichert, ohne Neustart.
   // 5. Alle Fenster schließen → kein Fenster bleibt, die App handelt wie ohne Tray.
   test('mit „in den Tray“ verbirgt Schließen, mit „beenden“ schließt das letzte Fenster wie ohne Tray', async () => {
-    // Selten (Linux, 1 von 5 im Flake-Lauf 50009872152): Das Fenster schließt, während es noch lädt (app-rahmen/82).
-    allowMainError({ operation: 'Fenster laden', message: 'ERR_FAILED', reason: 'Schließen während des Ladens' })
     let count = 0
 
     await test.step('Nordlicht öffnen: der Tray nennt Nordlicht', async () => {

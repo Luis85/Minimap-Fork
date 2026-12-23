@@ -1,7 +1,8 @@
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WorkspaceSwitcher from '@src/renderer/src/components/frame/WorkspaceSwitcher.vue'
 import { workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
@@ -88,6 +89,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
   it('übernimmt mehr Inhalte, als die Vorlage Plätze hat, in zusätzliche Felder', async () => {
     const { wrapper } = await setup()
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'file', path: 'a.md' })
     await main.open({ kind: 'file', path: 'b.md' })
     const choice = wrapper.findAll('.workspace-row-choice').find((row) => row.text().includes(preset.name))
@@ -121,6 +123,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
   it('übernimmt das belegte Feld in eine Vorlage und behält es beim Abbruch ihres Ersetzens', async () => {
     const { wrapper, api, library } = await setup()
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'file', path: 'arbeit.md' })
     const pane = main.activePane
 
@@ -191,13 +194,32 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
     expect(library.activeId).toBeNull()
   })
 
+  it('verwirft die ungespeicherte Ansicht über ihr Menü, das nur „Löschen …“ anbietet', async () => {
+    const { wrapper, api, library } = await setup()
+    expect(await library.applyPreset(presetId, 'empty')).toEqual({ ok: true })
+    const draft = library.draft!
+    await flushPromises()
+    const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValue(true)
+
+    await wrapper.get(`button[aria-label="Aktionen für ${draft.name}"]`).trigger('click')
+    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Löschen …'])
+    await wrapper.get('[data-command="workspace-remove"]').trigger('click')
+    await flushPromises()
+
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }))
+    expect(api.app.changeWorkspace).toHaveBeenCalledWith({ kind: 'discard-draft', id: draft.id })
+    expect(library.draft).toBeNull()
+    expect(library.activeId).toBeNull()
+  })
+
   it('speichert den Workspace mit Datei und Ordnerbezug als Ansicht', async () => {
     const { wrapper, api, library } = await setup()
+    await useViewStore().showWorkspace()
     await useViewStore().open({ kind: 'file', path: 'prüfung.md' })
     await wrapper.findAll('.workspace-picker-actions button').at(-1)!.trigger('click')
 
     const preview = wrapper.get('.workspace-name-preview')
-    expect(preview.text()).toContain('Aktuelle Anordnung')
+    expect(preview.text()).toContain('Workspace')
     expect(preview.text()).toContain('Ordner Nordlicht')
     expect(preview.text()).toContain('1 von 1 belegt')
     await submitName(wrapper, 'Prüfung')

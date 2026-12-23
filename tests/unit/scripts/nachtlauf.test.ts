@@ -11,6 +11,8 @@ import {
   issueKey,
   commentsFrom,
   issueTitle,
+  GROUP_MIN,
+  messageSignature,
   jobsFrom,
   openIssuesFrom,
   runInfoFrom,
@@ -288,6 +290,53 @@ describe('Issues planen', () => {
     const commented = [{ ...open[0]!, comments: [{ body: second[0]!.body }] }]
     expect(planIssues([finding('macOS')], commented, run('50100000000'))).toEqual([])
     expect(planIssues([finding('macOS')], commented, run('50100000000', '2'))).toHaveLength(1)
+  })
+
+  /** Viele Fälle mit derselben Meldung, wie nach einem Start, der an der Sperre aufs Profil scheitert. */
+  const launchFailures = (count: number, message = 'Error: electron.launch: Process failed to launch!'): Finding[] =>
+    Array.from({ length: count }, (_, index) => ({
+      key: caseKey(`jobs/${index}.e2e.mjs`, 'Fall'),
+      label: `jobs/${index}.e2e.mjs › Fall`,
+      short: `${index}.e2e.mjs › Fall`,
+      workflow: 'Electron E2E',
+      system: 'Windows',
+      detail: 'Stufe fake',
+      message
+    }))
+
+  it('legt für viele neue Fälle mit derselben Meldung ein Issue an statt eines je Fall (testarchitektur/86)', () => {
+    const actions = planIssues([...launchFailures(GROUP_MIN + 2), finding('macOS')], [], run())
+    expect(actions.map((one) => one.action)).toEqual(['create', 'create'])
+    const [grouped, single] = actions
+    if (grouped?.action !== 'create' || single?.action !== 'create') throw new Error('erwartet: create')
+    expect(grouped.title).toBe('Nachtlauf rot: 7 Fälle mit „Error: electron.launch: Process failed to launch!“')
+    expect(grouped.body).toContain('scheitern 7 Fälle mit derselben Meldung')
+    expect(grouped.body).toContain('## Fälle\n\n- jobs/0.e2e.mjs › Fall\n')
+    expect(grouped.body).toContain('## Läufe')
+    expect(single.key).toBe(caseKey(file, title))
+  })
+
+  it('ergänzt das Issue für viele Fälle im nächsten Lauf, auch mit anderen Fällen derselben Meldung', () => {
+    const [first] = planIssues(launchFailures(GROUP_MIN), [], run())
+    if (first?.action !== 'create') throw new Error('erwartet: create')
+    const open = [{ number: 9, body: first.body, comments: [] }]
+    const next = planIssues(launchFailures(GROUP_MIN + 3).slice(3), open, run('50100000000'))
+    expect(next).toEqual([{ action: 'comment', key: first.key, number: 9, body: expect.stringContaining('5 Fälle:') }])
+    expect(planIssues(launchFailures(GROUP_MIN), open, run())).toEqual([])
+  })
+
+  it('bündelt unter der Schwelle nicht, und ein Fall mit eigenem offenen Issue bleibt dort', () => {
+    expect(planIssues(launchFailures(GROUP_MIN - 1), [], run())).toHaveLength(GROUP_MIN - 1)
+    const failures = launchFailures(GROUP_MIN)
+    const open = [{ number: 3, body: issueBody([failures[0]!], run('1')), comments: [] }]
+    const actions = planIssues(failures, open, run())
+    expect(actions.filter((one) => one.action === 'comment').map((one) => one.number)).toEqual([3])
+    expect(actions.filter((one) => one.action === 'create')).toHaveLength(GROUP_MIN - 1)
+  })
+
+  it('fasst Meldungen, die sich nur in Zahlen unterscheiden, zusammen', () => {
+    expect(messageSignature('Test timeout of 30000ms exceeded.\n  at x')).toBe('Test timeout of Nms exceeded.')
+    expect(messageSignature('')).toBe('')
   })
 
   it('kürzt lange Titel', () => {

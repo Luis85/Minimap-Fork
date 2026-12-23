@@ -1,6 +1,7 @@
 import type { LinkMode } from '../preview/document-link'
 import { nextTick } from 'vue'
 import type { PaneId } from '../../../shared/pane'
+import type { Content } from '../frame/layout'
 import { activePaneElement } from '../frame/pane-element'
 import type { LineTarget } from '../preview/line-target'
 import { useDrawerStore } from '../stores/drawer'
@@ -14,9 +15,13 @@ import { useViewStore } from '../stores/view'
  * aus einem Dateipfad im Terminal: die Datei in ihrem Feld oder daneben, mit
  * `target` an dieser Zeile (terminal/60), dazu im Baum; die Schublade geht zu
  * und die Tastatur in das Feld. Steht der Fokus dort schon (der Sprung setzt
- * ihn in den Editor), bleibt er.
+ * ihn in den Editor), bleibt er. Mit `fromTerminal` ein Pfad aus der Ausgabe einer Session, im Terminal oder im
+ * Gespräch einer nativen Session: Er kommt neben die Session, statt den losen Tab zu ersetzen
+ * (`showFileFromTerminal`, Entscheidung 22).
  */
-export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId, mode?: LinkMode) => Promise<void> {
+export function useOpenFile(
+  how: { fromTerminal?: boolean } = {}
+): (path: string, target?: LineTarget, slot?: PaneId, mode?: LinkMode) => Promise<void> {
   const mainView = useViewStore()
   const explorer = useExplorerStore()
   const drawer = useDrawerStore()
@@ -32,7 +37,7 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
       if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
       // `showFile` zählt schon von selbst (`use-recent-opens.ts`), das Feld der Wahl nicht.
       recent.note('file', path)
-    } else await mainView.showFile(path, target)
+    } else await (how.fromTerminal ? mainView.showFileFromTerminal : mainView.showFile)(path, target)
     explorer.reveal(path)
     drawer.close()
     await nextTick()
@@ -40,6 +45,23 @@ export function useOpenFile(): (path: string, target?: LineTarget, slot?: PaneId
     if (pane?.contains(document.activeElement)) return
     activePaneElement(mainView.activePane, true)?.focus({ preventScroll: true })
   }
+}
+
+/**
+ * Ein Ziel, das noch kein Feld hat, neben dem aktiven: Im losen Tab teilt es ihn, er wird Workspace-Tab, statt seinen
+ * Inhalt zu ersetzen (app-rahmen/92); mit Mittelklick bleibt das aktive Feld aktiv.
+ */
+async function placeBeside(view: ReturnType<typeof useViewStore>, content: Content, mode: LinkMode): Promise<void> {
+  const active = view.activePane
+  const splits = !!view.layout && view.frontTab?.kind === 'loose'
+  const beside = splits ? ({ type: 'split', content } as const) : ({ type: 'open', content } as const)
+  if (mode === 'background' && active) {
+    await view.navigate([
+      { ...beside, edge: 'right' },
+      { type: 'activate', pane: active }
+    ])
+  } else if (mode === 'beside' && splits) await view.navigate({ ...beside, edge: view.side() })
+  else await view.open(content)
 }
 
 /** Gemeinsam planen, damit Verlauf und Rückfrage genau einen Wechsel sehen. */
@@ -60,12 +82,6 @@ async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mo
     ])
     return shown ? view.paneOfFile(path) : undefined
   }
-  const active = view.activePane
-  if (mode === 'background' && active) {
-    await view.navigate([
-      { type: 'open', edge: 'right', content },
-      { type: 'activate', pane: active }
-    ])
-  } else await view.open(content)
+  await placeBeside(view, { kind: 'file', path }, mode)
   return view.paneOfFile(path)
 }

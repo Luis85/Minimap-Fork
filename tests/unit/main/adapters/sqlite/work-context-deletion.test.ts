@@ -79,7 +79,8 @@ function remnants(path: string, id: string) {
   }
 }
 
-describe('Endgültiges Löschen im Bestand (Ticket 72)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Endgültiges Löschen im Bestand (Ticket 72)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

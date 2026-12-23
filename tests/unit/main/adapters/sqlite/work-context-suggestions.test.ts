@@ -29,7 +29,8 @@ const valueOf = <T>(reply: { value: T } | object): T => {
   return reply.value
 }
 
-describe('Vorschläge der Agenten im Bestand (Ticket 61)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Vorschläge der Agenten im Bestand (Ticket 61)', { timeout: 30_000 }, () => {
   let dir: string
   let path: string
   beforeEach(async () => {
