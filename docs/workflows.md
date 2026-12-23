@@ -77,7 +77,7 @@ Die Kurzformen bleiben und werden beim Lesen abgebildet (`wakesOf` in `src/share
 
 - **Kein Abfragen an der Uhr:** Der Takt von 5 s prüft nur noch Zeitpläne und Zeitgeber. Kein `stat`, kein `git` ohne Ereignis.
 - **Öffnen der Umgebung:** Jedes Öffnen (auch das erste Fenster nach dem Start der App) vergleicht jede Aktivierung einmal mit ihrem Stempel: Was geschah, während die App zu war oder kein Fenster die Umgebung zeigte, steht in keinem Ereignis. Eine Aktivierung `kind: 'event'` liest stattdessen über ihren Cursor nach (`events.since`); ist er abgelaufen, startet nichts nach, und sie hört ab dem neuesten weiter. Ein nachgelesenes Ereignis und der Vergleich für dieselbe Änderung starten einen Lauf (Schlüssel aus dem neuen Stempel). Warteknoten ebenso.
-- **Zyklen:** Wie bisher prüft die Aktivierung, ob ein Workflow sich über andere Aktivierungen selbst auslösen kann (`cycles.ts`). Ereignisse der Läufe tragen ihren Lauf: Endet ein Lauf, dessen Herkunftskette den Workflow enthält, startet er nicht noch einmal. Git-Ereignisse kennen ihren Schreiber nicht; der Auslöser gleicht den neuen HEAD mit dem Laufjournal ab (`<Knoten>.head` einer Git-Aufgabe Commit, Merge oder Rebase). Darum lässt sich ein Workflow, der selbst committet, auf `git` aktivieren, und sein eigener Commit startet ihn nicht erneut; ein späterer fremder Commit hat einen anderen Hash und startet. Tickets und Dateien prüft weiter die Aktivierung: Eine Aufgabe, die die beobachtete Datei schreibt, oder ein Agent im selben Workflow verhindert sie.
+- **Zyklen:** Wie bisher prüft die Aktivierung, ob ein Workflow sich über andere Aktivierungen selbst auslösen kann (`cycles.ts`). Ereignisse der Läufe tragen ihren Lauf: Endet ein Lauf, dessen Herkunftskette den Workflow enthält, startet er nicht noch einmal. Git-Ereignisse kennen ihren Schreiber nicht; der Auslöser gleicht den neuen HEAD mit dem Laufjournal ab (`<Knoten>.head` einer Git-Aufgabe Commit, Merge oder Rebase). Darum lässt sich ein Workflow, der selbst committet, auf `git` aktivieren, und sein eigener Commit startet ihn nicht erneut; ein späterer fremder Commit hat einen anderen Hash und startet. Tickets und Dateien prüft weiter die Aktivierung: Eine Aufgabe, die die beobachtete Datei schreibt, oder ein Agent im selben Workflow verhindert sie. Bei Ereignissen von Pull Requests verhindert ein Agent die Aktivierung nicht: Ob er selbst das Label setzte, sagt GitHub nicht, weil er denselben Login hat. Dort begrenzt die Zahl der Starts einen Kreis (siehe [Unbeaufsichtigter Lauf an einem Pull Request](#unbeaufsichtigter-lauf-an-einem-pull-request)).
 - **Pfade außerhalb des Wächters:** Der Wächter der Umgebung sieht nichts unter `.minimap/`, `.claude/`, `.git/`, `node_modules/` und nichts tiefer als 7 Ebenen. Ein Auslöser `file` oder `feature` auf so einen Pfad ist ein Befund der Prüfung; eine gespeicherte Aktivierung damit steht „Ausgesetzt – Pfad außerhalb des Wächters“.
 - **Offen:** Ereignisse `ext.<id>.*` kommen nur, solange die Erweiterung läuft und vertraut ist; einen eigenen Zustand „braucht X“ zeigt die Aktivierung dafür noch nicht.
 
@@ -116,7 +116,36 @@ Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter
 - **Ändern:** **Speichern** veröffentlicht die nächste Fassung und schaltet sie ein. Enthält der Entwurf unveröffentlichte Änderungen, ändert der Dialog nichts. Andere Auslöser als Ereignisse ändert der Editor.
 - **Ausgesetzt:** Eine neuere veröffentlichte Fassung oder andere Rechte setzen die Aktivierung aus (`version`, `rights`), bis ein Mensch im Dialog zustimmt. Eine ältere Fassung lässt sich nicht aktivieren.
 - **Entfernen** schaltet aus und archiviert den Entwurf. Die Fassungen und ihre Läufe bleiben.
+- **Gleichzeitig:** So viele Läufe dieses Autopiloten arbeiten höchstens zugleich, 1 bis 10, ohne Angabe einer. Die Zahl steht in der Aktivierung, nicht in der Fassung. Ein Lauf, der jemanden braucht, zählt mit; das gilt für jeden Auslöser, auch für Zeitpläne.
 - **GitHub:** Solange ein eingeschalteter Autopilot auf Pull Requests hört, steht oben, wann Minimap GitHub zuletzt las oder warum es scheiterte (`pull-requests.watch-changed`), mit einem Knopf zum Abgleichen.
+
+### Unbeaufsichtigter Lauf an einem Pull Request
+
+Startet ein Ereignis eines Pull Requests einen Lauf, arbeiten seine Schritte in dessen Worktree (`src/main/workflows/git/pull-workspace.ts`), auch solche, die nur lesen.
+
+| Worktree des Branches | Was geschieht |
+| --- | --- |
+| vorhanden und sauber | Der Lauf nimmt ihn. |
+| fehlt | Minimap legt ihn vom lokalen Branch an, sonst von `origin/<branch>`, wie ihn das letzte Holen ließ. |
+| vorhanden mit Änderungen von anderen | Nichts wird angefasst oder gesendet; der Lauf „braucht dich“. |
+| nur im Haupt-Checkout ausgecheckt | ebenso |
+| kein Branch vorhanden, Ordner nicht lesbar | ebenso |
+
+Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf. Minimap holt dafür nichts von GitHub ([ADR 0029](adr/0029-der-autopilot-holt-und-spult-vor.md)); ein lokaler Branch kann also älter sein als der Pull Request. Kein Lauf räumt diesen Worktree weg.
+
+**Wann ein Ereignis startet** (`triggers/admission.ts`):
+
+- **Es wartet**, solange die erlaubte Zahl von Läufen arbeitet, am selben Pull Request noch ein Lauf schreibt (auch der eines anderen Autopiloten), das Fenster des Projekts fehlt oder lädt oder sich Zuweisung und eigener Login nicht lesen lassen (auch ein Stand, der älter als 10 Minuten ist). Es steht mit dem Cursor in der Aktivierung, übersteht einen Neustart und startet höchstens einmal. Je Pull Request wartet nur das jüngste. Warten mehr als 100, setzt der Autopilot aus (`backlog`). Ausschalten verwirft, was wartet.
+- **Es verfällt**, wenn der Pull Request jemand anderem zugewiesen ist, auch neben dir, aus einem Fork kommt oder inzwischen geschlossen ist. Das gilt auch für einen Autopiloten, der nur liest. Nimmt der andere seine Zuweisung zurück, startet erst das nächste Ereignis.
+- **Der Autopilot setzt aus**, wenn ein Wert des Ereignisses wie ein Geheimnis aussieht (`sensitive`, dieselbe Prüfung wie beim Start von Hand) oder er zu oft lief (`loop`): am selben Pull Request dreimal oder insgesamt zwanzigmal in 24 Stunden.
+
+Ein Lauf, der nur liest, zählt nicht als Schreiber. Verschwindet das Fenster erst nach dem Start des Laufs, aber vor dem Senden, hält der Schritt an und geht weiter, wenn es wieder da ist.
+
+**Rechte der Session.** Ein Lauf, den eine Aktivierung startete, bekommt den Start ohne Klick des Ticket-Autopiloten: Profil `workspace` oder `read-only`, nie `full` und nie `bypassPermissions`. Ein von Hand gestarteter, wiederholter oder abgezweigter Lauf fragt weiter vor jedem Schreiben. Wartet die Session bei geprüften Bedingungen zwei Minuten auf eine Antwort, „braucht dich“ der Lauf. Einschalten lässt sich ein Autopilot nur, wenn jeder Agentenschritt eine neue Session bei einem Anbieter startet, der unbeaufsichtigt starten und dabei Werkzeuge verweigern kann (`unattended` am Anbieter); heute ist das Claude Code im Terminal.
+
+**Mergen.** Der Start verweigert `gh pr merge` und das Merge-Werkzeug von GitHub-Servern über MCP (`--disallowedTools`, nur für diese Session; keine Konfigurationsdatei ändert sich). Das ist kein vollständiger Schutz: `gh api`, ein direkter Push auf den Zielbranch oder ein anders geschriebener Aufruf fallen nicht darunter. Wer sicher sein will, schützt den Zielbranch auf GitHub.
+
+**Ausschalten** startet nichts Neues. Laufende Sessions arbeiten weiter, und Minimap prüft ihre Bedingungen bis zum Ende.
 
 ## Grenzen und lokale Freigaben
 

@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 74: Unbeaufsichtigter Agentenschritt im Worktree des Pull Requests
 
 **What to build:** Ein eingeschalteter Autopilot startet seine Session ohne Klick im Worktree des Pull Requests, nur mit den freigegebenen Rechten.
@@ -24,3 +27,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+23.12.2026 · Gebaut, Prüfung am Ende. Ein Lauf durch ein Ereignis arbeitet unbeaufsichtigt im Worktree des Pull Requests; wann ein Ereignis startet, wartet oder verfällt, steht in `docs/workflows.md` („Unbeaufsichtigter Lauf an einem Pull Request“). Belegt durch Unit-Tests mit Ersatz für GitHub und Session, der Worktree mit echtem Git in Wegwerf-Repositories. Offen: die Prüfung an einem echten Pull Request in der laufenden App (`manual` bei jedem Kriterium); ein lokaler Branch kann älter sein als der Pull Request, weil Minimap hier nichts holt; die Verweigerung des Merges ist eine Befehlsliste und kein vollständiger Schutz.
