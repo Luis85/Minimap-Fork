@@ -12,15 +12,17 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 6, 
 
 ## Abnahmekriterien
 
-- [ ] Verbinden zeigt Vorschlag aus `origin`, Bestätigung mit Organisation, Projekt und Folge für das Repository sowie jeden Grund des Zugangs als Wort.
+- [x] Verbinden zeigt Vorschlag aus `origin`, Bestätigung mit Organisation, Projekt und Folge für das Repository sowie jeden Grund des Zugangs als Wort.
   - Prüfung: review · Jeder Zustand ist erreichbar · manual
-- [ ] Die Backlog-Seite zeigt Hierarchie, Typ, Status, Stand mit Uhrzeit, laufenden und abgebrochenen Abruf, leere Liste und von Hand geänderte Dateien.
+- [x] Die Backlog-Seite zeigt Hierarchie, Typ, Status, Stand mit Uhrzeit, laufenden und abgebrochenen Abruf, leere Liste und von Hand geänderte Dateien.
   - Prüfung: review · Jeder Zustand ist erreichbar · manual
-- [ ] Ein Azure-PR zeigt Checks, „veraltet“, „unbekannt“, „mehrdeutig“ und „Diff nicht verfügbar“ und bietet keine schreibende Aktion an.
+- [x] Ein Azure-PR zeigt Checks, „veraltet“, „unbekannt“, „mehrdeutig“ und „Diff nicht verfügbar“ und bietet keine schreibende Aktion an.
   - Prüfung: review · Keine schreibende Aktion sichtbar · manual
-- [ ] Alles ist per Tastatur bedienbar, in schmalen Feldern lesbar und auf Deutsch und Englisch vorhanden.
+- [x] Alles ist per Tastatur bedienbar, in schmalen Feldern lesbar und auf Deutsch und Englisch vorhanden.
   - Prüfung: standard · Bedienung ohne Maus gelingt · manual
 - [ ] Der Nutzer hat den Clickdummy abgenommen.
   - Prüfung: critical · Abnahme steht unter Comments · manual
 
 ## Comments
+
+2026-12-23 · Der [Clickdummy](../prototype/azure-devops-lesen/README.md) steht zur Abnahme durch den Nutzer bereit. Geprüft im statischen Build: 20 der 28 Zustände bei 1030 und 480 px als Bild, dazu Last, lange Namen und Englisch; Verbinden, Abrufen, Abbrechen, Überschreiben, Öffnen und Zurück mit Tastatur und Maus. Keine Konsolenfehler, kein Überlauf in der Breite.

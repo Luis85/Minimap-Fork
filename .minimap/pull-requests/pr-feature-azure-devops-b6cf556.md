@@ -67,7 +67,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 
 ## Tickets
 
-- `.scratch/azure-devops/issues/01-clickdummy.md` offen, zuerst
+- `.scratch/azure-devops/issues/01-clickdummy.md` Clickdummy gebaut, wartet auf Abnahme
 - `.scratch/azure-devops/issues/02-verbinden.md` offen, nach 01
 - `.scratch/azure-devops/issues/03-backlog-abrufen.md` offen, nach 02
 - `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` offen, nach 03
@@ -79,6 +79,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 ## Änderungen
 
 - Bereich `.scratch/azure-devops/`: Plan, Recherche zur az CLI und acht Tickets.
+- Clickdummy `.scratch/azure-devops/prototype/azure-devops-lesen/`: Verbinden, Backlog-Seite, Azure-PRs.
 - `docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md`, vorgeschlagen.
 
 ## Prüfung
