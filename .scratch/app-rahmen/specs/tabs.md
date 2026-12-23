@@ -3,7 +3,7 @@
 Über dem Hauptbereich steht eine Leiste mit **Tabs**. Ein Tab hält eine Ansicht des Hauptbereichs: einen **Workspace** mit seiner Anordnung von Feldern oder eine Seite (Feature Backlog, Board, Inbox, Workflows, Einstellungen, eine Session oder Datei allein). Workspaces werden so zu Tabs, die nebeneinander offen bleiben. Der **lose Tab** übernimmt, was heute Detailansicht und behaltene Anordnung leisten: Wer aus dem Workspace kurz ins Board geht, kommt mit einem Klick zurück, ohne Zurück und ohne Umschalter.
 
 - Entschieden im Grilling vom 2026-12-20 (Fragen 1 bis 19, unten als Entscheidungen 1 bis 19).
-- Löst „Keine Tabs“ ab, das nur in einem Feld weiter gilt: [ADR 0046](../../../docs/adr/0046-tabs-im-hauptbereich.md).
+- Löst „Keine Tabs“ ab, das nur in einem Feld weiter gilt: [ADR 0049](../../../docs/adr/0049-tabs-im-hauptbereich.md).
 - Grundlagen: [Stand im Code](../research/tabs/code-stand.md), [Vergleich mit anderen Programmen](../research/tabs/vergleich-andere-programme.md), [Felder](felder.md), [Gespeicherte Anordnungen](gespeicherte-anordnungen.md), [Ribbon und Seitenleiste](seitenleiste.md).
 - Clickdummy: [`prototype/tabs/`](../prototype/tabs/README.md).
 - Begriffe: **Tab**, **Workspace-Tab** und **loser Tab** in [`GLOSSARY.md`](../../../GLOSSARY.md).
@@ -55,7 +55,7 @@
     - Immer sichtbar, auch mit einem Tab.
     - ✕ am aktiven Tab und beim Darüberfahren.
     - Ziehen ordnet um; Mod+Shift+PageUp und Mod+Shift+PageDown verschieben den aktiven Tab, die neue Stelle wird angesagt.
-13. **Begriff:** „Tab“ in beiden Sprachen, dazu „Workspace-Tab“ und „loser Tab“ (_English_: tab, workspace tab, temporary tab). „Reiter“ bleibt vermieden. „Keine Tabs“ gilt nur noch innerhalb eines Felds (ADR 0046).
+13. **Begriff:** „Tab“ in beiden Sprachen, dazu „Workspace-Tab“ und „loser Tab“ (_English_: tab, workspace tab, temporary tab). „Reiter“ bleibt vermieden. „Keine Tabs“ gilt nur noch innerhalb eines Felds (ADR 0049).
 14. **Clickdummy** für Leiste, Hauptbereich und Seitenleiste mit Beispiel-Sessions (siehe oben).
 15. **Eine Seite nur einmal:** Wie Sessions hat jede Ansicht ein Zuhause; Board eines Features, Inbox oder Einstellungen stehen höchstens in einem Tab. Verschiedene Ansichten derselben Art (die Boards zweier Features) dürfen nebeneinander stehen.
 16. **Letzter Tab:** Die Leiste ist nie leer. ✕ am letzten Tab zeigt die Session-Übersicht im losen Tab; Mod+W am letzten Tab schließt das Fenster (Entscheidung 10).
@@ -88,6 +88,27 @@
 | [100](../issues/100-feld-in-anderen-tab-verschieben.md) | Feld in einen anderen Tab verschieben | 93 |
 
 Reihenfolge: 91 baut nur um. Dann 92; danach 93 und 94 parallel, dann 95. 91 bis 95 gehen als ein Stand nach `main`, weil 92 ohne 93 bis 95 Workspaces nur halb zeigt. 96 bis 99 laufen nach 92 parallel, 100 nach 93 zuletzt.
+
+### Folgetickets
+
+Aus den offenen Kriterien und Prüfungen von 91 bis 100 (2026-12-23), noch ungeprüft (`needs-triage`):
+
+| Ticket | Titel |
+| --- | --- |
+| [102](../issues/102-plus-kleinste-freie-zahl.md) | „+“ nimmt die kleinste freie Zahl |
+| [103](../issues/103-canvas-entwurf-je-pfad.md) | Canvas-Entwürfe überstehen den Tab-Wechsel |
+| [104](../issues/104-gemerkte-seiten-pruefen.md) | Gemerkte Seiten beim Wiederherstellen prüfen |
+| [105](../issues/105-tab-kuerzel-unter-gehe-zu.md) | Mod+1 bis 8 einzeln unter „Gehe zu“ |
+| [106](../issues/106-feld-auf-tab-ziehen-e2e.md) | Feld auf einen Tab ziehen, als Journey |
+| [107](../issues/107-verborgener-tab-braucht-dich.md) | Verborgener Tab, der dich braucht, hinterlässt ein Zeichen |
+| [108](../issues/108-alle-tabs-suche-inhalte.md) | „Alle Tabs“ sucht auch in den Inhalten |
+| [109](../issues/109-menue-in-tab-verschieben.md) | Menü „In Tab verschieben …“ mit Überschrift und Höhengrenze |
+| [110](../issues/110-verlauf-nach-verschieben.md) | Verlauf des Quell-Tabs nach dem Verschieben eines Felds |
+| [111](../issues/111-entferntes-in-verborgenen-tabs.md) | Entferntes in verborgenen Tabs sofort in die Bibliothek |
+| [112](../issues/112-sicherung-blitzt-bei-uebernommenem-entwurf.md) | Angebot der Sicherung blitzt bei übernommenem Entwurf |
+| [113](../issues/113-neuer-tab-aus-listen.md) | Mod- und Mittelklick öffnen auch aus Listen einen neuen Tab |
+| [114](../issues/114-clickdummy-tabs-budget.md) | Clickdummy der Tabs im Größenbudget |
+| [115](../issues/115-zwei-fenster-session-dorthin.md) | Zwei Fenster: Session geht ins andere Fenster, geprüft |
 
 ## Regeln
 
@@ -139,4 +160,4 @@ Nichts; die Fragen der zweiten Runde sind Entscheidungen 20 bis 28.
 - **Neuaufbau beim Wechsel:** Ein Workspace-Tab mit acht Terminals baut beim Wechsel zu einem anderen Workspace-Tab seine Felder neu auf. In 94 messen gegen die Grenze aus Entscheidung 26.
 - **Mod+W:** Wer gewohnt ist, dass Ctrl+W das Fenster schließt, schließt jetzt einen Tab. In 98 in der echten App bestätigen lassen.
 - **Ctrl+Tab unter macOS und Linux:** Fenstermanager und Terminal nutzen es teils; in 98 auf allen drei Systemen prüfen.
-- **Nummern:** ADR 0033 bis 0039 sind auf anderen Zweigen vergeben, daher erst 0040, dann 0046 (0040 bis 0045 auf anderen Zweigen oder in main vergeben); Tickets 91 bis 100 sind frei (Stand 20. Dezember 2026). Vor dem Zusammenführen erneut prüfen.
+- **Nummern:** ADR 0033 bis 0039 sind auf anderen Zweigen vergeben, daher erst 0040, dann 0046, zuletzt 0049 (0040 bis 0048 auf anderen Zweigen oder in main vergeben, Stand 23. Dezember 2026); Tickets 91 bis 101 sind frei, die Folgetickets 102 und höher.

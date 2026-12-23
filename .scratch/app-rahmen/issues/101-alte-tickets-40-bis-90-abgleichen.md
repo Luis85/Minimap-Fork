@@ -1,7 +1,7 @@
 ---
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0046-tabs-im-hauptbereich.md
+  - docs/adr/0049-tabs-im-hauptbereich.md
   - docs/agents/issue-tracker.md
   - docs/agents/triage-labels.md
 ---

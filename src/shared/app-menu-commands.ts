@@ -218,7 +218,7 @@ const coreAppMenuCommands = {
   'go-previousTab': go('previousTab', 'tabs', 'Control+Shift+Tab'),
   'go-lastTab': go('lastTab', 'tabs', 'Mod+9'),
   'go-newTab': go('newTab', 'tabs', 'Mod+T'),
-  // Löst die Rolle `close` ab (ADR 0046): am letzten Tab das Fenster, auf der Startseite auch (`App.vue`), darum immer
+  // Löst die Rolle `close` ab (ADR 0049): am letzten Tab das Fenster, auf der Startseite auch (`App.vue`), darum immer
   // wählbar. Das Menü nimmt die Taste selbst; im Terminal unter Windows und Linux schickt xterm.js Strg+W an die CLI, und
   // das Menü bekommt es nicht.
   'go-closeTab': {

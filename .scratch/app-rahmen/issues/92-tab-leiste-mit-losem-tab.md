@@ -2,7 +2,7 @@
 stage: verify
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0046-tabs-im-hauptbereich.md
+  - docs/adr/0049-tabs-im-hauptbereich.md
 ---
 
 # 92: Tab-Leiste mit losem Tab

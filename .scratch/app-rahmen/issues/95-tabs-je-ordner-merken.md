@@ -2,7 +2,7 @@
 stage: verify
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0046-tabs-im-hauptbereich.md
+  - docs/adr/0049-tabs-im-hauptbereich.md
 ---
 
 # 95: Tabs je Ordner merken
@@ -36,3 +36,4 @@ Plan: Entscheidungen 7, 17. Heute `layouts.json` (`src/main/windows/layout-store
 - 2026-12-20: Übergabe an den Autopilot.
 - 2026-12-22: Gebaut in Welle 4 (0ed7e11a5, a8caf0b05, 04e3c5229, 4effd98b5), Prüfung am Ende. Eintrag `version: 2` je Ordner in `layouts.json` (Vertrag `src/shared/contract/stored-tabs.ts`), Dateiversion 1 bleibt; gespeicherte Workspace-Tabs nur mit ihrer ID (fehlt sie, fällt der Tab weg); daneben `root`/`active` des zuletzt genutzten unbenannten Workspace-Tabs für ältere Versionen. Alter Eintrag: Raster im losen Tab vorn, dahinter ein unbenannter Workspace-Tab, dazu der zuletzt aktive gespeicherte Workspace (löst den Hinweis aus 93). Ein Tab, dessen Inhalt ganz wegfiel, fällt mit (Plan, Entscheidung 7); ein absichtlich leerer Tab bleibt. Gemerkte Seiten werden beim Laden nicht auf Existenz geprüft. E2E mit Neustart in `06/anordnung-behalten`, lokal nicht gelaufen.
 - 2026-12-23: In die Prüfspalte. Gesamtstand 2026-12-23: CI grün auf f58974b25 (Prüfungen 51191213128: Unit-Tests mit Coverage, fallow, ESLint, Typprüfung, Linux-E2E der betroffenen Specs, Probe Entfernen für alle neun Erweiterungen); `npm run quality:change` gegen main ohne neuen Befund; lokal je Welle die Unit-Tests der berührten Ordner und eingeschränkte Typprüfung (der volle `check:fast` passt nicht in den Speicher dieses Rechners), E2E lokal für Job 02, 06, 08, 11. Drei Reviews (Spezifikation, Zusammenspiel, Standards) mit Befunden P0/P1 behoben. Offen: Gemerkte Seiten werden beim Laden nicht auf Existenz geprüft (das Board eines gelöschten Features käme wieder); sonst erfüllt.
+- 2026-12-23: Das offene Kriterium geht als Folgeticket 104 weiter.

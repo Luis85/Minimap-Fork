@@ -2,7 +2,7 @@
 stage: verify
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0046-tabs-im-hauptbereich.md
+  - docs/adr/0049-tabs-im-hauptbereich.md
 ---
 
 # 93: Workspace-Tabs und Bibliothek
@@ -38,3 +38,4 @@ Plan: Entscheidung 6. Heute `stores/workspace-library.ts` (`select`, `capture`, 
 - 2026-12-20: Übergabe an den Autopilot.
 - 2026-12-22: Gebaut in Welle 3 (06a4efa76, 954d9a114, 79310ebaf, 8eebc5fac, 169808ed6, c5119f0e5; Merge d9ea71e26), Prüfung am Ende. Tabs kennen ihren gespeicherten Workspace (`tabOfWorkspace`, `linkWorkspace`, Nummer „Workspace n“); Wahl öffnet einen Tab oder bringt ihn nach vorn, ohne den Verlauf zurückzusetzen; „+“, „Als Workspace speichern …“, „Umbenennen …“, „Andere Tabs schließen“; „Aktuelle Anordnung“ entfällt, offene Workspaces heißen „offen“. Entscheidung des Orchestrators: Löschen eines gespeicherten Workspace mit offenem Tab lässt den Tab unbenannt offen. Offen für 94: Öffnen eines gespeicherten Workspace als Tab fragt noch, wenn der abgehängte Tab eine ungespeicherte Datei hält; ein Inhalt kann noch in zwei Tabs stehen. Offen für 95: die unbenannte Anordnung aus layouts.json ist bei aktivem gespeichertem Workspace nach dem Start nicht erreichbar.
 - 2026-12-23: In die Prüfspalte. Gesamtstand 2026-12-23: CI grün auf f58974b25 (Prüfungen 51191213128: Unit-Tests mit Coverage, fallow, ESLint, Typprüfung, Linux-E2E der betroffenen Specs, Probe Entfernen für alle neun Erweiterungen); `npm run quality:change` gegen main ohne neuen Befund; lokal je Welle die Unit-Tests der berührten Ordner und eingeschränkte Typprüfung (der volle `check:fast` passt nicht in den Speicher dieses Rechners), E2E lokal für Job 02, 06, 08, 11. Drei Reviews (Spezifikation, Zusammenspiel, Standards) mit Befunden P0/P1 behoben. Offen: „+“ nimmt nicht die kleinste freie Zahl (mit „Workspace 2“ offen gibt es „Workspace 3“).
+- 2026-12-23: Das offene Kriterium geht als Folgeticket 102 weiter.

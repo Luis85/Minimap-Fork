@@ -157,7 +157,7 @@ Rules:
 Don't:
 - Don't use neon or "gamer" dark-mode styling: no glows, gradients or saturated colour on dark.
 - Keep session lists and tiles free of message bubbles and avatars. Inside an agent conversation, use right-aligned bubbles for the user's messages. Keep answers and tool results on the reading axis.
-- Don't add IDE clutter: no toolbars, tab strips or extra panels for their own sake. The one reasoned exception is the tab bar over the main area (`TabBar.vue`, ADR 0046): it holds workspaces and pages side by side; inside a pane there are still no tabs.
+- Don't add IDE clutter: no toolbars, tab strips or extra panels for their own sake. The one reasoned exception is the tab bar over the main area (`TabBar.vue`, ADR 0049): it holds workspaces and pages side by side; inside a pane there are still no tabs.
 - Don't use a status hue as decoration, brand colour, column colour or ticket-state colour.
 - Don't mark a card or row with a coloured bar down one side; use the full frame, a tint of the ground, or a dot with a word.
 - Don't add drop shadows to lift cards, tiles or dialogs.

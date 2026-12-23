@@ -2,7 +2,7 @@
 stage: verify
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0046-tabs-im-hauptbereich.md
+  - docs/adr/0049-tabs-im-hauptbereich.md
 ---
 
 # 98: Kürzel der Tabs
@@ -41,3 +41,4 @@ Plan: Entscheidungen 10, 24 und 25, Risiken „Mod+W“ und „Ctrl+Tab“. Regi
 - 2026-12-20: Übergabe an den Autopilot.
 - 2026-12-22: Gebaut in Welle 3 (c24fa14ac, 63bc10b02, 622de39d8, 00eddcbde), Prüfung am Ende. Strg-Tasten der CLIs nachgeschlagen: Claude Code (https://code.claude.com/docs/en/keybindings) Ctrl+T Aufgabenliste, Ctrl+W frei (Meta+W belegt), frei: Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+PgUp/PgDn, Ctrl+1..9; Codex CLI (https://github.com/openai/codex/blob/main/codex-rs/tui/src/keymap.rs) Ctrl+T Verlauf, Ctrl+W Wort löschen, frei wie oben; Gemini CLI (https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/keyboard-shortcuts.md) Ctrl+T TODO-Liste, Ctrl+W Wort löschen, frei wie oben. Folge: Ctrl+Tab, Ctrl+Shift+Tab und Ctrl+PgUp/PgDn gehören immer der App (Plan bleibt); Ctrl+T, Ctrl+W und Ctrl+1..9 gehen unter Windows und Linux im Terminal an die CLI. Mod+W schließt den vorderen Tab über den Befehl `go-closeTab`, am letzten Tab das Fenster über `window-close` (Weg wie das ✕ des Fensters, ADR 0025). Mod+1..8 ohne Eintrag unter „Gehe zu“, in der Übersicht als eine Zeile. E2E lokal nicht gelaufen (Speicher).
 - 2026-12-23: In die Prüfspalte. Gesamtstand 2026-12-23: CI grün auf f58974b25 (Prüfungen 51191213128: Unit-Tests mit Coverage, fallow, ESLint, Typprüfung, Linux-E2E der betroffenen Specs, Probe Entfernen für alle neun Erweiterungen); `npm run quality:change` gegen main ohne neuen Befund; lokal je Welle die Unit-Tests der berührten Ordner und eingeschränkte Typprüfung (der volle `check:fast` passt nicht in den Speicher dieses Rechners), E2E lokal für Job 02, 06, 08, 11. Drei Reviews (Spezifikation, Zusammenspiel, Standards) mit Befunden P0/P1 behoben. Offen: Mod+1 bis 8 stehen nicht einzeln unter „Gehe zu“ (nur „Letzter Tab“), in der Übersicht als eine Zeile.
+- 2026-12-23: Das offene Kriterium geht als Folgeticket 105 weiter.

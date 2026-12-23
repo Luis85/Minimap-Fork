@@ -336,7 +336,7 @@ Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läu
 
 ## 20a. Tabs
 
-Über dem Hauptbereich, unter der Titelzeile und rechts der Seitenleiste, steht immer eine Leiste mit Tabs, auch mit nur einem (app-rahmen/92, [ADR 0046](adr/0046-tabs-im-hauptbereich.md)). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung von Feldern oder eine Seite, auch eine Session oder Datei allein. In einem Feld gibt es keine Tabs.
+Über dem Hauptbereich, unter der Titelzeile und rechts der Seitenleiste, steht immer eine Leiste mit Tabs, auch mit nur einem (app-rahmen/92, [ADR 0049](adr/0049-tabs-im-hauptbereich.md)). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung von Feldern oder eine Seite, auch eine Session oder Datei allein. In einem Feld gibt es keine Tabs.
 
 1. **Loser Tab:** Ribbon, Seitenleiste, **Gehe zu**, Suche, Kacheln und Explorer öffnen im losen Tab (Titel kursiv) und ersetzen seinen Inhalt; gibt es keinen, entsteht er rechts neben dem vorderen. Höchstens ein Tab ist lose. **Tab behalten** (Kontextmenü oder Doppelklick auf den Tab) macht ihn fest; Teilen oder **Daneben öffnen** im losen Tab macht ihn zum Workspace-Tab.
 2. **In neuem Tab öffnen:** Cmd+Klick oder Mittelklick auf eine Kachel, eine Zeile im Session-Baum, im Explorer oder in einer Liste der Seitenleiste, oder **In neuem Tab öffnen** in ihrem Kontextmenü öffnet das Ziel in einem festen Tab.
