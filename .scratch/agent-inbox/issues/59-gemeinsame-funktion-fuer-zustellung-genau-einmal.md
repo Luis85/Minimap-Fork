@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 59: Gemeinsame Funktion für die Zustellung genau einmal
 
 **What to build:** Eine reine Funktion in `src/shared` für den Beleg „gleiche ID und gleicher Fingerabdruck ergeben denselben Beleg, sonst Konflikt“, die Inbox, Delegation (#111) und Workflows nutzen, damit die vier Antwortwörter für dieselbe Regel eins werden.
@@ -69,3 +73,4 @@ Vorschlag, hier nicht umgesetzt: „claim“ bleibt allein dem Ticket.
 ## Comments
 
 - 2026-12-20, Triage: `ready-for-agent`, als erstes der gemeinsamen Schemas. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Die Regel ist in der Inbox (`claim-ledger.ts`), in #111 (`mail-grants.ts`, gemergt) und in den Workflows (`ledger.ts`) gebaut. Die Umbenennung der „claim“ (Kriterium 4) steht nur hier; [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) verweist darauf, der Ticket-Anspruch selbst ist [workflows/28](../../workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md).
+- 2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commits 01bec9ba9, 07eabe99b. `deliveryReceipt` in `src/shared/util/delivery-receipt.ts`, genutzt von `offer` (`claim-ledger.ts`) und `replay` (`claims.ts`). Die Workflows bleiben bei ihrer Prüfung, sie speichern keinen Fingerabdruck.

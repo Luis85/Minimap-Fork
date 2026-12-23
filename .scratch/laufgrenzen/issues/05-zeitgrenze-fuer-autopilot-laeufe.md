@@ -33,3 +33,9 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
 
 - 2026-12-19: Der Autopilot startet heute nur `claude --bg`; Ollama steht nicht in `AGENT_PROVIDER_IDS` (G29 in [ollama-integration](../../ollama-integration/spec.md)). Offen: Kommt [ollama-integration/14](../../ollama-integration/issues/14-inbox-und-autopilot.md), stoppt die Zeitgrenze einen Ollama-Lauf dann über das Unterbrechen nach G16 (`src/main/adapters/ollama/conversation.ts:209`) statt über `claude stop`, und wie verhält sie sich zur Schrittgrenze G27 (`run.ts:27`)? Für dieses Ticket ändert das nichts.
 - 2026-12-20, Triage: `ready-for-agent`. Entschieden: (1) `lateReview` gilt auch für `limit-stopped`; das Feld `limit` bleibt, damit die Zählung den Grenzstopp sieht (Kriterium 6). (2) Ein `claude attach` von außen wird in v1 nicht beachtet, der Lauf wird trotzdem gestoppt; vermerkt in der Spec (Kriterium 2). (3) Farbe und Ort wie vorgeschlagen: Rot, unter „Hängengeblieben“ mit Grund „an Grenze gestoppt · Zeit“; Kriterium 7 bleibt eine Prüfung an der laufenden App. EXP-01 entfällt, das Messen übernimmt [04](04-zaehlprotokoll.md).
+- 2026-12-23, vor dem Bau: Das Ticket an den heutigen Code angepasst (dem Nutzer vorgelegt, ohne Einwand):
+  - Die Einstellung steht auf der Einstellungsseite des Autopiloten und speichert wie die übrigen sofort; ein „Übernehmen“ gibt es dort nicht mehr (app-rahmen/89). Kriterium 4 gilt sinngemäß.
+  - Die Grenze ist änderbar, aber nicht abschaltbar.
+  - `lateReview` greift, wenn dieselbe Session wieder geweckt wird. „Erneut starten“ legt einen neuen Lauf an, der alte bleibt als Grenzstopp stehen.
+  - Nach einem Grenzstopp startet der Autopilot das Ticket nie von selbst neu, auch wenn es noch in der Auslöserspalte steht.
+  - Ein gescheiterter Stopp bleibt offen unter „In Arbeit“, mit Wort und Grund. Greift der Stopp bei einem anderen Anbieter (Gemini) nicht, steht das ebenso da.
