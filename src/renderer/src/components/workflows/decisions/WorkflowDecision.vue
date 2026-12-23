@@ -10,6 +10,7 @@ import {
   MAX_EVIDENCE
 } from '../../../../../shared/workflows/decision'
 import { useMessages } from '../../../composables/use-i18n'
+import { useProposedValues } from '../../../composables/use-proposed-values'
 import { setting, exampleValue } from '../../../workflows/forms'
 
 const props = defineProps<{ run: WorkflowRun; invocationId: number; questionId: string; busy?: boolean }>()
@@ -37,6 +38,10 @@ const values = reactive(new Map<string, string>())
 const evidence = ref('')
 const choice = ref('')
 const targetId = ref('')
+const { isProposed, forget } = useProposedValues(
+  () => ({ node: node.value, sessionId: id.value?.sessionId, wanted: choice.value === 'accept' }),
+  values
+)
 const receipt = ref<DecisionReceipt | 'pending'>('refused')
 const buttonLabel = computed(() => (receipt.value === 'refused' ? labels.value.submit : labels.value[receipt.value]))
 const artifact = computed(() => setting(node.value?.settings, 'artifact') || labels.value.none)
@@ -70,6 +75,7 @@ const answer = computed(() => {
 watch([() => props.questionId, () => props.invocationId], () => {
   receipt.value = 'refused'
   values.clear()
+  forget()
   evidence.value = ''
   choice.value = ''
   targetId.value = ''
@@ -116,7 +122,10 @@ function submit() {
     </label>
 
     <label v-for="field in rows" :key="field.name" class="field"
-      ><span class="caption">{{ field.name }} · {{ t.workflows.canvas.fields.types[field.type] }}</span>
+      ><span class="caption"
+        >{{ field.name }} · {{ t.workflows.canvas.fields.types[field.type]
+        }}<template v-if="isProposed(field.name)"> · {{ labels.proposed }}</template></span
+      >
       <input
         :required="field.required"
         :value="values.get(field.name)"

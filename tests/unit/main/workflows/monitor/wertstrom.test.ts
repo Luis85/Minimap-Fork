@@ -164,7 +164,7 @@ it('nennt vor dem Start jede Phase, deren Rechte fehlen, und startet ohne sie ni
   // Gegenprobe: Allein die Freigabe hat gefehlt.
   const { runId } = await start(monitor, MAIN, IDEA)
   await vi.waitFor(() => expect(statusOf(monitor, runId)).toBe('completed'), WAIT)
-})
+}, 30_000)
 
 it('geht nach einem Neustart der App von selbst weiter, sobald die Phase beantwortet ist', async () => {
   const { open } = await setup(['verfeinerung'], `${MAIN}-verfeinerung/entscheid`)

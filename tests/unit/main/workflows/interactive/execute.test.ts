@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createInteractiveExecutor } from '@src/main/workflows/interactive'
 import type { WorkflowExecution } from '@src/main/workflows/executor'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
 import { startWorkflow, advanceWorkflow } from '@src/shared/workflows/engine'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -46,7 +47,7 @@ function setup(kind: 'prompt' | 'human', settings: Record<string, unknown> = {})
     page: fakePage(1)
   }
   const send = vi.fn(async () => ({ sessionId: sid('abc') }))
-  const executor = createInteractiveExecutor({ send })
+  const executor = createInteractiveExecutor({ send, text: catalogueTexts('de') })
   const execute = () => executor.execute(input)
   async function answer(questionId: string, answer: string) {
     const event = { runId: 'run', revision: 0, invocationId: command.invocationId, questionId }
@@ -123,5 +124,14 @@ describe('Interaktive Workflow-Aufträge', () => {
     const { execute, send } = setup('prompt', { session: 'previous', rights: 'full' })
     expect((await execute()).value.kind).toBe('fail')
     expect(send).not.toHaveBeenCalled()
+  })
+  it('bittet nur einen Auftrag mit Ausgaben um einen Block mit seinen Werten', async () => {
+    const { send, execute } = setup('prompt', { outputs: [{ name: 'count', type: 'number', required: true }] })
+    await execute()
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: expect.stringMatching(/^Prüfe Feature\n\n[^]*```minimap-values[^]*- count \(number\)$/u)
+      })
+    )
   })
 })

@@ -140,6 +140,7 @@ export function withWorkflowActors(
     list,
     terminals,
     scopeOf: scopes.scopeOf,
+    text: (id) => parts.prompts.filled(id),
     registry
   })
   const services = createServiceExecutor({

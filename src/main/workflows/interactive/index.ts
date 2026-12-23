@@ -4,6 +4,8 @@ import { efforts, models } from '../../../shared/new-session'
 import { fillReferences } from '../../../shared/workflows/bindings'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import { confirmedPrompt } from '../../../shared/workflows/settings'
+import { withOutputRequest } from '../../../shared/workflows/proposal'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { taskEffect, permitsSessionReuse, type TaskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WindowConnection } from '../../ports/connection'
@@ -27,6 +29,8 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   signal?: AbortSignal | undefined
 }
 interface Port {
+  /** Die Prompttexte in der Sprache der App (ADR 0046). */
+  text: PromptTextOf
   send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
 }
 
@@ -46,7 +50,7 @@ function previous(run: WorkflowRun) {
   }
   return undefined
 }
-function promptOf(input: WorkflowExecution) {
+function promptOf(input: WorkflowExecution, text: PromptTextOf) {
   const raw = input.node.settings?.['prompt']
   if (typeof raw !== 'string' || !raw.trim()) return undefined
   const values = input.run.checkpoints.at(-1)?.state.values
@@ -54,7 +58,7 @@ function promptOf(input: WorkflowExecution) {
   const filled = fillReferences(raw, (name) =>
     Object.hasOwn(values, name) ? { value: String(values[name]) } : { reason: 'unknown' }
   )
-  return 'reason' in filled ? undefined : filled.text
+  return 'reason' in filled ? undefined : withOutputRequest(input.node, filled.text, text)
 }
 function ask(input: WorkflowExecution, sessionId?: SessionId): WorkflowOutcome {
   const { runId, revision, invocationId, nodeId } = input.command
@@ -77,9 +81,9 @@ function resolveTarget(run: WorkflowRun, target: string) {
   return prior ? 'selected:' + prior : undefined
 }
 
-function preparedPrompt(input: WorkflowExecution, effect: TaskEffect): PromptRequest | undefined {
+function preparedPrompt(input: WorkflowExecution, effect: TaskEffect, text: PromptTextOf): PromptRequest | undefined {
   const { node, run, page, environment, signal, stillAllowed } = input
-  const prompt = promptOf(input)
+  const prompt = promptOf(input, text)
   const config = v.safeParse(options, { ...run.definition.settings, ...node.settings })
   if (effect.right !== 'prompt' || !page || !prompt || !config.success || signal?.aborted || !stillAllowed)
     return undefined
@@ -110,7 +114,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   const effect = taskEffect(run.definition, node)
   if ('reason' in effect) return { kind: 'fail' }
   if (effect.right === 'human') return ask(input)
-  const request = preparedPrompt(input, effect)
+  const request = preparedPrompt(input, effect, port.text)
   if (!request) return { kind: 'fail' }
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
   const result = await port.send(request)

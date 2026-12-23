@@ -71,15 +71,14 @@ export const workflowInspector = {
     previous: 'Previous session',
     named: 'Named session',
     selected: 'Selected session',
-    'read-only': 'Read only',
-    edit: 'Edit',
-    full: 'Full access',
     worktree: 'Dedicated worktree',
     workspace: 'Working directory',
     low: 'Low',
     medium: 'Medium',
     high: 'High'
   },
+  /** Rechtestufen (`capabilityProfileSchema`), getrennt von `choices`: `workspace` heißt dort die Isolation. */
+  levels: { 'read-only': 'Read only', workspace: 'Edit', full: 'Full access' },
   rules: {
     result: 'Result',
     confirmation: 'Confirmation',

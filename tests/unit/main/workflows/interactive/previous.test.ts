@@ -1,4 +1,5 @@
 import { it, expect, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
 import { startWorkflow, advanceWorkflow } from '@src/shared/workflows/engine'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -75,7 +76,7 @@ function context() {
     ]
   }
   const send = vi.fn(async (_request: PromptRequest) => ({ sessionId: sid('abc') }))
-  const executor = createInteractiveExecutor({ send })
+  const executor = createInteractiveExecutor({ send, text: catalogueTexts('de') })
   const input = {
     run,
     node: next,

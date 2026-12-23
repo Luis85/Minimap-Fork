@@ -10,6 +10,7 @@ import {
   createServiceExecutor,
   type PrepareWorkspace
 } from '@src/main/workflows'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { absolutePath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakePage } from '@tests/fakes/connection'
@@ -59,7 +60,7 @@ function setup(
     settings: { calledFile: pin }
   })
   const send = vi.fn<Parameters<typeof createInteractiveExecutor>[0]['send']>().mockResolvedValue({ reason: 'fail' })
-  const interactive = createInteractiveExecutor({ send })
+  const interactive = createInteractiveExecutor({ send, text: catalogueTexts('de') })
   const files = memoryFiles({})
   const shell = vi.fn<SetupShell['run']>(async () => ({ reason: 'failed' as const }))
   const service = createServiceExecutor({

@@ -1,3 +1,4 @@
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DialogHost } from '../ports/host-dialog'
 import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -22,6 +23,7 @@ interface Parts {
   list: Pick<Sessions, 'environmentSessions' | 'isHiddenSession' | 'listedAfresh' | 'schedulePush'>
   terminals: Pick<Terminals, 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isStopping' | 'terminalForInput'>
   scopeOf: ScopeOf
+  text: PromptTextOf
   registry: Pick<WindowRegistry, 'environmentOf'>
 }
 
@@ -55,5 +57,5 @@ export function createWorkflowInteractive(parts: Parts) {
         page
       )
   })
-  return createInteractiveExecutor(port)
+  return createInteractiveExecutor({ ...port, text: parts.text })
 }
