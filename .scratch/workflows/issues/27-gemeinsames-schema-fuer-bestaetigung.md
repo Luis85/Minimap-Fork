@@ -19,6 +19,28 @@ Entscheidung des Nutzers am 2026-12-19: je Empfehlung ein Folgeticket im zustän
 - [ ] Die Abweichungen der anderen Fassungen (#75 `conflict`, #111 Freigabe 8 h im Speicher, #100 Basisrevision, #79) sind in einer Tabelle dem gemeinsamen Schema zugeordnet; die offenen PRs können vor dem Bau darauf zeigen.
   - Prüfung: review · Tabelle im Ticket · manual
 
+## Zuordnung der Fassungen
+
+Das gemeinsame Schema ist `confirmationSchema` in `src/shared/workflows/confirmation.ts`: `target`, `revision`, `checksum`, `rights`, `expiresAt`. Nur das Ziel ist Pflicht. Ein Teil, den nur eine Seite nennt, gilt in `stillValid` als Abweichung. Gelesen am 2026-12-23: #111, #75 und #100 sind gemergt und am Code geprüft, #79 ist offen und nur aus Recherche und Spec seines Branches übernommen.
+
+| Fassung | `target` | `revision` | `checksum` | `rights` | `expiresAt` | Gründe → gemeinsamer Grund | Bleibt beim Besitzer |
+|---|---|---|---|---|---|---|---|
+| Workflows, Freigabe (`policy/ledger.ts` `permitted`) | `file` | keiner: Die Freigabe gilt je Datei, nicht je Fassung | keine; der Fingerabdruck des Profils steckt in jedem Recht | `keys` | `expiresAt`, lesbar, aber von keinem Weg gesetzt | `denied` für `denied` und `expired` | `testRun`, Budget |
+| Workflows, Lauf (`policy/index.ts` `current`, `sameDefinition`) | `runId`, Kennung der Definition | `revision` des Auftrags | ganzer Inhalt der Definition | über die Freigabe | keiner | `stale`, `changed` | Prüfpunkt, Status, offener Aufruf (`stale`); `target`, `budget`, `duplicate` |
+| #111, `src/main/sessions/mail-grants.ts` | Session, die senden darf | keiner | keine | `budget.targets` und `spawn` | `budget.expires`, 8 h, nur im Speicher | `permission-required` → `denied` und `expired` | Besitzer, Erlaubnis und Konto (`wrong-account`) im Augenblick, Aktionen und Starts (`rate-limited`), Lauf (`wrong-run`) |
+| #75, Antwort, neue Fassung, Schließen (`src/shared/interactions/responses.ts`, `interaction.ts`, `versions.ts`) | Kennung der Interaktion | `version`, `baseVersion` oder `expected`; beim Schließen `revision` | keine | keine; `unauthorized` prüft die Verbindung | `expiresAt` der Interaktion, nicht der Bestätigung | `conflict` → `stale`; `expired` → `expired` | `conflict` für schon Beantwortetes und für denselben Schlüssel mit anderem Inhalt, `closed`, `unsupported` |
+| #75, Quiz teilen (`quiz-share.ts`) | Versuch | Fassung des Quiz | bestätigte Nutzlast | Umfang `aggregate` oder `selected` | keiner | `conflict` → `changed` | höchstens einmal geteilt |
+| #75, Dateien, Netz und Live (`file-access.ts` `GrantBinding`, `file-grants.ts`, `network-grants.ts`, `live-grants.ts`) | Interaktion, dazu `sessionId` | `version` | `target`: bei Dateien Pfad, Identität und SHA-256, beim Netz die ganze Anfrage; bei Live keine | Entscheidung je Datei oder Ziel, bei Live die Felder | keiner: einmalig oder bis Widerruf, nur im Speicher | kein Grund: Die Freigabe fällt weg, der Rahmen fragt neu | einmaliger Verbrauch |
+| #100, Austausch (`src/shared/work-contexts/exchange.ts` `exchangeExpectSchema`, `src/main/work-contexts/exchange.ts` `drift`) | `target`, Prüfsumme des aufgelösten Ziels | `revision` | `digest` des Texts | keine | keiner | `content` → `stale` oder `changed`; `target` → `denied` | `file` (Dateiversion oder `absent`) ist ein zweiter Stand und bleibt eine eigene Prüfung; Reihenfolge Ziel, Datei, Inhalt |
+| #100, Quellen (`sources.ts` `preparedSchema`) | Quelle | `revision` | `digest` | `sections` und `grant` | keiner | nicht einzeln geprüft | Freigabe je Session und Quelle, Widerruf |
+| #100, Bestand (`model.ts` `WORK_CONTEXT_REASONS`) | Kennung des Stands | Ausgangsrevision | keine | keine | keiner | `stale` → `stale` | `operation-reused` gehört zur Zustellung genau einmal ([agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)) |
+| #79 (offen: Spec 34 im Branch gelesen; Tickets C05, C06, C29 nur aus der Recherche) | Bezugsobjekte des Vorschlags | „Stand“, ohne Feldname → `revision` | nicht spezifiziert | Rechte, bei der Übernahme erneut geprüft | nicht spezifiziert | ungenannt → `stale` („Neu prüfen“ führt zur Kontextwahl), `denied` | Übernahme je Bezugsobjekt |
+
+- Die Abbildung gilt nur in dieser Richtung. `conflict` in #75 heißt auch „schon beantwortet“ und „anderer Inhalt zum selben Schlüssel“, `permission-required` in #111 auch „nicht mehr der Besitzer“.
+- `target`, `budget` und `duplicate` bleiben Gründe der Workflows: eine ungültige oder abweichende Zielangabe der Aufgabe, die Grenze des Laufs und die schon gebuchte Wirkung. Ein anderes Ziel in `stillValid` ist `denied`, weil dafür keine Bestätigung vorliegt.
+- Eine abgelaufene Freigabe meldet der Workflow weiter als `denied`. `expired` steht nicht in `holdReasonSchema`; Läufe und Oberfläche bleiben unverändert.
+- Umgestellt sind nur die Workflows. Die gespeicherte Form der Freigabe (`file`, `keys`, `testRun`, `expiresAt`) ist dieselbe wie vorher.
+
 ## Comments
 
 - 2026-12-20, Triage: `ready-for-agent`, später (nach [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)). Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Workflows und Delegation (#111) sind gebaut.
