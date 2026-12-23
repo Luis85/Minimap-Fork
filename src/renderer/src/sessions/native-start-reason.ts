@@ -3,6 +3,7 @@
  * statt einer Kette von Abfragen. Verweigert die Freigabe den Start, weil Git fehlt oder zu alt ist, nennt das Wort
  * die Ursache wie der Hinweis zu Git (`GitRequirement.vue`), mit der nötigen Version (ollama-integration/08).
  */
+import { isAccountStop } from '../../../shared/cli-calls/types'
 import type { Messages } from '../../../shared/i18n'
 import type { GitInstallation } from '../../../shared/git/git-requirement'
 import { gitMinimum } from '../../../shared/git/git-version'
@@ -57,5 +58,6 @@ export function startReasonWord(
   if (!reason) return undefined
   if (reason === 'permission-required' && git && git !== 'ready')
     return messages.sessionDialogs.newSession.native.gitRequired(messages.gitActions.installation[git], gitMinimum)
+  if (isAccountStop(reason)) return messages.nativeChat.accountStops[reason]
   return sharedWords(messages)[reason] ?? (claude ? claudeWords(messages) : accountWords(messages))[reason]
 }

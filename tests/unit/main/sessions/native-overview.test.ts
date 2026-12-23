@@ -3,6 +3,7 @@ import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { conversation } from '@src/shared/contract/native'
 import { nativeOverview } from '@src/main/sessions/native-overview'
+import type { NativeReply } from '@src/main/ports/native-agent-provider'
 import type { NativeEntry } from '@src/main/sessions/native-store'
 
 const root = absolutePath('/test')
@@ -96,4 +97,30 @@ it('meldet das Archiv aus dem Register, nur solange die Session beendet ist', ()
   expect(archived()).toBe(false)
   row.conversation.snapshot = { ...row.conversation.snapshot, phase: 'ended' } as typeof row.conversation.snapshot
   expect(archived()).toBe(true)
+})
+
+it('hält die Zugangsprüfung einen Start an, braucht die Session dich, mit dem Grund (mehrere-konten/04)', async () => {
+  const row = entry([])
+  const overview = nativeOverview(
+    () => ({ value: [row] }),
+    () => ({ value: true })
+  )
+  const changed = vi.fn()
+  overview.onChanged(changed)
+  const start = vi.fn(async (): Promise<NativeReply<true>> => ({ reason: 'other-access' }))
+  const item = overview.tracked({
+    entry: row,
+    start,
+    resume: async (): Promise<NativeReply<true>> => ({ value: true })
+  })
+  const shown = () => overview.list(root).sessions[0]
+  expect(await item.start()).toEqual({ reason: 'other-access' })
+  expect(shown()).toMatchObject({ status: 'needs-you', waitingFor: 'other-access' })
+  start.mockResolvedValue({ reason: 'busy' })
+  await item.start()
+  expect(shown()).toMatchObject({ status: 'needs-you', waitingFor: 'other-access' })
+  expect(changed).toHaveBeenCalledOnce()
+  await item.resume()
+  expect(shown()?.status).toBe('free')
+  expect(shown()).not.toHaveProperty('waitingFor')
 })

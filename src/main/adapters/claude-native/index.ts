@@ -20,7 +20,7 @@ import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions 
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
-import { checkAccess } from './access'
+import { checkAccess, checkStartAccess } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
@@ -223,7 +223,7 @@ export function nativeClaudeProvider(
   const connection = () => checkAccess(print, available, signal)
   const inspectRuntime = () => inspectClaude(print, available, signal, false, safeMode())
   async function verify({ accountId, cwd }: NativeOpen): Promise<Result> {
-    const auth = await checkAccess(print, available, signal, cwd)
+    const auth = await checkStartAccess(print, available, signal, cwd)
     if (signal.aborted) return { reason: 'unavailable' }
     if (auth.state !== 'ready') return { reason: auth.reason }
     return auth.accountId === accountId ? ok : { reason: 'wrong-account' }

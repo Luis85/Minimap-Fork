@@ -1,6 +1,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent } from '../../shared/sessions/native-session'
+import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 import { createStateSource } from '../page/state-source'
@@ -24,11 +25,12 @@ function archived({ archived, conversation }: NativeEntry) {
   return !!archived && conversation.snapshot.phase === 'ended'
 }
 
-function summary(entry: NativeEntry, accountNumber: number): Session {
+function summary(entry: NativeEntry, accountNumber: number, denied?: AccountStop): Session {
   const { snapshot, history } = entry.conversation
   const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
   const model = snapshot.phase === 'active' ? snapshot.config.model : snapshot.lastRun?.config.model
+  const stop = snapshot.phase === 'active' ? undefined : denied
   const lastMessage = turn?.prompt.slice(0, 500)
   return {
     id: snapshot.sessionId,
@@ -39,7 +41,8 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: archived(entry),
-    status: uncertain ? undefined : nativeStatus(snapshot),
+    status: stop ? 'needs-you' : uncertain ? undefined : nativeStatus(snapshot),
+    ...(stop && { waitingFor: stop }),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,
@@ -66,6 +69,11 @@ function hasDraft({ draft }: NativeEntry) {
   )
 }
 
+interface Attempts {
+  entry: NativeEntry
+  start(...args: never[]): Promise<NativeReply<unknown>>
+  resume(): Promise<NativeReply<unknown>>
+}
 type Overview = SessionList & { reason?: NativeReason }
 type Listener = (list: Overview) => void
 export function nativeOverview(
@@ -75,12 +83,14 @@ export function nativeOverview(
 ) {
   let revision = 0
   const accounts = new Map<string, number>()
+  /** Sessions, die die Zugangsprüfung zuletzt anhielt (mehrere-konten/04); nur im Speicher, der nächste Start prüft neu. */
+  const denied = new WeakMap<NativeEntry, AccountStop>()
   function summarize(entry: NativeEntry) {
     const { providerId, accountId } = entry.conversation.snapshot
     const key = JSON.stringify([providerId, accountId])
     const number = accounts.get(key) ?? accounts.size + 1
     accounts.set(key, number)
-    const row = summary(entry, number)
+    const row = summary(entry, number, denied.get(entry))
     if (unsaved?.(entry)) row.historyUnsaved = true
     return row
   }
@@ -109,6 +119,30 @@ export function nativeOverview(
     changes.emit(root)
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
   }
+  function noteAccess(entry: NativeEntry, result: NativeReply<unknown>) {
+    const before = denied.get(entry)
+    if ('value' in result) denied.delete(entry)
+    // Ein anderer Grund, etwa „belegt“, sagt nichts über den Zugang.
+    else if (isAccountStop(result.reason)) denied.set(entry, result.reason)
+    if (denied.get(entry) !== before) changed(entry.environment)
+  }
+  /** Hielt die Zugangsprüfung einen Start oder das Fortsetzen an, steht die Session auf „braucht dich“ mit dem Grund. */
+  function tracked<T extends Attempts>(item: T): T {
+    const { entry, start, resume } = item
+    // In dieselbe Unterhaltung: Eine Kopie hielte ihre Getter auf dem Stand von jetzt an.
+    return Object.assign(item, {
+      async start(...args: Parameters<T['start']>) {
+        const result = await start(...args)
+        noteAccess(entry, result)
+        return result
+      },
+      async resume() {
+        const result = await resume()
+        noteAccess(entry, result)
+        return result
+      }
+    })
+  }
   function rename(root: AbsolutePath, id: SessionId, title: string): NativeReply<true> {
     const read = entries()
     if ('reason' in read) return read
@@ -121,5 +155,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, follow, onChanged, changed, rename }
+  return { list, follow, onChanged, changed, rename, tracked }
 }

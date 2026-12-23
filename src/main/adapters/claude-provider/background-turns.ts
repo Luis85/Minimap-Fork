@@ -10,7 +10,7 @@ import type { ClaudeTurnSettings } from './turn-settings'
 
 /** Über `claude -p` wie die Turns (`claude.background-answer`): Anhalten und Fortsetzen mit der Antwort. */
 export function createBackgroundTurns(
-  calls: Pick<CliCalls, 'start' | 'profile'>,
+  calls: Pick<CliCalls, 'start' | 'profile'> & Partial<Pick<CliCalls, 'admit'>>,
   policy: ClaudeTurnSettings
 ): BackgroundTurnControl {
   async function run(

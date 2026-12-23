@@ -27,7 +27,7 @@ import { backgroundWriter, launchAttempt, type ManualWriter } from './background
 export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   canLaunch?: () => Promise<boolean>
-  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
+  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
   whereabouts(sessionId: SessionId): Promise<Whereabouts>
@@ -198,6 +198,8 @@ async function continueSession(
   if (!direct && found.stoppedAttachId) {
     const failure = await checkLaunch(deps, environmentPath, cwd)
     if (failure) return failure
+    const denied = await deps.cli.checkStart?.('claude.terminal', cwd)
+    if (denied) return { failure: denied }
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
     deps.holdStarting(found.stoppedAttachId, sessionId)
     return { attachId: found.stoppedAttachId }

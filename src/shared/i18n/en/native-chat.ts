@@ -68,6 +68,13 @@ export const nativeChat = {
   interrupting: 'Interrupting task …',
   reconnecting: 'Checking connection …',
   accountChanged: 'Sign in with the original account to resume.',
+  /** Die Zugangsprüfung vor dem Start (mehrere-konten/04). */
+  accountStops: {
+    'account-missing': 'This account is no longer registered.',
+    'account-duplicate': 'The same account is already registered.',
+    'other-access': 'Different access: this account’s sign-in is not in effect here.',
+    'access-unknown': 'Could not verify access.'
+  },
   threadMissing: 'The provider cannot find the original session. You can still read its saved history.',
   folderMissing: 'The original working folder is missing or has been replaced.',
   occupied: 'The working folder or session is currently in use.',

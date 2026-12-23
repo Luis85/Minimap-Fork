@@ -168,6 +168,12 @@ describe('ticketSections', () => {
     ])
   })
 
+  it('hielt die Zugangsprüfung den Start an, braucht der Lauf dich, mit dem Grund (mehrere-konten/04)', () => {
+    const failed = { ticket: path('02'), reason: 'start-failed' as const, failure: 'other-access' as const, at: 50 }
+    const { stuck } = ticketSections(view({ stuck: [{ ticket: path('02'), worktree: '/w/alpha-02', failed }] }), [], [])
+    expect(stuck).toEqual([expect.objectContaining({ result: 'needs-you', cause: 'Anderer Zugang' })])
+  })
+
   it('Tickets, deren Worktree fehlt, stehen unter Hängengeblieben, einmal je Ticket, ohne ihre Läufe unter Letzte Läufe', () => {
     const sections = ticketSections(
       view({

@@ -81,10 +81,12 @@ export function createNativeSessions(
     return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
   }
 
+  const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
+    overview.tracked(createNativeConversation(...args))
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
-    createNativeConversation(
+    conversationOf(
       restored(entry),
       providerFor(entry.conversation.snapshot.providerId) ?? primary,
       save,
@@ -286,7 +288,7 @@ export function createNativeSessions(
   ): Promise<NativeReply<Current>> {
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
-    const item = createNativeConversation(
+    const item = conversationOf(
       newEntry({ environment: root, cwd, folder, conversation }, !!provider.supportsMail?.(id), seed),
       provider,
       save,

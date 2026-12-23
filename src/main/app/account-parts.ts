@@ -2,6 +2,10 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import { withStoredOverrides } from '../cli-calls'
+import type { CliCalls } from '../ports/agent-cli'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -35,13 +39,18 @@ export async function runningSessions(id: string, { registry, sessions, nativeSe
   return count
 }
 
+type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
+  Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
+    log: Pick<Logger, 'info' | 'warn'>
+    providers: Pick<ProviderRegistry, 'targets'>
+    stored: StoredOverrides
+  }
+
 export function composeAccounts(
-  { platform, accountFolders }: Pick<AppParts, 'platform' | 'accountFolders'>,
+  { platform, accountFolders, claudeCalls, accounts, log, providers, stored }: Needs,
   profile: Pick<Profile, 'accounts'>,
-  log: Pick<Logger, 'info' | 'warn'>,
-  providers: Pick<ProviderRegistry, 'targets'>,
   late: () => SessionParts
-): Accounts {
+): { accounts: Accounts; claudeCalls: CliCalls } {
   const changes = createStateSource<[accounts: AccountView[]]>()
   const register = createAccounts({
     store: profile.accounts,
@@ -53,5 +62,10 @@ export function composeAccounts(
     changed: changes.emit,
     log
   })
-  return { ...register, onChanged: changes.on }
+  accounts.bind(register)
+  return {
+    accounts: { ...register, onChanged: changes.on },
+    // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.
+    claudeCalls: accounts.calls(withStoredOverrides(claudeCalls, stored), FIRST_ACCOUNT.id)
+  }
 }

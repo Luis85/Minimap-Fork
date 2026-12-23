@@ -10,7 +10,7 @@ import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } fr
 import { claudePrintAuth } from './auth'
 import type { ClaudeTurnSettings } from './turn-settings'
 
-type Calls = Pick<CliCalls, 'start'>
+type Calls = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>
 /**
  * Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); sonst der Grund: `too-large` über
  * der Grenze des Turns (P6), jeder andere als `invalid-input`.

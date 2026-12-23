@@ -28,7 +28,9 @@ import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
 import { workContextMcpHost } from '../adapters/work-context-mcp/host'
+import { claudeAccounts } from '../adapters/claude-account'
 import { claudeCli } from '../adapters/claude-cli'
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
 import { foreignServers } from '../local-agent'
@@ -226,7 +228,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
+      const accounts = claudeAccounts()
+      const agents = accounts.calls(
+        createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches),
+        FIRST_ACCOUNT.id
+      )
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
       const findBinary = programFile(locate, 'antigravity')
       const gemini = geminiProvider(platform, watcher, {
@@ -241,6 +247,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
       return {
+        accounts,
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,

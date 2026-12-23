@@ -17,7 +17,8 @@ import { absolutePath } from '@src/shared/brands'
 import { terminalCall } from '@src/shared/claude/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
 import { cliCallsOn as callsOn } from '@tests/fakes/cli-calls'
-import { accountCalls, type AccountAccess } from '@src/main/cli-calls/account-calls'
+import { accountCalls } from '@src/main/adapters/claude-account'
+import type { AccountGate } from '@src/main/ports/agent-cli'
 import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
 import { CLAUDE_SAFE_MODE_PATHS } from '@src/shared/cli-calls/safe-mode'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
@@ -33,7 +34,7 @@ export interface Recorded {
 
 type Platform = Required<ClaudeProcess>
 
-let access: AccountAccess = { folder: '/home/nutzer/.claude', inherited: true }
+let access: ReturnType<AccountGate['accessOf']> = { folder: '/home/nutzer/.claude', inherited: true }
 /** Führt `run` in einem weiteren Konto aus (mehrere-konten/04), sonst gilt das erste. */
 export async function inAccount(folder: string, run: () => Promise<unknown>): Promise<void> {
   const first = access
@@ -44,7 +45,12 @@ export async function inAccount(folder: string, run: () => Promise<unknown>): Pr
     access = first
   }
 }
-const cliCallsOn: typeof callsOn = (...parts) => accountCalls(callsOn(...parts), () => access)
+const gate: AccountGate = { accessOf: () => access, admit: () => undefined }
+const cliCallsOn: typeof callsOn = (...parts) => {
+  // Hier zählt nur der Aufruf: Die Zugangsprüfung vor dem Start prüft `claude-account`.
+  const { checkStart: _check, ...calls } = accountCalls(callsOn(...parts), gate, 'konto')
+  return calls
+}
 const signal = () => new AbortController().signal
 const policy = {
   available: async () => true,

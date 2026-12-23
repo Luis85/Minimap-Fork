@@ -221,3 +221,36 @@ it('bietet ein weiteres Konto nicht zum Start an, solange seine Instanz kein Sta
   expect(accounts.list().find((account) => account.id === id)?.startable).toBe(false)
   expect(await registry.offer({ instanceId: id, kind: 'terminal' } as never)).toEqual({ reason: 'unknown-target' })
 })
+
+describe('Zugang vor dem Start (mehrere-konten/04)', () => {
+  it('bindet beim ersten Start und lehnt danach jedes andere Konto ab', async () => {
+    const { accounts, added } = setup()
+    const { id } = await added('Arbeit', work)
+    expect(accounts.admit(id, hash('a'))).toBeUndefined()
+    expect(accounts.accessOf(id)?.accountId).toBe(hash('a'))
+    expect(accounts.admit(id, hash('b'))).toBe('other-access')
+    expect(accounts.admit(id, undefined)).toBe('access-unknown')
+    expect(accounts.accessOf(id)?.accountId).toBe(hash('a'))
+  })
+
+  it('startet auch ohne genannte Kennung, bindet dann aber nicht', () => {
+    const { accounts, stored } = setup()
+    expect(accounts.admit('claude', undefined)).toBeUndefined()
+    expect(stored()).toBeUndefined()
+  })
+
+  it('ein doppeltes Konto startet nicht, schon beim ersten Start', async () => {
+    const { accounts, added } = setup()
+    const { id } = await added('Arbeit', work)
+    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
+    expect(accounts.admit(id, hash('a'))).toBe('account-duplicate')
+    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
+  })
+
+  it('auch wenn sich die Bindung nicht speichern lässt; ein unbekanntes Konto nie', () => {
+    const { accounts, log } = setup({ appData: failingAppData({ write: new Error('voll') }) })
+    expect(accounts.admit('claude', hash('a'))).toBeUndefined()
+    expect(log.warn).toHaveBeenCalled()
+    expect(accounts.admit('claude:weg', hash('a'))).toBe('account-missing')
+  })
+})

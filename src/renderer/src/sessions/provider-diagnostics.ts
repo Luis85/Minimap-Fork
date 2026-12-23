@@ -1,3 +1,4 @@
+import { isAccountStop } from '../../../shared/cli-calls/types'
 import { targets } from '../../../shared/provider-settings'
 import type { Messages } from '../../../shared/i18n'
 import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
@@ -45,6 +46,7 @@ export function failureHint(t: Messages, provider: string | undefined, reason: N
   // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
+  if (isAccountStop(reason)) return t.nativeChat.accountStops[reason]
   const claude = provider === targets.claudeChat.instanceId
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired

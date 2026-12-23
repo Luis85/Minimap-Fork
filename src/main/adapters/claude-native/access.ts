@@ -1,8 +1,9 @@
-import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import { accountId, type NativeReason } from '../../../shared/sessions/native-values'
 import { parsedJson } from '../../../shared/workflow/repo-config'
+import { claudeLogin } from '../../../shared/claude/login'
+import { claudeAccountId } from '../claude-account/account-id'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
 import { isCliCallRefusal, stopReasonOf, type CallValues } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
@@ -10,7 +11,7 @@ import type { ClaudeProcess } from '../../ports/claude-cli'
 import type { NativePrintResult } from './request'
 
 /** Proben und Anmeldung über den Startdienst (`claude.probe`, cli-aufrufe/03). */
-export type Probes = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'overrides'>>
+export type Probes = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'overrides' | 'admit'>>
 /** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
 
@@ -30,9 +31,7 @@ export async function probePrint(
 // Mit `--setting-sources ''` lädt Claude Code 2.1.353 keine CLAUDE.md, Skills, Plugins oder Hooks des Nutzers (Messung
 // in `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Proben und Anmeldung laufen mit `--safe-mode`,
 // wenn `cli-calls.json` ihn setzt (Q29); ihr Aufruf steht im Aufrufkatalog (`shared/cli-calls/claude-runs.ts`).
-const status = v.object({ loggedIn: v.boolean() })
 const subscription = v.object({
-  authMethod: v.literal('claude.ai'),
   apiProvider: v.literal('firstParty'),
   subscriptionType: v.picklist(['pro', 'max', 'team', 'enterprise']),
   email: v.pipe(v.string(), v.trim(), v.email()),
@@ -46,18 +45,13 @@ function unavailable(reason: NativeReason): NativeConnection {
   return { state: 'unavailable', subscription: false, reason }
 }
 function account(data: unknown, exitCode: number): NativeConnection {
-  const read = v.safeParse(status, data)
-  if (!read.success) return unavailable('invalid-result')
-  if (!read.output.loggedIn) return unavailable('signed-out')
-  if (exitCode !== 0) return unavailable('unavailable')
+  const { state } = claudeLogin(data, exitCode)
+  if (state === 'invalid') return unavailable('invalid-result')
+  if (state === 'unconfirmed') return unavailable(exitCode === 0 ? 'not-entitled' : 'unavailable')
+  if (state !== 'signed-in') return unavailable(state)
   const sub = v.safeParse(subscription, data)
   if (!sub.success) return unavailable('not-entitled')
-  const { email, orgId } = sub.output
-  // Kontowechsel erkennen, ohne die Adresse im Verlauf zu speichern.
-  const key = createHash('sha256')
-    .update(JSON.stringify([orgId, email.toLowerCase()]))
-    .digest('hex')
-  return { state: 'ready', subscription: true, accountId: v.parse(accountId, key) }
+  return { state: 'ready', subscription: true, accountId: v.parse(accountId, claudeAccountId(sub.output)) }
 }
 
 /** Auch bei geteilten Blöcken darf ein abgeschnittener JSON-Präfix keine Anmeldung bestätigen. */
@@ -88,4 +82,11 @@ export async function checkAccess(
   } catch {
     return unavailable('unavailable')
   }
+}
+
+/** Wie `checkAccess`, vor einem Start: Das Konto des Startdiensts muss zur Anmeldung passen (mehrere-konten/04, D4). */
+export async function checkStartAccess(...[print, ...rest]: Parameters<typeof checkAccess>): Promise<NativeConnection> {
+  const connection = await checkAccess(print, ...rest)
+  const stop = connection.state === 'ready' ? print?.admit?.(connection.accountId) : undefined
+  return stop ? unavailable(stop) : connection
 }

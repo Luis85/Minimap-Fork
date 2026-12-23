@@ -144,7 +144,8 @@ export function composeProviders(
     sessionPreferences,
     additionalProviders: configuredProviders,
     localServers,
-    promptText
+    promptText,
+    accounts
   }: ReturnType<AppParts['logged']>,
   profile: ProviderProfile,
   bindings: DirectBindings,
@@ -207,7 +208,8 @@ export function composeProviders(
           agentApi: agentApis?.claude,
           safeMode: claudeSafeMode,
           promptText,
-          stored
+          stored,
+          accounts
         })
       ),
     parts.accountQuotas?.(locate, stored)

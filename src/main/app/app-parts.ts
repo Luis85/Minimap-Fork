@@ -63,7 +63,7 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { AgentPrograms, ClaudeAccounts, CliCalls, LocateProgram } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
@@ -83,6 +83,8 @@ interface ClaudeTurnParts {
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
   stored?: StoredOverrides | undefined
+  /** Der Startdienst je Konto (mehrere-konten/04), aus `LoggedParts`. */
+  accounts?: ClaudeAccounts | undefined
 }
 
 export interface AppParts {
@@ -261,6 +263,8 @@ export interface AppParts {
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
 interface LoggedParts extends SystemHost {
+  /** Der Startdienst je Konto (mehrere-konten/04); `composeAccounts` verbindet ihn mit dem Register. */
+  accounts: ClaudeAccounts
   agentProvider: AgentProvider & { sessions: AgentSessions }
   additionalProviders?: readonly ProviderInstance[]
   sessionPreferences: SessionPreferences

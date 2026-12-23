@@ -191,6 +191,9 @@ export const cliCalls: CliCallMessages = {
       'value-invalid': 'Value invalid',
       'path-unsupported': 'Invocation unavailable',
       'account-missing': 'Account missing',
+      'account-duplicate': 'Duplicate account',
+      'other-access': 'Different access',
+      'access-unknown': 'Access not verifiable',
       unsaved: 'Not saved'
     },
     consequences: {

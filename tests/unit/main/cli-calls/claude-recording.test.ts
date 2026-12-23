@@ -11,7 +11,7 @@ import { expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { printArgs, printCall } from '@src/main/adapters/claude-native/request'
 import { createCliCalls } from '@src/main/cli-calls'
-import { accountCalls } from '@src/main/cli-calls/account-calls'
+import { accountCalls } from '@src/main/adapters/claude-account'
 import type { CallPlan } from '@src/shared/cli-calls/types'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { pipeOnly } from '@tests/fakes/cli-calls'
@@ -90,7 +90,9 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
       return { exitCode: 0, stderr: '' }
     })
   )
-  const calls = folder ? accountCalls(plain, () => ({ folder, inherited: false })) : plain
+  const calls = folder
+    ? accountCalls(plain, { accessOf: () => ({ folder, inherited: false }), admit: () => undefined }, 'konto')
+    : plain
   const { path, request } = printCall(start, item.resume ?? false, item.sealed, serversOf(item), {
     kind: 'stream-json',
     value: '<prompt>'

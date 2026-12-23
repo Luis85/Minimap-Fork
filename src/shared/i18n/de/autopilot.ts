@@ -143,6 +143,10 @@ export const autopilot = {
       'program-incompatible': 'Programm unpassend',
       'path-unsupported': 'Aufruf nicht verfügbar',
       'account-missing': 'Konto fehlt',
+      'account-duplicate': 'Konto doppelt',
+      'other-access': 'Anderer Zugang',
+      'access-unknown': 'Zugang nicht prüfbar',
+      'signed-out': 'Nicht angemeldet',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',

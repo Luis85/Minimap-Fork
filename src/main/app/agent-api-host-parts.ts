@@ -1,3 +1,4 @@
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
 import type { ClaudeProcess } from '../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
@@ -59,12 +60,13 @@ export function nativeClaudeOn(
   branches?: ReadBranches
 ): NonNullable<AppParts['native']['claude']> {
   return (owners, environment = noEndpointVariables, turns = {}) => {
-    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored } = turns
+    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, accounts } = turns
     const printing = withSessionTokensOf(
       withAgentEnvironment(platform, environment),
       sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
     )
-    const calls = createCliCalls(claudeAgentCli(printing), stored, branches)
+    const plain = createCliCalls(claudeAgentCli(printing), stored, branches)
+    const calls = accounts?.calls(plain, FIRST_ACCOUNT.id) ?? plain
     return nativeClaudeProvider(printing, undefined, files, owners, interactions, agentApi, safeMode, calls, promptText)
   }
 }

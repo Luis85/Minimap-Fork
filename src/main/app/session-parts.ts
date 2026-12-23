@@ -21,6 +21,7 @@ export function sessionParts(
     cli: {
       ...sessions.probes,
       listAgents: (...args) => sessions.listAgents(...args).then(previousValue),
+      ...(sessions.checkStart && { checkStart: sessions.checkStart }),
       startInBackground: (...args) => sessions.startInBackground(...args),
       resumeInBackground: (...args) => sessions.resumeInBackground(...args),
       stop: (...args) => sessions.stop(...args).then(previousValue),

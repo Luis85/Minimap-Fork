@@ -196,6 +196,9 @@ export const cliCalls = {
       'value-invalid': 'Wert ungültig',
       'path-unsupported': 'Aufruf nicht verfügbar',
       'account-missing': 'Konto fehlt',
+      'account-duplicate': 'Konto doppelt',
+      'other-access': 'Anderer Zugang',
+      'access-unknown': 'Zugang nicht prüfbar',
       unsaved: 'Nicht gespeichert'
     },
     /** Die Folge als Wort, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“, Q48: Wörter, keine Sätze). */

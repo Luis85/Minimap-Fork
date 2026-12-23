@@ -26,6 +26,7 @@ import { createSerially } from '../../shared/util/serially'
 import { parsedOr } from '../../shared/util/lenient'
 import type { AccountFolders } from '../ports/account-folders'
 import type { StoredFile } from '../ports/call-files'
+import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
 
 type Refusal = Refused<AccountReason>
@@ -190,6 +191,22 @@ export function createAccounts({
     return 'reason' in result ? result : { removed: true }
   }
 
+  /**
+   * Setzt die gehashte Kontokennung aus der Zugangsprüfung; `undefined` nimmt sie weg (abgemeldet). Was kein Hash ist,
+   * lehnt es ab: Eine E-Mail-Adresse darf nie in die Datei. Ohne Änderung schreibt es nichts.
+   */
+  function setAccountId(
+    id: string,
+    hash: string | undefined
+  ): { saved: true } | Refused<AccountReason | 'invalid-hash'> {
+    const accountId = parsedOr(accountHash, hash)
+    if (accountId !== hash) return { reason: 'invalid-hash' }
+    const known = current().find((account) => account.id === id)
+    if (known && known.accountId === accountId) return { saved: true }
+    const result = replace(id, ({ accountId: _old, ...account }) => ({ ...account, ...(accountId && { accountId }) }))
+    return 'reason' in result ? result : { saved: true }
+  }
+
   return {
     list,
     add: (input: NewAccount) => serially('add', () => addNow(input)),
@@ -201,18 +218,7 @@ export function createAccounts({
       )
     },
     remove,
-    /**
-     * Setzt die gehashte Kontokennung aus der Zugangsprüfung; `undefined` nimmt sie weg (abgemeldet). Was kein Hash ist,
-     * lehnt es ab: Eine E-Mail-Adresse darf nie in die Datei. Ohne Änderung schreibt es nichts.
-     */
-    setAccountId(id: string, hash: string | undefined): { saved: true } | Refused<AccountReason | 'invalid-hash'> {
-      const accountId = parsedOr(accountHash, hash)
-      if (accountId !== hash) return { reason: 'invalid-hash' }
-      const known = current().find((account) => account.id === id)
-      if (known && known.accountId === accountId) return { saved: true }
-      const result = replace(id, ({ accountId: _old, ...account }) => ({ ...account, ...(accountId && { accountId }) }))
-      return 'reason' in result ? result : { saved: true }
-    },
+    setAccountId,
     /**
      * Womit eine Instanz startet und liest (mehrere-konten/03, 04): ihr Konfigurationsordner und die hinterlegte
      * Kontokennung. `inherited`: das erste Konto; es bekommt kein `CLAUDE_CONFIG_DIR`, sondern erbt die Umgebung wie
@@ -224,6 +230,21 @@ export function createAccounts({
       if (!account) return undefined
       const { folder, accountId } = account
       return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
+    },
+    /**
+     * Ob ein Start mit dieser Kontokennung aus der Zugangsprüfung zum Konto passt (mehrere-konten/04, D4). Ohne
+     * hinterlegte Kennung bindet der erste Start; gehört sie schon einem früheren Konto, startet er nicht (Q18), auch
+     * wenn sich die Bindung nicht speichern ließ.
+     */
+    admit(id: string, accountId: string | undefined): AccountStop | undefined {
+      const accounts = current()
+      const account = accounts.find((item) => item.id === id)
+      if (!account) return 'account-missing'
+      if (account.accountId && !accountId) return 'access-unknown'
+      if (account.accountId && account.accountId !== accountId) return 'other-access'
+      if (!account.accountId && accountId) setAccountId(id, accountId)
+      const now = accounts.map((item) => (item === account && accountId ? { ...item, accountId } : item))
+      return duplicateOf(now, id, platform) ? 'account-duplicate' : undefined
     }
   }
 }

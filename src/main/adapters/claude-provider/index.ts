@@ -34,6 +34,7 @@ export function claudeProvider(
     sessions: {
       ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(calls, turnSettings) } : {}),
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
+      ...(cli.checkStart && { checkStart: cli.checkStart }),
       startInBackground: (...args) => cli.startInBackground(...args),
       resumeInBackground: (...args) => cli.resumeInBackground(...args),
       attach(attachId, cwd) {

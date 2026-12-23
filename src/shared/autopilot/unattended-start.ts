@@ -187,6 +187,7 @@ export type StartCause =
   | 'checkout-busy'
   | 'not-found'
   | 'too-large'
+  | 'signed-out'
   | CliCallStop
 
 export function startCause(
@@ -198,7 +199,7 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
-  if (failure === 'too-large') return 'too-large'
+  if (failure === 'too-large' || failure === 'signed-out') return failure
   if (isCliCallStop(failure)) return failure
   return launched ? 'not-found' : reason
 }

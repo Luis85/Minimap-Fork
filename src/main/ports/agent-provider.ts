@@ -82,6 +82,8 @@ export interface AgentSessions {
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
   /** `cwd`: der Ordner, in dem die PTY anhängt; Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
   attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
+  /** Die Zugangsprüfung vor einem Start über `attach` (mehrere-konten/04); siehe `CliCalls.checkStart`. */
+  checkStart?(path: string, cwd: string): Promise<Failure | undefined>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>
