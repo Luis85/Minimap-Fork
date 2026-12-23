@@ -8,12 +8,27 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import * as v from 'valibot'
 import { parseJson } from '../lib/ci-failures.mjs'
 import { countMutants, fingerprint, mutationQueue, nightSummary } from '../lib/mutation.mjs'
 
 const MINUTE = 60_000
 /** So lange darf eine Datei brauchen; danach gilt sie als zu langsam. */
 const FILE_LIMIT = 10 * MINUTE
+
+/** Der Stand aus dem Cache; ein unlesbarer gilt als leer, dann beginnt die Prüfung von vorn. */
+const State = v.fallback(
+  v.record(
+    v.string(),
+    v.object({
+      hash: v.string(),
+      killed: v.optional(v.number()),
+      survived: v.optional(v.number()),
+      failed: v.optional(v.string())
+    })
+  ),
+  {}
+)
 
 const root = resolve(import.meta.dirname, '..', '..')
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(`--${name}=`.length)
@@ -91,7 +106,7 @@ function runStryker(args, limit) {
 
 const files = git('ls-files', 'src/shared', 'src/main/ports')
 const tests = git('ls-files', 'tests/unit')
-const before = readJson(statePath) ?? {}
+const before = v.parse(State, readJson(statePath))
 // Gelöschte und umbenannte Dateien zählen nicht mehr.
 const state = Object.fromEntries(Object.entries(before).filter(([file]) => files.includes(file)))
 const hashOf = (one) => fingerprint([one.file, ...one.tests].map(text))
