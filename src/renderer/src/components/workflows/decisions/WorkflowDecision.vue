@@ -6,7 +6,8 @@ import {
   decisionFields,
   readDecision,
   readDecisionId,
-  revisionChoices
+  revisionChoices,
+  MAX_EVIDENCE
 } from '../../../../../shared/workflows/decision'
 import { useMessages } from '../../../composables/use-i18n'
 import { setting, exampleValue } from '../../../workflows/forms'
@@ -124,7 +125,7 @@ function submit() {
     </label>
     <label class="field"
       ><span class="caption">{{ labels.evidence }}</span
-      ><textarea data-decision="evidence" rows="3" v-model="evidence" required />
+      ><textarea data-decision="evidence" rows="3" v-model="evidence" :maxlength="MAX_EVIDENCE" required />
     </label>
     <button data-decision="submit" type="submit" class="button primary" :disabled="disabled">
       {{ buttonLabel }}

@@ -47,6 +47,16 @@ export const workflowMonitor = {
   },
   title: 'Run monitor',
   history: 'Runs',
+  metrics: {
+    title: 'Metrics',
+    step: 'Step',
+    work: 'Work (median)',
+    wait: 'Waiting (median)',
+    repeated: 'Repeated',
+    few: 'Too few runs',
+    export: 'Export without content',
+    runs: (count: number) => (count === 1 ? '1 run' : `${count} runs`)
+  },
   active: 'Active runs',
   start: 'Start run',
   workspace: 'Open in workspace',

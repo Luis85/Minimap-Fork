@@ -47,6 +47,16 @@ export const workflowMonitor = {
   },
   title: 'Laufmonitor',
   history: 'Läufe',
+  metrics: {
+    title: 'Kennzahlen',
+    step: 'Schritt',
+    work: 'Arbeit (Median)',
+    wait: 'Warten (Median)',
+    repeated: 'Wiederholt',
+    few: 'Zu wenige Läufe',
+    export: 'Ohne Inhalte exportieren',
+    runs: (count: number) => (count === 1 ? '1 Lauf' : `${count} Läufe`)
+  },
   active: 'Aktive Läufe',
   start: 'Lauf starten',
   workspace: 'Im Arbeitsbereich öffnen',

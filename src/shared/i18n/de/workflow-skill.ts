@@ -75,6 +75,8 @@ export const workflowSkill = {
   placeholder:
     'Ersetze Platzhalter in spitzen Klammern durch den passenden Befehl dieses Projekts. Findest du ihn nicht, frag den Nutzer.',
   script: 'Führe dieses Skript mit Node aus:',
+  row: (path: string, heading: string) =>
+    `Füge in ${path} unter ${heading} genau eine Tabellenzeile mit der Entscheidung an:`,
   file: (path: string) => `Schreibe die Datei ${path} mit diesem Inhalt:`,
   ticket: (path: string) => `Lege das Ticket ${path} mit diesem Inhalt an:`,
   messageUser: 'Teile dem Nutzer mit:',

@@ -12,8 +12,8 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
+import { controlEvent } from './control-event'
 import { createConsent, type Refusal as Problem } from './consent'
-import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
@@ -51,35 +51,6 @@ interface Parts {
   interceptors?: Interceptors | undefined
 }
 type Changed = { runId: string } | Problem
-
-function controlEvent(input: RunControl, revision: number): EngineEvent | undefined {
-  const address = { runId: input.runId, revision }
-  switch (input.kind) {
-    case 'compensate':
-      return { ...address, kind: 'compensate', targetId: input.targetId }
-    case 'fork':
-    case 'restart':
-    case 'intercept':
-      return undefined
-    case 'answer':
-      return {
-        ...address,
-        kind: 'answer',
-        invocationId: input.invocationId,
-        questionId: input.questionId,
-        answer: input.answer
-      }
-    case 'reconcile':
-      return { ...address, kind: 'reconcile', invocationId: input.invocationId, outcome: input.outcome }
-    case 'retry':
-      return { ...address, kind: 'retry', invocationId: input.invocationId, safeToRepeat: true }
-    case 'pause':
-    case 'resume':
-    case 'stop':
-    case 'cancel':
-      return { ...address, kind: input.kind }
-  }
-}
 
 /** Ohne Quelle, Vorkommnis und Prüfung (Plätze in `runs.start`). */
 const none = [undefined, undefined, undefined] as const

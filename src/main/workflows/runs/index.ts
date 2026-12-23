@@ -1,6 +1,6 @@
 import { caller, inheritedEnd, openCalls } from './family'
 import { testGraph } from './service-test'
-import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
+import { decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   startWorkflow,
@@ -47,12 +47,12 @@ export interface RunGate {
   limits?: Partial<EngineLimits> | undefined
 }
 
-/** Nur die belegte Auswahl und die geprüfte Ziel-ID, nie den Freitext übernehmen. */
+/** Die belegte Auswahl, die geprüfte Ziel-ID und der Grund; Geheimnisse darin weist die Ablage ab (workflows/65). */
 function resolution(
   origin: Origin,
   prior: WorkflowCheckpoint[],
   step: Step
-): Pick<WorkflowCheckpoint, 'decision' | 'targetId'> {
+): Pick<WorkflowCheckpoint, 'decision' | 'targetId' | 'evidence'> {
   if (step.kind === 'revise' || step.kind === 'compensate') return { targetId: step.targetId }
   if (step.kind !== 'answer') return {}
   const pending = prior.at(-1)?.state.pending.find((p) => p.invocationId === step.invocationId)
@@ -67,8 +67,9 @@ function resolution(
   const run = { ...origin, runId: step.runId, checkpoints: prior }
   const result = readDecision(run, node, step.questionId, step.answer)
   if (!result) return {}
-  if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId }
-  return { decision: result.kind === 'complete' ? 'accept' : 'reject' }
+  const evidence = decisionEvidence(step.answer)
+  if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId, evidence }
+  return { decision: result.kind === 'complete' ? 'accept' : 'reject', evidence }
 }
 function record(
   origin: Origin,
@@ -80,7 +81,6 @@ function record(
 ): Change {
   if ('reason' in transition) return transition
   const { state, commands } = transition
-  // Freitext einer Antwort geht nur an den Empfänger. Im Journal reicht die Zuordnung.
   const checkpoint: WorkflowCheckpoint = {
     sequence: prior.length + 1,
     at,

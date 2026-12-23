@@ -70,6 +70,7 @@ export const workflowSkill: typeof de = {
   placeholder:
     'Replace placeholders in angle brackets with the matching command of this project. If you cannot find it, ask the user.',
   script: 'Run this script with Node:',
+  row: (path, heading) => `In ${path}, add exactly one table row with the decision under ${heading}:`,
   file: (path) => `Write the file ${path} with this content:`,
   ticket: (path) => `Create the ticket ${path} with this content:`,
   messageUser: 'Tell the user:',
