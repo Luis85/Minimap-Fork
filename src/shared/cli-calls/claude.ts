@@ -108,7 +108,7 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen des Nutzers hält --setting-sources fern,
     // die Werkzeuge --tools und die Prüfung beim init.
     flag('--restricted', {
-      ...policy('restricted', false),
+      ...policy('restricted', 'more-tools'),
       dropWith: { entry: 'permission-mode', value: 'bypassPermissions' }
     }),
     flag('-p', { ...protocol('print'), help: '--print' }),
@@ -134,7 +134,7 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     // Zeile auf stdin (`serversRequest`). Ohne den Schalter in `--help` bleibt die Fähigkeit aus, die CLI gilt weiter
     // (`interactions` in `adapters/claude-native/protocol.ts`), darum nicht in der Pflichtliste.
     flag('--allowedTools', { ...fixedOr(sealed, 'allowed-tools', absent), help: false }),
-    flag('--no-chrome', policy('no-chrome', false)),
+    flag('--no-chrome', policy('no-chrome', 'uses-chrome')),
     flag('--settings', { ...protocol('settings'), gathers: 'settings-key' }),
     flag('--model', call('model')),
     flag('--effort', call('effort')),

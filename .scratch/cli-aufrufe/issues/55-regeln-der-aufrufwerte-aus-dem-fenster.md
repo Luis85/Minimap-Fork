@@ -29,3 +29,5 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
+
+2026-12-23, Nutzerentscheidung: Auch `--restricted` („mehr Werkzeuge“) und `--no-chrome` („nutzt Chrome“) zeigen beim Entfernen die Folge.

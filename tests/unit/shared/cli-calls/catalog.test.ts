@@ -41,6 +41,8 @@ it.each<[string, string, CallValue | undefined, string | undefined]>([
   ['claude.chat', 'disable-all-hooks', { value: 'false' }, 'hooks-run'],
   ['claude.chat', 'disable-all-hooks', 'absent', 'hooks-run'],
   ['codex.chat', 'config.windows.sandbox', 'absent', 'other-sandbox'],
+  ['claude.chat', 'restricted', 'absent', 'more-tools'],
+  ['claude.chat', 'no-chrome', 'absent', 'uses-chrome'],
   ['claude.chat', 'safe-mode', 'present', undefined],
   // Protokoll: nie einstellbar, also ohne Folge (Q47).
   ['claude.chat', 'strict-mcp-config', 'absent', undefined]

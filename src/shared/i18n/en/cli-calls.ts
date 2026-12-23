@@ -196,7 +196,9 @@ export const cliCalls: CliCallMessages = {
       'reads-hooks': 'reads hooks',
       'own-servers': 'own MCP servers',
       'hooks-run': 'hooks run',
-      'other-sandbox': 'other sandbox'
+      'other-sandbox': 'other sandbox',
+      'more-tools': 'more tools',
+      'uses-chrome': 'uses Chrome'
     }
   },
   loosens: {

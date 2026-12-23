@@ -203,7 +203,9 @@ export const cliCalls = {
       'reads-hooks': 'liest Hooks',
       'own-servers': 'eigene MCP-Server',
       'hooks-run': 'Hooks laufen',
-      'other-sandbox': 'andere Sandbox'
+      'other-sandbox': 'andere Sandbox',
+      'more-tools': 'mehr Werkzeuge',
+      'uses-chrome': 'nutzt Chrome'
     }
   },
   // Die Folge einer Abweichung, die ein Profil lockert (cli-aufrufe/29, `PROFILE_CONSEQUENCES`).
