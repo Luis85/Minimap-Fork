@@ -71,11 +71,11 @@ Wer ein unbekanntes Projekt klont, lässt sich von seinem Agenten ein Systemkont
 
 ## Tickets
 
--
+- agent-driven-interactions/69: Layout des Systemkontexts als Clickdummy
 
 ## Änderungen
 
--
+- Clickdummy `agent-driven-interactions/systemkontext` und Plan `specs/diagramme-ohne-app.md`; noch kein Code unter `src/`
 
 ## Prüfung
 
@@ -91,7 +91,7 @@ Wer ein unbekanntes Projekt klont, lässt sich von seinem Agenten ein Systemkont
 
 ## Offen
 
--
+- Layout annehmen, danach CLI, PNG, Quellenregel und Skill schneiden
 
 ## Kommentare
 
