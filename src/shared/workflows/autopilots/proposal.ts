@@ -14,7 +14,9 @@ const eventTrigger = v.pipe(
   v.check((trigger) => trigger.kind === 'event')
 ) as v.GenericSchema<unknown, EventTrigger>
 
-export const proposalFields = {
+/** Ein Vorschlag im Fenster; `proposer` ist der Name, unter dem Minimap den Agenten kennt. */
+export const proposalSchema = v.strictObject({
+  proposer: text,
   id: text,
   /** Steigt mit jeder Änderung des Agenten: Verworfen wird nur, was der Mensch sah. */
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
@@ -22,7 +24,5 @@ export const proposalFields = {
   source: v.strictObject({ kind: v.picklist(['template', 'workflow']), id: text }),
   trigger: eventTrigger,
   parallel: parallelRuns
-}
-/** Ein Vorschlag im Fenster; `proposer` ist der Name, unter dem Minimap den Agenten kennt. */
-export const proposalSchema = v.strictObject({ ...proposalFields, proposer: text })
+})
 export type AutopilotProposal = v.InferOutput<typeof proposalSchema>

@@ -26,9 +26,9 @@ import { valuesBefore } from '../triggers/event-inputs'
 
 type Library = Pick<ReturnType<typeof createWorkflowLibrary>, 'list' | 'version'>
 type Refusal = Refused<ProposalReason>
-export type Checked = Pick<AutopilotProposal, 'name' | 'source' | 'trigger'>
+type Checked = Pick<AutopilotProposal, 'name' | 'source' | 'trigger'>
 
-export interface CheckParts {
+interface CheckParts {
   readonly library: Library
   readonly templates: readonly AutopilotTemplate[]
   readonly agents: readonly StartableAgent[]

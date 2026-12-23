@@ -10,7 +10,7 @@ import type { Connection } from '@src/main/ports/connection'
 import { createRunMonitor, createWorkflowLibrary } from '@src/main/workflows'
 import { agentIdSchema, clientIdSchema, holderKey, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { absolutePath } from '@src/shared/brands'
 import { autopilotProposals as contract } from '@src/shared/contract/autopilot-proposals'
 import type { CoreEventName } from '@src/shared/contract/events'
 import { de } from '@src/shared/i18n/de'
@@ -43,7 +43,7 @@ export function proposalHarness({
   templates = [template],
   off = [] as string[],
   names = { 'client:codex': 'Codex', 'client:gemini': 'Gemini', 'agent:minimap': 'Minimap' } as Record<string, string>,
-  unattended = () => true
+  unattended = (): boolean => true
 } = {}) {
   const { workflows } = workflowStores()
   const files = memoryFiles({})

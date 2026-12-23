@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AUTOPILOT_REASONS } from '@src/shared/agent-api/operations/propose-an-autopilot'
 
-const operations = AGENT_OPERATIONS.filter(({ id }) => id.startsWith('autopilots.'))
+const operations = AGENT_OPERATIONS.filter(({ useCase }) => useCase === 'propose-an-autopilot')
 
 it('hat genau diese Operationen, Stufen und Eingaben', () => {
   // Bewusst wörtlich: Eine Operation zum Einschalten, Ausschalten oder Veröffentlichen darf hier nie dazukommen.

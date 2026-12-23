@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApi, nobodyCalls } from '@src/main/app/agent-api-parts'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
-import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
@@ -68,7 +67,15 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(admit()).toMatchObject({ server: 'minimap' })
     expect(endpoint.monitor().servers.minimap).toMatchObject({
       mounted: true,
-      tools: AGENT_OPERATIONS.map(({ id }) => id.replace('.', '_'))
+      tools: [
+        'view_windows',
+        'view_show',
+        'view_capture',
+        'autopilots_events',
+        'autopilots_list',
+        'autopilots_propose',
+        'autopilots_withdraw'
+      ]
     })
   })
 

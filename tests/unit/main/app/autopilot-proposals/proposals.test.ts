@@ -4,7 +4,7 @@ import { autopilotProposals as contract } from '@src/shared/contract/autopilot-p
 import { buildDefinition } from '@src/shared/workflows/autopilots/form'
 import { MOST_PROPOSALS } from '@src/shared/workflows/autopilots/limits'
 import { workflow } from '@tests/support/autopilot-world'
-import { codex, elsewhere, gemini, onMoved, ours, proposalHarness, template } from './proposal-harness'
+import { codex, elsewhere, gemini, onMoved, ours, proposalHarness, template } from './harness'
 
 const own = { name: 'Abnahme', template: 'pruefen' }
 const moved = { ticket: 'a.md', from: 'todo', to: 'done' }

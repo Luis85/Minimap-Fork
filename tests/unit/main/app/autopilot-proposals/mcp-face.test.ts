@@ -5,7 +5,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { nodeMcpHttpHost } from '@src/main/adapters/mcp-http/http-host'
 import { minimapMcpServer } from '@src/main/agent-api'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
-import { codex, proposalHarness } from './proposal-harness'
+import { codex, proposalHarness } from './harness'
 
 const closing: { close(): Promise<void> }[] = []
 afterEach(async () => {

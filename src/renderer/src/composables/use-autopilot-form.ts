@@ -36,18 +36,33 @@ export interface AutopilotSubject {
 const TEMPLATE = 'template '
 const FIRST: Trigger = { kind: 'event', event: 'ticket.moved' }
 
-export function useAutopilotForm({ autopilot, template, proposal: proposed }: AutopilotSubject) {
+/** Womit der Dialog öffnet: der Autopilot, sonst der Vorschlag, sonst die Vorlage. */
+function opening({ autopilot, template, proposal }: AutopilotSubject) {
+  const own = template && { name: template.name, trigger: triggerOf(template.definition) }
+  const shown = autopilot
+    ? { name: autopilot.entry.name, trigger: autopilot.trigger, parallel: autopilot.activation?.parallel }
+    : { ...own, ...proposal }
+  const workflow = proposal?.source.kind === 'workflow' ? proposal.source.id : ''
+  return {
+    name: shown.name ?? '',
+    trigger: shown.trigger ?? FIRST,
+    parallel: shown.parallel ?? 1,
+    source: autopilot?.id ?? (template ? TEMPLATE : workflow)
+  }
+}
+
+export function useAutopilotForm(subject: AutopilotSubject) {
+  const { autopilot, template, proposal: proposed } = subject
+  const start = opening(subject)
   const store = useWorkflowAutopilotsStore()
   const library = useWorkflowsStore()
   const id = ref(autopilot?.id)
   const existing = computed(() => store.rows.find((row) => row.id === id.value))
-  const name = ref(autopilot?.entry.name ?? proposed?.name ?? template?.name ?? '')
-  const trigger = shallowRef<Trigger>(
-    autopilot?.trigger ?? proposed?.trigger ?? (template && triggerOf(template.definition)) ?? FIRST
-  )
+  const name = ref(start.name)
+  const trigger = shallowRef<Trigger>(start.trigger)
   const chosen = ref('')
   /** Ein leeres Zahlenfeld gibt `''`. */
-  const parallel = ref<number | ''>(autopilot?.activation?.parallel ?? proposed?.parallel ?? 1)
+  const parallel = ref<number | ''>(start.parallel)
   const source = shallowRef<WorkflowDefinition>()
   const rights = shallowRef<readonly ShownRight[]>([])
   const problem = shallowRef<SetupProblem>()
@@ -147,8 +162,7 @@ export function useAutopilotForm({ autopilot, template, proposal: proposed }: Au
     return existing.value ? take(await store.remove(existing.value)) : false
   }
 
-  const workflow = proposed?.source.kind === 'workflow' ? proposed.source.id : ''
-  void choose(autopilot?.id ?? (template ? TEMPLATE : workflow))
+  void choose(start.source)
 
   return {
     proposal,
