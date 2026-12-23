@@ -5,7 +5,10 @@ import type { Session } from '../../shared/session'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
 import type { WindowRegistry } from '../ports/window-registry'
-import { createAccounts, type Accounts, type ProviderRegistry } from '../providers'
+import { createStateSource } from '../page/state-source'
+import type { AccountView } from '../../shared/accounts/account'
+import type { Accounts } from '../ipc/routes/accounts'
+import { createAccounts, type ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { AppParts } from './app-parts'
 
@@ -39,13 +42,16 @@ export function composeAccounts(
   providers: Pick<ProviderRegistry, 'targets'>,
   late: () => SessionParts
 ): Accounts {
-  return createAccounts({
+  const changes = createStateSource<[accounts: AccountView[]]>()
+  const register = createAccounts({
     store: profile.accounts,
     folders: accountFolders,
     firstFolder: () => platform.claudeDir(),
     platform: pathPlatformFor(platform.id),
     running: (id) => runningSessions(id, late()),
     hasTarget: (id) => providers.targets().some(({ instanceId }) => instanceId === id),
+    changed: changes.emit,
     log
   })
+  return { ...register, onChanged: changes.on }
 }

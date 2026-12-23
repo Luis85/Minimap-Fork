@@ -39,29 +39,34 @@ const knowsFolder = ({ file, text }: { file: string; text: string }) =>
 
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
 
-/** Was die Datei über das Lesen hinaus kann, je Name; `open` mit einem anderen Modus als `'r'` heißt `open(…)`. */
+const IMPORT = /import\s+(?!type\b)([^'";]*?)\s+from\s+['"]([^'"]+)['"]/g
+const isFs = (source: string) => /^(node:)?fs(\/promises)?$/.test(source)
+/** Ob ein eingeführter Name mehr kann als lesen; andere Pakete als `node:fs` und das Agent SDK zählen nicht. */
+function writesFrom(source: string, name: string): boolean {
+  if (isFs(source)) return !reading.has(name)
+  return source === '@anthropic-ai/claude-agent-sdk' && /^(rename|archive|unarchive|delete|tag|fork)/.test(name)
+}
+/** Die Namen eines Imports; das ganze Modul (`* as fs`) lässt sich nicht prüfen und steht als ein Name da. */
+const namesOf = (names: string) =>
+  names
+    .replace(/^\{|\}$/g, '')
+    .split(',')
+    .map((part) => (part.trim().startsWith('*') ? part.trim() : (part.trim().split(/\s+as\s+/)[0] ?? '')))
+    .filter((name) => name && !name.startsWith('type '))
+/** Jedes `open(…)` aus `node:fs` mit einem anderen Modus als `'r'`. */
+const otherOpens = (text: string) =>
+  [...text.matchAll(/\bopen\([^()]*(?:\([^()]*\)[^()]*)*,\s*([^,()]+)\)/g)]
+    .filter(([, mode = '']) => !/^['"]r['"]$/.test(mode.trim()))
+    .map(([call]) => call)
+
+/** Was die Datei über das Lesen hinaus kann, je Name. */
 function writes(text: string): string[] {
   const plain = code(text)
-  const found = new Set<string>()
-  for (const [, names = '', source = ''] of plain.matchAll(
-    /import\s+(?!type\b)([^'";]*?)\s+from\s+['"]([^'"]+)['"]/g
-  )) {
-    const fs = /^(node:)?fs(\/promises)?$/.test(source)
-    if (!fs && source !== '@anthropic-ai/claude-agent-sdk') continue
-    const list = /^\{([\s\S]*)\}$/.exec(names)?.[1]
-    // Das ganze Modul (`import * as fs`) lässt sich nicht prüfen.
-    if (list === undefined) found.add(names)
-    for (const part of (list ?? '').split(',')) {
-      const name = part.trim().split(/\s+as\s+/)[0] ?? ''
-      if (!name || name.startsWith('type ')) continue
-      if (fs ? !reading.has(name) : /^(rename|archive|delete|tag|fork|unarchive)/.test(name)) found.add(name)
-    }
-  }
-  if (/import\(\s*['"](node:)?fs|require\(\s*['"](node:)?fs/.test(plain)) found.add('import(fs)')
-  if (/from\s+['"](?:node:)?fs(?:\/promises)?['"]/.test(plain))
-    for (const [call, mode] of plain.matchAll(/\bopen\([^()]*(?:\([^()]*\)[^()]*)*,\s*([^,()]+)\)/g))
-      if (!/^['"]r['"]$/.test((mode ?? '').trim())) found.add(call)
-  return [...found].sort()
+  const imports = [...plain.matchAll(IMPORT)].map(([, names = '', source = '']) => ({ names, source }))
+  const found = imports.flatMap(({ names, source }) => namesOf(names).filter((name) => writesFrom(source, name)))
+  if (/(?:import|require)\(\s*['"](?:node:)?fs/.test(plain)) found.push('import(fs)')
+  if (imports.some(({ source }) => isFs(source))) found.push(...otherOpens(plain))
+  return [...new Set(found)].sort()
 }
 
 const CREDENTIALS = /\.credentials\.json|Claude Code-credentials|find-generic-password|['"`/]auth\.json/

@@ -2,7 +2,9 @@ import { expect, it, vi } from 'vitest'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { routeAccounts } from '@src/main/ipc/routes/accounts'
 import { APP_FILES } from '@src/main/ports/app-data'
+import { createStateSource } from '@src/main/page/state-source'
 import { createAccounts } from '@src/main/providers'
+import type { AccountView } from '@src/shared/accounts/account'
 import { accounts as contract } from '@src/shared/contract/accounts'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryAccountFolders } from '@tests/fakes/account-folders'
@@ -12,15 +14,18 @@ import { routeHarness } from '@tests/support/route-harness'
 const hash = 'f'.repeat(64)
 
 it('listet, trägt ein, benennt um und entfernt; jede Änderung geht als ganze Liste ohne Kennung an alle Seiten', async () => {
-  const accounts = createAccounts({
+  const changes = createStateSource<[AccountView[]]>()
+  const register = createAccounts({
     store: storedFile(memoryAppData().appData, APP_FILES.accounts),
     folders: memoryAccountFolders(['/k/arbeit']).folders,
     firstFolder: () => '/k/.claude',
     platform: 'posix',
     running: async () => 0,
     hasTarget: () => true,
+    changed: changes.emit,
     log: { info: vi.fn(), warn: vi.fn() }
   })
+  const accounts = { ...register, onChanged: changes.on }
   const page = fakePage(1)
   const other = fakePage(2)
   const harness = routeHarness((router) => routeAccounts(router, accounts, { pages: () => [page, other] }))

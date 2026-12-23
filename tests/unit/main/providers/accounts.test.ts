@@ -17,6 +17,7 @@ function setup(
   const { appData, ...parts } = options
   const memory = memoryAppData()
   const log = { info: vi.fn(), warn: vi.fn() }
+  const changed = vi.fn()
   const disk = memoryAccountFolders([home, work, '/home/a/.claude-kunde'], {
     links: { '/link/arbeit': work },
     other: ['/home/a/datei']
@@ -28,6 +29,7 @@ function setup(
     platform: 'posix',
     running: async () => 0,
     hasTarget: (id) => id === 'claude',
+    changed,
     log,
     ...parts
   })
@@ -39,7 +41,7 @@ function setup(
     return result.account
   }
   const stored = () => memory.files.get(APP_FILES.accounts) as { accounts: Record<string, unknown>[] } | undefined
-  return { accounts, add, added, stored, created: disk.created, log }
+  return { accounts, add, added, stored, created: disk.created, changed, log }
 }
 
 describe('Konten auflisten', () => {
@@ -72,9 +74,7 @@ describe('Konten auflisten', () => {
 
 describe('Konto eintragen', () => {
   it('speichert nur Kennung, Anbieter, Name und Ordner und vergibt eine eigene gültige Instanz-ID', async () => {
-    const { accounts, added, stored } = setup()
-    const seen = vi.fn()
-    accounts.onChanged(seen)
+    const { accounts, added, stored, changed } = setup()
     const account = await added('  Arbeit ', work)
     expect(account).toMatchObject({ name: 'Arbeit', folder: work, first: false })
     expect(v.is(instanceId, account.id)).toBe(true)
@@ -83,7 +83,7 @@ describe('Konto eintragen', () => {
       ['folder', 'id', 'name', 'provider'],
       ['folder', 'id', 'name', 'provider']
     ])
-    expect(seen).toHaveBeenCalledWith(accounts.list())
+    expect(changed).toHaveBeenCalledWith(accounts.list())
     const other = await added('Kunde', '/home/a/.claude-kunde')
     expect(other.id).not.toBe(account.id)
   })
@@ -204,12 +204,11 @@ describe('Gehashte Kontokennung', () => {
   })
 
   it('schreibt eine gleiche Kennung nicht noch einmal', () => {
-    const { accounts } = setup()
+    const { accounts, changed } = setup()
     accounts.setAccountId('claude', hash('c'))
-    const seen = vi.fn()
-    accounts.onChanged(seen)
+    changed.mockClear()
     expect(accounts.setAccountId('claude', hash('c'))).toEqual({ saved: true })
-    expect(seen).not.toHaveBeenCalled()
+    expect(changed).not.toHaveBeenCalled()
   })
 })
 

@@ -24,7 +24,6 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { instanceId } from '../../shared/sessions/provider-target'
 import { createSerially } from '../../shared/util/serially'
 import { parsedOr } from '../../shared/util/lenient'
-import { createStateSource } from '../page/state-source'
 import type { AccountFolders } from '../ports/account-folders'
 import type { StoredFile } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
@@ -46,13 +45,23 @@ interface AccountParts {
   running(id: string): Promise<number | undefined>
   /** Ob das Register der Anbieter für die Instanz ein Startziel hat. */
   hasTarget(id: string): boolean
+  /** Nach jeder gespeicherten Änderung die ganze Liste. */
+  changed(accounts: AccountView[]): void
   log: Pick<Logger, 'info' | 'warn'>
 }
 
 const refused = (reason: AccountReason): Refusal => ({ reason })
 
-export function createAccounts({ store, folders, firstFolder, platform, running, hasTarget, log }: AccountParts) {
-  const changes = createStateSource<[accounts: AccountView[]]>()
+export function createAccounts({
+  store,
+  folders,
+  firstFolder,
+  platform,
+  running,
+  hasTarget,
+  changed,
+  log
+}: AccountParts) {
   // Zwei gleichzeitige „Eintragen“ prüften sonst beide gegen den Stand davor.
   const serially = createSerially()
   let cached: { content: unknown } | undefined
@@ -109,7 +118,7 @@ export function createAccounts({ store, folders, firstFolder, platform, running,
       return result
     }
     cached = undefined
-    changes.emit(list())
+    changed(list())
     return { account: view(result.account, result.accounts) }
   }
 
@@ -215,8 +224,7 @@ export function createAccounts({ store, folders, firstFolder, platform, running,
       if (!account) return undefined
       const { folder, accountId } = account
       return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
-    },
-    onChanged: changes.on
+    }
   }
 }
-export type Accounts = ReturnType<typeof createAccounts>
+export type AccountRegister = ReturnType<typeof createAccounts>
