@@ -123,12 +123,14 @@ export interface UnixFlavor {
  * oder ist die Auflösung noch nicht da, geht es wie bisher über die Shell.
  * Nennt ein Start ein gewähltes Programm (`program`, cli-aufrufe/48), läuft genau
  * dieses direkt mit den Variablen der Login-Shell, auch neben einem Alias.
+ * `exists`: ob es die gemerkte Datei noch gibt.
  */
 export function createUnixPlatform(
   flavor: UnixFlavor,
   shell: LoginShell = (command, options) => runInLoginShell(flavor.shell, command, options),
   direct: DirectRun = runDirect,
-  shellHost: ShellHost = systemShellHost
+  shellHost: ShellHost = systemShellHost,
+  exists: (file: string) => boolean = isFile
 ): HostPlatform {
   let pending: Promise<ClaudeRuntime> | undefined
   /** Die letzte fertige Auflösung, für das Terminal, das nicht warten kann. */
@@ -150,6 +152,19 @@ export function createUnixPlatform(
 
   const runtime = (): Promise<ClaudeRuntime> => pending ?? resolveAfresh()
 
+  /**
+   * Die Auflösung für die Programmsuche: Ein gemerktes Fehlen oder eine verschwundene Datei gilt nicht mehr, dann
+   * fragt sie die Shell neu, für Aufrufer zugleich einmal. Starts nehmen das Gemerkte (`runtime`).
+   */
+  async function located(): Promise<ClaudeRuntime> {
+    const remembered = resolved
+    const run = runtime()
+    const found = await run
+    const outdated = found.kind === 'missing' || (found.kind === 'direct' && !exists(found.file))
+    if (found !== remembered || !outdated) return found
+    return pending === run ? resolveAfresh() : runtime()
+  }
+
   /** Was ein Start ausführt: das gewählte Programm, sonst die Auflösung; `undefined`, wenn sie scheitert. */
   async function launchOf(program: string | undefined): Promise<ClaudeRuntime | undefined> {
     const found = await runtime().catch(() => undefined)
@@ -159,7 +174,7 @@ export function createUnixPlatform(
   return {
     id: flavor.id,
     async locateClaude({ fresh = false } = {}) {
-      const found = await (fresh ? resolveAfresh() : runtime())
+      const found = await (fresh ? resolveAfresh() : located())
       if (found.kind === 'direct') return { file: found.file }
       return found.kind === 'shell' ? { file: 'claude', shell: found.reason } : undefined
     },

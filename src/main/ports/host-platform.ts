@@ -50,7 +50,7 @@ export interface HostPlatform extends ClaudeProcess {
   readonly id: PlatformId
   /**
    * Wo Claude Code liegt (ADR 0007), nur für die Programmsuche `AgentPrograms` (cli-aufrufe/07): das Gemerkte, mit
-   * `fresh` neu gesucht (Start der App, „Erneut prüfen“). Einen gewählten Pfad kennt die Plattform nicht; ein Start
+   * `fresh` neu gesucht (Start der App, „Erneut prüfen“). Ein gemerktes Fehlen oder eine verschwundene Datei gilt nicht. Einen gewählten Pfad kennt die Plattform nicht; ein Start
    * nennt ihn als `program` (cli-aufrufe/48). `undefined`: nicht gefunden.
    */
   locateClaude(search?: ProgramSearch): Promise<FoundProgram | undefined>
