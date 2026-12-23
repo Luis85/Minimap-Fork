@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-feature-diagramme-ohne-app-a6ac384"
-title: "Systemkontext-Diagramm ohne laufende App"
+title: "Diagramme ohne laufende App, als Kern-Erweiterung"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -57,11 +57,11 @@ github:
   synced_at: "2026-12-23T17:11:30.134Z"
 ---
 
-# Systemkontext-Diagramm ohne laufende App
+# Diagramme ohne laufende App, als Kern-Erweiterung
 
 `pr-feature-diagramme-ohne-app-a6ac384` · [#342](https://github.com/MichaelKayos/Minimap/pull/342) · Stufe: in-development
 
-# Systemkontext-Diagramm ohne laufende App
+# Diagramme ohne laufende App, als Kern-Erweiterung
 
 `pr-feature-diagramme-ohne-app-a6ac384` · noch nicht auf GitHub · Stufe: in-development
 
@@ -74,13 +74,16 @@ Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern 
 - agent-driven-interactions/69: Layout des Systemkontexts als Clickdummy
 - agent-driven-interactions/70: Erweiterbare Diagrammtypen und Bilder ohne App
 - agent-driven-interactions/71: Kommandos und Skill für die Story
+- agent-driven-interactions/74: Diagramme als Kern-Erweiterung
 
 ## Änderungen
 
 - `src/shared/diagrams/`: Diagrammdatei, Typen `c4` (sieben Sichten auf ein Modell) und `mermaid`, Bild mit Fokus, Story-Seite. Ein neuer Typ ist eine Datei und eine Zeile.
+- Neues Layout für Container, Komponenten, Code, Landschaft und Deployment: Zeilen nach Rang, verschachtelte Grenzen, Linien ohne Überdeckung; größere Schrift, Farben aus den Tokens
+- Kern-Erweiterung `diagrams`: Dateien auf `.diagrams.json` zeigen im Feld ihre Story, Belege öffnen ihre Stelle; abschaltbar
 - `scripts/diagrams/` und Skill `explain-system` mit eingechecktem Bündel: `types`, `docs`, `check`, `render`, `story`
 - Belege im C4-Modell dürfen überall im Projekt liegen, nicht nur unter `src/`; das gilt auch für den Baustein `architecture` in der App.
-- Beispielstory `docs/diagramme/minimap.json`, Rezept `docs/howto/neuer-diagrammtyp.md`
+- Beispielstory `docs/diagramme/minimap.diagrams.json`, Rezept `docs/howto/neuer-diagrammtyp.md`
 
 ## Prüfung
 
@@ -92,7 +95,8 @@ Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern 
 
 ## Von Hand prüfen
 
-- `node .claude/skills/explain-system/diagrams.mjs story docs/diagramme/minimap.json --out dist/diagramme`, dann `dist/diagramme/index.html` öffnen
+- `node .claude/skills/explain-system/diagrams.mjs story docs/diagramme/minimap.diagrams.json --out dist/diagramme`, dann `dist/diagramme/index.html` öffnen
+- In der App `docs/diagramme/minimap.diagrams.json` öffnen, blättern, unter „Belege“ eine Stelle öffnen
 
 ## Offen
 

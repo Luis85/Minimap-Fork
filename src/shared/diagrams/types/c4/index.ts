@@ -37,7 +37,7 @@ function opened(model: C4Model): OpenDiagram | undefined {
     hints: c4Findings(model, c4Evidence(model, undefined))
       .filter(({ kind }) => kind !== 'unchecked_path')
       .map(({ kind, target }) => ({ rule: kind, target })),
-    sources: model.elements.map(({ id, source }) => ({ id, source })),
+    sources: model.elements.map(({ id, label, source }) => ({ id, label, source })),
     partsOf(viewId) {
       const shown = resolveC4View(model, viewId)
       return shown ? partsOf(shown) : []

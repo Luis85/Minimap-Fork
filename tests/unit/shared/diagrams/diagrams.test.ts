@@ -133,17 +133,28 @@ describe('Typ c4', () => {
 
 describe('Fokus', () => {
   const document = read(fileWith({ type: 'c4', ...DIAGRAM_TYPES[0]?.example }))
-  const faint = (svg: string) => [...svg.matchAll(/<g opacity="[^"]+"><title>([^·<]+) ·/g)].map((match) => match[1])
+  const faint = (svg: string) =>
+    [...svg.matchAll(/<g opacity="[^"]+"><title>([^<]+?)(?: ·|<)/g)].map((match) => match[1])
 
   it('nimmt alles andere zurück und lässt die Anordnung gleich', async () => {
     const [plain, focused] = [await picture(document, 'containers'), await picture(document, 'containers', ['orders'])]
     expect([focused.width, focused.height]).toEqual([plain.width, plain.height])
     expect(faint(plain.svg)).toEqual([])
-    expect(faint(focused.svg)).toEqual(['Customer', 'Payment provider'])
+    expect(faint(focused.svg)).toEqual([
+      'Customer → Storefront: puts goods in the cart',
+      'Order API → Payment provider: charges the card',
+      'Customer',
+      'Payment provider'
+    ])
   })
 
   it('nennt im Ablauf einen einzelnen Schritt', async () => {
-    expect(faint((await picture(document, 'order', ['step:3'])).svg)).toEqual(['Customer', 'Storefront'])
+    expect(faint((await picture(document, 'order', ['step:3'])).svg)).toEqual([
+      '1. Customer → Storefront: puts goods in the cart',
+      '2. Storefront → Order API: sends the order',
+      'Customer',
+      'Storefront'
+    ])
     expect(await draw(document, 'order', ['step:4'])).toMatchObject({ path: '/focus/0', rule: 'unknown_part' })
   })
 })
@@ -193,9 +204,39 @@ describe('Diagrammdatei', () => {
 })
 
 describe('Story-Seite', () => {
+  const drawn = { svg: '<svg/>', width: 10, height: 5, about: 'Bild <i>', parts: ['a'], links: ['A → B: <liest>'] }
+  const step = {
+    text: 'a & b',
+    sources: [{ label: 'A', source: 'README.md:1' }]
+  }
+  const pageOf = (theme?: DiagramTheme, titles = ['<b>1</b>']) =>
+    storyPage(
+      {
+        title: 'T</title><script>',
+        language: 'de',
+        steps: titles.map((title) => ({
+          ...step,
+          title,
+          pictures: theme ? { [theme]: drawn } : { light: drawn, dark: drawn }
+        }))
+      },
+      DIAGRAM_WORDS.de.story,
+      theme
+    )
+
+  it('trägt ohne Farbschema beide Bilder und folgt dem System des Lesers', () => {
+    expect(pageOf()).toMatch(/<source[^>]+prefers-color-scheme: ?dark/)
+    expect(pageOf('light')).not.toContain('prefers-color-scheme')
+  })
+
+  it('nennt alle Schritte in der Übersicht und die Verbindungen als Text', () => {
+    const page = pageOf('light', ['Eins', 'Zwei'])
+    expect(page).toContain('<a href="#2">Zwei</a>')
+    expect(page).toContain('A → B: &lt;liest&gt;')
+  })
+
   it('trägt alles in sich und maskiert den Text', () => {
-    const steps = [{ title: '<b>1</b>', text: 'a & b', svg: '<svg id="x"/>', sources: ['README.md:1'] }]
-    const page = storyPage({ title: 'T</title><script>', language: 'de', steps }, DIAGRAM_WORDS.de.story, 'light')
+    const page = pageOf('light')
     expect(page).toContain('&lt;b&gt;1&lt;/b&gt;')
     expect(page).toContain('Schritt 1 von 1')
     expect(page).toContain('<code>README.md:1</code>')

@@ -1,22 +1,30 @@
 /** Das fertige Bild: Titel, Stand, Zeichnung und Legende auf einer Fläche, als eigenständiges SVG. */
 import type { DiagramProblem, DiagramWords } from './diagram-type'
 import type { DiagramTarget } from './document'
-import type { Scene } from './scene'
-import { sceneSvg } from './scene-svg'
+import { strongIn, type Scene } from './scene'
+import { arrowMarkers, sceneSvg } from './scene-svg'
 import { DIAGRAM_FONT, escapeXml, THEME_COLORS, type DiagramTheme } from './theme'
 import { wrapText } from './wrap-text'
 
 const PAD = 32
+/** Der Rand ohne Überschrift, wenn das Bild in einer Seite steht, die ihren eigenen hat. */
+const BARE_PAD = 2
 const MIN_WIDTH = 720
-const TITLE = { size: 24, line: 31 }
-const ABOUT = { size: 13, line: 20 }
-const TEXT = { size: 15, line: 23 }
-const LEGEND = { size: 12, line: 24, mark: 26, gap: 24 }
+const TITLE = { size: 28, line: 36 }
+const ABOUT = { size: 15, line: 22 }
+const TEXT = { size: 18, line: 26 }
+const LEGEND = { size: 14, line: 26, mark: 29, gap: 26 }
 
 export interface Picture {
   svg: string
   width: number
   height: number
+  /** Die Zeile über das Bild: Sicht, ihr Titel und der Stand. */
+  about: string
+  /** Die hervorgehobenen Teile, ohne Fokus alle; bei fremden Zeichnern leer. */
+  parts: readonly string[]
+  /** Die Verbindungen als Sätze, für Leser ohne Bild. */
+  links: readonly string[]
 }
 
 interface PictureOptions {
@@ -27,33 +35,22 @@ interface PictureOptions {
   title?: string
   /** Der Text eines Schritts, unter der Überschrift. */
   text?: string
+  /** Nur Zeichnung und Legende: Überschrift und Stand nennt die Seite um das Bild. */
+  bare?: boolean
 }
 
-/** Ein Zeichen und sein Wort je Art, Annahme und Verbindung, die in der Szene vorkommt. */
+/** Ein Zeichen und sein Wort für das, was im Bild nicht als Wort steht. */
 function legendOf(scene: Scene, words: DiagramWords, theme: DiagramTheme): { mark: string; label: string }[] {
   const color = THEME_COLORS[theme]
-  const swatch = (stroke: string, round: number, more = '') =>
-    `<rect y="-10" width="18" height="12" rx="${round}" fill="none" stroke="${stroke}" stroke-width="1.5"${more}/>`
-  const kinds = new Map<string, string>()
-  for (const { tone, kind } of scene.boxes) {
-    // Das System in der Mitte ist von derselben Art wie die anderen; eine Instanz steht nur als Art da.
-    const name = kind.split(':')[0] ?? kind
-    if (!kinds.has(name))
-      kinds.set(name, swatch(color.tone[tone === 'focus' ? 'system' : tone], tone === 'person' ? 6 : 2))
-  }
+  const swatch = (stroke: string, dash: string) =>
+    `<rect y="-11" width="20" height="13" rx="3" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="${dash}"/>`
+  const arrow = `<line x1="0" y1="-5" x2="20" y2="-5" stroke="${color.line}" stroke-width="1.5" marker-end="url(#arrow)"/>`
   return [
-    ...[...kinds].map(([label, mark]) => ({ mark, label })),
     ...(scene.boxes.some(({ assumed }) => assumed)
-      ? [{ mark: swatch(color.tone.system, 2, ' stroke-dasharray="4 3"'), label: words.assumption }]
+      ? [{ mark: swatch(color.frame.system, '6 4'), label: words.assumption }]
       : []),
-    ...(scene.lines.length
-      ? [
-          {
-            mark: `<line x1="0" y1="-4" x2="18" y2="-4" stroke="${color.line}" stroke-width="1.5" marker-end="url(#arrow)"/>`,
-            label: words.legendLink
-          }
-        ]
-      : [])
+    ...(scene.groups.length ? [{ mark: swatch(color.boundary, '3 4'), label: words.legendBoundary }] : []),
+    ...(scene.lines.length ? [{ mark: arrow, label: words.legendLink }] : [])
   ]
 }
 
@@ -80,7 +77,7 @@ function headStrip(
     ...wrapText(about.line, width, ABOUT.size, 2).map((body) => ({ body, fill: color.muted, ...ABOUT, bold: false })),
     ...(about.text === undefined
       ? []
-      : wrapText(about.text, Math.min(width, 900), TEXT.size, 16).map((body) => ({
+      : wrapText(about.text, Math.min(width, 860), TEXT.size, 16).map((body) => ({
           body,
           fill: color.text,
           ...TEXT,
@@ -95,7 +92,7 @@ function headStrip(
     y += line
     return drawn
   })
-  return { svg: texts.join(''), height: y + 20 }
+  return { svg: texts.join(''), height: y + 24 }
 }
 
 /** Die Legende, umgebrochen auf die Breite des Bilds. */
@@ -112,7 +109,7 @@ function legendStrip(scene: Scene, words: DiagramWords, width: number, theme: Di
     x += step
     return drawn
   })
-  return { svg: entries.join(''), height: y - LEGEND.size + PAD }
+  return { svg: entries.join(''), height: y + 4 }
 }
 
 /** Zeichnet eine Stelle eines Diagramms als Bild. */
@@ -126,28 +123,37 @@ export async function drawPicture(target: DiagramTarget, options: PictureOptions
     'scene' in drawing
       ? sceneSvg(drawing.scene, { theme, focus: target.focus, assumption: words.assumption })
       : drawing.svg
-  const width = Math.ceil(Math.max(size.width + 2 * PAD, MIN_WIDTH))
-  const inner = width - 2 * PAD
+  const pad = options.bare ? BARE_PAD : PAD
+  const width = Math.ceil(Math.max(size.width + 2 * pad, options.bare ? 0 : MIN_WIDTH))
+  const inner = width - 2 * pad
 
   const title = options.title ?? drawing.title
+  const revision = words.revision(options.revision)
+  const joined = (...parts: string[]) => parts.filter(Boolean).join(' · ')
   // Unter der Überschrift eines Schritts steht auch, welche Sicht er zeigt.
-  const about = [drawing.subtitle, title === drawing.title ? '' : drawing.title, words.revision(options.revision)]
-  const line = about.filter(Boolean).join(' · ')
-  const head = headStrip({ title, line, text: options.text }, inner, theme)
-  const legend = scene ? legendStrip(scene, words, inner, theme) : { svg: '', height: 0 }
-  const bodyY = PAD + head.height
-  const legendY = bodyY + size.height + PAD
-  const height = Math.ceil(legendY + legend.height)
-  const color = THEME_COLORS[theme]
+  const line = joined(drawing.subtitle, title === drawing.title ? '' : drawing.title, revision)
+  const head = options.bare ? { svg: '', height: 0 } : headStrip({ title, line, text: options.text }, inner, theme)
+  const legend = scene ? legendStrip(scene, words, inner, theme) : undefined
+  const bodyY = pad + head.height
+  const legendY = bodyY + size.height + 24
+  const height = Math.ceil(legend ? legendY + legend.height + pad : bodyY + size.height + pad)
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" font-family="${DIAGRAM_FONT}">`,
     `<title>${escapeXml(title)}</title>`,
-    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${color.line}"/></marker></defs>`,
-    `<rect width="${width}" height="${height}" fill="${color.page}"/>`,
-    `<g transform="translate(${PAD} ${PAD})">${head.svg}</g>`,
+    `<defs>${arrowMarkers(theme)}</defs>`,
+    `<rect width="${width}" height="${height}" fill="${THEME_COLORS[theme].page}"/>`,
+    `<g transform="translate(${pad} ${pad})">${head.svg}</g>`,
     `<g transform="translate(${(width - size.width) / 2} ${bodyY})">${body}</g>`,
-    `<g transform="translate(${PAD} ${legendY})">${legend.svg}</g>`,
+    legend ? `<g transform="translate(${pad} ${legendY})">${legend.svg}</g>` : '',
     '</svg>'
   ].join('')
-  return { svg, width, height }
+  const strong = scene && strongIn(scene, target.focus)
+  return {
+    svg,
+    width,
+    height,
+    about: joined(drawing.subtitle, drawing.title, revision),
+    parts: scene && strong ? scene.boxes.filter(({ id }) => strong.box(id)).map(({ id }) => id) : [],
+    links: scene ? scene.lines.map((each) => each.title) : []
+  }
 }

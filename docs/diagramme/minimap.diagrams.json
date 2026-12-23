@@ -281,12 +281,12 @@
           "members": [
             "entwickler",
             "minimap",
+            "git",
+            "github",
+            "ollama",
             "claude",
             "codex",
-            "gemini",
-            "ollama",
-            "git",
-            "github"
+            "gemini"
           ],
           "links": [
             "steuert",
@@ -365,7 +365,7 @@
     "stufen": {
       "type": "mermaid",
       "title": "Stufen eines Pull Requests",
-      "code": "stateDiagram-v2\n  direction LR\n  [*] --> ideation\n  ideation --> design\n  design --> refinement\n  refinement --> development\n  development --> review\n  review --> development: Befund\n  review --> [*]: erledigt\n  development: in-development\n  review: in-review"
+      "code": "stateDiagram-v2\n  direction LR\n  [*] --> ideation\n  ideation --> design\n  design --> refinement\n  refinement --> development\n  development --> review\n  review --> development: Befund\n  review --> [*]: erledigt\n  ideation: Idee\n  design: Design\n  refinement: Refinement\n  development: Entwicklung\n  review: Review"
     }
   },
   "story": [

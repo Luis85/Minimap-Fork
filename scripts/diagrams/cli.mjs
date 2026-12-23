@@ -129,34 +129,44 @@ async function render(document, values, theme, browser) {
   return good({ ok: true, ...(await writePicture(picture, resolve(values.out), browser)) })
 }
 
-/** Die Belege, die ein Schritt zeigt: die der hervorgehobenen Teile, ohne Fokus die aller Teile der Sicht. */
-function sourcesOf({ diagram, view, focus }) {
-  const shown = new Set(focus.length ? focus : diagram.partsOf(view.id))
-  return [...new Set(diagram.sources.flatMap(({ id, source }) => (source && shown.has(id) ? [source] : [])))]
+/** Die Belege der Teile, die ein Schritt hervorhebt; hebt er nichts hervor, die aller Teile. */
+const sourcesOf = ({ diagram }, { parts }) =>
+  diagram.sources.flatMap(({ id, label, source }) => (source && parts.includes(id) ? [{ label, source }] : []))
+
+/** Die Bilder eines Schritts: ohne Überschrift für die Seite, je Farbschema eines, und eines mit Text für den Chat. */
+async function drawStep(step, themes, options) {
+  const pictures = {}
+  for (const theme of themes) {
+    const picture = await drawPicture(step, { ...options, theme, bare: true })
+    if ('reason' in picture) return picture
+    pictures[theme] = picture
+  }
+  const [theme = 'light'] = themes
+  const told = await drawPicture(step, { ...options, theme, title: step.title, text: step.text })
+  return 'reason' in told ? told : { pictures, told }
 }
 
-async function story(document, out, theme, browser) {
+async function story(document, out, wanted, browser) {
   if (!document.story.length) return bad({ path: '/story', rule: 'required' })
   const words = DIAGRAM_WORDS[document.language]
+  // Ohne Wahl trägt die Seite beide Farbschemata, das System des Lesers wählt; die Bilder für den Chat sind hell.
+  const themes = wanted ? [wanted] : DIAGRAM_THEMES
   const steps = []
   for (const [index, step] of document.story.entries()) {
-    const options = { words: words.picture, theme, revision: document.revision }
-    const plain = await drawPicture(step, options)
-    const told = await drawPicture(step, { ...options, title: step.title, text: step.text })
-    if ('reason' in plain) return bad({ ...plain, path: `/story/${index}` })
-    if ('reason' in told) return bad({ ...told, path: `/story/${index}` })
-    steps.push({ step, plain, told })
+    const drawn = await drawStep(step, themes, { words: words.picture, revision: document.revision })
+    if ('reason' in drawn) return bad({ ...drawn, path: `/story/${index}` })
+    steps.push({ step, ...drawn })
   }
   await mkdir(out, { recursive: true })
   const page = join(out, 'index.html')
   const { title, language } = document
-  const shown = steps.map(({ step, plain }) => ({
+  const shown = steps.map(({ step, pictures, told }) => ({
     title: step.title,
     text: step.text,
-    svg: plain.svg,
-    sources: sourcesOf(step)
+    pictures,
+    sources: sourcesOf(step, told)
   }))
-  await writeFile(page, storyPage({ title, language, steps: shown }, words.story, theme))
+  await writeFile(page, storyPage({ title, language, steps: shown }, words.story, wanted))
   const written = []
   // Drei Browser zugleich: schneller als nacheinander, ohne den Rechner zu füllen.
   for (let at = 0; at < steps.length; at += 3)
@@ -198,14 +208,14 @@ export async function runDiagrams(argv, browser = findBrowser()) {
   if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
   if (command === 'docs') return docs(subject)
   if (command !== 'check' && command !== 'render' && command !== 'story') return misuse('unknown command')
-  const theme = DIAGRAM_THEMES.find((each) => each === (values.theme ?? 'light'))
-  if (!theme) return misuse('theme is light or dark')
+  const theme = DIAGRAM_THEMES.find((each) => each === values.theme)
+  if (values.theme !== undefined && !theme) return misuse('theme is light or dark')
   if (!subject) return misuse('file missing')
   const out = String(values.out ?? '')
   if (command !== 'check' && !out) return misuse('--out missing')
   const read = await readDocument(subject)
   if (!('document' in read)) return read
   if (command === 'check') return check(read.document, resolve(String(values.root ?? '.')))
-  if (command === 'render') return render(read.document, { ...values, out }, theme, browser)
+  if (command === 'render') return render(read.document, { ...values, out }, theme ?? 'light', browser)
   return story(read.document, resolve(out), theme, browser)
 }

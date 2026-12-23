@@ -9,10 +9,10 @@ import { LINE, TEXT, type Scene, type SceneLine } from '../../scene'
 import { wrapText } from '../../wrap-text'
 import { cardHeight, cardOf } from './card'
 
-const BOX = 200
-const COLUMN = 264
-const MARGIN = 8
-const STEP_GAP = 26
+const BOX = 212
+const COLUMN = 272
+const MARGIN = 2
+const STEP_GAP = 28
 const LOOP = { width: 36, height: 28 }
 
 /** Unter dieser ID nennt der Fokus genau einen Schritt, auch wenn sich seine Beziehung wiederholt. */
@@ -23,6 +23,7 @@ export function sequenceScene(shown: C4ResolvedView, words: DiagramWords): Scene
   const cards = shown.elements.map((item) => cardOf(item, words, { width: BOX - 2 * TEXT.padX, label: 2, body: 2 }))
   const height = Math.max(...cards.map(cardHeight))
   const boxes = cards.map((card, index) => ({ ...card, x: MARGIN + index * COLUMN, y: MARGIN, width: BOX, height }))
+  const names = new Map(shown.elements.map(({ element }) => [element.id, element.label]))
   const middleOf = new Map(boxes.map((box) => [box.id, box.x + BOX / 2]))
   const top = MARGIN + height
   let y = top
@@ -52,7 +53,9 @@ export function sequenceScene(shown: C4ResolvedView, words: DiagramWords): Scene
           [to, y]
         ]
     const label = { area, action, protocol, place: own ? ('beside' as const) : ('center' as const), backdrop: true }
-    return [{ ids: [relation.id, stepId(step)], from: relation.from, to: relation.to, points, label }]
+    const [start, end] = [names.get(relation.from) ?? '', names.get(relation.to) ?? '']
+    const title = words.stepped(step, words.link(start, end, relation.label, relation.protocol))
+    return [{ ids: [relation.id, stepId(step)], from: relation.from, to: relation.to, points, title, label }]
   })
   const bottom = y + STEP_GAP
   return {

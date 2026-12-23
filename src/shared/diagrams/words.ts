@@ -9,4 +9,5 @@ export const DIAGRAM_WORDS = {
   en: { picture: pictureEn, story: storyEn }
 }
 
+/** Die Wörter der Story, auch für die Ansicht der Kern-Erweiterung `diagrams`. */
 export type StoryWords = typeof storyDe

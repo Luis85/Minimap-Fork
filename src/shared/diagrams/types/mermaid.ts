@@ -16,7 +16,7 @@ const contentSchema = v.strictObject({
 /** Pele färbt über CSS-Variablen; sie gelten nur in diesem Bild. */
 const variablesOf = (theme: DiagramTheme): string => {
   const color = THEME_COLORS[theme]
-  return `--pele-bg:${color.page};--pele-fg:${color.text};--pele-muted:${color.muted};--pele-line:${color.line};--pele-accent:${color.tone.focus};--pele-surface:${color.focusFill};--pele-surface-alt:${color.box};--pele-border:${color.line}`
+  return `--pele-bg:${color.page};--pele-fg:${color.text};--pele-muted:${color.muted};--pele-line:${color.line};--pele-accent:${color.tone.focus};--pele-surface:${color.box};--pele-surface-alt:${color.box};--pele-border:${color.boundary}`
 }
 
 export const mermaidDiagram: DiagramType = {
@@ -48,7 +48,7 @@ export const mermaidDiagram: DiagramType = {
           const drawn = render(code, {
             idPrefix: 'mermaid-',
             fontFamily: DIAGRAM_FONT,
-            fontSize: 14,
+            fontSize: 16,
             images: false,
             links: false,
             responsive: false

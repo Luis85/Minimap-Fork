@@ -46,7 +46,15 @@ export interface DiagramView {
 /** Die Wörter aus dem Katalog, die in Bildern vorkommen. */
 export type DiagramWords = Pick<
   InteractionArchitectureMessages,
-  'viewKind' | 'elementKind' | 'assumption' | 'legendLink' | 'revision' | 'environment' | 'stepped'
+  | 'viewKind'
+  | 'elementKind'
+  | 'assumption'
+  | 'legendBoundary'
+  | 'legendLink'
+  | 'link'
+  | 'revision'
+  | 'environment'
+  | 'stepped'
 >
 
 interface DrawOptions {
@@ -68,7 +76,7 @@ export interface OpenDiagram {
   /** Hinweise auf Lücken, die das Bild nicht verhindern. */
   hints: readonly { rule: string; target: string }[]
   /** Die Teile mit ihrem Beleg `pfad:zeile`; ohne Beleg eine Annahme. */
-  sources: readonly { id: string; source?: string | undefined }[]
+  sources: readonly { id: string; label: string; source?: string | undefined }[]
   /** Die IDs, die der Fokus in dieser Sicht nennen darf. */
   partsOf(viewId: string): readonly string[]
   draw(viewId: string, options: DrawOptions): Promise<Drawing | DiagramProblem>

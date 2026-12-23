@@ -2,24 +2,38 @@
  * Zeichnet eine Szene als SVG-Inhalt. Nur Attribute, kein CSS, kein Skript und kein Verweis nach außen, damit jeder
  * Betrachter und jeder Konverter dasselbe zeigt. Jeder Text ist maskiert.
  *
- * Der Fokus hebt Teile hervor, indem er die übrigen zurücknimmt; die Anordnung bleibt gleich, damit der Leser einer
- * Story sich von Schritt zu Schritt nicht neu zurechtfinden muss.
+ * Der Fokus hebt Teile hervor, indem er die übrigen zurücknimmt: Von ihnen bleiben Name und Art lesbar, der Rest
+ * entfällt. Die Anordnung bleibt gleich, damit der Leser einer Story sich nicht bei jedem Schritt neu zurechtfindet.
  */
-import { boxTextHeight, LINE, TEXT, type Scene, type SceneBox, type SceneLabel, type SceneLine } from './scene'
-import { escapeXml, THEME_COLORS, type DiagramTheme } from './theme'
+import {
+  boxTextHeight,
+  labelType,
+  LINE,
+  strongIn,
+  TEXT,
+  type Scene,
+  type SceneBox,
+  type SceneGroup,
+  type SceneLabel,
+  type SceneLine
+} from './scene'
+import { DIAGRAM_MONO, escapeXml, THEME_COLORS, type DiagramTheme } from './theme'
 import { textWidth } from './wrap-text'
 
-const FAINT = 0.28
+/** Zurückgenommenes: Text bleibt über 4,5 : 1, Rahmen und Linien treten weiter zurück. */
+const FAINT = { text: 0.66, shape: 0.4 }
 
-/** Was hervorgehoben ist: die genannten Teile und die Enden genannter Linien. */
-function strongIn(scene: Scene, focus: readonly string[]) {
-  const named = new Set(focus)
-  const isNamed = (line: SceneLine) => line.ids.some((id) => named.has(id))
-  const boxes = new Set([...named, ...scene.lines.filter(isNamed).flatMap(({ from, to }) => [from, to])])
-  return {
-    box: (id: string) => !named.size || boxes.has(id),
-    line: (line: SceneLine) => !named.size || isNamed(line) || (named.has(line.from) && named.has(line.to))
-  }
+const dimmed = (strength: number, content: string) => `<g opacity="${strength}">${content}</g>`
+
+/** Die Grundlinie einer Zeile, die bei `top` beginnt. */
+const baseline = (top: number, line: number, size: number) => Math.round(top + line / 2 + size * 0.35)
+
+/** Die Pfeilspitzen; ein eigenständiges Bild braucht sie einmal in `<defs>`. */
+export function arrowMarkers(theme: DiagramTheme): string {
+  const { line, tone } = THEME_COLORS[theme]
+  const marker = (id: string, fill: string, size: number) =>
+    `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${size}" markerHeight="${size}" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`
+  return marker('arrow', line, 7) + marker('arrow-focus', tone.focus, 5)
 }
 
 /** Der Inhalt eines `<svg>` für `scene`; `assumption` ist das Wort für eine Angabe ohne Beleg. */
@@ -31,48 +45,61 @@ export function sceneSvg(
   const strong = strongIn(scene, focus)
   const text = (x: number, y: number, body: string, fill: string, size: number, more = '') =>
     `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}"${more}>${escapeXml(body)}</text>`
-  const shown = (isStrong: boolean, content: string) =>
-    isStrong ? `<g>${content}</g>` : `<g opacity="${FAINT}">${content}</g>`
 
-  function drawBox(box: SceneBox): string {
-    const tone = color.tone[box.tone]
+  function boxShape(box: SceneBox): string {
     const main = box.tone === 'focus'
-    const x = box.centered ? box.x + box.width / 2 : box.x + TEXT.padX
-    const anchor = box.centered ? ' text-anchor="middle"' : ''
-    let y = box.y + (box.height - boxTextHeight(box)) / 2 + 13
-    const mark = box.assumed ? `<tspan fill="${color.assumption}"> · ${escapeXml(assumption)}</tspan>` : ''
-    const parts = [
-      `<title>${escapeXml(box.title)}</title>`,
-      `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="${box.tone === 'person' ? 22 : 8}" fill="${main ? color.focusFill : color.box}" stroke="${tone}" stroke-width="${main ? 2 : 1.5}"${box.assumed ? ' stroke-dasharray="6 4"' : ''}/>`,
-      `<text x="${x}" y="${y}" fill="${box.tone === 'system' ? color.muted : tone}" font-size="${TEXT.kind}"${anchor}>${escapeXml(box.kind)}${mark}</text>`
-    ]
-    y += LINE.label
-    for (const line of box.label) {
-      parts.push(text(x, y, line, color.text, TEXT.label, ` font-weight="600"${anchor}`))
-      y += LINE.label
-    }
-    for (const line of [...(box.note === undefined ? [] : [box.note]), ...box.body]) {
-      parts.push(text(x, y, line, color.muted, TEXT.body, anchor))
-      y += LINE.body
-    }
-    return shown(strong.box(box.id), parts.join(''))
+    const dash = box.assumed ? ' stroke-dasharray="6 4"' : ''
+    return `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="${box.tone === 'person' ? 22 : 8}" fill="${main ? color.focusFill : color.box}" stroke="${color.frame[box.tone]}" stroke-width="${main ? 2 : 1.5}"${dash}/>`
   }
 
-  function drawLabel({ area, action, protocol, place }: SceneLabel): string {
+  function boxText(box: SceneBox, isStrong: boolean): string {
+    const x = box.centered ? box.x + box.width / 2 : box.x + TEXT.padX
+    const anchor = box.centered ? ' text-anchor="middle"' : ''
+    const { size, line } = labelType(box.tone)
+    // Oben bündig, damit Art und Name in einer Reihe auf gleicher Höhe stehen.
+    let top = box.y + (box.centered ? (box.height - boxTextHeight(box)) / 2 : TEXT.padY)
+    const row = (body: string, height: number, type: number, fill: string, more = '') => {
+      const drawn = text(x, baseline(top, height, type), body, fill, type, more + anchor)
+      top += height
+      return drawn
+    }
+    const mark = box.assumed ? `<tspan fill="${color.assumption}"> · ${escapeXml(assumption)}</tspan>` : ''
+    const kind = `<text x="${x}" y="${baseline(top, LINE.kind, TEXT.kind)}" fill="${isStrong ? color.tone[box.tone] : color.text}" font-size="${TEXT.kind}"${anchor}>${escapeXml(box.kind)}${mark}</text>`
+    top += LINE.kind
+    const name = box.label.map((body) => row(body, line, size, color.text, ' font-weight="600"'))
+    if (!isStrong) return [kind, ...name].join('')
+    const note =
+      box.note === undefined ? '' : row(box.note, LINE.note, TEXT.note, color.muted, ` font-family="${DIAGRAM_MONO}"`)
+    top += LINE.gap
+    return [kind, ...name, note, ...box.body.map((body) => row(body, LINE.body, TEXT.body, color.muted))].join('')
+  }
+
+  function drawBox(box: SceneBox): string {
+    const title = `<title>${escapeXml(box.title)}</title>`
+    if (strong.box(box.id)) return `<g>${title}${boxShape(box)}${boxText(box, true)}</g>`
+    return dimmed(FAINT.text, title + boxShape(box) + boxText(box, false))
+  }
+
+  function drawLabel({ area, action, protocol, place }: SceneLabel, isStrong: boolean): string {
     const middle = area.y + area.height / 2
-    const x = place === 'beside' ? area.x : area.x + area.width / 2
-    const anchor = place === 'beside' ? '' : ' text-anchor="middle"'
+    const [x, anchor] =
+      place === 'beside'
+        ? [area.x, '']
+        : place === 'before'
+          ? [area.x + area.width, ' text-anchor="end"']
+          : [area.x + area.width / 2, ' text-anchor="middle"']
     const rows = [
       ...action.map((body) => ({ body, fill: color.text })),
       ...protocol.map((body) => ({ body, fill: color.muted }))
     ]
     // Um die Linie herum: Die Aktion endet knapp über ihr, das Protokoll beginnt darunter.
-    const first = middle - (rows.length * LINE.edge) / 2 + 13
+    const first = baseline(middle - (rows.length * LINE.edge) / 2, LINE.edge, TEXT.body)
     const yOf = (index: number) => {
       if (place !== 'around') return first + index * LINE.edge
-      return index < action.length ? middle - 8 - (action.length - 1 - index) * LINE.edge : middle + 18
+      return index < action.length ? middle - 9 - (action.length - 1 - index) * LINE.edge : middle + 20
     }
-    return rows.map(({ body, fill }, index) => text(x, yOf(index), body, fill, TEXT.body, anchor)).join('')
+    const drawn = rows.map(({ body, fill }, index) => text(x, yOf(index), body, fill, TEXT.body, anchor))
+    return isStrong ? drawn.join('') : dimmed(FAINT.text, drawn.slice(0, action.length).join(''))
   }
 
   // Nur so breit wie der Text, damit von der Linie möglichst viel stehen bleibt; nie blass, sonst schiene sie durch.
@@ -81,33 +108,53 @@ export function sceneSvg(
     const rows = [...action, ...protocol]
     const width = Math.min(area.width, Math.max(...rows.map((row) => textWidth(row, TEXT.body))) + 8)
     const height = rows.length * LINE.edge + 2
-    const x = place === 'beside' ? area.x - 4 : area.x + (area.width - width) / 2
+    const slack = area.width - width
+    const x = area.x + (place === 'beside' ? -4 : place === 'before' ? slack + 4 : slack / 2)
     return `<rect x="${x}" y="${area.y + (area.height - height) / 2}" width="${width}" height="${height}" fill="${color.page}"/>`
   }
 
-  const drawLine = (line: SceneLine) =>
-    shown(
-      strong.line(line),
-      `<polyline points="${line.points.map(([x, y]) => `${x},${y}`).join(' ')}" fill="none" stroke="${color.line}" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>`
-    )
+  function drawLine(line: SceneLine): string {
+    const points = line.points.map(([x, y]) => `${x},${y}`).join(' ')
+    const [stroke, width, arrow] = strong.named(line)
+      ? [color.tone.focus, 2.5, 'arrow-focus']
+      : [color.line, 1.5, 'arrow']
+    const drawn = `<title>${escapeXml(line.title)}</title><polyline points="${points}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" marker-end="url(#${arrow})"/>`
+    return strong.line(line) ? `<g>${drawn}</g>` : dimmed(FAINT.shape, drawn)
+  }
 
+  /** Eine Grenze ist so stark wie das, was sie enthält. */
+  const groupIsStrong = (group: SceneGroup) =>
+    strong.box(group.id) ||
+    scene.boxes.some(
+      ({ id, x, y }) =>
+        strong.box(id) && x > group.x && x < group.x + group.width && y > group.y && y < group.y + group.height
+    )
+  const groupFrame = (group: SceneGroup) => {
+    const frame = `<rect x="${group.x}" y="${group.y}" width="${group.width}" height="${group.height}" rx="8" fill="none" stroke="${color.boundary}" stroke-width="1.5" stroke-dasharray="3 4"/>`
+    return groupIsStrong(group) ? frame : dimmed(FAINT.shape, frame)
+  }
+  const groupHead = (group: SceneGroup) => {
+    const head = `<text x="${group.headX}" y="${group.y + 22}" fill="${color.text}" font-size="${TEXT.body}" font-weight="600">${escapeXml(group.label)}<tspan fill="${color.muted}" font-weight="400"> · ${escapeXml(group.kind)}</tspan></text>`
+    return groupIsStrong(group) ? head : dimmed(FAINT.text, head)
+  }
+
+  // Genannte Linien zuletzt, damit keine andere über ihnen liegt.
+  const lines = [
+    ...scene.lines.filter((line) => !strong.named(line)),
+    ...scene.lines.filter((line) => strong.named(line))
+  ].map(drawLine)
   return [
-    ...scene.groups.map(
-      (group) =>
-        `<rect x="${group.x}" y="${group.y}" width="${group.width}" height="${group.height}" rx="8" fill="none" stroke="${color.line}" stroke-dasharray="3 4"/>` +
-        `<text x="${group.x + 12}" y="${group.y + 19}" fill="${color.text}" font-size="${TEXT.body}" font-weight="600">${escapeXml(group.label)}<tspan fill="${color.muted}" font-weight="400"> · ${escapeXml(group.kind)}</tspan></text>`
-    ),
-    ...scene.guides.map((guide) =>
-      shown(
-        strong.box(guide.id),
-        `<line x1="${guide.x}" y1="${guide.top}" x2="${guide.x}" y2="${guide.bottom}" stroke="${color.line}" stroke-dasharray="3 5"/>`
-      )
-    ),
-    ...(scene.guides.length ? [] : scene.lines.map(drawLine)),
+    ...scene.groups.map(groupFrame),
+    ...scene.guides.map((guide) => {
+      const drawn = `<line x1="${guide.x}" y1="${guide.top}" x2="${guide.x}" y2="${guide.bottom}" stroke="${color.boundary}" stroke-dasharray="3 5"/>`
+      return strong.box(guide.id) ? drawn : dimmed(FAINT.shape, drawn)
+    }),
+    ...(scene.guides.length ? [] : lines),
     ...scene.lines.map(({ label }) => drawBackdrop(label)),
-    ...scene.lines.map((line) => shown(strong.line(line), drawLabel(line.label))),
+    ...scene.groups.map(groupHead),
+    ...scene.lines.map((line) => drawLabel(line.label, strong.line(line))),
     // Im Ablauf liegt die Linie über dem Grund der Beschriftungen, sonst darunter.
-    ...(scene.guides.length ? scene.lines.map(drawLine) : []),
+    ...(scene.guides.length ? lines : []),
     ...scene.boxes.map(drawBox)
   ].join('')
 }

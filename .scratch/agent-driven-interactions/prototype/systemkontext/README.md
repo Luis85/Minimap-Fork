@@ -9,7 +9,6 @@ Neues Layout für das Systemkontext-Diagramm: das System in der Mitte, Personen 
 |---|---|
 | `#bild` | das neue Bild, hell (Vorgabe) |
 | `#bild-dunkel` | dasselbe mit den Farben der App |
-| `#bisher` | das Bild des heutigen Exports |
 | `&last` | Webshop mit 18 Nachbarn |
 | `&lange-namen` | lange Namen, Aufgaben und Aktionen |
 | `&ein-nachbar` | das kleinste Modell |

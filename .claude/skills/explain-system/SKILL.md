@@ -10,12 +10,12 @@ You read the project and decide what matters. The commands check, lay out and dr
 ```bash
 node $D types                                   # diagram types and what each is for
 node $D docs c4                                 # rules and a complete example file
-node $D check system.json --root <project>      # drawing, references, and that every source exists
-node $D render system.json --view context --out context.png
-node $D story system.json --out story           # one picture per step and story/index.html
+node $D check system.diagrams.json --root <project>      # drawing, references, and that every source exists
+node $D render system.diagrams.json --view context --out context.png
+node $D story system.diagrams.json --out story  # one picture per step and story/index.html
 ```
 
-Every command prints JSON. Exit 1 names the place (`path`) and the `rule` to fix in the file, exit 2 the correct usage, exit 3 an unexpected `error`. A `.png` needs an installed Chrome, Edge or Chromium (`MINIMAP_DIAGRAM_BROWSER` names another one); without it you get an `.svg` and the reason in `png`.
+`render` and `story` take `--theme light|dark`; without it the page follows the reader's system. Every command prints JSON. Exit 1 names the place (`path`) and the `rule` to fix in the file, exit 2 the correct usage, exit 3 an unexpected `error`. A `.png` needs an installed Chrome, Edge or Chromium (`MINIMAP_DIAGRAM_BROWSER` names another one); without it you get an `.svg` and the reason in `png`.
 
 ## 1. Read
 
@@ -25,7 +25,7 @@ Done when: you can name who uses the system, which outside systems it talks to a
 
 ## 2. Write the file
 
-Read `docs <type>` for each type you use, then write one JSON file outside the project, or where the user wants to keep it. `revision` is `git rev-parse --short HEAD`, `language` the language of the user.
+Read `docs <type>` for each type you use, then write one JSON file outside the project, or where the user wants to keep it. Name it `<name>.diagrams.json`: Minimap shows such a file as the story, with the sources to click. `revision` is `git rev-parse --short HEAD`, `language` the language of the user.
 
 - One `c4` model holds all levels. Asked only for a system context, write only that view.
 - Give a `source` to everything the code proves and leave it out otherwise. Never cite a line you have not read: the picture marks the rest as an assumption, and that is fine.

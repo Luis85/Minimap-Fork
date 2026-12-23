@@ -10,19 +10,19 @@ import type { DiagramWords } from '../../diagram-type'
 import { TEXT, type Scene, type SceneBox, type SceneLine } from '../../scene'
 import { wrapText } from '../../wrap-text'
 import { cardHeight, cardOf, type Card } from './card'
+import { framed } from './framed'
 
-const BOX = 230
-const FOCUS = 260
-const GUTTER = 200
+const BOX = 224
+const FOCUS = 240
+const GUTTER = 176
 const ROW_GAP = 24
 const TOP_GAP = 92
 const TOP_BOX_GAP = 40
-const LABEL = { width: 152, height: 56 }
-const LINK_ROW = 68
-const LINK_COLUMN = 170
-const MARGIN = 8
+const LABEL = { width: 156, height: 64 }
+const LINK_ROW = 76
+const LINK_COLUMN = 176
 /** Äußere Bahnen: Abstand der ersten, einer Bahn ohne und einer mit Beschriftung (daneben oder darüber). */
-const LANE = { first: 28, bare: 24, beside: 176, above: 64 }
+const LANE = { first: 28, bare: 24, beside: 182, above: 72 }
 
 type Side = 'top' | 'left' | 'right'
 interface Neighbour {
@@ -51,7 +51,7 @@ function neighboursOf(shown: C4ResolvedView, scope: string, words: DiagramWords)
   const right = new Set(called.slice(0, Math.ceil(systems.length / 2)).map(({ id }) => id))
   const sideOf = ({ id, kind }: C4Element): Side => (kind === 'person' ? 'top' : right.has(id) ? 'right' : 'left')
   const persons = others.map(({ element }) => element).filter(({ kind }) => kind === 'person')
-  return [...persons, ...callers, ...called].map((element) => {
+  const near = [...persons, ...callers, ...called].map((element) => {
     const side = sideOf(element)
     const links = linksOf(element.id)
     const width = side === 'top' ? Math.max(BOX, links.length * LINK_COLUMN) : BOX
@@ -59,13 +59,20 @@ function neighboursOf(shown: C4ResolvedView, scope: string, words: DiagramWords)
     const height = Math.max(cardHeight(card), side === 'top' ? 0 : links.length * LINK_ROW)
     return { element, side, links, card, width, height }
   })
+  // Gleich hoch, damit links und rechts dieselben Zeilen entstehen.
+  const tallest = (top: boolean) =>
+    Math.max(0, ...near.filter(({ side }) => (side === 'top') === top).map(({ height }) => height))
+  return near.map((each) => ({ ...each, height: tallest(each.side === 'top') }))
 }
 
 const sum = (values: readonly number[], gap: number) =>
   values.reduce((total, value) => total + value, 0) + gap * Math.max(0, values.length - 1)
 
+/** Eine Linie, der noch ihr ganzer Satz fehlt. */
+type Untitled = Omit<SceneLine, 'title'>
+
 /** Die Beschriftung über und unter einer waagerechten oder neben einer senkrechten Linie. */
-function labelled(relation: C4Relation, points: C4Point[], at: C4Point, upright: boolean): SceneLine {
+function labelled(relation: C4Relation, points: C4Point[], at: C4Point, upright: boolean): Untitled {
   const [x, y] = at
   return {
     ids: [relation.id],
@@ -83,7 +90,7 @@ function labelled(relation: C4Relation, points: C4Point[], at: C4Point, upright:
 }
 
 /** Die Verbindungen zwischen dem System und einem Nachbarn, gerade und mit gleichem Abstand. */
-function straightEdges(shown: C4ResolvedView, near: Neighbour, box: SceneBox, focus: SceneBox): SceneLine[] {
+function straightEdges(shown: C4ResolvedView, near: Neighbour, box: SceneBox, focus: SceneBox): Untitled[] {
   return near.links.flatMap((index, slot) => {
     const relation = shown.links[index]?.relation
     if (!relation) return []
@@ -135,7 +142,7 @@ function outerEdge(
   relation: C4Relation,
   ends: readonly [{ box: SceneBox; side: Side; port: number }, { box: SceneBox; side: Side; port: number }],
   ring: Ring
-): SceneLine {
+): Untitled {
   const portOf = ({ box, side, port }: (typeof ends)[number]): C4Point => {
     const shift = port * 16
     if (side === 'top') return [box.x + box.width / 2 + shift, box.y]
@@ -149,7 +156,7 @@ function outerEdge(
     const edge = labelled(relation, points, [x, (start[1] + end[1]) / 2], true)
     if (a.side === 'right') return edge
     const area = { ...edge.label.area, x: x - LABEL.width - 8 }
-    return { ...edge, label: { ...edge.label, area } }
+    return { ...edge, label: { ...edge.label, area, place: 'before' } }
   }
   const overTop = a.side === 'top' || b.side === 'top'
   const y = takeRow(ring, overTop ? 'top' : 'bottom')
@@ -165,29 +172,6 @@ function outerEdge(
   const last = corner(b, end).reverse()
   const middle: C4Point = [(first.at(-1)![0] + last[0]![0]) / 2, y]
   return labelled(relation, [start, ...first, ...last, end], middle, false)
-}
-
-/** Verschiebt alles so, dass die Zeichnung bei `MARGIN` beginnt, und misst sie. */
-function framed(boxes: SceneBox[], lines: SceneLine[]): Scene {
-  const rects = [...boxes, ...lines.map(({ label }) => label.area)]
-  const points = lines.flatMap((line) => line.points)
-  const left = Math.min(...rects.map(({ x }) => x), ...points.map(([x]) => x)) - MARGIN
-  const top = Math.min(...rects.map(({ y }) => y), ...points.map(([, y]) => y)) - MARGIN
-  const right = Math.max(...rects.map(({ x, width }) => x + width), ...points.map(([x]) => x)) + MARGIN
-  const bottom = Math.max(...rects.map(({ y, height }) => y + height), ...points.map(([, y]) => y)) + MARGIN
-  const moved = <T extends { x: number; y: number }>(rect: T): T => ({ ...rect, x: rect.x - left, y: rect.y - top })
-  return {
-    width: Math.ceil(right - left),
-    height: Math.ceil(bottom - top),
-    groups: [],
-    boxes: boxes.map(moved),
-    guides: [],
-    lines: lines.map((line) => ({
-      ...line,
-      label: { ...line.label, area: moved(line.label.area) },
-      points: line.points.map(([x, y]): C4Point => [x - left, y - top])
-    }))
-  }
 }
 
 /** Die Szene des Systemkontexts um `scope`. */
@@ -206,9 +190,9 @@ export function contextScene(shown: C4ResolvedView, scope: C4Element, words: Dia
     )
   const width = Math.max(FOCUS, topWidth)
   const inner = Math.min(width, 2 * FOCUS) - 2 * TEXT.padX
-  const card = cardOf({ element: scope }, words, { width: inner, label: 2, body: 3 })
+  const card = cardOf({ element: scope }, words, { width: inner, label: 2, body: 3 }, 'focus')
   const height = Math.max(cardHeight(card) + 24, columnOf('left'), columnOf('right'))
-  const focus: SceneBox = { ...card, tone: 'focus', centered: true, x: 0, y: 0, width, height }
+  const focus: SceneBox = { ...card, centered: true, x: 0, y: 0, width, height }
 
   const boxes: SceneBox[] = [focus]
   let x = (width - topWidth) / 2
@@ -250,7 +234,13 @@ export function contextScene(shown: C4ResolvedView, scope: C4Element, words: Dia
     })
     edges.push(outerEdge(relation, [endOf(a), endOf(b)], ring))
   }
-  return framed(boxes, edges)
+  const names = new Map(shown.elements.map(({ element }) => [element.id, element.label]))
+  const relations = new Map(shown.links.map(({ relation }) => [relation.id, relation]))
+  const lines = edges.map((edge): SceneLine => {
+    const { label, protocol } = relations.get(edge.ids[0]!)!
+    return { ...edge, title: words.link(names.get(edge.from)!, names.get(edge.to)!, label, protocol) }
+  })
+  return framed({ boxes, lines, groups: [], guides: [] })
 }
 
 const boxOf = (near: Neighbour, x: number, y: number): SceneBox => ({

@@ -23,10 +23,12 @@ export interface SceneBox extends C4Rect {
   title: string
 }
 
-interface SceneGroup extends C4Rect {
+export interface SceneGroup extends C4Rect {
   id: string
   label: string
   kind: string
+  /** Wo der Name in der Kopfzeile beginnt; er weicht einer Linie aus, die durch den Kopf läuft. */
+  headX: number
 }
 
 export interface SceneLabel {
@@ -34,8 +36,8 @@ export interface SceneLabel {
   area: C4Rect
   action: readonly string[]
   protocol: readonly string[]
-  /** Auf der Mitte einer Fläche mit Grund, über und unter einer waagerechten Linie oder neben einer senkrechten. */
-  place: 'center' | 'around' | 'beside'
+  /** Mitten in der Fläche, über und unter einer waagerechten Linie, rechts oder links neben einer senkrechten. */
+  place: 'center' | 'around' | 'beside' | 'before'
   /** Ein Grund unter dem Text, wo ihn andere Linien kreuzen. */
   backdrop: boolean
 }
@@ -46,6 +48,8 @@ export interface SceneLine {
   from: string
   to: string
   points: readonly C4Point[]
+  /** Die ganze Verbindung als Satz, für Vorlesehilfen und die Liste unter dem Bild. */
+  title: string
   label: SceneLabel
 }
 
@@ -66,15 +70,32 @@ export interface Scene {
   guides: readonly SceneGuide[]
 }
 
-/** Schriftgrößen und Innenabstand der Kästen. */
-export const TEXT = { kind: 12, label: 16, body: 13, padX: 14, padY: 12 }
-/** Zeilenhöhen zu `TEXT`; `edge` gilt für Beschriftungen der Linien. */
-export const LINE = { kind: 18, label: 21, body: 18, edge: 17, gap: 4 }
+/** Schriftgrößen und Innenabstand der Kästen, so groß, dass ein Bild auch auf 800 Pixel verkleinert lesbar bleibt. */
+export const TEXT = { kind: 13, label: 18, focus: 24, note: 13, body: 15, padX: 14, padY: 13 }
+/** Zeilenhöhen zu `TEXT`; `edge` gilt für Beschriftungen der Linien, `gap` steht nach Name und Technik. */
+export const LINE = { kind: 19, label: 24, focus: 31, note: 19, body: 20, edge: 19, gap: 4 }
+
+/** Größe und Zeilenhöhe des Namens; der des beschriebenen Systems ist größer. */
+export const labelType = (tone: SceneTone): { size: number; line: number } =>
+  tone === 'focus' ? { size: TEXT.focus, line: LINE.focus } : { size: TEXT.label, line: LINE.label }
 
 /** Die Höhe des Textes in einem Kasten, ohne Innenabstand. */
-export const boxTextHeight = (box: Pick<SceneBox, 'label' | 'note' | 'body'>): number =>
+export const boxTextHeight = (box: Pick<SceneBox, 'tone' | 'label' | 'note' | 'body'>): number =>
   LINE.kind +
-  box.label.length * LINE.label +
-  (box.note === undefined ? 0 : LINE.body) +
+  box.label.length * labelType(box.tone).line +
+  (box.note === undefined ? 0 : LINE.note) +
   LINE.gap +
   box.body.length * LINE.body
+
+/** Was hervorgehoben ist: die genannten Teile und die Enden genannter Linien; ohne Fokus alles. */
+export function strongIn(scene: Pick<Scene, 'lines'>, focus: readonly string[]) {
+  const named = new Set(focus)
+  const isNamed = (line: SceneLine) => line.ids.some((id) => named.has(id))
+  const boxes = new Set([...named, ...scene.lines.filter(isNamed).flatMap(({ from, to }) => [from, to])])
+  return {
+    box: (id: string) => !named.size || boxes.has(id),
+    line: (line: SceneLine) => !named.size || isNamed(line) || (named.has(line.from) && named.has(line.to)),
+    /** Ob der Fokus die Linie selbst nennt; sie ist dann die Aussage des Schritts. */
+    named: isNamed
+  }
+}

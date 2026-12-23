@@ -18,6 +18,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   'git-control-center': [],
   'github-control-center': [],
+  diagrams: [],
   git: [
     {
       member: 'registry',

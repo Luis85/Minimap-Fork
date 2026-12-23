@@ -8,7 +8,6 @@ import { documentLinks } from './document-links'
 import { documentFind } from './document-find'
 import { codeBlocks } from './code-blocks'
 import { tables } from './tables'
-import { diagramStory } from './diagram-story'
 import { diagrams } from './diagrams'
 import { imageViewer } from './imageViewer'
 import { externalImages } from './externalImages'
@@ -26,7 +25,6 @@ export const documents = {
   codeBlocks,
   tables,
   diagrams,
-  diagramStory,
   imageViewer,
   externalImages,
   imageInsert

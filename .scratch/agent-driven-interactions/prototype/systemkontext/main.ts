@@ -7,8 +7,7 @@ await mountClickdummy({
   loadData: () => undefined, // die Lastdaten stehen in modelle.ts
   states: {
     bild: 'Bild, hell',
-    'bild-dunkel': 'Bild, dunkel',
-    bisher: 'Bisheriges Bild'
+    'bild-dunkel': 'Bild, dunkel'
   },
   edgeCases: {
     'lange-namen': { label: 'Lange Namen' },
@@ -16,5 +15,5 @@ await mountClickdummy({
     untereinander: { label: 'Nachbarn untereinander verbunden' }
   },
   language: 'de',
-  hint: 'Der Zustand wechselt zwischen neuem und bisherigem Bild. Lastdaten zeigen 18 Nachbarn.'
+  hint: 'Der Zustand wechselt zwischen hell und dunkel. Lastdaten zeigen 18 Nachbarn.'
 })
