@@ -113,6 +113,8 @@ export function automaticTurns(
   own({ dispose: () => abort.abort() })
   return {
     turnSignal: abort.signal,
+    /** Das Limit der Konten für den Autopiloten (mehrere-konten/10). */
+    accountLimits: providers.quota,
     reserveTurn(id: SessionId) {
       const lease = turnOwnership.reserve(id)
       return lease && { dispose: () => lease.release(true) }

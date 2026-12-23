@@ -12,6 +12,7 @@ import type { Session } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
+import type { LimitOfStart } from './limit-store'
 import type { SyncHooks } from './sync'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
@@ -21,6 +22,8 @@ export interface AutopilotDependencies extends SyncHooks {
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
+  /** Das Konto der Starts und sein Limit (mehrere-konten/10); ohne wartet der Wächter nie darauf. */
+  limitOf?: LimitOfStart | undefined
   store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: AutopilotProfile['runs']

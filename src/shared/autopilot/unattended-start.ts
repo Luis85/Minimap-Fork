@@ -191,6 +191,7 @@ export type StartCause =
   | 'not-found'
   | 'too-large'
   | 'signed-out'
+  | 'rate-limited'
   | CallStop
 
 export function startCause(
@@ -202,10 +203,14 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
-  if (failure === 'too-large' || failure === 'signed-out') return failure
+  if (failure === 'too-large' || failure === 'signed-out' || failure === 'rate-limited') return failure
   if (isCallStop(failure)) return failure
   return launched ? 'not-found' : reason
 }
+
+/** Die Instanz, in der ein Start mit diesen Einstellungen läuft; ihr Limit hält den Autopiloten an (mehrere-konten/10). */
+export const startInstance = ({ provider, account }: AutopilotStartSettings): string =>
+  account ?? provider ?? targets.background.instanceId
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

@@ -36,6 +36,7 @@ export const autopilot = {
     inherited: 'Geerbt',
     headless: 'Autopilot ohne Fenster aktiv',
     reviewLimit: 'Prüflimit erreicht',
+    accountLimit: 'Limit des Kontos erreicht',
     expired: 'Startfenster abgelaufen',
     parallel: 'Maximale gleichzeitige Starts',
     startMinutes: 'Startfenster in Minuten',
@@ -77,6 +78,8 @@ export const autopilot = {
   paused: 'angehalten',
   /** Warum er angehalten hat, im Untertitel: „angehalten · 3 Starts gescheitert“. */
   cleaned: 'Worktree entfernt',
+  /** Das Konto ist am Limit (mehrere-konten/10); `limit` ist „Limit bis 14:00“ oder „Limit erreicht“. */
+  waitingLimit: (limit: string) => `wartet · ${limit}`,
   waitingReview: (count: number) => `wartet auf Prüfung (${count})`,
   pausedReason: (count: number) => `${count} Starts gescheitert`,
   /** Die belegten Plätze (Q8, Q32): „1 von 1 läuft“. */
@@ -145,6 +148,7 @@ export const autopilot = {
       'account-missing': 'Konto fehlt',
       'account-duplicate': 'Konto doppelt',
       'signed-out': 'Abgemeldet',
+      'rate-limited': 'Limit erreicht',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',

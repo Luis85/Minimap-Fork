@@ -30,6 +30,7 @@ import {
   type RetryOutcome
 } from '../autopilot/watch'
 import { ADOPT_REASONS, type AdoptOutcome } from '../autopilot/selection-offer'
+import { accountLimit } from '../provider-quota'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, sessionModelSchema } from '../new-session'
@@ -103,6 +104,7 @@ const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     runningHeadless: v.optional(v.boolean()),
     waitingReview: v.optional(v.number()),
+    limit: v.optional(accountLimit),
     known: v.boolean(),
     syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),

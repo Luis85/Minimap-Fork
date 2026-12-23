@@ -29,6 +29,17 @@ it('meldet nur neue Ereignisse und hält die Versionsnummer in jeder JSON-Zeile'
   expect(eventLine({ event: 'picked', ticket: 'a\nb' }, false)).toBe('abgeholt · a b')
 })
 
+it('meldet das Warten auf das Limit des Kontos einmal je Zeitpunkt, als Wort und mit Zeit (mehrere-konten/10)', () => {
+  const emit = vi.fn()
+  const changed = reportRuns([], emit)
+  const until = new Date(2026, 11, 24, 14, 0).getTime()
+  for (const limit of [{}, {}, { until }, { until }, undefined, {}]) changed({ starting: [], runs: [], limit })
+  expect(emit.mock.calls).toEqual([[{ event: 'limited' }], [{ event: 'limited', until }], [{ event: 'limited' }]])
+  expect(eventLine({ event: 'limited' }, false)).toBe('wartet · Limit erreicht')
+  expect(eventLine({ event: 'limited', until }, false)).toBe('wartet · Limit bis 24.12.26, 14:00')
+  expect(JSON.parse(eventLine({ event: 'limited', until }, true))).toEqual({ version: 1, event: 'limited', until })
+})
+
 useComposeFolder()
 
 it('liest den leeren Stand im eigenen Profil und meldet Eingabefehler ohne Fenster', async () => {
