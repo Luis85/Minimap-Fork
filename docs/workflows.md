@@ -15,6 +15,12 @@ Im Reiter **Work** öffnet **Workflows** die Bibliothek. Der Eintrag **Feature B
 
 Die Definitionen liegen unter `.minimap/workflows/`. Ein externer Versionswechsel kann eine erneute Freigabe erfordern. Bei einem Konflikt beide Fassungen vergleichen, bevor der externe Stand übernommen wird. Ein früherer Stand lässt sich als Entwurf öffnen.
 
+### Per Befehl prüfen und veröffentlichen
+
+`npm run workflows -- pruefen [name…]` prüft im Repo die Entwürfe unter `.minimap/workflows/`, ohne Namen alle nicht archivierten. Der Befehl nutzt den Code der App: Modellprüfung, Startplan (Ziele und Rechte je Schritt) und gebundene Fassungen. Je Befund nennt er Datei, Schritt und Regel. Er schreibt nichts.
+
+`npm run workflows -- veroeffentlichen <name…> --fassung <fassung>` prüft zuerst alle genannten Entwürfe und legt dann je eine feste Fassung an. Bei einem Fehler oder einer schon vergebenen Fassung schreibt er nichts. Ruft ein Entwurf eine neue Fassung eines anderen auf, den anderen zuerst in einem eigenen Aufruf veröffentlichen. Exit 0 ohne Fehler, 1 bei Fehlern, 2 bei falschem Aufruf. Ob ein Anbieter bereit ist, prüft erst die App beim Start.
+
 ## Einen Lauf beaufsichtigen
 
 - Eine Rückfrage ist ein Wartezustand. Ergebnis und Folgen prüfen, Antwort wählen und den Nachweis eintragen. Verlauf und Bericht zeigen Wahl, Werte, Grund und Zeitpunkt. Der Grund bleibt also im Laufjournal auf diesem Rechner; ein Text mit einem Geheimnis des Laufs wird abgewiesen.
