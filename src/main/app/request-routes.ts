@@ -26,6 +26,10 @@ import { withWorkflowActors } from './workflow-actors'
 type DirectRoutes = Pick<
   RouteDependencies,
   | 'platform'
+  | 'claudeCalls'
+  | 'callOverrides'
+  | 'programs'
+  | 'prompts'
   | 'cli'
   | 'directTerminalFor'
   | 'claudeStatus'
@@ -66,6 +70,9 @@ type DirectRoutes = Pick<
   | 'claudeReady'
   | 'settings'
   | 'mcpEndpoint'
+  | 'agentAccess'
+  | 'clientTokens'
+  | 'agentDoor'
   | 'startReport'
   | 'tray'
   | 'autopilot'
@@ -111,6 +118,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
     ),
     imageNetwork: parts.imageNetwork,
+    gitCli: parts.gitCli,
     costs: own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log })),
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
     sessions: wiring.actions,

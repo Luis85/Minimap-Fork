@@ -19,6 +19,7 @@ import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/inte
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = v.parse(nativeSessionId, 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072')
 const cwd = '/repo'
@@ -41,9 +42,8 @@ const prepared = { servers }
 
 describe('printArgs', () => {
   it('ohne Interaktionen genau wie bisher: leere MCP-Liste, kein --allowedTools', () => {
-    expect(printArgs(request, false, false, undefined)).toEqual(printArgs(request, false))
+    expect(printArgs(request, false, false, {})).toEqual(printArgs(request, false))
     expect(printArgs(request, false)).toEqual([
-      '--safe-mode',
       '--setting-sources',
       '',
       '--restricted',
@@ -85,12 +85,12 @@ describe('printArgs', () => {
   })
 
   it('die werkzeuglose Review bekommt den Server nie, auch mit Interaktionen', () => {
-    expect(printArgs(request, false, true, prepared)).toEqual(printArgs(request, false, true))
+    expect(printArgs(request, false, true, { interactions: prepared })).toEqual(printArgs(request, false, true))
   })
 
-  it('mit Interaktionen leere MCP-Liste wie bisher und genau die Werkzeuge des Servers, --safe-mode bleibt', () => {
+  it('mit Interaktionen leere MCP-Liste wie bisher und genau die Werkzeuge des Servers, sonst wie ohne', () => {
     const plain = printArgs(request, true)
-    const args = printArgs(request, true, false, prepared)
+    const args = printArgs(request, true, false, { interactions: prepared })
     const at = args.indexOf('--strict-mcp-config')
     expect(args.slice(at, at + 5 + INTERACTION_TOOL_NAMES.length)).toEqual([
       '--strict-mcp-config',
@@ -102,7 +102,6 @@ describe('printArgs', () => {
     ])
     const rest = [...args.slice(0, at + 3), ...args.slice(at + 4 + INTERACTION_TOOL_NAMES.length)]
     expect(rest).toEqual(plain)
-    expect(args[0]).toBe('--safe-mode')
     expect(args.join(' ')).not.toContain('token-1')
   })
 
@@ -198,8 +197,8 @@ describe('Laufzeit und Start', () => {
       probe(args, stdout, '2.1.346', text) ? exit : { exitCode: 1, stderr: '' }
 
   it('meldet die Fähigkeit nur, wenn die CLI --allowedTools nennt; sonst bleibt das Profil gleich', async () => {
-    const without = await probeClaude(cli(help), async () => true, signal)
-    const withFlag = await probeClaude(cli(helpWithAllowed), async () => true, signal)
+    const without = await probeClaude(cliCallsOver(cli(help)), async () => true, signal)
+    const withFlag = await probeClaude(cliCallsOver(cli(helpWithAllowed)), async () => true, signal)
     expect(without).toMatchObject({ protocol: 'approval', interactions: false })
     expect(withFlag).toMatchObject({ protocol: 'approval', interactions: true })
     expect(withFlag.modes).toEqual(without.modes)
@@ -253,7 +252,11 @@ describe('Laufzeit und Start', () => {
       { available: async () => true, permissions: async () => ({}) },
       undefined,
       undefined,
-      launch
+      launch,
+      undefined,
+      undefined,
+      // Der Startdienst über demselben Ersatz (cli-aufrufe/02): ohne ihn keine Turns.
+      cliCallsOver(print)
     )
     async function run() {
       const connected = await native.connection()
@@ -273,7 +276,7 @@ describe('Laufzeit und Start', () => {
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
     expect(prepare).toHaveBeenCalledExactlyOnceWith({ cwd, sessionId, runId: 'lauf-1' })
     expect(turns).toHaveLength(1)
-    expect(turns[0]).toEqual(printArgs(request, false, false, prepared))
+    expect(turns[0]).toEqual(printArgs(request, false, false, { interactions: prepared }))
     const [first, second] = inputs[0]!.split('\n')
     expect(first).toBe(serversRequest(servers).trim())
     expect(JSON.parse(second!)).toMatchObject({ type: 'user', session_id: sessionId })

@@ -6,7 +6,6 @@ import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppFiles, SystemHost } from '../host'
-import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
 import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
@@ -50,9 +49,37 @@ import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
-import type { EndpointVariables } from '../mcp-endpoint'
+import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { SessionAgentApi, SessionServerCommand, SessionServerFor } from '../../shared/agent-api/session-server'
+import type { PlatformId } from '../ports/host-platform'
+import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { WindowCapture } from '../ports/window-capture'
+import type { ClientTokenFile } from '../ports/client-tokens'
+import type { ClientTokens } from '../agent-api'
+import type { Prompts } from '../prompts'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
+/** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
+interface ClaudeTurnParts {
+  /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+  interactions?: InteractionLaunch | undefined
+  /**
+   * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`, agenten-zugriff/11)
+   * bekommen (agenten-zugriff/15).
+   */
+  sessionTokens?: SessionVariables | undefined
+  agentApi?: SessionAgentApi | undefined
+  /** `safe-mode` aus `cli-calls.json` (cli-aufrufe/08), je Turn gelesen. */
+  safeMode?: (() => boolean) | undefined
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`. */
+  promptText?: PromptTextOf | undefined
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
+  stored?: StoredOverrides | undefined
+}
+
 export interface AppParts {
   runtimeInventory?: (
     read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
@@ -66,8 +93,15 @@ export interface AppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  resolveCodex?: ResolveExecutable
-  directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
+  agentPrograms: AgentPrograms
+  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  directTerminal?: (
+    settings: () => { enabled: boolean },
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
+  ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   /**
@@ -76,8 +110,14 @@ export interface AppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
+  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
+  claudeCalls: CliCalls
   github: GitHubClient
-  accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
+  accountQuotas?: (
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
+  ) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -104,6 +144,14 @@ export interface AppParts {
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
+  /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
+  clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
+  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
+  windowCapture: WindowCapture
+  /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */
+  agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
@@ -114,13 +162,18 @@ export interface AppParts {
     codex(
       appFiles: AppFiles,
       owners?: CheckoutOwners,
-      environment?: EndpointVariables
+      environment?: EndpointVariables,
+      agentApi?: SessionServerFor,
+      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+      locate?: LocateProgram,
+      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+      stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
-    /** `interactions`: die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+    /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      interactions?: InteractionLaunch
+      turns?: ClaudeTurnParts
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
@@ -160,19 +213,28 @@ export interface AppParts {
    * etwa für die Kontextdateien von Ollama (ollama-integration/06). `settings`: die Einstellungen, erst beim Aufruf
    * gefragt, etwa für Port und `num_ctx` je Modell von Ollama (ollama-integration/09); fehlt, gelten die Vorgaben.
    * `localTools`: Minimaps eigene Werkzeuge (Erweiterungen, Studio) für die Schleife von Ollama, erst bei einem
-   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10).
+   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10). `prompts`: die Prompttexte in der
+   * Sprache der App für die Agenten-Turns (cli-aufrufe/17) und den Systemprompt von Ollama (cli-aufrufe/21), erst beim
+   * Turn gefragt; fehlt, gelten die englischen Vorgaben.
    */
   logged(
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
-    localTools?: () => LocalToolSources
+    localTools?: () => LocalToolSources,
+    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
+    locate?: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
+    stored?: StoredOverrides
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
+  /** Nur für den E2E-Einstieg: Client-Tokens anlegen und widerrufen (agenten-zugriff/15). */
+  exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */
@@ -188,4 +250,6 @@ interface LoggedParts extends SystemHost {
   ollama?: OllamaProbe
   /** Gespräche und MCP-Server der Schleife von Ollama (ollama-integration/11); ihr Abbau mit der App beendet sie. */
   localServers?: Disposable
+  /** Die Prompttexte in der Sprache der App mit Bausteinen (cli-aufrufe/42), für Teile, die erst danach entstehen. */
+  promptText?: PromptTextOf | undefined
 }

@@ -66,6 +66,7 @@
       "src/renderer/src/stores/studio-sidebar.ts",
       "src/renderer/src/studio/studio-rows.ts",
       "tests/unit/renderer/src/stores/new-session.studio.test.ts",
+      "tests/unit/renderer/src/stores/prompt-texts.studio.test.ts",
       "tests/unit/renderer/src/stores/studio-leave.test.ts",
       "tests/unit/renderer/src/stores/studio.test.ts",
       "tests/unit/renderer/src/stores/studio-notes.test.ts",
@@ -189,7 +190,7 @@
     "files": [
       "src/renderer/src/components/settings/SettingsInbox*.vue",
       "tests/unit/renderer/src/components/settings/SettingsInbox.test.ts",
-      "tests/unit/shared/i18n/inbox-settings-words.test.ts",
+      "tests/unit/shared/i18n/inbox-*.test.ts",
       ".scratch/app-rahmen/prototype/einstellungen-neu/AbschnittInbox.vue",
       "src/shared/plugins/inbox/**",
       "src/main/ipc/plugins/inbox/**",
@@ -585,7 +586,8 @@
     "files": [
       "src/shared/plugins/pull-requests/**",
       "src/main/ipc/plugins/pull-requests/**",
-      "src/renderer/src/plugins/pull-requests/**"
+      "src/renderer/src/plugins/pull-requests/**",
+      "tests/web/plugins/pull-requests.ts"
     ]
   },
   "extension-development": {

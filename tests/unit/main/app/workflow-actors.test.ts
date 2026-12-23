@@ -263,7 +263,7 @@ describe('Ausführer im Hauptprozess', () => {
   it('beachtet bei jeder Prüfung die aktuelle Umgebung, Verbindung und Sessionwahl', () => {
     const { authorize, ready, pages } = setup()
     const prompt: WorkflowNode = { ...shape, id: 'p', kind: 'prompt' }
-    expect(authorize(prompt)).toEqual({ allowed: true, connected: true, level: 'edit' })
+    expect(authorize(prompt)).toEqual({ allowed: true, connected: true, level: 'workspace' })
     ready.mockReturnValue(false)
     expect(authorize(prompt).connected).toBe(false)
     ready.mockReturnValue(true)

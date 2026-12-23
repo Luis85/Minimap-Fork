@@ -27,6 +27,7 @@ import type { AppData } from '../../ports/app-data'
 import { jsonNativeHistory } from './native-history'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
+import { jsonCallFiles } from './call-files'
 
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
 export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: PathPlatform): Profile {
@@ -56,6 +57,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     sessionChoices: jsonSessionChoices(data),
     settings: jsonSettings(data),
     history: jsonNativeHistory(data),
-    recents: jsonRecents(data)
+    recents: jsonRecents(data),
+    calls: jsonCallFiles(data)
   }
 }

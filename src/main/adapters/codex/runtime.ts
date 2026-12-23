@@ -6,10 +6,11 @@ import { accountId, threadId, type NativeReason } from '../../../shared/sessions
 import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { CodexAccess } from './access'
-import type { Pipe } from './process'
+import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
+import { CODEX_THREAD_POLICY, codexThreadAnswer, type CodexThreadPolicy } from '../../../shared/cli-calls/codex'
 import { interactionsSupport, offeredBy } from './interactions'
 
 type Server = {
@@ -23,7 +24,7 @@ type Server = {
    * Erkennung der echten CLI setzt es nicht: Ticket 25 wies den Weg ohne Modell nach, der Modellzug fehlt noch.
    */
   interactions?: boolean
-  connect(account: string, token: string): Promise<Pipe | undefined>
+  connect(account: string, token: string, session?: ServerSession): Promise<Pipe | undefined>
 }
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
@@ -82,9 +83,11 @@ type State = { server: Server; token: string; account: string; models: string[] 
 type Refusal = { reason: NativeReason }
 /** `interactions`: Diese Instanz darf `minimap-interactions` im `config` des Threads bekommen. */
 type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities; interactions: boolean }
-async function launch(state: State, backend: Backend, observe: Observer, mail = false): Promise<Instance | Refusal> {
+type Launch = { mail: boolean; session: ServerSession | undefined }
+async function launch(state: State, backend: Backend, observe: Observer, how: Launch): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
-  const pipe = await server.connect(account, token).catch(() => undefined)
+  const { mail, session } = how
+  const pipe = await server.connect(account, token, session).catch(() => undefined)
   if (!pipe) return { reason: 'failed' } as const
   const rpc = createRpc(pipe, observe)
   const init = await rpc.call('initialize', {
@@ -123,18 +126,22 @@ async function launch(state: State, backend: Backend, observe: Observer, mail = 
 export async function available(backend: Backend) {
   const state = await check(backend)
   if ('reason' in state) return state
-  const runtime = await launch(state, backend, () => undefined)
+  const runtime = await launch(state, backend, () => undefined, { mail: false, session: undefined })
   if ('reason' in runtime) return runtime
   runtime.rpc.close()
   return { value: runtime.capabilities }
 }
 
-const thread = v.object({
-  cwd: v.string(),
-  approvalPolicy: v.literal('never'),
-  sandbox: v.object({ type: v.literal('readOnly'), networkAccess: v.literal(false) }),
-  thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
-})
+// Der Thread muss die Werte des Profils zurückmelden (`codexThreadAnswer`, Q43); sonst `invalid-result`.
+function threadAnswer(policy: CodexThreadPolicy) {
+  const answer = codexThreadAnswer(policy)
+  return v.object({
+    cwd: v.string(),
+    approvalPolicy: v.literal(answer.approvalPolicy),
+    sandbox: v.object({ type: v.literal(answer.sandbox.type), networkAccess: v.literal(answer.sandbox.networkAccess) }),
+    thread: v.object({ id: threadId, modelProvider: v.literal('openai_chatgpt_plan') })
+  })
+}
 // Eine ID allein belegt weder das Ende eines alten Laufs noch einen freien
 // Thread. Nur die bestätigte Antwort auf das Fortsetzen zählt.
 const idle = v.object({
@@ -152,22 +159,19 @@ export async function bind(
   cwd: string,
   id?: string,
   mail = false,
+  policy: CodexThreadPolicy = CODEX_THREAD_POLICY,
   servers: () => Promise<Record<string, unknown> | undefined> = async () => undefined
 ): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   if (id && !(await rpc.claim(id))) return { reason: 'busy' }
   const config = await servers()
-  const params = {
-    sandbox: 'read-only',
-    approvalPolicy: 'never',
-    cwd,
-    modelProvider: 'openai_chatgpt_plan',
-    ...(config && { config })
-  }
+  // Die Parameter des Threads aus der Abbildung des Profils (`codex.chat`, nur lesend); die Antwort muss sie bestätigen.
+  // `config` mit `minimap-interactions` ist der Eintrag `thread-config` (`codexThreadConfig`).
+  const params = { ...policy, cwd, modelProvider: 'openai_chatgpt_plan', ...(config && { config }) }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
     : await rpc.call('thread/start', { ...params, ...(mail && { dynamicTools: mailTools }) })
   if ('reason' in result) return result
-  const parsed = v.safeParse(thread, result.value)
+  const parsed = v.safeParse(threadAnswer(policy), result.value)
   if (!parsed.success) return { reason: 'invalid-result' } as const
   if (!sameFolder(cwd, parsed.output.cwd, 'win32')) return { reason: 'missing-folder' } as const
   if (id && parsed.output.thread.id !== id) return { reason: 'wrong-session' } as const
@@ -191,7 +195,8 @@ async function exited(pending: Promise<void>) {
   }
 }
 
-export function runtime(backend: Backend, account: string, observe: Observer, mail = false) {
+/** `session`: die Session dieses Gesprächs; ihr App Server bekommt den Server `minimap` (agenten-zugriff/11). */
+export function runtime(backend: Backend, account: string, observe: Observer, mail = false, session?: ServerSession) {
   let current: Instance | undefined
   let closed = false
   let retiring = Promise.resolve()
@@ -208,29 +213,35 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
     closed = true
     return retire()
   }
-  async function start(): Promise<(Instance & { reused: boolean }) | Refusal> {
+  /** Der laufende Prozess, wenn Token und Zugang passen; das Konto kann bei unverändertem Token Modelle verlieren. */
+  function reusable(state: State): (Instance & { reused: true }) | undefined {
+    if (current?.token !== state.token || current.key !== accessKey(state.server)) return undefined
+    const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
+    return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
+  }
+  /** Ein Prozess, der das Token in einer Nachricht zeigt, wird beendet. */
+  const guarded =
+    (token: string): Observer =>
+    (message) => {
+      if (current && message && JSON.stringify(message).includes(token)) {
+        current.rpc.close()
+        return
+      }
+      return current && observe(message)
+    }
+  /** `fresh`: einen neuen Prozess starten, auch wenn der laufende passt (neue Werte des Threads, Q43). */
+  async function start(fresh = false): Promise<(Instance & { reused: boolean }) | Refusal> {
     const state = await check(backend)
     if ('reason' in state) return state
     if (account !== state.account) return { reason: 'wrong-account' } as const
     if (closed) return { reason: 'connection-lost' } as const
-    if (current?.token === state.token && current.key === accessKey(state.server)) {
-      // Das Konto kann bei unverändertem Token Modelle verlieren.
-      const models = current.capabilities.models.filter((item) => state.models.includes(item.id))
-      return { ...current, capabilities: { ...current.capabilities, models }, reused: true }
-    }
+    const reused = fresh ? undefined : reusable(state)
+    if (reused) return reused
     if (!(await exited(retire())) || closed) return { reason: 'connection-lost' }
-    const next = await launch(
-      state,
-      backend,
-      (message) => {
-        if (current && message && JSON.stringify(message).includes(state.token)) {
-          current.rpc.close()
-          return
-        }
-        return current && observe(message)
-      },
-      mail
-    )
+    return adopt(await launch(state, backend, guarded(state.token), { mail, session }))
+  }
+  /** Ein neuer Prozess wird der laufende, außer das Gespräch ist inzwischen geschlossen. */
+  function adopt(next: Instance | Refusal): (Instance & { reused: false }) | Refusal {
     if ('reason' in next) return next
     if (closed) {
       next.rpc.close()

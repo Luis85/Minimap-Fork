@@ -6,6 +6,7 @@
 import { browserDriver } from './browser-driver.mjs'
 import { interactionDriver } from './interaction-driver.mjs'
 import { trayDriver } from './tray-driver.mjs'
+import { clientTokensDriver } from './client-tokens-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
@@ -282,6 +283,12 @@ export const host = {
         { environmentPath, ticket, settings }
       )
   },
+
+  /**
+   * Die Client-Tokens fremder Clients (agenten-zugriff/15), die der E2E-Einstieg unter
+   * `globalThis.__minimapClientTokens` ablegt (`AppParts.exposeClientTokens`).
+   */
+  clientTokens: clientTokensDriver(main),
 
   /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
   tray: trayDriver(main),

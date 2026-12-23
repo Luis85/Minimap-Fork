@@ -5,27 +5,23 @@ import { toChoices, type SessionChoices } from '../ports/session-choices'
 import type { EnvironmentFiles } from '../ports/environment-files'
 export { toChoices }
 
-/** Ohne gemerkten Eintrag steht überall „Standard“. */
+/** Ohne gemerkten Eintrag steht überall „Standard“; `full` liest sie nie, die Datei lässt sich von Hand ändern. */
 export function rememberedChoices(data: SessionChoices, environmentPath: AbsolutePath): NewSessionChoices {
   const read = data.load(environmentPath)
-  const choices = 'reason' in read ? toChoices(undefined) : read.value
-  // Auch beim Lesen: Die Datei lässt sich von Hand ändern.
-  return choices.permissionMode === 'bypassPermissions' ? { ...choices, permissionMode: undefined } : choices
+  const { profile, ...choices } = 'reason' in read ? toChoices(undefined) : read.value
+  return profile && profile !== 'full' ? { ...choices, profile } : choices
 }
 
 /**
- * `bypassPermissions` gilt nur für den einen Start. Gemerkt bleibt dann der
- * Modus von vorher, sonst fiele der Schnellstart auf „Standard“ zurück.
+ * `full` gilt nur für den einen Start (bei Claude wie bei Gemini, Q11). Gemerkt bleibt dann das Profil von vorher,
+ * sonst fiele der Schnellstart auf „Standard“ zurück.
  */
 export function rememberChoices(data: SessionChoices, environmentPath: AbsolutePath, choices: NewSessionChoices) {
-  const next = toChoices(choices)
-  if (next.permissionMode === 'bypassPermissions') {
-    const previous = data.load(environmentPath)
-    if ('reason' in previous) return previous
-    const mode = previous.value.permissionMode
-    next.permissionMode = mode === 'bypassPermissions' ? undefined : mode
-  }
-  return data.save(environmentPath, next)
+  if (choices.profile !== 'full') return data.save(environmentPath, toChoices(choices))
+  const previous = data.load(environmentPath)
+  if ('reason' in previous) return previous
+  const kept = previous.value.profile === 'full' ? undefined : previous.value.profile
+  return data.save(environmentPath, toChoices({ ...choices, profile: kept }))
 }
 
 /** „Zurücksetzen“ im Dialog: Ab jetzt gilt überall wieder „Standard“ (U10). */

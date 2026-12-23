@@ -1,4 +1,6 @@
 import { sampleProviders } from './sample-providers'
+import { PROMPT_CATALOGUE } from '../../src/shared/prompts/catalogue'
+import { promptTextViews } from '../../src/shared/prompts/prompt-file'
 import { samplePlugins } from './plugin-samples'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
@@ -288,9 +290,16 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   const fake = createFakeTransport({ host, language })
   // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
   fake.answer(contract.events.subscribe, () => ({ refused: [] }))
+  // Wie im leeren App-Profil gibt es beim Start keine aktiven oder ausstehenden Zugriffe.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
+  fake.answer(contract.agentAccess.preGrants, () => [])
+  fake.answer(contract.clientTokens.list, () => [])
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
+  // Die Prompttexte ohne Abweichungen, für den Dokument-Prüfprompt (cli-aufrufe/22).
+  fake.answer(contract.prompts.texts, () => ({ language, texts: promptTextViews(PROMPT_CATALOGUE, {}) }))
   const { answer, emit } = fake
   const {
     app,
@@ -344,7 +353,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
   const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
   answer(contract.mcpEndpoint.state, same({ state: 'off' }))
-  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle, minimap: idle } }))
   answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
   answer(contract.mcpEndpoint.startupHint, same(null))
   // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).

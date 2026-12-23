@@ -86,6 +86,7 @@ export const studioAssistants: StudioAssistantsMessages = {
       missing: 'Original version missing',
       sensitive: 'Remove sensitive information',
       invalid: 'Invalid prototype or input',
+      'too-large': 'Prompt too long',
       unavailable: 'Model unavailable',
       'design-system-too-large': 'Design system too large',
       'design-system-invalid': 'Design system: tokens invalid'

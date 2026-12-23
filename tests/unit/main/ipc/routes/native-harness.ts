@@ -27,7 +27,9 @@ export function setup(
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
   provider: NativeAgentProvider = fakeNativeProvider(mode),
-  remote?: import('@src/main/ports/remote-control').RemoteControl
+  remote?: import('@src/main/ports/remote-control').RemoteControl,
+  glance?: Parameters<typeof routeNative>[9],
+  promptText?: Parameters<typeof routeNative>[10]
 ) {
   const a = page(1),
     b = page(2),
@@ -73,10 +75,19 @@ export function setup(
     }
   }
   const { call, send } = routeHarness<Page>((router) =>
-    routeNative(router, sessions, registry, scopes.scopeOf, transfer, undefined, undefined, undefined, {
-      ...sources,
-      host: remote
-    })
+    routeNative(
+      router,
+      sessions,
+      registry,
+      scopes.scopeOf,
+      transfer,
+      undefined,
+      undefined,
+      undefined,
+      { ...sources, host: remote },
+      glance,
+      promptText
+    )
   )
   async function open() {
     const result = await call(native.open, 'fake', a)

@@ -110,7 +110,8 @@ export interface AttachTarget {
 
 /** Was eine PTY zum Anhängen von außen braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
 export interface PtyParts extends TerminalObserver {
-  attachSession(id: AttachId): TerminalCommand
+  /** `cwd`: der Ordner der PTY, für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
+  attachSession(id: AttachId, cwd?: string): TerminalCommand
   pty: PtyPort
   log: Pick<Logger, 'info'>
 }
@@ -360,7 +361,7 @@ export function openAttachPty(
   let command: TerminalCommand
   let env: Record<string, string>
   try {
-    command = session.command ?? attachSession(session.attachId!)
+    command = session.command ?? attachSession(session.attachId!, session.cwd)
     env = ptyEnvironment(command.env)
   } catch (error) {
     // Bis hier entstand kein Prozess. Nur die Schreibfreigabe dieser PTY ist wieder frei.
@@ -374,7 +375,8 @@ export function openAttachPty(
     env,
     cols: size.cols,
     rows: size.rows,
-    tree: session.command ? 'session' : 'descendants'
+    tree: session.command ? 'session' : 'descendants',
+    ...(session.command && { agentSession: session.id })
   })
   if (session.discoverSessionId && session.onDiscovered) {
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)

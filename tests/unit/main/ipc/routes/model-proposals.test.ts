@@ -1,3 +1,4 @@
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { createTurns } from '@src/main/ipc/plugins/studio-assistants/turns'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
@@ -35,6 +36,7 @@ function setup() {
   const { call } = routeHarness<WindowConnection>((router) =>
     routeIdeation(router, {
       turns,
+      promptText: catalogueTexts('en'),
       dialog: { message: dialog },
       registry: { environmentOf: () => env },
       scopeOf: () => scope,

@@ -2,8 +2,8 @@
  * Der Abschnitt Autopilot der Seite Einstellungen (always-on-agents/08, Spec
  * Q3, Q15, Q16, Q26, Q35, Q39; app-rahmen/89, früher der Reiter „Einstellungen“
  * im Dialog): der Entwurf, den der Abschnitt nach der Frist schreibt, die
- * Auswahl der Auslöserspalte, Features und Epics, Vorlagen und der
- * Berechtigungsmodus. Der Schalter gehört nicht zum Entwurf: „Einschalten“ und
+ * Auswahl der Auslöserspalte, Features und Epics, Vorlagen und das Profil
+ * (cli-aufrufe Q45). Der Schalter gehört nicht zum Entwurf: „Einschalten“ und
  * „Ausschalten“ im Dialog wirken sofort (Q39), und der Abschnitt ändert ihn nie.
  * Reine Funktionen.
  */
@@ -18,11 +18,11 @@ import {
 } from '../../../shared/autopilot/config'
 import { autopilotQueue, type QueueInput } from '../../../shared/autopilot/queue'
 import {
-  acceptsAutopilotTemplate,
-  autopilotPermissionModes,
-  type AutopilotPermissionMode,
-  type AutopilotEntry
-} from '../../../shared/autopilot/unattended-start'
+  autopilotProfiles,
+  DEFAULT_AUTOPILOT_PROFILE,
+  type AutopilotProfile
+} from '../../../shared/autopilot/autopilot-profile'
+import { acceptsAutopilotTemplate, type AutopilotEntry } from '../../../shared/autopilot/unattended-start'
 import { efforts, modelAliases, models, type Effort, type Model } from '../../../shared/new-session'
 import { unlistedEpicIds } from '../../../shared/workflow/epics'
 import type { Feature, WorkflowConfig, WorkflowEpic } from '../../../shared/workflow/model'
@@ -39,7 +39,7 @@ export function draftOf({ on: _on, ...settings }: AutopilotConfig): AutopilotDra
 
 /** Gleich ist gleich, egal in welcher Folge die Features gewählt wurden. */
 function normalized(draft: AutopilotDraft): string {
-  const { scope, templates, model, effort, permissionMode, trigger, concurrency } = draft
+  const { scope, templates, model, effort, profile, trigger, concurrency } = draft
   return JSON.stringify({
     trigger,
     provider: draft.provider,
@@ -51,7 +51,7 @@ function normalized(draft: AutopilotDraft): string {
     bug: templates['auto-bug-ticket'],
     model,
     effort,
-    permissionMode
+    profile
   })
 }
 
@@ -294,15 +294,15 @@ export function draftTemplateRefusals(
   return refusals
 }
 
-/** Ohne Wert gilt „Automatisch“ (Q15); die Auswahl zeigt es als `auto`. */
-export const permissionChoice = (draft: AutopilotDraft): AutopilotPermissionMode => draft.permissionMode ?? 'auto'
+/** Ohne Wert gilt die Vorgabe `workspace` (cli-aufrufe Q45); die Auswahl zeigt sie. */
+export const profileChoice = (draft: AutopilotDraft): AutopilotProfile => draft.profile ?? DEFAULT_AUTOPILOT_PROFILE
 
-/** Der Modus aus der Auswahl; „Automatisch“ steht ohne Eintrag, ein unbekannter Wert ändert nichts. */
-export function withPermissionMode(draft: AutopilotDraft, value: string): AutopilotDraft {
-  const mode = autopilotPermissionModes.find((one) => one === value)
-  if (!mode) return draft
-  const { permissionMode: _old, ...rest } = draft
-  return mode === 'auto' ? rest : { ...rest, permissionMode: mode }
+/** Das Profil aus der Auswahl; die Vorgabe steht ohne Eintrag, ein unbekannter Wert (auch `full`) ändert nichts. */
+export function withProfile(draft: AutopilotDraft, value: string): AutopilotDraft {
+  const profile = autopilotProfiles.find((one) => one === value)
+  if (!profile) return draft
+  const { profile: _old, ...rest } = draft
+  return profile === DEFAULT_AUTOPILOT_PROFILE ? rest : { ...rest, profile }
 }
 
 /** Das Modell aus der Auswahl; „Standard“ (`''`) oder ein unbekannter Wert steht ohne Eintrag (Q16). */
@@ -324,20 +324,17 @@ interface Choice<Value extends string> {
   label: string
 }
 
-/** Modell, Aufwand und Berechtigungsmodus zur Wahl (Q15, Q16); `''` ist „Standard“. „Alles erlauben“ nie. */
+/** Modell, Aufwand und Profil zur Wahl (Q15, Q16, cli-aufrufe Q45); `''` ist „Standard“. `full` nie. */
 export function sessionChoices(): {
   models: Choice<Model | ''>[]
   efforts: Choice<Effort | ''>[]
-  permissionModes: Choice<AutopilotPermissionMode>[]
+  profiles: Choice<AutopilotProfile>[]
 } {
   const words = m()
   const standard = { value: '' as const, label: words.autopilot.settings.standard }
   return {
     models: [standard, ...models.map((value) => ({ value, label: modelAliases[value].name }))],
     efforts: [standard, ...efforts.map((value) => ({ value, label: value }))],
-    permissionModes: autopilotPermissionModes.map((value) => ({
-      value,
-      label: words.sessionDialogs.newSession.permissionModes[value].name
-    }))
+    profiles: autopilotProfiles.map((value) => ({ value, label: words.nativeOptions.profiles[value] }))
   }
 }

@@ -95,7 +95,7 @@ describe('Angebote am Router', () => {
     const { page, registry, environmentOf } = setup()
     const scope = createConnectionScopes(vi.fn())
     const { call } = routeHarness<Page>((router) =>
-      routeProviders(router, registry, { environmentOf }, scope.scopeOf, undefined, preferences, undefined, changed)
+      routeProviders(router, registry, { environmentOf }, scope.scopeOf, undefined, preferences, changed)
     )
     const initial = await call(providers.preferences, undefined, page)
     if ('reason' in initial) throw Error(initial.reason)

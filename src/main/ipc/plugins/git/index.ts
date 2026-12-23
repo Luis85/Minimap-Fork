@@ -16,6 +16,7 @@ import type { HostPlatform } from '../../../ports/host-platform'
 import type { NativeFolders } from '../../../ports/native-folders'
 import type { StopDependencies } from '../../../quit'
 import type { Sessions } from '../../../sessions'
+import type { Prompts } from '../../../prompts'
 import { routeGit, type WorktreeRouteParts } from './routes/git'
 import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes'
 import { gitWriterAuthorization } from './routes/git-writer'
@@ -44,6 +45,10 @@ interface GitCore {
   nativeSessions: Pick<NativeFolders, 'claimWriter'>
   /** „Vorbereiten“ und was Worktrees hält, geteilt mit der Erweiterung Worktrees: eine Instanz je `routeAll`. */
   worktreeHolds: WorktreeHoldChecks
+  /** Der Startdienst über `claude` für den Commit-Vorschlag (cli-aufrufe/03). */
+  claudeCalls: GitBarRouteParts['claudeCalls']
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/22). */
+  prompts: Pick<Prompts, 'filled'>
 }
 
 export function bindGit(internals: GitInternals) {
@@ -61,7 +66,9 @@ export function bindGit(internals: GitInternals) {
       terminals: true,
       sessions: { stop: true },
       nativeSessions: { claimWriter: true },
-      worktreeHolds: true
+      worktreeHolds: true,
+      claudeCalls: true,
+      prompts: { filled: true }
     } satisfies CoreFields<GitCore>,
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
     // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
@@ -86,7 +93,9 @@ export function bindGit(internals: GitInternals) {
         registry,
         scopeOf,
         checkouts: provided.checkouts,
-        sessions: parts.list
+        sessions: parts.list,
+        claudeCalls: parts.claudeCalls,
+        promptText: (id) => parts.prompts.filled(id)
       })
       return {
         git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {

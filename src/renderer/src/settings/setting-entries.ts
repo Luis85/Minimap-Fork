@@ -7,8 +7,12 @@ import { inboxLabels } from './inbox-labels'
  * (`plugin`). Eine neue Zeile ergänzt hier ihren Eintrag.
  */
 import type { Messages } from '../../../shared/i18n'
+import type { CliCallMessages } from '../../../shared/i18n/cli-calls'
 import type { SettingEntry } from './settings-filter'
 import { groupOf, shownGroups } from './settings-sections'
+
+/** Der Katalog samt den Texten des Teils „Aufruf“, die außerhalb des Katalogs stehen (`useCliCallMessages`). */
+type EntryMessages = Messages & { cliCalls: CliCallMessages }
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
@@ -76,17 +80,25 @@ function documentEntries(t: Messages): SettingEntry[] {
   ]
 }
 
-function providerEntries(t: Messages): SettingEntry[] {
+function providerEntries(t: EntryMessages): SettingEntry[] {
   const p = t.providerSettings
   return [
     { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },
     { label: p.remember, section: 'providers', setting: 'remember' },
+    { label: p.claudeSafeMode, section: 'providers', setting: 'claude-safe-mode' },
     { label: p.direct, section: 'providers', setting: 'direct' },
     { label: p.shortcuts, section: 'providers', setting: 'shortcuts' },
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
     { label: p.cliOverview, section: 'connections', setting: 'cli' },
+    // Aufruf je Anbieter (cli-aufrufe/10)
+    { label: t.cliCalls.view.program, section: 'calls', setting: 'call-program' },
+    { label: t.cliCalls.view.path, section: 'calls', setting: 'call-path' },
+    { label: t.cliCalls.view.call, section: 'calls', setting: 'call-preview' },
+    { label: t.cliCalls.view.values, section: 'calls', setting: 'call-values' },
+    { label: t.cliCalls.view.extra, section: 'calls', setting: 'call-extra' },
+    { label: t.cliCalls.view.variables, section: 'calls', setting: 'call-variables' },
     // Ollama (ollama-integration/09, G23)
     { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
     { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },
@@ -167,7 +179,7 @@ function appEntries(t: Messages): SettingEntry[] {
 }
 
 /** Alle Einträge in der Folge der Seite. */
-export function settingEntries(t: Messages): SettingEntry[] {
+export function settingEntries(t: EntryMessages): SettingEntry[] {
   const labels = inboxLabels(t)
   return [
     ...generalEntries(t, labels),
@@ -182,7 +194,7 @@ export function settingEntries(t: Messages): SettingEntry[] {
 }
 
 /** Die Einträge, die der Filter gerade findet: ohne Gruppen und Zeilen von Kern-Erweiterungen, die nicht laufen. */
-export function shownEntries(t: Messages, running: ReadonlySet<string>): SettingEntry[] {
+export function shownEntries(t: EntryMessages, running: ReadonlySet<string>): SettingEntry[] {
   const groups = shownGroups(running)
   return settingEntries(t).filter(
     (entry) => groups.includes(groupOf(entry.section)) && (entry.plugin === undefined || running.has(entry.plugin))

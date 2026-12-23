@@ -49,6 +49,9 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 const ioSuites = [
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
+  'adapters/agent-api-door/door',
+  'adapters/agent-api-door/pipe-access',
+  'adapters/pipe-lines',
   'adapters/node-files/export-file',
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',
@@ -76,7 +79,9 @@ const ioSuites = [
   'studio/handoff-results',
   'work-contexts/work-contexts',
   'workflow/import-existing',
-  'workflow/templates'
+  'workflow/templates',
+  'workflows/monitor/wertstrom',
+  'workflows/project-workflows'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)
 
 // Ohne MINIMAP_TEST_WORKERS lokal höchstens die Hälfte der Kerne (infrastructure/24): Mit der Vorgabe von Vitest (alle Kerne

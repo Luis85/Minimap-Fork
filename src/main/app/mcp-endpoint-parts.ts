@@ -6,13 +6,24 @@
  * das erste Terminal die Variablen schon bekommt.
  *
  * `composeMcpEndpoint` baut dazu den PTY-Port, dessen Terminals die Variablen bekommen (Q9), und startet nach dem
- * Zusammenbau mit der App, wenn „Mit der App starten“ an ist.
+ * Zusammenbau mit der App, wenn „Mit der App starten“ an ist. Jede Session, die in der PTY startet, bekommt dazu ihr
+ * Token je Session für die Agenten-API (agenten-zugriff/15); `sessionVariables` gibt dasselbe den Turns ohne Terminal.
  */
 import { mcpEndpoint as contract } from '../../shared/contract/mcp-endpoint'
 import type { McpEndpointState } from '../../shared/mcp/endpoint'
 import type { AppFiles } from '../host'
 import { outsideRequests } from '../diagnostics'
-import { createMcpEndpoint, withEnvironment, type McpEndpoint } from '../mcp-endpoint'
+import { createSessionTokens, innermostEnvironment, sessionVariables, type SessionTokens } from '../agent-api'
+import {
+  createMcpEndpoint,
+  withEnvironment,
+  withSessionTokens,
+  type McpEndpoint,
+  type SessionVariables
+} from '../mcp-endpoint'
+import type { AbsolutePath } from '../../shared/brands'
+import { pathPlatformFor } from '../../shared/path-containment'
+import type { PlatformId } from '../ports/host-platform'
 import type { Broadcast } from '../page/publish'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
@@ -82,15 +93,29 @@ interface EndpointAppParts {
  * dem Hinweis fragt, wartet auf ihn (`takeStartupHint`). Der Port ist nach dem Endpunkt angemeldet und endet so vor ihm.
  */
 export function composeMcpEndpoint(
-  parts: EndpointAppParts,
+  parts: EndpointAppParts & { platform: { id: PlatformId } },
   {
     appFiles,
     log,
     own,
     headless
   }: { headless?: boolean; appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
-  later: () => { settings: Pick<Settings, 'get'>; broadcast: Broadcast; events: Pick<EventSink, 'publish'> }
-): { mcpEndpoint: McpEndpoint; pty: PtyPort } {
+  later: () => {
+    settings: Pick<Settings, 'get'>
+    broadcast: Broadcast
+    events: Pick<EventSink, 'publish'>
+    openEnvironments(): readonly AbsolutePath[]
+    /** Die Adresse der lokalen Tür (`MINIMAP_AGENT_DOOR`, agenten-zugriff/16), neben dem Token je Session. */
+    doorVariables(): Readonly<Record<string, string>>
+  }
+): {
+  mcpEndpoint: McpEndpoint
+  pty: PtyPort
+  sessionTokens: SessionTokens
+  tokenOfSession: SessionVariables
+  /** Bekäme eine Session in diesem Ordner ein Token (er liegt in einer offenen Umgebung)? */
+  inEnvironment(cwd: string): boolean
+} {
   const mcpEndpoint = createAppMcpEndpoint({
     host: parts.mcpEndpoint(appFiles),
     log,
@@ -103,5 +128,21 @@ export function composeMcpEndpoint(
   const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
   own({ dispose: () => pty.shutdown() })
   if (!headless) queueMicrotask(() => void mcpEndpoint.startWithApp())
-  return { mcpEndpoint, pty: withEnvironment(pty, mcpEndpoint.environment) }
+  // Die Tokens je Session gelten nur im Speicher und enden mit der App (agenten-zugriff/15).
+  const sessionTokens = createSessionTokens()
+  own({ dispose: () => sessionTokens.dispose() })
+  const environmentOf = innermostEnvironment(() => later().openEnvironments(), pathPlatformFor(parts.platform.id))
+  const tokens = sessionVariables(sessionTokens, environmentOf)
+  const tokenOfSession: SessionVariables = (session) => {
+    const issued = tokens(session)
+    return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }
+  }
+  const withVariables = withEnvironment(pty, mcpEndpoint.environment)
+  return {
+    mcpEndpoint,
+    pty: withSessionTokens(withVariables, tokenOfSession),
+    sessionTokens,
+    tokenOfSession,
+    inEnvironment: (cwd) => environmentOf(cwd) !== undefined
+  }
 }

@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 import { readOutput } from '@src/main/adapters/claude-native/output'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
@@ -139,7 +140,14 @@ it('meldet die Überlegung über den Anbieter als eigene Ereignisse mit Zeitpunk
       managedSettingsDir: () => '',
       shellVariables: async () => ({})
     },
-    { available: async () => true, permissions: async () => ({}) }
+    { available: async () => true, permissions: async () => ({}) },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    // Der Startdienst über demselben Ersatz (cli-aufrufe/02): ohne ihn keine Turns.
+    cliCallsOver(print)
   )
   const events: NativeEvent[] = []
   const connected = await provider.connection()

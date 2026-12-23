@@ -1,4 +1,3 @@
-import { pullRequests } from '@src/shared/contract/pull-requests'
 /**
  * Eine typisierte Fake-API für Tests der Oberfläche, abgeleitet aus dem Vertrag
  * wie `apiOf` in `src/shared/contract/client.ts`: Anfragen geben ein `Promise` zurück
@@ -26,6 +25,9 @@ import { settingDefaults } from '../../src/shared/settings'
 import { targets } from '../../src/shared/provider-settings'
 import { models, efforts } from '../../src/shared/new-session'
 import { emptyCostData } from '../fakes/cost-data'
+import { PROMPT_CATALOGUE } from '../../src/shared/prompts/catalogue'
+import { promptTextViews } from '../../src/shared/prompts/prompt-file'
+import { previewCall } from '../../src/shared/cli-calls/preview'
 
 /** Die Bereiche mit Einträgen je Name; `events` ist `events.on` (erweiterungen/14). */
 type Section = Exclude<keyof typeof contract, 'events'>
@@ -94,6 +96,15 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))
   fake.answer(contract.native.overview, () => ({ revision: 0, sessions: [] }))
   fake.answer(contract.settings.all, settingDefaults)
+  // Die CLI-Aufrufe ohne Abweichungen (cli-aufrufe/10): der Teil „Aufruf“ der Einstellungen liest sie beim Öffnen.
+  fake.answer(contract.cliCalls.preview, ({ path }) => {
+    const preview = previewCall(path, {})
+    if ('reason' in preview) return preview
+    return { preview: JSON.parse(JSON.stringify(preview)), overrides: {}, profiles: [], variables: [] }
+  })
+  fake.answer(contract.cliCalls.program, () => ({ reason: 'program-missing', chosen: false }))
+  // Die Prompttexte ohne Abweichungen (cli-aufrufe/22): der Dokument-Prüfprompt holt sie beim Öffnen.
+  fake.answer(contract.prompts.texts, () => ({ language: 'de', texts: promptTextViews(PROMPT_CATALOGUE, {}) }))
   fake.answer(contract.providers.preferences, () => ({
     value: {
       primary: targets.background,
@@ -129,11 +140,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
   fake.answer(contract.projectMap.show, () => ({ nodes: [], folded: {} }))
-  if ('pullRequests' in contract) fake.answer(pullRequests.personal, () => ({ reason: 'unsupported' }))
-  if ('pullRequests' in contract)
-    fake.answer(pullRequests.list, () => ({
-      value: { items: [], invalid: 0, revision: 0, login: null, syncedAt: null }
-    }))
   // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
   fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
@@ -152,12 +158,18 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     clients: [],
     servers: {
       extensions: { mounted: false, tools: [], callCount: 0, calls: [] },
-      inbox: { mounted: false, tools: [], callCount: 0, calls: [] }
+      inbox: { mounted: false, tools: [], callCount: 0, calls: [] },
+      minimap: { mounted: false, tools: [], callCount: 0, calls: [] }
     }
   }))
   fake.answer(contract.mcpEndpoint.token, () => ({ token: `mm_${'A'.repeat(43)}` }))
   // Die Einrichtung im Projekt ohne offenen Ordner (mcp-server/08); Tests mit Ordner antworten selbst.
   fake.answer(contract.mcpProject.status, () => ({ reason: 'folder-not-open' }))
+  // Kein Zugriff der Agenten-API (agenten-zugriff/17): Statusleiste und Stapel bleiben leer.
+  fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
+  fake.answer(contract.agentAccess.preGrants, () => [])
+  // Keine benannten Client-Tokens (agenten-zugriff/15): die Liste in den Einstellungen bleibt leer.
+  fake.answer(contract.clientTokens.list, () => [])
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.

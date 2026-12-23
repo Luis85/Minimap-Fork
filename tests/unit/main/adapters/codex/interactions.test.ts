@@ -4,13 +4,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { codexCapabilities } from '@src/main/adapters/codex/catalogue'
-import {
-  codexInteractions,
-  interactionsSupport,
-  offeredBy,
-  serverOutcome,
-  threadConfig
-} from '@src/main/adapters/codex/interactions'
+import { codexInteractions, interactionsSupport, offeredBy, serverOutcome } from '@src/main/adapters/codex/interactions'
+import { codexThreadConfig as threadConfig } from '@src/shared/cli-calls/codex'
 import type { Rpc } from '@src/main/adapters/codex/rpc'
 import type { InteractionLaunch, PreparedInteractions } from '@src/main/ports/interaction-launch'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, interactionsMcpServers } from '@src/shared/interactions/mcp'

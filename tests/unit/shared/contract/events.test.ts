@@ -175,3 +175,16 @@ describe('events.on', () => {
     ).toThrow()
   })
 })
+
+describe('Ereignisse des Zugriffs (agenten-zugriff/07)', () => {
+  const requested = coreEvents.find((entry) => entry.name === 'access.requested')!
+  const base = { environment: '/u/projekt', level: 'see' }
+
+  it('der Halter ist genau ein Agent oder genau ein Client', () => {
+    expect(v.is(requested.payload, { ...base, holder: { kind: 'agent', agentId: 'mini-brain' } })).toBe(true)
+    expect(v.is(requested.payload, { ...base, holder: { kind: 'client', clientId: 'c-1' } })).toBe(true)
+    expect(v.is(requested.payload, { ...base, holder: { kind: 'client' } })).toBe(false)
+    expect(v.is(requested.payload, { ...base, holder: { kind: 'agent', clientId: 'c-1' } })).toBe(false)
+    expect(v.is(requested.payload, { ...base, holder: 'client', client: 'c-1' })).toBe(false)
+  })
+})

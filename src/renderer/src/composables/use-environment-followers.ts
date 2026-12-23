@@ -37,6 +37,7 @@ import { useWorkContextEventsStore } from '../stores/work-context-events'
 import { useWorkContextDeletionStore } from '../stores/work-context-deletion'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
+import { usePageContextStore } from '../stores/page-context'
 import { followOnce, switchedFollowers, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
 
@@ -126,7 +127,9 @@ function laterFollowers() {
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),
     // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
-    useBrowserMarkingStore()
+    useBrowserMarkingStore(),
+    // Die Ansicht des Fensters für die Agenten-API (agenten-zugriff/05).
+    usePageContextStore()
     // Die Stores des Studios folgen über seine Erweiterung (`plugins/design-studio/followers.ts`, erweiterungen/36).
   ]
 }

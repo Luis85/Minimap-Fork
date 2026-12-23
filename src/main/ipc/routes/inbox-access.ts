@@ -12,6 +12,8 @@ import type { HostPlatform } from '../../ports/host-platform'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { InboxAccessDecision, InboxAccessResult } from '../../../shared/agent-inbox/access'
 import { inboxAccess } from '../../../shared/contract/inbox-access'
+import { composeCall } from '../../../shared/cli-calls/compose'
+import { inboxServerValues } from '../../../shared/cli-calls/minimap'
 import type { AppRouter } from '../sender'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -44,6 +46,16 @@ async function setup(parts: AccessParts, sender: Connection, command: InboxSetup
   return result
 }
 
+/** Der Eintrag für Clients: das Inbox-Programm mit dem Aufruf aus dem Weg `minimap.inbox` des Katalogs (cli-aufrufe/06). */
+function clientServer(appFiles: AppFiles, system: HostPlatform['id'], context: string) {
+  const program = system === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox'
+  const command = appFiles.info().packaged
+    ? appFiles.bundled('..', 'bin', program)
+    : appFiles.bundled('artifacts', 'inbox', program)
+  const call = composeCall('minimap.inbox', {}, { values: inboxServerValues(context) })
+  return 'reason' in call ? undefined : { command, args: [...call.args] }
+}
+
 async function configuration(
   parts: AccessParts,
   sender: Connection,
@@ -54,14 +66,10 @@ async function configuration(
   if (!context || !inboxCoordinator || !appFiles || !platform || !gitFiles) return unavailable
   const resolved = await inboxCoordinator.resolve(context)
   if ('reason' in resolved) return unavailable
-  const program = platform.id === 'win32' ? 'minimap-inbox.exe' : 'minimap-inbox'
-  const command = appFiles.info().packaged
-    ? appFiles.bundled('..', 'bin', program)
-    : appFiles.bundled('artifacts', 'inbox', program)
-  const installed = (await gitFiles.kind(command)) === 'file'
-  const config = {
-    mcpServers: { 'minimap-inbox': { command, args: ['inbox', '--environment', resolved.value.context] } }
-  }
+  const server = clientServer(appFiles, platform.id, resolved.value.context)
+  if (!server) return unavailable
+  const installed = (await gitFiles.kind(server.command)) === 'file'
+  const config = { mcpServers: { 'minimap-inbox': server } }
   if (verify) {
     const connection = await inboxCoordinator.connect(context)
     if ('reason' in connection) return unavailable

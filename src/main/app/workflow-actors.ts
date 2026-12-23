@@ -41,7 +41,7 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
     return {
       allowed: active && target && effect.right !== 'agent',
       connected,
-      level: effect.right === 'prompt' && !reuse ? 'edit' : 'full'
+      level: effect.right === 'prompt' && !reuse ? 'workspace' : 'full'
     }
   }
 }
@@ -127,7 +127,9 @@ export function withWorkflowActors(
       terminals,
       worktrees,
       terminalAllowed: parts.policy.automation,
-      holdBackground: list?.holdBackground
+      holdBackground: list?.holdBackground,
+      gitCli: parts.gitCli,
+      callOverrides: parts.callOverrides
     },
     resume: {
       ...parts.sessions.resume,

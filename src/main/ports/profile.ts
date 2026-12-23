@@ -20,6 +20,7 @@ import type { SettingsStore } from './settings-store'
 
 import type { PullRequestProfile } from './pull-request-profile'
 import type { InteractionProfile } from './interaction-profile'
+import type { CallFiles } from './call-files'
 
 /** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
@@ -45,4 +46,5 @@ export interface Profile {
   history: NativeHistory
   settings: SettingsStore
   recents: Recents
+  calls: CallFiles
 }

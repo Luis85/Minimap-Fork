@@ -38,6 +38,7 @@ export function routeWorkflowAssistant(router: AppRouter, parts: Parts) {
           {
             provider: parts.provider,
             lease: parts.lease,
+            promptText: parts.promptText,
             known: (kind, name) => known(parts.files, root, kind, name),
             async allow() {
               const decision = await parts.dialog.message(page, {

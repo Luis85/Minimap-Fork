@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeIdeation } from '@src/main/ipc/plugins/studio-assistants/ideation'
 import { ConnectionScope } from '@src/main/page/connection-scope'
@@ -56,6 +57,7 @@ describe('Ideation mit Designsystem über die Route (design-systems/11, D12, D19
         scopeOf: () => scope,
         files: environmentFiles,
         lease: async (_, action) => action(),
+        promptText: catalogueTexts('en'),
         dialog: { message: dialog },
         provider: {
           id: 'local',

@@ -334,7 +334,8 @@ export class DeliveryEngine {
       await this.set(row, 'blocked', 'chain-timeout')
       return
     }
-    const input = prepareTurnInput(this.root, row, profile, source, { ...timing, deadline: deadline.at })
+    const text = this.runtime.promptText
+    const input = prepareTurnInput(this.root, row, profile, source, { ...timing, deadline: deadline.at, text })
     const turn: ActiveTurn = { row, controller: new AbortController(), prefix: '', profile, deadline }
     this.lastThread = row.threadId
     this.active.set(row.id, turn)
@@ -387,7 +388,7 @@ export class DeliveryEngine {
     if (!reservation) return undefined
     turn.row = reservation
     if (!live()) return undefined
-    const timing = { kind: 'new', deadline: input.deadline, template } as const
+    const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
     return prepareTurnInput(this.root, reservation, turn.profile, source, timing)
   }
 
