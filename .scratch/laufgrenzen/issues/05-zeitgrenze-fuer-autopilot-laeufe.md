@@ -44,3 +44,6 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
   - Nach einem Grenzstopp startet der Autopilot das Ticket nie von selbst neu, auch wenn es noch in der Auslöserspalte steht.
   - Ein gescheiterter Stopp bleibt offen unter „In Arbeit“, mit Wort und Grund. Greift der Stopp bei einem anderen Anbieter (Gemini) nicht, steht das ebenso da.
 - 2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits 5b1efd52d, ae1bc804d, ea9865891, 8c3b82336. Auswahl 30 bis 480 Minuten auf der Einstellungsseite, CLI `--time-limit`. Nur der Prozess, der den Ordner hält, stoppt. Ist der Autopilot aus und kein Dialog offen, wird nicht gelesen und nichts gestoppt. Offen: E2E-Journey lief noch nie (CI), Kriterium 7 an der laufenden App.
+- 2026-12-23, Entscheidungen des Nutzers nach dem Review:
+  - Wartezeit zählt nicht: Nur Arbeitszeit läuft gegen die Grenze. Wartet der Lauf auf die Person oder auf eine Entscheidung, steht die Uhr, danach bleibt der Rest. Ersetzt „Wanduhr ab `start`“ in Kriterium 2.
+  - Die Grenze gilt auch bei ausgeschaltetem Autopilot und geschlossenem Dialog, solange ein Lauf arbeitet und ein Fenster mit dem Projekt offen ist. „Aus“ heißt: keine neuen Starts.
