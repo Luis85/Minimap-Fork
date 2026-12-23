@@ -11,7 +11,10 @@
  * Chromium aus den Nutzerdaten der laufenden App (`Local State`, Caches).
  */
 
-export const MCP_SERVER_SWITCH = '--minimap-mcp-server'
+import { composeCall } from '../cli-calls/compose'
+import { MCP_SERVER_SWITCH, mcpServerValues } from '../cli-calls/minimap'
+
+export { MCP_SERVER_SWITCH }
 
 /**
  * Der Inhalt einer Datei für `--mcp-config` ohne Server. Eine Session aus `claude --bg` behält den Pfad der Datei in
@@ -40,14 +43,13 @@ interface ServerArguments {
 }
 
 /**
- * Die Argumente für das Programm der App. Unter Linux startet Chromium sonst nicht ohne X-Server oder Wayland, und der
- * Schalter wirkt nur auf der Kommandozeile, nicht aus dem Code (`app.commandLine` ist dafür zu spät).
+ * Die Argumente für das Programm der App, aus dem Weg `minimap.mcp-server` des Katalogs (cli-aufrufe/06). Unter Linux
+ * startet Chromium sonst nicht ohne X-Server oder Wayland, und der Schalter wirkt nur auf der Kommandozeile, nicht aus
+ * dem Code (`app.commandLine` ist dafür zu spät). Scheitert die Zusammensetzung (nur ein NUL in Bündel oder Profil),
+ * bleibt der Schalter vorne und ein Argument mit NUL dahinter: Kein Client startet so einen Prozess, statt ohne
+ * Schalter die ganze App oder ohne eigenes Profil die Nutzerdaten zu öffnen.
  */
-export function mcpServerArguments({ kind, entry, profile, system }: ServerArguments): string[] {
-  return [
-    ...(entry === undefined ? [] : [entry]),
-    `${MCP_SERVER_SWITCH}=${kind}`,
-    `--user-data-dir=${profile}`,
-    ...(system === 'linux' ? ['--ozone-platform=headless'] : [])
-  ]
+export function mcpServerArguments(server: ServerArguments): string[] {
+  const plan = composeCall('minimap.mcp-server', {}, { values: mcpServerValues(server) })
+  return 'reason' in plan ? [`${MCP_SERVER_SWITCH}=${server.kind}`, '\0'] : [...plan.args]
 }

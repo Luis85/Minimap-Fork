@@ -31,6 +31,7 @@ import type { OpenInboxJournal } from '../../../ports/inbox-journal'
 import type { Logger } from '../../../ports/logger'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
+import type { Prompts } from '../../../prompts'
 import { appAutopilotDecisions, appAutopilotQuestions } from './autopilot'
 import type { ProviderRegistry, ProviderPolicy } from '../../../providers'
 import { inboxTurnContext } from './turn-context'
@@ -55,6 +56,8 @@ type Parts = {
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
+  /** Rahmen und Abschnitte der Turns in der Sprache der App, bei jedem Turn gefragt (cli-aufrufe/18). */
+  prompts: Pick<Prompts, 'filled'>
   /** Die Entscheidungen der Interaktionsseiten für wartende Autopilot-Läufe (agent-driven-interactions/22). */
   decisions?: (() => WorkflowDecisions | undefined) | undefined
   /** Die Entscheidungsläufe des Autopiloten im Profil (`AutopilotProfile.decisions`). */
@@ -162,6 +165,7 @@ export function createAppInbox(
     provider: wrapTurns(agentProvider),
     ...(providerFor ? { providerFor } : {}),
     ...turnContext,
+    promptText: (id) => parts.prompts.filled(id),
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
     uuid: () => crypto.randomUUID(),

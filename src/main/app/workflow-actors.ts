@@ -127,7 +127,9 @@ export function withWorkflowActors(
       terminals,
       worktrees,
       terminalAllowed: parts.policy.automation,
-      holdBackground: list?.holdBackground
+      holdBackground: list?.holdBackground,
+      gitCli: parts.gitCli,
+      callOverrides: parts.callOverrides
     },
     resume: {
       ...parts.sessions.resume,

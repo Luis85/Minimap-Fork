@@ -7,7 +7,7 @@ import type { WorkflowCheckpoint } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 
 /** Weniger Läufe tragen keinen Median. */
-export const MIN_RUNS = 5
+const MIN_RUNS = 5
 
 interface StepFacts {
   work: number
@@ -15,13 +15,13 @@ interface StepFacts {
   orders: number
   cost: number | undefined
 }
-export interface StepMetrics {
+interface StepMetrics {
   node: WorkflowNode
   runs: number
   /** Fehlt unter `MIN_RUNS` Läufen. */
   figures: { work: number; wait: number; repeated: number; cost: number | undefined } | undefined
 }
-export interface WorkflowMetrics {
+interface WorkflowMetrics {
   id: string
   name: string
   runs: number

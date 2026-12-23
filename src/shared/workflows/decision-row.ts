@@ -3,7 +3,7 @@ import type { WorkflowNode } from './model'
 import type { WorkflowRun } from './journal'
 import { serviceAction, type ServiceAction } from './service'
 
-export type RowAction = Extract<ServiceAction, { kind: 'file' }> & { decision: { nodeId: string; heading: string } }
+type RowAction = Extract<ServiceAction, { kind: 'file' }> & { decision: { nodeId: string; heading: string } }
 
 /** Eine Dateiaktion, die eine Entscheidung als Tabellenzeile anfügt, statt eine Datei anzulegen (workflows/65). */
 export function rowAction(node: WorkflowNode): RowAction | undefined {

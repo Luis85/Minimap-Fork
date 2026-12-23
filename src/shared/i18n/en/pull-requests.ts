@@ -170,10 +170,6 @@ export const pullRequests: PullRequestsMessages = {
   preview: 'Preview',
   continue: 'Continue',
   unavailable: 'No local comparison available yet',
-  reviewPrompt:
-    'Review independently against the description, tickets, diff and commits. Mark assumptions, record evidence and findings. Do not edit files.',
-  fixPrompt: 'Address the selected findings and document the verification.',
-  describePrompt: 'Draft a description following the project template. Keep manual contributions.',
   reviewed: 'Recorded',
   previous: 'Previous',
   next: 'Next',

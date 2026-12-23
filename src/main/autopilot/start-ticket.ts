@@ -14,11 +14,11 @@
  * Nie eine Ausnahme für das, was scheitern kann: Ein Fehler ist ein Grund aus
  * `UnattendedStartReason`, der Worktree bleibt (Q14).
  */
+import { autopilotProfile } from '../../shared/autopilot/autopilot-profile'
 import { targetRefusal, triggerColumn } from '../../shared/autopilot/config'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import {
   autopilotEntryOf,
-  autopilotPermissionMode,
   autopilotStartInput,
   autopilotTemplate,
   keptAffected,
@@ -35,11 +35,12 @@ import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
-import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
+import { filledPrompt, type StartPrompts } from './start-prompt'
+import { featureOf, intoWorktree, neededFiles, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
 import { headlessNote } from '../../shared/workflow/builtin-templates'
-import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
+import { sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
   templateTarget,
@@ -60,6 +61,8 @@ import { ticketTurn, type TicketTurns } from './ticket-turn'
 export interface UnattendedStartDependencies extends NewSessionDependencies, TicketTurns {
   /** Verknüpfungen auch beim erneuten Start und nach der Vorbereitung prüfen. */
   ticketAvailable?: (root: AbsolutePath, ticket: Ticket, verify?: () => Promise<boolean>) => Promise<boolean>
+  /** Der Dienst der Prompttexte für Bausteine der Vorlage (cli-aufrufe/23); fehlt er: die Vorgaben der Sprache. */
+  prompts?: StartPrompts | undefined
   /** Dieselbe Schreibreservierung wie im nativen Chat, vor der Vorbereitung und bis zur Verknüpfung. */
   claimAutomationFolder?: (root: AbsolutePath, cwd: AbsolutePath) => Promise<Disposable | undefined>
   /** Dazu, was ein Start ohne Dialog vom Worktree des Tickets wissen muss. */
@@ -110,15 +113,6 @@ type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 /** Ein Grund vor dem Worktree, ohne Ausgabe: Die Oberfläche nennt ihn als Wort (Q78). */
 const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailure => ({ reason })
 
-/** Das Feature des Tickets für den Prompt: sein Ordner und ob es `spec.md` gibt. */
-async function featureOf(files: EnvironmentFiles, base: AbsolutePath, config: WorkflowConfig, ticket: Ticket) {
-  const root = relativePath(config.root)
-  const path = root && childEntry(root, ticket.feature)
-  if (path === undefined) return undefined
-  const spec = childEntry(path, 'spec.md')
-  return { path, hasSpec: spec !== undefined && (await files.kind(base, spec)) === 'file' }
-}
-
 /**
  * Was vor dem Worktree feststehen muss: Ticket, Vorlage, Auftrag, Zielspalte
  * und das Fenster. `needed`: aus dem Hauptordner zu ergänzende Dateien.
@@ -128,7 +122,7 @@ interface StartPlan extends SelectedTicket {
   needed: EntryPath[]
   config: WorkflowConfig
   owner: Connection
-  input: Omit<StartInput, 'permissionMode'>
+  input: StartInput
   stage: string | undefined
 }
 
@@ -178,7 +172,7 @@ async function planStart(
 
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
-  const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
+  const filled = filledPrompt(deps, template.prompt, { kind: 'ticket', ticket, feature }, config, language)
   const prompt = promptForWorktree(deps.withoutWindow ? filled + '\n\n' + headlessNote(language) : filled, {
     inWorktree: true,
     ticket: entry,
@@ -195,13 +189,6 @@ async function planStart(
     input: autopilotStartInput(sessionName(ticket), prompt, settings),
     stage
   }
-}
-
-function neededFiles(fromMain: boolean, entry: EntryPath, feature: Awaited<ReturnType<typeof featureOf>>) {
-  const needed = fromMain ? [entry] : []
-  const spec = feature?.hasSpec ? childEntry(feature.path, 'spec.md') : undefined
-  if (spec !== undefined) needed.push(spec)
-  return needed
 }
 
 /**
@@ -422,17 +409,34 @@ async function launchInWorktree(
   const owner = await ownerOfPlace(deps, environmentPath, path)
   if (owner === null) return { reason: 'start-failed', failure: 'busy', worktree: path }
   try {
-    if (!permitted(path)) return denied(path)
-    if (place.prepare) {
-      const preparedPlace = await prepared(deps, environmentPath, path, permitted)
-      if ('reason' in preparedPlace) return preparedPlace
-    }
-    if (!permitted(path)) return denied(path)
-    const launchParts = owner ? { ...deps, reserveManual: owner.take } : deps
-    return await launchSession(launchParts, environmentPath, plan, settings, place)
+    return await launchClaimed(deps, environmentPath, plan, settings, { ...place, owner })
   } finally {
     owner?.dispose()
   }
+}
+
+/** Unter der Sperre: Vorbereitung, dann der Start; vor jedem Schritt erneut geprüft, ob der Ordner noch erlaubt ist. */
+async function launchClaimed(
+  deps: UnattendedStartDependencies,
+  environmentPath: AbsolutePath,
+  plan: StartPlan,
+  settings: TicketStartSettings,
+  place: {
+    path: string
+    prepare: boolean
+    permitted: (folder: string) => boolean
+    owner: ReturnType<typeof lendWriter> | undefined
+  }
+): Promise<UnattendedStartOutcome> {
+  const { path, permitted, owner } = place
+  if (!permitted(path)) return denied(path)
+  if (place.prepare) {
+    const preparedPlace = await prepared(deps, environmentPath, path, permitted)
+    if ('reason' in preparedPlace) return preparedPlace
+  }
+  if (!permitted(path)) return denied(path)
+  const launchParts = owner ? { ...deps, reserveManual: owner.take } : deps
+  return launchSession(launchParts, environmentPath, plan, settings, place)
 }
 
 function copyFailed(worktree: string, entry: string): StartFailure {
@@ -485,15 +489,16 @@ async function launchSession(
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
-    const sessionId = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
-    if (!sessionId) return { reason: 'start-failed', failure: 'cli-failed', worktree: place.path }
-    return linkStarted(deps, environmentPath, plan, sessionId, place.path)
+    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
+    return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }
-  const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
+  // Das Profil des Autopiloten über seinen Weg (Q45); `auto` fällt weg, wenn Claude es ausblendet.
+  const unattended = { autoHidden: await autoHidden(deps, place.path) }
   const started = await startNewSession(
     { ...deps, canLaunch },
     environmentPath,
-    { ...plan.input, permissionMode },
+    { ...plan.input, profile: autopilotProfile(settings.profile), unattended },
     plan.owner,
     (phase) => {
       if (phase === 'discovering') progress.launched = true

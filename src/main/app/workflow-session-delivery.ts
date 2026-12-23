@@ -1,6 +1,5 @@
 import { terminal } from '../../shared/contract/terminal'
-import { MAX_PROMPT } from '../../shared/contract/values'
-import { commandPrompt } from '../../shared/workflows/settings'
+import { ptyText } from '../../shared/prompts/encode/terminal'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
@@ -22,15 +21,14 @@ interface Parts extends ConsentParts {
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
 
+/**
+ * Der Text für die PTY über den Kodierer `terminal` (cli-aufrufe/20): ohne Rand, `!` und `/` am Anfang (Befehle der
+ * CLI) und leerer Text abgelehnt, davor `Skill <name>`. Escape, Terminalkürzel und einzelne Wagenrückläufe aus einem
+ * Platzhalter entfernt der Schutzsatz, wie bei jedem Nutzertext (P5).
+ */
 function instruction(request: PromptRequest) {
-  const text = request.prompt.replaceAll('\r\n', '\n').trim()
-  if (!text || text.length > MAX_PROMPT || commandPrompt(text)) return undefined
-  // Escape, Terminalkürzel und einzelne Wagenrückläufe dürfen nicht aus einem Platzhalter stammen.
-  for (const char of text) {
-    const code = char.charCodeAt(0)
-    if ((code < 32 && char !== '\n' && char !== '\t') || (code >= 127 && code <= 159)) return undefined
-  }
-  return request.skill ? 'Skill ' + request.skill + '\n' + text : text
+  const text = ptyText(request.prompt, { skill: request.skill })
+  return 'text' in text ? text.text : undefined
 }
 
 type Current = () => boolean
@@ -118,7 +116,7 @@ export function createPromptPort(parts: Parts) {
         model,
         effort,
         prompt,
-        permissionMode: request.readOnly ? 'plan' : 'manual'
+        profile: request.readOnly ? 'read-only' : 'approval'
       })
       if (!result.ok || !(await allowed(request, alive))) return uncertain
       parts.list.schedulePush()

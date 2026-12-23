@@ -1,6 +1,6 @@
 import { waitSchema } from './triggers'
 import * as v from 'valibot'
-import { capabilityProfileSchema, type CapabilityProfile } from '../agent-provider'
+import { capabilityProfileSchema, storedCapabilityProfileSchema, type CapabilityProfile } from '../agent-provider'
 import type { WorkflowDefinition, WorkflowNode } from './model'
 
 const text = v.pipe(
@@ -21,7 +21,7 @@ export const usageSchema = v.strictObject({
 export type WorkflowUsage = v.InferOutput<typeof usageSchema>
 export const secretName = v.pipe(v.string(), v.regex(/^[a-zA-Z][\w.-]{0,99}$/))
 const configuration = v.looseObject({
-  rights: v.optional(capabilityProfileSchema),
+  rights: v.optional(storedCapabilityProfileSchema),
   session: v.optional(v.picklist(['new', 'previous', 'named', 'selected'])),
   sessionName: v.optional(text),
   action: v.optional(v.looseObject({ kind: serviceRight, target: text })),
@@ -70,10 +70,10 @@ export function permitsSessionReuse(node: WorkflowNode, effect: TaskEffect) {
 
 /** Das höchste Recht, das die App einem Auftrag gibt; dieselbe Regel für Startplan und Modellprüfung (workflows/67). */
 export function promptLevel(node: WorkflowNode, effect: TaskEffect): CapabilityProfile {
-  return permitsSessionReuse(node, effect) ? 'full' : 'edit'
+  return permitsSessionReuse(node, effect) ? 'full' : 'workspace'
 }
 
-/** Eine neue Session bekommt höchstens „edit“, eine bestehende führt nur ein Auftrag mit „full“ fort. */
+/** Eine neue Session bekommt höchstens „workspace“, eine bestehende führt nur ein Auftrag mit „full“ fort. */
 export function grantablePrompt(node: WorkflowNode, effect: TaskEffect) {
   return effect.target === 'new' ? effect.level !== 'full' : permitsSessionReuse(node, effect)
 }

@@ -56,7 +56,7 @@ describe('Vertrag des Autopilots für den Ordner des Fensters', () => {
   it('liest und speichert die Konfiguration des Ordners', async () => {
     const { autopilot, route } = harness()
     expect(await route.call(contract.config, undefined, window)).toMatchObject({ on: true })
-    const config = { ...DEFAULT_AUTOPILOT, concurrency: 3, permissionMode: 'plan' as const }
+    const config = { ...DEFAULT_AUTOPILOT, concurrency: 3, profile: 'read-only' as const }
     await route.call(contract.saveConfig, config, window)
     expect(autopilot.saveConfig).toHaveBeenCalledWith(ENV, config)
   })
@@ -64,7 +64,7 @@ describe('Vertrag des Autopilots für den Ordner des Fensters', () => {
   it('lehnt mehr als 4 Sessions zugleich und „Alles erlauben“ ab', async () => {
     const { autopilot, route } = harness()
     await expect(route.call(contract.saveConfig, { ...DEFAULT_AUTOPILOT, concurrency: 5 }, window)).rejects.toThrow()
-    const bypass = { ...DEFAULT_AUTOPILOT, permissionMode: 'bypassPermissions' } as unknown as typeof DEFAULT_AUTOPILOT
+    const bypass = { ...DEFAULT_AUTOPILOT, profile: 'full' } as unknown as typeof DEFAULT_AUTOPILOT
     await expect(route.call(contract.saveConfig, bypass, window)).rejects.toThrow()
     expect(autopilot.saveConfig).not.toHaveBeenCalled()
   })

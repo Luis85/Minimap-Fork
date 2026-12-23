@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/plugins/git/routes/git-actions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -11,6 +12,8 @@ import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
+import { cliCallsOn, cliCallsOver } from '@tests/fakes/cli-calls'
+import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 
 const environment = { path: absolutePath('/repo'), name: 'repo' } as OpenEnvironment
 const files: GitFiles = {
@@ -19,7 +22,12 @@ const files: GitFiles = {
 }
 const status = gitOutput(['# branch.oid abc', '# branch.head main', '# branch.ab +0 -0', ''].join('\0'))
 
-function setup(overrides: Partial<GitActionsRouteParts> = {}) {
+/** `printClaude` der Plattform kommt als Startdienst in die Route (cli-aufrufe/03). */
+type Overrides = Partial<Omit<GitActionsRouteParts, 'platform'>> & {
+  platform?: GitActionsRouteParts['platform'] & Partial<Pick<ClaudeProcess, 'printClaude'>>
+}
+
+function setup({ platform, ...overrides }: Overrides = {}) {
   const page = fakePage(3)
   const other = fakePage(4)
   const elsewhere = fakePage(5)
@@ -30,8 +38,10 @@ function setup(overrides: Partial<GitActionsRouteParts> = {}) {
     gitCli: fakeGitCli({ status, stage: gitOutput('') }),
     gitFiles: files,
     pty: ptys.port,
-    platform: { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
+    platform: platform ?? { gitTerminal: async () => ({ file: '/usr/bin/git', args: [], env: {}, name: 'git' }) },
+    claudeCalls: platform?.printClaude ? cliCallsOver(platform.printClaude) : cliCallsOn({}),
     pathPlatform: 'posix',
+    promptText: catalogueTexts('en'),
     registry: {
       environmentOf: (sender) =>
         sender.id === windowConnectionId(3) || sender.id === windowConnectionId(4) ? environment : null,

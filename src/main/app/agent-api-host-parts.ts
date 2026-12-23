@@ -15,6 +15,8 @@ import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import type { AppParts } from './app-parts'
 import { tokensWithServer } from './session-servers'
+import { claudeAgentCli } from '../adapters/platform/agent-cli'
+import { createCliCalls, type ReadBranches } from '../cli-calls'
 
 /** Die Plattform mit Token je Session für `claude -p`, wenn der Zusammenbau Tokens vergibt (agenten-zugriff/15). */
 function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platform: P, tokens?: SessionVariables): P {
@@ -46,22 +48,23 @@ export function agentApiHostParts(
   }
 }
 
-/** Claude nativ: Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins. */
+/**
+ * Claude nativ: Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
+ * Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
+ * `branches`: Branch und Basis für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35).
+ */
 export function nativeClaudeOn(
   platform: HostPlatform,
-  files: Parameters<typeof nativeClaudeProvider>[2]
+  files: Parameters<typeof nativeClaudeProvider>[2],
+  branches?: ReadBranches
 ): NonNullable<AppParts['native']['claude']> {
-  return (owners, environment = noEndpointVariables, { interactions, sessionTokens, agentApi, safeMode } = {}) =>
-    nativeClaudeProvider(
-      withSessionTokensOf(
-        withAgentEnvironment(platform, environment),
-        sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
-      ),
-      undefined,
-      files,
-      owners,
-      interactions,
-      agentApi,
-      safeMode
+  return (owners, environment = noEndpointVariables, turns = {}) => {
+    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored } = turns
+    const printing = withSessionTokensOf(
+      withAgentEnvironment(platform, environment),
+      sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
     )
+    const calls = createCliCalls(claudeAgentCli(printing), stored, branches)
+    return nativeClaudeProvider(printing, undefined, files, owners, interactions, agentApi, safeMode, calls, promptText)
+  }
 }

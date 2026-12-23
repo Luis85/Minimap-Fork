@@ -96,7 +96,7 @@ async function setup(phases: string[], asking?: string) {
       // Wie `localAuthority` in src/main/app/workflow-actors.ts: Eine neue Session bekommt höchstens „edit“.
       authority: ({ effect }) => ({
         allowed: true,
-        level: effect.right === 'prompt' ? 'edit' : 'full',
+        level: effect.right === 'prompt' ? 'workspace' : 'full',
         connected: true
       }),
       executors: [executor, calls],

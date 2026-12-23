@@ -15,19 +15,9 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE } from '../../../shared/agent-api/caller-tokens'
 import { AGENT_OPERATIONS } from '../../../shared/agent-api/catalog'
 import type { OperationCatalog } from '../../../shared/agent-api/define-operation'
-import {
-  AGENT_DOOR_VARIABLE,
-  answerOfDoorReply,
-  doorReplyOfAsked,
-  doorRequest
-} from '../../../shared/agent-api/door-frames'
-import {
-  AGENT_API_SERVER,
-  agentApiReply,
-  agentApiTools,
-  operationOfTool,
-  type AgentApiAnswer
-} from '../../../shared/agent-api/mcp-face'
+import { answerOfDoorReply, doorReplyOfAsked, doorRequest } from '../../../shared/agent-api/door-frames'
+import { agentApiReply, agentApiTools, operationOfTool, type AgentApiAnswer } from '../../../shared/agent-api/mcp-face'
+import { AGENT_API_SERVER, AGENT_DOOR_VARIABLE } from '../../../shared/agent-api/server-identity'
 import { mcpContent } from '../../../shared/mcp/tool-content'
 import type { AgentDoorClient } from '../../ports/agent-api-door'
 import { agentDoorClient, defaultDoorFile } from '../agent-api-door/client'

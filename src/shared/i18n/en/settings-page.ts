@@ -20,6 +20,7 @@ export const settingsPage: SettingsPageMessages = {
     'environment-file': 'Folder',
     providers: 'Defaults',
     connections: 'Connections and diagnosis',
+    calls: 'Invocation',
     ollama: providerSettings.ollama,
     'inbox-messages': 'Messages',
     'inbox-execution': 'Execution',
@@ -33,6 +34,7 @@ export const settingsPage: SettingsPageMessages = {
     'mcp-server': 'MCP servers'
   },
   folderScope: 'This folder',
+  machineScope: 'This computer',
   interactionsFolder: 'Decisions in this folder',
   allFolders: 'All folders',
   filter: 'Filter settings',

@@ -20,12 +20,8 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import {
-  INTERACTION_TOOLS,
-  INTERACTIONS_SERVER,
-  isInteractionTool,
-  type InteractionsMcpServers
-} from '../../../shared/interactions/mcp'
+import { INTERACTIONS_SERVER, isInteractionTool } from '../../../shared/interactions/mcp'
+import { codexThreadConfig } from '../../../shared/cli-calls/codex'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions } from '../../ports/interaction-launch'
 import type { Rpc } from './rpc'
@@ -41,32 +37,6 @@ const CODEX_PRINCIPAL = 'codex'
  */
 export const offeredBy = (server: { interactions?: boolean; version: string }, qualified: string): boolean =>
   server.interactions === true && server.version === qualified
-
-/**
- * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, jedes seiner Werkzeuge ohne
- * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`. Der Eintrag ergänzt die Server
- * aus `config.toml` des Profils, ersetzt sie nicht (Ticket 25); das isolierte Profil unter den App-Daten hat keine.
- * `cwd`: der Ordner der Session, denn das Gateway löst ein Token nur aus einem Ordner der Umgebung ein. Codex 0.175.0
- * startet einen Server ohne `cwd` im Ordner des Threads und hält sich an ein angegebenes (Ticket 25); der Eintrag
- * macht den Start davon unabhängig.
- */
-export function threadConfig(servers: InteractionsMcpServers, cwd: AbsolutePath): Record<string, unknown> | undefined {
-  const entry = servers[INTERACTIONS_SERVER]
-  if (!entry) return undefined
-  const tools = Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
-  return {
-    mcp_servers: {
-      [INTERACTIONS_SERVER]: {
-        command: entry.command,
-        args: [...entry.args],
-        env: { ...entry.env },
-        cwd,
-        default_tools_approval_mode: 'approve',
-        tools
-      }
-    }
-  }
-}
 
 const serverEntry = v.looseObject({
   name: v.string(),
@@ -133,7 +103,7 @@ export function codexInteractions(launch: InteractionLaunch | undefined, cwd: Ab
         return undefined
       }
       prepared = next
-      return next && threadConfig(next.servers, cwd)
+      return next && codexThreadConfig(next.servers, cwd)
     },
     /** Nach dem Binden: fragt den Status und entzieht das Token, wenn der Thread den Server nicht bekam. */
     async confirm(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<void> {

@@ -28,7 +28,8 @@ export function setup(
   transfer?: Parameters<typeof routeNative>[4],
   provider: NativeAgentProvider = fakeNativeProvider(mode),
   remote?: import('@src/main/ports/remote-control').RemoteControl,
-  glance?: Parameters<typeof routeNative>[9]
+  glance?: Parameters<typeof routeNative>[9],
+  promptText?: Parameters<typeof routeNative>[10]
 ) {
   const a = page(1),
     b = page(2),
@@ -84,7 +85,8 @@ export function setup(
       undefined,
       undefined,
       { ...sources, host: remote },
-      glance
+      glance,
+      promptText
     )
   )
   async function open() {

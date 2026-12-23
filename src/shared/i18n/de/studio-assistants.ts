@@ -91,6 +91,7 @@ export const studioAssistants = {
       missing: 'Ausgangsversion fehlt',
       sensitive: 'Vertrauliche Angaben entfernen',
       invalid: 'Ungültiger Entwurf oder ungültige Eingabe',
+      'too-large': 'Prompt zu lang',
       unavailable: 'Modell nicht verfügbar',
       'design-system-too-large': 'Designsystem zu groß',
       'design-system-invalid': 'Designsystem: Tokens ungültig'

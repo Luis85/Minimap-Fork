@@ -54,6 +54,11 @@
       },
       { "name": "costs", "patterns": ["src/main/costs/**"], "publicFiles": ["src/main/costs/index.ts"] },
       {
+        "name": "cli-calls",
+        "patterns": ["src/main/cli-calls/**"],
+        "publicFiles": ["src/main/cli-calls/index.ts"]
+      },
+      {
         "name": "diagnostics",
         "patterns": ["src/main/diagnostics/**"],
         "publicFiles": ["src/main/diagnostics/index.ts"]
@@ -111,6 +116,7 @@
         "publicFiles": ["src/main/mcp-endpoint/index.ts"]
       },
       { "name": "menu", "patterns": ["src/main/menu/**"], "publicFiles": ["src/main/menu/index.ts"] },
+      { "name": "prompts", "patterns": ["src/main/prompts/**"], "publicFiles": ["src/main/prompts/index.ts"] },
       { "name": "providers", "patterns": ["src/main/providers/**"], "publicFiles": ["src/main/providers/index.ts"] },
       { "name": "quit", "patterns": ["src/main/quit/**"], "publicFiles": ["src/main/quit/index.ts"] },
       { "name": "rename", "patterns": ["src/main/rename/**"], "publicFiles": ["src/main/rename/index.ts"] },
@@ -188,6 +194,8 @@
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
+      // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports und shared; der Zusammenbau gibt ihn den Anbietern.
+      { "from": "cli-calls", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       // Ein Eintrag je Ordner in einer Datei der App-Daten (Autopilot, Interaktionsseiten).
       { "from": "host", "allow": [] },
@@ -196,6 +204,8 @@
       { "from": "local-agent", "allow": [] },
       // Der MCP-Endpunkt (mcp-server/03) kennt nur Ports und shared; Einstellungen und Fenster gibt ihm der Zusammenbau.
       { "from": "mcp-endpoint", "allow": [] },
+      // Die Prompttexte (cli-aufrufe/15): Katalog aus shared, Abweichungen über den Port der App-Daten.
+      { "from": "prompts", "allow": [] },
       { "from": "providers", "allow": [] },
       { "from": "rename", "allow": [] },
       { "from": "page", "allow": ["diagnostics", "lifecycle"] },
@@ -257,6 +267,7 @@
           "chat-preview",
           "autopilot",
           "claude-check",
+          "cli-calls",
           "costs",
           "diagnostics",
           "environment",
@@ -270,6 +281,7 @@
           "local-agent",
           "mcp-endpoint",
           "menu",
+          "prompts",
           "providers",
           "quit",
           "rename",
@@ -358,6 +370,7 @@
           "chat-preview",
           "autopilot",
           "claude-check",
+          "cli-calls",
           "costs",
           "diagnostics",
           "environment",
@@ -372,6 +385,7 @@
           "local-agent",
           "mcp-endpoint",
           "menu",
+          "prompts",
           "providers",
           "quit",
           "rename",
