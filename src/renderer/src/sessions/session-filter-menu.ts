@@ -6,6 +6,7 @@
  */
 import type { Session, SessionStatus } from '../../../shared/session'
 import type { Messages } from '../../../shared/i18n'
+import { providerOfInstance } from '../../../shared/accounts/instance'
 import { targets } from '../../../shared/provider-settings'
 import type { SessionTreeGrouping } from '../../../shared/settings'
 import { matchesSession, providerName, providerOf, type Selection, type StatusChoice } from './session-identity'
@@ -56,7 +57,9 @@ function presentValues(key: IdentityKey, sessions: readonly Identity[]): Identit
   const values = [...new Set(sessions.map(valueOf[key]))]
   if (key === 'account') return (values as number[]).sort((a, b) => a - b)
   const order = key === 'provider' ? providerOrder : kindOrder
-  return values.sort((a, b) => rankIn(order, a) - rankIn(order, b) || String(a).localeCompare(String(b)))
+  // Weitere Konten eines Anbieters stehen bei ihm (mehrere-konten/04).
+  const rank = (value: IdentityValue) => rankIn(order, key === 'provider' ? providerOfInstance(String(value)) : value)
+  return values.sort((a, b) => rank(a) - rank(b) || String(a).localeCompare(String(b)))
 }
 
 /** Die Gruppen Anbieter, Art und Konto, die im Menü stehen: nur mit mindestens zwei vorkommenden Werten. */

@@ -2,6 +2,7 @@
  * Naht „Claude-CLI“: was die App von `claude` will, und was der Adapter dafür
  * von der Plattform braucht. Umgesetzt in `adapters/claude-cli/`.
  */
+import type { SessionId } from '../../shared/brands'
 import type { AttachId, ListedAgent, ShellResult } from '../../shared/claude/claude-cli'
 import type { AgentCliOptions, AgentCliResult } from './agent-cli'
 import type { Failure } from '../../shared/failure'
@@ -40,7 +41,7 @@ export interface ClaudeProcess {
   claudeTerminal(args: readonly string[]): TerminalCommand
 }
 
-export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground'> {
+export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground' | 'noteStarted'> {
   /** `claude agents --json` ungelesen, für die Prüfung beim Start. */
   probeList(): Promise<ShellResult>
   /** `claude attach --help` ungelesen, für die Prüfung beim Start. */
@@ -56,7 +57,7 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
    * Die Zugangsprüfung des Kontos vor einem Start, der nicht über `startInBackground` läuft (mehrere-konten/04):
    * `claude attach`, das eine gestoppte Session weckt. Ein Fehler heißt: nicht starten.
    */
-  checkStart?(path: string, cwd: string): Promise<Failure | undefined>
+  checkStart?(path: string, cwd: string, sessionId?: SessionId): Promise<Failure | undefined>
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }

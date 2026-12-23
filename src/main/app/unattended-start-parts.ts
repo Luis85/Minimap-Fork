@@ -56,8 +56,8 @@ export function unattendedStartOf({
       registry.environmentPages().find(({ environment }) => sameFolder(environment.path, environmentPath, pathPlatform))
         ?.page,
     // Mit den Variablen der Login-Shell, wie „Standard (Wert)“ im Dialog: `CLAUDE_CONFIG_DIR` kann dort stehen.
-    autoModeHidden: async (startFolder) =>
-      data.autoModeHidden(startFolder, await platform.shellVariables(data.settingsVariables))
+    autoModeHidden: async (startFolder, account) =>
+      data.autoModeHidden(startFolder, await platform.shellVariables(data.settingsVariables), account)
   })
   return {
     // Hier gemerkt, nicht im Wächter: So trägt jeder Start ohne Klick das Zeichen, auch der aus dem E2E-Einstieg.

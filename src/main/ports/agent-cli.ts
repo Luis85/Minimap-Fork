@@ -159,6 +159,8 @@ export interface CliCalls {
    * der Einstellungen. Ein Fehler heißt: nicht starten. `undefined`: Der Start darf.
    */
   checkStart?(path: string, cwd: string): Promise<Failure | undefined>
+  /** Derselbe Startdienst für ein anderes Konto (mehrere-konten/04); nur einer mit Konto kennt die übrigen. */
+  forAccount?(id: string): CliCalls
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
 }

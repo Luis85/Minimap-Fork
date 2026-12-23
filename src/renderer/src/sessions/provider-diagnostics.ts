@@ -1,5 +1,5 @@
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { isAccountStop } from '../../../shared/cli-calls/types'
-import { targets } from '../../../shared/provider-settings'
 import type { Messages } from '../../../shared/i18n'
 import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { HostInfo } from '../../../shared/host'
@@ -47,7 +47,7 @@ export function failureHint(t: Messages, provider: string | undefined, reason: N
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
   if (isAccountStop(reason)) return t.nativeChat.accountStops[reason]
-  const claude = provider === targets.claudeChat.instanceId
+  const claude = isClaudeInstance(provider)
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired
   if (reason === 'signed-out' || reason === 'revoked' || reason === 'not-entitled')

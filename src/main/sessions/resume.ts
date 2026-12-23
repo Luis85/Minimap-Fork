@@ -198,7 +198,7 @@ async function continueSession(
   if (!direct && found.stoppedAttachId) {
     const failure = await checkLaunch(deps, environmentPath, cwd)
     if (failure) return failure
-    const denied = await deps.cli.checkStart?.('claude.terminal', cwd)
+    const denied = await deps.cli.checkStart?.('claude.terminal', cwd, sessionId)
     if (denied) return { failure: denied }
     // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
     deps.holdStarting(found.stoppedAttachId, sessionId)

@@ -49,7 +49,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   }
   const providers = {
     targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
-    accounts: { sync: vi.fn() }
+    accounts: { sync: vi.fn(), agentOf: () => undefined }
   }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }

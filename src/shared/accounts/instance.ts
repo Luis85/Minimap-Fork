@@ -15,4 +15,5 @@ export const isFurtherAccount = (id: string): boolean => id.startsWith(FURTHER)
 export const providerOfInstance = (id: string): string => (isFurtherAccount(id) ? CLAUDE : id)
 
 /** Ob die Instanz ein Konto von Claude ist, das erste oder ein weiteres. */
-export const isClaudeInstance = (id: string): boolean => providerOfInstance(id) === CLAUDE
+export const isClaudeInstance = (id: string | undefined): boolean =>
+  id !== undefined && providerOfInstance(id) === CLAUDE

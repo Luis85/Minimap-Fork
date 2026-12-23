@@ -1,5 +1,5 @@
 import { sessionServersOf } from './session-servers'
-import type { DirectBindings } from '../ports/session-origins'
+import type { SessionBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
@@ -8,6 +8,7 @@ import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
 import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
 import { isFurtherAccount } from '../../shared/accounts/instance'
+import { accountPreferences, accountSessions } from './account-sessions'
 import { createAccountInstances } from './account-instances'
 import { backgroundInstance } from './background-instance'
 import type { AccountPlace, LocateProgram } from '../ports/agent-cli'
@@ -129,7 +130,7 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
 export function composeProviders(
   parts: AppParts,
   {
-    agentProvider: background,
+    agentProvider: firstAgent,
     sessionPreferences,
     additionalProviders: configuredProviders,
     localServers,
@@ -138,7 +139,7 @@ export function composeProviders(
     accountAgent
   }: ReturnType<AppParts['logged']>,
   profile: ProviderProfile,
-  bindings: DirectBindings,
+  bindings: SessionBindings,
   appFiles: AppFiles,
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
@@ -191,6 +192,9 @@ export function composeProviders(
     safeMode: claudeSafeMode
   }
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
+  // Die Instanzen entstehen gleich danach; gefragt wird erst bei einem Start (mehrere-konten/04).
+  const agentOf = (account: string) => instances.agentOf(account)
+  const background = { ...firstAgent, sessions: accountSessions(firstAgent.sessions, agentOf, bindings.accounts) }
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
@@ -207,7 +211,13 @@ export function composeProviders(
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
   const ownership = createSessionOwnership()
-  const session = composeSessionParts(agentProvider, providers, sessionPreferences, bindings, ownership)
+  const session = composeSessionParts(
+    agentProvider,
+    providers,
+    accountPreferences(sessionPreferences, agentOf),
+    bindings,
+    ownership
+  )
   void parts.platform.gitSupport?.check()
   const policy = createProviderPolicy(
     profile.rules,

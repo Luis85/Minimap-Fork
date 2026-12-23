@@ -22,6 +22,7 @@ export function sessionParts(
       ...sessions.probes,
       listAgents: (...args) => sessions.listAgents(...args).then(previousValue),
       ...(sessions.checkStart && { checkStart: sessions.checkStart }),
+      ...(sessions.noteStarted && { noteStarted: sessions.noteStarted }),
       startInBackground: (...args) => sessions.startInBackground(...args),
       resumeInBackground: (...args) => sessions.resumeInBackground(...args),
       stop: (...args) => sessions.stop(...args).then(previousValue),
@@ -30,7 +31,7 @@ export function sessionParts(
     data: {
       ...sessions.metadata,
       settingsVariables: preferences.settingsVariables,
-      bypassDisclaimerAccepted: () => preferences.bypassDisclaimerAccepted(),
+      bypassDisclaimerAccepted: (account) => preferences.bypassDisclaimerAccepted(account),
       claudeDefaults: (...args) => preferences.claudeDefaults(...args),
       autoModeHidden: (...args) => preferences.autoModeHidden(...args),
       listSessions: () => sessions.listSessions().then(previousValue),

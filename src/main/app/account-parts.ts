@@ -5,6 +5,8 @@ import type { Session } from '../../shared/session'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { withStoredOverrides } from '../cli-calls'
+import type { ListedAgent } from '../../shared/sessions/provider-io'
+import type { SessionResult } from '../ports/agent-provider'
 import type { CliCalls } from '../ports/agent-cli'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
@@ -25,25 +27,32 @@ interface SessionParts {
 
 /**
  * Wie viele Sessions einer Instanz in den offenen Umgebungen laufen. Ein unbekannter Ort zählt als laufend, damit
- * „Entfernen“ im Zweifel ablehnt; ein nicht lesbarer nativer Verlauf heißt „nicht festzustellen“. Sessions eines
- * weiteren Kontos aus einem fremden Terminal liest erst mehrere-konten/03.
+ * „Entfernen“ im Zweifel ablehnt; `agents` nennt, was die CLI des Kontos selbst kennt, auch aus
+ * anderen Ordnern und fremden Terminals; eine nicht lesbare Liste oder ein nicht lesbarer nativer Verlauf heißt „nicht festzustellen“.
  */
-export async function runningSessions(id: string, { registry, sessions, nativeSessions }: SessionParts) {
+export async function runningSessions(
+  id: string,
+  { registry, sessions, nativeSessions }: SessionParts,
+  agents?: () => Promise<SessionResult<Pick<ListedAgent, 'sessionId'>[]>> | undefined
+) {
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
   const runs = ({ providerId, location }: Session) => providerId === id && location !== 'nowhere'
-  let count = 0
+  const listed = await agents?.()
+  if (listed && !listed.ok) return undefined
+  const found = new Set(listed?.value.map(({ sessionId }) => sessionId))
   for (const root of roots) {
     const native = nativeSessions.overview.list(root)
     if (native.unavailable) return undefined
-    count += [...native.sessions, ...(await sessions.environmentSessions(root))].filter(runs).length
+    for (const session of [...native.sessions, ...(await sessions.environmentSessions(root))])
+      if (runs(session)) found.add(session.id)
   }
-  return count
+  return found.size
 }
 
 type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
-    providers: Pick<ProviderRegistry, 'targets'> & { accounts: Pick<AccountInstances, 'sync'> }
+    providers: Pick<ProviderRegistry, 'targets'> & { accounts: Pick<AccountInstances, 'sync' | 'agentOf'> }
     stored: StoredOverrides
   }
 
@@ -58,7 +67,7 @@ export function composeAccounts(
     folders: accountFolders,
     firstFolder: () => platform.claudeDir(),
     platform: pathPlatformFor(platform.id),
-    running: (id) => runningSessions(id, late()),
+    running: (id) => runningSessions(id, late(), () => providers.accounts.agentOf(id)?.sessions.listAgents()),
     hasTarget: (id) => providers.targets().some(({ instanceId }) => instanceId === id),
     // Erst die Instanzen, dann melden: `startable` fragt sie.
     changed: () => {

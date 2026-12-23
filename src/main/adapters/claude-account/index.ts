@@ -78,7 +78,8 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
       return request ? calls.terminal(path, request) : missing
     },
     admit,
-    checkStart
+    checkStart,
+    forAccount: (other) => accountCalls(calls, gate, other)
   }
 }
 
