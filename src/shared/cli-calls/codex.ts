@@ -10,6 +10,7 @@ import type { AbsolutePath } from '../brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
 import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
+import { jsonValue as json } from './values'
 
 /** Was App Server und Proben von der Umgebung erben (Schreibung egal); Anmeldung und API-Schlüssel nie. */
 const CODEX_ENVIRONMENT = [
@@ -112,7 +113,6 @@ export function codexThreadConfig(
 
 type Label = CallEntry['label']
 type Role = CallEntry['role']
-const json = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
 const absent = 'absent'
 
 const flag = (id: string, label: Label, name: string, role: Role, value: CallValue, help?: false): CallEntry => ({

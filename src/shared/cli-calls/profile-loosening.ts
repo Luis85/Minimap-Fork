@@ -6,6 +6,7 @@
 import { isRecord } from '../util/as-object'
 import { profileRow, profileTable } from './profile-overrides'
 import type { CallValue, ProfileId } from './types'
+import { sameValue } from './values'
 
 export const PROFILE_CONSEQUENCES = ['mode', 'tools', 'asks', 'folder', 'other'] as const
 export type ProfileConsequence = (typeof PROFILE_CONSEQUENCES)[number]
@@ -87,7 +88,7 @@ export function profileLoosening(
   shell = false
 ): ProfileConsequence | undefined {
   const base = profileRow(profileTable(id).rows, profile, entry, shell)?.value
-  if (base === undefined || JSON.stringify(base) === JSON.stringify(value)) return undefined
+  if (base === undefined || sameValue(base, value)) return undefined
   if (typeof base === 'object' && 'source' in base) return 'other'
   if (entry === 'permission-mode' || entry === 'mode') return rank(value) > rank(base) ? 'mode' : undefined
   if (entry === 'allow-dangerously-skip-permissions') return value === 'present' ? 'mode' : undefined

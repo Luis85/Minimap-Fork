@@ -6,6 +6,7 @@
  */
 import { CLI_CALL_PATHS } from '../../../shared/cli-calls/catalog'
 import type { CallEntry, CallPath, CallValue } from '../../../shared/cli-calls/types'
+import { jsonKind, sameValue as same } from '../../../shared/cli-calls/values'
 import type { Language } from '../../../shared/i18n'
 import { templateVariables } from '../../../shared/template-variables/registry'
 
@@ -62,16 +63,13 @@ type Editor = 'switch' | 'boolean' | 'text'
 
 export function editorOf(entry: CallEntry): Editor {
   if (entry.default === 'present' || entry.default === 'absent') return 'switch'
-  const json = entry.kind === 'settings-key' || entry.kind === 'config'
-  if (json && (entry.default.value === 'true' || entry.default.value === 'false')) return 'boolean'
+  if (jsonKind(entry.kind) && (entry.default.value === 'true' || entry.default.value === 'false')) return 'boolean'
   return 'text'
 }
 
 /** Der Text eines Werts im Textfeld; eine Liste als Wörter. */
 export const textOf = (value: CallValue): string =>
   typeof value === 'object' ? [value.value].flat().join(typeof value.value === 'string' ? '' : ' ') : ''
-
-const same = (a: CallValue, b: CallValue) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * Die Einträge, deren Änderung die Isolation lockert (Spec „Sicherheit“), mit der Bedingung; nur dort steht die eine

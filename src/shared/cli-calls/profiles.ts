@@ -7,10 +7,10 @@
  * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
 import type { CallValue, CallValues, ChosenProfile, ProfileEntry, ProfileId, ProfileSource } from './types'
+import { jsonValue as json } from './values'
 
 type Value = CallValue | ProfileSource
 const text = (value: string): CallValue => ({ value })
-const json = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
 const absent = 'absent'
 
 /** Die Einträge eines Profils in der Folge der Werte; `read-only` ist immer `protocol`. */

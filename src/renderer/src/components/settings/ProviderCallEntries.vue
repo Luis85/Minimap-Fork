@@ -10,6 +10,7 @@
 import { computed, reactive } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CallEntry, CallValue, CallValues } from '../../../../shared/cli-calls/types'
+import { sameValue } from '../../../../shared/cli-calls/values'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
 import {
   editorOf,
@@ -93,8 +94,7 @@ function fixedValue(entry: CallEntry): string {
 /** Ein Haken oder ein Text; Listen ändert der Teil nicht. */
 async function save(entry: CallEntry, value: EntryValue): Promise<void> {
   delete refused[entry.id]
-  const same = JSON.stringify(value) === JSON.stringify(entry.default)
-  const reply = same
+  const reply = sameValue(value, entry.default)
     ? await store.reset({ scope: 'entry', path: props.pathId, entry: entry.id })
     : await store.setEntry(props.pathId, entry.id, value)
   if ('reason' in reply) refused[entry.id] = reply.reason
