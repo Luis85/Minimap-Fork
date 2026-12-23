@@ -21,6 +21,7 @@ import { CLI_PROVIDERS } from './providers'
 import { substitute } from '../template-variables/substitute'
 import type { TemplateContext } from '../template-variables/types'
 import type { CallPath, CallRequest, CallValues, CliCallReason, PathOverrides } from './types'
+import { textValue } from './values'
 
 /** Die Variablen eines Wegs einer Session: alle acht mit `uses` `cli`. */
 const SESSION_VARIABLES = ['project', 'environment', 'branch', 'base', 'provider', 'model', 'date', 'language'] as const
@@ -82,11 +83,6 @@ function fillText(text: string, known: readonly string[], context: TemplateConte
   return onlyVariables && filled.trim() === '' ? 'dropped' : { text: filled }
 }
 
-const valueOf = (values: CallValues | undefined, id: string): string | undefined => {
-  const value = values?.[id]
-  return typeof value === 'object' && typeof value.value === 'string' && value.value ? value.value : undefined
-}
-
 /**
  * Füllt jeden Text einer Liste: was der Weg nicht kennt, nennt `unavailable` (mit `key` des Elements), leer
  * gewordene fallen weg.
@@ -116,7 +112,7 @@ const fillContext = (
 ): TemplateContext => ({
   ...given,
   provider: given?.provider ?? CLI_PROVIDERS[path.provider].session,
-  model: given?.model ?? valueOf(values, 'model')
+  model: given?.model ?? (textValue(values?.['model']) || undefined)
 })
 
 /**

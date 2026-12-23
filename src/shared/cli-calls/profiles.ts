@@ -15,7 +15,7 @@ import type {
   ProfileSource,
   UnattendedRule
 } from './types'
-import { jsonValue as json } from './values'
+import { jsonValue as json, listValue, textValue } from './values'
 
 type Value = CallValue | ProfileSource
 const text = (value: string): CallValue => ({ value })
@@ -262,8 +262,7 @@ export function profileText(
   chosen: Pick<ChosenProfile, 'id' | 'shell'>,
   entry: string
 ): string | undefined {
-  const found = chosenRows(table, chosen).findLast((row) => row.entry === entry)?.value
-  return typeof found === 'object' && 'value' in found && typeof found.value === 'string' ? found.value : undefined
+  return textValue(chosenRows(table, chosen).findLast((row) => row.entry === entry)?.value)
 }
 
 /** Die Liste eines Eintrags im Profil; `undefined` ohne Liste oder ohne das Profil. */
@@ -272,6 +271,5 @@ export function profileList(
   id: ProfileId,
   entry: string
 ): readonly string[] | undefined {
-  const found = chosenRows(table, { id }).findLast((row) => row.entry === entry)?.value
-  return typeof found === 'object' && 'value' in found && Array.isArray(found.value) ? found.value : undefined
+  return listValue(chosenRows(table, { id }).findLast((row) => row.entry === entry)?.value)
 }

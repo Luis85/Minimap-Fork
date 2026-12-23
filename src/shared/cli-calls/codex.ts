@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
 import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
-import { jsonValue as json, placeholder } from './values'
+import { jsonValue as json, placeholder, textValue } from './values'
 
 /** Was App Server und Proben von der Umgebung erben (Schreibung egal); Anmeldung und API-Schlüssel nie. */
 const CODEX_ENVIRONMENT = [
@@ -30,8 +30,10 @@ const CODEX_ENVIRONMENT = [
 
 const MODEL_PROVIDER = 'openai_chatgpt_plan'
 
-const parsed = (value: CallValue | undefined): unknown =>
-  typeof value === 'object' && typeof value.value === 'string' ? JSON.parse(value.value) : undefined
+function parsed(value: CallValue | undefined): unknown {
+  const text = textValue(value)
+  return text === undefined ? undefined : JSON.parse(text)
+}
 
 /** Die Parameter von `thread/start` und `thread/resume`; der Thread muss sie so zurückmelden. */
 export interface CodexThreadPolicy {
