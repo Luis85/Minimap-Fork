@@ -58,6 +58,7 @@ const session = schemaOf<Session>()(
       automatic: v.optional(v.literal(true)),
       hostApp: v.optional(v.picklist(['desktop', 'vscode'])),
       waitingFor: v.optional(v.string()),
+      limitUntil: v.optional(v.number()),
       replaces: v.optional(v.array(sessionId)),
       startedFrom: v.optional(sessionId),
       title: v.optional(v.string()),

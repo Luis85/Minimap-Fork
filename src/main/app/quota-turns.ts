@@ -10,6 +10,7 @@ import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderRegistry } from '../providers'
 
 type Quota = Pick<ProviderRegistry['quota'], 'turnEnded'>
+type NotedQuota = Quota & Pick<ProviderRegistry['quota'], 'note'>
 
 /** `accountOf`: das Konto einer Session aus der Liste der CLI; ihr Ereignis nennt nur den Anbieter. */
 export function quotaAfterTurns(
@@ -33,13 +34,15 @@ export function quotaAfterTurns(
   }
 }
 
-/** Der Beobachter der Turns, der zusätzlich das Kontingent ihres Kontos liest. */
-export function quotaAfterRun(quota: Quota, observer?: RuntimeObserver): RuntimeObserver {
+/** Der Beobachter der Turns, der zusätzlich ihr Limit merkt (mehrere-konten/10) und das Kontingent ihres Kontos liest. */
+export function quotaAfterRun(quota: NotedQuota, observer?: RuntimeObserver): RuntimeObserver {
   return (id, environment, owner) => {
     const finish = observer?.(id, environment, owner)
-    return (outcome) => {
-      finish?.(outcome)
-      if (owner) quota.turnEnded(owner)
+    return (outcome, limit) => {
+      finish?.(outcome, limit)
+      if (!owner) return
+      if (limit) quota.note(owner, limit)
+      quota.turnEnded(owner)
     }
   }
 }

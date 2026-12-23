@@ -77,7 +77,7 @@ async function setup() {
     () => ({
       registry: { environmentPages: () => [{ environment: { path: '/repo' } }] as never },
       sessions: { environmentSessions: async () => live },
-      nativeSessions: { overview: { list: () => ({ revision: 1, sessions: [] }) } }
+      nativeSessions: { overview: { list: () => ({ revision: 1, sessions: [] }), loginChanged() {} } }
     })
   )
   const added = await accounts.add({ provider: 'claude', name: 'Arbeit', folder: WORK, create: false })

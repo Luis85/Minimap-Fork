@@ -8,19 +8,10 @@ import type { Messages } from '../../../shared/i18n'
 import type { QuotaWindow } from '../../../shared/provider-quota'
 import type { accounts as contract } from '../../../shared/contract/accounts'
 import type { OutputOf } from '../../../shared/contract/define'
+import { timeWord } from '../util/limit-word'
 
 type Words = Messages['accounts']
 type QuotaWords = Messages['providerSettings']['quotaPanel']
-
-/** Uhrzeit, an einem anderen Tag mit Datum: Ein Wochenlimit endet selten heute. */
-function timeWord(at: number, now: number, locale: string): string {
-  const today = new Date(at).toDateString() === new Date(now).toDateString()
-  return new Intl.DateTimeFormat(locale, {
-    ...(!today && { day: 'numeric', month: 'short' }),
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(at)
-}
 
 /** Der Kontozustand als Wort; leer, solange ihn niemand gelesen hat. */
 export function stateWord(words: Words, state: AccountState | undefined, locale: string, now = Date.now()): string {

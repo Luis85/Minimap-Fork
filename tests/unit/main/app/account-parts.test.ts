@@ -21,7 +21,10 @@ function known(native: Session[], cli: Session[], unavailable = false) {
     registry: { environmentPages: () => [1, 2].map(() => ({ environment: { path: root } })) as never },
     sessions: { environmentSessions: vi.fn(async () => cli) },
     nativeSessions: {
-      overview: { list: () => ({ revision: 1, sessions: native, ...(unavailable && { unavailable: true as const }) }) }
+      overview: {
+        list: () => ({ revision: 1, sessions: native, ...(unavailable && { unavailable: true as const }) }),
+        loginChanged: vi.fn()
+      }
     }
   }
 }
@@ -80,13 +83,15 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
       limitOf: (): AccountLimit | undefined => quota.limit,
       onRead: (listener: () => void) => {
         quotaRead = listener
+        return { dispose() {} }
       }
     }
   }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
   const log = { info: vi.fn(), warn: vi.fn() }
-  const { accounts } = composeAccounts({ ...parts, log, providers, stored: () => ({}) }, store, () => known(live, []))
+  const sessions = known(live, [])
+  const { accounts } = composeAccounts({ ...parts, log, providers, stored: () => ({}) }, store, () => sessions)
   const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
   if ('reason' in added) throw new Error(added.reason)
   expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
@@ -110,5 +115,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   expect(providers.quota.forget).not.toHaveBeenCalled()
   expect(own.admit?.({ accountId: 'b'.repeat(64) })).toBeUndefined()
   expect(providers.quota.forget).toHaveBeenCalledExactlyOnceWith(added.account.id)
+  // Auch ihr Limit hält keine Session mehr an (mehrere-konten/10).
+  expect(sessions.nativeSessions.overview.loginChanged).toHaveBeenCalledExactlyOnceWith(added.account.id)
   expect(own.accountIds?.().known).toBe('b'.repeat(64))
 })

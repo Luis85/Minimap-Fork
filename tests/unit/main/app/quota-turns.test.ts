@@ -41,12 +41,22 @@ it('fragt bei einer Session der CLI nach ihrem Konto, nicht nach dem Anbieter im
 
 it('liest nach einem Turn ohne Session im Fenster dessen Konto und meldet das Ende weiter', () => {
   const turnEnded = vi.fn()
+  const note = vi.fn()
   const finish = vi.fn()
   const observer = vi.fn(() => finish)
-  quotaAfterRun({ turnEnded }, observer)('lauf', undefined, work)('ended')
+  quotaAfterRun({ turnEnded, note }, observer)('lauf', undefined, work)('ended')
   expect(observer).toHaveBeenCalledWith('lauf', undefined, work)
-  expect(finish).toHaveBeenCalledWith('ended')
+  expect(finish).toHaveBeenCalledWith('ended', undefined)
+  expect(note).not.toHaveBeenCalled()
   expect(turnEnded.mock.calls).toEqual([[work]])
-  quotaAfterRun({ turnEnded })('lauf')('ended')
+  quotaAfterRun({ turnEnded, note })('lauf')('ended')
   expect(turnEnded).toHaveBeenCalledOnce()
+})
+
+it('merkt das Limit, das ein Turn meldete, an seinem Konto (mehrere-konten/10)', () => {
+  const calls: unknown[] = []
+  const quota = { note: (...args: unknown[]) => calls.push(args), turnEnded: (id: string) => calls.push(id) }
+  const limit = { limited: true, until: 5000, at: 1000 }
+  quotaAfterRun(quota)('lauf', undefined, work)('ended', limit)
+  expect(calls).toEqual([[work, limit], work])
 })

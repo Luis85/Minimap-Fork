@@ -1,10 +1,11 @@
 import * as v from 'valibot'
 import { providerOfInstance } from '../../shared/accounts/instance'
-import { accountLimit, latestWindows } from '../../shared/accounts/limit'
+import { latestWindows, reachedLimit, type AccountLimits } from '../../shared/accounts/limit'
 import { instanceId } from '../../shared/sessions/provider-target'
-import type { AccountLimit, ProviderQuota, QuotaAge, QuotaWindow } from '../../shared/provider-quota'
+import type { AccountLimit, LimitReport, ProviderQuota, QuotaAge, QuotaWindow } from '../../shared/provider-quota'
 import { createSerially, type Serially } from '../../shared/util/serially'
 import type { AccountQuota } from '../ports/account-quota'
+import { createStateSource } from '../page/state-source'
 
 type Id = ProviderQuota['instanceId']
 type Entry = { at: number; windows: QuotaWindow[] }
@@ -62,6 +63,7 @@ function cached(source: AccountQuota, appSignal: AbortSignal, queue: Serially, k
   }
   return {
     read,
+    reading: () => pending !== undefined,
     remove: () => removed.abort(),
     forget() {
       last = undefined
@@ -77,7 +79,8 @@ export function createQuotaService(
   sources: readonly AccountQuota[],
   active: (id: string) => boolean,
   targets: () => Id[],
-  chat: (id: Id) => QuotaWindow[]
+  chat: (id: Id) => QuotaWindow[],
+  chatLimit: (id: Id) => LimitReport | undefined = () => undefined
 ) {
   const lifetimeController = new AbortController()
   const queue = createSerially()
@@ -88,8 +91,10 @@ export function createQuotaService(
   /** Seit wann die heutige Anmeldung gilt, sobald sie einmal wechselte; ältere Meldungen eines Chats zählen nicht. */
   const since = new Map<Id, number>()
   const fromChat = (id: Id) => chat(id).filter(({ reportedAt }) => reportedAt >= (since.get(id) ?? 0))
+  /** Was ein Turn ohne eigene Session über das Limit meldete, die jüngste Meldung je Instanz (mehrere-konten/10). */
+  const reports = new Map<Id, LimitReport>()
   let started = false
-  let afterRead = () => {}
+  const news = createStateSource<[]>()
 
   function add(source: AccountQuota) {
     const id = v.parse(instanceId, source.id)
@@ -110,13 +115,16 @@ export function createQuotaService(
     readers.delete(id)
     known.delete(id)
     since.delete(id)
+    reports.delete(id)
   }
   /** Der Ordner ist anders angemeldet (mehrere-konten/04, D14): Fenster und Limit der alten Anmeldung verfallen. */
   function forget(changed: string) {
     const id = v.parse(instanceId, changed)
     readers.get(id)?.forget()
     known.delete(id)
+    reports.delete(id)
     since.set(id, Date.now())
+    news.emit()
   }
   for (const source of sources) add(source)
 
@@ -136,7 +144,31 @@ export function createQuotaService(
     return windows
   }
   /** Das Limit einer Instanz nach dem zuletzt Gelesenen, für Kontozustand und Autopilot; fragt nichts ab. */
-  const limitOf = (id: Id): AccountLimit | undefined => accountLimit({ windows: lastWindows(id) }, Date.now())
+  const limitOf = (id: Id): AccountLimit | undefined => reached(id, reportOf(id))?.limit
+  function reportOf(id: Id): LimitReport | undefined {
+    const found = [reports.get(id), chatLimit(id)].filter((one) => one && one.at >= (since.get(id) ?? 0))
+    return found.toSorted((a, b) => (b?.at ?? 0) - (a?.at ?? 0))[0]
+  }
+  const reached = (id: Id, report: LimitReport | undefined) =>
+    reachedLimit({ windows: lastWindows(id), report }, Date.now())
+  /** Dasselbe mit Zeiten für den Autopiloten, der über das Ende eines Limits selbst entscheidet. */
+  function limitsOf(asked: string): AccountLimits {
+    const id = v.parse(instanceId, asked)
+    const report = reportOf(id)
+    return {
+      reached: reached(id, report),
+      allowedAt: report && !report.limited ? report.at : undefined,
+      since: since.get(id),
+      reading: readers.get(id)?.reading() ?? false
+    }
+  }
+  /** Die Meldung eines Turns über das Limit seines Kontos; fragt nichts ab. */
+  function note(instance: string, report: LimitReport) {
+    const id = v.safeParse(instanceId, instance)
+    if (!id.success) return
+    reports.set(id.output, report)
+    news.emit()
+  }
 
   const open = (id: Id) => !lifetimeController.signal.aborted && active(id)
   function reply(id: Id, account: QuotaWindow[] = []): ProviderQuota {
@@ -152,7 +184,7 @@ export function createQuotaService(
     if (!targets().includes(id) && !(await optional.get(id))) return empty
     const reader = readers.get(id)
     const account = await reader?.read(wanted)
-    afterRead()
+    news.emit()
     return open(id) && readers.get(id) === reader ? reply(id, account) : empty
   }
   async function start() {
@@ -172,10 +204,10 @@ export function createQuotaService(
     read,
     lastWindows,
     limitOf,
-    /** Der eine Zuhörer nach jedem Lesen: Ein Limit kann dazugekommen oder abgelaufen sein (mehrere-konten/06). */
-    onRead(listener: () => void) {
-      afterRead = listener
-    },
+    limitsOf,
+    note,
+    /** Nach jedem Lesen und jeder Meldung: Ein Limit kann dazugekommen oder abgelaufen sein (mehrere-konten/06). */
+    onRead: news.on,
     start,
     turnEnded,
     dispose: () => lifetimeController.abort()

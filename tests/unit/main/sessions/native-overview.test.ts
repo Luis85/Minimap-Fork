@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { conversation } from '@src/shared/contract/native'
+import { applyNativeEvent, nativeEvent } from '@src/shared/sessions/native-session'
 import { nativeOverview } from '@src/main/sessions/native-overview'
 import type { NativeReply } from '@src/main/ports/native-agent-provider'
 import type { NativeEntry } from '@src/main/sessions/native-store'
@@ -123,4 +124,39 @@ it('hält das Konto einen Start an, braucht die Session dich, mit dem Grund (meh
   await item.resume()
   expect(shown()?.status).toBe('free')
   expect(shown()).not.toHaveProperty('waitingFor')
+})
+
+it('braucht dich nach einem Turn am Limit, bis du weitermachst oder das Konto anders angemeldet ist (mehrere-konten/10)', () => {
+  const row = entry([])
+  const { sessionId } = row.conversation.snapshot
+  const config = { model: 'demo', profile: 'read-only', effort: null, cwd: root }
+  const apply = (event: object) => {
+    const sequence = row.conversation.snapshot.sequence + 1
+    const next = applyNativeEvent(row.conversation.snapshot, parse(nativeEvent, { ...event, sessionId, sequence }))
+    if ('reason' in next) throw new Error(next.reason)
+    row.conversation.snapshot = next
+  }
+  const limited = (runId: string, until?: number) => {
+    apply({ kind: 'started', runId, config })
+    expect(shown()).toMatchObject({ status: 'running' })
+    apply({ kind: 'failed', runId, reason: 'rate-limited', reusable: true, ...(until && { until }) })
+  }
+  const overview = nativeOverview(
+    () => ({ value: [row] }),
+    () => ({ value: true })
+  )
+  const changed = vi.fn()
+  overview.onChanged(changed)
+  const shown = () => overview.list(root).sessions[0]
+  limited('zwei', 5000)
+  expect(shown()).toMatchObject({ status: 'needs-you', waitingFor: 'rate-limited', limitUntil: 5000 })
+  limited('drei')
+  expect(shown()).toMatchObject({ status: 'needs-you', waitingFor: 'rate-limited' })
+  expect(shown()?.limitUntil).toBeUndefined()
+  overview.loginChanged('anderes')
+  expect(shown()?.status).toBe('needs-you')
+  overview.loginChanged('test')
+  overview.loginChanged('test')
+  expect(shown()?.status).toBe('free')
+  expect(changed).toHaveBeenCalledOnce()
 })

@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { createQuotaService } from '@src/main/providers/quota'
 import { targets } from '@src/shared/provider-settings'
 import { instanceId } from '@src/shared/sessions/provider-target'
-import type { QuotaWindow } from '@src/shared/provider-quota'
+import type { LimitReport, QuotaWindow } from '@src/shared/provider-quota'
 import { parse } from 'valibot'
 
 const claude = targets.background.instanceId
@@ -247,4 +247,66 @@ it('meldet jedes Lesen, damit der Kontozustand einem Limit folgt (mehrere-konten
   await service.read(claude, 'cached')
   expect(limits).toEqual([{}])
   service.dispose()
+})
+
+describe('Limit aus den Meldungen der Turns (mehrere-konten/10)', () => {
+  function setup(windows: QuotaWindow[] = []) {
+    vi.useFakeTimers({ now: 1000 })
+    const read = vi.fn(async () => windows)
+    const chat: { limit?: LimitReport } = {}
+    const service = createQuotaService(
+      [{ id: claude, read }],
+      () => true,
+      () => [claude],
+      () => [],
+      () => chat.limit
+    )
+    return { service, read, chat }
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('nimmt die jüngste Meldung aus Session und Turn und fragt nichts ab', () => {
+    const { service, read, chat } = setup()
+    const heard = vi.fn()
+    const following = service.onRead(heard)
+    service.note(claude, { limited: true, until: 9000, at: 1000 })
+    expect(heard).toHaveBeenCalledOnce()
+    expect(service.limitOf(claude)).toEqual({ until: 9000 })
+    expect(service.limitsOf(claude)).toMatchObject({ reached: { limit: { until: 9000 }, at: 1000 }, reading: false })
+    chat.limit = { limited: false, at: 1500 }
+    expect(service.limitsOf(claude)).toMatchObject({ reached: undefined, allowedAt: 1500 })
+    chat.limit = { limited: true, at: 1600 }
+    expect(service.limitOf(claude)).toEqual({})
+    following.dispose()
+    service.note(claude, { limited: true, until: 9000, at: 2000 })
+    expect(heard).toHaveBeenCalledOnce()
+    vi.setSystemTime(9000)
+    expect(service.limitOf(claude)).toBeUndefined()
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('verwirft die Meldung mit der alten Anmeldung und sagt, seit wann die neue gilt', () => {
+    const { service, chat } = setup()
+    chat.limit = { limited: true, at: 1000 }
+    service.note(claude, { limited: true, at: 1000 })
+    vi.setSystemTime(2000)
+    const heard = vi.fn()
+    service.onRead(heard)
+    service.forget(claude)
+    expect(service.limitsOf(claude)).toMatchObject({ reached: undefined, since: 2000 })
+    expect(heard).toHaveBeenCalledOnce()
+  })
+
+  it('sagt, solange eine Abfrage läuft, und meldet jedem Zuhörer ihr Ende', async () => {
+    const { service } = setup([{ used: 100, minutes: 300, resetsAt: 9000, reportedAt: 1000 }])
+    const reading: boolean[] = []
+    service.onRead(() => reading.push(service.limitsOf(claude).reading))
+    const pending = service.read(claude, 'now')
+    expect(service.limitsOf(claude).reading).toBe(true)
+    await pending
+    expect(reading).toEqual([false])
+    expect(service.limitsOf(claude).reached?.limit).toEqual({ until: 9000 })
+  })
 })
