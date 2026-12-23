@@ -31,3 +31,4 @@ Plan: [Diagramme ohne laufende App](../specs/diagramme-ohne-app.md)
 - 2026-12-23: Umgesetzt. Typecheck, oxlint, `quality:change` und die betroffenen Unit-Tests (30687) sind lokal grün. Kriterien bleiben offen, bis die CI auf dem Commit grün ist.
 - 2026-12-23: `CI grün` auf 7781cb225 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51431547614)). Er deckt Linux ab; macOS, Windows und das Paket liefen noch nicht.
 - 2026-12-23: PNG nur unter Windows mit Edge ausprobiert.
+- 2026-12-23: Nach dem Merge von `main` `CI grün` auf 873dc57f6 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51446582823), Linux, ganze E2E-Suite der ersten Stufe). `quality:change` ohne neuen Befund.
