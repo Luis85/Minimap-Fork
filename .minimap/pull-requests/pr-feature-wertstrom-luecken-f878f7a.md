@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-wertstrom-luecken-f878f7a"
 title: "Wertstrom: Lücken der Workflows geschlossen"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-23T08:01:36.493Z"
@@ -13,21 +13,21 @@ branch: "feature/wertstrom-luecken"
 base: "main"
 worktree: ".claude/worktrees/feature-wertstrom-luecken"
 created_at: "2026-12-23T08:01:36.493Z"
-updated_at: "2026-12-23T08:12:43.026Z"
+updated_at: "2026-12-23T14:06:02.588Z"
 github:
   number: 335
   url: "https://github.com/MichaelKayos/Minimap/pull/335"
   node_id: "PR_kwDOWAAyNc8AAAABZXU92A"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "32f594a794a243df7a07eee295bf583f4437c646"
+  head_sha: "80c7d9dddb1af8d408077720edb824921c997e6f"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -40,26 +40,26 @@ github:
   checks:
     passing: 0
     failing: 0
-    pending: 2
-    skipped: 11
+    pending: 3
+    skipped: 22
     failing_names: []
-  additions: 3280
-  deletions: 401
-  changed_files: 133
-  commits: 12
+  additions: 5823
+  deletions: 569
+  changed_files: 192
+  commits: 27
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T08:12:38Z"
-  updated_at: "2026-12-23T08:12:41Z"
+  updated_at: "2026-12-23T14:05:55Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T08:12:43.026Z"
+  synced_at: "2026-12-23T14:06:02.588Z"
 ---
 
 # Wertstrom: Lücken der Workflows geschlossen
 
-`pr-feature-wertstrom-luecken-f878f7a` · [#335](https://github.com/MichaelKayos/Minimap/pull/335) · Stufe: in-development
+`pr-feature-wertstrom-luecken-f878f7a` · [#335](https://github.com/MichaelKayos/Minimap/pull/335) · Stufe: in-review
 
 ## Worum es geht
 
