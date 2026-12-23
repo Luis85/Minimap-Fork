@@ -35,7 +35,8 @@ import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
-import { hasOpenRun, holdAtLimit, limitDeadlines } from '../../shared/autopilot/run-limit'
+import { waker, type Wake } from './wake'
+import { hasOpenRun, holdAtLimit } from '../../shared/autopilot/run-limit'
 import { thrownFailure } from './start-failures'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHolder } from './ticket-held'
@@ -88,7 +89,7 @@ interface Folder {
   readonly follower: Follower
   state: AutopilotView | undefined
   sent: string
-  cancelWake?: (() => void) | undefined
+  wake?: Wake | undefined
   /** Eine Lesung scheiterte zuletzt: Das Protokoll nennt es einmal, bis eine gelingt. */
   failing: boolean
 }
@@ -107,21 +108,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const folders = new Map<string, Folder>()
   const startsOf = folderStarts(keyOf)
 
-  /**
-   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“,
-   * „wartet auf den Worktree“ und Zeitgrenze (laufgrenzen/05): Dann liest der
-   * Wächter neu, auch wenn sonst nichts meldet. Ein Wecker je Ordner, keine Schleife.
-   */
-  function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
-    const folder = folders.get(keyOf(environmentPath))
-    if (!folder) return
-    folder.cancelWake?.()
-    folder.cancelWake = undefined
-    if (deadlines.length === 0) return
-    const until = Math.min(...deadlines.map((one) => one.until))
-    folder.cancelWake = later(Math.max(0, until - now()), () => touch(environmentPath))
-  }
-
+  const wake = waker({ ...deps, store }, later, touch)
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
   const enforceLimit = timeLimit(deps, store)
 
@@ -170,10 +157,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let memory = store.memory(environmentPath)
     const starts = startsOf(environmentPath)
     const { starting } = starts
-    // Ohne Lesung (Board mit Problem, Worktrees nicht gemeldet) liest erst die nächste Meldung von Board oder
-    // Worktrees wieder, nicht jede Meldung der Sessions mit gleichem Fingerabdruck (always-on-agents/12).
-    if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
+    // Ohne Lesung (Board mit Problem, Worktrees nicht gemeldet) oder ohne Inkrementplan liest erst die nächste Meldung
+    // von Board oder Worktrees wieder, nicht jede Meldung der Sessions mit gleichem Fingerabdruck
+    // (always-on-agents/12); ist ein Lauf offen, auch der Wecker seiner Zeitgrenze.
+    if (!found || found.planMissing) {
+      if (folder) wake.retry(folder)
+      return show(environmentPath, unknownState(config, memory, starting))
+    }
     // Auch den Schalter: Die Sperre kann der Stopp an der Grenze genommen haben, bevor `store.watch` ihre Freigabe sah.
     if (folder) Object.assign(folder, { failing: false, on: config.on })
     const { workflow, snapshot, sessions, seenSince, deciding } = found
@@ -185,8 +176,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
     starts.held = starts.held.filter(({ until }) => now() < until)
-    const limits = limitDeadlines(before, config, now(), memory.stopFailures)
-    wake(environmentPath, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? []), ...limits])
+    if (folder) wake.set(folder, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? [])])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         workflow,
@@ -341,9 +331,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return result
   }
 
-  /** Liest der Wächter gerade? An, ein Fenster hat den Dialog offen (Q47), oder ein Lauf ist offen: Seine Grenze gilt auch ausgeschaltet. */
+  /**
+   * Liest der Wächter gerade? An, ein Fenster hat den Dialog offen (Q47), oder ein Lauf ist offen: Seine Grenze gilt
+   * auch ausgeschaltet. Vor der ersten Lesung steht er nur im gespeicherten Verlauf (laufgrenzen/05).
+   */
   const watching = (folder: Folder): boolean =>
-    folder.on || folder.dialogs.size > 0 || hasOpenRun(folder.state?.runs ?? [])
+    folder.on || folder.dialogs.size > 0 || hasOpenRun(folder.state?.runs ?? deps.runs.runs(folder.environmentPath))
 
   /** Etwas hat sich geändert: neu lesen, wenn der Wächter gerade liest (`watching`). */
   function touch(environmentPath: string): void {
@@ -385,7 +378,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   function close(key: string, folder: Folder): void {
     folder.endLock?.()
-    folder.cancelWake?.()
+    folder.wake?.cancel()
     folder.sync.close()
     folder.follower.close()
     if (folders.get(key) === folder) folders.delete(key)
@@ -394,11 +387,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function createFolder(environmentPath: AbsolutePath): Folder {
     const sync = syncSchedule(later, () => read(environmentPath))
     const config = () => store.config(environmentPath)
-    const reader = syncReader(
-      deps,
-      environmentPath,
-      () => folders.get(keyOf(environmentPath))?.sync === sync && config().on
-    )
+    /** Noch dieser Wächter: Das Fenster kann während einer Lesung schließen und neu öffnen. */
+    const live = () => folders.get(keyOf(environmentPath))?.sync === sync
+    const reader = syncReader(deps, environmentPath, () => live() && config().on)
     let synced = false
     const watchedSince = now()
     return {
@@ -415,7 +406,10 @@ export function createAutopilot(deps: AutopilotDependencies) {
       follower: follow<Look | undefined>({
         read: async () => {
           synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
-          return enforceLimit(environmentPath, await look(environmentPath), watchedSince)
+          return enforceLimit(environmentPath, await look(environmentPath, 'without-plan'), {
+            since: watchedSince,
+            live
+          })
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),
@@ -424,6 +418,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         // geänderte Session liest wieder, nicht jede Meldung der Sessions (always-on-agents/12).
         failed: (error) => {
           const folder = folders.get(keyOf(environmentPath))
+          if (folder) wake.retry(folder)
           if (folder?.failing) return
           if (folder) folder.failing = true
           log.error(`Autopilot in ${environmentPath}`, error)
@@ -460,8 +455,6 @@ export function createAutopilot(deps: AutopilotDependencies) {
         if (own.pages.size === 0) close(key, own)
       })
     }
-    // Vor der ersten Lesung steht ein offener Lauf nur im gespeicherten Verlauf (laufgrenzen/05).
-    if (!own.state && hasOpenRun(deps.runs.runs(environmentPath))) return read(environmentPath)
     touch(environmentPath)
   }
 

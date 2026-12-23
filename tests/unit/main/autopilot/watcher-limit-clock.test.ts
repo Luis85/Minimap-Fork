@@ -183,6 +183,112 @@ describe('Frischer Stand vor jedem Stopp', () => {
   })
 })
 
+describe('Die Lesung an der Frist scheitert', () => {
+  it.each([
+    ['die Sessions werfen', (w: World, bad: boolean) => (w.broken.sessions = bad)],
+    ['die Sessions sind unbekannt', (w: World, bad: boolean) => (w.known.sessions = !bad)],
+    ['das Board ist nicht lesbar', (w: World, bad: boolean) => (w.broken.board = bad)],
+    ['die Worktrees sind unbekannt', (w: World, bad: boolean) => (w.known.worktrees = !bad)]
+  ])('sieht nach einer Minute wieder nach und stoppt dann: %s', async (_case, set) => {
+    const w = await running()
+    w.configure({ on: false })
+    await settled()
+    const wake = () => w.wakes.findLast(({ cancelled }) => !cancelled)!
+    set(w, true)
+    w.tick(LIMIT_MS)
+    wake().run()
+    await settled()
+    expect(wake().ms).toBe(MINUTE)
+    w.tick(MINUTE)
+    wake().run()
+    await settled()
+    expect(w.stop).not.toHaveBeenCalled()
+    set(w, false)
+    w.tick(MINUTE)
+    wake().run()
+    await settled()
+    expect(w.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('stoppt auch, wenn der Inkrementplan fehlt, und startet ohne ihn nichts', async () => {
+    const w = await running(['01', '02'])
+    w.deps.increments = async () => undefined
+    await after(w, LIMIT_MS)
+    expect(w.stop).toHaveBeenCalledTimes(1)
+    expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
+    expect(started(w.start)).toEqual([path('01')])
+  })
+})
+
+describe('Das Fenster schließt während der Lesung', () => {
+  /** Ein Wächter mit Sperre an der Grenze, dessen Lesung am Board wartet, bis `go` sie weiterlässt. */
+  async function reading() {
+    const before = await running(['01', '02'], 2)
+    before.succeed('02')
+    await settled()
+    before.close()
+    const w = restarted(before)
+    const { log, locks } = freeLock()
+    const { boardOf } = w.deps
+    let go = () => {}
+    const waiting = new Promise<void>((resolve) => (go = resolve))
+    w.deps.boardOf = async (...args) => {
+      await waiting
+      return boardOf(...args)
+    }
+    const pilot = createAutopilot({ ...w.deps, locks })
+    w.tick(LIMIT_MS)
+    const page = w.open()
+    w.close()
+    pilot.attach(ENV, page)
+    await settled()
+    return { w, log, go, pilot }
+  }
+
+  it('nimmt danach keine Sperre mehr und stoppt nichts', async () => {
+    const { w, log, go, pilot } = await reading()
+    w.close()
+    go()
+    await settled()
+    expect(w.stop).not.toHaveBeenCalled()
+    expect(log).toEqual(['acquire', 'release'])
+    pilot.dispose()
+  })
+
+  it('gibt die Sperre nach dem laufenden Stopp frei und stoppt den nächsten Lauf nicht', async () => {
+    const { w, log, go, pilot } = await reading()
+    w.stop.mockImplementationOnce(async () => {
+      w.sessions[0]!.status = 'ended'
+      w.close()
+      return { ok: true, stopped: true }
+    })
+    go()
+    await settled()
+    expect(w.stop.mock.calls).toEqual([['s-01']])
+    expect(log).toEqual(['acquire', 'release'])
+    pilot.dispose()
+  })
+})
+
+it('schreibt die Zeile einmal, wenn das Fenster während des Stopps neu lädt', async () => {
+  const w = await running()
+  let stopped = () => {}
+  w.stop.mockImplementationOnce(async () => {
+    Object.assign(w.sessions[0]!, { status: 'ended', location: 'nowhere' })
+    await new Promise<void>((resolve) => (stopped = resolve))
+    return { ok: true, stopped: true }
+  })
+  await after(w, LIMIT_MS)
+  w.close()
+  w.open()
+  await settled()
+  expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
+  stopped()
+  await settled()
+  expect(w.noteLimit).toHaveBeenCalledTimes(1)
+  expect(memoryOf(w).stopping).toBeUndefined()
+})
+
 describe('Die App endet zwischen Stopp und Verlauf', () => {
   /** Der Stopp beginnt, und die App endet, bevor er zurückkommt. */
   async function interrupted(): Promise<World> {

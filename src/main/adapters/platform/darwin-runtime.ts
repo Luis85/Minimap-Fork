@@ -4,7 +4,7 @@
  * startet die App `claude` direkt.
  */
 import { posix } from 'node:path'
-import { withoutForeignSession } from './foreign-session'
+import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
 
 export type ClaudeRuntime =
   /** Ein Programm: direkt starten. */
@@ -62,7 +62,7 @@ export function parseClaudeRuntime(output: string): ClaudeRuntime {
     const name = entry.slice(0, equals)
     if (!SHELL_OWN.has(name) && !name.startsWith('minimap_')) exported[name] = entry.slice(equals + 1)
   }
-  const env = withoutForeignSession(exported, 'posix')
+  const env = withoutForeignSession(exported)
   const kind = /:\s*(\w+)\s*$/.exec(kindLine.trim())?.[1] ?? 'none'
   const file = pathLine.trim()
   if (kind === 'none') return { kind: 'missing', env }

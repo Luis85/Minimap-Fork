@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
-import { withoutForeignSession } from './foreign-session'
+import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
 import { systemShellHost } from './shell-host'
@@ -202,7 +202,7 @@ export function createUnixPlatform(
       return {
         file: flavor.shell,
         args: shellArgs(`printf %s ${startMarker}\n${claudeTerminalCommand(args)}`),
-        env: terminalEnvironment(withoutForeignSession(process.env, 'posix'), flavor.fallbackLocale),
+        env: terminalEnvironment(withoutForeignSession(process.env), flavor.fallbackLocale),
         startMarker
       }
     },
@@ -317,7 +317,7 @@ function runInLoginShell(
   const child = spawnCommand(shell, shellArgs(wrapInMarkers(command, marker)), {
     cwd: options.cwd,
     // Die Variablen der App ohne die Kennungen einer fremden Session (security/11), eigene (worktree-management/07) dazu.
-    env: { ...withoutForeignSession(process.env, 'posix'), ...options.env },
+    env: { ...withoutForeignSession(process.env), ...options.env },
     // Eigene Sitzung ohne Terminal: Die interaktive Shell kann so bei
     // `npm run dev` nicht das Terminal an sich ziehen.
     detached: true

@@ -110,12 +110,15 @@ const storedRun = v.object({
 /**
  * Höchstens `MAX_RUNS`, die ältesten fallen weg. Ein Grenzstopp, der der letzte
  * Lauf seines Tickets ist, bleibt vor anderen: Er hält das Ticket zurück (`holdAtLimit`).
+ * Ein offener letzter Lauf fällt nie weg, sonst entginge er der Zeitgrenze.
  */
 function capped(runs: readonly AutopilotRun[]): AutopilotRun[] {
   const latest = new Map(runs.map((run) => [run.ticket, run]))
-  const spare = runs.slice(0, -1).filter((run) => run.result !== 'limit-stopped' || latest.get(run.ticket) !== run)
+  const old = runs.slice(0, -1).filter((run) => run.end !== undefined || latest.get(run.ticket) !== run)
+  const holds = (run: AutopilotRun) => run.result === 'limit-stopped' && latest.get(run.ticket) === run
+  const spare = [...old.filter((run) => !holds(run)), ...old.filter(holds)]
   const dropped = new Set(spare.slice(0, Math.max(0, runs.length - MAX_RUNS)))
-  return runs.filter((run) => !dropped.has(run)).slice(-MAX_RUNS)
+  return runs.filter((run) => !dropped.has(run))
 }
 
 /** Liest den Verlauf eines Ordners; ungültige Einträge fallen weg, keine Liste gilt als leer. */
@@ -311,8 +314,8 @@ function lateReview(
  * der Status der eigenen Session: *läuft* oder *braucht dich* ohne Ende;
  * beendet oder fort → *hängengeblieben* mit Ende; frei → *hängengeblieben* mit
  * Ende, wenn die Warteschlange das Ticket so sieht, sonst unverändert. Läufe,
- * deren Session die Lesung noch nicht sehen kann, und solche, deren Ticket das
- * Board nicht kennt, bleiben, wie sie sind. Ergänzt beim ersten Blick den
+ * deren Session die Lesung noch nicht sehen kann, bleiben, wie sie sind. Kennt
+ * das Board das Ticket nicht mehr, zählt nur die Session (`withoutTicket`). Ergänzt beim ersten Blick den
  * Titel und die Zahl der Zeilen `**Check rot:**`, die schon da sind.
  * Abgeschlossene Läufe ändern sich nicht, bis auf einen: `lateReview`. Ohne
  * Änderung dieselbe Liste.
@@ -323,12 +326,27 @@ export function observedRuns(runs: readonly AutopilotRun[], observation: RunObse
   const latest = new Map(runs.map((run) => [run.ticket, run]))
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
-    if (!ticket) return run
+    if (!ticket) return withoutTicket(run, observation, find)
     if (isOpen(run)) return observedOpen(run, ticket, observation, find)
     const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
     return late ? { ...run, ...late } : run
   })
   return next.some((run, index) => run !== runs[index]) ? next : runs
+}
+
+/**
+ * Ein Lauf, dessen Ticket das Board nicht mehr kennt: *hängengeblieben*, sobald seine Session beendet oder fort ist,
+ * sonst bliebe er für immer offen. Lebt sie noch, ist ihr Status unbekannt oder wartet eine Entscheidung, bleibt er.
+ */
+function withoutTicket(
+  run: AutopilotRun,
+  { pending, deciding = [], seenSince, now }: RunObservation,
+  find: FindSession
+): AutopilotRun {
+  if (!isOpen(run) || run.sessionId === undefined || run.start >= seenSince) return run
+  if (pending.includes(run.ticket) || deciding.includes(run.sessionId)) return run
+  const session = find(run.sessionId)
+  return session && session.status !== 'ended' ? run : { ...run, result: 'stuck', end: now }
 }
 
 /** Ein offener Lauf nach der Lesung, mit Titel; ohne Änderung derselbe Lauf. */

@@ -24,7 +24,7 @@ interface FolderStarts {
   settling: SettlingStart[]
   /** Fehlstarts mit Worktree, bis die Worktrees ihn melden (`WaitingWorktree`). */
   waiting: WaitingWorktree[]
-  /** Tickets, die ein Workflow hält, bis zum nächsten Versuch (`HeldStart`). */
+  /** Tickets, die ein Workflow hält oder deren Laufjournal nicht lesbar ist, bis zum nächsten Versuch (`HeldStart`). */
   held: HeldStart[]
   /** Tickets, deren Worktree ein frisches `git worktree list` nicht mehr kennt (`unlistedWorktrees`). */
   readonly gone: Set<string>
@@ -47,8 +47,9 @@ export function folderStarts(keyOf: (environmentPath: string) => string) {
 }
 
 /**
- * Reserviert das Ticket vor dem Start. Hält es ein Workflow oder ist das ungewiss, merkt sich der Ordner das für `SETTLE_MS`: Bis dahin
- * steht es zurückgehalten in der Warteschlange, danach fragt der Wächter neu. Das ist kein Fehlstart.
+ * Reserviert das Ticket vor dem Start. Hält es ein Workflow oder ist das Laufjournal nicht lesbar, merkt sich der
+ * Ordner das für `SETTLE_MS`: Bis dahin steht es zurückgehalten in der Warteschlange, danach fragt der Wächter neu.
+ * Das ist kein Fehlstart.
  */
 export function reserveTicket(
   deps: Pick<AutopilotDependencies, 'claimTicket' | 'now'>,

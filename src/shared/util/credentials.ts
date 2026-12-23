@@ -40,7 +40,14 @@ export function hasCredentials(text: string): boolean {
  */
 const keyBlocks = new RegExp(`${keyBegin}(?:[\\s\\S]*?${keyEnd}|[\\s\\S]*)|^[A-Za-z0-9+/=\\s]*${keyEnd}`, 'gi')
 const authorizations = new RegExp(authorization, 'gi')
-const urlLogins = new RegExp(urlLogin, 'gi')
+/**
+ * Wie `urlLogin`, dazu Passwörter mit `/`. Ein Port mit Pfad oder Abfrage dahinter ist kein Passwort
+ * (`localhost:3000?email=a@b.de`). Die Länge hat eine Grenze, sonst liefe das Muster quadratisch.
+ */
+const urlLogins =
+  /:\/\/(?![^/\s:]+:\d{1,5}(?:\/|[?#][\w.-]*[=/]))(?:[^/\s:]+:[^/\s]+|[^/\s:@["']+:[^/\s@"'<>][^\s@"'<>]{0,200})@/gi
+/** `Authorization: token …`, wie GitHub es nimmt. */
+const tokenHeaders = /(\bauthorization(?:\\?["'])?[ \t]*:[ \t]*(?:\\?["'])?token[ \t]+)([^\s"'\\]+)/gi
 const knownTokens = new RegExp(knownToken(10, 10), 'gi')
 const providerKeys = new RegExp([...PROVIDER_KEYS, jwt].join('|'), 'g')
 
@@ -48,23 +55,36 @@ const providerKeys = new RegExp([...PROVIDER_KEYS, jwt].join('|'), 'g')
 const slug = /^sk(?:[-_](?:[a-z]{1,15}|\d{1,4})){2,}$/
 
 /**
- * `NAME=Wert`, der Name endet auf KEY, TOKEN, SECRET oder PASSWORD; keine Vergleiche (`==`) und Pfeile (`=>`). Der
- * Wert steht in Anführungszeichen, auch ohne schließendes bis zum Zeilenende, oder reicht bis zum Leerraum; ein
- * Anführungszeichen vor einem Trenner gehört zum Text darum (`"API_KEY=abc",`). Den Namen davor sucht das Muster
- * nicht, sonst liefe es auf langen Wörtern quadratisch.
+ * `NAME=Wert`, der Name endet auf KEY, TOKEN, SECRET, PASSWORD oder PASSWD; keine Vergleiche (`==`), keine Pfeile
+ * (`=>`) und nicht die Meldung „Unexpected token =“. Der Wert steht in Anführungszeichen, auch ohne schließendes bis
+ * zum Zeilenende, oder reicht bis zum Leerraum; ein Anführungszeichen vor einem Trenner gehört zum Text darum
+ * (`"API_KEY=abc",`). Den Namen davor sucht das Muster nicht, sonst liefe es auf langen Wörtern quadratisch.
  */
 const assignments =
-  /((?:KEY|TOKEN|SECRET|PASSWORD)["']?[ \t]*=(?![=>])[ \t]*)(?:(")(?:\\.|[^"\\\r\n])+|(')[^'\r\n]+|[^\s"'](?:[^\s"']|["'](?![\s,;:)\]}]|$))*)/gi
+  /((?:KEY|(?<!unexpected )TOKEN|SECRET|PASSWORD|PASSWD)["']?[ \t]*=(?![=>])[ \t]*)(?:(")(?:\\.|[^"\\\r\n])+|(')[^'\r\n]+|[^\s"'](?:[^\s"']|["'](?![\s,;:)\]}]|$))*)/gi
 
 /**
  * `name: Wert` in JSON, YAML und Kopfzeilen, nur mit eindeutigem Namen. `Bearer` und `Basic` hat das eigene Muster
- * schon ersetzt; `::` ist Code.
+ * schon ersetzt, `Authorization: token` auch; `::` ist Code. In einem JSON-Text innerhalb von JSON steht `\"` statt `"`.
  */
 const fields =
-  /((?:api[-_]?key|private[-_]?key|token|password|secret|authorization)(["'])?[ \t]*:[ \t]*)(?:(")((?:\\.|[^"\\\r\n])+)|(')([^'\r\n]+)|((?!:|(?:Bearer|Basic)\s)[^\s"',;]+))/gi
+  /((?:api[-_]?key|private[-_]?key|token|password|secret|authorization)(\\?["'])?[ \t]*:[ \t]*)(?:(\\")(?:\\\\(?:\\.)?|\\[^"\\\r\n]|[^"\\\r\n])+|(")((?:\\.|[^"\\\r\n])+)|(')([^'\r\n]+)|((?!:|(?:Bearer|Basic|token)\s)[^\s"',;]+))/gi
 
-/** Kein Base64 mit Name und Passwort, sondern ein Wort: „basic usage“. */
-const plainBasic = /^(?:[Bb]asic|BASIC)\s+(?:[A-Za-z]?[a-z]*|\W+)[.,;:!?)]*$/
+/** Ein Wort oder nur Zeichen, kein Base64 mit Name und Passwort: „basic usage“. */
+const plainBasic = /^(?:[A-Za-z]?[a-z]*[.,;:!?)]*|\W+)$/
+/** Was in einem Satz hinter „bearer“ steht: „invalid bearer token provided“. Andere Wörter könnten das Token sein. */
+const plainBearer = /^(?:tokens?|auth|authentication|authorization|scheme)["'.,;:!?)\]}]*$/i
+
+/** Ob hinter `Bearer` oder `Basic` ein gewöhnliches Wort steht. */
+function plainScheme(scheme: string, value: string): boolean {
+  if (/^(?:[Bb]asic|BASIC)\s/.test(scheme)) return plainBasic.test(value)
+  return /^bearer/i.test(scheme) && plainBearer.test(value)
+}
+
+/** Kein Geheimnis ist ein Wert ohne Anführungszeichen, der leer oder ein Schalter ist, in JSON (`quoted`) auch eine Zahl. */
+function plainLiteral(value: string, quoted: boolean): boolean {
+  return /^(?:null|true|false)[}\])]*$/.test(value) || (quoted && /^-?\d+(?:\.\d+)?[}\])]*$/.test(value))
+}
 
 /** Ob ein Wert ohne eindeutige Umgebung geheim aussieht: Buchstaben und Ziffern, kein Ort in einer Datei. */
 function looksSecret(value: string): boolean {
@@ -85,11 +105,12 @@ export function masked(text: string, { sign, secretKey, secretField }: Masking):
   return text
     .replace(keyBlocks, sign)
     .replace(authorizations, (found: string) => {
-      if (plainBasic.test(found)) return found
       // Das Wort davor und ein Anführungszeichen dahinter bleiben stehen.
       const scheme = /^\w+\s+/.exec(found)?.[0] ?? ''
+      if (plainScheme(scheme, found.slice(scheme.length))) return found
       return scheme + sign + (/["'][,;)}\]]{0,2}$/.exec(found)?.[0] ?? '')
     })
+    .replace(tokenHeaders, (found, name: string, value: string) => (plainBasic.test(value) ? found : name + sign))
     .replace(urlLogins, `://${sign}@`)
     .replace(knownTokens, (found) => (slug.test(found) ? found : sign))
     .replace(providerKeys, sign)
@@ -97,9 +118,10 @@ export function masked(text: string, { sign, secretKey, secretField }: Masking):
       if (/^key/i.test(name) && !secretKey(all.slice(Math.max(0, at - 16), at))) return found
       return `${name}${double}${single}${sign}`
     })
-    .replace(fields, (found, name: string, quoted, double, inDouble, single, inSingle, plain) => {
-      if (!quoted && !secretField(inDouble ?? inSingle ?? plain)) return found
-      return `${name}${double ?? single ?? ''}${sign}`
+    .replace(fields, (found, name: string, quoted, escaped, double, inDouble, single, inSingle, plain) => {
+      if (plain && plainLiteral(plain, !!quoted)) return found
+      if (!quoted && !escaped && !secretField(inDouble ?? inSingle ?? plain)) return found
+      return `${name}${escaped ?? double ?? single ?? ''}${sign}`
     })
 }
 

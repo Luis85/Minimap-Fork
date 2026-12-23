@@ -80,6 +80,51 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     expect(maskCredentials(text)).toBe(text)
   })
 
+  it.each([
+    'invalid bearer token provided',
+    'error="invalid bearer token"',
+    'Bearer authentication required.',
+    'Unexpected token = in JSON at position 3',
+    '{"token": null, "ok": true}',
+    '{"ok":true,"password":null}',
+    '{"secret": false, "token": 4096}',
+    'http://localhost:3000?email=a@b.de',
+    'http://localhost:3000/a?mail=a@b.de',
+    'https://registry.npmjs.org:443/@scope/paket@1.2.3',
+    'http://[::1]:3000/@scope/paket',
+    'git+ssh://git@github.com:luis/repo.git#user@1',
+    'Authorization: token expired'
+  ])('kein Geheimnis: %s', (text) => {
+    expect(maskCredentials(text)).toBe(text)
+  })
+
+  it.each([
+    ['AUTH_TOKEN=Bearer geheim', 'AUTH_TOKEN=*** ***'],
+    ['"Authorization": "Bearer geheim"', '"Authorization": "***"'],
+    ['Bearer geheim', 'Bearer ***'],
+    ['bearer abc123 abgelehnt', 'bearer *** abgelehnt'],
+    ['Unexpected token = API_KEY=abc in', 'Unexpected token = API_KEY=*** in'],
+    ['{"password": "12345678"}', '{"password": "***"}'],
+    ['{"token": 12ab34cd}', '{"token": ***'],
+    ['{\\"token\\":\\"abcdef123456\\"}', '{\\"token\\":\\"***\\"}'],
+    ['{\\"password\\": \\"a\\\\\\"b c\\", \\"ok\\": 1}', '{\\"password\\": \\"***\\", \\"ok\\": 1}'],
+    ['Authorization: token abc123def456', 'Authorization: token ***'],
+    ['-H "Authorization: token abc123def456" -v', '-H "Authorization: token ***" -v'],
+    ['PASSWD=geheim npm ci', 'PASSWD=*** npm ci'],
+    ['https://luis:ge/heim@github.com/a/b.git', 'https://***@github.com/a/b.git'],
+    ['https://luis:geheim@github.com/a/b@1', 'https://***@github.com/a/b@1'],
+    ['primaryKey = true cache-key=abc', 'primaryKey = *** cache-key=***']
+  ])('Geheimnis: %s', (text, masked) => {
+    expect(maskCredentials(text)).toBe(masked)
+    expect(maskCredentials(masked)).toBe(masked)
+  })
+
+  it('hasCredentials kennt die neuen Formen nicht und behält sein Urteil', () => {
+    for (const text of ['Authorization: token abc123def456', 'PASSWD=geheim', 'https://luis:ge/heim@github.com'])
+      expect(hasCredentials(text), text).toBe(false)
+    expect(hasCredentials('invalid bearer token provided')).toBe(true)
+  })
+
   it('hasCredentials verweigert Felder und kurze Tokens weiter nicht', () => {
     expect(hasCredentials('{"password": "x"} github_pat_0123456789 sk-0123456789')).toBe(false)
   })
@@ -92,7 +137,8 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     const parts = [
       ...['KEY', 'token', '=', ' = ', '"', "'", '\\', ' ', '\n', ',', 'abc', '***', '@', ':', '://', 'u:p@'],
       ...['Bearer ', 'basic', 'sk-', 'x'.repeat(20), 'ghp_', BEGIN, END],
-      ...['password', 'secret: ', '"token": ', ': ', 'a1b2c3', 'github_pat_', 'learn-']
+      ...['password', 'secret: ', '"token": ', ': ', 'a1b2c3', 'github_pat_', 'learn-'],
+      ...['/', '?', '3000', 'null', 'unexpected ', 'token ', 'Authorization: ', '\\"', 'PASSWD', 'Bearer abc']
     ]
     // Fester linearer Kongruenzgenerator: dieselben Texte in jedem Lauf.
     let seed = 29
@@ -118,6 +164,15 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     "KEY='\\",
     'Bearer ',
     'Bearer "',
+    'Bearer .',
+    'basic .',
+    '.',
+    '\\',
+    '\\\\"',
+    'token\\":\\"',
+    'Authorization: token ',
+    '://a:b/',
+    '://a:1?',
     '://a',
     '://a:',
     'sk-',
@@ -132,7 +187,15 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     'AKIA '
   ])('bleibt bei langer Ausgabe schnell: %j', (piece) => {
     const long = piece.repeat(Math.ceil(300_000 / piece.length))
-    for (const text of [long, `KEY=${long}`, `KEY="${long}`, `Bearer ${long}`, `://a:${long}`, `${BEGIN}${long}`]) {
+    for (const text of [
+      long,
+      `KEY=${long}`,
+      `KEY="${long}`,
+      `Bearer ${long}`,
+      `basic ${long}a`,
+      `://a:${long}`,
+      `${BEGIN}${long}`
+    ]) {
       const before = performance.now()
       maskCredentials(text)
       expect(performance.now() - before).toBeLessThan(1_000)

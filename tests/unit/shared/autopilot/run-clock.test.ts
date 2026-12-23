@@ -54,6 +54,18 @@ describe('Arbeitszeit bei offenem Fenster', () => {
   })
 })
 
+describe('Die Uhr des Rechners geht zurück', () => {
+  it('zählt ab jetzt weiter und behält die gearbeitete Zeit', () => {
+    expect(clockAfter([clocked(5, 100, true)], 'running', 40)).toEqual({ worked: 5, at: 40, working: true })
+    expect(clockAfter([clocked(5, 100, true)], 'needs-you', 40)).toEqual({ worked: 5, at: 40, working: false })
+  })
+
+  it('auch vor den Start des Laufs', () => {
+    const runs = [run({ start: 90, clock: { worked: 5, at: 100, working: true } })]
+    expect(clockAfter(runs, 'running', 40)).toEqual({ worked: 5, at: 40, working: true })
+  })
+})
+
 describe('Lauf ohne Uhr', () => {
   it('zählt ab dem Start, höchstens die halbe Grenze', () => {
     expect(clockAfter([run()], 'running', 20)).toEqual({ worked: 20, at: 20, working: true })

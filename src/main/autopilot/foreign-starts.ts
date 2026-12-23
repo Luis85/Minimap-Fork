@@ -3,15 +3,13 @@ import { autopilotQueue } from '../../shared/autopilot/queue'
 import { SETTLE_MS } from '../../shared/autopilot/watch'
 import type { AbsolutePath } from '../../shared/brands'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
+import { SETUP_TIMEOUT_MS } from '../../shared/git/worktree-setup'
 import type { Session } from '../../shared/session'
 import type { Ticket, WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
 import { ticketKey } from '../../shared/workflow/ticket-claim'
 import type { AutopilotDependencies } from './watcher-dependencies'
 
 type ForeignParts = Pick<AutopilotDependencies, 'store' | 'runs' | 'worktreesOf' | 'now' | 'platform'>
-
-/** So lange darf ein Befehl der Vorbereitung eines neuen Worktrees dauern (`SETUP_TIMEOUT_MS` in `git/prepare-worktree.ts`). */
-const PREPARE_MS = 20 * 60_000
 
 interface Stand {
   workflow: WorkflowConfig
@@ -28,7 +26,8 @@ interface Stand {
  * - Er würde das Ticket abholen: dieselbe Warteschlange aus der gespeicherten Konfiguration, nicht angehalten, kein
  *   gemerkter Fehlstart, kein Stopp an der Grenze.
  * - Er könnte noch dabei sein: höchstens `SETTLE_MS` nach der ersten Frage, oder das Ticket hat einen Worktree, der
- *   jünger ist als die Frist der Vorbereitung. Beide Fristen laufen ab, auch wenn er das Ticket nie nimmt (offline,
+ *   jünger ist als die Frist eines Vorbereitungsbefehls. Mehrere Befehle zusammen können länger dauern; dann kann ein
+ *   Workflow dazwischenkommen. Beide Fristen laufen ab, auch wenn er das Ticket nie nimmt (offline,
  *   ausgelastet, Prüfbremse); das alles sieht dieser Prozess nicht.
  */
 export function foreignStarts(deps: ForeignParts, elsewhere: (root: AbsolutePath) => boolean) {
@@ -53,7 +52,7 @@ export function foreignStarts(deps: ForeignParts, elsewhere: (root: AbsolutePath
   function recent(root: AbsolutePath, ticket: Ticket): boolean {
     const now = deps.now()
     const worktree = ticketWorktreeAmong(deps.worktreesOf(root) ?? [], ticket)
-    if (worktree && now < worktree.since + PREPARE_MS) return true
+    if (worktree && now < worktree.since + SETUP_TIMEOUT_MS) return true
     const key = ticketKey(root, ticket.path, deps.platform)
     const first = asked.get(key)
     if (first === undefined || now >= first + 2 * SETTLE_MS) {

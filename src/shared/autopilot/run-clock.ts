@@ -68,6 +68,8 @@ function nextClock(run: ClockRun, session: ClockSession, reading: ClockReading):
   const working = session.status === 'running' && !waits
   const { clock } = run
   if (!clock) return firstClock(run, working, reading)
+  // Die Uhr des Rechners ging zurück: ab jetzt weiter, sonst stünde der Lauf, bis sie `at` wieder erreicht.
+  if (clock.at > now) return { worked: clock.worked, at: now, working }
   const gap = clock.at < watchedSince
   if (clock.working === working && !gap) return undefined
   const until = gap && !working ? Math.min(now, session.lastActivity) : now
@@ -78,7 +80,9 @@ function nextClock(run: ClockRun, session: ClockSession, reading: ClockReading):
 export function clockedRuns<T extends ClockRun>(runs: readonly T[], reading: ClockReading): readonly T[] {
   const find = sessionLookup(reading.sessions)
   const next = runs.map((run) => {
-    if (run.end !== undefined || run.start >= reading.seenSince || run.sessionId === undefined) return run
+    // Liegt die Uhr des Laufs nach `now`, ist er nicht neu, sondern die Uhr des Rechners ging zurück.
+    const unseen = run.start >= reading.seenSince && !(run.clock && run.clock.at > reading.now)
+    if (run.end !== undefined || unseen || run.sessionId === undefined) return run
     const session = find(run.sessionId)
     const clock = session?.status === undefined ? undefined : nextClock(run, session, reading)
     return clock ? { ...run, clock } : run

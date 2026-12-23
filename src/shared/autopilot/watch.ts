@@ -130,7 +130,7 @@ export interface WatchFacts {
   settling: readonly SettlingStart[]
   /** Fehlstarts, deren Worktree noch nicht gemeldet ist, und Starts ohne Fenster (`WaitingWorktree`). */
   waiting?: readonly WaitingWorktree[] | undefined
-  /** Tickets, die ein Workflow hält (`HeldStart`). */
+  /** Tickets, die ein Workflow hält oder deren Laufjournal nicht lesbar ist (`HeldStart`). */
   held?: readonly HeldStart[] | undefined
   /** Die Sessions, die einen Platz belegen (`occupyingSessions`). */
   running: ReadonlySet<SessionId>
@@ -300,8 +300,7 @@ export interface WaitingWorktree {
 
 /**
  * Ein Ticket, dessen Start der Wächter nicht versuchte, weil ein Workflow es hält oder das Laufjournal nicht lesbar
- * ist (workflows/28). Es bleibt in der
- * Warteschlange, zurückgehalten mit Grund; nach `until` fragt der Wächter neu.
+ * ist (workflows/28). Es bleibt in der Warteschlange, zurückgehalten mit Grund; nach `until` fragt der Wächter neu.
  */
 export interface HeldStart {
   ticket: string

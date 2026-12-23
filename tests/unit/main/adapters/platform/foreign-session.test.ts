@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { skipAllIf } from '@tests/support/skip'
-import { withoutForeignSession } from '@src/main/adapters/platform/foreign-session'
+import { withoutForeignSession } from '@src/shared/cli-calls/foreign-session'
 import { createLinuxPlatform } from '@src/main/adapters/platform/linux'
 import { createMacPlatform } from '@src/main/adapters/platform/darwin'
 import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
@@ -138,10 +138,9 @@ describe('Linux: die echte bash als Login-Shell', () => {
   })
 })
 
-it('withoutForeignSession: unter Windows in jeder Schreibweise, sonst genau', () => {
+it('withoutForeignSession: auf jedem System in jeder Schreibweise', () => {
   const base = { claudecode: '1', CLAUDE_CODE_MESSAGING_TOKEN: 'x', PATH: '/bin' }
-  expect(withoutForeignSession(base, 'win32')).toEqual({ PATH: '/bin' })
-  expect(withoutForeignSession(base, 'linux')).toEqual({ claudecode: '1', PATH: '/bin' })
+  expect(withoutForeignSession(base)).toEqual({ PATH: '/bin' })
 })
 
 it('die Proben von claude (--version, --help) erben sie nicht', () => {
