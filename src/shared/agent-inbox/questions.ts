@@ -57,8 +57,9 @@ export function personalApproval(question: InboxMessage, rows: readonly Delivery
   )
 }
 
-function needsIntervention(status: Delivery['status']) {
-  return status === 'failed' || status === 'uncertain'
+function needsIntervention(status: Delivery['status'], reason: Delivery['reason']): status is 'failed' | 'uncertain' {
+  // Das bestätigte Ende ist schon eine Entscheidung.
+  return status === 'uncertain' || (status === 'failed' && reason !== 'resolved')
 }
 
 function deliveryAttentionKind({
@@ -72,7 +73,7 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
-  if ((attempt > 0 || coordinated) && needsIntervention(status)) return status
+  if ((attempt > 0 || coordinated) && needsIntervention(status, reason)) return status
   return undefined
 }
 

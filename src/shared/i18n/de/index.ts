@@ -12,6 +12,7 @@ import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
 import { nativePreviewControl } from './native-preview-control'
 import { nativeDesk } from './native-desk'
+import { nativeEnvironment } from './native-environment'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
@@ -30,6 +31,7 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { agentDefaults } from './agentDefaults'
+import { sandbox } from './sandbox'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
@@ -51,6 +53,7 @@ import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
+import { tabs } from './tabs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
@@ -119,9 +122,13 @@ const coreDe = {
   clientTokens,
   agentCli,
   costs,
+  tabs,
   costPrices,
   autopilot,
-  ...workContextsDe
+  ...workContextsDe,
+  sandbox,
+  // Der Reiter „Umgebung“ der Begleitfläche (native-agent-sessions/57).
+  nativeEnvironment
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

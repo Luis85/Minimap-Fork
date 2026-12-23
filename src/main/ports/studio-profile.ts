@@ -1,4 +1,4 @@
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { HandoffRecord } from '../../shared/studio/handoff'
 import * as v from 'valibot'
@@ -27,11 +27,10 @@ export interface HandoffJournal {
   patch(environment: AbsolutePath, id: string, change: (record: HandoffRecord) => HandoffRecord): void
 }
 
-const absolute = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 export const toolSessionSchema = v.object({
   key: v.pipe(v.string(), v.regex(/^[a-z0-9-]{1,64}$/)),
-  environment: absolute,
-  root: absolute
+  environment: absolutePathSchema,
+  root: absolutePathSchema
 })
 export type ToolSession = v.InferOutput<typeof toolSessionSchema>
 

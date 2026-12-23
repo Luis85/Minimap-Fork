@@ -16,6 +16,7 @@ import { runtimeReport } from '../sessions/native-runtime'
 import { nativeReview } from '../sessions/native-review'
 import { previewRequest, previewState } from '../sessions/native-preview'
 import { inventory } from '../sessions/native-inventory'
+import { nativeFolderFacts } from '../sessions/native-folder-facts'
 import { automationCommand, automationList, automationNotice } from '../sessions/native-automation'
 import { historyQuery, historyPage } from '../sessions/provider-history'
 import { changeQuery, changeRequest, nativeChangesResult } from '../sessions/native-changes'
@@ -142,6 +143,10 @@ export const native = {
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
+  /** Repository und Gedächtnis des Arbeitsordners für den Reiter „Umgebung“ (native-agent-sessions/57). Liest nur. */
+  folderFacts: request('native.folder-facts', { in: sessionId, out: reply(nativeFolderFacts), reads: true }),
+  /** Öffnet das Gedächtnis des Anbieters (Claude Code: `MEMORY.md`) im Standardprogramm; Minimap schreibt dort nie. */
+  openMemory: request('native.open-memory', { in: sessionId, out: accepted, reads: true }),
   automations: request('native.automations', { in: sessionId, out: reply(automationList), reads: true }),
   automation: request('native.automation', { in: automationCommand, out: reply(automationList) }),
   automationNotice: event('native.automation-notice', automationNotice, { role: 'command' }),
