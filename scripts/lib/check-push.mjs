@@ -25,16 +25,19 @@ const MAX_CHARS = 24_000
 
 /** `files` in Gruppen, deren Namen (mit Trenner und Anführungszeichen) je höchstens `maxChars` Zeichen brauchen. */
 export function batches(files, maxChars = MAX_CHARS) {
+  /** @type {string[][]} */
   const groups = []
   let left = 0
   for (const file of files) {
     const size = file.length + 3
-    if (size > left || groups.length === 0) {
-      groups.push([])
-      left = maxChars
+    const group = groups.at(-1)
+    if (group && size <= left) {
+      group.push(file)
+      left -= size
+    } else {
+      groups.push([file])
+      left = maxChars - size
     }
-    groups.at(-1).push(file)
-    left -= size
   }
   return groups
 }
