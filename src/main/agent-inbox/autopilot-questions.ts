@@ -1,16 +1,27 @@
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import { INBOX_OWNER, openQuestions } from '../../shared/agent-inbox/questions'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { CallRefusal } from '../../shared/cli-calls/types'
+import type { Refused } from '../../shared/file-problem'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '../ports/autopilot-questions'
 import type { Disposable } from '../ports/disposable'
 
+const unclear = { reason: 'unclear' } as const
 type BackgroundState = { state: 'free' | 'stopped'; attachId: AttachId } | { state: 'busy' | 'unknown' }
+/** Fortgesetzt, oder nicht: mit einem Grund aus `CallRefusal`, wenn sicher nichts gesendet wurde (cli-aufrufe/53). */
+type Resumed = { value: true } | Refused<CallRefusal | 'unclear'>
+/** Was der Lauf danach festhält. */
+export const afterResume = (sent: Resumed) =>
+  'value' in sent
+    ? ({ phase: 'resumed' } as const)
+    : { phase: 'uncertain' as const, ...(sent.reason !== 'unclear' && { failure: sent.reason }) }
+
 export interface AutopilotQuestionSessions {
   lease<T>(id: SessionId, operation: () => Promise<T>): Promise<T | undefined>
   inspect(root: AbsolutePath, run: AutopilotQuestionRun): Promise<BackgroundState>
   stop(run: AutopilotQuestionRun, attachId: AttachId): Promise<boolean>
-  resume(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<boolean>
+  resume(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<Resumed>
 }
 
 function matches(run: AutopilotQuestionRun, snapshot: InboxSnapshot, question: InboxMessage): boolean {
@@ -145,9 +156,9 @@ async function sendAnswer(
   if (!(await runs.update(root, run, { phase: 'resuming' }))) return
   const sending = { ...run, phase: 'resuming' as const }
   const fresh = await sessions.inspect(root, sending)
-  const continued =
-    live() && confirmedStop(sending, fresh) && (await sessions.resume(root, sending, live).catch(() => false))
-  await runs.update(root, sending, { phase: continued ? 'resumed' : 'uncertain' })
+  const ready = live() && confirmedStop(sending, fresh)
+  const sent = ready ? await sessions.resume(root, sending, live).catch(() => unclear) : unclear
+  await runs.update(root, sending, afterResume(sent))
 }
 
 function* watchedQuestions(snapshot: InboxSnapshot) {

@@ -86,7 +86,7 @@ function fixture(initial: InboxSnapshot, initialPhase: AutopilotQuestionRun['pha
     lease: async (_id, work) => work(),
     inspect: vi.fn(async () => state),
     stop: vi.fn(async () => true),
-    resume: vi.fn(async () => true)
+    resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }
   const inbox = {
     subscribe(_root: unknown, receive: (snapshot: InboxSnapshot) => void) {

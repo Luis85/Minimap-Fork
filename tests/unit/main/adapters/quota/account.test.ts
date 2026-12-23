@@ -1,8 +1,10 @@
 import { it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
+import { noPrograms } from '@tests/fakes/programs'
+import type { LocateProgram } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE } from '@tests/fakes/safe-mode'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 it('liest aufgeteilte Claude-Antworten ohne Prompt oder gespeicherte Session', async () => {
@@ -55,13 +57,14 @@ it('erkennt Antigravity über die Programmsuche, ohne die CLI zu starten (cli-au
   const locate = vi.fn(async (provider: string) =>
     provider === 'antigravity' ? { file: '/opt/agy/bin/agy' } : { reason: 'program-missing' as const }
   )
-  const source = accountQuotas(locate, 'linux', cliCallsOn({})).find((s) => s.id === 'antigravity')
+  const quotas = (find: LocateProgram) => accountQuotas(cliCallsOn({}, undefined, { ...noPrograms, locate: find }))
+  const source = quotas(locate).find((s) => s.id === 'antigravity')
   expect(await source?.installed?.()).toBe(true)
   expect(locate).toHaveBeenCalledWith('antigravity')
-  const missing = accountQuotas(async () => ({ reason: 'program-incompatible' }), 'linux', cliCallsOn({}))
+  const missing = quotas(async () => ({ reason: 'program-incompatible' }))
   expect(await missing.find((s) => s.id === 'antigravity')?.installed?.()).toBe(false)
   expect(await missing.find((s) => s.id === 'codex')?.read(new AbortController().signal)).toEqual([])
-  // Ein `agy.cmd` gilt (Q30): es startet über die Shell.
-  const batch = accountQuotas(async () => ({ file: 'C:\\npm\\agy.cmd' }), 'linux', cliCallsOn({}))
+  // Ein `agy.cmd` gilt (Q30): es startet über sein Ziel.
+  const batch = quotas(async () => ({ file: 'C:\\npm\\agy.cmd' }))
   expect(await batch.find((s) => s.id === 'antigravity')?.installed?.()).toBe(true)
 })

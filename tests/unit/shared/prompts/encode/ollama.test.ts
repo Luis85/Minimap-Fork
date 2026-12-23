@@ -4,7 +4,6 @@
  * Den ganzen Wortlaut prüft die Aufzeichnung `tests/unit/main/prompts/recordings/ollama.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
-import { CLIP_MARK } from '@src/shared/prompts/clip'
 import { ollamaSystem, ollamaUserText, type OllamaSystem } from '@src/shared/prompts/encode/ollama'
 import type { PromptInput } from '@src/shared/prompts/input'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -54,7 +53,7 @@ describe('ollamaSystem', () => {
     expect(kept.length).toBeLessThanOrEqual(16_000)
     expect(kept.startsWith('Anfang ')).toBe(true)
     expect(kept.endsWith(' Ende')).toBe(true)
-    expect(kept).toContain(CLIP_MARK)
+    expect(kept).toContain('\n[…]\n')
     expect(kept).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u)
   })
 })

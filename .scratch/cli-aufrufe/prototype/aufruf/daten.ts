@@ -12,6 +12,7 @@ import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { previewTemplate } from '@src/shared/cli-calls/template'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
+import type { CliProviderId } from '@src/shared/cli-calls/providers'
 import {
   pathsOf as providerPaths,
   withEntry,
@@ -37,7 +38,7 @@ type Reset =
   | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string; shell?: boolean | undefined }
   | { scope: 'profile'; path: string; profile: ProfileId }
   | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
-  | { scope: 'provider'; provider: 'claude' | 'codex' | 'antigravity' | 'minimap' }
+  | { scope: 'provider'; provider: CliProviderId }
 
 /** Die Umgebung der Beispieldaten (`npm run dev:web`). */
 const ENVIRONMENT = '/Users/lea/code/nordlicht'
@@ -136,7 +137,7 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
     const app = { date: new Date().toISOString().slice(0, 10), language: 'de' as const }
     // Wie die Route: auf jedem Weg (cli-aufrufe/35, Q26).
     const template = previewTemplate(environmentContext(ENVIRONMENT), app)
-    const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell }, template)
+    const preview = previewCall(path, overrides, profile && { id: profile, shell }, template)
     if ('reason' in preview) return preview
     // Einfache Daten wie `plain` und `plainProfiles` der Route im Hauptprozess; geheime Werte nur als gesetzt
     // (cli-aufrufe/10, Q22), die benutzten Vorlagenvariablen (Q23) bleiben im Clickdummy leer.
@@ -146,7 +147,10 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
     const shown = { ...overrides, ...(env && { env }) }
     return plain({ preview, overrides: shown, profiles: previewProfiles(path, overrides), variables: [] }) as never
   })
-  sample.answer(contract.cliCalls.setOverride, ({ path, change }) => {
+  sample.answer(contract.cliCalls.setOverride, (input) => {
+    // Den abgesicherten Modus über alle Wege (cli-aufrufe/55) zeigt dieser Clickdummy nicht.
+    if ('scope' in input) return { reason: 'unsaved' }
+    const { path, change } = input
     if (!cliCallPath(path)) return { reason: 'path-unsupported' as const }
     // Zeilen mit `keep` (cli-aufrufe/10, Q22) kennt der Clickdummy nicht: Er gibt geheime Werte noch selbst heraus.
     const problem = problemOf(path, change as never)

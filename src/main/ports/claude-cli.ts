@@ -15,6 +15,8 @@ interface ClaudeRunOptions {
   cwd?: string
   /** Unter diesem Namen misst die Plattform, wo sie es kann, die Teile des Starts. */
   timing?: string
+  /** Das gewählte Programm (cli-aufrufe/48); ohne es das von der Plattform gefundene. Nie ein Ersatz dafür. */
+  program?: string | undefined
   /** Kommt zu den Variablen dazu, mit denen die Plattform `claude` startet (worktree-management/07). */
   env?: Readonly<Record<string, string>> | undefined
 }
@@ -22,6 +24,8 @@ interface ClaudeRunOptions {
 export interface ClaudePrintOptions extends AgentCliOptions {
   /** Kommt nach dem Filter zu den Variablen, mit denen die Plattform `claude -p` startet (mcp-server/03, Q9). */
   env?: Readonly<Record<string, string>> | undefined
+  /** Das gewählte Programm (cli-aufrufe/48), wie bei `runClaude`. */
+  program?: string | undefined
   stdin: string
 }
 
@@ -35,8 +39,8 @@ export interface ClaudeProcess {
     options: ClaudePrintOptions,
     stdout: (text: string) => void
   ): Promise<AgentCliResult>
-  /** Wie Claude Code in einem Terminal läuft. */
-  claudeTerminal(args: readonly string[]): TerminalCommand
+  /** Wie Claude Code in einem Terminal läuft; `program` wie bei `runClaude`. */
+  claudeTerminal(args: readonly string[], program?: string): TerminalCommand
 }
 
 export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground'> {

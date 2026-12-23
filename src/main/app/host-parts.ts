@@ -35,11 +35,10 @@ import { foreignServers } from '../local-agent'
 import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
 import type { AppFiles } from '../host'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
+import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
-import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
-import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
+import { codexTerminal } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
@@ -98,7 +97,6 @@ import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
 import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
-import type { LocateProgram } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -116,7 +114,7 @@ import { createWindows } from '../windows'
 import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
-import { programFile, promptsOf } from './call-host-parts'
+import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -136,20 +134,18 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
-  const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
   return {
     platform,
-    claudeCalls,
+    claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs, platform),
     github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    agentPrograms: agentPrograms(platform),
+    agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
-        accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
+      accountQuotas
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -220,33 +216,35 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     interactionsTool: interactionsToolOn(platform.id, mainEntry),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, programs, stored) => {
       const data = claudeData(platform, log, watcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
-      const { text: promptText, filled } = promptsOf(prompts)
+      const promptText = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
+      const agents = createCliCalls(
+        claudeAgentCli(withAgentEnvironment(platform, environment)),
+        stored,
+        branches,
+        programs,
+        platform
+      )
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
-      const findBinary = programFile(locate, 'antigravity')
       const gemini = geminiProvider(platform, watcher, {
         environment,
         promptText,
-        launch: (cli) => createCliCalls(cli, undefined, branches),
-        findBinary,
-        stored,
-        branches
+        launch: (cli) => createCliCalls(cli, stored, branches, programs, platform)
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, promptText)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
         // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
-        promptText: filled,
+        promptText,
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -262,17 +260,7 @@ export function directTerminalOn(
   arch: string = process.arch
 ): Pick<AppParts, 'directTerminal'> {
   if (platform.id !== 'win32' || arch !== 'x64') return {}
-  return {
-    directTerminal: (settings, locate, stored) =>
-      codexTerminal(
-        settings,
-        terminalProgram(locate),
-        () => platform.shellTerminal().env,
-        stored,
-        (cwd) => readBranchAndBase(gitCliOn(platform), cwd),
-        platform.id
-      )
-  }
+  return { directTerminal: codexTerminal }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */
