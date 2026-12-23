@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createAutopilot } from '@src/main/autopilot/watcher'
 import type { FailureKind } from '@src/shared/failure'
 import {
