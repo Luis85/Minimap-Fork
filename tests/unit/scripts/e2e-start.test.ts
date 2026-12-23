@@ -1,7 +1,8 @@
 // Der Start der App im E2E (testarchitektur/96): genau eine Wiederholung, nur bei einer Zeitüberschreitung, und erst, wenn der
 // erste Prozess fort und das Testprofil frei ist.
+import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import { isStartTimeout, startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
+import { isStartTimeout, launchWithin, startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
 
 const timeout = (message: string) => Object.assign(new Error(message), { name: 'TimeoutError' })
 const first = timeout('electron.launch: Timeout 30000ms exceeded.\nCall log:\n  - <launching>')
@@ -92,5 +93,38 @@ describe('isStartTimeout', () => {
     expect(isStartTimeout(first)).toBe(true)
     expect(isStartTimeout(new Error('Timeout 30000ms exceeded'))).toBe(false)
     expect(isStartTimeout('TimeoutError')).toBe(false)
+  })
+})
+
+describe('launchWithin', () => {
+  /** Ein Prozess, dessen Worker unbehandelte Ablehnungen in `seen` sammelt. */
+  function worker() {
+    const target = new EventEmitter()
+    const seen: unknown[] = []
+    const listener = (reason: unknown) => void seen.push(reason)
+    target.on('unhandledRejection', listener)
+    return { target, seen, listener }
+  }
+
+  it('hält die übrigen Ablehnungen derselben Zeitüberschreitung vom Worker fern, der Start scheitert weiter', async () => {
+    const { target, seen, listener } = worker()
+    const launch = async () => {
+      target.emit('unhandledRejection', timeout('Timeout 30000ms exceeded.'), undefined)
+      throw first
+    }
+    await expect(launchWithin(launch, 30_000, target)).rejects.toBe(first)
+    expect(seen).toEqual([])
+    expect(target.listeners('unhandledRejection')).toEqual([listener])
+  })
+
+  it('reicht jede andere Ablehnung weiter, auch eine Zeitüberschreitung mit anderer Frist', async () => {
+    const { target, seen } = worker()
+    const others = [new Error('anderer Fehler'), timeout('Timeout 500ms exceeded.')]
+    const launch = async () => {
+      for (const other of others) target.emit('unhandledRejection', other, undefined)
+      return 'App'
+    }
+    await expect(launchWithin(launch, 30_000, target)).resolves.toBe('App')
+    expect(seen).toEqual(others)
   })
 })

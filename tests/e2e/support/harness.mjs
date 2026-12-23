@@ -8,6 +8,7 @@ import { _electron, expect, test as base } from '@playwright/test'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { answerQuitQuestion } from './quit-question.mjs'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { forwardLogs } from './forward-logs.mjs'
 import { definedEnvironment, hasEnded, killHard, killTree } from './app-process.mjs'
@@ -16,7 +17,7 @@ import { explainLaunchFailure, profileOwners } from './profile-holder.mjs'
 import { beginCaseErrors, drainLogs, errorsOnlyWarn, finishCaseErrors } from './logged-errors.mjs'
 import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { restoreSeededProfile } from '../../../scripts/lib/e2e-profile.mjs'
-import { startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
+import { freeProfile, launchWithin, startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
 import { selector } from './selector.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
@@ -58,29 +59,40 @@ const retryTime = 200_000
  */
 function launch(env = {}, args = []) {
   return startWithRetry({
+    ...hardEnd(() => session.app),
     start: () => startOnce(env, args),
-    end: endFailedStart,
-    holders: () => profileOwners(profile),
-    kill: async (pids) => void (await Promise.all(pids.map(killTree))),
-    pause,
     report: (message) => {
       reportIntervention(message)
-      const running = runningCase()
-      running?.setTimeout(running.timeout + retryTime)
+      grantTime(retryTime)
     }
   })
 }
 
-/**
- * Nach einem Start, der in die Frist lief. Kam der Prozess nicht hoch, hat ihn Playwright schon beendet; fehlte nur
- * das Fenster, läuft er noch und antwortet womöglich nicht: Dann endet er hart, ohne Rückfrage.
- */
-async function endFailedStart() {
-  const child = session.app?.process()
-  session.app = undefined
-  session.current = undefined
-  if (child) await killHard(child)
+/** Gibt dem laufenden Fall, Hook oder Aufbau des Workers mehr Zeit. @param {number} ms */
+function grantTime(ms) {
+  const running = runningCase()
+  running?.setTimeout(running.timeout + ms)
 }
+
+/**
+ * Die Schritte für ein hartes Ende (`freeProfile`), nur für Prozesse, die das Gerüst gestartet hat. `appOf`: die App,
+ * falls es eine gibt; kam sie beim Start nicht hoch, hat Playwright ihren Prozess schon beendet. Was sie ab hier noch
+ * protokolliert, ist eine Folge des Beendens (etwa ein mit ihr beendetes Hilfsprogramm) und zählt nicht zum Fall.
+ * @param {() => import('@playwright/test').ElectronApplication | undefined} appOf
+ */
+const hardEnd = (appOf) => ({
+  end: async () => {
+    const app = appOf()
+    session.app = undefined
+    session.current = undefined
+    if (!app) return
+    app.removeAllListeners('console')
+    await killHard(app.process())
+  },
+  holders: () => profileOwners(profile),
+  kill: async (/** @type {number[]} */ pids) => void (await Promise.all(pids.map(killTree))),
+  pause
+})
 
 /**
  * Ein Versuch, Minimap mit dem Testprofil zu starten, wie zuvor der Electron-Dienst von WebdriverIO.
@@ -96,18 +108,18 @@ async function startOnce(env, args) {
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
   // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
-  const app = await _electron
-    .launch({
-      args: [
-        entry,
-        `--user-data-dir=${profile}`,
-        `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
-        ...args
-      ],
-      env: { ...definedEnvironment(), ...env },
-      timeout: 30_000
-    })
-    .catch(async (error) => Promise.reject(await explainLaunchFailure(error, profile)))
+  const options = {
+    args: [
+      entry,
+      `--user-data-dir=${profile}`,
+      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
+      ...args
+    ],
+    env: { ...definedEnvironment(), ...env }
+  }
+  const app = await launchWithin((timeout) => _electron.launch({ ...options, timeout }), 30_000).catch(async (error) =>
+    Promise.reject(await explainLaunchFailure(error, profile))
+  )
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
   if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
@@ -160,39 +172,7 @@ async function shutdown() {
   const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
   if (inTime || hasEnded(process)) return
   reportIntervention('Die App endete nicht binnen 15 s und wurde hart beendet.')
-  await killHard(process)
-}
-
-/**
- * Laufen beim Beenden noch Sessions, fragt die App, was mit ihnen geschieht
- * (app-rahmen/27). Der Test antwortet „Im Hintergrund weiterlaufen lassen“ wie
- * zuvor das harte Ende: Nichts wird beendet, nichts wartet. Im Fenster klickt ein
- * Beobachter den Knopf, sobald der Dialog erscheint; die Meldung des Systems
- * (nur ohne bereites Fenster) antwortet ohne Fenster mit dem ersten Knopf.
- */
-async function answerQuitQuestion(app) {
-  const armed = Promise.all([
-    app.evaluate(() => {
-      globalThis.__minimapHost.dialog.message = () => Promise.resolve(0)
-    }),
-    ...app
-      .windows()
-      .filter((open) => !open.isClosed())
-      .map((open) =>
-        open.evaluate(() => {
-          const keep = () => document.querySelector('dialog.quit-question[open] button.keep')?.click()
-          new MutationObserver(keep).observe(document.documentElement, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ['open']
-          })
-          keep()
-        })
-      )
-  ])
-  // Ein Fenster, das gerade schließt oder hängt, hält das Beenden nicht auf.
-  await Promise.race([armed.catch(() => {}), pause(2_000)])
+  await freeProfile(hardEnd(() => app))
 }
 
 /**
@@ -291,11 +271,14 @@ export async function restartApp({ afterCrash = false, afterExit = false, env = 
  * Der Eingriff steht im Ergebnis des Laufs (testarchitektur/96).
  */
 async function endCrashedApp() {
-  const child = electronApp().process()
+  const app = electronApp()
+  const child = app.process()
   const ended = await waitUntil(() => hasEnded(child), { timeout: 20_000 }).catch(() => false)
   if (ended) return
   reportIntervention('Der absichtlich abgestürzte Hauptprozess endete nicht binnen 20 s und wurde hart beendet.')
-  if (!(await killHard(child))) throw new Error('Der absichtlich abgestürzte Hauptprozess ließ sich nicht beenden.')
+  grantTime(60_000)
+  if (!(await freeProfile(hardEnd(() => app))))
+    throw new Error('Der absichtlich abgestürzte Hauptprozess ließ sich nicht beenden.')
 }
 
 /**

@@ -33,18 +33,15 @@ export async function killTree(pid) {
 }
 
 /**
- * Beendet die App samt ihren Kindprozessen und wartet, bis der Hauptprozess wirklich fort ist. Erst dann gibt er die
- * Sperre auf das Profil frei; ein früherer Start endete sofort mit Code 0 (`compose.ts`), und unter Windows schied
- * so jeder weitere Fall des Teils aus (testarchitektur/82).
+ * Beendet die App samt ihren Kindprozessen und wartet, bis der gestartete Prozess fort ist. Ob das Profil frei ist, prüft
+ * danach `freeProfile` (scripts/lib/e2e-start.mjs).
  * @param {import('node:child_process').ChildProcess} child
- * @returns {Promise<boolean>} ob er fort ist
  */
 export async function killHard(child) {
-  if (hasEnded(child)) return true
+  if (hasEnded(child)) return
   const exited = new Promise((done) => child.once('exit', () => done(true)))
   if (child.pid) await killTree(child.pid)
-  if (hasEnded(child)) return true
+  if (hasEnded(child)) return
   const gone = await Promise.race([exited, new Promise((done) => setTimeout(() => done(false), 10_000))])
   if (!gone) console.warn('[harness] Der Hauptprozess lebt auch 10 s nach dem harten Beenden noch.')
-  return gone
 }

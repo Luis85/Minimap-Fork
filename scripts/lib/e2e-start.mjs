@@ -15,15 +15,14 @@ const HOLDER_PAUSE_MS = 500
  */
 export const isStartTimeout = (error) => error instanceof Error && error.name === 'TimeoutError'
 
-/** @typedef {import('./e2e-start.mjs').StartSteps<unknown>} Steps */
-
 /**
- * Beendet den ersten Versuch und wartet, bis kein Prozess mehr das Profil hält. Solange einer es hält, endete ein
- * zweiter Start sofort (Sperre gegen eine zweite Instanz, testarchitektur/82).
- * @param {Pick<Steps, 'end' | 'holders' | 'kill' | 'pause'>} steps
+ * Beendet eine App hart und wartet, bis kein Prozess mehr das Profil hält. Solange einer es hält, endete der nächste
+ * Start sofort (Sperre gegen eine zweite Instanz, testarchitektur/82). Das Ende des gestarteten Prozesses genügt nicht:
+ * Unter Windows startet Playwright die App über `cmd.exe`, und unter Last überlebt sie es um Sekunden.
+ * @param {import('./e2e-start.mjs').EndSteps} steps
  * @returns {Promise<boolean>} ob das Profil frei ist
  */
-async function freeProfile({ end, holders, kill, pause }) {
+export async function freeProfile({ end, holders, kill, pause }) {
   await end()
   const left = await holders()
   if (!left.length) return true
@@ -59,5 +58,38 @@ export async function startWithRetry(steps) {
     } catch (second) {
       throw isStartTimeout(second) ? error : second
     }
+  }
+}
+
+/**
+ * Führt einen Start mit der Frist `timeout` aus und hält die Folgen derselben Zeitüberschreitung vom Fall fern: Läuft
+ * `electron.launch` ab, bevor der Prozess seinen Debugger meldet, lehnt Playwright weitere, von ihm nicht behandelte
+ * Promises mit derselben Meldung ab. Der Worker nähme sie als eigenen Fehler, der Fall wäre rot und der zweite
+ * Versuch vergebens. Der Start selbst scheitert weiter mit seinem Fehler; jede andere Ablehnung geht an den Worker.
+ * @template T
+ * @param {(timeout: number) => Promise<T>} launch
+ * @param {number} timeout
+ * @param {import('node:events').EventEmitter} [target]
+ * @returns {Promise<T>}
+ */
+export async function launchWithin(launch, timeout, target = process) {
+  const listeners = target.listeners('unhandledRejection')
+  /** @param {unknown} reason @param {unknown} promise */
+  const guard = (reason, promise) => {
+    if (isStartTimeout(reason) && reason.message.includes(`Timeout ${timeout}ms exceeded`)) return
+    for (const listener of listeners) Reflect.apply(listener, target, [reason, promise])
+    // Ohne anderen Zuhörer endete der Prozess daran; das soll dieser hier nicht verdecken.
+    if (!listeners.length) throw reason
+  }
+  target.removeAllListeners('unhandledRejection')
+  target.on('unhandledRejection', guard)
+  try {
+    return await launch(timeout)
+  } finally {
+    // Node meldet unbehandelte Ablehnungen erst nach den Microtasks.
+    await new Promise((done) => setImmediate(done))
+    target.off('unhandledRejection', guard)
+    for (const listener of listeners)
+      target.on('unhandledRejection', /** @type {(...args: any[]) => void} */ (listener))
   }
 }
