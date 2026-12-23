@@ -13,7 +13,7 @@ branch: "claude/sandbox-projekt-9ca4c4"
 base: "main"
 worktree: ".claude/worktrees/sandbox-projekt-9ca4c4"
 created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-23T05:31:46.197Z"
+updated_at: "2026-12-23T05:43:51.430Z"
 github:
   number: 278
   url: "https://github.com/MichaelKayos/Minimap/pull/278"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "0ac53a8347f3c0a2048041cae8ca65b975511a60"
+  head_sha: "81dbb69ab083526f0dba754ba45be6ea5ece54b3"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,18 +43,18 @@ github:
     pending: 0
     skipped: 12
     failing_names: []
-  additions: 15619
-  deletions: 525
+  additions: 15715
+  deletions: 534
   changed_files: 245
-  commits: 99
+  commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:57:16Z"
-  updated_at: "2026-12-23T05:31:45Z"
+  updated_at: "2026-12-23T05:43:50Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T05:31:46.197Z"
+  synced_at: "2026-12-23T05:43:51.430Z"
 ---
 
 # Sandbox-Projekt: Wegwerf-Projekt anlegen, löschen und behalten
@@ -86,6 +86,7 @@ Alle unter `.scratch/sandbox-projekt/issues/`; 01 (Clickdummy) ist geschlossen.
 - Oberfläche: Karten der Startseite, Ordnerumschalter, Statusleiste, Rückfrage beim Beenden
 - [ADR 0048](docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md) (bisher 0045, beim Abgleich mit `main` neu nummeriert): eigener Sandbox-Ordner, gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen, nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
 - `docs/sandbox-loeschen.md`, `docs/sandbox-behalten.md`: Ablauf und Grenzen
+- Aufgeräumt (d9f279441): eine Funktion löscht verwaiste und offene Sandboxes, `askQuit` ist der eine Einstieg der Rückfrage beim Beenden
 - Einstiegsbudget 874600 → 888300 Bytes
 
 ## Prüfung
@@ -93,7 +94,7 @@ Alle unter `.scratch/sandbox-projekt/issues/`; 01 (Clickdummy) ist geschlossen.
 - [x] Typen, Lint, Format und betroffene Unit-Tests
 - [x] `npm run quality:change`: kein Befund
 - [ ] `node tests/e2e/run.mjs --affected`: auf `37ae04f33` 227 von 228 bestanden. Gescheitert ist `sandbox-aufraeumen`, weil ein Fehler im Protokoll stand, als eine Sandbox während des Zählens gelöscht wurde. Behoben in `0ac53a834`; danach die vier Sandbox-Journeys dreimal grün, der ganze Lauf nicht wiederholt
-- [ ] `CI grün` auf dem letzten Commit: grün auf `0ac53a834` (letzter Commit mit Code), danach nur Tickets und PR-Datei
+- [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 In der laufenden Dev-App unter Windows gesehen: Anlegen, Löschen aus Umschalter und Karte, Absturz mit „Verwaist“, Rückfrage beim Beenden.
