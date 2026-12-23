@@ -17,6 +17,7 @@ export const inboxJobs = {
   resolve: 'Als gescheitert abschließen',
   confirmEnd: 'Die Ausführung ist nachweislich beendet',
   confirm: 'Neu zuweisen und bisherigen Empfänger benachrichtigen',
+  again: 'Erneut beauftragen',
   missing: 'Keine weiteren Empfänger',
   pending: 'Veröffentlichung ausstehend',
   action: {
