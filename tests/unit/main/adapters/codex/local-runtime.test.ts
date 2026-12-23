@@ -406,6 +406,7 @@ it('58: ein leerer Chat nimmt nach dem Wiederöffnen seine erste Nachricht an, e
 
 it.for(['rotate', 'stop'] as const)(
   '58: ein offener leerer Chat schickt seine erste Nachricht nach einem neuen App Server (%s)',
+  { timeout: 180000 },
   async (restart, { skip }) => {
     skip(process.env['MINIMAP_LOCAL_CODEX'] !== '1', 'nur auf Wunsch: MINIMAP_LOCAL_CODEX=1 fehlt')
     const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
@@ -442,6 +443,5 @@ it.for(['rotate', 'stop'] as const)(
       test.dispose()
       await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
     }
-  },
-  180000
+  }
 )
