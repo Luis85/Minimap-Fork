@@ -337,6 +337,7 @@ export { emptyDeliverySnapshot } from './delivery-service'
 
 export {
   createAutopilotQuestions,
+  type AskingSessions,
   type AutopilotQuestions,
   type AutopilotQuestionSessions
 } from './autopilot-questions'

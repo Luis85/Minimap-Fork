@@ -21,6 +21,7 @@ const run: AutopilotQuestionRun = {
   actor: 'agent:orchestrator',
   threadId: 't',
   questionId: 'q',
+  line: 1,
   phase: 'resuming',
   stoppedId: aid('lauf7'),
   answer: { id: 'a', body: 'Ja bitte' }

@@ -31,7 +31,7 @@ describe('Sessions mit offener Entscheidung', () => {
     const unsent = { ...run, phase: 'uncertain' as const, failure: 'flag-unknown' as const }
     const runs = [unsent, { ...unsent, sessionId: other }, { ...run, sessionId: other, interactionId: 'release-2' }]
     expect(await unsentDecisions({ list: async () => runs }, root)).toEqual([
-      { sessionId: run.sessionId, failure: 'flag-unknown' }
+      { id: 'release-1:1000', sessionId: run.sessionId, failure: 'flag-unknown' }
     ])
     expect(await unsentDecisions({ list: async () => [{ ...run, phase: 'uncertain' }] }, root)).toEqual([])
   })

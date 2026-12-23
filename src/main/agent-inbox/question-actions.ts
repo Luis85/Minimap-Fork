@@ -133,7 +133,7 @@ export async function answerInboxQuestion(
   root: AbsolutePath,
   snapshot: InboxSnapshot,
   { threadId, messageId, action }: QuestionAction,
-  autopilot?: Pick<AutopilotQuestions, 'owns' | 'prepareAnswer'>,
+  autopilot?: Pick<AutopilotQuestions, 'answer'>,
   options: Publication = { deliveries: [] }
 ): Promise<ChatWriteResult> {
   const thread = snapshot.threads.find(({ id }) => id === threadId)
@@ -145,10 +145,15 @@ export async function answerInboxQuestion(
     return { reason: 'invalid-fields' }
   const message = authorAction(thread, question, action, snapshot.profiles)
   if (!message) return { reason: 'invalid-fields' }
-  if (thread.schemaVersion === 2 || question.schemaVersion === 2) return publishAction(root, message, options)
-  if (action.kind === 'answer' && autopilot && (await autopilot.owns(root, snapshot, question))) {
-    if (!(await autopilot.prepareAnswer(root, snapshot, question, message))) return { reason: 'failed' }
-    return writer.publishMessage(root, { ...message, expectsResponse: false })
-  }
-  return writer.publishMessage(root, message)
+  const publish = (sent: PublishedMessage) =>
+    thread.schemaVersion === 2 || question.schemaVersion === 2
+      ? publishAction(root, sent, options)
+      : writer.publishMessage(root, sent)
+  // Die Antwort auf die Frage eines Autopilot-Laufs setzt dessen Session fort; kein Agent bekommt sie zugestellt.
+  const resumed =
+    action.kind === 'answer' &&
+    (await autopilot?.answer(root, snapshot, question, { id: message.id, body: message.body }, () =>
+      publish({ ...message, expectsResponse: false })
+    ))
+  return resumed || publish(message)
 }

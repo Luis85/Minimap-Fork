@@ -7,11 +7,13 @@ import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-stor
 import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
+import type { AskAutopilotQuestion } from '@src/main/ports/autopilot-questions'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
-import type { AutopilotView, UnsentDecision } from '@src/shared/autopilot/runs'
+import type { AutopilotView } from '@src/shared/autopilot/runs'
+import type { AskedQuestion, UnsentDecision } from '@src/shared/autopilot/run-waits'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
@@ -80,6 +82,15 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const deciding: string[] = []
   /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
   const unsent: UnsentDecision[] = []
+  /** Die Rückfragen in der Inbox (agent-inbox/13); `inbox.on`: Sie nimmt welche an. */
+  const inbox = { on: false, asked: [] as AskedQuestion[] }
+  const askQuestion = vi.fn<AskAutopilotQuestion>(async (_root, { sessionId, startedAt, line }) => {
+    if (!inbox.on) return 'unavailable'
+    const messageId = `frage-${line}`
+    if (!inbox.asked.some((one) => one.messageId === messageId))
+      inbox.asked.push({ sessionId, startedAt, line, threadId: `chat-${line}`, messageId, state: 'open' })
+    return 'asked'
+  })
   const pending: PendingStart[] = []
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
@@ -119,7 +130,12 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       return [...worktrees, ...hidden].find(({ owner }) => owner.kind === 'ticket' && owner.number === number)?.path
     },
     markAutomatic,
-    decidingSessions: async () => deciding,
+    decidingSessions: async () => [
+      ...deciding,
+      ...inbox.asked.filter(({ state }) => state === 'open').map(({ sessionId }) => sessionId)
+    ],
+    askedQuestions: async () => [...inbox.asked],
+    askQuestion,
     unsentDecisions: async () => unsent,
     markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
       ids.map((id) => {
@@ -162,6 +178,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     sessions,
     deciding,
     unsent,
+    inbox,
+    askQuestion,
     pending,
     start,
     published,
