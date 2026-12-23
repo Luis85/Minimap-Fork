@@ -112,7 +112,7 @@ Ein Eintrag trägt kein Profil. Ob ein anderer Wert als die Vorgabe die Isolatio
 - `flag`: Argument der Befehlszeile (`--setting-sources ''`, `--safe-mode`).
 - `config`: Codex `-c schlüssel=wert` (`windows.sandbox=unelevated`, `features.shell_snapshot=false` …); einstellbar wie ein Flag.
 - `settings-key`: ein Wert im JSON von Claudes `--settings` (`disableAllHooks`, `autoMemoryEnabled`); einstellbar. `--settings` selbst ist Protokoll, sein Inhalt entsteht aus diesen Einträgen.
-- `env`: Umgebungsvariable. Tokens, Tür, Endpunkt und `CODEX_HOME` sind `protocol` und gekürzt; die Allowlist (`printEnvironment`, `planEnvironment`) steht je Weg als Liste von Namen lesend da. Dazu kommen Zusatzvariablen des Nutzers je Weg (Q8, unten).
+- `env`: Umgebungsvariable. Tokens, Tür, Endpunkt und `CODEX_HOME` sind `protocol` und gekürzt; die Allowlist (`launchEnvironment`, bei Claude `printEnvironment`) steht je Weg als Liste von Namen lesend da. Dazu kommen Zusatzvariablen des Nutzers je Weg (Q8, unten).
 - `rpc`: Parameter im Protokoll statt in der Befehlszeile (Codex `approvalPolicy`, `sandbox`/`sandboxPolicy`). Nur lesend, in der Vorschau gezeigt; ihr Wert folgt dem gewählten Chat-Profil (Q7). Codex muss sie im Thread zurückmelden (`codex/runtime.ts:125-129`); eine Änderung bräche diese Prüfung.
 - `argument`: Wörter ohne Flag, etwa ein Unterbefehl (`agy usage --json`); ihr Wert ist die Liste der Wörter.
 - `call`: Werte, die Minimap je Aufruf setzt (Modell, Effort, Profil, Session-ID, `--resume`, Name, Prompt). In der Vorschau als Platzhalter (`<modell>`, `<prompt>`), nicht hier einstellbar.
@@ -127,7 +127,7 @@ Der Startdienst nimmt `prepare(pathId, perCall)`, löst das Programm (Programmsu
 
 **Vorschau.** `preview(pathId)` nimmt dieselbe Zusammensetzung mit Platzhaltern für die Werte je Aufruf. Die eine Ausnahme von „gezeigt = gestartet“: Tokens stehen gekürzt (wie agenten-zugriff/15), Werte je Aufruf als Platzhalter. Zusatzvariablen stehen mit Namen und Wert da; ein Wert, den der Nutzer als geheim markiert, gekürzt. Die Vorschau entsteht im Hauptprozess, weil Programm und Umgebung nur dort bekannt sind.
 
-**Was aus den heutigen Ports wird.** `ClaudeProcess` (`printClaude`, `runClaude`, `claudeTerminal`) und `HostPlatform.findClaude` gehen in `AgentCli` auf: `locate`, `spawn`, `run`, `terminal`. Der Rückfall über die Login-Shell, wenn `claude` ein Alias oder eine Funktion ist (ADR 0007), bleibt hinter `locate` und `spawn` für alle Anbieter.
+**Was aus den früheren Ports wurde.** Die Programmsuche steht hinter `CallPrograms.locate`, der Start hinter `AgentCli` (`spawn`, `run`, `terminal`; `src/main/ports/agent-cli.ts`). Für Claude nehmen beide weiter die Plattform (`HostPlatform`: `locateClaude`, `printClaude`, `runClaude`, `claudeTerminal`); dort bleibt der Rückfall über die Login-Shell, wenn `claude` ein Alias oder eine Funktion ist (ADR 0007).
 
 ### Gründe
 
@@ -180,7 +180,7 @@ Eigene Datei der App `cli-calls.json` (`APP_FILES.cliCalls`), weil die Werte meh
 
 ## Programmsuche
 
-Eine Suche je Anbieter hinter `AgentCli.locate(provider)`: Claude wie heute (Login-Shell unter macOS/Linux, ADR 0007; `claude.exe` vor `.cmd` unter Windows), Codex (`%APPDATA%/npm`, PATH), `agy` (PATH, `~/.gemini/antigravity-cli/bin`, `/opt/homebrew/bin`) für alle Wege, auch das Kontingent. Ein gewählter Pfad je Anbieter überspringt die Suche und wird wie heute geprüft (Version); „Zurücksetzen“ kehrt zu „automatisch“ zurück. Den Pfad liefert nur der lokale Dateidialog, nie die Seite (Regel aus `providers/preferences.ts`). Das ersetzt die getrennten Suchen nach `agy` und die eigene Einstellung der Codex-Terminals.
+Eine Suche je Anbieter hinter `CallPrograms.locate`: Claude wie heute (Login-Shell unter macOS/Linux, ADR 0007; `claude.exe` vor `.cmd` unter Windows), Codex (`%APPDATA%/npm`, PATH), `agy` (PATH, `~/.gemini/antigravity-cli/bin`, `/opt/homebrew/bin`) für alle Wege, auch das Kontingent. Ein gewählter Pfad je Anbieter überspringt die Suche und wird wie heute geprüft (Version); „Zurücksetzen“ kehrt zu „automatisch“ zurück. Den Pfad liefert nur der lokale Dateidialog, nie die Seite (Regel aus `providers/preferences.ts`). Das ersetzt die getrennten Suchen nach `agy` und die eigene Einstellung der Codex-Terminals.
 
 ## Oberfläche
 
@@ -238,7 +238,7 @@ Die Zusammensetzung liegt in `src/shared`, weil auch der Renderer Prompts baut (
 
 ### Prompttexte im Katalog (P1)
 
-In den Katalog ziehen alle festen Wortlaute aus dem Inventar: die Entscheidung des Agenten-Turns (`PROVIDER_CONTEXT`, `adapters/turn-stream.ts:35`), der Rahmen der Inbox (Rolle, „Allowed recipients:“, Werkzeugsatz; `agent-inbox/delivery-policy.ts:138`, `managed-context.ts`), die Anweisungen von Studio (Clickdummy, Recherche, Interview mit den Personas), Workflow-Assistent, Commit-Vorschlag, unabhängiger Prüfung, Systemprompt von Ollama, Dokument-Prüfprompt (`reviewPrompt`), Zusammenfassung der Mail (`nativeMail.summaryPrompt`), der Worktree-Absatz (`git/worktree-agent.ts`) und die wiederholten Bausteine (Schutz vor eingebetteten Anweisungen, „Lies zuerst CLAUDE.md …“, „eine Frage nach der anderen“). Die Texte, die heute im Katalog der UI stehen (`reviewPrompt`, `nativeMail.summaryPrompt`, `workflow.delivery.explainChanges`, `reworkPrompt`), ziehen aus `src/shared/i18n/` in den Katalog der Prompts; die UI-Texte bleiben dort.
+In den Katalog ziehen alle festen Wortlaute aus dem Inventar: die Entscheidung des Agenten-Turns (`turn.decision`), der Rahmen der Inbox (Rolle, „Allowed recipients:“, Werkzeugsatz; `agent-inbox/delivery-policy.ts:138`, `managed-context.ts`), die Anweisungen von Studio (Clickdummy, Recherche, Interview mit den Personas), Workflow-Assistent, Commit-Vorschlag, unabhängiger Prüfung, Systemprompt von Ollama, Dokument-Prüfprompt (`reviewPrompt`), Zusammenfassung der Mail (`nativeMail.summaryPrompt`), der Worktree-Absatz (`git/worktree-agent.ts`) und die wiederholten Bausteine (Schutz vor eingebetteten Anweisungen, „Lies zuerst CLAUDE.md …“, „eine Frage nach der anderen“). Die Texte, die heute im Katalog der UI stehen (`reviewPrompt`, `nativeMail.summaryPrompt`, `workflow.delivery.explainChanges`, `reworkPrompt`), ziehen aus `src/shared/i18n/` in den Katalog der Prompts; die UI-Texte bleiben dort.
 
 Je Text:
 
@@ -281,20 +281,20 @@ Ein Satz für jeden Prompt, je Weg nur mit eigenen Grenzen:
 - `--`-Schutz für jeden Prompt als Argument (Claude `--bg`, Codex-Terminal, `agy -i` neu); Einzelwortschutz (Leerzeichen nach einem einzelnen Wort) für alle Argument-Wege.
 - `!` und `/` am Anfang für die PTY wie heute (`app/workflow-prompt.ts`).
 - Grenzen je Weg (Zeichen oder Bytes, wie heute); Überlauf je Weg `clip` oder `refuse` (`too-large`). Nutzertext an einen Agenten wird nie als Ganzes gekürzt, Überlänge ergibt `too-large` (P6); kürzen darf nur, wer weiß, was wegfallen kann (Inbox je Abschnitt, Diff des Commit-Vorschlags).
-- **Kürzen immer an Zeichengrenzen** (Codepunkte, nie mitten in einem Ersatzpaar oder einer UTF-8-Folge), immer Kopf + Ende mit einer sichtbaren Marke `[…]` dazwischen; Vorbild `managed-context.ts`. Das ersetzt Ende-ab (`formatTurnPrompt`), Ende-behalten (alte Inbox), Zeilengrenze (Commit) und den Schnitt bei 16 000 (`AGENTS.md`).
+- **Kürzen immer an Zeichengrenzen** (Codepunkte, nie mitten in einem Ersatzpaar oder einer UTF-8-Folge), immer Kopf + Ende mit einer sichtbaren Marke `[…]` dazwischen; Vorbild `managed-context.ts`. Das ersetzt Ende-ab (Agenten-Turn), Ende-behalten (alte Inbox), Zeilengrenze (Commit) und den Schnitt bei 16 000 (`AGENTS.md`).
 - `PromptReason` als geschlossene Menge: `empty`, `too-large`, `control-character`, `unsupported-part`, `invalid-reference`, `invalid-image`, `placeholder-missing`, `placeholder-unknown`, `locked-part`. Ergebnisse, keine Ausnahmen.
 
 ### Übergabe an den Startdienst
 
-`composePrompt(pathId, parts, context) → ComposedInput | Refused<PromptReason>` mit `ComposedInput { kind: 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text', value, schema? }`. Der Startdienst nimmt `ComposedInput` als Wert je Aufruf `<prompt>`, prüft, dass `kind` zum Weg passt, und setzt ihn ein. `schema` (`--json-schema`) kommt mit aus dem Prompt-Modul, weil es zum Text gehört. Der Startdienst kennt keinen Wortlaut; die Vorschau des Aufrufs zeigt `<prompt>`.
+Der Agenten-Turn geht durch `composeTurnPrompt` (`src/shared/prompts/compose.ts`), die übrigen Wege durch den Kodierer ihres Anbieters; jeder gibt den fertigen Wert oder `Refused<PromptReason>`. `ComposedInput { kind: 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text', value, schema? }` nennt die Art. Der Startdienst nimmt `ComposedInput` als Wert je Aufruf `<prompt>`, prüft, dass `kind` zum Weg passt, und setzt ihn ein. `schema` (`--json-schema`) kommt mit aus dem Prompt-Modul, weil es zum Text gehört. Der Startdienst kennt keinen Wortlaut; die Vorschau des Aufrufs zeigt `<prompt>`.
 
 ### Wörtliche Tests
 
-Je Weg ein Test „genau der Text, der ans Modell geht“: `fixtures/prompts/<weg>/<fall>.<de|en>.txt` (bzw. `.json` für stream-json und RPC), verglichen Byte für Byte mit `composePrompt` und dem Kodierer. Hilfe `tests/unit/shared/prompts/golden.ts`; neu schreiben nur mit `UPDATE_GOLDEN=1`. Der erste Schritt (14) zeichnet den heutigen Text unverändert auf; jede gewollte Änderung (Kürzen, Sprache, Bausteine) erscheint als Unterschied in den Dateien desselben Commits. Ein Test prüft, dass jede `PromptTextId` in de und en steht und ihre Platzhalter in beiden Sprachen gleich sind.
+Je Weg ein Test „genau der Text, der ans Modell geht“: `fixtures/prompts/<weg>/<fall>.<de|en>.txt` (bzw. `.json` für stream-json und RPC), verglichen Byte für Byte mit der Zusammensetzung und dem Kodierer. Hilfe `tests/unit/shared/prompts/golden.ts`; neu schreiben nur mit `UPDATE_GOLDEN=1`. Der erste Schritt (14) zeichnet den heutigen Text unverändert auf; jede gewollte Änderung (Kürzen, Sprache, Bausteine) erscheint als Unterschied in den Dateien desselben Commits. Ein Test prüft, dass jede `PromptTextId` in de und en steht und ihre Platzhalter in beiden Sprachen gleich sind.
 
 ### Reihenfolge der Migration
 
-1. Fehler `formatTurnPrompt` sofort beheben (13).
+1. Fehler beim Kürzen des Agenten-Turns sofort beheben (13).
 2. Eingabemodell, Schutzsatz, wörtliche Tests mit dem heutigen Text (14), Katalog mit Lader und Abweichungen (15).
 3. Wege einzeln: Claude-Chat und Prüfung (16), Agenten-Turn (17), Inbox (18), Codex (19), Startprompts von Terminal und Hintergrund (20), Ollama (21), übrige feste Texte (22), Bausteine in Vorlagen (23).
 4. Oberfläche (24, 25) im Reiter „Prompt-Texte“ von Einstellungen › Workflow › Vorlagen (Q13), Doku (26). Der Teil „Aufruf“ mit Flags und Profilen bleibt in Einstellungen › Anbieter.
@@ -469,7 +469,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q46 Migration des Autopiloten:** gespeichertes `acceptEdits` wird `workspace`, auf dem Weg `claude.autopilot` also `--permission-mode auto`, lockerer als vorher (Entscheidung des Nutzers, 2026-12-22); `dontAsk` wird `read-only` (`plan`), strenger. Beides steht in `docs/breaking-changes.md`.
 - **Q47 Server und Werkzeuge des Chats fest:** `--strict-mcp-config` und die Zeilen `tools` jedes Profils auf `claude.chat` (und der Prüfung ohne Werkzeuge) sind Protokoll: Die Prüfung beim `init` des nativen Chats erwartet genau die Server und Werkzeuge des Aufrufs. Eine gespeicherte Abweichung davon fällt beim Lesen weg und steht als `cli-calls.invalid` im Protokoll; der Teil „Aufruf“ zeigt die Werte fest. Die Wege im Terminal bleiben einstellbar (Pro-Modus). (Entscheidung des Nutzers, 2026-12-22.)
 - **Q48 Folgen als Wörter:** Die Folge einer Lockerung (`cliCalls.view.consequences`, `cliCalls.loosens` aus `profile-loosening.ts`) steht als kurzes Wort, keine Sätze: eine Wortgruppe je Folge, etwa „liest Hooks“, „mehr Werkzeuge“, „ohne Rückfrage“. (Entscheidung des Nutzers, 2026-12-22.)
-- **Q49 Unbeaufsichtigte Wege im Pro-Modus:** Autopilot und `claude.background` nehmen Zusätze und Abweichungen des Modus wie die übrigen Wege: ein Zusatz wie `--dangerously-skip-permissions` oder ein lockererer Modus ist erlaubt, das Risiko trägt der Nutzer. Es bleibt nur die Sperre von Q45 gegen das Profil `full` und `bypassPermissions` als Vorgabe. Die Vorschau des Autopiloten zeigt den Modus wie der Start (`unattendedMode`: `bypassPermissions` wird `auto`). (Entscheidung des Nutzers, 2026-12-22.)
+- **Q49 Unbeaufsichtigte Wege im Pro-Modus:** Autopilot und `claude.background` nehmen Zusätze und Abweichungen des Modus wie die übrigen Wege: ein Zusatz wie `--dangerously-skip-permissions` oder ein lockererer Modus ist erlaubt, das Risiko trägt der Nutzer. Es bleibt nur die Sperre von Q45 gegen das Profil `full` und `bypassPermissions` als Vorgabe. Die Vorschau des Autopiloten zeigt den Modus wie der Start (`CallPath.unattended`: `bypassPermissions` wird `auto`). (Entscheidung des Nutzers, 2026-12-22.)
 
 ### Nutzerentscheidungen zu den Abweichungen (2026-12-23)
 
