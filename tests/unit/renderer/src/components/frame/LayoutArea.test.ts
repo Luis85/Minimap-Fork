@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, onMounted } from 'vue'
+import { defineComponent, effectScope, h, onMounted, type EffectScope } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
 import type { EditGuard } from '@src/renderer/src/explorer/edit-guard'
@@ -48,6 +48,8 @@ const review = session({ id: 'a', title: 'Review', status: 'needs-you', location
 const file = (path: string): Content => ({ kind: 'file', path })
 
 let mounted: { unmount(): void } | undefined
+/** Hält die Kürzel von `useGoCommands` (app-rahmen/98): Ohne Besitzer blieben sie am Fenster der folgenden Dateien. */
+let commands: EffectScope | undefined
 beforeEach(() => {
   liveText.value = ''
   fileMounts.length = 0
@@ -55,6 +57,8 @@ beforeEach(() => {
 afterEach(() => {
   mounted?.unmount()
   mounted = undefined
+  commands?.stop()
+  commands = undefined
 })
 
 async function mountArea(layout: Layout, sessions: Session[] = []) {
@@ -68,13 +72,16 @@ async function mountArea(layout: Layout, sessions: Session[] = []) {
   mainView.measured({ width: 1200, height: 800 })
   await mainView.navigate({ type: 'arrange', layout })
   await flushPromises()
-  const go = useGoCommands({
-    backToGrid: () => Promise.resolve(),
-    showArea: () => Promise.resolve(),
-    reveal: () => {},
-    sessions: () => sessions,
-    currentId: () => undefined
-  })
+  commands = effectScope(true)
+  const go = commands.run(() =>
+    useGoCommands({
+      backToGrid: () => Promise.resolve(),
+      showArea: () => Promise.resolve(),
+      reveal: () => {},
+      sessions: () => sessions,
+      currentId: () => undefined
+    })
+  )!
   /** Ein Eintrag unter „Gehe zu“, wie ihn Menü und Kürzel schicken. */
   const goTo = async (command: keyof typeof go) => {
     go[command]()
