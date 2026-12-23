@@ -48,23 +48,25 @@ describe('Liste der Work Items', () => {
     const reading = store.refresh()
     api.answer(azureDevOps.items, () => [item(9)])
     store.show(nord)
+    expect(store.items).toBeUndefined()
+    await store.refresh()
     late([item(1)])
     await reading
-    await flushPromises()
     expect(store.items).toEqual([item(9)])
   })
 
   it('merkt sich Filter und Zugeklapptes je Verbindung; eine andere beginnt neu, ohne eine ist sie leer', async () => {
     const { store } = setUp()
     store.show(nord)
-    await flushPromises()
+    await store.refresh()
     store.setOpen([1], false)
     store.filter.type = 'Bug'
     store.show({ ...nord })
+    store.show({ organization: 'Nordlicht', project: 'nordlicht app' })
     expect(store.filter.type).toBe('Bug')
     expect([...store.closed]).toEqual([1])
     store.show({ ...nord, project: 'Anderes' })
-    await flushPromises()
+    await store.refresh()
     expect(store.filter.type).toBe('')
     expect(store.closed.size).toBe(0)
     store.show(undefined)

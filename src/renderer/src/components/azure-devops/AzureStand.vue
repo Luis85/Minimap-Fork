@@ -7,7 +7,8 @@ import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import AzureReason from './AzureReason.vue'
 
-defineProps<{ connection: AzureConnection }>()
+/** Ohne `connection`, wenn die Seite sie schon darüber nennt. */
+defineProps<{ connection?: AzureConnection }>()
 const t = useMessages()
 const store = useAzureBacklogStore()
 
@@ -29,7 +30,7 @@ const progress = computed(() => {
 
 <template>
   <p class="stand">
-    <span>{{ connection.organization }} / {{ connection.project }}</span>
+    <span v-if="connection">{{ connection.organization }} / {{ connection.project }}</span>
     <span v-if="fetched">{{ fetched }}</span>
     <span v-if="store.state?.fetched?.incomplete" class="incomplete">{{ t.azureDevOps.incomplete }}</span>
     <span v-if="store.state && (store.state.fetched || store.state.items)"

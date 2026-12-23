@@ -297,6 +297,13 @@ describe('Trennen', () => {
     expect([...files.contents().keys()]).toEqual([backlog])
   })
 
+  it('verwirft auch eine unbestätigte Verbindung, ohne den Dienst zu fragen', async () => {
+    const { connections, project, text } = setUp({ [FILE]: connectionText(nord) })
+    expect(await connections.disconnect(root, nord)).toEqual({ value: { kind: 'none' } })
+    expect(await text()).toBeUndefined()
+    expect(project).not.toHaveBeenCalled()
+  })
+
   it('kommt dieselbe Datei danach wieder, fragt er neu', async () => {
     const { connections, files } = setUp()
     await connections.connect(root, nord, open())

@@ -5,7 +5,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { BacklogItem } from '../../../shared/azure-devops/backlog'
-import type { AzureConnection } from '../../../shared/azure-devops/connection'
+import { connectionKey, type AzureConnection } from '../../../shared/azure-devops/connection'
 import { api } from '../app/api'
 import { backlogRows, backlogTree, isFiltering, parentIds, type BacklogFilter } from '../azure-devops/backlog-tree'
 import { followOnce } from '../composables/use-followers'
@@ -43,9 +43,9 @@ export const useAzureBacklogListStore = defineStore('azure-backlog-list', () => 
     }
   }
 
-  /** Beginnt neu, sobald die Seite eine andere Verbindung zeigt; was davor gelesen wurde, kann noch zur alten gehören. */
+  /** Beginnt leer, sobald die Seite eine andere Verbindung zeigt; was davor gelesen wurde, kann noch zur alten gehören. */
   function show(connection: AzureConnection | undefined): void {
-    const next = connection ? `${connection.organization}/${connection.project}` : ''
+    const next = connection ? connectionKey(connection) : ''
     if (next === shownFor) return
     shownFor = next
     turn++
@@ -54,7 +54,6 @@ export const useAzureBacklogListStore = defineStore('azure-backlog-list', () => 
     current.value = undefined
     returnTo.value = undefined
     resetFilter()
-    if (connection) void refresh()
   }
 
   /** Solange die Seite steht, liest sie nach jedem Abruf und jeder Änderung der Dateien neu. */
