@@ -262,7 +262,9 @@ export async function autopilotRunOverLimit() {
     sessionId: autopilotSession,
     worktree,
     start,
-    result: 'running'
+    result: 'running',
+    // Seine Uhr läuft seit dem Start; ohne sie bliebe ihm nach der ersten Lesung die halbe Grenze.
+    clock: { worked: 0, at: start, working: true }
   }
   await writeFile((await autopilotFiles()).runs, JSON.stringify({ [await projectKey()]: [run] }))
 }

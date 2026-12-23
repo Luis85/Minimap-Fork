@@ -1,34 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot } from '@src/main/autopilot/watcher'
 import type { FailureKind } from '@src/shared/failure'
-import { ENV, path, settled, started, ticket, world } from './watcher-world'
+import {
+  after,
+  ENV,
+  memoryOf,
+  path,
+  running,
+  runsOf,
+  settled,
+  started,
+  ticket,
+  world,
+  type World
+} from './watcher-world'
 
-/** Die Zeitgrenze (laufgrenzen/05): ab Werk 120 Minuten, Wanduhr ab dem Start des Laufs. */
+/** Die Zeitgrenze (laufgrenzen/05): ab Werk 120 Minuten; die Uhr des Laufs prüft `watcher-limit-clock.test.ts`. */
 const LIMIT_MS = 120 * 60_000
-
-type World = ReturnType<typeof world>
-const runsOf = (w: World) => createRunsStore(w.appData, { error: vi.fn() }, 'posix').runs(ENV)
-const memoryOf = (w: World) => w.deps.store.memory(ENV)
-
-/** Ein Ticket ist geholt, sein Lauf *läuft* seit `1_000`. */
-async function running(numbers: readonly string[] = ['01'], concurrency = 1): Promise<World> {
-  const w = world()
-  w.board.tickets = numbers.map((number) => ticket(number))
-  w.configure({ on: true, concurrency })
-  w.open()
-  await settled()
-  w.succeed('01')
-  await settled()
-  return w
-}
-
-/** Die Uhr rückt vor, und der Wächter liest neu. */
-async function after(w: World, ms: number): Promise<void> {
-  w.tick(ms)
-  w.refresh()
-  await settled()
-}
 
 describe('Zeitgrenze: Stopp bei Ablauf', () => {
   it('stellt den Wecker auf die Frist und stoppt dann den Lauf, vor der nächsten Lesung und nie als hängengeblieben', async () => {
@@ -125,10 +113,10 @@ describe('Zeitgrenze: Stopp bei Ablauf', () => {
 
   it('behält den Grenzstopp, wenn die Zeile im Ticket scheitert, und meldet es im Protokoll', async () => {
     const w = await running()
-    w.noteLimit.mockResolvedValueOnce(false)
+    w.noteLimit.mockResolvedValueOnce({ reason: 'locked' })
     await after(w, LIMIT_MS)
     expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
-    expect(w.log.error).toHaveBeenCalledTimes(1)
+    expect(w.log.error.mock.calls).toEqual([[expect.stringContaining(path('01')), 'locked']])
   })
 })
 

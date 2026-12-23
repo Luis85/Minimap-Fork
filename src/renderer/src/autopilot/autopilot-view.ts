@@ -103,7 +103,15 @@ export const resultWord = (run: Pick<AutopilotRunView, 'result' | 'limit'>): str
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing' | HeldStart['reason']
+export type RefusalWord =
+  | 'starting'
+  | 'no-window'
+  | 'working'
+  | 'unknown'
+  | 'dirty'
+  | 'diverged'
+  | 'worktree-missing'
+  | HeldStart['reason']
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
@@ -115,6 +123,8 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   'no-window': 'no-window',
   working: 'working',
   unknown: 'unknown',
+  dirty: 'dirty',
+  diverged: 'diverged',
   workflow: 'workflow',
   journal: 'journal',
   'worktree-missing': 'worktree-missing',

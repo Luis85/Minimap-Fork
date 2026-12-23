@@ -298,8 +298,8 @@ _Avoid_: verwaist, kaputt
 _English_: Stuck
 
 **Zeitgrenze** (Autopilot):
-Wie lange ein Lauf des *Autopilots* auf *läuft* dauern darf, gerechnet ab seinem Start; ab Werk 120 Minuten, je Ordner änderbar, nicht abschaltbar. In der Oberfläche „Zeitgrenze je Lauf“.
-_Avoid_: Timeout, Zeitlimit, Laufzeit (das ist die gemessene Dauer)
+Wie lange ein Lauf des *Autopilots* arbeiten darf. Es zählt nur die Zeit auf *läuft*; wartet er auf die Person oder eine Entscheidung oder ist seine Session frei, steht die Uhr, danach bleibt der Rest. Ab Werk 120 Minuten, je Ordner änderbar, nicht abschaltbar. Sie gilt auch bei ausgeschaltetem Autopilot, solange ein Fenster des Ordners offen ist. In der Oberfläche „Zeitgrenze je Lauf“.
+_Avoid_: Timeout, Zeitlimit, Laufzeit (das ist die Dauer von Start bis Ende)
 _English_: Time limit
 
 **An Grenze gestoppt**:

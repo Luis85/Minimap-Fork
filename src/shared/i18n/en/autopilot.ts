@@ -107,6 +107,8 @@ export const autopilot: AutopilotMessages = {
       'no-window': 'no window open',
       working: 'session working',
       unknown: 'status unknown',
+      dirty: 'unsaved changes',
+      diverged: 'diverged',
       'worktree-missing': 'Worktree missing',
       workflow: 'held by a workflow',
       journal: 'workflow run journal unreadable'

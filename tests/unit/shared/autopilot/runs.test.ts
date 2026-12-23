@@ -57,7 +57,14 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
       { now: 100, manual: false }
     )
     expect(runs).toEqual([
-      { ticket: path('01'), sessionId: 's-01', worktree: '/wt/f-01', start: 100, result: 'running' }
+      {
+        ticket: path('01'),
+        sessionId: 's-01',
+        worktree: '/wt/f-01',
+        start: 100,
+        result: 'running',
+        clock: { worked: 0, at: 100, working: true }
+      }
     ])
   })
 
@@ -126,7 +133,15 @@ describe('Verlauf der Läufe: Schreiben beim Start', () => {
     expect(runs).toEqual([
       { ...running('01'), result: 'stuck', end: 300 },
       running('02'),
-      { ticket: path('01'), sessionId: 's-01b', worktree: '/wt/f-01', start: 300, result: 'running', manual: true }
+      {
+        ticket: path('01'),
+        sessionId: 's-01b',
+        worktree: '/wt/f-01',
+        start: 300,
+        result: 'running',
+        clock: { worked: 0, at: 300, working: true },
+        manual: true
+      }
     ])
   })
 

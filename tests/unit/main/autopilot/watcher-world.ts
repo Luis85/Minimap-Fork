@@ -7,6 +7,7 @@ import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-stor
 import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
+import type { FileReason } from '@src/main/ports/environment-files'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
@@ -98,7 +99,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     Object.assign(one, { status: 'ended', location: 'nowhere' })
     return { ok: true, stopped: true }
   })
-  const noteLimit = vi.fn(async () => true)
+  const noteLimit = vi.fn(async (): Promise<{ reason?: FileReason }> => ({}))
   const deps: AutopilotDependencies = {
     start,
     stopSession: stop,
@@ -239,3 +240,26 @@ export async function settled(): Promise<void> {
 
 export const started = (start: ReturnType<typeof world>['start']): string[] =>
   start.mock.calls.map(([, ticket]) => ticket)
+
+export type World = ReturnType<typeof world>
+export const runsOf = (w: World) => createRunsStore(w.appData, { error: vi.fn() }, 'posix').runs(ENV)
+export const memoryOf = (w: World) => w.deps.store.memory(ENV)
+
+/** Ticket `01` ist geholt, sein Lauf *läuft* seit `1_000`. */
+export async function running(numbers: readonly string[] = ['01'], concurrency = 1): Promise<World> {
+  const w = world()
+  w.board.tickets = numbers.map((number) => ticket(number))
+  w.configure({ on: true, concurrency })
+  w.open()
+  await settled()
+  w.succeed('01')
+  await settled()
+  return w
+}
+
+/** Die Uhr rückt vor, und der Wächter liest neu. */
+export async function after(w: World, ms: number): Promise<void> {
+  w.tick(ms)
+  w.refresh()
+  await settled()
+}

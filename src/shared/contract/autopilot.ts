@@ -20,7 +20,7 @@ import {
 } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
-import { RUN_LIMITS, stopFailureSchema } from '../autopilot/run-limit'
+import { AUTOPILOT_LIMITS, stopFailureSchema } from '../autopilot/run-limit'
 import { autopilotProfiles } from '../autopilot/autopilot-profile'
 import { affectedSchema, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
@@ -95,7 +95,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     start: v.number(),
     end: v.optional(v.number()),
     result: v.picklist(RUN_OUTCOMES),
-    limit: v.optional(v.picklist(RUN_LIMITS)),
+    limit: v.optional(v.picklist(AUTOPILOT_LIMITS)),
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     ...runFacts,
     pullRequest: v.optional(prBinding),

@@ -18,8 +18,9 @@
  * (always-on-agents/07) schreibt er bei jedem Start und nach jeder Lesung in
  * `autopilot-runs.json`; die Entscheidungen stehen in `src/shared/autopilot/runs.ts`.
  *
- * Er liest seltener (always-on-agents/12, Q47): nur, solange er an ist oder ein
- * Fenster des Ordners den Dialog „Autopilot“ offen hat (`watching`), und bei den
+ * Er liest seltener (always-on-agents/12, Q47): nur, solange er an ist, ein
+ * Fenster des Ordners den Dialog „Autopilot“ offen hat oder ein Lauf offen ist,
+ * dessen Zeitgrenze gilt (`watching`, laufgrenzen/05), und bei den
  * Sessions nur, wenn sich ihr Fingerabdruck ändert (`sessionPrint`: Liste,
  * Status, Ort), nicht bei jedem Zuwachs eines Transkripts. Einschalten,
  * Ausschalten, „Fortsetzen“, das Öffnen des Dialogs und ein Start lesen sofort.
@@ -34,7 +35,7 @@ import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
-import { holdAtLimit, limitDeadlines } from '../../shared/autopilot/run-limit'
+import { hasOpenRun, holdAtLimit, limitDeadlines } from '../../shared/autopilot/run-limit'
 import { thrownFailure } from './start-failures'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHeld } from './ticket-held'
@@ -173,7 +174,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     // Worktrees wieder, nicht jede Meldung der Sessions mit gleichem Fingerabdruck (always-on-agents/12).
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
-    if (folder) folder.failing = false
+    // Auch den Schalter: Die Sperre kann der Stopp an der Grenze genommen haben, bevor `store.watch` ihre Freigabe sah.
+    if (folder) Object.assign(folder, { failing: false, on: config.on })
     const { workflow, snapshot, sessions, seenSince, deciding } = found
     // Erst die an der Grenze gestoppten Tickets zurückhalten: Sie sollen keinen Platz ihres PRs belegen.
     const before = deps.runs.runs(environmentPath)
@@ -183,7 +185,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
     starts.held = starts.held.filter(({ until }) => now() < until)
-    const limits = limitDeadlines(deps.runs.runs(environmentPath), config, seenSince)
+    const limits = limitDeadlines(before, config, now(), memory.stopFailures)
     wake(environmentPath, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? []), ...limits])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
@@ -339,8 +341,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return result
   }
 
-  /** Liest der Wächter gerade? An, oder ein Fenster hat den Dialog offen (Q47). */
-  const watching = (folder: Folder): boolean => folder.on || folder.dialogs.size > 0
+  /** Liest der Wächter gerade? An, ein Fenster hat den Dialog offen (Q47), oder ein Lauf ist offen: Seine Grenze gilt auch ausgeschaltet. */
+  const watching = (folder: Folder): boolean =>
+    folder.on || folder.dialogs.size > 0 || hasOpenRun(folder.state?.runs ?? [])
 
   /** Etwas hat sich geändert: neu lesen, wenn der Wächter gerade liest (`watching`). */
   function touch(environmentPath: string): void {
@@ -397,6 +400,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       () => folders.get(keyOf(environmentPath))?.sync === sync && config().on
     )
     let synced = false
+    const watchedSince = now()
     return {
       sync,
       reader,
@@ -411,7 +415,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       follower: follow<Look | undefined>({
         read: async () => {
           synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
-          return enforceLimit(environmentPath, await look(environmentPath))
+          return enforceLimit(environmentPath, await look(environmentPath), watchedSince)
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),
@@ -456,6 +460,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
         if (own.pages.size === 0) close(key, own)
       })
     }
+    // Vor der ersten Lesung steht ein offener Lauf nur im gespeicherten Verlauf (laufgrenzen/05).
+    if (!own.state && hasOpenRun(deps.runs.runs(environmentPath))) return read(environmentPath)
     touch(environmentPath)
   }
 
@@ -502,7 +508,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     /** Hält eine Session das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
     ticketHeld: (environmentPath: AbsolutePath, ticket: string, withoutClaude: () => Promise<boolean>) =>
       ticketHeld(deps, environmentPath, ticket, withoutClaude),
-    retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
+    retry: manualRetry({ look, startsOf, launch, store, runs: deps.runs, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)
     }

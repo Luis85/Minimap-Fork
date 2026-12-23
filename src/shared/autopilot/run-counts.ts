@@ -1,6 +1,7 @@
 /**
  * Das Zählprotokoll der Läufe (laufgrenzen/04): je Kalenderwoche, wie viele
- * Läufe mit welchem Wort endeten und wie viele davon über der Schwelle lagen.
+ * Läufe mit welchem Wort endeten und wie viele davon über der Schwelle lagen,
+ * gemessen an der Arbeitszeit wie die Zeitgrenze (`run-clock.ts`).
  * Nur Summen, ohne Tickets und Sessions; so ist das Erfolgsmaß aus
  * laufgrenzen/03 über die `MAX_RUNS` des Verlaufs hinaus messbar. Gezählt wird
  * am Übergang zwischen zwei Fassungen des Verlaufs, geführt von
@@ -9,6 +10,7 @@
 import * as v from 'valibot'
 import { asObject } from '../util/as-object'
 import { orUndefined, parsedOr } from '../util/lenient'
+import { clockOf, workedUntil } from './run-clock'
 import { sameRun } from './run-limit'
 import { RUN_OUTCOMES, type AutopilotRun, type RunOutcome } from './runs'
 
@@ -60,7 +62,8 @@ function weekOf({ start }: Pick<AutopilotRun, 'start'>): string {
 /** Das gezählte Wort: Ein Grenzstopp bleibt einer, auch wenn das Ticket danach in die Prüfung kam. */
 const wordOf = ({ limit, result }: AutopilotRun): RunOutcome => (limit ? 'limit-stopped' : result)
 
-const isLong = ({ start, end = start }: AutopilotRun): boolean => end - start > LONG_RUN
+/** Nach der Arbeitszeit am Lauf, ohne Warten; ein Lauf ohne sie (alter Verlauf, Fehlstart) nach der Zeit von Start bis Ende. */
+const isLong = (run: AutopilotRun): boolean => workedUntil(clockOf(run), run.end ?? run.start) > LONG_RUN
 
 function add(counts: Sums, word: RunOutcome, by: 1 | -1): Sums {
   const { [word]: before = 0, ...others } = counts
