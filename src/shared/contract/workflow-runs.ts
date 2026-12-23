@@ -66,9 +66,10 @@ const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.liter
 export type ServiceTest = v.InferOutput<typeof serviceTest>
 /**
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
- * Wächters der Umgebung und bekäme nie ein Ereignis. Ohne Grund: Fassung oder Rechte prüfen.
+ * Wächters der Umgebung und bekäme nie ein Ereignis; `event-inputs`, dem Ereignis fehlte eine zugeordnete Eingabe, oder ihr Wert
+ * passte nicht (workflows/72). Ohne Grund: Fassung oder Rechte prüfen.
  */
-export const PAUSE_REASONS = ['unwatched-path'] as const
+export const PAUSE_REASONS = ['unwatched-path', 'event-inputs'] as const
 const activation = v.object({
   id: key,
   version: key,

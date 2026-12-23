@@ -14,7 +14,7 @@ import { runTrigger, type createWorkflowRuns } from '../runs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createWorkflowPolicy } from '../policy'
 import type { createDispatch } from '../monitor/dispatch'
-import { inputs } from '../monitor/inputs'
+import { valuesBefore, valuesFrom } from './event-inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
@@ -104,7 +104,7 @@ export function createTriggers(parts: Parts) {
     )
       return { reason: 'invalidDefinition' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
-    if (!inputs(doc.definition, {}) || Object.keys(input.values).length) return { reason: 'inputs' }
+    if (!valuesBefore(doc.definition) || Object.keys(input.values).length) return { reason: 'inputs' }
     const all = runs.list()
     if ('reason' in all) return all
     const initial = await baseline(trigger, source, all.runs)
@@ -129,8 +129,8 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
 
-  function pause(row: Activation): Outcome {
-    if (storage.replace(row, { status: 'paused' })) parts.changed('')
+  function pause(row: Activation, reason?: Activation['reason']): Outcome {
+    if (storage.replace(row, { status: 'paused', ...(reason ? { reason } : {}) })) parts.changed('')
     return { reason: 'changed' }
   }
 
@@ -145,8 +145,7 @@ export function createTriggers(parts: Parts) {
     const { plan } = result
     if (!plan.permissions.length) return undefined
     if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return undefined
-    const fields = inputs(doc.definition, {})
-    return fields ? { fields, definition: doc.definition, plan } : undefined
+    return valuesBefore(doc.definition) ? { definition: doc.definition, plan } : undefined
   }
 
   /**
@@ -184,7 +183,10 @@ export function createTriggers(parts: Parts) {
   ): Promise<Outcome | undefined> {
     const current = await verify(reserved)
     if (!current) return pause(reserved)
-    const { definition, fields, plan } = current
+    const { definition, plan } = current
+    // Ohne passende Daten startet nichts: Die Aktivierung setzt aus und nennt den Grund.
+    const fields = valuesFrom(definition, event.signal)
+    if (!fields) return pause(reserved, 'event-inputs')
     const runId = crypto.randomUUID()
     const trigger = runTrigger({ definition, occurrence: event })
     const source = trigger === 'completion' ? event.key : undefined
