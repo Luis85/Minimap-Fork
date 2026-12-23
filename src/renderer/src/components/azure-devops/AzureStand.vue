@@ -39,8 +39,8 @@ const progress = computed(() => {
   </p>
   <LoadingNotice v-if="store.running" :label="progress" />
   <AzureReason v-if="store.reason" :reason="store.reason" />
-  <section v-if="store.result?.kept.length" class="kept" :aria-label="t.azureDevOps.notOverwritten">
-    <p role="status">{{ t.azureDevOps.notOverwritten }} · {{ number(store.result.kept.length) }}</p>
+  <section v-if="store.result?.kept.length" class="kept" :aria-label="t.azureDevOps.left">
+    <p role="status">{{ t.azureDevOps.left }} · {{ number(store.result.kept.length) }}</p>
     <ul>
       <li v-for="{ file, why } in store.result.kept" :key="file">
         <code>{{ file }}</code> {{ t.azureDevOps.keptReasons[why] }}

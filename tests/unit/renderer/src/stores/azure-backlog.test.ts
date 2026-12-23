@@ -11,7 +11,7 @@ const running: BacklogState = { ...none, running: { done: 0, total: 5 } }
 
 beforeEach(() => setActivePinia(createPinia()))
 
-describe('Store des Backlogs aus Azure DevOps (azure-devops/03)', () => {
+describe('Store des Backlogs aus Azure DevOps (azure-devops/03, 04)', () => {
   it('eine ältere Antwort überschreibt den gemeldeten Stand nicht', async () => {
     const api = useFakeApi(createFakeApi())
     let late!: (state: BacklogState) => void
@@ -45,5 +45,15 @@ describe('Store des Backlogs aus Azure DevOps (azure-devops/03)', () => {
     await store.fetch()
     expect(store.reason).toBe('unavailable')
     expect(store.running).toBeUndefined()
+  })
+
+  it('kommt die Antwort auf die Rückfrage nicht an, endet der Abruf ohne Überschreiben', async () => {
+    const api = useFakeApi(createFakeApi())
+    api.answer(azureDevOps.backlog, () => none)
+    api.answer(azureDevOps.answerOverwrite, () => Promise.reject(new Error('zu')))
+    const store = useAzureBacklogStore()
+    await store.answer('frage-1', 'overwrite')
+    expect(api.azureDevOps.cancelFetch).toHaveBeenCalledOnce()
+    expect(store.question).toBeUndefined()
   })
 })

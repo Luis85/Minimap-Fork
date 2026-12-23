@@ -1,10 +1,10 @@
 /**
- * Das Backlog aus Azure DevOps (azure-devops/03): der Stand des Ordners, der laufende Abruf, auch der eines anderen
- * Fensters, und wie der letzte eigene ausging. Den Stand bestimmt der Hauptprozess.
+ * Das Backlog aus Azure DevOps (azure-devops/03, 04): der Stand des Ordners, der laufende Abruf, auch der eines
+ * anderen Fensters, dessen Rückfrage und wie der letzte eigene ausging. Den Stand bestimmt der Hauptprozess.
  */
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
-import type { BacklogState, FetchReason, FetchReport } from '../../../shared/azure-devops/backlog'
+import type { BacklogState, FetchReason, FetchReport, OverwriteAnswer } from '../../../shared/azure-devops/backlog'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
@@ -17,6 +17,8 @@ export const useAzureBacklogStore = defineStore('azure-backlog', () => {
   const reason = ref<Exclude<FetchReason, 'fetching'>>()
   const result = shallowRef<FetchReport>()
   const running = computed(() => state.value?.running)
+  /** Der eigene Abruf wartet auf eine Antwort zu von Hand geänderten Dateien. */
+  const question = computed(() => state.value?.question)
   /** Zählt Lesen und Meldungen: Eine ältere Antwort überschreibt keinen neueren Stand. */
   let turn = 0
 
@@ -58,5 +60,17 @@ export const useAzureBacklogStore = defineStore('azure-backlog', () => {
     await api.azureDevOps.cancelFetch().catch((error: unknown) => reportError('Abruf abbrechen', error))
   }
 
-  return { state, running, reason, result, refresh, follow, reset, fetch, cancel }
+  /** Gilt nur für die gezeigte Frage; `id` ist ihre Kennung. */
+  async function answer(id: string, value: OverwriteAnswer): Promise<void> {
+    try {
+      await api.azureDevOps.answerOverwrite({ question: id, answer: value })
+    } catch (error) {
+      reportError('Rückfrage zum Abruf beantworten', error)
+      // Die Rückfrage nimmt keine zweite Antwort an: Ohne Abbruch wartete der Abruf für immer.
+      await cancel()
+    }
+    await refresh()
+  }
+
+  return { state, running, question, reason, result, refresh, follow, reset, fetch, cancel, answer }
 })

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-/** Rückfrage mit Angaben im Slot (`.facts`), im Rahmen von `question-dialog`. */
+/** Rückfrage mit Angaben im Slot, im Rahmen von `question-dialog`. `second` ist eine zweite Antwort neben Ja. */
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
-defineProps<{ title: string; action: string }>()
-const emit = defineEmits<{ close: []; confirm: [] }>()
+defineProps<{ title: string; action: string; second?: string; danger?: boolean }>()
+const emit = defineEmits<{ close: []; confirm: []; second: [] }>()
 const t = useMessages()
 </script>
 
@@ -32,7 +32,15 @@ const t = useMessages()
         <button type="button" class="button quiet" autofocus @click="close">
           {{ t.azureDevOps.cancel }} <kbd>Esc</kbd>
         </button>
-        <button type="button" class="button primary" @click="answer(() => emit('confirm'))">{{ action }}</button>
+        <button v-if="second" type="button" class="button" @click="answer(() => emit('second'))">{{ second }}</button>
+        <button
+          type="button"
+          class="button"
+          :class="danger ? 'danger' : 'primary'"
+          @click="answer(() => emit('confirm'))"
+        >
+          {{ action }}
+        </button>
       </div>
     </ModalDialog>
   </Teleport>

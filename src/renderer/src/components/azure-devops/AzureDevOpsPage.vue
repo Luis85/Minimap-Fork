@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Die Seite „Azure DevOps“ im Ribbon: ohne bestätigte Verbindung das Verbinden (azure-devops/02), sonst der Kopf des
- * Backlogs mit „Abrufen“ und „Trennen“ (azure-devops/03). Den Stand liest sie beim Öffnen und wenn das Fenster wieder vorn ist, etwa nach einem Pull.
+ * Backlogs mit „Abrufen“ und „Trennen“ (azure-devops/03) und die Rückfrage eines Abrufs (azure-devops/04). Den Stand
+ * liest sie beim Öffnen und wenn das Fenster wieder vorn ist, etwa nach einem Pull.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { BACKLOG_PATH, CONNECTION_PATH } from '../../../../shared/azure-devops/connection'
@@ -12,6 +13,7 @@ import { usePageHeading } from '../../composables/use-page-heading'
 import { useAzureBacklogStore } from '../../stores/azure-backlog'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
 import AzureConnect from './AzureConnect.vue'
+import AzureOverwrite from './AzureOverwrite.vue'
 import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
 import AzureStand from './AzureStand.vue'
@@ -95,5 +97,6 @@ watch(
         <dd class="mono">{{ BACKLOG_PATH }}</dd>
       </dl>
     </AzureQuestion>
+    <AzureOverwrite v-if="backlog.question" :key="backlog.question.id" :question="backlog.question" />
   </section>
 </template>

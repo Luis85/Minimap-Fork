@@ -1,4 +1,4 @@
-/** Die Seite „Azure DevOps“ (azure-devops/02, 03) je Zustand des Clickdummys, bis zu den Aufrufen der Fake-API. */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03, 04) je Zustand des Clickdummys, bis zu den Aufrufen der Fake-API. */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AzureDevOpsPage from '@src/renderer/src/components/azure-devops/AzureDevOpsPage.vue'
@@ -276,16 +276,20 @@ describe('Abrufen (azure-devops/03)', () => {
           { file: '1.md', why: 'edited' },
           { file: '2.md', why: 'foreign' },
           { file: '3.md', why: 'changed' },
-          { file: '4.md', why: 'not-written' }
+          { file: '4.md', why: 'not-written' },
+          { file: '5.md', why: 'unseen' },
+          { file: '6.md', why: 'not-removed' }
         ]
       }
     })
-    expect(wrapper.get('.kept p').text()).toBe('Nicht überschrieben · 4')
+    expect(wrapper.get('.kept p').text()).toBe('Stehen gelassen · 6')
     expect(wrapper.findAll('.kept li').map((one) => one.text())).toEqual([
       '1.md von Hand geändert',
       '2.md nicht zuzuordnen',
       '3.md inzwischen geändert',
-      '4.md nicht geschrieben'
+      '4.md nicht geschrieben',
+      '5.md nicht mehr sichtbar',
+      '6.md nicht entfernt'
     ])
   })
 
@@ -308,6 +312,69 @@ describe('Abrufen (azure-devops/03)', () => {
     await flushPromises()
     expect(names()).toEqual(['Trennen', 'Abrufen'])
     expect(stand(wrapper)).toContain('5 offen')
+  })
+
+  describe('Rückfrage zu von Hand geänderten Dateien (azure-devops/04)', () => {
+    const waiting: BacklogState = {
+      items: 3,
+      edited: 2,
+      running: { done: 3, total: 3 },
+      question: {
+        id: 'frage-1',
+        files: [
+          { file: '4712.md', title: 'Export <b>prüfen</b>', change: 'update' },
+          { file: '4718.md', change: 'remove' }
+        ]
+      }
+    }
+    /** Der Abruf wartet auf die Antwort; danach meldet der Hauptprozess den Stand ohne Frage. */
+    async function asked() {
+      const setting = await fetching()
+      const { api } = setting
+      api.emit('azureDevOps.backlogChanged', waiting)
+      await flushPromises()
+      return setting
+    }
+
+    it('nennt jede Datei und was mit ihr geschieht; Schließen hat den Fokus, nicht das Überschreiben', async () => {
+      const { dialog } = await asked()
+      expect(dialog().get('h1').text()).toBe('Von Hand geänderte Dateien überschreiben?')
+      expect(
+        dialog()
+          .findAll('li')
+          .map((one) => one.text())
+      ).toEqual(['4712.md Export <b>prüfen</b>Neuer Stand', '4718.md Nicht mehr offen'])
+      const buttons = dialog().findAll('.actions button')
+      expect(buttons.map((one) => one.text())).toEqual(['Abbrechen Esc', 'Behalten', 'Überschreiben'])
+      expect(buttons[0]?.attributes()).toHaveProperty('autofocus')
+      expect(buttons[2]?.classes()).toContain('danger')
+    })
+
+    it.each([
+      ['Behalten', 'keep'],
+      ['Überschreiben', 'overwrite']
+    ] as const)('„%s“ antwortet mit der Kennung der Frage, ohne Dateien', async (name, value) => {
+      const { api, dialog, answer, finish } = await asked()
+      await answer(name)
+      expect(api.azureDevOps.answerOverwrite.mock.calls).toEqual([[{ question: 'frage-1', answer: value }]])
+      expect(api.azureDevOps.cancelFetch).not.toHaveBeenCalled()
+      await finish({ value: { incomplete: false, kept: [] } })
+      expect(dialog().exists()).toBe(false)
+    })
+
+    it('„Abbrechen“ bricht den Abruf ab, statt zu antworten', async () => {
+      const { wrapper, api, answer, finish } = await asked()
+      await answer('Abbrechen')
+      expect(api.azureDevOps.cancelFetch).toHaveBeenCalledOnce()
+      expect(api.azureDevOps.answerOverwrite).not.toHaveBeenCalled()
+      await finish({ reason: 'cancelled' })
+      expect(wrapper.get('.reason').text()).toBe('Abruf abgebrochen')
+    })
+
+    it('steht auch da, wenn die Seite erst danach wieder aufgeht', async () => {
+      const { dialog } = await page(connected, { backlog: () => waiting })
+      expect(dialog().findAll('li')).toHaveLength(2)
+    })
   })
 
   it('hat sich die Verbindung geändert, führt die Seite zur neuen', async () => {
