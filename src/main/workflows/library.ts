@@ -120,7 +120,8 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   ): Promise<DocumentRead> {
     const all = await scan()
     if ('reason' in all) return all
-    if (all.documents.some((d) => d.definition.id === definition.id)) return failed(file, 'exists')
+    // Ein zweiter Entwurf wäre mehrdeutig; zu veröffentlichten Fassungen ohne Entwurf darf wieder einer entstehen (workflows/76).
+    if (all.documents.some(({ definition: d }) => d.id === definition.id && !d.version)) return failed(file, 'exists')
     return write(file, definition, metadata)
   }
 
