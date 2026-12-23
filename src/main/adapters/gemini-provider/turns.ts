@@ -5,6 +5,7 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { isRecord } from '../../../shared/util/as-object'
+import { withoutForeignSession } from '../platform/foreign-session'
 import { programLaunch } from '../agent-programs/batch-launch'
 import * as v from 'valibot'
 import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
@@ -97,7 +98,7 @@ function startAgy(binary: string, args: readonly string[], options: GeminiPrintO
   try {
     return spawn(launch.file, launch.args, {
       cwd: options.cwd,
-      ...(options.env && { env: { ...process.env, ...options.env } }),
+      env: { ...withoutForeignSession(process.env), ...options.env },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true
     })
