@@ -112,6 +112,10 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
   fetch(repo: string, remote: string): Promise<GitRun>
+  /** Nur für einen Lauf zu einem Pull Request (ADR 0029): genau dieser Branch, ohne Tags und ohne andere Referenzen. */
+  fetchBranch(repo: string, remote: string, branch: string): Promise<GitRun>
+  /** Der lokale Branch auf den geholten, nur vorwärts; Git lehnt ab, wenn er in einem Worktree ausgecheckt ist. */
+  advanceBranch(repo: string, remote: string, branch: string): Promise<GitRun>
   remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>
   fastForward(repo: string, commit?: string): Promise<GitRun>
   /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */

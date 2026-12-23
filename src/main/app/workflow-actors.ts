@@ -2,6 +2,7 @@ import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
 import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
 import { targets } from '../../shared/provider-settings'
+import { folderKey, pathPlatformFor } from '../../shared/path-containment'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
@@ -54,6 +55,7 @@ function localAuthority(parts: RouteDependencies, agents: WorkflowAgents): Workf
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
   const { worktrees, list, terminals } = parts
+  const paths = pathPlatformFor(parts.platform.id)
   return createWorkflowGit({
     // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
     get git() {
@@ -67,6 +69,20 @@ function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPat
     },
     real: (path) => gitFiles.realPath(path),
     adopt: (root, path) => worktrees.adopt(root, path),
+    automatic: (root, { path, branch }) =>
+      worktrees
+        .viewsOf(root)
+        .some(
+          (tree) =>
+            tree.automaticBranch === branch &&
+            !tree.lockedByOther &&
+            folderKey(tree.path, paths) === folderKey(path, paths)
+        ),
+    async occupy(root, path, runId) {
+      const claim = await parts.nativeSessions.claimWriter(root, path, { kind: 'workflow', label: runId })
+      if ('value' in claim) return claim.value
+      return { reason: claim.reason === 'busy' ? 'checkout-busy' : 'worktree-missing' }
+    },
     async create(root, base, short, signal, pull) {
       const named = pull && { pullRequestBranch: pull.branch, existingBranch: pull.existing }
       const tree = await worktrees.create(root, { kind: 'new', base, short, ...named }, signal)

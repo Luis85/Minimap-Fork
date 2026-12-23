@@ -86,6 +86,25 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
     FULL_HASH.test(hash)
       ? inRepo(repo, [...isolated, ...args, hash], WORKTREE_WRITE_TIMEOUT_MS)
       : Promise.resolve(REFUSED)
+  // Eine leere `--refmap`: Die eingetragenen Refspecs des Nutzers bewegen keine weitere Referenz.
+  const fetchOne = (repo: string, from: string, refspec: string) =>
+    inRepo(
+      repo,
+      [
+        '-c',
+        'core.hooksPath=/dev/null',
+        'fetch',
+        '--no-tags',
+        '--no-prune',
+        '--no-recurse-submodules',
+        '--no-write-fetch-head',
+        '--refmap=',
+        '--',
+        from,
+        refspec
+      ],
+      WORKTREE_WRITE_TIMEOUT_MS
+    )
   return {
     guarded: (current, validate, timedOut) =>
       gitCliOn({
@@ -123,6 +142,12 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
           WORKTREE_WRITE_TIMEOUT_MS
         )
       ),
+    fetchBranch: (repo, remote, branch) =>
+      withRefs([remote, branch], () =>
+        fetchOne(repo, remote, `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`)
+      ),
+    advanceBranch: (repo, remote, branch) =>
+      withRefs([remote, branch], () => fetchOne(repo, '.', `refs/remotes/${remote}/${branch}:refs/heads/${branch}`)),
     remoteTip: (repo, remote, branch) =>
       withRefs([remote, branch], () =>
         inRepo(repo, ['rev-parse', '--verify', '--quiet', 'refs/remotes/' + remote + '/' + branch + '^{commit}'])

@@ -1,30 +1,34 @@
 /**
  * Der Worktree eines Pull Requests für einen Lauf, den dessen Ereignis startete (workflows/74). Es gibt ihn je Branch
  * einmal: Minimap nimmt den vorhandenen oder legt ihn an, wie jeden anderen. Was darin schon vor dem ersten Schritt des
- * Laufs geändert war, gehört jemand anderem, und der Schritt hält vor dem Senden an. Danach merkt sich der Lauf den
- * Ordner; was seine eigene Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf.
+ * Laufs geändert war, gehört jemand anderem, und der Schritt hält vor dem Senden an. Davor holt Minimap den Branch
+ * (`pull-tip.ts`) und spult ihn vor, wenn er zurückliegt, nie in einem Worktree des Nutzers (ADR 0029). Danach merkt sich
+ * der Lauf den Ordner; was seine eigene Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { uncommittedOf } from '../../../shared/git/worktree-details'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
-import type { GitWorkflow } from '../../ports/git'
 import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
+import { localTip, type ReadPullTip } from './pull-tip'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
 
 type Input = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
 type Prepared = Awaited<ReturnType<PrepareWorkspace>>
+type Slots = NonNullable<ReturnType<typeof read>>
 
 const missing = { reason: 'worktree-missing' } as const
-const HASH = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/
+const behind = { reason: 'branch-behind' } as const
 
-const hashOf = (value: string | undefined) => (value && HASH.test(value) ? value : undefined)
+/** Unter diesem Schlüssel steht der übernommene Ordner des Laufs, auch für die Läufe, die er aufruft. */
+export function pullSlot({ hash }: Pick<Sources, 'hash'>, root: AbsolutePath, runId: string, pull: PullOrigin) {
+  return hash(JSON.stringify([root, pull.owner ?? runId, 'pull', pull.number]))
+}
 
-/** Der Stand des Branches: der lokale, sonst der von `origin`, wie ihn das letzte Holen ließ. */
-export async function tipOf(git: Pick<GitWorkflow, 'tip' | 'remoteTip'>, root: AbsolutePath, branch: string) {
-  return hashOf(text(await git.tip(root, branch))) ?? hashOf(text(await git.remoteTip(root, branch)))
+async function permitted({ signal, stillAllowed }: Input) {
+  return !signal?.aborted && (!stillAllowed || (await stillAllowed()))
 }
 
 /** Wo der Branch ausgecheckt ist; `undefined` ohne lesbare Liste, `null`, wenn nirgends. */
@@ -49,13 +53,50 @@ async function entryOf(parts: Sources, root: AbsolutePath, path: string, branch:
   return parsed.success && (await verified(parts, root, parsed.output)) ? parsed.output : undefined
 }
 
-async function make(parts: Sources, input: Input, key: string): Promise<Checkout | undefined> {
+async function make(parts: Sources, input: Input, key: string, head: string): Promise<Checkout | undefined> {
   const { environment: root, signal, pull } = input
-  const local = hashOf(text(await parts.git.tip(root, pull.branch)))
-  const base = local ?? hashOf(text(await parts.git.remoteTip(root, pull.branch)))
-  if (!base || signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return undefined
-  const made = await parts.create(root, base, key.slice(0, 10), signal, { branch: pull.branch, existing: !!local })
-  return made && entryOf(parts, root, made.path, pull.branch)
+  const local = await localTip(parts.git, root, pull.branch)
+  if (!(await permitted(input))) return undefined
+  const wanted = { branch: pull.branch, existing: !!local }
+  const made = await parts.create(root, local ?? head, key.slice(0, 10), signal, wanted)
+  const entry = made && (await entryOf(parts, root, made.path, pull.branch))
+  return entry && { ...entry, made: true }
+}
+
+/** Hat Minimap diesen Worktree für seine Läufe angelegt? Ein nur übernommener gehört weiter dem Nutzer. */
+function madeForRun(slots: Slots, { path, branch }: Checkout) {
+  return Object.values(slots).some((slot) => slot?.made && slot.path === path && slot.branch === branch)
+}
+
+/** Spult den zurückliegenden Branch vor; `undefined`, wenn er danach auf dem geholten Stand ist. */
+async function forward(parts: Sources, input: Input, tree: Checkout | undefined, own: boolean, head: string) {
+  const { environment: root, pull, run } = input
+  if (!(await permitted(input))) return missing
+  if (!tree) return 'value' in (await parts.git.advanceBranch(root, pull.branch)) ? undefined : behind
+  if (!own) return behind
+  const hold = await parts.occupy(root, tree.path, run.runId)
+  if ('reason' in hold) return hold
+  try {
+    // Seit dem Lesen kann jemand den Ordner geändert oder den Branch gewechselt haben.
+    if (text(await parts.git.currentBranch(tree.path)) !== pull.branch) return missing
+    if (!(await clean(parts, tree.path))) return { reason: 'worktree-changed' } as const
+    const done = await parts.git.fastForward(tree.path, head)
+    // Der Vorfahr steht fest; im Weg ist dann nur etwas im Ordner, etwa eine ignorierte Datei.
+    return 'value' in done ? undefined : ({ reason: 'worktree-changed' } as const)
+  } finally {
+    hold.dispose()
+  }
+}
+
+/** Der vorhandene Worktree des Branches, `null` ohne einen, oder warum der Lauf ihn nicht nimmt. */
+async function existing(parts: Sources, root: AbsolutePath, branch: string) {
+  const found = await treeOf(parts, root, branch)
+  if (found === undefined) return missing
+  if (!found) return null
+  if (found.main) return { reason: 'branch-in-main' } as const
+  if (!found.usable || !(await safe(parts.git, found.path))) return missing
+  if (!(await clean(parts, found.path))) return { reason: 'worktree-changed' } as const
+  return (await entryOf(parts, root, found.path, branch)) ?? missing
 }
 
 /** Der gemerkte Ordner des Laufs, auch mit Änderungen: Sie sind seine eigenen. */
@@ -69,20 +110,24 @@ async function known(parts: Sources, input: Input, entry: Checkout): Promise<Pre
 }
 
 /** Der Worktree für einen Schritt des Laufs oder warum er anhält; in einem fremden Stand ändert sich nichts. */
-export async function pullWorkspace(parts: Sources, input: Input): Promise<Prepared> {
+export async function pullWorkspace(parts: Sources, readTip: ReadPullTip, input: Input): Promise<Prepared> {
   const { environment: root, run, pull } = input
   const slots = read(parts.data)
   if (!slots || !(await safe(parts.git, root))) return missing
-  const key = parts.hash(JSON.stringify([root, pull.owner ?? run.runId, 'pull', pull.number]))
+  const key = pullSlot(parts, root, run.runId, pull)
   const entry = slots[key]
   if (entry) return known(parts, input, entry)
-  const found = await treeOf(parts, root, pull.branch)
-  if (found === undefined) return missing
-  if (found?.main) return { reason: 'branch-in-main' }
-  if (found && !found.usable) return missing
-  if (found && !(await safe(parts.git, found.path))) return missing
-  if (found && !(await clean(parts, found.path))) return { reason: 'worktree-changed' }
-  const taken = found ? await entryOf(parts, root, found.path, pull.branch) : await make(parts, input, key)
+  const tip = await readTip(root, pull.branch)
+  if ('reason' in tip) return tip
+  const found = await existing(parts, root, pull.branch)
+  if (found && 'reason' in found) return found
+  const made = !!found && madeForRun(slots, found)
+  if (tip.behind) {
+    const own = made || (!!found && parts.automatic(root, found))
+    const held = await forward(parts, input, found ?? undefined, own, tip.head)
+    if (held) return held
+  }
+  const taken = found ? { ...found, ...(made && { made }) } : await make(parts, input, key, tip.head)
   if (!taken || !save(parts.data, key, taken, 'first')) return missing
   parts.adopt?.(root, taken.path)
   return { cwd: taken.path }

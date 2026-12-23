@@ -14,7 +14,12 @@ import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
 import type { StartInput } from '@src/main/sessions'
 import { createSettings } from '@src/main/settings'
-import { createInteractiveExecutor, createRunMonitor, type SessionActivity } from '@src/main/workflows'
+import {
+  createInteractiveExecutor,
+  createRunMonitor,
+  type PrepareWorkspace,
+  type SessionActivity
+} from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
@@ -120,7 +125,12 @@ export async function setUp(options: Setup = {}) {
   const route = routeHarness((router) =>
     switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events: sink, contributions, feed })
   )
-  const start = vi.fn(async (_request: unknown, _input: StartInput) => ({ ok: true as const, sessionId: sid('abc') }))
+  const start = vi.fn<
+    (request: unknown, input: StartInput) => ReturnType<Parameters<typeof createPromptPort>[0]['start']>
+  >(async () => ({
+    ok: true,
+    sessionId: sid('abc')
+  }))
   const port = createPromptPort({
     permitted: () => true,
     autoHidden: async () => false,
@@ -134,7 +144,7 @@ export async function setUp(options: Setup = {}) {
     scopeOf: () => ({ alive: true }),
     project: () => root
   } as never)
-  const prepareWorkspace = vi.fn(async () => ({ cwd: tree }))
+  const prepareWorkspace = vi.fn<PrepareWorkspace>(async () => ({ cwd: tree }))
   const open = () =>
     createRunMonitor({
       data: workflows,

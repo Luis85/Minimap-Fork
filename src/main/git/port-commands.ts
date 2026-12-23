@@ -1,7 +1,7 @@
 /**
  * Die Gruppen `workflow` und `inbox` des Ports `Git` (architecture/134) über die Befehle von `GitCli`: Jeder Lauf wird
  * zu einem geschlossenen Ergebnis. Der Wert ist die Ausgabe, wenn `git` mit 0 endete; ein Grund von `GitRun` bleibt
- * derselbe, ein anderer Exit-Code heißt `exit`. Kein neuer Befehl: nur die, die Workflows und Inbox schon nutzten.
+ * derselbe, ein anderer Exit-Code heißt `exit`.
  */
 import { changedFilesOf } from '../../shared/git/worktree-details'
 import type { GitInbox, GitReason, GitResult, GitWorkflow } from '../ports/git'
@@ -26,6 +26,9 @@ type WorkflowCommands = Pick<
   | 'currentBranch'
   | 'workflowTip'
   | 'remoteTip'
+  | 'fetchBranch'
+  | 'advanceBranch'
+  | 'fastForward'
   | 'workflowIndex'
   | 'workflowCommit'
   | 'workflowMerge'
@@ -52,6 +55,9 @@ export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
     currentBranch: read((repo: string) => cli.currentBranch(repo)),
     tip: read((repo: string, branch: string) => cli.workflowTip(repo, branch)),
     remoteTip: read((repo: string, branch: string) => cli.remoteTip(repo, 'origin', branch)),
+    fetchBranch: read((repo: string, branch: string) => cli.fetchBranch(repo, 'origin', branch)),
+    advanceBranch: read((repo: string, branch: string) => cli.advanceBranch(repo, 'origin', branch)),
+    fastForward: read((folder: string, commit: string) => cli.fastForward(folder, commit)),
     index: read((repo: string, head: string) => cli.workflowIndex(repo, head)),
     commit: read((repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>) =>
       cli.workflowCommit(repo, message, index, allowed)

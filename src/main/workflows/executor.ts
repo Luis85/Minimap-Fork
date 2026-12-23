@@ -23,9 +23,18 @@ export interface WorkflowExecution {
 }
 
 /** Warum ein Schritt anhält, bevor etwas geschah: Er lässt sich gefahrlos wiederholen. */
-type BlockedBefore = 'checkout-busy' | 'window' | PullWorkspaceReason
+type BlockedBefore = 'window' | 'flag-locked' | PullWorkspaceReason
 /** Warum der Worktree des Pull Requests nicht zu haben ist (workflows/74). */
-type PullWorkspaceReason = Extract<HoldReason, 'worktree-changed' | 'branch-in-main' | 'worktree-missing'>
+type PullWorkspaceReason = Extract<
+  HoldReason,
+  | 'worktree-changed'
+  | 'branch-in-main'
+  | 'worktree-missing'
+  | 'branch-behind'
+  | 'branch-diverged'
+  | 'fetch-failed'
+  | 'checkout-busy'
+>
 
 export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }

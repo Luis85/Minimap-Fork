@@ -154,6 +154,35 @@ describe('Ein Ereignis, das noch nicht starten kann', () => {
   )
 })
 
+describe('Anhalten vor dem Senden', () => {
+  it.each(['branch-behind', 'branch-diverged', 'fetch-failed', 'checkout-busy'] as const)(
+    'sendet nichts, wenn der Worktree nicht zu haben ist (%s), und wiederholt es auf Wunsch',
+    async (reason) => {
+      const { app, page, label, tick, runs, start, prepareWorkspace } = await setUp()
+      prepareWorkspace.mockResolvedValueOnce({ reason })
+      await label(2)
+      await vi.waitFor(() => expect(last(runs()[0])).toMatchObject({ blockedBy: reason, state: { status: 'blocked' } }))
+      await tick()
+      expect(start).not.toHaveBeenCalled()
+      const run = runs()[0]
+      const point = last(run)
+      if (!run || !point?.invocationId) throw new Error('Lauf fehlt')
+      const { sequence, invocationId } = point
+      await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId }, page)
+      await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+    }
+  )
+
+  it('nennt ein gesperrtes Flag des Nutzers als Grund', async () => {
+    const { label, runs, start } = await setUp()
+    start.mockResolvedValueOnce({ ok: false, failure: { kind: 'flag-locked', message: '' } })
+    await label(2)
+    await vi.waitFor(() =>
+      expect(last(runs()[0])).toMatchObject({ blockedBy: 'flag-locked', state: { status: 'blocked' } })
+    )
+  })
+})
+
 describe('Aussetzen', () => {
   it('prüft die Werte des Ereignisses wie ein Start von Hand auf Geheimnisse', async () => {
     const on = { where: undefined, inputs: { pr: 'label' } }

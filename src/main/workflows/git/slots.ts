@@ -1,6 +1,7 @@
 /** Die gemerkten Worktrees der Läufe und was Git über sie sagt; gemeinsam für isolierte Schritte und Pull Requests. */
 import type { AbsolutePath } from '../../../shared/brands'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
+import type { Disposable } from '../../ports/disposable'
 import type { GitResult, GitWorkflow } from '../../ports/git'
 import type { Checkout, WorkflowProfile } from '../../ports/workflow-profile'
 
@@ -19,6 +20,14 @@ export interface Sources {
   ) => Promise<{ path: string; branch: string } | undefined>
   /** Ein gefundener Worktree gilt sofort als Ordner der Umgebung: Der Start einer Session prüft das. */
   adopt?: ((root: AbsolutePath, path: string) => void) | undefined
+  /** Hat der Autopilot diesen Worktree für diesen Branch angelegt? Unbekannt heißt nein (ADR 0029). */
+  automatic: (root: AbsolutePath, tree: Checkout) => boolean
+  /** Belegt einen Worktree für eine Änderung von Minimap, wenn niemand darin schreibt. */
+  occupy: (
+    root: AbsolutePath,
+    path: AbsolutePath,
+    runId: string
+  ) => Promise<Disposable | { reason: 'checkout-busy' | 'worktree-missing' }>
   real: (path: string) => Promise<string | undefined>
   remove: (root: AbsolutePath, folder: AbsolutePath) => Promise<boolean>
 }

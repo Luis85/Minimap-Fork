@@ -146,6 +146,8 @@ async function startTerminal(
     prompt,
     ...(await rightsOf(parts, request))
   })
+  // Meist ein eigenes Argument des Nutzers: Der Lauf nennt den Grund, statt nur zu scheitern (workflows/74).
+  if (!result.ok && result.failure.kind === 'flag-locked') return { reason: 'flag-locked' as const }
   if (!result.ok) return neverStarted.includes(result.failure.kind) ? failed : uncertain
   if (!(await allowed(request, alive))) return uncertain
   parts.list.schedulePush()

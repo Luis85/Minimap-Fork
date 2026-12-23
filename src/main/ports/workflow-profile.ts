@@ -72,7 +72,12 @@ export const activations = v.strictObject({
   entries: v.array(activation)
 })
 
-export const checkout = v.object({ path: absolutePathSchema, branch: v.pipe(v.string(), v.nonEmpty()) })
+export const checkout = v.object({
+  path: absolutePathSchema,
+  branch: v.pipe(v.string(), v.nonEmpty()),
+  /** Diesen Worktree eines Pull Requests legte Minimap für einen Lauf an (workflows/74); nur ihn spult es vor. */
+  made: v.optional(v.literal(true))
+})
 export type Checkout = v.InferOutput<typeof checkout>
 export const workspaceSlots = v.optional(v.object({ slots: v.record(v.string(), v.nullable(checkout)) }), { slots: {} })
 

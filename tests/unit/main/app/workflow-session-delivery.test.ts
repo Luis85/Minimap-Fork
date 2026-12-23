@@ -129,7 +129,8 @@ describe('Interaktive Zustellung im Fenster', () => {
   it.each([
     ['workspace-trust', 'fail'],
     ['not-started', 'fail'],
-    ['flag-locked', 'fail'],
+    ['flag-locked', 'flag-locked'],
+    ['flag-unknown', 'fail'],
     ['cli-failed', 'unknown']
   ] as const)('unterscheidet einen sicher nicht erfolgten Start vom ungeklärten (%s)', async (kind, reason) => {
     const { port, request, start } = setup()

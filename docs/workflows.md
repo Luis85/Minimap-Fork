@@ -123,15 +123,27 @@ Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter
 
 Startet ein Ereignis eines Pull Requests einen Lauf, arbeiten seine Schritte in dessen Worktree (`src/main/workflows/git/pull-workspace.ts`), auch solche, die nur lesen.
 
+Vor dem ersten Schritt holt Minimap den Branch des Pull Requests von `origin`, nur diesen, und vergleicht ihn mit dem lokalen (`pull-tip.ts`, [ADR 0029](adr/0029-der-autopilot-holt-und-spult-vor.md)):
+
+| Lokaler Branch | Was geschieht |
+| --- | --- |
+| gleich oder voraus | weiter |
+| fehlt | Er entsteht vom geholten Stand. |
+| liegt zurück, nirgends ausgecheckt | Minimap spult ihn vor. |
+| liegt zurück in einem sauberen Worktree, den Minimap für einen Lauf oder den Ticket-Autopiloten anlegte | ebenso; arbeitet dort gerade jemand, „braucht dich“ der Lauf (`checkout-busy`) |
+| liegt zurück in einem anderen Worktree | Nichts wird angefasst oder gesendet; der Lauf „braucht dich“ (`branch-behind`). |
+| auseinandergelaufen | ebenso (`branch-diverged`) |
+| nicht zu holen, etwa offline, abgemeldet oder auf GitHub gelöscht | ebenso (`fetch-failed`); „Wiederholen“ holt erneut |
+
 | Worktree des Branches | Was geschieht |
 | --- | --- |
 | vorhanden und sauber | Der Lauf nimmt ihn. |
-| fehlt | Minimap legt ihn vom lokalen Branch an, sonst von `origin/<branch>`, wie ihn das letzte Holen ließ. |
+| fehlt | Minimap legt ihn an. |
 | vorhanden mit Änderungen von anderen | Nichts wird angefasst oder gesendet; der Lauf „braucht dich“. |
 | nur im Haupt-Checkout ausgecheckt | ebenso |
-| kein Branch vorhanden, Ordner nicht lesbar | ebenso |
+| Ordner nicht lesbar | ebenso |
 
-Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf. Minimap holt dafür nichts von GitHub ([ADR 0029](adr/0029-der-autopilot-holt-und-spult-vor.md)); ein lokaler Branch kann also älter sein als der Pull Request. Kein Lauf räumt diesen Worktree weg.
+Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf. Minimap holt dann nichts mehr. Kein Lauf räumt diesen Worktree weg.
 
 **Wann ein Ereignis startet** (`triggers/admission.ts`):
 
@@ -141,7 +153,7 @@ Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen
 
 Ein Lauf, der nur liest, zählt nicht als Schreiber. Verschwindet das Fenster erst nach dem Start des Laufs, aber vor dem Senden, hält der Schritt an und geht weiter, wenn es wieder da ist.
 
-**Rechte der Session.** Ein Lauf, den eine Aktivierung startete, bekommt den Start ohne Klick des Ticket-Autopiloten: Profil `workspace` oder `read-only`, nie `full` und nie `bypassPermissions`. Ein von Hand gestarteter, wiederholter oder abgezweigter Lauf fragt weiter vor jedem Schreiben. Wartet die Session bei geprüften Bedingungen zwei Minuten auf eine Antwort, „braucht dich“ der Lauf. Einschalten lässt sich ein Autopilot nur, wenn jeder Agentenschritt eine neue Session bei einem Anbieter startet, der unbeaufsichtigt starten und dabei Werkzeuge verweigern kann (`unattended` am Anbieter); heute ist das Claude Code im Terminal.
+**Rechte der Session.** Ein Lauf, den eine Aktivierung startete, bekommt den Start ohne Klick des Ticket-Autopiloten: Profil `workspace` oder `read-only`, nie `full` und nie `bypassPermissions`. Ein von Hand gestarteter, wiederholter oder abgezweigter Lauf fragt weiter vor jedem Schreiben. Wartet die Session bei geprüften Bedingungen zwei Minuten auf eine Antwort, „braucht dich“ der Lauf. Sperrt der Start ein Flag aus den eigenen Argumenten des Nutzers, etwa `--dangerously-skip-permissions`, startet nichts, und der Lauf nennt das als Grund (`flag-locked`). Einschalten lässt sich ein Autopilot nur, wenn jeder Agentenschritt eine neue Session bei einem Anbieter startet, der unbeaufsichtigt starten und dabei Werkzeuge verweigern kann (`unattended` am Anbieter); heute ist das Claude Code im Terminal.
 
 **Mergen.** Der Start verweigert `gh pr merge` und das Merge-Werkzeug von GitHub-Servern über MCP (`--disallowedTools`, nur für diese Session; keine Konfigurationsdatei ändert sich). Das ist kein vollständiger Schutz: `gh api`, ein direkter Push auf den Zielbranch oder ein anders geschriebener Aufruf fallen nicht darunter. Wer sicher sein will, schützt den Zielbranch auf GitHub.
 

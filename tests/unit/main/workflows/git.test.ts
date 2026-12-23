@@ -1,4 +1,6 @@
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
+import { pullOriginSchema } from '@src/shared/workflows/pull-origin'
+import * as v from 'valibot'
 import { isRecord } from '@src/shared/util/as-object'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -91,12 +93,45 @@ function setup() {
     data: jsonWorkflows(data),
     create,
     remove,
+    automatic: () => false,
+    occupy: async () => ({ dispose: () => undefined }),
     real: async (path: string) => path,
     status: async () => status,
     hash: memoryFiles({}).hash.sha256OfText
   }
   return { ...createWorkflowGit(parts), parts, cli, status, create, remove }
 }
+
+it.each([
+  ['liegt zurück', 0, 1, { cwd: tree }, tip],
+  ['ist voraus', 1, 0, { cwd: tree }, hash],
+  ['lief auseinander', 1, 1, { reason: 'branch-diverged' }, undefined]
+] as const)(
+  'beginnt parallele Äste am geholten Stand des Pull Requests: lokal %s',
+  async (_, behind, ahead, expected, base) => {
+    const { parts, create } = setup()
+    const cli = fakeGitCli({
+      workflowSafe: gitOutput('', 1),
+      workflowTip: gitOutput(hash),
+      remoteTip: gitOutput(tip),
+      fetchBranch: gitOutput(''),
+      isMerged: (_repo, branch) => gitOutput('', branch === hash ? behind : ahead),
+      listWorktrees: gitOutput(
+        `worktree /project\nHEAD ${hash}\nbranch refs/heads/main\n\nworktree /tree\nHEAD ${tip}\nbranch refs/heads/demo\n\n`
+      )
+    })
+    const { prepareWorkspace } = createWorkflowGit({ ...parts, git: gitWorkflow(cli) })
+    const input = execution('commit')
+    input.run.pull = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2' })
+    for (const { state } of input.run.checkpoints)
+      for (const token of state.tokens) token.forks = [{ id: 1, count: 2, branch: 'one' }]
+    // Zwei Äste zugleich: ein Holen, denn zwei stritten um dieselbe Referenz.
+    const both = await Promise.all([prepareWorkspace(input), prepareWorkspace(input)])
+    expect(both[0]).toEqual(expected)
+    expect(cli.calls.filter(({ command }) => command === 'fetchBranch')).toHaveLength(1)
+    expect(create.mock.calls.map((call: unknown[]) => call[1])).toEqual(base ? [base] : [])
+  }
+)
 
 it('legt die isolierte Wiederholung am geprüften Commit statt am HEAD des Hauptordners an', async () => {
   const { create, prepareWorkspace } = setup()

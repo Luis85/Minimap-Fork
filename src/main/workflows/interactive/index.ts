@@ -45,7 +45,9 @@ interface Port {
   text: PromptTextOf
   /** Die Uhr für Beginn und Frist geprüfter Bedingungen, im Test ersetzt. */
   now?: () => number
-  send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
+  send(
+    request: PromptRequest
+  ): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | 'flag-locked' }>
 }
 
 /**
@@ -160,7 +162,7 @@ async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffe
   const result = await port.send(request)
   if ('sessionId' in result) return facts ? check(input, facts, since, result.sessionId) : ask(input, result.sessionId)
   if (result.reason === 'fail') return notSent(input)
-  return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
+  return result.reason === 'unknown' ? { kind: 'unknown' } : { kind: 'reject', blockedBy: result.reason }
 }
 
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {

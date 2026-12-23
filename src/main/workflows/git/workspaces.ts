@@ -5,7 +5,8 @@ import { taskEffect } from '../../../shared/workflows/effects'
 import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
-import { pullWorkspace, tipOf } from './pull-workspace'
+import { localTip, pullTips } from './pull-tip'
+import { pullSlot, pullWorkspace } from './pull-workspace'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
 
 type Context = Parameters<PrepareWorkspace>[0]
@@ -37,16 +38,29 @@ function needsFolder(input: Context) {
 
 export function workspaces(parts: Sources) {
   const { data } = parts
+  const readTip = pullTips(parts)
   const slot = (input: Context) => parts.hash(JSON.stringify([input.environment, input.run.runId, scope(input)]))
   async function owned(input: Context, cwd: AbsolutePath) {
     const found = read(data)?.[slot(input)]
     return !!found && found.path === cwd && verified(parts, input.environment, found)
   }
 
+  /**
+   * Wovon ein eigener Worktree abzweigt. Bei einem Pull Request sein Stand: der im übernommenen Ordner des Laufs, davor
+   * der frisch geholte, ohne den lokalen Branch zu bewegen.
+   */
+  async function baseOf({ environment: root, run: { review, pull, runId } }: Context) {
+    if (review) return review.head
+    if (!pull) return text(await parts.git.head(root))
+    if (read(data)?.[pullSlot(parts, root, runId, pull)]) return localTip(parts.git, root, pull.branch)
+    const tip = await readTip(root, pull.branch)
+    return 'reason' in tip ? tip : tip.behind ? tip.head : (tip.local ?? tip.head)
+  }
+
   async function allocate(input: Context, key: string) {
     const root = input.environment
-    const { review, pull } = input.run
-    const base = review?.head ?? (pull ? await tipOf(parts.git, root, pull.branch) : text(await parts.git.head(root)))
+    const base = await baseOf(input)
+    if (typeof base === 'object') return base
     if (!base || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) return unavailable
     if (input.signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return changed
     if (!save(data, key, null)) return changed
@@ -88,7 +102,9 @@ export function workspaces(parts: Sources) {
     if (!branch.length && run.pull) {
       // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
       if (action?.operation === 'cleanup') return changed
-      return pullWorkspace(parts, { ...input, pull: run.pull }).catch(() => ({ reason: 'worktree-missing' as const }))
+      return pullWorkspace(parts, readTip, { ...input, pull: run.pull }).catch(() => ({
+        reason: 'worktree-missing' as const
+      }))
     }
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
       if (run.review && !(await cleanRevision(environment, run.review.head))) return changed
