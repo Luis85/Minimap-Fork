@@ -42,7 +42,8 @@ describe('Verlauf mit Grenzstopp', () => {
   })
 
   it('gibt die Art der Grenze an die Oberfläche', () => {
-    expect(runsView([stopped()])).toEqual([stopped()])
+    const clock = { worked: 1, at: 2, working: false }
+    expect(runsView([stopped({ clock })])).toEqual([stopped()])
   })
 
   it('beendet nur einen offenen Lauf', () => {
@@ -93,10 +94,18 @@ describe('Grenze und Reihe', () => {
       expect(limitMinutes(readAutopilotConfig({ timeLimit }))).toBe(120)
   })
 
-  it('nennt nur Fristen offener Läufe, die noch kommen', () => {
+  it('nennt die Fristen offener Läufe, deren Uhr läuft; über der Grenze sieht der Wächter nach einer Minute wieder nach', () => {
     const minute = 60_000
-    const runs = [run({ start: 0 }), run({ start: 50 * minute }), stopped({ start: 90 * minute })]
-    expect(limitDeadlines(runs, { timeLimit: 60 }, 60 * minute)).toEqual([{ until: 110 * minute }])
+    const config = { timeLimit: 60 }
+    const runs = [run({ start: 50 * minute }), stopped({ start: 90 * minute })]
+    expect(limitDeadlines(runs, config, 60 * minute)).toEqual([{ until: 110 * minute }])
+    const waited = run({ start: 0, clock: { worked: 20 * minute, at: 100 * minute, working: true } })
+    expect(limitDeadlines([waited], config, 110 * minute)).toEqual([{ until: 140 * minute }])
+    const waiting = run({ clock: { worked: 20 * minute, at: 100 * minute, working: false } })
+    expect(limitDeadlines([waiting], config, 110 * minute)).toEqual([])
+    const over = run({ start: 0 })
+    expect(limitDeadlines([over], config, 60 * minute)).toEqual([{ until: 61 * minute }])
+    expect(limitDeadlines([over], config, 60 * minute, [{ ticket: path, start: 0, reason: 'busy' }])).toEqual([])
   })
 
   it('zählt Grenzstopps in Folge nach ihrem Ende, seit dem letzten „Fortsetzen“', () => {
@@ -114,13 +123,14 @@ describe('Gedächtnis', () => {
       streak: 0,
       failures: [],
       paused: { reason: 'limit-stops', at: 3 },
+      stopping: [{ ticket: path, start: 2, minutes: 120 }],
       stopFailures: [{ ticket: path, start: 1, reason: 'busy' }],
       limitsSince: 2
     }
     expect(readAutopilotMemory(memory)).toEqual(memory)
     const mixed = [{ ticket: path }, ...memory.stopFailures!, 'x']
-    expect(readAutopilotMemory({ ...memory, stopFailures: mixed })).toEqual(memory)
-    expect(readAutopilotMemory({ ...memory, stopFailures: 'x', limitsSince: 'x' })).toEqual({
+    expect(readAutopilotMemory({ ...memory, stopping: [...memory.stopping!, 1], stopFailures: mixed })).toEqual(memory)
+    expect(readAutopilotMemory({ ...memory, stopping: 'x', stopFailures: 'x', limitsSince: 'x' })).toEqual({
       streak: 0,
       failures: [],
       paused: memory.paused

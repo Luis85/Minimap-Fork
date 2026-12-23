@@ -3,6 +3,7 @@ import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
+import type { FileReason } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -22,8 +23,8 @@ export interface AutopilotDependencies extends SyncHooks {
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
   /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), `stopRunning` aus `quit`. */
   stopSession(sessionId: SessionId): Promise<StopSessionResult>
-  /** Schreibt den Grenzstopp in die Kopie des Tickets im Worktree (`limit-note.ts`); `false`, wenn es nicht gelang. */
-  noteLimit(worktree: string, ticket: string, minutes: number): Promise<boolean>
+  /** Schreibt den Grenzstopp in die Kopie des Tickets im Worktree (`limit-note.ts`); `reason`, wenn es nicht gelang. */
+  noteLimit(worktree: string, ticket: string, minutes: number): Promise<{ reason?: FileReason }>
   /** Reserviert das Ticket vor jedem Start gegen die Workflow-Auslöser (workflows/28). */
   claimTicket: TicketClaims['claim']
   merged?(root: AbsolutePath, tip: string): Promise<boolean>

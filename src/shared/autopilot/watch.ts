@@ -22,13 +22,13 @@ import type { WorktreeView } from '../git/worktrees'
 import { folderKey, type PathPlatform } from '../path-containment'
 import type { Session } from '../session'
 import { asObject } from '../util/as-object'
-import { orUndefined, parsedOr } from '../util/lenient'
+import { orUndefined } from '../util/lenient'
 import { isLiveSession, sessionLookup } from '../workflow/board'
 import { ticketLocation } from '../workflow/markdown'
 import { CLAIM_REASONS } from '../workflow/ticket-claim'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
-import { limitStreak, stopFailureSchema, type StopFailure } from './run-limit'
+import { limitStreak, readLimitMemory, storedLimitMemory, type LimitMemory, type StopFailure } from './run-limit'
 import { occupiedSlots } from './slots'
 import {
   failureFacts,
@@ -65,16 +65,13 @@ type AutopilotPause = v.InferOutput<typeof pauseSchema>
 /**
  * Was der Wächter je Ordner gespeichert behält, auch über einen Neustart:
  * die gescheiterten Starts der Automatik hintereinander (`streak`), ob er
- * angehalten hat, und die gescheiterten Starts je Ticket. `stopFailures`: Läufe
- * über der Grenze, deren Stopp scheiterte (laufgrenzen/05). `limitsSince`: das
- * letzte „Fortsetzen“; erst Grenzstopps danach zählen zur Reihe.
+ * angehalten hat, und die gescheiterten Starts je Ticket, dazu die Stopps an
+ * der Zeitgrenze (`LimitMemory`, laufgrenzen/05).
  */
-export interface AutopilotMemory {
+export interface AutopilotMemory extends LimitMemory {
   streak: number
   paused?: AutopilotPause | undefined
   failures: FailedStart[]
-  stopFailures?: StopFailure[] | undefined
-  limitsSince?: number | undefined
 }
 
 const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
@@ -100,8 +97,7 @@ const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
   paused: orUndefined(pauseSchema),
   failures: orUndefined(v.array(v.unknown())),
-  stopFailures: orUndefined(v.array(v.unknown())),
-  limitsSince: orUndefined(v.number())
+  ...storedLimitMemory
 })
 
 /** Nur die gesetzten Felder eines gelesenen Starts. */
@@ -116,14 +112,12 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
 export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   const parsed = v.safeParse(storedMemory, asObject(stored))
   if (!parsed.success) return EMPTY_MEMORY
-  const { streak, paused, failures, limitsSince } = parsed.output
-  const stopFailures = (parsed.output.stopFailures ?? []).flatMap((one) => parsedOr(stopFailureSchema, one) ?? [])
+  const { streak, paused, failures } = parsed.output
   return {
     streak: streak ?? 0,
     ...(paused && { paused }),
     failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined),
-    ...(stopFailures.length > 0 && { stopFailures }),
-    ...(limitsSince !== undefined && { limitsSince })
+    ...readLimitMemory(parsed.output)
   }
 }
 
@@ -387,8 +381,8 @@ export function afterLimitStop(
 }
 
 /** „Fortsetzen“: Der Wächter holt wieder, beide Reihen beginnen von vorn. Die gescheiterten Tickets bleiben. */
-export function resumed({ failures, stopFailures }: AutopilotMemory, now: number): AutopilotMemory {
-  return { streak: 0, failures, ...(stopFailures && { stopFailures }), limitsSince: now }
+export function resumed({ paused: _paused, ...kept }: AutopilotMemory, now: number): AutopilotMemory {
+  return { ...kept, streak: 0, limitsSince: now }
 }
 
 /**
@@ -413,7 +407,11 @@ export type RetryOutcome =
   | { reason: UnattendedStartReason | RetryRefusal | HeldStart['reason'] }
 
 /** Die Gründe von `RetryOutcome`, für das Schema im Vertrag; `worktree-missing` ist auch ein Grund des Starts. */
-export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting', 'unknown', 'working', ...CLAIM_REASONS] as const
+export const RETRY_REASONS = [
+  ...UNATTENDED_START_REASONS,
+  ...(['starting', 'unknown', 'working'] as const),
+  ...CLAIM_REASONS
+] as const
 
 /**
  * Ob „Erneut starten“ das Ticket jetzt nicht starten darf, und warum;

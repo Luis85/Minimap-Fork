@@ -41,6 +41,10 @@ export function guardStore(
     }
     if (held.delete(keyOf(path))) locks?.release(path)
   }
+  /** Gibt die Sperre ab, wenn kein anderer Vorgang sie braucht; läuft einer (PR-Auftrag, „Erneut starten“), gibt er sie am Ende selbst ab. */
+  function releaseUnused(path: string) {
+    if (!writes.has(keyOf(path))) release(path)
+  }
   function activate(path: string, on: boolean) {
     if (on) return take(path)
     release(path)
@@ -72,6 +76,7 @@ export function guardStore(
     busy,
     take,
     release,
+    releaseUnused,
     config(path: string) {
       const config = store.config(path)
       return locks && (!held.has(keyOf(path)) || pending.has(keyOf(path))) ? { ...config, on: false } : config

@@ -24,7 +24,8 @@ import {
   type UnattendedStartReason,
   type UnattendedStartOutcome
 } from './unattended-start'
-import { RUN_LIMITS, sameRun, type RunLimit } from './run-limit'
+import { AUTOPILOT_LIMITS, sameRun, type RunLimit } from './run-limit'
+import { runClockSchema } from './run-clock'
 import type { AutopilotState } from './watch'
 
 /**
@@ -63,6 +64,7 @@ export const MAX_RUNS = 50
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
  * erst eine weitere macht den Lauf zu *Check rot* (Q41). `limit`: welche
  * Grenze ihn stoppte; bleibt auch, wenn `lateReview` das Ergebnis danach ändert.
+ * `clock`: seine Arbeitszeit bis zur letzten Änderung (`run-clock.ts`); fehlt in einem Verlauf von vor dieser Regel.
  */
 export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -73,6 +75,7 @@ export interface AutopilotRun extends StartFailureFacts {
   end?: number | undefined
   result: RunOutcome
   limit?: RunLimit | undefined
+  clock?: v.InferOutput<typeof runClockSchema> | undefined
   reason?: UnattendedStartReason | undefined
   pullRequest?: PrBinding | undefined
   manual?: true | undefined
@@ -81,8 +84,8 @@ export interface AutopilotRun extends StartFailureFacts {
   checkRedSeen?: number | undefined
 }
 
-/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne `checkRedSeen`. */
-export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen' | 'questionSeen'>
+/** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) ohne `checkRedSeen` und `clock`. */
+export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'clock'>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -93,7 +96,8 @@ const storedRun = v.object({
   start: v.number(),
   end: orUndefined(v.number()),
   result: v.picklist(RUN_OUTCOMES),
-  limit: orUndefined(v.picklist(RUN_LIMITS)),
+  limit: orUndefined(v.picklist(AUTOPILOT_LIMITS)),
+  clock: orUndefined(runClockSchema),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   pullRequest: orUndefined(prBinding),
@@ -128,7 +132,8 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
   return runs.map(
-    ({ output: _output, affected: _affected, checkRedSeen: _seen, questionSeen: _questions, ...run }) => run
+    ({ output: _output, affected: _affected, checkRedSeen: _seen, questionSeen: _questions, clock: _clock, ...run }) =>
+      run
   )
 }
 
@@ -174,7 +179,14 @@ export function startedRun(
           reason: result.reason,
           ...failureFacts(result)
         }
-      : { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
+      : {
+          ticket,
+          sessionId: result.sessionId,
+          worktree: result.worktree,
+          start: now,
+          result: 'running',
+          clock: { worked: 0, at: now, working: true }
+        }
   return capped([
     ...closed,
     { ...added, ...(pullRequest && { pullRequest }), ...(manual && { manual: true as const }) }
