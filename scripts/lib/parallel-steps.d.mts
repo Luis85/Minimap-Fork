@@ -2,6 +2,7 @@
 export type Step = { name: string; file: string; args: string[] }
 export type ProjectCheck = Step & { project: string }
 export declare function projectChecks(node: string, root: string, options: { incremental: boolean }): ProjectCheck[]
+export declare const FAST_PROJECTS: string[]
 export declare function typecheckSteps(node: string, root: string): Step[]
 export declare function checkFastSteps(
   node: string,

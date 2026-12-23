@@ -3,7 +3,8 @@
 // veraltet, entscheidet der Text der Testdatei: Sie nennt den Wurzelordner des Repositorys oder liest über einen
 // relativen Pfad, und sie nennt den Ordner der geänderten Datei. Das trifft auch Tests, die denselben Ordner nur in
 // einer Wegwerf-Umgebung anlegen; ein Test zu viel kostet Sekunden, einer zu wenig bleibt bis zur CI unbemerkt.
-import { posix } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, posix } from 'node:path'
 
 /** Ordner, deren Dateien Tests als Daten lesen; dazu Markdown im Wurzelordner. */
 const AREA = /^(?:(docs|\.claude|\.scratch|\.minimap|\.github)\/|([^/]+\.md)$)/
@@ -23,7 +24,7 @@ function areasOf(files) {
 
 /** Nennt der Text den Bereich als Pfadteil in einem String (`'docs'`, `/docs/`)? */
 function names(text, area) {
-  return new RegExp(`['"\`/]${area.replaceAll('.', '\\.')}['"\`/]`).test(text)
+  return new RegExp(`['"\`/]${area.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&')}['"\`/]`).test(text)
 }
 
 /** Die Dateien, die `path` importiert, als Pfade ohne Endung. */
@@ -40,7 +41,41 @@ function importsOf({ path, text }) {
 export function docReaders(files, sources) {
   const areas = [...areasOf(files)]
   if (areas.length === 0) return []
-  const readers = sources.filter(({ text }) => REPO_ROOT.test(text) && areas.some((area) => names(text, area)))
+  return withImporters(
+    sources.filter(({ text }) => REPO_ROOT.test(text) && areas.some((area) => names(text, area))),
+    sources
+  )
+}
+
+/** Ordner, die zu viele Tests nennen, um etwas auszusagen. */
+const GENERIC = new Set([
+  'src',
+  'tests',
+  'scripts',
+  'fixtures',
+  'packages',
+  'main',
+  'renderer',
+  'shared',
+  'unit',
+  'lib'
+])
+
+/**
+ * Die Testdateien, deren Text eine der Dateien `files` oder einen ihrer Ordner nennt: für Dateien, die kein Modul sind
+ * (CSS, JSON, Fixtures) oder die ein Test als Programm startet (testarchitektur/99).
+ */
+export function namedReaders(files, sources) {
+  const parts = [...new Set(files.flatMap((file) => file.split('/')))].filter((part) => !GENERIC.has(part))
+  if (parts.length === 0) return []
+  return withImporters(
+    sources.filter(({ text }) => parts.some((part) => names(text, part))),
+    sources
+  )
+}
+
+/** Die Testdateien unter `readers` und alle, die eine Testhilfe darunter importieren, auch über weitere Hilfen. */
+function withImporters(readers, sources) {
   const found = new Set(readers.map(({ path }) => path))
   const imports = sources.map((source) => ({ path: source.path, targets: importsOf(source) }))
   // Die Menge wächst, während die Schleife läuft; ein Set besucht auch, was dabei hinzukommt.
@@ -49,6 +84,26 @@ export function docReaders(files, sources) {
     for (const { path, targets } of imports) if (targets.includes(module)) found.add(path)
   }
   return [...found].filter((path) => TEST.test(path) && !OTHER_RUN.test(path)).sort()
+}
+
+/**
+ * Pfad und Text aller TypeScript-Dateien unter tests/ im Ordner `root`, auch der unversionierten; null, wenn git sie nicht
+ * nennt.
+ */
+export function testSources(git, root) {
+  const { status, stdout } = git(['ls-files', '--cached', '--others', '--exclude-standard', '--', 'tests/*.ts'])
+  if (status !== 0) return null
+  return stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .flatMap((path) => {
+      try {
+        return [{ path, text: readFileSync(join(root, path), 'utf8') }]
+      } catch {
+        // Im Arbeitsbaum gelöscht: Es gibt keinen Test zu starten.
+        return []
+      }
+    })
 }
 
 /** Kann eine dieser Dateien von einem Test gelesen werden? Dann lohnt es, die Testdateien zu lesen. */

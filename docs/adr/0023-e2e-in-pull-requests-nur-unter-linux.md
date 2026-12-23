@@ -51,6 +51,8 @@ Die Auswahl gilt dem ganzen Diff des Pull Requests gegen die Basis, nicht dem ei
 
 Gemessen kostet ein Push auf einen Entwurf rund 90 Runner-Minuten, ein bereiter PR 133 bis 157. Der Nutzer hat darum gestufte Suites beschlossen; Plan, Messwerte und Tickets stehen in [Teststufen](../../.scratch/testarchitektur/specs/teststufen.md). Bis die Tickets umgesetzt sind, gilt der Stand darüber.
 
+- Umgesetzt mit testarchitektur/99: Ein Entwurf fährt das erste Tor samt ESLint für geänderte Dateien, Build und PTY, die betroffenen Unit-Tests ohne Coverage und die betroffene E2E in höchstens zwei Teilen. Sein Tor heißt „Entwurf grün“ und gibt keinen Merge frei; Kriterien eines Tickets darf es belegen.
+
 - Ein bereiter PR läuft nur unter Linux. Windows und macOS starten bei Änderungen an Abhängigkeiten, Paketbau, nativem Code oder Terminal, und dann nur mit den Tests, die vom System abhängen, PTY und Paket.
 - Die vollen Unit-Tests unter Windows und macOS und der Flake-Lauf laufen wöchentlich, die Unit-Tests zusätzlich vor einem Release. Ein Fehler, den nur ein nicht als plattformabhängig erkannter Test zeigt, fällt damit bis zu eine Woche später auf.
 - `CI grün` ist entgegen dem Nachtrag zu infrastructure/23 bisher keine Pflichtprüfung im Ruleset von `main`. Das soll es werden (testarchitektur/107); Entwürfe melden dann `Entwurf grün`.

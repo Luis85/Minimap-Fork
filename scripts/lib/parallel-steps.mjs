@@ -58,7 +58,7 @@ export function typecheckSteps(node, root) {
 }
 
 /** Die Vitest-Projekte von `check:fast`: alle außer `lint`. */
-const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 'clickdummy']
+export const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 'clickdummy']
 
 /**
  * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und

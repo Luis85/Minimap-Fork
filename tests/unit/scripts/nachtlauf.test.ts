@@ -194,6 +194,7 @@ describe('Rote Jobs ohne Fall', () => {
   const step = (name: string, conclusion: string) => ({ name, conclusion })
   const jobs = [
     { name: 'CI grün', conclusion: 'failure', steps: [step('Tor', 'failure')] },
+    { name: 'Entwurf grün', conclusion: 'failure', steps: [step('Tor', 'failure')] },
     { name: 'Plattform (macos)', conclusion: 'failure', steps: [] },
     { name: 'macOS / Electron (3/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
     { name: 'Windows / Electron (1/3)', conclusion: 'failure', steps: [step('Prüfe Electron', 'failure')] },
