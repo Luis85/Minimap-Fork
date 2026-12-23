@@ -4,7 +4,7 @@
 
 **Type:** review
 
-**Blocked by:** 03, 06, 07, 08, 10
+**Blocked by:** 03, 06, 07, 08, 10, 14
 
 **Status:** ready-for-human
 
@@ -16,7 +16,7 @@
   - Prüfung: critical · Abnahme unter Windows x64 und macOS · manual
 - [ ] Eine Session aus einem fremden Terminal mit eigenem `CLAUDE_CONFIG_DIR` erscheint mit ihrem Konto.
   - Prüfung: critical · Abnahme · manual
-- [ ] Ein `ANTHROPIC_API_KEY` in der Shell verhindert den Start mit dem Grund „anderer Zugang“.
+- [ ] Ein `ANTHROPIC_API_KEY` in der Shell verhindert den Start im Terminal und im Hintergrund mit dem Grund „anderer Zugang“.
   - Prüfung: critical · Abnahme · manual
 - [ ] Am Limit wechselt Minimap nie das Konto, und der Autopilot wartet.
   - Prüfung: critical · Abnahme oder synthetisches Limit · manual

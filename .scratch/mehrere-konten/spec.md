@@ -9,7 +9,7 @@ Eine Entwicklerin hat drei Claude-Abos, ein Codex-Konto und Ollama auf ihrem Rec
 
 Der Bereich setzt [Agent Providers](../agent-providers/spec.md) Q19 („Mehrere Profile später verwalten“) und Q32 (Instanz, Konto und Identität getrennt) um. Er hat einen eigenen Ordner, weil er Einstellungen, Startdialog, Sessionliste, Kontingent und Autopilot zugleich ändert und eigene Bedingungen der Anbieter berücksichtigen muss.
 
-- [Entwurf und Entscheidungen](specs/konten.md), Grilling vom 20. Dezember 2026, Q1 bis Q20
+- [Entwurf und Entscheidungen](specs/konten.md), Grilling vom 20. Dezember 2026, Q1 bis Q20, am 23. Dezember 2026 mit dem Code abgeglichen (D1 bis D11)
 - [Recherche: Anbieter und Nutzungsbedingungen](research/konten/anbieter-und-bedingungen.md), Primärquellen mit Stand vom 20. Dezember 2026
 - [ADR 0037: Ein Konto ist ein eigener Konfigurationsordner, Minimap wechselt nie selbst](../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 

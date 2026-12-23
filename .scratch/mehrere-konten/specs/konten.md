@@ -1,16 +1,17 @@
 # Mehrere Konten: Entwurf
 
-Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der heutige Code (Stand `8aac74c63`).
+Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D11).
 
 ## Ausgangslage im Code
 
-Der Vertrag trennt schon heute Instanz, Konto und Speicherbereich ([ADR 0020](../../../docs/adr/0020-agent-provider.md), [Speicherung](../../agent-providers/specs/speicherung.md)). Die Schreibreservierung schlüsselt Gespräche nach Anbieter, Speicherbereich, Konto und Thread (`src/main/providers/ownership.ts`). Die Kontokennung von Claude ist ein Hash aus Organisation und E-Mail, gelesen aus `claude auth status` (`src/main/adapters/claude-native/access.ts`). Ein Fortsetzen unter abweichender Identität ist gesperrt. Das Kontingent wird je Instanz gelesen (`src/main/providers/quota.ts`, `src/main/adapters/quota/`).
+Der Vertrag trennt schon heute Instanz, Konto und Speicherbereich ([ADR 0020](../../../docs/adr/0020-agent-provider.md), [Speicherung](../../agent-providers/specs/speicherung.md)). Die Schreibreservierung schlüsselt native Gespräche nach Anbieter, Speicherbereich, Konto und Thread, alle Sessions aber zusätzlich nur nach der Session-ID (`src/main/providers/ownership.ts`). Die Kontokennung von Claude ist ein Hash aus Organisation und E-Mail, gelesen aus `claude auth status` (`src/main/adapters/claude-native/access.ts`). Ein Fortsetzen unter abweichender Identität ist gesperrt. Das Kontingent wird je Instanz gelesen (`src/main/providers/quota.ts`, `src/main/adapters/quota/`).
 
 Von genau einem gehen aus:
 
-- **Claude:** Es gibt eine feste Instanz `claude` und einen Konfigurationsordner (`claudeDir()` in `src/main/adapters/platform/`, sonst `CLAUDE_CONFIG_DIR` der Login-Shell). Aus diesem einen Ordner liest Minimap Sessions, Transkripte, Verbrauch, Jobs und Einstellungen. Das Agent SDK (`listSessions`, `getSessionInfo`) nimmt mit `dir` einen Projektordner entgegen, aber keinen Konfigurationsordner (offen, Ticket 01).
+- **Claude:** Es gibt eine feste Instanz `claude` und einen Konfigurationsordner (`claudeDir()` in `src/main/adapters/platform/`: `CLAUDE_CONFIG_DIR` des App-Prozesses, sonst `~/.claude`; die Variable der Login-Shell lesen nur Einstellungen, Turn-Vorgaben und Autopilot-Projekt). Aus diesem einen Ordner liest Minimap Sessions, Transkripte, Verbrauch, Jobs und Einstellungen. Das Agent SDK (`listSessions`, `getSessionInfo`) nimmt mit `dir` einen Projektordner entgegen, aber keinen Konfigurationsordner (Ticket 01, R1).
 - **Codex:** Die CLI nutzt `~/.codex`. Der native Chat läuft dagegen in einem isolierten `CODEX_HOME` mit **einer eigenen ChatGPT-Anmeldung durch Minimap**, deren Tokens verschlüsselt in den App-Daten liegen (`src/main/adapters/codex/credentials.ts`, `plan-login.ts`). Das weicht von Q6 ab, siehe Offene Fragen.
-- **Ollama:** Ollama gibt es nur auf `feature/ollama-integration`. Dort spricht Minimap allein den lokalen Server an (ADR 0029 G5), ohne Konto.
+- **Ollama:** Ollama ist in main (Instanz `ollama`, nur Chat). Minimap spricht allein den lokalen Server an (ADR 0029 G5), ohne Konto.
+- **Aufrufe:** Jeder Start von `claude` läuft über den Aufrufkatalog (`src/shared/cli-calls/`, `src/main/cli-calls/`, [ADR 0045](../../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
 
 ## Was die Anbieter erlauben (Kurzfassung der Recherche)
 
@@ -68,7 +69,7 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **Q15 · Ort des Standardkontos:** Nur in den App-Daten von Minimap (`provider-settings`, Schlüssel je Ordner), nie im Repository.
 
-**Q16 · Kontingent:** Minimap liest das Kontingent je Konto mit dem heutigen Zwischenspeicher. Es fragt nur, wenn die Einstellungen oder der Startdialog offen sind oder ein Turn endet. Es fragt nicht im Hintergrund nach und zeigt keine Summe über die Konten.
+**Q16 · Kontingent:** (geändert am 23. Dezember 2026, D7) Minimap liest das Kontingent je Konto mit dem heutigen Zwischenspeicher. Die Abfrage beim App-Start und die regelmäßige Abfrage der Statusleiste bleiben und gelten für jedes Konto. Gelesen wird außerdem, wenn die Einstellungen oder der Startdialog offen sind oder ein Turn endet. Eine Summe über die Konten gibt es nicht.
 
 **Q17 · Anmelden:** „Anmelden …“ öffnet ein Minimap-Terminal mit dem Anmeldebefehl der CLI. Darin ist `CLAUDE_CONFIG_DIR` auf den Ordner des Kontos gesetzt. Welchen Befehl die CLI anbietet, erkennt Minimap über `--help` und nicht über die Version. Danach liest Minimap `claude auth status`. Abmelden läuft genauso.
 
@@ -93,6 +94,32 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 **C3 · Kontowahl im Startdialog:** Sie steht unter der Statuszeile von Anbieter und Art, darunter die Kontingentfenster des gewählten Kontos. Ist das vorbelegte Standardkonto nicht bereit, bleibt es gewählt und „Starten“ gesperrt (Ticket 08).
 
 **C4 · Clickdummy abgenommen:** Der [Clickdummy](../prototype/kontenliste/README.md) (Ticket 05) gilt als Vorlage für 06, 08 und 11. Seine Entwürfe ziehen beim Bau nach `src/`.
+
+## Abgleich vom 23. Dezember 2026
+
+Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entschieden, die übrigen Punkte folgen aus Q1 bis Q20 und dem heutigen Code.
+
+**D1 · Ordner über den Aufrufkatalog:** `CLAUDE_CONFIG_DIR` wird ein Eintrag aller Claude-Wege im Katalog (ADR 0045). Er gilt auch für Agentenansicht, Beenden, Anhängen, Antworten im Hintergrund, Proben, Kontingent und Commit-Vorschlag. Als eigene Zusatzvariable in `cli-calls.json` ist der Name damit gesperrt; das steht in `docs/breaking-changes.md`.
+
+**D2 · Ordner des ersten Kontos:** Es ist der Ordner aus `claudeDir()`, denn dort liest Minimap heute Sessions, Transkripte, Verbrauch und Jobs. Nennt die Login-Shell einen anderen, übernimmt Minimap ihn nicht still.
+
+**D3 · Instanz-IDs:** Das erste Konto behält die ID `claude`. So gelten Bindungen, Ordnerregeln und Vorgaben unverändert weiter. Weitere Konten bekommen eine eigene, stabile ID.
+
+**D4 · Zugangsprüfung je Startweg:** Geprüft wird mit der Umgebung und den Einstellungsquellen, die der Weg wirklich benutzt (Q11). Terminal- und Hintergrund-Starts erben die Shell, ein `ANTHROPIC_API_KEY` oder `apiKeyHelper` sperrt sie also. Chat und Turns laufen mit gefilterter Umgebung und eigenen Einstellungsquellen; dort zählt nur, was sie sehen.
+
+**D5 · Gleiche Session-ID in zwei Ordnern:** Das sind zwei Sessions. Liste, Verträge und Reservierung unterscheiden sie nach Konto. Doppelte IDs innerhalb eines Ordners bleiben mehrdeutig wie bisher.
+
+**D6 · Teilung von Ticket 03:** 03 liest, schlüsselt und reserviert je Konto, 14 zeigt den Kontonamen.
+
+**D7 · Abfrage des Kontingents bleibt:** siehe Q16. In der Statusleiste steht bei mehr als einem Konto jedes mit seinem Namen und eigenen Fenstern, ohne Summe und ohne Vergleich. Der Autopilot nutzt für das Warten weiterhin nur das gespeicherte `resetsAt` (Q14).
+
+**D8 · Codex-CLI-Konto:** Minimap fragt den App-Server der Codex-CLI (`account/read`) nach dem angemeldeten Konto, hält nur eine gehashte Kennung und vergleicht sie mit der des Chats. `auth.json` liest es nicht. Lässt sich die Kennung nicht bestimmen, zeigt Minimap keinen Vergleich.
+
+**D9 · Abmelden bei laufenden Sessions:** Minimap lehnt es mit Grund ab, wie das Entfernen (Q13).
+
+**D10 · Ein PR:** Entwurf und Umsetzung liegen in Pull Request 267.
+
+**D11 · Anmeldebefehl:** Claude Code 2.1.357 bietet `claude auth login` und `claude auth logout`, sichtbar erst in `claude auth --help`. Fehlt der Befehl, bleibt der Knopf gesperrt und nennt den Grund.
 
 ## Kontozustände
 
@@ -128,14 +155,15 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 klärt Ticket 1
 |---|---|---|
 | 01 | Sessions je Konfigurationsordner lesen (Recherche) | – |
 | 02 | Kontenregister | – |
-| 03 | Sessions aller Konten im Raster | 01, 02 |
+| 03 | Sessions aller Konten lesen und unterscheiden | 01, 02, 04 |
 | 04 | Start im gewählten Konto mit Zugangsprüfung | 02 |
 | 05 | Clickdummy Kontenliste und Kontowahl | – |
 | 06 | Einstellungen › Konten | 02, 05 |
 | 07 | Anmelden und Abmelden im Terminal | 04, 06 |
-| 08 | Kontowahl im Startdialog und Standardkonto je Ordner | 04, 05 |
-| 09 | Kontingent je Konto | 02 |
+| 08 | Kontowahl im Startdialog und Standardkonto je Ordner | 04, 05, 06, 09 |
+| 09 | Kontingent je Konto | 02, 04 |
 | 10 | Limit erreicht: Session und Autopilot warten | 04, 09 |
-| 11 | Codex-Zugänge in der Kontenliste | 06 |
+| 11 | Codex-Zugänge in der Kontenliste | 06, 09 |
 | 12 | Mehrere Codex-Konten (Grilling) | 11 |
-| 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10 |
+| 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10, 14 |
+| 14 | Kontoname an der Session | 03 |

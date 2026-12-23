@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 02, 05
+**Blocked by:** 02, 04, 05
 
 **Status:** ready-for-agent
 
@@ -32,3 +32,5 @@
 2026-12-20: Wartet auf den Clickdummy (05). Nach dessen Abnahme Kriterien abgleichen und an den Autopilot übergeben.
 
 2026-12-20: Clickdummy abgenommen (05), Kriterien abgeglichen (C2, C4). Übergabe an den Autopilot.
+
+2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).

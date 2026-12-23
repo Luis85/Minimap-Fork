@@ -6,11 +6,11 @@
 
 **Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q2, Q6, Q9, Q18 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q2, Q6, Q9, Q18, D2, D3 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
-- [ ] Nach dem Update gibt es genau ein Claude-Konto mit dem Ordner, den Minimap vorher aufgelöst hat (`~/.claude` oder `CLAUDE_CONFIG_DIR` der Login-Shell). Bestehende Sessions, Bindungen und Ordnerregeln gelten unverändert.
+- [ ] Nach dem Update gibt es genau ein Claude-Konto mit dem Ordner, den `claudeDir()` vorher aufgelöst hat (D2), mit der bisherigen Instanz-ID `claude` (D3). Bestehende Sessions, Bindungen und Ordnerregeln gelten unverändert.
   - Prüfung: review · Migration mit Testdaten, alte Instanz-ID bleibt auflösbar · manual
 - [ ] Ein Konto speichert nur Name, Anbieter, absoluten Ordnerpfad und die gehashte Kontokennung, gelesen mit Valibot. Unlesbare Einträge fallen weg, ohne die übrigen zu verlieren.
   - Prüfung: standard · Unit-Test mit kaputtem Eintrag · manual
@@ -24,3 +24,5 @@
 ## Comments
 
 2026-12-20: Übergabe an den Autopilot.
+
+2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).

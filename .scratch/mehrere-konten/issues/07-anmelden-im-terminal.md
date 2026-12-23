@@ -8,12 +8,14 @@
 
 **Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q6, Q17, Q18 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q6, Q17, Q18, D9, D11 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
-- [ ] Das Terminal läuft mit `CLAUDE_CONFIG_DIR` des Kontos und startet den Anmelde- bzw. Abmeldebefehl, den die installierte CLI laut `--help` anbietet, ohne feste Version (Q17).
+- [ ] Das Terminal läuft mit `CLAUDE_CONFIG_DIR` des Kontos und startet den Anmelde- bzw. Abmeldebefehl, den die installierte CLI laut `--help` anbietet, ohne feste Version (Q17). Fehlt der Befehl, ist der Knopf gesperrt und nennt den Grund (D11).
   - Prüfung: review · Test der Befehlserkennung mit Fake-Hilfe · manual
+- [ ] Solange eine Session des Kontos läuft, lehnt Minimap das Abmelden mit Grund ab (D9).
+  - Prüfung: review · Test mit laufender Session · manual
 - [ ] Endet das Terminal, liest Minimap `claude auth status` und zeigt den neuen Kontozustand. Ist die Kennung neu, wird sie gespeichert. Gehört sie schon zu einem anderen Konto, wird der Zustand `duplicate`.
   - Prüfung: standard · Test mit Fake-Status · manual
 - [ ] Minimap liest, kopiert oder protokolliert keine Ausgabe mit Anmeldedaten. Die Terminalausgabe landet nicht im Diagnoseprotokoll.
@@ -22,3 +24,5 @@
 ## Comments
 
 2026-12-20: Übergabe an den Autopilot.
+
+2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
