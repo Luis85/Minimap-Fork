@@ -40,6 +40,8 @@ function setup() {
     claudeMissing: false,
     claudeChosen: false,
     gemini: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
+    /** Die Liste eines weiteren Kontos von Claude (mehrere-konten/04). */
+    account: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
     startedHere: false,
     direct: [] as string[],
     programs: 0,
@@ -95,7 +97,8 @@ function setup() {
       }
     },
     providers: {
-      agents: () => [{ id: 'gemini', sessions: { listAgents: async () => state.gemini } }, { id: 'codex' }]
+      agents: () => [{ id: 'gemini', sessions: { listAgents: async () => state.gemini } }, { id: 'codex' }],
+      accounts: { sessions: () => [{ listAgents: async () => state.account }] }
     },
     previousWriter: async () => state.occupied,
     locks: { busy: () => state.locked },
@@ -152,6 +155,8 @@ describe('fremd oder eigen', () => {
     ['die Liste von Claude Code, die scheitert, obwohl es da ist', (state) => (state.claudeFails = true)],
     ['die Liste eines weiteren Anbieters, die scheitert', (state) => (state.gemini = FAILED)],
     ['eine Session eines weiteren Anbieters', (state) => (state.gemini = { ok: true, value: [agent(box)] })],
+    ['die Liste eines weiteren Kontos, die scheitert', (state) => (state.account = FAILED)],
+    ['eine Session eines weiteren Kontos', (state) => (state.account = { ok: true, value: [agent(box)] })],
     ['ein Prozess aus einem früheren Lauf', (state) => (state.occupied = true)],
     ['der Autopilot einer anderen Instanz', (state) => (state.locked = true)]
   ])('hält auf: %s', async (_name, change) => {

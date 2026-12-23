@@ -7,6 +7,7 @@ import { messages } from '../../shared/i18n/current'
 import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AccountPlace } from '../ports/agent-cli'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
+import type { AgentSessions } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { ProviderRegistry } from '../providers'
 import type { AccountAgent } from './app-parts'
@@ -17,6 +18,8 @@ export interface AccountInstances extends Disposable {
   sync(accounts: readonly AccountPlace[]): void
   /** Die Bausteine eines weiteren Kontos; `undefined`: nicht eingetragen. */
   agentOf(id: string): AccountAgent | undefined
+  /** Die Sessions jedes weiteren Kontos, jede Liste für sich: Wer alles Laufende wissen muss, sieht so auch Ausfälle. */
+  sessions(): AgentSessions[]
 }
 
 export function createAccountInstances(
@@ -47,6 +50,7 @@ export function createAccountInstances(
       for (const account of accounts) if (!live.has(account.id)) add(account)
     },
     agentOf: (id) => live.get(id)?.agent,
+    sessions: () => Array.from(live.values(), ({ agent }) => agent.sessions),
     dispose() {
       for (const { chat } of live.values()) chat?.dispose()
       live.clear()
