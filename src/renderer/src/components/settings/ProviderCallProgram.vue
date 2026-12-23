@@ -6,10 +6,10 @@
  */
 import { computed, ref } from 'vue'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
-import type { CallProvider } from '../../settings/call-view'
+import type { ProgramProvider } from '../../../../shared/cli-calls/providers'
 import { useCliCallsStore } from '../../stores/cli-calls'
 
-const props = defineProps<{ provider: CallProvider }>()
+const props = defineProps<{ provider: ProgramProvider }>()
 const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()

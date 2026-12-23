@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
 import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
-import { jsonValue as json } from './values'
+import { jsonValue as json, placeholder } from './values'
 
 /** Was App Server und Proben von der Umgebung erben (Schreibung egal); Anmeldung und API-Schlüssel nie. */
 const CODEX_ENVIRONMENT = [
@@ -249,44 +249,6 @@ const probeEntries: CallEntry[] = [
   ...profileVariables
 ]
 
-export const CODEX_PATHS: readonly CallPath[] = [
-  // Der Chat bleibt auf Windows x64 begrenzt wie heute.
-  {
-    id: 'codex.chat',
-    provider: 'codex',
-    mode: 'pipe',
-    input: 'rpc-items',
-    systems: ['win32-x64'],
-    entries: chatEntries,
-    profiles: CODEX_CHAT_PROFILES
-  },
-  { id: 'codex.probe', provider: 'codex', mode: 'run', entries: probeEntries },
-  {
-    id: 'codex.terminal',
-    provider: 'codex',
-    mode: 'terminal',
-    input: 'argument',
-    // Mit der Umgebung des Systemterminals, ohne die Einstellungen des App Servers; der Prompt nach `--`.
-    entries: [inherit('present'), { ...flag('prompt', 'prompt', '--', 'protocol', absent, false), takes: 'input' }]
-  },
-  // Das Konto bleibt bei der CLI: ganze Umgebung, kein eigenes Profil; die Anfragen gehen auf stdin.
-  {
-    id: 'codex.quota',
-    provider: 'codex',
-    mode: 'pipe',
-    input: 'rpc-items',
-    entries: [...appServer, inherit('present')]
-  }
-]
-
-/** Die Werte je Start des App Servers: das Shell-Werkzeug nach dem Nachweis, der Server `minimap` der Session. */
-export function codexServerValues(shellTool: boolean, minimap?: SessionServerCommand): CallValues {
-  const server = minimap ? codexSessionServerConfig(minimap) : {}
-  const values: Record<string, CallValue> = { 'config.features.shell_tool': json(shellTool) }
-  for (const [name, value] of Object.entries(server)) values['config.' + name] = json(value)
-  return values
-}
-
 type Probe = 'version' | 'schema' | 'chat-help' | 'terminal-help'
 const present = 'present'
 
@@ -298,4 +260,63 @@ export function codexProbeValues(probe: Probe, out?: string): CallValues {
     return { ...appServer, 'generate-json-schema': words('generate-json-schema'), out: { value: out ?? '' } }
   if (probe === 'chat-help') return { ...appServer, help: present }
   return { help: present }
+}
+
+export const CODEX_PATHS: readonly CallPath[] = [
+  // Der Chat bleibt auf Windows x64 begrenzt wie heute.
+  {
+    id: 'codex.chat',
+    provider: 'codex',
+    mode: 'pipe',
+    input: 'rpc-items',
+    systems: ['win32-x64'],
+    // Der App Server läuft je Konto, nicht je Umgebung; Ordner und Modell nennt erst der Thread (RPC).
+    knows: 'app',
+    calls: 'single',
+    entries: chatEntries,
+    profiles: CODEX_CHAT_PROFILES
+  },
+  {
+    id: 'codex.probe',
+    provider: 'codex',
+    mode: 'run',
+    knows: 'app',
+    calls: [
+      { call: 'version', values: codexProbeValues('version') },
+      { call: 'schema', values: codexProbeValues('schema', placeholder('out')) },
+      { call: 'chat-help', values: codexProbeValues('chat-help') },
+      { call: 'terminal-help', values: codexProbeValues('terminal-help') }
+    ],
+    unchecked: true,
+    entries: probeEntries
+  },
+  {
+    id: 'codex.terminal',
+    provider: 'codex',
+    mode: 'terminal',
+    input: 'argument',
+    knows: 'session',
+    calls: 'single',
+    helpCall: 'terminal-help',
+    // Mit der Umgebung des Systemterminals, ohne die Einstellungen des App Servers; der Prompt nach `--`.
+    entries: [inherit('present'), { ...flag('prompt', 'prompt', '--', 'protocol', absent, false), takes: 'input' }]
+  },
+  // Das Konto bleibt bei der CLI: ganze Umgebung, kein eigenes Profil; die Anfragen gehen auf stdin.
+  {
+    id: 'codex.quota',
+    provider: 'codex',
+    mode: 'pipe',
+    input: 'rpc-items',
+    knows: 'app',
+    calls: 'single',
+    entries: [...appServer, inherit('present')]
+  }
+]
+
+/** Die Werte je Start des App Servers: das Shell-Werkzeug nach dem Nachweis, der Server `minimap` der Session. */
+export function codexServerValues(shellTool: boolean, minimap?: SessionServerCommand): CallValues {
+  const server = minimap ? codexSessionServerConfig(minimap) : {}
+  const values: Record<string, CallValue> = { 'config.features.shell_tool': json(shellTool) }
+  for (const [name, value] of Object.entries(server)) values['config.' + name] = json(value)
+  return values
 }

@@ -7,7 +7,7 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { createProgramLookup } from '@src/main/cli-calls'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
-import type { ProgramProvider } from '@src/shared/cli-calls/overrides'
+import type { ProgramProvider } from '@src/shared/cli-calls/providers'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { failingAppData } from '@tests/fakes/app-data'
 

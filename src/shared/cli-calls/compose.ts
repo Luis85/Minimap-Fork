@@ -1,7 +1,8 @@
 /**
  * Die Zusammensetzung eines Aufrufs (cli-aufrufe/02, ADR 0045): rein, für Start und Vorschau dieselbe. Folge:
  * Protokolleinträge und Richtlinieneinträge (Vorgabe oder Abweichung), die Abbildung des gewählten Profils
- * (cli-aufrufe/28) und die Werte je Aufruf in der Folge des Katalogs, dann Zusatzargumente (mit gefüllten
+ * (cli-aufrufe/28), die Werte je Aufruf in der Folge des Katalogs und auf ihnen die Regel eines unbeaufsichtigten Wegs
+ * (`CallPath.unattended`, cli-aufrufe/54), dann Zusatzargumente (mit gefüllten
  * Vorlagenvariablen auf jedem Weg, cli-aufrufe/35, Q26); Umgebung aus den Variablen des Worktrees, darüber die
  * Zusatzvariablen und zuletzt die Protokollvariablen, damit keine sie verdeckt (cli-aufrufe/52). Ergebnis `CallPlan` oder ein Grund, nie eine Ausnahme.
  */
@@ -88,11 +89,24 @@ function applyProfile(
   return values ? applyValues(byId, effective, values) : 'value-invalid'
 }
 
-/** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`), Profil oder Wert je Aufruf (nur `call`). */
+/** Wendet die Regel eines unbeaufsichtigten Wegs auf den wirksamen Modus an; andere Wege bleiben, wie sie sind. */
+function applyUnattended({ unattended }: CallPath, effective: Effective, hiddenModes: readonly string[] = []) {
+  const mode = unattended && text(effective.get(unattended.entry))
+  if (!unattended || mode === undefined) return
+  const { never, hidden } = unattended
+  const allowed = Object.hasOwn(never, mode) ? never[mode]! : mode
+  const value = hiddenModes.includes(allowed) && Object.hasOwn(hidden, allowed) ? hidden[allowed]! : allowed
+  effective.set(unattended.entry, { value })
+}
+
+/**
+ * Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`), Profil oder Wert je Aufruf (nur `call`), zuletzt die
+ * Regel eines unbeaufsichtigten Wegs.
+ */
 function effectiveValues(
   path: CallPath,
   overrides: PathOverrides,
-  perCall: Pick<PerCall, 'values' | 'profile'>,
+  perCall: Pick<PerCall, 'values' | 'profile' | 'hiddenModes'>,
   input?: ComposedInput
 ): Composed<Effective> {
   const byId = new Map(path.entries.map((entry) => [entry.id, entry]))
@@ -102,6 +116,7 @@ function effectiveValues(
     applyProfile(byId, effective, path, overrides, perCall.profile) ??
     applyValues(byId, effective, perCall.values)
   if (problem) return refuse(problem)
+  applyUnattended(path, effective, perCall.hiddenModes)
   for (const entry of path.entries) if (entry.takes) effective.set(entry.id, takenValue(entry, input))
   return [...effective.values()].some(hasNul) ? refuse('value-invalid') : effective
 }

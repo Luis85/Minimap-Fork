@@ -6,6 +6,7 @@ import type { Refused } from '../file-problem'
 import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
+import type { CliProviderId } from './providers'
 
 /**
  * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
@@ -134,15 +135,47 @@ export interface ChosenProfile {
  */
 type CallMode = 'pipe' | 'run' | 'terminal'
 
+/** Ein fester Aufruf eines Wegs, der je Aufruf andere Wörter setzt (cli-aufrufe/10, Q19). */
+export interface PathCall {
+  /** Stabil je Weg; zugleich das Wort, mit dem die Oberfläche den Aufruf nennt. */
+  readonly call: string
+  /** Dieselben Werte wie beim Start; was erst der Aufruf kennt (Session, Zielordner), als Platzhalter. */
+  readonly values: CallValues
+}
+
+/**
+ * Die Sicherheitsregel eines Wegs, den niemand beaufsichtigt (always-on-agents Q15): Er läuft nie ohne Rückfragen. Die
+ * Zusammensetzung wendet sie zuletzt an, nach Profil, Abweichungen und Werten je Aufruf.
+ */
+export interface UnattendedRule {
+  /** Der Eintrag des Freigabemodus. */
+  readonly entry: string
+  /** Verbotene Modi und was stattdessen gilt. */
+  readonly never: Readonly<Record<string, string>>
+  /** Was für einen Modus gilt, den die Konfiguration der CLI ausblendet (`PerCall.hiddenModes`). */
+  readonly hidden: Readonly<Record<string, string>>
+}
+
 export interface CallPath {
   /** `<anbieter>.<weg>` */
   readonly id: string
-  readonly provider: 'claude' | 'codex' | 'antigravity' | 'minimap'
+  readonly provider: CliProviderId
   readonly mode: CallMode
   /** Nur auf diesen Systemen (`<plattform>-<arch>`, etwa `win32-x64`); sonst `path-unsupported`. Fehlt: überall. */
   readonly systems?: readonly string[]
   /** Wohin und in welcher Art die Eingabe geht; ohne nimmt der Weg keine (Proben, `agy usage`, Befehle der Sessions). */
   readonly input?: ComposedInput['kind']
+  /**
+   * Welche Vorlagenvariablen der Weg kennt (Q26): `session` alle acht einer Session, das Modell nur mit einem Eintrag
+   * `model`; `app` ohne Session und Ordner nur Anbieter, Datum und Sprache; `none` keine.
+   */
+  readonly knows: 'session' | 'app' | 'none'
+  /** `single`: Die Vorschau zeigt einen Aufruf; eine Liste: je Aufruf (Proben, Befehle der Sessions) eine Zeile. */
+  readonly calls: 'single' | readonly PathCall[]
+  /** Der Aufruf der Probe mit der Hilfe dieses Wegs, wo er eine eigene hat (Q14); sonst die seines Anbieters. */
+  readonly helpCall?: string
+  /** Zusatzargumente gehen ungeprüft: Jeder Aufruf ist ein anderer Unterbefehl, die Hilfe nennt dessen Flags nicht. */
+  readonly unchecked?: true
   /** In der Folge der Befehlszeile. */
   readonly entries: readonly CallEntry[]
   /** Die Abbildung der Profile, die der Weg anbietet (cli-aufrufe/28); ein anderes Profil ist `value-invalid`. */
@@ -154,6 +187,8 @@ export interface CallPath {
    * die von `claude.terminal`. Die eigene Abbildung bleibt fest und dient nur der Anzeige.
    */
   readonly profilesFrom?: string
+  /** Nur bei einem Weg ohne Klick des Nutzers (`claude.autopilot`). */
+  readonly unattended?: UnattendedRule
 }
 
 /** Eine Zusatzvariable des Nutzers; `secret`: in Vorschau und Protokoll gekürzt (Q14). */
@@ -193,6 +228,8 @@ export interface PerCall {
   readonly values: CallValues
   /** Das Profil: seine Abbildung im Katalog setzt ihre Einträge vor den Werten je Aufruf. */
   readonly profile?: ChosenProfile
+  /** Die Modi, die die Konfiguration der CLI ausblendet; wirkt nur auf Wegen mit `unattended`. */
+  readonly hiddenModes?: readonly string[]
   /** Fehlt, wenn der Weg keine Eingabe nimmt oder dieser Aufruf keine hat (Terminal ohne Prompt). */
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */

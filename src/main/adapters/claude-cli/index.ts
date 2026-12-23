@@ -13,7 +13,7 @@ import {
   readAgents,
   versionOf
 } from '../../../shared/claude/claude-cli'
-import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE, unattendedMode } from '../../../shared/autopilot/autopilot-profile'
+import { AUTOPILOT_PATH, DEFAULT_AUTOPILOT_PROFILE } from '../../../shared/autopilot/autopilot-profile'
 import { backgroundStartCall } from '../../../shared/cli-calls/claude-runs'
 import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
@@ -101,8 +101,8 @@ export function claudeCli(calls: Calls): ClaudeCli {
 }
 
 /**
- * Der Start ohne Klick (Q45): über `claude.autopilot` mit seinem Profil (ab Werk `workspace`, also `auto`); der Modus
- * des wirksamen Aufrufs nie `bypassPermissions` und ohne `auto`, wenn Claude es ausblendet (`unattendedMode`).
+ * Der Start ohne Klick (Q45): über `claude.autopilot` mit seinem Profil (ab Werk `workspace`, also `auto`). Welchen
+ * Modus er nie nimmt, sagt die Regel des Wegs (`CallPath.unattended`); von hier kommt nur, ob Claude `auto` ausblendet.
  */
 function startUnattended(
   calls: Calls,
@@ -110,12 +110,10 @@ function startUnattended(
   cwd: string,
   env: Readonly<Record<string, string>> | undefined
 ): Promise<SessionResult<Backgrounded>> {
-  const profile = input.profile ?? DEFAULT_AUTOPILOT_PROFILE
-  const mode = calls.profile(AUTOPILOT_PATH, { id: profile })?.['permission-mode']
-  const effective = typeof mode === 'object' && typeof mode.value === 'string' ? mode.value : undefined
-  const call = backgroundStartCall({ ...input, profile }, unattendedMode(effective, !!input.unattended?.autoHidden))
+  const call = backgroundStartCall({ ...input, profile: input.profile ?? DEFAULT_AUTOPILOT_PROFILE })
   if ('reason' in call) return Promise.resolve(promptRefused())
-  return runInBackground(calls, call, cwd, commandNames.start, env, AUTOPILOT_PATH)
+  const request = { ...call, hiddenModes: input.unattended?.autoHidden ? ['auto'] : [] }
+  return runInBackground(calls, request, cwd, commandNames.start, env, AUTOPILOT_PATH)
 }
 
 /** Führt ein `claude --bg …` aus und liest die kurze ID der Session. `name` nennt den Befehl in der Fehlermeldung. */

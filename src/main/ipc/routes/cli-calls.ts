@@ -26,7 +26,7 @@ import type {
   PathOverrides,
   ProfileSource
 } from '../../../shared/cli-calls/types'
-import type { ProgramProvider } from '../../../shared/cli-calls/overrides'
+import type { ProgramProvider } from '../../../shared/cli-calls/providers'
 import type { WindowConnection } from '../../ports/connection'
 
 const plainValue = (value: CallValue) =>

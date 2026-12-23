@@ -2,8 +2,9 @@
  * Der Port `AgentPrograms` (cli-aufrufe/07, ADR 0045): die eine automatische Suche je Anbieter und die Probe
  * `--version` aus dem Katalog. Claude sucht die Plattform (Login-Shell unter macOS und Linux, ADR 0007; `claude.exe`
  * vor `.cmd` unter Windows). Codex und `agy` liegen im PATH der Benutzerumgebung (unter macOS und Linux der der
- * Login-Shell) und in den Ordnern, in die ihre Installation sie legt; ein relativer Eintrag im PATH zählt nie, der
- * Arbeitsordner kann zu einem fremden Projekt gehören.
+ * Login-Shell) und in den Ordnern, in die ihre Installation sie legt (`search` der Tabelle in
+ * `shared/cli-calls/providers.ts`); ein relativer Eintrag im PATH zählt nie, der Arbeitsordner kann zu einem fremden
+ * Projekt gehören.
  *
  * Die Proben laufen, wie die Wege ihres Anbieters starten (cli-aufrufe/49): Claude über `printClaude` der Plattform mit
  * gefilterter Umgebung, Codex in Minimaps Profil statt in dem des Nutzers, `agy` mit der Grundumgebung der
@@ -15,39 +16,25 @@ import { access, mkdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
-import { agyProbeValues } from '../../../shared/cli-calls/antigravity'
-import { codexProbeValues } from '../../../shared/cli-calls/codex'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import type { ProgramProvider } from '../../../shared/cli-calls/overrides'
-import { composeProbe } from '../../../shared/cli-calls/probe'
-import type { CallValues, PathOverrides } from '../../../shared/cli-calls/types'
+import { composeProbe, helpCallOf } from '../../../shared/cli-calls/probe'
+import { CLI_PROVIDERS, type ProgramProvider, type ProgramSearchFacts } from '../../../shared/cli-calls/providers'
+import type { PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentPrograms } from '../../ports/agent-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { programLaunch } from './batch-launch'
 
 type ProgramPlatform = Pick<HostPlatform, 'id' | 'shellVariables' | 'locateClaude' | 'printClaude' | 'agentEnvironment'>
 
-/** Wo die Installation von Codex unter Windows über npm die `codex.exe` ablegt. */
-const CODEX_NPM =
-  'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin'
-
-/** Die Ordner je Anbieter nach dem PATH; vereint aus den früheren zwei Suchen nach `agy` (Gemini und Kontingent). */
-function installFolders(provider: 'codex' | 'antigravity', id: PlatformId, home: string): string[] {
-  const env = process.env
-  if (provider === 'codex') {
-    if (id === 'win32') return env['APPDATA'] ? [join(env['APPDATA'], CODEX_NPM)] : []
-    return [join(home, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin']
-  }
-  const own = [join(home, '.gemini', 'antigravity-cli', 'bin'), join(home, '.agy', 'bin')]
-  if (id === 'win32') return env['LOCALAPPDATA'] ? [...own, join(env['LOCALAPPDATA'], 'agy', 'bin')] : own
-  return [...own, '/opt/homebrew/bin', join(home, '.local', 'bin'), '/usr/local/bin']
+/** Ein Ordner der Tabelle auf diesem Rechner; `undefined`, wenn seine Variable fehlt. */
+function folderOf(folder: string, home: string): string | undefined {
+  const [, name, rest = ''] = /^%(\w+)%(.*)$/.exec(folder) ?? []
+  if (name === undefined) return folder.startsWith('~') ? join(home, folder.slice(1)) : folder
+  const base = process.env[name]
+  return base ? join(base, rest) : undefined
 }
 
-/** Die Namen je Anbieter; unter Windows die `.exe` vor der Batch-Datei. Codex nur als `codex.exe` (kein Shim). */
-function namesOf(provider: 'codex' | 'antigravity', id: PlatformId): string[] {
-  if (provider === 'codex') return [id === 'win32' ? 'codex.exe' : 'codex']
-  return id === 'win32' ? ['agy.exe', 'agy.cmd'] : ['agy']
-}
+const systemOf = (id: PlatformId) => (id === 'win32' ? 'win32' : 'posix')
 
 async function isProgram(file: string, id: PlatformId): Promise<boolean> {
   try {
@@ -64,51 +51,38 @@ async function pathOf(platform: ProgramPlatform): Promise<string> {
   return found.PATH ?? fallback
 }
 
-async function search(platform: ProgramPlatform, provider: 'codex' | 'antigravity', home: string) {
+async function search(platform: ProgramPlatform, facts: ProgramSearchFacts, home: string) {
   const separator = platform.id === 'win32' ? ';' : ':'
   const fromPath = (await pathOf(platform)).split(separator).map((entry) => entry.trim())
-  const install = installFolders(provider, platform.id, home)
-  // Codex wie bisher erst im Ordner von npm, `agy` erst im PATH.
-  const ordered = provider === 'codex' ? [...install, ...fromPath] : [...fromPath, ...install]
+  const system = systemOf(platform.id)
+  const install = facts.folders[system].flatMap((folder) => folderOf(folder, home) ?? [])
+  const ordered = facts.foldersFirst ? [...install, ...fromPath] : [...fromPath, ...install]
   const folders = [...new Set(ordered)].filter(isAbsolute)
   for (const folder of folders)
-    for (const name of namesOf(provider, platform.id)) {
+    for (const name of facts.files[system]) {
       const file = join(folder, name)
       if (await isProgram(file, platform.id)) return file
     }
   return undefined
 }
 
-/**
- * Die Proben `--version` und `--help` des Anbieters aus dem Katalog mit den gespeicherten Abweichungen ihres Wegs
- * (Vorschau = Start; bei Claude auch `safe-mode`, Q29). Die Hilfe von Codex ist die seines Unterbefehls: `codex --help`
- * für das Terminal, sonst `codex app-server --help` (Q14).
- */
 type Probe = ReturnType<typeof composeProbe>
-const versionValues = (provider: ProgramProvider): CallValues => {
-  if (provider === 'claude') return { version: 'present' }
-  return provider === 'codex' ? codexProbeValues('version') : agyProbeValues('version')
-}
-const helpValues = (provider: ProgramProvider, path: string): CallValues => {
-  if (provider === 'claude') return { help: 'present' }
-  if (provider === 'antigravity') return agyProbeValues('help')
-  return codexProbeValues(path === 'codex.terminal' ? 'terminal-help' : 'chat-help')
-}
 
 /**
- * Eine Batch-Datei von Claude und `agy` startet ohne `cmd.exe` über ihr Ziel (ADR 0007, Q30, `batch-launch.ts`); ohne
- * lesbares Ziel antwortet sie nicht und ist `program-incompatible`. Codex startet nur direkt: Seine Wege kennen keine
- * Batch-Datei, auch ein `codex.cmd` antwortet nicht.
+ * Eine Batch-Datei von `agy` startet ohne `cmd.exe` über ihr Ziel (ADR 0007, Q30, `batch-launch.ts`); ohne lesbares
+ * Ziel antwortet sie nicht und ist `program-incompatible`. Ein Anbieter ohne `.cmd` in der Tabelle (Codex) startet nur
+ * direkt: Seine Wege kennen keine Batch-Datei, auch ein `codex.cmd` antwortet nicht.
  */
 function launchOf(provider: ProgramProvider, file: string, id: PlatformId, args: readonly string[]) {
-  if (provider === 'codex') return { file, args: [...args] }
-  return programLaunch(file, args, id)
+  const { search } = CLI_PROVIDERS[provider].program
+  const batch = search === 'platform' || search.files.win32.some((name) => name.endsWith('.cmd'))
+  return batch ? programLaunch(file, args, id) : { file, args: [...args] }
 }
 
 const PROBE_TIMEOUT_MS = 10_000
 const OUTPUT_LIMIT = 131072
 
-/** Eine Probe von Claude über die Plattform, mit genau dieser Datei; `undefined`, wenn sie nicht durchlief. */
+/** Eine Probe über die Plattform (Claude), mit genau dieser Datei; `undefined`, wenn sie nicht durchlief. */
 async function runClaudeProbe(platform: ProgramPlatform, file: string, probe: Probe): Promise<string | undefined> {
   if ('reason' in probe || !platform.printClaude) return undefined
   let text = ''
@@ -128,7 +102,7 @@ async function runClaudeProbe(platform: ProgramPlatform, file: string, probe: Pr
   return 'reason' in result || result.exitCode !== 0 || text.length > OUTPUT_LIMIT ? undefined : text
 }
 
-/** Eine Probe von Codex oder `agy`; `undefined`, wenn sie sich nicht zusammensetzen lässt oder nicht durchlief. */
+/** Eine Probe, die der Adapter selbst startet; `undefined`, wenn sie sich nicht zusammensetzen lässt oder nicht durchlief. */
 async function runProbe(
   provider: ProgramProvider,
   file: string,
@@ -158,22 +132,23 @@ export function agentPrograms(
   /** Minimaps Profil von Codex: `CODEX_HOME` und Ordner seiner Proben, ohne Anmeldung. */
   codexProfile?: string
 ): AgentPrograms {
-  function run(provider: ProgramProvider, file: string, values: CallValues, overrides: PathOverrides = {}) {
+  function run(provider: ProgramProvider, file: string, call: string, overrides: PathOverrides = {}) {
     const profile = provider === 'codex' ? codexProfile : undefined
     const env = profile === undefined ? undefined : { CODEX_HOME: profile, ACCESS_TOKEN: '' }
-    const probe = composeProbe(provider, values, overrides, env)
-    return provider === 'claude'
+    const probe = composeProbe(provider, call, overrides, env)
+    return CLI_PROVIDERS[provider].program.search === 'platform'
       ? runClaudeProbe(platform, file, probe)
       : runProbe(provider, file, probe, platform, profile)
   }
   return {
     async find(provider, given) {
-      if (provider === 'claude') return platform.locateClaude(given)
-      const file = await search(platform, provider, home())
+      const facts = CLI_PROVIDERS[provider].program.search
+      if (facts === 'platform') return platform.locateClaude(given)
+      const file = await search(platform, facts, home())
       return file ? { file } : undefined
     },
-    version: (provider, file, overrides) => run(provider, file, versionValues(provider), overrides),
-    help: (provider, file, path, overrides) => run(provider, file, helpValues(provider, path), overrides),
+    version: (provider, file, overrides) => run(provider, file, 'version', overrides),
+    help: (provider, file, path, overrides) => run(provider, file, helpCallOf(provider, path), overrides),
     async identity(file) {
       const info = await stat(file).catch(() => undefined)
       return info?.isFile() ? JSON.stringify([file, info.ino, info.size, info.mtimeMs, info.ctimeMs]) : undefined

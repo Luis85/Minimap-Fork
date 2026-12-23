@@ -7,6 +7,9 @@ import type { CallConsequence, CallEntry, CallValue, CliCallReason, ProfileSourc
 /** Ein Wert als JSON-Text, wie `-c` und `--settings` ihn nehmen. */
 export const jsonValue = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
 
+/** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
+export const placeholder = (id: string) => '<' + id + '>'
+
 /** Gleich geschrieben: derselbe Schalter, derselbe Text, dieselbe Liste in derselben Folge. */
 export const sameValue = (a: CallValue | ProfileSource, b: CallValue | ProfileSource): boolean =>
   JSON.stringify(a) === JSON.stringify(b)

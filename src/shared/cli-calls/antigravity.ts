@@ -64,34 +64,6 @@ const terminalEntries: readonly CallEntry[] = [
 const command = (role: CallEntry['role'], words?: readonly string[]) =>
   entry('command', 'argument', 'command', { role, default: words ? { value: words } : 'absent', help: false })
 
-export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
-  {
-    id: 'antigravity.turn',
-    provider: 'antigravity',
-    mode: 'pipe',
-    input: 'argument',
-    entries: turnEntries,
-    profiles: ANTIGRAVITY_PROFILES,
-    modes: ANTIGRAVITY_MODES
-  },
-  { id: 'antigravity.probe', provider: 'antigravity', mode: 'run', entries: [command('call'), inherited] },
-  {
-    id: 'antigravity.terminal',
-    provider: 'antigravity',
-    mode: 'terminal',
-    input: 'argument',
-    entries: terminalEntries,
-    profiles: ANTIGRAVITY_PROFILES,
-    modes: ANTIGRAVITY_MODES
-  },
-  {
-    id: 'antigravity.quota',
-    provider: 'antigravity',
-    mode: 'run',
-    entries: [command('protocol', ['usage', '--json']), inherited]
-  }
-]
-
 /** Die Proben von `agy`: nur lesende Befehle; `help` ist die Probe `agy --help` (Q9). */
 export const AGY_PROBES = {
   auth: ['login', '--status'],
@@ -105,6 +77,51 @@ export const AGY_PROBES = {
 export const agyProbeValues = (probe: keyof typeof AGY_PROBES): CallValues => ({
   command: { value: AGY_PROBES[probe] }
 })
+
+export const ANTIGRAVITY_PATHS: readonly CallPath[] = [
+  {
+    id: 'antigravity.turn',
+    provider: 'antigravity',
+    mode: 'pipe',
+    input: 'argument',
+    knows: 'session',
+    calls: 'single',
+    entries: turnEntries,
+    profiles: ANTIGRAVITY_PROFILES,
+    modes: ANTIGRAVITY_MODES
+  },
+  {
+    id: 'antigravity.probe',
+    provider: 'antigravity',
+    mode: 'run',
+    knows: 'app',
+    calls: (Object.keys(AGY_PROBES) as (keyof typeof AGY_PROBES)[]).map((call) => ({
+      call,
+      values: agyProbeValues(call)
+    })),
+    unchecked: true,
+    entries: [command('call'), inherited]
+  },
+  {
+    id: 'antigravity.terminal',
+    provider: 'antigravity',
+    mode: 'terminal',
+    input: 'argument',
+    knows: 'session',
+    calls: 'single',
+    entries: terminalEntries,
+    profiles: ANTIGRAVITY_PROFILES,
+    modes: ANTIGRAVITY_MODES
+  },
+  {
+    id: 'antigravity.quota',
+    provider: 'antigravity',
+    mode: 'run',
+    knows: 'app',
+    calls: 'single',
+    entries: [command('protocol', ['usage', '--json']), inherited]
+  }
+]
 
 /**
  * Die Werte je Turn; `--print-timeout` ist die verbleibende Zeit bis zur Frist, aufgerundet, mindestens 1 s. Den Modus

@@ -10,7 +10,9 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { CliCallReason, ProfileId } from '../../../../shared/cli-calls/types'
 import { api } from '../../app/api'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
-import { CALL_PROVIDERS, lockedEntries, pathName, pathsOf, type CallProvider } from '../../settings/call-view'
+import { PROGRAM_PROVIDERS } from '../../../../shared/cli-calls/overrides'
+import type { ProgramProvider } from '../../../../shared/cli-calls/providers'
+import { lockedEntries, pathName, pathsOf } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import { latest } from '../../util/latest'
 import SettingsRow from './SettingsRow.vue'
@@ -24,7 +26,7 @@ import ProviderCallVariables from './ProviderCallVariables.vue'
 const t = useCliCallMessages()
 const words = computed(() => t.value.cliCalls.view)
 const store = useCliCallsStore()
-const provider = ref<CallProvider>('claude')
+const provider = ref<ProgramProvider>('claude')
 const path = ref('claude.chat')
 /** Das Profil der Vorschau, auf jedem Weg mit Abbildung (Q37); ein anderer Weg beginnt ohne. */
 const profile = ref<ProfileId>()
@@ -57,7 +59,7 @@ async function resetAll(): Promise<void> {
 }
 
 /** Ein anderer Anbieter beginnt mit seinem ersten Weg. */
-function pick(next: CallProvider): void {
+function pick(next: ProgramProvider): void {
   provider.value = next
   unreset.value = undefined
   if (!pathsOf(next).some((candidate) => candidate.id === path.value)) path.value = pathsOf(next)[0]?.id ?? ''
@@ -81,7 +83,7 @@ onUnmounted(() => unfollow?.())
     <div class="call-head">
       <div class="segmented" role="group" :aria-label="words.call">
         <button
-          v-for="id in CALL_PROVIDERS"
+          v-for="id in PROGRAM_PROVIDERS"
           :key="id"
           type="button"
           :aria-pressed="id === provider"

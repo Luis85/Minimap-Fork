@@ -15,7 +15,9 @@
 import { cliCallPath } from '../../shared/cli-calls/catalog'
 import { composeCall } from '../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../shared/cli-calls/environment'
+import { isProgramProvider } from '../../shared/cli-calls/overrides'
 import { withProfileSource } from '../../shared/cli-calls/profile-overrides'
+import { CLI_PROVIDERS, type ProgramProvider } from '../../shared/cli-calls/providers'
 import { withGitTemplate, type ReadBranches } from '../../shared/cli-calls/template'
 import type {
   CallPath,
@@ -57,8 +59,8 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
   }
 }
 
-/** Diese Proben rufen je einen anderen Unterbefehl; die Hilfe ihres Anbieters nennt dessen Flags nicht. */
-const UNCHECKED = ['codex.probe', 'antigravity.probe']
+/** Die Plattform löst Programm und Grundumgebung beim Start zusammen auf (Claude, ADR 0007). */
+const byPlatform = (provider: ProgramProvider) => CLI_PROVIDERS[provider].program.search === 'platform'
 
 export type CallPreparation = Pick<CliCalls, 'programs' | 'overrides' | 'prepare'>
 
@@ -75,21 +77,21 @@ export function callPreparation({
   async function completed(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
     const own = { ...given, overrides: merged(stored(path), given.overrides) }
     const request = await withGitTemplate(path, own, cwd, branches)
-    if (request.help !== undefined || !request.overrides?.extra?.length || UNCHECKED.includes(path)) return request
+    if (request.help !== undefined || !request.overrides?.extra?.length || cliCallPath(path)?.unchecked) return request
     const help = await programs.help(path).catch(() => undefined)
     return help === undefined ? request : { ...request, help }
   }
 
   /** Das Programm eines Anbieters; leer für Claude ohne Wahl und für Minimaps eigene Prozesse. */
   async function programOf(provider: CallPath['provider']): Promise<{ program?: string } | Refused<ProgramReason>> {
-    if (provider === 'minimap' || (provider === 'claude' && programs.chosen(provider) === undefined)) return {}
+    if (!isProgramProvider(provider) || (byPlatform(provider) && programs.chosen(provider) === undefined)) return {}
     const found = await programs.locate(provider)
     return 'reason' in found ? found : { program: found.file }
   }
 
   /** Die Grundumgebung, von der ein Weg erbt; Claude und Minimaps eigene Prozesse bekommen sie erst beim Start. */
   async function baseOf({ provider, mode }: CallPlan) {
-    if (provider === 'claude' || provider === 'minimap') return {}
+    if (!isProgramProvider(provider) || byPlatform(provider)) return {}
     return (await platform?.agentEnvironment(mode === 'terminal')) ?? {}
   }
 
