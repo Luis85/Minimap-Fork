@@ -1,6 +1,11 @@
 import type { Failure } from '../../shared/failure'
 import type { PrepareResult } from '../../shared/git/worktree-preparation'
-import { keptOutput, keptAffected, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import {
+  keptAffected,
+  keptOutput,
+  maskedCommands,
+  type UnattendedStartOutcome
+} from '../../shared/autopilot/unattended-start'
 
 type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
 /**
@@ -8,7 +13,7 @@ type StartFailure = Extract<UnattendedStartOutcome, { reason: string }>
  * (Q78); `setup-approval`, wenn die Befehle noch nicht zugelassen sind. Welche
  * Befehle oder Dateien es betrifft, ist keine Ausgabe: Sie stehen in
  * `affected` (Q82), die Befehle ohne Zustimmung oder die Dateien, die sich
- * nicht kopieren ließen.
+ * nicht kopieren ließen. Geheimnisse in den Befehlen sind maskiert, Pfade bleiben.
  */
 export function preparationFailure(
   path: string,
@@ -16,7 +21,9 @@ export function preparationFailure(
   prepared: Exclude<PrepareResult, { ok: true }>
 ): StartFailure {
   const output = keptOutput(captured.trimEnd())
-  const affected = keptAffected('approval' in prepared ? prepared.approval : 'files' in prepared ? prepared.files : [])
+  const affected = keptAffected(
+    'approval' in prepared ? maskedCommands(prepared.approval) : 'files' in prepared ? prepared.files : []
+  )
   return {
     reason: 'prepare-failed',
     worktree: path,

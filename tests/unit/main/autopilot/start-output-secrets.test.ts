@@ -102,4 +102,30 @@ describe('Geheimnisse in der Fehlerausgabe', () => {
     expect(output).toHaveLength(64_000)
     expect(output).not.toContain('geheim')
   })
+
+  it('Befehle ohne Zustimmung: maskiert gespeichert, Pfade bleiben, wie sie sind', () => {
+    const { files, runs, store } = stores()
+    const result = preparationFailure('/wt/f-01', '', { approval: ['API_KEY=geheim-1 npm ci', 'npm run build'] })
+    runs.update(ENV, (before) => startedRun(before, TICKET, result, { now: 1, manual: false }))
+    store.saveMemory(ENV, afterStart(store.memory(ENV), TICKET, result, { now: 1, manual: false }))
+    for (const file of ['autopilot-runs.json', 'autopilot.json'] as const)
+      expect(JSON.stringify(files.get(file))).not.toContain('geheim-1')
+    expect(store.memory(ENV).failures[0]?.affected).toEqual(['API_KEY=*** npm ci', 'npm run build'])
+    expect(preparationFailure('/wt/f-01', '', { files: ['config/KEY=a.json'] })).toMatchObject({
+      affected: ['config/KEY=a.json']
+    })
+  })
+
+  it('alte Befehle im Klartext werden beim Lesen maskiert und bleiben in der erlaubten Länge', () => {
+    const affected = ['API_KEY=geheim-1 npm ci', `${'a'.repeat(4_086)} API_KEY=x`]
+    const old = { ticket: TICKET, reason: 'prepare-failed', affected }
+    const { runs, store } = stores({
+      'autopilot-runs.json': { [ENV]: [{ ...old, start: 1, end: 1, result: 'prepare-failed' }] },
+      'autopilot.json': { [ENV]: { memory: { streak: 1, failures: [{ ...old, at: 1 }] } } }
+    })
+    for (const read of [runs.runs(ENV)[0]?.affected, store.memory(ENV).failures[0]?.affected]) {
+      expect(read?.[0]).toBe('API_KEY=*** npm ci')
+      expect(read?.[1]).toHaveLength(4_096)
+    }
+  })
 })

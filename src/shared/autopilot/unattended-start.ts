@@ -163,7 +163,7 @@ export const affectedSchema = v.pipe(
 export const storedFailureFacts = {
   worktree: orUndefined(v.string()),
   output: orUndefined(v.pipe(v.string(), v.transform(maskCredentials))),
-  affected: orUndefined(affectedSchema),
+  affected: orUndefined(v.pipe(affectedSchema, v.transform(maskedCommands))),
   worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
   failure: orUndefined(failureSchema.entries.kind),
   launched: orUndefined(v.literal(true)),
@@ -278,6 +278,11 @@ export function autopilotStartInput(
     ...(model && { model }),
     ...(effort && { effort })
   }
+}
+
+/** Befehle mit maskierten Geheimnissen (always-on-agents/29); `***` kann einen kurzen Wert verlängern, die Grenze bleibt. */
+export function maskedCommands(list: readonly string[]): string[] {
+  return list.map((one) => maskCredentials(one).slice(0, KEPT_AFFECTED_CHARS))
 }
 
 /** Die ersten `KEPT_AFFECTED` Befehle oder Dateien, jede gekürzt; `undefined` ohne eine. */
