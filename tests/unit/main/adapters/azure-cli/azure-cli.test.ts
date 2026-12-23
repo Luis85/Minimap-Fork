@@ -197,6 +197,26 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
   ]
   const end = ['--api-version=7.1', '--detect', 'false']
   const json = ['--output', 'json']
+  /** Ein ganzer Aufruf von `workItemsBatch`; nur der Name der Datei ist jedes Mal neu. */
+  const batch = (body: object) => ({
+    args: [
+      ...invoke('workItemsBatch'),
+      ...end,
+      '--http-method=POST',
+      expect.stringMatching(/^--in-file=.*[\\/]bodys[\\/][\w-]+\.json$/),
+      ...json
+    ],
+    body
+  })
+  const always = [
+    'System.Title',
+    'System.WorkItemType',
+    'System.State',
+    'System.Parent',
+    'System.AssignedTo',
+    'System.IterationPath',
+    'System.AreaPath'
+  ]
 
   it('liest die Zustände je Art', async () => {
     const value = [
@@ -287,7 +307,13 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
         { ...same, id: 4, revision: 1, assigned: 'Kim Beispiel', texts: {} }
       ]
     })
-    expect(calls()[0]?.body).toMatchObject({ ids: [3, 4], errorPolicy: 'fail' })
+    expect(calls().map(({ args, body }) => ({ args, body }))).toEqual([
+      batch({
+        ids: [3, 4],
+        fields: [...always, 'System.Description', 'Microsoft.VSTS.Common.AcceptanceCriteria'],
+        errorPolicy: 'fail'
+      })
+    ])
   })
 
   describe('mehrzeilige Felder (azure-devops/05)', () => {
@@ -352,12 +378,13 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
         { id: 5, revision: 1 }
       ]
     })
-    expect(calls()[0]?.args).toContain('--resource=workItemsBatch')
-    expect(calls()[0]?.body).toEqual({
-      ids: [3, 4, 5],
-      fields: ['System.TeamProject', 'System.WorkItemType', 'System.State'],
-      errorPolicy: 'omit'
-    })
+    expect(calls().map(({ args, body }) => ({ args, body }))).toEqual([
+      batch({
+        ids: [3, 4, 5],
+        fields: ['System.TeamProject', 'System.WorkItemType', 'System.State'],
+        errorPolicy: 'omit'
+      })
+    ])
     const shorter = client({ workItemsBatch: { stdout: JSON.stringify({ count: 0, value: [] }) } })
     expect(await shorter.workItemStandings(connection, [4], never())).toEqual({ value: [] })
   })
