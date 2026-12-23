@@ -20,11 +20,14 @@ import {
   nativeSteer
 } from '@src/shared/sessions/native-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
+import { absolutePath } from '@src/shared/brands'
 import { open, config } from './test-server'
 
 // Nur der Modell-Endpunkt wird ersetzt. Prozess, RPC und Sandbox sind echt.
 // Kein Zugang des Rechners wird übernommen. Der Test sendet nur feste Beispieldaten.
-const local = vi.hoisted(() => ({ url: '' }))
+const local = vi.hoisted(() => ({ url: '', stop: (): unknown => undefined }))
 /** Die Programmsuche der App mit dem PATH dieses Prozesses (cli-aufrufe/07). */
 const windowsPath = {
   id: 'win32' as const,
@@ -42,7 +45,9 @@ vi.mock('node:child_process', async (importOriginal) => {
       if (!local.url.startsWith('http://127.0.0.1:')) throw Error('Lokaler Endpunkt fehlt')
       const replaced = args.map((part) => part.replace('https://api.openai.com/v1', local.url))
       expect(replaced.some((value) => value.includes(local.url))).toBe(true)
-      return original.spawn(file, replaced, options)
+      const child = original.spawn(file, replaced, options)
+      local.stop = () => child.kill()
+      return child
     }
   }
 })
@@ -138,7 +143,8 @@ async function fixture(root: string, tools?: 'workspace') {
     }),
     { tools, owners: checkoutOwners(join(root, 'owners'), nodeGitFiles) }
   )
-  const current = async () => ({ token: 'synthetic-minimap-only', account: open.accountId })
+  let token = 'synthetic-minimap-only'
+  const current = async () => ({ token, account: open.accountId })
   const provider = createCodex({
     server,
     models: async () => ({ value: [config.model] }),
@@ -215,6 +221,9 @@ async function fixture(root: string, tools?: 'workspace') {
     provider,
     capabilities: () => provider.capabilities(open.sessionId),
     model,
+    /** Der nächste Auftrag bekommt einen neuen App Server: mit neuem Token oder weil der laufende endet. */
+    rotate: () => (token = 'synthetic-minimap-next'),
+    stop: () => local.stop(),
     start,
     reopen,
     turn,
@@ -394,3 +403,45 @@ it('58: ein leerer Chat nimmt nach dem Wiederöffnen seine erste Nachricht an, e
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 }, 180000)
+
+it.for(['rotate', 'stop'] as const)(
+  '58: ein offener leerer Chat schickt seine erste Nachricht nach einem neuen App Server (%s)',
+  async (restart, { skip }) => {
+    skip(process.env['MINIMAP_LOCAL_CODEX'] !== '1', 'nur auf Wunsch: MINIMAP_LOCAL_CODEX=1 fehlt')
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
+    const test = await fixture(root, 'workspace')
+    const data = nativeAppData()
+    try {
+      const first = testSessions(data, test.provider, fakeNativeFolders())
+      const opened = await first.open(absolutePath(test.cwd))
+      if ('reason' in opened) throw Error(opened.reason)
+      const { sessionId, threadId } = opened.value.snapshot
+      const item = (sessions: typeof first) => {
+        const found = sessions.find(absolutePath(test.cwd), sessionId)
+        if ('reason' in found) throw Error(found.reason)
+        return found.value
+      }
+      const chat = item(first)
+      const inside = join(test.cwd, 'demo.txt')
+      await writeFile(inside, 'ALT\n')
+      test.model.patch('demo.txt')
+      test[restart]()
+      if (restart === 'stop') await vi.waitFor(() => expect(chat.snapshot.phase).toBe('ended'), { timeout: 15000 })
+      const options = { model: config.model, profile: 'workspace' as const, effort: 'low' }
+      const draft = { commandId: 'eins', sessionId, prompt: 'Prüfe die Beispieldatei.', references: [], options }
+      expect(await chat.start(draft)).toHaveProperty('value')
+      await vi.waitFor(() => expect(chat.snapshot.lastRun?.result.kind).toBe('completed'), { timeout: 45000 })
+      expect(await readFile(inside, 'utf8')).toBe('NEU\n')
+      expect(chat.snapshot.threadId).not.toBe(threadId)
+      // Der neue Thread ist gespeichert und hat jetzt einen Verlauf: Nach einem Neustart geht es mit ihm weiter.
+      const { threadId: replaced } = chat.snapshot
+      expect(await chat.close()).toEqual({ value: true })
+      const again = await item(testSessions(data, test.provider, fakeNativeFolders())).resume()
+      expect(again).toMatchObject({ value: { snapshot: { phase: 'free', threadId: replaced } } })
+    } finally {
+      test.dispose()
+      await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+    }
+  },
+  180000
+)

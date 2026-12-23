@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { createSessionOwnership } from '@src/main/providers'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
@@ -41,12 +41,15 @@ it('führt Text und bestätigtes Ende im selben Eintrag des nativen Registers', 
   provider.dispose()
 })
 
-describe('ein Codex-Chat nach dem Neustart der App (cli-aufrufe/58)', () => {
+describe('ein leerer Codex-Chat vor seiner ersten Nachricht (cli-aufrufe/58)', () => {
   const disposables: { dispose(): void }[] = []
   afterEach(() => disposables.splice(0).forEach((item) => item.dispose()))
 
-  /** Öffnet einen Chat, wahlweise mit einem Turn, und beendet ihn; `reopen` liest ihn mit einer neuen Registry. */
-  async function chat({ turn }: { turn: boolean }) {
+  /**
+   * Öffnet einen Chat, wahlweise mit einem Turn, und beendet ihn, außer mit `stays`; `reopen` liest ihn mit einer neuen
+   * Registry, wie nach einem Neustart der App.
+   */
+  async function chat({ turn, stays = false }: { turn: boolean; stays?: boolean }) {
     const data = nativeAppData()
     const server = setup(false, false, true)
     disposables.push(server.provider)
@@ -77,11 +80,12 @@ describe('ein Codex-Chat nach dem Neustart der App (cli-aufrufe/58)', () => {
       expect(await send(itemOf(first), 'eins')).toHaveProperty('value')
       server.latest().send('turn/completed', { threadId: 'thread', turn: { id: 'turn', status: 'completed' } })
     }
-    expect(await itemOf(first).close()).toEqual({ value: true })
+    const item = itemOf(first)
+    if (!stays) expect(await item.close()).toEqual({ value: true })
     server.runtime.answer = {
       thread: { id: 'neu', modelProvider: 'openai_chatgpt_plan', status: { type: 'idle' }, turns: [] }
     }
-    return { ...server, ownership, sessionId, send, reopen: () => itemOf(registry()) }
+    return { ...server, data, item, ownership, sessionId, send, reopen: () => itemOf(registry()) }
   }
   const alias = (thread: string) => ({ provider: 'codex', instance: 'codex', scope: 'native', account: 'one', thread })
   const calls = (sent: Record<string, unknown>[]) =>
@@ -125,5 +129,82 @@ describe('ein Codex-Chat nach dem Neustart der App (cli-aufrufe/58)', () => {
     expect(await item.resume()).toEqual({ reason: 'wrong-session' })
     expect(calls(latest().sent)).toEqual(['thread/resume'])
     expect(item.snapshot.threadId).toBe('thread')
+  })
+
+  /** Der Chat bekommt vor der nächsten Nachricht einen neuen App Server. */
+  const restarts = {
+    'neues Token': (server: Pick<Awaited<ReturnType<typeof chat>>, 'rotate' | 'latest'>) => server.rotate(),
+    'verlorene Verbindung': (server: Pick<Awaited<ReturnType<typeof chat>>, 'rotate' | 'latest'>) =>
+      server.latest().end()
+  }
+  const turns = (sent: Record<string, unknown>[]) => sent.filter((item) => item['method'] === 'turn/start')
+
+  describe.each(Object.keys(restarts) as (keyof typeof restarts)[])('offen, %s', (kind) => {
+    it('ohne Verlauf: Die erste Nachricht geht genau einmal an den neuen Thread, auch nach einem Neustart', async () => {
+      const server = await chat({ turn: false, stays: true })
+      const { runtime, item, send, latest, allSent, ownership, reopen } = server
+      runtime.noRollout = true
+      restarts[kind](server)
+      await vi.waitFor(async () =>
+        expect(await send(item, 'eins')).toMatchObject({ value: { snapshot: { phase: 'active', threadId: 'neu' } } })
+      )
+      expect(calls(latest().sent)).toEqual(['thread/resume', 'thread/start', 'turn/start'])
+      expect(turns(allSent())).toMatchObject([{ params: { threadId: 'neu' } }])
+      expect(ownership.reserve(open.sessionId, alias('neu'))).toBeUndefined()
+      expect(ownership.reserve(open.sessionId, alias('thread'))).toBeDefined()
+      latest().send('turn/completed', { threadId: 'neu', turn: { id: 'turn', status: 'completed' } })
+      expect(await item.close()).toEqual({ value: true })
+      runtime.noRollout = false
+      expect(await reopen().resume()).toMatchObject({ value: { snapshot: { threadId: 'neu' } } })
+    })
+
+    it('ohne Auftrag bei Minimap, aber mit Verlauf bei Codex: derselbe Thread', async () => {
+      const server = await chat({ turn: false, stays: true })
+      delete server.runtime.answer
+      restarts[kind](server)
+      await vi.waitFor(async () =>
+        expect(await server.send(server.item, 'eins')).toMatchObject({ value: { snapshot: { threadId: 'thread' } } })
+      )
+      expect(calls(server.latest().sent).filter((method) => method === 'thread/start')).toEqual([])
+      expect(turns(server.allSent())).toHaveLength(1)
+    })
+
+    it('mit Verlauf bei Minimap: nie ersetzt, die Nachricht geht nicht hinaus', async () => {
+      const server = await chat({ turn: true, stays: true })
+      server.runtime.noRollout = true
+      restarts[kind](server)
+      expect(await server.send(server.item, 'zwei')).toHaveProperty('reason')
+      expect(calls(server.allSent()).filter((method) => method === 'thread/start')).toHaveLength(1)
+      expect(turns(server.allSent())).toHaveLength(1)
+      expect(server.item.snapshot.threadId).toBe('thread')
+    })
+  })
+
+  it('mit unklarem Ausgang der ersten Nachricht: kein zweiter Versand und kein neuer Thread', async () => {
+    const { runtime, item, send, allSent } = await chat({ turn: false, stays: true })
+    runtime.endsOnTurn = true
+    expect(await send(item, 'eins')).toEqual({ reason: 'unclear' })
+    runtime.endsOnTurn = false
+    runtime.noRollout = true
+    expect(await send(item, 'eins')).toEqual({ reason: 'unclear' })
+    expect(await send(item, 'zwei')).toHaveProperty('reason')
+    await vi.waitFor(async () => expect(await item.resume()).toEqual({ reason: 'failed' }))
+    expect(turns(allSent())).toHaveLength(1)
+    expect(calls(allSent()).filter((method) => method === 'thread/start')).toHaveLength(1)
+    expect(item.snapshot.threadId).toBe('thread')
+  })
+
+  it('lässt sich der neue Thread nicht speichern, geht nichts hinaus; der nächste Versuch gelingt', async () => {
+    const { runtime, item, send, rotate, data, allSent } = await chat({ turn: false, stays: true })
+    runtime.noRollout = true
+    rotate()
+    const update = vi.spyOn(data, 'update').mockImplementationOnce(() => {
+      throw Error('voll')
+    })
+    expect(await send(item, 'eins')).toEqual({ reason: 'storage' })
+    expect(update).toHaveBeenCalledOnce()
+    expect(turns(allSent())).toEqual([])
+    expect(await send(item, 'eins')).toMatchObject({ value: { snapshot: { phase: 'active', threadId: 'neu' } } })
+    expect(turns(allSent())).toHaveLength(1)
   })
 })

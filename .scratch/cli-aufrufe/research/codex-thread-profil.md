@@ -72,10 +72,32 @@ Stand, und die Belegung (`nativeWriter`) folgt ihr. Fehlt eine der beiden Beding
 | Erster Turn mit `workspace` | läuft im selben Prozess, Datei geschrieben (`ALT` → `NEU`) |
 | Schließen, mit `empty` wieder öffnen | derselbe Thread, denn Codex hat jetzt einen Verlauf |
 
+### Neuer App Server im offenen leeren Chat
+
+Stand 2026-12-23, derselbe Aufbau; Test `58: ein offener leerer Chat …` in `local-runtime.test.ts`, über das Register der
+Sessions (`createNativeSessions`), einmal mit neuem Token (`rotate`), einmal mit beendetem App Server (`stop`).
+
+**Gemessen vor der Korrektur:** Die erste Nachricht nach dem neuen Token ergibt `unclear`, nach dem beendeten Prozess
+`connection-lost`. Beim neuen Token blieb die nie gesendete Nachricht im Verlauf bei Minimap stehen. Damit galt der
+Chat nicht mehr als leer, und auch das Wiederöffnen scheiterte mit `failed`.
+
+**Korrektur:** Direkt vor der ersten Nachricht fragt das Gespräch den Anbieter nach dem Thread, an den sie geht
+(`ready` am Port, `native-first-message.ts`). Codex stellt dabei den passenden App Server bereit, versucht zuerst den
+alten Thread und ersetzt ihn unter derselben Bedingung wie oben. Die neue `threadId` ist gespeichert und belegt, bevor
+die Nachricht in den Verlauf kommt und hinausgeht; `start` selbst ersetzt nie. Ging die Verbindung vorher verloren,
+setzt `start` den leeren Chat zuerst fort. Ein vom Nutzer beendeter Chat bleibt beendet.
+
+| Schritt nach der Korrektur | Ergebnis |
+| --- | --- |
+| Neues Token, dann erste Nachricht mit `workspace` | neuer Thread, Datei geschrieben (`ALT` → `NEU`) |
+| App Server beendet, dann erste Nachricht mit `workspace` | neuer Thread, Datei geschrieben |
+| Schließen, neues Register, fortsetzen | derselbe neue Thread |
+
 ## Offen
 
-- Braucht ein offener Chat vor seiner ersten Nachricht einen neuen App Server (etwa nach erneuertem Token), scheitert
-  diese Nachricht weiter und der Chat endet; das Wiederöffnen gelingt dann. Dort ersetzt der Adapter nichts, weil er die
-  neue `threadId` nur beim Öffnen zurückgeben kann. Aus dem Code gelesen, nicht gemessen.
 - Ob `workspace` in der App bei 0.175.0 angeboten wird, hängt an `qualified` in `protocol.ts`; im Test ist es
   angeboten.
+- Wechselt das Token genau zwischen `ready` und dem Versand noch einmal, scheitert die Nachricht wie zuvor; ersetzt
+  wird dann nichts. Aus dem Code gelesen, nicht gemessen.
+- Chats, die an diesem Fehler schon vor der Korrektur hängen blieben, haben bei Minimap einen Verlauf und bleiben darum
+  unberührt.
