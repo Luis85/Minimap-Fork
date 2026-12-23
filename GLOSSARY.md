@@ -297,6 +297,26 @@ Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das wede
 _Avoid_: verwaist, kaputt
 _English_: Stuck
 
+**Zeitgrenze** (Autopilot):
+Wie lange ein Lauf des *Autopilots* auf *läuft* dauern darf, gerechnet ab seinem Start; ab Werk 120 Minuten, je Ordner änderbar, nicht abschaltbar. In der Oberfläche „Zeitgrenze je Lauf“.
+_Avoid_: Timeout, Zeitlimit, Laufzeit (das ist die gemessene Dauer)
+_English_: Time limit
+
+**An Grenze gestoppt**:
+Ergebnis eines Laufs des *Autopilots*, dessen Session der *Wächter* an der *Zeitgrenze* beendet hat; die Art der Grenze steht dahinter („an Grenze gestoppt · Zeit“). Unterhaltung und Worktree bleiben, das Ticket steht unter *Hängengeblieben* und startet nur mit „Erneut starten“.
+_Avoid_: abgebrochen, gescheitert (das ist ein Start)
+_English_: Stopped at limit
+
+**Reservierung** (Ticket):
+Hält ein Ticket nur, solange ein *Autopilot*-Start oder ein Workflow-Auslöser daran beginnt; allein im Speicher des Hauptprozesses, nach dem Start oder einem Neustart weg. Verhindert, dass zwei Wege dasselbe Ticket zugleich starten. Nur in Code und Doku.
+_Avoid_: Sperre, Anspruch (der folgt danach)
+_English_: Reservation
+
+**Anspruch** (Ticket):
+Wer ein Ticket nach dem Start hält: eine verknüpfte Session, die nicht sicher beendet ist, oder ein Workflow-Lauf mit offener Arbeit im Laufjournal. Er steht in gespeicherten Daten und übersteht einen Neustart. Hat ein anderer Rechner das Ticket, siehe *Auf anderem Rechner*.
+_Avoid_: Reservierung (die gilt nur während des Starts), Sperre
+_English_: Claim
+
 **Priorität** (Feature Backlog):
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
