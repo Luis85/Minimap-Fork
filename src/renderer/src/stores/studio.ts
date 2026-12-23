@@ -287,12 +287,17 @@ export const useStudioStore = defineStore('studio', () => {
     useNewSessionStore().openDialog({ ...clickdummyPreset(), prototype: id, createPrototype: true })
   }
 
-  /** Name und Prompt der Vorlage „Clickdummy“ am Einstieg `prototype`: die Datei-Vorlage mit dieser ID, sonst die eingebaute. */
+  /**
+   * Name und Prompt der Vorlage „Clickdummy“ am Einstieg `prototype`: die Datei-Vorlage mit dieser ID, sonst die
+   * eingebaute; ihre Bausteine eingesetzt (cli-aufrufe/23).
+   */
   function clickdummyPreset(): { name: string; prompt: string } {
-    const own = useWorkflowTemplatesStore()
-      .templatesOf('prototype')
-      .find(({ id }) => id === CLICKDUMMY_TEMPLATE_ID)
-    return { name: m().studio.start.createName, prompt: own?.prompt ?? clickdummyPrompt(currentLanguage()) }
+    const templates = useWorkflowTemplatesStore()
+    const own = templates.templatesOf('prototype').find(({ id }) => id === CLICKDUMMY_TEMPLATE_ID)
+    return {
+      name: m().studio.start.createName,
+      prompt: templates.fillBlocksOf(own?.prompt ?? clickdummyPrompt(currentLanguage()))
+    }
   }
 
   /** „Neue Session …“ mit vorbelegtem Startauftrag; nach dem Start ist sie dem Prototyp zugeordnet. */

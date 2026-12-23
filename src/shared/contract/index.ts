@@ -28,6 +28,9 @@ import { native } from './native'
 import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
+import { prompts } from './prompts'
+import { cliCalls } from './cli-calls'
+import { templateVariables } from './template-variables'
 import { providers } from './providers'
 import { outsideImport } from './outside-import'
 import { recent } from './recent'
@@ -72,6 +75,9 @@ const coreContract = {
   shell,
   explorer,
   preview,
+  prompts,
+  cliCalls,
+  templateVariables,
   search,
   workflowAssistant,
   clipboard,

@@ -59,8 +59,7 @@ const {
   environmentName,
   ready,
   optionSummary,
-  pickedMode,
-  pickedGeminiMode,
+  pickedProfile,
   selectedProviderBlocked,
   bypass,
   reset,
@@ -94,15 +93,13 @@ const designSystem = useDesignSystemRequest(props.preset?.designSystem, input)
 /** Unter dem Titel: was die Session mit dem Ticket tut, sonst woraus das neue Designsystem entsteht. */
 const subtitle = computed(() => ticketSubtitle(ticket) ?? designSystem?.subtitle.value)
 /** Die Beschriftung des Auftrags: beim neuen Designsystem Pflicht, von Hand geändert „angepasst“; sonst „optional“. */
-const promptCaption = computed(() => {
-  if (!designSystem) return { text: t.value.sessionDialogs.newSession.prompt, optional: true }
-  const words = designSystem.words.value
-  return { text: words.request, edited: designSystem.edited.value ? words.requestEdited : undefined }
-})
+const promptCaption = computed(
+  () => designSystem?.caption.value ?? { text: t.value.sessionDialogs.newSession.prompt, optional: true }
+)
 const pending = ref(false)
-const preparing = computed(() => pending.value || securing.value)
 const requirement = props.preset?.agent
 const rows = props.preset ? 9 : 4
+const preparing = computed(() => pending.value || securing.value)
 const locked = computed(() => !!agent.value?.locked || directPending.value || preparing.value)
 const busy = computed(() => !loaded.value || locked.value)
 const {
@@ -118,6 +115,9 @@ const {
   directPending,
   directFailed,
   submit,
+  fullPending,
+  confirmFull,
+  cancelFull,
   keydown
 } = useNewSessionStart(
   {
@@ -252,12 +252,10 @@ function openProviderSettings() {
           v-show="optionsOpen"
           v-model:model="input.model"
           v-model:effort="input.effort"
-          v-model:permission-mode="input.permissionMode"
-          v-model:mode="input.mode"
+          v-model:profile="input.profile"
           :provider-id="input.providerId"
           :options="options"
-          :picked-mode="pickedMode"
-          :picked-gemini-mode="pickedGeminiMode"
+          :picked-profile="pickedProfile"
           :bypass="bypass"
         />
         <NewSessionWorkContexts v-model="input.workContexts" :provider-id="input.providerId" :disabled="locked" />
@@ -305,6 +303,9 @@ function openProviderSettings() {
       :start-hint="startHint"
       :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
+      :full-pending="fullPending"
+      @confirm-full="confirmFull"
+      @cancel-full="cancelFull"
       @reset="reset"
       @cancel="$emit('cancel')"
       @submit="submit"

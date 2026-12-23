@@ -8,6 +8,8 @@
 import { randomUUID } from 'node:crypto'
 import { toolReasonMessage, toolResultText } from '../../../shared/local-agent/tools'
 import type { AbsolutePath } from '../../../shared/brands'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
+import type { PromptTextId } from '../../../shared/prompts/texts/ids'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
@@ -52,6 +54,8 @@ interface RunSetup {
   think: boolean
   contextLength: number
   system: string
+  /** Die Prompttexte des Laufs (cli-aufrufe/42): die Sätze der Werkzeugergebnisse in der Sprache der App. */
+  text: PromptTextOf
   cwd: AbsolutePath
   context: OllamaContext
   save(): Promise<boolean>
@@ -60,14 +64,6 @@ interface RunSetup {
   ask(request: Request): Promise<'approve' | 'deny'>
   signal: AbortSignal
 }
-
-const DECLINED = 'The user declined this change. Do not retry it unless asked.'
-const NOT_RUN = 'Not run: the step limit of this run was reached.'
-const INTERRUPTED = 'Not run: the user interrupted the run.'
-const BROKEN_OFF = 'Not run: the reply broke off before the run could call this tool.'
-const CONTEXT_FULL = 'Not run: the context is full.'
-const APPROVAL_INTERRUPTED = 'Not applied: the user interrupted the run before deciding. Ask before retrying it.'
-const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
 const failures: Partial<Record<OllamaReason, NativeReason>> = {
@@ -151,31 +147,32 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
   setup.emit({ kind: 'tool', tool: running })
   // Ein Aufruf eines nicht angebotenen Werkzeugs (etwa Schreiben im Profil „nur lesen“) läuft nie.
   if (!offered.has(call.name)) {
-    const text = toolReasonMessage('unknown-tool')
+    const text = toolReasonMessage('unknown-tool', setup.text)
     setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', text) })
     return text
   }
   // Ohne Abbruch: Ein begonnenes Werkzeug endet noch (G16).
-  const step = await registry.call(call.name, call.arguments, { folder: setup.cwd, callId: call.id })
+  const step = await registry.call(call.name, call.arguments, { folder: setup.cwd, callId: call.id, text: setup.text })
   if (step.kind === 'result') {
-    const text = toolResultText(step.result)
+    const text = toolResultText(step.result, setup.text)
     setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
     return text
   }
   const request = approvalRequest(call, step.preview, randomUUID(), step.serverEntry)
   if (!request || setup.readOnly) {
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', NOT_APPROVABLE) })
-    return NOT_APPROVABLE
+    const text = setup.text('ollama.result.not-approvable')
+    setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', text) })
+    return text
   }
   setup.emit({ kind: 'requested', request })
   if ((await setup.ask(request)) === 'deny') {
     // Beim Unterbrechen gilt die Freigabe als abgelehnt (G16), das Modell erfährt aber die Unterbrechung.
-    const text = setup.signal.aborted ? APPROVAL_INTERRUPTED : DECLINED
+    const text = setup.text(setup.signal.aborted ? 'ollama.result.approval-interrupted' : 'ollama.result.declined')
     setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', text) })
     return text
   }
   const result = await step.apply()
-  const text = toolResultText(result)
+  const text = toolResultText(result, setup.text)
   setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(result), text, step.preview) })
   return text
 }
@@ -197,10 +194,10 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
   let skipped = false
   for (const call of calls) {
     let content: string
-    if (setup.signal.aborted) content = INTERRUPTED
+    if (setup.signal.aborted) content = setup.text('ollama.result.interrupted')
     else if (progress.steps >= STEP_LIMIT || !setup.registry) {
       skipped = true
-      content = NOT_RUN
+      content = setup.text('ollama.result.step-limit')
     } else {
       progress.steps++
       content = await callTool(setup, setup.registry, progress.offered, call)
@@ -237,7 +234,8 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boo
  * Brach die Antwort ab oder füllte sie den Kontext, nachdem schon Werkzeugaufrufe kamen, bekommt jeder eine Antwort
  * „nicht ausgeführt“: Sonst schickte die nächste Nachricht Aufrufe ohne Ergebnis.
  */
-function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], content: string) {
+function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], said: PromptTextId) {
+  const content = setup.text(said)
   for (const call of calls)
     setup.context.messages.push({ role: 'tool', content, toolCallId: call.id, toolName: call.name })
 }
@@ -250,7 +248,7 @@ function brokenOff(
   calls: readonly OllamaToolCall[]
 ): RunEnd {
   const canceled = reason === 'canceled'
-  unanswered(setup, calls, canceled ? INTERRUPTED : BROKEN_OFF)
+  unanswered(setup, calls, canceled ? 'ollama.result.interrupted' : 'ollama.result.broken-off')
   return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reason, setup, progress) }
 }
 
@@ -262,7 +260,7 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
   if (account(setup, progress, reply.value)) {
-    unanswered(setup, calls, CONTEXT_FULL)
+    unanswered(setup, calls, 'ollama.result.context-full')
     return { kind: 'failed', reason: 'context-full' }
   }
   if (!calls.length) return { kind: 'completed' }

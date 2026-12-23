@@ -22,9 +22,6 @@ import {
   type OperationEffect
 } from './define-operation'
 
-/** Der Name des Servers in `serverInfo` und sein Stand. */
-export const AGENT_API_SERVER = { name: 'minimap', version: AGENT_API_VERSION } as const
-
 /** Der Werkzeugname einer Kennung: `view.show` → `view_show`. */
 export const toolNameOf = (id: string): string => id.replace('.', '_')
 

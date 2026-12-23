@@ -29,6 +29,7 @@ export function setup(
   provider: NativeAgentProvider = fakeNativeProvider(mode),
   remote?: import('@src/main/ports/remote-control').RemoteControl,
   glance?: Parameters<typeof routeNative>[9],
+  promptText?: Parameters<typeof routeNative>[10],
   folderFacts?: import('@src/main/ports/native-folder-facts').FolderFactsReader
 ) {
   const a = page(1),
@@ -86,7 +87,8 @@ export function setup(
       undefined,
       undefined,
       { ...sources, host: remote },
-      glance
+      glance,
+      promptText
     )
   )
   async function open() {
@@ -108,6 +110,7 @@ export function setup(
 export function setupWithFacts(reads: import('@src/main/ports/native-folder-facts').FolderFactsReader) {
   return setup(
     'complete',
+    undefined,
     undefined,
     undefined,
     undefined,

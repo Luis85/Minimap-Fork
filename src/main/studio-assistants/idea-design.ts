@@ -6,14 +6,17 @@
  * Gelesen wird das Designsystem im Studio (`ideaDesignSystem`).
  */
 import type { IdeaDesignSystem } from '../../shared/studio/idea-design'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { placeTokenBlock, tokenBlock } from '../../shared/studio/token-block'
 
-/** Die Zeilen des Prompts zum Designsystem, vor der letzten JSON-Zeile; ohne Designsystem die Absage an jeden Block. */
-export function designSystemLines(system: IdeaDesignSystem | undefined): string[] {
-  if (!system) return ['Do not include a style element with a data-design-system attribute.']
+/**
+ * Die Zeilen des Prompts zum Designsystem, vor der letzten JSON-Zeile; ohne Designsystem die Absage an jeden Block.
+ * Wortlaut aus dem Katalog der Prompttexte (`studio.design-system`, `studio.no-design-system`).
+ */
+export function designSystemLines(system: IdeaDesignSystem | undefined, texts: PromptTextOf): string[] {
+  if (!system) return [texts('studio.no-design-system')]
   return [
-    'Follow the design system in the JSON line below: its DESIGN.md is binding for colours, type, spacing, radii, components and guidance. Use only its --ds-* CSS custom properties for these values, no other colour or size literals for them.',
-    'Include its tokenBlock exactly once in the head, unchanged; Minimap replaces its content. Add no other style element with a data-design-system attribute. The 40000-byte limit does not count this block.',
+    texts('studio.design-system'),
     JSON.stringify({ designSystem: system.design, tokenBlock: tokenBlock(system.id, system.css) })
   ]
 }

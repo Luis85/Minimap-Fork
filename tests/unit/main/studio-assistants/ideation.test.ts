@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { TurnInput, TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { generateIdea, researchIdea } from '@src/main/studio-assistants'
@@ -14,6 +15,7 @@ function setup(body = html, event?: TurnEvent) {
   const authStatus = vi.fn(async (): Promise<'signed-in' | 'signed-out'> => 'signed-in')
   const ports = {
     lease: async <T>(_: string, run: () => Promise<T>) => run(),
+    promptText: catalogueTexts('en'),
     provider: {
       id: 'test',
       authStatus,
@@ -105,7 +107,7 @@ describe('Ideen im Studio', () => {
   })
   it('übergibt keine vom Anbieter abgeschnittene Vorversion', async () => {
     const { ports, started } = setup()
-    expect(await generateIdea(ports, env, request, '"'.repeat(39000), signal)).toEqual({ reason: 'invalid' })
+    expect(await generateIdea(ports, env, request, '"'.repeat(39000), signal)).toEqual({ reason: 'too-large' })
     expect(started).not.toHaveBeenCalled()
   })
   it('führt das Skript beim Prüfen nicht aus', async () => {

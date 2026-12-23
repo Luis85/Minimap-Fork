@@ -6,7 +6,6 @@ import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppFiles, SystemHost } from '../host'
-import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
 import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
@@ -58,6 +57,10 @@ import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
+import type { Prompts } from '../prompts'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
+import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
@@ -70,8 +73,12 @@ interface ClaudeTurnParts {
    */
   sessionTokens?: SessionVariables | undefined
   agentApi?: SessionAgentApi | undefined
-  /** Die Einstellung `claudeSafeMode`, je Turn gelesen. */
+  /** `safe-mode` aus `cli-calls.json` (cli-aufrufe/08), je Turn gelesen. */
   safeMode?: (() => boolean) | undefined
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`. */
+  promptText?: PromptTextOf | undefined
+  /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
+  stored?: StoredOverrides | undefined
 }
 
 export interface AppParts {
@@ -87,8 +94,15 @@ export interface AppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  resolveCodex?: ResolveExecutable
-  directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
+  agentPrograms: AgentPrograms
+  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  directTerminal?: (
+    settings: () => { enabled: boolean },
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
+  ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
   /**
@@ -97,8 +111,14 @@ export interface AppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
+  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
+  claudeCalls: CliCalls
   github: GitHubClient
-  accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
+  accountQuotas?: (
+    locate: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+    stored?: StoredOverrides
+  ) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -146,7 +166,11 @@ export interface AppParts {
       appFiles: AppFiles,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor
+      agentApi?: SessionServerFor,
+      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+      locate?: LocateProgram,
+      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
+      stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
     /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
@@ -192,14 +216,21 @@ export interface AppParts {
    * etwa für die Kontextdateien von Ollama (ollama-integration/06). `settings`: die Einstellungen, erst beim Aufruf
    * gefragt, etwa für Port und `num_ctx` je Modell von Ollama (ollama-integration/09); fehlt, gelten die Vorgaben.
    * `localTools`: Minimaps eigene Werkzeuge (Erweiterungen, Studio) für die Schleife von Ollama, erst bei einem
-   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10).
+   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10). `prompts`: die Prompttexte in der
+   * Sprache der App für die Agenten-Turns (cli-aufrufe/17) und den Systemprompt von Ollama (cli-aufrufe/21), erst beim
+   * Turn gefragt; fehlt, gelten die englischen Vorgaben.
    */
   logged(
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
-    localTools?: () => LocalToolSources
+    localTools?: () => LocalToolSources,
+    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
+    locate?: LocateProgram,
+    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
+    stored?: StoredOverrides
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
@@ -222,4 +253,6 @@ interface LoggedParts extends SystemHost {
   ollama?: OllamaProbe
   /** Gespräche und MCP-Server der Schleife von Ollama (ollama-integration/11); ihr Abbau mit der App beendet sie. */
   localServers?: Disposable
+  /** Die Prompttexte in der Sprache der App mit Bausteinen (cli-aufrufe/42), für Teile, die erst danach entstehen. */
+  promptText?: PromptTextOf | undefined
 }

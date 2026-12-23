@@ -27,6 +27,7 @@ import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
@@ -37,6 +38,8 @@ interface NativeExtras {
   readInventory?: InventoryReader | undefined
   readFolderFacts?: FolderFactsReader | undefined
   sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
+  /** Die Texte des Katalogs für die unabhängige Prüfung (cli-aufrufe/16). */
+  promptText?: PromptTextOf | undefined
 }
 
 export function createNativeSessions(
@@ -47,7 +50,7 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions, promptText }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
@@ -371,7 +374,12 @@ export function createNativeSessions(
   return {
     name: 'native.stop',
     observe: observers.observe,
-    review: independentReview(providerFor, files, (root, use, cwd) => !disposed && !!allows?.(root, use, cwd)),
+    review: independentReview(
+      providerFor,
+      files,
+      (root, use, cwd) => !disposed && !!allows?.(root, use, cwd),
+      promptText
+    ),
     shutdown,
     stop,
     runningCount,

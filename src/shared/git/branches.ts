@@ -142,3 +142,12 @@ export function remoteBranchesOf(
   }
   return { remote, defaultRemote }
 }
+
+/**
+ * Der Hauptzweig eines Repositorys für `{{base}}` außerhalb eines Worktrees
+ * (cli-aufrufe/36): der Standard-Branch von `origin`, sonst `main`, sonst
+ * `master` unter den lokalen Branches; ohne sie leer.
+ */
+export function mainBranchOf(defaultRemote: string | null | undefined, local: readonly string[]): string {
+  return defaultRemote || ['main', 'master'].find((name) => local.includes(name)) || ''
+}

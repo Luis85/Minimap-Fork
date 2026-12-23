@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
-import { executableFile, globalPreferences, preferences } from '../../../shared/provider-settings'
+import { globalPreferences, preferences } from '../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { asObject } from '../../../shared/util/as-object'
 import type { ProviderProfile } from '../../ports/provider-profile'
@@ -67,7 +67,8 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
         ...settings,
         folder: raw['folder:' + root] ?? null,
         last: settings.remember ? (raw['last:' + root] ?? null) : null,
-        file: raw['file'] ?? null,
+        // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07); `createProviderPreferences` setzt es.
+        file: null,
         policy: rules[root] ?? null
       })
       return parsed.success ? parsed.output : undefined
@@ -83,13 +84,6 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       // Zwei getrennte Dateien. Ein Fehler im zweiten Schritt bleibt sichtbar und der alte Ordnerzugriff gilt weiter.
       return patch(policy, { [root]: rule ?? undefined })
     },
-    remember: (root, target) => patch(file, { ['last:' + root]: target }),
-    executable() {
-      const raw = read(file)
-      if (!raw) return undefined
-      const parsed = v.safeParse(v.optional(executableFile), raw['file'])
-      return parsed.success ? (parsed.output ?? null) : undefined
-    },
-    setExecutable: (value) => patch(file, { file: value })
+    remember: (root, target) => patch(file, { ['last:' + root]: target })
   }
 }

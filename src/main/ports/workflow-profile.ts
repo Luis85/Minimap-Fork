@@ -5,6 +5,7 @@ import { usageSchema } from '../../shared/workflows/effects'
 import { triggerSchema } from '../../shared/workflows/triggers'
 import { workflowRunSchema } from '../../shared/workflows/journal'
 import type { AtomicStore } from './atomic-store'
+import { renameStored } from '../../shared/util/rename-stored'
 
 const text = v.pipe(v.string(), v.nonEmpty())
 const grant = v.strictObject({
@@ -63,9 +64,12 @@ export const checkout = v.object({ path: pathSchema, branch: v.pipe(v.string(), 
 export type Checkout = v.InferOutput<typeof checkout>
 export const workspaceSlots = v.optional(v.object({ slots: v.record(v.string(), v.nullable(checkout)) }), { slots: {} })
 
-export const journal = v.strictObject({
-  runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema }))
-})
+/** Freigaben von vor cli-aufrufe/28 nennen die Stufe `workspace` noch `edit` (Q10); sie bleiben lesbar. */
+export const journal = v.pipe(
+  v.unknown(),
+  v.transform((value) => renameStored(value, 'level', 'edit', 'workspace')),
+  v.strictObject({ runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema })) })
+)
 
 export interface WorkflowProfile {
   runs: AtomicStore<v.InferOutput<typeof journal>>

@@ -474,7 +474,7 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Die Übergabe gilt erst mit der ID der gestarteten Session, auch nach einer Rückfrage. */
   function startHandoff(prompt: string, started: () => void): boolean {
     if (dialogs.busy() || dialogs.question || isStarting() || !startup.requireClaude()) return false
-    const request: LaunchRequest = { folder: '', name: '', permissionMode: 'manual', remember: false, prompt }
+    const request: LaunchRequest = { folder: '', name: '', profile: 'approval', remember: false, prompt }
     void startNewSessionNow(request, undefined, {
       onStarted(id) {
         showStartedSession(id, {})

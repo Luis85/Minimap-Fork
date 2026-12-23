@@ -14,11 +14,17 @@ import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nativeClaudeOn } from './agent-api-host-parts'
+import { programFile } from './call-host-parts'
+import type { ReadBranches } from '../cli-calls'
 import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
 
-export function nativeHostParts(platform: HostPlatform, github: GitHubClient): AppParts['native'] {
+export function nativeHostParts(
+  platform: HostPlatform,
+  github: GitHubClient,
+  branches: ReadBranches
+): AppParts['native'] {
   return {
     remote: remoteHost,
     inventory: nativeInventory(platform, environmentFiles),
@@ -26,8 +32,15 @@ export function nativeHostParts(platform: HostPlatform, github: GitHubClient): A
     extensions: nativeExtensions(platform, environmentFiles),
     index: nativeIndex(platform, github),
     owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-    codex: (appFiles, owners, environment, agentApi) =>
-      codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
-    claude: nativeClaudeOn(platform, environmentFiles)
+    codex: (appFiles, owners, environment, agentApi, locate, stored) =>
+      codexProvider(
+        { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
+        programFile(locate, 'codex'),
+        owners,
+        environment,
+        agentApi,
+        stored
+      ),
+    claude: nativeClaudeOn(platform, environmentFiles, branches)
   }
 }
