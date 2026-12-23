@@ -1,6 +1,8 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { Probes } from './access'
 import { CLAUDE_SAFE_MODE } from '../../../shared/cli-calls/claude'
+import { untilAborted } from '../../../shared/util/until-aborted'
+import type { ProgramVersion } from '../../ports/agent-cli'
 import { requiredFlags } from '../../../shared/cli-calls/compose'
 
 /** Die erste Version, mit der Freigaben geprüft wurden; neuere 2.x mit denselben Optionen gelten mit (kompatibilitaet.md). */
@@ -76,13 +78,16 @@ export async function probeClaude(
   try {
     if (signal.aborted || !(await available())) return blocked('permission-required')
     // Beides aus der Programmsuche (cli-aufrufe/49): Bei unverändertem Programm startet dafür kein Prozess.
-    const found = await print.programs.version('claude')
-    if (signal.aborted) return blocked('canceled')
+    // Die Probe gehört allen Wartenden; ein Abbruch beendet nur das eigene Warten (cli-aufrufe/52).
+    const asked = print.programs.version('claude').catch(() => ({ reason: 'unanswered' }) as const)
+    const found = await untilAborted<ProgramVersion | undefined>(asked, signal, undefined)
+    if (!found) return blocked('canceled')
     if ('reason' in found) return blocked(VERSION_REASONS[found.reason], found.version)
     const { version } = found
     const [major, minor, patch] = version.split('.').map(Number)
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
-    const help = await print.programs.help(sealed ? 'claude.sealed-review' : 'claude.chat')
+    const path = sealed ? 'claude.sealed-review' : 'claude.chat'
+    const help = await untilAborted(print.programs.help(path), signal, undefined)
     if (signal.aborted) return blocked('canceled')
     if (help === undefined) return blocked('unavailable', version)
     if (!qualifiedFlags(help, sealed, safeMode, print)) return blocked('incompatible', version)
