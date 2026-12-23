@@ -27,6 +27,13 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'zurückgeben',
     why: 'Festes Schlüsselwort für das maschinenlesbare Urteil im Ticket (Q14)'
   },
+  { file: '**/plan-trace.ts', text: 'kann', why: 'Rang einer Anforderung, Schlüsselwort im Plan (projektkarte/09)' },
+  { file: '**/plan-trace.ts', text: 'erfüllt', why: 'Urteil eines Gates, Schlüsselwort im Plan (projektkarte/09)' },
+  {
+    file: '**/plan-trace.ts',
+    text: 'übersprungen',
+    why: 'Urteil eines Gates, Schlüsselwort im Plan (projektkarte/09)'
+  },
   { file: '**/check-plan.ts', text: 'Prüfung:', why: 'Kennzeichen des Prüfplans in einer Ticketdatei' },
   { file: '**/ticket-body.ts', text: 'Prüfung:', why: 'Kennzeichen im Markdown des Tickets, kein Oberflächentext' },
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
