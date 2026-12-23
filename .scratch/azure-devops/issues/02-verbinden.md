@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Ordner mit einem Azure-DevOps-Projekt verbinden
 
 **What to build:** Die abschaltbare Kern-Erweiterung verbindet einen Ordner mit einem Projekt, prüft den Zugang über az und trennt ihn wieder.
@@ -38,3 +42,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
   - Prüfung: review · Abgleich je Zustand · manual
 
 ## Comments
+
+2026-12-23 · Gebaut in `0f80643e0` bis `b74948dca`, Prüfung am Ende des Laufs. Lokal: Typen und `quality:change` grün, Probe „Entfernen“ grün. Der einzige volle `check:fast` war rot (69 Tests, Rechner unter Volllast); Ursachen behoben oder einzeln nachgeprüft, `plugin-area.test.ts` scheitert lokal an der Hook-Grenze von 10 s. Offen: Lauf auf macOS und Linux, Fehlertexte von az am echten Dienst.
