@@ -5,6 +5,7 @@
  * gilt am neuen Ort nicht mehr. Lässt sich das Ganze nicht lesen, gilt nichts als gemerkt.
  */
 import { asObject } from '../../shared/util/as-object'
+import { createSerially } from '../../shared/util/serially'
 
 /** Die Daten der Erweiterung (`api.data`): ein JSON-Objekt, das jedes Speichern ganz ersetzt. */
 export interface ExtensionData {
@@ -19,7 +20,8 @@ export type FolderRecords = ReturnType<typeof createFolderRecords>
 
 export function createFolderRecords(data: ExtensionData) {
   /** Eine Änderung nach der anderen: Jede liest und ersetzt das ganze Objekt. */
-  let last: Promise<unknown> = Promise.resolve()
+  const serially = createSerially()
+  const inTurn = <T>(run: () => Promise<T>): Promise<T> => serially('data', run)
 
   async function read(): Promise<Readonly<Record<string, unknown>> | undefined> {
     const loaded = await data.loadData().catch(() => ({ reason: 'failed' }) as const)
@@ -46,15 +48,9 @@ export function createFolderRecords(data: ExtensionData) {
   }
 
   return {
-    async of(key: FolderKey, root: string): Promise<unknown> {
-      await last
-      return entryOf(await read(), root)[key]
-    },
+    of: (key: FolderKey, root: string): Promise<unknown> => inTurn(async () => entryOf(await read(), root)[key]),
     /** `undefined` vergisst. `false`: nicht gespeichert. */
-    set(key: FolderKey, root: string, value: unknown): Promise<boolean> {
-      const saved = last.then(() => change(key, root, value)).catch(() => false)
-      last = saved
-      return saved
-    }
+    set: (key: FolderKey, root: string, value: unknown): Promise<boolean> =>
+      inTurn(() => change(key, root, value)).catch(() => false)
   }
 }
