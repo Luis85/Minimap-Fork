@@ -83,6 +83,12 @@ export const sessionMenuCommands = {
     keys: 'Enter',
     visible: (s) => inTree(s) || s.openable
   },
+  // Ein fester Tab; steht sie schon in einem, kommt dieser nach vorn (app-rahmen/92, Entscheidung 5).
+  'session-new-tab': {
+    title: (m) => m.tabs.openInNewTab,
+    visible: (s) => inTree(s) || s.openable,
+    enabled: (s) => s.openable
+  },
   'session-beside': { title: (m) => m.sidebar.menu.beside, visible: inTree, enabled: (s) => s.canOpenBeside },
   'session-right-sidebar': { title: (m) => m.sidebar.toRightSidebar, visible: (s) => !!s.canMoveToSidebar },
   'session-rename': {
@@ -290,6 +296,8 @@ export const shellMenuCommands = {
     title: (m, s) => (s.restartBlocked ? m.environment.terminal.reconnect : m.environment.shellClose.reopen),
     visible: (s) => s.ended
   },
+  // Wie bei einer Session (app-rahmen/92): ein fester Tab mit dem Terminal.
+  'shell-new-tab': { title: (m) => m.tabs.openInNewTab },
   'shell-rename': { title: (m) => m.environment.shell.rename },
   'shell-right-sidebar': { title: (m) => m.sidebar.toRightSidebar, visible: (s) => !!s.canMoveToSidebar },
   'shell-close': { title: (m) => m.environment.shellClose.close, enabled: (s) => !s.locked }

@@ -166,6 +166,19 @@ describe('Rückfrage beim Schließen', () => {
     expect(mayCloseShells).not.toHaveBeenCalled()
   })
 
+  it('„Fenster schließen“ und Mod+W am letzten Tab gehen den Weg des ✕ (app-rahmen/98)', async () => {
+    leave.askToLeave.mockResolvedValue(false)
+    const window = openWindow(environment)
+    const event = closeEvent()
+    window.close.mockImplementationOnce(() => void window.emit('close', event))
+    windows.closeWindow({ pageId: window.webContents.id })
+    expect(window.close).toHaveBeenCalledOnce()
+    expect(event.preventDefault).toHaveBeenCalled()
+    await vi.waitFor(() => expect(leave.askToLeave).toHaveBeenCalledOnce())
+    windows.closeWindow({ pageId: 999 })
+    expect(window.close).toHaveBeenCalledOnce()
+  })
+
   it('`closePage` stellt dieselbe Frage wie das Schließen des Fensters', async () => {
     leave.askToLeave.mockResolvedValue(true)
     mayCloseShells.mockResolvedValue(false)

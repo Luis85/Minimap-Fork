@@ -72,6 +72,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
+    closeWindow: vi.fn(),
     registry: {
       pages: () => started.pages,
       focusedPage: () => null,

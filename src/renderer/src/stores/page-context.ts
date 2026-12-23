@@ -92,7 +92,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
   const epicOf = (epic: string | undefined) => (epic ? { epic: viewTitle(epic) } : {})
 
   /** Eine Seite ohne Feld: Board, Features, Review, Worktree oder eine einfache Seite. */
-  function placeSubject(current: Exclude<View, { kind: 'open' | 'detail' | 'grid' }>): ViewSubject {
+  function placeSubject(current: Exclude<View, { kind: 'open' | 'grid' }>): ViewSubject {
     if (current.kind === 'board') return boardSubject(current.feature)
     if (current.kind === 'features') return { kind: 'features', ...epicOf(current.epic) }
     if (current.kind === 'review' || current.kind === 'worktree')
@@ -101,7 +101,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
   }
 
   function viewSubject(current: View): ViewSubject {
-    if (current.kind === 'open' || current.kind === 'detail') return contentSubject(view.contentOf(view.activePane))
+    if (current.kind === 'open') return contentSubject(view.contentOf(view.activePane))
     if (current.kind === 'grid') return contentSubject(undefined)
     return placeSubject(current)
   }
@@ -123,7 +123,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
 
   const context = computed<PageContext>(() => {
     const current = view.view
-    const content = current.kind === 'open' || current.kind === 'detail' ? view.contentOf(view.activePane) : undefined
+    const content = current.kind === 'open' ? view.contentOf(view.activePane) : undefined
     return pageContext(viewSubject(current), { panes: panes.value, file: referenceOf(content) })
   })
 

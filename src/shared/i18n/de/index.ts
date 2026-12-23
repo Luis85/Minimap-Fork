@@ -53,6 +53,7 @@ import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
+import { tabs } from './tabs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
@@ -121,6 +122,7 @@ const coreDe = {
   clientTokens,
   agentCli,
   costs,
+  tabs,
   costPrices,
   autopilot,
   ...workContextsDe,

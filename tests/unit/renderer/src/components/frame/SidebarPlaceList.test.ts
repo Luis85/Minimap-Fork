@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import SidebarPlaceList from '@src/renderer/src/components/frame/SidebarPlaceList.vue'
 
@@ -8,11 +8,12 @@ afterEach(() => {
   mounted = undefined
 })
 
-function list() {
+function list(openInNewTab?: (key: string) => void) {
   const { wrapper } = mountWithApp(SidebarPlaceList, {
     props: {
+      openInNewTab,
       rows: [
-        { key: 'workspace:current', title: 'Aktuelle Anordnung' },
+        { key: 'tab:1', title: 'Workspace' },
         { key: 'workspace:v1', title: 'Umsetzung' }
       ],
       label: 'Workspaces',
@@ -50,8 +51,8 @@ describe('SidebarPlaceList: Kontextmenü an einer Zeile', () => {
     press(row, { key: 'F10', shiftKey: true, altKey: true })
     press(row, { key: 'F10' })
     expect(wrapper.emitted('menu')).toEqual([
-      ['workspace:current', row],
-      ['workspace:current', row]
+      ['tab:1', row],
+      ['tab:1', row]
     ])
   })
 
@@ -59,7 +60,25 @@ describe('SidebarPlaceList: Kontextmenü an einer Zeile', () => {
     const { wrapper, rows } = list()
     press(rows[1]!.element, { key: 'Enter' })
     await rows[0]!.trigger('click')
-    expect(wrapper.emitted('open')).toEqual([['workspace:v1'], ['workspace:current']])
+    expect(wrapper.emitted('open')).toEqual([['workspace:v1'], ['tab:1']])
     expect(wrapper.emitted('menu')).toBeUndefined()
+  })
+})
+
+describe('SidebarPlaceList: in neuem Tab öffnen (app-rahmen/92)', () => {
+  it('Mod+Klick und Mittelklick geben die Zeile an `openInNewTab`, ohne `open`', async () => {
+    const opened = vi.fn()
+    const { wrapper, rows } = list(opened)
+    await rows[0]!.trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await rows[1]!.trigger('auxclick', { button: 1 })
+    expect(opened.mock.calls).toEqual([['tab:1'], ['workspace:v1']])
+    expect(wrapper.emitted('open')).toBeUndefined()
+  })
+
+  it('ohne `openInNewTab` öffnet Mod+Klick wie ein Klick, und der Mittelklick tut nichts', async () => {
+    const { wrapper, rows } = list()
+    await rows[0]!.trigger('click', { button: 0, ctrlKey: true, metaKey: true })
+    await rows[1]!.trigger('auxclick', { button: 1 })
+    expect(wrapper.emitted('open')).toEqual([['tab:1']])
   })
 })

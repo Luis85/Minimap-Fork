@@ -72,7 +72,8 @@ const feed = usePreviewFeed(
     isMarkdown: isMarkdownName(name),
     area: () => content.value?.area,
     focused: () => document.activeElement,
-    canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value)
+    canSave: () => !conflict.value?.open && savesOnRequest(props.active, editable.value),
+    held: () => mainView.paneOfFile(props.path) !== undefined
   },
   {
     edits: useEditingStore(),
@@ -82,7 +83,7 @@ const feed = usePreviewFeed(
     clearFailure: () => (openFailure.value = '')
   }
 )
-const { preview, firstVersion, session, diskHash, reload } = feed
+const { preview, firstVersion, session, diskHash, settled, reload } = feed
 const { model } = session
 const views = useFileViews({
   name,
@@ -124,7 +125,7 @@ const onEscape = {
   exitFocus: () => useDocumentFocusStore().exit(),
   restore: () => mainView.restore()
 }
-const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview) : undefined
+const backup = isMarkdown ? useMarkdownDraft(props.path, session, preview, settled) : undefined
 useWindowKey((event) => leaveOnEscape(event, props.active, onEscape))
 onMounted(feed.start)
 onBeforeUnmount(feed.stop)
