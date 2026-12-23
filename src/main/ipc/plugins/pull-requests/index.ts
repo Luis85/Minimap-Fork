@@ -2,7 +2,7 @@ import type { CoreFields } from '../core-fields'
 /**
  * Haupt-Teil der Kern-Erweiterung Pull Requests (native-pull-requests): Er baut den Dienst der Pull Requests beim
  * ersten Gebrauch aus Teilen des Kerns (`createPullRequests`) und meldet den Bereich `pullRequests` an. Abgeschaltet
- * enden seine Routen.
+ * enden seine Routen. `./events.ts` meldet `pull-requests.*` aus dem regelmäßigen Lesen (workflows/71).
  */
 import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
@@ -13,6 +13,7 @@ import { createPullRequests, ensurePersonal, type PrParts } from '../../../pull-
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
+import { createPullRequestEvents } from './events'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface PullRequestsCore {
@@ -43,8 +44,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     autopilot: { touch: true },
     registry: { environmentOf: true }
   } satisfies CoreFields<PullRequestsCore>,
-  provides: ({ core }: Context) =>
-    createPullRequests({ ...core, packageTickets: (root, target, id) => packageTickets(core, root, target, id) }),
+  provides(context: Context) {
+    const { core } = context
+    const service = createPullRequests({
+      ...core,
+      packageTickets: (root, target, id) => packageTickets(core, root, target, id)
+    })
+    return { ...service, watch: createPullRequestEvents(core, context) }
+  },
   routes(router, { core }, { provided: service }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
@@ -57,6 +64,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
         list: (_, sender) => {
           const path = root(sender)
           return path ? service.list(path) : Promise.resolve(absent)
+        },
+        watchState: async (_, sender) => {
+          const path = root(sender)
+          return path ? { value: service.watch.state(path) } : absent
+        },
+        readNow: async (_, sender) => {
+          const path = root(sender)
+          return path ? { value: await service.watch.readNow(path) } : absent
         },
         inspect: ({ id }, sender) => {
           const path = root(sender)
@@ -71,9 +86,15 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if (!path) return absent
           const outcome = await service.change(path, revision, action)
           if ('value' in outcome && action.kind !== 'link-session') core.autopilot.touch(path)
+          // Derselbe Vergleich wie im Takt: So meldet Minimap nichts doppelt und übergeht nichts (workflows/71).
+          if ('value' in outcome && action.kind === 'sync') void service.watch.readNow(path)
           return outcome
         }
       })
     }
+  },
+  // Ein offener Ordner startet sie: Seine Autopiloten hören auf Pull Requests, ohne dass jemand die Seite öffnet.
+  contributes: {
+    environmentOpened: ({ provided }, root) => provided.watch.open(root)
   }
 })

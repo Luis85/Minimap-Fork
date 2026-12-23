@@ -8,16 +8,22 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
+import { prWatchStateSchema } from '../pull-request-watch'
 import { none, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
+const watchState = v.union([v.object({ value: prWatchStateSchema }), refusal])
 export const pullRequests = {
   personal: request('pull-requests.personal', {
     in: none,
     out: v.union([v.object({ value: personalTargetSchema }), refusal])
   }),
   list: request('pull-requests.list', { in: none, out: snapshot, reads: true }),
+  /** Der Stand des regelmäßigen Lesens für die Autopiloten (workflows/71). */
+  watchState: request('pull-requests.watch-state', { in: none, out: watchState, reads: true }),
+  /** Jetzt lesen statt im Takt; hört nichts auf Pull Requests, liest es nicht. */
+  readNow: request('pull-requests.read-now', { in: none, out: watchState }),
   create: request('pull-requests.create', {
     in: prCreateSchema,
     out: v.union([v.object({ value: pullRequestSchema }), refusal])

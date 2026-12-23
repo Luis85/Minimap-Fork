@@ -7,6 +7,8 @@ const unavailable = async () => ({ reason: 'unavailable' }) as const
 const absent: Requests = {
   personal: unavailable,
   list: unavailable,
+  watchState: unavailable,
+  readNow: unavailable,
   create: unavailable,
   inspect: unavailable,
   change: unavailable

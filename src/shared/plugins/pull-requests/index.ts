@@ -1,10 +1,12 @@
 import { pullRequestMessages } from '../../i18n/pull-requests'
 import { definePlugin } from '../define'
+import { pullRequestEvents } from './events'
 
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
-  events: [],
+  // Aus dem Vergleich beim regelmäßigen Lesen (workflows/71).
+  events: pullRequestEvents,
   messages: pullRequestMessages,
   settings: {},
   menuCommands: {
