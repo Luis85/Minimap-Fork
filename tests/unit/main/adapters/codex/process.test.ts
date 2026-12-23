@@ -141,7 +141,7 @@ it.each([['program-missing', 'not-installed'], ...CLI_CALL_STOPS.map((reason) =>
   }
 )
 it('nennt ein unpassendes Programm beim Prüfen mit demselben Wort', async () => {
-  const programs = { ...noPrograms, locate: async () => ({ reason: 'program-incompatible' }) as const }
+  const programs = { ...noPrograms, version: async () => ({ reason: 'program-incompatible' }) as const }
   expect(await localServer('win32', root, codexCalls({ programs }))()).toEqual({ reason: 'program-incompatible' })
 })
 it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden Installation', async () => {
@@ -218,4 +218,35 @@ it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgeb
   await Promise.resolve()
   await Promise.resolve()
   expect(end).toHaveBeenCalledOnce()
+})
+
+it.each([
+  [
+    'die Vorbereitung bricht ab',
+    async () => {
+      throw new Error('kaputt')
+    }
+  ],
+  [
+    'das Programm fehlt nach der Vorbereitung',
+    async (prepare: () => unknown) => {
+      const plan = await prepare()
+      stat.mockRejectedValue(new Error('ENOENT'))
+      return plan
+    }
+  ],
+  ['der Startdienst hält an', async () => ({ reason: 'flag-locked' })]
+])('ohne Prozess endet das Token der Session: %s', async (_name, prepare) => {
+  const end = vi.fn()
+  const calls = search()
+  const failing = {
+    ...calls,
+    prepare: (...args: Parameters<typeof calls.prepare>) => prepare(() => calls.prepare(...args)) as never
+  }
+  const agentApi = () => ({ server: { command: 'minimap', args: [] }, variables: {}, end })
+  const checked = await localServer('win32', root, failing, { agentApi })()
+  if ('reason' in checked) throw Error()
+  await checked.connect('account', 'test', { cwd: 'C:\\repo', sessionId: 's1' } as never).catch(() => undefined)
+  expect(end).toHaveBeenCalledOnce()
+  expect(spawn).not.toHaveBeenCalled()
 })

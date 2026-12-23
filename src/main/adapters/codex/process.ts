@@ -38,12 +38,12 @@ const SEARCH_REASONS = {
 
 /** Datei und Version des Programms, oder warum es nicht taugt; ein zu altes nennt seine Version dazu. */
 async function installed({ programs }: Calls) {
-  const located = await programs.locate('codex')
-  if ('reason' in located) return { reason: SEARCH_REASONS[located.reason] }
   const found = await programs.version('codex')
-  if (!('reason' in found)) return { file: located.file, version: found.version }
+  if (!('reason' in found)) return found
   return { reason: SEARCH_REASONS[found.reason], ...(found.version && { version: found.version }) }
 }
+
+const failed = { reason: 'failed' } as const
 
 /** Was der App Server vom Startdienst braucht (cli-aufrufe/52): den vorbereiteten Aufruf, Programm und Version. */
 type Calls = Pick<CliCalls, 'prepare' | 'programs'>
@@ -89,22 +89,29 @@ export function localServer(
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
           const minimap = session && agentApi?.(session)
-          const plan = await calls.prepare('codex.chat', {
-            values: codexServerValues(approval, minimap?.server),
-            input: { kind: 'rpc-items', value: '' },
-            env: { ...environment?.(), ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
-          })
-          // Es startet genau das geprüfte Programm, auch wenn die Vorbereitung dazwischen gewartet hat.
-          const changed = !('reason' in plan) && (plan.program !== file || (await fileIdentity(file, version)) !== key)
-          if ('reason' in plan || changed) {
+          const env = { ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
+          const prepared = async () => {
+            const plan = await calls.prepare('codex.chat', {
+              values: codexServerValues(approval, minimap?.server),
+              input: { kind: 'rpc-items', value: '' },
+              env: { ...environment?.(), ...env }
+            })
+            if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
+            // Es startet genau das geprüfte Programm, auch wenn die Vorbereitung dazwischen gewartet hat.
+            const checked = plan.program === file && (await fileIdentity(file, version)) === key
+            return checked ? plan : failed
+          }
+          const plan = await prepared().catch(() => failed)
+          if ('reason' in plan) {
+            // Ohne Prozess gilt auch sein Token nicht.
             minimap?.end()
-            return { reason: 'reason' in plan ? stopReasonOf(plan.reason) : 'failed' } as const
+            return plan
           }
           return connect({ plan, file, home, ...(minimap && { minimap }) }, account, owners)
         }
       }
     } catch {
-      return { reason: 'failed' } as const
+      return failed
     }
   }
 }
