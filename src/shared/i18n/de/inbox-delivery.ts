@@ -14,6 +14,8 @@ export const delivery = {
     claimed: 'Übernommen',
     received: 'Empfang bestätigt',
     mailbox: 'Nur Postfach',
+    'recipient-busy': 'Agent durch anderen Auftrag belegt',
+    resolved: 'Ende bestätigt',
 
     'not-installed': 'Claude Code fehlt',
     'signed-out': 'Nicht angemeldet',
@@ -54,6 +56,8 @@ export const delivery = {
     'journal-unavailable': 'Journal nicht verfügbar'
   },
   actions: { run: 'Ausführen', retry: 'Erneut ausführen', stop: 'Stoppen', cancel: 'Abbrechen' },
+  decide: 'Klären',
+  openBlocker: 'Zum belegenden Auftrag',
   stopping: 'Stoppt …',
   title: 'Zustellung',
   from: (kind: string, name: string, time: string) => `${kind} von ${name} · ${time}`,

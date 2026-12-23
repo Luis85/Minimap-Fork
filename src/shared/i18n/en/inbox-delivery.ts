@@ -16,6 +16,8 @@ export const delivery: typeof German = {
     claimed: 'Claimed',
     received: 'Receipt acknowledged',
     mailbox: 'Mailbox only',
+    'recipient-busy': 'Agent busy with another assignment',
+    resolved: 'End confirmed',
 
     'not-installed': 'Claude Code missing',
     'signed-out': 'Signed out',
@@ -56,6 +58,8 @@ export const delivery: typeof German = {
     'journal-unavailable': 'Journal unavailable'
   },
   actions: { run: 'Run', retry: 'Run again', stop: 'Stop', cancel: 'Cancel' },
+  decide: 'Resolve',
+  openBlocker: 'Go to blocking assignment',
   stopping: 'Stopping …',
   title: 'Delivery',
   from: (kind, name, time) => `${kind} from ${name} · ${time}`,

@@ -17,6 +17,7 @@ export const inboxJobs: typeof German = {
   resolve: 'Mark as failed',
   confirmEnd: 'I verified that execution has ended',
   confirm: 'Reassign and notify the previous recipient',
+  again: 'Assign again',
   missing: 'No other recipients',
   pending: 'Publication pending',
   action: { complete: 'Complete', decline: 'Decline', block: 'Block', ask: 'Ask a question', reassign: 'Reassign' },
