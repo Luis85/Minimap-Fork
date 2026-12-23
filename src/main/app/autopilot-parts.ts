@@ -22,6 +22,7 @@ import {
   ownedWorktrees,
   createAutopilot,
   decidingSessions,
+  unsentDecisions,
   type UnattendedStart
 } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
@@ -144,6 +145,7 @@ function autopilotOf({
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
     decidingSessions: (environmentPath) => decidingSessions(pilotProfile.decisions, environmentPath),
+    unsentDecisions: (environmentPath) => unsentDecisions(pilotProfile.decisions, environmentPath),
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
       setFeatureAutopilot(

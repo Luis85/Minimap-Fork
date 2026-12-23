@@ -87,4 +87,18 @@ describe('Autopilot-Lauf, der auf eine Entscheidung wartet (Q94)', () => {
     const [seen] = observedRuns([run], look({ tickets: [reviewed], deciding: ['s-01'] }))
     expect(seen).toMatchObject({ result: 'in-review', end: 2_000 })
   })
+
+  it('eine nicht gesendete Entscheidung nennt ihren Grund, bis die Session wieder arbeitet (cli-aufrufe/53)', () => {
+    const unsent = [{ sessionId: 's-01', failure: 'flag-unknown' as const }]
+    const waiting = observedRuns([run], look({ deciding: ['s-01'], unsent }))
+    expect(waiting[0]?.failure).toBeUndefined()
+    const seen = observedRuns(waiting, look({ unsent }))
+    expect(seen[0]).toMatchObject({ result: 'needs-you', failure: 'flag-unknown' })
+    expect(observedRuns(seen, look({ unsent }))[0]).toMatchObject({ result: 'stuck', failure: 'flag-unknown' })
+    for (const status of ['running', 'needs-you'] as const) {
+      const [working] = observedRuns(seen, look({ unsent, sessions: [{ ...stopped, status }] }))
+      expect(working).toMatchObject({ result: status })
+      expect(working?.failure).toBeUndefined()
+    }
+  })
 })
