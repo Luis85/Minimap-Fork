@@ -39,6 +39,11 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
      * `tests/lint/ereignisse-des-kerns.test.ts` prüft sie gegen `payload`, damit sie nicht veraltet.
      */
     readonly example: Readonly<Record<string, unknown>>;
+    /**
+     * Es meldet einen gemergten Pull Request (workflows/77): Sein Branch ist fertig und kann auf GitHub schon fehlen. Ein
+     * Lauf dazu arbeitet darum vom Zielbranch aus.
+     */
+    readonly merged?: true;
 }
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export declare const CORE_EVENT_NAME: RegExp;
@@ -63,6 +68,6 @@ export declare const eventTime: v.SchemaWithPipe<readonly [v.NumberSchema<undefi
  * und im Katalog der Doku, wie die Beschreibungen der MCP-Werkzeuge. `example` ist eine Nutzlast, wie sie vorkommen
  * kann (architecture/126): erfundene Kennungen, kein Pfad eines echten Rechners; Marken schreibt man als Text.
  */
-export declare function coreEvent<const Name extends string, const Entries extends v.ObjectEntries>(name: Name, summary: string, entries: Entries, example: v.InferInput<v.ObjectSchema<Entries, undefined>>): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>>;
+export declare function coreEvent<const Name extends string, const Entries extends v.ObjectEntries>(name: Name, summary: string, entries: Entries, example: v.InferInput<v.ObjectSchema<Entries, undefined>>, traits?: Pick<CoreEventEntry, 'merged'>): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>>;
 /** Die Umgebung, in der es geschah: ihr Ordner, wie der Kern ihn beim Öffnen auflöste. */
 export declare const environment: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.NonEmptyAction<string, undefined>, v.MaxLengthAction<string, 4096, undefined>, v.BrandAction<string, "AbsolutePath">]>;
