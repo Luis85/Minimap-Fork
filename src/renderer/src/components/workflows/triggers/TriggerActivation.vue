@@ -4,7 +4,9 @@ import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useMessages } from '../../../composables/use-i18n'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
+import { grantsOf, missingCalls } from '../../../workflows/called-grants'
 import ModalDialog from '../../ui/ModalDialog.vue'
+import CalledPermissions from '../monitor/CalledPermissions.vue'
 import RunPermissions from '../monitor/RunPermissions.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
@@ -14,6 +16,7 @@ const t = useMessages()
 const l = computed(() => t.value.workflows.monitor.triggers)
 const visible = ref(false)
 const checked = ref<string[]>([])
+const called = ref<Record<string, string[]>>({})
 const trigger = computed(() => triggerOf(props.definition))
 const current = computed(() => store.automation?.entries.find((row) => row.id === props.definition.id))
 const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined : trigger.value))
@@ -32,7 +35,8 @@ const blocked = computed(
     store.busy ||
     !store.plan ||
     store.plan.file !== props.file ||
-    store.plan.permissions.some((p) => !checked.value.includes(p.key))
+    store.plan.permissions.some((p) => !checked.value.includes(p.key)) ||
+    missingCalls(store.calls, called.value)
 )
 const detail = computed(() => {
   const value = trigger.value
@@ -45,13 +49,15 @@ const detail = computed(() => {
 })
 async function show() {
   checked.value = []
+  called.value = {}
   visible.value = true
   if (props.definition.version) await store.preview(props.definition.id, props.definition.version, props.file)
   await store.loadTriggers()
 }
 async function activate() {
   if (!store.plan || blocked.value) return
-  if (await store.configure({ plan: store.plan, keys: [...checked.value], values: {} })) visible.value = false
+  const calls = grantsOf(store.calls, called.value)
+  if (await store.configure({ plan: store.plan, keys: [...checked.value], calls, values: {} })) visible.value = false
 }
 onMounted(() => {
   if (trigger.value?.kind !== 'manual') void store.loadTriggers()
@@ -91,6 +97,7 @@ onMounted(() => {
       </section>
       <p class="hint">{{ l.change }}</p>
       <RunPermissions v-model="checked" :definition="definition" />
+      <CalledPermissions v-model="called" :calls="store.calls" />
       <p v-if="store.problem" role="alert">{{ t.workflows.monitor.errors[store.problem] }}</p>
     </div>
     <footer class="dialog-actions">

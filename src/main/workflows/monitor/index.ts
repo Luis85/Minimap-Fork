@@ -7,11 +7,12 @@ import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
+import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
+import { createConsent, type Refusal as Problem } from './consent'
 import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
@@ -49,7 +50,6 @@ interface Parts {
   /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136); ohne sie fragt niemand. */
   interceptors?: Interceptors | undefined
 }
-type Problem = { reason: RunReason }
 type Changed = { runId: string } | Problem
 
 function controlEvent(input: RunControl, revision: number): EngineEvent | undefined {
@@ -129,8 +129,8 @@ export function createRunMonitor(parts: Parts) {
     executors,
     callChild: children.invoke,
     gates,
-    changed: (id) => {
-      children.observe(id)
+    changed: (id, page) => {
+      children.observe(id, page)
       parts.changed(id)
     }
   })
@@ -148,7 +148,7 @@ export function createRunMonitor(parts: Parts) {
     return policy.saveSecret(name, value)
   }
 
-  async function preview(version: {
+  async function ownPlan(version: {
     id: string
     version: string
     file?: string
@@ -167,6 +167,21 @@ export function createRunMonitor(parts: Parts) {
     if (!decisions() && doc.definition.nodes.some(waitsForDecision)) return { reason: 'unavailable' }
     return policy.preview({ ...version, file: doc.file })
   }
+  const consent = createConsent({ library, policy, plan: ownPlan })
+
+  /** Der Plan einer Fassung samt den Workflows, die sie aufruft (workflows/64). */
+  async function preview(version: {
+    id: string
+    version: string
+    file?: string
+  }): Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Problem> {
+    const own = await ownPlan(version)
+    if ('reason' in own) return own
+    const doc = await library.version(version)
+    if ('reason' in doc || doc.file !== own.plan.file) return { reason: 'changed' }
+    const called = await consent.calls(doc.definition)
+    return 'reason' in called ? called : { plan: own.plan, calls: called.calls }
+  }
 
   async function start(input: RunStart, page?: WindowConnection): Promise<Changed> {
     const { id, version } = input.plan
@@ -179,7 +194,7 @@ export function createRunMonitor(parts: Parts) {
     const fields = inputs(doc.definition, input.values)
     if (!fields) return { reason: 'inputs' }
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
-    const grant = await policy.approve(ready.plan, input.keys)
+    const grant = await consent.approve(ready.plan, ready.calls, input)
     if ('reason' in grant) return grant
     const runId = crypto.randomUUID()
     const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
@@ -210,7 +225,8 @@ export function createRunMonitor(parts: Parts) {
     const readyPlan = await preview({ id, version })
     if ('reason' in readyPlan) return readyPlan
     const { plan } = readyPlan
-    if (!policy.granted(plan)) return { reason: 'denied' }
+    const open = readyPlan.calls.find((item) => !item.granted)
+    if (!policy.granted(plan) || open) return { reason: 'denied', workflow: open?.definition.name }
     const doc = await library.version({ id, version })
     if ('reason' in doc || doc.file !== plan.file || doc.definition.id !== id || doc.definition.version !== version)
       return { reason: 'changed' }
@@ -380,6 +396,7 @@ export function createRunMonitor(parts: Parts) {
     runs,
     preview,
     policy,
+    approve: consent.approve,
     accept: delivery.accept,
     ready,
     beforeRun
@@ -399,7 +416,9 @@ export function createRunMonitor(parts: Parts) {
     /** Ein Fenster zeigt die Umgebung (wieder): einmal nachlesen und vergleichen. */
     open: async (page?: WindowConnection) => {
       await ready
-      if (secrets.available()) await triggers.open(page)
+      if (!secrets.available()) return
+      if (!parts.owns || parts.owns(page)) children.reattach(page)
+      await triggers.open(page)
     },
     list,
     preview,

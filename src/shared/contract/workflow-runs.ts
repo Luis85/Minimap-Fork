@@ -6,6 +6,7 @@ import { event, none, request } from './define'
 import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
+import { workflowDefinitionSchema } from '../workflows/model'
 import { interceptorIdSchema } from '../workflows/intercept'
 
 const key = v.pipe(name, v.nonEmpty())
@@ -44,7 +45,8 @@ const reason = v.picklist([
   'corrupt',
   'inputs'
 ])
-const issue = v.object({ reason })
+/** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
+const issue = v.object({ reason, workflow: v.optional(key) })
 const status = v.union([v.object({ runId: key }), issue])
 const ok = v.union([v.object({ ok: v.literal(true) }), issue])
 const usage = v.object({
@@ -54,10 +56,15 @@ const usage = v.object({
   measured: v.optional(usageSchema)
 })
 const item = v.object({ run: workflowRunSchema, usage: v.array(usage) })
+const keys = v.pipe(v.array(text), v.maxLength(1000))
+/** Ein aufgerufener Workflow mit seinen Rechten; `granted`: Diese Fassung ist auf diesem Gerät schon freigegeben. */
+const calledWorkflow = v.object({ plan: effectPlanSchema, definition: workflowDefinitionSchema, granted: v.boolean() })
 const start = v.pipe(
   v.object({
     plan: effectPlanSchema,
-    keys: v.pipe(v.array(text), v.maxLength(1000)),
+    keys,
+    /** Die Freigaben für die Workflows, die der Lauf aufruft. */
+    calls: v.optional(v.pipe(v.array(v.object({ plan: effectPlanSchema, keys })), v.maxLength(100))),
     values: v.record(v.string(), v.union([text, v.boolean(), v.number()]))
   }),
   v.check((value) => JSON.stringify(value).length <= 1000000)
@@ -84,6 +91,7 @@ export type CatchUp = v.InferOutput<typeof catchUp>
 export type TriggerStatus = v.InferOutput<typeof triggerStatus>
 export type RunReason = v.InferOutput<typeof reason>
 export type RunControl = v.InferOutput<typeof control>
+export type CalledWorkflow = v.InferOutput<typeof calledWorkflow>
 export type RunStart = v.InferOutput<typeof start>
 export type MonitoredRun = v.InferOutput<typeof item>
 export const workflowRuns = {
@@ -100,7 +108,7 @@ export const workflowRuns = {
   }),
   preview: request('workflow-runs.preview', {
     in: v.object({ id: key, version: key, file: key }),
-    out: v.union([v.object({ plan: effectPlanSchema }), issue]),
+    out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),
     reads: true
   }),
   testService: request('workflow-runs.test-service', { in: serviceTest, out: status }),

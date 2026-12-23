@@ -68,6 +68,8 @@ export const workflowMonitor = {
   secretHint: 'Dieser Wert wird verschlüsselt auf diesem Gerät gespeichert.',
   stored: 'Lokal gespeichert',
   noGrant: 'Erforderliche Rechte einzeln prüfen. Eine Freigabe gilt nur für diese Projektfassung.',
+  granted: 'Freigegeben',
+  notGranted: 'Freigabe fehlt',
   report: 'Laufbericht',
   json: 'JSON',
   markdown: 'Markdown',

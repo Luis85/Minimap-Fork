@@ -1,4 +1,4 @@
-import { caller, inheritedEnd } from './family'
+import { caller, inheritedEnd, openCalls } from './family'
 import { testGraph } from './service-test'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -109,9 +109,13 @@ function record(
   }
 }
 
-/** Abgleich statt Wiederholung. Auch eine Abzweigung übernimmt keinen laufenden Schreiber. */
-function uncertain(previous: EngineState, runId: string): EngineState {
+/**
+ * Abgleich statt Wiederholung. Auch eine Abzweigung übernimmt keinen laufenden Schreiber. Die Aufträge in `open` sind
+ * belegt, weil ihr aufgerufener Lauf im Journal weitergeht (workflows/66).
+ */
+function uncertain(previous: EngineState, runId: string, open: ReadonlySet<number> = new Set()): EngineState {
   const pending = previous.pending.map((p) => {
+    if (open.has(p.invocationId)) return p
     if (p.status === 'running' || (p.status === 'waiting' && runId !== previous.runId)) {
       return { ...p, runId, questionId: undefined, status: 'unknown' as const }
     }
@@ -229,15 +233,16 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
   function recover(runId: string, expected: number): Change {
     const last = latest(runId, expected)
     if ('reason' in last) return last
+    const listed = storage.list()
+    if ('reason' in listed) return listed
     if (caller(last.run) && !['stopped', 'cancelled', 'completed'].includes(last.state.status)) {
-      const listed = storage.list()
-      if ('reason' in listed) return listed
       const end = inheritedEnd(last.run, listed.runs)
       if (end) return apply({ kind: end, runId, revision: last.state.revision }, expected)
     }
-    if (intercepted(last.run) || !last.state.pending.some((p) => p.status === 'running'))
+    const open = openCalls(last.run, listed.runs)
+    if (intercepted(last.run) || !last.state.pending.some((p) => p.status === 'running' && !open.has(p.invocationId)))
       return { run: last.run, commands: [] }
-    const state = uncertain(last.state, runId)
+    const state = uncertain(last.state, runId, open)
     return storage.commit(
       record(last.run, last.run.checkpoints, now(), { kind: 'recover' }, { state, commands: [] }),
       expected

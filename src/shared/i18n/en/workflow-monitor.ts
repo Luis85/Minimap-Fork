@@ -68,6 +68,8 @@ export const workflowMonitor = {
   secretHint: 'This value is encrypted on this device.',
   stored: 'Saved locally',
   noGrant: 'Review each permission. Approval applies only to this project version.',
+  granted: 'Approved',
+  notGranted: 'Approval missing',
   report: 'Run report',
   json: 'JSON',
   markdown: 'Markdown',

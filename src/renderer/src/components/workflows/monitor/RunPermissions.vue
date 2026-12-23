@@ -3,8 +3,14 @@ import WorkflowOutgoing from '../WorkflowOutgoing.vue'
 import { computed, ref } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
+import type { EffectPlan } from '../../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
-const props = defineProps<{ definition: WorkflowDefinition; taskId?: string | undefined }>()
+const props = defineProps<{
+  definition: WorkflowDefinition
+  taskId?: string | undefined
+  /** Der Plan eines aufgerufenen Workflows; ohne ihn gilt der Plan des Laufs. */
+  plan?: EffectPlan | undefined
+}>()
 const checked = defineModel<string[]>({ required: true })
 const store = useWorkflowRunsStore()
 const t = useMessages()
@@ -12,7 +18,7 @@ const l = computed(() => t.value.workflows.monitor)
 const secrets = ref<Record<string, string>>({})
 const saved = ref<string[]>([])
 const permissionList = computed(() =>
-  (store.plan?.permissions ?? []).filter((p) => !props.taskId || p.nodeIds.includes(props.taskId))
+  ((props.plan ?? store.plan)?.permissions ?? []).filter((p) => !props.taskId || p.nodeIds.includes(props.taskId))
 )
 function title(id: string) {
   return props.definition.nodes.find((n) => n.id === id)?.name || id
@@ -27,7 +33,7 @@ async function remember(name: string) {
 }
 </script>
 <template>
-  <p v-if="permissionList.length" class="hint">{{ l.noGrant }}</p>
+  <p v-if="permissionList.length && !plan" class="hint">{{ l.noGrant }}</p>
   <div v-for="p in permissionList" :key="p.key" class="grant">
     <label class="check-toggle"
       ><input v-model="checked" type="checkbox" :value="p.key" /><strong

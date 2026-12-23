@@ -72,7 +72,15 @@ const snapshot = v.object({
   approved: v.optional(effectPlanSchema),
   occurrence: v.optional(v.object({ key: id, lineage: v.array(id) })),
   definition: workflowDefinitionSchema,
-  source: v.optional(v.object({ runId: id, sequence, kind: v.optional(v.picklist(['call', 'fork', 'restart'])) })),
+  source: v.optional(
+    v.object({
+      runId: id,
+      sequence,
+      kind: v.optional(v.picklist(['call', 'fork', 'restart'])),
+      /** Der Auftrag des Aufrufers, auf den dieser Lauf antwortet (workflows/66); ältere Läufe kennen ihn nicht. */
+      invocationId: v.optional(sequence)
+    })
+  ),
   checkpoints: v.pipe(v.array(checkpoint), v.nonEmpty())
 })
 export type WorkflowRun = v.InferOutput<typeof snapshot>
