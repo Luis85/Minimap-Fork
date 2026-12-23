@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-teststufen-a1ac586"
 title: "Teststufen: billig im Entwurf, teurer bis zum Merge"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T14:45:59.997Z"
@@ -13,7 +13,7 @@ branch: "feature/teststufen"
 base: "main"
 worktree: ".claude/worktrees/feature-teststufen"
 created_at: "2026-12-23T14:45:59.997Z"
-updated_at: "2026-12-23T14:51:20.347Z"
+updated_at: "2026-12-23T16:53:50.193Z"
 github:
   number: 340
   url: "https://github.com/MichaelKayos/Minimap/pull/340"
@@ -25,14 +25,14 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "ba410bf1733583ffe0e192b631babe82c97453e3"
+  head_sha: "738ca1a1acd1278e0cecc95c679d9a4677e04996"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -40,26 +40,26 @@ github:
   checks:
     passing: 0
     failing: 0
-    pending: 0
-    skipped: 0
+    pending: 3
+    skipped: 6
     failing_names: []
-  additions: 529
-  deletions: 0
-  changed_files: 17
-  commits: 1
+  additions: 813
+  deletions: 28
+  changed_files: 107
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T14:51:16Z"
-  updated_at: "2026-12-23T14:51:19Z"
+  updated_at: "2026-12-23T16:53:48Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T14:51:20.347Z"
+  synced_at: "2026-12-23T16:53:50.193Z"
 ---
 
 # Teststufen: billig im Entwurf, teurer bis zum Merge
 
-`pr-feature-teststufen-a1ac586` · [#340](https://github.com/MichaelKayos/Minimap/pull/340) · Stufe: design
+`pr-feature-teststufen-a1ac586` · [#340](https://github.com/MichaelKayos/Minimap/pull/340) · Stufe: in-development
 
 ## Worum es geht
 
@@ -89,12 +89,12 @@ Dieser Stand enthält nur Plan und Tickets, keine Änderung an CI oder Skripten.
 
 ## Prüfung
 
-- [x] `npm run wertstrom:spur -- .scratch/testarchitektur/specs/teststufen.md`: jede Anforderung hat ein Ticket
+- [x] `npm run wertstrom:spur -- .scratch/testarchitektur/specs/teststufen.md`: jede Anforderung hat ein Ticket, G3 ist offen
 - [ ] `CI grün` auf dem letzten Commit
 
 ## Von Hand prüfen
 
-- nichts
+- Entscheidungen 7 bis 10 im Plan: Vorschläge, noch nicht bestätigt
 
 ## Offen
 
