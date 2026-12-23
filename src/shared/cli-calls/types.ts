@@ -45,6 +45,9 @@ export type CallValues = Readonly<Record<string, CallValue>>
  */
 type CallRole = 'protocol' | 'policy' | 'call'
 
+/** Die Folge, wenn ein Wert die Isolation lockert; ihr Wort steht unter `cliCalls.view.consequences` (Q48). */
+export type CallConsequence = keyof CliCallMessages['view']['consequences']
+
 /** Der Name eines Eintrags im Katalog der Texte (`cliCalls.entries`, de und en). */
 type CliCallLabel = keyof CliCallMessages['entries']
 
@@ -65,6 +68,11 @@ export interface CallEntry {
   readonly name: string
   readonly default: CallValue
   readonly label: CliCallLabel
+  /**
+   * Nur und immer bei `policy` (cli-aufrufe/55): die Folge, wenn ein anderer Wert als die Vorgabe die Isolation lockert
+   * (`callLoosening`), sonst `false`.
+   */
+  readonly loosens?: CallConsequence | false
   /** Tokens: in Vorschau und Protokoll gekürzt. */
   readonly secret?: true
   /** Name in `--help`, wenn er vom Flag abweicht (`-p` → `--print`); `false`: nicht über `--help` geprüft. */

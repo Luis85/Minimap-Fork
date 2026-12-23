@@ -1,12 +1,11 @@
 /**
  * Reine Logik des Teils „Aufruf“ in Einstellungen › Anbieter (cli-aufrufe/10, aus dem Clickdummy 09), ohne Vue: welche
- * Wege ein Anbieter zeigt (alle, Q19), wie ein Eintrag heißt, welchen Zustand und welches Bedienelement er hat, ob ein
- * Wert die Isolation lockert, wie die Vorschau ihre Wörter zeigt, wie die Eingabe der Zusatzargumente in Wörter
+ * Wege ein Anbieter zeigt (alle, Q19), wie ein Eintrag heißt, welchen Zustand und welches Bedienelement er hat, wie die Vorschau ihre Wörter zeigt, wie die Eingabe der Zusatzargumente in Wörter
  * zerfällt und wie Zeilen der Zusatzvariablen ohne geheime Werte (Q22) zum Speichern werden.
  */
 import { CLI_CALL_PATHS } from '../../../shared/cli-calls/catalog'
 import type { CallEntry, CallPath, CallValue } from '../../../shared/cli-calls/types'
-import { jsonKind, sameValue as same } from '../../../shared/cli-calls/values'
+import { jsonKind } from '../../../shared/cli-calls/values'
 import type { Language } from '../../../shared/i18n'
 import { templateVariables } from '../../../shared/template-variables/registry'
 
@@ -70,27 +69,6 @@ export function editorOf(entry: CallEntry): Editor {
 /** Der Text eines Werts im Textfeld; eine Liste als Wörter. */
 export const textOf = (value: CallValue): string =>
   typeof value === 'object' ? [value.value].flat().join(typeof value.value === 'string' ? '' : ' ') : ''
-
-/**
- * Die Einträge, deren Änderung die Isolation lockert (Spec „Sicherheit“), mit der Bedingung; nur dort steht die eine
- * Zeile mit der Folge. Schlüssel ist der Name im Katalog der Texte (`cliCalls.view.consequences`).
- */
-const LOOSENING = {
-  'setting-sources': (value: CallValue, fallback: CallValue) => !same(value, fallback),
-  'strict-mcp-config': (value: CallValue) => value === 'absent',
-  'disable-all-hooks': (value: CallValue) =>
-    value === 'absent' || (typeof value === 'object' && value.value === 'false'),
-  'windows-sandbox': (value: CallValue, fallback: CallValue) => !same(value, fallback)
-} as const
-type Loosening = keyof typeof LOOSENING
-
-const isLoosening = (label: string): label is Loosening => label in LOOSENING
-
-/** Die Folge, wenn der wirksame Wert die Isolation lockert; sonst nichts. */
-export function looseningOf(entry: CallEntry, value: CallValue | undefined): Loosening | undefined {
-  if (value === undefined || !isLoosening(entry.label)) return undefined
-  return LOOSENING[entry.label](value, entry.default) ? entry.label : undefined
-}
 
 /** Die Zeilen der Abbildung der Profile, wie `cliCalls.preview` sie liefert. */
 interface ProfileRows {

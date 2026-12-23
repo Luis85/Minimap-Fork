@@ -26,6 +26,7 @@ async function turnWith(extra: readonly string[] | undefined, help: string | und
   const print = vi.fn<GeminiPrintRunner>(async () => ({ exitCode: 0, stderr: '' }))
   const askHelp = vi.fn(async () => help)
   const turns = geminiTurns({
+    platform: 'darwin',
     launch: launchCliCalls,
     findBinary: async () => '/agy',
     authStatus: async () => 'signed-in',

@@ -23,14 +23,20 @@ import {
   withPaths,
   withoutProfile,
   withProfileEntry,
-  type StoredPaths
+  withValue,
+  type StoredPaths,
+  type ValueChange
 } from '../../shared/cli-calls/stored'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
-import { CLAUDE_SAFE_MODE_PATHS } from '../../shared/cli-calls/safe-mode'
+import {
+  CLAUDE_SAFE_MODE_PATHS,
+  safeModeState,
+  withSafeMode,
+  type SafeModeState
+} from '../../shared/cli-calls/safe-mode'
 import { usedVariables } from '../../shared/cli-calls/template'
 import type {
   CallPath,
-  CallValue,
   ChosenProfile,
   CliCallReason,
   ExtraVariable,
@@ -57,10 +63,9 @@ interface KeptVariable {
  * Fenster kennt geheime Werte nicht (Q22); eine Zusatzvariable mit `keep` behält den gespeicherten Wert.
  */
 type OverrideChange =
-  | { part: 'entry'; entry: string; value: CallValue }
+  | ValueChange
   | { part: 'extra'; args: readonly string[] }
   | { part: 'env'; variables: readonly (ExtraVariable | KeptVariable)[] }
-  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue; shell?: boolean | undefined }
 
 /** Die Änderung mit den Zusatzvariablen fertig: Eine geheime mit `keep` nimmt ihren gespeicherten Wert, ein unbekannter ist `undefined`. */
 type ResolvedChange = Exclude<OverrideChange, { part: 'env' }> | { part: 'env'; variables: readonly ExtraVariable[] }
@@ -107,12 +112,10 @@ function changeProblem(path: string, change: ResolvedChange): CliCallReason | un
   return change.variables.map(variableProblem).find((reason) => reason !== undefined)
 }
 
-function changed(current: PathOverrides | undefined, change: ResolvedChange): PathOverrides {
-  if (change.part === 'entry') return withEntry(current, change.entry, change.value)
+function changed(path: string, current: PathOverrides | undefined, change: ResolvedChange): PathOverrides {
   if (change.part === 'extra') return { ...current, extra: change.args }
-  if (change.part === 'profile')
-    return withProfileEntry(current, change.profile, change.entry, change.value, change.shell)
-  return { ...current, env: change.variables }
+  if (change.part === 'env') return { ...current, env: change.variables }
+  return withValue(path, current, change)
 }
 
 function reset(paths: StoredPaths, target: OverrideReset): Record<string, PathOverrides | undefined> {
@@ -159,8 +162,7 @@ export function createCliCallOverrides({
   function migrated(read: StoredPaths): StoredPaths {
     const untouched = CLAUDE_SAFE_MODE_PATHS.every((id) => read[id]?.entries?.['safe-mode'] === undefined)
     if (!untouched || !legacySafeMode?.get()) return read
-    const on = (current: StoredPaths) =>
-      Object.fromEntries(CLAUDE_SAFE_MODE_PATHS.map((id) => [id, withEntry(current[id], 'safe-mode', 'present')]))
+    const on = (current: StoredPaths) => withSafeMode(current, true)
     if (!write(on)) return { ...read, ...on(read) }
     legacySafeMode.clear()
     return load()
@@ -198,6 +200,10 @@ export function createCliCallOverrides({
     of: (path: string): PathOverrides => current()[path] ?? {},
     /** Ob Claude-Chat mit `--safe-mode` startet; dann bekommt ein Turn den Server `minimap` nicht (agenten-zugriff/11). */
     safeMode: (): boolean => current()['claude.chat']?.entries?.['safe-mode'] === 'present',
+    /** Der Stand des Schalters über alle seine Wege; `mixed`, wenn er nur auf einem Teil gilt. */
+    safeModeState: (): SafeModeState => safeModeState(current()),
+    /** Der abgesicherte Modus auf allen seinen Wegen (Q29): ein Schreiben, also alle oder keiner, und eine Meldung. */
+    setSafeMode: (on: boolean): Saved => saved(CLAUDE_SAFE_MODE_PATHS, (stored) => withSafeMode(stored, on)),
     /**
      * Die Vorschau eines Wegs mit seinen Abweichungen; mit `profile` der Aufruf dieses Profils (cli-aufrufe/29), mit
      * `template` die Vorlagenvariablen in Zusatzargumenten und Zusatzvariablen gefüllt (cli-aufrufe/35).
@@ -217,7 +223,7 @@ export function createCliCallOverrides({
       if (!ready) return { reason: 'value-invalid' }
       const problem = changeProblem(path, ready)
       if (problem) return { reason: problem }
-      return saved([path], (stored) => ({ [path]: changed(stored[path], ready) }))
+      return saved([path], (stored) => ({ [path]: changed(path, stored[path], ready) }))
     },
     /** Zurück zur Vorgabe: ein Wert, ein Teil, ein Weg oder alle Wege eines Anbieters. */
     reset(target: OverrideReset): Checked {

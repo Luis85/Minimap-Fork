@@ -53,6 +53,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
     }
   }
   const turns = geminiTurns({
+    platform: platform.id,
     findBinary: resolveBinary,
     authStatus: () => cli.authStatus(),
     print: deps.print,

@@ -107,7 +107,7 @@ interface CallEntry {
 }
 ```
 
-Ein Eintrag trägt weder ein Profil noch eine Folge. Ob eine Änderung die Isolation lockert, rechnet die Oberfläche aus Eintrag und Wert (`looseningOf` in `src/renderer/src/settings/call-view.ts`, Bedingungen in `LOOSENING`, Wörter unter `cliCalls.view.consequences`, siehe Sicherheit); für die Abbildung der Profile `profileLoosening` (drittes Teil).
+Ein Eintrag trägt kein Profil. Ob ein anderer Wert als die Vorgabe die Isolation lockert, sagt jeder Richtlinieneintrag selbst (`loosens`: die Folge oder `false`; cli-aufrufe/55), gerechnet mit `callLoosening` in `src/shared/cli-calls/values.ts`, Wörter unter `cliCalls.view.consequences`, siehe Sicherheit; für die Abbildung der Profile `profileLoosening` (drittes Teil).
 
 - `flag`: Argument der Befehlszeile (`--setting-sources ''`, `--safe-mode`).
 - `config`: Codex `-c schlüssel=wert` (`windows.sandbox=unelevated`, `features.shell_snapshot=false` …); einstellbar wie ein Flag.

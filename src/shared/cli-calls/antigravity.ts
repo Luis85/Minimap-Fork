@@ -32,7 +32,11 @@ const inherited = entry('environment', 'env', '*', { role: 'protocol', default: 
 
 const turnEntries: readonly CallEntry[] = [
   entry('output-format', 'flag', '--output-format', { role: 'protocol', default: { value: 'stream-json' } }),
-  entry('disable-slash-commands', 'flag', '--disable-slash-commands', { role: 'policy', default: 'present' }),
+  entry('disable-slash-commands', 'flag', '--disable-slash-commands', {
+    role: 'policy',
+    loosens: false,
+    default: 'present'
+  }),
   entry('json-schema', 'flag', '--json-schema', { role: 'protocol', default: 'absent', joined: true, takes: 'schema' }),
   perCallFlag('mode', '--mode'),
   entry('print-timeout', 'flag', '--print-timeout', { role: 'protocol', default: 'absent', perCall: true }),

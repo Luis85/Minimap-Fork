@@ -58,6 +58,7 @@ const turnCases: Record<string, TurnCase> = {
 it.each(Object.entries(turnCases))('Turn %s wie aufgezeichnet', async (name, item) => {
   const captured: { binary: string; args: readonly string[]; options: GeminiPrintOptions }[] = []
   const turns = geminiTurns({
+    platform: 'darwin',
     launch: createCliCalls,
     findBinary: async () => BINARY,
     authStatus: async () => 'signed-in',

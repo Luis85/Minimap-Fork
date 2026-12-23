@@ -146,7 +146,10 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
     const shown = { ...overrides, ...(env && { env }) }
     return plain({ preview, overrides: shown, profiles: previewProfiles(path, overrides), variables: [] }) as never
   })
-  sample.answer(contract.cliCalls.setOverride, ({ path, change }) => {
+  sample.answer(contract.cliCalls.setOverride, (input) => {
+    // Den abgesicherten Modus über alle Wege (cli-aufrufe/55) zeigt dieser Clickdummy nicht.
+    if ('scope' in input) return { reason: 'unsaved' }
+    const { path, change } = input
     if (!cliCallPath(path)) return { reason: 'path-unsupported' as const }
     // Zeilen mit `keep` (cli-aufrufe/10, Q22) kennt der Clickdummy nicht: Er gibt geheime Werte noch selbst heraus.
     const problem = problemOf(path, change as never)

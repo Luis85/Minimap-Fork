@@ -136,13 +136,20 @@ const subcommand = (name: Subcommand, role: Role, set = true): CallEntry => ({
   default: set ? words(name) : absent,
   help: false
 })
-const config = (label: Label, name: string, role: Role, value?: unknown): CallEntry => ({
+const config = (
+  label: Label,
+  name: string,
+  role: Role,
+  value?: unknown,
+  loosens?: CallEntry['loosens']
+): CallEntry => ({
   id: 'config.' + name,
   kind: 'config',
   role,
   name,
   label,
-  default: value === undefined ? absent : json(value)
+  default: value === undefined ? absent : json(value),
+  ...(loosens !== undefined && { loosens })
 })
 const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry => ({
   id,
@@ -171,8 +178,8 @@ const inherit = (value: CallValue): CallEntry => ({
 })
 const profileVariables = [variable('codex-home', 'CODEX_HOME', true), variable('access-token', 'ACCESS_TOKEN', true)]
 
-const provider = (label: Label, field: string, role: Role, value: unknown) =>
-  config(label, 'model_providers.' + MODEL_PROVIDER + '.' + field, role, value)
+const provider = (label: Label, field: string, role: Role, value: unknown, loosens?: CallEntry['loosens']) =>
+  config(label, 'model_providers.' + MODEL_PROVIDER + '.' + field, role, value, loosens)
 
 /** Der App Server über stdio; `--listen stdio://` ist Protokoll. */
 const appServer = [
@@ -187,9 +194,9 @@ const appServer = [
  */
 const chatConfig: CallEntry[] = [
   config('model-provider', 'model_provider', 'protocol', MODEL_PROVIDER),
-  config('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated'),
-  config('unified-exec', 'features.unified_exec', 'policy', false),
-  config('shell-snapshot', 'features.shell_snapshot', 'policy', false),
+  config('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
+  config('unified-exec', 'features.unified_exec', 'policy', false, false),
+  config('shell-snapshot', 'features.shell_snapshot', 'policy', false, false),
   config('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', [
     'ACCESS_TOKEN',
     'OPENAI_API_KEY',
@@ -201,8 +208,8 @@ const chatConfig: CallEntry[] = [
   provider('provider-wire-api', 'wire_api', 'protocol', 'responses'),
   provider('provider-requires-openai-auth', 'requires_openai_auth', 'protocol', false),
   provider('provider-supports-websockets', 'supports_websockets', 'protocol', false),
-  provider('provider-request-max-retries', 'request_max_retries', 'policy', 0),
-  provider('provider-stream-max-retries', 'stream_max_retries', 'policy', 0),
+  provider('provider-request-max-retries', 'request_max_retries', 'policy', 0, false),
+  provider('provider-stream-max-retries', 'stream_max_retries', 'policy', 0, false),
   config('shell-tool', 'features.shell_tool', 'call'),
   config('mcp-command', 'mcp_servers.minimap.command', 'call'),
   config('mcp-args', 'mcp_servers.minimap.args', 'call'),

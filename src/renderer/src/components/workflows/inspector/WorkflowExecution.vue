@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capabilityProfileSchema, renamedCapability } from '../../../../../shared/agent-provider'
 import { sessionTargetName } from '../../../../../shared/workflows/effects'
 import { workflowIsolation } from '../../../../../shared/workflows/git'
 import { computed } from 'vue'
@@ -22,7 +23,7 @@ const profile = computed(() => {
 const config = computed(() => (props.node ? props.node.settings : props.doc.settings))
 const options = {
   session: ['new', 'previous', 'named', 'selected'],
-  rights: ['read-only', 'edit', 'full'],
+  rights: capabilityProfileSchema.options,
   isolation: ['worktree', 'workspace'],
   effort: ['low', 'medium', 'high']
 } as const
@@ -43,10 +44,17 @@ function inherited(key: keyof typeof defaults.value) {
   if (key === 'isolation' && props.node) return workflowIsolation(props.doc, { ...props.node, settings: undefined })
   return (props.node && setting(props.doc.settings, key)) || defaults.value[key]
 }
+/** Das Wort einer Wahl; `workspace` heißt bei den Rechten anders als bei der Isolation. */
+function wordOf(key: keyof typeof options, value: string): string | undefined {
+  const words: Record<string, string> = key === 'rights' ? labels.value.rightsLevels : labels.value.choices
+  return words[value]
+}
+/** Gespeichertes `edit` ist `workspace` (Q10). */
+const stored = (key: keyof typeof options, value: string) =>
+  key === 'rights' ? String(renamedCapability(value)) : value
 function caption(key: keyof typeof options) {
-  const raw = inherited(key)
-  const choice = options[key].find((c) => c === raw)
-  return choice ? labels.value.choices[choice] : raw || labels.value.default
+  const raw = stored(key, inherited(key))
+  return wordOf(key, raw) ?? (raw || labels.value.default)
 }
 const session = computed(() => setting(config.value, 'session') || inherited('session'))
 const targetName = computed(
@@ -92,11 +100,11 @@ function toggle(rule: (typeof completions)[number]) {
         <span class="caption">{{ labels[key] }} · {{ setting(config, key) ? labels.local : labels.inherit }}</span>
         <select
           :name="key"
-          :value="setting(config, key)"
+          :value="stored(key, setting(config, key))"
           @change="update(key, ($event.target as HTMLSelectElement).value)"
         >
           <option value="">{{ labels.inherit }} · {{ caption(key) }}</option>
-          <option v-for="value in options[key]" :key="value" :value="value">{{ labels.choices[value] }}</option>
+          <option v-for="value in options[key]" :key="value" :value="value">{{ wordOf(key, value) }}</option>
         </select>
       </label>
       <WorkflowSession
