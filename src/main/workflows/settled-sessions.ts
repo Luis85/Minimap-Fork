@@ -13,12 +13,17 @@ import { createWorkflowRuns } from './runs'
 /** Ein beendeter Lauf fragt nichts mehr, auch wenn sein letzter Stand die Frage noch nennt. */
 const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
 
+/** Die Session eines Schritts aus seiner Frage im Journal. */
+export function questionSession(questionId: string): SessionId | undefined {
+  return (readFactsMarker(questionId) ?? readDecisionId(questionId))?.sessionId
+}
+
 /** Die Sessions, auf deren Schritt der Lauf an diesem Prüfpunkt noch wartet. */
 function asked({ state }: WorkflowCheckpoint): SessionId[] {
   if (ENDED.includes(state.status)) return []
   return state.pending.flatMap(({ questionId }) => {
-    const id = questionId ? (readFactsMarker(questionId) ?? readDecisionId(questionId)) : undefined
-    return id?.sessionId ? [id.sessionId] : []
+    const session = questionId ? questionSession(questionId) : undefined
+    return session ? [session] : []
   })
 }
 

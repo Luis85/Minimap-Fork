@@ -114,6 +114,8 @@ const activation = v.object({
   status: v.picklist(['waiting', 'active', 'paused']),
   reason: v.optional(v.picklist(PAUSE_REASONS)),
   parallel: parallelRuns,
+  /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
+  queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   next: v.number(),
   missed: v.number()
 })

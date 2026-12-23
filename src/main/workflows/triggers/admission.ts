@@ -2,7 +2,7 @@
  * Ob ein Vorkommnis jetzt einen Lauf startet (workflows/74), geprüft vor dem Start, damit keine abgewiesenen Läufe liegen
  * bleiben. Die Antwort:
  * - `start`.
- * - `wait`: Der Autopilot hat schon so viele Läufe, wie zugleich erlaubt sind, am selben Pull Request schreibt noch
+ * - `wait`: Der Autopilot hat schon so viele arbeitende Läufe, wie zugleich erlaubt sind, am selben Pull Request schreibt noch
  *   einer, oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das Vorkommnis bleibt und startet später,
  *   höchstens einmal.
  * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen. Ein gemergter
@@ -57,6 +57,8 @@ interface Asked {
   readonly facts: PullRequestFacts | undefined
   readonly environment: AbsolutePath
   readonly now: number
+  /** Läufe, die nur auf einen Menschen warten (`idle.ts`). */
+  readonly idle: ReadonlySet<string>
   /** Die Fassung, die starten würde. */
   readonly definition: WorkflowDefinition
 }
@@ -98,11 +100,11 @@ function looping({ row, item, runs, now }: Asked): boolean {
 }
 
 export function admission(asked: Asked): Admission {
-  const { row, item, runs, definition } = asked
+  const { row, item, runs, idle, definition } = asked
   const claim = claimed(asked)
   if (claim !== 'start') return claim
   const active = runs.filter(ongoing)
-  const own = active.filter((run) => run.occurrence && run.definition.id === row.id)
+  const own = active.filter((run) => run.occurrence && run.definition.id === row.id && !idle.has(run.runId))
   if (own.length >= (row.parallel ?? 1)) return 'wait'
   const busy = active.some((run) => run.pull && run.pull.number === item.pull?.number && writes(run.definition))
   if (busy && writes(definition)) return 'wait'

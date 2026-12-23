@@ -106,5 +106,7 @@ it.each([
   const runs = [{ ...run, checkpoints: [{ at: 0, state: { status, pending } }] }] as unknown as WorkflowRun[]
   const item: Deferred = { key: 'b', lineage: [], values: {}, pull: origin, closed: true }
   const row = { id: own.id, parallel: 5 } as Activation
-  expect(admission({ row, item, runs, facts: undefined, environment, now: 1, definition: own })).toBe(expected)
+  expect(admission({ row, item, runs, facts: undefined, environment, now: 1, idle: new Set(), definition: own })).toBe(
+    expected
+  )
 })

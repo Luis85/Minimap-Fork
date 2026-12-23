@@ -63,7 +63,11 @@ export async function autopilotOverview(
   // Sind die Läufe nicht lesbar, fehlt nur, ob gerade einer läuft.
   const listed = createWorkflowRuns(data, environment).list()
   const runs = 'reason' in listed ? [] : listed.runs.map((run) => ({ run, usage: [] }))
-  const active = activations.entries.map((entry) => ({ ...entry, parallel: entry.parallel ?? 1 }))
+  const active = activations.entries.map((entry) => ({
+    ...entry,
+    parallel: entry.parallel ?? 1,
+    queued: entry.deferred?.length ?? 0
+  }))
   return {
     autopilots: listAutopilots(listing.items, active, runs).map(({ id, entry, state, reason, trigger, activation }) => {
       const definition = definitions.get(entry.file)

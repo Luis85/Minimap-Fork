@@ -76,7 +76,7 @@ export function autopilotWorld() {
         const { id, version, file } = input.plan
         state.entries = [
           ...state.entries.filter((row) => row.id !== id),
-          { id, version, file, status: 'active', parallel: input.parallel ?? 1, next: 0, missed: 0 }
+          { id, version, file, status: 'active', parallel: input.parallel ?? 1, queued: 0, next: 0, missed: 0 }
         ]
         return { ok: true as const }
       },

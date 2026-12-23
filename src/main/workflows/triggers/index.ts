@@ -15,7 +15,6 @@ import { runTrigger, type createWorkflowRuns } from '../runs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
-import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import { admission, claimOf } from './admission'
 import { deferredOf, queued, without, type Deferred } from './deferred'
 import { valuesBefore, valuesOf } from './event-inputs'
@@ -26,7 +25,8 @@ import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
 import { resumeWindow, usable } from './window-wait'
 import { inputs } from '../monitor/inputs'
-import type { createFactsWait } from './facts-wait'
+import type { createFactsWait, FactSources } from './facts-wait'
+import { idleRuns } from './idle'
 import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { baseline, catchUp as caughtUp, observe, scheduled, type Found, type Update } from './events'
 import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
@@ -38,7 +38,7 @@ type Next = { row: Activation } | { wait: true } | Failure
 type Settled = Outcome | 'late'
 /** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist. */
 const MOST_LATE = 500
-interface Parts extends Checks {
+interface Parts extends Checks, FactSources {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
@@ -53,7 +53,6 @@ interface Parts extends Checks {
   events?: Pick<EventSink, 'publish'> | undefined
   /** Dieselbe Prüfung auf Geheimnisse wie beim Start von Hand (`monitor/index.ts`). */
   secret: (values: EngineValues) => boolean
-  facts?: (() => PullRequestFacts | undefined) | undefined
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
@@ -68,13 +67,14 @@ export function createTriggers(parts: Parts) {
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, reason, parallel, next, missed }) => ({
+    const entries = state.entries.map(({ file, id, version, status, reason, parallel, deferred, next, missed }) => ({
       file,
       id,
       version,
       status,
       ...(reason ? { reason } : {}),
       parallel: parallel ?? 1,
+      queued: deferred?.length ?? 0,
       next,
       missed
     }))
@@ -228,10 +228,24 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
 
-  function admitted(row: Activation, item: Deferred, definition: WorkflowDefinition, page?: WindowConnection) {
+  /** Die Läufe, die gerade nur auf einen Menschen warten; einer, der seitdem begann, fehlt und zählt als arbeitend. */
+  async function idleOf({ id }: Activation) {
+    const all = runs.list()
+    if ('reason' in all) return new Set<string>()
+    return idleRuns(all.runs, id, environment, source.now(), parts.sessionActivity)
+  }
+
+  function admitted(
+    row: Activation,
+    item: Deferred,
+    definition: WorkflowDefinition,
+    idle: ReadonlySet<string>,
+    page?: WindowConnection
+  ) {
     const all = runs.list()
     if ('reason' in all || !usable(page)) return 'wait'
-    return admission({ row, item, runs: all.runs, facts: parts.facts?.(), environment, now: source.now(), definition })
+    const facts = parts.facts?.()
+    return admission({ row, item, runs: all.runs, facts, environment, now: source.now(), idle, definition })
   }
 
   const strike = (row: Activation, item: Deferred) => storage.replace(row, { deferred: without(row, item) })
@@ -254,7 +268,8 @@ export function createTriggers(parts: Parts) {
   /** Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. */
   async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
     const before = verifier.known(row)
-    const early = before && refused(row, item, admitted(row, item, before, page))
+    const idle = await idleOf(row)
+    const early = before && refused(row, item, admitted(row, item, before, idle, page))
     if (early) return early
     const current = await verifier.verify(row)
     if ('wait' in current) return current
@@ -263,7 +278,7 @@ export function createTriggers(parts: Parts) {
     const fields = inputs(definition, item.values)
     if (!fields) return pause(row, 'event-inputs')
     if (parts.secret(fields)) return pause(row, 'sensitive')
-    const stopped = refused(row, item, admitted(row, item, definition, page))
+    const stopped = refused(row, item, admitted(row, item, definition, idle, page))
     if (stopped) return stopped
     const runId = crypto.randomUUID()
     const occurrence = { key: item.key, lineage: item.lineage }
@@ -274,7 +289,7 @@ export function createTriggers(parts: Parts) {
     if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
     // Ab hier ohne Unterbrechung: noch einmal zulassen, streichen, starten. So startet nichts doppelt.
-    const late = refused(row, item, revoked(item) ? 'drop' : admitted(row, item, definition, page))
+    const late = refused(row, item, revoked(item) ? 'drop' : admitted(row, item, definition, idle, page))
     if (late) return late
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }

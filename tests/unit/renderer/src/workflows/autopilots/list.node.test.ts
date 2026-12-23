@@ -27,6 +27,7 @@ const active = (id: string, version = 'v1', more: Partial<Activation> = {}): Act
   file: id + version,
   status: 'active',
   parallel: 1,
+  queued: 0,
   next: 0,
   missed: 0,
   ...more

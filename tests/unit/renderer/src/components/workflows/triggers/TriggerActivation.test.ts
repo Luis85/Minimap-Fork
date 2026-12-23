@@ -91,7 +91,7 @@ it.each([
   ['loop', 'Ausgesetzt – zu oft gestartet']
 ] as const)('nennt den Grund %s als Wort (workflows/72, workflows/76)', async (reason, word) => {
   const api = createFakeApi()
-  const entry = { id: 'demo', version: '1', file: 'published', parallel: 1, next: 0, missed: 0 }
+  const entry = { id: 'demo', version: '1', file: 'published', parallel: 1, queued: 0, next: 0, missed: 0 }
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.triggers, () => ({
     actor: 'human:here',
