@@ -18,10 +18,10 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AutopilotRemoteGroup from './AutopilotRemoteGroup.vue'
 import AutopilotBlockedGroup from './AutopilotBlockedGroup.vue'
+import AutopilotNextGroup from './AutopilotNextGroup.vue'
 import AutopilotRecentRow from './AutopilotRecentRow.vue'
 import AutopilotStuckGroup from './AutopilotStuckGroup.vue'
 import AutopilotTicketGroup from './AutopilotTicketGroup.vue'
-import AutopilotTicketRow from './AutopilotTicketRow.vue'
 import AutopilotWorkingRow from './AutopilotWorkingRow.vue'
 
 const emit = defineEmits<{ open: [session: Session] }>()
@@ -81,20 +81,7 @@ const toggleOutput = (path: string): void => {
       />
     </AutopilotTicketGroup>
 
-    <AutopilotTicketGroup
-      v-if="column"
-      name="next"
-      :title="t.autopilot.tickets.next(column)"
-      :count="sections.next.length + sections.heldByWorkflow.length"
-      :rows="sections.next.length + sections.heldByWorkflow.length"
-      :empty="t.autopilot.columnEmpty(column)"
-      scroll
-    >
-      <AutopilotTicketRow v-for="label in sections.next" :key="label.path" :label="label" />
-      <AutopilotTicketRow v-for="label in sections.heldByWorkflow" :key="label.path" :label="label">
-        {{ t.autopilot.tickets.heldByWorkflow }}
-      </AutopilotTicketRow>
-    </AutopilotTicketGroup>
+    <AutopilotNextGroup v-if="column" :column="column" :next="sections.next" :held="sections.heldByWorkflow" />
 
     <AutopilotBlockedGroup v-if="sections.blocked.length" :rows="sections.blocked" />
 
