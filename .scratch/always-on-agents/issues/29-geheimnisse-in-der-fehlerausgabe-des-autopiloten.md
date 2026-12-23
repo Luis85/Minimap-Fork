@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 29: Geheimnisse in der Fehlerausgabe des Autopiloten
@@ -22,14 +22,18 @@ Die Ausgabe wird vor dem Schreiben und vor der Anzeige maskiert, so wie Geheimni
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt den Fehler nach: Eine Fehlerausgabe mit einem Geheimnis kommt unmaskiert in `autopilot-runs.json` und `autopilot.json` an. Der Test besteht nach der Behebung.
+- [x] Ein Test stellt den Fehler nach: Eine Fehlerausgabe mit einem Geheimnis kommt unmaskiert in `autopilot-runs.json` und `autopilot.json` an. Der Test besteht nach der Behebung.
   - Prüfung: standard · Unit-Test zuerst rot, dann grün · manual
-- [ ] Eine neue Funktion `maskCredentials` in `src/shared/util/credentials.ts` ersetzt, was das Muster von `hasCredentials` findet (Bearer/Basic, privater Schlüssel, Zugangsdaten in einer URL, `sk-…`, `gh?_…`), dazu den Wert von Zuweisungen, deren Name auf `KEY`, `TOKEN`, `SECRET` oder `PASSWORD` endet (`*KEY=`, `*TOKEN=`, `*SECRET=`, `*PASSWORD=`). Name und Rest der Zeile bleiben lesbar. `hasCredentials` und `maskCredentials` teilen sich das Muster.
+  - Beleg: test · `start-output-secrets.test.ts`, vorher rot, beide Dateien; CI grün, Lauf 51337730037 · 126997e51
+- [x] Eine neue Funktion `maskCredentials` in `src/shared/util/credentials.ts` ersetzt, was das Muster von `hasCredentials` findet (Bearer/Basic, privater Schlüssel, Zugangsdaten in einer URL, `sk-…`, `gh?_…`), dazu den Wert von Zuweisungen, deren Name auf `KEY`, `TOKEN`, `SECRET` oder `PASSWORD` endet (`*KEY=`, `*TOKEN=`, `*SECRET=`, `*PASSWORD=`). Name und Rest der Zeile bleiben lesbar. `hasCredentials` und `maskCredentials` teilen sich das Muster.
   - Prüfung: standard · Unit-Test je Geheimnisform, auch Groß- und Kleinschreibung und Zuweisung ohne Leerzeichen · manual
-- [ ] Die Ausgabe wird mit `maskCredentials` maskiert, bevor sie in eines der beiden Protokolle geschrieben oder in der Oberfläche gezeigt wird (an `keptOutput`, `src/shared/autopilot/unattended-start.ts:260`, oder an der Stelle, an der beide Schreibwege zusammenlaufen, `failureFacts` `:136`). Der Rest der Ausgabe bleibt lesbar; Kürzung auf 64 000 Zeichen bleibt.
+  - Beleg: test · `credentials.test.ts` je Geheimnisform; CI grün, Lauf 51337730037 · 126997e51
+- [x] Die Ausgabe wird mit `maskCredentials` maskiert, bevor sie in eines der beiden Protokolle geschrieben oder in der Oberfläche gezeigt wird (an `keptOutput`, `src/shared/autopilot/unattended-start.ts:260`, oder an der Stelle, an der beide Schreibwege zusammenlaufen, `failureFacts` `:136`). Der Rest der Ausgabe bleibt lesbar; Kürzung auf 64 000 Zeichen bleibt.
   - Prüfung: review · Fundstelle im Code und Gegenprobe mit mehreren Geheimnisformen · manual
-- [ ] Bereits geschriebene Verläufe werden beim Lesen maskiert: `output` aus `autopilot-runs.json` und `autopilot.json` geht beim Lesen durch `maskCredentials` (Leseschema `storedFailureFacts`, `src/shared/autopilot/unattended-start.ts:168`, genutzt in `runs.ts:85` und `watch.ts:92`).
+  - Beleg: test · `start-output-secrets.test.ts`, auch geteilte Ausgabe und Kürzungsgrenze; CI grün, Lauf 51337730037 · 126997e51
+- [x] Bereits geschriebene Verläufe werden beim Lesen maskiert: `output` aus `autopilot-runs.json` und `autopilot.json` geht beim Lesen durch `maskCredentials` (Leseschema `storedFailureFacts`, `src/shared/autopilot/unattended-start.ts:168`, genutzt in `runs.ts:85` und `watch.ts:92`).
   - Prüfung: review · Unit-Test mit altem Verlauf und altem Gedächtnis, die ein Geheimnis im Klartext tragen · manual
+  - Beleg: test · `start-output-secrets.test.ts`: alter Verlauf und altes Gedächtnis; CI grün, Lauf 51337730037 · 126997e51
 
 ## Comments
 
@@ -40,3 +44,4 @@ Die Ausgabe wird vor dem Schreiben und vor der Anzeige maskiert, so wie Geheimni
 - 2026-12-23, nach dem Review: ein Satz Muster für beide Masken (`maskCredentials`, `maskText`), dazu `github_pat_…`, JSON-Felder und `name: wert`, wenn der Wert wie ein Geheimnis aussieht. `affected` wird beim Lesen nur noch bei `setup-approval` maskiert, das Protokoll der App ebenso. Commits 8771b4ebc, cd45a3a76.
 - 2026-12-23, Abgleich mit main: Beide Masken kennen nun Schlüssel von AWS, Slack und Google und JWT, auch abgeschnittene. `hasCredentials` ist unverändert. Tests vorher rot (7), danach grün. Commit adfbd08ad.
 - 2026-12-23, letzte Befunde des Reviews: Meldungen wie „invalid bearer token“, „Unexpected token =“, `"token": null` und `localhost:3000?email=…` bleiben lesbar. Neu maskiert: JSON in JSON, `Authorization: token …`, `PASSWD=…`, URL-Passwörter mit `/`. Lange Ausgaben aus Punkten brauchen keine Sekunden mehr. `hasCredentials` ist unverändert. Tests vorher rot (16), danach grün. Commit 2d65f8e68.
+- 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 und `npm run quality:change` (Exit 0) auf 126997e51; bereit zur Prüfung.

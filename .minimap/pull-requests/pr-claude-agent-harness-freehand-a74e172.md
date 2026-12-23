@@ -13,7 +13,7 @@ branch: "claude/agent-harness-freehand-b64312"
 base: "main"
 worktree: ".claude/worktrees/claude-agent-harness-freehand-b64312"
 created_at: "2026-12-18T08:45:21Z"
-updated_at: "2026-12-23T10:10:23.045Z"
+updated_at: "2026-12-23T13:10:56.965Z"
 github:
   number: 115
   url: "https://github.com/MichaelKayos/Minimap/pull/115"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "d2d97678609a9ac70d1f970c8370462489a2693e"
+  head_sha: "126997e515d917d705b357e64be1d35248b6125b"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 1
+    passing: 27
     failing: 0
-    pending: 1
-    skipped: 6
+    pending: 0
+    skipped: 12
     failing_names: []
-  additions: 3502
-  deletions: 31
-  changed_files: 65
-  commits: 24
+  additions: 9788
+  deletions: 472
+  changed_files: 242
+  commits: 100
   comments: 1
   closing_issues: []
   created_at: "2026-12-18T08:45:21Z"
-  updated_at: "2026-12-23T10:10:22Z"
+  updated_at: "2026-12-23T13:10:56Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T10:10:23.045Z"
+  synced_at: "2026-12-23T13:10:56.965Z"
 ---
 
 # Epic Agent Harness mit Bereichen und Tickets
@@ -63,66 +63,57 @@ github:
 
 ## Worum es geht
 
-Neues Epic **Agent Harness**: Minimap trägt den Harness der Agenten rund um die Schleifen der Anbieter, statt eine eigene zu bauen (Ausnahme Ollama, ADR 0029). Je Anliegen gibt es einen zuständigen Bereich statt eines eigenen Harness-Layers. Der PR enthält Grundsätze, Specs, Recherchen und Tickets, dazu als ersten Code die wählbare Session-Vorlage „Knapp“.
+Sieben Verbesserungen an Autopilot, Workflows und Sicherheit, dazu die Grundsätze für den Umgang mit dem Harness der Agenten. Autopilot-Läufe haben jetzt eine Zeitgrenze, Autopilot und Workflows starten dasselbe Ticket nicht mehr doppelt, und Geheimnisse stehen nicht mehr im Klartext in Fehlerausgaben.
 
-Grundlage ist eine Feature-Discovery-Recherche (ITER-01, Empfehlung: umformen, Zuversicht niedrig). Das Dossier liegt lokal unter `docs/research/` und ist nicht versioniert.
+Der Plan ist mit allen Entscheidungen seit dem 18. Dezember abgeglichen: Das Epic „Agent Harness“ ist aufgelöst, der Bereich `agent-harness` bleibt als Ort der Grundsätze H1 bis H7.
 
 ## Tickets
 
-Baubar:
-
-- `.scratch/workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md`: offen, Vorrang jetzt
-- `.scratch/always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md`: offen
-- `.scratch/security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md`: offen
-- `.scratch/agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md`: offen
-- `.scratch/laufgrenzen/issues/05-zeitgrenze-fuer-autopilot-laeufe.md`: offen
-- `.scratch/laufgrenzen/issues/04-zaehlprotokoll.md`: offen, nach laufgrenzen/05
-- `.scratch/workflows/issues/27-gemeinsames-schema-fuer-bestaetigung.md`: offen, später, nach agent-inbox/59
+- `.scratch/workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md`: Nachprüfen
+- `.scratch/always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md`: Nachprüfen
+- `.scratch/security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md`: gebaut, Gegenprobe in der App offen
+- `.scratch/agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md`: Nachprüfen
+- `.scratch/laufgrenzen/issues/05-zeitgrenze-fuer-autopilot-laeufe.md`: gebaut, Blick auf Farbe und Ort offen
+- `.scratch/laufgrenzen/issues/04-zaehlprotokoll.md`: Nachprüfen
+- `.scratch/workflows/issues/27-gemeinsames-schema-fuer-bestaetigung.md`: Nachprüfen
 - `.scratch/session-templates/issues/13-knappe-vorlage-fuer-eigene-setups.md`: gebaut; Kriterium 3 wartet auf harness-evaluation/02
 
-Recherche und Prototyp, bereit: agents-actors-and-personas/49, agent-harness/08 (später), harness-evaluation/01 (später).
-
-Erledigt: agent-harness/01, 02, 03, 04, 06 und 09, agentenwerkzeuge/01, laufgrenzen/01 und 03 (dort ein Kriterium offen). Nicht im Umfang: agent-harness/07 (`wontfix`).
-
-Noch nicht baubar: agentenwerkzeuge/02 (Grilling), 03 und 04, laufgrenzen/02, harness-evaluation/02, native-agent-sessions/101, agent-inbox/58, agents-actors-and-personas/68, workflows/24.
+Neu für später: `native-agent-sessions/102` (Seite „Harness-Details“ umbenennen), `workflows/83` (Anspruch bei `ticket.*`-Ereignissen), `laufgrenzen/06` (Zählprotokoll auswerten). Zurückgestellt: `workflows/24`, `native-agent-sessions/101`. Überholt: `agentenwerkzeuge/03` und `04`.
 
 ## Änderungen
 
-- `.scratch/agent-harness/`: Grundsätze H1 bis H8, Ebenen T/N/M/H, Zuständigkeit je Anliegen, Recherchen
-- `.scratch/agentenwerkzeuge/`, `.scratch/laufgrenzen/`, `.scratch/harness-evaluation/`: neue Bereiche mit Specs, Tickets und dem Spike zu deklarativen Werkzeugen
-- `.minimap/workflow.json`: Epic `agent-harness`
-- `GLOSSARY.md`: Begriff „Harness“ (intern, nie in der Oberfläche)
-- `src/shared/workflow/builtin-templates.ts` und `src/shared/i18n/{de,en}/workflow/settings.ts`: Vorlage „Knapp“ / „Concise“ für `ticket` und `bug-ticket`, nie Vorgabe; Tests in `tests/unit/shared/workflow/builtin-templates-knapp.test.ts`
-- `main` eingemergt; Tickets mit doppelter Nummer umnummeriert: agent-inbox/51 und 52 zu 58 und 59, always-on-agents/18 zu 29, native-agent-sessions/57 zu 101
-
-**Bezug zu #280 (Agenten-Zugriff, gemergt).** Damit nichts doppelt gebaut wird, hat jedes Anliegen einen Besitzer:
-
-| Anliegen | Besitzer | Anderer Teil |
-| --- | --- | --- |
-| Werkzeuge in nativen Claude-Sessions, `--safe-mode` | agentenwerkzeuge/04 hier | #280 (agenten-zugriff/11) gibt `minimap` über `--mcp-config` und wartet auf 04: Spike 01 zeigt, dass `--safe-mode` den Server weglässt |
-| Register der Werkzeuge | #280 (ADR 0034, Katalog der Agenten-API) für Minimaps eigene | agentenwerkzeuge/03 nur für gebaute und fremde |
-| Recht eines Werkzeugs | agentenwerkzeuge/02 | rechnet mit der Stufe des Aufrufers aus #280 |
-| Verhaltensmodell, H2 | agent-harness H2 hier | #280 schlägt in M4 eine Erweiterung vor, Entscheidung in aap/69 |
-| Umgebung gestarteter Sessions | security/11 | #280 trägt `MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN`, `MINIMAP_AGENT_DOOR` in `ENV_HANDOFFS` ein |
-| Identität | aap/68 | `Caller` aus #280 ist ein gebauter Verbraucher |
-| „Harness“ | dieser PR (das Ganze) | #280 nennt sein Modul `agents/thought` |
+- **Zeitgrenze je Lauf** (`src/shared/autopilot/run-clock.ts`, `run-limit.ts`, `src/main/autopilot/time-limit.ts`): ab Werk 120 Minuten Arbeitszeit, Wartezeit zählt nicht. Sie gilt auch bei ausgeschaltetem Autopilot, solange ein Lauf arbeitet und ein Fenster offen ist. Ein Lauf auf *braucht dich* wird nicht gestoppt. Nach drei Grenzstopps in Folge hält der Autopilot an. CLI: `--time-limit`.
+- **„Erneut starten“** funktioniert auch mit ungespeicherten Änderungen im Worktree; bei auseinandergelaufenem Branch lehnt es mit diesem Wort ab.
+- **Ein Anspruch je Ticket** (`src/main/ports/ticket-claims.ts`): Autopilot und Ticket-Auslöser der Workflows fragen dieselbe Stelle, auch nach anderen Rechnern (ADR 0029) und einem Autopiloten ohne Fenster (ADR 0030).
+- **Geheimnisse** (`src/shared/util/credentials.ts`): maskiert vor dem Schreiben und beim Lesen, ein Satz Muster für beide Masken.
+- **Kennungen fremder Claude-Sessions** (`src/shared/cli-calls/foreign-session.ts`) erben gestartete Agenten nicht mehr; Anmeldungen bleiben.
+- **Zählprotokoll** `autopilot-run-counts.json`: Wochensummen ohne Inhalte, noch ohne Anzeige.
+- Gemeinsame Zustellfunktion der Inbox (`src/shared/util/delivery-receipt.ts`), Bestätigung der Workflows (`src/shared/workflows/confirmation.ts`), Vorlage „Knapp“.
+- Doku: `docs/workflows.md`, `docs/user-flows.md`, `docs/architecture.md`, `GLOSSARY.md`, Specs. Budget des Einstiegs von 891500 auf 893000 Bytes angehoben.
 
 ## Prüfung
 
-- [ ] `npm run check:fast` (lokal nicht durchgelaufen: Arbeitsspeicher reichte nicht; Vorlagentests und oxlint auf den geänderten Dateien grün)
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
+- [ ] `npm run check:fast` (lokal nicht durchgelaufen: Arbeitsspeicher reicht nicht; die betroffenen Tests liefen einzeln, der Rest in der CI)
+- [x] `node tests/e2e/run.mjs --affected` (in der CI unter Linux)
+- [x] `npm run quality:change`: Exit 0, kein neuer Befund
+- [ ] `CI grün` auf dem letzten Commit (zuletzt grün: `126997e51`, danach nur Tickets und Doku)
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+
+Fünf unabhängige Reviews (Kriterien, Zusammenspiel, Projektregeln, Abgleich mit `main`, Korrekturen); alle schweren Befunde sind behoben.
 
 ## Von Hand prüfen
 
+- Autopilot-Dialog: „an Grenze gestoppt · Zeit“ in Rot unter „Hängengeblieben“, mit „Erneut starten“
+- Minimap aus einer Claude-Session starten, dort ein Terminal und eine Session mit `claude --bg` öffnen: `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_MESSAGING_SOCKET` und `CLAUDE_CODE_MESSAGING_TOKEN` fehlen in deren Umgebung
 - Vorlage „Knapp“ im Vorlagendialog eines Tickets: wählbar und nicht vorgewählt
 
 ## Offen
 
-- agents-actors-and-personas/49 steht auf `ready-for-agent`, obwohl der Vergleich in den Spike 70 übergegangen ist
-- Umkehrbar: Specs, Tickets, ein Epic-Eintrag und eine zusätzliche Vorlage; auf dem Board erscheinen neue Bereiche unter dem neuen Epic
+- macOS und Windows prüft die CI erst, wenn der PR kein Entwurf mehr ist.
+- Schläft der Rechner während eines Laufs, zählt diese Zeit gegen die Grenze.
+- Beginnen zwei Rechner gleichzeitig, können beide dasselbe Ticket starten (ADR 0029 nimmt das in Kauf). Auslöser auf allgemeine Ereignisse beanspruchen kein Ticket (`workflows/83`).
+- #333 und #335 ändern teils dieselben Dateien; wer zuletzt gemergt wird, löst Konflikte.
+- Nicht erkannt werden beim Maskieren unter anderem `--password x` und rein alphabetische Werte hinter `name:`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

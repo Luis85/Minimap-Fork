@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 59: Gemeinsame Funktion für die Zustellung genau einmal
@@ -16,14 +16,18 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rege
 
 ## Abnahmekriterien
 
-- [ ] Eine reine Funktion in `src/shared` liefert für (Schlüssel, Fingerabdruck) und den bisherigen Stand denselben Beleg bei gleichem Fingerabdruck, `conflict` bei anderem, und einen neuen Beleg sonst. Ohne Ausnahmen, Grund aus geschlossener Menge.
+- [x] Eine reine Funktion in `src/shared` liefert für (Schlüssel, Fingerabdruck) und den bisherigen Stand denselben Beleg bei gleichem Fingerabdruck, `conflict` bei anderem, und einen neuen Beleg sonst. Ohne Ausnahmen, Grund aus geschlossener Menge.
   - Prüfung: standard · Unit-Test: neu, gleich, verschieden · manual
-- [ ] Die Inbox (`claim-ledger.ts`) nutzt die Funktion statt ihrer eigenen Prüfung; ihr Verhalten bleibt gleich (bestehende Tests grün).
+  - Beleg: test · `delivery-receipt`: neu, gleich, verschieden; CI grün, Lauf 51337730037 · 126997e51
+- [x] Die Inbox (`claim-ledger.ts`) nutzt die Funktion statt ihrer eigenen Prüfung; ihr Verhalten bleibt gleich (bestehende Tests grün).
   - Prüfung: review · bestehende Tests der Inbox unverändert · manual
-- [ ] Für #111 (`mail-grants.ts`, `mail-journal.ts`) und die Workflows (`ledger.ts`) ist festgehalten, welche Antwortwörter auf die der Funktion abgebildet werden und was bleibt (Schlüssel `[runId, callId]`, `(runId, invocationId, revision)`).
+  - Beleg: test · Tests der Inbox unverändert, dazu `claim-ledger.test.ts`; CI grün, Lauf 51337730037 · 126997e51
+- [x] Für #111 (`mail-grants.ts`, `mail-journal.ts`) und die Workflows (`ledger.ts`) ist festgehalten, welche Antwortwörter auf die der Funktion abgebildet werden und was bleibt (Schlüssel `[runId, callId]`, `(runId, invocationId, revision)`).
   - Prüfung: review · Tabelle im Ticket · manual
-- [ ] Die Namen „claim“ für Lease der Zustellung und für das Budget sind verglichen; ein Umbenennungsvorschlag steht im Ticket.
+  - Beleg: commit · Tabelle im Ticket · 126997e51
+- [x] Die Namen „claim“ für Lease der Zustellung und für das Budget sind verglichen; ein Umbenennungsvorschlag steht im Ticket.
   - Prüfung: standard · Abschnitt im Ticket · manual
+  - Beleg: commit · Abschnitt mit Umbenennungsvorschlag im Ticket · 126997e51
 
 ## Die gemeinsame Funktion
 
@@ -74,3 +78,4 @@ Vorschlag, hier nicht umgesetzt: „claim“ bleibt allein dem Ticket.
 
 - 2026-12-20, Triage: `ready-for-agent`, als erstes der gemeinsamen Schemas. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Die Regel ist in der Inbox (`claim-ledger.ts`), in #111 (`mail-grants.ts`, gemergt) und in den Workflows (`ledger.ts`) gebaut. Die Umbenennung der „claim“ (Kriterium 4) steht nur hier; [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) verweist darauf, der Ticket-Anspruch selbst ist [workflows/28](../../workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md).
 - 2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commits 01bec9ba9, 07eabe99b. `deliveryReceipt` in `src/shared/util/delivery-receipt.ts`, genutzt von `offer` (`claim-ledger.ts`) und `replay` (`claims.ts`). Die Workflows bleiben bei ihrer Prüfung, sie speichern keinen Fingerabdruck.
+- 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 und `npm run quality:change` (Exit 0) auf 126997e51; bereit zur Prüfung.

@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 27: Gemeinsames Schema für Bestätigung mit erneuter Prüfung
@@ -16,12 +16,15 @@ Entscheidung des Nutzers am 2026-12-19: je Empfehlung ein Folgeticket im zustän
 
 ## Abnahmekriterien
 
-- [ ] Ein Schema in `src/shared` (neben `src/shared/workflows/effects.ts`) beschreibt die Bestätigung: Ziel, Stand (ein Name: `revision`), Prüfsumme, Rechte, Ablauf. Es ist mit Valibot geschrieben, und die Workflows nutzen es statt ihrer eigenen Form.
+- [x] Ein Schema in `src/shared` (neben `src/shared/workflows/effects.ts`) beschreibt die Bestätigung: Ziel, Stand (ein Name: `revision`), Prüfsumme, Rechte, Ablauf. Es ist mit Valibot geschrieben, und die Workflows nutzen es statt ihrer eigenen Form.
   - Prüfung: standard · Unit-Test des Schemas · manual
-- [ ] Eine reine Funktion `stillValid` prüft eine Bestätigung gegen den aktuellen Zustand des Ziels und liefert einen Grund aus geschlossener Menge: `stale`, `changed`, `denied`, `expired`. Die Gründe der Workflows (`target`, `budget`, `duplicate`) bleiben dort und sind vermerkt.
+  - Beleg: test · `confirmation.test.ts`; das Schema gilt nur für die Workflows; CI grün, Lauf 51337730037 · 126997e51
+- [x] Eine reine Funktion `stillValid` prüft eine Bestätigung gegen den aktuellen Zustand des Ziels und liefert einen Grund aus geschlossener Menge: `stale`, `changed`, `denied`, `expired`. Die Gründe der Workflows (`target`, `budget`, `duplicate`) bleiben dort und sind vermerkt.
   - Prüfung: review · Unit-Test je Grund, Ergebnis ohne Ausnahme · manual
-- [ ] Die Abweichungen der anderen Fassungen (#75 `conflict`, #111 Freigabe 8 h im Speicher, #100 Basisrevision, #79) sind in einer Tabelle dem gemeinsamen Schema zugeordnet; die offenen PRs können vor dem Bau darauf zeigen.
+  - Beleg: test · `confirmation.test.ts` je Grund, `grants.test.ts`; CI grün, Lauf 51337730037 · 126997e51
+- [x] Die Abweichungen der anderen Fassungen (#75 `conflict`, #111 Freigabe 8 h im Speicher, #100 Basisrevision, #79) sind in einer Tabelle dem gemeinsamen Schema zugeordnet; die offenen PRs können vor dem Bau darauf zeigen.
   - Prüfung: review · Tabelle im Ticket · manual
+  - Beleg: commit · Zuordnungstabelle im Ticket · 126997e51
 
 ## Zuordnung der Fassungen
 
@@ -53,3 +56,4 @@ Entscheidung des Nutzers am 2026-12-19: je Empfehlung ein Folgeticket im zustän
 - 2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits 521425807, 6743b1863. `confirmationSchema` und `stillValid` in `src/shared/workflows/confirmation.ts`. Die gespeicherte Form der Freigaben ändert sich nicht. Eine abgelaufene Freigabe melden die Workflows weiter als `denied`, weil ihr Vertrag `expired` nicht kennt.
 - 2026-12-23, Klarstellung (abgeleitet): Gebaut ist die Bestätigung der Workflows, kein gemeinsames Schema für alle Bereiche. `confirmationSchema` und `stillValid` nutzt nur der Bereich Workflows. Das Zugriffsregister aus #280 und `grantSchema` aus M15 stehen jetzt in der Tabelle und bleiben getrennt: Sie erlauben einem Empfänger den Zugriff über Zeit, sie bestätigen keine einzelne Wirkung an einem Stand.
 - 2026-12-23, Abgleich mit main: `confirmationSchema` ist die eigene Bestätigung der Workflows, kein gemeinsames Schema. `grantSchema` (M15) und das Zugriffsregister der Agenten-API bleiben getrennt. Im Code nur Kommentare geändert, Commit a3c016ea2.
+- 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 und `npm run quality:change` (Exit 0) auf 126997e51; bereit zur Prüfung.
