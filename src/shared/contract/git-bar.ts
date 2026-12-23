@@ -142,7 +142,7 @@ const branchesInfo = schemaOf<BranchesInfo>()(
 )
 
 /** Welcher Diff: eine Datei eines Commits, im Arbeitsordner oder in einem Stash. */
-const diffTarget = schemaOf<GitDiffTarget>()(
+export const gitDiffTarget = schemaOf<GitDiffTarget>()(
   v.variant('kind', [
     v.object({ kind: v.literal('commit'), hash, path: filledPath, from }),
     v.object({ kind: v.picklist(WORKING_DIFF_KINDS), path: filledPath, from }),
@@ -201,7 +201,7 @@ export const gitBar = {
   }),
   /** Der Text des Diffs einer Datei; `truncated`, wenn er gekürzt ist. */
   diff: request('git-bar.diff', {
-    in: diffTarget,
+    in: gitDiffTarget,
     out: v.variant('ok', [v.object({ ok: v.literal(true), patch: v.string(), truncated: v.boolean() }), failed]),
     reads: true
   }),

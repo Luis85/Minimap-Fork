@@ -1,6 +1,8 @@
+import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { INKS, type Board } from '@src/shared/whiteboard/board'
+import { INKS, type Board, type Stroke } from '@src/shared/whiteboard/board'
 import { readWhiteboard, whiteboardText } from '@src/shared/whiteboard/file'
+import { BOARD_LIMITS, boardSchema } from '@src/shared/whiteboard/schema'
 import type { WhiteboardPage } from '@src/shared/whiteboard/saved'
 
 const board: Board = {
@@ -11,7 +13,6 @@ const board: Board = {
   notes: [{ id: 'n1', x: 10, y: 20, text: 'Idee' }]
 }
 const page: WhiteboardPage = {
-  key: 'workspace:1',
   title: 'Entwurf',
   view: { kind: 'saved', workspace: '7f0c5a3e-1a2b-4c3d-8e4f-5a6b7c8d9e0f' }
 }
@@ -114,6 +115,59 @@ describe('Whiteboard als .canvas', () => {
         null
       )
     })
-    expect(readWhiteboard(text)).toEqual({ board, page: { key: page.key, title: page.title } })
+    expect(readWhiteboard(text)).toEqual({ board, page: { title: page.title } })
+  })
+
+  it('eine Seite mit einem absoluten Pfad verliert ihren Weg; ein alter Schlüssel fällt weg', () => {
+    const kept = (path: string) => ({ kind: 'kept', view: { kind: 'page', page: { kind: 'worktree', path } } })
+    const read = (view: unknown) =>
+      readWhiteboard(
+        change(textOf(board, { page }), (data) => {
+          data.metadata.minimap.page = { key: 'C:/geheim', title: 'Seite', view } as { view: unknown }
+        })
+      )
+    expect(read(kept('.claude/worktrees/a'))).toEqual({
+      board,
+      page: { title: 'Seite', view: kept('.claude/worktrees/a') }
+    })
+    for (const path of ['C:/projekte/a', '/home/a', '\\\\server\\a', '../a'])
+      expect(read(kept(path)), path).toEqual({ board, page: { title: 'Seite' } })
+    const contents = (worktree: string) => ({
+      kind: 'contents',
+      contents: [{ kind: 'worktreeFile', path: 'a.ts', worktree }]
+    })
+    expect(read(contents('wt/a'))).toHaveProperty('page.view', contents('wt/a'))
+    expect(read(contents('/wt/a'))).not.toHaveProperty('page.view')
+  })
+
+  it('über den Grenzen ist es zu groß, statt etwas wegzulassen', () => {
+    const note = (text: string) => ({ strokes: [], notes: [{ id: 'n', x: 0, y: 0, text }] })
+    const line = Array.from({ length: BOARD_LIMITS.points / 2 }, () => 1)
+    const long = (id: string): Stroke => ({ id, tool: 'pen', points: line, color: '#fff' })
+    const dots = Array.from({ length: BOARD_LIMITS.strokes + 1 }, (_, at): Stroke => ({
+      ...board.strokes[0]!,
+      id: `${at}`
+    }))
+    const fits = [note('a'.repeat(BOARD_LIMITS.text)), { strokes: [long('a'), long('b')], notes: [] }]
+    const over = [
+      note('a'.repeat(BOARD_LIMITS.text + 1)),
+      { strokes: [long('a'), long('b'), board.strokes[0]!], notes: [] },
+      { strokes: dots, notes: [] }
+    ]
+    for (const one of fits) expect(readWhiteboard(textOf(one))).toEqual({ board: one })
+    for (const one of over) expect(readWhiteboard(textOf(one))).toEqual({ reason: 'too-large' })
+  })
+
+  it('Datei und Vertrag nehmen dieselben Striche und Notizen an', () => {
+    const strokes = [
+      { id: 'a', tool: 'pen', points: [0, 0, 1, 1], color: 'red' },
+      { id: 'b', tool: 'pen', points: [0, 0, 1], color: '#fff' },
+      { id: 'c', tool: 'brush', points: [0, 0, 1, 1], color: '#fff' },
+      { id: 'd', tool: 'arrow', points: [0, 0, 1, 1], color: '#ffff' }
+    ]
+    const inContract = strokes.filter((one) => v.is(boardSchema, { strokes: [one], notes: [] })).map(({ id }) => id)
+    const text = change(textOf({ strokes: [], notes: [] }), (data) => (data.metadata.minimap.strokes = strokes))
+    expect(readWhiteboard(text)).toMatchObject({ board: { strokes: [{ id: 'd' }] } })
+    expect(inContract).toEqual(['d'])
   })
 })

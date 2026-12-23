@@ -3,23 +3,20 @@
  * eines gehört, wohin gespeichert wird und warum etwas nicht ging. Nur Daten; das Format der Datei steht in `file.ts`.
  */
 import type { EntryPath } from '../brands'
-import type { StoredWindowTab } from '../contract/stored-tabs'
 import { FILE_REASONS } from '../file-problem'
 import type { Board } from './board'
+import type { WhiteboardView } from './view'
 
-export const PAGE_LIMITS = { key: 100_000, title: 1_000 } as const
-
-/** So groß darf die Datei eines Whiteboards sein. */
+/** So groß darf die Datei eines Whiteboards sein; darin haben auch fremde Knoten Platz (`BOARD_LIMITS`). */
 export const WHITEBOARD_BYTES = 10_000_000
 
 /**
  * Die Seite, zu der ein Whiteboard gehört. `view`: womit die App nach einem Neustart dorthin findet; sie fehlt bei
- * einer Seite, die einen Neustart nicht übersteht (etwa ein Terminal). `key` ist nur zum Lesen für Menschen.
+ * einer Seite, die einen Neustart nicht übersteht (etwa ein Terminal) oder außerhalb der Umgebung liegt.
  */
 export interface WhiteboardPage {
-  key: string
   title: string
-  view?: StoredWindowTab
+  view?: WhiteboardView
 }
 
 /** Eine gespeicherte Datei; `version`: das Kennzeichen des gelesenen Stands. */
@@ -31,6 +28,19 @@ export interface WhiteboardFile {
 
 export interface ListedWhiteboard extends WhiteboardFile {
   page?: WhiteboardPage
+}
+
+/** Eine `.canvas` am Speicherort, die sich nicht als Whiteboard lesen lässt. Es gibt sie, sie ist nicht gelöscht. */
+export interface UnreadableWhiteboard {
+  path: EntryPath
+  name: string
+  reason: WhiteboardReason
+}
+
+/** Alles am Speicherort, nach Namen. */
+export interface WhiteboardList {
+  files: ListedWhiteboard[]
+  unreadable: UnreadableWhiteboard[]
 }
 
 /**

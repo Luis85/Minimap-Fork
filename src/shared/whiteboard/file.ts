@@ -5,48 +5,23 @@
  * Canvas-Ansicht, fremde Striche, unbekannte Schlüssel), bleibt stehen. Rein, ohne Dateizugriff.
  */
 import * as v from 'valibot'
-import { storedTab, type StoredWindowTab } from '../contract/stored-tabs'
+import { stripBom } from '../text-shape'
 import { isRecord } from '../util/as-object'
 import { parsedOr } from '../util/lenient'
 import { NOTE_SIZE, STROKE_WIDTH, type Board, type Note, type Stroke } from './board'
-import { PAGE_LIMITS, type WhiteboardPage } from './saved'
+import type { WhiteboardPage } from './saved'
+import { noteFields, pageSchema, strokeSchema, withinLimits } from './schema'
+import { whiteboardView } from './view'
 
 /** Die Fassung von `metadata.minimap`, die diese App liest und schreibt. */
 const VERSION = 1
 
 type Raw = Record<string, unknown>
 
-const position = v.pipe(v.number(), v.finite(), v.minValue(-1e7), v.maxValue(1e7))
-const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-
-const stroke = v.object({
-  id,
-  tool: v.picklist(['pen', 'arrow']),
-  points: v.pipe(
-    v.array(position),
-    v.minLength(4),
-    v.check((points) => points.length % 2 === 0)
-  ),
-  // Die Farbe kommt aus einer fremden Datei ins SVG: nur Hexwerte, nie `url(…)`.
-  color: v.pipe(v.string(), v.regex(/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i))
-})
-
 const sticky = v.pipe(
-  v.object({
-    id,
-    type: v.literal('text'),
-    x: position,
-    y: position,
-    text: v.string(),
-    minimap: v.looseObject({ kind: v.literal('sticky') })
-  }),
+  v.object({ ...noteFields, type: v.literal('text'), minimap: v.looseObject({ kind: v.literal('sticky') }) }),
   v.transform(({ id, x, y, text }): Note => ({ id, x, y, text }))
 )
-
-const page = v.object({
-  key: v.pipe(v.string(), v.nonEmpty(), v.maxLength(PAGE_LIMITS.key)),
-  title: v.pipe(v.string(), v.maxLength(PAGE_LIMITS.title))
-})
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
@@ -62,7 +37,7 @@ function readable<T extends { id: string }>(schema: v.GenericSchema<unknown, T>,
 
 function canvasOf(text: string): Raw | undefined {
   try {
-    const data: unknown = JSON.parse(text.replace(/^\uFEFF/, ''))
+    const data: unknown = JSON.parse(stripBom(text))
     return isRecord(data) ? data : undefined
   } catch {
     return undefined
@@ -80,24 +55,29 @@ const isNewer = (extension: Raw | undefined): boolean =>
 /** Die Seite; `view` fehlt, wenn die gespeicherte Ansicht nicht gilt. */
 function pageOf(extension: Raw): WhiteboardPage | undefined {
   const raw = extension['page']
-  const named = parsedOr(page, raw)
-  if (!named || !isRecord(raw)) return undefined
-  const view = parsedOr<StoredWindowTab>(storedTab, raw['view'])
-  return view ? { ...named, view } : named
+  if (!isRecord(raw)) return undefined
+  const view = parsedOr(whiteboardView, raw['view'])
+  return parsedOr(pageSchema, { title: raw['title'], ...(view && { view }) })
 }
 
-export type ReadWhiteboard = { board: Board; page?: WhiteboardPage } | { reason: 'not-a-whiteboard' | 'newer-version' }
+export type ReadWhiteboard =
+  | { board: Board; page?: WhiteboardPage }
+  | { reason: 'not-a-whiteboard' | 'newer-version' | 'too-large' }
 
-/** Liest den Text einer Datei; eine `.canvas` ohne die Erweiterung von Minimap ist kein Whiteboard. */
+/**
+ * Liest den Text einer Datei; eine `.canvas` ohne die Erweiterung von Minimap ist kein Whiteboard, eines über
+ * `BOARD_LIMITS` ist `too-large`.
+ */
 export function readWhiteboard(text: string): ReadWhiteboard {
   const canvas = canvasOf(text)
   const extension = canvas && extensionOf(canvas)
   if (isNewer(extension)) return { reason: 'newer-version' }
   if (!canvas || extension?.['version'] !== VERSION) return { reason: 'not-a-whiteboard' }
   const board = {
-    strokes: readable<Stroke>(stroke, listOf(extension['strokes'])),
+    strokes: readable<Stroke>(strokeSchema, listOf(extension['strokes'])),
     notes: readable(sticky, listOf(canvas['nodes']))
   }
+  if (!withinLimits(board)) return { reason: 'too-large' }
   const page = pageOf(extension)
   return page ? { board, page } : { board }
 }
@@ -168,7 +148,7 @@ export function whiteboardText(
   const extension = extensionOf(canvas)
   if (isNewer(extension)) return { reason: 'newer-version' }
   const notes = merged(listOf(canvas['nodes']), sticky, board.notes, { create: newNote, change: changedNote })
-  const strokes = merged<Stroke>(listOf(extension?.['strokes']), stroke, board.strokes, {
+  const strokes = merged<Stroke>(listOf(extension?.['strokes']), strokeSchema, board.strokes, {
     create: newStroke,
     change: (raw) => raw
   })

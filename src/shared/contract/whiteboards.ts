@@ -1,65 +1,31 @@
 /**
  * Vertrag der gespeicherten Whiteboards (app-whiteboards/05, 06): auflisten, öffnen, speichern. Die Umgebung ist die des
- * Fensters und der Speicherort der des Hauptprozesses, nie ein Ordner aus der Anfrage.
+ * Fensters. Neue Dateien legt der Hauptprozess an seinem Speicherort an; `open` und `save` mit `path` erreichen jede
+ * `.canvas` der Umgebung, denn ein schon geöffnetes Whiteboard bleibt in seiner Datei, auch wenn der Speicherort wechselt.
  */
 import * as v from 'valibot'
 import { MAX_WHITEBOARD_NAME } from '../whiteboard/file-name'
 import type { Board } from '../whiteboard/board'
 import {
-  PAGE_LIMITS,
   WHITEBOARD_REASONS,
   type ListedWhiteboard,
+  type UnreadableWhiteboard,
   type WhiteboardFile,
   type WhiteboardPage,
   type WhiteboardTarget
 } from '../whiteboard/saved'
+import { boardSchema, pageSchema } from '../whiteboard/schema'
 import { none, request, schemaOf } from './define'
-import { storedTab } from './stored-tabs'
 import { filledEntry } from './values'
 
-/** Grenzen gegen eine kaputte Seite; wie groß die Datei werden darf, prüft der Hauptprozess (`WHITEBOARD_BYTES`). */
-const MAX_ITEMS = 100_000
-const MAX_POINTS = 1_000_000
-const MAX_TEXT = 1_000_000
-
-const id = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-const position = v.pipe(v.number(), v.minValue(-1e7), v.maxValue(1e7))
 const version = v.pipe(v.string(), v.maxLength(128))
-
-const stroke = v.pipe(
-  v.object({
-    id,
-    tool: v.picklist(['pen', 'arrow']),
-    points: v.pipe(v.array(position), v.maxLength(MAX_POINTS), v.readonly()),
-    color: v.pipe(v.string(), v.maxLength(20))
-  }),
-  v.readonly()
-)
-const note = v.pipe(
-  v.object({ id, x: position, y: position, text: v.pipe(v.string(), v.maxLength(MAX_TEXT)) }),
-  v.readonly()
-)
-
-const board = schemaOf<Board>()(
-  v.pipe(
-    v.object({
-      strokes: v.pipe(v.array(stroke), v.maxLength(MAX_ITEMS), v.readonly()),
-      notes: v.pipe(v.array(note), v.maxLength(MAX_ITEMS), v.readonly())
-    }),
-    v.readonly()
-  )
-)
-
-const page = schemaOf<WhiteboardPage>()(
-  v.object({
-    key: v.pipe(v.string(), v.nonEmpty(), v.maxLength(PAGE_LIMITS.key)),
-    title: v.pipe(v.string(), v.maxLength(PAGE_LIMITS.title)),
-    view: v.exactOptional(storedTab)
-  })
-)
+const board = schemaOf<Board>()(boardSchema)
+const page = schemaOf<WhiteboardPage>()(pageSchema)
+const reason = v.picklist(WHITEBOARD_REASONS)
 
 const file = schemaOf<WhiteboardFile>()(v.object({ path: filledEntry, name: v.string(), version }))
 const listed = schemaOf<ListedWhiteboard>()(v.object({ ...file.entries, page: v.exactOptional(page) }))
+const unreadable = schemaOf<UnreadableWhiteboard>()(v.object({ path: filledEntry, name: v.string(), reason }))
 
 const target = schemaOf<WhiteboardTarget>()(
   v.variant('kind', [
@@ -74,13 +40,13 @@ const target = schemaOf<WhiteboardTarget>()(
   ])
 )
 
-const problem = v.object({ reason: v.picklist(WHITEBOARD_REASONS) })
+const problem = v.object({ reason })
 
 export const whiteboards = {
-  /** Die Whiteboards am Speicherort, nach Namen. Unlesbares und Fremdes fehlt darin. */
+  /** Die Whiteboards am Speicherort, nach Namen; was sich nicht lesen lässt, steht mit seinem Grund daneben. */
   list: request('whiteboards.list', {
     in: none,
-    out: v.union([v.object({ files: v.array(listed) }), problem]),
+    out: v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem]),
     reads: true
   }),
   /** Ein gespeichertes Whiteboard mit seiner Zeichnung. */

@@ -36,3 +36,6 @@ export function nameFromTitle(title: string): string {
 
 /** Der Name beim `count`-ten Versuch: „Name“, „Name 2“, „Name 3“ … */
 export const countedName = (name: string, count: number): string => (count === 1 ? name : `${name} ${count}`)
+
+/** Der Name ohne die Zahl von `countedName`. */
+export const countedNameOf = (name: string): string => name.replace(/ \d+$/, '')

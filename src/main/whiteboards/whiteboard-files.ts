@@ -1,17 +1,19 @@
 /**
  * Whiteboards als `.canvas` im Ordner der Umgebung speichern, auflisten und lesen (app-whiteboards/05, 06). Keine
  * vorhandene Datei wird ohne Rückfrage überschrieben: Eine neue entsteht nur, wo nichts liegt, eine vorhandene wird nur
- * gegen den gelesenen Stand geschrieben. Den Speicherort bestimmt der Hauptprozess, nie die Oberfläche.
+ * gegen den gelesenen Stand geschrieben. Wo neue Dateien liegen, bestimmt der Hauptprozess; eine schon gespeicherte
+ * nennt die Oberfläche, geöffnet und geschrieben wird nur eine `.canvas` in der Umgebung.
  */
-import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { relativePath } from '../../shared/workflow/paths'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Board } from '../../shared/whiteboard/board'
 import { readWhiteboard, whiteboardText, type ReadWhiteboard } from '../../shared/whiteboard/file'
 import { countedName, isWhiteboardName, nameFromTitle, WHITEBOARD_EXTENSION } from '../../shared/whiteboard/file-name'
 import {
   WHITEBOARD_BYTES,
   type ListedWhiteboard,
+  type UnreadableWhiteboard,
   type WhiteboardFile,
+  type WhiteboardList,
   type WhiteboardPage,
   type WhiteboardReason,
   type WhiteboardSave,
@@ -21,24 +23,32 @@ import { PARALLEL_READS } from '../environment'
 import type { EnvironmentFiles, UpdateOptions } from '../ports/environment-files'
 import { whiteboardLocation } from './location'
 
-/** So viele Dateien zeigt „Whiteboard öffnen“ höchstens, nach Namen. */
-const MAX_LISTED = 1_000
 /** So weit zählt der Name einer Seite. */
 const MAX_COUNT = 1_000
 
 type Files = Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder'>
 type Problem = { reason: WhiteboardReason }
+type ListedFile = { listed: ListedWhiteboard } | { unreadable: UnreadableWhiteboard }
 
 const nameOf = (path: EntryPath): string => (path.split('/').at(-1) ?? '').slice(0, -WHITEBOARD_EXTENSION.length)
 const byteLength = (text: string): number => Buffer.byteLength(text, 'utf8')
+/** Windows und macOS unterscheiden Groß und klein meist nicht; hier gilt das überall als derselbe Name. */
+const folded = (name: string): string => name.normalize('NFC').toLowerCase()
 
-/** Der Eintrag einer schon gespeicherten Datei, wie die Oberfläche ihn nennt; nur eine `.canvas` der Umgebung. */
+/**
+ * Der Eintrag einer schon gespeicherten Datei, wie die Oberfläche ihn nennt; nur eine `.canvas` der Umgebung. Welche
+ * Namen das System kennt, prüft der Port.
+ */
 function savedEntry(path: string): EntryPath | undefined {
-  const entry = relativePath(path)
+  if (/^[a-z]:[\\/]/i.test(path)) return undefined
+  const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
   return entry?.toLowerCase().endsWith(WHITEBOARD_EXTENSION) ? entry : undefined
 }
 
 export function createWhiteboardFiles({ files }: { files: Files }) {
+  /** Je Umgebung, was die letzte Liste las, mit dem Stempel der Datei: Nur Geändertes wird neu gelesen. */
+  const known = new Map<AbsolutePath, ReadonlyMap<EntryPath, { stamp: string; found: ListedFile }>>()
+
   async function read(
     environment: AbsolutePath,
     path: string
@@ -63,24 +73,48 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     return { file: { ...found.file, ...(page && { page }) }, board }
   }
 
-  /** Die Whiteboards am Speicherort. Was keines ist oder sich nicht lesen lässt, fehlt; die übrigen bleiben. */
-  async function list(environment: AbsolutePath): Promise<{ files: ListedWhiteboard[] } | Problem> {
+  /** `undefined`: Die Datei ist seit dem Auflisten fort. */
+  async function listedFile(environment: AbsolutePath, path: EntryPath): Promise<ListedFile | undefined> {
+    const found = await open(environment, path)
+    if (!('reason' in found)) return { listed: found.file }
+    return found.reason === 'missing' ? undefined : { unreadable: { path, name: nameOf(path), reason: found.reason } }
+  }
+
+  /** Alle Whiteboards am Speicherort. Was sich nicht lesen lässt, steht mit seinem Grund daneben. */
+  async function list(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
     const folder = await whiteboardLocation(files, environment)
-    const entries = await files.list(environment, folder)
-    if ('reason' in entries) return entries.reason === 'missing' ? { files: [] } : entries
-    const paths = entries
+    if (typeof folder === 'object') return folder
+    const entries = await files.list(environment, folder, { stamps: true })
+    if ('reason' in entries) return entries.reason === 'missing' ? { files: [], unreadable: [] } : entries
+    const wanted = entries
       .filter(({ name, kind }) => kind === 'file' && name.toLowerCase().endsWith(WHITEBOARD_EXTENSION))
-      .flatMap(({ name }) => childEntry(folder, name) ?? [])
-      .sort((a, b) => a.localeCompare(b))
-      .slice(0, MAX_LISTED)
-    const found: ListedWhiteboard[] = []
-    for (let next = 0; next < paths.length; next += PARALLEL_READS) {
-      const batch = await Promise.all(paths.slice(next, next + PARALLEL_READS).map((path) => read(environment, path)))
-      for (const one of batch) {
-        if (!('reason' in one)) found.push({ ...one.file, ...(one.read.page && { page: one.read.page }) })
+      .flatMap(({ name, stamp }) => {
+        const path = childEntry(folder, name)
+        return path ? [{ path, stamp }] : []
+      })
+      .sort((a, b) => a.path.localeCompare(b.path))
+    const before = known.get(environment)
+    const now = new Map<EntryPath, { stamp: string; found: ListedFile }>()
+    const result: WhiteboardList = { files: [], unreadable: [] }
+    for (let next = 0; next < wanted.length; next += PARALLEL_READS) {
+      const batch = await Promise.all(
+        wanted.slice(next, next + PARALLEL_READS).map(async ({ path, stamp }) => {
+          const cached = before?.get(path)
+          const found = cached && cached.stamp === stamp ? cached.found : await listedFile(environment, path)
+          return { path, stamp, found }
+        })
+      )
+      for (const { path, stamp, found } of batch) {
+        if (!found) continue
+        if ('listed' in found) result.files.push(found.listed)
+        else result.unreadable.push(found.unreadable)
+        // Ein Lesefehler kann beim nächsten Mal vorbei sein, ohne dass sich die Datei ändert.
+        if (stamp !== undefined && !('unreadable' in found && found.unreadable.reason === 'failed'))
+          now.set(path, { stamp, found })
       }
     }
-    return { files: found }
+    known.set(environment, now)
+    return result
   }
 
   async function write(
@@ -108,32 +142,45 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     return { path: entry, name: nameOf(entry), version: result.version }
   }
 
-  /** Legt eine Datei am Speicherort an, auch wenn der Ordner noch fehlt; `exists`, wenn dort schon etwas liegt. */
-  async function create(
-    environment: AbsolutePath,
-    name: string,
-    content: { board: Board; page: WhiteboardPage | undefined }
-  ): Promise<WhiteboardFile | Problem> {
-    if (!isWhiteboardName(name)) return { reason: 'invalid-name' }
+  /** Der Speicherort, angelegt, mit den Namen, die dort vergeben sind: jede Art von Eintrag, lesbar oder nicht. */
+  async function prepared(environment: AbsolutePath): Promise<{ folder: EntryPath; taken: Set<string> } | Problem> {
     const folder = await whiteboardLocation(files, environment)
-    const entry = childEntry(folder, `${name}${WHITEBOARD_EXTENSION}`)
-    if (!entry) return { reason: 'invalid-name' }
+    if (typeof folder === 'object') return folder
     const made = await files.makeFolder(environment, folder, { parents: true })
     if (typeof made === 'object') return made
-    return write(environment, entry, content, { expect: 'absent' })
+    const entries = await files.list(environment, folder)
+    if ('reason' in entries) return entries
+    return { folder, taken: new Set(entries.map(({ name }) => folded(name))) }
   }
 
-  async function createForPage(
+  /** Legt eine Datei unter dem ersten freien der `names` an; `exists`, wenn alle vergeben sind. */
+  async function create(
+    environment: AbsolutePath,
+    names: readonly string[],
+    content: { board: Board; page: WhiteboardPage | undefined }
+  ): Promise<WhiteboardFile | Problem> {
+    if (!names.every(isWhiteboardName)) return { reason: 'invalid-name' }
+    const place = await prepared(environment)
+    if ('reason' in place) return place
+    for (const name of names) {
+      const entry = childEntry(place.folder, `${name}${WHITEBOARD_EXTENSION}`)
+      if (!entry) return { reason: 'invalid-name' }
+      if (place.taken.has(folded(`${name}${WHITEBOARD_EXTENSION}`))) continue
+      // Entstand sie eben erst, sagt es das Schreiben.
+      const made = await write(environment, entry, content, { expect: 'absent' })
+      if (!('reason' in made) || made.reason !== 'exists') return made
+    }
+    return { reason: 'exists' }
+  }
+
+  function createForPage(
     environment: AbsolutePath,
     page: WhiteboardPage,
     board: Board
   ): Promise<WhiteboardFile | Problem> {
     const name = nameFromTitle(page.title)
-    for (let count = 1; count <= MAX_COUNT; count++) {
-      const made = await create(environment, countedName(name, count), { board, page })
-      if (!('reason' in made) || made.reason !== 'exists') return made
-    }
-    return { reason: 'exists' }
+    const names = Array.from({ length: MAX_COUNT }, (_, at) => countedName(name, at + 1))
+    return create(environment, names, { board, page })
   }
 
   async function saveTo(
@@ -145,7 +192,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     if (!entry) return { reason: 'outside' }
     if (version !== null) return write(environment, entry, { board, page }, { expect: { version } })
     // Nach der Rückfrage: Auch wenn die Datei samt Ordner inzwischen fehlt, geht die Zeichnung nicht verloren.
-    const folder = relativePath(entry.split('/').slice(0, -1).join('/'))
+    const folder = childEntry(ROOT_ENTRY, ...entry.split('/').slice(0, -1))
     const made = folder && (await files.makeFolder(environment, folder, { parents: true }))
     if (typeof made === 'object') return made
     return write(environment, entry, { board, page }, { create: true })
@@ -155,7 +202,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
   function save(environment: AbsolutePath, { board, target }: WhiteboardSave): Promise<WhiteboardFile | Problem> {
     switch (target.kind) {
       case 'new':
-        return create(environment, target.name, { board, page: undefined })
+        return create(environment, [target.name], { board, page: undefined })
       case 'page':
         return createForPage(environment, target.page, board)
       case 'file':

@@ -49,7 +49,7 @@ describe('Whiteboard als .canvas', () => {
   it('irgendein Text ergibt einen Wert oder einen Grund, auch beim Schreiben darüber', async () => {
     await fc.assert(
       fc.property(fc.oneof(fc.json(), fc.string({ unit: 'binary' })), (text) => {
-        expect(['not-a-whiteboard', 'newer-version', undefined]).toContain(
+        expect(['not-a-whiteboard', 'newer-version', 'too-large', undefined]).toContain(
           (readWhiteboard(text) as { reason?: string }).reason
         )
         expect(whiteboardText({ strokes: [], notes: [] }, { current: text })).toHaveProperty('text')

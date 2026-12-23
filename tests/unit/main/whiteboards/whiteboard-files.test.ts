@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { INKS, type Board } from '@src/shared/whiteboard/board'
 import { createWhiteboardFiles } from '@src/main/whiteboards'
-import type { WhiteboardPage } from '@src/shared/whiteboard/saved'
+import { WHITEBOARD_BYTES, type WhiteboardPage } from '@src/shared/whiteboard/saved'
 import { memoryFiles } from '../../../fakes/memory-files'
 
 const ROOT = absolutePath('/projekte/nordlicht')
@@ -13,7 +13,6 @@ const board: Board = {
   notes: [{ id: 'n1', x: 10, y: 20, text: 'Idee' }]
 }
 const page: WhiteboardPage = {
-  key: '{"kind":"grid"}',
   title: 'Sessions',
   view: { kind: 'kept', view: { kind: 'page', page: { kind: 'grid' } } }
 }
@@ -97,7 +96,9 @@ describe('Whiteboard speichern: nichts geht verloren', () => {
 
   it('liegt am Speicherort eine Datei statt eines Ordners, bleibt sie', async () => {
     const { whiteboards, text } = setUp({ Whiteboards: 'Text' })
-    expect(await whiteboards.save(ROOT, { board, target: { kind: 'new', name: 'Skizze' } })).toHaveProperty('reason')
+    expect(await whiteboards.save(ROOT, { board, target: { kind: 'new', name: 'Skizze' } })).toEqual({
+      reason: 'not-a-file'
+    })
     expect(text('Whiteboards')).toBe('Text')
   })
 })
@@ -108,20 +109,50 @@ describe('Whiteboards der Seiten', () => {
     const file = await whiteboards.save(ROOT, { board, target: { kind: 'page', page } })
     expect(file).toMatchObject({ name: 'Sessions 3' })
     expect(text('Whiteboards/Sessions.canvas')).toBe('fremd')
-    expect(await whiteboards.list(ROOT)).toEqual({ files: [{ ...file, page }] })
+    expect(await whiteboards.list(ROOT)).toMatchObject({ files: [{ ...file, page }] })
+  })
+
+  it('ein Ordner, eine zu große Datei und eine, die kein Text ist, zählen als vergeben, auch anders geschrieben', async () => {
+    const { whiteboards } = setUp({
+      'Whiteboards/sessions.CANVAS': 'x'.repeat(WHITEBOARD_BYTES + 1),
+      'Whiteboards/Sessions 2.canvas/im Ordner.md': '',
+      'Whiteboards/Sessions 3.canvas': '\0'
+    })
+    const target = { kind: 'page', page } as const
+    expect(await whiteboards.save(ROOT, { board, target })).toMatchObject({ name: 'Sessions 4' })
+    const taken = { kind: 'new', name: 'Sessions 2' } as const
+    expect(await whiteboards.save(ROOT, { board, target: taken })).toEqual({ reason: 'exists' })
+  })
+
+  it('liest Speicherort und Ordner einmal, auch wenn der Name oft vergeben ist', async () => {
+    const taken = Array.from({ length: 30 }, (_, at) => [
+      `Whiteboards/${at ? `Sessions ${at + 1}` : 'Sessions'}.canvas`,
+      ''
+    ])
+    const { files } = setUp(Object.fromEntries(taken))
+    const calls = { list: 0, readText: 0 }
+    const counting = createWhiteboardFiles({
+      files: {
+        ...files,
+        list: (...args) => (calls.list++, files.list(...args)),
+        readText: (...args) => (calls.readText++, files.readText(...args))
+      }
+    })
+    expect(await counting.save(ROOT, { board, target: { kind: 'page', page } })).toMatchObject({ name: 'Sessions 31' })
+    expect(calls).toEqual({ list: 1, readText: 1 })
   })
 
   it('ein Titel mit verbotenen Zeichen ergibt einen Namen, den Windows kennt', async () => {
     const { whiteboards } = setUp()
-    const target = { kind: 'page', page: { key: 'k', title: '../a: "b"?.' } } as const
+    const target = { kind: 'page', page: { title: '../a: "b"?.' } } as const
     expect(await whiteboards.save(ROOT, { board, target })).toMatchObject({ path: 'Whiteboards/a b.canvas' })
   })
 })
 
 describe('Whiteboards auflisten', () => {
-  it('Unlesbares, Fremdes und andere Dateien stören nicht; ohne Ordner ist die Liste leer', async () => {
+  it('Unlesbares und Fremdes steht mit seinem Grund neben den übrigen; ohne Ordner ist die Liste leer', async () => {
     const { whiteboards, files } = setUp()
-    expect(await whiteboards.list(ROOT)).toEqual({ files: [] })
+    expect(await whiteboards.list(ROOT)).toEqual({ files: [], unreadable: [] })
     const file = await saved(whiteboards)
     const others = {
       'kaputt.canvas': '{',
@@ -132,9 +163,59 @@ describe('Whiteboards auflisten', () => {
     }
     for (const [name, content] of Object.entries(others))
       await files.writeText(ROOT, entryPath('Whiteboards', name), content, 'any')
-    expect(await whiteboards.list(ROOT)).toEqual({ files: [file] })
+    const list = await whiteboards.list(ROOT)
+    expect(list).toMatchObject({ files: [file] })
+    expect('unreadable' in list && list.unreadable.map(({ name, reason }) => [name, reason])).toEqual([
+      ['fremd', 'not-a-whiteboard'],
+      ['kaputt', 'not-a-whiteboard'],
+      ['liste', 'not-a-whiteboard'],
+      ['neuer', 'newer-version']
+    ])
     expect(await whiteboards.open(ROOT, 'Whiteboards/fremd.canvas')).toEqual({ reason: 'not-a-whiteboard' })
     expect(await whiteboards.open(ROOT, 'Whiteboards/neuer.canvas')).toEqual({ reason: 'newer-version' })
+  })
+})
+
+describe('Whiteboards auflisten: Kosten und Grenzen', () => {
+  const text = '{"metadata":{"minimap":{"version":1,"strokes":[]}}}'
+
+  it('nur eine geänderte Datei wird neu gelesen; ein Lesefehler steht da und gilt nicht für immer', async () => {
+    const { files } = setUp({ 'Whiteboards/a.canvas': text, 'Whiteboards/b.canvas': text })
+    let read: string[] = []
+    let broken = true
+    const whiteboards = createWhiteboardFiles({
+      files: {
+        ...files,
+        readText: (root, path, options) => {
+          if (path.endsWith('.canvas')) read.push(path)
+          return broken && path.endsWith('b.canvas')
+            ? Promise.resolve({ reason: 'failed' as const })
+            : files.readText(root, path, options)
+        }
+      }
+    })
+    expect(await whiteboards.list(ROOT)).toMatchObject({
+      files: [{ name: 'a' }],
+      unreadable: [{ path: 'Whiteboards/b.canvas', name: 'b', reason: 'failed' }]
+    })
+    broken = false
+    read = []
+    expect(await whiteboards.list(ROOT)).toMatchObject({ files: [{ name: 'a' }, { name: 'b' }], unreadable: [] })
+    expect(read).toEqual(['Whiteboards/b.canvas'])
+    read = []
+    const before = await whiteboards.list(ROOT)
+    expect(read).toEqual([])
+    await files.writeText(ROOT, entryPath('Whiteboards/a.canvas'), `${text} `, 'any')
+    expect(await whiteboards.list(ROOT)).not.toEqual(before)
+    expect(read).toEqual(['Whiteboards/a.canvas'])
+  })
+
+  it('nennt alle, auch über 1.000, und solche mit Namen, die Windows nicht kennt', async () => {
+    const many = Object.fromEntries(Array.from({ length: 1_100 }, (_, at) => [`Whiteboards/n${at}.canvas`, text]))
+    const { whiteboards } = setUp({ ...many, 'Whiteboards/a:b.canvas': text })
+    const list = await whiteboards.list(ROOT)
+    expect('files' in list && list.files).toHaveLength(1_101)
+    expect(await whiteboards.open(ROOT, 'Whiteboards/a:b.canvas')).toMatchObject({ file: { name: 'a:b' } })
   })
 })
 
@@ -147,10 +228,10 @@ describe('Speicherort der Whiteboards (app-whiteboards/07)', () => {
     expect(first.path).toBe('docs/Skizzen/Skizze.canvas')
     const before = text(first.path)
     await files.writeText(ROOT, entryPath('ENVIRONMENT.md'), at('Neu/'), 'any')
-    expect(await whiteboards.list(ROOT)).toEqual({ files: [] })
+    expect(await whiteboards.list(ROOT)).toEqual({ files: [], unreadable: [] })
     const second = await saved(whiteboards)
     expect(second.path).toBe('Neu/Skizze.canvas')
-    expect(await whiteboards.list(ROOT)).toEqual({ files: [second] })
+    expect(await whiteboards.list(ROOT)).toEqual({ files: [second], unreadable: [] })
     expect(text(first.path)).toBe(before)
     // Ein schon geöffnetes schreibt weiter in seine Datei.
     const target = { kind: 'file', path: first.path, version: first.version } as const
@@ -170,5 +251,17 @@ describe('Speicherort der Whiteboards (app-whiteboards/07)', () => {
       const { whiteboards } = setUp({ 'ENVIRONMENT.md': head })
       expect((await saved(whiteboards)).path).toBe('Whiteboards/Skizze.canvas')
     }
+  })
+
+  it('lässt sich ENVIRONMENT.md gerade nicht lesen, entsteht nichts am falschen Ort', async () => {
+    const { files } = setUp({ 'ENVIRONMENT.md': at('docs') })
+    const whiteboards = createWhiteboardFiles({
+      files: { ...files, readText: () => Promise.resolve({ reason: 'failed' as const }) }
+    })
+    expect(await whiteboards.save(ROOT, { board, target: { kind: 'new', name: 'Skizze' } })).toEqual({
+      reason: 'failed'
+    })
+    expect(await whiteboards.list(ROOT)).toEqual({ reason: 'failed' })
+    expect([...files.contents().keys()]).toEqual(['ENVIRONMENT.md'])
   })
 })

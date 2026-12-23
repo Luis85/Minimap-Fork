@@ -7,6 +7,9 @@ import { childEntry, ROOT_ENTRY } from '../brands'
 /** Die Datei liegt immer im Wurzelordner der Umgebung. */
 export const ENVIRONMENT_FILE = childEntry(ROOT_ENTRY, 'ENVIRONMENT.md')
 
+/** Der Ordner der Whiteboards ohne Angabe in der Datei. */
+export const DEFAULT_WHITEBOARDS = 'Whiteboards'
+
 /** Die Fassung der Frontmatter, die Minimap liest und schreibt. */
 export const ENVIRONMENT_VERSION = 1
 
@@ -26,7 +29,7 @@ export interface EnvironmentFields {
   docs: Partial<Record<DocKey, string>>
   backlog: string | null
   /**
-   * Der Ordner der gespeicherten Whiteboards, relativ (app-whiteboards/07); `null` heißt `Whiteboards`. Fehlt die Angabe,
+   * Der Ordner der gespeicherten Whiteboards, relativ (app-whiteboards/07); `null` heißt `DEFAULT_WHITEBOARDS`. Fehlt die Angabe,
    * bleibt beim Schreiben, was in der Datei steht.
    */
   whiteboards?: string | null

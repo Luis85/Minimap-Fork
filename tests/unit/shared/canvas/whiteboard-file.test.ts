@@ -11,7 +11,7 @@ const board: Board = {
   ],
   notes: [{ id: 'n1', x: 10, y: 20, text: 'Idee' }]
 }
-const page = { key: '{"kind":"grid"}', title: 'Sessions' }
+const page = { title: 'Sessions' }
 
 describe('Ein Whiteboard in der Canvas-Ansicht (app-whiteboards/05)', () => {
   it('eine verschobene Notiz kommt an, Striche, Pfeile und Seite bleiben', () => {
