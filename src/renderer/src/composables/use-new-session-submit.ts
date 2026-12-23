@@ -6,7 +6,7 @@ import type { DialogPreset, SessionLink } from '../sessions/dialog-preset'
 import { startRequest, ticketLinkFor, type NewSessionInput } from '../sessions/new-session-form'
 import { confirmsStart } from '../sessions/new-session-options'
 import { startMode } from '../sessions/new-session-target'
-import type { DirectStart } from '../stores/shells'
+import type { DirectStart } from './use-direct-start'
 import { createBusy } from './use-busy'
 
 /** Was der Dialog vom Teil „Agent“ (`NewAgentOptions`) braucht, um im Chat zu starten. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { DirectStart } from '@src/renderer/src/stores/shells'
+import type { DirectStart } from '@src/renderer/src/composables/use-direct-start'
 import { useNewSessionSubmit, type SubmitServices } from '@src/renderer/src/composables/use-new-session-submit'
 import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
 import { emptyNewSessionInput, type NewSessionInput } from '@src/renderer/src/sessions/new-session-form'

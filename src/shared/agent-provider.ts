@@ -42,6 +42,11 @@ export const storedCapabilityProfileSchema = v.pipe(
   v.transform((value) => (value === 'edit' ? 'workspace' : value))
 )
 export type CapabilityProfile = v.InferOutput<typeof capabilityProfileSchema>
+/** Die Rechtestufe aus gespeicherten Daten; `undefined` für einen Wert, den es nicht gibt (workflows/80). */
+export function capabilityLevel(value: unknown): CapabilityProfile | undefined {
+  const read = v.safeParse(storedCapabilityProfileSchema, value)
+  return read.success ? read.output : undefined
+}
 
 /** Wie viel ein Profil erlaubt; die eine Rangfolge (cli-aufrufe/51). */
 const CAPABILITY_RANK: Readonly<Record<CapabilityProfile, number>> = { 'read-only': 0, workspace: 1, full: 2 }

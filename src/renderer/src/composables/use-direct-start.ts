@@ -1,6 +1,8 @@
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { useProviderSettingsStore } from '../stores/provider-settings'
-import { useShellsStore } from '../stores/shells'
+import { useShellsStore, type DirectStart } from '../stores/shells'
+
+export type { DirectStart }
 
 /** Dialog und Schnellstart merken das Ziel erst nach einem erfolgreichen Terminalstart. */
 export function useDirectStart() {

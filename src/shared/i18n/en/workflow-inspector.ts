@@ -53,6 +53,7 @@ export const workflowInspector = {
   reuseCancel: 'Cancel',
   reuseConfirm: 'Send once',
   sessionName: 'Name or session ID',
+  provider: 'Provider',
   model: 'Model',
   effort: 'Effort',
   rights: 'Permissions',
@@ -66,8 +67,6 @@ export const workflowInspector = {
   inherit: 'Inherit',
   default: 'Default',
   local: 'Local override',
-  /** Die Rechte: dieselben Kennungen wie die Berechtigungsprofile (cli-aufrufe/51); `workspace` heißt bei der Isolation anders. */
-  rightsLevels: { 'read-only': 'Read only', workspace: 'Edit', full: 'Full access' },
   choices: {
     new: 'New session',
     previous: 'Previous session',
@@ -79,6 +78,8 @@ export const workflowInspector = {
     medium: 'Medium',
     high: 'High'
   },
+  /** Rechtestufen (`capabilityProfileSchema`), getrennt von `choices`: `workspace` heißt dort die Isolation. */
+  levels: { 'read-only': 'Read only', workspace: 'Edit', full: 'Full access' },
   rules: {
     result: 'Result',
     confirmation: 'Confirmation',
