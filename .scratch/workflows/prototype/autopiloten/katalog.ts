@@ -1,8 +1,7 @@
 /**
- * Der Ereigniskatalog mit Namen für Menschen. `name` ist der technische Name; die mit `planned` gibt es noch nicht.
+ * Der Ereigniskatalog mit Namen für Menschen. `name` ist der technische Name; die Ereignisse `pull-requests.*` baut Ticket 71.
  * Felder sind der Filter `where`. In der App kämen Gruppen und Felder aus dem Katalog, die Namen aus den Texten.
  */
-import type { CoreEventName } from '@src/shared/contract/events'
 
 export interface EventField {
   key: string
@@ -12,21 +11,14 @@ export interface EventField {
 }
 
 export interface CatalogueEvent {
-  name: CoreEventName | PlannedEvent
+  /** Frei als Text: Der Entwurf muss auch ohne die Erweiterung übersetzen, die das Ereignis bringt. */
+  name: string
   group: string
   label: string
   fields: EventField[]
   /** Satz für die Übersicht, mit den gewählten Werten. */
   sentence?: (where: Record<string, string>) => string
 }
-
-export type PlannedEvent =
-  | 'pull-requests.label-added'
-  | 'pull-requests.opened'
-  | 'pull-requests.ready-for-review'
-  | 'pull-requests.checks-finished'
-  | 'pull-requests.review-submitted'
-  | 'pull-requests.merged'
 
 const words = (values: Record<string, string>) => Object.entries(values).map(([value, label]) => ({ value, label }))
 const same = (...values: string[]) => values.map((value) => ({ value, label: value }))
