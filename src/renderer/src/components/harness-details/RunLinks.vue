@@ -63,7 +63,7 @@ async function read() {
         :disabled="!available('gitControlCenter')"
         @click="open('gitControlCenter', hash)"
       >
-        {{ hash.slice(0, 10) }}
+        {{ c.confirmed }} · {{ hash.slice(0, 10) }}
       </button>
       <button
         v-for="pr in links.prs"
@@ -72,7 +72,7 @@ async function read() {
         :disabled="!available('githubControlCenter')"
         @click="open('githubControlCenter', pr.id)"
       >
-        {{ nameOf(pr) }}
+        {{ c.related }} · {{ nameOf(pr) }}
       </button>
       <button v-for="ticket in links.tickets" :key="ticket" class="button small" @click="actions.openTicket(ticket)">
         {{ ticket }}

@@ -5,9 +5,10 @@ import type { Turn } from '../../../../shared/harness/turns'
 import RunLinks from './RunLinks.vue'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
-const props = defineProps<{ turn: Turn }>()
+const props = defineProps<{ turn: Turn; highlight?: number | undefined }>()
 const visible = ref(false)
 const files = computed(() => props.turn.changes ?? [])
+const visibility = computed(() => (visible.value ? c.value.hide : c.value.sensitive))
 const patches = computed(() => (visible.value ? files.value : []))
 const fileTitle = (file: NonNullable<Turn['changes']>[number]) =>
   file.verified ? c.value.verified + ' · +' + file.added + ' −' + file.removed : c.value.observed
@@ -15,15 +16,16 @@ const fileTitle = (file: NonNullable<Turn['changes']>[number]) =>
 <template>
   <section>
     <h3>{{ c.diff }} · {{ files.length }}</h3>
-    <p v-if="!files.length">{{ c.noFiles }}</p>
+    <p v-if="turn.omitted">{{ c.hiddenDiff }}</p>
+    <p v-else-if="!files.length">{{ c.noFiles }}</p>
     <p v-if="turn.archivedDiffs" class="caption">{{ c.archivedDiffs }} · {{ turn.archivedDiffs }}</p>
     <p class="caption">{{ c.memory }} {{ c.privacy }}</p>
     <p v-if="turn.incomplete" class="caption">{{ c.fileHint }}</p>
     <button v-if="files.length" class="button small" @click="visible = !visible">
-      {{ visible ? c.hide : c.sensitive }}
+      {{ visibility }}
     </button>
 
-    <details v-for="file in patches" :key="file.sequence ?? file.path">
+    <details v-for="file in patches" :open="file.sequence === highlight" :key="file.sequence ?? file.path">
       <summary>{{ file.path }} · {{ fileTitle(file) }}</summary>
       <pre
         v-if="file.patch"

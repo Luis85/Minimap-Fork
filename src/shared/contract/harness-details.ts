@@ -1,7 +1,11 @@
+import { storageReply, storageRequest } from '../harness/storage'
+import { turnQuery, searchPage } from '../harness/search'
 import * as v from 'valibot'
 import { request } from './define'
 import { turnSnapshot } from '../harness/turns'
 export const harnessDetails = {
+  storage: request('harness-details.storage', { in: storageRequest, out: storageReply }),
+  search: request('harness-details.search', { in: turnQuery, out: v.nullable(searchPage), reads: true }),
   turns: request('harness-details.turns', {
     reads: true,
     in: v.object({

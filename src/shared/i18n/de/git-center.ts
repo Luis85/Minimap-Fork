@@ -1,5 +1,6 @@
 import { gitCenterLink } from './git-center-link'
 export const gitCenter = {
+  fileTimeline: 'Dateizeitachse öffnen',
   traceSession: 'Session-Ablauf',
   sameTip: 'Gleicher Commit in beiden Arbeitskopien. Offene Änderungen sind unten getrennt sichtbar.',
   administration: 'Remotes und Tags verwalten',

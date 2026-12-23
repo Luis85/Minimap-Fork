@@ -6,7 +6,10 @@ import { useInvestigation } from '../../composables/use-investigation'
 import { usePageHeading } from '../../composables/use-page-heading'
 import { useTurnLog } from '../../composables/use-turn-log'
 import LogPreferences from './LogPreferences.vue'
-import SessionPages from './SessionPages.vue'
+import RunControls from './RunControls.vue'
+import RunHistory from './RunHistory.vue'
+import JournalSearch from './JournalSearch.vue'
+import JournalStorage from './JournalStorage.vue'
 import RunExplorer from './RunExplorer.vue'
 import type { RunView } from '../../../../shared/harness/trace'
 import { logLimit } from '../../../../shared/harness/turns'
@@ -16,14 +19,36 @@ defineEmits<{ back: [] }>()
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 usePageHeading(useTemplateRef<HTMLElement>('title'))
+const view = ref<'runs' | 'search' | 'storage'>('runs')
 const { sessions, scope, through, page, terminal, log, detail, frozen, changed, failed, inspect, follow, reload } =
-  useTurnLog(() => !!props.hidden)
+  useTurnLog(() => !!props.hidden || view.value !== 'runs')
+const initial = ref('')
+const file = ref('')
+const searchKey = ref(0)
+const loadError = computed(() => failed.value && view.value === 'runs')
+const browsing = computed(() => view.value === 'runs')
+function invalidate() {
+  searchKey.value++
+  baseline.value = undefined
+  initial.value = ''
+  file.value = ''
+  follow()
+}
 const baseline = shallowRef<Turn>()
+const guide = computed(() => (log.value ? c.value.guide : ''))
 const rolling = ref(false)
 useInvestigation().receive(
   'harnessDetails',
   () => !props.hidden,
-  (id) => {
+  (id, landing) => {
+    if (landing !== 'session') {
+      initial.value = landing === 'search' ? id : ''
+      file.value = landing === 'file' ? id : ''
+      searchKey.value++
+      view.value = 'search'
+      return
+    }
+    view.value = 'runs'
     panel.value = 'trace'
     rolling.value = true
     if (scope.value === id) follow()
@@ -36,6 +61,7 @@ function latest() {
   rolling.value = false
   if (through.value) page()
 }
+const searchSession = computed(() => (initial.value || file.value || terminal.value ? '' : scope.value))
 const collapsed = ref(false)
 const panel = ref<RunView>('trace')
 const rows = computed(() => log.value?.rows.slice(0, rolling.value ? logLimit : 5) ?? [])
@@ -68,46 +94,57 @@ function date(at: number | null) {
     <header>
       <button class="button small" @click="$emit('back')">{{ c.back }}</button>
       <h1 ref="title" tabindex="-1">{{ c.title }}</h1>
-      <button class="button small collapse" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
+      <button class="button small" :aria-pressed="browsing" @click="view = 'runs'">{{ c.log }}</button>
+      <button class="button small" :aria-pressed="view === 'search'" @click="view = 'search'">
+        {{ c.investigate }}
+      </button>
+      <button class="button small" :aria-pressed="view === 'storage'" @click="view = 'storage'">{{ c.manage }}</button>
+      <button
+        v-show="browsing"
+        class="button small collapse"
+        :aria-expanded="!collapsed"
+        @click="collapsed = !collapsed"
+      >
         {{ c.log }} · {{ rows.length }}
       </button>
       <LogPreferences :terminal="terminal" />
-      <select v-model="scope" :aria-label="c.session">
+      <select v-show="browsing" v-model="scope" :aria-label="c.session">
         <option value="">{{ c.all }}</option>
         <option v-for="s in sessions" :key="s.id" :value="s.id">{{ label(s.id) }}</option>
       </select>
     </header>
-    <div v-if="failed" role="alert">
+    <JournalSearch v-if="view === 'search'" :key="searchKey" :initial="initial" :file="file" :session="searchSession" />
+    <JournalStorage v-if="view === 'storage'" @changed="invalidate" />
+    <div v-if="loadError" role="alert">
       {{ c.error }} <button class="button small" @click="reload">{{ c.retry }}</button>
     </div>
-    <div class="layout">
-      <aside>
-        <div class="tabs">
-          <button :aria-pressed="!rolling" @click="latest">{{ c.latest }}</button>
-          <button :aria-pressed="rolling" @click="rolling = true">{{ logTitle }}</button>
-        </div>
-        <SessionPages v-if="full" :rows="rows" :through="through" @page="page" />
-        <p v-if="limit">{{ limit }}</p>
-        <p v-if="hint">{{ hint }}</p>
-        <p v-if="missing">{{ c.emptyLog }}</p>
-        <div class="rows" :key="through">
-          <button v-for="row in rows" :key="row.key" :aria-current="row.key === detail?.key" @click="inspect(row.key)">
-            <span>{{ row.provider }} · {{ c.turn }} {{ row.ordinal }}</span>
-            <strong>{{ label(row.session) }}</strong>
-            <span :class="row.status">{{ c[row.status] }}</span> · {{ date(row.at) }}
-          </button>
-        </div>
-      </aside>
+    <div v-show="browsing" class="layout">
+      <RunHistory
+        v-model="rolling"
+        :rows="rows"
+        :through="through"
+        :hint="hint"
+        :limit="limit"
+        :missing="missing"
+        :log-title="logTitle"
+        :label="label"
+        :date="date"
+        :selected="detail?.key"
+        :full="full"
+        @inspect="inspect"
+        @latest="latest"
+        @page="page"
+      />
       <main>
-        <div v-if="detail" class="controls">
-          <b>{{ mode }}</b>
-          <span role="status">{{ updateNotice }}</span>
-          <template v-if="frozen">
-            <button class="button small" :disabled="missing" @click="reload">{{ c.refresh }}</button>
-            <button class="button small" @click="follow">{{ c.follow }}</button>
-          </template>
-          <button v-else class="button small" @click="frozen = true">{{ c.pin }}</button>
-        </div>
+        <RunControls
+          v-if="detail"
+          v-model="frozen"
+          :mode="mode"
+          :update-notice="updateNotice"
+          :missing="missing"
+          @follow="follow"
+          @reload="reload"
+        />
         <RunExplorer
           v-if="detail"
           :baseline="baseline"
@@ -125,7 +162,7 @@ function date(at: number | null) {
         />
         <div v-else-if="!failed" class="empty">
           <h2>{{ titleText }}</h2>
-          <p v-if="log">{{ c.guide }}</p>
+          <p>{{ guide }}</p>
         </div>
       </main>
     </div>
@@ -142,9 +179,11 @@ function date(at: number | null) {
   background: var(--surface);
   font-size: var(--text-s);
 }
-header,
-.controls,
-.tabs {
+header [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
+header {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -174,67 +213,8 @@ select {
   flex: 1;
   min-height: 0;
 }
-aside {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-right: 1px solid var(--line);
-  background: var(--inset);
-}
-.tabs {
-  padding: 14px;
-  gap: 4px;
-}
-aside button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-.tabs button {
-  flex: 1;
-  padding: 8px;
-  border-radius: 7px;
-}
-aside button:hover {
-  background: var(--hover);
-}
-.tabs button[aria-pressed='true'],
-.rows button[aria-current='true'] {
-  background: var(--selected);
-  color: var(--text);
-}
-.rows,
 main {
   overflow: auto;
-}
-.rows button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 14px 16px;
-  border-top: 1px solid var(--line);
-  border-left: 3px solid transparent;
-  color: var(--muted);
-  font-size: 12px;
-}
-.rows button[aria-current='true'] {
-  border-left-color: var(--accent);
-}
-.rows strong {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 5px 0;
-  color: var(--text);
-  font-size: 14px;
-}
-p {
-  color: var(--muted);
-  margin: 0 16px 12px;
-  line-height: 1.55;
 }
 .controls {
   margin-bottom: 20px;
@@ -274,36 +254,13 @@ main {
     gap: 6px;
     padding: 8px 12px;
   }
-  .controls {
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .rows {
-    scroll-snap-type: x proximity;
-  }
-  .rows button {
-    scroll-snap-align: start;
-  }
+
   main {
     padding: 10px 12px;
   }
   .layout {
     grid-template-columns: 100%;
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .rows {
-    display: flex;
-  }
-  .rows button {
-    width: 205px;
-    flex: none;
-    padding: 9px;
-  }
-  .tabs {
-    padding: 6px;
-  }
-  aside {
-    border-bottom: 1px solid var(--line);
   }
   select {
     margin-left: 0;

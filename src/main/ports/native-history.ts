@@ -11,6 +11,9 @@ import { cwd, identifier, nativeReason } from '../../shared/sessions/native-valu
 import type { NativeReply } from './native-agent-provider'
 
 export const nativeHistoryEntry = v.strictObject({
+  omittedDiffs: v.optional(
+    v.fallback(v.optional(v.array(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))), undefined)
+  ),
   verifiedDiffs: v.optional(v.fallback(v.optional(v.array(savedDiff)), undefined)),
   retainedThrough: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   mailTools: v.optional(v.literal(true)),

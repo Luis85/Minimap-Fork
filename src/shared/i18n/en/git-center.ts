@@ -1,6 +1,7 @@
 import { gitCenterLink } from './git-center-link'
 import type { gitCenter as de } from '../de/git-center'
 export const gitCenter: typeof de = {
+  fileTimeline: 'Open file timeline',
   traceSession: 'Session trace',
   sameTip: 'Both worktrees point to the same commit. Inspect their uncommitted changes below.',
   administration: 'Manage remotes and tags',

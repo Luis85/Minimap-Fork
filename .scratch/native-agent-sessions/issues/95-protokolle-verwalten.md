@@ -8,7 +8,7 @@ references: ["docs/harness-details.md","src/shared/harness/turns.ts"]
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** claimed
 
 **Priorität:** P0
 

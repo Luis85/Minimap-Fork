@@ -2,7 +2,7 @@ import type { NativeEntry } from '../../../ports/native-history'
 import { maskText } from '../../../../shared/util/mask-secrets'
 import { logLimit, summary, nativeTurn, type TurnRow, type TurnSnapshot } from '../../../../shared/harness/turns'
 type Entry = NativeEntry['conversation']['history'][number]
-interface Indexed {
+export interface Indexed {
   entry: Entry
   session: NativeEntry
   ordinal: number
@@ -22,7 +22,7 @@ function metrics(entry: Entry) {
     failures
   }
 }
-function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
+export function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
   const { snapshot } = session.conversation
   const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
   return {

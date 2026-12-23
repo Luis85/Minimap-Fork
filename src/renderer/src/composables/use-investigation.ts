@@ -9,7 +9,9 @@ import { useWorkContextEventsStore } from '../stores/work-context-events'
 import { usePullRequestsStore } from '../stores/pull-requests'
 
 type Page = 'gitControlCenter' | 'githubControlCenter' | 'harnessDetails'
+type Landing = 'session' | 'search' | 'file'
 interface Target {
+  landing: Landing
   page: Page
   id: string
   folder: string | undefined
@@ -25,18 +27,18 @@ export function useInvestigation() {
   const { running } = usePluginStates()
   const targets = useTargets()
   const available = (page: Page) => pluginPageRuns(page, running.value)
-  async function open(page: Page, id: string) {
+  async function open(page: Page, id: string, landing: Landing = 'session') {
     const folder = environment.environment?.path
-    if (!available(page) || !(await view.navigatePluginPage(page))) return
-    if (folder === environment.environment?.path) targets.pending = { page, id, folder }
+    if (!available(page) || (view.page !== page && !(await view.navigatePluginPage(page)))) return
+    if (folder === environment.environment?.path) targets.pending = { page, id, folder, landing }
   }
-  function receive(page: Page, ready: () => boolean, show: (id: string) => void) {
+  function receive(page: Page, ready: () => boolean, show: (id: string, landing: Landing) => void) {
     watch(
       [() => targets.pending, ready],
       ([target, ok]) => {
         if (!target || target.page !== page || !ok) return
         targets.pending = undefined
-        if (target.folder === environment.environment?.path) show(target.id)
+        if (target.folder === environment.environment?.path) show(target.id, target.landing)
       },
       { immediate: true, flush: 'post' }
     )

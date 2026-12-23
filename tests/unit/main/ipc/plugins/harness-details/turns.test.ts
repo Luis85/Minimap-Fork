@@ -74,6 +74,7 @@ it('bindet Prüfdaten an Session, Revision und Fenster und überträgt nur die m
     }
   }
   const core = {
+    settings: { get: () => ({ global: [], projects: [] }) },
     registry: { environmentOf: () => ({ path: folder }) },
     nativeSessions: {
       relations: () => ({ value: [item] }),

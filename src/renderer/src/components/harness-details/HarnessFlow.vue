@@ -3,13 +3,13 @@ import { computed, ref } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
 import type { Turn } from '../../../../shared/harness/turns'
 import HarnessActivity from './HarnessActivity.vue'
-const props = defineProps<{ frozen: boolean; turn: Turn; group: string | undefined }>()
+const props = defineProps<{ frozen: boolean; turn: Turn; group: string | undefined; initial?: 'input' | 'output' }>()
 const emit = defineEmits<{ freeze: []; clear: [] }>()
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
 const stages = ['input', 'system', 'activity', 'output'] as const
 const stage = ref<(typeof stages)[number]>(
-  props.group || props.turn.steps.length || props.turn.status !== 'unknown' ? 'activity' : 'system'
+  props.initial ?? (props.group || props.turn.steps.length || props.turn.status !== 'unknown' ? 'activity' : 'system')
 )
 const visible = ref(false)
 const guidance = computed(() => (props.frozen ? c.value.stable : c.value.inspect))

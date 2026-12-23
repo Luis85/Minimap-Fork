@@ -66,7 +66,7 @@ export function createNativeSessions(
   let disposed = false
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
-  const logs = createRunLogs(find, save)
+  const logs = createRunLogs(find, save, relations)
   observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
@@ -398,6 +398,7 @@ export function createNativeSessions(
     claimWriter: folders.claimWriter,
     relations,
     retainRunLogs: logs.retainRunLogs,
+    logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
     saveLinks: () => save(),

@@ -76,6 +76,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpServerExtensions: true,
       mcpServerInbox: true,
       alwaysSaveLogs: false,
+      harnessRules: { global: [], projects: [] },
       mcpServerMinimap: true,
       interactionsDefault: false,
       interactionsSkill: false,

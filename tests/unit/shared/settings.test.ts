@@ -65,6 +65,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       mcpServerExtensions: true,
       mcpServerInbox: true,
       alwaysSaveLogs: false,
+      harnessRules: { global: [], projects: [] },
       mcpServerMinimap: true,
       agentApiAccess: {},
       interactionsDefault: false,

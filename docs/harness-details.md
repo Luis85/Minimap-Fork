@@ -8,6 +8,22 @@ Auf der Seite oder in den Einstellungen der Erweiterung einschalten. Die Einstel
 
 Eine Session wählen und **Ganze Session** öffnen. „Ältere Züge“ und „Neuere Züge“ blättern in Abschnitten von 100. Die Seiten orientieren sich an der laufenden Nummer, damit neue Nachrichten die älteren Seiten nicht verschieben. „Zum Live-Verlauf“ zeigt wieder den Eingang. Die Aufbewahrung legt keine Kopie eines externen Terminalverlaufs an.
 
+## Suche und Dateizeitachse
+
+„Suche & Zeitachse“ durchsucht alle lokalen nativen Sessions der offenen Umgebung, einschließlich archivierter Sessions. Die Textsuche der App übergibt den Suchtext über „In nativen Sessions suchen“. Die bereits angezeigte Session lässt sich im Suchformular wechseln. Datumsgrenzen gelten einschließlich des letzten lokalen Kalendertags. Züge ohne Zeitangabe fehlen bei einem Datumsfilter.
+
+Mit einem genauen relativen Pfad und leerem Suchtext zeigt die Dateizeitachse die jüngste Beobachtung zuerst. Sie folgt gemeldeten Umbenennungen mit bekanntem Vorgänger. Bei undatierten Zügen bleibt die Zuordnung auf die einzelne Session beschränkt. Ein Pfadtreffer belegt für sich keine Urheberschaft. „Geprüfter Diff“ kennzeichnet einen gespeicherten Beleg. Die Bezüge der Session verknüpfen bestätigte Commit-Ereignisse und zugehörige PRs getrennt. Das Git-Kontrollzentrum öffnet die Zeitachse am Pfad der ausgewählten Datei.
+
+Die Suche zeigt 50 Treffer pro Seite. Inhalte bleiben bis zum Einblenden verdeckt. Ein Treffer öffnet die fixierte Eingabe, Antwort oder Änderung. „Zurück zu den Treffern“ erhält Filter und Position. Die Suche erfasst den sichtbaren Antworttext, die Eingabe samt Plananweisung und gespeicherte Diff-Blöcke innerhalb der Anzeigegrenzen. Interne Überlegungen und externe Terminaldateien bleiben außen vor.
+
+## Speicher verwalten
+
+Die Belegung zählt die UTF-8-Bytes der gespeicherten Diff-Einträge ohne den übrigen Chat und die umgebende Journalstruktur. Wähle einzelne Einträge oder setze Grenzen in Tagen und KiB. Null bedeutet unbegrenzt. Beim Bestätigen und beim Speichern neuer Diffs greifen zuerst die Altersgrenze, dann die Größengrenze mit den ältesten Einträgen zuerst. Unbekannte Zeitpunkte allein lösen keine Alterslöschung aus.
+
+Ausschlüsse gelten profilweit oder nur im offenen Projekt. Ein Muster pro Zeile, etwa `*.env` oder `secrets/*`. Ein Stern erfasst auch Unterordner. Die Prüfung ignoriert Großschreibung und vereinheitlicht Schrägstriche. Prüfe bei Umbenennungen beide Namen. Ausschlüsse betreffen das zusätzliche Diff-Protokoll. Die normale Sessionhistorie kann weiterhin Pfade oder Text enthalten.
+
+Die Vorschau nennt betroffene Sessions, Zeiträume und Datenmenge. Erst die Bestätigung entfernt gespeicherte Diffs des aktuellen Projekts. Globale Regeln unterdrücken auch Treffer in anderen Projekten. Bereits gespeicherte Einträge dort lassen sich im jeweiligen Projekt entfernen. Löschen erhält Chat und Messwerte. Ein Vermerk mit der Ereignisnummer hält gelöschte Diffs auch aus den flüchtigen Prüfständen der Ansicht fern.
+
 ## Einen Zug prüfen
 
 Eine Zeile oder einen Schritt wählen. Der Stand ist damit fixiert. Der Verlauf läuft weiter, auch wenn der gewählte Zug aus der Liste fällt. „Zug aktualisieren“ ersetzt den Stand nur durch denselben Zug. „Neuester Eingabe folgen“ kehrt zur laufenden Ansicht zurück. Ein Wechsel der Session beginnt eine neue Auswahl. Die Fixierung gilt für die geöffnete Seite.

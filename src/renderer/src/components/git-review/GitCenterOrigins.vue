@@ -14,6 +14,7 @@ import { provenance, fileSessions } from '../../git-bar/center-health'
 const props = defineProps<{ hash: string; file?: string | undefined }>()
 const messages = useGitCenterMessages()
 const c = computed(() => messages.value.gitCenter)
+const timeline = computed(() => (navigation.available('harnessDetails') ? props.file : undefined))
 const attribution = computed(() => (props.hash ? c.value.unattributed : props.file))
 const { load: readEvidence, contexts, events, requests } = useEvidence()
 const navigation = useInvestigation()
@@ -29,11 +30,13 @@ const facts = computed(() => contexts.contexts.flatMap((ctx) => events.facts[ctx
 const links = computed(() =>
   provenance(props.hash, facts.value, available.value ? requests.items : [], worktrees.value)
 )
-const sections = computed(() => [
-  { label: c.value.recorded, ids: links.value.sessions },
-  { label: c.value.contextOnly, ids: links.value.related },
-  { label: c.value.fileEvidence + ' · ' + props.file, ids: fileSessions(props.file, facts.value) }
-])
+const sections = computed(() =>
+  [
+    { label: c.value.recorded, ids: links.value.sessions },
+    { label: c.value.contextOnly, ids: links.value.related },
+    { label: c.value.fileEvidence + ' · ' + props.file, ids: fileSessions(props.file, facts.value) }
+  ].filter((section) => section.ids.length)
+)
 const traces = computed(() =>
   navigation.available('harnessDetails') ? [...new Set(sections.value.flatMap((s) => s.ids))] : []
 )
@@ -67,11 +70,14 @@ async function load(event: Event) {
 <template>
   <details class="origins" @toggle="load">
     <summary>{{ c.provenance }}</summary>
+    <button v-if="timeline" class="row" @click="navigation.open('harnessDetails', timeline, 'file')">
+      {{ c.fileTimeline }}
+    </button>
     <p v-if="busy" role="status">{{ messages.gitBar.loading }}</p>
     <p v-else-if="!links.sessions.length">{{ attribution }}</p>
     <p v-if="partial">{{ c.partialEvidence }}</p>
     <template v-for="section in sections" :key="section.label">
-      <small v-if="section.ids.length">{{ section.label }}</small>
+      <small>{{ section.label }}</small>
       <button v-for="id in section.ids" :key="id" class="row" :disabled="!known.has(id)" @click="showSession(id)">
         {{ sessionName(id) }}
       </button>

@@ -1,3 +1,4 @@
+import { defaultPolicy, excluded, type LogPolicy } from '../../../../shared/sessions/log-policy'
 import type { NativeSessions } from '../../../sessions'
 import type { NativeEntry } from '../../../ports/native-history'
 import type { AbsolutePath } from '../../../../shared/brands'
@@ -23,7 +24,8 @@ export async function attachEvidence(
   sessions: Pick<NativeSessions, 'find'>,
   root: AbsolutePath,
   entries: NativeEntry[],
-  detail: Turn
+  detail: Turn,
+  policy: LogPolicy = defaultPolicy()
 ) {
   const session = entries.find((item) => item.conversation.snapshot.sessionId === detail.session)
   if (!session) return
@@ -34,6 +36,10 @@ export async function attachEvidence(
   const evidence = await current.value.evidence(turn.commandId, detail.revision)
   if (!evidence) return
   const stored = session.verifiedDiffs?.find((item) => item.commandId === turn.commandId)
-  Object.assign(detail, projection(evidence.files, stored))
+  const files = evidence.files.filter(
+    (file) => !excluded(policy, file.entry) && !session.omittedDiffs?.some((seq) => seq === file.sequence)
+  )
+  detail.omitted = files.length !== evidence.files.length
+  Object.assign(detail, projection(files, stored))
   detail.incomplete = evidence.partial
 }

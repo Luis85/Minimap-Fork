@@ -35,6 +35,7 @@ const row = v.object({
   )
 })
 const turn = v.object({
+  omitted: v.optional(v.boolean()),
   archivedDiffs: v.optional(v.number()),
   changes: v.optional(v.array(diffPreview)),
   incomplete: v.optional(v.boolean()),
@@ -139,6 +140,14 @@ function collect(events: readonly NativeEvent[], observed: Record<string, number
   }
   return [...steps.values()]
 }
+export function responseText(events: readonly NativeEvent[], steps?: Step[]) {
+  const deltas = events.flatMap((e) => (e.kind === 'text-delta' ? [e.text] : [])).join('')
+  if (deltas) return deltas
+  return (steps ?? collect(events, {}))
+    .filter((s) => s.kind === 'block')
+    .map((s) => s.output)
+    .join('\n\n')
+}
 export function nativeTurn(
   info: TurnRow,
   prompt: string,
@@ -151,12 +160,7 @@ export function nativeTurn(
   const end = events.findLast((e) => e.kind === 'completed' || e.kind === 'failed' || e.kind === 'interrupted')
   const steps = collect(events, observed)
   const firstText = events.find((e) => e.kind === 'text-delta' || (e.kind === 'block' && e.block.author === 'agent'))
-  const output =
-    events.flatMap((e) => (e.kind === 'text-delta' ? [e.text] : [])).join('') ||
-    steps
-      .filter((s) => s.kind === 'block')
-      .map((s) => s.output)
-      .join('\n\n')
+  const output = responseText(events, steps)
   return {
     ...info,
     startedAt: start && observed[start.sequence],

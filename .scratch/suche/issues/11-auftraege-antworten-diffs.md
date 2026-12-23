@@ -8,7 +8,7 @@ references: ["docs/harness-details.md",".scratch/suche/issues/09-session-transkr
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** claimed
 
 **Priorität:** P0
 
