@@ -60,7 +60,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
   const data = memoryExtensionData()
   const azure = fakeAzureDevOps()
   const service = { items: project }
-  azure.project.mockResolvedValue({ value: { id: 'a1', name: 'Nordlicht App' } })
+  azure.project.mockImplementation(async ({ project }) => ({ value: { id: 'a1', name: project } }))
   azure.workItemTypes.mockResolvedValue({ value: types })
   azure.openWorkItemIds.mockImplementation(async (_, known, limit) => {
     const closed = (item: WorkItem) =>

@@ -88,8 +88,10 @@ describe('Verbindung zu Azure DevOps (azure-devops/02)', () => {
     expect(readConnection(text)).toBeUndefined()
   })
 
-  it('vergleicht Organisation und Projekt', () => {
+  it('vergleicht Organisation und Projekt, ohne auf Groß- und Kleinschreibung zu achten', () => {
     expect(sameConnection(valid, { ...valid })).toBe(true)
+    const loud = { organization: valid.organization.toUpperCase(), project: valid.project.toUpperCase() }
+    expect(sameConnection(valid, loud)).toBe(true)
     expect(sameConnection(valid, { ...valid, project: 'Nord' })).toBe(false)
     expect(sameConnection(valid, { ...valid, organization: 'andere' })).toBe(false)
     expect(sameConnection(valid, undefined)).toBe(false)

@@ -324,7 +324,11 @@ describe('Stand', () => {
     const { data, fetch, connections } = await setUp()
     await fetch()
     expect(data.read()).toEqual({
-      [root]: { folder: root, connection: nord, fetch: { connection: nord, at: 1_000, incomplete: false } }
+      [root]: {
+        folder: root,
+        connection: { ...nord, name: nord.project },
+        fetch: { connection: nord, at: 1_000, incomplete: false }
+      }
     })
     const before = structuredClone(data.read())
     data.flags.unreadable = true

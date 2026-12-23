@@ -64,8 +64,8 @@ describe('Verbinden', () => {
     probe.answer(found)
     expect(await running).toEqual({ value: { kind: 'connected', connection: nord } })
     expect(await text()).toBe(connectionText(nord))
-    expect(data.read()).toEqual({ [root]: { folder: root, connection: nord } })
-    expect(await connections.confirmed(root)).toEqual(nord)
+    expect(data.read()).toEqual({ [root]: { folder: root, connection: { ...nord, name: 'Nordlicht App' } } })
+    expect(await connections.confirmed(root)).toEqual({ connection: nord, projectName: 'Nordlicht App' })
   })
 
   it.each([
@@ -225,6 +225,51 @@ describe('Verbindung aus dem Repository', () => {
   })
 })
 
+describe('Schreibweise und Name des Projekts', () => {
+  const typed = { organization: 'Nordlicht', project: 'nordlicht app' }
+  const guid = { organization: 'nordlicht', project: '6ce954b1-ce1f-45d1-b94d-e6bf2464ba2c' }
+
+  it.each([typed, guid])('eine neue Verbindung nennt das Projekt wie der Dienst: %j', async (input) => {
+    const { connections, project, text, data } = setUp()
+    const connection = { ...input, project: 'Nordlicht App' }
+    expect(await connections.connect(root, input, open())).toEqual({ value: { kind: 'connected', connection } })
+    expect(project.mock.calls[0]?.[0]).toEqual(input)
+    expect(await text()).toBe(connectionText(connection))
+    expect(data.read()).toEqual({ [root]: { folder: root, connection: { ...connection, name: 'Nordlicht App' } } })
+  })
+
+  it('ein Name, den die Regeln verbieten, kommt nicht in die Datei', async () => {
+    const { connections, project, text } = setUp()
+    project.mockResolvedValueOnce({ value: { id: 'a1', name: '@C:/geheim.txt' } })
+    await connections.connect(root, nord, open())
+    expect(await text()).toBe(connectionText(nord))
+  })
+
+  it.each([typed, guid])('eine geteilte Datei bleibt, auch wenn der Dienst anders schreibt: %j', async (shared) => {
+    const { connections, text } = setUp({ [FILE]: connectionText(shared) })
+    expect(await connections.connect(root, shared, open())).toEqual({
+      value: { kind: 'connected', connection: shared }
+    })
+    expect(await text()).toBe(connectionText(shared))
+    expect(await connections.confirmed(root)).toEqual({ connection: shared, projectName: 'Nordlicht App' })
+  })
+
+  it('andere Groß- und Kleinschreibung in der Datei ist dieselbe Verbindung', async () => {
+    const { connections, write } = setUp()
+    await connections.connect(root, nord, open())
+    await write(connectionText(typed))
+    expect(await connections.state(root)).toEqual({ kind: 'connected', connection: typed })
+    expect(await connections.disconnect(root, nord)).toEqual({ value: { kind: 'none' } })
+  })
+
+  it('eine Bestätigung ohne Namen, aus einer früheren Fassung, gilt weiter', async () => {
+    const { connections, data } = setUp()
+    await connections.connect(root, nord, open())
+    data.spoil((entry) => ({ ...entry, connection: nord }))
+    expect(await connections.confirmed(root)).toEqual({ connection: nord })
+  })
+})
+
 describe('Vorschlag aus origin', () => {
   it('nennt Organisation und Projekt, ohne az aufzurufen', async () => {
     const { connections, project } = setUp({}, 'https://nordlicht@dev.azure.com/nordlicht/Nordlicht%20App/_git/app')
@@ -273,7 +318,7 @@ describe('Bestätigungen', () => {
   it('zwei Ordner zugleich überschreiben sich nicht', async () => {
     const data = memoryExtensionData()
     const confirmations = createConfirmations(createFolderRecords(data.api))
-    await Promise.all([confirmations.set(root, nord), confirmations.set(other, sued)])
+    await Promise.all([confirmations.set(root, { connection: nord }), confirmations.set(other, { connection: sued })])
     expect(data.read()).toEqual({
       [root]: { folder: root, connection: nord },
       [other]: { folder: other, connection: sued }

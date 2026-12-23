@@ -11,7 +11,7 @@ import type { ConnectionReason } from '../../shared/azure-devops/reasons'
 import type { ConnectionState } from '../../shared/azure-devops/state'
 import type { AzureDevOps, ReadOriginUrl } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
-import type { Confirmations } from './confirmations'
+import type { Confirmation, Confirmations } from './confirmations'
 import { connectionFile, type ConnectionFiles, type StoredConnection } from './connection-file'
 
 type ConnectionOutcome = { value: ConnectionState } | { reason: ConnectionReason }
@@ -32,7 +32,7 @@ interface AzureConnections extends Disposable {
   /** Nur die Verbindung, die der Nutzer sieht: Nennt die Datei inzwischen eine andere, bleibt sie. */
   disconnect(root: AbsolutePath, input: AzureConnection): Promise<ConnectionOutcome>
   /** Die Verbindung, wenn die Datei sie nennt und sie auf diesem Rechner bestätigt ist: Nur sie darf an den Dienst. */
-  confirmed(root: AbsolutePath): Promise<AzureConnection | undefined>
+  confirmed(root: AbsolutePath): Promise<Confirmation | undefined>
 }
 
 /** Was in einem Ordner gerade läuft; `connection` nur bei einer Prüfung. */
@@ -58,7 +58,7 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     if (checking) return { kind: 'checking', connection: checking }
     const connection = (await connectionFile(files, root).read())?.connection
     if (!connection) return suggestion(root)
-    const before = await confirmations.of(root)
+    const before = (await confirmations.of(root))?.connection
     if (sameConnection(connection, before)) return { kind: 'connected', connection }
     return { kind: 'unconfirmed', connection, ...(before && { before }) }
   }
@@ -77,22 +77,27 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     return reason ? { reason } : { value: await state(root) }
   }
 
-  /** Nach der Prüfung: Datei, dann Bestätigung. Geht die Bestätigung nicht, verschwindet auch eine neue Datei wieder. */
+  /**
+   * Nach der Prüfung: Datei, dann Bestätigung. Geht die Bestätigung nicht, verschwindet auch eine neue Datei wieder.
+   * `projectName`: So nennt der Dienst das Projekt; so steht es auch in einer neuen Datei.
+   */
   async function save(
     root: AbsolutePath,
-    connection: AzureConnection,
-    checked: StoredConnection
+    input: AzureConnection,
+    checked: StoredConnection,
+    projectName: string
   ): Promise<ConnectionReason | undefined> {
     const file = connectionFile(files, root)
     if (checked.connection) {
       // Die geteilte Datei bleibt, wie sie ist; sie muss nur noch dieselbe Verbindung nennen.
-      const now = await file.read()
-      if (!sameConnection(connection, now?.connection)) return 'changed'
-      return (await confirmations.set(root, connection)) ? undefined : 'not-saved'
+      const now = (await file.read())?.connection
+      if (!now || !sameConnection(input, now)) return 'changed'
+      return (await confirmations.set(root, { connection: now, projectName })) ? undefined : 'not-saved'
     }
+    const connection = checkedConnection({ ...input, project: projectName }) ?? input
     const written = await file.write(connection, checked.version)
     if (written === undefined) return 'not-saved'
-    if (await confirmations.set(root, connection)) return undefined
+    if (await confirmations.set(root, { connection, projectName })) return undefined
     await file.remove(written)
     return 'not-saved'
   }
@@ -107,7 +112,7 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     if (stored.connection && !sameConnection(connection, stored.connection)) return 'changed'
     const answer = await azure.project(connection, signal)
     if (signal.aborted) return 'cancelled'
-    return 'reason' in answer ? answer.reason : save(root, connection, stored)
+    return 'reason' in answer ? answer.reason : save(root, connection, stored, answer.value.name)
   }
 
   return {
@@ -140,7 +145,9 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
 
     async confirmed(root) {
       const now = await state(root)
-      return now.kind === 'connected' ? now.connection : undefined
+      if (now.kind !== 'connected') return undefined
+      // Aufrufe und Dateien folgen der Schreibweise der Datei.
+      return { connection: now.connection, projectName: (await confirmations.of(root))?.projectName }
     },
 
     dispose() {

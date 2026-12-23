@@ -19,6 +19,7 @@ import type {
 import type { AzureDevOps } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import { backlogText } from './backlog-file'
+import type { Confirmation } from './confirmations'
 import { createBacklogFolder, nameOf, type BacklogFiles, type FileChange, type FilePlan } from './backlog-folder'
 import type { KeptAnswer, KeptAnswers } from './kept-answers'
 import { connectionFile, type ConnectionFiles } from './connection-file'
@@ -32,7 +33,7 @@ interface BacklogParts {
   azure: AzureDevOps
   files: BacklogFiles & ConnectionFiles
   /** Die einzige Verbindung, mit der etwas an den Dienst darf. */
-  confirmed(root: AbsolutePath): Promise<AzureConnection | undefined>
+  confirmed(root: AbsolutePath): Promise<Confirmation | undefined>
   log: FetchLog
   answers: KeptAnswers
   now(): number
@@ -185,9 +186,10 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
   }
 
   async function run(root: AbsolutePath, entry: Running, { ask, signal }: FetchWindow): Promise<FetchOutcome> {
-    const connection = await confirmed(root)
-    if (!connection) return { reason: 'changed' }
-    const allowed = async () => sameConnection(connection, await confirmed(root))
+    const confirmation = await confirmed(root)
+    if (!confirmation) return { reason: 'changed' }
+    const { connection, projectName = connection.project } = confirmation
+    const allowed = async () => sameConnection(connection, (await confirmed(root))?.connection)
     const before = await state(root)
     announce(root, before)
     const progress = (next: FetchProgress): void => {
@@ -195,7 +197,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
       announce(root, { ...before, running: next })
     }
     const known = async () => (await folder.all(root, connection)).map(({ id }) => id)
-    const read = await readWorkItems({ azure, connection, signal, allowed, progress, known })
+    const read = await readWorkItems({ azure, connection, projectName, signal, allowed, progress, known })
     if (signal.aborted) return { reason: 'cancelled' }
     if ('reason' in read) return read
     const plans = await planned(root, connection, read.value, signal)

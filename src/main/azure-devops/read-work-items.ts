@@ -55,6 +55,8 @@ function standingOf(category: string | undefined): Standing {
 interface Reading {
   azure: AzureDevOps
   connection: AzureConnection
+  /** So nennt der Dienst das Projekt in seinen Work Items. */
+  projectName: string
   signal: AbortSignal
   /** Ob die Verbindung noch bestätigt ist: Sonst geht kein weiterer Aufruf an den Dienst. */
   allowed(): Promise<boolean>
@@ -68,13 +70,13 @@ type Ask = <T>(call: () => Promise<AzureAnswer<T>>) => Promise<Read<T>>
 
 /** Liest `ids` einzeln nach: Dass eines in der Abfrage fehlt, heißt noch nicht, dass es erledigt ist. */
 async function readMissing(
-  { azure, connection, signal }: Reading,
+  { azure, connection, projectName, signal }: Reading,
   asked: Ask,
   ids: readonly number[],
   categoryOf: ReturnType<typeof categories>
 ): Promise<Read<WorkItemsRead['missing']>> {
   const missing: WorkItemsRead['missing'] = []
-  const project = connection.project.toLowerCase()
+  const project = projectName.toLowerCase()
   while (missing.length < ids.length) {
     const batch = ids.slice(missing.length, missing.length + WORK_ITEMS_AT_ONCE)
     const read = await asked(() => azure.workItemStandings(connection, batch, signal))

@@ -53,8 +53,12 @@ export const BACKLOG_PATH = '.minimap/azure-devops/backlog/'
 export const connectionText = ({ organization, project }: AzureConnection): string =>
   `${JSON.stringify({ version: 1, organization, project }, null, 2)}\n`
 
+/** Dieselbe Verbindung hat denselben Schlüssel: Azure DevOps unterscheidet Groß- und Kleinschreibung nicht. */
+export const connectionKey = ({ organization, project }: AzureConnection): string =>
+  `${organization}/${project}`.toLowerCase()
+
 export const sameConnection = (one: AzureConnection, other: AzureConnection | undefined): boolean =>
-  one.organization === other?.organization && one.project === other.project
+  other !== undefined && connectionKey(one) === connectionKey(other)
 
 /** Die einzige Stelle, an der die Adresse einer Organisation entsteht. */
 export const organizationUrl = (organization: string): string => `https://dev.azure.com/${organization}`

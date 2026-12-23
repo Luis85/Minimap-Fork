@@ -2,7 +2,7 @@
 export { createAzureBacklog, type FetchWindow } from './backlog'
 export { createBacklogWatch, type BacklogWatch } from './backlog-watch'
 export type { BacklogFiles } from './backlog-folder'
-export { createConfirmations } from './confirmations'
+export { createConfirmations, type Confirmation } from './confirmations'
 export { createFetchLog } from './fetch-log'
 export { createFolderRecords, type ExtensionData } from './folder-records'
 export { createKeptAnswers } from './kept-answers'
