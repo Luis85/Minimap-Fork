@@ -1,5 +1,6 @@
+import { pullRequestsLink } from './pull-requests-link'
 export const pullRequests = {
-  title: 'Pull Requests',
+  ...pullRequestsLink,
   result: 'Prüfergebnis',
   ciReady: 'GitHub-Prüfungen bestanden',
   ciOpen: 'GitHub-Prüfungen offen oder fehlgeschlagen',
@@ -10,7 +11,6 @@ export const pullRequests = {
   chooseTickets: 'Tickets auswählen',
   scheduled: 'Freigegeben',
   queued: 'Vorgemerkt',
-  newWorkContext: 'Arbeitsstand mit PR anlegen',
   newPr: 'Neuer PR',
   loading: 'Lädt …',
   saving: 'Speichert …',

@@ -1,3 +1,4 @@
+import { runMeter } from './native-meter'
 import * as v from 'valibot'
 import type { SessionStatus } from '../session'
 import { contextReading, contextUsage, lastKnown } from './native-context-usage'
@@ -100,7 +101,14 @@ export const nativeEvent = v.variant('kind', [
   }),
   reasoning,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
-  v.strictObject({ ...runEvent, kind: v.literal('usage'), inputTokens: sequence, outputTokens: sequence }),
+  v.strictObject({
+    ...runEvent,
+    kind: v.literal('usage'),
+    meter: v.optional(runMeter),
+    inputTokens: sequence,
+    outputTokens: sequence,
+    costUSD: v.optional(v.pipe(v.number(), v.minValue(0), v.maxValue(Number.MAX_VALUE)))
+  }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),

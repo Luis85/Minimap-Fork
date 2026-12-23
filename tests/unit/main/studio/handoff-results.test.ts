@@ -75,12 +75,12 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
     ...extra
   })
 
-  function start(files: EnvironmentFiles = environmentFiles): HandoffResults {
+  function start(files: EnvironmentFiles = environmentFiles, sessionsOf = async () => [session]): HandoffResults {
     results = createHandoffResults({
       files,
       watcher,
       journal,
-      sessionsOf: async () => [session],
+      sessionsOf,
       interruptedNow: async () => interruptedNow,
       words: () => LANGUAGES.map((language) => documentWords(language)),
       changed,
@@ -241,5 +241,18 @@ describe('Ergebnisse der Aufträge (Q15, N11, S8)', () => {
     watch!.touch(`${handoff}.md`)
     expect(await published).toBe(env)
     expect(shown.views(env)[0]?.result?.notes).toHaveLength(1)
+  })
+
+  it('beobachtet nichts mehr, wenn die Umgebung während des Lesens schloss: Ein Griff hielte ihren Ordner fest', async () => {
+    let answer = () => {}
+    const asked = new Promise<void>((resolve) => (answer = resolve))
+    const shown = start(environmentFiles, async () => {
+      await asked
+      return [session]
+    })
+    shown.keep(new Set())
+    answer()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(watcher.at(join(env, '.minimap/studio/handoffs'))).toBeUndefined()
   })
 })

@@ -10,7 +10,12 @@ import type { RowCenters } from '../../composables/use-row-centers'
 import { edgePath, LANE_WIDTH, laneX, type GraphLayout } from '../../git-bar/history-graph'
 import type { HistoryRow } from '../../git-bar/history-rows'
 
-const props = defineProps<{ rows: readonly HistoryRow[]; layout: GraphLayout; centers: RowCenters }>()
+const props = defineProps<{
+  rows: readonly HistoryRow[]
+  layout: GraphLayout
+  centers: RowCenters
+  head?: string | null
+}>()
 
 const toneStyle = (tone: string | null) => (tone ? { '--tone': `var(${tone})` } : undefined)
 
@@ -35,7 +40,7 @@ const nodes = computed(() =>
     y: props.centers.ys[node.row] ?? 0,
     merge: node.merge,
     main: node.lane === 0 && (props.rows[node.row]?.onLine ?? false),
-    head: node.row === 0,
+    head: props.head === undefined ? node.row === 0 : props.rows[node.row]?.commit.hash === props.head,
     tone: props.layout.tone(node.row, node.lane)
   }))
 )

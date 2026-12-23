@@ -1,4 +1,4 @@
-import { eventIdSchema } from '../../shared/brands'
+import { absolutePathSchema, eventIdSchema } from '../../shared/brands'
 import { PAUSE_REASONS } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
 import { usageSchema } from '../../shared/workflows/effects'
@@ -59,8 +59,7 @@ export const activations = v.strictObject({
   entries: v.array(activation)
 })
 
-const pathSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
-export const checkout = v.object({ path: pathSchema, branch: v.pipe(v.string(), v.nonEmpty()) })
+export const checkout = v.object({ path: absolutePathSchema, branch: v.pipe(v.string(), v.nonEmpty()) })
 export type Checkout = v.InferOutput<typeof checkout>
 export const workspaceSlots = v.optional(v.object({ slots: v.record(v.string(), v.nullable(checkout)) }), { slots: {} })
 

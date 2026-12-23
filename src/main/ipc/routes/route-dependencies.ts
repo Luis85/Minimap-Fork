@@ -48,6 +48,7 @@ import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
 import type { Board } from '../../workflow'
+import type { routeSandbox } from './sandbox'
 import type { AppWindowShell } from './app'
 import type { PluginPorts } from '../plugins'
 import type { NewSessionRouteDependencies } from './new-session'
@@ -162,6 +163,8 @@ export interface RouteDependencies
   ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
+  /** Sandbox-Projekte (ADR 0048). */
+  sandboxes: Parameters<typeof routeSandbox>[1]
   language: AppLanguage
   /** Die Prompttexte in der Sprache der App (cli-aufrufe/15, 17): derselbe Dienst wie für die Wege, die sie nehmen. */
   prompts: import('../../prompts').Prompts

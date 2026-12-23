@@ -209,7 +209,7 @@ useEnvironmentFollowers({
       <EnvironmentRightSidebar><RightSidebarContent ref="rightSidebar" :sessions="sessions" /></EnvironmentRightSidebar>
     </aside>
     <RightSidebarDrop />
-    <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
+    <EnvironmentStatusBar :path="environment.path" :sandbox="environment.sandbox" :inert="statusBarInert" />
     <OperationStack />
     <StartupChecklist
       v-if="project.current && !project.hidden"
