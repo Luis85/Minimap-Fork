@@ -9,6 +9,8 @@ import { expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { nodeAccountFolders } from '@src/main/adapters/node-files/account-folders'
+import { claudeAccounts } from '@src/main/adapters/claude-account'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { composeAccounts } from '@src/main/app/account-parts'
 import { createProviderPolicy } from '@src/main/providers'
 import { absolutePath } from '@src/shared/brands'
@@ -44,11 +46,20 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
     { error: vi.fn() },
     'posix'
   )
-  const accounts = composeAccounts(
-    { platform: { id: process.platform, claudeDir: () => claudeDir } as never, accountFolders: nodeAccountFolders },
+  const { accounts } = composeAccounts(
+    {
+      platform: { id: process.platform, claudeDir: () => claudeDir } as never,
+      accountFolders: nodeAccountFolders,
+      claudeCalls: cliCallsOn({}),
+      accounts: claudeAccounts(),
+      log: { info: vi.fn(), warn: vi.fn() },
+      providers: {
+        targets: () => [targets.background, targets.claudeChat],
+        accounts: { sync: vi.fn(), agentOf: () => undefined }
+      },
+      stored: () => ({})
+    },
     profile,
-    { info: vi.fn(), warn: vi.fn() },
-    { targets: () => [targets.background, targets.claudeChat] },
     () => ({}) as never
   )
   const policy = createProviderPolicy(profile.providers.rules, 'posix', 'claude')

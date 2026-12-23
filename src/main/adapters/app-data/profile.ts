@@ -20,6 +20,7 @@ import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
 import { jsonSessionChoices } from './session-choices'
+import { jsonAccountBindings } from './account-bindings'
 import { jsonDirectBindings } from './direct-bindings'
 import { createStartedFromStore } from './started-from'
 import { createAutomaticSessionsStore } from './automatic-sessions'
@@ -52,7 +53,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     },
     windows: jsonWindowProfile(data, log),
     origins: { startedFrom: createStartedFromStore(data), automatic: createAutomaticSessionsStore(data) },
-    bindings: jsonDirectBindings(data),
+    bindings: { ...jsonDirectBindings(data), accounts: jsonAccountBindings(data) },
     automations: automationStore(data),
     sessionChoices: jsonSessionChoices(data),
     settings: jsonSettings(data),

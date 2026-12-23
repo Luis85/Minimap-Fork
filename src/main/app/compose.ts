@@ -30,7 +30,6 @@ import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
 import { composeAccounts } from './account-parts'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
-import { withStoredOverrides } from '../cli-calls'
 import { callSettings } from './call-settings'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import type { LocateProgram } from '../ports/agent-cli'
@@ -140,9 +139,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
-  const accounts = composeAccounts(parts, profile, log, providers, () => ({ registry, sessions, nativeSessions }))
+  const live = () => ({ registry, sessions, nativeSessions })
+  const { accounts, claudeCalls } = composeAccounts({ ...parts, ...loggedParts, log, providers, stored }, profile, live)
   const { cli, data: claudeData, attach } = session
-  const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)

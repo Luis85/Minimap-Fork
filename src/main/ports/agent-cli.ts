@@ -8,6 +8,7 @@
 import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/overrides'
 import type {
+  AccountStop,
   CallPlan,
   CallRequest,
   CallValues,
@@ -15,6 +16,8 @@ import type {
   CliCallReason,
   PathOverrides
 } from '../../shared/cli-calls/types'
+import type { Account } from '../../shared/accounts/account'
+import type { Failure } from '../../shared/failure'
 import type { SessionId } from '../../shared/brands'
 import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { TerminalCommand } from './agent-provider'
@@ -96,6 +99,25 @@ export interface AgentCli {
   terminal?(plan: CallPlan): TerminalCommand
 }
 
+/** Die Konten, wie der Startdienst sie braucht; umgesetzt in `providers/accounts.ts`. */
+export interface AccountGate {
+  /** Der Konfigurationsordner; `inherited`: das erste Konto, das die Umgebung erbt (D12). */
+  accessOf(id: string): { folder: string; inherited: boolean } | undefined
+  admit(id: string, accountId: string | undefined): AccountStop | undefined
+}
+
+/** Der Startdienst je Konto (mehrere-konten/04): Er gibt den Ordner bei und prüft den Zugang vor dem Start. */
+export interface ClaudeAccounts {
+  /** Verbindet das Register der Konten, sobald es steht. */
+  bind(gate: AccountGate): void
+  calls(calls: CliCalls, id: string): CliCalls
+  /** Der Konfigurationsordner eines weiteren Kontos; `undefined`: das erste (D12) oder keins. */
+  folderOf(id: string): string | undefined
+}
+
+/** Ein weiteres Konto, wie seine Bausteine es brauchen. */
+export type AccountPlace = Pick<Account, 'id' | 'folder'>
+
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
 export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
@@ -125,6 +147,20 @@ export interface CliCalls {
    * `undefined`: nichts zu fragen, der Befehl entsteht ohne Warten.
    */
   terminalHelp(path: string): Promise<void> | undefined
+  /**
+   * Ob das Konto mit dieser gehashten Kennung starten darf (mehrere-konten/04, D4), für Wege, die den Zugang schon in
+   * der Umgebung ihres Starts gelesen haben (Chat, Turns). `undefined` als Kennung: Die CLI nannte das Konto nicht.
+   * Bindet beim ersten Mal. Fehlt es, gehört der Startdienst zu keinem Konto.
+   */
+  admit?(accountId: string | undefined): AccountStop | undefined
+  /**
+   * Die Zugangsprüfung vor einem Start mit der Umgebung der Shell (Terminal, Hintergrund, Autopilot, Wecken):
+   * `claude auth status` im selben Ordner, mit der ganzen Umgebung, den Zusatzvariablen von `path` und allen Quellen
+   * der Einstellungen. Ein Fehler heißt: nicht starten. `undefined`: Der Start darf.
+   */
+  checkStart?(path: string, cwd: string): Promise<Failure | undefined>
+  /** Derselbe Startdienst für ein anderes Konto (mehrere-konten/04); nur einer mit Konto kennt die übrigen. */
+  forAccount?(id: string): CliCalls
   /** Der Befehl für die PTY eines Wegs `terminal`. */
   terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
 }

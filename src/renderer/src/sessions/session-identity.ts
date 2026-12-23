@@ -1,5 +1,6 @@
 import { sessionRank, unknownRank, type Session, type SessionStatus } from '../../../shared/session'
 import type { Messages } from '../../../shared/i18n'
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { targets } from '../../../shared/provider-settings'
 
 type Identity = Pick<Session, 'kind' | 'status' | 'providerId' | 'accountNumber'>
@@ -20,7 +21,7 @@ export function providerOf(item: Identity) {
   return item.providerId ?? (item.kind === 'native' ? targets.chat.instanceId : targets.background.instanceId)
 }
 export function providerName(id: string, words: Labels) {
-  if (id === targets.background.instanceId) return words.claude
+  if (isClaudeInstance(id)) return words.claude
   if (id === 'gemini') return words.gemini
   if (id === targets.chat.instanceId) return words.codex
   if (id === targets.ollama.instanceId) return words.ollama
@@ -29,7 +30,7 @@ export function providerName(id: string, words: Labels) {
 
 /** Kurzer Anzeigename für Badges, Segment-Auswahl und Baum-Tooltips („Claude“ / „Gemini“). */
 export function providerShortName(id: string, words: Labels): string {
-  if (id === targets.background.instanceId) return words.claudeShort
+  if (isClaudeInstance(id)) return words.claudeShort
   if (id === 'gemini') return words.gemini
   if (id === targets.chat.instanceId) return words.codex
   if (id === targets.ollama.instanceId) return words.ollama
@@ -38,7 +39,7 @@ export function providerShortName(id: string, words: Labels): string {
 
 /** Kompaktes Symbol und neutraler Ton für das Anbieter-Icon in Baum, Raster und Details. */
 export function providerIcon(id: string): { glyph: string; tone: 'claude' | 'gemini' | 'other' } {
-  if (id === targets.background.instanceId) return { glyph: 'C', tone: 'claude' }
+  if (isClaudeInstance(id)) return { glyph: 'C', tone: 'claude' }
   if (id === 'gemini') return { glyph: '✦', tone: 'gemini' }
   // Neutral statt des Ollama-Logos (G9).
   if (id === targets.ollama.instanceId) return { glyph: '◎', tone: 'other' }

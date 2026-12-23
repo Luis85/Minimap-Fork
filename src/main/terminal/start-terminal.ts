@@ -37,7 +37,7 @@ export const COLLECTED_LIMIT = 64 * 1024
  * Gibt die App ihn nach dem harten Beenden verloren, endet der Start mit 1.
  */
 export async function runInStartTerminal(
-  calls: Pick<CliCalls, 'terminal'> & Partial<Pick<CliCalls, 'terminalHelp'>>,
+  calls: Pick<CliCalls, 'terminal'> & Partial<Pick<CliCalls, 'terminalHelp' | 'checkStart'>>,
   call: TerminalCall,
   cwd: string,
   { size, connection }: StartScreen,
@@ -54,7 +54,11 @@ export async function runInStartTerminal(
   // Hilfe startet sie ohne Warten.
   const help = calls.terminalHelp?.('claude.terminal')
   if (help) await help
-  if (help && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
+  // Der Zugang des Kontos in der Umgebung dieses Starts (mehrere-konten/04, D4), vor jedem Aufruf neu.
+  const access = calls.checkStart?.('claude.terminal', cwd)
+  const denied = access && (await access)
+  if (denied) return { stdout: '', stderr: '', exitCode: 1, failure: denied }
+  if ((help || access) && owner.isClosed()) return { stdout: '', stderr: '', exitCode: 1 }
   const command = calls.terminal('claude.terminal', call)
   // Der Grund des Startdiensts mit seinem Wort (cli-aufrufe/08); gestartet wird nichts.
   if ('reason' in command) return { stdout: '', stderr: '', exitCode: 1, failure: refusalFailure(command.reason) }

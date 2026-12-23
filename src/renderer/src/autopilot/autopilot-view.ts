@@ -7,6 +7,7 @@
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
 import { ticketClaim } from '../../../shared/autopilot/queue'
+import { isAccountStop } from '../../../shared/cli-calls/types'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
   PAUSE_AFTER_FAILURES,
@@ -238,11 +239,15 @@ export function causeWord(failed: FailedStart): string | undefined {
   return words.autopilot.tickets.causes[startCause({ ...failed, reason: failed.reason })]
 }
 
+/** Hielt die Zugangsprüfung den Start an (mehrere-konten/04), braucht der Lauf den Nutzer; `cause` nennt den Grund. */
+const failedWord = ({ reason, failure }: FailedStart): RunOutcome =>
+  isAccountStop(failure) ? 'needs-you' : failedResult(reason)
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
-    result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
+    result: failed ? failedWord(failed) : stuckResult(view, ticket),
     cause: syncProblem ? m().autopilot.syncProblem[syncProblem] : failed && causeWord(failed),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),

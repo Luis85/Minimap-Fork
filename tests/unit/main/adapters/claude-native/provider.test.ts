@@ -287,14 +287,15 @@ it('verwendet nur die bestehende Abo-Anmeldung ohne An- oder Abmeldung', async (
     expect(JSON.stringify(info)).not.toContain(auth.email)
   }
   expect(print.mock.calls.every(([args]) => args.join(' ') === '--setting-sources  auth status --json')).toBe(true)
-  for (const denied of [
-    { authMethod: 'api_key' },
-    { apiProvider: 'thirdParty' },
-    { subscriptionType: null },
-    { orgId: '' }
-  ]) {
+  for (const [denied, reason] of [
+    // Nicht die Anmeldung des Kontos (mehrere-konten/04).
+    [{ authMethod: 'api_key' }, 'other-access'],
+    [{ apiProvider: 'thirdParty' }, 'other-access'],
+    [{ subscriptionType: null }, 'not-entitled'],
+    [{ orgId: '' }, 'not-entitled']
+  ] as const) {
     account({ ...auth, ...denied })
-    expect(await provider.connection()).toMatchObject({ reason: 'not-entitled' })
+    expect(await provider.connection()).toMatchObject({ reason })
   }
   account({ loggedIn: false })
   expect(await provider.connection()).toMatchObject({ state: 'sign-in-required' })

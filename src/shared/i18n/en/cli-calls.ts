@@ -38,6 +38,7 @@ export const cliCalls: CliCallMessages = {
     environment: 'Inherited variables',
     'mcp-token': 'MCP endpoint token',
     'mcp-port': 'MCP endpoint port',
+    'config-dir': 'Configuration folder of the account',
     'agent-token': 'Agent API token',
     'agent-door': 'Agent API door',
     // The remaining Claude paths (cli-aufrufe/03).
@@ -189,6 +190,10 @@ export const cliCalls: CliCallMessages = {
       'flag-unknown': 'Flag unknown',
       'value-invalid': 'Value invalid',
       'path-unsupported': 'Invocation unavailable',
+      'account-missing': 'Account missing',
+      'account-duplicate': 'Duplicate account',
+      'other-access': 'Different access',
+      'access-unknown': 'Access not verifiable',
       unsaved: 'Not saved'
     },
     consequences: {

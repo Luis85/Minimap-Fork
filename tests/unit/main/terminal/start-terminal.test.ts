@@ -125,6 +125,18 @@ describe('claude --bg im Terminal des Fensters', () => {
     expect(spawn).not.toHaveBeenCalled()
   })
 
+  it('öffnet keine PTY, wenn die Zugangsprüfung im Ordner des Starts ablehnt (mehrere-konten/04)', async () => {
+    const { owner } = window()
+    const ptys = fakePorts()
+    const spawn = vi.spyOn(ptys.port, 'spawn')
+    const checkStart = vi.fn(async () => ({ kind: 'other-access' as const, message: 'Anderer Zugang' }))
+    const calls = { ...cliCallsOn(platform), checkStart }
+    const result = await runInStartTerminal(calls, bg, '/repo', screen, owner, 10, ptys.port, log, terminals)
+    expect(result).toMatchObject({ exitCode: 1, failure: { kind: 'other-access' } })
+    expect(checkStart).toHaveBeenCalledExactlyOnceWith('claude.terminal', '/repo')
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
   it('zeigt die Ausgabe nur diesem Fenster und liefert sie am Ende zurück', async () => {
     const { owner, sent } = window()
     const other = window()

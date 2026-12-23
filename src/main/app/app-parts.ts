@@ -63,7 +63,7 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { AgentPrograms, AccountPlace, ClaudeAccounts, CliCalls, LocateProgram } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
@@ -83,6 +83,10 @@ interface ClaudeTurnParts {
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
   stored?: StoredOverrides | undefined
+  /** Der Startdienst je Konto (mehrere-konten/04), aus `LoggedParts`. */
+  accounts?: ClaudeAccounts | undefined
+  /** Das weitere Konto, für das der Anbieter entsteht; ohne es das erste. */
+  account?: AccountPlace | undefined
 }
 
 export interface AppParts {
@@ -259,9 +263,16 @@ export interface AppParts {
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }
 
+/** Claude für ein Konto: Sessions und Turns in seinem Ordner, dazu seine Einstellungen (mehrere-konten/04). */
+export type AccountAgent = AgentProvider & { sessions: AgentSessions; preferences: SessionPreferences }
+
 /** Was `AppParts.logged` mit dem Protokoll baut. */
 interface LoggedParts extends SystemHost {
+  /** Der Startdienst je Konto (mehrere-konten/04); `composeAccounts` verbindet ihn mit dem Register. */
+  accounts: ClaudeAccounts
   agentProvider: AgentProvider & { sessions: AgentSessions }
+  /** Derselbe Anbieter für ein weiteres Konto (mehrere-konten/04): Sessions und Turns in dessen Ordner. */
+  accountAgent?(account: AccountPlace): AccountAgent
   additionalProviders?: readonly ProviderInstance[]
   sessionPreferences: SessionPreferences
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */

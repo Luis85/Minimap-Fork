@@ -21,7 +21,7 @@ export const cliCallsOver = (printClaude: NonNullable<ClaudeProcess['printClaude
 export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })
 
 /** Der echte Startdienst über einem beliebigen Port, für Anbieter, die ihn selbst bauen (`launch`, cli-aufrufe/05). */
-export const launchCliCalls: (cli: AgentCli) => CliCalls = createCliCalls
+export const launchCliCalls: (cli: AgentCli, stored?: StoredOverrides) => CliCalls = createCliCalls
 
 /**
  * Ein Start im Terminal, der die Argumente sieht, die der Startdienst aus dem Aufruf des Wegs `claude.terminal`

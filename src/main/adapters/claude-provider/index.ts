@@ -17,7 +17,9 @@ export function claudeProvider(
   cli: ClaudeCli,
   data: ClaudeData,
   turnSettings?: ClaudeTurnSettings,
-  promptText?: PromptText
+  promptText?: PromptText,
+  /** Die Instanz (mehrere-konten/04); `calls`, `cli`, `data` und `turnSettings` gehören zu ihrem Konto. */
+  id = 'claude'
 ): AgentProvider & { sessions: AgentSessions } {
   const {
     listSessions,
@@ -28,12 +30,13 @@ export function claudeProvider(
   } = data
   const print = calls.pipes
   return {
-    id: 'claude',
+    id,
     authStatus: () => claudeAuthStatus(calls, turnSettings),
     ...(print && turnSettings ? { turns: claudeTurns(calls, turnSettings, promptText) } : {}),
     sessions: {
       ...(print && turnSettings ? { backgroundTurns: createBackgroundTurns(calls, turnSettings) } : {}),
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
+      ...(cli.checkStart && { checkStart: cli.checkStart }),
       startInBackground: (...args) => cli.startInBackground(...args),
       resumeInBackground: (...args) => cli.resumeInBackground(...args),
       attach(attachId, cwd) {

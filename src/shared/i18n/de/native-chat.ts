@@ -69,6 +69,13 @@ export const nativeChat = {
   interrupting: 'Auftrag wird unterbrochen …',
   reconnecting: 'Verbindung wird geprüft …',
   accountChanged: 'Melde dich zum Fortsetzen mit dem ursprünglichen Konto an.',
+  /** Die Zugangsprüfung vor dem Start (mehrere-konten/04). */
+  accountStops: {
+    'account-missing': 'Das Konto ist nicht mehr eingetragen.',
+    'account-duplicate': 'Dasselbe Konto ist schon eingetragen.',
+    'other-access': 'Anderer Zugang: Hier gilt nicht die Anmeldung dieses Kontos.',
+    'access-unknown': 'Der Zugang ließ sich nicht prüfen.'
+  },
   threadMissing: 'Der Anbieter findet die ursprüngliche Session nicht. Der gespeicherte Verlauf bleibt lesbar.',
   folderMissing: 'Der ursprüngliche Arbeitsordner fehlt oder wurde ersetzt.',
   occupied: 'Der Arbeitsordner oder die Session ist gerade belegt.',

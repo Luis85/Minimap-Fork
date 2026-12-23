@@ -32,6 +32,7 @@ import {
 } from '../sandbox'
 import type { NativeSessions } from '../sessions'
 import type { Terminals } from '../terminal'
+import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
 /** So lange wartet das Zählen auf die Prozesse unter den Shells; was dann nicht feststeht, zählt als laufend. */
@@ -45,7 +46,8 @@ export interface RunningWork {
   costBook: Pick<CostParts['book'], 'forget'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   agentProvider: { sessions: Pick<AgentSessions, 'listAgents'> }
-  providers: Pick<ProviderRegistry, 'agents'>
+  /** `accounts`: die weiteren Konten von Claude (mehrere-konten/04); jedes führt seine eigene Liste. */
+  providers: Pick<ProviderRegistry, 'agents'> & { accounts?: Pick<AccountInstances, 'sessions'> }
   previousWriter: ((path: string) => Promise<boolean>) | undefined
   locks: Pick<AutopilotLocks, 'busy'> | undefined
   /** Ob der Nutzer für Claude Code ein eigenes Programm wählte (cli-aufrufe/07). */
@@ -63,14 +65,15 @@ function listingsOf({ agentProvider, providers, claudeChosen }: RunningWork, cla
     if (!listed.ok) return { failed: true } as const
     return { failed: false, agents: unreadable === 0 ? listed.value : undefined } as const
   }
-  const claude = async () => {
-    const read = await readable(agentProvider.sessions)
+  const claude = (sessions: Pick<AgentSessions, 'listAgents'>) => async () => {
+    const read = await readable(sessions)
     if (!read.failed) return read.agents
     // Ein gewähltes Programm kann überall liegen: Dass es an den üblichen Orten fehlt, sagt dann nichts.
     return !claudeChosen() && (await claudeMissing()) ? [] : undefined
   }
   const others = providers.agents().flatMap(({ sessions }) => sessions ?? [])
-  return [claude, ...others.map((sessions) => async () => (await readable(sessions)).agents)]
+  const accounts = [agentProvider.sessions, ...(providers.accounts?.sessions() ?? [])]
+  return [...accounts.map(claude), ...others.map((sessions) => async () => (await readable(sessions)).agents)]
 }
 
 interface Needs {

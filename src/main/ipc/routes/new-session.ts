@@ -89,7 +89,11 @@ function dialogInput(
 ): StartInput {
   const choices = toChoices(request)
   // Den Arbeitsstand-Zugang (Ticket 69) merkt sich die App nie: Er gilt nur für diesen Start.
-  const access = request.workContexts && { workContexts: true as const }
+  // Auch das Konto merkt sie sich hier nicht (mehrere-konten/08).
+  const access = {
+    ...(request.workContexts && { workContexts: true as const }),
+    ...(request.account && { account: request.account })
+  }
   if (request.remember === false) return { ...choices, name: request.name, prompt: request.prompt, ...access }
   const failure = rememberChoices(sessionChoices, environmentPath, choices)
   if (failure) log.error('Wahl für den Schnellstart merken', failure.reason)
@@ -143,7 +147,7 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   providersStatus?: Pick<ProviderStatusKeeper, 'status'>
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   /** Der Startdienst für den Start im Terminal (`claude.terminal`, cli-aufrufe/03). */
-  claudeCalls: Pick<CliCalls, 'terminal'>
+  claudeCalls: Pick<CliCalls, 'terminal' | 'forAccount'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
@@ -235,9 +239,9 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
           : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
-          ((call, cwd, stop, env) =>
+          ((call, cwd, stop, env, account) =>
             runInStartTerminal(
-              claudeCalls,
+              (account && claudeCalls.forAccount?.(account)) || claudeCalls,
               call,
               cwd,
               { size: terminal, connection },

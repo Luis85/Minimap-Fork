@@ -15,6 +15,7 @@ export const failures: FailuresMessages = {
   },
   common: {
     launchDenied: 'Launch approval is no longer valid.',
+    signedOut: 'Signed out. Sign in to Claude Code.',
     removingWorktree: 'This worktree is reserved for removal. The session cannot start here.',
     unknown: 'Unknown error.',
     unexpected: 'That did not work. The log has details.',

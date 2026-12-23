@@ -27,7 +27,7 @@ import { backgroundWriter, launchAttempt, type ManualWriter } from './background
 export interface ResumeDependencies extends SessionFolderUse, ManualWriter {
   terminalAllowed?: (root: string, cwd?: string, model?: string, instanceId?: string) => boolean
   canLaunch?: () => Promise<boolean>
-  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove'>
+  cli: Pick<ClaudeCli, 'resumeInBackground' | 'stop' | 'remove' | 'checkStart'>
   /** Prüft den Arbeitsordner der Session. */
   files: Pick<EnvironmentFiles, 'folderAt'>
   whereabouts(sessionId: SessionId): Promise<Whereabouts>
@@ -195,14 +195,22 @@ async function continueSession(
     if (failure) return failure
   }
   await deps.wake?.(sessionId)
-  if (!direct && found.stoppedAttachId) {
-    const failure = await checkLaunch(deps, environmentPath, cwd)
-    if (failure) return failure
-    // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
-    deps.holdStarting(found.stoppedAttachId, sessionId)
-    return { attachId: found.stoppedAttachId }
-  }
+  if (!direct && found.stoppedAttachId) return wakeStopped(context, found.stoppedAttachId)
   return launchResumed(context, direct, accepted)
+}
+
+/** Eine gestoppte Session weckt erst das Anhängen; davor muss der Zugang ihres Kontos stimmen (mehrere-konten/04). */
+async function wakeStopped(
+  { deps, environmentPath, sessionId, cwd }: ResumeContext,
+  attachId: AttachId
+): Promise<ResumeClaim> {
+  const refusal = await checkLaunch(deps, environmentPath, cwd)
+  if (refusal) return refusal
+  const failure = await deps.cli.checkStart?.('claude.terminal', cwd, sessionId)
+  if (failure) return { failure }
+  // `claude attach` weckt sie gleich; ihr Prozess startet erst dann.
+  deps.holdStarting(attachId, sessionId)
+  return { attachId }
 }
 
 async function checkLaunch(deps: ResumeDependencies, root: AbsolutePath, cwd: AbsolutePath, instanceId?: string) {

@@ -1,3 +1,4 @@
+import { providerOfInstance } from '../../shared/accounts/instance'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
   permitsProvider,
@@ -41,7 +42,16 @@ export function createProviderPolicy(
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
   const automation = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
-    allows(root, { instanceId, kind: instanceId === backgroundId ? 'terminal' : 'turn', autonomous: true, model }, cwd)
+    allows(
+      root,
+      {
+        instanceId,
+        kind: providerOfInstance(instanceId) === backgroundId ? 'terminal' : 'turn',
+        autonomous: true,
+        model
+      },
+      cwd
+    )
   function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
     return {
       async *startTurn(input, signal) {

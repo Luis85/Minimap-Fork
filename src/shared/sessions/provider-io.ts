@@ -37,12 +37,13 @@ export interface ListedAgent {
  * Erweiterung (erweiterungen/17); `toolConfigs`: die Werkzeugsätze der Anbieter von `session-tools` für diesen ersten
  * Start, auch der des Studios (erweiterungen/32, 36).
  * `interactionsConfig`: die Datei des Servers `minimap-interactions` für diesen ersten Start (Q96).
+ * `account`: die Instanz des Kontos, in dem Claude startet (mehrere-konten/04); ohne Angabe das erste.
  * `template`: der Kontext der Vorlagenvariablen aus dem Schritt des Starts, mit dem der Aufruf Zusatzargumente und
  * Zusatzvariablen füllt (cli-aufrufe/35). `unattended`: der Start ohne Klick des Autopiloten (Q45) über seinen Weg
  * `claude.autopilot` mit dem Profil daraus; `autoHidden`: die Claude-Konfiguration blendet `auto` aus.
  */
 export type StartInput = NewSessionChoices &
-  Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'studio' | 'workContexts' | 'extension'>> & {
+  Partial<Pick<NewSessionRequest, 'name' | 'prompt' | 'account' | 'studio' | 'workContexts' | 'extension'>> & {
     unattended?: { autoHidden: boolean } | undefined
     workContextConfig?: string | undefined
     toolConfigs?: readonly SessionToolConfig[] | undefined

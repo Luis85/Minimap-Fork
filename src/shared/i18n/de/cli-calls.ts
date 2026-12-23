@@ -37,6 +37,7 @@ export const cliCalls = {
     environment: 'Geerbte Variablen',
     'mcp-token': 'Token des MCP-Endpunkts',
     'mcp-port': 'Port des MCP-Endpunkts',
+    'config-dir': 'Konfigurationsordner des Kontos',
     'agent-token': 'Token der Agenten-API',
     'agent-door': 'Tür der Agenten-API',
     // Die übrigen Wege von Claude (cli-aufrufe/03).
@@ -194,6 +195,10 @@ export const cliCalls = {
       'flag-unknown': 'Flag unbekannt',
       'value-invalid': 'Wert ungültig',
       'path-unsupported': 'Aufruf nicht verfügbar',
+      'account-missing': 'Konto fehlt',
+      'account-duplicate': 'Konto doppelt',
+      'other-access': 'Anderer Zugang',
+      'access-unknown': 'Zugang nicht prüfbar',
       unsaved: 'Nicht gespeichert'
     },
     /** Die Folge als Wort, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“, Q48: Wörter, keine Sätze). */

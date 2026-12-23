@@ -42,7 +42,7 @@ export function checkedAttachId(value: string): AttachId {
   return attachId
 }
 
-type Calls = Pick<CliCalls, 'run' | 'terminal' | 'profile'>
+type Calls = Pick<CliCalls, 'run' | 'terminal' | 'profile'> & Partial<Pick<CliCalls, 'checkStart'>>
 /** Den Startprompt weist nur Überlänge ab (Schutzsatz, cli-aufrufe/20); dann startet nichts. */
 const promptRefused = (): SessionResult<Backgrounded> => ({
   ok: false,
@@ -93,6 +93,7 @@ export function claudeCli(calls: Calls): ClaudeCli {
       return result.exitCode === 0 ? versionOf(result.stdout) : undefined
     },
     listAgents,
+    ...(calls.checkStart && { checkStart: calls.checkStart }),
     startInBackground(input, cwd, env) {
       if (input.unattended) return startUnattended(calls, input, cwd, env)
       const call = backgroundStartCall(input)
@@ -154,6 +155,9 @@ async function runInBackground(
 ): Promise<SessionResult<Backgrounded>> {
   let result
   try {
+    // Der Zugang in genau dieser Umgebung (mehrere-konten/04, D4); stimmt er nicht, startet nichts.
+    const failure = await calls.checkStart?.(path, cwd)
+    if (failure) return { ok: false, failure }
     const ran = await calls.run(path, { ...request, ...(env && { env }) }, { cwd, timing: 'bg' })
     if ('reason' in ran) return { ok: false, failure: refusalFailure(ran.reason) }
     result = ran

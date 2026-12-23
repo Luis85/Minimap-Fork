@@ -28,8 +28,7 @@ import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
 import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
 import { workContextMcpHost } from '../adapters/work-context-mcp/host'
-import { claudeCli } from '../adapters/claude-cli'
-import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
+import { claudeAccounts } from '../adapters/claude-account'
 import { geminiProvider } from '../adapters/gemini-provider'
 import { foreignServers } from '../local-agent'
 import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
@@ -62,7 +61,7 @@ import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { nativeHostParts } from './native-host-parts'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
-import { claudeData, usageTranscripts } from '../adapters/claude-data'
+import { usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
 import { createWatchHubs } from '../environment'
 import { createGitHubClient } from '../adapters/github-cli'
@@ -96,7 +95,7 @@ import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
-import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
+import { noEndpointVariables } from '../mcp-endpoint'
 import type { LocateProgram } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
@@ -117,6 +116,7 @@ import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
 import { programFile, promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
+import { claudeAgentsOn } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -136,6 +136,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
+  // Der Startdienst je Konto (mehrere-konten/04); das Register verbindet `composeAccounts`.
+  const accounts = claudeAccounts()
   return {
     platform,
     claudeCalls,
@@ -190,7 +192,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     ...agentApiHostParts(platform.id, mainEntry),
-    native: nativeHostParts(platform, github, branches),
+    native: nativeHostParts(platform, github, branches, accounts),
     workflowHttp,
     workflowPorts: {
       workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
@@ -221,13 +223,13 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
-      const data = claudeData(platform, log, watcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
-      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
+      const shared = { log, watcher, environment, stored, branches, promptText, accounts }
+      const accountAgent = claudeAgentsOn(platform, shared)
+      const claude = accountAgent()
       const findBinary = programFile(locate, 'antigravity')
       const gemini = geminiProvider(platform, watcher, {
         environment,
@@ -241,13 +243,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
       return {
+        accounts,
         agentProvider: claude,
+        accountAgent,
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
         // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
         promptText: filled,
-        sessionPreferences: data,
+        sessionPreferences: claude.preferences,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
         clipboard: electronClipboard(log)

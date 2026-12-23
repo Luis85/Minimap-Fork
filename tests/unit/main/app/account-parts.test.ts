@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { claudeAccounts } from '@src/main/adapters/claude-account'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { composeAccounts, runningSessions } from '@src/main/app/account-parts'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -41,15 +43,25 @@ describe('Laufende Sessions eines Kontos', () => {
 it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const parts = {
     platform: { id: 'linux', claudeDir: () => '/home/a/.claude' } as never,
-    accountFolders: memoryAccountFolders(['/home/a/.claude-x']).folders
+    accountFolders: memoryAccountFolders(['/home/a/.claude-x']).folders,
+    claudeCalls: cliCallsOn({}),
+    accounts: claudeAccounts()
   }
-  const providers = { targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never }
+  const providers = {
+    targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
+    accounts: { sync: vi.fn(), agentOf: () => undefined }
+  }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
-  const accounts = composeAccounts(parts, store, { info: vi.fn(), warn: vi.fn() }, providers, () => known(live, []))
+  const log = { info: vi.fn(), warn: vi.fn() }
+  const { accounts } = composeAccounts({ ...parts, log, providers, stored: () => ({}) }, store, () => known(live, []))
   const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
   if ('reason' in added) throw new Error(added.reason)
   expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
   live.push(session('a', added.account.id, 'app'))
   expect(await accounts.remove(added.account.id)).toEqual({ reason: 'sessions-running', running: 1 })
+  // Der Startdienst je Konto fragt dasselbe Register: ein weiteres Konto bindet beim ersten Start.
+  const own = parts.accounts.calls(parts.claudeCalls, added.account.id)
+  expect(own.admit?.('a'.repeat(64))).toBeUndefined()
+  expect(own.admit?.('b'.repeat(64))).toBe('other-access')
 })

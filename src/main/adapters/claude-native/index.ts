@@ -20,7 +20,7 @@ import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions 
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
-import { checkAccess } from './access'
+import { checkAccess, checkStartAccess } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
@@ -31,9 +31,11 @@ import type { CliCalls } from '../../ports/agent-cli'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { ComposedInput } from '../../../shared/prompts/compose'
 
-const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
-type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'>
+type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'> & {
+  /** Die Instanz (mehrere-konten/04); ohne sie das erste Konto. */
+  instanceId?: string
+}
 interface Session {
   skills: ReturnType<typeof projectSkills>
   state: Extract<NativeSnapshot, { phase: 'free' }>
@@ -81,7 +83,8 @@ function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['confi
   if (profile === 'full') return runtime.modes.bypass
   return true
 }
-function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {
+type Bound = NativeOpen | NativeResume
+function bind(id: NativeSnapshot['providerId'], input: Bound, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
   const sequence = 'sequence' in input ? input.sequence : 0
   const lastRun = 'lastRun' in input ? input.lastRun : null
@@ -211,6 +214,7 @@ export function nativeClaudeProvider(
   texts?: PromptTextOf
 ): NativeAgentProvider & Disposable {
   // Turns und Proben brauchen die CLI über Pipes und den Startdienst.
+  const id = v.parse(providerId, platform.instanceId ?? 'claude')
   const print = calls?.pipes ? calls : undefined
   const turns = print
   const reports = quotaReports()
@@ -223,12 +227,12 @@ export function nativeClaudeProvider(
   const connection = () => checkAccess(print, available, signal)
   const inspectRuntime = () => inspectClaude(print, available, signal, false, safeMode())
   async function verify({ accountId, cwd }: NativeOpen): Promise<Result> {
-    const auth = await checkAccess(print, available, signal, cwd)
+    const auth = await checkStartAccess(print, available, signal, cwd)
     if (signal.aborted) return { reason: 'unavailable' }
     if (auth.state !== 'ready') return { reason: auth.reason }
     return auth.accountId === accountId ? ok : { reason: 'wrong-account' }
   }
-  async function open(input: NativeOpen | NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
+  async function open(input: Bound, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
     const key = input.sessionId
     if ('threadId' in input && String(input.threadId) !== key) return { reason: 'wrong-session' }
     if ('lastRun' in input && input.lastRun?.result.kind === 'unknown') return { reason: 'unclear' }
@@ -239,7 +243,7 @@ export function nativeClaudeProvider(
     const runtime = await inspectRuntime()
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (sessions.has(key) || signal.aborted) return { reason: 'busy' }
-    const session = bind(input, emit, files)
+    const session = bind(id, input, emit, files)
     sessions.set(key, session)
     return { value: { ...session.state } }
   }

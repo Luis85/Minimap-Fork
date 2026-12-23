@@ -14,6 +14,7 @@ import { orUndefined } from '../util/lenient'
 import type { Effort, SessionModel } from '../new-session'
 import type { AutopilotProfile } from './autopilot-profile'
 import { isCliCallStop, type CliCallStop } from '../cli-calls/types'
+import type { InstanceId } from '../sessions/provider-target'
 import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
 import { acceptsTemplate } from '../workflow/template-agent'
@@ -34,6 +35,8 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  */
 export interface AutopilotStartSettings {
   provider?: AgentProviderId | undefined
+  /** Die Instanz des Kontos (mehrere-konten/04); ohne Angabe das erste. Setzen lässt sie sich erst mit 08. */
+  account?: InstanceId | undefined
   model?: SessionModel | undefined
   effort?: Effort | undefined
   profile?: AutopilotProfile | undefined
@@ -187,6 +190,7 @@ export type StartCause =
   | 'checkout-busy'
   | 'not-found'
   | 'too-large'
+  | 'signed-out'
   | CliCallStop
 
 export function startCause(
@@ -198,7 +202,7 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
-  if (failure === 'too-large') return 'too-large'
+  if (failure === 'too-large' || failure === 'signed-out') return failure
   if (isCliCallStop(failure)) return failure
   return launched ? 'not-found' : reason
 }

@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
 import { costParts, type CostBookNeeds } from '@src/main/app/cost-parts'
@@ -336,6 +337,7 @@ export function parts(id: PlatformId = 'linux') {
     coreConnection: coreConnectionIpc(channelMain),
     pluginPorts,
     logged: vi.fn(() => ({
+      accounts: claudeAccounts(),
       agentProvider: claudeProvider(cliCallsOn(platform), fakeCli(), data),
       sessionPreferences: data,
       ...system

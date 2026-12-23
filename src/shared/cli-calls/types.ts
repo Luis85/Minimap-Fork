@@ -7,6 +7,20 @@ import type { CliCallMessages } from '../i18n/cli-calls'
 import type { ComposedInput } from '../prompts/compose'
 import type { TemplateContext } from '../template-variables/types'
 
+/** Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. */
+export const ACCOUNT_STOPS = [
+  // Das Konto des Aufrufs ist nicht mehr eingetragen (mehrere-konten/04); nie nimmt er dafür ein anderes.
+  'account-missing',
+  // Dasselbe Konto ist früher schon eingetragen (Q18).
+  'account-duplicate',
+  // Die Umgebung des Starts nutzt nicht die Anmeldung des Kontos: API-Schlüssel, Token oder ein anderes Konto (Q11).
+  'other-access',
+  // Die Zugangsprüfung antwortete nicht oder unlesbar; ohne sie startet nichts.
+  'access-unknown'
+] as const
+export type AccountStop = (typeof ACCOUNT_STOPS)[number]
+export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
+
 /**
  * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
  * Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
@@ -17,7 +31,8 @@ export const CLI_CALL_STOPS = [
   'flag-locked',
   'flag-unknown',
   'value-invalid',
-  'path-unsupported'
+  'path-unsupported',
+  ...ACCOUNT_STOPS
 ] as const
 export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 
