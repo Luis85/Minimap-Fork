@@ -54,8 +54,8 @@ export const keyOverview: KeyOverviewMessages = {
     markdown: 'Markdown preview',
     selection: 'selection in a document',
     nativeSession: 'native session',
-    whiteboard: 'Whiteboard',
-    whiteboardNote: 'Whiteboard, focused note'
+    whiteboard: 'whiteboard',
+    whiteboardNote: 'whiteboard, focused note'
   },
   keys: {
     Home: 'Home',

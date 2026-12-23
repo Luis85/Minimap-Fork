@@ -118,7 +118,7 @@ function layoutOf(contents: readonly WhiteboardContent[]): Layout | undefined {
   }, undefined)
 }
 
-/** Die Seite aus der Datei, ohne zu prüfen, ob es sie noch gibt; Worktrees bleiben relativ (`located`). */
+/** Die Seite aus der Datei, ohne zu prüfen, ob es sie noch gibt; Worktrees bleiben relativ (`locatedContent`). */
 export function pageFromStored(stored: WhiteboardView): Page | undefined {
   // Der Workspace allein bestimmt den Schlüssel; seine Anordnung kennt die Bibliothek.
   if (stored.kind === 'saved') return { view: { kind: 'grid' }, workspaceId: stored.workspace }
