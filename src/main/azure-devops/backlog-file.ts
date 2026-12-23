@@ -81,7 +81,8 @@ const shown = v.fallback(
   v.optional(
     v.pipe(
       v.string(),
-      v.transform((value) => shownValue(value.slice(0, SHOWN_LENGTH)))
+      // Ein maskiertes Zeichen hat höchstens fünf.
+      v.transform((value) => shownValue(value.slice(0, 5 * SHOWN_LENGTH)).slice(0, SHOWN_LENGTH))
     )
   ),
   undefined

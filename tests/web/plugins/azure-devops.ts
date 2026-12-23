@@ -2,7 +2,8 @@
  * Azure DevOps in `npm run dev:web` (azure-devops/02 bis 05): nicht verbunden, mit einem Vorschlag aus `origin`.
  * Verbinden und Abrufen gelingen nach kurzer Zeit und lassen sich abbrechen; ab dem zweiten Abruf fragt er nach zwei von
  * Hand geänderten Dateien. Mit `?azure=<Zahl>` ist der Ordner schon verbunden und hat zu den Beispielen so viele Work
- * Items mehr, dazu eines mit langen Namen; mit `&unconfirmed` ist die Verbindung nicht bestätigt. Nichts geht an einen Dienst.
+ * Items mehr, dazu eines mit langen Namen; mit `&unconfirmed` ist die Verbindung nicht bestätigt, mit
+ * `&changed` dazu eine andere als bisher, mit `&unfetched` noch nicht abgerufen und mit `&empty` ohne Work Items. Nichts geht an einen Dienst.
  */
 import type { AzureConnection } from '../../../src/shared/azure-devops/connection'
 import type {
@@ -73,7 +74,11 @@ const many = (count: number): BacklogItem[] =>
 /** Beim Laden gibt es in den Tests ohne DOM keine Adresse. */
 const query = new URLSearchParams(globalThis.location?.search)
 const extra = query.get('azure')
-const sampleItems = (): BacklogItem[] => (extra ? [...examples, longNames, ...many(Number(extra))] : examples)
+const isUnconfirmed = query.has('unconfirmed') || query.has('changed')
+const sampleItems = (): BacklogItem[] => {
+  if (query.has('empty')) return []
+  return extra ? [...examples, longNames, ...many(Number(extra))] : examples
+}
 const given: AzureConnection | undefined =
   extra === null ? undefined : { organization: 'nordlicht', project: 'Nordlicht App' }
 const question: OverwriteQuestion = {
@@ -91,7 +96,8 @@ const report = (answer: OverwriteAnswer): FetchReport => ({
 const stateOf = (items: readonly BacklogItem[]): BacklogState => ({
   items: items.length,
   edited: items.filter(({ edited }) => edited).length,
-  ...(!query.has('unconfirmed') && { fetched: { at: new Date(2026, 11, 23, 14, 5).getTime(), incomplete: false } })
+  ...(!isUnconfirmed &&
+    !query.has('unfetched') && { fetched: { at: new Date(2026, 11, 23, 14, 5).getTime(), incomplete: false } })
 })
 
 function sampleBacklog({ answer, emit }: FakeTransport): void {
@@ -139,11 +145,13 @@ function sampleAzure(transport: FakeTransport): void {
   sampleBacklog(transport)
 
   let connection = given
-  let confirmed = !query.has('unconfirmed')
+  let confirmed = !isUnconfirmed
   let stop: (() => void) | undefined
   const state = (): ConnectionState => {
     if (!connection) return none
-    return { kind: confirmed ? 'connected' : 'unconfirmed', connection }
+    if (confirmed) return { kind: 'connected', connection }
+    const before = query.has('changed') ? { organization: 'suedwind', project: 'Portal' } : undefined
+    return { kind: 'unconfirmed', connection, ...(before && { before }) }
   }
   answer(azureDevOps.state, state)
   answer(azureDevOps.connect, async (input) => {

@@ -264,6 +264,16 @@ describe('Von Hand geänderte Dateien', () => {
     ])
   })
 
+  it('nennt den Titel in der Frage ohne die Maske aus der Datei', async () => {
+    const title = 'Export [CSV] <b> &lt;'
+    const setting = await setUp([itemOf(1, { title })])
+    await setting.fetch()
+    await setting.put(1, `${setting.text(1)}\nNotiz\n`)
+    setting.service.items = [itemOf(1, { title: 'Neu' })]
+    await setting.fetch()
+    expect(setting.ask.mock.calls[0]?.[0]).toEqual([{ file: '1.md', title, change: 'update' }])
+  })
+
   it('„Behalten“ lässt alle genannten Zeichen für Zeichen stehen und übernimmt den Rest', async () => {
     const setting = await edited()
     expect(await setting.fetch()).toEqual({
