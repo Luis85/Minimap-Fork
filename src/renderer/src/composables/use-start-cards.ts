@@ -55,8 +55,7 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
 
   function doing(path: string): SandboxDoing | undefined {
     if (moving.value === path) return 'moving'
-    if (removing.value.has(path)) return 'removing'
-    return removal.checking.value === path ? 'checking' : undefined
+    return removing.value.has(path) ? 'removing' : undefined
   }
   const t = useMessages()
   const doingNow = computed(() => {
@@ -86,7 +85,12 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     const { value } = removal.question
     const card = value && cards.value?.find(({ environment }) => environment.path === value.path)
     if (!card || (card.orphan === undefined) !== (value.seen !== undefined)) return undefined
-    return { path: value.path, name: value.name, changes: value.seen?.changes ?? card.changes, work: value.seen?.work }
+    const {
+      path,
+      name,
+      seen = { changes: card.changes ?? { reason: 'unknown' }, work: { sessions: 0, terminals: 0 } }
+    } = value
+    return { path, name, ...seen }
   })
 
   // Sonst hielte die unsichtbare Frage jede weitere auf.
@@ -130,7 +134,9 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     async ask({ environment, orphan }: StartCard): Promise<void> {
       if (orphan) return removal.askOrphan(environment)
       failure.value = undefined
-      failure.value = await removal.ask(environment)
+      const found = await removal.ask(environment)
+      // Eine abgebrochene Frage antwortet spät und nähme sonst einen neueren Hinweis weg.
+      if (found) failure.value = found
     },
     cancel: removal.cancel,
     keep: (path: string) => settle(path, keep),

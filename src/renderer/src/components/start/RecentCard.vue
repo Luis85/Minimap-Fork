@@ -113,7 +113,6 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
         :name="environment.name"
         :sandbox="environment.sandbox"
         :disabled="opening !== undefined || doing === 'removing'"
-        :checking="doing === 'checking'"
         @forget="$emit('forget')"
         @remove="$emit('remove')"
       />

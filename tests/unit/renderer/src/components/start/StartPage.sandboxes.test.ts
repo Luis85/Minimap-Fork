@@ -5,8 +5,10 @@ import type { FakeApiOverrides } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import type { RecentEnvironment } from '@src/shared/environment'
 import { de } from '@src/shared/i18n/de'
-import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
+import type { SandboxRemoveReply, SandboxWorkReply } from '@src/shared/sandbox/removal'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
+// Die Rückfrage lädt die Seite erst beim Fragen; hier ist sie schon da.
+import '@src/renderer/src/components/start/SandboxRemoveDialog.vue'
 
 const words = de.sandbox
 const box: RecentEnvironment = { name: 'Sandbox a', path: '/sandboxes/sandbox-a', openedAt: 2, sandbox: true }
@@ -73,14 +75,59 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   expect(wrapper.find('.notice.error').exists()).toBe(false)
 })
 
-it('sagt, dass sie gerade geprüft wird, solange die Rückfrage noch fehlt', async () => {
-  const { wrapper, ask } = await mountPage({ work: () => new Promise(() => {}) })
+it('fragt sofort und sperrt „Löschen“, bis beides da ist; die Karte bleibt, wie sie ist', async () => {
+  let answer!: (reply: SandboxWorkReply) => void
+  const { wrapper, api, ask } = await mountPage({ work: () => new Promise((resolve) => (answer = resolve)) })
   await ask()
-  expect(wrapper.get('.cards .card .doing').text()).toBe(words.removal.checking)
-  expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.checking}`)
-  // Nie `disabled`: Der Browser nähme dem Knopf den Fokus, und die Rückfrage könnte ihn nicht zurückgeben.
-  expect(wrapper.get('.cards .remove').attributes('disabled')).toBeUndefined()
-  expect(wrapper.get('.cards .remove').attributes('aria-disabled')).toBe('true')
+  const dialog = wrapper.get('.sandbox-remove')
+  expect(dialog.get('h1').text()).toBe(words.orphan.removeTitle(box.name))
+  expect(dialog.get('.detail').text()).toBe(`2 Änderungen · 1 Worktree · ${words.removal.checking}`)
+  expect(dialog.get('.detail').attributes()).toMatchObject({ 'aria-live': 'polite', 'aria-busy': 'true' })
+  expect(dialog.get('.danger').attributes('disabled')).toBeDefined()
+  await dialog.get('.danger').trigger('click')
+  expect(api.sandbox.remove).not.toHaveBeenCalled()
+  expect(wrapper.find('.cards .doing').exists()).toBe(false)
+  answer({ sessions: 0, terminals: 0 })
+  await flushPromises()
+  expect(dialog.get('.detail').text()).toBe('2 Änderungen · 1 Worktree')
+  expect(dialog.get('.detail').attributes('aria-busy')).toBe('false')
+  expect(dialog.get('.danger').attributes('disabled')).toBeUndefined()
+  expect(dialog.get('.danger').text()).toBe(words.orphan.remove)
+})
+
+it('bleibt gesperrt, solange nur die Änderungen fehlen', async () => {
+  const { wrapper, ask } = await mountPage({ changes: () => new Promise(() => {}) })
+  await ask()
+  expect(wrapper.get('.sandbox-remove .detail').text()).toBe(`1 Session läuft · ${words.removal.checking}`)
+  expect(wrapper.get('.sandbox-remove .danger').attributes('disabled')).toBeDefined()
+})
+
+it('lässt sich vor der Antwort mit Esc abbrechen; die späte Antwort zeigt nichts mehr', async () => {
+  let answer!: (reply: SandboxWorkReply) => void
+  const { wrapper, ask, trash } = await mountPage({ work: () => new Promise((resolve) => (answer = resolve)) })
+  await ask()
+  await wrapper.get('.sandbox-remove').trigger('cancel')
+  await flushPromises()
+  expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
+  expect(document.activeElement).toBe(trash().element)
+  answer({ reason: 'foreign-writer' })
+  await flushPromises()
+  expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
+  expect(wrapper.find('.notice.error').exists()).toBe(false)
+})
+
+it('lässt den Grund stehen, wenn danach die Antwort einer abgebrochenen Frage kommt', async () => {
+  const answers: ((reply: SandboxWorkReply) => void)[] = []
+  const { wrapper, ask } = await mountPage({ work: () => new Promise((resolve) => answers.push(resolve)) })
+  await ask()
+  await wrapper.get('.sandbox-remove .cancel').trigger('click')
+  await ask()
+  answers[1]!({ reason: 'foreign-writer' })
+  await flushPromises()
+  expect(wrapper.find('.sandbox-remove').exists()).toBe(false)
+  answers[0]!({ sessions: 0, terminals: 0 })
+  await flushPromises()
+  expect(wrapper.get('.notice.error p').text()).toBe(words.removeFailed['foreign-writer'])
 })
 
 it('zeigt beim Öffnen der Startseite schon, was ein anderes Fenster gerade löscht', async () => {
@@ -97,7 +144,7 @@ it.each(['foreign-writer', 'busy'] as const)('nennt den Grund %s, und die Karte 
   expect(wrapper.findAll('.cards .card')).toHaveLength(2)
 })
 
-it('fragt nicht, wo Fremdes arbeitet, sondern nennt den Grund', async () => {
+it('schließt die Frage, wo Fremdes arbeitet, und nennt den Grund', async () => {
   const { wrapper, ask } = await mountPage({ work: async () => ({ reason: 'foreign-writer' }) })
   await ask()
   expect(wrapper.find('.sandbox-remove').exists()).toBe(false)

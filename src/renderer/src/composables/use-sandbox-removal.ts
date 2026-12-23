@@ -1,35 +1,49 @@
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { SandboxWorkReply } from '../../../shared/sandbox/removal'
 import { api } from '../app/api'
 import { sandboxRemoved, type ActionFailure } from '../start/start-page'
 import { useSandboxStore } from '../stores/sandbox'
 
+/** Was Minimap in ihr sah; was fehlt, ist noch nicht beantwortet. */
+interface Seen {
+  changes?: SandboxChangesReply
+  work?: SandboxWorkReply
+}
+
 /** Was die Rückfrage zeigt (SandboxRemoveDialog.vue). */
 interface RemovalQuestion {
   path: string
   name: string
   /** Fehlt bei einer verwaisten: Ihre Karte kennt die Änderungen schon, und Eigenes läuft dort nicht. */
-  seen?: { changes: SandboxChangesReply; work: SandboxWorkReply }
+  seen?: Seen
 }
 
-/** „Sandbox löschen …“ (sandbox-projekt/06, 08): nachsehen, fragen, löschen. */
+/** „Sandbox löschen …“ (sandbox-projekt/06, 08, 12): fragen, dabei nachsehen, löschen. */
 export function useSandboxRemoval() {
   const question = ref<RemovalQuestion>()
-  /** Diese sieht Minimap gerade an; bis dahin fragt nichts. */
-  const checking = ref<string>()
 
-  /** Fragt immer, auch ohne Änderungen. Arbeitet dort Fremdes, kommt statt der Frage der Hinweis. */
+  /**
+   * Fragt sofort und immer, auch ohne Änderungen; die Antworten füllen die Frage. Arbeitet dort Fremdes, schließt sie
+   * sich, und der Hinweis kommt zurück. Nach dem Abbrechen gilt keine Antwort mehr.
+   */
   async function ask({ path, name }: { path: string; name: string }): Promise<ActionFailure | undefined> {
-    if (checking.value !== undefined || question.value) return undefined
-    checking.value = path
-    const [changes, work] = await Promise.all([
-      api.sandbox.changes(path).catch((): SandboxChangesReply => ({ reason: 'unknown' })),
-      api.sandbox.work(path).catch((): SandboxWorkReply => ({ reason: 'unknown' }))
-    ])
-    checking.value = undefined
-    if ('reason' in work && work.reason === 'foreign-writer') return { action: 'removeFailed', reason: work.reason }
-    question.value = { path, name, seen: { changes, work } }
+    if (question.value) return undefined
+    const seen = reactive<Seen>({})
+    question.value = { path, name, seen }
+    const unknown = { reason: 'unknown' } as const
+    const working = api.sandbox.work(path).catch(() => unknown)
+    void api.sandbox
+      .changes(path)
+      .catch(() => unknown)
+      .then((changes) => (seen.changes = changes))
+    const work = await working
+    if (question.value?.seen !== seen) return undefined
+    if ('reason' in work && work.reason === 'foreign-writer') {
+      question.value = undefined
+      return { action: 'removeFailed', reason: work.reason }
+    }
+    seen.work = work
     return undefined
   }
 
@@ -45,5 +59,5 @@ export function useSandboxRemoval() {
     return asked && sandboxRemoved(() => useSandboxStore().remove(asked.path))
   }
 
-  return { question, checking, ask, askOrphan, remove, cancel: (): void => void (question.value = undefined) }
+  return { question, ask, askOrphan, remove, cancel: (): void => void (question.value = undefined) }
 }
