@@ -85,6 +85,10 @@ describe('Geprüfte Bedingungen', () => {
     expect(codes({ completion: facts }, 'human')).toContain('factsCompletion')
   })
 
+  it('nennt bei gültigen Bedingungen eine andere falsche Einstellung nicht beim falschen Namen', () => {
+    expect(codes({ completion: facts, outputs: 'falsch' })).toEqual(['invalidSettings'])
+  })
+
   it('hat für den Befund einen Text in beiden Sprachen', () => {
     for (const { findings } of [de, en]) expect(findings.factsCompletion.length).toBeGreaterThan(5)
   })

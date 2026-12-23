@@ -213,7 +213,8 @@ function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
   for (const node of def.nodes) {
     const read = v.safeParse(taskSettingsSchema, node.settings ?? {})
     if (!read.success) {
-      report(node.id, meansFacts(node.settings?.['completion']) ? 'factsCompletion' : 'invalidSettings')
+      const completion = node.settings?.['completion']
+      report(node.id, meansFacts(completion) && !factsOf(completion) ? 'factsCompletion' : 'invalidSettings')
       continue
     }
     const settings = read.output

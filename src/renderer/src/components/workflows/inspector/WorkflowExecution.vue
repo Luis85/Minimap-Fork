@@ -4,6 +4,7 @@ import { sessionTargetName } from '../../../../../shared/workflows/effects'
 import { workflowIsolation } from '../../../../../shared/workflows/git'
 import { computed } from 'vue'
 import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/workflows/model'
+import { meansFacts } from '../../../../../shared/workflows/facts'
 import { setting, completions, completionRules } from '../../../workflows/forms'
 import { useMessages } from '../../../composables/use-i18n'
 import { useAgentProfiles } from '../../../composables/use-agent-defaults'
@@ -69,6 +70,8 @@ function update(key: string, value: string) {
   if (key === 'session') patch['sessionName'] = undefined
   emit('patch', patch)
 }
+/** Auch an einem anderen Knoten: Sonst ließen sich Bedingungen von dort nicht entfernen. */
+const checked = computed(() => meansFacts(config.value?.['completion']))
 const rules = computed(() => completionRules(config.value?.['completion']))
 function toggle(rule: (typeof completions)[number]) {
   const next = new Set(rules.value)
@@ -114,7 +117,12 @@ function toggle(rule: (typeof completions)[number]) {
             labels.rules[rule]
           }}
         </label>
-        <WorkflowFacts :doc="doc" :node="node" @change="emit('patch', { completion: $event })" />
+        <WorkflowFacts
+          v-if="node.kind === 'prompt' || checked"
+          :doc="doc"
+          :node="node"
+          @change="emit('patch', { completion: $event })"
+        />
       </template>
     </div>
   </details>

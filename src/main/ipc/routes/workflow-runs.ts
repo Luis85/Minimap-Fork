@@ -60,7 +60,7 @@ interface Options {
    * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt.
    */
   contributions?:
-    | { workflowDecisions(): WorkflowDecisions | undefined; pullRequestFacts?(): PullRequestFacts | undefined }
+    | { workflowDecisions(): WorkflowDecisions | undefined; pullRequestFacts(): PullRequestFacts | undefined }
     | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
@@ -153,7 +153,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         accepts: parts.feed?.accepts
       },
       decisions: () => parts.contributions?.workflowDecisions(),
-      facts: () => parts.contributions?.pullRequestFacts?.(),
+      facts: () => parts.contributions?.pullRequestFacts(),
       sessionActivity: parts.workflowActors?.sessionActivity,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,

@@ -7,7 +7,10 @@ import { workflow } from '@tests/support/autopilot-world'
 import { session } from '../../../builders'
 
 it.each([false, true])('nennt die Session der offenen Frage, geprüft: %s', (facts) => {
-  const definition = { ...workflow('Pflege', {}, { kind: 'prompt', settings: { prompt: 'Prüfe' } }), version: '1' }
+  const definition = {
+    ...workflow('Pflege', {}, { kind: 'prompt', settings: { prompt: 'Prüfe', completion: 'confirmation' } }),
+    version: '1'
+  }
   const start = startWorkflow(definition, 'run')
   if ('reason' in start) throw new Error(start.reason)
   const { invocationId, revision, nodeId } = start.commands[0] ?? { invocationId: 0, revision: 0, nodeId: '' }

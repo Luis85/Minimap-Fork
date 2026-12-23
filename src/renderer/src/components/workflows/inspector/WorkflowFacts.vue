@@ -45,7 +45,7 @@ function patch(change: { pull?: string | undefined; minutes?: number | undefined
 }
 </script>
 <template>
-  <label v-if="node.kind === 'prompt' || facts" class="check-toggle">
+  <label class="check-toggle">
     <input type="checkbox" value="facts" :checked="!!facts" @change="toggle" />{{ labels.title }}
   </label>
   <template v-if="facts">

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { ghFailure } from '@src/main/adapters/github-cli/command'
+import { standingOf } from '@src/main/workflows/triggers/facts'
 import { readPulls, type GitHubAsk } from '@src/main/adapters/github-cli/pr-watch'
 
 const repository = 'org/demo'
@@ -114,9 +115,15 @@ describe('Stand der Pull Requests von GitHub', () => {
     expect(await only(row(1, {}, checks))).toMatchObject({ checks: expected })
   })
 
-  it('zählt Prüfungen eines anderen Kopfs nicht', async () => {
+  it('zählt Prüfungen eines anderen Kopfs nicht, auch nicht für die Bedingung „CI grün“ (workflows/73)', async () => {
+    const met = async (entry: object) => {
+      const pull = await only(entry)
+      return pull && standingOf({ pull: 1, conditions: [{ kind: 'checks-passed' }] }, [pull], 0)
+    }
     const commits = { nodes: [{ commit: { oid: 'b'.repeat(40), statusCheckRollup: rollup('SUCCESS') } }] }
     expect(await only(row(1, { commits }))).toMatchObject({ checks: null })
+    expect(await met(row(1, { commits }))).toBe('open')
+    expect(await met(row(1, {}, rollup('SUCCESS')))).toBe('met')
   })
 
   it('übersetzt Reviews; eine verworfene hat kein Urteil', async () => {
