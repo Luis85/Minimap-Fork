@@ -24,10 +24,11 @@ export function nameFromTitle(title: string): string {
   const plain = Array.from(title, (one) => (one < ' ' || '\\/:*?"<>|'.includes(one) ? ' ' : one))
     .join('')
     .replace(/\s+/g, ' ')
-  // Platz für die Zahl von `countedName`; `Array.from` zerteilt kein Zeichen aus zwei Einheiten.
-  const short = Array.from(plain.trim())
-    .slice(0, (MAX_WHITEBOARD_NAME - 8) / 2)
-    .join('')
+  // Platz für `_` und die Zahl von `countedName`; von einem Zeichen aus zwei Einheiten bleibt keine Hälfte.
+  const short = plain
+    .trim()
+    .slice(0, MAX_WHITEBOARD_NAME - 8)
+    .replace(/[\uD800-\uDBFF]$/, '')
     .replace(/^[\s.]+|[\s.]+$/g, '')
   const name = isReservedName(short) ? `_${short}` : short
   return isWhiteboardName(name) ? name : 'Whiteboard'
