@@ -1,5 +1,6 @@
 import { terminal } from '../../shared/contract/terminal'
 import { MAX_PROMPT } from '../../shared/contract/values'
+import { commandPrompt } from '../../shared/workflows/settings'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
@@ -23,7 +24,7 @@ const uncertain = { reason: 'unknown' } as const
 
 function instruction(request: PromptRequest) {
   const text = request.prompt.replaceAll('\r\n', '\n').trim()
-  if (!text || text.length > MAX_PROMPT || /^[!/]/u.test(text)) return undefined
+  if (!text || text.length > MAX_PROMPT || commandPrompt(text)) return undefined
   // Escape, Terminalkürzel und einzelne Wagenrückläufe dürfen nicht aus einem Platzhalter stammen.
   for (const char of text) {
     const code = char.charCodeAt(0)

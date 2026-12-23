@@ -120,7 +120,7 @@ describe('Interaktive Workflow-Aufträge', () => {
     expect(await submit({ count: 0 })).toEqual({ kind: 'complete', outputs: { count: 0 } })
   })
   it('verweigert die vorherige Session ohne passenden Verlauf', async () => {
-    const { execute, send } = setup('prompt', { session: 'previous' })
+    const { execute, send } = setup('prompt', { session: 'previous', rights: 'full' })
     expect((await execute()).value.kind).toBe('fail')
     expect(send).not.toHaveBeenCalled()
   })

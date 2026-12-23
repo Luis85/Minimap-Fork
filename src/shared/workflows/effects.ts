@@ -68,6 +68,16 @@ export function permitsSessionReuse(node: WorkflowNode, effect: TaskEffect) {
   )
 }
 
+/** Das höchste Recht, das die App einem Auftrag gibt; dieselbe Regel für Startplan und Modellprüfung (workflows/67). */
+export function promptLevel(node: WorkflowNode, effect: TaskEffect): CapabilityProfile {
+  return permitsSessionReuse(node, effect) ? 'full' : 'edit'
+}
+
+/** Eine neue Session bekommt höchstens „edit“, eine bestehende führt nur ein Auftrag mit „full“ fort. */
+export function grantablePrompt(node: WorkflowNode, effect: TaskEffect) {
+  return effect.target === 'new' ? effect.level !== 'full' : permitsSessionReuse(node, effect)
+}
+
 type Destination = { right: WorkflowRight; target: string | undefined }
 
 function humanDestination(local: Config): Destination | undefined {

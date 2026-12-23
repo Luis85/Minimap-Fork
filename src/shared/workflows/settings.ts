@@ -62,6 +62,11 @@ export const taskSettingsSchema = v.looseObject({
 export type TaskSettings = v.InferOutput<typeof taskSettingsSchema>
 
 /** Interaktive Prompts haben keinen unabhängigen Prüfpfad für Artefakte, Befehle oder Tickets. */
+/** Beginnt der Auftrag mit `/` oder `!`, sendet die App ihn nicht: Das Terminal läse ihn als Befehl. */
+export function commandPrompt(prompt: string) {
+  return /^[!/]/u.test(prompt.trim())
+}
+
 export function confirmedPrompt(completion: unknown): boolean {
   return (
     completion === 'confirmation' ||

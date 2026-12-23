@@ -1,6 +1,6 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
-import { permitsSessionReuse } from '../../shared/workflows/effects'
+import { permitsSessionReuse, promptLevel } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
 import type { RouteDependencies } from '../ipc/routes/all'
@@ -41,7 +41,7 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
     return {
       allowed: active && target && effect.right !== 'agent',
       connected,
-      level: effect.right === 'prompt' && !reuse ? 'edit' : 'full'
+      level: effect.right === 'prompt' ? promptLevel(node, effect) : 'full'
     }
   }
 }
