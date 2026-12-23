@@ -59,7 +59,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  const writer = nativeWriter(ownership, current())
+  const writer = nativeWriter(ownership, current)
   const compactions = nativeCompactions(entry, provider, {
     current,
     attached: () => attached,
@@ -204,17 +204,19 @@ export function createNativeConversation(
     if (access.state !== 'ready') return { reason: access.reason }
     if (accountId !== access.accountId) return { reason: 'wrong-account' }
     const version = ++generation
+    const empty = lastRun === null && entry.conversation.history.length === 0
     const reply = await provider.resume(
-      { accountId, threadId, sessionId, sequence, lastRun, cwd: entry.cwd },
+      { accountId, threadId, sessionId, sequence, lastRun, cwd: entry.cwd, ...(empty && { empty }) },
       (event) => receive(event, version)
     )
     if ('reason' in reply) return reply
-    if (version !== generation || !sameThread(before, reply.value) || reply.value.phase !== 'free') {
+    if (version !== generation || !sameThread(before, reply.value, empty) || reply.value.phase !== 'free') {
       await provider.close(sessionId)
       return { reason: 'wrong-session' }
     }
     const value = reattached(reply.value, before)
     attach(value)
+    if (value.threadId !== threadId) writer.follow()
     refresh(value)
     changed(entry.environment)
     return persist()

@@ -16,6 +16,8 @@ type Response = NativeReply<unknown>
 // Nur eine übernommene Anfrage darf auf die spätere Antwort des Laufs warten.
 export type Observer = (message: Message | null) => boolean | undefined
 const lost = { reason: 'connection-lost' } as const
+/** Codex kennt zu einem Thread keinen Verlauf (gemessen mit 0.175.0, `research/codex-thread-profil.md`). */
+const noRollout = v.object({ code: v.literal(-32600), message: v.pipe(v.string(), v.startsWith('no rollout found')) })
 
 export function classify(error: unknown): NativeReason {
   const info = asObject(error)['codexErrorInfo']
@@ -29,7 +31,7 @@ export function classify(error: unknown): NativeReason {
 export function createRpc(pipe: Pipe, observe: Observer) {
   let counter = 0
   let closed = false
-  const pending = new Map<number, (reply: Response) => void>()
+  const pending = new Map<number, (reply: Response, error?: unknown) => void>()
   function close() {
     if (closed) return
     closed = true
@@ -48,6 +50,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
       return false
     }
   }
+  /** `thread/resume` auf einen Thread ohne Verlauf ergibt `missing`, jeder andere Fehler seinen Grund (`classify`). */
   function call(method: string, params: unknown, reading = false): Promise<Response> {
     if (closed) return Promise.resolve(lost)
     return new Promise((resolve) => {
@@ -57,10 +60,10 @@ export function createRpc(pipe: Pipe, observe: Observer) {
         resolve({ reason: 'timeout' })
         if (!reading) close()
       }, 18000)
-      pending.set(id, (result) => {
+      pending.set(id, (result, error) => {
         clearTimeout(timer)
         pending.delete(id)
-        resolve(result)
+        resolve(method === 'thread/resume' && v.is(noRollout, error) ? { reason: 'missing' } : result)
       })
       send({ id, method, params })
     })
@@ -80,7 +83,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
       }
       const result = v.parse(response, value)
       const finish = pending.get(result.id)
-      if (result.error !== undefined) finish?.({ reason: classify(result.error) })
+      if (result.error !== undefined) finish?.({ reason: classify(result.error) }, result.error)
       else if (result.result !== undefined) finish?.({ value: result.result })
       else close()
     } catch {
