@@ -4,16 +4,14 @@
  * Herkunft, Statuswort und Fassung, in der Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
  * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen schickt ihn. Über der Fläche des Gastes
  * liegt nichts aus der App: Die native Ansicht des Gastes stünde darüber. Unter dem Whiteboard steht dort ihr Bild
- * (`use-interaction-freeze.ts`). Ein Kurztyp hat keinen Gast: Sein Baustein
+ * (`use-interaction-surface.ts`). Ein Kurztyp hat keinen Gast: Sein Baustein
  * (`QuickBlock`, Ticket 11, Q89) steht in derselben Fläche, mit Kopf, Fuß, Sperre, Rückweg und Prüfung (Ticket 17).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
 import { shownInFrame, type FrameItem } from '../../../../shared/interactions/frame'
-import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { useGuestBounds } from '../../composables/use-guest-bounds'
-import { useInteractionFreeze } from '../../composables/use-interaction-freeze'
+import { useInteractionSurface } from '../../composables/use-interaction-surface'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
 import { hasDraft, previewOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
@@ -58,7 +56,6 @@ const ownText = computed({
 })
 /** Ob die technischen Daten der Vorschau aufgeklappt sind. */
 const showTechnical = ref(false)
-let generation = 0
 
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
 /** Der Adressat der Antwort: die Session mit ihrem Namen, ohne bekannte Session Claude (bedienung.md). */
@@ -92,19 +89,11 @@ const technicalShown = computed(() => showTechnical.value && Boolean(technical.v
 const writingOwn = computed(() => writing.value && open.value)
 const stopHere = computed(() => Boolean(tabId.value) && !elsewhere.value)
 
-const showing = computed(() => !props.hidden && !loading.value)
-const { image, concealed } = useInteractionFreeze(surfaceElement, {
+const { image } = useInteractionSurface(surfaceElement, {
   interactionId: () => props.item.interactionId,
-  guest: () => (showing.value && tabId.value) || undefined
+  tabId: () => tabId.value || undefined,
+  shown: () => !props.hidden && !loading.value
 })
-useGuestBounds(
-  surfaceElement,
-  () => tabId.value || undefined,
-  () => showing.value && !concealed.value,
-  () => ++generation,
-  () => undefined,
-  ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
-)
 
 watch(elsewhere, (lost) => lost && guest.lose())
 // Ist der Gast weg und lag der Fokus auf einem Knopf, der jetzt gesperrt ist oder fehlt, geht er zu „Hier öffnen“.

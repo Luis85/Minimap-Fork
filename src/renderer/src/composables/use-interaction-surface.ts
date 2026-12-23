@@ -1,23 +1,31 @@
 /**
- * Unter dem Whiteboard steht die Seite einer Interaktion als Bild (app-whiteboards/04): Die native Ansicht läge sonst
- * über Zeichnung und Laserpunkt und nähme deren Klicks. Wie beim Browser-Tab (`use-guest-freeze.ts`), nur über den Rahmen
- * der Interaktionen, dessen `freezeGuest` die Ansicht gleich mit verbirgt.
+ * Die Fläche der Seite einer Interaktion: meldet ihr Rechteck an den Rahmen im Hauptprozess (`use-guest-bounds.ts`).
+ * Unter dem Whiteboard steht die Seite als Bild (app-whiteboards/04): Die native Ansicht läge sonst über Zeichnung und
+ * Laserpunkt und nähme deren Klicks. Wie beim Browser-Tab (`use-guest-freeze.ts`), nur über den Rahmen der
+ * Interaktionen, dessen `freezeGuest` die Ansicht gleich mit verbirgt.
  */
 import { nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
+import { api } from '../app/api'
 import { createFreezer } from '../browser/freeze'
 import { useInteractionFeedbackStore } from '../stores/interaction-feedback'
 import { useWhiteboardStore } from '../stores/whiteboard'
+import { useGuestBounds } from './use-guest-bounds'
 
 const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()))
 /** Ein Teiler meldet viele Größen; ein neues Bild kommt danach. */
 const RENEW_MS = 200
 
-export function useInteractionFreeze(
+export function useInteractionSurface(
   surface: Readonly<Ref<HTMLElement | null>>,
-  { interactionId, guest }: { interactionId: () => string; guest: () => string | undefined }
+  {
+    interactionId,
+    tabId,
+    shown
+  }: { interactionId: () => string; tabId: () => string | undefined; shown: () => boolean }
 ) {
   const feedback = useInteractionFeedbackStore()
   const whiteboard = useWhiteboardStore()
+  const guest = (): string | undefined => (shown() ? tabId() : undefined)
   const image = shallowRef<string>()
   /** Ohne Bild ist die Ansicht verborgen. */
   const concealed = shallowRef(false)
@@ -71,5 +79,14 @@ export function useInteractionFreeze(
     void freezer.uncover()
     show(undefined)
   })
-  return { image, concealed }
+  let generation = 0
+  useGuestBounds(
+    surface,
+    tabId,
+    () => shown() && !concealed.value,
+    () => ++generation,
+    () => undefined,
+    ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: interactionId(), ...bounds })
+  )
+  return { image }
 }

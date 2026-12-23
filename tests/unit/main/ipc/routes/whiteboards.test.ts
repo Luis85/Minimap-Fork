@@ -2,12 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { routeWhiteboards } from '@src/main/ipc/routes/whiteboards'
 import type { WhiteboardFiles } from '@src/main/whiteboards'
 import { whiteboards as contract } from '@src/shared/contract/whiteboards'
-import { emptyBoard } from '@src/shared/whiteboard/board'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
 const file = { path: 'Whiteboards/Skizze.canvas', name: 'Skizze', version: 'v1' }
-const save = { target: { kind: 'new' as const, name: 'Skizze' }, board: emptyBoard }
+const save = { target: { kind: 'new' as const, name: 'Skizze' }, board: { strokes: [], notes: [] } }
 
 function routes(environment?: { name: string; path: string }) {
   const files = {
