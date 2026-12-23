@@ -42,12 +42,12 @@ Während des Umzugs beim Beenden steht in jedem Fenster „Abbrechen“. Der lau
 | vor dem Umbenennen, auch mitten im Kopieren | Sandbox vollständig; am Ort ein Rest `.behalten-…` | Rest von Hand löschen, Minimap sucht außerhalb seines Ordners nichts |
 | zwischen den beiden Umbenennungen | Sandbox am Ort, ihre Worktrees noch im Sandbox-Ordner; Minimap löscht sie nicht | Worktrees nachziehen, `git worktree repair <Ordner>` |
 | Kopie an ihrem Platz, Quelle noch da | zwei vollständige Ordner; die Quelle ist weiter eine Sandbox | einen löschen |
-| Quelle heißt `.loeschen-…` | Kopie am Ort; den Rest räumt der nächste Start und nimmt mit `movedTo` die Texte des Nutzers noch mit | nur, wenn auch Schritt 5 fehlt, siehe unten |
+| Quelle heißt `.loeschen-…` | Kopie am Ort; den Rest räumt der nächste Start und nimmt mit `movedTo` die Texte des Nutzers noch mit. Fehlt `movedTo`, zählt er erst: Eine geänderte Quelle steht danach als verwaist auf der Startseite | ohne `movedTo` eine von beiden löschen |
 | in Schritt 5 | Ordner am Ort, vielleicht noch mit Markierung, die dort nichts bedeutet; Daten zum alten Pfad können übrig sein, ohne alte Kopie auch Texte des Nutzers, die noch nicht umgezogen sind | Ordner öffnen; bei Worktrees `git worktree repair <Ordner>` |
 
 ## Grenzen
 
-- Stürzt die App auf einem anderen Laufwerk genau zwischen dem Umbenennen der Quelle und dem Vermerk `movedTo` ab, löscht der nächste Start die Texte zum alten Pfad.
+- Stürzt die App auf einem anderen Laufwerk genau zwischen dem Umbenennen der Quelle und dem Vermerk `movedTo` ab, gibt es eine geänderte Sandbox danach zweimal. Die Texte des Nutzers bleiben bei der alten.
 - Wer nach dem Vergleich in Schritt 4 noch über einen offenen Griff in die alte Kopie schreibt, verliert das (macOS, Linux). Windows benennt einen gehaltenen Ordner nicht um. Wen Minimap sonst nicht erkennt, steht unter [Was Minimap nicht erkennt](sandbox-loeschen.md#was-minimap-nicht-erkennt).
 - Pipes, Sockets und eingehängte Laufwerke lassen sich nicht kopieren; auf ein anderes Laufwerk bleibt die Sandbox dann (`failed`).
 - Rechte und Zeiten gehen nur mit, soweit das Ziel sie kennt. Kann es keine Verweise oder fehlt unter Windows das Recht dazu, bleibt die Sandbox (`denied`).

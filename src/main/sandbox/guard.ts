@@ -101,7 +101,6 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     reachOf,
     look,
     freed,
-    isClaimed: (id: string): boolean => claimed.has(id),
     /** Führt `work` aus, wenn sonst nichts mit dieser Sandbox im Gang ist; sonst `busy`. */
     async alone<T>(id: string, work: () => Promise<T>): Promise<T | { reason: 'busy' }> {
       if (claimed.has(id)) return { reason: 'busy' }

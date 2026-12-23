@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { onWindowNotice } from '../../frame/window-notices'
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
 import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
+import { useStartFocus } from '../../composables/use-start-focus'
 import { useStartOverviews } from '../../composables/use-start-overviews'
-import { focusNextEntry } from '../../menus/roving-focus'
 import { shortcutsFor } from '../../menus/shortcuts'
 import {
   ariaShortcut,
-  indexAfterForget,
   needYouCount,
   noEnvironments as listIsEmpty,
   overviewFailed as numbersMissing
@@ -28,8 +27,10 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import StartupChecklist from '../frame/StartupChecklist.vue'
 import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
-import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 import StartNotices from './StartNotices.vue'
+
+/** Lädt erst mit der ersten Rückfrage. */
+const SandboxRemoveDialog = defineAsyncComponent(() => import('./SandboxRemoveDialog.vue'))
 
 defineProps<{ initialSteps?: LoadRow[] }>()
 const recent = loadPlan(['recent'])
@@ -55,7 +56,7 @@ const {
   },
   usable: () => useStartReportStore().markUsable(),
   loadOverviews: () => loadOverviews(),
-  changed: () => void restoreFocus()
+  changed: () => void focusAfterForget(takeFocusAfterForget())
 })
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
@@ -68,6 +69,11 @@ const notice = ref<WindowNotice>()
 const list = useTemplateRef<HTMLUListElement>('list')
 const createButton = useTemplateRef<HTMLButtonElement>('createButton')
 const notices = useTemplateRef<InstanceType<typeof StartNotices>>('notices')
+const { focusAfterForget, focusEntry, rememberEntry, refocus, moveFocus } = useStartFocus({
+  list,
+  createButton,
+  undoButton: () => notices.value?.undoButton
+})
 /** Öffnen, Entfernen und Rückgängig; scheitert etwas, steht ein Hinweis über der Liste, die Karten bleiben. */
 const {
   actionFailure,
@@ -100,7 +106,8 @@ const { cards, foreign, working, asked, doing, doingNow, ask, cancel, keep, remo
   environments,
   overviews,
   failure: actionFailure,
-  focusEntry
+  focusEntry,
+  refocus
 })
 /** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
 const needYou = computed(() => needYouCount(cards.value))
@@ -124,33 +131,14 @@ onUnmounted(() => {
   dispose()
 })
 
-/** Die Einträge, die die Pfeiltasten der Reihe nach erreichen: Karten und das Entfernen fehlender Ordner. */
-function entries(): HTMLElement[] {
-  return Array.from(list.value?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])
+function closeNotice(): void {
+  notice.value = undefined
+  void refocus()
 }
 
-/** Nach dem Entfernen bleibt die Tastatur in der Liste, beim letzten Eintrag geht sie zu „Rückgängig“. */
-async function restoreFocus(): Promise<void> {
-  const index = takeFocusAfterForget()
-  if (index === undefined) return
-  await nextTick()
-  const items = entries()
-  const target = items[indexAfterForget(index, items.length)] ?? notices.value?.undoButton
-  target?.focus()
-}
-
-/** Nach „Behalten …“ und „Löschen“ einer verwaisten, außer der Nutzer ist inzwischen woanders. */
-function focusEntry(index: number): void {
-  const active = document.activeElement
-  if (active && active !== document.body && !list.value?.contains(active)) return
-  const items = entries()
-  const target = items[indexAfterForget(index, items.length)] ?? createButton.value
-  target?.focus()
-}
-
-/** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
-function moveFocus(event: KeyboardEvent): void {
-  focusNextEntry(event, entries(), document.activeElement as HTMLElement)
+function closeFailure(): void {
+  actionFailure.value = undefined
+  void refocus()
 }
 </script>
 
@@ -200,8 +188,8 @@ function moveFocus(event: KeyboardEvent): void {
       :overview-failed="overviewFailed"
       :busy="busy"
       :creating-sandbox="creatingSandbox"
-      @close-notice="notice = undefined"
-      @close-failure="actionFailure = undefined"
+      @close-notice="closeNotice"
+      @close-failure="closeFailure"
       @undo="undoForget"
       @retry="loadOverviews()"
     />
@@ -234,7 +222,7 @@ function moveFocus(event: KeyboardEvent): void {
       :rows="[...initialSteps, ...recent.rows.value]"
     />
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
-    <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
+    <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus" @focusin="rememberEntry">
       <RecentCard
         v-for="(card, index) in cards"
         :key="card.environment.path"

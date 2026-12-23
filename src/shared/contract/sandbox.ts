@@ -2,7 +2,7 @@
 import * as v from 'valibot'
 import type { SandboxChangesReply } from '../sandbox/changes'
 import { SANDBOX_FAILURES, type SandboxReply } from '../sandbox/model'
-import { DELETION_REFUSALS } from '../sandbox/deletion'
+import { DELETION_REFUSALS, NOTED_REFUSALS } from '../sandbox/deletion'
 import { KEEP_GAPS, KEEP_REFUSALS } from '../sandbox/keeping'
 import type { OrphanedSandbox, OrphanKeepReply } from '../sandbox/orphan'
 import type { SandboxRemoveReply, SandboxWorkReply } from '../sandbox/removal'
@@ -23,7 +23,14 @@ const changes = schemaOf<SandboxChangesReply>()(
 )
 
 const orphans = schemaOf<OrphanedSandbox[]>()(
-  v.array(v.object({ path: v.string(), name: v.string(), createdAt: v.number(), notDeleted: v.boolean() }))
+  v.array(
+    v.object({
+      path: v.string(),
+      name: v.string(),
+      createdAt: v.number(),
+      notDeleted: v.optional(v.picklist(NOTED_REFUSALS))
+    })
+  )
 )
 
 const kept = schemaOf<OrphanKeepReply>()(

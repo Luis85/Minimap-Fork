@@ -4,7 +4,9 @@ import { mkdir, readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { instanceLock } from '@src/main/adapters/app-data/instance-lock'
+import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import type { WindowConnection } from '@src/main/ports/connection'
+import type { SandboxFolders } from '@src/main/ports/sandbox-folders'
 import { createSandboxOrphans } from '@src/main/sandbox'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
@@ -23,8 +25,8 @@ beforeEach(async () => {
 })
 afterEach(() => clean())
 
-function setup(lock: { acquire(): boolean } = { acquire: () => true }) {
-  const target = deletionIn(root)
+function setup(lock: { acquire(): boolean } = { acquire: () => true }, folders: Partial<SandboxFolders> = {}) {
+  const target = deletionIn(root, { folders })
   /** Die Änderungen je Ordnername; ohne Angabe unverändert. */
   const changes = new Map<string, SandboxChangesReply>()
   const seen: string[] = []
@@ -82,7 +84,8 @@ describe('beim Start', () => {
     await target.tidied()
     expect((await readdir(root)).sort()).toEqual(['sandbox-abc235', 'sandbox-abc236'])
     expect(target.names().sort()).toEqual(['sandbox-abc235', 'sandbox-abc236'])
-    expect(target.orphans.list()[0]).toMatchObject({ name: expect.stringMatching(/^Sandbox · /), notDeleted: false })
+    expect(target.orphans.list()[0]).toMatchObject({ name: expect.stringMatching(/^Sandbox · /) })
+    expect(target.orphans.list()[0]).not.toHaveProperty('notDeleted')
   })
 
   it('löscht nur, was beim Löschen noch unverändert ist: Eine Änderung dazwischen macht sie verwaist', async () => {
@@ -91,6 +94,34 @@ describe('beim Start', () => {
     target.work.changes = async () => changed(1)
     await target.tidied()
     expect(target.names()).toEqual(['sandbox-abc234'])
+  })
+
+  it('zeigt gleich als verwaist, was aus einem abgestürzten Löschen zurückkommt', async () => {
+    const target = setup()
+    await marked(join(root, '.loeschen-abc234'), 'abc234')
+    target.work.changes = async () => changed(1)
+    await target.tidied()
+    await vi.waitFor(() => expect(target.names()).toEqual(['sandbox-abc234']))
+    expect(target.seen).toEqual(['sandbox-abc234'])
+    expect(await readdir(root)).toEqual(['sandbox-abc234'])
+  })
+
+  it('zeigt als verwaist, was ein stilles Löschen nicht zurücklegen konnte, sobald es geht', async () => {
+    const { move } = sandboxFolders(undefined, async () => {})
+    const held = setup(undefined, {
+      move: async (...given) => (basename(given[0]).startsWith('.loeschen-') ? { reason: 'locked' } : move(...given))
+    })
+    const path = await box('abc234')
+    held.work.changes = async (_path, aside) => changed(aside ? 1 : 0)
+    held.orphans.start()
+    await held.settled()
+    expect(await readdir(root)).toEqual(['.loeschen-abc234'])
+    expect(held.names()).toEqual([])
+    const next = setup()
+    next.work.changes = async () => changed(1)
+    await next.tidied()
+    await vi.waitFor(() => expect(next.names()).toEqual(['sandbox-abc234']))
+    expect(await readFile(join(path, 'inhalt.txt'), 'utf8')).toBe('x')
   })
 
   it('lässt die Sandboxes und Reste eines anderen Profils liegen', async () => {
@@ -130,7 +161,8 @@ describe('beim Start', () => {
     const written = await box('abc235')
     target.work.agents = [agent(written)]
     await target.tidied()
-    expect(target.orphans.list().map(({ notDeleted }) => notDeleted)).toEqual([true, true])
+    const reasons = Object.fromEntries(target.orphans.list().map(({ path, notDeleted }) => [path, notDeleted]))
+    expect(reasons).toEqual({ [noted]: 'busy', [written]: 'foreign-writer' })
     expect(await target.orphans.withForeignWriter()).toEqual([written])
     expect(await target.orphans.remove(written)).toEqual({ reason: 'foreign-writer' })
     expect(existsSync(written)).toBe(true)
