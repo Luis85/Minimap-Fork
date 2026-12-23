@@ -52,7 +52,7 @@ export function saysClaudeMissing(output: string): boolean {
   return /(?:^|\s)claude: none\s*$/.test(kindLine) && !pathLine.trim() && entries.some((entry) => /^PATH=./.test(entry))
 }
 
-/** Die Umgebung ohne Kennungen einer fremden Session: Auch eine Startdatei der Shell kann sie setzen (security/11). */
+/** Die Umgebung ohne Kennungen einer fremden Session: Auch eine Startdatei der Shell kann sie setzen (security/12). */
 export function parseClaudeRuntime(output: string): ClaudeRuntime {
   const [kindLine = '', pathLine = '', ...entries] = output.split('\0')
   const exported: Record<string, string> = {}

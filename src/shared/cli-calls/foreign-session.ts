@@ -1,5 +1,5 @@
 /**
- * Die Kennungen der Claude-Code-Session, aus der Minimap selbst gestartet wurde (security/11): Sitzung, Einstieg und
+ * Die Kennungen der Claude-Code-Session, aus der Minimap selbst gestartet wurde (security/12): Sitzung, Einstieg und
  * die Nachrichtenverbindung mit ihrem Token. Sie gehören nicht zu den Sessions, die Minimap startet, und fallen auf
  * jeder Plattform weg. Anmeldung und Einstellungen (`ANTHROPIC_*`, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_USE_*`) bleiben.
  *

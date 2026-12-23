@@ -71,7 +71,7 @@ Der Plan ist mit allen Entscheidungen seit dem 18. Dezember abgeglichen: Das Epi
 
 - `.scratch/workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md`: Nachprüfen
 - `.scratch/always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md`: Nachprüfen
-- `.scratch/security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md`: gebaut, Gegenprobe in der App offen
+- `.scratch/security/issues/12-umgebung-gestarteter-sessions-zwei-lecks.md`: gebaut, Gegenprobe in der App offen
 - `.scratch/agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md`: Nachprüfen
 - `.scratch/laufgrenzen/issues/05-zeitgrenze-fuer-autopilot-laeufe.md`: gebaut, Blick auf Farbe und Ort offen
 - `.scratch/laufgrenzen/issues/04-zaehlprotokoll.md`: Nachprüfen
@@ -109,7 +109,7 @@ Fünf unabhängige Reviews (Kriterien, Zusammenspiel, Projektregeln, Abgleich mi
 
 ## Offen
 
-- Zwei Kriterien prüft der Nutzer von Hand, sie sind noch nicht abgehakt: Farbe und Ort in `laufgrenzen/05`, die Gegenprobe in `security/11`.
+- Zwei Kriterien prüft der Nutzer von Hand, sie sind noch nicht abgehakt: Farbe und Ort in `laufgrenzen/05`, die Gegenprobe in `security/12`.
 - Schläft der Rechner während eines Laufs, zählt diese Zeit gegen die Grenze.
 - Beginnen zwei Rechner gleichzeitig, können beide dasselbe Ticket starten (ADR 0029 nimmt das in Kauf). Auslöser auf allgemeine Ereignisse beanspruchen kein Ticket (`workflows/83`).
 - #333 und #335 ändern teils dieselben Dateien; wer zuletzt gemergt wird, löst Konflikte.

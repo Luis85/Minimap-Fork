@@ -2,7 +2,7 @@
 stage: build
 ---
 
-# 11: Umgebung gestarteter Sessions: zwei Lecks
+# 12: Umgebung gestarteter Sessions: zwei Lecks
 
 **What to build:** Zwei Lecks in der Umgebung, die Minimap gestarteten Sessions mitgibt, schließen: `MINIMAP_MCP_TOKEN` fehlt als Geheimnis im Katalog, und `claudeEnvironment` lässt Kennungen fremder Claude-Sessions durch.
 

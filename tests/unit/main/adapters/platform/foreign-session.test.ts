@@ -19,7 +19,7 @@ import { accountQuotas } from '@src/main/adapters/quota'
 import { absolutePath } from '@src/shared/brands'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
 
-// Die Kennungen einer fremden Claude-Code-Session (security/11) fehlen in jeder Umgebung, mit der Minimap `claude`
+// Die Kennungen einer fremden Claude-Code-Session (security/12) fehlen in jeder Umgebung, mit der Minimap `claude`
 // startet; Anmeldung beim Anbieter und Minimaps eigene Variablen bleiben. Die Suite kann selbst in einer Session von
 // Claude Code laufen, darum setzt jeder Test alle Namen ausdrücklich.
 

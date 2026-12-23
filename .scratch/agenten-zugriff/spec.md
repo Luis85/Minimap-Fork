@@ -207,7 +207,7 @@ Stand 23. Dezember 2026.
 | Register der Werkzeuge | ADR 0034 und 0047; agentenwerkzeuge/03 entfällt | Katalog `src/shared/agent-api/catalog.ts` |
 | Von Agenten gebaute Werkzeuge | [agentenwerkzeuge/02](../agentenwerkzeuge/issues/02-rechte-eines-werkzeugs-grillen.md) (offene Frage) | Die Stufe des Aufrufers (Aus, Ansicht, Sehen, Steuern) begrenzt jedes Werkzeug |
 | Grenzen unbeaufsichtigter Läufe | laufgrenzen | Zugriff begrenzt Aufrufer, nicht Läufe |
-| Umgebung gestarteter Sessions | security/11 | `MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN` (`secret`), `MINIMAP_AGENT_DOOR` in `ENV_HANDOFFS` |
+| Umgebung gestarteter Sessions | security/12 | `MINIMAP_AGENT_TOKEN`, `MINIMAP_CLIENT_TOKEN` (`secret`), `MINIMAP_AGENT_DOOR` in `ENV_HANDOFFS` |
 | Identität | [agents-actors-and-personas/68](../agents-actors-and-personas/issues/68-gemeinsames-schema-fuer-identitaet.md) (zurückgestellt, Empfehlung: nur eine Zuordnungstabelle) | `Caller`, `AgentId`, `ClientId` gelten nur für die Agenten-API |
 
 ## Nicht im Umfang

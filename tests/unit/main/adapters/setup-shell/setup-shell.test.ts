@@ -56,7 +56,7 @@ describe('setupShellOn mit der echten Shell', () => {
     expect(chunks.join('')).toContain('wt-name')
   })
 
-  it('gibt die Kennungen einer fremden Claude-Code-Session nicht weiter (security/11)', async () => {
+  it('gibt die Kennungen einer fremden Claude-Code-Session nicht weiter (security/12)', async () => {
     vi.stubEnv('CLAUDE_CODE_MESSAGING_TOKEN', 'fremdes-token')
     vi.stubEnv('ANTHROPIC_BASE_URL', 'https://gateway.example')
     const chunks: string[] = []

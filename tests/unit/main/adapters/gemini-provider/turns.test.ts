@@ -352,7 +352,7 @@ describe('geminiTurns', () => {
 })
 
 it.for([undefined, { MINIMAP_MCP_PORT: '47615' }])(
-  'agy als Prozess bekommt die Kennungen einer fremden Claude-Code-Session nicht (security/11): %o',
+  'agy als Prozess bekommt die Kennungen einer fremden Claude-Code-Session nicht (security/12): %o',
   async (own, { skip }) => {
     skip(process.platform === 'win32', 'das Ersatzprogramm ist ein Skript für /bin/sh')
     const folder = mkdtempSync(join(tmpdir(), 'minimap-agy-'))

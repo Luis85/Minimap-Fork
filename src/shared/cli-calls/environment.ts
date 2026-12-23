@@ -2,7 +2,7 @@
  * Die Umgebung eines Starts (cli-aufrufe/04, ADR 0045): was ein Weg von seiner Quelle erbt, steht im Eintrag `env` mit
  * dem Namen `*`. Eine Liste von Namen gilt ohne Rücksicht auf die Schreibung (Windows), die Schreibung der Quelle
  * bleibt; `present` erbt alles. Auf keinem Weg erbt der Prozess die Kennungen einer fremden Session (`withoutForeignSession`,
- * security/11). Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
+ * security/12). Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
  * Claude wendet seine Allowlist bisher auf der Plattform an (`printEnvironment`); Codex über diese Funktion.
  */
 import { cliCallPath } from './catalog'

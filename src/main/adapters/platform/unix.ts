@@ -316,7 +316,7 @@ function runInLoginShell(
   const marker = newMarker()
   const child = spawnCommand(shell, shellArgs(wrapInMarkers(command, marker)), {
     cwd: options.cwd,
-    // Die Variablen der App ohne die Kennungen einer fremden Session (security/11), eigene (worktree-management/07) dazu.
+    // Die Variablen der App ohne die Kennungen einer fremden Session (security/12), eigene (worktree-management/07) dazu.
     env: { ...withoutForeignSession(process.env), ...options.env },
     // Eigene Sitzung ohne Terminal: Die interaktive Shell kann so bei
     // `npm run dev` nicht das Terminal an sich ziehen.

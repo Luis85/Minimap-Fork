@@ -174,7 +174,7 @@ describe('Katalog der Umgebungsvariablen', () => {
     expect(ENV_HANDOFFS.MINIMAP_CLIENT_TOKEN.secret).toBe(true)
   })
 
-  it('kennt die Übergaben des MCP-Endpunkts: das Token als Geheimnis, den Port nicht (security/11)', () => {
+  it('kennt die Übergaben des MCP-Endpunkts: das Token als Geheimnis, den Port nicht (security/12)', () => {
     const handoffs: Record<string, { secret: boolean }> = ENV_HANDOFFS
     expect(handoffs[MCP_TOKEN_VARIABLE]).toEqual({ secret: true })
     expect(handoffs[MCP_PORT_VARIABLE]).toEqual({ secret: false })

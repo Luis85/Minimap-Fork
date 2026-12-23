@@ -55,7 +55,7 @@ it('Kontingent wie aufgezeichnet', async () => {
     const [{ file, args, options }] = started as [(typeof started)[number]]
     expect(file).toBe(binary)
     const { cwd, signal: given, env, ...rest } = options
-    // Die geerbte Umgebung hängt vom Rechner ab; nur fremde Kennungen fehlen darin (security/11).
+    // Die geerbte Umgebung hängt vom Rechner ab; nur fremde Kennungen fehlen darin (security/12).
     expect(env).toEqual(launchEnvironment({ path: 'antigravity.quota', env: {} }, process.env))
     expect(given).toBe(signal)
     expectRecorded('antigravity-quota/nutzung', { args, cwd: cwd === tmpdir() ? '<tmp>' : cwd, options: rest })
