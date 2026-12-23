@@ -15,9 +15,8 @@ export function useWhiteboardKeys(
   const overlay = useOverlay('dialog', blocking)
 
   function onKey(event: KeyboardEvent): void {
-    if (isTypingTarget(event.target as HTMLElement | null)) return
     const action = whiteboardKey(event)
-    if (!action) return
+    if (!action || (action.kind !== 'save' && isTypingTarget(event.target as HTMLElement | null))) return
     event.preventDefault()
     event.stopPropagation()
     run(action)

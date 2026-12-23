@@ -23,11 +23,12 @@ function hide(): void {
   trail.value = []
 }
 
-/** Der Punkt folgt der Maus über der App, nicht über Titelzeile und Leiste. */
+/** Der Punkt folgt der Maus über App oder leerer Fläche, nicht über Titelzeile und Leiste. */
 function follow(event: PointerEvent): void {
   const box = root.value?.getBoundingClientRect()
   const at = { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }
-  if (at.y < 0 || root.value?.parentElement?.contains(event.target as Node | null)) return hide()
+  const surface = root.value?.parentElement
+  if (at.y < 0 || (event.target !== surface && surface?.contains(event.target as Node | null))) return hide()
   point.value = at
   if (still) return
   trail.value = [...trail.value, { ...at, at: performance.now() }]

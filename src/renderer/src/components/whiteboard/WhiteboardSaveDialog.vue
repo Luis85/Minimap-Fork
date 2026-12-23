@@ -1,0 +1,81 @@
+<script setup lang="ts">
+/** Der Name beim ersten Speichern eines leeren Whiteboards (app-whiteboards/05). Danach schreibt „Speichern“ in dieselbe Datei. */
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { isWhiteboardName, MAX_WHITEBOARD_NAME } from '../../../../shared/whiteboard/file-name'
+import type { WhiteboardReason } from '../../../../shared/whiteboard/saved'
+import { useMessages } from '../../composables/use-i18n'
+import { suggestedName, whiteboardReasonText } from '../../whiteboard/file-texts'
+import AppIcon from '../ui/AppIcon.vue'
+import ModalDialog from '../ui/ModalDialog.vue'
+
+defineProps<{ problem?: WhiteboardReason | undefined }>()
+const emit = defineEmits<{ save: [name: string]; close: [] }>()
+
+const t = useMessages()
+const name = ref(suggestedName(new Date()))
+const field = useTemplateRef('field')
+const possible = computed(() => isWhiteboardName(name.value.trim()))
+
+onMounted(() => field.value?.select())
+
+function submit(): void {
+  if (possible.value) emit('save', name.value.trim())
+}
+</script>
+
+<template>
+  <ModalDialog
+    class="modal-dialog form-dialog whiteboard-save"
+    aria-labelledby="whiteboard-save-title"
+    return-focus
+    @close="emit('close')"
+  >
+    <header class="dialog-heading">
+      <h1 id="whiteboard-save-title">{{ t.whiteboard.saveTitle }}</h1>
+      <button type="button" class="button quiet close" :aria-label="t.files.editing.cancel" @click="emit('close')">
+        <AppIcon name="close" />
+      </button>
+    </header>
+    <form @submit.prevent="submit">
+      <div class="fields">
+        <label class="field">
+          <span class="caption">{{ t.whiteboard.name }}</span>
+          <input
+            ref="field"
+            v-model="name"
+            type="text"
+            :maxlength="MAX_WHITEBOARD_NAME"
+            autocomplete="off"
+            spellcheck="false"
+            autofocus
+          />
+        </label>
+        <p v-if="problem" class="error" role="alert">{{ whiteboardReasonText(problem, t) }}</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="button quiet" @click="emit('close')">
+          {{ t.files.editing.cancel }} <kbd>Esc</kbd>
+        </button>
+        <button type="submit" class="button primary" :disabled="!possible">
+          {{ t.files.editing.save }} <kbd>Enter</kbd>
+        </button>
+      </div>
+    </form>
+  </ModalDialog>
+</template>
+
+<style scoped>
+.whiteboard-save {
+  width: min(430px, calc(100vw - 24px));
+}
+
+.fields {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+input {
+  width: 100%;
+}
+</style>

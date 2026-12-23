@@ -157,3 +157,23 @@ Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0048)
 2. Minimap beenden → eine Zeile mit „1 Änderung“, „Löschen“ ist gewählt.
 3. Esc → die Rückfrage ist weg, beide Fenster und Ordner bleiben.
 4. Noch einmal beenden, „Beenden“ → beide Ordner sind fort, solange die App zu ist.
+
+## 9. Whiteboard mit Ungespeichertem schließen
+
+Datei: `whiteboard-schliessen.e2e.mjs` (app-whiteboards/05)
+
+- **Auslöser:** Ein neues Whiteboard oder das Fenster schließen, während darauf Ungespeichertes steht.
+- **Ergebnis:** Die App fragt „Speichern, Verwerfen, Abbrechen“. „Abbrechen“ lässt Fenster und Zeichnung stehen; „Verwerfen“ schließt, die Datei hat den Stand vom letzten Speichern.
+- **Grenzen:** Schließen aus dem Hauptprozess (`host.window.close`), Zahl der Fenster, `Whiteboards/Ablauf.canvas` in einem Ordner, den die App anlegt.
+
+### Journey: Whiteboard und Fenster fragen; „Speichern“ schreibt in die Datei, „Verwerfen“ lässt sie, wie sie war
+
+1. Umgebung Nordlicht öffnen, „Neues Whiteboard“ → die leere Fläche.
+2. Einen Strich ziehen, „Whiteboard schließen“ → Rückfrage „Whiteboard speichern?“
+3. „Abbrechen“ → die Zeichnung bleibt.
+4. Strg+S, Name „Ablauf“ → „Gespeichert“, ein Strich in der Datei.
+5. Noch ein Strich, Fenster schließen → dieselbe Rückfrage.
+6. „Abbrechen“ → Fenster und beide Striche bleiben.
+7. Startseite in einem zweiten Fenster → beide Fenster sind da.
+8. Fenster der Umgebung schließen, „Verwerfen“ → nur die Startseite bleibt.
+9. → die Datei hat einen Strich.

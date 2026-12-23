@@ -20,6 +20,7 @@ import { measureStartup } from './util/performance'
 import { useEnvironmentStore } from './stores/environment'
 import { useDialogsStore } from './stores/dialogs'
 import { useKeys } from './composables/use-keys'
+import { useOverlaysStore } from './stores/overlays'
 import { useStartReportStore } from './stores/start-report'
 import { useSettingsStore } from './stores/settings'
 import { useStartupStore } from './stores/startup'
@@ -54,7 +55,7 @@ const AppSearch = defineAsyncComponent(() => import('./components/search/AppSear
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 // Das Whiteboard ebenso (app-whiteboards/02).
-const WhiteboardSurface = defineAsyncComponent(() => import('./components/whiteboard/WhiteboardSurface.vue'))
+const WhiteboardHost = defineAsyncComponent(() => import('./components/whiteboard/WhiteboardHost.vue'))
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.
@@ -69,6 +70,9 @@ const quitQuestion = shallowRef<QuitQuestion>()
 const moving = useSandboxMoving()
 const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
+const overlays = useOverlaysStore()
+// Das Whiteboard liegt im Stapel. Ein Dialog darüber steht oft in der App; er sperrt selbst, was unter ihm liegt.
+const locked = computed(() => whiteboard.blocking && overlays.stack.length < 2)
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([
@@ -118,18 +122,18 @@ const { rows, retry } = useWindowStart()
       v-if="view !== 'loading'"
       :key="environment?.path ?? 'start'"
       :project="!!environment"
-      :inert="whiteboard.blocking"
+      :inert="locked"
     />
     <!-- `lined`: die eine Linie unter der Titelzeile, in jeder Ansicht über die ganze Breite (app-rahmen/67). -->
-    <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="whiteboard.blocking">
+    <div class="app-view lined" :class="{ fixed: view === 'environment' }" :inert="locked">
       <StartupChecklist v-if="view === 'loading'" :label="t.environment.app.opening" :rows="rows" :retry="retry" />
       <EnvironmentView v-else-if="view === 'environment' && environment" :environment="environment" />
       <StartPage v-else :initial-steps="rows" />
     </div>
   </div>
-  <BackgroundStatus :inert="whiteboard.blocking" />
+  <BackgroundStatus :inert="locked" />
   <!-- Nach der App im Dokument: Beim Schließen ist sie schon wieder bedienbar, wenn der Fokus zurückkehrt. -->
-  <WhiteboardSurface v-if="whiteboard.shown" />
+  <WhiteboardHost v-if="whiteboard.shown" />
   <ClaudeTroubleshootDialog
     v-if="startup.troubleshooting && startup.problem"
     :problem="startup.problem"

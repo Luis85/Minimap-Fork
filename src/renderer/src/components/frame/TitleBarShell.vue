@@ -101,12 +101,27 @@ if (!mac) {
       :class="{ alone: !environment }"
       :aria-label="t.whiteboard.overApp"
       :title="t.whiteboard.overApp"
-      :aria-pressed="whiteboard.shown"
+      :aria-pressed="whiteboard.shown && !whiteboard.blank"
+      :disabled="whiteboard.blank"
       :inert="drawerOpen"
       @mousedown.prevent
       @click="whiteboard.toggle()"
     >
       <AppIcon name="drawOver" />
+    </button>
+    <!-- Ohne Ordner gibt es keinen Ort zum Speichern (app-whiteboards/05). -->
+    <button
+      v-if="environment"
+      type="button"
+      class="bar-button whiteboard-create"
+      :aria-label="t.whiteboard.create"
+      :title="t.whiteboard.create"
+      :disabled="whiteboard.blank"
+      :inert="drawerOpen"
+      @mousedown.prevent
+      @click="whiteboard.openBlank()"
+    >
+      <AppIcon name="create" />
     </button>
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button
@@ -191,6 +206,7 @@ if (!mac) {
 }
 
 .whiteboard-toggle,
+.whiteboard-create,
 .app-search-toggle {
   align-self: center;
 }

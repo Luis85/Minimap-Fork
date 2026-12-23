@@ -1,14 +1,16 @@
 <script setup lang="ts">
-/** Die Leiste des Whiteboards unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, schließen. */
+/** Die Leiste des Whiteboards unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, speichern, schließen. */
 import { INKS } from '../../../../shared/whiteboard/board'
 import { useMessages } from '../../composables/use-i18n'
+import type { WhiteboardStorage } from '../../composables/use-whiteboard-files'
+import { whiteboardReasonText } from '../../whiteboard/file-texts'
 import { TOOLS, type Tool } from '../../whiteboard/tools'
 import AppIcon from '../ui/AppIcon.vue'
 
-defineProps<{ empty: boolean; undoable: boolean }>()
+defineProps<{ empty: boolean; undoable: boolean; storage?: WhiteboardStorage | undefined }>()
 const tool = defineModel<Tool>('tool', { required: true })
 const color = defineModel<string>('color', { required: true })
-const emit = defineEmits<{ undo: []; clear: []; close: [] }>()
+const emit = defineEmits<{ undo: []; clear: []; save: []; close: [] }>()
 
 const t = useMessages()
 const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
@@ -62,6 +64,14 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
     >
       <AppIcon name="trash" />
     </button>
+    <template v-if="storage">
+      <i class="line"></i>
+      <span v-if="storage.name" class="name" :title="storage.name">{{ storage.name }}</span>
+      <span v-if="storage.state" class="word">{{ t.whiteboard[storage.state] }}</span>
+      <button type="button" class="button small" :disabled="storage.state !== 'unsaved'" @click="emit('save')">
+        {{ t.files.editing.save }}
+      </button>
+    </template>
     <i class="line"></i>
     <button
       type="button"
@@ -72,6 +82,7 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
     >
       <AppIcon name="close" />
     </button>
+    <p v-if="storage?.problem" class="problem" role="alert">{{ whiteboardReasonText(storage.problem, t) }}</p>
   </div>
 </template>
 
@@ -139,5 +150,37 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
 
 .ink[aria-pressed='true'] {
   border-color: var(--accent);
+}
+
+.name,
+.word {
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.word {
+  padding-inline: 2px 4px;
+  color: var(--muted);
+}
+
+/* Warum das Speichern nicht ging, über der Leiste. */
+.problem {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--red);
+  font-size: var(--text-s);
+  background: var(--sidebar);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-m);
 }
 </style>
