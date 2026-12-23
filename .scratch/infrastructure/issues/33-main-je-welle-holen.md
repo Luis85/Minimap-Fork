@@ -1,0 +1,18 @@
+# 33: `main` je Welle holen
+
+**What to build:** `implement-feature` holt `origin/main` nach jeder Welle und noch einmal direkt vor den teuren Prüfungen am Ende.
+
+**Type:** task
+
+**Status:** needs-triage
+
+Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Nach dem grünen Stand kamen 338 Commits mit sieben Konflikten dazu; die Prüfungen galten nicht mehr.
+
+## Abnahmekriterien
+
+- [ ] Schritt 4 und Schritt 5 nennen den Zeitpunkt und was bei Konflikten geschieht
+  - Prüfung: review · Skill gelesen · manual
+- [ ] Der Abschlussbericht nennt den Rückstand zu `main`
+  - Prüfung: review · Skill gelesen · manual
+
+## Comments
