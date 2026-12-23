@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { vi } from 'vitest'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { SandboxFolders } from '@src/main/ports/sandbox-folders'
 import type { SandboxGit } from '@src/main/ports/sandbox-git'
 import {
@@ -96,7 +97,15 @@ function fakeWork() {
   return { work, parts }
 }
 
-export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<SandboxFolders>; git?: SandboxGit } = {}) {
+export function deletionIn(
+  root: AbsolutePath,
+  changes: {
+    folders?: Partial<SandboxFolders>
+    git?: SandboxGit
+    /** Wie die Markierung sich beim Löschen schreiben lässt. */
+    files?: Partial<Pick<EnvironmentFiles, 'update'>>
+  } = {}
+) {
   const log = { error: vi.fn() }
   const folders = { ...sandboxFolders(undefined, async () => {}), ...changes.folders }
   const git = { ...fakeSandboxGit(), ...changes.git }
@@ -127,7 +136,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
   const guard = createSandboxGuard({ files: environmentFiles, folders, place, markerOf: sandboxes.markerOf, workers })
   const workOf = createSandboxWorkOf({ guard, workers })
   const deletion = createSandboxDeletion({
-    files: environmentFiles,
+    files: { ...environmentFiles, ...changes.files },
     folders,
     place,
     guard,

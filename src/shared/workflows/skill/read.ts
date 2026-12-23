@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { storedCapabilityProfileSchema } from '../../agent-provider'
 import { usageSchema } from '../effects'
 import { definitionSettingsSchema, taskSettingsSchema } from '../settings'
 import { waitSchema } from '../triggers'
@@ -7,7 +8,7 @@ import type { WorkflowDefinition, WorkflowNode } from '../model'
 const text = v.pipe(v.string(), v.nonEmpty())
 const minutes = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const shared = {
-  rights: v.optional(v.picklist(['read-only', 'edit', 'full'])),
+  rights: v.optional(storedCapabilityProfileSchema),
   isolation: v.optional(v.picklist(['worktree', 'workspace'])),
   budget: v.optional(usageSchema),
   timeout: v.optional(minutes),

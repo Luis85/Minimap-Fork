@@ -315,6 +315,7 @@ export function routeAll(
       routeSessions(router, {
         ...sessions,
         checkout,
+        nativeSessions: parts.nativeSessions,
         resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal, holdBackground: list?.holdBackground },
         quit: parts.quit,
         list,

@@ -71,6 +71,11 @@ describe('RecentCard', () => {
       expect(await details({ changes })).toEqual(['Sandbox', word])
     })
 
+    it('nennt Worktrees einzeln, wie die Rückfragen', async () => {
+      const changes = { ...counts(3), files: 2, worktrees: 1 }
+      expect(await details({ changes })).toEqual(['Sandbox', '2 Änderungen', '1 Worktree'])
+    })
+
     it('steht vor Zahl und Status der Sessions, die Änderungen dahinter', async () => {
       expect(await details({ changes: counts(2), overview: { count: 1, status: 'running' } })).toEqual([
         'Sandbox',
@@ -89,11 +94,10 @@ describe('RecentCard', () => {
     })
 
     it.each([
-      ['checking', 'Wird geprüft …'],
       ['removing', 'Wird gelöscht …'],
-      ['moving', 'Wird verschoben']
+      ['moving', 'Wird verschoben …']
     ])('nennt als Wort, was Minimap gerade mit ihr tut: %s', async (doing, word) => {
-      const orphan = { path: 'C:\\Projekt', name: 'Projekt', createdAt: 0, notDeleted: false }
+      const orphan = { path: 'C:\\Projekt', name: 'Projekt', createdAt: 0 }
       for (const props of [{ doing }, { doing, orphan, changes: counts(2) }]) {
         const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true }), ...props })
         expect(html).toContain(`<span class="doing">${word}</span>`)

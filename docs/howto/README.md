@@ -33,4 +33,4 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md) | 2 bis 3: Katalog, Handler, mit eigenen Gründen Überwachung und Wörter |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |
 
-Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).
+Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, vor dem Push `npm run check:push`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).

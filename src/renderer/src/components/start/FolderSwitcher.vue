@@ -108,6 +108,11 @@ function onToggleClick(): void {
 
 const { busy, failure, busyText, question, ...actions } = useFolderActions(() => props.environment)
 
+function closeFailure(): void {
+  failure.value = undefined
+  toggle.value?.focus()
+}
+
 function openRecent(entry: Environment): void {
   hide(true)
   if (entry.path === props.environment.path) return
@@ -158,7 +163,7 @@ const runs: Handlers<FolderMenuCommandId, void> = {
       <span v-else-if="branch" class="branch truncate" :title="texts.branch(branch)">{{ branch }}</span>
       <AppIcon name="right" class="small chevron" />
     </button>
-    <FolderFailure v-if="failure" :failure="failure" @close="failure = undefined" />
+    <FolderFailure v-if="failure" :failure="failure" @close="closeFailure" />
     <div v-if="open" :id="menuId" ref="menu" class="menu" role="menu" :aria-label="texts.menu" @keydown="onMenuKey">
       <div class="label" aria-hidden="true">{{ title('folder-recent') }}</div>
       <button

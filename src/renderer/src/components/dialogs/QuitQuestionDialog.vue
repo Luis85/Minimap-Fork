@@ -53,6 +53,7 @@ onMounted(() => emit('shown', props.question.requestId))
     v-slot="{ close, answer }"
     once
     required
+    return-focus
     class="modal-dialog question-dialog quit-question"
     role="alertdialog"
     aria-labelledby="quit-question-title"

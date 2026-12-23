@@ -39,4 +39,4 @@ Bei Risiko, Kosten, Unumkehrbarem oder geschäftskritischen Folgen entscheidet i
 
 ## Eintragen
 
-Der Schritt „Entscheidung festhalten“ schreibt vor jeder Folge die Zeile unter `## Gates` des Plans, bei einem Ticket ohne Plan unter `## Comments`. Format: [Planvorlage](../../.claude/skills/intake-work/plan-template.md). Ein wiederholtes Gate bekommt eine neue Zeile, die letzte zählt. Nur Minimap-Läufe haben zusätzlich ein Journal; es bleibt auf dem Rechner und enthält den Freitext der Bestätigung nicht.
+Der Schritt „Entscheidung festhalten“ schreibt vor jeder Folge die Zeile unter `## Gates` des Plans, bei einem Ticket ohne Plan unter `## Comments`. Format: [Planvorlage](../../.claude/skills/intake-work/plan-template.md). Ein wiederholtes Gate bekommt eine neue Zeile, die letzte zählt. Nur Minimap-Läufe haben zusätzlich ein Journal; es bleibt auf dem Rechner und enthält auch den Grund der Bestätigung. Geheimnisse, die der Lauf kennt, weist Minimap dort ab.
