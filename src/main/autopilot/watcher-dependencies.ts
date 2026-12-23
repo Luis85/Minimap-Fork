@@ -8,7 +8,7 @@ import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { TicketStartSettings } from './start-ticket'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import type { Session } from '../../shared/session'
+import type { Session, StopSessionResult } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
@@ -20,6 +20,10 @@ export interface AutopilotDependencies extends SyncHooks {
   increments?: IncrementReader
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), `stopRunning` aus `quit`. */
+  stopSession(sessionId: SessionId): Promise<StopSessionResult>
+  /** Schreibt den Grenzstopp in die Kopie des Tickets im Worktree (`limit-note.ts`); `false`, wenn es nicht gelang. */
+  noteLimit(worktree: string, ticket: string, minutes: number): Promise<boolean>
   /** Reserviert das Ticket vor jedem Start gegen die Workflow-Auslöser (workflows/28). */
   claimTicket: TicketClaims['claim']
   merged?(root: AbsolutePath, tip: string): Promise<boolean>

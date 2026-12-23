@@ -1,3 +1,4 @@
+import type { RunLimit } from '../../autopilot/run-limit'
 import type { RunOutcome } from '../../autopilot/runs'
 
 /** Die Wörter für Status, Subagent-Status und Herkunft wie im Glossar. */
@@ -63,9 +64,12 @@ export const status = {
     /** Angehalten, bis der Nutzer die Entscheidung des Agenten beantwortet (Q94). */
     deciding: 'wartet auf Entscheidung',
     stuck: 'hängengeblieben',
+    'limit-stopped': 'an Grenze gestoppt',
     'prepare-failed': 'Vorbereitung gescheitert',
     'start-failed': 'Start gescheitert'
   } satisfies Record<RunOutcome, string>,
+  /** Die Art der Grenze, hinter *an Grenze gestoppt* (laufgrenzen/05). */
+  autopilotLimit: { time: 'Zeit' } satisfies Record<RunLimit, string>,
   /** Tooltip am Status, die Sätze aus dem Glossar (U12). */
   sessionHint: {
     'needs-you': 'braucht dich: kann ohne dich nicht weiter, etwa wegen einer Erlaubnis oder Frage',

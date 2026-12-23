@@ -27,6 +27,7 @@ import { isLiveSession, sessionLookup } from '../workflow/board'
 import { ticketLocation } from '../workflow/markdown'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
+import { limitStreak, stopFailureSchema, type StopFailure } from './run-limit'
 import { occupiedSlots } from './slots'
 import {
   failureFacts,
@@ -37,7 +38,7 @@ import {
   type UnattendedStartOutcome
 } from './unattended-start'
 
-/** Nach so vielen gescheiterten Starts hintereinander hält der Wächter an (Q14). */
+/** Nach so vielen gescheiterten Starts (Q14) oder Grenzstopps (laufgrenzen/05) hintereinander hält der Wächter an. */
 export const PAUSE_AFTER_FAILURES = 3
 
 /** So lange höchstens gilt ein gelungener Start als „gerade gestartet“, bis die Warteschlange ihn als beansprucht sieht. */
@@ -54,24 +55,24 @@ export interface FailedStart extends StartFailureFacts {
   at: number
 }
 
-/** Warum der Wächter angehalten hat: heute nur nach `PAUSE_AFTER_FAILURES` gescheiterten Starts (Q14). */
-interface AutopilotPause {
-  reason: 'start-failures'
-  at: number
-}
+/** Warum der Wächter angehalten hat: `PAUSE_AFTER_FAILURES` gescheiterte Starts (Q14) oder Grenzstopps in Folge. */
+export const pauseSchema = v.object({ reason: v.picklist(['start-failures', 'limit-stops']), at: v.number() })
 
-/** `AutopilotPause` als Schema, für das Gedächtnis und den Vertrag. */
-export const pauseSchema = v.object({ reason: v.literal('start-failures'), at: v.number() })
+type AutopilotPause = v.InferOutput<typeof pauseSchema>
 
 /**
  * Was der Wächter je Ordner gespeichert behält, auch über einen Neustart:
  * die gescheiterten Starts der Automatik hintereinander (`streak`), ob er
- * angehalten hat, und die gescheiterten Starts je Ticket.
+ * angehalten hat, und die gescheiterten Starts je Ticket. `stopFailures`: Läufe
+ * über der Grenze, deren Stopp scheiterte (laufgrenzen/05). `limitsSince`: das
+ * letzte „Fortsetzen“; erst Grenzstopps danach zählen zur Reihe.
  */
 export interface AutopilotMemory {
   streak: number
   paused?: AutopilotPause | undefined
   failures: FailedStart[]
+  stopFailures?: StopFailure[] | undefined
+  limitsSince?: number | undefined
 }
 
 const EMPTY_MEMORY: AutopilotMemory = { streak: 0, failures: [] }
@@ -96,7 +97,9 @@ const failedStart = v.object({
 const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
   paused: orUndefined(pauseSchema),
-  failures: orUndefined(v.array(v.unknown()))
+  failures: orUndefined(v.array(v.unknown())),
+  stopFailures: orUndefined(v.array(stopFailureSchema)),
+  limitsSince: orUndefined(v.number())
 })
 
 /** Nur die gesetzten Felder eines gelesenen Starts. */
@@ -111,11 +114,13 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
 export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   const parsed = v.safeParse(storedMemory, asObject(stored))
   if (!parsed.success) return EMPTY_MEMORY
-  const { streak, paused, failures } = parsed.output
+  const { streak, paused, failures, stopFailures, limitsSince } = parsed.output
   return {
     streak: streak ?? 0,
     ...(paused && { paused }),
-    failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined)
+    failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined),
+    ...(stopFailures?.length && { stopFailures }),
+    ...(limitsSince !== undefined && { limitsSince })
   }
 }
 
@@ -366,9 +371,19 @@ export function afterStart(
   }
 }
 
-/** „Fortsetzen“: Der Wächter holt wieder, die Reihe beginnt von vorn. Die gescheiterten Tickets bleiben. */
-export function resumed(memory: AutopilotMemory): AutopilotMemory {
-  return { streak: 0, failures: memory.failures }
+/** Nach einem Grenzstopp: Der dritte in Folge hält den Wächter an (`limitStreak`, laufgrenzen/05). */
+export function afterLimitStop(
+  memory: AutopilotMemory,
+  runs: Parameters<typeof limitStreak>[0],
+  now: number
+): AutopilotMemory {
+  if (memory.paused || limitStreak(runs, memory.limitsSince) < PAUSE_AFTER_FAILURES) return memory
+  return { ...memory, paused: { reason: 'limit-stops', at: now } }
+}
+
+/** „Fortsetzen“: Der Wächter holt wieder, beide Reihen beginnen von vorn. Die gescheiterten Tickets bleiben. */
+export function resumed({ failures, stopFailures }: AutopilotMemory, now: number): AutopilotMemory {
+  return { streak: 0, failures, ...(stopFailures && { stopFailures }), limitsSince: now }
 }
 
 /**
@@ -462,8 +477,16 @@ export interface AutopilotState {
   held: { ticket: string; reason: HoldReason }[]
   claimed: { ticket: string; worktree: string }[]
   stuck: StuckEntry[]
+  /** Offene Läufe über der Grenze, deren Stopp scheiterte (laufgrenzen/05). */
+  stopFailures?: StopFailure[] | undefined
   selectionOffer?: SelectionOffer | undefined
 }
+
+/** Was der Stand aus dem Gedächtnis nennt, bekannt oder nicht. */
+const pausedFacts = ({ paused, stopFailures }: AutopilotMemory) => ({
+  ...(paused && { paused }),
+  ...(stopFailures && { stopFailures })
+})
 
 /** Der Stand, solange der Wächter Board, Worktrees oder Status noch nicht kennt. */
 export function unknownState(
@@ -474,7 +497,7 @@ export function unknownState(
   return {
     known: false,
     on: config.on,
-    ...(memory.paused && { paused: memory.paused }),
+    ...pausedFacts(memory),
     concurrency: config.concurrency,
     running: starting.size,
     trigger: undefined,
@@ -505,6 +528,10 @@ export function watchState(facts: WatchFacts): AutopilotState {
         const failed = failedOf(ticket.path)
         return { ticket: ticket.path, worktree, ...(syncProblem && { syncProblem }), ...(failed && { failed }) }
       }),
+    // An der Grenze gestoppt und noch in der Auslöserspalte: nur „Erneut starten“ (laufgrenzen/05).
+    ...(queue.atLimit ?? [])
+      .filter(({ ticket }) => !busy.has(ticket.path))
+      .map(({ ticket, worktree }) => ({ ticket: ticket.path, ...(worktree !== undefined && { worktree }) })),
     // Ein Fehlstart steht hier auch, wenn sein Feature nicht ausgewählt ist (Q57), und neben seiner eigenen
     // Session in der Auslöserspalte (`launched`, `link-failed`, Q76).
     ...[
@@ -527,7 +554,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
     known: true,
     ...(queue.waitingReview && { waitingReview: queue.waitingReview }),
     on: config.on,
-    ...(memory.paused && { paused: memory.paused }),
+    ...pausedFacts(memory),
     concurrency: config.concurrency,
     running: occupiedSlots(facts),
     trigger: queue.trigger,

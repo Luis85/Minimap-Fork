@@ -1,16 +1,18 @@
 import type { IncrementPlan } from '../ports/increment-plan'
 import type { TicketStartSettings } from './start-ticket'
 import type { AutopilotQueue } from '../../shared/autopilot/queue'
+import { holdAtLimit } from '../../shared/autopilot/run-limit'
 import type { LaunchOutcome } from './folder-starts'
 
-/** Offene Läufe und bereits zugesagte Starts belegen den PR auch bei einer neuen Rangfolge. */
+/** Was an der Grenze gestoppt ist, holt der Wächter nicht. Offene Läufe und bereits zugesagte Starts belegen den PR auch bei einer neuen Rangfolge. */
 export function limitQueue(
-  queue: AutopilotQueue,
+  found: AutopilotQueue,
   plan: IncrementPlan | undefined,
   runs: readonly import('../../shared/autopilot/runs').AutopilotRun[],
   starting: ReadonlySet<string>,
   checking?: string
 ) {
+  const queue = holdAtLimit(found, runs)
   if (!plan?.limits) return queue
   const left = new Map(plan.limits)
   function take(id: string | undefined) {

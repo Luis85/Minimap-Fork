@@ -11,6 +11,7 @@ import { agentProviderIdSchema } from '../agent-provider'
 import {
   fetchMinutesSchema,
   reviewLimitSchema,
+  timeLimitSchema,
   MAX_CONCURRENCY,
   NO_TRIGGER_REASONS,
   nameSchema,
@@ -19,6 +20,7 @@ import {
 } from '../autopilot/config'
 import { HOLD_REASONS } from '../autopilot/queue'
 import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } from '../autopilot/runs'
+import { RUN_LIMITS, stopFailureSchema } from '../autopilot/run-limit'
 import { autopilotProfiles } from '../autopilot/autopilot-profile'
 import { affectedSchema, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
 import {
@@ -49,6 +51,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     on: v.boolean(),
     cleanupMerged: v.optional(v.boolean()),
     reviewLimit: v.optional(reviewLimitSchema),
+    timeLimit: v.optional(timeLimitSchema),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
     provider: v.optional(agentProviderIdSchema),
@@ -92,6 +95,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     start: v.number(),
     end: v.optional(v.number()),
     result: v.picklist(RUN_OUTCOMES),
+    limit: v.optional(v.picklist(RUN_LIMITS)),
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     ...runFacts,
     pullRequest: v.optional(prBinding),
@@ -141,6 +145,7 @@ const autopilotState = schemaOf<AutopilotState>()(
         failed: v.optional(failedStart)
       })
     ),
+    stopFailures: v.optional(listed(stopFailureSchema)),
     selectionOffer: v.optional(v.object({ features: listed(id) }))
   })
 )

@@ -6,9 +6,11 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, page, test } from '../../support/harness.mjs'
+import { allowMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   autopilotOn,
+  autopilotRunOverLimit,
   autopilotRuns,
   autopilotSavedOn,
   autopilotSession,
@@ -112,6 +114,50 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
             result: 'running'
           })
         ])
+      })
+    })
+
+    // Andere Grenze: `claude stop` durch den Wächter (laufgrenzen/05). Der Lauf ist nachgebaut, die Uhr nicht verstellt.
+    test('Ein Lauf über der Zeitgrenze wird gestoppt und wartet unter „Hängengeblieben“ auf „Erneut starten“', async () => {
+      // Wie in Job 12: Das Raster hängt sich womöglich noch an die Session an, die der Wächter gerade beendet hat.
+      allowMainError({
+        operation: 'Session anhängen',
+        message: 'Keine kurze ID',
+        reason: 'Anhängen an eine eben beendete Session'
+      })
+      await test.step('Der Lauf für „Zwei“ arbeitet seit drei Stunden, Minimap neu starten und Nordlicht öffnen', async () => {
+        await autopilotRunOverLimit()
+        await autopilotOn()
+        await restartAndOpenProject()
+      })
+
+      await test.step('Der Verlauf hält den Lauf als „an Grenze gestoppt“ fest', async () => {
+        await expect.poll(autopilotRuns).toEqual([
+          expect.objectContaining({
+            ticket: '.scratch/alpha/issues/02-zwei.md',
+            sessionId: autopilotSession,
+            result: 'limit-stopped',
+            limit: 'time',
+            end: expect.any(Number)
+          })
+        ])
+      })
+
+      await test.step('Die Kopie im Worktree nennt die Grenze, der Hauptordner bleibt', async () => {
+        await expect.poll(copy).toContain('**An Grenze gestoppt:** Zeit, 120 Minuten')
+        expect(await readTicket('02-zwei.md')).toBe(ticketTwo)
+      })
+
+      await test.step('Knopf „Autopilot“: „Zwei“ steht unter „Hängengeblieben“ mit „Erneut starten“', async () => {
+        await byRole('button', /^Autopilot ·/).click()
+        const stuck = byRole('region', /^Hängengeblieben/, dialog())
+        await expect(stuck).toContainText('Zwei')
+        await expect(stuck).toContainText('an Grenze gestoppt · Zeit')
+        await expect(byRole('button', 'Erneut starten', stuck)).toBeVisible()
+      })
+
+      await test.step('Der Autopilot startet das Ticket nicht selbst neu', async () => {
+        expect(await autopilotRuns()).toHaveLength(1)
       })
     })
   })

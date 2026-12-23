@@ -3,7 +3,8 @@
  * Eine Zeile unter „In Arbeit“ im Reiter „Tickets“ (always-on-agents/08, Q33):
  * Punkt und Wort im Ton der Session, *startet* ohne Farbe, keine Zeit, nur
  * „gerade“ für ein frisch abgeholtes Ticket (Q45), Worktree und „Öffnen“,
- * sobald es eine Session gibt.
+ * sobald es eine Session gibt. Scheiterte der Stopp an der Zeitgrenze, steht
+ * das mit Grund daneben (laufgrenzen/05).
  */
 import { computed } from 'vue'
 import { worktreeName } from '../../../../shared/git/worktrees'
@@ -31,10 +32,13 @@ const status = computed(() => {
 </script>
 
 <template>
-  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned">
+  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned || !!row.stopFailed">
     <span v-if="row.assigned">{{ t.autopilot.tickets.assigned }}</span>
     <span class="status" :class="status.tone"
       ><span class="status-dot" aria-hidden="true"></span><span class="status-word">{{ status.word }}</span></span
+    >
+    <span v-if="row.stopFailed" class="stop-failed status-failed"
+      ><span class="status-word">{{ row.stopFailed }}</span></span
     >
     <span v-if="row.fresh" class="fresh">{{ t.autopilot.tickets.fresh }}</span>
     <span v-if="row.worktree" class="worktree"

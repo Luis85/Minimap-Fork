@@ -33,6 +33,8 @@ import { printOf, watcherRead } from './watcher-read'
 import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
+import { timeLimit } from './time-limit'
+import { limitDeadlines } from '../../shared/autopilot/run-limit'
 import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
 import { ticketHeld } from './ticket-held'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
@@ -104,9 +106,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const startsOf = folderStarts(keyOf)
 
   /**
-   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
-   * und „wartet auf den Worktree“: Dann liest der Wächter neu, auch wenn sonst
-   * nichts meldet. Ein Wecker je Ordner, keine Schleife.
+   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“,
+   * „wartet auf den Worktree“ und Zeitgrenze (laufgrenzen/05): Dann liest der
+   * Wächter neu, auch wenn sonst nichts meldet. Ein Wecker je Ordner, keine Schleife.
    */
   function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
     const folder = folders.get(keyOf(environmentPath))
@@ -119,6 +121,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   const look = watcherRead(deps, remember, (root) => folders.get(keyOf(root)))
+  const enforceLimit = timeLimit(deps, store)
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
   const withRuns = (environmentPath: AbsolutePath, state: AutopilotState): AutopilotView => ({
@@ -176,7 +179,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
     starts.held = starts.held.filter(({ until }) => now() < until)
-    wake(environmentPath, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? [])])
+    const limits = limitDeadlines(deps.runs.runs(environmentPath), config, seenSince)
+    wake(environmentPath, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? []), ...limits])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         workflow,
@@ -401,7 +405,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       follower: follow<Look | undefined>({
         read: async () => {
           synced = await sync.beforeRead(() => store.writing(environmentPath, reader.run), config)
-          return look(environmentPath)
+          return enforceLimit(environmentPath, await look(environmentPath))
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),
@@ -486,7 +490,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       }),
     /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
     resume(environmentPath: AbsolutePath): void {
-      store.saveMemory(environmentPath, resumed(store.memory(environmentPath)))
+      store.saveMemory(environmentPath, resumed(store.memory(environmentPath), now()))
       read(environmentPath)
     },
     /** Hält eine Session das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
