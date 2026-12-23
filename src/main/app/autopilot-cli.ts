@@ -88,10 +88,11 @@ export async function autopilotCommand(
     }
     return 0
   }
-  const store = createCliCallStore(profile.calls.cliCalls, log)
-  const stored = createCliCallOverrides({ store, legacySafeMode: legacySafeMode(() => settings) }).of
+  const callStore = createCliCallStore(profile.calls.cliCalls, log)
+  const stored = createCliCallOverrides({ store: callStore, legacySafeMode: legacySafeMode(() => settings) }).of
   const { legacyCodex } = profile.calls
-  const programs = createProgramLookup({ store, legacyCodex, programs: parts.agentPrograms(appFiles), stored })
+  const agentPrograms = parts.agentPrograms(appFiles)
+  const programs = createProgramLookup({ store: callStore, legacyCodex, programs: agentPrograms, stored })
   const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
   if (problem) {
     emit({ event: problem })
