@@ -6,7 +6,7 @@
 
 **Blocked by:** 96, infrastructure/31
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 6, 7, 9, 10
 
@@ -16,19 +16,37 @@ Wartet auf den Merge von PR 332 (dort liegt 96). Betrifft `checks.yml`, `schnell
 
 ## Abnahmekriterien
 
-- [ ] Ein Entwurf startet weder Probe, Coverage, Node 26, Paket noch einen Job unter Windows oder macOS
+- [x] Ein Entwurf startet weder Probe, Coverage, Node 26, Paket noch einen Job unter Windows oder macOS
   - Prüfung: standard · `tests/unit/scripts/ci-workflows.test.ts` · manual
-- [ ] Unit-Tests im Entwurf sind die von der Änderung gegen die Basis betroffenen; bei Änderungen an Abhängigkeiten oder Testkonfiguration laufen alle
+  - Beleg: test · `tests/unit/scripts/ci-workflows-entwurf.test.ts`; Lauf 51397611944 · 599f21619
+- [x] Unit-Tests im Entwurf sind die von der Änderung gegen die Basis betroffenen; bei Änderungen an Abhängigkeiten oder Testkonfiguration laufen alle
   - Prüfung: standard · Unit-Test der Auswahl · manual
-- [ ] Die E2E im Entwurf läuft in höchstens zwei Teilen, auch wenn die ganze Stufe gewählt ist
+  - Beleg: test · `tests/unit/scripts/draft-tests.test.ts` · 599f21619
+- [x] Die E2E im Entwurf läuft in höchstens zwei Teilen, auch wenn die ganze Stufe gewählt ist
   - Prüfung: standard · `e2e-auswahl`-Test · manual
-- [ ] Das erste Tor prüft ESLint für geänderte Dateien
+  - Beleg: test · `tests/unit/scripts/e2e-affected.test.ts`; Lauf 51397611944 fuhr die ganze Stufe in zwei Teilen · 599f21619
+- [x] Das erste Tor prüft ESLint für geänderte Dateien
   - Prüfung: standard · Verstoß gegen `max-lines` macht das Tor rot · manual
+  - Beleg: befehl · `node scripts/quality/eslint-geaendert.mjs origin/main` mit einer Datei von 405 Zeilen: Exit 1, `max-lines` (lokal); der Schritt lief in Lauf 51397611944 · 599f21619
 - [ ] Der Sammeljob heißt im Entwurf `Entwurf grün` und sonst `CI grün`; nach `ready_for_review` gilt am selben Commit kein `CI grün` aus dem Entwurf
   - Prüfung: critical · Probe an einem echten PR · manual
 - [ ] Drei Entwürfe kosten je Push höchstens 40 Runner-Minuten
   - Prüfung: standard · drei Lauf-IDs unter Comments · manual
-- [ ] Regeln und Skills nennen, welches Tor wofür zählt
+- [x] Regeln und Skills nennen, welches Tor wofür zählt
   - Prüfung: review · keine Stelle verlangt `CI grün` von einem Entwurf · manual
+  - Beleg: review · `git grep "CI grün"` über Regeln, Skills und Doku · 599f21619
 
 ## Comments
+
+**Umgesetzt (23.12.2026):**
+
+- Auswahl der Unit-Tests: `scripts/lib/draft-tests.mjs`. `vitest --changed` folgt den Importen; für Dateien, die kein Modul sind, zählen die Tests, die sie beim Namen nennen. An den Diffs der offenen PRs 338 und 333 sind das 35 und 33 Testdateien zusätzlich.
+- „Alle“ meint alle Projekte außer `lint`; die vier Regeltests aus `check:push` laufen immer. Die übrigen Regeltests und Tests, die Quelltext unter `src/` als Text lesen, laufen erst im bereiten PR.
+- Lauf 51397611944 (dieser PR: alle Unit-Tests, ganze E2E-Stufe, also der teuerste Entwurf): grün mit dem Tor `Entwurf grün`, 35 Runner-Minuten, mit „Code-Dokumentation“ 37. Vorher 89 bis 98.
+- Der längste E2E-Teil dauerte 440 s samt Einrichtung; der Schritt darf 12 Minuten.
+
+**Offen:**
+
+- Tor nach `ready_for_review` am selben Commit: braucht einen PR, der bereit wird.
+- Kosten: zwei weitere Entwürfe, darunter einer, der nur einen Teil der Tests wählt.
+- Bricht jemand den Lauf eines bereiten PRs von Hand ab, ist `CI grün` übersprungen, und GitHub wertet das als bestanden. Das war schon so und zählt erst mit der Pflichtprüfung (107).

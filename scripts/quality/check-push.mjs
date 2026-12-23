@@ -8,7 +8,8 @@ import { join, resolve } from 'node:path'
 import { changedFiles } from '../lib/change-scope.mjs'
 import { checkPushLanes } from '../lib/check-push.mjs'
 import { gitIn } from '../lib/git-in.mjs'
-import { runLanesInTerminal } from '../lib/parallel-steps.mjs'
+import { isSmallMachine } from '../lib/machine-queue.mjs'
+import { SKIPPED_WHEN_SMALL, oneLane, runLanesInTerminal } from '../lib/parallel-steps.mjs'
 
 // npm setzt `npm_execpath` auf sein eigenes Skript; damit startet jeder Schritt dieselbe npm-Fassung.
 const npmCli = process.env['npm_execpath']
@@ -26,4 +27,5 @@ const lanes = checkPushLanes(process.execPath, root, npmCli, changed, (file) => 
 // Auch, was wegfällt, ist so zu sehen: ohne „npm run budget“ traf die Änderung den Einstieg nicht.
 const names = lanes.flat(2).map(({ name }) => name)
 console.log(`${changed.length} geänderte Dateien seit der Merge-Basis zu main. Läuft: ${names.join(', ')}`)
-process.exit(await runLanesInTerminal(lanes, root))
+const small = isSmallMachine()
+process.exit(await runLanesInTerminal(small ? oneLane(lanes) : lanes, root, small ? SKIPPED_WHEN_SMALL : []))

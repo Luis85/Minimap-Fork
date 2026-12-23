@@ -47,26 +47,16 @@ export function docReaders(files, sources) {
   )
 }
 
-/** Ordner, die zu viele Tests nennen, um etwas auszusagen. */
-const GENERIC = new Set([
-  'src',
-  'tests',
-  'scripts',
-  'fixtures',
-  'packages',
-  'main',
-  'renderer',
-  'shared',
-  'unit',
-  'lib'
-])
+/** Woran ein Test eine Datei nennt: am Dateinamen, bei Fixtures auch an jedem Ordner, denn Tests lesen sie ordnerweise. */
+const namesOf = (file) => (file.startsWith('fixtures/') ? file.split('/').slice(1) : [posix.basename(file)])
 
 /**
- * Die Testdateien, deren Text eine der Dateien `files` oder einen ihrer Ordner nennt: für Dateien, die kein Modul sind
- * (CSS, JSON, Fixtures) oder die ein Test als Programm startet (testarchitektur/99).
+ * Die Testdateien, deren Text eine der Dateien `files` nennt: für Dateien, die kein Modul sind (CSS, JSON, Fixtures) oder
+ * die ein Test als Programm startet (testarchitektur/99). Ordner zählen nur bei Fixtures: `components` nennen über 900
+ * Testdateien.
  */
 export function namedReaders(files, sources) {
-  const parts = [...new Set(files.flatMap((file) => file.split('/')))].filter((part) => !GENERIC.has(part))
+  const parts = [...new Set(files.flatMap(namesOf))]
   if (parts.length === 0) return []
   return withImporters(
     sources.filter(({ text }) => parts.some((part) => names(text, part))),

@@ -1,6 +1,6 @@
 // Welche Unit-Tests ein Entwurf in der CI fährt (testarchitektur/99): die von der Änderung gegen die Basis betroffenen. `vitest
 // --changed` folgt den Importen. Was kein Modul ist (CSS, JSON, Fixtures) oder ein Test als Programm startet
-// (scripts/), findet es nicht; dafür zählen die Tests, deren Text die Datei oder ihren Ordner nennt, und für Doku,
+// (scripts/), findet es nicht; dafür zählen die Tests, deren Text die Datei nennt, und für Doku,
 // Skills, Tickets und Workflows die Tests aus doc-readers.mjs. Einen Test, der Quelltext unter src/ als Text liest,
 // findet nichts davon: Er läuft im bereiten Pull Request, wie die Regeltests außer den vier aus check:push.
 import { join } from 'node:path'
@@ -8,12 +8,16 @@ import { RULE_TESTS } from './check-push.mjs'
 import { docReaders, namedReaders } from './doc-readers.mjs'
 import { FAST_PROJECTS } from './parallel-steps.mjs'
 
-/** Abhängigkeiten und Testkonfiguration: Sie ändern jeden Test. */
+/**
+ * Abhängigkeiten und Testkonfiguration: Sie ändern jeden Test. Bei jeder package.json und jeder Vite- oder
+ * Vitest-Konfiguration fährt `vitest --changed` von sich aus alles (`forceRerunTriggers`), auch in Unterordnern.
+ */
 const EVERY_TEST = [
-  /^(package|package-lock)\.json$/,
+  /(^|\/)package\.json$/,
+  /(^|\/)(vitest|vite)\.config\.[^/]+$/,
+  /^package-lock\.json$/,
   /^\.(nvmrc|npmrc)$/,
   /^tsconfig[^/]*\.json$/,
-  /^vitest\.config\.ts$/,
   /^tests\/skipped-reporter\.ts$/,
   // Die Setups und was sie laden; sie stehen nicht im Modulgraph der Testdateien.
   /^tests\/unit\/(setup-[^/]+|dom-reset|garbage-collector|api-module|fake-api)\.ts$/

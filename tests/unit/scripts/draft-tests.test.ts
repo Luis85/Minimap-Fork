@@ -33,6 +33,8 @@ describe('draftTestSteps', () => {
     'package-lock.json',
     '.nvmrc',
     'vitest.config.ts',
+    'packages/extension-api/template/package.json',
+    'packages/extension-api/template/vite.config.ts',
     'tsconfig.base.json',
     'tests/unit/setup-dom.ts',
     'tests/unit/dom-reset.ts'
@@ -53,6 +55,8 @@ describe('draftTestSteps', () => {
     expect(readers(['fixtures/workflow-board/b.md'])).toEqual(['tests/unit/shared/flow.test.ts'])
     expect(readers(['.github/workflows/checks.yml'])).toEqual(['tests/unit/scripts/ci.test.ts'])
     expect(readers(['src/main/plain.ts'])).toEqual([])
+    // Nur der Name zählt, nicht der Ordner: `styles` oder `components` nennen zu viele Tests.
+    expect(readers(['src/renderer/src/styles/other.css'])).toEqual([])
   })
 
   it('fährt Leser und Regeltests nur im ersten Teil', () => {
