@@ -38,9 +38,14 @@ describe('Tabelle der Anbieter', () => {
     expect(path.profiles?.some((row) => row.entry === mode.entry)).toBe(true)
   })
 
-  it('ordnet jeden Modus, den ein Weg zur Wahl stellt', () => {
-    for (const { id, provider, modes = [] } of CLI_CALL_PATHS)
-      expect(Object.keys(CLI_PROVIDERS[provider].modes?.freedom ?? {}), id).toEqual(expect.arrayContaining([...modes]))
+  it('ordnet jeden Modus, den ein Weg zur Wahl stellt oder ein Profil setzt', () => {
+    for (const { id, provider, modes = [], profiles = [] } of CLI_CALL_PATHS) {
+      const { entry, freedom = {} } = CLI_PROVIDERS[provider].modes ?? {}
+      const set = profiles.flatMap((row) =>
+        row.entry === entry && typeof row.value === 'object' && 'value' in row.value ? [row.value.value] : []
+      )
+      expect(Object.keys(freedom), id).toEqual(expect.arrayContaining([...modes, ...set]))
+    }
   })
 })
 

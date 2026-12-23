@@ -36,7 +36,9 @@ describe('Unbeaufsichtigt nie ohne Rückfragen', () => {
     ['bypassPermissions', 'auto', 'acceptEdits'],
     ['acceptEdits', 'acceptEdits', 'acceptEdits'],
     ['dontAsk', 'dontAsk', 'dontAsk'],
-    ['plan', 'plan', 'plan']
+    ['plan', 'plan', 'plan'],
+    ['manual', 'manual', 'manual'],
+    ['default', 'default', 'default']
   ])('gespeichert %s: Vorschau und Start %s, ohne „auto“ %s', async (stored, mode, hidden) => {
     const overrides = stored ? changed(stored) : {}
     expect(previewed(overrides)).toBe(mode)

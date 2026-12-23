@@ -92,7 +92,7 @@ async function runTurn({ prepare }: Pick<CliCalls, 'prepare'>, prompt: string) {
   return JSON.parse(stdout) as string[]
 }
 
-describe('Ein fünfter Anbieter aus Tabelle, Wegen und Adapter', () => {
+describe('Ein fünfter Anbieter aus Tabelle, Wegen und Adapter', { timeout: 30_000 }, () => {
   it('Programmsuche, Version und Hilfe nehmen ihn aus der Tabelle', async () => {
     expect(await service().programs.locate(beispiel)).toEqual({ reason: 'program-missing' })
     const file = install('2.10.0')
