@@ -35,6 +35,8 @@ export const FOLDER_RULES = {
   settings: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
+  cliCalls: GLOBAL,
+  prompts: GLOBAL,
   inboxTemplates: GLOBAL,
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,

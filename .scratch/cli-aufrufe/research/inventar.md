@@ -1,5 +1,7 @@
 # Inventar: Wie Minimap die Agenten-CLIs aufruft (Stand 2026-12-21)
 
+> **Stand vor der Migration.** Dieses Inventar hält fest, wie Minimap die Agenten-CLIs vor `cli-aufrufe/02` aufrief (Branch `feature/agenten-zugriff`, 21. Dezember 2026). Seitdem steht jeder Aufrufweg im Katalog `src/shared/cli-calls/` (ADR 0045); den heutigen Stand zeigen der Katalog und `fixtures/cli-aufrufe/`, nicht diese Datei. Sie bleibt als Beleg dessen, was die Aufzeichnungen übernommen haben.
+
 Erhoben read-only im Branch `feature/agenten-zugriff` (vor dem Entfernen von `--safe-mode`). Pfade relativ zum Repo. „Inf.“ = abgeleitet, kein Kommentar im Code. Klassen: **P** protokollkritisch (Minimap bricht ohne), **Pol** Verhalten/Richtlinie, **Kos** kosmetisch.
 
 Es gibt kein gemeinsames Modul: Jeder Anbieter baut Argumente und Umgebung selbst und startet selbst (`spawn`, `execFile`, `printClaude`, `runClaude`, `claudeTerminal`).

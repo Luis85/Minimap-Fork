@@ -46,6 +46,7 @@ import { coreConnectionIpc } from '@src/main/adapters/electron/core-connection'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
 export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
@@ -238,9 +239,9 @@ export function fakeShell({
 function platformFor(id: PlatformId): HostPlatform {
   return {
     id,
-    findClaude: async () => {
+    locateClaude: async () => {
       started.order.push('claude.prüfen')
-      return { stdout: '/bin/claude', stderr: '', exitCode: 0 }
+      return { file: '/bin/claude' }
     },
     claudeMissing: async () => false,
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
@@ -304,6 +305,13 @@ export function parts(id: PlatformId = 'linux') {
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
+    claudeCalls: cliCallsOn(platform),
+    // Claude sucht die Plattform; Codex und `agy` gibt es hier nicht (cli-aufrufe/07).
+    agentPrograms: {
+      find: async (provider, chosen) => (provider === 'claude' ? platform.locateClaude(chosen) : undefined),
+      version: async () => undefined,
+      identity: async () => undefined
+    },
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
@@ -322,7 +330,7 @@ export function parts(id: PlatformId = 'linux') {
     coreConnection: coreConnectionIpc(channelMain),
     pluginPorts,
     logged: vi.fn(() => ({
-      agentProvider: claudeProvider(platform, fakeCli(), data),
+      agentProvider: claudeProvider(cliCallsOn(platform), fakeCli(), data),
       sessionPreferences: data,
       ...system
     }))

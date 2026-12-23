@@ -246,7 +246,47 @@ Die Journey legt die Erweiterung vor dem Fall in die Nutzerdaten und löscht dan
 3. „Gehe zu › Notizen“ → der Bereich ist gewählt, seine Liste aus dem Bündel steht in der Seitenleiste.
 4. „Einstellungen“, „Erweiterungen“, Notiz-Stapel abhaken → „aus“; ohne Neustart fehlen beide Einträge im Menü, der Bereich im Ribbon und das Statuswort.
 
-## 12. Erweiterung messen
+## 12. Einen Prompttext anpassen
+
+Datei: `prompttext-anpassen.e2e.mjs` (cli-aufrufe/25)
+
+- **Auslöser:** Workflow › Vorlagen, Reiter „Prompt-Texte“: einen Text wählen, ändern, „Speichern“; später „Zurücksetzen“.
+- **Ergebnis:** Im Kopf der Seite steht „Dieser Rechner“. Der gespeicherte Text steht als „geändert“ da, und der nächste Turn, der ihn nimmt, bekommt ihn im stdin der CLI; „Zurücksetzen“ bringt die Vorgabe, auch für den Turn danach.
+- **Grenzen:** IPC (`prompts.override.set` und `prompts.override.reset`), `prompts.json` im Profil über den Hauptprozess, der Turn der Inbox bis zur Eingabe der Ersatz-CLI (`printTurn` in `tests/fakes/platform.ts` antwortet nur mit `INBOX_REPLY` im stdin). Profil, Chats, `.gitignore` und `agents.json` stellt `useInboxTurnState` zurück, den Text die Journey selbst über die App.
+
+Was darunter liegt: Liste, Entwurf, Gründe als Wort, Marken und `block.untrusted` (`tests/unit/renderer/src/components/workflow/PromptTextsTab.test.ts`, `tests/unit/renderer/src/workflow/prompt-texts.node.test.ts`), die Geltung je Reiter (`tests/unit/renderer/src/components/settings/SettingsTemplates.test.ts`), Lesen und Schreiben der Abweichungen (`tests/unit/main/prompts/`).
+
+### Journey: Der gespeicherte Text geht mit dem nächsten Turn an die CLI; „Zurücksetzen“ bringt die Vorgabe
+
+1. Umgebung Nordlicht öffnen, Inbox, Rolle „E2E Prompttext“ freigeben → kein „Rollen prüfen“ mehr.
+2. „Einstellungen“, Workflow › Vorlagen, Reiter „Prompt-Texte“ → im Kopf „Dieser Rechner“.
+3. `inbox.section.role` wählen → das Feld zeigt „Rolle:“, Zustand „Vorgabe“.
+4. „Rolle (INBOX_REPLY):“ eintippen, „Speichern“ → Zustand „geändert“.
+5. Inbox, „Neue Unterhaltung“ an „E2E Prompttext“ mit „Bitte bestätigen“ → die Antwort der Ersatz-CLI steht im Chat.
+6. Einstellungen, `inbox.section.role`, „Zurücksetzen“ → das Feld zeigt „Rolle:“, Zustand „Vorgabe“.
+7. Inbox, „Neue Unterhaltung“ mit „Noch einmal bestätigen“ → die Zustellung ist erledigt, ohne Antwort.
+
+## 13. Ein Profil beim Start abbilden
+
+Datei: `profil-beim-start.e2e.mjs` (cli-aufrufe/31, Q16)
+
+- **Auslöser:** Im Teil „Aufruf“ (Anbieter › Aufruf) auf dem Weg „Terminal“ von Claude Code den Modus eines Profils ändern; danach im Dialog „Neue Session“ dieses Profil wählen und starten.
+- **Ergebnis:** Der Dialog bietet die Profile statt der Wörter der CLI; der Start im Terminal nimmt den Modus der Abweichung, nicht die Vorgabe.
+- **Grenzen:** `cli-calls.json` über IPC und Hauptprozess, der Startdienst bis zum Prozess im Terminal (die Ersatz-CLI `fake-claude-bg.cjs` schreibt ihren Aufruf nach `start-args.json`; das Durchreichen des Aufrufs steht in `tests/fakes/platform.ts`). Über Pipes bleibt der Modus fest (Q28); der Start ohne erste Nachricht scheitert dort am Vertrauen und geht ins Terminal.
+
+Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `agents.json` wieder her und löscht `start-args.json`. Was darunter liegt: Profile, Namen, Warnung und Bestätigung im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.test.ts`, `NewSessionDialog.full.test.ts`), Abbildung, Abweichung und alte Wörter (`tests/unit/shared/cli-calls/start-profiles.test.ts`, `tests/unit/main/sessions/new-session-choices.test.ts`), der Hinweis zu `bypassPermissions` nach dem wirksamen Modus (`tests/unit/main/sessions/new-session-profile.test.ts`), `agy -i` (`tests/unit/main/cli-calls/profile-recording.test.ts`; im E2E gibt es keine Ersatz-CLI für `agy`).
+
+### Journey: Die Abweichung eines Profils aus „Aufruf“ steht im Aufruf der gestarteten Session
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Aufruf“ → der Teil „Aufruf“ mit Claude Code.
+2. Weg „Terminal“ → der Block „Profile“ mit „Arbeitsordner freigeben“, Zustand „Vorgabe“.
+3. „Freigabemodus“ von „Arbeitsordner freigeben“ auf „Nicht fragen“ → Zustand „geändert · 1“.
+4. „Sessions“, „Mit Optionen“ → der Dialog „Neue Session“ bietet die Profile, nicht die Wörter der CLI.
+5. Profil „Arbeitsordner freigeben“, „Starten“ → Claude Code fragt im Terminal nach dem Vertrauen.
+6. → der Versuch über Pipes und das Terminal starteten `claude --bg --permission-mode=dontAsk` (Q44).
+7. „j“ → Claude Code hat die Session angelegt (agents.json).
+
+## 14. Erweiterung messen
 
 `erweiterung-messen.e2e.mjs` · Die Messung aus dem Haupt-Teil einer Nutzer-Erweiterung erreicht den Monitor über die echte Host-Verbindung.
 

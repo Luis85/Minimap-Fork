@@ -32,19 +32,20 @@ import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
-import { ollamaOn } from '../adapters/ollama'
-import { mcpClients } from '../adapters/mcp-client'
-import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
-import type { Disposable } from '../ports/disposable'
+import { foreignServers } from '../local-agent'
+import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
 import type { AppFiles } from '../host'
-import type { SessionId } from '../../shared/brands'
-import type { LocalToolSources, ToolRun } from '../ports/local-tools'
+import { claudeAgentCli } from '../adapters/platform/agent-cli'
+import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
+import { readBranchAndBase } from '../sessions'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
-import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
+import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
+import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
@@ -100,6 +101,7 @@ import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
 import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
+import type { LocateProgram } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -114,9 +116,10 @@ import type { SavedGuestState } from '../../shared/interactions/guest-checkpoint
 import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import { ollamaMcpServers, ollamaSettings } from '../settings'
+import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
+import { programFile, promptsOf } from './call-host-parts'
 import { agentApiHostParts, nativeClaudeOn } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -131,21 +134,25 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
-  const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
   // Ein Wächter je Wurzel: Den Adapter bekommt nur der Verteiler, alle anderen ihn (architecture/137).
   const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
+  // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
+  const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
+  const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
   return {
     platform,
+    claudeCalls,
     github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    resolveCodex: executable,
-    ...directTerminalOn(platform, executable),
+    agentPrograms: agentPrograms(platform),
+    ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
+      accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
+        accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -192,9 +199,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform, github),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment, agentApi) =>
-        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
-      claude: nativeClaudeOn(platform, environmentFiles)
+      codex: (appFiles, owners, environment, agentApi, locate, stored) =>
+        codexProvider(
+          { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
+          programFile(locate, 'codex'),
+          owners,
+          environment,
+          agentApi,
+          stored
+        ),
+      claude: nativeClaudeOn(platform, environmentFiles, branches)
     },
     workflowHttp,
     workflowPorts: {
@@ -225,21 +239,33 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     interactionsTool: interactionsToolOn(platform.id, mainEntry),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
       const data = claudeData(platform, log, watcher)
+      // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
+      const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = withAgentEnvironment(platform, environment)
-      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, watcher, { environment })
+      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
+      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
+      const findBinary = programFile(locate, 'antigravity')
+      const gemini = geminiProvider(platform, watcher, {
+        environment,
+        promptText,
+        launch: (cli) => createCliCalls(cli, undefined, branches),
+        findBinary,
+        stored,
+        branches
+      })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign, filled)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
         localServers: localAgentEnd(ollama, foreign),
+        // Die Werkzeugergebnisse an Claude (cli-aufrufe/42); die nativen Sessions entstehen erst danach.
+        promptText: filled,
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -249,64 +275,23 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/**
- * Das Ende der Schleife von Ollama mit der App: erst die Gespräche (ein Lauf endet, sein Werkzeug läuft zu Ende), dann
- * die MCP-Server, die ihre Werkzeuge noch brauchten (ollama-integration/11).
- */
-export function localAgentEnd(
-  ollama: { dispose(): Promise<void> },
-  foreign: Pick<ForeignServers, 'dispose'>
-): Disposable {
-  return { dispose: () => void ollama.dispose().then(async () => foreign.dispose()) }
-}
-
-/**
- * Der MCP-Client der eigenen Server (ollama-integration/11): Unter macOS und Linux bekommen sie je Start den PATH der
- * Login-Shell, denn eine aus dem Finder gestartete App kennt nur den des Systems. Unter Windows stimmt der des Prozesses.
- */
-export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables'>) {
-  if (platform.id === 'win32') return mcpClients({})
-  return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
-}
-
-/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
-export function ollamaParts(
-  system: PlatformId,
-  appFiles: { file(...parts: string[]): string } | undefined,
-  settings: Parameters<typeof ollamaSettings>[0] | undefined,
-  localTools: (() => LocalToolSources) | undefined,
-  foreign: ForeignServers
-) {
-  const stored = settings && ollamaSettings(settings)
-  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools, foreign), contextLength: stored?.contextLength }
-  return ollamaOn(system, stored?.port, chat)
-}
-
-/**
- * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06),
- * Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28), und zuletzt die
- * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
- */
-function ollamaChatParts(
-  appFiles: { file(...parts: string[]): string },
-  localTools: (() => LocalToolSources) | undefined,
-  foreign: ForeignServers
-) {
-  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
-  const tools = async (run: ToolRun) =>
-    createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
-  const ended = (sessionId: SessionId) => void foreign.end(sessionId)
-  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
-}
-
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
 export function directTerminalOn(
   platform: HostPlatform,
-  executable: NonNullable<AppParts['resolveCodex']>,
   arch: string = process.arch
 ): Pick<AppParts, 'directTerminal'> {
   if (platform.id !== 'win32' || arch !== 'x64') return {}
-  return { directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env) }
+  return {
+    directTerminal: (settings, locate, stored) =>
+      codexTerminal(
+        settings,
+        terminalProgram(locate),
+        () => platform.shellTerminal().env,
+        stored,
+        (cwd) => readBranchAndBase(gitCliOn(platform), cwd),
+        platform.id
+      )
+  }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */

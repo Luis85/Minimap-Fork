@@ -13,6 +13,9 @@ import {
   type WorkflowConfig,
   type WorkflowEpic
 } from './model'
+import { requiredVariables } from '../template-variables/registry'
+import { substitute } from '../template-variables/substitute'
+import type { TemplateUseId } from '../template-variables/types'
 import { relativePath } from './paths'
 import { featureIdList } from './priority'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts } from './prompt'
@@ -375,17 +378,14 @@ export function defaultTemplates(language: Language): Record<TemplateKey, string
 }
 
 /**
- * Platzhalter, ohne die eine Vorlage ihren Zweck verliert, je in beiden
- * Sprachen. Fehlt `{{auftrag}}`, bekommt eine Session keinen Auftrag nach
- * Phase und Typ, also auch nicht „Triagiere, setze nicht um“.
+ * Wo die drei Vorlagen gelten. Ihre Pflichtplatzhalter stehen im Verzeichnis
+ * der Variablen (`required` in `uses`). Fehlt `{{auftrag}}`, bekommt eine
+ * Session keinen Auftrag nach Phase und Typ, also auch nicht „Triagiere, setze nicht um“.
  */
-const requiredPlaceholders: Record<TemplateKey, readonly { de: string; en: string }[]> = {
-  prompt: [
-    { de: 'datei', en: 'file' },
-    { de: 'auftrag', en: 'task' }
-  ],
-  featurePrompt: [{ de: 'ordner', en: 'folder' }],
-  boardPrompt: [{ de: 'ordner', en: 'folder' }]
+const templateUses: Record<TemplateKey, TemplateUseId> = {
+  prompt: 'ticket-session',
+  featurePrompt: 'feature-session',
+  boardPrompt: 'board-session'
 }
 
 /**
@@ -393,7 +393,8 @@ const requiredPlaceholders: Record<TemplateKey, readonly { de: string; en: strin
  * `language`. Einer gilt als vorhanden, wenn er in einer der Sprachen steht.
  */
 export function missingPlaceholders(key: TemplateKey, template: string, language: Language): string[] {
-  return requiredPlaceholders[key]
-    .filter((names) => !template.includes(`{{${names.de}}}`) && !template.includes(`{{${names.en}}}`))
-    .map((names) => `{{${names[language]}}}`)
+  const used = new Set(substitute(template, templateUses[key], {}).used)
+  return requiredVariables(templateUses[key])
+    .filter((variable) => !used.has(variable.id))
+    .map((variable) => `{{${variable.names[language]}}}`)
 }

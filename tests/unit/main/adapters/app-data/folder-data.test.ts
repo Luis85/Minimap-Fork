@@ -193,41 +193,46 @@ function traces(folder: string): string[] {
 }
 
 describe('Daten zu verschwindenden Ordnern', () => {
-  it('entfernt jede Spur der Sandbox und ihrer Worktrees und lässt die Daten anderer Ordner', async () => {
-    const all = stores()
-    const sandbox = absolutePath(join(temp, 'Boxen', 'sandbox-abc234'))
-    const worktrees = absolutePath(`${sandbox}.worktrees`)
-    const worktree = absolutePath(join(worktrees, 'Ast'))
-    // Der eine teilt nur den Anfang des Namens, der andere ist ein gewöhnlicher Ordner.
-    await fill(all, absolutePath(`${sandbox}5`), 'zwilling')
-    await fill(all, absolutePath(join(temp, 'projekt')), 'nachbar')
-    const before = await profileContent()
-    await fill(all, sandbox, 'box')
-    await fill(all, worktree, 'ast')
-    all.profile.extensions.saveDevelopment({ folder: absolutePath(join(sandbox, 'erweiterung')) })
-    all.profile.workflows.workspaces.change((current) => ({
-      slots: { ...current?.slots, frei: { path: worktree, branch: 'ast' } }
-    }))
+  // Füllt vier Profile mit echten Dateien; auf einem ausgelasteten Windows dauert das bis 15 s.
+  it(
+    'entfernt jede Spur der Sandbox und ihrer Worktrees und lässt die Daten anderer Ordner',
+    { timeout: 60_000 },
+    async () => {
+      const all = stores()
+      const sandbox = absolutePath(join(temp, 'Boxen', 'sandbox-abc234'))
+      const worktrees = absolutePath(`${sandbox}.worktrees`)
+      const worktree = absolutePath(join(worktrees, 'Ast'))
+      // Der eine teilt nur den Anfang des Namens, der andere ist ein gewöhnlicher Ordner.
+      await fill(all, absolutePath(`${sandbox}5`), 'zwilling')
+      await fill(all, absolutePath(join(temp, 'projekt')), 'nachbar')
+      const before = await profileContent()
+      await fill(all, sandbox, 'box')
+      await fill(all, worktree, 'ast')
+      all.profile.extensions.saveDevelopment({ folder: absolutePath(join(sandbox, 'erweiterung')) })
+      all.profile.workflows.workspaces.change((current) => ({
+        slots: { ...current?.slots, frei: { path: worktree, branch: 'ast' } }
+      }))
 
-    const forget = await all.folders.plan([sandbox, worktrees])
-    // Berechnen allein ändert nichts, und das Entfernen braucht die Ordner nicht mehr.
-    expect(JSON.stringify(await profileContent())).toContain('inbox-box')
-    await rm(join(temp, 'Boxen', 'sandbox-abc234'), { recursive: true })
-    await rm(worktrees, { recursive: true })
-    expect(await forget()).toEqual({ failed: [] })
-    expect(all.log.error).not.toHaveBeenCalled()
+      const forget = await all.folders.plan([sandbox, worktrees])
+      // Berechnen allein ändert nichts, und das Entfernen braucht die Ordner nicht mehr.
+      expect(JSON.stringify(await profileContent())).toContain('inbox-box')
+      await rm(join(temp, 'Boxen', 'sandbox-abc234'), { recursive: true })
+      await rm(worktrees, { recursive: true })
+      expect(await forget()).toEqual({ failed: [] })
+      expect(all.log.error).not.toHaveBeenCalled()
 
-    const after = await profileContent()
-    const text = JSON.stringify(after)
-    // Der Zwilling beginnt mit demselben Text; ohne ihn darf der Pfad nirgends mehr stehen.
-    const own = text.replaceAll(/sandbox-abc2345/gi, 'zwilling')
-    for (const trace of [...traces(sandbox), ...traces(worktrees), ...traces(worktree)])
-      expect(own).not.toContain(trace)
-    const { 'workflow-workspaces.json': slots, 'extension-development.json': development, ...rest } = after
-    expect(slots).toEqual({ version: 1, slots: { frei: null } })
-    expect(development).toEqual({ version: 1 })
-    expect(rest).toEqual(before)
-  })
+      const after = await profileContent()
+      const text = JSON.stringify(after)
+      // Der Zwilling beginnt mit demselben Text; ohne ihn darf der Pfad nirgends mehr stehen.
+      const own = text.replaceAll(/sandbox-abc2345/gi, 'zwilling')
+      for (const trace of [...traces(sandbox), ...traces(worktrees), ...traces(worktree)])
+        expect(own).not.toContain(trace)
+      const { 'workflow-workspaces.json': slots, 'extension-development.json': development, ...rest } = after
+      expect(slots).toEqual({ version: 1, slots: { frei: null } })
+      expect(development).toEqual({ version: 1 })
+      expect(rest).toEqual(before)
+    }
+  )
 
   it('hat für jede Datei mit einer Regel einen Fall oben, damit keine Regel ins Leere zeigt', async () => {
     const all = stores()

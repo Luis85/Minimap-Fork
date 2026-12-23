@@ -49,7 +49,7 @@ Minimap beendet nur, was es in diesem Lauf der App nachweislich selbst gestartet
 - jede Session, deren Ordner die Liste nicht nennt, auch wenn sie woanders arbeitet,
 - den Fall, dass sich die Liste eines Anbieters nicht lesen lässt: Zeitüberschreitung, Fehler, unlesbare Einträge, eine zu alte Fassung.
 
-Fehlt Claude Code sicher, zählt es als Anbieter ohne Sessions; sonst könnte niemand löschen, der nur Codex benutzt. Sicher heißt: Unter Windows liegt in keinem Ordner aus dem PATH und nicht in `~/.local/bin` etwas mit dem Namen `claude`; unter macOS und Linux sagt die Login-Shell ausdrücklich, dass sie `claude` nicht kennt. Ist etwas da, das nicht startet, oder scheitert die Suche, bleibt die Sandbox. Gemini nennt ohne sein Programm keine Sessions.
+Fehlt Claude Code sicher, zählt es als Anbieter ohne Sessions; sonst könnte niemand löschen, der nur Codex benutzt. Sicher heißt: Unter Windows liegt in keinem Ordner aus dem PATH und nicht in `~/.local/bin` etwas mit dem Namen `claude`; unter macOS und Linux sagt die Login-Shell ausdrücklich, dass sie `claude` nicht kennt. Ist etwas da, das nicht startet, oder scheitert die Suche, bleibt die Sandbox. Dasselbe gilt, wenn der Nutzer für Claude Code ein eigenes Programm gewählt hat: Es kann überall liegen. Gemini nennt ohne sein Programm keine Sessions.
 
 Behält Minimap die Sandbox gerade ([Ablauf](sandbox-behalten.md)), löscht es sie nicht (`busy`) und merkt sich das nicht in der Markierung.
 

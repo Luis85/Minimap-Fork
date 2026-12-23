@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { PromptTextOf } from '../../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { ideation, type IdeaFailure, type IdeaRequest } from '../../../../shared/contract/ideation'
 import { messages } from '../../../../shared/i18n/current'
@@ -25,6 +26,8 @@ interface Parts extends ModelSources {
   scopeOf: ScopeOf
   files: EnvironmentFiles
   dialog: Pick<DialogHost, 'message'>
+  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
+  promptText: PromptTextOf
   /** Die laufenden Züge über alle Fenster (`./turns.ts`); ohne zählt niemand mit. */
   turns?: Pick<Turns, 'track'>
 }

@@ -7,6 +7,7 @@ import type { SetupStatus, SetupResult } from '../../../shared/setup/model'
 import type { AppFiles } from '../../host'
 import type { Settings } from '../../settings'
 import type { Logger } from '../../ports/logger'
+import type { Prompts } from '../../prompts'
 import { setupContext, planSetup, runSetup, setupState, type SetupContext } from '../../setup'
 import { standardSkillFolders } from '../../workflows'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -31,6 +32,8 @@ export interface SetupParts {
   appFiles: Pick<AppFiles, 'file' | 'info'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   log: Pick<Logger, 'error'>
+  /** Die Prompttexte mit Abweichungen, für Bausteine der Setup-Vorlagen (cli-aufrufe/23); fehlt: die Vorgaben. */
+  prompts?: Pick<Prompts, 'filled'> | undefined
   /** Die Warteschlange der Schreibvorgänge je Projekt, geteilt mit `routeWorkflows`. */
   skillWrites: Serially
 }
@@ -46,11 +49,11 @@ function addFolder({ settings }: Pick<SetupParts, 'settings'>, key: FolderKey, e
  * Den Skill `minimap-tickets` nur mit Haken (setup-onboarding/07).
  */
 const context = (
-  { files, appFiles, skillWrites }: SetupParts,
+  { files, appFiles, skillWrites, prompts }: SetupParts,
   language?: Language,
   ticketsSkill = false
 ): SetupContext => ({
-  ...setupContext(files, appFiles, language),
+  ...setupContext(files, appFiles, prompts, language),
   ticketsSkill,
   standardSkills: standardSkillFolders(files, skillWrites)
 })

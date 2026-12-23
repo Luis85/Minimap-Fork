@@ -126,6 +126,8 @@ export const FOLDER_TEXTS: Record<keyof typeof APP_FILES, Count | NotCounted> = 
   settings: 'no-folder',
   prices: 'no-folder',
   machineLabel: 'no-folder',
+  cliCalls: 'no-folder',
+  prompts: 'no-folder',
   inboxTemplates: 'no-folder',
   startedFrom: 'no-folder',
   automaticSessions: 'no-folder',

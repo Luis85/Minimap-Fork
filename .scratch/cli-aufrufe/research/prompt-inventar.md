@@ -1,5 +1,7 @@
 # Inventar: Wie Minimap Prompts und Eingaben für Modelle baut (Stand 2026-12-21)
 
+> **Stand vor der Migration.** Dieses Inventar hält fest, wie Minimap Prompts vor `cli-aufrufe/14` baute (Branch `feature/agenten-zugriff`, 21. Dezember 2026). Seitdem steht jeder Wortlaut im Katalog der Prompttexte `src/shared/prompts/` (ADR 0046) und ist unter `fixtures/prompts/` aufgezeichnet; die Aufzeichnungen und `docs/breaking-changes.md` nennen, was sich geändert hat. Die Datei bleibt Beleg des alten Stands.
+
 Erhoben read-only im Branch `feature/agenten-zugriff`. Es gibt kein gemeinsames Modul; Prompts entstehen an rund 18 Stellen. Kein `--system-prompt`/`--append-system-prompt` wird gesendet. Die einzigen Prompt-Dateien sind die Setup-Vorlagen `src/shared/setup/content/{de,en}/*.md`. „Inf.“ = abgeleitet.
 
 ## Übersicht
@@ -25,6 +27,7 @@ Erhoben read-only im Branch `feature/agenten-zugriff`. Es gibt kein gemeinsames 
 | Dokument-Prüfprompt (`renderer/src/preview/review-prompt.ts:127-206`) | jeder (Chat oder Terminal) | Anfrage + eingezäunter Kontext | UI-Katalog `reviewPrompt` | Zaunbreite, Steuerzeichen beim Übergeben | nein | `review-prompt.node.test.ts` |
 | Rat / Mail (`main/sessions/mail-journal.ts:65`) | native | Rolle, Frage, JSON-Antworten | Katalog `nativeMail.summaryPrompt` + inline | Antwort ≤ 16 000, je 3 600 | Rolle je Ziel | nicht gefunden |
 | PTY-Übergabe (`app/workflow-session-delivery.ts:25`, `workflow-prompt.ts:65`) | PTY | Nutzertext, Präfix `Skill <name>` | inline | Steuerzeichen, `!`/`/` am Anfang abgelehnt, Bracketed Paste | Text der Prompt-Knoten | `app/workflow-prompt.test.ts` |
+| Werkzeugergebnisse (`adapters/ollama/run.ts:60-66`, `shared/local-agent/tools.ts:126-156`, `main/local-agent/{text,read-tools,write-tools}.ts`, `claude-native/decisions.ts:183`; nachgetragen in cli-aufrufe/42) | Ollama, Claude | Sätze als Nachricht `tool`, Ablehnung im `control_response` | Englisch inline | – | nein | `ollama/loop.test.ts`, `local-agent/*.test.ts`, `decisions.test.ts` |
 
 ## Doppeltes und Abweichungen
 

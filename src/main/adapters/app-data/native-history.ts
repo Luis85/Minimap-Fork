@@ -1,5 +1,6 @@
 import { lastKnown } from '../../../shared/sessions/native-context-usage'
 import { restoredCompactions } from '../../../shared/sessions/native-compaction'
+import { renameStoredProfiles } from '../../../shared/sessions/native-values'
 import * as v from 'valibot'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import { nativeHistoryEntry, type NativeEntry, type NativeHistory } from '../../ports/native-history'
@@ -36,7 +37,8 @@ function consistent(entries: NativeEntry[]) {
 export function decodeNative(value: unknown): NativeReply<NativeEntry[]> {
   if (value === undefined) return { value: [] }
   if (v.is(newer, value)) return { reason: 'unsupported-version' }
-  const parsed = v.safeParse(file, value)
+  // Die alten Kennungen `edit` und `bypass` lesen sich als `workspace` und `full` (cli-aufrufe/28).
+  const parsed = v.safeParse(file, renameStoredProfiles(value))
   if (!parsed.success || !consistent(parsed.output.entries)) return { reason: 'corrupt' }
   // Nach dem Neustart ist keine gespeicherte Messung mehr aktuell.
   for (const item of parsed.output.entries) {

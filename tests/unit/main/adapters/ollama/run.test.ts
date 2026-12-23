@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { runLoop, type RunBody } from '@src/main/adapters/ollama/run'
 import type { OllamaApi, OllamaChatPart } from '@src/main/ports/ollama-api'
 import type { AbsolutePath } from '@src/shared/brands'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 
 function setup(parts: OllamaChatPart[], reply: Awaited<ReturnType<OllamaApi['chat']>>) {
   const events: RunBody[] = []
@@ -21,6 +22,7 @@ function setup(parts: OllamaChatPart[], reply: Awaited<ReturnType<OllamaApi['cha
       model: { name: 'qwen3:1.7b', size: 1, tools: false, thinking: true, contextLength: 40960 },
       think: true,
       contextLength: 4096,
+      text: catalogueTexts('en'),
       system: 'System',
       cwd: '/repo' as AbsolutePath,
       context: { model: 'qwen3:1.7b', messages: [] },

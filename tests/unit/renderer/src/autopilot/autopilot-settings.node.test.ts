@@ -14,7 +14,7 @@ import {
   draftWaiting,
   isDraftDirty,
   isEpicPicked,
-  permissionChoice,
+  profileChoice,
   pickEpic,
   pickFeature,
   pickGroups,
@@ -25,7 +25,7 @@ import {
   triggerChoices,
   withEffort,
   withModel,
-  withPermissionMode,
+  withProfile,
   withTemplate
 } from '@src/renderer/src/autopilot/autopilot-settings'
 import type { Ticket } from '@src/shared/workflow/model'
@@ -192,20 +192,23 @@ describe('Vorlagen und Berechtigungsmodus', () => {
     expect(withTemplate(other, 'auto-ticket', 'auto-ticket', 'auto-ticket').templates).toEqual({})
   })
 
-  it('Standard zuerst; „Alles erlauben“ fehlt, „Automatisch“ steht nur einmal da', () => {
+  it('Standard zuerst; die Profile seines Wegs ohne full (Q15, cli-aufrufe Q45)', () => {
     const choices = sessionChoices()
     expect(choices.models[0]).toEqual({ value: '', label: 'Standard' })
     expect(choices.efforts[0]).toEqual({ value: '', label: 'Standard' })
-    expect(choices.permissionModes.map(({ value }) => value)).not.toContain('bypassPermissions')
-    expect(choices.permissionModes.filter(({ label }) => label === 'Automatisch')).toHaveLength(1)
+    expect(choices.profiles).toEqual([
+      { value: 'read-only', label: 'Nur lesen' },
+      { value: 'approval', label: 'Mit Freigabe' },
+      { value: 'workspace', label: 'Arbeitsordner freigeben' }
+    ])
   })
 
-  it('ohne Wert gilt „Automatisch“; „Automatisch“ wird nicht gespeichert (Q15)', () => {
+  it('ohne Wert gilt workspace; die Vorgabe wird nicht gespeichert, full nie (cli-aufrufe Q45)', () => {
     const draft = draftOf(DEFAULT_AUTOPILOT)
-    expect(permissionChoice(draft)).toBe('auto')
-    expect(withPermissionMode(draft, 'plan').permissionMode).toBe('plan')
-    expect(withPermissionMode({ ...draft, permissionMode: 'plan' }, 'auto')).not.toHaveProperty('permissionMode')
-    expect(withPermissionMode(draft, 'bypassPermissions')).toBe(draft)
+    expect(profileChoice(draft)).toBe('workspace')
+    expect(withProfile(draft, 'read-only').profile).toBe('read-only')
+    expect(withProfile({ ...draft, profile: 'read-only' }, 'workspace')).not.toHaveProperty('profile')
+    expect(withProfile(draft, 'full')).toBe(draft)
   })
 
   it('Modell und Aufwand: „Standard“ steht ohne Eintrag (Q16)', () => {

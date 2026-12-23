@@ -26,6 +26,10 @@ import { withWorkflowActors } from './workflow-actors'
 type DirectRoutes = Pick<
   RouteDependencies,
   | 'platform'
+  | 'claudeCalls'
+  | 'callOverrides'
+  | 'programs'
+  | 'prompts'
   | 'cli'
   | 'directTerminalFor'
   | 'claudeStatus'
@@ -116,6 +120,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
     ),
     imageNetwork: parts.imageNetwork,
+    gitCli: parts.gitCli,
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
     sessions: wiring.actions,
     ...nativeTools(parts),

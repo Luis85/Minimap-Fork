@@ -87,7 +87,11 @@ export const APP_FILES = {
   /** Die Grants der Werkzeuge „extensions“: welche Erweiterung welcher Umgebung eine Session baut (erweiterungen/17). */
   extensionTools: 'extension-tools.json',
   /** Entwicklermodus und Entwicklungsordner der Erweiterungen (erweiterungen/13, Q25, Q36). */
-  extensionDevelopment: 'extension-development.json'
+  extensionDevelopment: 'extension-development.json',
+  /** Abweichungen der Prompttexte je Text und Sprache (cli-aufrufe/15, ADR 0046). */
+  prompts: 'prompts.json',
+  /** Gewählte Programme je Anbieter (cli-aufrufe/07), später die Abweichungen der Aufrufe (cli-aufrufe/08, ADR 0045). */
+  cliCalls: 'cli-calls.json'
 } as const
 
 // Verschiedene Koordinatoren dürfen die Freigaben anderer Inboxen auch beim gleichzeitigen Schreiben nicht ersetzen.

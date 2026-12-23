@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
+import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
 import { inboxHost } from '@src/main/adapters/app-data/inbox-host'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { fakeAppTray } from '@tests/fakes/app-tray'
@@ -228,6 +229,18 @@ describe('compose', () => {
     expect(spy.info).not.toHaveBeenCalled()
     expect(host.logged).not.toHaveBeenCalled()
     expect(registered()).toEqual({ ipc: 0, events: [], permissions: 0, schemes: [], menus: 0 })
+  })
+
+  it('gibt den Turns die Prompttexte in der Sprache der App, erst beim Turn gefragt (cli-aufrufe/17)', () => {
+    const { shell } = fakeShell()
+    const host = { ...parts(), fixedLanguage: () => 'de' as const }
+    const composed = compose(host, shell)
+    try {
+      const prompts = host.logged.mock.calls[0]?.at(5) as (() => { text(id: 'turn.decision'): string }) | undefined
+      expect(prompts?.().text('turn.decision')).toBe(PROMPT_CATALOGUE.texts.de['turn.decision'])
+    } finally {
+      composed.dispose()
+    }
   })
 
   it('hält die Rahmen jeder Seite bei einem gültigen Ticket der HTML-Vorschau (html-vorschau 4.3)', async () => {

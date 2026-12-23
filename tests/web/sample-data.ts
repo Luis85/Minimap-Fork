@@ -1,4 +1,6 @@
 import { sampleProviders } from './sample-providers'
+import { PROMPT_CATALOGUE } from '../../src/shared/prompts/catalogue'
+import { promptTextViews } from '../../src/shared/prompts/prompt-file'
 import { samplePlugins } from './plugin-samples'
 import { reviewVersion } from '../../src/renderer/src/preview/review-anchor'
 import { toLf } from '../../src/shared/text-shape'
@@ -296,6 +298,8 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
+  // Die Prompttexte ohne Abweichungen, für den Dokument-Prüfprompt (cli-aufrufe/22).
+  fake.answer(contract.prompts.texts, () => ({ language, texts: promptTextViews(PROMPT_CATALOGUE, {}) }))
   const { answer, emit } = fake
   const {
     app,

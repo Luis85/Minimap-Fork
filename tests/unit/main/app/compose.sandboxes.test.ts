@@ -43,7 +43,8 @@ async function withSandbox(files: number, { alone = true } = {}) {
   return { ...target, own, git, composed, path: join(root, name!) }
 }
 
-describe('Beenden mit Sandbox-Projekten im Zusammenbau', () => {
+// Länger als die Fristen von `waitFor` darin zusammen.
+describe('Beenden mit Sandbox-Projekten im Zusammenbau', { timeout: 20_000 }, () => {
   it('ohne Fenster hält keine Frage an; Unverändertes geht nach dem Trennen der Terminals und vor dem Rest', async () => {
     const { emit, spy, path } = await withSandbox(0)
     const asked = vi.fn()

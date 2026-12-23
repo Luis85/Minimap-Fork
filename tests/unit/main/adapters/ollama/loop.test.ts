@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { parse } from 'valibot'
+import { nativeStart } from '@src/shared/sessions/native-provider'
 import { STEP_LIMIT, windowFull } from '@src/main/adapters/ollama/run'
 import { chatLines } from '@tests/fakes/ollama-server'
 import {
@@ -125,6 +127,19 @@ describe('Die Schleife von Ollama', () => {
     const kinds = record.kinds()
     expect(kinds.lastIndexOf('reasoning')).toBeLessThan(kinds.indexOf('text-delta'))
     expect(kinds).not.toContain('thinking-delta')
+  })
+
+  it.each([
+    ['ein Skill', { kind: 'skill', id: 'pruefen' }, 'unsupported'],
+    ['ein angehängtes Bild', { kind: 'attachment', name: 'bild.PNG' }, 'unsupported'],
+    ['der Blick des Fensters', { kind: 'glance' }, 'unsupported'],
+    ['eine Datei ohne Inhalt', { kind: 'file', entry: 'README.md' }, 'invalid-input']
+  ] as const)('lehnt %s vor dem Senden ab (cli-aufrufe/21)', async (_, reference, reason) => {
+    const { fake, cwd, made, record, sessionId } = await opened()
+    const input = parse(nativeStart, { ...startInput(sessionId, cwd, 'Sieh dir das an'), references: [reference] })
+    expect(await made.native.start(input)).toEqual({ reason })
+    expect(chatBodies(fake.requests)).toEqual([])
+    expect(record.events).toEqual([])
   })
 
   it('bietet im Profil „nur lesen“ nur die lesenden Werkzeuge an', async () => {

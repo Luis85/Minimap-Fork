@@ -5,6 +5,7 @@ import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { InstanceLock } from '../ports/instance-lock'
 import type { RecentEnvironments } from '../ports/recents'
+import type { Prompts } from '../prompts'
 import type { ProviderPolicy } from '../providers'
 import {
   createSandboxChanges,
@@ -20,6 +21,8 @@ import { sandboxEndings, unsavedTexts, type RunningWork } from './sandbox-deleti
 interface Host {
   appFiles: AppFiles
   policy: Pick<ProviderPolicy, 'setup'>
+  /** Die Prompttexte des Nutzers, wie bei „Projekt einrichten …“. */
+  prompts: Pick<Prompts, 'filled'>
   log: Logger
   dialog: Pick<DialogHost, 'chooseFolder'>
   recents: Pick<RecentEnvironments, 'remember'>
@@ -31,7 +34,7 @@ interface Host {
 
 export function sandboxParts(
   { platform, files, sandbox }: Pick<AppParts, 'platform' | 'files' | 'sandbox'>,
-  { appFiles, policy, log, dialog, recents, lock, changed }: Host,
+  { appFiles, policy, prompts, log, dialog, recents, lock, changed }: Host,
   running: () => RunningWork
 ) {
   const place = sandboxPlace(
@@ -44,7 +47,7 @@ export function sandboxParts(
     ...sandbox,
     files,
     place,
-    setup: () => setupContext(files, appFiles),
+    setup: () => setupContext(files, appFiles, prompts),
     setupAllowed: policy.setup,
     creating: (id) => orphans.creating(id),
     log

@@ -17,23 +17,24 @@ import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
 import { assembleGit } from '../ipc/plugins/git-assembly'
 import { createReviewBoard } from './wire-reviews'
-import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit } from '../quit'
 import { composeContributions } from './contribution-parts'
-import { createSettings } from '../settings'
+import { settingsParts } from './prompt-parts'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
-import { sandbox as sandboxContract } from '../../shared/contract/sandbox'
 import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
+import { withStoredOverrides } from '../cli-calls'
+import { callSettings } from './call-settings'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import type { LocateProgram } from '../ports/agent-cli'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
-import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
 import { ownQuitDrain } from './quit-drain'
 import { appQuitFlow } from './quit-parts'
@@ -52,9 +53,7 @@ import { createGuests } from './guest-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
-import { sandboxParts } from './sandbox-parts'
-import { sandboxQuitParts } from './sandbox-quit-parts'
-import { sandboxRemovalParts } from './sandbox-removal-parts'
+import { composeSandboxes } from './sandbox-wiring'
 import { schemeParts } from './scheme-parts'
 import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
@@ -91,12 +90,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const { localTools, offers } = localToolsOf(() => hosted.inProcess)
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
+  // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
+  const promptsLater = () => prompts
+  // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit dem Profil; erst ein Start fragt sie.
+  const locate: LocateProgram = (provider) => programs.locate(provider)
+  // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
+  const stored: StoredOverrides = (path) => callOverrides.of(path)
+  const environment = mcpEndpoint.environment
+  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, locate, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
+  const { programs, callOverrides } = callSettings(profile.calls, parts.agentPrograms, { log, stored }, () => settings)
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -125,11 +132,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         endpoint: {
           ...endpointParts,
           serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-        }
+        },
+        programs,
+        overrides: callOverrides
       },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
+  const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -173,14 +183,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     capabilities,
     log
   })
-  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
-  const settings = createSettings({
-    store: profile.settings,
-    broadcast: (entry, value) => broadcast(entry, value),
-    log
-  })
+  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt. Die Prompttexte
+  // (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
+  const { settings, language, prompts } = settingsParts({ profile, log, shell, parts }, () => broadcast)
   own({ name: 'settings', shutdown: settings.shutdown })
-  const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: WindowConnection, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
@@ -211,23 +217,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => git.worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
-  const sandboxes = sandboxParts(
-    parts,
-    {
-      ...{ appFiles, policy, log, dialog, recents: profile.recents.environments },
-      // Bis zum Ende der App gehalten: Der Abbau gibt sie nach den Schritten des Beendens frei (sandbox-projekt/06).
-      lock: own(parts.sandbox.lock(appFiles.file('sandboxes.lock'))),
-      changed: () => {
-        broadcast(sandboxContract.orphansChanged, sandboxes.orphans.list())
-        windows.updateStartWindow(opener.recentEnvironments())
-      }
-    },
-    () => ({
-      ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
-      costBook: costs.book,
-      stop: actions.stop
-    })
-  )
   // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
   // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
@@ -246,23 +235,22 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     }
   )
   parts.exposeClientTokens?.(agentApi.clientTokens)
-  const opener = createEnvironmentOpener({
-    recents: profile.recents.environments,
-    dialog,
-    registry,
-    windows: { show: windows.showEnvironmentWindow, showRecent: windows.updateStartWindow },
-    mayCloseShells,
-    sandboxOf: sandboxes.markerOf,
-    beforeOpen: sandboxes.orphans.claim
-  })
-  const sandboxesAtQuit = sandboxQuitParts({
-    ...{ sandboxes, platform, windows, opener, dialog, broadcast },
-    restarting: () => hosted.restarting()
-  })
-  const sandboxRemoval = sandboxRemovalParts({
-    ...{ sandboxes, windows, opener, leave, dialog, scopeOf, broadcast, log },
-    quitting: () => quitting.isQuitting()
-  })
+  // Die Sandbox-Projekte (ADR 0048) und das Öffnen von Ordnern: Jedes fragt das andere.
+  const { sandboxes, opener } = composeSandboxes(
+    parts,
+    {
+      ...{ appFiles, policy, prompts, log, dialog, windows, leave, scopeOf, broadcast, mayCloseShells, own },
+      recents: profile.recents.environments,
+      restarting: () => hosted.restarting(),
+      quitting: () => quitting.isQuitting()
+    },
+    () => ({
+      ...{ terminals, nativeSessions, registry, agentProvider, providers, previousWriter, locks },
+      costBook: costs.book,
+      claudeChosen: () => programs.chosen('claude') !== undefined,
+      stop: actions.stop
+    })
+  )
   const diagnostics = parts.diagnostics(appFiles, log)
   // Vor `ready`; die Berichte bleiben auf dem Rechner (reliability/11).
   if (!headless) diagnostics.startCrashReports()
@@ -314,7 +302,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions))
+  const nativeSessions = own(
+    chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
+  )
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
   const { autopilot } = own(
@@ -339,6 +329,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
         interactionsTool: contributions.interactionSessions,
         nativeFolders: git.nativeFolders,
+        gitCli: parts.gitCli,
+        callOverrides,
+        prompts,
         ...mode,
         changed: tray.refresh
       },
@@ -348,7 +341,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
 
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
-  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast, checked: runtimes.checked })
+  const startupStatus = composeStartupStatus({
+    platform,
+    cli,
+    log,
+    providers,
+    broadcast,
+    locate,
+    checked: runtimes.checked
+  })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   if (headless && local) {
@@ -380,7 +381,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const direct = { platform, cli, directTerminalFor: session.directTerminalFor, claudeStatus, providersStatus, pty }
+    const direct = {
+      platform,
+      claudeCalls,
+      callOverrides,
+      programs,
+      cli,
+      directTerminalFor: session.directTerminalFor,
+      claudeStatus,
+      providersStatus,
+      pty
+    }
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {
@@ -391,8 +402,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       opener,
       costs,
-      sandboxes: { ...sandboxes, ...sandboxesAtQuit.shown, removal: sandboxRemoval },
+      sandboxes: sandboxes.routes,
       language,
+      prompts,
       claudeReady,
       settings
     }
@@ -430,12 +442,12 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten und zuletzt die Sandboxes löschen.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
-  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile, sandboxesAtQuit)
+  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile, sandboxes.atQuit)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitParts = { quit, historyGuard, stop: actions.stop, sessions, terminals, nativeSessions, contributions }
   const quitting = appQuitFlow(
     { on, quit: shell.quit.bind(shell) },
-    { ...quitParts, sandboxes: sandboxesAtQuit, dialog, registry, log, steps: lifecycle.quitSteps }
+    { ...quitParts, sandboxes: sandboxes.atQuit, dialog, registry, log, steps: lifecycle.quitSteps }
   )
 
   // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
@@ -445,7 +457,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   const schemes = { files, previewTickets, images, userExtensions }
   const workflow = { files, board, boardConfig, appFiles, log }
-  const menuParts = { menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system }
+  const menuParts = {
+    menus: parts.menus,
+    platform,
+    claudeCalls,
+    appFiles,
+    settings,
+    opener,
+    broadcast,
+    diagnostics,
+    host: system
+  }
   const menuWindows = { windows, registry, language, claudeReady, events: localEvents, log }
   const readyParts = { lifecycle, own, failure, on, startReport, schemes, language, pty, workflow, menu: parts.menu }
   const afterReady = {

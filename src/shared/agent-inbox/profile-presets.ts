@@ -18,5 +18,5 @@ export type ProfilePreset = keyof typeof profilePresets
 CORE_DEFAULT_AGENTS satisfies readonly ProfilePreset[]
 
 export function presetRights(id: ProfilePreset) {
-  return id === 'implementation' || id === 'documentation' ? 'edit' : 'read-only'
+  return id === 'implementation' || id === 'documentation' ? 'workspace' : 'read-only'
 }

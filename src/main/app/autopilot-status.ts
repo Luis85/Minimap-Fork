@@ -36,7 +36,7 @@ function optionLine(config: AutopilotConfig) {
     config.fetchMinutes && '--fetch ' + config.fetchMinutes + 'm',
     config.model && '--model ' + config.model,
     config.effort && '--effort ' + config.effort,
-    config.permissionMode && '--permission-mode ' + config.permissionMode,
+    config.profile && '--profile ' + config.profile,
     config.cleanupMerged && '--cleanup-merged'
   ]
     .filter((item) => item === 0 || !!item)

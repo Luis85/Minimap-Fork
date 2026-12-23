@@ -203,3 +203,13 @@ it.each(['accept', 'reject', 'revise'] as const)(
     expect(readFileSync(file(), 'utf8')).not.toContain('privat')
   }
 )
+
+it('liest eine gespeicherte Freigabe mit der alten Stufe `edit` als `workspace` (cli-aufrufe/28, Q10)', () => {
+  start()
+  const stored = JSON.parse(readFileSync(file(), 'utf8')) as { runs: { run: Record<string, unknown> }[] }
+  const permission = { key: 'k', right: 'prompt', target: 'new', level: 'edit', nodeIds: ['job'], selected: false }
+  stored.runs[0]!.run['approved'] = { id: 'test', version: '1', file: 'f', permissions: [permission] }
+  writeFileSync(file(), JSON.stringify(stored))
+  const read = value(fresh().get('r'))
+  expect(read.run).toMatchObject({ approved: { permissions: [{ level: 'workspace' }] } })
+})

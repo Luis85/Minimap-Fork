@@ -38,6 +38,7 @@ function setup() {
     unreadable: 0,
     claudeFails: false,
     claudeMissing: false,
+    claudeChosen: false,
     gemini: { ok: true, value: [] } as Awaited<ReturnType<RunningWork['agentProvider']['sessions']['listAgents']>>,
     startedHere: false,
     direct: [] as string[],
@@ -97,7 +98,8 @@ function setup() {
       agents: () => [{ id: 'gemini', sessions: { listAgents: async () => state.gemini } }, { id: 'codex' }]
     },
     previousWriter: async () => state.occupied,
-    locks: { busy: () => state.locked }
+    locks: { busy: () => state.locked },
+    claudeChosen: () => state.claudeChosen
   }
   const terminals = running.terminals
   Object.assign(running.stop, { terminals })
@@ -167,6 +169,12 @@ describe('fremd oder eigen', () => {
     target.state.claudeMissing = true
     expect(await target.use(box, never())).toEqual({ use: 'free' })
     expect(await target.remove(box, never())).toEqual({ deleted: true, remainder: false })
+  })
+
+  it('hält auf, wenn ein gewähltes Claude Code nicht antwortet, auch wenn an den üblichen Orten keines liegt', async () => {
+    const target = setup()
+    Object.assign(target.state, { claudeFails: true, claudeMissing: true, claudeChosen: true })
+    expect(await target.remove(box, never())).toEqual({ reason: 'foreign-writer' })
   })
 
   it('lässt ein fehlendes Claude Code nicht für die Liste eines anderen Anbieters gelten', async () => {

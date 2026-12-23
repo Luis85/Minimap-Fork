@@ -48,13 +48,15 @@ export interface RunningWork {
   providers: Pick<ProviderRegistry, 'agents'>
   previousWriter: ((path: string) => Promise<boolean>) | undefined
   locks: Pick<AutopilotLocks, 'busy'> | undefined
+  /** Ob der Nutzer für Claude Code ein eigenes Programm wählte (cli-aufrufe/07). */
+  claudeChosen(): boolean
 }
 
 /**
  * Jeder Anbieter für sich: Die gemeinsame Liste der App verschweigt, wenn einer ausfällt. Fehlt Claude Code sicher, hat
  * es keine Sessions; jeder andere Fehler seiner Liste bleibt einer. Gemini nennt ohne sein Programm selbst keine.
  */
-function listingsOf({ agentProvider, providers }: RunningWork, claudeMissing: () => Promise<boolean>) {
+function listingsOf({ agentProvider, providers, claudeChosen }: RunningWork, claudeMissing: () => Promise<boolean>) {
   const readable = async (sessions: Pick<AgentSessions, 'listAgents'>) => {
     let unreadable = 0
     const listed = await sessions.listAgents({ includeStopped: false, onUnreadable: (count) => (unreadable += count) })
@@ -64,7 +66,8 @@ function listingsOf({ agentProvider, providers }: RunningWork, claudeMissing: ()
   const claude = async () => {
     const read = await readable(agentProvider.sessions)
     if (!read.failed) return read.agents
-    return (await claudeMissing()) ? [] : undefined
+    // Ein gewähltes Programm kann überall liegen: Dass es an den üblichen Orten fehlt, sagt dann nichts.
+    return !claudeChosen() && (await claudeMissing()) ? [] : undefined
   }
   const others = providers.agents().flatMap(({ sessions }) => sessions ?? [])
   return [claude, ...others.map((sessions) => async () => (await readable(sessions)).agents)]

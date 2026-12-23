@@ -196,6 +196,8 @@ async function startFakeBackground(args: readonly string[], cwd?: string): Promi
   if (args[0] === '--resume' && args[1] === RESUMABLE_SESSION)
     return appendBackground(RESUMABLE_SESSION, 'weiter16', cwd, 300)
 
+  // Der Aufruf über Pipes geht mit, damit ein Test ihn lesen kann (`pipe-start-args.json`, cli-aufrufe/31, Q44).
+  await writeFile(join(fixtureRoot, 'pipe-start-args.json'), JSON.stringify(['--bg', ...args]))
   await pause(2000)
   return {
     stdout: '',
@@ -301,12 +303,9 @@ function recordedAnswer(
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
   id: isWindows ? 'win32' : process.platform === 'linux' ? 'linux' : 'darwin',
-  async findClaude() {
+  async locateClaude(chosen) {
     // Liegt diese Datei im Testprofil, fehlt `claude` (Seite „claude fehlt“).
-    const missing = await claudeMissing()
-    // Wie die echte Suche unter Windows: ohne Meldung, die Seite zeigt dann keine.
-    if (missing) return { stdout: '', stderr: '', exitCode: 1 }
-    return { stdout: '/demo/bin/claude', stderr: '', exitCode: 0 }
+    return (await claudeMissing()) ? undefined : { file: chosen ?? '/demo/bin/claude' }
   },
   claudeMissing,
   async runClaude(args, options) {
@@ -325,16 +324,19 @@ export const platform: HostPlatform = {
     }
     return printTurn(args, stdin, signal, stdout)
   },
-  claudeTerminal([command, attachId]) {
+  claudeTerminal(call) {
+    const [command, attachId] = call
     const node = process.env['MINIMAP_E2E_NODE']
     if (!node) throw new Error('Die Node.js-Laufzeit für das Testterminal fehlt.')
-    // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner.
+    // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner; der Aufruf geht mit, damit ein Test
+    // ihn lesen kann (`start-args.json` neben agents.json, cli-aufrufe/31).
     if (command === '--bg') {
       return {
         file: node,
         args: [
           resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-claude-bg.cjs'),
-          join(fixtureRoot, 'agents.json')
+          join(fixtureRoot, 'agents.json'),
+          ...call
         ],
         env: process.env,
         startMarker: null

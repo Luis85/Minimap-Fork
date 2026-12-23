@@ -30,6 +30,8 @@ export const settingsPage = {
     'environment-file': 'Ordner',
     providers: 'Vorgaben',
     connections: 'Verbindungen und Diagnose',
+    /** Der Aufruf je Anbieter (cli-aufrufe/10). */
+    calls: 'Aufruf',
     /** Der Eintrag Ollama (ollama-integration/09, G23). */
     ollama: providerSettings.ollama,
     'inbox-messages': 'Nachrichten',
@@ -45,6 +47,8 @@ export const settingsPage = {
   },
   /** Die Geltung als Wort (Entscheidungen 2 und 16). */
   folderScope: 'Dieser Ordner',
+  /** Die Geltung des Reiters „Prompt-Texte“: app-weit (cli-aufrufe/25, Q39). */
+  machineScope: 'Dieser Rechner',
   /**
    * Die Zeile der Gruppe „Entscheidungen“ (agent-driven-interactions/10): Sie gehört der Seite, damit der Filterindex
    * ohne den Katalog der Erweiterung auskommt.

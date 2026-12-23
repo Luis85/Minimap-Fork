@@ -102,14 +102,6 @@ export function interactionsMcpConfig(servers: InteractionsMcpServers): string {
   return `${JSON.stringify({ mcpServers: servers }, null, 2)}\n`
 }
 
-/**
- * Die Schalter für einen Lauf mit Interaktionen: genau die Werkzeuge dieses Servers. Den Server selbst bekommt `claude` über
- * stdin (`mcp_set_servers`), denn `--safe-mode` lässt Server aus `--mcp-config` weg (Ticket 05, Claude Code 2.1.353).
- */
-export function interactionsStartArguments(): string[] {
-  return ['--allowedTools', ...INTERACTION_TOOL_NAMES]
-}
-
 /** Die Eingabe je Werkzeug, äußerer Rahmen; Inhalt und Nutzschema prüft danach der Vertrag aus 01. */
 export const interactionInputSchemas = {
   get_capabilities: v.strictObject({ majorVersion: v.optional(counterSchema) }),

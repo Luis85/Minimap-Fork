@@ -3,6 +3,7 @@ import type { Language } from '../../shared/i18n'
 import { processLanguage } from '../../shared/i18n/current'
 import { USER_SETUP_TEMPLATES_FOLDER } from '../../shared/setup/templates'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { Prompts } from '../prompts'
 import { sessionTemplateSeeder } from './session-templates'
 import type { SetupContext } from './setup'
 
@@ -10,10 +11,13 @@ import type { SetupContext } from './setup'
 export const setupContext = (
   files: EnvironmentFiles,
   appFiles: { file(...parts: string[]): AbsolutePath; info(): { version: string } },
+  /** Die Prompttexte mit Abweichungen, für Bausteine der Vorlagen (cli-aufrufe/23); fehlt: die Vorgaben. */
+  prompts?: Pick<Prompts, 'filled'>,
   language: Language = processLanguage()
 ): SetupContext => ({
   userTemplatePath: (name) => appFiles.file(USER_SETUP_TEMPLATES_FOLDER, name),
   appVersion: appFiles.info().version,
   language,
-  sessionTemplates: sessionTemplateSeeder(files, language)
+  sessionTemplates: sessionTemplateSeeder(files, language),
+  texts: prompts && ((id) => prompts.filled(id, language))
 })
