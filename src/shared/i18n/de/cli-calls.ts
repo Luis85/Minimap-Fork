@@ -179,6 +179,8 @@ export const cliCalls = {
       default: 'Vorgabe',
       changed: 'geändert',
       removed: 'entfernt',
+      /** Der abgesicherte Modus gilt nur auf einem Teil seiner Wege (cli-aufrufe/55). */
+      mixed: 'teils an',
       fixed: 'fest',
       perCall: 'je Aufruf',
       ready: 'Bereit',
@@ -198,10 +200,10 @@ export const cliCalls = {
     },
     /** Die Folge als Wort, nur wo ein Wert die Isolation lockert (Spec „Sicherheit“, Q48: Wörter, keine Sätze). */
     consequences: {
-      'setting-sources': 'liest Hooks',
-      'strict-mcp-config': 'eigene MCP-Server',
-      'disable-all-hooks': 'Hooks laufen',
-      'windows-sandbox': 'andere Sandbox'
+      'reads-hooks': 'liest Hooks',
+      'own-servers': 'eigene MCP-Server',
+      'hooks-run': 'Hooks laufen',
+      'other-sandbox': 'andere Sandbox'
     }
   },
   // Die Folge einer Abweichung, die ein Profil lockert (cli-aufrufe/29, `PROFILE_CONSEQUENCES`).

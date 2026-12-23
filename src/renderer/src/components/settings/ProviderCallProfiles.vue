@@ -72,8 +72,7 @@ async function save(profile: ProfileId, row: ProfileRowView, value: ProfileValue
   if (!props.pathId) return
   const key = keyOf(profile, row)
   delete refused[key]
-  const { entry, shell } = row
-  const reply = await store.setProfileEntry(props.pathId, { profile, entry, shell, fallback: row.default }, value)
+  const reply = await store.setProfileEntry(props.pathId, { profile, entry: row.entry, shell: row.shell }, value)
   if ('reason' in reply) refused[key] = reply.reason
 }
 

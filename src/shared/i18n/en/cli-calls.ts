@@ -175,6 +175,7 @@ export const cliCalls: CliCallMessages = {
       default: 'Default',
       changed: 'changed',
       removed: 'removed',
+      mixed: 'partly on',
       fixed: 'fixed',
       perCall: 'per call',
       ready: 'Ready',
@@ -192,10 +193,10 @@ export const cliCalls: CliCallMessages = {
       unsaved: 'Not saved'
     },
     consequences: {
-      'setting-sources': 'reads hooks',
-      'strict-mcp-config': 'own MCP servers',
-      'disable-all-hooks': 'hooks run',
-      'windows-sandbox': 'other sandbox'
+      'reads-hooks': 'reads hooks',
+      'own-servers': 'own MCP servers',
+      'hooks-run': 'hooks run',
+      'other-sandbox': 'other sandbox'
     }
   },
   loosens: {

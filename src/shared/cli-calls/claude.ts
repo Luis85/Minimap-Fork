@@ -59,19 +59,28 @@ type Flag = Omit<CallEntry, 'kind' | 'name'>
 export const flag = (name: string, entry: Flag): CallEntry => ({ kind: 'flag', name, ...entry })
 const present = 'present'
 const absent = 'absent'
-export const policy = (id: Label, value: CallEntry['default'] = present) =>
-  ({ id, label: id, role: 'policy', default: value }) as const
+type Loosens = NonNullable<CallEntry['loosens']>
+/** Ein einstellbarer Eintrag; `loosens` sagt, ob ein anderer Wert die Isolation lockert (cli-aufrufe/55). */
+export const policy = (id: Label, loosens: Loosens, value: CallEntry['default'] = present) =>
+  ({ id, label: id, role: 'policy', loosens, default: value }) as const
 export const protocol = (id: Label, value: CallEntry['default'] = present) =>
   ({ id, label: id, role: 'protocol', default: value }) as const
 /** Werte je Aufruf stehen in `--help` wie heute, auch wenn ein Aufruf sie nicht setzt. */
 export const call = (id: Label) => ({ id, label: id, role: 'call', default: absent }) as const
-export const setting = (id: Label, name: string, role: CallEntry['role'], value: unknown): CallEntry => ({
+export const setting = (
+  id: Label,
+  name: string,
+  role: CallEntry['role'],
+  value: unknown,
+  loosens?: Loosens
+): CallEntry => ({
   id,
   kind: 'settings-key',
   role,
   name,
   label: id,
-  default: value === undefined ? absent : { value: JSON.stringify(value) }
+  default: value === undefined ? absent : { value: JSON.stringify(value) },
+  ...(loosens !== undefined && { loosens })
 })
 export const variable = (id: Label, name: string, secret?: true): CallEntry => ({
   id,
@@ -94,12 +103,12 @@ const closed = ['Bash', 'Edit', 'Write']
  */
 function claudePrintEntries(sealed: boolean): CallEntry[] {
   return [
-    flag('--safe-mode', policy('safe-mode', absent)),
-    flag('--setting-sources', policy('setting-sources', { value: '' })),
+    flag('--safe-mode', policy('safe-mode', false, absent)),
+    flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' })),
     // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen des Nutzers hält --setting-sources fern,
     // die Werkzeuge --tools und die Prüfung beim init.
     flag('--restricted', {
-      ...policy('restricted'),
+      ...policy('restricted', false),
       dropWith: { entry: 'permission-mode', value: 'bypassPermissions' }
     }),
     flag('-p', { ...protocol('print'), help: '--print' }),
@@ -110,7 +119,7 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     flag('--tools', fixedOr(sealed, 'tools', { value: '' })),
     ...(sealed ? [flag('--no-session-persistence', protocol('no-session-persistence'))] : []),
     flag('--disallowedTools', fixedOr(sealed, 'disallowed-tools', { value: closed.join(',') })),
-    flag('--disable-slash-commands', policy('disable-slash-commands')),
+    flag('--disable-slash-commands', policy('disable-slash-commands', false)),
     flag('--permission-prompt-tool', protocol('permission-prompt-tool', { value: 'stdio' })),
     flag('--permission-mode', fixedOr(sealed, 'permission-mode', { value: 'default' })),
     // Belegt `--help` nur mit dem Profil `full` (`unattendedModes` in `adapters/claude-native/protocol.ts`).
@@ -125,18 +134,21 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     // Zeile auf stdin (`serversRequest`). Ohne den Schalter in `--help` bleibt die Fähigkeit aus, die CLI gilt weiter
     // (`interactions` in `adapters/claude-native/protocol.ts`), darum nicht in der Pflichtliste.
     flag('--allowedTools', { ...fixedOr(sealed, 'allowed-tools', absent), help: false }),
-    flag('--no-chrome', policy('no-chrome')),
+    flag('--no-chrome', policy('no-chrome', false)),
     flag('--settings', { ...protocol('settings'), gathers: 'settings-key' }),
     flag('--model', call('model')),
     flag('--effort', call('effort')),
     flag('--resume', call('resume')),
     flag('--session-id', call('session-id')),
-    setting('disable-all-hooks', 'disableAllHooks', 'policy', true),
-    setting('auto-memory', 'autoMemoryEnabled', 'policy', false),
-    setting('settings-env', 'env', 'policy', {
-      CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1',
-      CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1'
-    }),
+    setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
+    setting('auto-memory', 'autoMemoryEnabled', 'policy', false, false),
+    setting(
+      'settings-env',
+      'env',
+      'policy',
+      { CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: '1', CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' },
+      false
+    ),
     setting('permissions-block-reads', 'permissions.blockReadsOutsideWorkingDirectories', 'protocol', true),
     setting('permissions-block-writes', 'permissions.blockWritesOutsideWorkingDirectories', 'protocol', true),
     setting('permissions-ask', 'permissions.ask', sealed ? 'protocol' : 'call', sealed ? [] : undefined),

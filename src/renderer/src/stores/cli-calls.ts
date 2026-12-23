@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
-import type { CallValue, CliCallReason, ProfileId, ProfileSource } from '../../../shared/cli-calls/types'
-import { CLAUDE_SAFE_MODE_PATHS } from '../../../shared/cli-calls/safe-mode'
+import type { CliCallReason, ProfileId } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import type { CallProvider, SavedVariable } from '../settings/call-view'
 import { orUnsaved } from '../util/or-unsaved'
@@ -23,24 +22,22 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
   /** Je Anbieter das zuletzt gelesene Programm; fehlt, bis es gelesen ist. */
   const programs = reactive<Partial<Record<CallProvider, ProgramState>>>({})
 
-  /** Ein Richtlinienwert, sofort gespeichert. */
+  /** Ein Richtlinienwert, sofort gespeichert; gleich der Vorgabe setzt der Hauptprozess zurück. */
   function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
     return orUnsaved(() => api.cliCalls.setOverride({ path, change: { part: 'entry', entry, value } }))
   }
 
   /**
    * Ein Wert der Abbildung eines Profils in der Zeile mit oder ohne Shell (Q42), sofort gespeichert (cli-aufrufe/31,
-   * Q21, Q36: keine Rückfrage, auch wenn er lockert). Gleich der Vorgabe der Zeile heißt zurücksetzen.
+   * Q21, Q36: keine Rückfrage, auch wenn er lockert); gleich der Vorgabe wie bei `setEntry`.
    */
   function setProfileEntry(
     path: string,
-    row: { profile: ProfileId; entry: string; shell: boolean; fallback: CallValue | ProfileSource },
+    row: { profile: ProfileId; entry: string; shell: boolean },
     value: 'present' | 'absent' | { value: string }
   ): Promise<Saved> {
     const { profile, entry } = row
     const shell = row.shell ? { shell: true } : {}
-    if (JSON.stringify(value) === JSON.stringify(row.fallback))
-      return reset({ scope: 'profile-entry', path, profile, entry, ...shell })
     return orUnsaved(() =>
       api.cliCalls.setOverride({ path, change: { part: 'profile', profile, entry, value, ...shell } })
     )
@@ -62,20 +59,9 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
     return orUnsaved(() => api.cliCalls.resetOverride(target))
   }
 
-  /**
-   * Der Schalter „abgesicherter Modus“ von Claude (cli-aufrufe/08, Q29): setzt `safe-mode` auf allen Wegen von
-   * `CLAUDE_SAFE_MODE_PATHS` oder setzt ihn dort zurück. Ein Ergebnis für alle: gespeichert nur, wenn jeder Weg es ist,
-   * sonst der erste Grund; die übrigen Wege werden trotzdem geschrieben.
-   */
-  async function setClaudeSafeMode(on: boolean): Promise<Saved> {
-    let result: Saved = { saved: true }
-    for (const path of CLAUDE_SAFE_MODE_PATHS) {
-      const written = await (on
-        ? setEntry(path, 'safe-mode', 'present')
-        : reset({ scope: 'entry', path, entry: 'safe-mode' }))
-      if ('reason' in written && 'saved' in result) result = written
-    }
-    return result
+  /** Der Schalter „abgesicherter Modus“ von Claude (Q29): ein Schreiben für alle seine Wege (cli-aufrufe/55). */
+  function setClaudeSafeMode(on: boolean): Promise<Saved> {
+    return orUnsaved(() => api.cliCalls.setOverride({ scope: 'safe-mode', on }))
   }
 
   /**

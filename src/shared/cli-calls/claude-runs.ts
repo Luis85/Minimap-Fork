@@ -53,9 +53,9 @@ const worktree = [
   variable('worktree-base', 'MINIMAP_WORKTREE_BASE'),
   variable('port-base', 'MINIMAP_PORT_BASE')
 ]
-const isolated = flag('--setting-sources', policy('setting-sources', { value: '' }))
+const isolated = flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' }))
 /** `--safe-mode` wie im Chat, Vorgabe aus; der Schalter in den Einstellungen setzt ihn auch auf Proben und Kontingent (Q29). */
-const safeMode = flag('--safe-mode', policy('safe-mode', 'absent'))
+const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
 
 /**
  * Der Agenten-Turn: nie die MCP-Server des Nutzers (`--strict-mcp-config`); mit `--mcp-config` nur das
@@ -70,7 +70,7 @@ const turnEntries: CallEntry[] = [
   flag('--permission-mode', call('permission-mode')),
   flag('--permission-prompts', protocol('permission-prompts', { value: 'none' })),
   flag('--mcp-config', call('mcp-config')),
-  flag('--strict-mcp-config', policy('strict-mcp-config')),
+  flag('--strict-mcp-config', policy('strict-mcp-config', 'own-servers')),
   flag('--disallowedTools', call('disallowed-tools')),
   flag('--allowedTools', call('allowed-tools')),
   flag('--settings', { ...protocol('settings'), gathers: 'settings-key' }),
@@ -80,7 +80,7 @@ const turnEntries: CallEntry[] = [
   flag('--tools', call('tools')),
   flag('--model', call('model')),
   flag('--effort', call('effort')),
-  setting('disable-all-hooks', 'disableAllHooks', 'policy', true),
+  setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
   setting('permissions', 'permissions', 'call', undefined),
   allowlist,
   ...endpoint,
@@ -212,8 +212,8 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
   path('claude.quota', 'run', 'stream-json', [
     safeMode,
     isolated,
-    flag('--strict-mcp-config', policy('strict-mcp-config')),
-    flag('--mcp-config', policy('mcp-config', { value: JSON.stringify({ mcpServers: {} }) })),
+    flag('--strict-mcp-config', policy('strict-mcp-config', 'own-servers')),
+    flag('--mcp-config', policy('mcp-config', false, { value: JSON.stringify({ mcpServers: {} }) })),
     flag('-p', { ...protocol('print'), help: '--print' }),
     flag('--no-session-persistence', protocol('no-session-persistence')),
     flag('--verbose', protocol('verbose')),

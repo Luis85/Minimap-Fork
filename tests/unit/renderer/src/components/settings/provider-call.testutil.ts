@@ -7,9 +7,18 @@ import { entryProblem, extraProblems, extraStates, variableProblem } from '@src/
 import { previewCall, previewCalls } from '@src/shared/cli-calls/preview'
 import { profileEntryProblem, withProfileSource } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
-import { pathsOf, withEntry, withoutProfile, withProfileEntry } from '@src/shared/cli-calls/stored'
+import { CLAUDE_SAFE_MODE_PATHS, safeModeState, withSafeMode } from '@src/shared/cli-calls/safe-mode'
+import {
+  pathsOf,
+  withEntry,
+  withoutProfile,
+  withProfileEntry,
+  withValue,
+  type StoredPaths,
+  type ValueChange
+} from '@src/shared/cli-calls/stored'
 import { usedVariables } from '@src/shared/cli-calls/template'
-import type { CallValue, CliCallReason, ExtraVariable, PathOverrides, ProfileId } from '@src/shared/cli-calls/types'
+import type { CliCallReason, ExtraVariable, PathOverrides } from '@src/shared/cli-calls/types'
 import { contract } from '@src/shared/contract'
 import type { HostInfo } from '@src/shared/host'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -28,10 +37,6 @@ const plain = (overrides: PathOverrides) =>
     })
   )
 
-type ValueChange =
-  | { part: 'entry'; entry: string; value: CallValue }
-  | { part: 'profile'; profile: ProfileId; entry: string; value: CallValue; shell?: boolean | undefined }
-
 /** Ein Wert oder ein Wert der Abbildung eines Profils, geprüft wie im Hauptprozess. */
 function valueChange(
   path: string,
@@ -43,9 +48,7 @@ function valueChange(
       ? entryProblem(path, change.entry, change.value)
       : profileEntryProblem(path, change.profile, change.entry, change.value, change.shell)
   if (problem) return { reason: problem === 'unknown' ? 'value-invalid' : problem }
-  return change.part === 'entry'
-    ? withEntry(current, change.entry, change.value)
-    : withProfileEntry(current, change.profile, change.entry, change.value, change.shell)
+  return withValue(path, current, change)
 }
 
 /** Geheime Werte mit `keep` nehmen den gespeicherten Wert; fehlt er, `undefined`. */
@@ -97,7 +100,14 @@ export function fakeCallsMain(
       ...(overrides.extra?.length && { extraStates: extraStates(path, overrides.extra, cli.help) })
     }
   })
-  api.answer(contract.cliCalls.setOverride, ({ path, change }) => {
+  api.answer(contract.cliCalls.safeMode, () => ({ state: safeModeState(paths as StoredPaths) }))
+  api.answer(contract.cliCalls.setOverride, (input) => {
+    if ('scope' in input) {
+      Object.assign(paths, withSafeMode(paths as StoredPaths, input.on))
+      changed([...CLAUDE_SAFE_MODE_PATHS])
+      return { saved: true }
+    }
+    const { path, change } = input
     const current = paths[path]
     if (change.part === 'entry' || change.part === 'profile') {
       const value = valueChange(path, current, change)

@@ -2,7 +2,7 @@
  * Ob ein Wert zu seinem Eintrag passt (cli-aufrufe/08, 29): dieselbe Prüfung für Abweichungen der Einträge und der
  * Profilabbildung, beim Speichern, Lesen und Zusammensetzen.
  */
-import type { CallEntry, CallValue, CliCallReason, ProfileSource } from './types'
+import type { CallConsequence, CallEntry, CallValue, CliCallReason, ProfileSource } from './types'
 
 /** Ein Wert als JSON-Text, wie `-c` und `--settings` ihn nehmen. */
 export const jsonValue = (value: unknown): CallValue => ({ value: JSON.stringify(value) })
@@ -10,6 +10,10 @@ export const jsonValue = (value: unknown): CallValue => ({ value: JSON.stringify
 /** Gleich geschrieben: derselbe Schalter, derselbe Text, dieselbe Liste in derselben Folge. */
 export const sameValue = (a: CallValue | ProfileSource, b: CallValue | ProfileSource): boolean =>
   JSON.stringify(a) === JSON.stringify(b)
+
+/** Die Folge, wenn die Abweichung `value` die Isolation lockert (cli-aufrufe/55); welche, steht am Eintrag (`loosens`). */
+export const callLoosening = (entry: CallEntry, value: CallValue | undefined): CallConsequence | undefined =>
+  entry.loosens && value !== undefined && !sameValue(value, entry.default) ? entry.loosens : undefined
 
 /** Einträge, deren Wert JSON ist: Schlüssel in `--settings` und Codex `-c`. */
 export const jsonKind = (kind: CallEntry['kind'] | undefined): boolean => kind === 'settings-key' || kind === 'config'
