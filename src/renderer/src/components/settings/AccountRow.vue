@@ -2,15 +2,16 @@
 /**
  * Eine Zeile der Kontenliste (mehrere-konten/06, Q7, Q13; Entwurf aus mehrere-konten/05): Name, Ordner und
  * Kontingentfenster, Kontozustand als Wort und die Aktionen. Umbenennen geschieht in der Zeile, Entfernen fragt darunter
- * nach; läuft noch eine Session des Kontos, steht dort der Grund. Das erste Konto lässt sich nur umbenennen. „Anmelden …“
- * und „Abmelden“ kommen als erste Aktionen dazu (mehrere-konten/07).
+ * nach (`AccountRemove.vue`). Das erste Konto lässt sich nur umbenennen. „Anmelden …“ und „Abmelden“ kommen als erste
+ * Aktionen dazu (mehrere-konten/07).
  */
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import type { AccountReason, AccountView } from '../../../../shared/accounts/account'
+import type { AccountView } from '../../../../shared/accounts/account'
 import { nameTaken } from '../../../../shared/accounts/register'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { stateWord } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
+import AccountRemove from './AccountRemove.vue'
 
 const props = defineProps<{
   account: AccountView
@@ -27,7 +28,6 @@ const name = ref('')
 const busy = ref(false)
 const problem = ref<string>()
 const field = useTemplateRef<HTMLInputElement>('field')
-const keep = useTemplateRef<HTMLButtonElement>('keep')
 const renameButton = useTemplateRef<HTMLButtonElement>('rename-button')
 const removeButton = useTemplateRef<HTMLButtonElement>('remove-button')
 
@@ -49,15 +49,12 @@ watch(
       field.value?.focus()
       return field.value?.select()
     }
-    if (form === 'remove') return keep.value?.focus()
+    if (form === 'remove') return
     // Nur ein Formular, das den Fokus mitnahm, gibt ihn seinem Knopf zurück.
     if (document.activeElement && document.activeElement !== document.body) return
     ;(before === 'rename' ? renameButton : removeButton).value?.focus()
   }
 )
-
-const refusal = (reason: AccountReason, running?: number): string =>
-  running ? words.value.running(props.account.name, running) : words.value.reasons[reason]
 
 async function rename(): Promise<void> {
   const wanted = name.value.trim()
@@ -66,17 +63,8 @@ async function rename(): Promise<void> {
   busy.value = true
   const result = await store.rename(props.account.id, wanted)
   busy.value = false
-  if ('reason' in result) problem.value = refusal(result.reason)
+  if ('reason' in result) problem.value = words.value.reasons[result.reason]
   else emit('close')
-}
-async function remove(): Promise<void> {
-  busy.value = true
-  const result = await store.remove(props.account.id)
-  busy.value = false
-  if ('removed' in result) return emit('removed')
-  problem.value = refusal(result.reason, result.running)
-  await nextTick()
-  keep.value?.focus()
 }
 </script>
 
@@ -133,15 +121,7 @@ async function remove(): Promise<void> {
         </template>
       </span>
     </div>
-    <div v-if="form === 'remove'" class="settings-confirm" @keydown.escape.stop="emit('close')">
-      <span role="alert">{{ problem ?? words.removeQuestion(account.name) }}</span>
-      <button ref="keep" class="button quiet" type="button" @click="emit('close')">
-        {{ problem ? words.close : t.sessionDialogs.cancel }}
-      </button>
-      <button v-if="!problem" class="button danger" type="button" :disabled="busy" @click="remove()">
-        {{ words.remove }}
-      </button>
-    </div>
+    <AccountRemove v-if="form === 'remove'" :account="account" @close="emit('close')" @removed="emit('removed')" />
   </li>
 </template>
 
@@ -173,9 +153,6 @@ async function remove(): Promise<void> {
   flex-wrap: nowrap;
   justify-content: flex-end;
   gap: 6px;
-}
-.settings-confirm {
-  grid-column: 1 / -1;
 }
 @container settings (max-width: 720px) {
   .account-row .switch-line {

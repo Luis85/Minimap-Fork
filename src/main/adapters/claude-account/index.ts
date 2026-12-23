@@ -44,6 +44,18 @@ async function limited<T>(work: Promise<T>, limit: number): Promise<T | undefine
   }
 }
 
+/** Die Anmeldung in der Umgebung der Login-Shell; `undefined` ohne lesbare Antwort. */
+async function shellLogin(
+  calls: Pick<CliCalls, 'overrides' | 'run'>,
+  path: StartCheck['path'],
+  cwd: string,
+  limit: number
+) {
+  const request = { values: CLAUDE_AUTH_STATUS, overrides: { env: calls.overrides(path).env ?? [] } }
+  const result = await limited(calls.run('claude.sessions', request, { cwd, timing: 'auth' }), limit)
+  return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
+}
+
 export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): CliCalls {
   function bound(request: CallRequest): CallRequest | undefined {
     const account = gate.accessOf(id)
@@ -57,12 +69,8 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
   }
 
   /** Die Anmeldung in der Umgebung des Starts, mit den Zusatzvariablen von `path`; `undefined`: nicht lesbar. */
-  async function readLogin({ path, cwd, unattended }: StartCheck) {
-    const env = calls.overrides(path).env ?? []
-    const request = { values: CLAUDE_AUTH_STATUS, overrides: { env } }
-    const limit = unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user
-    const result = await limited(run('claude.sessions', request, { cwd, timing: 'auth' }), limit)
-    return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
+  function readLogin({ path, cwd, unattended }: StartCheck) {
+    return shellLogin({ ...calls, run }, path, cwd, unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user)
   }
 
   async function checkStart(start: StartCheck): Promise<Failure | undefined> {
@@ -114,10 +122,7 @@ async function signIn(calls: CliCalls, inherited: boolean) {
   const own = 'login' in read ? read.login : undefined
   if (own) calls.admit?.(accountLogin(own))
   if (own && (own.state === 'signed-in' || !inherited)) return own.state
-  const env = calls.overrides('claude.sessions').env ?? []
-  const request = { values: CLAUDE_AUTH_STATUS, overrides: { env } }
-  const result = await limited(calls.run('claude.sessions', request, { cwd: place.cwd, timing: 'auth' }), STATE_LIMIT)
-  const shell = result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
+  const shell = await shellLogin(calls, 'claude.sessions', place.cwd, STATE_LIMIT)
   return shell && shell.state !== 'invalid' ? shell.state : own?.state
 }
 
