@@ -137,15 +137,22 @@ async function openAll(library: Library, files: string[]) {
   return { documents, problems }
 }
 
-function readArguments([command, ...rest]: string[]): { names: string[]; version?: string } | { reason: 'usage' } {
+interface Call {
+  names: string[]
+  version?: string
+}
+
+const validVersion = (version: string | undefined): version is string =>
+  v.is(contract.publish.input, { file: 'x', revision: 'x', version })
+
+function readArguments([command, ...rest]: string[]): Call | { reason: 'usage' } {
   const at = rest.indexOf('--fassung')
   const version = at < 0 ? undefined : rest[at + 1]
   const names = at < 0 ? rest : rest.toSpliced(at, 2)
   if (names.some((name) => name.startsWith('-'))) return { reason: 'usage' }
   if (command === 'pruefen' && at < 0) return { names }
-  if (command !== 'veroeffentlichen' || version === undefined || !names.length) return { reason: 'usage' }
-  const valid = v.is(contract.publish.input, { file: 'x', revision: 'x', version })
-  return valid ? { names, version } : { reason: 'usage' }
+  if (command === 'veroeffentlichen' && names.length && validVersion(version)) return { names, version }
+  return { reason: 'usage' }
 }
 
 /** Die gewählten Entwürfe; ein Name geht mit und ohne `.bpmn`. */
@@ -179,6 +186,46 @@ async function publishAll(library: Library, documents: WorkflowDocument[], versi
 
 const result = (err: string, exitCode: CommandResult['exitCode'], out = ''): CommandResult => ({ out, err, exitCode })
 
+/** Liest die gewählten Entwürfe und prüft sie, vor dem Veröffentlichen auch gegen die vorhandenen Fassungen. */
+async function inspect(
+  library: Library,
+  environment: AbsolutePath,
+  listing: WorkflowListing,
+  files: string[],
+  call: Call
+) {
+  const published = await openAll(
+    library,
+    listing.items.filter((item) => item.version).map((item) => item.file)
+  )
+  const drafts = await openAll(library, files)
+  // Ohne Namen zählt auch, was sich nicht lesen lässt, samt veröffentlichter Fassungen.
+  const unread = call.names.length ? drafts.problems : [...listing.problems, ...published.problems, ...drafts.problems]
+  const findings: Finding[] = [
+    ...unread.map(problemFinding),
+    ...drafts.documents.flatMap((doc) => check(doc, published.documents, environment)),
+    ...(call.version ? refusals(drafts.documents, listing, call.version) : [])
+  ]
+  return { documents: drafts.documents, findings }
+}
+
+/** Der Bericht der Prüfung und, ohne Fehler und mit Fassung, das Veröffentlichen. */
+async function finish(
+  library: Library,
+  documents: WorkflowDocument[],
+  findings: Finding[],
+  count: number,
+  version: string | undefined
+): Promise<CommandResult> {
+  const lines = findings.map(lineOf)
+  const errors = findings.filter((f) => f.error).length
+  lines.push(`${count} geprüft, ${errors} Fehler, ${findings.length - errors} Hinweise`)
+  if (errors) return result(version ? 'Nichts veröffentlicht.' : '', 1, lines.join('\n'))
+  if (!version) return { out: lines.join('\n'), err: '', exitCode: 0 }
+  const made = await publishAll(library, documents, version)
+  return result(made.failed ?? '', made.failed ? 1 : 0, [...lines, ...made.lines].join('\n'))
+}
+
 export async function runWorkflows(args: string[], folder: string): Promise<CommandResult> {
   const call = readArguments(args)
   if ('reason' in call) return result(usage, 2)
@@ -189,23 +236,6 @@ export async function runWorkflows(args: string[], folder: string): Promise<Comm
   const chosen = choose(listing, call.names)
   if ('unknown' in chosen) return result(`Kein Entwurf: ${chosen.unknown.join(', ')}\n${usage}`, 2)
 
-  const published = await openAll(
-    library,
-    listing.items.filter((item) => item.version).map((item) => item.file)
-  )
-  const drafts = await openAll(library, chosen.files)
-  // Ohne Namen zählt auch, was sich nicht lesen lässt, samt veröffentlichter Fassungen.
-  const unread = call.names.length ? drafts.problems : [...listing.problems, ...published.problems, ...drafts.problems]
-  const findings = [
-    ...unread.map(problemFinding),
-    ...drafts.documents.flatMap((doc) => check(doc, published.documents, environment)),
-    ...(call.version ? refusals(drafts.documents, listing, call.version) : [])
-  ]
-  const lines = findings.map(lineOf)
-  const errors = findings.filter((f) => f.error).length
-  lines.push(`${chosen.files.length} geprüft, ${errors} Fehler, ${findings.length - errors} Hinweise`)
-  if (errors) return result(call.version ? 'Nichts veröffentlicht.' : '', 1, lines.join('\n'))
-  if (!call.version) return { out: lines.join('\n'), err: '', exitCode: 0 }
-  const made = await publishAll(library, drafts.documents, call.version)
-  return result(made.failed ?? '', made.failed ? 1 : 0, [...lines, ...made.lines].join('\n'))
+  const { documents, findings } = await inspect(library, environment, listing, chosen.files, call)
+  return finish(library, documents, findings, chosen.files.length, call.version)
 }
