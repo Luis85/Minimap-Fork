@@ -1,6 +1,6 @@
 # Azure DevOps lesen über die az CLI
 
-23. Dezember 2026 · Vorgeschlagen, Annahme durch den Nutzer mit Gate G5. Plan: [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md), Belege: [Was die az CLI liefert](../../.scratch/azure-devops/research/azure-devops-lesen/az-cli.md). Die Nummern bis 0049 sind auf anderen Zweigen vergeben.
+23. Dezember 2026 · Angenommen am 23. Dezember 2026 durch den Nutzer. Plan: [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md), Belege: [Was die az CLI liefert](../../.scratch/azure-devops/research/azure-devops-lesen/az-cli.md). Die Nummern bis 0049 sind auf anderen Zweigen vergeben.
 
 **Ausgangslage.** Minimap kennt als entfernten Dienst nur GitHub, über `gh` mit der Anmeldung der Person ([ADR 0021](0021-chat-git-und-github.md)). Backlog, Pull Requests und CI eines Azure-DevOps-Projekts sollen dazukommen, zuerst nur lesend.
 

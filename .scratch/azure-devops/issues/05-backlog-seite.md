@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7, 16, 18
 

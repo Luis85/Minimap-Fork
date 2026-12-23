@@ -34,4 +34,4 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 6, 
 
 2026-12-23 · Vom Nutzer abgenommen (Stand `1b95746b9`).
 
-2026-12-23 · Nach der Abnahme ergänzt (zweites Review, Entscheidung 18): `#verbinden-prueft`, `#bestaetigt` und die Liste unter `#verbinden-fremd`. Bestätigung des Nutzers steht aus.
+2026-12-23 · Nach der Abnahme ergänzt (zweites Review, Entscheidung 18): `#verbinden-prueft`, `#bestaetigt` und die Liste unter `#verbinden-fremd`. Vom Nutzer am 23.12.2026 bestätigt.
