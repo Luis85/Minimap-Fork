@@ -1,4 +1,3 @@
-import { publishTag } from '../git/administration'
 /**
  * Vertrag für die schreibenden Aktionen der Git-Leiste (ADR 0022,
  * git-integration/04). Ein eigener Bereich neben `git`: Lesen bleibt dort,
@@ -6,6 +5,7 @@ import { publishTag } from '../git/administration'
  * Fensters; einen Pfad zum Ordner nimmt der Vertrag nicht an (I12).
  */
 import * as v from 'valibot'
+import { publishTag } from '../git/administration'
 import { MAX_ACTION_PATHS, MAX_MESSAGE_CHARS } from '../git/action-args'
 import { COMMIT_SUGGEST_REASONS, type CommitSuggestOutcome } from '../git/commit-suggest'
 import { GIT_ACTION_REASONS, type GitAction, type GitActionOutcome } from '../git/git-actions'
