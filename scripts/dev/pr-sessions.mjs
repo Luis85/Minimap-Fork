@@ -16,6 +16,7 @@ import { ghFailure, parseJson, reasonText } from '../lib/ci-failures.mjs'
 import { parseRecord } from '../lib/pr-record.mjs'
 import {
   belongsToPr,
+  commitRange,
   encodeProjectDir,
   findPrRecord,
   formatReport,
@@ -86,16 +87,20 @@ function readRecords(folder) {
 const target =
   args.target ?? fail('Aufruf: npm run pr:sitzungen -- <pr-nummer|branch> [--also <branch>] [--all] [--json]')
 const record = findPrRecord(readRecords(join(process.cwd(), '.minimap', 'pull-requests')), target)
-const remote = gh(['pr', 'view', target.replace('#', ''), '--json', 'number,headRefName,baseRefName,createdAt'])
+const remote = gh([
+  'pr',
+  'view',
+  target.replace('#', ''),
+  '--json',
+  'number,headRefName,baseRefName,createdAt,headRefOid,mergeCommit'
+])
 const ref = prRefOf({ target, record, remote, also: args.also })
 const head = ref.head ?? fail(`Kein Branch für PR ${target}: weder GitHub noch ein Datensatz kennt ihn.`)
 const pr = { ...ref, head }
 
 const headRef = git(['rev-parse', '--verify', '--quiet', head]) ? head : `origin/${head}`
-const commits = summarizeCommits(
-  git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s', `origin/${pr.base}..${headRef}`]),
-  pr.number
-)
+const range = commitRange({ base: pr.base, head: headRef, remote })
+const commits = summarizeCommits(git(['log', '--format=%H%x1f%P%x1f%aI%x1f%s', range]), pr.number)
 const since = args.since ?? searchFrom([commits.first, pr.createdAt])
 const limits = args.since === undefined ? {} : { since: args.since }
 

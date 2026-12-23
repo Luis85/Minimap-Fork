@@ -133,6 +133,7 @@
         "patterns": ["src/main/system-monitor/**"],
         "publicFiles": ["src/main/system-monitor/index.ts"]
       },
+      { "name": "sandbox", "patterns": ["src/main/sandbox/**"], "publicFiles": ["src/main/sandbox/index.ts"] },
       // Die Verbindung zu Azure DevOps (azure-devops/02): nur Ports und shared.
       {
         "name": "azure-devops",
@@ -247,6 +248,7 @@
       { "from": "costs", "allow": ["diagnostics", "page"] },
       // Board und Einrichtung nichts aus dem Explorer (architecture/37): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
+      { "from": "sandbox", "allow": ["setup"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
       { "from": "windows", "allow": ["host", "i18n", "page", "view"] },
       // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
@@ -294,6 +296,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "studio",
           "studio-assistants",
@@ -353,6 +356,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "studio",
           "system-monitor",
@@ -399,6 +403,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "system-monitor",
           "terminal",

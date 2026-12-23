@@ -8,6 +8,16 @@ export interface Allowed {
 }
 
 export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
+  'harness-details': [
+    { member: 'settings', reason: 'Liest die ausdrückliche Entscheidung zur Aufbewahrung der Laufzeiten aller Züge.' },
+    { member: 'registry', reason: 'Bindet die Lesung an den Ordner des anfragenden Fensters.' },
+    {
+      member: 'nativeSessions',
+      reason: 'Nur gespeicherte Aufträge dieses Projekts lesen, ohne die Bedienung einer Sitzung zu übernehmen.'
+    }
+  ],
+  'git-control-center': [],
+  'github-control-center': [],
   git: [
     {
       member: 'registry',

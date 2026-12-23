@@ -28,6 +28,7 @@ const INVENTORY: Record<string, readonly string[]> = {
   'Dokument-Prüfprompt': ['review-prompt'],
   'Rat / Mail': ['mail-summary'],
   'PTY-Übergabe': ['pty-delivery'],
+  'Workflow-Auftrag': ['workflow'],
   Werkzeugergebnisse: ['tool-results']
 }
 

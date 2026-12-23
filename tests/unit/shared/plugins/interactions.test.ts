@@ -19,7 +19,12 @@ describe('Interaktionsseiten als Kern-Erweiterung', () => {
     // Die native View der Gäste will wissen, ob die Seite verdeckt ist.
     expect(pageOptions(corePlugins, 'decisions')).toMatchObject({ hidden: true })
     // Die globale Vorgabe der Aktivierung (Ticket 10) und der Skill (Ticket 14); beide aus ohne Angabe.
-    expect(Object.keys(settingsOf(corePlugins))).toEqual(['interactionsDefault', 'interactionsSkill'])
+    expect(Object.keys(settingsOf(corePlugins))).toEqual([
+      'alwaysSaveLogs',
+      'harnessRules',
+      'interactionsDefault',
+      'interactionsSkill'
+    ])
   })
 
   it('ihr Katalog steht in beiden Sprachen, ihr Name ist „Entscheidungen“', () => {

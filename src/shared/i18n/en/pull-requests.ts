@@ -1,7 +1,8 @@
+import { pullRequestsLink } from './pull-requests-link'
 import type { PullRequestsMessages } from '../de/pull-requests'
 
 export const pullRequests: PullRequestsMessages = {
-  title: 'Pull requests',
+  ...pullRequestsLink,
   result: 'Review result',
   ciReady: 'GitHub checks passed',
   ciOpen: 'GitHub checks pending or failed',
@@ -12,7 +13,6 @@ export const pullRequests: PullRequestsMessages = {
   chooseTickets: 'Select tickets',
   scheduled: 'Enabled',
   queued: 'Queued',
-  newWorkContext: 'Create work context with PR',
   newPr: 'New PR',
   loading: 'Loading …',
   saving: 'Saving …',

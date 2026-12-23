@@ -41,6 +41,12 @@ function cliEnvironment() {
   return env
 }
 
+/** Authentifizierung und stille Aufträge liefern nur einen Exit-Code, Laufprotokolle reinen Text. */
+function response(args: string[], stdout: string): unknown {
+  if (args[0] === 'auth' || args.at(-1) === '--silent') return true
+  if (args[0] === 'run') return stdout
+  return JSON.parse(stdout)
+}
 export const systemGh: GitHubCall = async (args) => {
   try {
     const path = executable()
@@ -54,9 +60,7 @@ export const systemGh: GitHubCall = async (args) => {
       maxBuffer: 2 * 1024 * 1024,
       encoding: 'utf8'
     })
-    if (args[0] === 'auth') return true
-    const value: unknown = JSON.parse(stdout)
-    return value
+    return response(args, stdout)
   } catch {
     return undefined
   }

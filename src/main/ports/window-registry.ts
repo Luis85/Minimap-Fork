@@ -34,6 +34,9 @@ export interface WindowPresence {
 /** Zustimmung zum Schließen. Erst nach allen Rückfragen darf das Fenster Aufträge stoppen. */
 export type ClosePermission = true | { stop(): Promise<void | boolean> }
 
+/** Dazu die Zustimmung aus der Rückfrage beim Beenden, die auch nach Ungespeichertem fragte; gilt, solange das Fenster dabei bleibt. */
+export type CloseAgreement = ClosePermission | { transition: symbol }
+
 export interface WindowRegistry {
   /**
    * Die Umgebung, die das Fenster der Verbindung zeigt, nach ihrer Kennung.
@@ -68,7 +71,7 @@ export interface WindowRegistry {
    * noch einmal nach Shells und Aufträgen. Ein Wechsel der
    * Umgebung hat das vor dem Öffnen getan (terminal/44, Entscheidung 18).
    */
-  closePage(pageId: number, permission?: ClosePermission): void
+  closePage(pageId: number, permission?: CloseAgreement): void
   /** Fortschritt in Taskleiste und Titel des Fensters, etwa beim Beenden. `undefined` nimmt ihn weg. */
   setProgress(pageId: number, text: string | undefined): void
   /** Zeigt am Fenster und an der App, welche Sessions der Umgebung dich brauchen. */

@@ -2,7 +2,8 @@ import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from 'n
 import { join } from 'node:path'
 import { parentPort, workerData } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
-import type { ClaudePrintOptions, ClaudePrintResult } from '../../ports/claude-cli'
+import type { AgentCliResult } from '../../ports/agent-cli'
+import type { ClaudePrintOptions } from '../../ports/claude-cli'
 
 // Nur Betriebssystem, eigene Anmeldung, Netz- und Zeichensatzkonfiguration. Dieselbe Liste steht im Aufrufkatalog
 // (`CLAUDE_PRINT_ENVIRONMENT`, cli-aufrufe/02); hier eigen, weil der Windows-Worker diese Datei ohne Bündel lädt und
@@ -147,7 +148,7 @@ export function runClaudePrint(
   stdout: (text: string) => void,
   windows = false,
   inputClosed?: () => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   const { signal, cwd, deadline } = options
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   if (deadline <= Date.now()) return Promise.resolve({ reason: 'timeout' })
@@ -170,7 +171,7 @@ export function runClaudePrint(
     let confirmedStop: Promise<boolean> | undefined
     let grace: NodeJS.Timeout | undefined
     let settled = false
-    const finish = (result: ClaudePrintResult): void => {
+    const finish = (result: AgentCliResult): void => {
       if (settled) return
       settled = true
       closeInput()
@@ -238,7 +239,7 @@ export type WindowsPrintMessage =
   | { kind: 'guard'; pid: number | undefined }
   | { kind: 'exited' }
   | { kind: 'stdout'; text: string }
-  | { kind: 'close'; result: ClaudePrintResult }
+  | { kind: 'close'; result: AgentCliResult }
   | { kind: 'ready' }
   | { kind: 'input-closed' }
 

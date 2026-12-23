@@ -209,3 +209,32 @@ it('führt Entscheidung und Überarbeitungsziel in beiden Berichten auf', () => 
   expect(JSON.parse(report.json).steps[1]).toMatchObject({ decision: 'revise', targetId: 'approval' })
   expect(report.json).not.toContain('privat')
 })
+
+it('nennt im Bericht je Entscheidung Wahl, Werte, Grund und Zeitpunkt (workflows/65)', () => {
+  const data = item()
+  const start = data.run.checkpoints[0]
+  const invocationId = start?.state.pending[0]?.invocationId
+  if (!start || invocationId === undefined) throw new Error('Auftrag fehlt')
+  const at = Date.UTC(2026, 11, 23, 9)
+  const done = { ...start.state, values: { 'approval.risk': 'gering', 'other.x': 1 } }
+  data.run.checkpoints.push(
+    {
+      ...start,
+      sequence: 2,
+      kind: 'answer',
+      decision: 'accept',
+      evidence: 'Zwei Kunden',
+      invocationId,
+      issued: [7],
+      at
+    },
+    { ...start, sequence: 3, kind: 'complete', invocationId: 7, state: done }
+  )
+  const report = runReport(data, de.workflows)
+  const line = report.markdown.split('\n\n').find((text) => text.includes('Zwei Kunden'))
+  expect(line).toContain('2026-12-23T09:00:00.000Z')
+  expect(line).toContain(de.workflows.decision.accept)
+  expect(line).toContain('risk: gering')
+  expect(line).not.toContain('other')
+  expect(JSON.parse(report.json).steps[1]).toMatchObject({ decision: 'accept', evidence: 'Zwei Kunden' })
+})

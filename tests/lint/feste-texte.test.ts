@@ -29,6 +29,13 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'zurückgeben',
     why: 'Festes Schlüsselwort für das maschinenlesbare Urteil im Ticket (Q14)'
   },
+  { file: '**/plan-trace.ts', text: 'kann', why: 'Rang einer Anforderung, Schlüsselwort im Plan (projektkarte/09)' },
+  { file: '**/plan-trace.ts', text: 'erfüllt', why: 'Urteil eines Gates, Schlüsselwort im Plan (projektkarte/09)' },
+  {
+    file: '**/plan-trace.ts',
+    text: 'übersprungen',
+    why: 'Urteil eines Gates, Schlüsselwort im Plan (projektkarte/09)'
+  },
   { file: '**/check-plan.ts', text: 'Prüfung:', why: 'Kennzeichen des Prüfplans in einer Ticketdatei' },
   { file: '**/ticket-body.ts', text: 'Prüfung:', why: 'Kennzeichen im Markdown des Tickets, kein Oberflächentext' },
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
@@ -261,6 +268,18 @@ const allowed: { file: string; text: string; why: string }[] = [
     text: 'läuft nicht',
     why: 'Start einer Kern-Erweiterung ohne ihre `uses`; `activate` fängt ihn, protokolliert und meldet `load-failed`'
   },
+  // Löschen einer Sandbox (sandbox-projekt/04).
+  ...[
+    { file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' },
+    { file: 'src/main/adapters/app-data/folder-data.ts', text: 'nicht lesbar' }
+  ].map((entry) => ({ ...entry, why: 'Log: Der Fehler geht nur ins Protokoll' })),
+  ...['gilt für die ganze App', 'nur Kennungen von Sessions', 'nach Kennung der Inbox', 'das Register im Speicher'].map(
+    (text) => ({
+      file: 'src/main/adapters/app-data/folder-rules.ts',
+      text,
+      why: 'Begründung in der Tabelle für Entwickler, wird nie angezeigt'
+    })
+  ),
   {
     file: '**/backlog-file.ts',
     text: 'Aus Azure DevOps übernommen',

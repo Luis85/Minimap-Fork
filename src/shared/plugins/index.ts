@@ -15,22 +15,28 @@ import { designStudioPlugin } from './design-studio'
 import { studioAssistantsPlugin } from './studio-assistants'
 import { extensionDevelopmentPlugin } from './extension-development'
 import { gitPlugin } from './git'
+import { gitControlCenterPlugin } from './git-control-center'
 import { inboxPlugin } from './inbox'
 import { interactionsPlugin } from './interactions'
 import { systemMonitorPlugin } from './system-monitor'
+import { harnessDetailsPlugin } from './harness-details'
 import { pullRequestsPlugin } from './pull-requests'
+import { githubControlCenterPlugin } from './github-control-center'
 import { worktreesPlugin } from './worktrees'
 
 export const corePlugins = checkedPlugins([
   gitPlugin,
+  gitControlCenterPlugin,
   designStudioPlugin,
   studioAssistantsPlugin,
   systemMonitorPlugin,
+  harnessDetailsPlugin,
   inboxPlugin,
   canvasPlugin,
   worktreesPlugin,
   interactionsPlugin,
   pullRequestsPlugin,
+  githubControlCenterPlugin,
   azureDevOpsPlugin,
   extensionDevelopmentPlugin
 ] as const satisfies readonly Plugin[])

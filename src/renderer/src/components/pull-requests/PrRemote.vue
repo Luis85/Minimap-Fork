@@ -71,13 +71,12 @@ async function confirm() {
   if (!request || busy.value) return
   const sent = await store.change({ kind: 'remote', id, request: { ...request } })
   if (!sent || props.pr.id !== id) return
-  if (request.op === 'comment') {
+  if (request.op === 'comment' && draft.value === request.body && reply.value === request.reply) {
     draft.value = ''
     reply.value = null
   }
   preview.value = undefined
   notice.value = request.op === 'comment' ? m.value.sent : m.value.changed
-  await store.inspect()
 }
 </script>
 <template>

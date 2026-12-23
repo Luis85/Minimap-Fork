@@ -139,10 +139,15 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
   fake.answer(contract.workContexts.list, () => ({ value: [] }))
   // Die Probe-Erweiterung ersetzt alle Kern-Erweiterungen, dann fehlt auch der PR-Kanal.
+  fake.answer(contract.projectMap.plans, () => ({ plans: [] }))
   fake.answer(contract.projectMap.show, () => ({ nodes: [], folded: {} }))
   // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
   fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
+  // Ohne Vorgabe ist nach dem Start keine Sandbox verwaist (sandbox-projekt/06).
+  fake.answer(contract.sandbox.orphans, () => [])
+  // Ohne Vorgabe zieht keine Sandbox um (sandbox-projekt/09).
+  fake.answer(contract.sandbox.moving, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])
   // Ohne Vorgabe hat keine Erweiterung Felder oder laufende Arbeit: Sie darf aus (erweiterungen/08).

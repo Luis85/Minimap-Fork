@@ -10,6 +10,55 @@
       "tests/unit/renderer/src/plugins/git.node.test.ts"
     ]
   },
+  "git-control-center": {
+    "files": [
+      "src/shared/plugins/git-control-center/**",
+      "src/main/ipc/plugins/git-control-center/**",
+      "src/renderer/src/plugins/git-control-center/**",
+      "src/shared/i18n/de/git-center.ts",
+      "src/shared/i18n/*/git-center-link.ts",
+      "src/renderer/src/composables/use-git-center-messages.ts",
+      "src/shared/i18n/en/git-center.ts",
+      "src/renderer/src/components/git-review/GitCenterDiff.vue",
+      "src/renderer/src/components/git-review/GitCenterActions.vue",
+      "src/renderer/src/components/git-review/GitCenterHealth.vue",
+      "src/renderer/src/components/git-review/GitConflictEditor.vue",
+      "src/renderer/src/components/git-review/GitRebasePlan.vue",
+      "src/renderer/src/components/git-review/GitRebasePause.vue",
+      "src/renderer/src/components/git-review/GitCenterOrigins.vue",
+      "src/renderer/src/components/git-review/GitCenterAdmin.vue",
+      "src/renderer/src/components/git-review/GitCenterRecovery.vue",
+      "src/renderer/src/components/git-review/GitTreeCompare.vue",
+      "src/renderer/src/components/git-review/GitTreeChanges.vue",
+      "src/renderer/src/git-bar/center-health.ts",
+      "tests/unit/renderer/src/git-bar/center-health.node.test.ts",
+      "src/renderer/src/components/git-review/GitCenterNewTree.vue",
+      "src/renderer/src/components/git-review/GitCenterRequests.vue",
+      "src/renderer/src/components/git-review/GitCenterWorktree.vue",
+      "src/renderer/src/components/git-review/GitCenterPartial.vue",
+      "src/renderer/src/components/git-review/GitCenterEdit.vue",
+      "src/renderer/src/components/git-review/GitCenterCompare.vue",
+      "src/renderer/src/components/git-review/GitCenterComparison.vue",
+      "src/renderer/src/components/git-review/GitCenterExtras.vue",
+      "src/renderer/src/components/git-review/GitCenterFilters.vue",
+      "src/renderer/src/components/git-review/GitCenterPreview.vue",
+      "src/renderer/src/components/git-review/GitCenterPaths.vue",
+      "src/renderer/src/components/git-review/GitCenterTools.vue",
+      "src/renderer/src/git-bar/center-tools.ts",
+      "src/renderer/src/stores/git-center-position.ts",
+      "src/renderer/src/components/git-review/GitCenterChanges.vue",
+      "src/renderer/src/components/git-review/GitCenterGraph.vue",
+      "src/renderer/src/components/git-review/GitCenterInspector.vue",
+      "src/renderer/src/components/git-review/GitCenterRefs.vue",
+      "src/renderer/src/components/git-review/GitCenterRemotes.vue",
+      "src/renderer/src/git-bar/center-references.ts",
+      "tests/unit/renderer/src/git-bar/center-references.node.test.ts",
+      "src/renderer/src/components/git-review/GitControlCenter.vue",
+      "src/renderer/src/composables/use-git-center.ts",
+      "tests/unit/renderer/src/components/git-bar/GitCenterEditing.test.ts",
+      "tests/unit/renderer/src/components/git-bar/GitControlCenter.test.ts"
+    ]
+  },
   "design-studio": {
     "files": [
       "src/shared/plugins/design-studio/**",
@@ -184,6 +233,24 @@
       "tests/unit/renderer/src/components/frame/EnvironmentView.system-monitor.test.ts",
       "tests/web/plugins/system-monitor.ts",
       "src/renderer/src/composables/use-history-messages.ts"
+    ]
+  },
+  "harness-details": {
+    "files": [
+      "src/shared/plugins/harness-details/**",
+      "src/main/ipc/plugins/harness-details/**",
+      "tests/unit/main/ipc/plugins/harness-details/**",
+      "src/renderer/src/plugins/harness-details/**",
+      "src/shared/i18n/*/harness-details.ts",
+      "src/shared/i18n/*/harness-details-link.ts",
+      "src/renderer/src/composables/use-harness-messages.ts",
+      "src/shared/contract/harness-details.ts",
+      "src/shared/harness/**",
+      "src/renderer/src/components/harness-details/**",
+      "src/renderer/src/composables/use-turn-log.ts",
+      "src/renderer/src/stores/harness-storage.ts",
+      "tests/unit/renderer/src/components/harness-details/**",
+      "tests/unit/shared/harness/**"
     ]
   },
   "inbox": {
@@ -587,7 +654,27 @@
       "src/shared/plugins/pull-requests/**",
       "src/main/ipc/plugins/pull-requests/**",
       "src/renderer/src/plugins/pull-requests/**",
+      "tests/unit/main/ipc/plugins/pull-requests.test.ts",
       "tests/web/plugins/pull-requests.ts"
+    ],
+    "except": [
+      {
+        "pattern": ".scratch/azure-devops/prototype/azure-devops-lesen/**",
+        "why": "Clickdummy aus azure-devops/01 mit `contract.pullRequests` in den Beispieldaten (`daten.ts`); der Prototyp ist ein Prüfmittel",
+        "followUp": "42"
+      }
+    ]
+  },
+  "github-control-center": {
+    "files": [
+      "src/shared/plugins/github-control-center/**",
+      "src/main/ipc/plugins/github-control-center/**",
+      "src/renderer/src/plugins/github-control-center/**",
+      "src/shared/i18n/*/github-center.ts",
+      "src/shared/i18n/*/github-center-link.ts",
+      "src/renderer/src/composables/use-github-messages.ts",
+      "src/renderer/src/components/github-center/**",
+      "tests/unit/renderer/src/components/github-center/**"
     ]
   },
   "azure-devops": {

@@ -67,6 +67,9 @@ const historyOf = (item?: typeof storedNativeEvent) =>
   v.array(
     v.strictObject({
       commandId: identifier,
+      submittedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+      observed: v.optional(v.record(v.string(), v.pipe(v.number(), v.safeInteger(), v.minValue(0)))),
+      promptPrefix: v.optional(nativeMessage.prompt),
       prompt: nativeMessage.prompt,
       references: v.optional(nativeMessage.references),
       events: eventList(true, item)
@@ -87,7 +90,8 @@ const access = { in: providerId, out: nativeConnection }
 const skillCatalog = v.union([
   v.strictObject({
     value: v.array(skillId),
-    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
+    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier }))),
+    unreadable: v.optional(v.array(skillId))
   }),
   v.strictObject({ reason: nativeReason })
 ])

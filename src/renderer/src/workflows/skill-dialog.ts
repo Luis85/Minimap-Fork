@@ -42,7 +42,7 @@ const byVersion = (a: Entry, b: Entry) => (b.version ?? '').localeCompare(a.vers
 
 /**
  * Die neueste veröffentlichte Fassung eines Workflows, nicht archiviert. Es gibt kein Datum der
- * Veröffentlichung; die Fassungen ordnen sich wie bei der Paketprüfung nach ihrem Namen, mit Zahlen (v2 < v10).
+ * Veröffentlichung; die Fassungen ordnen sich wie bei der Paketprüfung nach ihrem Namen, mit Zahlen (`v2 < v10`).
  */
 export function newestPublished(items: readonly Entry[], id: string): Entry | undefined {
   return items.filter((item) => item.id === id && item.version && !item.archived).sort(byVersion)[0]

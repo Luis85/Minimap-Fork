@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
 import { createUnixPlatform, loginShellResult, type UnixFlavor } from '@src/main/adapters/platform/unix'
+import { absolutePath } from '@src/shared/brands'
 import table from '@fixtures/platform/unix-launch.json'
 
 // Die Startregel der POSIX-Plattformen als Tabelle (testing/22), auch für eine
@@ -29,7 +30,8 @@ const flavorOf = (shell: string, fallbackLocale: string): UnixFlavor => ({
   resolveScript: RESOLVE,
   fallbackLocale,
   managedSettingsDir: '',
-  desktopSessionsDirs: () => []
+  desktopSessionsDirs: () => [],
+  defaultProfileDirs: () => ({ userData: absolutePath('/daten'), sandboxes: absolutePath('/daten/sandboxes') })
 })
 
 /** Die Ausgabe des Auflösungsskripts, wie `parseClaudeRuntime` sie liest. */

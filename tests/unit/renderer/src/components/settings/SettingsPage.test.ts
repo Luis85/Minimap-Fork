@@ -131,11 +131,14 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         // Abgesicherter Modus von Claude Code (agenten-zugriff/11).
         'claude-safe-mode',
         'extension-system-monitor',
+        'extension-harness-details',
+        'extension-git-control-center',
         'extension-inbox',
         'extension-interactions',
         'extension-canvas',
         'extension-worktrees',
         'extension-pull-requests',
+        'extension-github-control-center',
         'extension-azure-devops',
         // Seit erweiterungen/32 eine Kern-Erweiterung mit Schalter statt des Kästchens „Entwicklermodus“.
         'extension-extension-development',

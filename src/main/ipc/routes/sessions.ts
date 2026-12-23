@@ -9,7 +9,8 @@ import {
   resumeSession,
   type ResumeDependencies,
   type Sessions,
-  historyInEnvironment
+  historyInEnvironment,
+  type NativeSessions
 } from '../../sessions'
 import { renameSession, type RenameDependencies } from '../../rename'
 import { showSessionMenu } from '../../menu'
@@ -28,6 +29,7 @@ import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
   checkout?: ManualCheckout
+  nativeSessions?: Pick<NativeSessions, 'find'> | undefined
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
   /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (architecture/94). */
@@ -115,7 +117,11 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     history: (sessionId, sender) =>
       timeOperation('sessions:history', () =>
         historyInEnvironment(
-          { cwdInEnvironment: list.cwdInEnvironment, historyOf: list.sessionHistory },
+          {
+            cwdInEnvironment: list.cwdInEnvironment,
+            historyOf: list.sessionHistory,
+            native: dependencies.nativeSessions
+          },
           environmentPathOf(sender),
           sessionId
         )
