@@ -55,7 +55,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Bugs** (Q25): zwei neue Einstiege für Vorlagen: `auto-ticket` (Typ `task`) mit der eingebauten Vorlage „Automatisch umsetzen“ und `auto-bug-ticket` (Typ `bug`) mit „Bug automatisch beheben“, die den Bug zuerst nachstellt und einen roten Test schreibt.
 - **Vorlage im Dialog** (Q26): je Einstieg eine Auswahl, vorgewählt die Standardvorlage nach den heutigen Regeln. Bearbeitet werden Vorlagen weiter unter „Workflow konfigurieren › Vorlagen“.
 - **Ein Wächter je Ordner** (Q27): auch wenn der Ordner in mehreren Fenstern offen ist; er lebt, solange eines davon offen ist.
-- **Keine Zeitgrenze** (Q28): weder je Lauf noch je Tag; die Gleichzeitigkeit ist die einzige Bremse. Keine Kostengrenzen. **Wieder offen** seit 2026-12-18 für unbeaufsichtigte Läufe (Entscheidung des Product Owners): Welche Grenzen gelten und was beim Erreichen passiert, klärt [`laufgrenzen/01`](../laufgrenzen/issues/01-grenzen-je-ebene.md).
+- **Zeitgrenze je Lauf** (Q28, neu entschieden mit [`laufgrenzen/05`](../laufgrenzen/issues/05-zeitgrenze-fuer-autopilot-laeufe.md)): ab Werk 120 Minuten, änderbar, nicht abschaltbar; was beim Erreichen passiert, steht unten bei *An Grenze gestoppt*. Keine Grenze je Tag und keine für Turns, Kosten oder Kontext. Ursprünglich schloss Q28 jede Zeitgrenze aus.
 - **Begriffe** (Q29): im Glossar **Autopilot**, **Wächter**, **Orchestrator**, **Auslöserspalte**, **Hängengeblieben**; die Einstiege `auto-ticket` und `auto-bug-ticket` in `docs/agents/issue-tracker.md`.
 - **Schnitt** (Q30): zuerst ein Clickdummy für Knopf und Dialog, dann die Umsetzungstickets; Tray-Betrieb als späteres Ticket.
 
@@ -64,7 +64,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Übernehmen** (Q31): Einstellungen im Dialog gelten erst mit „Übernehmen“, „Verwerfen“ nimmt sie zurück, wie in „Workflow konfigurieren“. Sonst startet schon ein Pfeiltastendruck auf „Gleichzeitig“ weitere Sessions.
 - **„n in <Spalte>“** (Q32, ändert den Wortlaut aus Q20): Knopf und Untertitel sagen „Autopilot · 1 von 1 läuft · 7 in Ready“ (Titel der Auslöserspalte), leer „Ready leer“. „bereit“ hieße im Englischen „ready“ und kollidierte mit dem Status *ready* (frei). Knopf und Dialog nutzen dieselbe Formel.
 - **Ursache und Ausgabe** (Q33, ergänzt Q13, Q14, Q21): Ein hängengebliebenes Ticket nennt die Ursache als Wort, *Vorbereitung gescheitert* oder *Start gescheitert*, mit Zeit, und die Ausgabe des gescheiterten Schritts lässt sich aufklappen. Beide Wörter gehören zu den Ergebnissen des Verlaufs (Q21).
-- **Rot für Fehler** (Q34): „angehalten“, *Vorbereitung gescheitert*, *Start gescheitert* und *Check rot* stehen in Rot; Amber bleibt allein *braucht dich*, Blau *läuft*, „an“ ist nicht eingefärbt.
+- **Rot für Fehler** (Q34): „angehalten“, *Vorbereitung gescheitert*, *Start gescheitert*, *Check rot* und *an Grenze gestoppt* stehen in Rot; Amber bleibt allein *braucht dich*, Blau *läuft*, „an“ ist nicht eingefärbt.
 - **Auslöserspalte nie die Zielspalte** (Q35, schränkt Q1 ein): Die Auslöserspalte liegt links der Zielspalte (`sessionTarget`) und ist keine Spalte von `needs-triage` oder `needs-info`; ab Werk „Bereit“. „Bauen“ als Auslöser würde über Q24 Tickets mit rotem Check (Q7) und hängengebliebene (Q13) von selbst neu starten.
 - **„Erneut starten“** (Q36): startet sofort, auch wenn der Autopilot aus oder angehalten ist oder alle Plätze belegt sind; eine bewusste Handlung. Es zählt nicht zu den 3 Fehlstarts (Q14) und hebt „angehalten“ nicht auf. Der Knopf zeigt „Startet …“, danach steht das Ticket in „In Arbeit“ oder mit neuer Zeit unter „Hängengeblieben“.
 - **Aufgeben** (Q37): kein eigener Knopf im Dialog. Wer ein hängengebliebenes Ticket aufgibt, räumt seinen Worktree im Reiter „Worktrees“ auf (oder entfernt den Eintrag); danach hat das Ticket keinen Worktree und ist wieder abholbar.
@@ -157,7 +157,7 @@ Für `dreaming-and-agentic-improvement` und den Dialog (autopilot-dialog/03, Q21
 - **Beanspruchen statt doppelt starten:** Ein abgeholtes Ticket ist sichtbar beansprucht, ein zweiter Wächter oder Neustart startet es nicht noch einmal. Im Konzept per Lease mit Ablauf; in Minimap über den Worktree des Tickets (Q12, Q24).
 - **Gleichzeitigkeit:** Ab Werk eine Umsetzung zur Zeit, einstellbar (Q8).
 - **Fragen statt raten:** Braucht der Orchestrator eine Entscheidung, hält er an und fragt (Konzept: `ask_owner`, Entscheidungskarte). In Minimap ist das der Status *braucht dich* der Session und, später, die `agent-inbox`.
-- **Grenzen nur für Fehlstarts:** nach 3 gescheiterten Starts hält der Wächter an (Q14). Zeit- und Tagesgrenzen des Konzepts (10 Minuten, 12 Läufe je Tag) sind weggelassen (Q28, seit 2026-12-18 wieder offen, siehe `laufgrenzen/01`).
+- **Grenzen:** nach 3 gescheiterten Starts in Folge (Q14) und nach 3 Grenzstopps in Folge hält der Wächter an; je Lauf gilt die Zeitgrenze (Q28, `laufgrenzen/05`). Die Werte des Konzepts (10 Minuten, 12 Läufe je Tag) sind weggelassen.
 - **Pause:** Ausschalten stoppt neue Abholungen, laufende Arbeit bleibt (Q20).
 - **Wiederaufnahme nach Neustart:** beanspruchte, aber verwaiste Tickets werden erkannt, nicht stillschweigend neu gestartet (Q13).
 - **Lernspur getrennt:** Abgeschlossene Läufe liefern Material für Dreaming; Dreaming löst sich nicht selbst aus.
@@ -176,7 +176,7 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Abdeckung:** Die Entscheidungen oben decken G16, G24 und US06 weitgehend: nur `task` und `bug`, Anspruch über die Zielspalte, begrenzte Gleichzeitigkeit, kein neuer Versuch, kein Merge.
 - **Menschliche Kapazität begrenzen** (G16, widerspricht Q8): Nach Q8 gibt eine Session auf *braucht dich* ihren Platz frei. Die Recherche schlägt vor, auch den Menschen als Engpass zu zählen: Der Wächter holt nichts mehr, wenn eine einstellbare Zahl Tickets in der Prüfspalte wartet oder Sessions auf *braucht dich* stehen. Sonst wächst der Stapel ungeprüfter Arbeit. Erst nach Erfahrung mit Q8 entscheiden.
 - **Schutzschalter** (Risiko 11.3, erweitert Q14): Q14 hält nach 3 gescheiterten Starts an. Offen ist, ob auch mehrere Läufe mit rotem Check (Q7) in Folge den Wächter anhalten sollen.
-- **Budgets** (G27): Q28 schloss Kostengrenzen aus (seit 2026-12-18 wieder offen), `kosten` ebenso. Die Recherche sieht sie höchstens als Opt-in, und erst wenn `kosten` verlässlich misst.
+- **Budgets** (G27): Q28 schloss Kostengrenzen aus, `laufgrenzen/05` bleibt dabei, `kosten` ebenso. Die Recherche sieht sie höchstens als Opt-in, und erst wenn `kosten` verlässlich misst.
 
 ## Features des Epics „Autopilot“
 

@@ -8,7 +8,7 @@ import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { launchFailure, preparationFailure } from '@src/main/autopilot/start-failures'
 import { startedRun } from '@src/shared/autopilot/runs'
 import { gatheredOutput, type UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
-import { afterStart, unknownState } from '@src/shared/autopilot/watch'
+import { afterStart, needsTicketCopy, unknownState } from '@src/shared/autopilot/watch'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { ENV, path, settled, ticket, world } from './watcher-world'
 
@@ -83,6 +83,10 @@ describe('Geheimnisse in der Fehlerausgabe', () => {
     w.open()
     await settled()
     expect(w.published.at(-1)!.stuck[0]?.failed?.output).toBe('API_KEY=*** falsch')
+    const [, logged] = w.log.error.mock.lastCall as [string, Error]
+    expect(logged.message).toBe('API_KEY=*** falsch')
+    expect(logged.stack).toContain('API_KEY=*** falsch')
+    expect(logged.stack).not.toContain('geheim-1')
   })
 
   it('maskiert vor dem Kürzen: Ein Schnitt mitten im Geheimnis lässt keinen Rest stehen', () => {
@@ -122,9 +126,22 @@ describe('Geheimnisse in der Fehlerausgabe', () => {
     )
   })
 
+  it('Pfade bleiben beim Lesen, wie sie sind: Der Wächter erkennt daran die fehlende Kopie des Tickets', () => {
+    const file = '.scratch/foo/issues/03-sk-abcdefghijklmnopqrst1.md'
+    const old = { ticket: file, reason: 'ticket-copy-failed', worktree: '/wt/f-01', affected: [file] }
+    const { runs, store } = stores({
+      'autopilot-runs.json': { [ENV]: [{ ...old, start: 1, end: 1, result: 'prepare-failed' }] },
+      'autopilot.json': { [ENV]: { memory: { streak: 1, failures: [{ ...old, at: 1 }] } } }
+    })
+    expect(runs.runs(ENV)[0]?.affected).toEqual([file])
+    const [failed] = store.memory(ENV).failures
+    expect(failed?.affected).toEqual([file])
+    expect(needsTicketCopy(failed!)).toBe(true)
+  })
+
   it('alte Befehle im Klartext werden beim Lesen maskiert und bleiben in der erlaubten Länge', () => {
     const affected = ['API_KEY=geheim-1 npm ci', `${'a'.repeat(4_086)} API_KEY=x`]
-    const old = { ticket: TICKET, reason: 'prepare-failed', affected }
+    const old = { ticket: TICKET, reason: 'prepare-failed', failure: 'setup-approval', affected }
     const { runs, store } = stores({
       'autopilot-runs.json': { [ENV]: [{ ...old, start: 1, end: 1, result: 'prepare-failed' }] },
       'autopilot.json': { [ENV]: { memory: { streak: 1, failures: [{ ...old, at: 1 }] } } }

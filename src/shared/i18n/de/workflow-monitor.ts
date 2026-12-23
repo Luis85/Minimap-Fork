@@ -39,6 +39,7 @@ export const workflowMonitor = {
     where: 'Filter',
     unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
     ticketHeld: 'Aktiv – Lauf nicht gestartet, Ticket schon in Arbeit',
+    ticketUnknown: 'Aktiv – Lauf wartet, bis der Status der Sessions bekannt ist',
     schedule: 'Zeitplan',
     skip: 'Überspringen',
     latest: 'Einmal nachholen',
@@ -175,6 +176,8 @@ export const workflowMonitor = {
     missing: 'Lauf nicht gefunden.',
     exists: 'Lauf existiert bereits.',
     corrupt: 'Das Laufjournal ist beschädigt.',
-    inputs: 'Bitte die Eingaben prüfen.'
+    inputs: 'Bitte die Eingaben prüfen.',
+    held: 'Das Ticket ist schon in Arbeit.',
+    'ticket-unknown': 'Ob schon jemand am Ticket arbeitet, ist noch nicht bekannt. Bitte gleich erneut versuchen.'
   }
 }

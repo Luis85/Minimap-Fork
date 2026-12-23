@@ -9,6 +9,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { SetupRun, SetupShell } from '../../ports/setup-shell'
+import { withoutForeignSession } from '../platform/foreign-session'
 import { spawnFailure } from '../../../shared/util/spawn-failure'
 
 type Environment = Record<string, string | undefined>
@@ -71,7 +72,9 @@ export function setupShellOn(platform: Pick<HostPlatform, 'id' | 'shellVariables
   return {
     async run(command, { cwd, env, timeoutMs, signal, output, waitForClose, canLaunch }) {
       if (signal?.aborted) return { reason: 'cancelled' }
-      const environment = setupEnvironment(process.env, await pathOfLoginShell(), { ...env })
+      const environment = setupEnvironment(withoutForeignSession(process.env, platform.id), await pathOfLoginShell(), {
+        ...env
+      })
       if (signal?.aborted) return { reason: 'cancelled' }
       if (canLaunch && (!(await canLaunch()) || signal?.aborted)) return { reason: 'cancelled' }
       const launch = shellLaunch(platform.id, command, process.env['ComSpec'])

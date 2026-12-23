@@ -13,6 +13,8 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     ['URL', 'fatal: https://luis:geheim@github.com/a/b.git', 'fatal: https://***@github.com/a/b.git'],
     ['sk-…', `key sk-${'a'.repeat(20)} falsch`, 'key *** falsch'],
     ['gh?_…', 'remote: ghp_abcdefghijklmnopqrstuv ungültig', 'remote: *** ungültig'],
+    ['github_pat_…', `remote: github_pat_${'a1B2_'.repeat(16)} ungültig`, 'remote: *** ungültig'],
+    ['sk-ant-…', 'key sk-ant-api03-abcDEF123_xyz-45 falsch', 'key *** falsch'],
     ['privater Schlüssel', `vorher\n${BEGIN}\n${KEY_BODY}${END}\nnachher`, 'vorher\n***\nnachher'],
     ['privater Schlüssel ohne Ende', `vorher\n${BEGIN}\n${KEY_BODY}`, 'vorher\n***'],
     ['privater Schlüssel ohne Anfang', `${KEY_BODY}${END}\nnachher`, '***\nnachher']
@@ -50,6 +52,37 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     expect(maskCredentials(text)).toBe(text)
   })
 
+  it.each([
+    ['{"password": "x", "ok": true}', '{"password": "***", "ok": true}'],
+    ['{"api_key":"ein \\" Satz"}', '{"api_key":"***"}'],
+    ['password: hunter22', 'password: ***'],
+    ["  token: 'a1b2c3d4'", "  token: '***'"],
+    ['X-Api-Key: 9f8e7d6c5b', 'X-Api-Key: ***'],
+    ['Authorization: 9f8e7d6c5b', 'Authorization: ***']
+  ])('Feld: %s', (text, masked) => {
+    expect(maskCredentials(text)).toBe(masked)
+  })
+
+  it.each([
+    'token: expected',
+    'SyntaxError: Unexpected token: "}"',
+    'unexpected token: src/index1.ts',
+    'token: main.ts:12:5',
+    'secret: undefined, password: required',
+    '{"key": "abc123def", "tokens": 4096}',
+    'error: Secret::new(a1b2c3d4)',
+    'basic auth failed',
+    '    at Token.parse (file:///repo/src/token.ts:12:5)',
+    'pathspec .scratch/foo/issues/03-sk-learn-pipeline-einbauen.md not found',
+    'branch sk-learn-2-pipelines'
+  ])('Meldungen und Namen bleiben: %s', (text) => {
+    expect(maskCredentials(text)).toBe(text)
+  })
+
+  it('hasCredentials verweigert Felder und kurze Tokens weiter nicht', () => {
+    expect(hasCredentials('{"password": "x"} github_pat_0123456789 sk-0123456789')).toBe(false)
+  })
+
   it('hasCredentials erkennt Zuweisungen weiter nicht', () => {
     expect(hasCredentials('API_KEY=abc PASSWORD="x"')).toBe(false)
   })
@@ -57,7 +90,8 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
   it('ein zweites Maskieren ändert nichts', () => {
     const parts = [
       ...['KEY', 'token', '=', ' = ', '"', "'", '\\', ' ', '\n', ',', 'abc', '***', '@', ':', '://', 'u:p@'],
-      ...['Bearer ', 'basic', 'sk-', 'x'.repeat(20), 'ghp_', BEGIN, END]
+      ...['Bearer ', 'basic', 'sk-', 'x'.repeat(20), 'ghp_', BEGIN, END],
+      ...['password', 'secret: ', '"token": ', ': ', 'a1b2c3', 'github_pat_', 'learn-']
     ]
     // Fester linearer Kongruenzgenerator: dieselben Texte in jedem Lauf.
     let seed = 29
@@ -77,6 +111,9 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     'KEY ',
     'KEY=',
     'KEY="',
+    'token: ',
+    'token":"',
+    'sk-a',
     "KEY='\\",
     'Bearer ',
     'Bearer "',

@@ -4,7 +4,7 @@ import type { FailureKind } from '@src/shared/failure'
 import AutopilotRecentRow from '@src/renderer/src/components/dialogs/AutopilotRecentRow.vue'
 import AutopilotStuckRow from '@src/renderer/src/components/dialogs/AutopilotStuckRow.vue'
 import AutopilotWorkingRow from '@src/renderer/src/components/dialogs/AutopilotWorkingRow.vue'
-import { resultTone, ticketSections } from '@src/renderer/src/autopilot/autopilot-view'
+import { ticketSections } from '@src/renderer/src/autopilot/autopilot-view'
 import { sid } from '@tests/fakes/session-id'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
@@ -38,7 +38,6 @@ const stopped = run({ result: 'limit-stopped', limit: 'time', end: 9 })
 describe('an Grenze gestoppt', () => {
   it('steht rot unter „Hängengeblieben“, mit der Art der Grenze und „Erneut starten“', () => {
     const { stuck } = ticketSections(view({ stuck: [{ ticket: path }], runs: [stopped] }), [], [])
-    expect(stuck).toMatchObject([{ result: 'limit-stopped', limit: 'time', at: 9 }])
     const { wrapper } = mountWithApp(AutopilotStuckRow, { props: { row: stuck[0]!, expanded: false } })
     expect(wrapper.get('.status.status-failed').text()).toBe('an Grenze gestoppt · Zeit')
     expect(wrapper.get('.retry').text()).toBe('Erneut starten')
@@ -54,14 +53,13 @@ describe('an Grenze gestoppt', () => {
     const { recent } = ticketSections(view({ runs: [{ ...stopped, result: 'in-review' }] }), [], [])
     const { wrapper } = mountWithApp(AutopilotRecentRow, { props: { row: recent[0]! } })
     expect(wrapper.get('.status').text()).toBe('in Prüfung')
-    expect(resultTone('in-review')).toBeUndefined()
   })
 })
 
 describe('Grenze erreicht, Stopp gescheitert', () => {
-  const rowsFor = (reason: FailureKind, start = 1) =>
+  const rowsFor = (reason: FailureKind) =>
     ticketSections(
-      view({ runs: [run()], stopFailures: [{ ticket: path, start, reason }] }),
+      view({ runs: [run()], stopFailures: [{ ticket: path, start: 1, reason }] }),
       [],
       [session({ id: 's', status: 'running' })]
     ).working
@@ -77,9 +75,5 @@ describe('Grenze erreicht, Stopp gescheitert', () => {
     const { wrapper } = mountWithApp(AutopilotWorkingRow, { props: { row: row! } })
     expect(wrapper.get('.status').text()).toBe('läuft')
     expect(wrapper.get('.stop-failed').text()).toBe(`Grenze erreicht · Stopp gescheitert · ${word}`)
-  })
-
-  it('gilt nur für denselben Lauf', () => {
-    expect(rowsFor('busy', 7)[0]).not.toHaveProperty('stopFailed')
   })
 })

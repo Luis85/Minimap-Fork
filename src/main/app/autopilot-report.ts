@@ -1,4 +1,5 @@
 import type { AutopilotView, AutopilotRunView, RunOutcome } from '../../shared/autopilot/runs'
+import { runWord } from '../../shared/autopilot/run-word'
 import { messages } from '../../shared/i18n/current'
 
 type EventName =
@@ -22,6 +23,8 @@ export interface CommandEvent {
   event: EventName
   ticket?: string
   result?: RunOutcome
+  /** Welche Grenze den Lauf beendete, nur mit `limit-stopped` (laufgrenzen/05). */
+  limit?: AutopilotRunView['limit']
 }
 export function eventLine(value: CommandEvent, json: boolean) {
   if (json) return JSON.stringify({ version: 1, ...value })
@@ -29,7 +32,7 @@ export function eventLine(value: CommandEvent, json: boolean) {
   return [
     words.autopilotCli[value.event],
     value.ticket?.replace(/[\r\n]/g, ' '),
-    value.result && words.autopilotRun[value.result]
+    value.result && runWord(words, { result: value.result, limit: value.limit })
   ]
     .filter(Boolean)
     .join(' · ')
@@ -55,9 +58,9 @@ function reportChange(
   announced: Set<string>,
   emit: (event: CommandEvent) => void
 ) {
-  const { ticket, result } = run
+  const { ticket, result, limit } = run
   if (!old) reportStart(run, announced, emit)
-  if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result })
+  if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result, ...(limit && { limit }) })
   if (run.cleanedAt !== old?.cleanedAt && run.cleanedAt !== undefined) emit({ event: 'cleaned', ticket })
 }
 

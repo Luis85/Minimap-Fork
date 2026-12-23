@@ -1,11 +1,20 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { SETTLE_MS, type HeldStart, type SettlingStart, type WaitingWorktree } from '../../shared/autopilot/watch'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import { CLAIM_REASONS } from '../../shared/workflow/ticket-claim'
 import type { Disposable } from '../ports/disposable'
 import type { AutopilotDependencies } from './watcher-dependencies'
 
-/** Wie ein Start aus dem Wächter endet; `workflow`: Ein Workflow hält das Ticket, es startete nichts (workflows/28). */
-export type LaunchOutcome = UnattendedStartOutcome | { reason: 'workflow' }
+/** Warum der Anspruch scheiterte, es startete nichts (workflows/28): ein Workflow hält das Ticket, oder das Laufjournal ist nicht lesbar. */
+type ClaimRefusal = { reason: HeldStart['reason'] }
+
+/** Wie ein Start aus dem Wächter endet. */
+export type LaunchOutcome = UnattendedStartOutcome | ClaimRefusal
+
+/** Startete nichts, weil der Anspruch scheiterte? Das ist kein Fehlstart. */
+export function heldLaunch(outcome: LaunchOutcome | undefined): outcome is ClaimRefusal {
+  return !!outcome && 'reason' in outcome && CLAIM_REASONS.some((reason) => reason === outcome.reason)
+}
 
 /** Die Starts eines Ordners, auch ohne Fenster. */
 interface FolderStarts {
@@ -38,7 +47,7 @@ export function folderStarts(keyOf: (environmentPath: string) => string) {
 }
 
 /**
- * Reserviert das Ticket vor dem Start. Hält es ein Workflow, merkt sich der Ordner das für `SETTLE_MS`: Bis dahin
+ * Reserviert das Ticket vor dem Start. Hält es ein Workflow oder ist das ungewiss, merkt sich der Ordner das für `SETTLE_MS`: Bis dahin
  * steht es zurückgehalten in der Warteschlange, danach fragt der Wächter neu. Das ist kein Fehlstart.
  */
 export function reserveTicket(
@@ -46,13 +55,14 @@ export function reserveTicket(
   starts: FolderStarts,
   environmentPath: AbsolutePath,
   ticket: string
-): Disposable | { reason: 'workflow' } {
+): Disposable | ClaimRefusal {
   const others = starts.held.filter((one) => one.ticket !== ticket)
   const claim = deps.claimTicket(environmentPath, ticket)
   if (!('reason' in claim)) {
     starts.held = others
     return claim
   }
-  starts.held = [...others, { ticket, until: deps.now() + SETTLE_MS }]
-  return { reason: 'workflow' }
+  const reason = claim.reason === 'journal' ? 'journal' : 'workflow'
+  starts.held = [...others, { ticket, reason, until: deps.now() + SETTLE_MS }]
+  return { reason }
 }

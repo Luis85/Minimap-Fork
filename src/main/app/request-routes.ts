@@ -121,7 +121,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
     automaticReview: own(
       wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
     ),
-    claimTicket: workflowTicketClaim(direct.ticketClaims, direct.autopilot),
+    claimTicket: workflowTicketClaim(direct.ticketClaims, direct.autopilot, direct.claudeStatus),
     imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,

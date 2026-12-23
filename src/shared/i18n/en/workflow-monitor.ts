@@ -39,6 +39,7 @@ export const workflowMonitor = {
     where: 'Filter',
     unwatchedPath: 'Paused – path outside the watcher',
     ticketHeld: 'Active – run not started, ticket already in progress',
+    ticketUnknown: 'Active – run waits until the status of the sessions is known',
     schedule: 'Schedule',
     skip: 'Skip',
     latest: 'Run once',
@@ -174,6 +175,8 @@ export const workflowMonitor = {
     missing: 'Run not found.',
     exists: 'The run already exists.',
     corrupt: 'The run journal is damaged.',
-    inputs: 'Check the input values.'
+    inputs: 'Check the input values.',
+    held: 'The ticket is already in progress.',
+    'ticket-unknown': 'Whether someone is already working on the ticket is not known yet. Please try again shortly.'
   }
 }

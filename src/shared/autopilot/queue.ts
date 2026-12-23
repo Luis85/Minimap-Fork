@@ -90,6 +90,7 @@ export interface QueueInput {
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist im Hauptordner nicht `resolved` oder fehlt (Q2, Q50).
  * - `workflow`: Ein Workflow hält es (workflows/28); das ergänzt erst der Wächter (`watchState`).
+ * - `journal`: Das Laufjournal der Workflows ist nicht lesbar, einer könnte es halten; auch das ergänzt der Wächter.
  */
 export const HOLD_REASONS = [
   'closed',
@@ -100,7 +101,8 @@ export const HOLD_REASONS = [
   'unknown',
   'worktree-missing',
   'blocked',
-  'workflow'
+  'workflow',
+  'journal'
 ] as const
 
 export type HoldReason = (typeof HOLD_REASONS)[number]

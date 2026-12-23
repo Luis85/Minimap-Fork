@@ -88,7 +88,6 @@ export const autopilot: AutopilotMessages = {
     recent: 'Recent runs',
     span: (start: string, end: string) => `${start}–${end}`,
     none: 'None.',
-    heldByWorkflow: 'held by a workflow',
     starting: 'starting',
     fresh: 'just now',
     stopFailed: (reason: string) => `Limit reached · stop failed · ${reason}`,
@@ -109,7 +108,8 @@ export const autopilot: AutopilotMessages = {
       working: 'session working',
       unknown: 'status unknown',
       'worktree-missing': 'Worktree missing',
-      workflow: 'held by a workflow'
+      workflow: 'held by a workflow',
+      journal: 'workflow run journal unreadable'
     },
     causes: {
       'ticket-unreadable': 'ticket unreadable',

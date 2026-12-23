@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { skipAllIf } from '@tests/support/skip'
+import { withoutForeignSession } from '@src/main/adapters/platform/foreign-session'
 import { createLinuxPlatform } from '@src/main/adapters/platform/linux'
 import { createMacPlatform } from '@src/main/adapters/platform/darwin'
 import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
@@ -121,6 +122,12 @@ describe('Linux: die echte bash als Login-Shell', () => {
     const profile = `export PATH="${home}:/usr/bin:/bin"\nexport CLAUDE_CODE_SESSION_ID=aus-der-startdatei\n`
     expectClean(await environmentOf(profile), { ...KEPT, ...OWN })
   })
+})
+
+it('withoutForeignSession: unter Windows in jeder Schreibweise, sonst genau', () => {
+  const base = { claudecode: '1', CLAUDE_CODE_MESSAGING_TOKEN: 'x', PATH: '/bin' }
+  expect(withoutForeignSession(base, 'win32')).toEqual({ PATH: '/bin' })
+  expect(withoutForeignSession(base, 'linux')).toEqual({ claudecode: '1', PATH: '/bin' })
 })
 
 it('die Proben von claude (--version, --help) erben sie nicht', () => {

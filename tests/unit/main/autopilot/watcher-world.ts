@@ -67,7 +67,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const board: { tickets: Ticket[]; doneInMain?: string[]; autopilot: boolean } = { tickets: [], autopilot: true }
   /** Was der Umzug der lokalen Auswahl markiert (Q109); `failing`: Features, deren `spec.md` sich nicht schreiben lässt. */
   const marking = { failing: [] as string[] }
-  const known = { worktrees: true, sessions: true }
+  const known = { worktrees: true, sessions: true, chats: true }
   /** Lesungen, die scheitern: das Board als nicht lesbar, die Sessions mit einem Wurf, `git worktree list` ohne Antwort. */
   const broken = { board: false, sessions: false, git: false }
   const log = { error: vi.fn() }
@@ -76,6 +76,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const hidden: WorktreeView[] = []
   const markAutomatic = vi.fn()
   const sessions: Session[] = []
+  /** Die nativen Chats der App; nur für einen Rechner ohne Claude (`ticketHeld`). */
+  const chats: Session[] = []
   /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
   const deciding: string[] = []
   const pending: PendingStart[] = []
@@ -121,6 +123,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
       if (broken.sessions) throw new Error('Sessions nicht lesbar')
       return known.sessions ? sessions : undefined
     },
+    chatsOf: () => (known.chats ? chats : undefined),
     // Wie ein frisches `git worktree list`: der Worktree des Tickets, wenn die Welt ihn kennt.
     ticketWorktree: async (_environment, ticketPath) => {
       if (broken.git) return { reason: 'git-unavailable' }
@@ -162,6 +165,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     board,
     marking,
     known,
+    chats,
     broken,
     log,
     worktrees,

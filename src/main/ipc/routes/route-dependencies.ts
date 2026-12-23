@@ -60,7 +60,7 @@ import type { ImportSources } from './workflow-import'
 import type { HostRoutes } from './user-extensions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { routeExtensionHost } from './extension-host'
-import type { TicketHeld } from '../../ports/ticket-claims'
+import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { AgentAccessDependencies } from './agent-access'
 import type { ClientTokensDependencies } from './client-tokens'
 import type { AgentDoorDependencies } from './agent-door'
@@ -190,7 +190,7 @@ export interface RouteDependencies
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Reserviert ein Ticket gegen den Autopiloten, bevor ein Workflow-Auslöser darauf startet (workflows/28). */
-  claimTicket(environment: AbsolutePath, ticket: string): Promise<Disposable | TicketHeld>
+  claimTicket(environment: AbsolutePath, ticket: string): ReturnType<ClaimTicket>
   /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
   guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'> & Partial<Pick<PreviewGuests, 'activeMarking'>>
   /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */

@@ -239,13 +239,20 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
 
   it('Als Nächstes nennt ein Ticket, das ein Workflow hält, mit dem Grund als Wort (workflows/28)', async () => {
     const { wrapper } = await mountTickets(
-      view({ pickable: [{ ticket: path('03') }], held: [{ ticket: path('02'), reason: 'workflow' }] })
+      view({
+        pickable: [{ ticket: path('03') }],
+        held: [
+          { ticket: path('02'), reason: 'workflow' },
+          { ticket: path('04'), reason: 'journal' }
+        ]
+      })
     )
     const rows = wrapper.get('[aria-labelledby="autopilot-next"]').findAll('li')
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(3)
     expect(rows[0]!.text()).not.toContain('Workflow')
     expect(rows[1]!.text()).toContain('Zwei')
     expect(rows[1]!.text()).toContain('Workflow hält das Ticket')
+    expect(rows[2]!.text()).toContain('Laufjournal der Workflows nicht lesbar')
   })
 
   it('In Arbeit: Punkt und Wort im Ton der Session, startet ohne Farbe', async () => {

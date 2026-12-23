@@ -118,6 +118,8 @@ describe('Gedächtnis', () => {
       limitsSince: 2
     }
     expect(readAutopilotMemory(memory)).toEqual(memory)
+    const mixed = [{ ticket: path }, ...memory.stopFailures!, 'x']
+    expect(readAutopilotMemory({ ...memory, stopFailures: mixed })).toEqual(memory)
     expect(readAutopilotMemory({ ...memory, stopFailures: 'x', limitsSince: 'x' })).toEqual({
       streak: 0,
       failures: [],

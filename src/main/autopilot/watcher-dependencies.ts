@@ -38,6 +38,8 @@ export interface AutopilotDependencies extends SyncHooks {
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
   /** Die Sessions der Umgebung, `fresh` neu gelesen; `undefined`, solange ihr Status nicht bekannt ist. */
   sessionsOf(environmentPath: AbsolutePath, fresh?: boolean): Promise<readonly Session[] | undefined>
+  /** Nur die Chats der App, für einen Rechner ohne Claude (`ticketHeld`); `undefined`, solange sie nicht lesbar sind. */
+  chatsOf(environmentPath: AbsolutePath): readonly Session[] | undefined
   /**
    * Der Worktree des Tickets aus einem frischen `git worktree list`
    * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt

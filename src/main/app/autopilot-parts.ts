@@ -153,6 +153,7 @@ function autopilotOf({
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
     sessionsOf: activity.sessionsOf,
+    chatsOf: activity.chatsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
@@ -244,6 +245,11 @@ export function autopilotSessions(
     if (new Set(rows.map(({ id }) => id)).size !== rows.length) return undefined
     return rows
   }
+  /** Nur die nativen Chats; ohne Claude auf dem Rechner sind das alle Sessions (workflows/28). */
+  function chatsOf(root: AbsolutePath) {
+    const overview = native.list(root)
+    return overview.unavailable ? undefined : overview.sessions
+  }
   function onListed(listener: (root: AbsolutePath) => void) {
     const terminals = terminal.onListed(listener)
     const chats = native.onChanged(listener)
@@ -260,7 +266,7 @@ export function autopilotSessions(
     const sessions = await sessionsOf(root, true, verify)
     return !!sessions && !ticketClaim(ticket, sessionLookup(sessions))
   }
-  return { sessionsOf, onListed, ticketAvailable }
+  return { sessionsOf, chatsOf, onListed, ticketAvailable }
 }
 
 /**

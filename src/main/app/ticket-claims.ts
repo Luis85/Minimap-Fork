@@ -5,11 +5,11 @@
  * und seiner Session. So endet der Anspruch mit dem Lauf, gilt über einen Neustart hinaus und bleibt nie liegen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { folderKey, type PathPlatform } from '../../shared/path-containment'
-import { relativePath } from '../../shared/workflow/paths'
+import type { PathPlatform } from '../../shared/path-containment'
+import { ticketKey } from '../../shared/workflow/ticket-claim'
 import type { Autopilot } from '../autopilot'
-import type { Disposable } from '../ports/disposable'
-import type { TicketClaims, TicketHeld } from '../ports/ticket-claims'
+import type { ClaudeStatusKeeper } from '../claude-check'
+import type { ClaimTicket, TicketClaims } from '../ports/ticket-claims'
 import type { WorkflowProfile } from '../ports/workflow-profile'
 import { ticketInJournal } from '../workflows'
 
@@ -17,8 +17,10 @@ export function createTicketClaims(workflows: WorkflowProfile, platform: PathPla
   const starting = new Set<string>()
   return {
     claim(environment, ticket) {
-      const key = folderKey(`${environment}/${relativePath(ticket) ?? ticket}`, platform)
-      if (starting.has(key) || ticketInJournal(workflows, environment, ticket, platform)) return { reason: 'held' }
+      const key = ticketKey(environment, ticket, platform)
+      if (starting.has(key)) return { reason: 'held' }
+      const holder = ticketInJournal(workflows, environment, ticket, platform)
+      if (holder) return { reason: holder }
       starting.add(key)
       let own = true
       return {
@@ -32,18 +34,32 @@ export function createTicketClaims(workflows: WorkflowProfile, platform: PathPla
   }
 }
 
+/** Liegt auf diesem Rechner kein Claude? Eine laufende Prüfung wird abgewartet; danach steht die Antwort fest. */
+async function withoutClaude(claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>): Promise<boolean> {
+  const now = claude.status()
+  const status = now.state === 'checking' ? await claude.recheck() : now
+  return status.state === 'failed' && status.fix.kind === 'install'
+}
+
 /**
  * Der Anspruch eines Workflow-Auslösers: erst reservieren, dann fragen, ob der Autopilot oder eine lebende Session
- * das Ticket hält (`ticketHeld`). In dieser Reihenfolge kann währenddessen kein Autopilot-Start beginnen.
+ * das Ticket hält (`ticketHeld`). In dieser Reihenfolge kann währenddessen kein Autopilot-Start beginnen. Lässt sich
+ * der Stand nicht lesen, ist er unbekannt: Es könnte jemand am Ticket arbeiten, aber sicher ist es nicht. Ohne Claude
+ * auf dem Rechner wird er nie bekannt, dort kann aber auch keine Session davon laufen: Dann zählen nur die Chats der App.
  */
-export function workflowTicketClaim(claims: TicketClaims, autopilot: Pick<Autopilot, 'ticketHeld'>) {
-  return async (environment: AbsolutePath, ticket: string): Promise<Disposable | TicketHeld> => {
+export function workflowTicketClaim(
+  claims: TicketClaims,
+  autopilot: Pick<Autopilot, 'ticketHeld'>,
+  claude: Pick<ClaudeStatusKeeper, 'status' | 'recheck'>
+) {
+  return async (environment: AbsolutePath, ticket: string): ReturnType<ClaimTicket> => {
     const claim = claims.claim(environment, ticket)
-    if ('reason' in claim) return claim
-    // Lässt sich der Stand nicht lesen, startet nichts: Es könnte jemand am Ticket arbeiten.
-    const held = await autopilot.ticketHeld(environment, ticket).catch(() => true)
-    if (!held) return claim
+    if ('reason' in claim) return { reason: claim.reason === 'held' ? 'held' : 'unknown' }
+    const state = await autopilot
+      .ticketHeld(environment, ticket, () => withoutClaude(claude))
+      .catch(() => 'unknown' as const)
+    if (state === 'free') return claim
     claim.dispose()
-    return { reason: 'held' }
+    return { reason: state }
   }
 }

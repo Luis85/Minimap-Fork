@@ -2,7 +2,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { PrBatch, PrBinding, PrOutcome, PrPreview, PrRefusal } from '../../shared/autopilot/pull-request'
 import { occupyingSessions, reservedSlots, occupiedSlots } from '../../shared/autopilot/slots'
 import { ticketsToStart, type WatchFacts } from '../../shared/autopilot/watch'
-import type { LaunchOutcome } from './folder-starts'
+import { heldLaunch, type LaunchOutcome } from './folder-starts'
 import type { guardStore } from './guard-store'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import { queueFor, type Look, selectedSettings } from './start-selection'
@@ -89,9 +89,14 @@ async function verified(scope: Scope, batch: PrBatch) {
 async function report(scope: Scope, batch: PrBatch, results: (LaunchOutcome | undefined)[]): Promise<PrOutcome> {
   const started: string[] = [],
     failed: string[] = [],
-    unlinked: string[] = []
+    unlinked: string[] = [],
+    held: Extract<PrOutcome, { started: unknown }>['held'] = []
   for (const [index, result] of results.entries()) {
     const path = batch.tickets[index]!.path
+    if (heldLaunch(result)) {
+      held.push({ path, reason: result.reason })
+      continue
+    }
     if (!result || 'reason' in result) {
       failed.push(path)
       continue
@@ -100,7 +105,7 @@ async function report(scope: Scope, batch: PrBatch, results: (LaunchOutcome | un
     // Eine verlorene Bestätigung der Verknüpfung darf niemals einen zweiten Agenten starten.
     if (scope.link && !(await scope.link(result.sessionId).catch(() => false))) unlinked.push(path)
   }
-  return { started, failed, ...(unlinked.length ? { unlinked } : {}) }
+  return { started, failed, ...(held.length ? { held } : {}), ...(unlinked.length ? { unlinked } : {}) }
 }
 
 interface Dispatch {

@@ -17,6 +17,7 @@ import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
 import {
   failureFacts,
+  readFailureFacts,
   storedFailureFacts,
   UNATTENDED_START_REASONS,
   type StartFailureFacts,
@@ -119,7 +120,7 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
   return capped(
     stored.flatMap((entry) => {
       const parsed = v.safeParse(storedRun, entry)
-      return parsed.success ? [parsed.output] : []
+      return parsed.success ? [readFailureFacts(parsed.output)] : []
     })
   )
 }
