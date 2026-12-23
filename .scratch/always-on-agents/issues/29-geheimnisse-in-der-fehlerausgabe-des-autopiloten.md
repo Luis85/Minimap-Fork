@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 29: Geheimnisse in der Fehlerausgabe des Autopiloten
 
 **What to build:** Die Ausgabe eines gescheiterten Starts geht ungeprüft in das Laufprotokoll `autopilot-runs.json` und in das Gedächtnis des Wächters `autopilot.json`, und die Oberfläche zeigt sie an. `keptOutput` (`src/shared/autopilot/unattended-start.ts:256-262`) kürzt nur auf 64 000 Zeichen. Der Weg führt über `start-ticket.ts:131,311,478` und `watcher.ts:342,348`, dann `startedRun` (`src/shared/autopilot/runs.ts:140-151`, `failureFacts`) nach `runs-store.ts:25-29`, und `storedFailureFacts` (`src/shared/autopilot/watch.ts:87-93`) nach `autopilot.json`. Enthält die Ausgabe ein Geheimnis (Token, Schlüssel, Kennwort), steht es im Klartext in beiden Dateien und im Dialog.
@@ -31,3 +35,4 @@ Die Ausgabe wird vor dem Schreiben und vor der Anzeige maskiert, so wie Geheimni
 
 - 2026-12-20, Triage: `ready-for-agent`. Entschieden: Maskiert wird mit dem vorhandenen Muster von `hasCredentials` (`src/shared/util/credentials.ts`), erweitert um Zuweisungen `*KEY=`, `*TOKEN=`, `*SECRET=`, `*PASSWORD=`, als neue gemeinsame Funktion `maskCredentials`; angewandt vor dem Schreiben (`keptOutput`) und beim Lesen alter Verläufe. Kriterien 2 und 3 entsprechend gefasst, Kriterium 2 neu.
 - 2026-12-20, Triage: Fundstellen im Code von PR #115 geprüft. Abweichend von „Was passiert“: `keptOutput` steht in `unattended-start.ts:259–261`, `startedRun` in `runs.ts:130–151`; `storedFailureFacts` ist kein Teil von `watch.ts`, sondern das Leseschema in `unattended-start.ts:168`, das `watch.ts:92` (Gedächtnis, `failedStartOf` `:102–107`) und `runs.ts:85` (Verlauf) einbinden. Beide Schreibwege laufen über `failureFacts` (`unattended-start.ts:136`, aufgerufen in `runs.ts:148` und `watch.ts:344`). `hasCredentials` erkennt heute keine Zuweisungen wie `API_KEY=…`. Hinweis, nicht entschieden: `affected` (bis 50 Befehle zu je 4 096 Zeichen) wird ebenso gespeichert und kann Geheimnisse in Befehlszeilen tragen.
+- 2026-12-23: Gebaut in Welle 1, Prüfung am Ende. Commit b05b3d582. Test vorher rot (52 Fälle), danach grün. Offen, nicht geändert: `affected` trägt bei `setup-approval` die nicht freigegebenen Vorbereitungsbefehle wörtlich, ein Geheimnis darin (`API_KEY=x npm ci`) stünde weiter in beiden Dateien und im Dialog. `name: wert`, JSON-Paare und `--password x` erkennt die Maske nicht. Alte Einträge werden beim Lesen maskiert, der Klartext bleibt bis zum nächsten Schreiben in der Datei.
