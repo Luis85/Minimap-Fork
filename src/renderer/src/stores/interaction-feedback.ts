@@ -16,9 +16,6 @@ interface BarDraft {
   place?: string
 }
 
-/** Wer eine Custom-Seite als Bild braucht: das Markieren und das Whiteboard darüber (app-whiteboards/04). */
-type FreezeHolder = 'mark' | 'whiteboard'
-
 /**
  * Markierungen, Live-Freigabe und Kommunikationsleiste im App-Rahmen (agent-driven-interactions/18). Eine Markierung
  * bekommt ihre `eventId` einmal je Ort und Text: Ein zweiter Klick nach einem gescheiterten Versuch ergibt kein
@@ -78,51 +75,18 @@ export const useInteractionFeedbackStore = defineStore('interaction-feedback', (
   }
 
   /** Setzt die live freigegebenen Felder der gezeigten Fassung; keine beendet die Übertragung. */
-  function share(item: FrameItem, fields: readonly string[]): Promise<boolean> {
+  function release(item: FrameItem, fields: readonly string[]): Promise<boolean> {
     const { interactionId, version } = item
     // Eine reaktive Liste ließe sich nicht über die Brücke klonen.
     return step(item, () => api.interactions.live({ interactionId, version, fields: [...fields] }))
   }
 
-  /** Das eine Bild einer Custom-Seite und wer es gerade braucht; der Hauptprozess friert einen Gast nur einmal ein. */
-  interface Frozen {
-    holders: Set<FreezeHolder>
-    shot: ReturnType<typeof takeShot>
-    taken: boolean
-  }
-  const frozen = new Map<string, Frozen>()
-
-  /** Ein Wurf der Brücke ist ein Grund wie jeder andere. */
-  const takeShot = (interactionId: string) =>
+  /** Friert die Custom-Seite zum Markieren ein; ein Wurf der Brücke ist ein Grund wie jeder andere. */
+  const freeze = (interactionId: string) =>
     api.interactions
       .freezeGuest({ interactionId })
       .catch((): { reason: InteractionRefusalReason } => ({ reason: 'unavailable' }))
-
-  function release(interactionId: string, page: Frozen): void {
-    if (page.holders.size > 0 || frozen.get(interactionId) !== page) return
-    frozen.delete(interactionId)
-    api.interactions.thawGuest({ interactionId })
-  }
-
-  /** Friert die Custom-Seite für `holder` ein; ist sie es schon, bekommt er dasselbe Bild. */
-  async function freeze(interactionId: string, holder: FreezeHolder) {
-    const page = frozen.get(interactionId) ?? { holders: new Set(), shot: takeShot(interactionId), taken: false }
-    frozen.set(interactionId, page)
-    page.holders.add(holder)
-    const shot = await page.shot
-    page.taken = true
-    // Ein gescheiterter Versuch friert nichts ein: Der nächste beginnt neu.
-    if ('reason' in shot && frozen.get(interactionId) === page) frozen.delete(interactionId)
-    else release(interactionId, page)
-    return shot
-  }
-
-  /** `holder` braucht das Bild nicht mehr; nach dem letzten taut die Seite auf, auch wenn die Aufnahme noch läuft. */
-  function thaw(interactionId: string, holder: FreezeHolder): void {
-    const page = frozen.get(interactionId)
-    page?.holders.delete(holder)
-    if (page?.taken) release(interactionId, page)
-  }
+  const thaw = (interactionId: string): void => api.interactions.thawGuest({ interactionId })
 
   /** Der Text der Leiste; er bindet an die gerade gezeigte Fassung. */
   function writeBar(item: FrameItem, text: string): void {
@@ -144,5 +108,5 @@ export const useInteractionFeedbackStore = defineStore('interaction-feedback', (
     bar.value = rest
   }
 
-  return { sending, problems, bar, annotate, release: share, freeze, thaw, writeBar, placeBar, clearBar }
+  return { sending, problems, bar, annotate, release, freeze, thaw, writeBar, placeBar, clearBar }
 })

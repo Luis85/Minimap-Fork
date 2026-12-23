@@ -3,12 +3,13 @@ import type { ViewportSize } from '../../../shared/browser'
 import { api } from '../app/api'
 import { coversGuest } from '../browser/covering'
 import { createFreezer } from '../browser/freeze'
-import { frame, pause } from '../browser/wait'
 import { useAgentAccessStore } from '../stores/agent-access'
 import { useDrawerStore } from '../stores/drawer'
 import { useNoticesStore } from '../stores/notices'
 import { useOverlaysStore } from '../stores/overlays'
 import { useWhiteboardStore } from '../stores/whiteboard'
+
+const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()))
 
 /**
  * Jede Fläche der App über der Gastseite (Dialog, HTML-Menü, Schublade, Stapel der
@@ -83,8 +84,7 @@ export function useGuestFreeze(options: {
       concealed.value = false
     },
     show,
-    frame,
-    pause
+    frame
   })
 
   watch(
