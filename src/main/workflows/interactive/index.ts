@@ -27,7 +27,9 @@ export interface PromptRequest extends v.InferOutput<typeof options> {
   signal?: AbortSignal | undefined
 }
 interface Port {
-  send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
+  send(
+    request: PromptRequest
+  ): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | 'signed-out' }>
 }
 
 /** Nur bestätigte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist keine Vorgabe. */
@@ -103,6 +105,10 @@ function preparedPrompt(input: WorkflowExecution, effect: TaskEffect): PromptReq
   }
 }
 
+function notSent({ reason }: Extract<Awaited<ReturnType<Port['send']>>, { reason: string }>): WorkflowOutcome {
+  return reason === 'fail' || reason === 'unknown' ? { kind: reason } : { kind: 'reject', blockedBy: reason }
+}
+
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const { node, run } = input
   if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
@@ -115,7 +121,7 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
   const result = await port.send(request)
   if ('sessionId' in result) return ask(input, result.sessionId)
-  return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
+  return notSent(result)
 }
 
 /** Aufruf ausschließlich nach dem dauerhaften Anspruch durch WorkflowPolicy.perform. */

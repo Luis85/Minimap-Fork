@@ -10,6 +10,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
 export const holdReasonSchema = v.picklist([
   'checkout-busy',
+  // Das Konto ist abgemeldet; ohne Nutzer startet der Schritt nicht (mehrere-konten/04, D14).
+  'signed-out',
   'profile',
   'target',
   'sensitive',

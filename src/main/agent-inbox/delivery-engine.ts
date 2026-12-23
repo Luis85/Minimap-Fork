@@ -19,6 +19,7 @@ import {
   deliverySnapshot,
   interruptedDeliveries,
   nextCandidate,
+  providerStop,
   transition,
   turnDeadline
 } from './delivery-policy'
@@ -260,13 +261,11 @@ export class DeliveryEngine {
     return this.isCurrent(row, profile)
   }
 
-  private async readyProvider(
-    original: DeliveryRecord,
-    kind: AgentProfile['provider']
-  ): Promise<AgentTurns | undefined> {
+  private async readyProvider(original: DeliveryRecord, kind: AgentProfile['provider']) {
     const turns = resolveDeliveryProvider(this.runtime, kind)?.turns
-    if (turns && this.authByProvider.get(kind) === 'signed-in') return turns
-    if (original.status !== 'blocked') await this.set(original, 'blocked', 'provider-unavailable')
+    const reason = turns ? providerStop(kind, this.authByProvider.get(kind)) : 'provider-unavailable'
+    if (!reason) return turns
+    if (original.status !== 'blocked' || original.reason !== reason) await this.set(original, 'blocked', reason)
     return undefined
   }
 

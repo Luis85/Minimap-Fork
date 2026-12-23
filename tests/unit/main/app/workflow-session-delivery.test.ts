@@ -7,7 +7,7 @@ import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 const environment = absolutePath('/a')
 const sessionId = sid('abc')
 const reuse = { level: 'full' as const, runId: 'test', nodeId: 'task', invocationId: 1 }
-function setup(attach = true) {
+function setup(attach = true, signedOut = false) {
   const page = fakePage(1)
   const start = vi.fn(async () => ({ ok: true as const, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -46,6 +46,7 @@ function setup(attach = true) {
     dialog: { message: async () => 1 },
     start,
     resume,
+    signedOut: async () => signedOut,
     scopeOf: () => scope,
     project: () => environment,
     terminals,
@@ -62,6 +63,15 @@ function setup(attach = true) {
   return { port, request, scope, terminals, start, resume, permitted, claimWriter }
 }
 describe('Interaktive Zustellung im Fenster', () => {
+  it('startet und weckt in einem abgemeldeten Konto nichts (mehrere-konten/04)', async () => {
+    const { port, request, start, resume } = setup(false, true)
+    expect(await port.send(request)).toEqual({ reason: 'signed-out' })
+    expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({
+      reason: 'signed-out'
+    })
+    expect(start).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+  })
   it.each([
     ['busy', 'checkout-busy'],
     ['missing-folder', 'fail']

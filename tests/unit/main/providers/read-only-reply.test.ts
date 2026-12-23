@@ -50,3 +50,17 @@ it('lässt Steuerzeichen, die JSON stehen lässt, wie bisher durch: geprüft wir
   expect(result).toEqual({ body: '{}' })
   expect(prompts).toEqual([prompt])
 })
+
+it('fragt abgemeldet nicht, mit nicht lesbarer Anmeldung schon (mehrere-konten/04)', async () => {
+  for (const [status, expected, asked] of [
+    ['signed-out', { reason: 'auth' }, 0],
+    ['unknown', { body: '{}' }, 1]
+  ] as const) {
+    const { ports, prompts } = replyCapture()
+    const provider = { ...ports.provider, authStatus: async () => status }
+    const signal = new AbortController().signal
+    const result = await readOnlyReply({ ...ports, provider }, absolutePath('/projekt'), 'studio-research', 'x', signal)
+    expect(result).toEqual(expected)
+    expect(prompts).toHaveLength(asked)
+  }
+})

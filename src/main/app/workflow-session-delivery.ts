@@ -15,11 +15,14 @@ interface Parts extends ConsentParts {
   permitted: (root: string, cwd: string, model: string | undefined) => boolean
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
+  /** Ob das Konto des Laufs abgemeldet ist (mehrere-konten/04, D14); mit `id` das Konto dieser Session. */
+  signedOut?: (cwd: string, id?: SessionId) => Promise<boolean>
   scopeOf: (page: WindowConnection) => { alive: boolean }
   project: (page: WindowConnection) => AbsolutePath | undefined
 }
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
+const signedOut = { reason: 'signed-out' } as const
 
 /**
  * Der Text für die PTY über den Kodierer `terminal` (cli-aufrufe/20): ohne Rand, `!` und `/` am Anfang (Befehle der
@@ -40,6 +43,14 @@ async function allowed(request: PromptRequest, current: Current) {
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof resolveSession>>>
 
+/** Weckt die Session; ein Grund heißt, sie läuft nicht oder ihr Stand ist offen. */
+async function wake(parts: Parts, request: PromptRequest, id: SessionId) {
+  if (await parts.signedOut?.(request.cwd ?? request.environment, id)) return signedOut
+  const { outcome } = await parts.resume(request, id)
+  if (outcome === 'resumed') return undefined
+  return outcome === 'elsewhere' ? failed : uncertain
+}
+
 async function sendExisting(parts: Parts, request: PromptRequest, session: Resolved, text: string, current: Current) {
   const { id } = session
   const { page } = request
@@ -50,8 +61,8 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const approved = async () => (await stillSelected(parts, request, session)) && (await allowed(request, current))
   if (!current() || !(await approved())) return failed
   if (!original) {
-    const result = await parts.resume({ ...request, stillAllowed: approved }, id)
-    if (result.outcome !== 'resumed') return result.outcome === 'elsewhere' ? failed : uncertain
+    const stopped = await wake(parts, { ...request, stillAllowed: approved }, id)
+    if (stopped) return stopped
   }
   if (!(await allowed(request, current))) return uncertain
   publish(page, terminal.show, id)
@@ -111,6 +122,7 @@ export function createPromptPort(parts: Parts) {
       if (!prompt || !(await allowed(request, alive))) return failed
       const guarded = { ...request, stillAllowed: () => allowed(request, alive) }
       if (target !== 'new') return existing(parts, guarded, prompt, alive)
+      if (await parts.signedOut?.(request.cwd ?? environment)) return signedOut
       const result = await parts.start(guarded, {
         folder: '',
         model,

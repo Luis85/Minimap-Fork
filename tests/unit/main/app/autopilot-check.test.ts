@@ -1,9 +1,13 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
-import { checkStart } from '@src/main/app/autopilot-check'
+import { expect, it, vi } from 'vitest'
+import { claudeAccounts } from '@src/main/adapters/claude-account'
+import { claudeCli } from '@src/main/adapters/claude-cli'
+import { claudeProvider } from '@src/main/adapters/claude-provider'
+import { checkStart, inspectStart } from '@src/main/app/autopilot-check'
 import { reachable } from '@src/main/git/autopilot-sync'
 import { trust, trustedProject } from '@src/main/app/autopilot-project'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { listing } from '../git/worktree-watch-fakes'
 import { parts, run, useComposeFolder } from './compose-fakes'
@@ -45,6 +49,24 @@ it('prüft das Vertrauen des Hauptordners im konfigurierten Profil', async () =>
   expect(await trust(project, '/worktree')).toBe(true)
   writeFileSync(file, '{}')
   expect(await trust(project, '/worktree')).toBe(false)
+})
+it.each([
+  ['API-Zugang', { loggedIn: true, authMethod: 'api_key' }, true],
+  ['nicht lesbar', {}, true],
+  ['abgemeldet', { loggedIn: false }, false]
+])('prüft die Anmeldung wie der Start selbst: %s (mehrere-konten/04)', async (_name, status, starts) => {
+  const app = parts()
+  const runClaude = async () => ({ stdout: JSON.stringify(status), stderr: '', exitCode: 0 })
+  const calls = claudeAccounts().calls(cliCallsOn({ runClaude }), 'claude')
+  const agentProvider = claudeProvider(calls, claudeCli(calls), {} as never)
+  const ready = {
+    ...app,
+    platform: { ...app.platform, gitSupport: { check: async () => ({ state: 'ready' }) } },
+    agentPrograms: { find: async () => ({ file: 'claude' }) },
+    logged: () => ({ agentProvider })
+  } as never
+  const problem = await inspectStart(ready, '/repo', run.folder, { info: vi.fn(), warn: vi.fn() } as never)
+  expect(problem === 'auth').toBe(!starts)
 })
 it('prüft nur ein konfiguriertes Remote und meldet den fehlenden Upstream', async () => {
   const upstream = gitOutput('*\0refs/heads/main\0origin\0refs/heads/main')

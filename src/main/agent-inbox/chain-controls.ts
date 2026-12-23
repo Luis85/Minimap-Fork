@@ -50,6 +50,7 @@ export function controlChanges(journal: DeliveryJournal, command: ManageChain, u
 }
 const temporary: readonly DeliveryReason[] = [
   'provider-unavailable',
+  'signed-out',
   'hour-limit',
   'agent-limit',
   'queue-limit',

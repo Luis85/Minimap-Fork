@@ -155,6 +155,7 @@ export const workflowMonitor = {
     rejected: 'Abgelehnt',
     interceptor: 'Prüfung ausgefallen',
     'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
+    'signed-out': 'Braucht dich: Claude Code ist abgemeldet. Melde dich an und wiederhole den Schritt.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',

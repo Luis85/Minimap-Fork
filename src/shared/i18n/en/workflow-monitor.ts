@@ -153,6 +153,7 @@ export const workflowMonitor = {
   errors: {
     rejected: 'Rejected',
     interceptor: 'Check failed',
+    'signed-out': 'Needs you: Claude Code is signed out. Sign in and retry the step.',
     'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',

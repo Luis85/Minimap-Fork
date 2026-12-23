@@ -1,3 +1,4 @@
+import { AUTOPILOT_PATH } from '../../shared/autopilot/autopilot-profile'
 import { trust } from './autopilot-project'
 import { gitStartChecks } from '../ipc/plugins/git-assembly'
 import type { Logger } from '../ports/logger'
@@ -22,7 +23,11 @@ export function inspectStart(parts: AppParts, root: string, directory: string, l
     git: async () => (await parts.platform.gitSupport?.check())?.state === 'ready',
     // Die Programmsuche von Claude (cli-aufrufe/07), wie beim Start der App.
     claude: async () => (await parts.agentPrograms.find('claude')) !== undefined,
-    auth: async () => (await parts.logged(log).agentProvider.authStatus()) === 'signed-in',
+    // Dieselbe Frage wie vor dem Start: jede Zugangsart gilt, eine nicht lesbare Anmeldung hält nichts auf (D14).
+    auth: async () => {
+      const { sessions } = parts.logged(log).agentProvider
+      return !(await sessions.checkStart?.({ path: AUTOPILOT_PATH, cwd: root, unattended: true }))
+    },
     trust: () => trust(parts, root),
     offline: gitStartChecks(parts, root).reachable,
     locked: async () => {
