@@ -36,7 +36,7 @@ export type QuitDependencies = StopDependencies &
   QuitQuestionHost & {
     /** Die Rückfragen, mit ihrem Zustand aus dem Zusammenbau. */
     leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>
-    quitQuestion: Pick<QuitQuestions, 'askQuit' | 'askWithSandboxes'>
+    quitQuestion: Pick<QuitQuestions, 'askQuit'>
     sandboxes?: QuitSandboxes
     /** Der Nutzer hat geantwortet und will beenden; ab hier fragt ein weiteres Beenden nicht noch einmal. */
     decided?(): void
@@ -157,17 +157,8 @@ async function askOnce(deps: QuitDependencies, pending: Pending): Promise<QuitRe
   const { running, outside, rows, shells, work, native } = pending
   const something = running.length || shells || work.length || native || rows.some(({ stays }) => !stays)
   if (!something) return undefined
-  const { quitQuestion } = deps
-  if (rows.length) {
-    const counted = { running: running.length, outside: outside.length }
-    return quitQuestion.askWithSandboxes({ ...counted, shells, work, native, sandboxes: rows }, deps)
-  }
-  const choice = await (native
-    ? quitQuestion.askQuit(running.length, deps, shells, work, native)
-    : work.length
-      ? quitQuestion.askQuit(running.length, deps, shells, work)
-      : quitQuestion.askQuit(running.length, deps, shells))
-  return { choice }
+  const counted = { running: running.length, outside: outside.length, shells, work, native, sandboxes: rows }
+  return deps.quitQuestion.askQuit(counted, deps)
 }
 
 async function pendingOf(deps: QuitDependencies): Promise<Pending> {

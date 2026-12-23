@@ -79,6 +79,7 @@ interface QuitReasons {
   running: number
   /** Die, über die keine Zeile einer Sandbox entscheidet. */
   outside: number
+  /** Shells, in denen ein Programm läuft (terminal/44). */
   shells: number
   work: readonly string[]
   native: number
@@ -184,26 +185,16 @@ export function createQuitQuestion() {
     )
   }
 
-  /** `shells`: Shells, in denen ein Programm läuft (terminal/44); sie enden mit der App. */
-  async function askQuit(
-    count: number,
-    host: QuitQuestionHost,
-    shells = 0,
-    work: readonly string[] = [],
-    native = 0
-  ): Promise<QuitChoice> {
-    const question = questionText(count, shells, work, native)
-    const natively = async () => ({ choice: await askNatively(question, host.dialog) })
-    return (await askSomewhere(host, question, natively)).choice
-  }
-
   /**
-   * Dieselbe Rückfrage mit den Zeilen der Sandboxes (sandbox-projekt/09). Das System kann keine Zeilen zeigen: Es fragt
-   * nach allen Sessions und ohne bereites Fenster nicht allein wegen einer Sandbox.
+   * Eine Rückfrage für alles, was mit der App endet, dazu die Zeilen der Sandboxes (sandbox-projekt/09). Das System
+   * kann keine Zeilen zeigen: Es fragt nach allen Sessions und ohne bereites Fenster nicht allein wegen einer Sandbox.
    */
-  function askWithSandboxes(reasons: QuitReasons, host: QuitQuestionHost): Promise<QuitReply> {
-    const { running, shells, work, native, sandboxes } = reasons
-    const question = { ...sandboxText(reasons, reasons.outside), focusCancel: true, sandboxes }
+  function askQuit(reasons: QuitReasons, host: QuitQuestionHost): Promise<QuitReply> {
+    const { running, outside, shells, work, native, sandboxes } = reasons
+    const rows = sandboxes.length > 0
+    const question = rows
+      ? { ...sandboxText(reasons, outside), focusCancel: true, sandboxes }
+      : questionText(running, shells, work, native)
     return askSomewhere(host, question, async (page) => {
       if (!page && !running && !shells && !work.length && !native) return { choice: 'keep' }
       return { choice: await askNatively(sandboxText(reasons, running), host.dialog) }
@@ -249,7 +240,6 @@ export function createQuitQuestion() {
 
   return {
     askQuit,
-    askWithSandboxes,
     askCloseWindow,
     askSwitchOff,
     /** Nur das Fenster, das gefragt wurde, darf antworten. */

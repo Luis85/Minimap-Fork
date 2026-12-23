@@ -37,8 +37,9 @@ const host = {
 const { createQuitQuestion, questionPage, questionText, closeWindowText } = await import('@src/main/quit/quit-question')
 const { useLanguage } = await import('@src/shared/i18n/current')
 /** Die Rückfrage mit ihrem Zustand, wie der Zusammenbau sie baut (architecture/94). */
-const { askQuit, askWithSandboxes, askCloseWindow, askSwitchOff, quitAnswerReceived, quitQuestionShown } =
-  createQuitQuestion()
+/** Nichts, was mit der App endet. */
+const nothing = { running: 0, outside: 0, shells: 0, work: [], native: 0, sandboxes: [] }
+const { askQuit, askCloseWindow, askSwitchOff, quitAnswerReceived, quitQuestionShown } = createQuitQuestion()
 const { QUESTION_TIMEOUT_MS } = await import('@src/main/page/window-question')
 
 type FakePage = Page & EventEmitter & { sent: QuitQuestion[] }
@@ -103,7 +104,7 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
     const other = window()
     electron.all = [other, project]
     electron.environments = new Set([project])
-    const answer = askQuit(2, host)
+    const answer = askQuit({ ...nothing, running: 2, outside: 2 }, host)
     const [sent] = project.sent
     expect(sent).toMatchObject({
       message: 'Minimap beenden? 2 Sessions arbeiten noch.',
@@ -115,7 +116,7 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
 
     quitAnswerReceived(sent!.requestId, 'stop', other)
     quitAnswerReceived(sent!.requestId, 'keep', project)
-    await expect(answer).resolves.toBe('keep')
+    await expect(answer).resolves.toMatchObject({ choice: 'keep' })
     expect(electron.nativeCalls).toEqual([])
     scopes.endScopeOf(project)
   })
@@ -124,12 +125,12 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
     const project = window()
     electron.focused = project
     electron.all = [project]
-    const answer = askQuit(1, host)
+    const answer = askQuit({ ...nothing, running: 1, outside: 1 }, host)
     const sameId = Object.assign(window(), { id: project.id })
 
     quitAnswerReceived(project.sent[0]!.requestId, 'stop', sameId)
 
-    await expect(answer).resolves.toBe('stop')
+    await expect(answer).resolves.toMatchObject({ choice: 'stop' })
     scopes.endScopeOf(project)
   })
 
@@ -137,9 +138,9 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
     const project = window()
     electron.focused = project
     electron.all = [project]
-    const answer = askQuit(1, host)
+    const answer = askQuit({ ...nothing, running: 1, outside: 1 }, host)
     scopes.endScopeOf(project)
-    await expect(answer).resolves.toBe('cancel')
+    await expect(answer).resolves.toMatchObject({ choice: 'cancel' })
     // Eine späte Antwort ändert nichts mehr.
     quitAnswerReceived(project.sent[0]!.requestId, 'stop', project)
   })
@@ -147,7 +148,7 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
   it('fragt ohne bereites Fenster mit der Meldung des Systems, „weiterlaufen“ vorgewählt', async () => {
     electron.all = [window({ loading: true })]
     electron.nativeResponse = 1
-    await expect(askQuit(1, host)).resolves.toBe('stop')
+    await expect(askQuit({ ...nothing, running: 1, outside: 1 }, host)).resolves.toMatchObject({ choice: 'stop' })
     expect(electron.nativeCalls).toEqual([
       expect.objectContaining({
         message: 'Minimap beenden? 1 Session arbeitet noch.',
@@ -165,11 +166,11 @@ describe('Rückfrage beim Beenden (app-rahmen/27)', () => {
       electron.focused = project
       electron.all = [project]
       electron.nativeResponse = 2
-      const answer = askQuit(1, host)
+      const answer = askQuit({ ...nothing, running: 1, outside: 1 }, host)
       await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS - 1)
       expect(electron.nativeCalls).toEqual([])
       await vi.advanceTimersByTimeAsync(1)
-      await expect(answer).resolves.toBe('cancel')
+      await expect(answer).resolves.toMatchObject({ choice: 'cancel' })
       expect(electron.nativeCalls).toHaveLength(1)
       // Eine späte Antwort der Seite ändert nichts mehr.
       quitAnswerReceived(project.sent[0]!.requestId, 'stop', project)
@@ -280,7 +281,7 @@ describe('Rückfrage beim Beenden mit Terminals (terminal/44)', () => {
     const project = window()
     electron.focused = project
     electron.all = [project]
-    const answer = askQuit(0, host, 2)
+    const answer = askQuit({ ...nothing, shells: 2 }, host)
     const [sent] = project.sent
     expect(sent).toEqual({
       requestId: expect.any(Number),
@@ -290,7 +291,7 @@ describe('Rückfrage beim Beenden mit Terminals (terminal/44)', () => {
       focusCancel: true
     })
     quitAnswerReceived(sent!.requestId, 'keep', project)
-    await expect(answer).resolves.toBe('keep')
+    await expect(answer).resolves.toMatchObject({ choice: 'keep' })
     scopes.endScopeOf(project)
   })
 
@@ -301,7 +302,7 @@ describe('Rückfrage beim Beenden mit Terminals (terminal/44)', () => {
     'fragt ohne Fenster das System mit zwei Knöpfen, „Abbrechen“ vorgewählt; Knopf %i heißt %s',
     async (response, choice) => {
       electron.nativeResponse = response
-      await expect(askQuit(0, host, 1)).resolves.toBe(choice)
+      await expect(askQuit({ ...nothing, shells: 1 }, host)).resolves.toMatchObject({ choice })
       expect(electron.nativeCalls).toEqual([
         expect.objectContaining({
           message: 'Minimap beenden? 1 Terminal wird geschlossen.',
@@ -316,7 +317,9 @@ describe('Rückfrage beim Beenden mit Terminals (terminal/44)', () => {
 
   it('mit Sessions und Terminals liegt auch beim System „Abbrechen“ vor', async () => {
     electron.nativeResponse = 2
-    await expect(askQuit(1, host, 1)).resolves.toBe('cancel')
+    await expect(askQuit({ ...nothing, running: 1, outside: 1, shells: 1 }, host)).resolves.toMatchObject({
+      choice: 'cancel'
+    })
     expect(electron.nativeCalls).toEqual([expect.objectContaining({ defaultId: 2, cancelId: 2 })])
   })
 })
@@ -412,7 +415,6 @@ it('unterscheidet weiterlaufende Terminal-Sessions von endenden Agenten-Aufträg
 
 describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', () => {
   const row = { id: 'abc234', name: 'Sandbox · A', changes: 3, worktrees: 0, sessions: 0, terminals: 0, stays: false }
-  const nothing = { running: 0, outside: 0, shells: 0, work: [], native: 0 }
 
   beforeEach(() => {
     Object.assign(electron, { focused: null, all: [], environments: new Set(), nativeCalls: [], nativeResponse: 0 })
@@ -421,7 +423,7 @@ describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', (
   it('stellt nur eine Frage: Sessions, Shells und Sandboxes zugleich; gezählt wird, worüber keine Zeile entscheidet', async () => {
     const page = window()
     electron.all = [page]
-    const answer = askWithSandboxes({ ...nothing, running: 3, outside: 2, shells: 1, sandboxes: [row] }, host)
+    const answer = askQuit({ ...nothing, running: 3, outside: 2, shells: 1, sandboxes: [row] }, host)
     expect(page.sent).toEqual([
       expect.objectContaining({
         message: 'Minimap beenden? 2 Sessions arbeiten noch. 1 Terminal wird geschlossen.',
@@ -439,7 +441,7 @@ describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', (
   it('fragt nur mit Sandboxes schlicht nach dem Beenden; eine Antwort ohne Wahl stimmt keiner zu', async () => {
     const page = window()
     electron.all = [page]
-    const answer = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+    const answer = askQuit({ ...nothing, sandboxes: [row] }, host)
     expect(page.sent[0]).toEqual({
       requestId: expect.any(Number),
       message: 'Minimap beenden?',
@@ -454,10 +456,10 @@ describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', (
   })
 
   it('fragt ohne bereites Fenster nur wegen einer Sandbox nicht; sonst das System, ohne Zustimmung zu einer Sandbox', async () => {
-    await expect(askWithSandboxes({ ...nothing, sandboxes: [row] }, host)).resolves.toEqual({ choice: 'keep' })
+    await expect(askQuit({ ...nothing, sandboxes: [row] }, host)).resolves.toEqual({ choice: 'keep' })
     expect(electron.nativeCalls).toEqual([])
     const asked = { ...nothing, running: 3, outside: 2, sandboxes: [row] }
-    await expect(askWithSandboxes(asked, host)).resolves.toEqual({ choice: 'keep' })
+    await expect(askQuit(asked, host)).resolves.toEqual({ choice: 'keep' })
     expect(electron.nativeCalls).toEqual([
       expect.objectContaining({ message: 'Minimap beenden? 3 Sessions arbeiten noch.' })
     ])
@@ -468,14 +470,14 @@ describe('Rückfrage beim Beenden mit Sandbox-Projekten (sandbox-projekt/09)', (
     try {
       const page = window()
       electron.all = [page]
-      const shown = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+      const shown = askQuit({ ...nothing, sandboxes: [row] }, host)
       quitQuestionShown(page.sent[0]!.requestId, page)
       await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS * 6)
       expect(electron.nativeCalls).toEqual([])
       quitAnswerReceived(page.sent[0]!.requestId, 'cancel', page)
       await expect(shown).resolves.toMatchObject({ choice: 'cancel' })
 
-      const silent = askWithSandboxes({ ...nothing, sandboxes: [row] }, host)
+      const silent = askQuit({ ...nothing, sandboxes: [row] }, host)
       await vi.advanceTimersByTimeAsync(QUESTION_TIMEOUT_MS)
       await expect(silent).resolves.toEqual({ choice: 'keep' })
       expect(electron.nativeCalls).toEqual([

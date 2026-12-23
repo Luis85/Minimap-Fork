@@ -100,15 +100,15 @@ export function createSandboxOrphans(parts: OrphanParts) {
     await deletion.finishRemainders({ signal: ending.signal, staging: (id) => !created.has(id) })
   }
 
-  async function remove(path: string): Promise<DeletionResult> {
-    const one = orphans.get(path)
-    if (!one) return { reason: 'not-sandbox' }
-    const result = await during(path, deletion.remove(one.path, ending.signal))
-    if ('reason' in result) await show(one)
-    else {
+  /** Löscht sie samt Änderungen; der Nutzer hat zugestimmt. Eine verwaiste, die bleibt, steht danach wieder in der Liste. */
+  async function removeAgreed(path: AbsolutePath, work: () => Promise<DeletionResult>): Promise<DeletionResult> {
+    const orphan = orphans.get(path)
+    // Erst eintragen, dann beginnen: Ein Öffnen oder das Ende der App dabei muss warten.
+    const result = await during(path, Promise.resolve().then(work))
+    if (!('reason' in result)) {
       orphans.delete(path)
       report()
-    }
+    } else if (orphan) await show(orphan)
     return result
   }
 
@@ -158,14 +158,10 @@ export function createSandboxOrphans(parts: OrphanParts) {
      * Löscht eine, die dieser Lauf benutzt, nach der Zustimmung (sandbox-projekt/08). `close` schließt vorher ihre
      * Fenster; `false`: Eines blieb. Jedes Öffnen wartet so lange, und das Beenden der App auch.
      */
-    async discard(path: AbsolutePath, close: (ending: AbortSignal) => Promise<boolean>): Promise<DeletionResult> {
-      const closeAndRemove = async (): Promise<DeletionResult> =>
+    discard: (path: AbsolutePath, close: (ending: AbortSignal) => Promise<boolean>): Promise<DeletionResult> =>
+      removeAgreed(path, async () =>
         (await close(ending.signal)) ? deletion.remove(path, ending.signal) : { reason: 'running' }
-      // Erst eintragen, dann schließen: Ein Öffnen oder das Ende der App dabei muss warten.
-      const result = await during(path, Promise.resolve().then(closeAndRemove))
-      if (!('reason' in result)) report()
-      return result
-    },
+      ),
 
     /** Startet das Aufräumen, ohne zu warten. Das Ergebnis beendet es mit der App. */
     start() {
@@ -206,7 +202,11 @@ export function createSandboxOrphans(parts: OrphanParts) {
       return 'use' in seen && seen.use === 'foreign'
     },
     keep,
-    remove
+    /** Löscht eine verwaiste. Eine inzwischen geöffnete ist keine mehr: Für sie galt die Zustimmung nicht. */
+    async remove(path: string): Promise<DeletionResult> {
+      const one = orphans.get(path)
+      return one ? removeAgreed(one.path, () => deletion.remove(one.path, ending.signal)) : { reason: 'not-sandbox' }
+    }
   }
 }
 

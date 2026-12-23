@@ -34,8 +34,7 @@ beforeEach(() => {
 })
 
 function ask() {
-  const askWithSandboxes = vi.fn(async (_asked: object) => (order.push('frage'), reply))
-  const askQuit = vi.fn(async () => (order.push('frage ohne Sandbox'), 'keep' as const))
+  const askQuit = vi.fn(async (_asked: object) => (order.push('frage'), reply))
   const sandboxes = {
     look: async () => (all: readonly Session[]) => ({ rows, outside: all.filter(({ cwd }) => cwd !== '/box') }),
     choosePlaces: vi.fn(async () => (order.push('orte'), placesChosen)),
@@ -54,14 +53,14 @@ function ask() {
     },
     log: { error: vi.fn() },
     leave: { askToLeave: async () => (order.push('dateien'), true), stillAllowed: () => allowed },
-    quitQuestion: { askQuit, askWithSandboxes },
+    quitQuestion: { askQuit },
     sandboxes,
     decided,
     listedNow: async (id: string) => (order.push(`stopp ${id}`), undefined),
     continuationOf: async () => undefined,
     terminals: { stopsSucceeded: async () => true }
   } as never)
-  return { result, askQuit, askWithSandboxes, sandboxes, decided }
+  return { result, askQuit, sandboxes, decided }
 }
 
 describe('Beenden mit Sandbox-Projekten', () => {
@@ -84,9 +83,9 @@ describe('Beenden mit Sandbox-Projekten', () => {
   it('zeigt eine bleibende Sandbox, wenn aus anderem Grund gefragt wird', async () => {
     rows = [{ ...row, stays: true }]
     running = [session({ id: 'a', status: 'running', location: 'background', cwd: '/p' })]
-    const { result, askWithSandboxes } = ask()
+    const { result, askQuit } = ask()
     await result
-    expect(askWithSandboxes.mock.calls[0]![0]).toMatchObject({ running: 1, outside: 1, sandboxes: rows })
+    expect(askQuit.mock.calls[0]![0]).toMatchObject({ running: 1, outside: 1, sandboxes: rows })
   })
 
   it('Abbrechen stoppt, wählt und verschiebt nichts', async () => {
