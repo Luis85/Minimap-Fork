@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { reactive, shallowRef } from 'vue'
-import type { CliCallReason, ProfileId } from '../../../shared/cli-calls/types'
+import type { CallPath, CliCallReason, ProfileId } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
 import type { ProgramProvider } from '../../../shared/cli-calls/providers'
 import type { SavedVariable } from '../settings/call-view'
@@ -27,7 +27,7 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
    * Was zuletzt mit einem Schreiben für mehrere Wege gelang: alles eines Anbieters oder ein Eintrag auf seinen Wegen.
    * Die Zeilen nehmen daran ihr Wort eines früheren Fehlers weg.
    */
-  const overwritten = shallowRef<{ provider: ProgramProvider; entry?: string }>()
+  const overwritten = shallowRef<{ provider: CallPath['provider']; entry?: string }>()
 
   /** Ein Richtlinienwert, sofort gespeichert; gleich der Vorgabe setzt der Hauptprozess zurück. */
   function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
