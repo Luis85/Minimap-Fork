@@ -48,8 +48,7 @@ async function antigravity(
   const launch = !file || 'reason' in plan ? undefined : programLaunch(file, plan.args)
   if (!launch || 'reason' in plan) return []
   const child = promisify(execFile)(launch.file, launch.args, {
-    // Zusatzvariablen des Wegs über der geerbten Umgebung; ohne sie bleibt es beim Erben wie bisher.
-    ...(Object.keys(plan.env).length && { env: launchEnvironment(plan, process.env) }),
+    env: launchEnvironment(plan, process.env),
     cwd: tmpdir(),
     windowsHide: true,
     signal,

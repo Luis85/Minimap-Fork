@@ -6,6 +6,16 @@
     "stdio://"
   ],
   "cwd": "<tmp>",
-  "inheritsAll": true,
+  "inheritsAll": false,
+  "env": {
+    "ACCESS_TOKEN": "fremd",
+    "HOME": "/home/nutzer",
+    "LC_ALL": "de_DE.UTF-8",
+    "OPENAI_API_KEY": "fremd",
+    "PATH": "<bin>",
+    "SystemRoot": "C:\\Windows",
+    "TEMP": "C:\\Temp",
+    "windir": "C:\\Windows"
+  },
   "stdin": "{\"id\":1,\"method\":\"initialize\",\"params\":{\"clientInfo\":{\"name\":\"Minimap\",\"version\":\"1\"}}}\n{\"method\":\"initialized\"}\n{\"id\":2,\"method\":\"account/rateLimits/read\",\"params\":{}}\n"
 }

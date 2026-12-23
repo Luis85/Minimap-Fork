@@ -5,12 +5,13 @@
  * Zeilenumbruch nicht weitergeben und würde `%`, `^` und `&` in Nachrichten auswerten.
  * Dazu die Umgebung, mit der `claude` startet.
  *
- * Ohne Abhängigkeiten außer `node:*` und ohne Syntax, die Node nicht einfach
+ * Ohne Abhängigkeiten außer `node:*` und der Liste fremder Kennungen, und ohne Syntax, die Node nicht einfach
  * weglassen kann: Die Mess-Skripte unter `scripts/` laden diese Datei direkt.
  */
 import { lstatSync, readFileSync, statSync } from 'node:fs'
 import { delimiter, sep } from 'node:path'
-import { FOREIGN_SESSION } from './foreign-session'
+// Mit Endung: Node lädt diese Datei für die Mess-Skripte ohne Bundler.
+import { FOREIGN_SESSION } from '../../../shared/cli-calls/foreign-session.ts'
 
 export interface ClaudeLaunch {
   /** Was im PATH gefunden wurde, für die Prüfung beim Start. */

@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import { AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import type { PathOverrides, StoredOverrides } from '../../../shared/cli-calls/types'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
@@ -119,11 +120,12 @@ function runAgyCommand(
   // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
   const launch = programLaunch(binary, args)
   if (!launch) return Promise.resolve({ ok: false, code: 'EINVAL', message: 'agy call could not be started' })
+  const env = launchEnvironment({ path: 'antigravity.probe', env: {} }, process.env)
   return new Promise((resolve) => {
     execFile(
       launch.file,
       launch.args,
-      { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
+      { env, timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
       (error, stdout, stderr) => {
         resolve(toCliRunOutput(error, stdout, stderr))
       }

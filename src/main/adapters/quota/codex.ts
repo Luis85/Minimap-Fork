@@ -32,12 +32,10 @@ export function codexQuota(
 
 function read(file: string, plan: CallPlan | Refused<CliCallReason>, signal: AbortSignal): Promise<QuotaWindow[]> {
   if ('reason' in plan) return Promise.resolve([])
-  // Ohne eigene Variablen bleibt es beim Erben wie bisher, ohne Kopie der Umgebung.
-  const env = Object.keys(plan.env).length ? { env: launchEnvironment(plan, process.env) } : {}
   return new Promise((resolve) => {
     const child = spawn(file, [...plan.args], {
       cwd: tmpdir(),
-      ...env,
+      env: launchEnvironment(plan, process.env),
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'ignore']
     })

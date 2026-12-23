@@ -15,6 +15,7 @@ import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 import { createCliCalls } from '@src/main/cli-calls'
+import { withoutForeignSession } from '@src/main/adapters/platform/foreign-session'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 const BINARY = '/opt/agy/bin/agy'
@@ -133,7 +134,8 @@ const terminalCases: Record<string, () => ReturnType<typeof buildGeminiStartComm
 }
 
 it('Terminal ohne eigene Grundlage erbt die Umgebung des Prozesses', () => {
-  expect(buildGeminiStartCommand(BINARY, { folder: '' }, worktree).env).toEqual({ ...process.env, ...worktree })
+  const inherited = withoutForeignSession(process.env)
+  expect(buildGeminiStartCommand(BINARY, { folder: '' }, worktree).env).toEqual({ ...inherited, ...worktree })
 })
 
 it.each(Object.entries(terminalCases))('Terminal %s wie aufgezeichnet', (name, build) => {

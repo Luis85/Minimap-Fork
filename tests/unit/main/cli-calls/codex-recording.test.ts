@@ -48,6 +48,7 @@ const inherited = {
   LC_ALL: 'de_DE.UTF-8',
   OPENAI_API_KEY: 'fremd',
   ACCESS_TOKEN: 'fremd',
+  CLAUDE_CODE_SESSION_ID: 'fremd',
   HOME: '/home/nutzer'
 }
 const endpoint = { MINIMAP_MCP_TOKEN: 'mcp-token', MINIMAP_MCP_PORT: '4711' }
@@ -235,7 +236,7 @@ it.each([
   expectRecorded('codex-terminal/' + name, { file, args, env: sorted(env) })
 })
 
-it('Kontingent wie aufgezeichnet: erbt die ganze Umgebung, Anfragen auf stdin', async () => {
+it('Kontingent wie aufgezeichnet: erbt die Umgebung ohne fremde Kennungen, Anfragen auf stdin', async () => {
   const quota = child()
   spawn.mockReturnValueOnce(quota)
   const signal = new AbortController()

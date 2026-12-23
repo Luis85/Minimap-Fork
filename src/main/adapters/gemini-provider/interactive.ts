@@ -2,13 +2,14 @@
  * Interaktive Gemini-Sessions (`agy`) direkt im Minimap-PTY:
  * Start- und Resume-Befehle, Status-Ermittlung aktiver Unterhaltungen sowie
  * Erkennung neu entstandener Conversation-IDs. Die Argumente kommen aus dem Weg `antigravity.terminal` des Katalogs
- * (cli-aufrufe/05); die Umgebung der Session legt sich wie bisher über die des Prozesses.
+ * (cli-aufrufe/05); die Umgebung der Session legt sich über die geerbte (`launchEnvironment`).
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalCall, antigravityTerminalInput } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { withGitTemplate, type ReadBranches } from '../../../shared/cli-calls/template'
 import type { CallPlan, PathOverrides } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
@@ -27,8 +28,8 @@ type BaseEnv = Readonly<Record<string, string | undefined>>
 const NOT_INSTALLED_MESSAGE = 'Antigravity CLI (agy) not found.'
 const INVALID_CALL_MESSAGE = 'Antigravity CLI (agy) call could not be composed.'
 
-function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Record<string, string | undefined> {
-  return { ...baseEnv, ...(env ?? {}) }
+function mergeEnvironment(env: SessionEnv = {}, baseEnv: BaseEnv = process.env): Record<string, string> {
+  return launchEnvironment({ path: 'antigravity.terminal', env }, baseEnv)
 }
 
 type TerminalInput = ReturnType<typeof antigravityTerminalInput>
