@@ -16,10 +16,10 @@ export function useFolderActions(environment: () => Environment) {
   /** Das Öffnen scheiterte: ein Hinweis unter dem Knopf, bis er geschlossen wird. */
   const failure = ref<ActionFailure>()
   /** Was gerade geschieht; nur mit `busy`. */
-  const doing = ref<'opening' | 'creating' | 'checking' | 'removing'>('opening')
+  const doing = ref<'opening' | 'creating' | 'removing'>('opening')
   const busyText = computed(() => {
     const { creating, removal: words } = t.value.sandbox
-    return { opening: t.value.start.opening, creating, checking: words.checking, removing: words.removing }[doing.value]
+    return { opening: t.value.start.opening, creating, removing: words.removing }[doing.value]
   })
   const removal = useSandboxRemoval()
 
@@ -46,6 +46,14 @@ export function useFolderActions(environment: () => Environment) {
     }
   }
 
+  /** Kein `run`: Die Rückfrage steht sofort da und sagt selbst, dass sie noch nachsieht. */
+  async function askRemoval(): Promise<void> {
+    if (busy.value) return
+    failure.value = undefined
+    const found = await removal.ask(environment())
+    if (found) failure.value = found
+  }
+
   return {
     busy,
     failure,
@@ -54,7 +62,7 @@ export function useFolderActions(environment: () => Environment) {
     choose: () => run('opening', () => api.environments.chooseBeside()),
     createSandbox: () => run('creating', () => sandboxFailure(() => sandboxes.createBeside())),
     question: removal.question,
-    askRemoval: () => run('checking', () => removal.ask(environment())),
+    askRemoval,
     cancelRemoval: removal.cancel,
     /** Nach der Zustimmung; gelingt es, schließt sich dieses Fenster. */
     removeSandbox: () => run('removing', removal.remove)

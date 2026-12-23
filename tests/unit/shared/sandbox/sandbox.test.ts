@@ -11,7 +11,14 @@ import {
   stagingIdOf,
   worktreesFolderName
 } from '@src/shared/sandbox/folder-name'
-import { parseSandboxMarker, SANDBOX_MARKER_PATH, sandboxMarkerText, withNotDeleted } from '@src/shared/sandbox/marker'
+import {
+  parseSandboxMarker,
+  SANDBOX_MARKER_PATH,
+  sandboxMarkerText,
+  withDeletionSettled,
+  withNotDeleted,
+  withoutDeletionSettled
+} from '@src/shared/sandbox/marker'
 import { sandboxFailureOf } from '@src/shared/sandbox/model'
 import { sandboxName } from '@src/shared/sandbox/name'
 
@@ -37,6 +44,15 @@ describe('Markierung einer Sandbox', () => {
     expect(parseSandboxMarker(old)?.notDeleted).toBeUndefined()
     expect(withNotDeleted('{ kaputt', notDeleted)).toBeUndefined()
     expect(withNotDeleted('{}', notDeleted)).toBeUndefined()
+  })
+
+  it('vermerkt, dass das Löschen feststeht; Zurücknehmen und ein gescheitertes Löschen entfernen das', () => {
+    const plain = sandboxMarkerText(marker)
+    const settled = withDeletionSettled(plain, 5) ?? ''
+    expect(parseSandboxMarker(settled)).toEqual({ version: 1, ...marker, deletionSettledAt: 5 })
+    expect(withoutDeletionSettled(settled)).toBe(plain)
+    expect(withNotDeleted(settled, { reason: 'busy', at: 6 })).not.toContain('deletionSettledAt')
+    expect(withDeletionSettled('{}', 5)).toBeUndefined()
   })
 
   it.each([

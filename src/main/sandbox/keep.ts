@@ -21,9 +21,10 @@ import { folderIn } from './folder-in'
 import type { CheckedSandbox, SandboxGuard } from './guard'
 import { createRelocation, type Relocated } from './relocate'
 import { discardBoth, type PlanData } from './remainders'
+import { unsettle } from './settled'
 
 interface KeepingParts {
-  files: Pick<EnvironmentFiles, 'update' | 'remove'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'remove'>
   folders: SandboxFolders
   git: Pick<SandboxGit, 'repair'>
   guard: SandboxGuard
@@ -196,6 +197,8 @@ export function createSandboxKeeping({
     const held = endOwn ? await guard.freed(checked, signal) : await ready()
     if (signal.aborted) return refusal('aborted')
     if (held) return refusal(held)
+    // Vor dem Kopieren: Die Quelle liegt danach unter dem Namen zum Löschen, und ein alter Vermerk gälte dort.
+    if (!(await unsettle(files, checked.path))) return refusal('failed')
     const forget = await planData([checked.path, checked.worktrees])
     const moved = await relocate({ checked, parent: target.place, ready, signal })
     return 'reason' in moved ? moved : settle(checked, moved, linked, forget, signal)

@@ -47,22 +47,53 @@ export const setAside = (
   signal: AbortSignal
 ): Promise<MovedPair | MoveRefusal> => movePair(parts, checked, checked.root, deletedFolderName(checked.id), signal)
 
-/** Legt eine beiseitegelegte Sandbox wieder an ihren Platz; ob sie dort vollständig liegt. */
+/**
+ * Bringt eine beiseitegelegte Sandbox an ihren Platz zurück; ob sie dort vollständig liegt. Die Worktrees zuerst: Endet
+ * die App dazwischen, heißt die Sandbox noch wie ein Rest, und der nächste Start versucht es wieder. Ohne Signal:
+ * Zurück geht es auch nach einem Abbruch.
+ */
+export async function moveBack(
+  { folders, report }: { folders: Pick<SandboxFolders, 'move' | 'kind' | 'has'>; report: (what: string) => void },
+  { id, root, path, worktrees }: Pick<CheckedSandbox, 'id' | 'root' | 'path' | 'worktrees'>
+): Promise<boolean> {
+  const aside = folderIn(root, deletedFolderName(id))
+  const besideName = worktreesFolderName(deletedFolderName(id))
+  const beside = folderIn(root, besideName)
+  const refused = (folder: AbsolutePath, { reason }: MoveRefusal) => {
+    report(`${folder}: back: ${reason}`)
+    return false
+  }
+  if (await folders.has(path)) return refused(aside, { reason: 'exists' })
+  const hasWorktrees = (await folders.kind(beside)) !== 'missing'
+  if (hasWorktrees) {
+    const moved = await folders.move(beside, root, basename(worktrees))
+    if ('reason' in moved) return refused(beside, moved)
+  }
+  const moved = await folders.move(aside, root, basename(path))
+  if (!('reason' in moved)) return true
+  if (hasWorktrees) await folders.move(worktrees, root, besideName)
+  return refused(aside, moved)
+}
+
+/** Wie `moveBack` nach einem Löschen oder Kopieren, das nicht sein durfte. */
 export async function restore(
-  parts: { folders: Pick<SandboxFolders, 'move' | 'kind' | 'discard'>; report: (what: string) => void },
-  { id, root, path }: CheckedSandbox,
+  parts: { folders: Pick<SandboxFolders, 'move' | 'kind' | 'has' | 'discard'>; report: (what: string) => void },
+  checked: CheckedSandbox,
   aside: MovedPair
 ): Promise<boolean> {
-  const worktrees = folderIn(root, worktreesFolderName(deletedFolderName(id)))
-  // Ohne das Signal des Aufrufers: Zurück geht es auch nach einem Abbruch.
-  const back = await movePair(parts, { path: aside.path, worktrees }, root, basename(path))
-  if (!('reason' in back) && back.worktrees !== 'left') return true
-  // Ohne Markierung hält das Aufräumen sie nicht für einen Rest: Was dort noch dazukam, geht so nie verloren.
-  const marker = folderIn(aside.path, SANDBOX_MARKER_PATH)
-  const unmarked = await parts.folders.discard(marker, { signal: new AbortController().signal })
-  const left = unmarked === 'removed' ? 'removed' : 'left'
-  parts.report(`${aside.path}: changed and could not be moved back, marker ${left}`)
+  if (await moveBack(parts, checked)) return true
+  await unmark(parts, aside.path)
   return false
+}
+
+/** Ohne Markierung hält das Aufräumen den Ordner nicht für einen Rest: Was dort noch dazukam, geht so nie verloren. */
+export async function unmark(
+  { folders, report }: { folders: Pick<SandboxFolders, 'discard'>; report: (what: string) => void },
+  folder: AbsolutePath
+): Promise<void> {
+  const marker = folderIn(folder, SANDBOX_MARKER_PATH)
+  const unmarked = await folders.discard(marker, { signal: new AbortController().signal })
+  report(`${folder}: could not be moved back, marker ${unmarked === 'removed' ? 'removed' : 'left'}`)
 }
 
 /** Windows meldet einen Ordner, den ein Programm hält, als gesperrt oder verweigert. */
