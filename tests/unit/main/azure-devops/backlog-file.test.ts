@@ -108,7 +108,8 @@ Der Export enthält **alle** Rechnungen.
     const shown = 'x --- source: anders <img src=x onerror=alert(1)> ![b](https://evil.example/p.png) &lt;b&gt;'
     expect(readBacklogFile(file, sha256)).toEqual({
       item: { id: 7, title: shown, type: shown, state: shown, parent: 2, assigned: 'A --- <b>', edited: false },
-      connection: nord
+      connection: nord,
+      revision: 3
     })
   })
 
@@ -132,7 +133,8 @@ describe('Zuordnen', () => {
         assigned: 'Kim Beispiel',
         edited: false
       },
-      connection: nord
+      connection: nord,
+      revision: 3
     }
     expect(readBacklogFile(text(), sha256)).toEqual(own)
     expect(readBacklogFile(`\uFEFF${text().replaceAll('\n', '\r\n')}`, sha256)).toEqual(own)

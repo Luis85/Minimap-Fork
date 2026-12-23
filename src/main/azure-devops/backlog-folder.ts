@@ -9,6 +9,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import { createSerially } from '../../shared/util/serially'
 import { mapLimited } from '../../shared/util/map-limited'
 import type { EnvironmentFiles } from '../ports/environment-files'
+import type { WorkItem } from '../ports/azure-devops'
 import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
 
 const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops', 'backlog')
@@ -32,6 +33,10 @@ export interface FileChange {
   edited?: { title: string | undefined }
 }
 export type FilePlan = FileChange | { file: FileName; kept: KeptFile['why'] }
+
+/** Ein Pull kann während des Lesens einen neueren Stand gebracht haben, als der Dienst ihn eben nannte: Der gilt. */
+const isNewer = (own: { revision: number | undefined }, revision: number | undefined): boolean =>
+  own.revision !== undefined && revision !== undefined && own.revision > revision
 
 /** Eine gelesene Datei; `file` fehlt, wenn sie nicht zuzuordnen ist. */
 interface Known {
@@ -62,13 +67,13 @@ export function createBacklogFolder(files: BacklogFiles) {
     if ('reason' in read) return read.reason === 'missing' ? 'missing' : 'foreign'
     const own = readBacklogFile(read.text, sha256)
     if (!own || own.item.id !== id || !sameConnection(connection, own.connection)) return 'foreign'
-    return { ...read, edited: own.item.edited ? { edited: { title: own.item.title } } : {} }
+    return { ...read, revision: own.revision, edited: own.item.edited ? { edited: { title: own.item.title } } : {} }
   }
 
   async function planWrite(
     root: AbsolutePath,
     connection: AzureConnection,
-    id: number,
+    { id, revision }: Pick<WorkItem, 'id' | 'revision'>,
     text: string
   ): Promise<FilePlan | undefined> {
     const file = nameOf(id)
@@ -76,19 +81,20 @@ export function createBacklogFolder(files: BacklogFiles) {
     if (own === 'missing') return { file, change: { kind: 'write', text, version: undefined } }
     if (own === 'foreign') return { file, kept: 'foreign' }
     if (sameText(own.text, text)) return undefined
+    if (isNewer(own, revision)) return { file, kept: 'changed' }
     return { file, change: { kind: 'write', text, version: own.version }, ...own.edited }
   }
 
   async function planRemoval(
     root: AbsolutePath,
     connection: AzureConnection,
-    id: number
+    { id, revision }: { id: number; revision: number | undefined }
   ): Promise<FilePlan | undefined> {
     const file = nameOf(id)
     const own = await readOwn(root, connection, id)
     if (own === 'missing') return undefined
     // Eben war sie noch zuzuordnen.
-    if (own === 'foreign') return { file, kept: 'changed' }
+    if (own === 'foreign' || isNewer(own, revision)) return { file, kept: 'changed' }
     return { file, change: { kind: 'remove', version: own.version }, ...own.edited }
   }
 

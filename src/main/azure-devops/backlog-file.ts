@@ -118,6 +118,7 @@ const headSchema = v.object({
   state: shown,
   parent: v.fallback(v.optional(idSchema), undefined),
   assigned: shown,
+  revision: v.fallback(v.optional(v.pipe(v.number(), v.integer())), undefined),
   schema_version: v.literal(SCHEMA_VERSION)
 })
 
@@ -126,6 +127,8 @@ export interface BacklogFile {
   /** Wie es in der Datei steht, zum Anzeigen als Text; alles kann von Hand geändert sein. */
   item: BacklogItem
   connection: AzureConnection
+  /** Der Stand des Work Items beim Schreiben; fehlt, wenn dort keine Zahl steht. */
+  revision: number | undefined
 }
 
 function headOf(yaml: string): v.InferOutput<typeof headSchema> | undefined {
@@ -150,6 +153,6 @@ export function readBacklogFile(raw: string, sha256: Sha256OfText): BacklogFile 
   const edited = CHECKSUM.exec(text)?.[1] !== sha256(text.replace(CHECKSUM, ''))
   // Code in einem Work Item darf so aussehen; ein Konflikt ändert dagegen immer die Prüfsumme.
   if (edited && CONFLICT.test(text)) return undefined
-  const { source: _, schema_version: _version, organization, project, ...item } = head
-  return { item: { ...item, edited }, connection: { organization, project } }
+  const { source: _, schema_version: _version, organization, project, revision, ...item } = head
+  return { item: { ...item, edited }, connection: { organization, project }, revision }
 }

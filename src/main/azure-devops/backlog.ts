@@ -114,12 +114,12 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
       const plan: FilePlan | undefined =
         text === undefined
           ? { file: nameOf(item.id), kept: 'not-written' }
-          : await folder.planWrite(root, connection, item.id, text)
+          : await folder.planWrite(root, connection, item, text)
       add(item.id, item.revision, plan)
     }
     for (const { id, standing, revision } of missing) {
       if (signal.aborted) return []
-      if (standing === 'closed') add(id, revision, await folder.planRemoval(root, connection, id))
+      if (standing === 'closed') add(id, revision, await folder.planRemoval(root, connection, { id, revision }))
       // Wieder offen: Der nächste Abruf holt den neuen Stand.
       else add(id, revision, { file: nameOf(id), kept: standing === 'open' ? 'changed' : 'unseen' })
     }

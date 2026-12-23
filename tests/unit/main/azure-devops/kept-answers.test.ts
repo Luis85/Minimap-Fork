@@ -106,13 +106,13 @@ describe('Nach „Behalten“', () => {
 
 describe('Die Antwort ist vergessen', () => {
   it('nach „Überschreiben“: Eine spätere eigene Änderung fragt wieder', async () => {
-    const { asked, ask, fetch, serve, edit } = await edited()
+    const { asked, ask, fetch, serve, put, text } = await edited()
     await asked()
     serve(newer(3))
     ask.mockResolvedValueOnce('overwrite')
     expect(await fetch()).toEqual(complete)
-    await edit('Wieder')
-    // Auch die Antwort zur Revision davor gilt nicht mehr.
+    // Auch die Antwort zur Revision davor gilt nicht mehr, etwa nach einem Wechsel auf einen älteren Branch.
+    await put(1, `${text(1).replace('revision: 3\n', 'revision: 2\n')}\nWieder\n`)
     serve(newer(2))
     expect((await asked()).files).toEqual(update)
   })
