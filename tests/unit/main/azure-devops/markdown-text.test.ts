@@ -66,7 +66,9 @@ const attacks = [
   '<pre>```\n<img src=x>\n</pre>',
   '<img src=x',
   '<!-- <img src=x>',
-  '<<img src=x>>'
+  '<<img src=x>>',
+  'https://e.example/<code>)![<a href="https://e.example/p.png"># ',
+  'https://e.example/<b>[x](javascript:alert(1))</b>'
 ]
 
 /** Übrig bleiben nur die Tags, die einfaches Markdown ergibt, und Links mit `http(s)`. */

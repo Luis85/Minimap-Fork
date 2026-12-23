@@ -58,20 +58,33 @@ function joined(runs: readonly TextRun[]): TextRun[] {
   return list
 }
 
+/** Endet der Text mit einer Adresse? Ein Renderer, der sie von selbst verlinkt, nähme das nächste Zeichen mit. */
+const endsInAddress = (text: string): boolean => /:\/\/|www\./i.test(text.slice(text.lastIndexOf(' ') + 1))
+
 function lineOf(runs: readonly TextRun[], used: Set<RunLink>): string {
   let line = ''
   let open: { link: RunLink; text: string } | undefined
+  /** Ob davor eine Adresse als Text steht: Dann gehört ein Leerzeichen vor das nächste Stück, sonst gälte seine Maske nicht. */
+  let address = false
   const close = (): void => {
     if (!open) return
     const core = open.text.trim()
-    line += used.has(open.link) || !core ? open.text : `[${core}](${open.link.href})${/\s$/.test(open.text) ? ' ' : ''}`
+    const asText = used.has(open.link) || !core
+    line += asText ? open.text : `[${core}](${open.link.href})${/\s$/.test(open.text) ? ' ' : ''}`
+    address &&= asText
     if (core) used.add(open.link)
     open = undefined
   }
   for (const run of joined(runs)) {
     if (open && open.link !== run.link) close()
-    if (run.link) open = { link: run.link, text: (open?.text ?? '') + styled(run) }
-    else line += styled(run)
+    const gap = address && !run.text.startsWith(' ') ? ' ' : ''
+    if (open) open.text += gap + styled(run)
+    else {
+      line += gap
+      if (run.link) open = { link: run.link, text: styled(run) }
+      else line += styled(run)
+    }
+    address = endsInAddress(run.text)
   }
   close()
   return line.trim()
