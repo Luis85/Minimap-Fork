@@ -87,6 +87,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   const key = folderKey(root, platform)
   const tuple = (...rest: string[]) => JSON.stringify([root, ...rest])
   const f = APP_FILES
+  data.setKey(f.pullRequestWatch, root, { a: 1 })
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
   for (const target of [f.autopilot, f.autopilotRuns, f.autopilotDecisions]) data.setKey(target, key, { a: 1 })
