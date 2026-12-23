@@ -47,6 +47,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         parts: 'main',
         fixed: true
       },
+      {
+        id: 'git-control-center',
+        name: { de: 'Git-Kontrollzentrum', en: 'Git Control Center' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
       // Das Design-Studio ist seit erweiterungen/36 eine Kern-Erweiterung, frisch an; vor dem Systemmonitor wie im Ribbon.
       {
         id: 'design-studio',
@@ -66,6 +73,21 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       {
         id: 'system-monitor',
         name: { de: 'Systemmonitor', en: 'System monitor' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      {
+        id: 'harness-details',
+        settings: [
+          {
+            key: 'alwaysSaveLogs',
+            kind: 'boolean',
+            label: { de: 'Protokolle immer speichern', en: 'Always save logs' },
+            value: false
+          }
+        ],
+        name: { de: 'Harness-Details', en: 'Harness details' },
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'
@@ -106,6 +128,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       {
         id: 'pull-requests',
         name: { de: 'Pull Requests', en: 'Pull requests' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      {
+        id: 'github-control-center',
+        name: { de: 'GitHub-Kontrollzentrum', en: 'GitHub Control Center' },
         origin: 'core',
         state: { kind: 'on' },
         parts: 'main'

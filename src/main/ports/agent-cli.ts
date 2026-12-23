@@ -15,7 +15,9 @@ import type {
   CliCallReason,
   PathOverrides
 } from '../../shared/cli-calls/types'
-import type { ClaudePrintOptions, ClaudePrintResult, ShellResult, TerminalCommand } from './claude-cli'
+import type { SessionId } from '../../shared/brands'
+import type { ShellResult } from '../../shared/claude/claude-cli'
+import type { TerminalCommand } from './agent-provider'
 
 /**
  * Ein gefundenes Programm. `shell`: `claude` ist in der Login-Shell kein Programm, sondern etwa ein Alias oder eine
@@ -58,7 +60,24 @@ export interface AgentPrograms {
 }
 
 /** Wie ein Aufruf über Pipes läuft; Eingabe und Variablen kommen aus dem Aufruf. */
-export type AgentCliOptions = Omit<ClaudePrintOptions, 'stdin' | 'env'>
+export interface AgentCliOptions {
+  /** Vor dem ersten Byte auf stdin muss die schreibende CLI ihre Belegung nachweisen.
+   * Nur das Ende des Kindes bestätigt die Freigabe, nicht der Verlust des Workers. */
+  beforeInput?: (pid: number | undefined, exited: Promise<void>) => Promise<boolean>
+  inboxTurn?: string | undefined
+  cwd?: string | undefined
+  /** Die Session dieses Turns (Claude nativ): Daran bindet der Zusammenbau ihr Token je Session (agenten-zugriff/15). */
+  agentSession?: SessionId | undefined
+  /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
+   * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
+  onInput?: (write: (line: string | null) => boolean) => void
+  deadline: number
+  signal: AbortSignal
+}
+
+export type AgentCliResult =
+  | { exitCode: number; stderr: string }
+  | Refused<'not-installed' | 'unsupported' | 'canceled' | 'timeout' | 'failed' | 'unclear'>
 
 /** Wie ein Aufruf mit der Umgebung der Plattform einmal läuft; `timing` misst die Teile des Starts. */
 export interface AgentRunOptions {
@@ -70,7 +89,7 @@ export interface AgentCli {
   /** Ob der Port über Pipes starten kann (bei Claude `printClaude`); fehlt es, kann er es. */
   readonly pipes?: boolean
   /** Startet `plan` mit stdin und stdout; ein Exit-Code ungleich 0 ist ein Ergebnis. */
-  spawn(plan: CallPlan, options: AgentCliOptions, stdout: (text: string) => void): Promise<ClaudePrintResult>
+  spawn(plan: CallPlan, options: AgentCliOptions, stdout: (text: string) => void): Promise<AgentCliResult>
   /** Führt `plan` einmal mit der Umgebung der Plattform aus; scheitert der Start, wirft es wie `runClaude`. */
   run?(plan: CallPlan, options?: AgentRunOptions): Promise<ShellResult>
   /** Der Befehl für die PTY; die PTY bleibt beim Terminal-Vertrag (ADR 0026). */
@@ -97,7 +116,7 @@ export interface CliCalls {
     request: CallRequest,
     options: AgentCliOptions,
     stdout: (text: string) => void
-  ): Promise<ClaudePrintResult | Refused<CliCallReason>>
+  ): Promise<AgentCliResult | Refused<CliCallReason>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /**

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { enrichReviews } from './review-signals'
 import { prStages, type PullRequest, type PrInspection } from '../../../shared/pull-requests'
 import type { PrReply, PrWrite } from '../../ports/pull-request-git'
 import type { GitHubCall } from './command'
@@ -85,7 +86,11 @@ export async function list(
         return { reason: 'conflict' }
       byNumber.set(row.number, item(repository, row))
     }
-    if (pulls.output.length < 50) return { value: { items: Array.from(byNumber.values()), login: me.output.login } }
+    if (pulls.output.length < 50) {
+      const items = Array.from(byNumber.values())
+      await enrichReviews(gh, repository, me.output.login, items)
+      return { value: { items, login: me.output.login } }
+    }
   }
   return { reason: 'unsupported' }
 }

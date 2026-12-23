@@ -7,7 +7,8 @@ import { startMcpAgent, stopMcpAgent } from './mcp-agent'
 import { absolutePath } from '../../src/shared/brands'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
-import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
+import type { AgentCliResult } from '../../src/main/ports/agent-cli'
+import type { ShellResult } from '../../src/main/ports/claude-cli'
 import type { HostPlatform } from '../../src/main/ports/host-platform'
 
 const root = process.env['MINIMAP_E2E_ROOT']
@@ -256,7 +257,7 @@ function inboxDecision(args: readonly string[], stdin: string, reply: boolean) {
   return reply ? { kind: 'reply', body: 'Antwort der Ersatz-CLI' } : { kind: 'no_reply' }
 }
 
-function printFailure(stdin: string, mode: string | undefined, sessionId: string): ClaudePrintResult | undefined {
+function printFailure(stdin: string, mode: string | undefined, sessionId: string): AgentCliResult | undefined {
   // Scheitert endgültig, bis ein neuer Auftrag INBOX_REPLY verlangt.
   if (stdin.includes('INBOX_FAIL') && mode !== 'REPLY') return { exitCode: 1, stderr: 'Gescheitert' }
   if (mode !== 'RETRY' || failedPrintSessions.has(sessionId)) return
@@ -269,7 +270,7 @@ async function printTurn(
   stdin: string,
   signal: AbortSignal,
   stdout: (text: string) => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   const sessionId = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1]
   if (!sessionId) return { reason: 'failed' }
   if (signal.aborted) return { reason: 'canceled' }

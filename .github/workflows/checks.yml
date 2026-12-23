@@ -354,7 +354,8 @@ jobs:
       # Tests in „Plattform-Tests“ in zwei Teilen nebenan (testarchitektur/72); macOS bleibt ein Job (Kopfkommentar).
       - run: npx vitest run
         if: matrix.platform == 'macos'
-        timeout-minutes: 15
+        # Bei über 3.100 Testdateien erreichten zwei Läufe die SSR-Tests erst an der 15-Minuten-Grenze.
+        timeout-minutes: 25
       # Echtes node-pty (testarchitektur/54); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
       - run: npm run test:pty
         timeout-minutes: 10
