@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * Die Zeichenfläche unter der Titelzeile, durchsichtig über der App oder leer (`blank`). Solange sie da ist, gehören ihr
- * Maus und Tasten; die App darunter ist `inert`.
+ * Die Zeichenfläche unter der Titelzeile, durchsichtig über der App oder leer (`blank`). Mit Stift und Pfeil gehören ihr
+ * Maus und Tasten, die App darunter ist `inert`. Mit dem Laserpointer über der App bleibt die App bedienbar (`through`):
+ * Klicks, Scrollen und Tasten gehen an sie, die Fläche zeigt nur den Punkt und die Zeichnung der Seite.
  */
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { useDomEvent } from '@src/renderer/src/composables/use-dom-event'
 import { useOverlay } from '@src/renderer/src/composables/use-overlay'
 import { useWindowKey } from '@src/renderer/src/composables/use-window-key'
 import {
@@ -25,14 +27,20 @@ import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
 const props = defineProps<{
   blank: boolean
+  /** Ob es einen Ordner zum Speichern gibt. */
+  storable: boolean
+  /** Der Schlüssel der Seite darunter; wechselt sie, zeigt die Fläche deren Whiteboard. */
+  page: string
   saved: boolean
+  /** Es gibt schon eine Datei: Auch ein geleertes Whiteboard lässt sich speichern. */
+  stored: boolean
   name: string | undefined
   startTool: Tool
   /** Nur für den Zustand „Laserpointer“: wo der Punkt ohne Maus steht. */
   startPoint?: { x: number; y: number } | undefined
 }>()
 const board = defineModel<Board>('board', { required: true })
-const emit = defineEmits<{ save: []; close: [] }>()
+const emit = defineEmits<{ open: []; save: []; close: [] }>()
 
 const t = useTexts()
 const tool = ref<Tool>(props.startTool)
@@ -43,6 +51,17 @@ const point = ref(props.startPoint)
 /** Die neue Notiz steht erst auf dem Board, wenn sie Text hat. */
 const fresh = ref<Note>()
 const surface = useTemplateRef('surface')
+const through = computed(() => !props.blank && tool.value === 'laser')
+const savable = computed(() => props.storable && !props.saved && (props.stored || !isEmpty(board.value)))
+
+watch(
+  () => props.page,
+  () => {
+    history.value = []
+    live.value = undefined
+    fresh.value = undefined
+  }
+)
 
 const livePath = computed(() =>
   live.value && tool.value !== 'laser' ? strokePath({ tool: tool.value, points: live.value }) : undefined
@@ -72,10 +91,18 @@ function down(event: PointerEvent): void {
   live.value = [x, y]
 }
 
-function move(event: PointerEvent): void {
+/** Der Laserpunkt folgt der Maus über der App wie über der Fläche, nicht über Titelzeile und Leiste. */
+function follow(event: PointerEvent): void {
+  if (tool.value !== 'laser') return
   const at = place(event)
-  point.value = at
+  const onTools = event.target instanceof Element && !!event.target.closest('.tools')
+  point.value = at.y < 0 || onTools ? undefined : at
+}
+useDomEvent('window', 'pointermove', follow, { capture: true })
+
+function move(event: PointerEvent): void {
   if (!live.value) return
+  const at = place(event)
   // Der Pfeil kennt nur Anfang und Ende.
   live.value = tool.value === 'arrow' ? [...live.value.slice(0, 2), at.x, at.y] : [...live.value, at.x, at.y]
 }
@@ -111,37 +138,51 @@ const removeNote = (id: string): void =>
   change({ ...board.value, notes: board.value.notes.filter((note) => note.id !== id) })
 
 const KEYS: Record<string, Tool> = { l: 'laser', p: 'pen', a: 'arrow' }
-const overlay = useOverlay('dialog')
+function onKey(event: KeyboardEvent): void {
+  // Beim Schreiben einer Notiz gehören die Tasten ihr.
+  if (event.target instanceof HTMLTextAreaElement) return
+  const key = event.key.toLowerCase()
+  const mod = event.ctrlKey || event.metaKey
+  const picked = mod ? undefined : KEYS[key]
+  if (key === 'escape') {
+    if (live.value) live.value = undefined
+    else emit('close')
+  } else if (mod && key === 'z') undo()
+  else if (mod && key === 's' && props.storable) {
+    if (savable.value) emit('save')
+  } else if (picked) tool.value = picked
+  else return
+  event.preventDefault()
+  event.stopPropagation()
+}
+const overlay = useOverlay('dialog', () => !through.value)
+useWindowKey(onKey, { owner: overlay, capture: true })
+/** Der Fokus steht in der Fläche oder ihrer Leiste, nicht in der App. */
+const focused = (): boolean => !!surface.value?.contains(document.activeElement)
 useWindowKey(
   (event) => {
-    // Beim Schreiben einer Notiz gehören die Tasten ihr.
-    if (event.target instanceof HTMLTextAreaElement) return
-    const key = event.key.toLowerCase()
-    const mod = event.ctrlKey || event.metaKey
-    const picked = mod ? undefined : KEYS[key]
-    if (key === 'escape') {
-      if (live.value) live.value = undefined
-      else emit('close')
-    } else if (mod && key === 'z') undo()
-    else if (mod && key === 's' && props.blank) {
-      if (!isEmpty(board.value)) emit('save')
-    } else if (picked) tool.value = picked
-    else return
-    event.preventDefault()
-    event.stopPropagation()
+    if (through.value && focused()) onKey(event)
   },
-  { owner: overlay, capture: true }
+  { capture: true }
 )
 
 const below = document.querySelector<HTMLElement>('.app-view')
 const before = document.activeElement
+const block = (on: boolean): void => {
+  if (below) below.inert = on
+}
+watch(through, async (now) => {
+  block(!now)
+  await nextTick()
+  if (!now && !focused()) surface.value?.focus({ preventScroll: true })
+})
 onMounted(() => {
-  if (below) below.inert = true
+  block(!through.value)
   surface.value?.focus({ preventScroll: true })
 })
 onBeforeUnmount(() => {
-  if (below) below.inert = false
-  if (before instanceof HTMLElement) before.focus({ preventScroll: true })
+  block(false)
+  if (focused() && before instanceof HTMLElement) before.focus({ preventScroll: true })
 })
 </script>
 
@@ -149,14 +190,13 @@ onBeforeUnmount(() => {
   <section
     ref="surface"
     class="whiteboard"
-    :class="{ blank, pointing: tool === 'laser' }"
+    :class="{ blank, through, pointing: tool === 'laser' }"
     :aria-label="blank ? t.board : t.overApp"
     tabindex="-1"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="up"
     @pointercancel="live = undefined"
-    @pointerleave="point = undefined"
     @dblclick="addNote"
   >
     <WhiteboardNote
@@ -183,17 +223,17 @@ onBeforeUnmount(() => {
     <WhiteboardToolbar
       v-model:tool="tool"
       v-model:color="color"
-      :blank="blank"
+      :storable="storable"
       :empty="isEmpty(board)"
       :undoable="history.length > 0"
       :saved="saved"
+      :savable="savable"
       :name="name"
       @undo="undo"
       @clear="change(emptyBoard())"
+      @open="emit('open')"
       @save="emit('save')"
       @close="emit('close')"
-      @pointerenter="point = undefined"
-      @pointermove.stop
     />
   </section>
 </template>
@@ -216,8 +256,18 @@ onBeforeUnmount(() => {
 }
 
 /* Der Rahmen zeigt, dass die App darunter gerade nicht reagiert. */
-.whiteboard:not(.blank) {
-  border: 1px solid var(--line-accent);
+.whiteboard:not(.blank, .through) {
+  outline: 1px solid var(--line-accent);
+  outline-offset: -1px;
+}
+
+.whiteboard.through,
+.whiteboard.through :deep(.note) {
+  pointer-events: none;
+}
+
+.whiteboard.through :deep(.tools) {
+  pointer-events: auto;
 }
 
 .whiteboard.blank {

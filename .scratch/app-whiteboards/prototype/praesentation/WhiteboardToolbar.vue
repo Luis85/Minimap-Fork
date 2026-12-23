@@ -1,14 +1,21 @@
 <script setup lang="ts">
-/** Die eine Leiste beider Whiteboards, unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, speichern, schließen. */
+/** Die eine Leiste beider Whiteboards, unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, öffnen, speichern, schließen. */
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import { INKS, type Tool } from './board'
 import DraftIcon from './DraftIcon.vue'
 import { useTexts } from './texte'
 
-defineProps<{ blank: boolean; empty: boolean; undoable: boolean; saved: boolean; name: string | undefined }>()
+defineProps<{
+  storable: boolean
+  empty: boolean
+  undoable: boolean
+  saved: boolean
+  savable: boolean
+  name: string | undefined
+}>()
 const tool = defineModel<Tool>('tool', { required: true })
 const color = defineModel<string>('color', { required: true })
-const emit = defineEmits<{ undo: []; clear: []; save: []; close: [] }>()
+const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; close: [] }>()
 
 const t = useTexts()
 const TOOLS: { id: Tool; key: string }[] = [
@@ -67,11 +74,14 @@ const TOOLS: { id: Tool; key: string }[] = [
     >
       <AppIcon name="trash" />
     </button>
-    <template v-if="blank">
+    <template v-if="storable">
       <i class="line"></i>
+      <button type="button" class="icon-button square" :aria-label="t.open" :title="t.open" @click="emit('open')">
+        <AppIcon name="folder" />
+      </button>
       <span v-if="name" class="name" :title="name">{{ name }}</span>
-      <span v-if="!empty || saved" class="word">{{ saved ? t.saved : t.unsaved }}</span>
-      <button type="button" class="button small" :disabled="empty || saved" @click="emit('save')">{{ t.save }}</button>
+      <span v-if="savable || saved" class="word">{{ saved ? t.saved : t.unsaved }}</span>
+      <button type="button" class="button small" :disabled="!savable" @click="emit('save')">{{ t.save }}</button>
     </template>
     <i class="line"></i>
     <button

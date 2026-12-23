@@ -2,30 +2,48 @@
 import { contract } from '@src/shared/contract'
 import type { ClickdummyData, EdgeCase } from '@clickdummy/kit'
 import { INKS, newId, type Board, type Note, type Stroke } from './board'
+import { pageKey, type SavedBoard } from './seite'
 
 /** Beschriftung im Panel; der erste gilt ohne Hash. */
 export const states: Record<string, string> = {
   app: 'App ohne Whiteboard',
   'ueber-app': 'Über der App gezeichnet',
   laser: 'Laserpointer über der App',
+  'seite-geladen': 'Gespeichertes Whiteboard einer Seite',
   leer: 'Leeres Whiteboard',
   skizze: 'Whiteboard mit Skizze',
   speichern: 'Whiteboard speichern',
-  verlassen: 'Schließen mit ungespeicherter Skizze'
+  verlassen: 'Schließen mit ungespeicherter Skizze',
+  oeffnen: 'Whiteboard öffnen',
+  speicherort: 'Speicherort in den Einstellungen'
 }
 
-export const data: ClickdummyData = ({ answer }) =>
+export const data: ClickdummyData = ({ answer, emit }) => {
   answer(contract.canvas.save, () => ({ kind: 'saved', hash: 'clickdummy' }))
+  let revision = 0
+  answer(contract.environmentFile.watch, () => {
+    const fields = { name: 'Minimap', docs: { glossary: 'GLOSSARY.md' }, backlog: '.scratch', setup: ['npm install'] }
+    // Nach dem Anmelden, wie der Hauptprozess.
+    queueMicrotask(() =>
+      emit(contract.environmentFile.state, {
+        revision: ++revision,
+        state: { state: 'valid', fields, invalid: [], version: 'clickdummy' }
+      })
+    )
+  })
+}
 
 export const edgeCases: Record<string, EdgeCase> = {
   startseite: {
     label: 'Fenster der Startseite',
     data: ({ answer }) => answer(contract.app.environment, () => null)
-  }
+  },
+  'nichts-gespeichert': { label: 'Noch nichts gespeichert' }
 }
 
 export const hint =
-  'Zwei Knöpfe in der Titelzeile, links neben der Lupe. Doppelklick auf die Fläche legt eine Notiz an, Doppelklick ' +
+  'Zwei Knöpfe in der Titelzeile, links neben der Lupe. Mit dem Laserpointer bleibt die App bedienbar; wer die Seite ' +
+  'wechselt, sieht deren Whiteboard. Mit Stift oder Pfeil legt ein Doppelklick eine Notiz an, ein Doppelklick ' +
   'auf eine Notiz ändert sie, Ziehen verschiebt sie. L, P, A wählen das Werkzeug, Strg+Z nimmt zurück, Strg+S ' +
   'speichert, Esc schließt.'
 
@@ -80,3 +98,24 @@ export const crowdedBoard = (): Board => ({
     )
   )
 })
+
+/** Was im Ordner schon liegt: das Whiteboard der Seite „Archiv“ und zwei leere; mit Last viele. */
+export function savedBoards(many: boolean): SavedBoard[] {
+  const file = (name: string, board: Board, page?: SavedBoard['page']): SavedBoard => ({
+    path: `Whiteboards/${name}.canvas`,
+    name,
+    board,
+    page
+  })
+  const view = { kind: 'archive' } as const
+  const archive = { key: pageKey({ view }), title: 'Archiv', view }
+  const more = Array.from({ length: many ? 40 : 0 }, (_, i) =>
+    file(i === 3 ? 'Ein sehr langer Name für ein Whiteboard aus der Runde mit allen Teams' : `Runde ${i + 1}`, sketchBoard())
+  )
+  return [
+    file('Archiv', { strokes: [stroke('arrow', INKS[2], [760, 420, 620, 300])], notes: [note(770, 400, 'Vor dem Release aufräumen')] }, archive),
+    file('Architektur', sketchBoard()),
+    file('Retro Dezember', overAppBoard()),
+    ...more
+  ]
+}

@@ -1,40 +1,64 @@
 <script setup lang="ts">
 /**
- * Das echte Fenster der App mit zwei neuen Knöpfen in der Titelzeile: „Auf der App zeichnen“ (Umschalter) und „Neues
- * Whiteboard“. Beim Bau stehen sie in `TitleBarShell.vue`; hier setzt sie ein Teleport vor die Lupe, damit die App
- * unverändert bleibt.
+ * Das echte Fenster der App mit zwei neuen Knöpfen in der Titelzeile: „Auf der App zeichnen“ (Umschalter, je Seite ein
+ * eigenes Whiteboard) und „Neues Whiteboard“. Beim Bau stehen sie in `TitleBarShell.vue` und der Speicherort in den
+ * Einstellungen; hier setzt sie ein Teleport an ihren Platz, damit die App unverändert bleibt.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
-import { api } from '@src/renderer/src/app/api'
 import AskDialog from '@src/renderer/src/components/dialogs/AskDialog.vue'
+import { useMessages } from '@src/renderer/src/composables/use-i18n'
+import { useTabNames } from '@src/renderer/src/composables/use-tab-names'
+import { tabTitle } from '@src/renderer/src/frame/tab-bar'
 import type { Ask } from '@src/renderer/src/stores/editing'
-import { entryPath } from '@src/shared/brands'
+import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { useClickdummy } from '@clickdummy/kit'
-import { emptyBoard, isEmpty, toCanvas, type Board, type Tool } from './board'
+import { createStorage } from './ablage'
+import { emptyBoard, isEmpty, type Board, type Tool } from './board'
 import DraftIcon from './DraftIcon.vue'
+import { pageKey, type Page, type SavedBoard } from './seite'
 import { useTexts } from './texte'
 import Whiteboard from './Whiteboard.vue'
+import WhiteboardLocationRow from './WhiteboardLocationRow.vue'
+import WhiteboardOpenDialog from './WhiteboardOpenDialog.vue'
 import WhiteboardSaveDialog from './WhiteboardSaveDialog.vue'
-import { crowdedBoard, overAppBoard, sketchBoard } from './zustaende'
+import { crowdedBoard, overAppBoard, savedBoards, sketchBoard } from './zustaende'
 
 const { state, load, isOn } = useClickdummy()
 const t = useTexts()
+const messages = useMessages()
+const names = useTabNames()
+const view = useViewStore()
+const settings = useSettingsPageStore()
+const storage = createStorage()
+const { location, listed } = storage
 
 const mode = ref<'off' | 'app' | 'blank'>('off')
-/** Die Zeichnung über der App bleibt beim Ausschalten erhalten. */
-const overApp = shallowRef<Board>(emptyBoard())
 const blank = shallowRef<Board>(emptyBoard())
-const savedBoard = shallowRef<Board>()
-const name = ref<string>()
+const blankFile = shallowRef<SavedBoard>()
 const naming = ref(false)
-const leaving = ref(false)
+const opening = ref(false)
+/** Was nach der Rückfrage geschieht; solange sie offen ist, gesetzt. */
+const leaving = shallowRef<() => void>()
 const startTool = ref<Tool>('laser')
 const startPoint = ref<{ x: number; y: number }>()
 /** Jede Öffnung beginnt mit eigenem Rückgängig. */
 const opened = ref(0)
 
-const saved = computed(() => savedBoard.value === blank.value)
+/** Die Seite des vorderen Tabs. */
+const page = computed<Page>(() => {
+  const tab = view.tabList.find(({ front }) => front)
+  if (!tab) return { key: 'grid', title: t.board, view: view.view }
+  return { key: pageKey(tab), title: tabTitle(tab, messages.value, names), view: tab.view }
+})
+const pageBoard = computed<Board>({
+  get: () => storage.boardOf(page.value.key),
+  set: (board) => storage.draw(page.value.key, board)
+})
+const pageSaved = computed(() => storage.fileOf(page.value.key)?.board === pageBoard.value)
+const blankSaved = computed(() => blankFile.value?.board === blank.value)
+
 const suggestion = (() => {
   const now = new Date()
   const two = (value: number): string => String(value).padStart(2, '0')
@@ -42,54 +66,69 @@ const suggestion = (() => {
   return `Whiteboard ${day} ${two(now.getHours())}.${two(now.getMinutes())}`
 })()
 
-function toggleOverApp(): void {
-  startTool.value = 'laser'
-  startPoint.value = undefined
-  mode.value = mode.value === 'app' ? 'off' : 'app'
+function showOverApp(tool: Tool, point?: { x: number; y: number }): void {
+  startTool.value = tool
+  startPoint.value = point
+  opened.value++
+  mode.value = 'app'
 }
 
-function openBlank(board: Board = emptyBoard()): void {
+function toggleOverApp(): void {
+  if (mode.value === 'app') mode.value = 'off'
+  else showOverApp('laser')
+}
+
+function openBlank(board: Board = emptyBoard(), file?: SavedBoard): void {
   blank.value = board
-  savedBoard.value = undefined
-  name.value = undefined
+  blankFile.value = file
   startTool.value = 'pen'
   startPoint.value = undefined
   opened.value++
   mode.value = 'blank'
 }
 
-function close(): void {
-  if (mode.value === 'blank' && !saved.value && !isEmpty(blank.value)) leaving.value = true
-  else mode.value = 'off'
+/** Eine Zeichnung über der App bleibt im Fenster; nur das leere Whiteboard fragt nach Ungespeichertem. */
+function leave(then: () => void): void {
+  if (mode.value === 'blank' && !blankSaved.value && !isEmpty(blank.value)) leaving.value = then
+  else then()
 }
 
-/** Nach „Speichern“ in der Rückfrage schließt das Whiteboard, sonst bleibt es offen. */
-let closeAfterSave = false
+const close = (): void => leave(() => (mode.value = 'off'))
 
-async function write(target: string): Promise<void> {
+function pick(file: SavedBoard): void {
+  opening.value = false
+  leave(() => void openFile(file))
+}
+
+/** Das Whiteboard einer Seite öffnet sich auf ihr. */
+async function openFile(file: SavedBoard): Promise<void> {
+  if (!file.page) return openBlank(file.board, file)
+  if (file.page.key !== page.value.key) await view.navigate({ type: 'restore', view: file.page.view })
+  showOverApp('laser')
+}
+
+/** Nach „Speichern“ in der Rückfrage geht es weiter, sonst bleibt das Whiteboard offen. */
+let afterSave: (() => void) | undefined
+
+async function writeBlank(name: string): Promise<void> {
   naming.value = false
-  const board = blank.value
-  const result = await api.canvas.save({
-    path: entryPath(`Whiteboards/${target}.canvas`),
-    baseHash: '',
-    text: toCanvas(board),
-    create: true
-  })
-  if (result.kind !== 'saved') return
-  name.value = target
-  savedBoard.value = board
-  if (closeAfterSave) mode.value = 'off'
-  closeAfterSave = false
+  const file = await storage.write(name, blank.value)
+  const then = afterSave
+  afterSave = undefined
+  if (!file) return
+  blankFile.value = file
+  then?.()
 }
 
 function save(): void {
-  if (name.value) void write(name.value)
+  if (mode.value === 'app') void storage.writePage(page.value, pageBoard.value)
+  else if (blankFile.value) void writeBlank(blankFile.value.name)
   else naming.value = true
 }
 
 function cancelNaming(): void {
   naming.value = false
-  closeAfterSave = false
+  afterSave = undefined
 }
 
 const ask = computed<Ask>(() => ({
@@ -102,10 +141,11 @@ const ask = computed<Ask>(() => ({
   ],
   cancelId: 'cancel',
   resolve: (id: string) => {
-    leaving.value = false
-    if (id === 'discard') mode.value = 'off'
+    const then = leaving.value
+    leaving.value = undefined
+    if (id === 'discard') then?.()
     if (id !== 'save') return
-    closeAfterSave = true
+    afterSave = then
     save()
   }
 }))
@@ -113,7 +153,11 @@ const ask = computed<Ask>(() => ({
 // Der Platz vor der Lupe. Die Titelzeile der Umgebung lädt nach und ersetzt die erste, darum folgt ihr ein Beobachter.
 const slot = document.createElement('span')
 slot.style.cssText = 'display:flex;flex:none;align-items:center;gap:2px'
-function placeSlot(): void {
+/** Der Platz unter „Backlog“ in Einstellungen › Ordner. */
+const row = document.createElement('div')
+function place(): void {
+  const backlog = document.querySelector('[data-setting="environment-backlog"]')
+  if (backlog && backlog.nextSibling !== row) backlog.after(row)
   const search = document.querySelector<HTMLElement>('.title-bar .app-search-toggle')
   if (!search || search.previousSibling === slot) return
   search.before(slot)
@@ -122,29 +166,53 @@ function placeSlot(): void {
   slot.style.marginLeft = alone ? 'auto' : ''
   if (alone) search.style.marginLeft = '0'
 }
-const observer = new MutationObserver(placeSlot)
+const observer = new MutationObserver(place)
 onMounted(() => {
-  placeSlot()
+  place()
   observer.observe(document.body, { childList: true, subtree: true })
 })
 onBeforeUnmount(() => observer.disconnect())
 
 /** Die benannten Zustände des Panels. */
-async function show(next: string): Promise<void> {
-  leaving.value = naming.value = false
-  mode.value = 'off'
-  await nextTick()
-  if (next === 'ueber-app' || next === 'laser') {
-    const laser = next === 'laser'
-    overApp.value = load ? crowdedBoard() : laser ? emptyBoard() : overAppBoard()
-    startTool.value = laser ? 'laser' : 'pen'
-    startPoint.value = laser ? { x: 520, y: 260 } : undefined
-    mode.value = 'app'
-  } else if (next !== 'app') {
-    openBlank(next === 'leer' ? emptyBoard() : load ? crowdedBoard() : sketchBoard())
-    naming.value = next === 'speichern'
-    leaving.value = next === 'verlassen'
+const SHOW: Record<string, () => void | Promise<void>> = {
+  app: () => {},
+  'ueber-app': () => {
+    pageBoard.value = load ? crowdedBoard() : overAppBoard()
+    showOverApp('pen')
+  },
+  laser: () => showOverApp('laser', { x: 520, y: 260 }),
+  'seite-geladen': async () => {
+    const file = listed.value.find((one) => one.page)
+    if (file) await openFile(file)
+  },
+  leer: () => openBlank(),
+  skizze: () => openBlank(load ? crowdedBoard() : sketchBoard()),
+  speichern: () => {
+    openBlank(sketchBoard())
+    naming.value = true
+  },
+  verlassen: () => {
+    openBlank(sketchBoard())
+    close()
+  },
+  oeffnen: () => {
+    openBlank()
+    opening.value = true
+  },
+  speicherort: async () => {
+    settings.open('environment-file')
+    await view.navigate({ type: 'page', kind: 'settings' })
   }
+}
+
+async function show(next: string): Promise<void> {
+  leaving.value = undefined
+  naming.value = opening.value = false
+  mode.value = 'off'
+  storage.reset(isOn('nichts-gespeichert') ? [] : savedBoards(load))
+  if (view.view.kind !== 'grid') await view.navigate({ type: 'grid' })
+  await nextTick()
+  await SHOW[next]?.()
 }
 watch(state, show)
 onMounted(() => void show(state.value))
@@ -153,6 +221,7 @@ onMounted(() => void show(state.value))
 <template>
   <App />
   <Teleport :to="slot">
+    <!-- Ohne Ordner gibt es keinen Ort zum Speichern: Dort bleibt nur das Zeichnen. -->
     <button
       type="button"
       class="bar-button whiteboard-toggle"
@@ -164,7 +233,6 @@ onMounted(() => void show(state.value))
     >
       <DraftIcon name="overApp" />
     </button>
-    <!-- Ohne Ordner gibt es keinen Ort zum Speichern. -->
     <button
       v-if="!isOn('startseite')"
       type="button"
@@ -177,28 +245,40 @@ onMounted(() => void show(state.value))
       <DraftIcon name="create" />
     </button>
   </Teleport>
+  <Teleport :to="row"><WhiteboardLocationRow v-model="location" /></Teleport>
   <Whiteboard
     v-if="mode === 'app'"
-    v-model:board="overApp"
+    :key="`app-${opened}`"
+    v-model:board="pageBoard"
     :blank="false"
-    :saved="false"
-    :name="undefined"
+    :storable="!isOn('startseite')"
+    :page="page.key"
+    :saved="pageSaved"
+    :stored="!!storage.fileOf(page.key)"
+    :name="page.title"
     :start-tool="startTool"
     :start-point="startPoint"
+    @save="save"
+    @open="opening = true"
     @close="close"
   />
   <Whiteboard
     v-else-if="mode === 'blank'"
-    :key="opened"
+    :key="`blank-${opened}`"
     v-model:board="blank"
     blank
-    :saved="saved"
-    :name="name"
+    storable
+    page=""
+    :saved="blankSaved"
+    :stored="!!blankFile"
+    :name="blankFile?.name"
     :start-tool="startTool"
     @save="save"
+    @open="opening = true"
     @close="close"
   />
-  <WhiteboardSaveDialog v-if="naming" :suggestion="suggestion" @save="write" @close="cancelNaming" />
+  <WhiteboardSaveDialog v-if="naming" :suggestion="suggestion" @save="writeBlank" @close="cancelNaming" />
+  <WhiteboardOpenDialog v-if="opening" :files="listed" @open="pick" @close="opening = false" />
   <AskDialog v-if="leaving" :ask="ask" />
 </template>
 

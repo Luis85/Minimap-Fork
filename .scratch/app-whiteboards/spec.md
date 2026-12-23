@@ -7,7 +7,7 @@ description: "Beim Präsentieren über der laufenden App zeichnen oder ein leere
 
 ## Pläne
 
-- [Präsentations-Whiteboard](specs/praesentation.md): Umschalter in der Titelzeile für das Zeichnen über der App und ein leeres, speicherbares Whiteboard.
+- [Präsentations-Whiteboard](specs/praesentation.md): Umschalter in der Titelzeile für das Zeichnen über der App, je Seite ein eigenes Whiteboard, und ein leeres Whiteboard; beide speicherbar und ladbar.
 
 ## Abgrenzung
 

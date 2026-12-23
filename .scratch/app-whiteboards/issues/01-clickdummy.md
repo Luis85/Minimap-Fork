@@ -6,7 +6,7 @@
 
 **Status:** claimed
 
-**Anforderungen:** A1, A2, A3, A4, A5, A6, A7
+**Anforderungen:** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11
 
 Plan: [Präsentations-Whiteboard](../specs/praesentation.md)
 
@@ -18,3 +18,4 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md)
 ## Comments
 
 - [Clickdummy](../prototype/praesentation/README.md)
+- 23.12.2026, Runde 2: eigenes Whiteboard je Seite, Laden, durchlässiger Laserpointer, Speicherort in den Einstellungen (Entscheidungen 4 bis 6).

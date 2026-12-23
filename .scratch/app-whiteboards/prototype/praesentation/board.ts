@@ -65,8 +65,11 @@ export const strokePath = (stroke: Pick<Stroke, 'tool' | 'points'>): string =>
 export const longEnough = (points: readonly number[]): boolean =>
   points.some((value, index) => Math.abs(value - (points[index % 2] ?? 0)) > 4)
 
-/** Der Inhalt der `.canvas`: Notizen als Textknoten, Striche in der Erweiterung `minimap` (Format aus PR #79). */
-export function toCanvas(board: Board): string {
+/**
+ * Der Inhalt der `.canvas`: Notizen als Textknoten, Striche in der Erweiterung `minimap` (Format aus PR #79). `page`
+ * nennt die Seite, zu der das Whiteboard gehört.
+ */
+export function toCanvas(board: Board, page?: { key: string; title: string }): string {
   const nodes = board.notes.map(({ id, x, y, text }) => ({
     id,
     type: 'text',
@@ -84,6 +87,6 @@ export function toCanvas(board: Board): string {
     color,
     width: STROKE_WIDTH
   }))
-  const metadata = { version: '1.0-1.0', minimap: { version: 1, strokes } }
+  const metadata = { version: '1.0-1.0', minimap: { version: 1, ...(page && { page }), strokes } }
   return JSON.stringify({ nodes, edges: [], metadata }, null, '\t')
 }
