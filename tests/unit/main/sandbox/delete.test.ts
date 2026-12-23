@@ -443,7 +443,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     expect(target.forget).not.toHaveBeenCalled()
     const next = deletionIn(root)
     const aside = `.loeschen-${basename(path).slice(-6)}`
-    expect(await next.finishRemainders({ signal: never() })).toEqual({ finished: [], remaining: [aside] })
+    expect(await next.finishRemainders({ signal: never() })).toEqual({ finished: [], remaining: [aside], restored: [] })
     expect(await readFile(box(aside, 'inhalt.txt'), 'utf8')).toBe('x')
     expect(await readFile(box(`${aside}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
   })

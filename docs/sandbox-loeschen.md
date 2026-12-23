@@ -93,7 +93,7 @@ Wer ohne Rückfrage löscht, ruft `removeUnchanged` auf statt `remove`. Die Schr
 
 Bricht jemand dieses Löschen ab, etwa weil der Nutzer die Sandbox gerade öffnet, notiert Minimap das ebenso wenig.
 
-Eine Lücke bleibt: Stürzt die App genau zwischen dem Umbenennen und dem letzten Zählen ab, gilt der Ordner beim nächsten Start als Rest und geht. Verloren wäre nur, was in den Augenblicken zwischen dem vorletzten Zählen und dem Umbenennen gespeichert wurde.
+Bevor die erste Datei verschwindet, steht in der Markierung, dass das Löschen feststeht (`deletionSettledAt`, `settled.ts`): ohne Rückfrage nach dem letzten Zählen, mit Zustimmung schon vor dem Umbenennen. Endet die App dazwischen, weiß der nächste Start so, ob er einen Rest zu Ende bringen darf oder erst zählen muss. Der Vermerk gilt nur für dieses eine Löschen: Scheitert es, verschwindet er, und jedes Löschen ohne Rückfrage und jedes Behalten nimmt zuerst weg, was ein Absturz stehen ließ. Lässt er sich nicht schreiben oder nicht wegnehmen, löscht Minimap nicht (`failed`).
 
 ## Aufräumen beim Start
 
@@ -103,11 +103,11 @@ Nach dem ersten Fenster sieht Minimap die Sandboxes seines Profils durch (`creat
 2. **Benutzt.** Was dieser Lauf anlegt oder öffnet, bleibt unberührt, auch ein halber Ordner `.anlegen-<Kennung>`. Geöffnet ist eine Sandbox auch, wenn nur ein Ordner darin oder einer ihrer Worktrees in `<Sandbox>.worktrees` offen ist.
 3. **Ansehen.** Geänderte Sandboxes und solche mit unbekanntem Stand sind verwaist und stehen sofort zuerst in „Zuletzt geöffnet“.
 4. **Löschen.** Unveränderte gehen still, wie im vorigen Abschnitt. Gelingt das nicht, sind auch sie verwaist.
-5. **Reste.** Zuletzt gehen `.loeschen-<Kennung>` und `.anlegen-<Kennung>` aus früheren Läufen.
+5. **Reste.** Zuletzt kommen `.loeschen-<Kennung>` und `.anlegen-<Kennung>` aus früheren Läufen. Ein `.loeschen-<Kennung>` geht ohne Zählen, wenn sein Löschen feststand, wenn nur noch die leere Hülle da ist oder wenn es die alte Kopie einer behaltenen ist (`movedTo`). Sonst zählt Minimap dort nach, auch bei Resten einer älteren Fassung: Unverändertes geht. Bei Änderungen, unbekanntem Stand oder wenn die Worktrees noch am alten Ort liegen, kommt die Sandbox samt Worktrees an ihren Platz zurück und steht gleich als verwaist auf der Startseite. Geht das nicht, bleibt sie liegen, und der nächste Start versucht es wieder.
 
 Öffnet der Nutzer eine Sandbox oder einen Ordner von ihr, an der Schritt 4 gerade arbeitet, gibt das Löschen auf, und das Fenster geht auf. War es schon zu weit, wartet das Öffnen auf das Ende; dann verschwindet die Karte, ohne Meldung.
 
-Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
+Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht; daneben steht kurz der Grund von damals. Arbeitet dort jetzt vielleicht jemand, ersetzt „Vielleicht in Benutzung“ den Grund `foreign-writer`. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
 
 ## Was Minimap nicht erkennt
 

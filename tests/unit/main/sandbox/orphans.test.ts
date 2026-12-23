@@ -82,7 +82,8 @@ describe('beim Start', () => {
     await target.tidied()
     expect((await readdir(root)).sort()).toEqual(['sandbox-abc235', 'sandbox-abc236'])
     expect(target.names().sort()).toEqual(['sandbox-abc235', 'sandbox-abc236'])
-    expect(target.orphans.list()[0]).toMatchObject({ name: expect.stringMatching(/^Sandbox · /), notDeleted: false })
+    expect(target.orphans.list()[0]).toMatchObject({ name: expect.stringMatching(/^Sandbox · /) })
+    expect(target.orphans.list()[0]).not.toHaveProperty('notDeleted')
   })
 
   it('löscht nur, was beim Löschen noch unverändert ist: Eine Änderung dazwischen macht sie verwaist', async () => {
@@ -91,6 +92,16 @@ describe('beim Start', () => {
     target.work.changes = async () => changed(1)
     await target.tidied()
     expect(target.names()).toEqual(['sandbox-abc234'])
+  })
+
+  it('zeigt gleich als verwaist, was aus einem abgestürzten Löschen zurückkommt', async () => {
+    const target = setup()
+    await marked(join(root, '.loeschen-abc234'), 'abc234')
+    target.work.changes = async () => changed(1)
+    await target.tidied()
+    await vi.waitFor(() => expect(target.names()).toEqual(['sandbox-abc234']))
+    expect(target.seen).toEqual(['sandbox-abc234'])
+    expect(await readdir(root)).toEqual(['sandbox-abc234'])
   })
 
   it('lässt die Sandboxes und Reste eines anderen Profils liegen', async () => {
@@ -130,7 +141,8 @@ describe('beim Start', () => {
     const written = await box('abc235')
     target.work.agents = [agent(written)]
     await target.tidied()
-    expect(target.orphans.list().map(({ notDeleted }) => notDeleted)).toEqual([true, true])
+    const reasons = Object.fromEntries(target.orphans.list().map(({ path, notDeleted }) => [path, notDeleted]))
+    expect(reasons).toEqual({ [noted]: 'busy', [written]: 'foreign-writer' })
     expect(await target.orphans.withForeignWriter()).toEqual([written])
     expect(await target.orphans.remove(written)).toEqual({ reason: 'foreign-writer' })
     expect(existsSync(written)).toBe(true)

@@ -3,8 +3,8 @@ import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
-import { withMovedTo } from '@src/shared/sandbox/marker'
-import { agent, deletionIn, marked, never, tempPlace } from './deletion.testutil'
+import { withDeletionSettled, withMovedTo } from '@src/shared/sandbox/marker'
+import { agent, deletionIn, marked, never, NOW, tempPlace } from './deletion.testutil'
 
 let temp: string
 let root: AbsolutePath
@@ -23,7 +23,7 @@ describe('Reste des Löschens', () => {
     await mkdir(box('.loeschen-abc234.worktrees/ast'), { recursive: true })
     const target = deletionIn(root)
     const report = await target.finishRemainders({ signal: never() })
-    expect(report).toEqual({ finished: ['.loeschen-abc234'], remaining: [] })
+    expect(report).toEqual({ finished: ['.loeschen-abc234'], remaining: [], restored: [] })
     expect(await readdir(root)).toEqual([])
     expect(target.planData).toHaveBeenCalledExactlyOnceWith([box('sandbox-abc234'), box('sandbox-abc234.worktrees')])
     expect(target.forget).toHaveBeenCalledExactlyOnceWith(undefined)
@@ -40,7 +40,8 @@ describe('Reste des Löschens', () => {
   })
 
   it('räumt auch die Worktrees, die beim Umbenennen stehen blieben, wenn dort niemand arbeitet', async () => {
-    await marked(box('.loeschen-abc234'), 'abc234')
+    const marker = join(await marked(box('.loeschen-abc234'), 'abc234'), '.minimap', 'sandbox.json')
+    await writeFile(marker, withDeletionSettled(await readFile(marker, 'utf8'), NOW) ?? '')
     await mkdir(box('sandbox-abc234.worktrees/ast'), { recursive: true })
     const target = deletionIn(root)
     target.work.agents = [agent(box('sandbox-abc234.worktrees/ast'))]
@@ -87,7 +88,7 @@ describe('Reste des Löschens', () => {
   it('hört mit der Frist auf', async () => {
     await marked(box('.loeschen-abc234'), 'abc234')
     const report = await deletionIn(root).finishRemainders({ signal: AbortSignal.abort() })
-    expect(report).toEqual({ finished: [], remaining: ['.loeschen-abc234'] })
+    expect(report).toEqual({ finished: [], remaining: ['.loeschen-abc234'], restored: [] })
     expect(await readdir(box('.loeschen-abc234'))).toContain('inhalt.txt')
   })
 })
@@ -99,12 +100,16 @@ describe('Reste des Anlegens', () => {
     const target = deletionIn(root)
     expect((await target.finishRemainders({ signal: never() })).remaining).toHaveLength(2)
     const report = await target.finishRemainders({ signal: never(), staging: (id) => id === 'abc234' })
-    expect(report).toEqual({ finished: ['.anlegen-abc234'], remaining: ['.anlegen-abc235'] })
+    expect(report).toEqual({ finished: ['.anlegen-abc234'], remaining: ['.anlegen-abc235'], restored: [] })
     expect(await readdir(root)).toEqual(['.anlegen-abc235'])
   })
 })
 
 it('hat ohne Sandbox-Ordner nichts zu tun', async () => {
   const missing = absolutePath(join(temp, 'fehlt'))
-  expect(await deletionIn(missing).finishRemainders({ signal: never() })).toEqual({ finished: [], remaining: [] })
+  expect(await deletionIn(missing).finishRemainders({ signal: never() })).toEqual({
+    finished: [],
+    remaining: [],
+    restored: []
+  })
 })
