@@ -34,6 +34,8 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
   - Prüfung: standard · Verweise in Tickets bleiben vollständig · manual
 - [ ] Die Rückfrage zu geänderten Dateien entspricht dem Clickdummy.
   - Prüfung: review · Abgleich mit `#ueberschreiben` · manual
+- [ ] Nach „Behalten“ fragt ein Abruf zu derselben Datei erst wieder, wenn sich das Work Item in Azure DevOps geändert hat oder dort erledigt wurde (Entscheidung 23).
+  - Prüfung: critical · Datei bleibt ohne Frage unverändert; neue Revision fragt wieder · manual
 
 ## Comments
 

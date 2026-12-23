@@ -112,6 +112,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 20. Tickets 02 bis 05 werden nacheinander gebaut, 06 und 07 warten auf #324 · Nutzer, 23.12.2026
 21. Bei Bugs steht auch der Text aus „Repro Steps“ in der Datei · viele Prozesse führen den Text dort statt in der Beschreibung · Nutzer, 23.12.2026 · betrifft A4
 22. „Azure DevOps“ steht im Ribbon nach „Pull Requests“, mit dem Symbol `ticket` · Nutzer, 23.12.2026 · betrifft A2
+23. Nach „Behalten“ fragt Minimap zu einer von Hand geänderten Datei erst wieder, wenn sich das Work Item in Azure DevOps ändert; gemerkt wird das je Rechner · sonst fragt jeder Abruf neu · Nutzer, 23.12.2026 · betrifft A4
 
 ## Gates
 
