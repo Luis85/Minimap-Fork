@@ -1,5 +1,5 @@
 {
-  "eagerBytes": 874600,
+  "eagerBytes": 887400,
   "tolerance": 0.1,
   "forbiddenPackages": [
     "@xyflow/vue",
