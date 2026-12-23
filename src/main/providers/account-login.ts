@@ -73,13 +73,14 @@ export function createAccountLogins({ commandsOf, running, check, stateOf }: Log
     if ('reason' in options) return options
     const method = methodFor(request, options)
     if (!method) return { reason: 'not-offered' }
-    // Zuletzt, unmittelbar vor dem Start: Bis dahin könnte eine Session begonnen haben.
-    const stop = action === 'sign-out' ? await sessionStop(id) : undefined
-    if (stop) return stop
-    if (!terminal.wanted()) return { reason: 'cancelled' }
-    const command = commandsOf(id)?.command(id, action, method)
+    const command = await commandsOf(id)?.command(id, action, method)
     if (!command) return { reason: 'unknown-account' }
     if ('reason' in command) return { reason: command.reason === 'account-missing' ? 'unknown-account' : 'failed' }
+    // Zuletzt, unmittelbar vor dem Start: Bis dahin könnte eine Session begonnen haben oder das Konto weg sein.
+    const stop = action === 'sign-out' ? await sessionStop(id) : undefined
+    if (stop) return stop
+    if (!commandsOf(id)) return { reason: 'unknown-account' }
+    if (!terminal.wanted()) return { reason: 'cancelled' }
     const done = await terminal.run(command)
     // Auch nach einem Abbruch: Der Befehl kann vorher schon gewirkt haben.
     await check(id)

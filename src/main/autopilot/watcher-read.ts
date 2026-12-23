@@ -31,6 +31,7 @@ export function watcherRead(
     const seenSince = deps.now()
     const sessions = await deps.sessionsOf(environmentPath)
     const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
+    const unsent = await deps.unsentDecisions?.(environmentPath)
     remember(environmentPath, printOf(sessions, deciding))
     if (!sessions) return undefined
     const workflow = await deps.workflowConfigOf(environmentPath)
@@ -55,7 +56,8 @@ export function watcherRead(
       snapshot,
       worktrees,
       sessions,
-      deciding
+      deciding,
+      unsent
     }
   }
 }

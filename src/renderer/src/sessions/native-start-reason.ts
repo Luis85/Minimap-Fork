@@ -3,7 +3,6 @@
  * statt einer Kette von Abfragen. Verweigert die Freigabe den Start, weil Git fehlt oder zu alt ist, nennt das Wort
  * die Ursache wie der Hinweis zu Git (`GitRequirement.vue`), mit der nötigen Version (ollama-integration/08).
  */
-import { isAccountStop } from '../../../shared/cli-calls/types'
 import type { Messages } from '../../../shared/i18n'
 import type { GitInstallation } from '../../../shared/git/git-requirement'
 import { gitMinimum } from '../../../shared/git/git-version'
@@ -14,7 +13,10 @@ type Words = Partial<Record<NativeReason, string>>
 function sharedWords(messages: Messages): Words {
   const labels = messages.sessionDialogs.newSession.native
   const protocol = messages.providerSettings.protocol
+  // Fehlt die CLI, nennt der Zustand `missing` des Dialogs den Anbieter dazu.
+  const { 'not-installed': _missing, ...refusals } = messages.failures.refusals
   return {
+    ...refusals,
     'missing-folder': labels.folderUnavailable,
     'permission-required': labels.notPermitted,
     unclear: messages.nativeChat.lost,
@@ -58,6 +60,5 @@ export function startReasonWord(
   if (!reason) return undefined
   if (reason === 'permission-required' && git && git !== 'ready')
     return messages.sessionDialogs.newSession.native.gitRequired(messages.gitActions.installation[git], gitMinimum)
-  if (isAccountStop(reason)) return messages.nativeChat.accountStops[reason]
   return sharedWords(messages)[reason] ?? (claude ? claudeWords(messages) : accountWords(messages))[reason]
 }

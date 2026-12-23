@@ -8,6 +8,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath } from '../../../shared/brands'
 import { attachIdFrom } from '../../../shared/claude/claude-cli'
+import { CALL_REFUSALS } from '../../../shared/cli-calls/types'
 import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { PathPlatform } from '../../../shared/path-containment'
 import {
@@ -17,6 +18,7 @@ import {
   type AutopilotDecisionRun,
   type AutopilotDecisionRuns
 } from '../../ports/autopilot-decisions'
+import { orUndefined } from '../../../shared/util/lenient'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { Logger } from '../../ports/logger'
 import { folderEntries } from './folder-entries'
@@ -53,7 +55,8 @@ const runSchema = v.object({
   stoppedId: v.optional(attachSchema),
   spent: v.optional(v.array(text(200))),
   released: v.optional(v.object({ eventId: text(200), version: v.number() })),
-  refused: v.optional(text(200))
+  refused: v.optional(text(200)),
+  failure: orUndefined(v.picklist(CALL_REFUSALS))
 })
 
 /** Die gültigen Läufe eines Eintrags; alles andere fällt weg. */

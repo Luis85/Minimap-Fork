@@ -6,12 +6,12 @@ import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
-import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
+import { callPreparation, noPrograms, type CliCallOverrides, type ProgramLookup } from '../cli-calls'
 import { isFurtherAccount } from '../../shared/accounts/instance'
 import { accountPreferences, accountSessions } from './account-sessions'
 import { createAccountInstances } from './account-instances'
 import { backgroundInstance } from './background-instance'
-import type { AccountPlace, LocateProgram } from '../ports/agent-cli'
+import type { AccountPlace, CliCalls, LocateProgram } from '../ports/agent-cli'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
 import type { ClaudeStatus } from '../../shared/claude-check'
@@ -156,12 +156,15 @@ export function composeProviders(
     environment,
     interactions,
     endpoint,
+    claudeCalls,
     programs,
     overrides
   }: {
     environment?: EndpointVariables
     interactions?: InteractionLaunch
     endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+    /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
+    claudeCalls?: CliCalls | undefined
     /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
@@ -186,11 +189,12 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
-  const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
+  // Codex und das Kontingent nehmen den vorbereiteten Aufruf desselben Startdiensts (cli-aufrufe/52).
+  const calls = claudeCalls ?? callPreparation({ programs: programs ?? noPrograms })
+  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis?.codex))
   const claudeChat = parts.native.claude
   const turnParts = {
-    ...{ interactions, sessionTokens, promptText, stored, accounts },
+    ...{ interactions, sessionTokens, promptText, stored, programs, accounts },
     agentApi: agentApis?.claude,
     safeMode: claudeSafeMode
   }
@@ -213,13 +217,14 @@ export function composeProviders(
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, locate, stored),
+    parts.directTerminal?.(preferences.codexTerminal, calls),
     chatOf && own(chatOf()),
-    parts.accountQuotas?.(locate, stored)
+    claudeCalls && parts.accountQuotas?.(claudeCalls)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
-  const furtherQuota = parts.furtherQuota && ((id: string) => parts.furtherQuota!(id, stored))
+  const quotaOf = parts.furtherQuota
+  const furtherQuota = quotaOf && claudeCalls && ((id: string) => quotaOf(id, claudeCalls))
   registerAdditional(providers, configuredProviders)
   const instances = own(createAccountInstances(providers, status, accountAgent, chatOf, furtherQuota))
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
@@ -291,7 +296,7 @@ export function composeStartupStatus(parts: {
 }) {
   const { platform, cli, log, providers, broadcast, locate } = parts
   parts.own(quotaAfterTurns(parts.events, providers.quota, (id) => parts.sessions.accountOf?.(id)))
-  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude') }
+  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude', { fresh: true }) }
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false

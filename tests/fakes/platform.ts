@@ -313,9 +313,9 @@ function recordedAnswer(
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
   id: isWindows ? 'win32' : process.platform === 'linux' ? 'linux' : 'darwin',
-  async locateClaude(chosen) {
+  async locateClaude() {
     // Liegt diese Datei im Testprofil, fehlt `claude` (Seite „claude fehlt“).
-    return (await claudeMissing()) ? undefined : { file: chosen ?? '/demo/bin/claude' }
+    return (await claudeMissing()) ? undefined : { file: '/demo/bin/claude' }
   },
   claudeMissing,
   async runClaude(args, options) {
@@ -378,6 +378,7 @@ export const platform: HostPlatform = {
   async shellVariables() {
     return {}
   },
+  agentEnvironment: async () => ({ ...process.env }),
   readsLocalSettingsAtRepositoryRoot: !isWindows,
   claudeDir: () => join(fixtureRoot, 'claude'),
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),

@@ -8,7 +8,7 @@ import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
 import { fullPath } from './folder-in'
 import { gathered } from './gathered'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 
 /** Ob ein Ordner in der Sandbox oder einem ihrer Worktrees liegt. */
 export type Inside = (folder: string) => boolean

@@ -35,9 +35,9 @@ function setup(
       state = { state: 'stopped', attachId: stoppedId }
       return true
     }),
-    resume: vi.fn(async () => {
+    resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => {
       state = { state: 'busy' }
-      return true
+      return { value: true }
     })
   }
   const coordinator = createAutopilotDecisions({

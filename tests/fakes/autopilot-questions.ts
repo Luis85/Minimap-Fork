@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { writeJsonFile } from '../../src/main/adapters/app-data/json-file'
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../src/shared/brands'
+import { CALL_REFUSALS } from '../../src/shared/cli-calls/types'
 import { attachIdFrom } from '../../src/shared/claude/claude-cli'
 import type { AutopilotQuestionRuns } from '../../src/main/ports/autopilot-questions'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
@@ -26,7 +27,8 @@ const entry = v.object({
         v.transform((value: string) => attachIdFrom(value))
       )
     ),
-    answer: v.optional(v.object({ id: v.string(), body: v.string() }))
+    answer: v.optional(v.object({ id: v.string(), body: v.string() })),
+    failure: v.optional(v.picklist(CALL_REFUSALS))
   })
 })
 

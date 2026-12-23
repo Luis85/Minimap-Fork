@@ -12,6 +12,8 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { Disposable } from '../ports/disposable'
 import { composeHeadless } from './compose'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import { callSettings } from './call-settings'
 import type { AppParts } from './app-parts'
 import { parseCommand, commandConfig } from './autopilot-command'
 import { eventLine, reportRuns, type CommandEvent } from './autopilot-report'
@@ -86,7 +88,11 @@ export async function autopilotCommand(
     }
     return 0
   }
-  const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log)
+  // Die Programmsuche fragt die Abweichungen erst beim Start einer Probe.
+  const stored: StoredOverrides = (path) => callOverrides.of(path)
+  const search = parts.agentPrograms(appFiles)
+  const { programs, callOverrides } = callSettings(profile.calls, search, { log, stored }, () => settings)
+  const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
   if (problem) {
     emit({ event: problem })
     return exitCodes[problem]

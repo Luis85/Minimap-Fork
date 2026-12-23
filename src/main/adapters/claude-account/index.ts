@@ -1,7 +1,9 @@
 /**
- * Der Startdienst eines Kontos (mehrere-konten/04, ADR 0037): legt jedem Aufruf eines weiteren Kontos seinen
- * Konfigurationsordner als `CLAUDE_CONFIG_DIR` bei (Eintrag `config-dir` im Katalog). Das erste Konto erbt die Umgebung
- * unverändert (D12). Ein entferntes Konto startet nichts (`account-missing`) und fällt nie auf das erste zurück.
+ * Der Startdienst eines Kontos (mehrere-konten/04, ADR 0037): nennt der Vorbereitung jedes Aufrufs eines weiteren
+ * Kontos seinen Konfigurationsordner als Protokollvariable `CLAUDE_CONFIG_DIR` (Eintrag `config-dir` im Katalog, ADR
+ * 0045); `CliCalls.prepare` legt sie zuletzt über die Umgebung, gleich ob der Aufruf über Pipes, einmal oder in der PTY
+ * läuft. Das erste Konto erbt die Umgebung unverändert (D12). Ein entferntes Konto startet nichts (`account-missing`)
+ * und fällt nie auf das erste zurück.
  *
  * Welche Zugangsart ein Konto nutzt, ist gleich (D14). Vor dem Start hält nur ein doppeltes Konto auf und, ohne Nutzer,
  * ein abgemeldetes. Minimap entfernt keine Variable und wählt kein anderes Konto.
@@ -11,7 +13,7 @@ import { FIRST_ACCOUNT } from '../../../shared/accounts/account'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
 import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
-import type { CallRequest } from '../../../shared/cli-calls/types'
+import type { PerCall } from '../../../shared/cli-calls/types'
 import { claudeLogin, type ClaudeLogin } from '../../../shared/claude/login'
 import type { Failure } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
@@ -45,13 +47,8 @@ async function limited<T>(work: Promise<T>, limit: number): Promise<T | undefine
 }
 
 /** Die Anmeldung in der Umgebung der Login-Shell; `undefined` ohne lesbare Antwort. */
-async function shellLogin(
-  calls: Pick<CliCalls, 'overrides' | 'run'>,
-  path: StartCheck['path'],
-  cwd: string,
-  limit: number
-) {
-  const request = { values: CLAUDE_AUTH_STATUS, overrides: { env: calls.overrides(path).env ?? [] } }
+async function shellLogin(calls: Pick<CliCalls, 'run'>, path: StartCheck['path'], cwd: string, limit: number) {
+  const request = { values: CLAUDE_AUTH_STATUS, variablesOf: path }
   const result = await limited(calls.run('claude.sessions', request, { cwd, timing: 'auth' }), limit)
   return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
 }
@@ -65,20 +62,19 @@ const ownLogin = (login: ClaudeLogin): AccountLogin | undefined =>
   login.state === 'signed-in' && !login.identity ? undefined : accountLogin(login)
 
 export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): CliCalls {
-  function bound(request: CallRequest): CallRequest | undefined {
+  /** Der Aufruf mit dem Ordner des Kontos: die eine Stelle für jeden Weg; ist es entfernt, startet nichts. */
+  async function bound<T>(request: PerCall, call: (request: PerCall) => Promise<T>): Promise<T | typeof missing> {
     const account = gate.accessOf(id)
-    if (!account || account.inherited) return account && request
-    return { ...request, env: { ...request.env, [CONFIG_FOLDER_VARIABLE]: account.folder } }
+    if (!account) return missing
+    if (account.inherited) return call(request)
+    return call({ ...request, env: { ...request.env, [CONFIG_FOLDER_VARIABLE]: account.folder } })
   }
   const admit = (login: AccountLogin | undefined) => gate.admit(id, login)
-  const run: CliCalls['run'] = async (path, given, options) => {
-    const request = bound(given)
-    return request ? calls.run(path, request, options) : missing
-  }
+  const run: CliCalls['run'] = (path, given, options) => bound(given, (request) => calls.run(path, request, options))
 
   /** Die Anmeldung in der Umgebung des Starts, mit den Zusatzvariablen von `path`; `undefined`: nicht lesbar. */
   function readLogin({ path, cwd, unattended }: StartCheck) {
-    return shellLogin({ ...calls, run }, path, cwd, unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user)
+    return shellLogin({ run }, path, cwd, unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user)
   }
 
   async function checkStart(start: StartCheck): Promise<Failure | undefined> {
@@ -94,15 +90,9 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
 
   return {
     ...calls,
-    async start(path, given, options, stdout) {
-      const request = bound(given)
-      return request ? calls.start(path, request, options, stdout) : missing
-    },
+    prepare: (path, given, cwd) => bound(given, (request) => calls.prepare(path, request, cwd)),
+    start: (path, given, options, stdout) => bound(given, (request) => calls.start(path, request, options, stdout)),
     run,
-    terminal(path, given) {
-      const request = bound(given)
-      return request ? calls.terminal(path, request) : missing
-    },
     admit,
     accountIds() {
       const { folder = '', accountId } = gate.accessOf(id) ?? {}

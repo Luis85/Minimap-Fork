@@ -86,7 +86,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
   const log = { info: vi.fn(), warn: vi.fn() }
-  const { accounts } = composeAccounts({ ...parts, log, providers, stored: () => ({}) }, store, () => known(live, []))
+  const { accounts } = composeAccounts({ ...parts, log, providers }, store, () => known(live, []))
   const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
   if ('reason' in added) throw new Error(added.reason)
   expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])

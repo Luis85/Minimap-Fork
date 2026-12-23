@@ -8,6 +8,7 @@ import { checkStart, inspectStart } from '@src/main/app/autopilot-check'
 import { reachable } from '@src/main/git/autopilot-sync'
 import { trust, trustedProject } from '@src/main/app/autopilot-project'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
+import { noPrograms } from '@tests/fakes/programs'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { listing } from '../git/worktree-watch-fakes'
 import { parts, run, useComposeFolder } from './compose-fakes'
@@ -59,13 +60,14 @@ it.each([
   const runClaude = async () => ({ stdout: JSON.stringify(status), stderr: '', exitCode: 0 })
   const calls = claudeAccounts().calls(cliCallsOn({ runClaude }), 'claude')
   const agentProvider = claudeProvider(calls, claudeCli(calls), {} as never)
+  const log = { info: vi.fn(), warn: vi.fn() } as never
+  const programs = { ...noPrograms, locate: async () => ({ file: 'claude' }) }
   const ready = {
     ...app,
     platform: { ...app.platform, gitSupport: { check: async () => ({ state: 'ready' }) } },
-    agentPrograms: { find: async () => ({ file: 'claude' }) },
     logged: () => ({ agentProvider })
   } as never
-  const problem = await inspectStart(ready, '/repo', run.folder, { info: vi.fn(), warn: vi.fn() } as never)
+  const problem = await inspectStart(ready, '/repo', run.folder, log, { programs, stored: () => ({}) })
   expect(problem === 'auth').toBe(!starts)
 })
 it('prüft nur ein konfiguriertes Remote und meldet den fehlenden Upstream', async () => {

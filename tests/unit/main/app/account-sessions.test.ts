@@ -56,7 +56,6 @@ function setup() {
 async function touch(sessions: AgentSessions) {
   return [
     await sessions.resumeInBackground(session, cwd),
-    sessions.attach(attachId, cwd),
     await sessions.stop(attachId),
     await sessions.remove(attachId)
   ]
@@ -76,11 +75,13 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     await open().startInBackground({ ...input, account: work }, cwd)
     const again = open()
     expect((await touch(again)).every((result) => result.ok)).toBe(true)
+    // Das Anhängen bereitet die Route im Ordner des Kontos vor.
+    expect(again.attachPlace?.(attachId)).toEqual({ account: work, attachId })
     await again.checkStart?.({ path: 'claude.terminal', cwd }, session)
     await again.backgroundTurns?.stop(attachId, cwd)
     await again.metadata.startedSessionId(attachId, cwd, 0)
     expect(calls).toEqual(
-      ['start', 'resume', 'attach', 'stop', 'remove', 'check', 'turn-stop', 'started'].map((call) => `arbeit.${call}`)
+      ['start', 'resume', 'stop', 'remove', 'check', 'turn-stop', 'started'].map((call) => `arbeit.${call}`)
     )
   })
 
@@ -123,7 +124,9 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     accounts.clear()
     calls.length = 0
     const refused = { ok: false, failure: expect.objectContaining({ kind: 'account-missing' }) }
-    expect(await touch(sessions)).toEqual([refused, refused, refused, refused])
+    expect(await touch(sessions)).toEqual([refused, refused, refused])
+    // Das Anhängen lehnt der Startdienst des genannten Kontos ab (`terminal-attach-call.test.ts`).
+    expect(sessions.attachPlace?.(attachId)).toMatchObject({ account: work })
     expect(await sessions.startInBackground({ ...input, account: work }, cwd)).toEqual(refused)
     expect(await sessions.checkStart?.({ path: 'claude.terminal', cwd }, session)).toMatchObject({
       kind: 'account-missing'

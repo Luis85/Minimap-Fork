@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { composeCall, entryProblem, extraProblems, requiredFlags, variableProblem } from '@src/shared/cli-calls/compose'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
+import { layeredVariables } from '@src/shared/cli-calls/environment'
 import type { CallValues } from '@src/shared/cli-calls/types'
 
 const input = { kind: 'stream-json', value: '{"type":"user"}\n' } as const
@@ -101,6 +102,15 @@ it('gibt ein Zusatzargument, das --help nicht nennt, als flag-unknown zurück', 
   expect(plan({ extra: ['--erfunden'] }, { help: '--add-dir <dirs>' })).toEqual({ reason: 'flag-unknown' })
 })
 
+it('legt Zusatzvariablen über die des Worktrees und Protokollvariablen über beide (cli-aufrufe/52)', () => {
+  const worktree = { ORT: 'worktree', MINIMAP_AGENT_TOKEN: 'worktree', MINIMAP_PORT_BASE: '4100' }
+  const overrides = { env: [{ name: 'ORT', value: 'nutzer' }] }
+  expect(plan(overrides, { worktree, env: { MINIMAP_AGENT_TOKEN: 'mma_x' } })).toMatchObject({
+    env: { ORT: 'nutzer', MINIMAP_AGENT_TOKEN: 'mma_x', MINIMAP_PORT_BASE: '4100' }
+  })
+  expect(plan({}, { worktree: { ORT: 'x\0' } })).toEqual({ reason: 'value-invalid' })
+})
+
 it('setzt Zusatzvariablen vor die Protokollvariablen, die zuletzt gewinnen', () => {
   const result = plan(
     { env: [{ name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128' }] },
@@ -172,7 +182,11 @@ describe('der Konfigurationsordner des Kontos (mehrere-konten/04)', () => {
 
   it.each(['CLAUDE_CONFIG_DIR', 'claude_config_dir'])('der Ordner des Kontos geht vor %s', (name) => {
     const env = { CLAUDE_CONFIG_DIR: '/konto' }
-    expect(plan(stored(name), { env } as never)).toMatchObject({ env })
-    expect(plan(stored(name), { env } as never)).not.toHaveProperty('env.claude_config_dir')
+    const composed = plan(stored(name), { env } as never)
+    if ('reason' in composed) throw new Error(composed.reason)
+    expect(composed.env).toMatchObject(env)
+    // Unter Windows ist jede Schreibung dieselbe Variable; die Plattform legt den Aufruf über ihre Umgebung.
+    const windows = layeredVariables(true, { Claude_Config_Dir: '/shell' }, composed.env)
+    expect(Object.values(windows)).toEqual(['/konto'])
   })
 })

@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { sameTarget, targets } from '../../../shared/provider-settings'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { ProviderOffer } from '../../../shared/sessions/provider-offer'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { api } from '../app/api'
@@ -76,6 +77,7 @@ export function useSessionTarget(preset?: DialogPreset) {
     if (offer.value.reason === 'checking') return words.value.waiting
     if (offer.value.reason === 'permission-required') return t.value.failures.common.executionDenied
     if (offer.value.reason === 'not-installed') return words.value.missing
+    if (isCallRefusal(offer.value.reason)) return t.value.failures.refusals[offer.value.reason]
     if (offer.value.reason === 'incompatible') return words.value.incompatible
     return words.value.blocked
   })

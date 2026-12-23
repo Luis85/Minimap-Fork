@@ -56,7 +56,8 @@ function setup(login: object = {}) {
     watcher: {} as never,
     stored: undefined,
     branches: async () => ({}) as never,
-    promptText: undefined
+    promptText: undefined,
+    programs: undefined
   })
   return { platform, accounts, runClaude, printClaude, agentOf }
 }
@@ -125,14 +126,15 @@ it('führt den Chat eines weiteren Kontos unter dessen Instanz', () => {
 
 it('fragt das Kontingent je Konto in dessen Ordner, im ersten ohne die Variable (mehrere-konten/09)', async () => {
   const { platform, accounts, printClaude } = setup()
-  const parts = quotaParts(platform, createCliCalls(claudeAgentCli(platform)), accounts)
+  const calls = createCliCalls(claudeAgentCli(platform))
+  const parts = quotaParts(accounts)
   const signal = new AbortController().signal
-  const [first] = parts.accountQuotas(async () => ({ reason: 'program-missing' }))
+  const [first] = parts.accountQuotas(calls)
   expect(first?.id).toBe('claude')
   await first?.read(signal)
   expect(JSON.stringify(printClaude.mock.calls)).not.toContain('CLAUDE_CONFIG_DIR')
   printClaude.mockClear()
-  await parts.furtherQuota(id).read(signal)
+  await parts.furtherQuota(id, calls).read(signal)
   // Erst die Anmeldung, dann das Kontingent.
   expect(printClaude).toHaveBeenCalledTimes(2)
   for (const [, options] of printClaude.mock.calls)

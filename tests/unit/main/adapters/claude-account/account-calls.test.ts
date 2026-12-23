@@ -8,7 +8,7 @@ import { claudeAccountId } from '@src/main/adapters/claude-account/account-id'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 import type { AccountGate, AgentCli } from '@src/main/ports/agent-cli'
 import type { StoredOverrides } from '@src/shared/cli-calls/types'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { launchCliCalls, terminalCommand } from '@tests/fakes/cli-calls'
 import { sid } from '@tests/fakes/session-id'
 
 const signedIn = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }
@@ -47,7 +47,7 @@ describe('Ordner des Kontos', () => {
   const all = async ({ calls }: ReturnType<typeof harness>) => [
     await calls.start('claude.probe', auth, { deadline: 1, signal: AbortSignal.timeout(1) }, () => {}),
     await calls.run('claude.sessions', auth),
-    calls.terminal('claude.terminal', {
+    await terminalCommand(calls, {
       values: { attach: { value: ['0b2bcfa8'] } },
       input: { kind: 'argument', value: '' }
     })

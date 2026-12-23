@@ -10,7 +10,7 @@ function setup(options: LoginOptions | undefined = { methods: ['subscription', '
   const steps: string[] = []
   const commands = {
     options: vi.fn(async (): Promise<LoginOptions | undefined> => options),
-    command: vi.fn<AccountLoginCommands['command']>(() => command)
+    command: vi.fn<AccountLoginCommands['command']>(async () => command)
   }
   const running = vi.fn(async (): Promise<number | undefined> => (steps.push('running'), 0))
   const state: { now: AccountState | undefined } = { now: { kind: 'signed-out' } }
@@ -112,8 +112,8 @@ describe('Kein Start', () => {
     expect(await logins.login(signIn, terminal)).toEqual({ reason: 'unreadable' })
     commands.options.mockResolvedValue({ methods: ['subscription'], signOut: true })
     commands.command
-      .mockReturnValueOnce({ reason: 'account-missing' })
-      .mockReturnValueOnce({ reason: 'path-unsupported' })
+      .mockResolvedValueOnce({ reason: 'account-missing' })
+      .mockResolvedValueOnce({ reason: 'path-unsupported' })
     expect(await logins.login(signIn, terminal)).toEqual({ reason: 'unknown-account' })
     expect(await logins.login(signIn, terminal)).toEqual({ reason: 'failed' })
     terminal.wanted.mockReturnValue(false)
