@@ -28,6 +28,15 @@ it('meldet nur neue Ereignisse und hält die Versionsnummer in jeder JSON-Zeile'
   expect(JSON.parse(eventLine({ event: 'ready' }, true))).toEqual({ version: 1, event: 'ready' })
   expect(eventLine({ event: 'picked', ticket: 'a\nb' }, false)).toBe('abgeholt · a b')
 })
+it('nennt nach einem Grenzstopp die Art der Grenze, als Wort und in der JSON-Zeile', () => {
+  const emit = vi.fn()
+  const changed = reportRuns([], emit)
+  changed({ starting: [], runs: [{ ticket: 't', start: 1, result: 'limit-stopped', limit: 'time' }] })
+  const event = { event: 'result', ticket: 't', result: 'limit-stopped', limit: 'time' } as const
+  expect(emit).toHaveBeenLastCalledWith(event)
+  expect(eventLine(event, false)).toContain('an Grenze gestoppt · Zeit')
+  expect(JSON.parse(eventLine(event, true))).toEqual({ version: 1, ...event })
+})
 
 useComposeFolder()
 
