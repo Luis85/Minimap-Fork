@@ -1,5 +1,6 @@
 import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
+import { fitsInputs } from './trigger-inputs'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode, type WorkflowProblem } from './model'
@@ -26,6 +27,7 @@ type FindingCode =
   | 'invalidCondition'
   | 'typeMismatch'
   | 'unwatchedPath'
+  | 'triggerInputs'
 interface WorkflowFinding {
   elementId: string
   code: FindingCode
@@ -204,6 +206,13 @@ function checkConditions(def: WorkflowDefinition, fields: Fields, report: Report
   }
 }
 
+/** Die Zuordnung der Ereignisdaten zu den Startfeldern (workflows/72); die Form prüft `allowedEvents`. */
+function checkTriggerInputs(id: string, settings: TaskSettings, startFields: WorkflowField[], report: Report) {
+  const trigger = v.safeParse(triggerSchema, settings['trigger'])
+  if (trigger.success && trigger.output.kind === 'event' && !fitsInputs(trigger.output, startFields))
+    report(id, 'triggerInputs')
+}
+
 function checkSettings(def: WorkflowDefinition, report: Report) {
   const fields: Fields = new Map()
   const settings = v.safeParse(definitionSettingsSchema, def.settings ?? {})
@@ -216,7 +225,10 @@ function checkSettings(def: WorkflowDefinition, report: Report) {
     Array.from(tasks, ([id, task]) => ({ id, dependsOn: task.dependsOn })),
     report
   )
-  for (const [id, task] of tasks) checkInputs(id, task, fields, report)
+  for (const [id, task] of tasks) {
+    checkInputs(id, task, fields, report)
+    if (settings.success) checkTriggerInputs(id, task, settings.output.startFields, report)
+  }
   checkConditions(def, fields, report)
 }
 

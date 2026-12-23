@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { referenceSchema, templateReferences } from './bindings'
 import { relativePath } from '../workflow/paths'
 
-const fieldName = v.pipe(v.string(), v.regex(/^[a-zA-Z_][\w-]*$/u))
+export const fieldName = v.pipe(v.string(), v.regex(/^[a-zA-Z_][\w-]*$/u))
 const valueTypes = {
   string: v.string(),
   number: v.pipe(v.number(), v.finite()),
@@ -26,6 +26,11 @@ const field = {
 }
 const fieldSchema = v.looseObject(field)
 export type WorkflowField = v.InferOutput<typeof fieldSchema>
+
+/** Ein vertrauliches Feld nimmt keinen Wert aus einem Start: Er stünde offen im Laufjournal. */
+export function confidential(field: WorkflowField): boolean {
+  return !!(field['secret'] || field['sensitive'] || field['secretRef'])
+}
 function validFields(fields: WorkflowField[]) {
   if (new Set(fields.map((f) => f.name)).size !== fields.length) return false
   return fields.every((f) => f.default === undefined || validFieldValue(f.type, f.default))

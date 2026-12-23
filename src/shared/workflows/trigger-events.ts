@@ -29,7 +29,7 @@ interface Wake {
 
 const ENVIRONMENT_FIELD = 'environment'
 
-function isCoreName(name: string): name is CoreEventName {
+export function isCoreName(name: string): name is CoreEventName {
   return (coreEventNames as readonly string[]).includes(name)
 }
 

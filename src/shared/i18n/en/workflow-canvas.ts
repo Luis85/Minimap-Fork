@@ -65,6 +65,7 @@ export const workflowCanvas = {
     missingCompletion: 'Missing completion rule',
     invalidCondition: 'Invalid condition',
     typeMismatch: 'Type mismatch',
-    unwatchedPath: 'The path is outside the environment watcher'
+    unwatchedPath: 'The path is outside the environment watcher',
+    triggerInputs: 'An input from the event does not fit its start field'
   }
 }
