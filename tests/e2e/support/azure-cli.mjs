@@ -20,6 +20,11 @@ export async function azureProject(name, items) {
     wiql: json({
       workItems: items.filter(({ fields }) => fields['System.State'] !== 'Closed').map(({ id }) => ({ id }))
     }),
+    fields: json({
+      value: ['System.Title', 'System.Description', 'Microsoft.VSTS.TCM.ReproSteps'].map((referenceName) => ({
+        referenceName
+      }))
+    }),
     workItemsBatch: { items }
   }
   await writeFile(join(home, 'az.json'), JSON.stringify(answers))
