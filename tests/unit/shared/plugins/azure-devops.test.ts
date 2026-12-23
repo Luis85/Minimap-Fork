@@ -7,7 +7,9 @@ describe('Daten der Kern-Erweiterung Azure DevOps (azure-devops/02)', () => {
   it('steht mit eigener Seite im Ribbon neben den Pull Requests', () => {
     const area = pluginRibbonAreas.find(({ id }) => id === 'azure-devops')
     expect(area).toMatchObject({ page: 'azureDevOps', overview: true })
-    expect(RIBBON_AREAS.indexOf('azure-devops')).toBe(RIBBON_AREAS.indexOf('pull-requests') + 1)
+    // Als Text: Die Probe „Entfernen“ prüft die Typen auch ohne die Erweiterung der Pull Requests.
+    const order: readonly string[] = RIBBON_AREAS
+    expect(order.indexOf('azure-devops')).toBe(order.indexOf('pull-requests') + 1)
   })
 
   it('hat feste Kanäle und nur lesende oder eigene Vorgänge', () => {
