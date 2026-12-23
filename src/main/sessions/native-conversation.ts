@@ -9,7 +9,7 @@ import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import { prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { nativeReads } from './native-reads'
-import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
+import { acceptsPlan, recordPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
 import type { NativeIndex } from '../ports/native-index'
@@ -290,7 +290,7 @@ export function createNativeConversation(
     handover?: () => void,
     glance?: GlanceSource
   ): Promise<NativeReply<Conversation>> {
-    const { commandId, sessionId, options, references, prompt } = draft
+    const { sessionId, options, references } = draft
     const { history } = entry.conversation
     const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid, glance)
     if ('reason' in context) {
@@ -307,7 +307,7 @@ export function createNativeConversation(
       return { reason: 'permission-required' } as const
     }
     expected = parse(runId, randomUUID())
-    history.push({ commandId, prompt, references, events: [] })
+    const sent = recordPrompt(history, draft)
     const saved = save()
     if ('reason' in saved) {
       history.pop()
@@ -320,7 +320,7 @@ export function createNativeConversation(
       sessionId,
       runId: expected,
       config: { ...options, cwd: entry.cwd },
-      prompt: providerPrompt(draft),
+      prompt: sent,
       references,
       ...(context.value.length ? { contents: context.value } : {})
     })
@@ -390,6 +390,7 @@ export function createNativeConversation(
     subscribe,
     replay,
     changes: changes.changes,
+    evidence: changes.evidence,
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
     gitAction: observeGitActions(changes.gitAction, entry, observe),

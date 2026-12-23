@@ -23,7 +23,15 @@ export const prReasons = [
 export type PrReason = (typeof prReasons)[number]
 export type PrResult<T> = { value: T } | Refused<PrReason>
 
+const reviewSignals = v.object({
+  ci: v.picklist(['failed', 'pending', 'passed', 'unknown']),
+  requested: v.boolean(),
+  changesRequested: v.boolean(),
+  unresolved: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  partial: v.boolean()
+})
 const githubSchema = v.object({
+  signals: v.exactOptional(reviewSignals),
   number: v.number(),
   url: v.string(),
   draft: v.boolean(),

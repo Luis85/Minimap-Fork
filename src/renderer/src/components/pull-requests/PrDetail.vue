@@ -35,6 +35,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
 </script>
 <template>
   <PrDetailHeading :pr="props.pr" />
+  <slot name="status" />
   <nav class="pr-row" :aria-label="m.title">
     <button
       v-for="tab in tabs"

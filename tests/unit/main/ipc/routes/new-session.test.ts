@@ -5,6 +5,24 @@ import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 
+it('verwendet für einen gewählten Commit die bestätigte Vorschau ohne Anbieter oder Sessionstart', async () => {
+  const expected = { branch: 'minimap/neu', path: '/repo.worktrees/neu' }
+  const input = { base: 'a'.repeat(40), short: 'abc1', expected }
+  const create = vi.fn(async () => ({ ...expected, base: input.base }))
+  const form = vi.fn(async () => ({ base: 'main', bases: ['main'], dirty: false, short: 'next' }))
+  const dependencies = {
+    registry: { environmentOf: () => ({ path: '/repo' }) },
+    worktrees: { form, create }
+  } as unknown as NewSessionRouteDependencies
+  const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+  expect(await route.call(newSession.packageWorktree, input, fakePage(1))).toEqual({
+    ok: true,
+    ...expected,
+    base: input.base
+  })
+  expect(create).toHaveBeenCalledWith('/repo', { kind: 'new', ...input })
+})
+
 it('fragt für den Dialog die Worktrees der Umgebung des Fensters, mit dem Ticket (worktree-management/04)', async () => {
   const form = vi.fn(async () => ({
     base: 'main',

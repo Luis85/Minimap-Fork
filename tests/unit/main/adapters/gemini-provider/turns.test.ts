@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-  geminiTurns,
-  type GeminiPrintOptions,
-  type GeminiPrintOutput,
-  type GeminiPrintRunner
-} from '@src/main/adapters/gemini-provider/turns'
+import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
@@ -102,6 +97,34 @@ describe('geminiTurns', () => {
     ])
     expect(terminalEvents(events)).toHaveLength(1)
   })
+
+  it.each(['neue Session', 'Fortsetzung ohne init', 'zweites init'])(
+    'verwirft fremde Gesprächs-IDs (%s)',
+    async (mode) => {
+      const resume = mode === 'Fortsetzung ohne init'
+      const { turns } = createHarness({
+        print: async (_bin, _args, _opts, write) => {
+          if (!resume) write(JSON.stringify({ event: 'init', conversation_id: generatedSession }) + '\n')
+          const conflict = mode === 'zweites init'
+          if (conflict) write(JSON.stringify({ event: 'init', conversation_id: requestedSession }) + '\n')
+          write(
+            JSON.stringify({
+              event: 'result',
+              result: {
+                status: 'SUCCESS',
+                conversation_id: conflict ? generatedSession : requestedSession,
+                structured_output: { kind: 'no_reply' }
+              }
+            })
+          )
+          return { exitCode: 0, stderr: '' }
+        }
+      })
+      const input = resume ? turnInput({ session: { kind: 'resume', id: generatedSession } }) : turnInput()
+      const events = await collect(turns.startTurn(input, new AbortController().signal))
+      expect(terminalEvents(events)).toEqual([{ kind: 'failure', reason: 'invalid-result' }])
+    }
+  )
 
   it('parst strukturiertes JSON aus result.response als Rückfall, wenn structured_output fehlt', async () => {
     const { turns } = createHarness({
@@ -205,7 +228,7 @@ describe('geminiTurns', () => {
     expect(eventsUnavailable).toEqual([{ kind: 'failure', reason: 'not-installed' }])
 
     const enoent = createHarness({
-      print: async (): Promise<GeminiPrintOutput> => ({ reason: 'not-installed' })
+      print: async () => ({ reason: 'not-installed' })
     })
     const eventsEnoent = await collect(enoent.turns.startTurn(turnInput(), new AbortController().signal))
     expect(eventsEnoent).toEqual([{ kind: 'started' }, { kind: 'failure', reason: 'not-installed' }])
