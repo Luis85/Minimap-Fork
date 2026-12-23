@@ -6,7 +6,7 @@
 import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
 import { describe, expect, it, vi } from 'vitest'
 import { routeCliCalls, type ProgramParts } from '@src/main/ipc/routes/cli-calls'
-import { createCliCallOverrides, createProgramLookup } from '@src/main/cli-calls'
+import { createCliCallOverrides, createCliCallStore, createProgramLookup } from '@src/main/cli-calls'
 import type { Connection } from '@src/main/ports/connection'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import { APP_FILES } from '@src/main/ports/app-data'
@@ -19,8 +19,9 @@ const codex = 'C:\\Tools\\codex.exe'
 
 function setup(options: { dialog?: string | null; alive?: boolean; help?: string } = {}) {
   const { appData } = memoryAppData()
-  const log = { info: vi.fn(), warn: vi.fn() }
-  const overrides = createCliCallOverrides({ file: jsonCallFiles(appData).cliCalls, log })
+  const { cliCalls, legacyCodex } = jsonCallFiles(appData)
+  const store = createCliCallStore(cliCalls, { info: vi.fn(), warn: vi.fn() })
+  const overrides = createCliCallOverrides({ store })
   const installed: Record<string, string> = { [codex]: 'codex-cli 0.180.0' }
   const agentPrograms: AgentPrograms = {
     find: async (provider) => (provider === 'claude' ? { file: '/bin/claude' } : undefined),
@@ -28,7 +29,7 @@ function setup(options: { dialog?: string | null; alive?: boolean; help?: string
     identity: async (file) => (file in installed || file === '/bin/claude' ? file + '#1' : undefined),
     help: async () => options.help
   }
-  const lookup = createProgramLookup({ files: jsonCallFiles(appData), programs: agentPrograms, log })
+  const lookup = createProgramLookup({ store, legacyCodex, programs: agentPrograms })
   const chooseExecutable = vi.fn(async () => (options.dialog === undefined ? codex : options.dialog))
   const programs: ProgramParts = {
     lookup,

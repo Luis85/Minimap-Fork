@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createGeminiCli, type GeminiCliDeps } from '@src/main/adapters/gemini-provider/cli'
 import { codexCalls } from '@tests/fakes/codex-calls'
-import { createProgramLookup } from '@src/main/cli-calls'
+import { createCliCallStore, createProgramLookup } from '@src/main/cli-calls'
 import { agyCalls } from '@tests/fakes/agy-calls'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
@@ -28,9 +28,9 @@ describe('Proben mit Abweichungen', () => {
     const probe: PathOverrides = { env: [{ name: 'HTTPS_PROXY', value: 'p' }] }
     const stored = (path: string) => (path === 'codex.probe' ? probe : {})
     const lookup = createProgramLookup({
-      files: files as never,
+      store: createCliCallStore(files.cliCalls, { info: vi.fn(), warn: vi.fn() }),
+      legacyCodex: files.legacyCodex,
       programs,
-      log: { info: vi.fn(), warn: vi.fn() },
       stored
     })
     await lookup.locate('codex')
