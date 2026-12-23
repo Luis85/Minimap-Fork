@@ -1,4 +1,5 @@
 import { targets } from '../../../shared/provider-settings'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { Messages } from '../../../shared/i18n'
 import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { HostInfo } from '../../../shared/host'
@@ -16,6 +17,7 @@ const guidance = {
   revoked: 'signInAgain',
   'rate-limited': 'quota',
   incompatible: 'incompatible',
+  'program-incompatible': 'incompatible',
   'unsupported-version': 'incompatible',
   'connection-lost': 'lost',
   offline: 'lost',
@@ -45,6 +47,7 @@ export function failureHint(t: Messages, provider: string | undefined, reason: N
   // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
+  if (isCallRefusal(reason)) return t.failures.refusals[reason]
   const claude = provider === targets.claudeChat.instanceId
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired

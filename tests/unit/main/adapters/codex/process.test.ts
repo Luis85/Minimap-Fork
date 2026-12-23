@@ -3,6 +3,8 @@ import { PassThrough } from 'node:stream'
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
+import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
+import { noPrograms } from '@src/main/cli-calls'
 import { codexCalls } from '@tests/fakes/codex-calls'
 import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
@@ -125,8 +127,22 @@ it('startet bei einer Änderung zwischen Anmeldung und Start keinen ungeprüften
   const checked = await localServer('win32', root, search())()
   if ('reason' in checked) throw Error()
   stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2, isFile: () => true })
-  expect(await checked.connect('account', 'test')).toBeUndefined()
+  expect(await checked.connect('account', 'test')).toEqual({ reason: 'failed' })
   expect(spawn).not.toHaveBeenCalled()
+})
+it.each([['program-missing', 'not-installed'], ...CLI_CALL_STOPS.map((reason) => [reason, reason] as const)] as const)(
+  'gibt den Grund %s des Startdiensts beim Verbinden als %s weiter',
+  async (refused, reason) => {
+    const calls = search()
+    const checked = await localServer('win32', root, { ...calls, prepare: async () => ({ reason: refused }) })()
+    if ('reason' in checked) throw Error()
+    expect(await checked.connect('account', 'test')).toEqual({ reason })
+    expect(spawn).not.toHaveBeenCalled()
+  }
+)
+it('nennt ein unpassendes Programm beim Prüfen mit demselben Wort', async () => {
+  const programs = { ...noPrograms, locate: async () => ({ reason: 'program-incompatible' }) as const }
+  expect(await localServer('win32', root, codexCalls({ programs }))()).toEqual({ reason: 'program-incompatible' })
 })
 it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden Installation', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(new Error('Start verweigert')))
@@ -144,7 +160,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   const checked = await server()
   if ('reason' in checked) throw Error()
   const pipe = await checked.connect('account', 'test')
-  if (!pipe) throw Error()
+  if ('reason' in pipe) throw Error()
   const lost = vi.fn()
   const exited = vi.fn()
   pipe.listen(vi.fn(), lost)

@@ -8,6 +8,7 @@ import { runPrint } from '../platform/claude-print-process'
 import * as v from 'valibot'
 import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
+import { stopReasonOf } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
@@ -83,6 +84,12 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         yield { kind: 'failure', reason: 'timeout' }
         return
       }
+      // Vor `started`: Ohne Programm beginnt kein Turn; der Startdienst sucht es beim Start noch einmal.
+      const found = await calls.programs.locate('antigravity')
+      if ('reason' in found) {
+        yield { kind: 'failure', reason: stopReasonOf(found.reason) }
+        return
+      }
       const auth = await deps.authStatus().catch(() => 'unknown' as const)
       if (auth === 'unavailable') {
         yield { kind: 'failure', reason: 'not-installed' }
@@ -90,11 +97,6 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       }
       if (auth === 'signed-out') {
         yield { kind: 'failure', reason: 'signed-out' }
-        return
-      }
-      // Vor `started`: Ohne Programm beginnt kein Turn; der Startdienst sucht es beim Start noch einmal.
-      if ('reason' in (await calls.programs.locate('antigravity'))) {
-        yield { kind: 'failure', reason: 'not-installed' }
         return
       }
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')

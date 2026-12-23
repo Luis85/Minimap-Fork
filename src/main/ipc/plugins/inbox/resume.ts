@@ -1,10 +1,12 @@
 import { setTimeout as pause } from 'node:timers/promises'
+import { isCallRefusal } from '../../../../shared/cli-calls/types'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { AutopilotQuestionSessions } from '../../../agent-inbox'
 import type { BackgroundTurnControl } from '../../../ports/agent-provider'
 import type { AutopilotQuestionRun } from '../../../ports/autopilot-questions'
 import type { Sessions } from '../../../sessions'
 
+const unclear = { reason: 'unclear' } as const
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined
   sessions(): Pick<Sessions, 'sessionIdOfAttachId'>
@@ -67,9 +69,9 @@ export function resumeQuestion({
 }: ResumeParts): AutopilotQuestionSessions['resume'] {
   return async (root, run, live) => {
     const allowed = () => !automation || automation(root, run.cwd)
-    if (!allowed()) return false
+    if (!allowed()) return unclear
     const { stoppedId, answer } = run
-    if (!answer || !stoppedId) return false
+    if (!answer || !stoppedId) return unclear
     const result = await background.resume(run.sessionId, stoppedId, run.cwd, answer.body, () =>
       stillStopped(
         () => inspect(root, run),
@@ -77,6 +79,7 @@ export function resumeQuestion({
         () => live() && allowed()
       )
     )
-    return 'reason' in result ? false : confirmResume(sessions, background, run, result.value)
+    if ('reason' in result) return isCallRefusal(result.reason) ? { reason: result.reason } : unclear
+    return (await confirmResume(sessions, background, run, result.value)) ? { value: true } : unclear
   }
 }

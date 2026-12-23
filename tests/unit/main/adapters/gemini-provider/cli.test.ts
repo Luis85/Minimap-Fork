@@ -58,6 +58,12 @@ describe('gemini-provider CLI', () => {
     await expect(cli.authStatus()).resolves.toBe('signed-out')
   })
 
+  it('nennt an den Proben den Grund mit dem Wort des Katalogs (cli-aufrufe/53)', async () => {
+    const missing = createGeminiCli(agyCalls({ file: null }))
+    expect(await missing.probeList()).toMatchObject({ stderr: 'Programm fehlt', exitCode: 127 })
+    expect(await missing.probeAttach()).toMatchObject({ stderr: 'Aufruf nicht verfügbar', exitCode: 1 })
+  })
+
   it('meldet authStatus als unavailable, wenn die Binary fehlt oder ENOENT auftritt', async () => {
     const missing = createGeminiCli(agyCalls({ file: null }))
     await expect(missing.authStatus()).resolves.toBe('unavailable')

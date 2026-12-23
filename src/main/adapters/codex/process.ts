@@ -9,6 +9,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
+import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { pathSupported } from '../../../shared/cli-calls/compose'
 import type { CliCalls, PreparedCall } from '../../ports/agent-cli'
 
@@ -30,7 +31,7 @@ export interface Pipe {
 /** Der Grund der Programmsuche als Grund der Prüfung; `unanswered` heißt, die Probe der Version lief nicht durch. */
 const SEARCH_REASONS = {
   'program-missing': 'not-installed',
-  'program-incompatible': 'incompatible',
+  'program-incompatible': 'program-incompatible',
   unsupported: 'incompatible',
   unanswered: 'failed'
 } as const
@@ -94,10 +95,10 @@ export function localServer(
             env: { ...environment?.(), ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
           })
           // Es startet genau das geprüfte Programm, auch wenn die Vorbereitung dazwischen gewartet hat.
-          const refused = 'reason' in plan || plan.program !== file || (await fileIdentity(file, version)) !== key
-          if (refused) {
+          const changed = !('reason' in plan) && (plan.program !== file || (await fileIdentity(file, version)) !== key)
+          if ('reason' in plan || changed) {
             minimap?.end()
-            return undefined
+            return { reason: 'reason' in plan ? stopReasonOf(plan.reason) : 'failed' } as const
           }
           return connect({ plan, file, home, ...(minimap && { minimap }) }, account, owners)
         }

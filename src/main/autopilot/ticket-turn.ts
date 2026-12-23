@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import type { TurnEvent, TurnFailureReason } from '../../shared/agent-provider'
 import type { FailureKind } from '../../shared/failure'
-import { isCliCallStop, type CliCallStop } from '../../shared/cli-calls/types'
+import { isCallRefusal } from '../../shared/cli-calls/types'
 import type { StartInput } from '../../shared/sessions/provider-io'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
@@ -16,10 +16,8 @@ export interface TicketTurns {
 type TicketTurnOutcome = { sessionId: SessionId } | { failure: FailureKind }
 const failedTurn: TicketTurnOutcome = { failure: 'cli-failed' }
 const outcomeOf = (sessionId: SessionId | undefined) => (sessionId ? { sessionId } : failedTurn)
-/** Was als Wort am Lauf stehen soll, behält seine Art: zu langer Prompt (P6) und Gründe des Startdiensts (cli-aufrufe/08). */
-const kept = (reason: TurnFailureReason): reason is 'too-large' | CliCallStop =>
-  reason === 'too-large' || isCliCallStop(reason)
-const failureOf = (reason: TurnFailureReason) => (kept(reason) ? { failure: reason } : failedTurn)
+/** Was als Wort am Lauf stehen soll, behält seine Art: Der Lauf begann gar nicht erst (cli-aufrufe/53). */
+const failureOf = (reason: TurnFailureReason) => (isCallRefusal(reason) ? { failure: reason } : failedTurn)
 
 /**
  * Kein Fenster muss eine PTY öffnen. Nur die vom Anbieter bestätigte ID darf ins Ticket. Sonst die Art des Fehlers:

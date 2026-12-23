@@ -459,3 +459,21 @@ it('öffnet die direkte CLI in der gewählten Arbeitskopie ohne an eine bestehen
     close()
   }
 })
+it('nennt bei der Übergabe an Claude im Hintergrund den Grund, aus dem nichts startete (cli-aufrufe/53)', async () => {
+  const { start, input, run, close } = launch()
+  const long = { ...input('claude'), text: 'a '.repeat(50_000) + 'b' }
+  try {
+    const transferred = start(
+      folder,
+      folder,
+      long,
+      () => true,
+      () => ({ dispose: vi.fn() }),
+      async () => true
+    )
+    expect(await transferred).toEqual({ reason: 'too-large' })
+    expect(run).not.toHaveBeenCalled()
+  } finally {
+    close()
+  }
+})

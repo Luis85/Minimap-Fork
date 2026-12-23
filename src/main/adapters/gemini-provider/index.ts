@@ -5,6 +5,7 @@
  */
 import { homedir } from 'node:os'
 import { efforts } from '../../../shared/agent-provider'
+import { stopReasonOf } from '../../../shared/cli-calls/types'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import type { DesktopArchive, SessionMetadata } from '../../ports/agent-session-data'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -82,6 +83,8 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
       strategy: 'direct',
       sessions,
       async availability() {
+        const found = await calls.programs.locate('antigravity')
+        if ('reason' in found) return { reason: stopReasonOf(found.reason) }
         const status = await cli.authStatus()
         if (status !== 'signed-in')
           return { reason: status === 'signed-out' ? ('permission-required' as const) : ('unavailable' as const) }
@@ -91,12 +94,11 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
       async launch(cwd, options, prompt, env) {
         const effort = efforts.find((item) => item === options.effort)
         if (options.effort && !effort) return { reason: 'unavailable' as const }
-        const reply = await sessions.startCommand(
+        return sessions.prepareStart(
           { folder: '', model: options.model, profile: options.profile, effort, ...(prompt && { prompt }) },
           cwd,
           env
         )
-        return reply.ok ? { value: reply.value } : { reason: 'unavailable' as const }
       }
     },
     catalogue: {

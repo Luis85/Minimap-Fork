@@ -4,6 +4,7 @@ import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import type { LocateProgram } from '@src/main/ports/agent-cli'
 import { CODEX as file, codexCalls } from '@tests/fakes/codex-calls'
 import { noPrograms } from '@src/main/cli-calls'
+import { CLI_CALL_STOPS } from '@src/shared/cli-calls/types'
 import { directConformance } from '@tests/agent-providers/conformance'
 
 const cwd = absolutePath('C:/Ein Projekt')
@@ -40,7 +41,13 @@ describe('Direktstart ohne Shell', () => {
 
   it('lehnt einen Prompt über der Grenze ab, statt zu kürzen', async () => {
     const terminal = codexTerminal(settings, codexCalls())
-    expect(await terminal.launch(cwd, {}, 'a '.repeat(50_000) + 'b')).toEqual({ reason: 'invalid' })
+    expect(await terminal.launch(cwd, {}, 'a '.repeat(50_000) + 'b')).toEqual({ reason: 'too-large' })
+  })
+
+  it.each(CLI_CALL_STOPS)('nennt den Grund %s des Startdiensts (cli-aufrufe/53)', async (reason) => {
+    const prepare = async () => ({ reason })
+    const terminal = codexTerminal(settings, { ...codexCalls(), prepare })
+    expect(await terminal.launch(cwd, {})).toEqual({ reason })
   })
 
   it('legt Worktree und Zusatzvariablen des Nutzers über die Umgebung des Terminals (cli-aufrufe/52)', async () => {
@@ -78,11 +85,11 @@ describe('Direktstart ohne Shell', () => {
       ).availability()
     expect(await available({ file })).toEqual({ value: { models: [] } })
     for (const other of ['codex.exe', 'C:/test/codex.cmd']) {
-      expect(await available({ file: other })).toEqual({ reason: 'incompatible' })
+      expect(await available({ file: other })).toEqual({ reason: 'program-incompatible' })
       const launched = await codexTerminal(settings, codexCalls({ file: other })).launch(cwd, {})
-      expect(launched).toEqual({ reason: 'incompatible' })
+      expect(launched).toEqual({ reason: 'program-incompatible' })
     }
     expect(await available({ reason: 'program-missing' })).toEqual({ reason: 'not-installed' })
-    expect(await available({ reason: 'program-incompatible' })).toEqual({ reason: 'incompatible' })
+    expect(await available({ reason: 'program-incompatible' })).toEqual({ reason: 'program-incompatible' })
   })
 })

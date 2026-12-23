@@ -9,8 +9,9 @@ import { join } from 'node:path'
 import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalCall, antigravityTerminalInput } from '../../../shared/cli-calls/antigravity'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
-import type { CallRequest, CliCallReason } from '../../../shared/cli-calls/types'
+import { stopReasonOf, type CallRefusal, type CallRequest } from '../../../shared/cli-calls/types'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
+import type { Refused } from '../../../shared/file-problem'
 import type { ListedAgent } from '../../../shared/sessions/provider-io'
 import type { CliCalls } from '../../ports/agent-cli'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
@@ -71,14 +72,21 @@ export async function listGeminiAgents(
   )
 }
 
-const refused = (reason: CliCallReason | 'too-large') => ({ ok: false, failure: refusalFailure(reason) }) as const
+type Prepared = { value: TerminalCommand } | Refused<CallRefusal>
+const sessionResult = (made: Prepared): SessionResult<TerminalCommand> =>
+  'reason' in made ? { ok: false, failure: refusalFailure(made.reason) } : { ok: true, value: made.value }
+
+interface GeminiTerminal extends DirectTerminalSessions {
+  /** Der Befehl eines neuen Starts oder sein Grund (cli-aufrufe/53), für `launch` des Anbieters. */
+  prepareStart(...input: Parameters<DirectTerminalSessions['startCommand']>): Promise<Prepared>
+}
 
 /** Baut die `DirectTerminalSessions`-Fähigkeit des Gemini-Providers. */
 export function createGeminiDirectTerminal(
   { prepare }: Pick<CliCalls, 'prepare'>,
   resolveDataDir: () => string,
   platformId: PlatformId
-): DirectTerminalSessions {
+): GeminiTerminal {
   const pathPlatform = pathPlatformFor(platformId)
 
   /** Ein Aufruf, der sich nicht vorbereiten lässt, startet nicht und nennt seinen Grund. */
@@ -87,28 +95,32 @@ export function createGeminiDirectTerminal(
     prompt: string | undefined,
     cwd: string,
     worktree: SessionEnv | undefined
-  ): Promise<SessionResult<TerminalCommand>> {
+  ): Promise<Prepared> {
     const input = antigravityTerminalInput(prompt)
-    if ('reason' in input) return refused(input.reason === 'too-large' ? 'too-large' : 'value-invalid')
+    if ('reason' in input) return { reason: input.reason === 'too-large' ? 'too-large' : 'value-invalid' }
     const request = { values, input, ...(profile && { profile }), ...(template && { template }) }
     const plan = await prepare('antigravity.terminal', { ...request, ...(worktree && { worktree }) }, cwd)
-    if ('reason' in plan) return refused(plan.reason)
-    if (plan.program === undefined) return refused('program-missing')
+    if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
+    if (plan.program === undefined) return { reason: 'not-installed' }
     // Ein `agy.cmd` startet über sein Ziel (Q30), der Startprompt unverändert als Argument; ohne Ziel nichts.
     const launch = programLaunch(plan.program, plan.args, platformId)
-    if (!launch) return refused('program-incompatible')
-    return { ok: true, value: { ...launch, env: { ...plan.environment }, startMarker: null } }
+    if (!launch) return { reason: 'program-incompatible' }
+    return { value: { ...launch, env: { ...plan.environment }, startMarker: null } }
   }
 
+  const prepareStart: GeminiTerminal['prepareStart'] = (input, cwd, env) =>
+    command(
+      { ...antigravityTerminalCall(input), ...(input.template && { template: input.template }) },
+      input.prompt,
+      cwd,
+      env
+    )
+
   return {
-    startCommand: (input, cwd, env) =>
-      command(
-        { ...antigravityTerminalCall(input), ...(input.template && { template: input.template }) },
-        input.prompt,
-        cwd,
-        env
-      ),
-    resumeCommand: (sessionId, cwd, env) => command({ values: { resume: { value: sessionId } } }, undefined, cwd, env),
+    prepareStart,
+    startCommand: async (...input) => sessionResult(await prepareStart(...input)),
+    resumeCommand: async (sessionId, cwd, env) =>
+      sessionResult(await command({ values: { resume: { value: sessionId } } }, undefined, cwd, env)),
     async snapshotKnownIds(cwd) {
       const history = await readGeminiHistory(resolveDataDir())
       const known = new Set<SessionId>()

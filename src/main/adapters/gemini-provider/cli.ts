@@ -8,6 +8,9 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
 import { type AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
+import type { CliCallReason } from '../../../shared/cli-calls/types'
+import type { Refused } from '../../../shared/file-problem'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -102,7 +105,8 @@ function runAgyCommand(
 ): Promise<GeminiCliRunOutput> {
   // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
   const launch = programLaunch(binary, args)
-  if (!launch) return Promise.resolve({ ok: false, code: 'EINVAL', message: 'agy call could not be started' })
+  if (!launch)
+    return Promise.resolve({ ok: false, code: 'EINVAL', message: refusalFailure('program-incompatible').message })
   return new Promise((resolve) => {
     execFile(
       launch.file,
@@ -119,9 +123,13 @@ export function createGeminiCli(
   { prepare }: Pick<CliCalls, 'prepare'>,
   { run = runAgyCommand }: GeminiCliDeps = {}
 ): GeminiCli {
-  async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
+  async function exec(
+    probe: keyof typeof AGY_PROBES,
+    timeoutMs: number
+  ): Promise<GeminiCliRunOutput | Refused<CliCallReason>> {
     const plan = await prepare('antigravity.probe', { values: agyProbeValues(probe) })
-    if ('reason' in plan || plan.program === undefined) return undefined
+    if ('reason' in plan) return plan
+    if (plan.program === undefined) return { reason: 'program-missing' }
     return run(plan.program, plan.args, { timeoutMs, env: plan.environment }).catch(
       (error: unknown): GeminiCliRunOutput => ({
         ok: false,
@@ -133,7 +141,7 @@ export function createGeminiCli(
   return {
     async authStatus(): Promise<ProviderAuthStatus> {
       const result = await exec('auth', DEFAULT_TIMEOUT_MS)
-      if (!result) return 'unavailable'
+      if ('reason' in result) return 'unavailable'
       if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
       if (result.exitCode === 0) return 'signed-in'
       if (result.exitCode === 1) return 'signed-out'
@@ -142,25 +150,25 @@ export function createGeminiCli(
 
     async listModels(): Promise<GeminiModel[]> {
       const result = await exec('models', LIST_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return []
+      if ('reason' in result || !result.ok || result.exitCode !== 0) return []
       return parseModelsOutput(result.stdout)
     },
 
     async listConversationsRaw(): Promise<string | undefined> {
       const result = await exec('conversations', LIST_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return undefined
+      if ('reason' in result || !result.ok || result.exitCode !== 0) return undefined
       return result.stdout
     },
 
     async probeList(): Promise<ShellResult> {
       const result = await exec('conversations-probe', DEFAULT_TIMEOUT_MS)
-      if (!result) return { stdout: '', stderr: 'agy not found', exitCode: 127 }
+      if ('reason' in result) return { stdout: '', stderr: refusalFailure(result.reason).message, exitCode: 127 }
       if (!result.ok) return { stdout: '', stderr: result.message, exitCode: 1 }
       return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
     },
 
     async probeAttach(): Promise<ShellResult> {
-      return { stdout: '', stderr: 'attach is not supported by agy', exitCode: 1 }
+      return { stdout: '', stderr: refusalFailure('path-unsupported').message, exitCode: 1 }
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
@@ -39,8 +40,11 @@ export interface SessionListingOptions {
  * Einen Zug im Hintergrund anhalten und mit einer Antwort fortsetzen (Claude: `claude stop`, `--bg --resume`). Die
  * Inbox nutzt es für Antworten auf Fragen ihrer Agenten.
  */
-/** `too-large`: Die Antwort an die Session ist über ihrer Grenze; gesendet wurde nichts (cli-aufrufe/20, Q25). */
-type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | 'too-large'
+/**
+ * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
+ * Startdienst hält an (cli-aufrufe/53).
+ */
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
 export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
 export interface BackgroundTurnControl {
