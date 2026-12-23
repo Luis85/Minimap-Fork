@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Zeitgrenze für Autopilot-Läufe
 
 **What to build:** Der Autopilot stoppt einen Lauf auf *läuft*, der länger als die eingestellte Zeit dauert (ab Werk 120 Minuten), schreibt `limit-stopped` mit `limit: 'time'` in den Verlauf und hält nach 3 Grenzstopps in Folge an.
@@ -39,3 +43,4 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
   - `lateReview` greift, wenn dieselbe Session wieder geweckt wird. „Erneut starten“ legt einen neuen Lauf an, der alte bleibt als Grenzstopp stehen.
   - Nach einem Grenzstopp startet der Autopilot das Ticket nie von selbst neu, auch wenn es noch in der Auslöserspalte steht.
   - Ein gescheiterter Stopp bleibt offen unter „In Arbeit“, mit Wort und Grund. Greift der Stopp bei einem anderen Anbieter (Gemini) nicht, steht das ebenso da.
+- 2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits 5b1efd52d, ae1bc804d, ea9865891, 8c3b82336. Auswahl 30 bis 480 Minuten auf der Einstellungsseite, CLI `--time-limit`. Nur der Prozess, der den Ordner hält, stoppt. Ist der Autopilot aus und kein Dialog offen, wird nicht gelesen und nichts gestoppt. Offen: E2E-Journey lief noch nie (CI), Kriterium 7 an der laufenden App.
