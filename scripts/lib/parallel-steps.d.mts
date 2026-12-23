@@ -3,7 +3,12 @@ export type Step = { name: string; file: string; args: string[] }
 export type ProjectCheck = Step & { project: string }
 export declare function projectChecks(node: string, root: string, options: { incremental: boolean }): ProjectCheck[]
 export declare function typecheckSteps(node: string, root: string): Step[]
-export declare function checkFastSteps(node: string, root: string, changed: string[]): Step[]
+export declare function checkFastSteps(
+  node: string,
+  root: string,
+  changed: string[],
+  scope?: { code?: boolean; readers?: string[] }
+): Step[]
 export declare function runSteps(
   steps: Step[],
   run: (step: Step) => Promise<{ code: number | null; out: string }>,

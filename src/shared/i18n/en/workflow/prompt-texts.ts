@@ -41,6 +41,7 @@ export const promptTexts: Messages['workflow']['promptTexts'] = {
     assistant: 'Workflow assistant',
     commit: 'Commit suggestion',
     'document-review': 'Document review',
+    workflow: 'Workflow task',
     mail: 'Mail',
     ollama: 'Ollama',
     'ollama-result': 'Ollama: tool results',

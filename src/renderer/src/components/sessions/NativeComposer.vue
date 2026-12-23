@@ -95,7 +95,7 @@ const referenceInput = useNativeReferences(props, draft, field, (range) => {
   props.mail?.open('targets', range)
   return true
 })
-const { query, active, matches, loading, problem, open, update, choose, key } = referenceInput
+const { query, active, matches, unavailable, loading, problem, open, update, choose, key } = referenceInput
 const { remove, drop, dismiss, moved, insertPaths, paste, resolveCollision, images } = referenceInput
 const references = useTemplateRef('references')
 /** Eine Meldung über dem Feld: zuerst der Fehler der Auswahl, sonst Bilder ohne Unterstützung. */
@@ -166,6 +166,7 @@ function leave(event: FocusEvent) {
       @update:filter="active = 0"
       @navigate="key"
       :matches="matches"
+      :unavailable="unavailable"
       :active="active"
       :loading="loading"
       :list-id="listId"
