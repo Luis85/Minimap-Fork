@@ -64,8 +64,13 @@ describe('Vorgeschlagene Werte', () => {
     ['mit einem Block des Menschen', [asks, says('user', '```minimap-values\n{"befunde":1}\n```')]],
     ['mit kaputtem JSON', [asks, says('assistant', '```minimap-values\n{befunde\n```')]],
     ['mit einer Liste', [asks, reply([1])]],
-    ['mit anderem Block', [asks, says('assistant', '```json\n{"befunde":1}\n```')]]
+    ['mit anderem Block', [asks, says('assistant', '```text\n{"befunde":1}\n```')]]
   ])('schlägt %s nichts vor', (_, history) => {
     expect(read(...history)).toEqual({})
+  })
+  it('liest einen json-Block, wenn der verlangte fehlt, sonst nie', () => {
+    const json = says('assistant', 'Fertig.\n\n```json\n{"fazit":"aus json"}\n```')
+    expect(read(asks, json)).toEqual({ fazit: 'aus json' })
+    expect(read(asks, reply({ fazit: 'verlangt' }), json)).toEqual({ fazit: 'verlangt' })
   })
 })

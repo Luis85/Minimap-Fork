@@ -26,6 +26,11 @@ function agent({ provider }: EffectPlan['permissions'][number]) {
   const words = t.value.providerSettings
   return provider ? ' · ' + providerName(provider.instanceId, words) + ' · ' + words[provider.kind] : ''
 }
+/** Neue und vorherige Sessions stehen im Plan als Kennung, sonst nennt er Name oder Ziel. */
+function targetName({ right, target }: EffectPlan['permissions'][number]) {
+  const { choices } = t.value.workflows.canvas.fields
+  return right === 'prompt' && (target === 'new' || target === 'previous') ? choices[target] : target
+}
 function title(id: string) {
   return props.definition.nodes.find((n) => n.id === id)?.name || id
 }
@@ -43,7 +48,7 @@ async function remember(name: string) {
   <div v-for="p in permissionList" :key="p.key" class="grant">
     <label class="check-toggle"
       ><input v-model="checked" type="checkbox" :value="p.key" /><strong
-        >{{ l.rights[p.right] }} · {{ p.target }}{{ agent(p) }}</strong
+        >{{ l.rights[p.right] }} · {{ targetName(p) }}{{ agent(p) }}</strong
       ></label
     >
     <div class="hint">

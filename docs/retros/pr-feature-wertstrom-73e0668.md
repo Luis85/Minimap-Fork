@@ -39,6 +39,10 @@ Die ersten drei Punkte kosteten den Nutzer am meisten.
 
 **Reste einer Umbenennung** (Werkzeug, Folgearbeit). `main` benannte eine Rechtestufe um. In der Oberfläche blieb der alte Wert stehen, und weder Typen noch Tests meldeten ihn. Ursache: Werte aus Workflowdateien sind dort freier Text.
 
+**Nur ein Anbieter** (Prozess, Folgearbeit). Promptaufgaben starteten nur Claude Code, obwohl Minimap mehrere Anbieter trägt. Der Vorschlag der Werte war darum mit keinem zweiten Anbieter zu zeigen. Ursache: Die Workflows riefen den Hintergrundweg von Claude Code direkt auf, am Register der Anbieter vorbei, und kein Kriterium verlangte einen zweiten.
+
+**Offene Handprüfungen** (Prozess, Folgearbeit). Fünf Tickets warteten auf eine Ansicht in der App: [63](../../.scratch/workflows/issues/63-werte-des-agenten-vorschlagen.md), [64](../../.scratch/workflows/issues/64-rechte-aufgerufener-workflows-freigeben.md), [66](../../.scratch/workflows/issues/66-aufruf-uebersteht-neustart.md), [67](../../.scratch/workflows/issues/67-modellpruefung-findet-blockaden.md) und [68](../../.scratch/workflows/issues/68-flusskennzahlen-aus-laeufen.md). Der Lauf in der App holte sie nach und fand drei Fehler, die kein Test zeigte (Ticket 82). Das stützt Verbesserung 1.
+
 **Retro ohne Commits** (Werkzeug). `pr:sitzungen` zählte bei gemergten PRs keine Commits. Behoben auf `feature/wertstrom-luecken`.
 
 ## Verbesserungen
@@ -52,5 +56,6 @@ Die ersten drei Punkte kosteten den Nutzer am meisten.
 | 5 | Rechtestufen der Workflows an einer Stelle lesen, unbekannte Werte meldet ein Test | `src/shared/workflows/`, `tests/unit/shared/workflows/` | Werkzeug | mittel | S | [workflows/80](../../.scratch/workflows/issues/80-rechtestufen-absichern.md) |
 | 6 | Startdialog des Wertstroms: alle Rechte mit einem Haken freigeben, heute sind es 36 Haken (Folgearbeit) | `src/renderer/src/components/workflows/monitor/` | App | mittel | S | [workflows/81](../../.scratch/workflows/issues/81-rechte-mit-einem-haken.md) |
 | 7 | `pr:sitzungen` zählt Commits gemergter PRs | `scripts/lib/pr-sessions.mjs` | Werkzeug | niedrig | S | erledigt |
+| 8 | Aufträge starten mit jedem angemeldeten Anbieter, ein Test mit einem erfundenen Anbieter hält es fest | `src/main/app/workflow-agents.ts`, `tests/unit/main/app/workflow-agents.test.ts` | App | hoch | M | [workflows/82](../../.scratch/workflows/issues/82-auftraege-mit-jedem-anbieter.md) |
 
 Nicht erneut aufgenommen: Prüfung vor dem Push und `main` je Welle holen. Beide stehen in der [Retro zu PR 278](https://github.com/MichaelKayos/Minimap/pull/332).

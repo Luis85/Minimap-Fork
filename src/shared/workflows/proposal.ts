@@ -11,7 +11,9 @@ import type { WorkflowNode } from './model'
 import { taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
 
 const MARKER = 'minimap-values'
-const block = new RegExp('^```' + MARKER + '[ \\t]*\\n([\\s\\S]*?)^```[ \\t]*$', 'gmu')
+const fenced = (name: string) => new RegExp('^```' + name + '[ \\t]*\\n([\\s\\S]*?)^```[ \\t]*$', 'gmu')
+/** Kleine Modelle schreiben statt des verlangten Namens `json`; das zählt nur, wenn der verlangte Block fehlt. */
+const blocks = [fenced(MARKER), fenced('json')]
 const values = v.pipe(v.string(), v.parseJson(), v.record(v.string(), v.unknown()))
 
 function outputsOf(node: WorkflowNode): WorkflowField[] {
@@ -44,7 +46,8 @@ function lastBlock(history: readonly HistoryEntry[]) {
   const replies = history.slice(asked + 1).flatMap((entry) => {
     return entry.kind === 'message' && entry.role === 'assistant' ? entry.text.replaceAll('\r\n', '\n') : []
   })
-  return Array.from(replies.join('\n').matchAll(block)).at(-1)?.[1]
+  const text = replies.join('\n')
+  return blocks.map((block) => Array.from(text.matchAll(block)).at(-1)?.[1]).find((found) => found !== undefined)
 }
 
 /** Die vorgeschlagenen Werte je Feld; fehlende, falsch typisierte und nicht erklärte fallen weg. */

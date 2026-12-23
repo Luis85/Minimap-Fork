@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, useId, watch } from 'vue'
-import { is } from 'valibot'
+import { safeParse } from 'valibot'
 import { api } from '../../../app/api'
 import { useMessages } from '../../../composables/use-i18n'
 import { providerName } from '../../../sessions/session-identity'
@@ -26,7 +26,10 @@ const models = shallowRef<{ id: string; efforts: string[] }[]>([])
 const config = computed(() => (props.node ? props.node.settings : props.doc.settings))
 const choosable = computed(() => props.node?.kind !== 'agent')
 
-const read = (value: unknown) => (is(providerTarget, value) ? value : undefined)
+function read(value: unknown) {
+  const parsed = safeParse(providerTarget, value)
+  return parsed.success ? parsed.output : undefined
+}
 const own = computed(() => read(config.value?.['provider']))
 const inherited = computed(() => (props.node ? read(props.doc.settings?.['provider']) : undefined))
 const agent = computed(() => promptAgent(props.doc, props.node ?? {}))

@@ -241,3 +241,16 @@ describe('Sessions', () => {
     }
   })
 })
+
+describe('Native Session', () => {
+  it('zeigt auf Wunsch des Hauptprozesses den Chat, ohne ein Terminal anzulegen (workflows/82)', async () => {
+    store.syncWithSessions([buildSession({ id: 'n', kind: 'native', location: 'nowhere' })])
+    store.follow()
+    api.emit('terminal.show', sid('n'))
+    await vi.waitFor(() => expect(mainView.contentOf(mainView.activePane)).toMatchObject({ id: 'n', reading: true }))
+    api.emit('terminal.show', sid('n'))
+    await Promise.resolve()
+    expect(mainView.contentOf(mainView.activePane)).toMatchObject({ id: 'n', reading: true })
+    expect(store.openIds).not.toContain('n')
+  })
+})

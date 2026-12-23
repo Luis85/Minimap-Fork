@@ -21,10 +21,19 @@ Die Definitionen liegen unter `.minimap/workflows/`. Ein externer Versionswechse
 
 `npm run workflows -- veroeffentlichen <name…> --fassung <fassung>` prüft zuerst alle genannten Entwürfe und legt dann je eine feste Fassung an. Bei einem Fehler oder einer schon vergebenen Fassung schreibt er nichts. Ruft ein Entwurf eine neue Fassung eines anderen auf, den anderen zuerst in einem eigenen Aufruf veröffentlichen. Exit 0 ohne Fehler, 1 bei Fehlern, 2 bei falschem Aufruf. Ob ein Anbieter bereit ist, prüft erst die App beim Start.
 
+## Den Anbieter eines Auftrags wählen
+
+Jede Promptaufgabe kann ihren Anbieter nennen (Inspektor, **Anbieter**). Zur Wahl steht, was im Register angemeldet ist und in dieser Umgebung starten kann, als Terminal oder als Chat. Ohne Angabe nimmt Minimap den Anbieter, mit dem die Umgebung neue Sessions startet, sonst den ersten, der starten kann. Ein Kurzname von Claude Code als Modell (`opus`, `sonnet` …) ohne Anbieter meint weiter Claude Code.
+
+- Modell und Aufwand nennt der Anbieter. Nennt eine Aufgabe einen eigenen Anbieter, erbt sie beides nicht vom Workflow.
+- Der Startplan zeigt den Anbieter je Recht. Eine Freigabe gilt nur für ihn.
+- Kann der Anbieter nicht starten, fehlt ihm das Modell oder bietet er das verlangte Recht nicht an, scheitert der Schritt, ohne eine Session zurückzulassen.
+- **Grenzen:** Ein direktes Terminal steht nur zur Wahl, wenn Minimap seine Sessions wiederfindet; das Terminal von Codex gehört heute nicht dazu, sein Chat schon. Ein Skill geht als Name im Auftrag mit. Wer Skills nicht selbst lädt, etwa ein kleines lokales Modell, kennt seinen Inhalt nicht.
+
 ## Einen Lauf beaufsichtigen
 
 - Eine Rückfrage ist ein Wartezustand. Ergebnis und Folgen prüfen, Antwort wählen und den Nachweis eintragen. Verlauf und Bericht zeigen Wahl, Werte, Grund und Zeitpunkt. Der Grund bleibt also im Laufjournal auf diesem Rechner; ein Text mit einem Geheimnis des Laufs wird abgewiesen.
-- Hat ein Prompt erklärte Ausgaben, bittet Minimap den Agenten, sie am Ende seiner Antwort in einem Block `minimap-values` zu nennen (Prompttext `workflow.outputs`). Beim Annehmen stehen passende Werte als „Vorschlag des Agenten“ in den Feldern. In den Lauf gelangt nur, was ein Mensch bestätigt. Fehlt der Block oder passt ein Typ nicht, bleibt das Feld leer.
+- Hat ein Prompt erklärte Ausgaben, bittet Minimap den Agenten, sie am Ende seiner Antwort in einem Block `minimap-values` zu nennen (Prompttext `workflow.outputs`). Beim Annehmen stehen passende Werte als „Vorschlag des Agenten“ in den Feldern. In den Lauf gelangt nur, was ein Mensch bestätigt. Fehlt er, gilt ein `json`-Block; kleine Modelle benennen ihn oft so. Fehlen beide oder passt ein Typ nicht, bleibt das Feld leer.
 - Eine Dateiaufgabe kann eine angenommene Entscheidung als Zeile an eine Markdown-Tabelle anhängen: im Inspektor Gate, Überschrift und Tabellenzeile wählen. Fehlt die Tabelle oder passt die Zahl der Spalten nicht, scheitert der Schritt.
 - Ein aufrufender Lauf wartet auf seinen Teillauf auch nach einem Neustart der App. Ohne Frist wartet er unbegrenzt.
 - **Kennzahlen** in der Bibliothek zeigt je Schritt den Median von Arbeit und Warten, wiederholte Läufe und Kosten, ab fünf Läufen. Der Export enthält nur Zahlen und Schrittarten.

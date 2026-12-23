@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { terminal } from '../../shared/contract/terminal'
 import { ptyText } from '../../shared/prompts/encode/terminal'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
 import { lendWriter, type StartInput } from '../sessions'
@@ -28,6 +29,8 @@ interface Parts extends ConsentParts {
 export type PromptUse = Pick<PromptRequest, 'model' | 'readOnly'> & { target: ProviderTarget }
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
+/** Danach läuft sicher keine Session, etwa im Ordner ohne Vertrauen: Der Schritt ist gescheitert, nicht ungeklärt. */
+const neverStarted: readonly FailureKind[] = ['workspace-trust', 'bypass-disclaimer', 'not-started', 'invalid-input']
 
 /**
  * Der Text für die PTY über den Kodierer `terminal` (cli-aufrufe/20): ohne Rand, `!` und `/` am Anfang (Befehle der
@@ -120,7 +123,8 @@ async function startTerminal(
     prompt,
     profile: request.readOnly ? 'read-only' : 'approval'
   })
-  if (!result.ok || !(await allowed(request, alive))) return uncertain
+  if (!result.ok) return neverStarted.includes(result.failure.kind) ? failed : uncertain
+  if (!(await allowed(request, alive))) return uncertain
   parts.list.schedulePush()
   publish(page, terminal.show, result.sessionId)
   return { sessionId: result.sessionId }
