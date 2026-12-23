@@ -86,7 +86,11 @@ export const withAccounts = (content: unknown, accounts: readonly Account[]): Re
 const folded = (name: string) => name.normalize('NFC').toLocaleLowerCase()
 
 /** Ob ein anderes Konto desselben Anbieters schon so heißt, ohne Groß und klein. */
-export function nameTaken(accounts: readonly Account[], wanted: Pick<Account, 'provider' | 'name'>, except?: string) {
+export function nameTaken(
+  accounts: readonly Pick<Account, 'id' | 'provider' | 'name'>[],
+  wanted: Pick<Account, 'provider' | 'name'>,
+  except?: string
+) {
   return accounts.some(
     ({ id, provider, name }) => id !== except && provider === wanted.provider && folded(name) === folded(wanted.name)
   )

@@ -6,6 +6,7 @@
  * Welche Zugangsart ein Konto nutzt, ist gleich (D14). Vor dem Start hält nur ein doppeltes Konto auf und, ohne Nutzer,
  * ein abgemeldetes. Minimap entfernt keine Variable und wählt kein anderes Konto.
  */
+import { tmpdir } from 'node:os'
 import { FIRST_ACCOUNT } from '../../../shared/accounts/account'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
 import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
@@ -16,6 +17,7 @@ import type { Failure } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountGate, AccountLogin, ClaudeAccounts, CliCalls, StartCheck } from '../../ports/agent-cli'
+import { probeLogin } from '../claude-native/access'
 import { accountLogin, folderAccountId } from './account-id'
 export { accountPlatform } from './platform'
 
@@ -42,6 +44,18 @@ async function limited<T>(work: Promise<T>, limit: number): Promise<T | undefine
   }
 }
 
+/** Die Anmeldung in der Umgebung der Login-Shell; `undefined` ohne lesbare Antwort. */
+async function shellLogin(
+  calls: Pick<CliCalls, 'overrides' | 'run'>,
+  path: StartCheck['path'],
+  cwd: string,
+  limit: number
+) {
+  const request = { values: CLAUDE_AUTH_STATUS, overrides: { env: calls.overrides(path).env ?? [] } }
+  const result = await limited(calls.run('claude.sessions', request, { cwd, timing: 'auth' }), limit)
+  return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
+}
+
 export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): CliCalls {
   function bound(request: CallRequest): CallRequest | undefined {
     const account = gate.accessOf(id)
@@ -55,12 +69,8 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
   }
 
   /** Die Anmeldung in der Umgebung des Starts, mit den Zusatzvariablen von `path`; `undefined`: nicht lesbar. */
-  async function readLogin({ path, cwd, unattended }: StartCheck) {
-    const env = calls.overrides(path).env ?? []
-    const request = { values: CLAUDE_AUTH_STATUS, overrides: { env } }
-    const limit = unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user
-    const result = await limited(run('claude.sessions', request, { cwd, timing: 'auth' }), limit)
-    return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
+  function readLogin({ path, cwd, unattended }: StartCheck) {
+    return shellLogin({ ...calls, run }, path, cwd, unattended ? ACCESS_LIMIT.unattended : ACCESS_LIMIT.user)
   }
 
   async function checkStart(start: StartCheck): Promise<Failure | undefined> {
@@ -98,6 +108,30 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
   }
 }
 
+/** So lange wartet der Kontozustand in den Einstellungen auf die Antwort der CLI. */
+const STATE_LIMIT = 15_000
+
+/** Die Anmeldung in der gefilterten Umgebung des Chats; ihre Kennung geht ins Register. */
+async function chatLogin(calls: CliCalls, place: Parameters<typeof probeLogin>[1]) {
+  const read = await probeLogin(calls, place)
+  if (!('login' in read)) return undefined
+  calls.admit?.(accountLogin(read.login))
+  return read.login
+}
+
+/**
+ * Ob der Ordner des Kontos angemeldet ist. Es zählt die gefilterte Umgebung des Chats, in die kein Schlüssel der Shell
+ * gelangt. Das erste Konto erbt die Umgebung (D12): Meldet die CLI es dort angemeldet, etwa mit einem API-Schlüssel, ist
+ * es angemeldet. Ebenso fragt sie, wenn die CLI nur über die Shell startet.
+ */
+async function signIn(calls: CliCalls, inherited: boolean) {
+  const place = { cwd: tmpdir(), deadline: Date.now() + STATE_LIMIT, signal: AbortSignal.timeout(STATE_LIMIT) }
+  const own = await chatLogin(calls, place)
+  if (own && (own.state === 'signed-in' || !inherited)) return own.state
+  const shell = await shellLogin(calls, 'claude.sessions', place.cwd, STATE_LIMIT)
+  return shell && shell.state !== 'invalid' ? shell.state : own?.state
+}
+
 /**
  * Die Konten für den Zusammenbau. Ihr Register entsteht erst nach den Teilen der Plattform (`composeAccounts` bindet
  * es); bis dahin gibt es nur das erste Konto, etwa für die Prüfung des Autopiloten.
@@ -116,6 +150,10 @@ export function claudeAccounts(): ClaudeAccounts {
     },
     calls: (calls, id) => accountCalls(calls, gate, id),
     readable: gate.readable,
+    async signIn(calls, id) {
+      const state = await signIn(accountCalls(calls, gate, id), !!gate.accessOf(id)?.inherited)
+      return state === 'invalid' ? undefined : state
+    },
     folderOf(id) {
       const account = gate.accessOf(id)
       return account?.inherited ? undefined : account?.folder

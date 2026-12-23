@@ -68,5 +68,5 @@ export function useProviderQuota() {
       if (before) void refresh()
     }
   )
-  return { data, names, failed, pending, refresh }
+  return { data, accounts, names, failed, pending, refresh }
 }

@@ -5,6 +5,7 @@ import { composeAccounts, runningSessions } from '@src/main/app/account-parts'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
+import type { AccountLimit } from '@src/shared/provider-quota'
 import type { Session } from '@src/shared/session'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryAccountFolders } from '@tests/fakes/account-folders'
@@ -41,16 +42,29 @@ describe('Laufende Sessions eines Kontos', () => {
 })
 
 it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
+  const quota: { limit?: AccountLimit } = {}
+  let quotaRead = () => {}
   const parts = {
     platform: { id: 'linux', claudeDir: () => '/home/a/.claude' } as never,
     accountFolders: memoryAccountFolders(['/home/a/.claude-x']).folders,
-    claudeCalls: cliCallsOn({}),
+    claudeCalls: cliCallsOn({
+      printClaude: async (_args, _options, stdout) => {
+        stdout(JSON.stringify({ loggedIn: true }))
+        return { exitCode: 0, stderr: '' }
+      }
+    }),
     accounts: claudeAccounts()
   }
   const providers = {
     targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
     accounts: { sync: vi.fn(), agentOf: () => undefined },
-    quota: { forget: vi.fn() }
+    quota: {
+      forget: vi.fn(),
+      limitOf: (): AccountLimit | undefined => quota.limit,
+      onRead: (listener: () => void) => {
+        quotaRead = listener
+      }
+    }
   }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
@@ -59,6 +73,18 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
   if ('reason' in added) throw new Error(added.reason)
   expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
+  // Der Zustand kommt aus der CLI des Kontos und dem gelesenen Kontingent; gemeldet wird nur, was sich ändert.
+  const heard: unknown[] = []
+  accounts.onChanged((list) => heard.push(list.map(({ state }) => state?.kind)))
+  await accounts.check()
+  expect(heard.at(-1)).toEqual(['signed-in', 'signed-in'])
+  const before = heard.length
+  quotaRead()
+  expect(heard).toHaveLength(before)
+  quota.limit = { until: 5 }
+  quotaRead()
+  expect(accounts.list()[0]?.state).toEqual({ kind: 'limited', until: 5 })
+  expect(heard).toHaveLength(before + 1)
   live.push(session('a', added.account.id, 'app'))
   expect(await accounts.remove(added.account.id)).toEqual({ reason: 'sessions-running', running: 1 })
   // Der Startdienst je Konto fragt dasselbe Register: ein Wechsel der Anmeldung verwirft das Kontingent.

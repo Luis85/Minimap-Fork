@@ -2,6 +2,7 @@
 import { accounts as contract } from '../../../shared/contract/accounts'
 import { broadcaster } from '../../page/publish'
 import type { Disposable } from '../../ports/disposable'
+import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AccountRegister } from '../../providers'
 import type { StateSource } from '../../page/state-source'
@@ -9,12 +10,17 @@ import type { AccountView } from '../../../shared/accounts/account'
 import type { AppRouter } from '../sender'
 
 /** Das Register der Konten mit seinen Änderungen, wie der Zusammenbau es baut (`app/account-parts.ts`). */
-export type Accounts = AccountRegister & { onChanged: StateSource<[accounts: AccountView[]]>['on'] }
+export type Accounts = AccountRegister & {
+  onChanged: StateSource<[accounts: AccountView[]]>['on']
+  /** Liest den Zustand eines Kontos oder aller neu (`providers/account-states.ts`). */
+  check(id?: string): Promise<void>
+}
 
 export function routeAccounts(
   router: AppRouter,
   accounts: Accounts,
-  registry: Pick<WindowRegistry, 'pages'>
+  registry: Pick<WindowRegistry, 'pages'>,
+  dialog: Pick<DialogHost, 'chooseFolder'>
 ): Disposable {
   const broadcast = broadcaster(() => registry.pages())
   const following = accounts.onChanged((list) => broadcast(contract.changed, list))
@@ -22,7 +28,13 @@ export function routeAccounts(
     list: () => accounts.list(),
     add: (input) => accounts.add(input),
     rename: ({ id, name }) => accounts.rename(id, name),
-    remove: ({ id }) => accounts.remove(id)
+    remove: ({ id }) => accounts.remove(id),
+    check: ({ id }) => accounts.check(id),
+    chooseFolder: async (_input, page) => {
+      // Ein Konfigurationsordner beginnt mit einem Punkt.
+      const folder = await dialog.chooseFolder(page, { hidden: true })
+      return folder === null ? { reason: 'cancelled' } : { folder: accounts.shown(folder) }
+    }
   })
   return {
     dispose() {

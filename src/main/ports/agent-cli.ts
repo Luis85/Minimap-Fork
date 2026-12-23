@@ -133,6 +133,11 @@ export interface ClaudeAccounts {
   bind(gate: AccountGate): void
   calls(calls: CliCalls, id: string): CliCalls
   readable: AccountGate['readable']
+  /**
+   * Ob der Ordner des Kontos angemeldet ist (mehrere-konten/06), gelesen mit seinem Startdienst `calls`; das Register
+   * merkt sich die Kennung. `undefined`: nicht lesbar.
+   */
+  signIn(calls: CliCalls, id: string): Promise<'signed-in' | 'signed-out' | undefined>
   /** Der Konfigurationsordner eines weiteren Kontos; `undefined`: das erste (D12) oder keins. */
   folderOf(id: string): string | undefined
 }

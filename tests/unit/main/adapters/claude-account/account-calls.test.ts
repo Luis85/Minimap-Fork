@@ -196,6 +196,50 @@ describe('Prüfung vor dem Start', () => {
   })
 })
 
+describe('Anmeldung für den Kontozustand (mehrere-konten/06)', () => {
+  /** `chat`: die gefilterte Umgebung, `shell`: die der Login-Shell; `undefined`: keine lesbare Antwort. */
+  async function state(access: typeof first, chat: object | undefined, shell?: object) {
+    const spawn = vi.fn<AgentCli['spawn']>(async (_plan, _options, stdout) => {
+      if (!chat) return { reason: 'unsupported' }
+      stdout(JSON.stringify(chat))
+      return { exitCode: 0, stderr: '' }
+    })
+    const run = vi.fn<NonNullable<AgentCli['run']>>(async () => {
+      if (!shell) throw new Error('fehlt')
+      return { stdout: JSON.stringify(shell), stderr: '', exitCode: 0 }
+    })
+    const admit = vi.fn<AccountGate['admit']>(() => undefined)
+    const accounts = claudeAccounts()
+    accounts.bind({ accessOf: () => access, admit, readable: () => true })
+    const read = await accounts.signIn(launchCliCalls({ spawn, run }), 'claude:arbeit')
+    return { read, run, spawn, admit }
+  }
+  const out = { loggedIn: false }
+
+  it('liest sie im Ordner des Kontos und gibt dem Register die Kennung', async () => {
+    const { read, run, spawn, admit } = await state(work, known)
+    expect(read).toBe('signed-in')
+    expect(spawn.mock.lastCall?.[0].env).toEqual({ CLAUDE_CONFIG_DIR: '/konten/arbeit' })
+    expect(admit).toHaveBeenCalledWith('claude:arbeit', { accountId: claudeAccountId(known) })
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it('ein Schlüssel der Shell meldet nur das erste Konto an, denn nur es erbt die Umgebung (D12)', async () => {
+    expect((await state(first, out, signedIn)).read).toBe('signed-in')
+    expect((await state(first, out, out)).read).toBe('signed-out')
+    expect((await state(first, out)).read).toBe('signed-out')
+    const further = await state(work, out, signedIn)
+    expect(further.read).toBe('signed-out')
+    expect(further.run).not.toHaveBeenCalled()
+  })
+
+  it('startet die CLI nur über die Shell, zählt deren Antwort; ohne lesbare Antwort bleibt es offen', async () => {
+    expect((await state(work, undefined, known)).read).toBe('signed-in')
+    expect((await state(work, undefined)).read).toBeUndefined()
+    expect((await state(work, undefined, { fremd: 1 })).read).toBeUndefined()
+  })
+})
+
 it('vor dem Register gibt es nur das erste Konto', () => {
   const accounts = claudeAccounts()
   const plain = launchCliCalls({ spawn: vi.fn() })

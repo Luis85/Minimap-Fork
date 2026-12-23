@@ -1,0 +1,98 @@
+<script setup lang="ts">
+/**
+ * Abschnitt „Anbieter › Konten“ (mehrere-konten/06, Q7, Q13, Q15; Entwurf aus mehrere-konten/05): die Konten von Claude
+ * Code in fester Reihenfolge, ohne Summe und ohne Hervorhebung nach Kontingent (Q5, Q16, Q19), „Konto hinzufügen …“ und
+ * darunter bei mehr als einem Konto das Standardkonto für alle Ordner und für diesen (C2). Den Zustand jedes Kontos
+ * liest der Abschnitt beim Öffnen und nach „Hinzufügen“. Offen ist immer nur ein Formular.
+ */
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import type { AccountView } from '../../../../shared/accounts/account'
+import { FIRST_ACCOUNT } from '../../../../shared/accounts/account'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useProviderQuota } from '../../composables/use-provider-quota'
+import { quotaText } from '../../settings/accounts'
+import { useAccountsStore } from '../../stores/accounts'
+import { providerName } from '../../sessions/session-identity'
+import AccountAdd from './AccountAdd.vue'
+import AccountDefaults from './AccountDefaults.vue'
+import AccountRow from './AccountRow.vue'
+
+type Open = { form: 'add' } | { form: 'rename' | 'remove'; id: AccountView['id'] }
+
+const t = useMessages()
+const store = useAccountsStore()
+const { accounts, data } = useProviderQuota()
+const open = ref<Open>()
+const addButton = useTemplateRef<HTMLButtonElement>('add-button')
+const claude = computed(() => accounts.value.filter(({ provider }) => provider === FIRST_ACCOUNT.provider))
+
+const formOf = (id: AccountView['id']) =>
+  open.value && 'id' in open.value && open.value.id === id ? open.value.form : undefined
+function quotaOf(id: AccountView['id']): string {
+  const windows = data.value.find(({ instanceId }) => instanceId === id)?.windows ?? []
+  return quotaText(t.value.providerSettings.quotaPanel, windows, currentLocale())
+}
+
+/** Schließt das Formular und gibt „Konto hinzufügen …“ den Fokus zurück. */
+async function closeToAdd(): Promise<void> {
+  open.value = undefined
+  await nextTick()
+  addButton.value?.focus()
+}
+function added(id: AccountView['id']): void {
+  store.check(id)
+  void closeToAdd()
+}
+
+onMounted(() => store.check())
+</script>
+
+<template>
+  <div class="settings-accounts">
+    <h2 class="with-action" data-setting="accounts">
+      {{ providerName(FIRST_ACCOUNT.id, t.providerSettings) }}
+      <span class="heading-end">
+        <button
+          v-if="open?.form !== 'add'"
+          ref="add-button"
+          class="button quiet"
+          type="button"
+          @click="open = { form: 'add' }"
+        >
+          {{ t.accounts.add }}
+        </button>
+      </span>
+    </h2>
+    <ul class="switch-list accounts-list">
+      <AccountRow
+        v-for="account in claude"
+        :key="account.id"
+        :account="account"
+        :accounts="claude"
+        :quota="quotaOf(account.id)"
+        :form="formOf(account.id)"
+        @open="(form) => (open = { form, id: account.id })"
+        @close="open = undefined"
+        @removed="closeToAdd"
+      />
+    </ul>
+    <AccountAdd v-if="open?.form === 'add'" :accounts="claude" @added="added" @cancel="closeToAdd" />
+    <AccountDefaults v-if="claude.length > 1" :accounts="claude" />
+  </div>
+</template>
+
+<style scoped>
+.settings-accounts > h2:first-child {
+  margin-top: 0;
+}
+.settings-accounts .switch-list.accounts-list {
+  grid-template-columns: minmax(14em, 1fr) minmax(8em, auto) auto;
+  column-gap: 20px;
+  border-top: 0;
+}
+@container settings (max-width: 720px) {
+  .settings-accounts .switch-list.accounts-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

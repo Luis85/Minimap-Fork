@@ -20,8 +20,15 @@ export const globalPreferences = v.strictObject({
   direct: v.boolean(),
   disabled: v.pipe(v.array(instanceId), v.maxLength(100))
 })
+/**
+ * Das Standardkonto für alle Ordner und für diesen (mehrere-konten/06, Q3, Q15): die Kennung eines eingetragenen Kontos.
+ * Ohne Eintrag gilt für den Ordner das globale, sonst das erste Konto.
+ */
+const accountDefaults = v.object({ account: v.exactOptional(instanceId), folderAccount: v.exactOptional(instanceId) })
+export type AccountDefaults = v.InferOutput<typeof accountDefaults>
 const fields = {
   ...globalPreferences.entries,
+  ...accountDefaults.entries,
   folder: v.nullable(providerTarget),
   policy: v.nullable(environmentPolicy)
 }

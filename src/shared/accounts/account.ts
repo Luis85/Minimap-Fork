@@ -29,8 +29,8 @@ export type Account = v.InferOutput<typeof accountSchema>
 export const FIRST_ACCOUNT = { id: targets.background.instanceId, provider: 'claude', name: 'Claude' } as const
 
 /**
- * Die Kontozustände (Entwurf, Tabelle „Kontozustände“), kein Sessionstatus. Das Register kennt nur `duplicate`; die
- * übrigen setzen Starts (04) und Kontingent (09).
+ * Die Kontozustände (Entwurf, Tabelle „Kontozustände“), kein Sessionstatus. `duplicate` folgt aus dem Register, die
+ * übrigen aus Anmeldung, Ordner und Kontingent (`providers/account-states.ts`).
  */
 const accountState = v.variant('kind', [
   v.object({ kind: v.picklist(['signed-in', 'signed-out', 'unreachable']) }),
@@ -45,6 +45,7 @@ export const accountView = v.object({
   id: instanceId,
   provider: accountProvider,
   name: v.string(),
+  /** Der Ordner für die Anzeige, im Heimatordner mit `~`. */
   folder: v.string(),
   /** Das erste Konto lässt sich nur umbenennen (Q13). */
   first: v.boolean(),
@@ -53,6 +54,7 @@ export const accountView = v.object({
   /** Fehlt, solange der Zustand nicht gelesen ist. */
   state: v.exactOptional(accountState)
 })
+export type AccountState = v.InferOutput<typeof accountState>
 export type AccountView = v.InferOutput<typeof accountView>
 
 export const ACCOUNT_REASONS = [

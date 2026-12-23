@@ -25,11 +25,21 @@ it('listet, trägt ein, benennt um und entfernt; jede Änderung geht als ganze L
     changed: changes.emit,
     log: { info: vi.fn(), warn: vi.fn() }
   })
-  const accounts = { ...register, onChanged: changes.on }
+  const check = vi.fn(async () => {})
+  const accounts = { ...register, onChanged: changes.on, check }
+  const chooseFolder = vi.fn(async (): Promise<string | null> => '/heim/.claude-x')
   const page = fakePage(1)
   const other = fakePage(2)
-  const harness = routeHarness((router) => routeAccounts(router, accounts, { pages: () => [page, other] }))
+  const harness = routeHarness((router) =>
+    routeAccounts(router, accounts, { pages: () => [page, other] }, { chooseFolder })
+  )
   accounts.setAccountId('claude', hash)
+  await harness.call(contract.check, { id: accounts.list()[0]!.id }, page)
+  expect(check).toHaveBeenCalledExactlyOnceWith('claude')
+  expect(await harness.call(contract.chooseFolder, undefined, page)).toEqual({ folder: '~/.claude-x' })
+  expect(chooseFolder).toHaveBeenCalledExactlyOnceWith(page, { hidden: true })
+  chooseFolder.mockResolvedValueOnce(null)
+  expect(await harness.call(contract.chooseFolder, undefined, page)).toEqual({ reason: 'cancelled' })
   const input = { provider: 'claude', name: 'Arbeit', folder: '/k/arbeit', create: false } as const
   const added = await harness.call(contract.add, input, page)
   if ('reason' in added) throw new Error(added.reason)

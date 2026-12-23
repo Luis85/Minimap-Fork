@@ -2,7 +2,7 @@ import { is } from 'valibot'
 import { blockedRuntime, runtimeReport } from '../../../shared/sessions/native-runtime'
 import { defineStore } from 'pinia'
 import { computed, shallowRef, ref } from 'vue'
-import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
+import type { AccountDefaults, ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
 import { targets } from '../../../shared/provider-settings'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { permittedNativeProfiles, type NativeConnection } from '../../../shared/sessions/native-provider'
@@ -11,6 +11,12 @@ import { safeVersion } from '../sessions/provider-diagnostics'
 import { sameTarget } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
+
+/** Was der gespeicherte Stand ohne `last` und `file` ist: `expected` für die Prüfung auf Änderungen von anderswo. */
+export function expectedOf(value: ProviderPreferences): SavePreferences['expected'] {
+  const { file: _file, last: _last, ...input } = value
+  return input
+}
 
 export const useProviderSettingsStore = defineStore('provider-settings', () => {
   const current = shallowRef<ProviderPreferences>()
@@ -53,6 +59,24 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     current.value = reply.value
     settings.set('preferredSessionKind', input.primary.kind)
     settings.set('defaultProvider', sameTarget(input.primary, targets.gemini) ? 'gemini' : 'claude')
+  }
+  /**
+   * Setzt das Standardkonto für alle Ordner oder diesen (mehrere-konten/06); ohne `id` gilt wieder die Vorgabe. Alles
+   * andere bleibt, wie es gespeichert ist, darum schreibt es nach einer Änderung von anderswo auf den neuen Stand.
+   */
+  async function saveDefaultAccount(
+    scope: keyof AccountDefaults,
+    id: AccountDefaults['account'] | undefined
+  ): Promise<boolean> {
+    for (const value of [current.value, undefined]) {
+      const stored = value ?? (await load())
+      if (!stored) return false
+      const expected = expectedOf(stored)
+      const { [scope]: _old, ...rest } = expected
+      const reason = await save({ ...rest, ...(id && { [scope]: id }), expected, confirm: false })
+      if (reason !== 'stale') return !reason
+    }
+    return false
   }
   async function remember(target: ProviderTarget) {
     if (!current.value?.remember) return
@@ -120,6 +144,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     load,
     remember,
     save,
+    saveDefaultAccount,
     access,
     login,
     connection,

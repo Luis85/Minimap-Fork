@@ -3,7 +3,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { describe, it, expect, vi } from 'vitest'
 import { parse, safeParse } from 'valibot'
 import { providers } from '@src/shared/contract/providers'
-import { providerTarget } from '@src/shared/sessions/provider-target'
+import { instanceId, providerTarget } from '@src/shared/sessions/provider-target'
 import { createProviderPreferences } from '@src/main/providers'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
@@ -12,6 +12,8 @@ const root = absolutePath('/a')
 const chat = parse(providerTarget, { instanceId: 'codex', kind: 'native' })
 const direct = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
 const primary = parse(providerTarget, { instanceId: 'claude', kind: 'terminal' })
+const work = parse(instanceId, 'claude:arbeit')
+const kunde = parse(instanceId, 'claude:kunde')
 const baseline = { primary, folder: null, policy: null, remember: false, direct: false, disabled: [] }
 const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
@@ -24,13 +26,14 @@ function setup() {
       file: chosen ?? '/auto/codex'
     }))
   }
+  const accounts = new Set([work, kunde])
   const preferences = createProviderPreferences(
     jsonProviderProfile(appData),
     () => primary,
-    () => [primary, direct, chat, extra],
+    () => [primary, direct, chat, extra, ...[...accounts].map((id) => ({ instanceId: id, kind: 'terminal' as const }))],
     program
   )
-  return { preferences, saved, program }
+  return { preferences, saved, program, accounts }
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
@@ -105,6 +108,43 @@ describe('Lokale Anbietereinstellungen', () => {
     expect(await preferences.executable()).toEqual({ reason: 'not-installed' })
     program.locate.mockResolvedValueOnce({ file: 'relativ/codex' })
     expect(await preferences.executable()).toEqual({ reason: 'incompatible' })
+  })
+  it('Standardkonto: das des Ordners, sonst das globale, sonst das erste (mehrere-konten/06)', () => {
+    const { preferences, saved, accounts } = setup()
+    const other = absolutePath('/b')
+    expect(preferences.defaultAccount(root)).toBe('claude')
+    const all = { ...initial, account: work }
+    expect(preferences.save(root, all)).toMatchObject({ value: { account: work } })
+    expect(preferences.save(root, all)).toEqual({ reason: 'stale' })
+    const expected = { ...baseline, account: work }
+    expect(preferences.save(root, { ...initial, ...expected, folderAccount: kunde, expected })).toHaveProperty('value')
+    expect(preferences.defaultAccount(root)).toBe(kunde)
+    expect(preferences.defaultAccount(other)).toBe(work)
+    expect(saved.get(APP_FILES.providerSettings)).toMatchObject({ account: work, [`account:${root}`]: kunde })
+    // Unter `defaults` steht nichts Neues: Eine ältere Fassung liest die Datei weiter.
+    expect(saved.get(APP_FILES.providerSettings)).toHaveProperty(
+      'defaults',
+      expect.not.objectContaining({ account: work })
+    )
+
+    accounts.delete(kunde)
+    expect(preferences.defaultAccount(root)).toBe(work)
+    accounts.delete(work)
+    expect(preferences.defaultAccount(root)).toBe('claude')
+    expect(preferences.get(root)).toEqual({ value: { ...baseline, last: null, file: null } })
+    // Das nächste Speichern räumt die entfernten Konten aus der Datei.
+    expect(preferences.save(root, initial)).toHaveProperty('value')
+    expect(Object.keys(saved.get(APP_FILES.providerSettings) as object).filter((key) => /account/.test(key))).toEqual(
+      []
+    )
+  })
+  it('Standardkonto: nimmt nur ein eingetragenes Konto von Claude, ein kaputter Eintrag gilt nicht (mehrere-konten/06)', () => {
+    const { preferences, saved } = setup()
+    expect(preferences.save(root, { ...initial, account: chat.instanceId })).toEqual({ reason: 'invalid-options' })
+    saved.set(APP_FILES.providerSettings, { account: 7, [`account:${root}`]: 'claude:fehlt' })
+    expect(preferences.defaultAccount(root)).toBe('claude')
+    saved.set(APP_FILES.providerSettings, { defaults: { fremd: true } })
+    expect(preferences.defaultAccount(root)).toBeUndefined()
   })
   it('verweigert beschädigte Vorgaben', async () => {
     const { preferences, saved } = setup()
