@@ -20,6 +20,7 @@ import {
 import { runsElsewhere } from '../../../../shared/session'
 import { endingStatus, statusClass, sessionStatusTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
+import { useAccountsStore } from '../../stores/accounts'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -55,6 +56,7 @@ const emit = defineEmits<{
 
 const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
+const accounts = useAccountsStore()
 
 const newSessions = useNewSessionStore()
 
@@ -202,7 +204,7 @@ function retry(): void {
     </div>
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
-      <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" />
+      <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" :account="accounts.nameOf(session)" />
       <p v-if="origin" class="location" :title="origin.title">
         <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}

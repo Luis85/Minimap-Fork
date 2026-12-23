@@ -8,6 +8,7 @@ import { providers } from '@src/shared/contract/providers'
 import { instanceId } from '@src/shared/sessions/provider-target'
 import type { AccountView } from '@src/shared/accounts/account'
 import { targets } from '@src/shared/provider-settings'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import ProviderQuota from '@src/renderer/src/components/frame/ProviderQuota.vue'
 
 it('zeigt den höchsten Verbrauch pro Anbieter, trennt fehlende Werte und aktualisiert die Liste', async () => {
@@ -87,6 +88,8 @@ describe('Mehrere Konten (mehrere-konten/09)', () => {
       windows: [{ minutes: 300, used: used[instanceId] ?? 0, resetsAt: null, reportedAt: Date.now() }]
     }))
     const { wrapper } = mountWithApp(ProviderQuota, { api })
+    // In der App folgt die Liste mit dem Fenster (`App.vue`).
+    useAccountsStore().follow()
     await flushPromises()
     const bar = () => wrapper.findAll('button[popovertarget]').map((button) => button.text().replaceAll(/\s/g, ''))
     return { api, wrapper, ids, bar }

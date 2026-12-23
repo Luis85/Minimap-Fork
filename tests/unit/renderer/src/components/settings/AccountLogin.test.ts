@@ -5,6 +5,7 @@ import type { AccountState, AccountView } from '@src/shared/accounts/account'
 import type { LoginOptions, LoginReason } from '@src/shared/accounts/login'
 import { contract } from '@src/shared/contract'
 import { instanceId } from '@src/shared/sessions/provider-target'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import SettingsAccounts from '@src/renderer/src/components/settings/SettingsAccounts.vue'
 import type { LoginOutcome } from '@src/renderer/src/settings/accounts'
 import { openTerminal } from '@tests/fakes/terminal-id'
@@ -51,6 +52,7 @@ async function setup(view: AccountView, options: LoginOptions | { reason: LoginR
   api.answer(contract.accounts.loginOptions, () => options)
   api.answer(contract.accounts.login, login as never)
   const { wrapper } = mountWithApp(SettingsAccounts, { api, attach: true })
+  useAccountsStore().follow()
   mounted = wrapper
   await flushPromises()
   const button = (name: string) =>

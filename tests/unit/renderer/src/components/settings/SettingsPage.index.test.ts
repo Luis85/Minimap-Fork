@@ -16,6 +16,7 @@ import { sectionIds, type SectionId } from '@src/renderer/src/settings/settings-
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import SettingsPage from '@src/renderer/src/components/settings/SettingsPage.vue'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -77,6 +78,7 @@ async function page(section: SectionId) {
   }))
   const { pinia } = seedWorkflow()
   const result = mountWithApp(SettingsPage, { api, pinia, attach: true })
+  useAccountsStore().follow()
   mounted = result.wrapper
   useEnvironmentStore().environment = { name: 'demo', path: absolutePath('/projekte/demo') }
   useSettingsStore().follow()

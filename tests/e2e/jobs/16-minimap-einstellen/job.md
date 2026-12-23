@@ -328,3 +328,21 @@ Was darunter liegt: Hilfe der CLI und Gründe (`tests/unit/shared/claude/auth-he
 2. „Anmelden …“, „Abo“ → die CLI fragt im Terminal nach dem Code, die Zeile zeigt „Anmeldung im Terminal“.
 3. Code tippen, Enter → das Terminal ist weg, die Zeile zeigt „angemeldet“.
 4. „Abmelden …“ → die Zeile zeigt wieder „abgemeldet“.
+
+## 17. Den Namen eines Kontos an den Sessions sehen
+
+Datei: `konto-umbenennen.e2e.mjs` (mehrere-konten/14)
+
+- **Auslöser:** Bei zwei Konten im Abschnitt „Anbieter / Konten“ „Umbenennen“, danach das zweite Konto „Entfernen“.
+- **Ergebnis:** Die Kacheln nennen hinter dem Anbieter den neuen Kontonamen, ohne Neustart. Mit nur noch einem Konto nennen sie wieder nur den Anbieter.
+- **Grenzen:** `accounts.json` über IPC und Hauptprozess, das Ereignis `accounts.changed` an das Fenster.
+
+`useAccountState` gibt dem ersten Konto danach seinen Namen „Claude“ zurück. Was darunter liegt: wann ein Name steht (`tests/unit/renderer/src/stores/accounts.node.test.ts`), Kachel, Leseansicht und Filter (`SessionTile.test.ts`, `ReadingView.test.ts`, `SessionFilterMenu.test.ts` unter `tests/unit/renderer/src/components/sessions/`).
+
+### Journey: Der neue Name steht ohne Neustart auf der Kachel und verschwindet mit dem zweiten Konto
+
+1. Zweites Konto „E2E Arbeit“ eingetragen, Umgebung Nordlicht öffnen, Sessions → die Kachel nennt „Claude“.
+2. Einstellungen › Anbieter › Konten, „Claude“ in „E2E Privat“ umbenennen → die Zeile nennt den neuen Namen.
+3. Zurück zu den Sessions → die Kachel nennt „Claude · E2E Privat“.
+4. „E2E Arbeit“ entfernen → es bleibt ein Konto.
+5. Zurück zu den Sessions → die Kachel nennt nur noch „Claude“.

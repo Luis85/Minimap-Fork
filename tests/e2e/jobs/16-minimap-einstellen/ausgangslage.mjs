@@ -73,7 +73,7 @@ function resetPrimary() {
 /** Der Konfigurationsordner des Kontos, das die Journey einträgt; er fehlt vor dem Fall. */
 export const accountFolder = join(dirname(project), 'claude-e2e-konto')
 
-/** Für das Kontenregister (mehrere-konten/06): entfernt danach jedes weitere Konto und den angelegten Ordner. */
+/** Für das Kontenregister (mehrere-konten/06): entfernt danach jedes weitere Konto und den angelegten Ordner, das erste heißt wieder „Claude“. */
 export function useAccountState() {
   const drop = () => rm(accountFolder, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
   test.beforeEach(drop)
@@ -81,7 +81,10 @@ export function useAccountState() {
     try {
       await inPage(async () => {
         const { accounts, providers } = window.minimap
-        for (const { id, first } of await accounts.list()) if (!first) await accounts.remove({ id })
+        for (const { id, first, name } of await accounts.list()) {
+          if (!first) await accounts.remove({ id })
+          else if (name !== 'Claude') await accounts.rename({ id, name: 'Claude' })
+        }
         const { value } = await providers.preferences()
         if (!value) return
         const { file: _file, last: _last, ...expected } = value
