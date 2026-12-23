@@ -48,6 +48,7 @@ export const PATH_KNOWS: Readonly<Record<string, 'session' | 'app'>> = {
   'claude.terminal': 'session',
   'claude.commit-suggestion': 'session',
   'claude.sessions': 'app',
+  'claude.sign-in': 'app',
   'claude.probe': 'app',
   'claude.quota': 'app',
   // Der App Server läuft je Konto, nicht je Umgebung; Ordner und Modell nennt erst der Thread (RPC).

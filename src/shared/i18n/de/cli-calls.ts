@@ -54,6 +54,7 @@ export const cliCalls = {
     json: 'Als JSON',
     all: 'Auch gestoppte',
     auth: 'Anmeldung',
+    console: 'Über die Console',
     help: 'Hilfe',
     version: 'Version',
     stop: 'Anhalten',
@@ -125,6 +126,7 @@ export const cliCalls = {
         'background-answer': 'Antwort an Hintergrund-Session',
         terminal: 'Terminal',
         sessions: 'Befehle der Sessions',
+        'sign-in': 'An- und Abmelden',
         probe: 'Proben',
         quota: 'Kontingent',
         'commit-suggestion': 'Commit-Vorschlag'

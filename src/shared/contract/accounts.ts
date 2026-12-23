@@ -1,17 +1,22 @@
 /**
  * Vertrag der Konten in den Einstellungen (mehrere-konten/02, 06, ADR 0037): auflisten, eintragen, umbenennen,
- * entfernen und ihren Zustand lesen.
+ * entfernen, ihren Zustand lesen und im Terminal an- und abmelden (mehrere-konten/07).
  * Ohne `clients`: Nur ein Fenster ruft ihn, nie eine Erweiterung, die CLI oder ein Agent. Eine E-Mail-Adresse und die
  * gehashte Kontokennung stehen in keinem Eintrag.
  */
 import * as v from 'valibot'
-import { ACCOUNT_REASONS, accountSchema, accountView } from '../accounts/account'
+import { ACCOUNT_REASONS, accountSchema, accountState, accountView } from '../accounts/account'
+import { LOGIN_ACTIONS, LOGIN_METHODS, LOGIN_REASONS } from '../accounts/login'
 import { instanceId } from '../sessions/provider-target'
-import { event, none, nothing, request } from './define'
+import { event, message, none, nothing, request } from './define'
+import { terminalConnection } from './terminal'
+import { size } from './values'
 
 // Die Eingaben haben hier nur Grenzen; Form und Grund prüft das Register.
 const typedName = v.pipe(v.string(), v.maxLength(200))
 const reason = v.picklist(ACCOUNT_REASONS)
+const loginReason = v.picklist(LOGIN_REASONS)
+const method = v.picklist(LOGIN_METHODS)
 const saved = v.union([v.object({ account: accountView }), v.object({ reason })])
 
 export const accounts = {
@@ -41,6 +46,34 @@ export const accounts = {
    * Der eine Weg zum Zustand für Einstellungen, Anmeldung und Startdialog (mehrere-konten/06 bis 08).
    */
   check: request('accounts.check', { in: v.object({ id: v.exactOptional(instanceId) }), out: nothing }),
+  /** Was die installierte CLI des Kontos laut `--help` zum An- und Abmelden anbietet; ohne `methods` keine Anmeldung. */
+  loginOptions: request('accounts.login-options', {
+    in: v.object({ id: instanceId }),
+    out: v.union([v.object({ methods: v.array(method), signOut: v.boolean() }), v.object({ reason: loginReason })]),
+    reads: true
+  }),
+  /**
+   * Meldet das Konto in einem Terminal dieses Fensters an oder ab, mit dem Befehl seiner CLI. Der Kern meldet das
+   * Terminal mit `terminal.opened` für `connection`; Ausgabe und Eingabe gehen über `terminal.*`. Die Antwort kommt erst
+   * mit seinem Ende: `done`, ob der Befehl ohne Fehler endete, und der danach neu gelesene Kontozustand. Mit `reason`
+   * startete nichts; `running`: wie viele Sessions das Abmelden aufhalten. Einstellungen und Startdialog warten so auf
+   * dieselbe Weise (mehrere-konten/08, 11).
+   */
+  login: request('accounts.login', {
+    in: v.object({
+      id: instanceId,
+      action: v.picklist(LOGIN_ACTIONS),
+      method: v.exactOptional(method),
+      size,
+      connection: terminalConnection
+    }),
+    out: v.union([
+      v.object({ done: v.boolean(), state: v.exactOptional(accountState) }),
+      v.object({ reason: loginReason, running: v.exactOptional(v.number()) })
+    ])
+  }),
+  /** Das Fenster zeigt das Terminal dieser Verbindung nicht mehr, auch bevor es offen ist: Der Befehl darin endet. */
+  closeLogin: message('accounts.close-login', { in: v.object({ connection: terminalConnection }), reads: true }),
   /** Der Ordnerdialog des Systems für „Wählen …“; der Pfad für die Anzeige, im Heimatordner mit `~`. */
   chooseFolder: request('accounts.choose-folder', {
     in: none,

@@ -4,6 +4,7 @@ import { createQuotaService } from './quota'
 export { createProviderPreferences, type ProviderPreferencesPort, type CodexProgram } from './preferences'
 export { createAccounts, type AccountRegister } from './accounts'
 export { createAccountStates } from './account-states'
+export { createAccountLogins, type AccountLogins, type LoginTerminal } from './account-login'
 export { createProviderPolicy, type ProviderPolicy } from './policy'
 import { nativeCapabilities, permittedNativeProfiles } from '../../shared/sessions/native-provider'
 import {

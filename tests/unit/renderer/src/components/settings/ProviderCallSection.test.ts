@@ -53,6 +53,7 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
       'Antwort an Hintergrund-Session',
       'Terminal',
       'Befehle der Sessions',
+      'An- und Abmelden',
       'Proben',
       'Kontingent',
       'Commit-Vorschlag'

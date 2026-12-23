@@ -10,6 +10,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { ProviderPolicy, ProviderPreferencesPort, ProviderRegistry } from '../../providers'
 import type { AppRouter } from '../sender'
 import { routeAccounts, type Accounts } from './accounts'
+import type { LoginRouteParts } from './login-terminals'
 import { routeOllama } from './ollama'
 import { routeProviders } from './providers'
 
@@ -19,6 +20,9 @@ interface ProviderRouteParts {
   preferences: ProviderPreferencesPort
   ollama?: OllamaProbe | undefined
   accounts: Accounts
+  pty: LoginRouteParts['pty']
+  log: LoginRouteParts['log']
+  terminals: LoginRouteParts['terminals']
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
 }
 
@@ -32,6 +36,6 @@ export function routeProviderSection(
   return [
     routeProviders(router, parts.providers, windows, scopeOf, parts.policy, parts.preferences, settingsChanged),
     routeOllama(router, parts.ollama),
-    routeAccounts(router, parts.accounts, windows, parts.system.dialog)
+    routeAccounts(router, parts.accounts, windows, parts.system.dialog, { ...parts, scopeOf })
   ]
 }

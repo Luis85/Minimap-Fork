@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { fakeClaudeLogin } from './claude-login'
 import { startMcpAgent, stopMcpAgent } from './mcp-agent'
 import { absolutePath } from '../../src/shared/brands'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
@@ -16,6 +17,8 @@ if (!root || !isAbsolute(root)) throw new Error('Minimap-E2E benötigt ein tempo
 export const fixtureRoot = root
 export const terminalFixture = resolve(import.meta.dirname, '../../tests/e2e/fixtures/terminal-fixture.cjs')
 const isWindows = process.platform === 'win32'
+/** An- und Abmelden je Ordner (mehrere-konten/07). */
+const claudeLogin = fakeClaudeLogin(join(fixtureRoot, 'claude'))
 /** Mit diesem ersten Auftrag gelingt `claude --bg` (tests/e2e/jobs/03-mit-einer-session-arbeiten). */
 const SLOW_START_PROMPT = 'langsamer Start'
 const SLOW_START_SESSION = '00000000-0000-4000-8000-000000000009'
@@ -322,14 +325,13 @@ export const platform: HostPlatform = {
     if (args[0] === 'stop') return stopFakeBackground(args[1])
     // Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat hier keine (mehrere-konten/06).
     if (args[0] === 'agents' && options?.env?.['CLAUDE_CONFIG_DIR']) return { stdout: '[]', stderr: '', exitCode: 0 }
-    return queryFakeClaude(args)
+    return claudeLogin.help(args) ?? queryFakeClaude(args)
   },
-  async printClaude(args, { stdin, signal }, stdout) {
+  async printClaude(args, { stdin, signal, env }, stdout) {
     const background = await fakeAutopilotPrint(fixtureRoot, args, stdout)
     if (background) return background
     if (args.includes('auth')) {
-      stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))
-      return { exitCode: 0, stderr: '' }
+      return claudeLogin.print(env, stdout)
     }
     return printTurn(args, stdin, signal, stdout)
   },
@@ -337,6 +339,8 @@ export const platform: HostPlatform = {
     const [command, attachId] = call
     const node = process.env['MINIMAP_E2E_NODE']
     if (!node) throw new Error('Die Node.js-Laufzeit für das Testterminal fehlt.')
+    const login = claudeLogin.terminal(call, node)
+    if (login) return login
     // Start im Terminal: fragt wie Claude Code nach dem Vertrauen in den Ordner; der Aufruf geht mit, damit ein Test
     // ihn lesen kann (`start-args.json` neben agents.json, cli-aufrufe/31).
     if (command === '--bg') {

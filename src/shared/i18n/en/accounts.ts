@@ -17,6 +17,24 @@ export const accounts: typeof de = {
   running: (name, count) =>
     count === 1 ? `A session of “${name}” is running.` : `${count} sessions of “${name}” are running.`,
   close: 'Close',
+  signIn: 'Sign in …',
+  signInOf: (name) => `Sign in “${name}” …`,
+  signOut: 'Sign out …',
+  signOutOf: (name) => `Sign out “${name}” …`,
+  inTerminal: { 'sign-in': 'signing in in terminal', 'sign-out': 'signing out in terminal' },
+  methodQuestion: 'Sign in with?',
+  methods: { subscription: 'Subscription', console: 'Console (API)' },
+  loginFailed: { 'sign-in': 'Sign-in not completed', 'sign-out': 'Sign-out not completed' },
+  loginReasons: {
+    'unknown-account': 'Account no longer registered',
+    'not-offered': 'Command missing in the installed CLI',
+    unreadable: 'CLI help not readable',
+    'sessions-running': 'Sessions running',
+    'sessions-unknown': 'Cannot tell whether sessions are running',
+    busy: 'Already open in a terminal',
+    cancelled: 'Cancelled',
+    failed: 'Command not started'
+  },
   defaultAccount: 'Default account',
   states: {
     'signed-in': 'signed in',

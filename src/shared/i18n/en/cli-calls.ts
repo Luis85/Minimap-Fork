@@ -55,6 +55,7 @@ export const cliCalls: CliCallMessages = {
     json: 'As JSON',
     all: 'Stopped ones too',
     auth: 'Sign-in',
+    console: 'Via the Console',
     help: 'Help',
     version: 'Version',
     stop: 'Stop',
@@ -124,6 +125,7 @@ export const cliCalls: CliCallMessages = {
         'background-answer': 'Answer to background session',
         terminal: 'Terminal',
         sessions: 'Session commands',
+        'sign-in': 'Sign in and out',
         probe: 'Probes',
         quota: 'Quota',
         'commit-suggestion': 'Commit suggestion'

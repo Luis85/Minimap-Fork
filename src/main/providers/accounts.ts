@@ -248,6 +248,13 @@ export function createAccounts({
     list,
     /** Ein Ordner, wie das Fenster ihn zeigt. */
     shown,
+    /** Das Konto und jedes weitere mit demselben Ordner: Eine Abmeldung dort träfe sie alle (mehrere-konten/07). */
+    sharing(id: string): string[] {
+      const accounts = current()
+      const folder = accounts.find((account) => account.id === id)?.folder
+      if (folder === undefined) return []
+      return accounts.filter((account) => sameFolder(account.folder, folder, platform)).map((account) => account.id)
+    },
     /** Die weiteren Konten für ihre Instanzen; fragt anders als `list` nicht nach Startzielen. */
     further: (): AccountPlace[] =>
       current()

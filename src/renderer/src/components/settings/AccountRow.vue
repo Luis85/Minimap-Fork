@@ -2,24 +2,30 @@
 /**
  * Eine Zeile der Kontenliste (mehrere-konten/06, Q7, Q13; Entwurf aus mehrere-konten/05): Name, Ordner und
  * Kontingentfenster, Kontozustand als Wort und die Aktionen. Umbenennen geschieht in der Zeile, Entfernen fragt darunter
- * nach (`AccountRemove.vue`). Das erste Konto lässt sich nur umbenennen. „Anmelden …“ und „Abmelden“ kommen als erste
- * Aktionen dazu (mehrere-konten/07).
+ * nach (`AccountRemove.vue`). Das erste Konto lässt sich nicht entfernen. „Anmelden …“ und „Abmelden …“ öffnen darunter
+ * ein Terminal (mehrere-konten/07, `AccountLogin.vue`); kennt die CLI den Befehl nicht, ist der Knopf gesperrt, und der
+ * Grund steht in der Zeile (D11).
  */
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
+import type { LoginAction } from '../../../../shared/accounts/login'
 import { nameTaken } from '../../../../shared/accounts/register'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { stateWord } from '../../settings/accounts'
+import { loginActionOf, loginBlocked, stateWord } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
+import AccountActions from './AccountActions.vue'
+import AccountLogin from './AccountLogin.vue'
 import AccountRemove from './AccountRemove.vue'
+
+export type AccountForm = 'rename' | 'remove' | 'login'
 
 const props = defineProps<{
   account: AccountView
   accounts: readonly AccountView[]
   quota: string
-  form: 'rename' | 'remove' | undefined
+  form: AccountForm | undefined
 }>()
-const emit = defineEmits<{ open: [form: 'rename' | 'remove']; close: []; removed: [] }>()
+const emit = defineEmits<{ open: [form: AccountForm]; close: []; removed: [] }>()
 const t = useMessages()
 const words = computed(() => t.value.accounts)
 const store = useAccountsStore()
@@ -28,10 +34,23 @@ const name = ref('')
 const busy = ref(false)
 const problem = ref<string>()
 const field = useTemplateRef<HTMLInputElement>('field')
-const renameButton = useTemplateRef<HTMLButtonElement>('rename-button')
-const removeButton = useTemplateRef<HTMLButtonElement>('remove-button')
+const actions = useTemplateRef<InstanceType<typeof AccountActions>>('actions')
+const noteId = useId()
 
-const state = computed(() => stateWord(words.value, props.account.state, currentLocale()))
+const action = computed(() => loginActionOf(props.account.state))
+/** Was gerade im Terminal läuft; der Zustand der Zeile kann sich währenddessen ändern. */
+const running = ref<LoginAction>()
+const options = ref<Awaited<ReturnType<typeof store.loginOptions>>>()
+const blocked = computed(() => loginBlocked(words.value, action.value, options.value))
+/** Gesperrt auch, bis die Hilfe der CLI gelesen ist; einen Grund gibt es dann noch nicht. */
+const locked = computed(() => !options.value || !!blocked.value)
+const blockedNote = computed(() => (blocked.value ? noteId : undefined))
+const methods = computed(() => (options.value && 'methods' in options.value ? options.value.methods : []))
+const state = computed(() =>
+  props.form === 'login' && running.value
+    ? words.value.inTerminal[running.value]
+    : stateWord(words.value, props.account.state, currentLocale())
+)
 const detail = computed(() => [props.account.folder, props.quota].filter(Boolean).join(' · '))
 const taken = computed(() =>
   nameTaken(props.accounts, { provider: props.account.provider, name: name.value.trim() }, props.account.id)
@@ -52,9 +71,15 @@ watch(
     if (form === 'remove') return
     // Nur ein Formular, das den Fokus mitnahm, gibt ihn seinem Knopf zurück.
     if (document.activeElement && document.activeElement !== document.body) return
-    ;(before === 'rename' ? renameButton : removeButton).value?.focus()
+    if (before) actions.value?.focus(before)
   }
 )
+onMounted(async () => (options.value = await store.loginOptions(props.account.id)))
+
+function open(form: AccountForm): void {
+  if (form === 'login') running.value = action.value
+  emit('open', form)
+}
 
 async function rename(): Promise<void> {
   const wanted = name.value.trim()
@@ -89,6 +114,7 @@ async function rename(): Promise<void> {
           nameProblem
         }}</small>
         <small v-else class="account-detail">{{ detail }}</small>
+        <small v-if="blocked && !form" :id="noteId">{{ blocked }}</small>
       </span>
       <span class="account-state">{{ state }}</span>
       <span class="account-actions">
@@ -98,29 +124,24 @@ async function rename(): Promise<void> {
             {{ words.save }}
           </button>
         </template>
-        <template v-else>
-          <button
-            ref="rename-button"
-            class="button quiet"
-            type="button"
-            :aria-label="words.renameOf(account.name)"
-            @click="emit('open', 'rename')"
-          >
-            {{ words.rename }}
-          </button>
-          <button
-            v-if="!account.first"
-            ref="remove-button"
-            class="button quiet"
-            type="button"
-            :aria-label="words.removeOf(account.name)"
-            @click="emit('open', 'remove')"
-          >
-            {{ words.remove }}
-          </button>
-        </template>
+        <AccountActions
+          v-else-if="form !== 'login'"
+          ref="actions"
+          :account="account"
+          :login="action"
+          :blocked="locked"
+          :note-id="blockedNote"
+          @open="open"
+        />
       </span>
     </div>
+    <AccountLogin
+      v-if="form === 'login' && running"
+      :account="account"
+      :action="running"
+      :methods="methods"
+      @close="emit('close')"
+    />
     <AccountRemove v-if="form === 'remove'" :account="account" @close="emit('close')" @removed="emit('removed')" />
   </li>
 </template>

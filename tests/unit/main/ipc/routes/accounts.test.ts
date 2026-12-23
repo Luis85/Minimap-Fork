@@ -26,12 +26,12 @@ it('listet, trägt ein, benennt um und entfernt; jede Änderung geht als ganze L
     log: { info: vi.fn(), warn: vi.fn() }
   })
   const check = vi.fn(async () => {})
-  const accounts = { ...register, onChanged: changes.on, check }
+  const accounts = { ...register, onChanged: changes.on, check, loginOptions: vi.fn(), login: vi.fn() }
   const chooseFolder = vi.fn(async (): Promise<string | null> => '/heim/.claude-x')
   const page = fakePage(1)
   const other = fakePage(2)
   const harness = routeHarness((router) =>
-    routeAccounts(router, accounts, { pages: () => [page, other] }, { chooseFolder })
+    routeAccounts(router, accounts, { pages: () => [page, other] }, { chooseFolder }, {} as never)
   )
   accounts.setAccountId('claude', hash)
   await harness.call(contract.check, { id: accounts.list()[0]!.id }, page)
