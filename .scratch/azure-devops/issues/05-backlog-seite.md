@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Backlog-Seite mit Hierarchie und Status
 
 **What to build:** Die Seite aus Ticket 02 zeigt die abgerufenen Work Items als Hierarchie mit Typ und Status und startet den Abruf.
@@ -26,3 +30,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7, 
   - Prüfung: standard · Fixture mit und ohne Feld · manual
 
 ## Comments
+
+2026-12-23 · Gebaut in `865bcbf19` bis `d76185f09`, Prüfung am Ende des Laufs. Lokal grün: Typen, `quality:change`, Probe „Entfernen“, Journey. Voller `check:fast` rot durch 4 fachfremde Tests, einzeln grün. Am echten Dienst ungeprüft: Feldliste des Projekts über `invoke`, `rev` bei erledigten Work Items.

@@ -1,5 +1,6 @@
 ---
 stage: build
+stage: build
 ---
 
 # 04: Backlog erneut abrufen, ohne eigene Änderungen zu verlieren
@@ -40,3 +41,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
 ## Comments
 
 2026-12-23 · Gebaut in `8e2a2a921` bis `65a73d0b9`, Prüfung am Ende des Laufs. Lokal: Typen, `quality:change`, Probe „Entfernen“ und die erweiterte Journey (Job 07, mit az-Ersatz) grün. `check:fast` rot durch einen fremden Hook-Timeout (`plugin-area.test.ts`), allein grün. 18 Schutzstellen einzeln ausgebaut, um die Tests zu prüfen. Am echten Dienst ungeprüft: die Antwort mit `errorPolicy: omit`.
+
+2026-12-23 · Entscheidung 23 gebaut in `db6cdd219`.
