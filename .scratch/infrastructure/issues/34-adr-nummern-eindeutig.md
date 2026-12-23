@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 34: ADR-Nummern eindeutig halten
@@ -14,11 +14,17 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 ## Abnahmekriterien
 
-- [ ] Eine neue doppelte Nummer unter `docs/adr/` macht die Prüfung rot; die heute doppelten (0018, 0020 bis 0030) stehen als Ausnahmen
+- [x] Eine neue doppelte Nummer unter `docs/adr/` macht die Prüfung rot; die heute doppelten (0018, 0020 bis 0030) stehen als Ausnahmen
   - Prüfung: standard · Test mit neuer und mit bekannter Dopplung · manual
-- [ ] `docs/agents/domain.md` sagt, wann die Nummer vergeben wird, etwa kurz vor dem Merge
+- [x] `docs/agents/domain.md` sagt, wann die Nummer vergeben wird, etwa kurz vor dem Merge
   - Prüfung: review · Regel gelesen · manual
-- [ ] Verweise auf eine umbenannte ADR werden mitgezogen oder gemeldet
+- [x] Verweise auf eine umbenannte ADR werden mitgezogen oder gemeldet
   - Prüfung: standard · Umbenennung mit Verweis in Code und Ticket · manual
 
 ## Comments
+
+- Umsetzung: `tests/lint/adr-nummern.ts` (reine Funktionen) und `tests/lint/adr-nummern.test.ts` (Muster mit neuer und bekannter Dopplung, dritter Datei, fehlender Ausnahme, toter Verweis in allen Pfadformen, unbekannte Nummer; dazu das Repository). Die 33 Dateien der heutigen Dopplungen (0018, 0020 bis 0030) stehen einzeln als Ausnahmen. Regel in `docs/agents/domain.md` (Abschnitt „ADR numbers“).
+- Von Hand: eine echte zweite Datei mit Nummer 0049 und ein Verweis auf eine nicht vorhandene ADR-Datei in einem Ticket machten den Test rot (beide Meldungen mit Datei und Zeile); beides wieder entfernt, Test grün.
+- Tote Verweise gefunden: einer echt (Ticket dateien/19 nannte 0009 statt 0018, korrigiert), fünf Beispieldaten in Tests und ein Beispielpfad im Skill `continuous-product-intelligence` stehen als Ausnahmen mit Grund. Erwähnungen „ADR NNNN“ ohne Datei: keine unbekannte Nummer.
+- Lokal: lint-Test (11 grün), oxlint, eslint, `format:check` sauber; Typecheck siehe Commit.
+
