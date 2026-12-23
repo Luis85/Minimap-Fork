@@ -1,7 +1,6 @@
-/** Was ein Agent vor einem Vorschlag liest (workflows/78): Ereignisse, Autopiloten, Vorlagen, Workflows, Vorschläge. */
+/** Was ein Agent vor einem Vorschlag liest (workflows/78): Autopiloten, Vorlagen, Workflows, Vorschläge. */
 import { holderKey, type AccessHolder } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
-import { coreEvents } from '../../../shared/contract/events'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import { startFields } from '../../../shared/workflows/autopilots/form'
 import { usableWorkflows } from '../../../shared/workflows/autopilots/library'
@@ -9,9 +8,8 @@ import { listAutopilots } from '../../../shared/workflows/autopilots/list'
 import { factsOf, type Fact } from '../../../shared/workflows/facts'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { confidential } from '../../../shared/workflows/settings'
-import { filterFields } from '../../../shared/workflows/trigger-events'
 import { triggerOf } from '../../../shared/workflows/triggers'
-import type { AutopilotOverview, EventList } from '../../ports/autopilot-proposals'
+import type { AutopilotOverview } from '../../ports/autopilot-proposals'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { createWorkflowLibrary } from '../library'
 import { createWorkflowRuns } from '../runs'
@@ -19,22 +17,6 @@ import { createActivations } from '../triggers/storage'
 import type { StoredProposal } from './storage'
 
 type Library = ReturnType<typeof createWorkflowLibrary>
-
-/** Die Ereignisse, deren Erweiterung läuft, mit den Feldern, nach denen der Dialog filtern lässt. */
-export function eventList(accepts: (event: string) => boolean): EventList {
-  const events = coreEvents
-    .filter(({ name }) => accepts(name))
-    .map(({ name, summary }) => ({
-      event: name,
-      summary,
-      fields: filterFields(name).map((field) => ({
-        name: field.name,
-        ...(field.words && { values: [...field.words] }),
-        ...(field.project && { valuesFrom: field.project })
-      }))
-    }))
-  return { events }
-}
 
 /** „label (label: done, fresh: true)“ */
 function factLine({ kind, ...rest }: Fact): string {

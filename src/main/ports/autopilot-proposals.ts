@@ -16,7 +16,7 @@ import type { AutopilotProposal } from '../../shared/workflows/autopilots/propos
 
 export type ProposalReason = (typeof AUTOPILOT_REASONS)[number]
 export type ProposalInput = v.InferOutput<typeof autopilotPropose.input>
-export type EventList = v.InferOutput<typeof autopilotEvents.output>
+type EventList = v.InferOutput<typeof autopilotEvents.output>
 export type AutopilotOverview = v.InferOutput<typeof autopilotList.output>
 
 /** Wer vorschlägt, wie das Tor ihn erkannt hat: sein Halter und der Name, unter dem Minimap ihn zeigt. */

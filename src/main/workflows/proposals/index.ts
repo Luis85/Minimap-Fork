@@ -11,6 +11,7 @@ import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-temp
 import { PROPOSAL_SIZE } from '../../../shared/workflows/autopilots/limits'
 import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { eventList } from '../../../shared/workflows/event-list'
 import type { AutopilotProposals, ProposalInput, ProposalReason, Proposer } from '../../ports/autopilot-proposals'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
@@ -20,7 +21,7 @@ import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive } from '../runs/storage'
 import { createActivations } from '../triggers/storage'
 import { checkProposal } from './check'
-import { autopilotOverview, eventList } from './overview'
+import { autopilotOverview } from './overview'
 import { createProposalStorage, type StoredProposal } from './storage'
 
 interface Parts {
