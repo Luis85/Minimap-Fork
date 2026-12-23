@@ -1,6 +1,6 @@
 # Mehrere Konten: Entwurf
 
-Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D14).
+Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D17).
 
 ## Ausgangslage im Code
 
@@ -61,7 +61,7 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **Q11 · Zugang aus der Umgebung:** (geändert am 23. Dezember 2026, D14) Minimap ist es gleich, ob ein Konto ein Abo, einen API-Schlüssel, Bedrock oder Vertex nutzt. Die Zugangsart sperrt keinen Start. Variablen entfernt Minimap nicht.
 
-**Q12 · Codex jetzt:** Für Codex wird nichts Neues gebaut. Codex erscheint in der Kontenliste mit seinen beiden heutigen Zugängen, der CLI-Anmeldung in `~/.codex` und der Chat-Anmeldung von Minimap, je mit Kontozustand und Kontingent. Mehrere Codex-Konten je `CODEX_HOME` sind ein eigenes Ticket.
+**Q12 · Codex jetzt:** (geändert am 23. Dezember 2026, D16, D17) Codex hat ein Konto, die Anmeldung der CLI in `~/.codex`. Chat, Terminal und Kontingent nutzen sie. Mehrere Codex-Konten je `CODEX_HOME` sind ein eigenes Ticket (12).
 
 **Q13 · Entfernen:** Solange eine Session des Kontos läuft, lehnt Minimap das Entfernen ab. Danach verschwinden die Sessions des Kontos aus dem Raster. Der Ordner bleibt bestehen, und wer das Konto wieder hinzufügt, sieht sie erneut. Das erste Konto lässt sich nur umbenennen.
 
@@ -113,7 +113,7 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D7 · Abfrage des Kontingents bleibt:** siehe Q16. In der Statusleiste steht bei mehr als einem Konto jedes mit seinem Namen und eigenen Fenstern, ohne Summe und ohne Vergleich. Der Autopilot nutzt für das Warten weiterhin nur das gespeicherte `resetsAt` (Q14).
 
-**D8 · Codex-CLI-Konto:** Minimap fragt den App-Server der Codex-CLI (`account/read`) nach dem angemeldeten Konto, hält nur eine gehashte Kennung und vergleicht sie mit der des Chats. `auth.json` liest es nicht. Lässt sich die Kennung nicht bestimmen, zeigt Minimap keinen Vergleich.
+**D8 · Codex-CLI-Konto:** entfällt durch D17, es gibt nur noch eine Codex-Anmeldung.
 
 **D9 · Abmelden bei laufenden Sessions:** Minimap lehnt es mit Grund ab, wie das Entfernen (Q13).
 
@@ -136,6 +136,15 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 - Konten mit API-Zugang haben keine Kontingentfenster des Abos. Minimap zeigt dort keine und meldet keinen Fehler.
 - Die gefilterte Umgebung des Chats bleibt: Ein Schlüssel aus der Shell gelangt nicht hinein, es zählt die Anmeldung im Ordner des Kontos.
 
+**D15 · Maßgeblicher Anwendungsfall** (Vorgabe des Nutzers, 23. Dezember 2026): Vier Konten, davon drei Claude und ein Codex. Der Nutzer hinterlegt sie einmal in der App und arbeitet in allen Projekten mit allen, ohne sich um- oder abzumelden. Neue Sessions startet er als Chat oder im Terminal, mit dem Anbieter und dem Konto seiner Wahl, auch mehrere Konten zugleich im selben Ordner. Anmelden muss er sich nur bei Bedarf. Daraus folgt:
+
+- Ein abgemeldetes Konto ist im Startdialog wählbar. Dort steht dann „Anmelden …“, und nach der Anmeldung geht der Start weiter, ohne dass Eingaben verloren gehen (ändert C3 für diesen Zustand).
+- Was der Nutzer selbst in einem gewöhnlichen Terminal startet, ist Minimap egal: Es setzt dort keine Variable, prüft nichts und weist auf nichts hin. Solche Sessions erscheinen nur, soweit sie in einem eingetragenen Ordner liegen (Q8).
+
+**D16 · Codex im Terminal auf allen Systemen** (Entscheidung des Nutzers, 23. Dezember 2026): Codex startet als Terminal-Session auch unter Linux und macOS, überall ohne Experiment-Schalter (Ticket 15).
+
+**D17 · Eine Codex-Anmeldung** (Entscheidung des Nutzers, 23. Dezember 2026): Der Codex-Chat nutzt die Anmeldung der CLI in `~/.codex`. Minimap legt keine Codex-Tokens mehr ab und räumt die bisher abgelegten weg (Ticket 11). Wer nur im Chat angemeldet war, meldet sich einmal neu an. Einstellungen und Werkzeuge aus `~/.codex` wirken nicht stiller als heute auf den Chat.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:
@@ -156,7 +165,7 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 
 ## Beim Anbieter offen
 
-Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 klärt Ticket 12, Frage 4 ist mit R1 entschieden.
+Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D17 entschieden, Frage 4 ist mit R1 entschieden.
 
 1. Darf eine Person mehrere private Claude-Abos halten, nur um mehr Kontingent zu haben? Das muss der Nutzer mit Anthropic klären, Minimap bleibt neutral.
 2. Fallen die Anzeige des Abo-Kontingents je Konto und der native Claude-Chat unter die Klausel zum Agent SDK („claude.ai login or rate limits“)? Beides gibt es schon heute. Bei Bedarf fragt der Nutzer bei Anthropic nach.
@@ -174,10 +183,11 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 klärt Ticket 1
 | 05 | Clickdummy Kontenliste und Kontowahl | – |
 | 06 | Einstellungen › Konten | 02, 05 |
 | 07 | Anmelden und Abmelden im Terminal | 04, 06 |
-| 08 | Kontowahl im Startdialog und Standardkonto je Ordner | 04, 05, 06, 09 |
+| 08 | Kontowahl im Startdialog und Standardkonto je Ordner | 04, 05, 06, 07, 09 |
 | 09 | Kontingent je Konto | 02, 04 |
 | 10 | Limit erreicht: Session und Autopilot warten | 04, 09 |
-| 11 | Codex-Zugänge in der Kontenliste | 06, 09 |
+| 11 | Codex: eine Anmeldung für Chat, Terminal und Kontingent | 06, 09 |
 | 12 | Mehrere Codex-Konten (Grilling) | 11 |
-| 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10, 14 |
+| 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10, 11, 14, 15 |
 | 14 | Kontoname an der Session | 03 |
+| 15 | Codex-Terminal auf allen Systemen | 11 |

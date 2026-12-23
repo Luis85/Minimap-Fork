@@ -4,17 +4,19 @@
 
 **Type:** task
 
-**Blocked by:** 04, 05, 06, 09
+**Blocked by:** 04, 05, 06, 07, 09
 
 **Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q3, Q7, Q15, C3, C4 · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q3, Q7, Q15, C3, C4, D15 · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
 - [ ] Hat ein Anbieter mehr als ein Konto, zeigt der Startdialog die Kontowahl, sonst nicht. Vorbelegt ist das Standardkonto des Ordners, sonst das globale (Q3).
   - Prüfung: standard · Komponententest · studio
-- [ ] Nicht bereite Konten erscheinen mit ihrem Zustand und sind nicht wählbar.
+- [ ] Ein abgemeldetes Konto ist wählbar und zeigt „Anmelden …“. Nach der Anmeldung geht der Start mit allen Eingaben weiter (D15).
+  - Prüfung: review · Komponententest Wahl, Anmeldung, Start · studio
+- [ ] Konten in den übrigen nicht bereiten Zuständen erscheinen mit ihrem Zustand und sind nicht wählbar.
   - Prüfung: standard · Komponententest je Zustand · studio
 - [ ] Die Kontowahl steht unter der Statuszeile von Anbieter und Art, darunter die Kontingentfenster des gewählten Kontos. Ist das vorbelegte Konto nicht bereit, bleibt es gewählt und „Starten“ gesperrt (C3). Gebaut aus `AccountChoice.vue` des Clickdummys.
   - Prüfung: standard · Komponententest mit Standardkonto am Limit · studio
@@ -22,6 +24,8 @@
   - Prüfung: standard · Test des Speicherorts · manual
 - [ ] Autopilot, Inbox und Workflows starten nur im Standardkonto des Ordners. Ist es nicht bereit, wartet der Lauf mit „braucht dich“ und dem Kontozustand als Grund und weicht nie auf ein anderes Konto aus.
   - Prüfung: critical · Test mit zwei Konten, eines abgemeldet · manual
+- [ ] Chat und Terminal starten im gewählten Konto, auch mehrere Konten gleichzeitig im selben Ordner (D15).
+  - Prüfung: review · E2E-Journey mit drei Testkonten, Chat und Terminal · studio
 - [ ] Tickets und Vorlagen speichern kein Konto.
   - Prüfung: standard · Review der Formate · manual
 

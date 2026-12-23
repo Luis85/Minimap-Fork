@@ -1,6 +1,6 @@
-# 11: Codex-Zugänge in der Kontenliste
+# 11: Codex: eine Anmeldung für Chat, Terminal und Kontingent
 
-**What to build:** Die Kontenliste zeigt Codex mit seinen beiden heutigen Zugängen, der CLI-Anmeldung und der Chat-Anmeldung von Minimap, je mit Kontozustand und Kontingent.
+**What to build:** Der Codex-Chat nutzt die Anmeldung der Codex-CLI, Minimap legt keine Codex-Tokens mehr ab, und die Kontenliste zeigt Codex als ein Konto.
 
 **Type:** task
 
@@ -8,23 +8,23 @@
 
 **Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q12, C1, C4, D8 · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q12, C1, C4, D17 · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
-- [ ] Codex erscheint als ein Anbieter mit zwei Zugängen, beide mit Kontozustand als Wort und Kontingentfenstern (Q12).
+- [ ] Chat und Kontingent von Codex laufen mit der Anmeldung in `~/.codex` (oder `CODEX_HOME` der Umgebung). Minimap liest und speichert keine Codex-Tokens.
+  - Prüfung: critical · Test des Startwegs, Review · manual
+- [ ] Bisher abgelegte Codex-Tokens entfernt Minimap aus den App-Daten, erst wenn der neue Weg gilt.
+  - Prüfung: review · Test mit altem Stand · manual
+- [ ] Bestehende Codex-Chats bleiben lesbar. Lässt sich einer nicht fortsetzen, nennt Minimap den Grund.
+  - Prüfung: review · Test mit altem Stand · manual
+- [ ] Einstellungen, MCP-Server und Regeln aus `~/.codex` erweitern die Rechte des Chats nicht gegenüber heute.
+  - Prüfung: critical · Test der Startargumente, Review · manual
+- [ ] Codex erscheint in der Kontenliste als ein Konto mit Kontozustand als Wort und Kontingentfenstern, ohne E-Mail oder Kennung. Anmelden und Abmelden laufen im Terminal über den Befehl der CLI und stehen nur dort (C1).
   - Prüfung: standard · Komponententest · studio
-- [ ] Gehören beide Zugänge zum selben Konto, ist das zu sehen, ohne E-Mail oder Kennung zu zeigen. Die Kennung der CLI liest Minimap über `account/read` des App-Servers, nie aus `auth.json`, und hält sie nur gehasht (D8). Ist sie unbekannt, entfällt der Vergleich.
-  - Prüfung: review · Test mit gleicher, verschiedener und unbekannter Kennung · manual
-- [ ] Anmelden und Abmelden des Codex-Chats stehen nur in der Kontenliste. Unter „Verbindungen und Diagnose“ bleibt für den Chat nur die Prüfung der Verbindung (C1).
-  - Prüfung: standard · Komponententest beider Abschnitte · studio
-- [ ] Es entstehen kein neues Codex-Konto und keine neue Anmeldung.
-  - Prüfung: standard · Review · manual
 
 ## Comments
 
 2026-12-20: Übergabe an den Autopilot.
 
-2026-12-20: Kriterium zu C1 ergänzt (Sichtung des Clickdummys).
-
-2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+2026-12-23: Neu gefasst (D17): eine Anmeldung statt zweier Zugänge. Vorher sollte die Kontenliste beide nur anzeigen.

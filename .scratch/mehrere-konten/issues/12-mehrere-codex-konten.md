@@ -17,7 +17,7 @@ Die Chat-Anmeldung von Minimap legt ChatGPT-Tokens verschlüsselt in den App-Dat
 
 ## Abnahmekriterien
 
-- [ ] Entschieden ist, ob ein Codex-Konto ein eigenes `CODEX_HOME` mit CLI-Anmeldung ist und ob der Chat diese Anmeldung nutzt.
+- [ ] Entschieden ist, wie weitere Codex-Konten je `CODEX_HOME` eingetragen, angemeldet und gewählt werden. Dass der Chat die Anmeldung der CLI nutzt, steht mit D17 fest.
   - Prüfung: review · Entscheidung im Entwurf, ADR bei Bedarf · manual
 - [ ] Die Bedingungen von OpenAI zur Anmeldung durch Dritte sind mit Primärquelle festgehalten, Unklares ist als offen markiert.
   - Prüfung: critical · Bestätigung durch den Nutzer · manual

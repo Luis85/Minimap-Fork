@@ -4,7 +4,7 @@
 
 **Type:** review
 
-**Blocked by:** 03, 06, 07, 08, 10, 14
+**Blocked by:** 03, 06, 07, 08, 10, 11, 14, 15
 
 **Status:** ready-for-human
 
@@ -12,7 +12,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Drei Claude-Konten lassen sich hinzufügen, anmelden und gleichzeitig in Sessions desselben Ordners nutzen. Jede Session zeigt ihr Konto.
+- [ ] Drei Claude-Konten und ein Codex-Konto lassen sich einmal hinterlegen und danach ohne Um- oder Abmelden gleichzeitig in Sessions desselben Ordners nutzen, als Chat und im Terminal. Jede Claude-Session zeigt ihr Konto (D15).
   - Prüfung: critical · Abnahme unter Windows x64 und macOS · manual
 - [ ] Eine Session aus einem fremden Terminal mit eigenem `CLAUDE_CONFIG_DIR` erscheint mit ihrem Konto.
   - Prüfung: critical · Abnahme · manual

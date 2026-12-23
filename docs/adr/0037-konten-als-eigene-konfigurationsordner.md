@@ -25,5 +25,5 @@ Entschieden im Grilling vom 20. Dezember 2026 (Q2, Q4, Q5, Q6, Q9, Q11, Q19) fü
 **Folgen.**
 
 - Die Sessionliste, der Verbrauch und die Jobs werden je registriertem Ordner gelesen (mehrere-konten/01, 03).
-- Die heutige Chat-Anmeldung von Codex, bei der Minimap Tokens verschlüsselt ablegt, steht im Widerspruch zu dieser Entscheidung. Ob sie bleibt, klärt mehrere-konten/12.
+- Der Codex-Chat nutzt die Anmeldung der CLI in `~/.codex`; die bisherige eigene Anmeldung mit verschlüsselt abgelegten Tokens entfällt (D17, mehrere-konten/11).
 - Neue Anbieter mit Konten folgen demselben Muster: ein Wurzelordner je Konto, die Anmeldung über die eigene CLI, kein Wechsel durch Minimap.
