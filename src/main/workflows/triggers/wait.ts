@@ -108,7 +108,7 @@ function waitKey(pending: Pending) {
   return JSON.stringify([pending.runId, pending.invocationId, pending.revision, pending.questionId])
 }
 
-function questionOf(run: WorkflowRun, item: Pending) {
+export function questionOf(run: WorkflowRun, item: Pending) {
   if (item.status !== 'waiting' || !item.questionId || !automaticQuestion(item.questionId)) return
   const node = run.definition.nodes.find((n) => n.id === item.nodeId)
   const wait = v.safeParse(observedWaitSchema, node?.settings?.['wait'])

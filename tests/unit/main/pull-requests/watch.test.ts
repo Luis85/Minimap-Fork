@@ -1,0 +1,184 @@
+/** Das regelmäßige Lesen (workflows/71, ADR 0050): Takt, Ruhe ohne Zuhörer, Fehler ohne Verlust, „Jetzt lesen“. */
+import { describe, expect, it, vi } from 'vitest'
+import { jsonPullRequestWatch } from '@src/main/adapters/app-data/pull-request-watch'
+import type { KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
+import { createPullRequestWatch, PULLS_INTERVAL, PULLS_LONGEST } from '@src/main/pull-requests/watch'
+import type { PullChange } from '@src/main/pull-requests/watch-compare'
+import { absolutePath } from '@src/shared/brands'
+import { PR_WATCH_REASONS } from '@src/shared/pull-request-watch'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { labels, pull, pullsRead, repository } from '@tests/fakes/watched-pulls'
+
+const root = absolutePath('/projects/demo')
+
+function setUp(memory = memoryAppData()) {
+  const timers: { ms: number; run: () => void }[] = []
+  const world: { reply: PullsReply; needed: boolean | undefined; time: number } = {
+    reply: pullsRead([pull(1)]),
+    needed: true,
+    time: 100
+  }
+  const read = vi.fn(async (_root: string, _known?: KnownPulls) => world.reply)
+  const changes: PullChange[] = []
+  const store = jsonPullRequestWatch(memory.appData)
+  const watch = createPullRequestWatch({
+    read,
+    store,
+    needed: () => world.needed,
+    publish: (_root, change) => void changes.push(change),
+    later(ms, run) {
+      const timer = { ms, run }
+      timers.push(timer)
+      return () => {
+        const index = timers.indexOf(timer)
+        if (index >= 0) timers.splice(index, 1)
+      }
+    },
+    now: () => world.time
+  })
+  const settled = () => new Promise<void>((done) => setImmediate(done))
+  /** Der Takt läuft ab. */
+  async function tick() {
+    const [timer] = timers.splice(0)
+    if (!timer) throw new Error('kein Takt')
+    timer.run()
+    await settled()
+  }
+  return { memory, world, read, changes, store, watch, timers, tick, settled, kinds: () => changes.map((c) => c.kind) }
+}
+
+describe('Regelmäßiges Lesen der Pull Requests', () => {
+  it('fragt GitHub nicht, solange nichts auf Pull Requests hört, auch nicht über „Jetzt lesen“', async () => {
+    const { watch, world, read, timers, settled } = setUp()
+    world.needed = false
+    watch.open(root)
+    await settled()
+    expect(await watch.readNow(root)).toEqual({ on: false, at: null })
+    expect(read).not.toHaveBeenCalled()
+    expect(timers).toEqual([])
+  })
+
+  it('liest nach dem Einschalten und im Takt, und meldet jede Änderung genau einmal', async () => {
+    const { watch, world, read, timers, tick, settled, kinds } = setUp()
+    world.needed = false
+    watch.open(root)
+    world.needed = true
+    watch.wake(root)
+    watch.wake(root)
+    await settled()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(kinds()).toEqual([])
+    expect(timers.map(({ ms }) => ms)).toEqual([PULLS_INTERVAL])
+    world.reply = pullsRead([pull(1, { labels: labels('ready-for-dev') })])
+    await tick()
+    await tick()
+    expect(kinds()).toEqual(['label-added'])
+    expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1] })
+  })
+
+  it('meldet nach einem Neustart, was geschah, während die App zu war', async () => {
+    const first = setUp()
+    const opened = first.watch.open(root)
+    await first.settled()
+    opened.dispose()
+    expect(first.timers).toEqual([])
+    const second = setUp(first.memory)
+    second.world.reply = pullsRead([pull(1, { draft: false }), pull(2)])
+    second.watch.open(root)
+    await second.settled()
+    expect(second.kinds()).toEqual(['ready-for-review', 'opened'])
+  })
+
+  it.each(PR_WATCH_REASONS)('nennt den Grund %s, wartet länger und verliert nichts', async (reason) => {
+    const { watch, world, timers, tick, settled, kinds } = setUp()
+    watch.open(root)
+    await settled()
+    world.reply = { reason }
+    await tick()
+    expect(watch.state(root)).toEqual({ on: true, at: 100, reason })
+    const pauses = [timers[0]?.ms]
+    for (let count = 0; count < 4; count++) {
+      await tick()
+      pauses.push(timers[0]?.ms)
+    }
+    expect(pauses).toEqual([PULLS_INTERVAL, 2 * PULLS_INTERVAL, 4 * PULLS_INTERVAL, PULLS_LONGEST, PULLS_LONGEST])
+    world.reply = pullsRead([pull(1, { open: false, merged: true })])
+    world.time = 200
+    expect(await watch.readNow(root)).toEqual({ on: true, at: 200 })
+    expect(kinds()).toEqual(['merged'])
+    expect(timers.map(({ ms }) => ms)).toEqual([PULLS_INTERVAL])
+  })
+
+  it('liest je Umgebung eines nach dem anderen; mehrere Anfragen dazwischen werden eines', async () => {
+    const { watch, world, read, kinds } = setUp()
+    const waiting: ((reply: PullsReply) => void)[] = []
+    read.mockImplementation(() => new Promise((done) => waiting.push(done)))
+    watch.open(root)
+    const both = [watch.readNow(root), watch.readNow(root)]
+    expect(read).toHaveBeenCalledTimes(1)
+    waiting[0]?.(world.reply)
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+    waiting[1]?.(pullsRead([pull(1, { draft: false })]))
+    await Promise.all(both)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(kinds()).toEqual(['ready-for-review'])
+  })
+
+  it('verwirft ein Lesen, dessen Zuhörer inzwischen fehlt, und beginnt später mit einem neuen Stand', async () => {
+    const { watch, world, read, timers, settled, store, kinds } = setUp()
+    watch.open(root)
+    await settled()
+    let answer: (reply: PullsReply) => void = () => {}
+    read.mockImplementationOnce(() => new Promise((done) => (answer = done)))
+    const reading = watch.readNow(root)
+    world.needed = false
+    watch.wake(root)
+    answer(pullsRead([pull(1, { draft: false })]))
+    expect(await reading).toEqual({ on: false, at: null })
+    expect(kinds()).toEqual([])
+    expect(timers).toEqual([])
+    expect(store.read(root)).toEqual({ value: undefined })
+    world.needed = true
+    world.reply = pullsRead([pull(1, { draft: false }), pull(2)])
+    watch.wake(root)
+    await settled()
+    expect(kinds()).toEqual([])
+    expect(watch.state(root)).toEqual({ on: true, at: 100 })
+  })
+
+  it('meldet erst, was gespeichert ist: Scheitert das Schreiben, kommt das Ereignis beim nächsten Mal', async () => {
+    const { watch, world, memory, tick, settled, kinds } = setUp()
+    watch.open(root)
+    await settled()
+    world.reply = pullsRead([pull(1, { draft: false })])
+    vi.mocked(memory.appData.setKey).mockImplementationOnce(() => false)
+    await tick()
+    expect(kinds()).toEqual([])
+    expect(watch.state(root)).toMatchObject({ reason: 'unavailable' })
+    await tick()
+    expect(kinds()).toEqual(['ready-for-review'])
+  })
+
+  it('liest nicht und behält den Stand, wenn sich gerade nicht sagen lässt, ob etwas zuhört', async () => {
+    const { watch, world, read, tick, timers, settled } = setUp()
+    watch.open(root)
+    await settled()
+    world.needed = undefined
+    await tick()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(watch.state(root)).toEqual({ on: true, at: 100 })
+    expect(timers).toHaveLength(1)
+  })
+
+  it('zwei Fenster derselben Umgebung teilen sich einen Takt, bis das letzte schließt', async () => {
+    const { watch, read, timers, settled } = setUp()
+    const [one, two] = [watch.open(root), watch.open(root)]
+    await settled()
+    expect(read).toHaveBeenCalledTimes(1)
+    one.dispose()
+    one.dispose()
+    expect(timers).toHaveLength(1)
+    two.dispose()
+    expect(timers).toEqual([])
+  })
+})
