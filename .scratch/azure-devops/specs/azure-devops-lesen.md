@@ -75,7 +75,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 7. Das Backlog bekommt eine einfache Listenseite mit Hierarchie und Status · in Dateien allein schlecht zu sehen · Nutzer, 23.12.2026 (F3) · betrifft A4
 8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
 9. Es gibt vorerst kein Testprojekt. Gebaut wird gegen Fixtures nach der Dokumentation von Microsoft; die Prüfung am echten Projekt ist ein eigenes Ticket für einen Menschen, und bis dahin gilt die Anbindung als nicht am echten Dienst geprüft · Nutzer, 23.12.2026 (F5: kein Testprojekt), Vorgehen: Vorschlag · betrifft A3 bis A6, A9
-10. Verbindung und Backlog werden zuerst gebaut; die Tickets zu Pull Requests und CI warten auf den Merge von #324 · sonst entstehen dieselben Umbauten zweimal · Vorschlag, noch nicht bestätigt · betrifft A5, A6
+10. Verbindung und Backlog werden zuerst gebaut; die Tickets zu Pull Requests und CI warten auf den Merge von #324 · sonst entstehen dieselben Umbauten zweimal · Nutzer, 23.12.2026 · betrifft A5, A6
 
 ## Gates
 
