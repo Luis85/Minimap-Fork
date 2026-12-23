@@ -66,6 +66,25 @@ function keptVariables(current: PathOverrides | undefined, list: Variables): Ext
   return variables
 }
 
+type PathChange = ValueChange | { part: 'extra'; args: string[] } | { part: 'env'; variables: Variables }
+
+/** Die Abweichungen eines Wegs nach einer Änderung, oder der Grund der Ablehnung. */
+function withChange(
+  path: string,
+  current: PathOverrides | undefined,
+  change: PathChange
+): PathOverrides | { reason: CliCallReason } {
+  if (change.part === 'extra') {
+    const reason = extraProblems(path, change.args).find((problem) => problem !== undefined)
+    return reason ? { reason } : { ...current, extra: change.args }
+  }
+  if (change.part !== 'env') return valueChange(path, current, change)
+  const env = keptVariables(current, change.variables)
+  if (!env) return { reason: 'value-invalid' }
+  const reason = env.map(variableProblem).find((problem) => problem !== undefined)
+  return reason ? { reason } : { ...current, env }
+}
+
 /** Was die installierte CLI sagt: ihre Hilfe (fehlt: nicht lesbar) und die Version je Anbieter. */
 export interface FakeCli {
   help?: string
@@ -108,24 +127,9 @@ export function fakeCallsMain(
       return { saved: true }
     }
     const { path, change } = input
-    const current = paths[path]
-    if (change.part === 'entry' || change.part === 'profile') {
-      const value = valueChange(path, current, change)
-      if ('reason' in value) return value
-      paths[path] = value
-    }
-    if (change.part === 'extra') {
-      const problem = extraProblems(path, change.args).find((reason) => reason !== undefined)
-      if (problem) return { reason: problem }
-      paths[path] = { ...current, extra: change.args }
-    }
-    if (change.part === 'env') {
-      const variables = keptVariables(current, change.variables as Variables)
-      if (!variables) return { reason: 'value-invalid' }
-      const problem = variables.map(variableProblem).find((reason) => reason !== undefined)
-      if (problem) return { reason: problem }
-      paths[path] = { ...current, env: variables }
-    }
+    const next = withChange(path, paths[path], change)
+    if ('reason' in next) return next
+    paths[path] = next
     changed([path])
     return { saved: true }
   })
