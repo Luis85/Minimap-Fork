@@ -10,11 +10,28 @@
 
 Plan: [spec.md](../spec.md), Q5, Q16, MI-19. Clickdummy: [`prototype/agent-inbox/`](../prototype/agent-inbox/README.md)
 
+## Entscheidungen
+
+2026-12-23, vom Nutzer entschieden (PR #348, erweiterungen/40): Die Frage kommt über das Ticket, nicht über ein Werkzeug der Inbox. Grund: Eine Session des Autopiloten hat keinen Zugang zur Inbox, und Nachrichten der Fassung 2 (`ask_human`) nennen keine Session.
+
+1. Der Agent schreibt unter `## Comments` eine Zeile `**Frage:**` (`QUESTION_LINE`) mit der Frage und beendet seinen Zug. Den Satz dazu hängt der Start an den Auftrag, wie `headlessNote` ohne Fenster; die Vorlagen und `fixtures/prompts/` bleiben unverändert. Der Text der Frage reicht vom Marker bis zur nächsten Leerzeile.
+2. Der Wächter sieht die neue Zeile an einem offenen Lauf mit Session und stellt die Frage über einen Beitrag der Inbox (wie `decisionWaits`). Ticket, Start, Session und Worktree kommen aus dem Lauf, nie aus dem Ticket oder einer Nachricht.
+3. Die Inbox veröffentlicht sie über ihren Koordinator als `question` von `agent:minimap-autopilot` an `human:owner`, mit Ticketverweis und festem `idempotencyKey` je Lauf und Zeile, und meldet danach den Lauf im Speicher an. Ein Absturz dazwischen führt beim nächsten Lesen zu derselben Frage, nie zu einer zweiten.
+4. Der Speicher füllt den Port `AutopilotQuestionRuns` nach dem Muster von `decision-store.ts`, in eigener Datei.
+5. Solange die Frage offen ist, gilt der Lauf als *wartet auf Entscheidung* (`deciding`), auch in der Warteschlange. `questionSeen` steigt mit der gestellten Frage; eine weitere Zeile ist eine weitere Frage.
+6. Lässt sich die Frage nicht stellen (Inbox aus, Ordner ohne beschreibbare Inbox, ohne Fenster), endet der Lauf wie bisher als *Frage offen*.
+7. Wird die Frage verworfen, endet das Warten ohne Fortsetzen; der Lauf gilt als *braucht dich*.
+8. Ging die Antwort sicher nicht hinaus, steht der Grund am Lauf (cli-aufrufe/57), auf demselben Weg wie bei Entscheidungen (cli-aufrufe/53).
+9. „Zur Frage“ steht im Dialog „Autopilot“ an der Zeile des wartenden Tickets und öffnet das Gespräch der Inbox. Das Kriterium unten sagt *braucht dich*; seit Q94 heißt der Zustand *wartet auf Entscheidung*, im selben Ton.
+
 ## Abnahmekriterien
 
 - [ ] Schreibt der Orchestrator eine `question`, erscheint sie als Attention-Item; die freie Session wird angehalten (Q16).
 - [ ] Die Antwort setzt genau diese Session mit `claude --bg --resume <id> "<Antwort>"` fort; das Ticket gilt bis dahin als wartend, nicht als *hängengeblieben* (MI-19).
 - [ ] Der Dialog „Autopilot“ zeigt das Ticket als *braucht dich* mit „Zur Frage“.
+- [ ] Eine Frage aus einer echten Zeile `**Frage:**` läuft durch Wächter, Veröffentlichung, Speicher und Koordinator bis zum Fortsetzen; kein Teil dazwischen ist von Hand geschrieben.
+- [ ] Zweimal gelesen oder nach einem Neustart entsteht keine zweite Frage, und die Antwort geht genau einmal hinaus.
+- [ ] Bei abgeschalteter Inbox endet der Lauf wie bisher als *Frage offen*.
 - [x] e2e mit Ersatz-`claude`: Frage, Antwort, Session läuft weiter.
 
 ## Comments

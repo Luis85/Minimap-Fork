@@ -47,3 +47,5 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 2026-12-21, Abgleich auf fa5c27469 (PR #289): nicht umgesetzt, nichts abgehakt, `stage` unverändert. Entscheidung 5 ist noch nicht vom Nutzer beantwortet. `git grep "AutopilotQuestionRuns\|autopilotQuestions\|autopilot-questions" -- src tests` liefert 25 Treffer, Port und E2E-Fake sind also unverändert da. Alle sieben Kriterien bleiben offen.
 
 2026-12-23, Nutzerentscheidung zu Entscheidung 5: (a) Der Port bleibt und wird angeschlossen, ein Lauf des Autopiloten kann mit einer Rückfrage in der Inbox anhalten. Entwurf und Umsetzung in PR #348.
+
+2026-12-23: Geplanter Adapter ist der Speicher aus [agent-inbox/13](../../agent-inbox/issues/13-orchestrator-fragen.md), dort Entscheidungen 1 bis 9. Weg der Frage laut Nutzer: über das Ticket. Der Fake im E2E-Einstieg fällt weg, sobald der echte Speicher die Journey trägt.
