@@ -107,6 +107,8 @@
   /* Whiteboard über der App. */
   --note-ground: #f3e3b3;
   --note-ink: #2a2417;
+  --laser: #ff3b47;
+  --laser-edge: #ffd9db;
   /* Suchtreffer und Rückmeldungen im Dokument. */
   --find-match: #ffe291;
   --find-match-text: #1f242d;

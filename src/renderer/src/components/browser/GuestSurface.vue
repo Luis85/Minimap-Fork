@@ -14,11 +14,13 @@ import { useGuestFreeze } from '../../composables/use-guest-freeze'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore } from '../../stores/browser-tabs'
+import { useWhiteboardStore } from '../../stores/whiteboard'
 import MarkingLayer from './MarkingLayer.vue'
 
 const props = defineProps<{ tabId: string; hidden: boolean; viewport: Viewport; inDialog?: boolean }>()
 const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
+const whiteboard = useWhiteboardStore()
 const t = useMessages()
 const area = useTemplateRef<HTMLElement>('area')
 const surface = useTemplateRef<HTMLElement>('surface')
@@ -53,6 +55,20 @@ watch(
     if (store.mode !== 'browse' && seen.value && epoch > seen.value.documentEpoch) renew()
   }
 )
+/**
+ * Unter dem Whiteboard bleiben mit dem Laserpointer Adresse, Viewport und Teiler bedienbar (app-whiteboards/04): Lädt die
+ * Seite neu oder ändert sich ihr Rahmen, kommt ein neues Bild. Gebündelt, weil ein Teiler viele Größen meldet.
+ */
+const RENEW_MS = 200
+let renewal: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => [store.active?.guest?.documentEpoch, !!store.active?.guest?.loading, frame.value.width, frame.value.height],
+  ([, loading]) => {
+    clearTimeout(renewal)
+    if (whiteboard.shown && !loading) renewal = setTimeout(renew, RENEW_MS)
+  }
+)
+onScopeDispose(() => clearTimeout(renewal))
 watch([concealed, () => store.mode], ([hidden, mode]) => {
   if (hidden && mode !== 'browse') marking.unavailable()
 })

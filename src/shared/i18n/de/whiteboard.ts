@@ -4,7 +4,7 @@ export const whiteboard = {
   overApp: 'Auf der App zeichnen',
   /** Name der Leiste mit den Werkzeugen. */
   board: 'Whiteboard',
-  tools: { pen: 'Stift', arrow: 'Pfeil' },
+  tools: { laser: 'Laserpointer', pen: 'Stift', arrow: 'Pfeil' },
   inks: { white: 'Weiß', blue: 'Blau', yellow: 'Gelb', red: 'Rot' },
   note: 'Notiz',
   deleteNote: 'Notiz löschen',

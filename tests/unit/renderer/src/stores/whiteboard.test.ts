@@ -9,14 +9,17 @@ beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => document.body.replaceChildren())
 
 describe('Store der Whiteboards', () => {
-  it('schaltet ein und aus und sperrt die App mit Stift und Pfeil', () => {
+  it('beginnt mit dem Laserpointer und sperrt die App nur mit Stift und Pfeil', () => {
     const store = useWhiteboardStore()
     expect([store.shown, store.blocking]).toEqual([false, false])
     store.toggle()
+    expect([store.tool, store.blocking]).toEqual(['laser', false])
     store.tool = 'arrow'
     expect([store.shown, store.blocking]).toEqual([true, true])
     store.toggle()
     expect([store.shown, store.blocking]).toEqual([false, false])
+    store.toggle()
+    expect(store.tool).toBe('laser')
   })
 
   it('jede Seite hat ihre Zeichnung, auch nach Aus- und Einschalten', () => {

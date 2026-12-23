@@ -1,9 +1,20 @@
 <script setup lang="ts">
 /**
  * Das Whiteboard über der App (app-whiteboards/02): eine durchsichtige Fläche unter der Titelzeile mit der Zeichnung
- * der gezeigten Seite. Mit Stift und Pfeil gehören ihr Maus und Tasten, die App darunter ist `inert` (`App.vue`).
+ * der gezeigten Seite. Mit Stift und Pfeil gehören ihr Maus und Tasten, die App darunter ist `inert` (`App.vue`). Mit dem
+ * Laserpointer (app-whiteboards/04) gehen Maus und Tasten durch sie hindurch an die App.
  */
-import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch
+} from 'vue'
 import {
   emptyBoard,
   INKS,
@@ -21,6 +32,7 @@ import { useWhiteboardStore } from '../../stores/whiteboard'
 import type { WhiteboardAction } from '../../whiteboard/keys'
 import { pageKey } from '../../whiteboard/page'
 import { extended, longEnough, strokePath, type Point } from '../../whiteboard/strokes'
+import WhiteboardLaser from './WhiteboardLaser.vue'
 import WhiteboardNotes from './WhiteboardNotes.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
@@ -39,7 +51,7 @@ const { board, change, undo, undoable } = useWhiteboardDrawing(() => page.value)
 const drop = (): void => {
   live.value = undefined
 }
-watch([page, () => store.tool], drop)
+watch([page, () => store.tool], drop, { flush: 'sync' })
 
 function place(event: MouseEvent): Point {
   const box = surface.value?.getBoundingClientRect()
@@ -47,7 +59,7 @@ function place(event: MouseEvent): Point {
 }
 
 function start(event: PointerEvent): void {
-  if (event.button !== 0) return
+  if (event.button !== 0 || store.tool === 'laser') return
   surface.value?.setPointerCapture(event.pointerId)
   const { x, y } = place(event)
   live.value = { tool: store.tool, points: [x, y], color: color.value }
@@ -73,10 +85,21 @@ const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAct
   undo,
   tool: ({ tool }) => (store.tool = tool)
 }
-useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action))
 
 const focus = (): void => surface.value?.focus({ preventScroll: true })
 const focused = (): boolean => !!surface.value?.contains(document.activeElement)
+useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action), {
+  blocking: () => store.blocking,
+  focused
+})
+// Mit dem Werkzeug wechselt, wer Tasten bekommt: Der Fokus bleibt nicht in der gesperrten App oder auf einer Notiz.
+watch(
+  () => store.blocking,
+  async () => {
+    await nextTick()
+    if (!focused() || document.activeElement?.closest('[role="group"]')) focus()
+  }
+)
 let returning = false
 onMounted(focus)
 onBeforeUnmount(() => (returning = focused()))
@@ -87,6 +110,7 @@ onUnmounted(() => returning && store.returnFocus())
   <section
     ref="surface"
     class="whiteboard"
+    :class="{ through: !store.blocking }"
     :aria-label="t.whiteboard.overApp"
     tabindex="-1"
     @pointerdown="start"
@@ -95,7 +119,15 @@ onUnmounted(() => returning && store.returnFocus())
     @pointercancel="drop"
     @dblclick="notes?.add(place($event))"
   >
-    <WhiteboardNotes ref="notes" :key="page" :board="board" :page="page" @change="changeOn" @focus-lost="focus" />
+    <WhiteboardNotes
+      ref="notes"
+      :key="page"
+      :board="board"
+      :page="page"
+      :inert="!store.blocking"
+      @change="changeOn"
+      @focus-lost="focus"
+    />
     <!-- Striche liegen über den Notizen, nehmen aber keine Klicks. -->
     <svg class="strokes" aria-hidden="true">
       <path
@@ -107,6 +139,7 @@ onUnmounted(() => returning && store.returnFocus())
       />
       <path v-if="live" :d="strokePath(live)" :stroke="live.color" :stroke-width="STROKE_WIDTH" />
     </svg>
+    <WhiteboardLaser v-if="store.tool === 'laser'" />
     <WhiteboardToolbar
       v-model:tool="store.tool"
       v-model:color="color"
@@ -130,6 +163,16 @@ onUnmounted(() => returning && store.returnFocus())
   outline-offset: -1px;
   cursor: crosshair;
   touch-action: none;
+}
+
+/* Klicks und Rad gehen an die App, nur die Leiste nimmt sie. */
+.whiteboard.through {
+  outline: 0;
+  pointer-events: none;
+}
+
+.whiteboard.through .tools {
+  pointer-events: auto;
 }
 
 .strokes {

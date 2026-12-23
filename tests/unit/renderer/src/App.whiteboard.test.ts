@@ -48,13 +48,16 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
     }
   })
 
-  it('legt das Whiteboard darüber, sperrt die App und nimmt es wieder weg; der Fokus kehrt zurück', async () => {
+  it('legt das Whiteboard darüber, sperrt die App erst mit dem Stift und nimmt es wieder weg; der Fokus kehrt zurück', async () => {
     const { wrapper, toggle, app, click } = await mountApp({ name: 'Nordlicht', path: '/p/Nordlicht' })
     const field = wrapper.get<HTMLElement>('input.inside').element
     field.focus()
     await click()
     const surface = wrapper.get('section[aria-label="Auf der App zeichnen"]')
     expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(app.element.inert).toBe(false)
+    await wrapper.get('button[aria-label="Stift"]').trigger('click')
+    await flushPromises()
     expect(app.element.inert).toBe(true)
     expect(document.activeElement).toBe(surface.element)
     expect(wrapper.get('input.inside').element).toBe(field)

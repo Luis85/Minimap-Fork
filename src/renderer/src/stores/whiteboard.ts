@@ -9,9 +9,9 @@ import type { Tool } from '../whiteboard/tools'
 
 export const useWhiteboardStore = defineStore('whiteboard', () => {
   const shown = ref(false)
-  const tool = ref<Tool>('pen')
-  /** Die App unter der Titelzeile nimmt nichts an: Maus und Tasten gehören der Fläche. */
-  const blocking = computed(() => shown.value)
+  const tool = ref<Tool>('laser')
+  /** Mit Stift und Pfeil gehören Maus und Tasten der Fläche; mit dem Laserpointer bleibt die App bedienbar. */
+  const blocking = computed(() => shown.value && tool.value !== 'laser')
   const boards = shallowRef<ReadonlyMap<string, Board>>(new Map())
   /** Wo der Fokus beim Einschalten stand. */
   let opener: Element | null = null
@@ -19,7 +19,7 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   function toggle(): void {
     if (shown.value) return close()
     opener = document.activeElement
-    tool.value = 'pen'
+    tool.value = 'laser'
     shown.value = true
   }
 

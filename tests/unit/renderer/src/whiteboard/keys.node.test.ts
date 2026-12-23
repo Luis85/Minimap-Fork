@@ -6,6 +6,7 @@ const key = (key: string, more: Partial<Parameters<typeof whiteboardKey>[0]> = {
 
 describe('Whiteboard: Tasten', () => {
   it('Buchstaben wählen das Werkzeug, auch groß', () => {
+    expect(key('l')).toEqual({ kind: 'tool', tool: 'laser' })
     expect(key('p')).toEqual({ kind: 'tool', tool: 'pen' })
     expect(key('A')).toEqual({ kind: 'tool', tool: 'arrow' })
   })

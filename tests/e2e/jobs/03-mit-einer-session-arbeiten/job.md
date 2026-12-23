@@ -266,3 +266,24 @@ Datei: `interaktiv-darstellen.e2e.mjs` (agent-driven-interactions/46, Kriterium 
 3. Im Journal → kein Auftrag: Das Öffnen sendet nichts.
 4. „Zur Nachricht“ → „Mein Entwurf“ steht unverändert im Eingabefeld.
 5. Wieder „Interaktiv darstellen …“, „Anfrage senden“ → im Journal genau die Bitte, der Entwurf bleibt.
+
+## 13. Beim Vorführen auf der App zeichnen
+
+Datei: `auf-der-app-zeichnen.e2e.mjs` (app-whiteboards/02 bis 04)
+
+- **Auslöser:** „Auf der App zeichnen“ in der Titelzeile, während eine Session offen ist.
+- **Ergebnis:** Mit dem Laserpointer bleibt die Session bedienbar; mit dem Stift nimmt die App nichts an. Striche und Notizen gehören zu ihrer Seite und sind beim Zurückkommen wieder da.
+- **Grenzen:** PTY-Eingabe unter der durchsichtigen Fläche, echte Mausklicks durch sie hindurch, Fokus, `inert`.
+
+### Journey: Mit dem Laserpointer bleibt die Session bedienbar; gezeichnet wird je Seite
+
+1. Umgebung Nordlicht öffnen, Kachel öffnen → das Terminal.
+2. „Auf der App zeichnen“ → der Laserpointer ist gewählt.
+3. Ins Terminal klicken, „ja“ tippen → Mitschrift `ja`.
+4. „Stift“, einen Strich ziehen → ein Strich.
+5. „xyz“ tippen → das Terminal hat die Tastatur nicht.
+6. Doppelklick, „Hier klemmt es“, Esc → die Notiz steht.
+7. „Laserpointer“, zurück ins Raster → keine Zeichnung.
+8. Durch das Whiteboard die Kachel öffnen → Strich und Notiz sind wieder da.
+9. „Stift“, Esc → das Whiteboard ist zu.
+10. Ins Terminal klicken, „ ok“ tippen → Mitschrift `ja ok`, ohne „xyz“.

@@ -22,6 +22,7 @@ describe('Whiteboard über der App (app-whiteboards/02)', () => {
     expect(names('de')).toEqual([
       'Auf der App zeichnen',
       'Whiteboard',
+      'Laserpointer',
       'Stift',
       'Pfeil',
       ...colors,

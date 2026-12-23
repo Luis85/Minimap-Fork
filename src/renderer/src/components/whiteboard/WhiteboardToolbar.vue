@@ -11,7 +11,7 @@ const color = defineModel<string>('color', { required: true })
 const emit = defineEmits<{ undo: []; clear: []; close: [] }>()
 
 const t = useMessages()
-const ICONS = { pen: 'rename', arrow: 'drawArrow' } as const
+const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
 </script>
 
 <template>
@@ -38,6 +38,7 @@ const ICONS = { pen: 'rename', arrow: 'drawArrow' } as const
       :aria-label="t.whiteboard.inks[name]"
       :title="t.whiteboard.inks[name]"
       :aria-pressed="color === ink"
+      :disabled="tool === 'laser'"
       @click="color = ink"
     ></button>
     <i class="line"></i>
@@ -129,6 +130,11 @@ const ICONS = { pen: 'rename', arrow: 'drawArrow' } as const
   background: var(--ink);
   border-radius: var(--radius-round);
   content: '';
+}
+
+.ink:disabled {
+  cursor: default;
+  opacity: 0.35;
 }
 
 .ink[aria-pressed='true'] {
