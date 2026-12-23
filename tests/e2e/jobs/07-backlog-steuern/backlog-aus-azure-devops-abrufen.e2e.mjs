@@ -1,9 +1,9 @@
 // Job 07 „Backlog steuern“, Use Case 15 (job.md). Echt sind Fenster, IPC, der Adapter mit einem Prozess an Stelle von
-// `az` und die Dateien auf der Platte. Gründe, Abbruch, zwei Fenster und die übrigen Fälle beim Entfernen
+// `az` und die Dateien auf der Platte. Gründe, zwei Fenster und die übrigen Fälle beim Entfernen
 // und Überschreiben prüfen tests/unit/main/azure-devops/backlog*.test.ts und tests/unit/renderer/src/components/azure-devops/.
 import { appendFile, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { azureCalls, azureProject, removeAzure } from '../../support/azure-cli.mjs'
+import { azureCalls, azureHangs, azureProject, azureRuns, removeAzure } from '../../support/azure-cli.mjs'
 import { byRole, expect, inPage, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project, ribbonArea } from '../../support/shared.mjs'
@@ -49,9 +49,10 @@ nordlicht(({ openProject }) => {
     // 4. `7.md` und `8.md` liegen im Projekt, mit Herkunft, als Markdown und ohne Mailadresse; `az` bekam nur Lesendes.
     // 5. `7.md` außerhalb ergänzen → die Liste nennt sie „Von Hand geändert“, ohne Abruf.
     // 6. Nach „Import“ filtern, mit den Tasten zu 8, Enter → `8.md` ist offen; „Zurück“ → der Fokus steht wieder auf 8.
-    // 7. In Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
-    // 8. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
-    // 9. Noch einmal „Abrufen“ → keine Frage, `7.md` bleibt und ist weiter genannt.
+    // 7. „Abrufen“, dann „Abbrechen“ → „Abruf abgebrochen“; `az` ist beendet, und keine Datei ist geändert.
+    // 8. In Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
+    // 9. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
+    // 10. Noch einmal „Abrufen“ → keine Frage, `7.md` bleibt und ist weiter genannt.
     test('Die Dateien folgen den offenen Work Items, von Hand Geändertes bleibt', async () => {
       await test.step('Umgebung Nordlicht öffnen, „Azure DevOps“ wählen', async () => {
         await openProject()
@@ -114,6 +115,22 @@ nordlicht(({ openProject }) => {
           .click()
         await expect(row(/8 Import prüfen/)).toBeFocused()
         await byRole('searchbox', 'Titel oder Nummer', page()).fill('')
+      })
+
+      await test.step('Einen Abruf abbrechen', async () => {
+        const contents = async () =>
+          Promise.all(['7.md', '8.md'].map((name) => readFile(join(folder, 'backlog', name))))
+        const before = await contents()
+        await azureHangs('workItemTypes')
+        await byRole('button', 'Abrufen', page()).click()
+        await expect(page()).toContainText('Work Items abrufen')
+        await expect.poll(azureRuns).toBe(true)
+        await byRole('button', 'Abbrechen', page()).click()
+        await expect(page()).toContainText('Abruf abgebrochen')
+        await expect(byRole('button', 'Abrufen', page())).toBeEnabled()
+        await expect.poll(azureRuns).toBe(false)
+        expect(await contents()).toEqual(before)
+        expect((await readdir(join(folder, 'backlog'))).sort()).toEqual(['7.md', '8.md'])
       })
 
       await test.step('Erneut abrufen', async () => {

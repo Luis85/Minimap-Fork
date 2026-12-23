@@ -30,6 +30,24 @@ export async function azureProject(name, items) {
   await writeFile(join(home, 'az.json'), JSON.stringify(answers))
 }
 
+/** Der Aufruf `name` antwortet ab jetzt nicht mehr und endet nur, wenn Minimap ihn beendet; `azureProject` hebt das auf. */
+export async function azureHangs(name) {
+  const answers = JSON.parse(await readFile(join(home, 'az.json'), 'utf8'))
+  await rm(join(home, 'child.pid'), { force: true })
+  await writeFile(join(home, 'az.json'), JSON.stringify({ ...answers, [name]: { hang: true } }))
+}
+
+/** Läuft das Kind eines Aufrufs, der nicht antwortet? */
+export async function azureRuns() {
+  const pid = await readFile(join(home, 'child.pid'), 'utf8').catch(() => '')
+  if (!pid) return false
+  try {
+    return process.kill(Number(pid), 0)
+  } catch {
+    return false
+  }
+}
+
 /** Die Argumente jedes Aufrufs, in der Reihenfolge. */
 export async function azureCalls() {
   const lines = await readFile(join(home, 'calls.jsonl'), 'utf8')
