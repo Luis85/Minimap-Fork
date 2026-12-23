@@ -6,7 +6,7 @@
 
 **Status:** resolved
 
-[B7 der Recherche](../research/freehand/uebernahme.md#übernahme-je-baustein) · ADR-Entwurf 0027 „Ereignisse als typisierter Strom mit Journal“ (Draft-PR #49) · M15-Ticket 62 (Draft-PR #100) · [workflows/12](../../workflows/issues/12-laufjournal-und-wiederaufnahme.md) · [always-on-agents/07](../../always-on-agents/issues/07-verlauf-der-laeufe.md) · [architecture/120](../../architecture/issues/120-logs-als-strom.md) · [ADR 0014](../../../docs/adr/0014-ausgaben-und-ereignisse-als-schemas.md)
+[B7 der Recherche](../research/freehand/uebernahme.md#übernahme-je-baustein) · ADR-Entwurf 0027 „Ereignisse als typisierter Strom mit Journal“ (Draft-PR #49) · M15-Ticket 62 (Draft-PR #100) · [workflows/12](../../workflows/issues/12-laufjournal-und-wiederaufnahme.md) · always-on-agents/07 (Verlauf der Läufe, erledigt und entfernt) · [architecture/120](../../architecture/issues/120-logs-als-strom.md) · [ADR 0014](../../../docs/adr/0014-ausgaben-und-ereignisse-als-schemas.md)
 
 ## Abnahmekriterien
 
@@ -60,4 +60,4 @@ Bauticket: [native-agent-sessions/101 · Läufe nativer Sessions als Ereignisse 
   - laufgrenzen/01 legt nur die Wörter für `limit` fest, kein eigenes Ereignis.
   - erweiterungen oder architecture/126: „Schemaversion und Leseregel des Ereigniskatalogs“
   - M15/62 bekommt kein neues Ticket, sondern geänderte Kriterien in #100.
-- **Für die Spec (Zeile unter „Pläne und Recherche“, trägt der Orchestrator nach):** „[Laufereignisse: Vergleich und Vorschlag](research/laufereignisse/ergebnis.md): ein Katalog und ein Sink, Wortschatz `run-*` aus architecture/128, Journale bleiben, M15 führt nur ein Zuordnungsbuch.“
+- **Für die Spec (Zeile unter „Pläne und Recherche“, trägt der Orchestrator nach):** „[Laufereignisse: Vergleich und Vorschlag](../research/laufereignisse/ergebnis.md): ein Katalog und ein Sink, Wortschatz `run-*` aus architecture/128, Journale bleiben, M15 führt nur ein Zuordnungsbuch.“
