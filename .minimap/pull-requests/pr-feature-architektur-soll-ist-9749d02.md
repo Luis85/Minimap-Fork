@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-architektur-soll-ist-9749d02"
 title: "Architektur: Soll und Ist mit Hotzones"
 stage: "ideation"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-23T18:18:11.257Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/architektur-soll-ist"
 base: "main"
 worktree: ".claude/worktrees/feature-architektur-soll-ist"
 created_at: "2026-12-23T18:18:11.257Z"
-updated_at: "2026-12-23T18:18:11.257Z"
-github: null
+updated_at: "2026-12-23T18:19:06.899Z"
+github:
+  number: 344
+  url: "https://github.com/MichaelKayos/Minimap/pull/344"
+  node_id: "PR_kwDOWAAyNc8AAAABZiyzcw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:ideation"
+  milestone: null
+  head_sha: "79744df2a8047d1a21f4aad931ec977927083346"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 3
+    skipped: 7
+    failing_names: []
+  additions: 144
+  deletions: 0
+  changed_files: 2
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-23T18:18:59Z"
+  updated_at: "2026-12-23T18:19:01Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-23T18:19:06.899Z"
 ---
 
 # Architektur: Soll und Ist mit Hotzones
 
-`pr-feature-architektur-soll-ist-9749d02` · noch nicht auf GitHub · Stufe: ideation
+`pr-feature-architektur-soll-ist-9749d02` · [#344](https://github.com/MichaelKayos/Minimap/pull/344) · Stufe: ideation
 
 ## Worum es geht
 
@@ -60,5 +98,9 @@ Bisher nur Dokumentation, kein Code geändert. Die beiden Grenzprüfungen `fallo
 - Entscheiden, welche Hotzones in diesem PR umgesetzt werden und welche eigene PRs bekommen.
 - `prozesse-und-zusammenbau/02` und `vertrag-und-ipc/05` mit dem Code abgleichen.
 - Kein Ticket haben drei der vier Dateien aus Hotzone 5 und die Dateien an der Grenze außerhalb von Git (Hotzone 11).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-architektur-soll-ist-9749d02 -->
 
 ## Kommentare
