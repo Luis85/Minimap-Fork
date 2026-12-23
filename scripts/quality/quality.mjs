@@ -14,8 +14,9 @@
 // `npm run quality:health` (Argument `--health`): nur `fallow health` mit der Coverage aus `npm test`, blockierend wie
 //   oben. Die CI ruft sie nach `npm test` auf.
 // `npm run quality:change` (Argument `--change`): `fallow audit --base <Merge-Basis zu main oder origin/main, die jüngere>`, blockierend;
-//   prüft nur, was die Änderung hinzufügt; danach die Ordner des Hauptprozesses ganz (audit liest nur
-//   .fallowrc.jsonc, und dort steht heute kein Befund). Weitere Argumente dahinter gehen an fallow audit, auch ein
+//   prüft nur, was die Änderung hinzufügt, und nennt neue Befunde zuerst, geerbte nur als Zahl. Befunde allein aus
+//   geschätzter Coverage stehen getrennt und blockieren nicht (scripts/lib/audit-report.mjs, infrastructure/37); danach die
+//   Ordner des Hauptprozesses ganz (audit liest nur .fallowrc.jsonc, und dort steht heute kein Befund). Weitere Argumente dahinter gehen an fallow audit, auch ein
 //   eigenes `--base <Ref>` (etwa `npm run quality:change -- --base feature/fundament`).
 // Sonst gehen die Argumente unverändert und berichtend an fallow, etwa `npm run quality -- health --format markdown`.
 //
@@ -32,6 +33,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { judgeAuditRun } from '../lib/audit-report.mjs'
 import { judgeHealth } from '../lib/health-ceiling.mjs'
 
 /**
@@ -131,6 +133,24 @@ function mergeBase() {
   return bases.reduce((newest, base) => (isAncestor(newest, base) ? base : newest))
 }
 
+// `fallow audit` mit dem Urteil aus scripts/lib/audit-report.mjs. Gibt den Exit-Status zurück.
+function audit(auditArgs) {
+  // Wer ein eigenes Format oder die Hilfe will, bekommt fallow unverändert.
+  if (auditArgs.some((arg) => /^(--format|--help|-[fh]$)/.test(arg))) return step(['audit', ...auditArgs])
+  const fallowArgs = ['audit', ...auditArgs, '--format', 'json']
+  console.error(`\n> fallow ${fallowArgs.join(' ')}`)
+  const verdict = judgeAuditRun(
+    spawnSync(process.execPath, [bin, ...fallowArgs], {
+      env,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'inherit']
+    })
+  )
+  console.error(verdict.message)
+  return verdict.exit
+}
+
 // Die Ordner des Hauptprozesses: eigene Datei, weil `publicFiles` sonst auch die Unit-Tests träfe.
 const mainFolders = ['architecture', '--boundaries', '--config', '.fallowrc.main.jsonc']
 
@@ -138,7 +158,7 @@ if (args[0] === '--change') {
   const rest = args.slice(1)
   // Ein eigenes --base (etwa der Zweig, auf dem aufgebaut wird) geht vor.
   const ownBase = rest.some((arg) => arg === '--base' || arg.startsWith('--base='))
-  const status = step(['audit', ...(ownBase ? [] : ['--base', mergeBase()]), ...rest])
+  const status = audit([...(ownBase ? [] : ['--base', mergeBase()]), ...rest])
   process.exit(status !== 0 ? status : step(mainFolders))
 }
 if (args[0] === '--health') process.exit(healthCeiling())
