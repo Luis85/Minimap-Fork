@@ -234,7 +234,7 @@ export function jsonFolderData(
               ? current
               : places.reduce((value, place) => changedAt(value, place.at, (inner) => next(inner, place)), current)
           )
-          if (left > 0) throw new Error(`${name}: ${left} am neuen Ort schon belegt`)
+          if (left > 0) throw new Error(`${name}: occupied (${left})`)
         }
         for (const rule of rules) await step(rule.name, () => clear(rule))
         await step(APP_FILES.inboxBackground, () => {
