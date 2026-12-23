@@ -20,7 +20,7 @@ import type { SettingsStore } from './settings-store'
 
 import type { PullRequestProfile } from './pull-request-profile'
 import type { InteractionProfile } from './interaction-profile'
-import type { CallFiles } from './call-files'
+import type { CallFiles, StoredFile } from './call-files'
 
 /** Nur für den Zusammenbau. Fachmodule erhalten jeweils ihre eigenen Ausschnitte. */
 export interface Profile {
@@ -47,4 +47,6 @@ export interface Profile {
   settings: SettingsStore
   recents: Recents
   calls: CallFiles
+  /** Die Konten der Anbieter (mehrere-konten/02). */
+  accounts: StoredFile
 }

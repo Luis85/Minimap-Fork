@@ -69,6 +69,7 @@ import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
+import { nodeAccountFolders } from '../adapters/node-files/account-folders'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
@@ -147,6 +148,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
+    accountFolders: nodeAccountFolders,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
     browserHost: (log, consoleLine) =>

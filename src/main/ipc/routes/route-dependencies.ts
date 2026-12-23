@@ -156,6 +156,8 @@ export interface RouteDependencies
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Die Konten der Anbieter (mehrere-konten/02). */
+  accounts: import('../../providers').Accounts
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
   ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions

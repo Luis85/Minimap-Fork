@@ -29,16 +29,24 @@ const storedAccount = v.object({ ...accountSchema.entries, accountId: orUndefine
 /** Voll nach den Regeln des Systems; ein Pfad, den sie nicht lesen, ist sich selbst nicht gleich. */
 export const isFullPath = (path: string, platform: PathPlatform): boolean => sameFolder(path, path, platform)
 
-function problemOf(account: Account, known: readonly Account[], platform: PathPlatform) {
+function problemOf(
+  account: Account,
+  known: readonly Account[],
+  platform: PathPlatform
+): InvalidAccount['reason'] | undefined {
   // Weitere Kennungen tragen ihren Anbieter vorn, damit keine die Instanz eines anderen Anbieters trifft.
   const own = account.id === FIRST_ACCOUNT.id || account.id.startsWith(`${account.provider}:`)
   if (!own || known.some(({ id }) => id === account.id)) return 'id'
   return isFullPath(account.folder, platform) ? undefined : 'folder'
 }
 
-function readEntry(stored: unknown, known: readonly Account[], platform: PathPlatform) {
+function readEntry(
+  stored: unknown,
+  known: readonly Account[],
+  platform: PathPlatform
+): { account: Account } | Pick<InvalidAccount, 'reason'> {
   const parsed = v.safeParse(storedAccount, stored)
-  if (!parsed.success) return { reason: 'shape' } as const
+  if (!parsed.success) return { reason: 'shape' }
   const { accountId, ...rest } = parsed.output
   const account: Account = { ...rest, ...(accountId && { accountId }) }
   const reason = problemOf(account, known, platform)

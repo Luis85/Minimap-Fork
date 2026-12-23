@@ -1,13 +1,14 @@
 /**
  * Die Routen der Anbieter für `routeAll`: Auswahl, Vorgaben und Richtlinie (`routeProviders`), dazu Zustand und
- * Modelle von Ollama (`routeOllama`, ollama-integration/09).
+ * Modelle von Ollama (`routeOllama`, ollama-integration/09) und die Konten (`routeAccounts`, mehrere-konten/02).
  */
 import type { ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { OllamaProbe } from '../../ports/ollama-api'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { ProviderPolicy, ProviderPreferencesPort, ProviderRegistry } from '../../providers'
+import type { Accounts, ProviderPolicy, ProviderPreferencesPort, ProviderRegistry } from '../../providers'
 import type { AppRouter } from '../sender'
+import { routeAccounts } from './accounts'
 import { routeOllama } from './ollama'
 import { routeProviders } from './providers'
 
@@ -16,17 +17,19 @@ interface ProviderRouteParts {
   policy: ProviderPolicy
   preferences: ProviderPreferencesPort
   ollama?: OllamaProbe | undefined
+  accounts: Accounts
 }
 
 export function routeProviderSection(
   router: AppRouter,
   parts: ProviderRouteParts,
-  windows: Pick<WindowRegistry, 'environmentOf'>,
+  windows: Pick<WindowRegistry, 'environmentOf' | 'pages'>,
   scopeOf: ScopeOf,
   settingsChanged: (() => void) | undefined
 ): Disposable[] {
   return [
     routeProviders(router, parts.providers, windows, scopeOf, parts.policy, parts.preferences, settingsChanged),
-    routeOllama(router, parts.ollama)
+    routeOllama(router, parts.ollama),
+    routeAccounts(router, parts.accounts, windows)
   ]
 }

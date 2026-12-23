@@ -28,6 +28,7 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
+import { composeAccounts } from './account-parts'
 import {
   composeProviders,
   automaticTurns,
@@ -148,6 +149,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
+  // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
+  const accounts = composeAccounts(parts, profile, log, providers, () => ({ registry, sessions, nativeSessions }))
   const { cli, data: claudeData, attach } = session
   const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
@@ -395,6 +398,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {
+      accounts,
       localEvents,
       userExtensions,
       agentProvider,
