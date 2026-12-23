@@ -20,7 +20,7 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
   const openEnvironment = vi.fn(async () => {})
   const changesOf = vi.fn(async () => ({ commits: 1, stashes: 0, files: 2, drafts: 0, worktrees: 0, total: 3 }))
   const orphans = {
-    list: () => [{ path: orphan, name: 'Sandbox', createdAt: 1, notDeleted: false }],
+    list: () => [{ path: orphan, name: 'Sandbox', createdAt: 1, notDeleted: 'busy' as const }],
     find: (asked: string) => (asked === orphan ? orphan : undefined),
     withForeignWriter: async () => [orphan],
     keep: vi.fn(async () => ({ kept: true as const, path, gaps: ['links' as const] }))
