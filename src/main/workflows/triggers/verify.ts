@@ -14,6 +14,7 @@ import { triggerOf } from '../../../shared/workflows/triggers'
 import type { createWorkflowLibrary } from '../library'
 import type { Refusal } from '../monitor/consent'
 import type { createWorkflowPolicy } from '../policy'
+import { withCalls } from '../with-calls'
 import { circular } from './cycles'
 import { valuesBefore } from './event-inputs'
 import type { Activation, createActivations } from './storage'
@@ -119,6 +120,17 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     return doc.file === row.file ? { definition: doc.definition } : { paused: 'version' }
   }
 
+  /**
+   * Ob eine Aktivierung von vor workflows/74 Agenten startet: Damals fragten sie vor dem Schreiben, und niemand stimmte
+   * zu, dass sie es nicht mehr tun. `undefined`: Ein aufgerufener Workflow ist nicht lesbar.
+   */
+  async function unconsented(row: Activation, own?: WorkflowDefinition): Promise<boolean | undefined> {
+    if (row.unattended) return false
+    const doc = own ? { definition: own } : await read(row)
+    const all = 'definition' in doc ? await withCalls(doc.definition, library) : undefined
+    return all?.some(({ nodes }) => nodes.some(({ kind }) => kind === 'prompt' || kind === 'agent'))
+  }
+
   /** Rechte und Anbieter; während die Anbieter geprüft werden, sagt eine Ablehnung nichts. */
   async function permitted(row: Activation, definition: WorkflowDefinition): Promise<{ plan: EffectPlan } | Doubt> {
     const result = await checks.preview({ id: row.id, version: row.version, file: row.file })
@@ -138,6 +150,9 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     const { definition } = doc
     if (doc.file !== row.file) return { paused: 'version' }
     if (!assigned(definition, row.actor)) return { paused: 'unassigned' }
+    const missing = await unconsented(row, definition)
+    if (missing === undefined) return absent()
+    if (missing) return { paused: 'rights' }
     const old = await outdated(row)
     if (old === undefined) return WAIT
     if (old) return { paused: 'version' }
@@ -152,5 +167,5 @@ export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof c
     return { definition, plan: allowed.plan }
   }
 
-  return { verify, read, outdated, acyclic, known: (row: Activation) => known.get(keyOf(row)) }
+  return { verify, read, unconsented, outdated, acyclic, known: (row: Activation) => known.get(keyOf(row)) }
 }

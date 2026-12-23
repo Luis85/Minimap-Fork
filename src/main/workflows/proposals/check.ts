@@ -14,7 +14,6 @@ import { buildDefinition, missingFields, startFields, withInputs } from '../../.
 import { usableWorkflows, workflowFile } from '../../../shared/workflows/autopilots/library'
 import type { AutopilotProposal, EventTrigger } from '../../../shared/workflows/autopilots/proposal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import { workflowCall } from '../../../shared/workflows/service'
 import { isCoreName } from '../../../shared/workflows/trigger-events'
 import { fitsInputs } from '../../../shared/workflows/trigger-inputs'
 import { triggerOf, triggerSchema } from '../../../shared/workflows/triggers'
@@ -22,6 +21,7 @@ import { validateWorkflow } from '../../../shared/workflows/validation'
 import type { ProposalInput, ProposalReason } from '../../ports/autopilot-proposals'
 import type { createWorkflowLibrary } from '../library'
 import { circular } from '../triggers/cycles'
+import { withCalls } from '../with-calls'
 import { valuesBefore } from '../triggers/event-inputs'
 
 type Library = Pick<ReturnType<typeof createWorkflowLibrary>, 'list' | 'version'>
@@ -102,21 +102,6 @@ function triggerFor(
   const trigger = withInputs(parsed.output, definition)
   if (trigger.kind !== 'event') return refuse('unknown-event')
   return missingFields({ trigger, source: definition }).length ? refuse('missing-inputs') : trigger
-}
-
-/** Die Definition mit allen Workflows, die sie aufruft: Auch deren Agenten müssen ohne Menschen starten. */
-async function withCalls(own: WorkflowDefinition, library: Library): Promise<WorkflowDefinition[] | undefined> {
-  const found = new Map([['', own]])
-  for (const definition of found.values()) {
-    for (const node of definition.nodes) {
-      const call = workflowCall(node)
-      if (!call || found.has(call.id + '@' + call.version)) continue
-      const doc = await library.version(call)
-      if ('reason' in doc) return undefined
-      found.set(call.id + '@' + call.version, doc.definition)
-    }
-  }
-  return [...found.values()]
 }
 
 async function definitionProblem(

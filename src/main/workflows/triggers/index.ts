@@ -59,7 +59,7 @@ interface Parts extends Checks {
 }
 
 export function createTriggers(parts: Parts) {
-  const { data, environment, source, runs, policy, accept } = parts
+  const { data, environment, source, runs, accept } = parts
   const storage = createActivations(data, environment, parts.events)
   const verifier = createVerifier(parts, storage)
   /** Die Ereignisse zu wartenden Vorkommnissen, solange die App läuft; ihre Nutzlast kommt in keine Ablage. */
@@ -124,6 +124,7 @@ export function createTriggers(parts: Parts) {
       ...initial,
       missed: 0,
       status: 'active',
+      unattended: true,
       ...(parallel ? { parallel } : {}),
       ...carried(state.entries, id, trigger),
       nonce: crypto.randomUUID()
@@ -347,6 +348,7 @@ export function createTriggers(parts: Parts) {
    * nachlesen und den Zustand mit dem Stempel vergleichen; Warteknoten ebenso.
    */
   async function open(page?: WindowConnection) {
+    for (const entry of active(page) ?? []) if (await verifier.unconsented(entry)) pause(entry, 'rights')
     if (!late.includes('open')) late.push('open')
     await settleLate(page)
     await drainAll(page)

@@ -64,6 +64,11 @@ const activation = v.strictObject({
   /** So viele ihrer Läufe arbeiten höchstens zugleich (workflows/74); ohne Angabe einer. */
   parallel: v.optional(parallelRuns),
   deferred: v.optional(v.array(deferred)),
+  /**
+   * Beim Einschalten stand da, dass Agentenschritte ohne Rückfrage starten (workflows/74, Entscheidung 12). Älteren
+   * Aktivierungen fehlt es: Mit einem Agentenschritt setzen sie mit `rights` aus, bis ein Mensch neu einschaltet.
+   */
+  unattended: v.optional(v.literal(true)),
   /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
   reason: v.optional(v.picklist(PAUSE_REASONS))
 })

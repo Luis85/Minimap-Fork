@@ -1,9 +1,10 @@
 /** Eine neue Fassung oder mehr Rechte schalten aus, bis ein Mensch zustimmt (workflows/76, Entscheidung 12). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { environment, harness, ok } from './trigger-harness'
+import type { WorkflowNode } from '@src/shared/workflows/model'
+import { environment, harness, ok, shape } from './trigger-harness'
 
 // Jeder Fall schreibt Ablage und Laufjournal auf die Platte; unter Last dauert das mehrere Sekunden.
 vi.setConfig({ testTimeout: 20_000 })
@@ -61,5 +62,60 @@ describe('Zustimmung zu Fassung und Rechten', () => {
     const keys = plan.permissions.map((row) => row.key)
     expect(await context.monitor.triggers.activate({ plan, values: {}, keys })).toEqual({ reason: 'denied' })
     expect(context.row()).toBeUndefined()
+  })
+})
+
+describe('Aktivierungen von vor workflows/74', () => {
+  /** Nimmt der Ablage den Nachweis der neuen Zustimmung, wie sie eine ältere Fassung der App schrieb. */
+  function forget() {
+    const file = join(directory, 'workflow-triggers.json')
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { entries: Array<Record<string, unknown>> }
+    expect(stored.entries).toMatchObject([{ unattended: true }])
+    for (const entry of stored.entries) delete entry['unattended']
+    writeFileSync(file, JSON.stringify(stored))
+  }
+  const agent = {
+    ...shape,
+    id: 'agent',
+    kind: 'prompt' as const,
+    settings: { prompt: 'Arbeite', rights: 'workspace', completion: 'confirmation' }
+  }
+
+  const timed = { kind: 'schedule', minutes: 1, missed: 'latest', limit: 1 }
+
+  async function old(trigger: Record<string, unknown>, ...extra: [] | [WorkflowNode]) {
+    const context = harness(directory, trigger, undefined, ...extra)
+    ok(await context.activate())
+    forget()
+    return { ...context, monitor: context.fresh(), context }
+  }
+  const row = (monitor: ReturnType<typeof harness>['monitor']) => ok(monitor.triggers.status()).entries[0]
+
+  it('setzt mit einem Agentenschritt beim Öffnen einmal mit rights aus und läuft nach dem Einschalten', async () => {
+    const { monitor, context } = await old(timed, agent)
+    await monitor.open()
+    expect(row(monitor)).toMatchObject({ status: 'paused', reason: 'rights' })
+    ok(await context.activate(monitor))
+    await monitor.open()
+    expect(row(monitor)).toMatchObject({ status: 'active' })
+    context.source.now += 60_000
+    await monitor.tick()
+    await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+  })
+
+  it('startet auch zum nächsten Termin nichts, wenn niemand die Umgebung neu öffnete', async () => {
+    const { monitor, source, list } = await old(timed, agent)
+    source.now += 2 * 60_000
+    await monitor.tick()
+    expect(row(monitor)).toMatchObject({ status: 'paused', reason: 'rights' })
+    expect(list()).toHaveLength(0)
+  })
+
+  it('läuft ohne Agentenschritt unverändert weiter', async () => {
+    const { monitor, context } = await old({ kind: 'event', event: 'ticket.moved' })
+    await monitor.open()
+    await context.deliver('ticket.moved', moved, monitor)
+    await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+    expect(row(monitor)).toMatchObject({ status: 'active' })
   })
 })
