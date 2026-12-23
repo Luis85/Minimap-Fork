@@ -3,8 +3,9 @@
  * die Nachrichtenverbindung mit ihrem Token. Sie gehören nicht zu den Sessions, die Minimap startet, und fallen auf
  * jeder Plattform weg. Anmeldung und Einstellungen (`ANTHROPIC_*`, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_USE_*`) bleiben.
  *
- * Die eine Liste: `launchEnvironment` lässt sie auf jedem Weg weg, die Plattform (`adapters/platform/`) und
- * `setup-shell` nehmen sie von hier. Eigene Datei ohne Importe: `win32-launch.ts` lädt sie, und die Mess-Skripte unter
+ * Die eine Liste und die eine Regel (`withoutForeignSession`): `launchEnvironment` wendet sie auf jedem Weg an, die
+ * Plattform (`adapters/platform/`) und `setup-shell` für ihre Prozesse; für `claude` unter Windows filtert
+ * `withoutForeignTerminal` die Liste mit. Eigene Datei ohne Importe: `win32-launch.ts` lädt sie, und die Mess-Skripte unter
  * `scripts/measure/` laden jene mit Node direkt.
  */
 export const FOREIGN_SESSION: readonly string[] = [
@@ -14,3 +15,13 @@ export const FOREIGN_SESSION: readonly string[] = [
   'CLAUDE_CODE_MESSAGING_SOCKET',
   'CLAUDE_CODE_MESSAGING_TOKEN'
 ]
+
+/**
+ * `base` ohne diese Kennungen, in jeder Schreibweise: Windows unterscheidet sie nicht, und auf den anderen Systemen
+ * hat eine anders geschriebene keine eigene Bedeutung.
+ */
+export function withoutForeignSession<T extends string | undefined>(
+  base: Readonly<Record<string, T>>
+): Record<string, T> {
+  return Object.fromEntries(Object.entries(base).filter(([name]) => !FOREIGN_SESSION.includes(name.toUpperCase())))
+}
