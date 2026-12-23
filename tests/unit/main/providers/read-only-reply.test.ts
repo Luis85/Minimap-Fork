@@ -4,7 +4,7 @@
  * ebenso ein Turn, der den Prompt als zu groß ablehnt.
  */
 import { CALL_REFUSALS } from '@src/shared/cli-calls/types'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { readOnlyReply } from '@src/main/providers/read-only-reply'
@@ -52,38 +52,23 @@ it('lässt Steuerzeichen, die JSON stehen lässt, wie bisher durch: geprüft wir
   expect(prompts).toEqual([prompt])
 })
 
-it.each(CALL_REFUSALS)(
-  'gibt %s des Turns als eigenen Grund an Studio und Assistent weiter (cli-aufrufe/53)',
-  async (reason) => {
+it.each([
+  ...CALL_REFUSALS.map((reason) => [reason, reason] as const),
+  ['signed-out', 'auth'],
+  ['timeout', 'failed']
+] as const)(
+  'gibt %s des Turns als %s an Studio und Assistent weiter, ohne die Anmeldung vorher zu prüfen (cli-aufrufe/53)',
+  async (failure, reason) => {
     const { ports } = replyCapture()
-    ports.provider.turns.startTurn = async function* (): AsyncGenerator<TurnEvent> {
-      yield { kind: 'failure', reason }
+    const authStatus = vi.fn(async () => 'signed-out' as const)
+    const turns = {
+      async *startTurn(): AsyncGenerator<TurnEvent> {
+        yield { kind: 'failure', reason: failure }
+      }
     }
-    // Ohne Programm antwortet auch die Probe der Anmeldung nicht; das heißt nicht „nicht angemeldet“.
-    const provider = { ...ports.provider, authStatus: async () => 'unavailable' as const }
     const signal = new AbortController().signal
-    const result = await readOnlyReply(
-      { ...ports, provider },
-      absolutePath('/projekt'),
-      'studio-research',
-      'Frage',
-      signal
-    )
-    expect(result).toEqual({ reason })
+    const own = { ...ports, provider: { authStatus, turns } }
+    expect(await readOnlyReply(own, absolutePath('/projekt'), 'studio-research', 'Frage', signal)).toEqual({ reason })
+    expect(authStatus).not.toHaveBeenCalled()
   }
 )
-
-it.each(['signed-out', 'unknown'] as const)('fragt bei der Anmeldung %s nicht', async (status) => {
-  const { ports, prompts } = replyCapture()
-  const provider = { ...ports.provider, authStatus: async () => status }
-  const signal = new AbortController().signal
-  const result = await readOnlyReply(
-    { ...ports, provider },
-    absolutePath('/projekt'),
-    'studio-research',
-    'Frage',
-    signal
-  )
-  expect(result).toEqual({ reason: 'auth' })
-  expect(prompts).toEqual([])
-})
