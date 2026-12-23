@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { previewCall } from '@src/shared/cli-calls/preview'
-import { fillExtras, knownVariables } from '@src/shared/cli-calls/template'
+import { fillExtras } from '@src/shared/cli-calls/template'
 import type { CallPlan, PathOverrides } from '@src/shared/cli-calls/types'
 
 const chat = {
@@ -21,17 +21,24 @@ const planOf = (plan: CallPlan | { reason: string }): CallPlan => {
   return plan
 }
 
+/** Alle acht Variablen als Zusatzargumente; `unavailable` nennt die Stellen derer, die der Weg nicht kennt. */
+const eight = ['project', 'environment', 'branch', 'base', 'provider', 'model', 'date', 'language']
+const unknownTo = (id: string, provider: 'claude' | 'minimap') =>
+  fillExtras({ id, provider }, { extra: eight.map((name) => `{{${name}}}`) }, {}).unavailable?.extra.map(
+    (at) => eight[at]
+  )
+
 describe('Was ein Weg kennt (Q26)', () => {
   it('nur Minimaps eigene Wege kennen keine Variable', () => {
     const none = CLI_CALL_PATHS.filter((path) => path.knows === 'none').map((path) => path.provider)
     expect(new Set(none)).toEqual(new Set(['minimap']))
     const own = CLI_CALL_PATHS.filter((path) => path.provider === 'minimap')
     expect(own.every((path) => path.knows === 'none')).toBe(true)
-    expect(knownVariables('minimap.inbox')).toEqual([])
+    expect(unknownTo('minimap.inbox', 'minimap')).toEqual(eight)
   })
 
   it('Proben und Kontingent kennen Anbieter, Datum und Sprache, keine Umgebung', () => {
-    expect([...knownVariables('claude.probe')].sort()).toEqual(['date', 'language', 'provider'])
+    expect(unknownTo('claude.probe', 'claude')).toEqual(['project', 'environment', 'branch', 'base', 'model'])
     const probe = { values: { version: 'present' } } as const
     const filled = planOf(
       composeCall(

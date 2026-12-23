@@ -19,7 +19,7 @@ Dieses Rezept hat zwei Teile: einen neuen Prompttext (1 bis 5) und einen neuen W
 
 ## Einen Weg zum Modell ergänzen
 
-6. **Eingabemodell.** Der Weg baut aus seinen Daten eine `PromptInput` (`src/shared/prompts/input.ts`: Text, Verweise mit Pfad, Ausschnitt und Inhalt, Bilder, Skills) und liest Fremdes mit `readPromptInput` (Valibot, Grund statt Ausnahme). Fehler sind Gründe aus `PROMPT_REASONS` (`src/shared/prompts/reasons.ts`): `empty`, `too-large`, `control-character`, `unsupported-part`, `invalid-reference`, `invalid-image`, dazu die drei der überschriebenen Texte.
+6. **Eingabemodell.** Der Weg baut aus seinen Daten eine `PromptInput` (`src/shared/prompts/input.ts`: Text, Verweise mit Pfad, Ausschnitt und Inhalt, Bilder, Skills) und liest Fremdes mit `readPromptInput` (Valibot, Grund statt Ausnahme). Fehler sind Gründe aus `PromptReason` (`src/shared/prompts/reasons.ts`): `empty`, `too-large`, `control-character`, `unsupported-part`, `invalid-reference`, `invalid-image`, dazu die drei der überschriebenen Texte.
 7. **Kodierer und Schutzsatz.** Ein kleiner Kodierer unter `src/shared/prompts/encode/` übersetzt die Eingabe in das, was der Draht verlangt: stream-json (`claude.ts`), Elemente von `turn/start` (`codex.ts`), Nachrichten (`ollama.ts`), ein Argument (`terminal.ts`, `antigravity.ts`), `@pfad`-Zeilen der PTY. Er legt seine Regeln als `GuardRules` fest (`src/shared/prompts/guards.ts`) und ruft `guardText` oder `guardInput`:
    - die Grenze in `chars` (UTF-16-Einheiten) oder `bytes` und was bei Überlauf geschieht: `refuse` (`too-large`) oder `clip`;
    - Steuerzeichen: Nutzertext an einen Agenten nimmt `USER_TEXT`, also entfernt statt abgelehnt (ESC und einzelnes CR aus eingefügter Terminalausgabe); `\r\n` wird zu `\n`;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
-import { composeTurnPrompt, DECISION_JSON } from '@src/shared/prompts/compose'
+import { composeTurnPrompt } from '@src/shared/prompts/compose'
 
 const MAX = 64 * 1024
 const { texts } = PROMPT_CATALOGUE
@@ -10,7 +10,7 @@ describe('composeTurnPrompt', () => {
     expect(composeTurnPrompt('Auftrag', texts.en['turn.decision'], 'stdin-text')).toEqual({
       kind: 'stdin-text',
       value: texts.en['turn.decision'] + '\n\nAuftrag',
-      schema: DECISION_JSON
+      schema: expect.stringContaining('"no_reply"')
     })
   })
 

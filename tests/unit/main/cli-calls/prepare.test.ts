@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
-import { callPreparation, createCliCalls, noPrograms, type CallPlatform } from '@src/main/cli-calls'
+import { callPreparation, createCliCalls, noPrograms } from '@src/main/cli-calls'
 import type { CallPrograms, PreparedCall } from '@src/main/ports/agent-cli'
 import type { CallRequest, StoredOverrides } from '@src/shared/cli-calls/types'
 
@@ -14,6 +14,8 @@ beforeEach(() => void vi.stubGlobal('process', Object.create(process, { arch: { 
 afterEach(() => void vi.unstubAllGlobals())
 
 const LOGIN = { PATH: '/login/bin', HOME: '/home/nutzer', ORT: 'plattform', LANG: 'de_DE.UTF-8' }
+type CallPlatform = NonNullable<Parameters<typeof createCliCalls>[4]>
+
 const agentEnvironment = vi.fn<CallPlatform['agentEnvironment']>(async (terminal) => ({
   ...LOGIN,
   ...(terminal && { COLORTERM: 'truecolor' })

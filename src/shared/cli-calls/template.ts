@@ -32,7 +32,7 @@ const APP_VARIABLES = ['provider', 'date', 'language'] as const
  * Die Kennungen der Variablen, die ein Weg kennt; das Modell nur ein Weg, der eines setzt (Eintrag `model`): Die
  * Antwort an eine Session im Hintergrund, der Commit-Vorschlag und das Terminal von Codex wählen keines.
  */
-export function knownVariables(pathId: string): readonly string[] {
+function knownVariables(pathId: string): readonly string[] {
   const path = cliCallPath(pathId)
   if (path?.knows === 'app') return APP_VARIABLES
   if (path?.knows !== 'session') return []
@@ -49,7 +49,7 @@ const texts = ({ extra, env }: PathOverrides): string[] => [...(extra ?? []), ..
 const usedIn = (text: string): string[] => (hasPlaceholder(text) ? substitute(text, 'cli', {}).used : [])
 
 /** Nennen Zusatzargumente oder Zusatzvariablen Branch oder Basis? Nur dann liest der Start dafür Git. */
-export const overridesNeedGit = (overrides: PathOverrides): boolean =>
+const overridesNeedGit = (overrides: PathOverrides): boolean =>
   texts(overrides).some((text) => usedIn(text).some((id) => id === 'branch' || id === 'base'))
 
 /** Die Kennungen der Variablen, die Zusatzargumente und Zusatzvariablen eines Wegs nennen, je einmal (Q23). */

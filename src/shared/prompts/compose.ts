@@ -20,7 +20,7 @@ export interface ComposedInput {
 }
 
 /** Das Schema der Entscheidung eines Agenten-Turns; gesperrt, in jeder Sprache gleich. */
-export const DECISION_JSON = JSON.stringify({
+const DECISION_JSON = JSON.stringify({
   type: 'object',
   properties: {
     kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },

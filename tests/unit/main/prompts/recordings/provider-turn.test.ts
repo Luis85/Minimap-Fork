@@ -2,7 +2,7 @@
  * Aufzeichnung des Agenten-Turns (cli-aufrufe/14, 17): Die Entscheidung `turn.decision` kommt aus dem Katalog in der
  * Sprache der App (`createPrompts`), `composeTurnPrompt` setzt sie vor den Prompt. Claude bekommt den Text auf stdin
  * (`claude-provider/turns.ts`), Antigravity als `--print=<text>` (`gemini-provider/turns.ts`), beide mit
- * `--json-schema` aus `DECISION_JSON`. Englisch unverändert seit 14; Deutsch neu mit 17 (P2, Q14).
+ * `--json-schema` aus `composeTurnPrompt`. Englisch unverändert seit 14; Deutsch neu mit 17 (P2, Q14).
  * Nur kurze ASCII-Fälle: Das Kürzen prüft `tests/unit/shared/prompts/compose.test.ts`.
  */
 import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
@@ -14,7 +14,7 @@ import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { LANGUAGES, type Language } from '@src/shared/i18n'
-import { DECISION_JSON } from '@src/shared/prompts/compose'
+import { composeTurnPrompt } from '@src/shared/prompts/compose'
 import { sid } from '@tests/fakes/session-id'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
@@ -47,6 +47,10 @@ function promptsIn(language: Language) {
   })
 }
 
+/** Das Schema, das jeder Turn mitgibt; seinen Inhalt prüft die Aufzeichnung unten. */
+const composed = composeTurnPrompt('Auftrag', 'Entscheidung', 'argument')
+const decisionSchema = 'reason' in composed ? composed.reason : composed.schema
+
 /** stdin von `claude -p`, abgegriffen am Ersatz für den Prozess. */
 async function claudeStdin(language: Language) {
   const calls: { args: readonly string[]; stdin: string }[] = []
@@ -61,7 +65,7 @@ async function claudeStdin(language: Language) {
   for await (const _ of turns.startTurn(input, new AbortController().signal));
   expect(calls).toHaveLength(2)
   const { args, stdin } = calls[1]!
-  expect(args[args.indexOf('--json-schema') + 1]).toBe(DECISION_JSON)
+  expect(args[args.indexOf('--json-schema') + 1]).toBe(decisionSchema)
   return stdin
 }
 
@@ -80,7 +84,7 @@ async function agyPrintArgument(language: Language) {
   })
   for await (const _ of turns.startTurn(input, new AbortController().signal));
   expect(calls).toHaveLength(1)
-  expect(calls[0]).toContain(`--json-schema=${DECISION_JSON}`)
+  expect(calls[0]).toContain(`--json-schema=${decisionSchema}`)
   return calls[0]!.find((arg) => arg.startsWith('--print='))
 }
 
@@ -95,7 +99,7 @@ describe.each(LANGUAGES)('App-Sprache %s', (language) => {
 })
 
 it('Schema der Entscheidung für --json-schema', () => {
-  const schema: unknown = JSON.parse(DECISION_JSON)
-  expect(JSON.stringify(schema)).toBe(DECISION_JSON)
+  const schema: unknown = JSON.parse(decisionSchema)
+  expect(JSON.stringify(schema)).toBe(decisionSchema)
   expectGolden('provider-turn/decision-schema.en.json', schema)
 })
