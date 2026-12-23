@@ -14,7 +14,9 @@ describe('useFullConfirmation', () => {
   })
 
   it('wartet beim Weitermachen nicht mehr: Eine neue Frage daraus bleibt stehen', () => {
-    const full = useFullConfirmation((key: string) => full.pending.value || full.ask(key + '!'))
+    const full: ReturnType<typeof useFullConfirmation<string, boolean>> = useFullConfirmation(
+      (key: string) => full.pending.value || full.ask(key + '!')
+    )
     full.ask('full')
     expect(full.confirm()).toBe(true)
     expect(full.waiting.value).toBe('full!')
