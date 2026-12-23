@@ -6,7 +6,9 @@
 
 **Status:** needs-triage
 
-Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Baut auf [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) auf und kann erst nach dessen Merge beginnen.
+Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md).
+
+Stand beim Merge: macOS lief zuletzt nur in früheren CI-Läufen mit; auf dem gemergten Commit fand der Job „Plattform (macos)“ keinen Runner.
 
 ## Abnahmekriterien
 
@@ -22,6 +24,8 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
   - Prüfung: critical · nächster Start · manual
 - [ ] Beenden aus dem Tray ohne Fenster; einen langen Umzug abbrechen
   - Prüfung: critical · nichts verloren · manual
+- [ ] „Behalten …“ und Löschen einer Sandbox, zu der eine Erweiterung Daten abgelegt hat
+  - Prüfung: standard · Daten am neuen Ort, beim Löschen als Änderung gezählt · manual
 - [ ] Anlegen, Behalten und Löschen unter macOS und Linux
   - Prüfung: critical · samt Verknüpfungen · manual
 

@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Baut auf [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) auf und kann erst nach dessen Merge beginnen.
+Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md).
 
 ## Abnahmekriterien
 
