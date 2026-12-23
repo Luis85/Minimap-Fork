@@ -5,8 +5,8 @@
  * läuft. Das erste Konto erbt die Umgebung unverändert (D12). Ein entferntes Konto startet nichts (`account-missing`)
  * und fällt nie auf das erste zurück.
  *
- * Welche Zugangsart ein Konto nutzt, ist gleich (D14). Vor dem Start hält nur ein doppeltes Konto auf und, ohne Nutzer,
- * ein abgemeldetes. Minimap entfernt keine Variable und wählt kein anderes Konto.
+ * Welche Zugangsart ein Konto nutzt, ist gleich (D14). Vor dem Start halten nur ein doppeltes Konto und ein nicht
+ * erreichbarer Ordner auf (mehrere-konten/08) und, ohne Nutzer, ein abgemeldetes. Minimap entfernt keine Variable und wählt kein anderes Konto.
  */
 import { tmpdir } from 'node:os'
 import { FIRST_ACCOUNT } from '../../../shared/accounts/account'
@@ -30,6 +30,7 @@ export { accountPlatform } from './platform'
 const ACCESS_LIMIT = { user: 3_000, unattended: 15_000 }
 
 const missing = { reason: 'account-missing' } as const
+const unreachable = { reason: 'account-unreachable' } as const
 
 /** `undefined`, wenn der Aufruf scheitert oder zu lange dauert. */
 async function limited<T>(work: Promise<T>, limit: number): Promise<T | undefined> {
@@ -69,6 +70,11 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
     if (account.inherited) return call(request)
     return call({ ...request, env: { ...request.env, [CONFIG_FOLDER_VARIABLE]: account.folder } })
   }
+  /** Ein Ordner, der nicht antwortet, gilt nicht als unerreichbar: Der Start sagt dann selbst, was fehlt. */
+  const isClosed = async () => !!gate.accessOf(id) && (await limited(gate.reachable(id), ACCESS_LIMIT.user)) === false
+  /** Wie `bound` für alles, was in dem Konto arbeitet: In einem fehlenden Ordner begänne die CLI ein leeres Konto. */
+  const opened = async <T>(request: PerCall, call: (request: PerCall) => Promise<T>) =>
+    (await isClosed()) ? unreachable : bound(request, call)
   const admit = (login: AccountLogin | undefined) => gate.admit(id, login)
   const run: CliCalls['run'] = (path, given, options) => bound(given, (request) => calls.run(path, request, options))
 
@@ -78,6 +84,7 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
   }
 
   async function checkStart(start: StartCheck): Promise<Failure | undefined> {
+    if (await isClosed()) return refusalFailure(unreachable.reason)
     // Nur ein Konto (`readable` ist dann `true`): Die Antwort änderte am Start des Nutzers nichts.
     if (!start.unattended && gate.readable(id) === true) return undefined
     const login = gate.accessOf(id) && (await readLogin(start))
@@ -90,8 +97,8 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
 
   return {
     ...calls,
-    prepare: (path, given, cwd) => bound(given, (request) => calls.prepare(path, request, cwd)),
-    start: (path, given, options, stdout) => bound(given, (request) => calls.start(path, request, options, stdout)),
+    prepare: (path, given, cwd) => opened(given, (request) => calls.prepare(path, request, cwd)),
+    start: (path, given, options, stdout) => opened(given, (request) => calls.start(path, request, options, stdout)),
     run,
     admit,
     accountIds() {
@@ -137,7 +144,8 @@ export function claudeAccounts(): ClaudeAccounts {
     accessOf: (id) =>
       bound ? bound.accessOf(id) : id === FIRST_ACCOUNT.id ? { folder: '', inherited: true } : undefined,
     admit: (id, login) => (bound ? bound.admit(id, login) : id === FIRST_ACCOUNT.id ? undefined : 'account-missing'),
-    readable: (id) => (bound ? bound.readable(id) : id === FIRST_ACCOUNT.id)
+    readable: (id) => (bound ? bound.readable(id) : id === FIRST_ACCOUNT.id),
+    reachable: async (id) => (bound ? bound.reachable(id) : true)
   }
   return {
     bind(register) {

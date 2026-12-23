@@ -39,6 +39,8 @@ export const accounts = {
     failed: 'Befehl nicht gestartet'
   } satisfies Record<LoginReason, string>,
   defaultAccount: 'Standardkonto',
+  /** Das Standardkonto, das nicht mehr eingetragen ist (mehrere-konten/08). */
+  removed: 'Entferntes Konto',
   states: {
     'signed-in': 'angemeldet',
     'signed-out': 'abgemeldet',

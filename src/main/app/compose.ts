@@ -324,6 +324,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
+        accountOf: preferences.defaultAccount,
         data: claudeData,
         files,
         terminals,

@@ -9,5 +9,6 @@ export const callRefusals: typeof German = {
   'value-invalid': 'Value invalid',
   'path-unsupported': 'Call unavailable',
   'account-missing': 'Account missing',
-  'account-duplicate': 'Duplicate account'
+  'account-duplicate': 'Duplicate account',
+  'account-unreachable': 'Account unreachable'
 }

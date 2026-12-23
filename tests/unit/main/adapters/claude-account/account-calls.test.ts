@@ -23,7 +23,7 @@ function harness(
   stored?: StoredOverrides,
   single = false
 ) {
-  const state = { access }
+  const state = { access, open: true }
   const admit = vi.fn<AccountGate['admit']>(() => undefined)
   const cli = {
     spawn: vi.fn<AgentCli['spawn']>(async () => ({ exitCode: 0, stderr: '' })),
@@ -36,7 +36,7 @@ function harness(
   }
   const calls = accountCalls(
     launchCliCalls(cli, stored),
-    { accessOf: () => state.access, admit, readable: () => single || (() => true) },
+    { accessOf: () => state.access, admit, readable: () => single || (() => true), reachable: async () => state.open },
     'claude:arbeit'
   )
   return { state, calls, cli, admit }
@@ -173,6 +173,24 @@ describe('Prüfung vor dem Start', () => {
     expect(parts.cli.run).not.toHaveBeenCalled()
   })
 
+  it.each(ways)('ein Konto mit unerreichbarem Ordner startet nicht (mehrere-konten/08): %s', async (_way, start) => {
+    const parts = harness(work)
+    parts.state.open = false
+    expect(await start(parts)).toMatchObject({ ok: false, failure: { kind: 'account-unreachable' } })
+    expect(parts.cli.run).not.toHaveBeenCalled()
+  })
+
+  it('auch Chat, Turn und Terminal beginnen dort nichts; die Liste der Sessions liest weiter', async () => {
+    const { state, calls, cli } = harness(work)
+    state.open = false
+    const auth = { values: { auth: 'present' } } as const
+    const options = { deadline: Date.now() + 1000, signal: AbortSignal.timeout(1000) }
+    expect(await calls.start('claude.probe', auth, options, () => {})).toEqual({ reason: 'account-unreachable' })
+    expect(await calls.prepare('claude.terminal', { values: {} })).toEqual({ reason: 'account-unreachable' })
+    expect(cli.spawn).not.toHaveBeenCalled()
+    expect(await calls.run('claude.sessions', auth)).toMatchObject({ exitCode: 0 })
+  })
+
   it('mit nur einem Konto fragt ein Start des Nutzers nichts ab', async () => {
     for (const start of Object.values(byUser)) {
       const parts = harness(first, known, undefined, true)
@@ -210,7 +228,7 @@ describe('Anmeldung für den Kontozustand (mehrere-konten/06)', () => {
     })
     const admit = vi.fn<AccountGate['admit']>(() => undefined)
     const accounts = claudeAccounts()
-    accounts.bind({ accessOf: () => access, admit, readable: () => true })
+    accounts.bind({ accessOf: () => access, admit, readable: () => true, reachable: async () => true })
     const read = await accounts.signIn(launchCliCalls({ spawn, run }), 'claude:arbeit')
     return { read, run, spawn, admit }
   }
@@ -245,7 +263,7 @@ it('vor dem Register gibt es nur das erste Konto', () => {
   const plain = launchCliCalls({ spawn: vi.fn() })
   expect(accounts.calls(plain, 'claude').admit?.({})).toBeUndefined()
   expect(accounts.calls(plain, 'claude:arbeit').admit?.({})).toBe('account-missing')
-  accounts.bind({ accessOf: () => first, admit: () => 'account-duplicate', readable: () => true })
+  accounts.bind({ accessOf: () => first, admit: () => 'account-duplicate', readable: () => true, reachable: async () => true })
   expect(accounts.calls(plain, 'claude').admit?.({})).toBe('account-duplicate')
 })
 
@@ -256,7 +274,8 @@ it('nennt dem Chat eine Kennung je Instanz und Ordner und die hinterlegte, nie d
       {
         accessOf: () => ({ folder, inherited: false, ...(accountId && { accountId }) }),
         admit: () => undefined,
-        readable: () => true
+        readable: () => true,
+        reachable: async () => true
       },
       id
     ).accountIds?.()

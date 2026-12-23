@@ -10,5 +10,6 @@ export const callRefusals = {
   'value-invalid': 'Wert ungültig',
   'path-unsupported': 'Aufruf nicht verfügbar',
   'account-missing': 'Konto fehlt',
-  'account-duplicate': 'Konto doppelt'
+  'account-duplicate': 'Konto doppelt',
+  'account-unreachable': 'Konto nicht erreichbar'
 } satisfies Record<CallRefusal, string>

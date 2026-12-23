@@ -77,7 +77,7 @@ onMounted(() => store.check())
       />
     </ul>
     <AccountAdd v-if="open?.form === 'add'" :accounts="claude" @added="added" @cancel="closeToAdd" />
-    <AccountDefaults v-if="claude.length > 1" :accounts="claude" />
+    <AccountDefaults v-if="claude.length" :accounts="claude" />
   </div>
 </template>
 

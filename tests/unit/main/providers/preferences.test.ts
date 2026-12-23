@@ -127,22 +127,29 @@ describe('Lokale Anbietereinstellungen', () => {
       expect.not.objectContaining({ account: work })
     )
 
+    // Ein entferntes Konto bleibt das Standardkonto, damit kein Lauf still in ein anderes ausweicht (mehrere-konten/08).
     accounts.delete(kunde)
-    expect(preferences.defaultAccount(root)).toBe(work)
     accounts.delete(work)
+    expect(preferences.defaultAccount(root)).toBe(kunde)
+    expect(preferences.defaultAccount(other)).toBe(work)
+    const stored = { ...baseline, account: work, folderAccount: kunde }
+    // Ein anderes Speichern ändert es nicht, erst eine neue Wahl.
+    const kept = { ...stored, remember: true, expected: stored, confirm: false }
+    expect(preferences.save(root, kept)).toMatchObject({ value: { account: work, folderAccount: kunde } })
+    const next = { ...baseline, remember: true, expected: { ...stored, remember: true }, confirm: false }
+    expect(preferences.save(root, { ...next, account: kunde })).toEqual({ reason: 'invalid-options' })
+    expect(preferences.save(root, next)).toHaveProperty('value')
     expect(preferences.defaultAccount(root)).toBe('claude')
-    expect(preferences.get(root)).toEqual({ value: { ...baseline, last: null, file: null } })
-    // Das nächste Speichern räumt die entfernten Konten aus der Datei.
-    expect(preferences.save(root, initial)).toHaveProperty('value')
     expect(Object.keys(saved.get(APP_FILES.providerSettings) as object).filter((key) => /account/.test(key))).toEqual(
       []
     )
   })
-  it('Standardkonto: nimmt nur ein eingetragenes Konto von Claude, ein kaputter Eintrag gilt nicht (mehrere-konten/06)', () => {
+  it('Standardkonto: nimmt nur ein eingetragenes Konto von Claude, ein kaputter Eintrag gilt nicht, ein unbekanntes bleibt (mehrere-konten/06, 08)', () => {
     const { preferences, saved } = setup()
     expect(preferences.save(root, { ...initial, account: chat.instanceId })).toEqual({ reason: 'invalid-options' })
     saved.set(APP_FILES.providerSettings, { account: 7, [`account:${root}`]: 'claude:fehlt' })
-    expect(preferences.defaultAccount(root)).toBe('claude')
+    expect(preferences.defaultAccount(root)).toBe('claude:fehlt')
+    expect(preferences.defaultAccount(absolutePath('/b'))).toBe('claude')
     saved.set(APP_FILES.providerSettings, { defaults: { fremd: true } })
     expect(preferences.defaultAccount(root)).toBeUndefined()
   })

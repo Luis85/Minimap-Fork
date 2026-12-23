@@ -175,6 +175,8 @@ export interface AccountGate {
   accessOf(id: string): { folder: string; inherited: boolean; accountId?: string } | undefined
   admit(id: string, login: AccountLogin | undefined): AccountStop | undefined
   readable(id: string): Readable
+  /** Ob der Konfigurationsordner zugänglich ist (mehrere-konten/08); beim ersten Konto auch, wenn er noch fehlt. */
+  reachable(id: string): Promise<boolean>
 }
 
 /**

@@ -59,6 +59,10 @@ interface AccountParts {
 
 const refused = (reason: AccountReason): Refusal => ({ reason })
 
+/** Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. */
+export const isReachable = (id: string, kind: Awaited<ReturnType<AccountFolders['kind']>>): boolean =>
+  kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+
 export function createAccounts({
   store,
   folders,
@@ -281,6 +285,11 @@ export function createAccounts({
       if (!account) return undefined
       const { folder, accountId } = account
       return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
+    },
+    /** Ob der Ordner des Kontos zugänglich ist (mehrere-konten/08); ein unbekanntes meldet `accessOf`. */
+    async reachable(id: string): Promise<boolean> {
+      const account = current().find((item) => item.id === id)
+      return !account || isReachable(id, await folders.kind(account.folder))
     },
     /**
      * Ob das Kontingent des Kontos gelesen werden darf (mehrere-konten/09): ein doppeltes nie, damit dieselbe

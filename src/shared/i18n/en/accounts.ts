@@ -36,6 +36,7 @@ export const accounts: typeof de = {
     failed: 'Command not started'
   },
   defaultAccount: 'Default account',
+  removed: 'Removed account',
   states: {
     'signed-in': 'signed in',
     'signed-out': 'signed out',

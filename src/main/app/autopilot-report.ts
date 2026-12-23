@@ -1,4 +1,5 @@
 import type { AutopilotView, AutopilotRunView, RunOutcome } from '../../shared/autopilot/runs'
+import type { AccountStop } from '../../shared/cli-calls/types'
 import { localeOf } from '../../shared/i18n'
 import { messages, processLanguage } from '../../shared/i18n/current'
 
@@ -26,6 +27,8 @@ export interface CommandEvent {
   result?: RunOutcome
   /** Bei `limited`: bis wann das Limit des Kontos gilt (ms seit 1970); ohne Zeitpunkt fehlt es (mehrere-konten/10). */
   until?: number
+  /** Bei `auth`: Es liegt am Standardkonto des Ordners selbst, nicht an seiner Anmeldung (mehrere-konten/08). */
+  account?: AccountStop
 }
 
 /** „Limit bis 24.12., 14:00“; ein Protokoll liest man auch später, daher immer mit Datum. */
@@ -38,9 +41,9 @@ function limitText(until: number | undefined) {
 
 export function eventLine(value: CommandEvent, json: boolean) {
   if (json) return JSON.stringify({ version: 1, ...value })
-  const words = messages().status
+  const { status: words, failures } = messages()
   return [
-    words.autopilotCli[value.event],
+    value.account ? failures.refusals[value.account] : words.autopilotCli[value.event],
     value.ticket?.replace(/[\r\n]/g, ' '),
     value.result && words.autopilotRun[value.result],
     value.event === 'limited' && limitText(value.until)

@@ -6,7 +6,7 @@
  * von `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
 import * as v from 'valibot'
-import type { AgentProviderId } from '../agent-provider'
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../agent-provider'
 import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
@@ -35,7 +35,7 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  */
 export interface AutopilotStartSettings {
   provider?: AgentProviderId | undefined
-  /** Die Instanz des Kontos (mehrere-konten/04); ohne Angabe das erste. Setzen lässt sie sich erst mit 08. */
+  /** Die Instanz des Kontos: das Standardkonto des Ordners, gesetzt beim Start, nie aus der Konfiguration (Q3). */
   account?: InstanceId | undefined
   model?: SessionModel | undefined
   effort?: Effort | undefined
@@ -206,9 +206,12 @@ export function startCause(
   return launched ? 'not-found' : reason
 }
 
-/** Die Instanz, in der ein Start mit diesen Einstellungen läuft; ihr Limit hält den Autopiloten an (mehrere-konten/10). */
-export const startInstance = ({ provider, account }: AutopilotStartSettings): string =>
-  account ?? provider ?? targets.background.instanceId
+/**
+ * Die Instanz, in der ein Start mit diesen Einstellungen läuft: für Claude `account`, das Standardkonto des Ordners, sonst
+ * der Anbieter. Ihr Limit hält den Autopiloten an (mehrere-konten/10). `undefined`: Das Standardkonto ist nicht lesbar.
+ */
+export const startInstance = ({ provider }: AutopilotStartSettings, account: InstanceId | undefined) =>
+  provider && provider !== DEFAULT_PROVIDER_ID ? provider : account
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

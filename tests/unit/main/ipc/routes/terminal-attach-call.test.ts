@@ -52,7 +52,8 @@ function withAccount(registered: boolean) {
       return registered ? { folder: '/konten/arbeit', inherited: false } : undefined
     },
     admit: () => undefined,
-    readable: () => true
+    readable: () => true,
+    reachable: async () => true
   })
   const place = () => ({ account: 'claude:arbeit', attachId: aid('fern') })
   const app = world(undefined, accounts.calls(calls([]), 'claude'), place)
