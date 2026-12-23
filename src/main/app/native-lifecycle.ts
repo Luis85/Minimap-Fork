@@ -63,6 +63,7 @@ export function nativeRegistry(
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     index: native.index,
     readInventory: native.inventory,
+    readFolderFacts: native.folderFacts,
     sessions,
     // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
     promptText: prompts && ((id) => prompts.filled(id))
