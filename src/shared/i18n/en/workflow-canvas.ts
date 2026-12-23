@@ -66,6 +66,9 @@ export const workflowCanvas = {
     invalidCondition: 'Invalid condition',
     typeMismatch: 'Type mismatch',
     unwatchedPath: 'The path is outside the environment watcher',
-    triggerInputs: 'An input from the event does not fit its start field'
+    triggerInputs: 'An input from the event does not fit its start field',
+    commandPrompt: 'The prompt starts with / or ! and will not be sent. Choose the skill in its own field',
+    sessionRights: 'New session: “Edit” at most. Existing session: “Full access” only',
+    blockedJoin: 'Not all inputs can arrive. Split the paths in parallel first or merge them exclusively'
   }
 }

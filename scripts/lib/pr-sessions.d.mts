@@ -70,6 +70,11 @@ export function totalsOf(sessions: Omit<SessionEntry, 'file'>[]): {
   skills: Record<string, number>
   subagentTypes: Record<string, number>
 }
+export function commitRange(pr: {
+  base: string
+  head: string
+  remote?: { headRefOid?: string; mergeCommit?: { oid?: string } | null } | undefined
+}): string
 export function summarizeCommits(log: string, number?: number): CommitSummary
 export function summarizeRuns(runs: unknown): RunSummary
 export function searchFrom(dates: (string | null | undefined)[]): number | undefined

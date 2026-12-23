@@ -11,7 +11,7 @@ import { validateWorkflow } from '../../../../shared/workflows/validation'
 import { workflowFile, type Entry } from '../library'
 import { buildDefinition, nextVersion, sameContent, type AutopilotForm } from './form'
 import type { Autopilot } from './list'
-import { agreed, type ShownRight } from './rights'
+import { agreed, liveRights, type ShownRight } from './rights'
 
 type Library = Pick<MinimapApi['workflows'], 'archive' | 'create' | 'open' | 'publish' | 'remove' | 'rename' | 'save'>
 interface SetupPorts {
@@ -21,8 +21,8 @@ interface SetupPorts {
 
 export type SetupProblem =
   | { readonly kind: 'name' | 'draft' | 'loop' }
-  /** Der Plan braucht andere Rechte als die gezeigten; `plan` ist der neue. */
-  | { readonly kind: 'rights'; readonly plan: EffectPlan }
+  /** Der Start braucht andere Rechte als die gezeigten; `rights` sind die neuen. */
+  | { readonly kind: 'rights'; readonly rights: readonly ShownRight[] }
   | { readonly kind: 'library'; readonly problem: LibraryProblem }
   | { readonly kind: 'run'; readonly reason: RunReason }
 /** Mit `id` gibt es diesen Autopiloten jetzt, auch wenn das Einschalten scheiterte. */
@@ -44,10 +44,12 @@ async function enable(
   const target: Target = { id, version, file }
   const live = await workflowRuns.preview(target)
   if ('reason' in live) return refused({ kind: 'run', reason: live.reason }, id)
-  const { plan } = live
+  const { plan, calls = [] } = live
   if (plan.file !== file || plan.version !== version) return refused({ kind: 'run', reason: 'changed' }, id)
-  if (!agreed(plan, shown)) return refused({ kind: 'rights', plan }, id)
-  const done = await workflowRuns.activate({ plan, keys: plan.permissions.map(({ key }) => key), values: {} })
+  if (!agreed(live, shown)) return refused({ kind: 'rights', rights: liveRights(live) }, id)
+  const keysOf = ({ permissions }: EffectPlan) => permissions.map(({ key }) => key)
+  const open = calls.filter(({ granted }) => !granted).map((call) => ({ plan: call.plan, keys: keysOf(call.plan) }))
+  const done = await workflowRuns.activate({ plan, keys: keysOf(plan), calls: open, values: {} })
   if (!('reason' in done)) return { ok: true, id }
   // Veröffentlicht ist nur, was gültig ist: Dann sagt dieser Grund, dass er sich selbst auslösen könnte.
   return refused(done.reason === 'invalidDefinition' ? { kind: 'loop' } : { kind: 'run', reason: done.reason }, id)

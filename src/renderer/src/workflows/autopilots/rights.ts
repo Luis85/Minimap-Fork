@@ -1,11 +1,33 @@
 /** Was ein Autopilot ohne Rückfrage darf, in Worten (workflows/76): eine Zeile je Recht, gleiche nur einmal. */
+import type { CalledWorkflow } from '../../../../shared/contract/workflow-runs'
+import { sameJson } from '../../../../shared/interactions/canonical-json'
 import { taskEffect, type EffectPlan } from '../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
+import { providerName } from '../../sessions/session-identity'
 import { texts } from './texts'
 
 type Permission = EffectPlan['permissions'][number]
-/** Ein gezeigtes Recht. `key` hat es erst, wenn Minimap den Plan der veröffentlichten Fassung kennt. */
-export type ShownRight = Pick<Permission, 'right' | 'target' | 'level'> & { readonly key?: string }
+/**
+ * Ein gezeigtes Recht. `key` hat es erst, wenn Minimap den Plan der veröffentlichten Fassung kennt; `workflow` nennt den
+ * aufgerufenen Workflow, der es braucht.
+ */
+export type ShownRight = Pick<Permission, 'right' | 'target' | 'level' | 'provider'> & {
+  readonly key?: string
+  readonly workflow?: string
+}
+/** Was Minimap vor einem Start nennt: der eigene Plan und die Workflows, die er aufruft (workflows/64). */
+export interface LivePlan {
+  readonly plan: EffectPlan
+  readonly calls?: readonly CalledWorkflow[] | undefined
+}
+
+/** Alle Rechte eines Starts, auch die der aufgerufenen Workflows. */
+export const liveRights = ({ plan, calls = [] }: LivePlan): ShownRight[] => [
+  ...plan.permissions,
+  ...calls.flatMap(({ plan: called, definition }) =>
+    called.permissions.map((right) => ({ ...right, workflow: definition.name }))
+  )
+]
 
 const TASKS: readonly string[] = ['agent', 'prompt', 'human', 'service', 'call']
 
@@ -27,18 +49,33 @@ export function plannedRights(definition: WorkflowDefinition): ShownRight[] {
     })
 }
 
-const same = (a: ShownRight, b: ShownRight) => a.right === b.right && a.target === b.target && a.level === b.level
+const seenAs = ({ right, target, level, provider, workflow }: ShownRight) => ({
+  right,
+  target,
+  level,
+  provider: provider ?? null,
+  workflow: workflow ?? null
+})
+const same = (a: ShownRight, b: ShownRight) => sameJson(seenAs(a), seenAs(b))
 
-/** Ob jedes Recht des Plans gezeigt war, so wie es ist. */
-export function agreed(plan: EffectPlan, shown: readonly ShownRight[]): boolean {
-  return plan.permissions.every((right) =>
-    shown.some((seen) => (seen.key === undefined ? same(seen, right) : seen.key === right.key))
+/** Ob jedes Recht des Starts gezeigt war, so wie es ist. */
+export function agreed(live: LivePlan, shown: readonly ShownRight[]): boolean {
+  return liveRights(live).every((right) =>
+    shown.some((seen) =>
+      seen.key === undefined ? same(seen, right) : seen.key === right.key && seen.workflow === right.workflow
+    )
   )
 }
 
-function rightText({ right, target, level }: ShownRight): string {
+type ProviderWords = Parameters<typeof providerName>[1] & Readonly<Record<'terminal' | 'native', string>>
+
+function rightText({ right, target, level, provider, workflow }: ShownRight, words: ProviderWords): string {
   const { agent, does } = texts()
-  return right === 'agent' || right === 'prompt' ? agent[level] : does[right](target)
+  const what = right === 'agent' || right === 'prompt' ? agent[level] : does[right](target)
+  const by = provider ? [providerName(provider.instanceId, words), words[provider.kind]] : []
+  return [...(workflow ? [workflow] : []), what, ...by].join(' · ')
 }
 
-export const rightTexts = (rights: readonly ShownRight[]): string[] => [...new Set(rights.map(rightText))]
+export const rightTexts = (rights: readonly ShownRight[], words: ProviderWords): string[] => [
+  ...new Set(rights.map((right) => rightText(right, words)))
+]

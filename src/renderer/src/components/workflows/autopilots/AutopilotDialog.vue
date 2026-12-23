@@ -57,7 +57,7 @@ async function finish(step: () => Promise<boolean>) {
       <section v-if="rights.length" aria-labelledby="autopilot-rights">
         <h2 id="autopilot-rights">{{ l.rights }}</h2>
         <ul>
-          <li v-for="right in rightTexts(rights)" :key="right">{{ right }}</li>
+          <li v-for="right in rightTexts(rights, t.providerSettings)" :key="right">{{ right }}</li>
         </ul>
       </section>
       <p v-if="alert" role="alert">{{ alert }}</p>

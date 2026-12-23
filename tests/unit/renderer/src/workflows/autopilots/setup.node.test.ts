@@ -10,7 +10,7 @@ import {
 } from '@src/renderer/src/workflows/autopilots/setup'
 import type { AutopilotForm } from '@src/renderer/src/workflows/autopilots/form'
 import type { Trigger } from '@src/shared/workflows/triggers'
-import { autopilotWorld, done, workflow } from '@tests/support/autopilot-world'
+import { autopilotWorld, done, workflow, type ActivateInput } from '@tests/support/autopilot-world'
 
 const moved: Trigger = { kind: 'event', event: 'ticket.moved', where: { to: 'done' } }
 const source = workflow('Vorlage')
@@ -79,14 +79,44 @@ describe('Einrichten', () => {
     const wider = workflow(
       'Vorlage',
       {},
-      { kind: 'prompt', settings: { completion: 'confirmation', prompt: 'x', rights: 'full' } }
+      { kind: 'prompt', settings: { completion: 'confirmation', prompt: 'x', rights: 'workspace' } }
     )
     const outcome = await createAutopilot(ports, { ...form, source: wider }, shown)
     if (outcome.ok || outcome.problem.kind !== 'rights') throw new Error('Rechte erwartet')
-    const { permissions } = outcome.problem.plan
-    expect(permissions).toMatchObject([{ right: 'prompt', level: 'full' }])
+    const { rights } = outcome.problem
+    expect(rights).toMatchObject([{ right: 'prompt', level: 'workspace' }])
     expect((await only()).state).toBe('off')
-    expect(await change({}, permissions)).toMatchObject({ ok: true })
+    expect(await change({}, rights)).toMatchObject({ ok: true })
+  })
+})
+
+describe('Aufgerufene Workflows', () => {
+  it('zeigt ihre Rechte und gibt sie beim Einschalten mit frei', async () => {
+    const { ports, publish } = setup()
+    const called = await publish(workflow('Helfer'))
+    const own = await publish(workflow('Aufrufer'))
+    const { plan } = done(await ports.workflowRuns.preview({ id: called.definition.id, version: '1' }))
+    const calls = [{ plan, definition: called.definition, granted: false }]
+    const activated: ActivateInput[] = []
+    const workflowRuns = {
+      ...ports.workflowRuns,
+      preview: async (target: { id: string; version: string }) => ({
+        ...done(await ports.workflowRuns.preview(target)),
+        calls
+      }),
+      activate: async (input: ActivateInput) => {
+        activated.push(input)
+        return { ok: true as const }
+      }
+    }
+    const next = { ...form, name: 'Neu', source: own.definition }
+    const outcome = await createAutopilot({ ...ports, workflowRuns }, next, shown)
+    if (outcome.ok || outcome.problem.kind !== 'rights') throw new Error('Rechte erwartet')
+    expect(outcome.problem.rights).toMatchObject([{ right: 'human' }, { right: 'human', workflow: 'Helfer' }])
+    expect(activated).toEqual([])
+    const again = await createAutopilot({ ...ports, workflowRuns }, { ...next, name: 'Neuer' }, outcome.problem.rights)
+    expect(again).toMatchObject({ ok: true })
+    expect(activated).toMatchObject([{ calls: [{ plan, keys: plan.permissions.map(({ key }) => key) }] }])
   })
 })
 

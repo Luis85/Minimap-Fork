@@ -9,15 +9,34 @@ Im Reiter **Work** öffnet **Workflows** die Bibliothek. Der Eintrag **Feature B
 1. **Neuer Workflow** wählen, einen Namen vergeben und mit der leeren Fläche beginnen.
 2. **Start** einsetzen. Mit **Element anfügen** eine Promptaufgabe, eine Aufgabe für einen Menschen und **Ende** verbinden.
 3. Im Inspektor eine Anweisung eintragen und die Bestätigung als Abschluss wählen. Bei der menschlichen Aufgabe die Entscheidung und bei Bedarf Eingabefelder festlegen.
-4. **Prüfen** öffnet die Befunde. Ein Klick führt zum betroffenen Element. Einen unvollständigen Entwurf kann man zwischenspeichern.
+4. **Prüfen** öffnet die Befunde. Ein Klick führt zum betroffenen Element. Gemeldet werden auch Schritte, die sicher blockieren: Zusammenführungen, an denen nie alle Wege ankommen, Aufträge mit `/` oder `!` am Anfang und Rechte, die eine Session nicht bekommt. Einen unvollständigen Entwurf kann man zwischenspeichern.
 5. **Speichern**, dann **Simulieren** wählen. Mit **Schritt** zur Entscheidung gehen und **Überarbeiten** ausprobieren. Die Simulation nutzt Testdaten. Dafür werden keine Agenten gestartet.
-6. Zum Entwurf zurückkehren. Erst **Veröffentlichen** legt eine feste Fassung an. **Lauf starten** zeigt Eingaben und benötigte Rechte. Nur nach Prüfung **Freigeben und starten** wählen. Eine Veröffentlichung allein startet keine Arbeit.
+6. Zum Entwurf zurückkehren. Erst **Veröffentlichen** legt eine feste Fassung an. **Lauf starten** zeigt Eingaben und benötigte Rechte, auch die der aufgerufenen Workflows. Nur nach Prüfung **Freigeben und starten** wählen. Eine Veröffentlichung allein startet keine Arbeit.
 
 Die Definitionen liegen unter `.minimap/workflows/`. Ein externer Versionswechsel kann eine erneute Freigabe erfordern. Bei einem Konflikt beide Fassungen vergleichen, bevor der externe Stand übernommen wird. Ein früherer Stand lässt sich als Entwurf öffnen.
 
+### Per Befehl prüfen und veröffentlichen
+
+`npm run workflows -- pruefen [name…]` prüft im Repo die Entwürfe unter `.minimap/workflows/`, ohne Namen alle nicht archivierten. Der Befehl nutzt den Code der App: Modellprüfung, Startplan (Ziele und Rechte je Schritt) und gebundene Fassungen. Je Befund nennt er Datei, Schritt und Regel. Er schreibt nichts.
+
+`npm run workflows -- veroeffentlichen <name…> --fassung <fassung>` prüft zuerst alle genannten Entwürfe und legt dann je eine feste Fassung an. Bei einem Fehler oder einer schon vergebenen Fassung schreibt er nichts. Ruft ein Entwurf eine neue Fassung eines anderen auf, den anderen zuerst in einem eigenen Aufruf veröffentlichen. Exit 0 ohne Fehler, 1 bei Fehlern, 2 bei falschem Aufruf. Ob ein Anbieter bereit ist, prüft erst die App beim Start.
+
+## Den Anbieter eines Auftrags wählen
+
+Jede Promptaufgabe kann ihren Anbieter nennen (Inspektor, **Anbieter**). Zur Wahl steht, was im Register angemeldet ist und in dieser Umgebung starten kann, als Terminal oder als Chat. Ohne Angabe nimmt Minimap den Anbieter, mit dem die Umgebung neue Sessions startet, sonst den ersten, der starten kann. Ein Kurzname von Claude Code als Modell (`opus`, `sonnet` …) ohne Anbieter meint weiter Claude Code.
+
+- Modell und Aufwand nennt der Anbieter. Nennt eine Aufgabe einen eigenen Anbieter, erbt sie beides nicht vom Workflow.
+- Der Startplan zeigt den Anbieter je Recht. Eine Freigabe gilt nur für ihn.
+- Kann der Anbieter nicht starten, fehlt ihm das Modell oder bietet er das verlangte Recht nicht an, scheitert der Schritt, ohne eine Session zurückzulassen.
+- **Grenzen:** Ein direktes Terminal steht nur zur Wahl, wenn Minimap seine Sessions wiederfindet; das Terminal von Codex gehört heute nicht dazu, sein Chat schon. Ein Skill geht als Name im Auftrag mit. Wer Skills nicht selbst lädt, etwa ein kleines lokales Modell, kennt seinen Inhalt nicht.
+
 ## Einen Lauf beaufsichtigen
 
-- Eine Rückfrage ist ein Wartezustand. Ergebnis und Folgen prüfen, Antwort wählen und den Nachweis eintragen. Im Verlauf bleibt die Entscheidung nachvollziehbar.
+- Eine Rückfrage ist ein Wartezustand. Ergebnis und Folgen prüfen, Antwort wählen und den Nachweis eintragen. Verlauf und Bericht zeigen Wahl, Werte, Grund und Zeitpunkt. Der Grund bleibt also im Laufjournal auf diesem Rechner; ein Text mit einem Geheimnis des Laufs wird abgewiesen.
+- Hat ein Prompt erklärte Ausgaben, bittet Minimap den Agenten, sie am Ende seiner Antwort in einem Block `minimap-values` zu nennen (Prompttext `workflow.outputs`). Beim Annehmen stehen passende Werte als „Vorschlag des Agenten“ in den Feldern. In den Lauf gelangt nur, was ein Mensch bestätigt. Fehlt er, gilt ein `json`-Block; kleine Modelle benennen ihn oft so. Fehlen beide oder passt ein Typ nicht, bleibt das Feld leer.
+- Eine Dateiaufgabe kann eine angenommene Entscheidung als Zeile an eine Markdown-Tabelle anhängen: im Inspektor Gate, Überschrift und Tabellenzeile wählen. Fehlt die Tabelle oder passt die Zahl der Spalten nicht, scheitert der Schritt.
+- Ein aufrufender Lauf wartet auf seinen Teillauf auch nach einem Neustart der App. Ohne Frist wartet er unbegrenzt.
+- **Kennzahlen** in der Bibliothek zeigt je Schritt den Median von Arbeit und Warten, wiederholte Läufe und Kosten, ab fünf Läufen. Der Export enthält nur Zahlen und Schrittarten.
 - **Pause** hält neue Arbeit zurück. **Stoppen** erhält erledigte Arbeit. **Abbrechen** kann eine ausdrücklich konfigurierte Rücknahme anbieten. Sie benötigt eine eigene Bestätigung und einen geklärten Ausgang der vorherigen Arbeit.
 - Bei unklarem Ausgang zuerst die tatsächliche Wirkung prüfen. Das ist besonders wichtig bei Befehlen, Dateien und externen Diensten. Ein Prüfpunkt stellt den Laufstand wieder her, aber keine geänderten Dateien oder versendeten Anfragen. Stoppen und Abbrechen gelten auch für noch offene aufgerufene Teilprozesse. Abgezweigte oder neu gestartete Läufe bleiben eigenständig.
 - **Neu starten** beginnt einen eigenen Lauf. **Abzweigen** übernimmt einen geeigneten Prüfpunkt. Die Berichte stehen als JSON und Markdown zur Verfügung.

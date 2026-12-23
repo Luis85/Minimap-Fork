@@ -6,11 +6,14 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { createWorkflowLibrary } from '@src/main/workflows'
 import { buildPlan } from '@src/main/workflows/policy/plan'
 import { absolutePath } from '@src/shared/brands'
-import type { RunReason, RunStart, TriggerStatus } from '@src/shared/contract/workflow-runs'
+import type { MinimapApi } from '@src/shared/contract'
+import type { RunReason, TriggerStatus } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDocument } from '@src/shared/contract/workflows'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 
 export const environment = absolutePath('/projekt')
+/** Was die Oberfläche beim Einschalten schickt, vor der Prüfung im Vertrag. */
+export type ActivateInput = Parameters<MinimapApi['workflowRuns']['activate']>[0]
 const box = { y: 0, width: 40, height: 40 }
 
 /** Start, ein Schritt für einen Menschen, Ende; `more` ersetzt den Schritt. */
@@ -63,7 +66,7 @@ export function autopilotWorld() {
     },
     workflowRuns: {
       preview: plan,
-      async activate(input: RunStart) {
+      async activate(input: ActivateInput) {
         if (state.refuse.activate) return { reason: state.refuse.activate }
         const live = await plan(input.plan)
         if ('reason' in live) return live

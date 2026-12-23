@@ -17,6 +17,8 @@ const job = {
   name: 'Review',
   settings: {
     session: 'selected',
+    rights: 'full',
+    isolation: 'workspace',
     sessionName: 'abc',
     completion: 'confirmation',
     outputs: [{ name: 'report', type: 'file' }]
@@ -109,7 +111,7 @@ it('zeigt Artefakte isolierter Worktrees ohne Verweis auf eine gleichnamige Proj
   const { wrapper } = open('result.md')
   const { run } = wrapper.props()
   const nodes = run.definition.nodes.map((n) =>
-    n.id === job.id ? { ...job, settings: { ...job.settings, isolation: 'worktree', rights: 'edit' } } : n
+    n.id === job.id ? { ...job, settings: { ...job.settings, isolation: 'worktree' } } : n
   )
   await wrapper.setProps({ run: { ...run, definition: { ...run.definition, nodes } } })
   expect(wrapper.text()).toContain('Datei im isolierten Worktree · result.md')

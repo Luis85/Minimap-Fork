@@ -26,7 +26,7 @@ interface Delivery {
   executors: WorkflowExecutor[]
   runs: ReturnType<typeof createWorkflowRuns>
   policy: ReturnType<typeof createWorkflowPolicy>
-  changed: (runId: string) => void
+  changed: (runId: string, page?: Owner) => void
   events?: Pick<EventSink, 'publish'> | undefined
   /** Die Eingreifer vor jeder Aufgabe (architecture/136); ohne sie läuft jede Aufgabe unverändert. */
   gates?: Pick<ReturnType<typeof createGates>, 'beforeTask'> | undefined
@@ -95,11 +95,11 @@ export function createDispatch(parts: Delivery) {
     // Der Abbruch steht für alle beteiligten Läufe bereits im Journal.
     if (result.interrupted) {
       for (const id of result.interrupted) stop(id)
-      for (const id of result.interrupted) changed(id)
+      for (const id of result.interrupted) changed(id, page)
     }
     const kind = run.checkpoints.at(-1)?.kind
     if (kind === 'stop' || kind === 'cancel') stop(run.runId)
-    changed(run.runId)
+    changed(run.runId, page)
     for (const command of commands) void launch(command, page)
     return { runId: run.runId }
   }

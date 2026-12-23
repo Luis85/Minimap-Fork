@@ -11,7 +11,7 @@ import { useWorkflowAutopilotsStore } from '../stores/workflow-autopilots'
 import { useWorkflowsStore } from '../stores/workflows'
 import { missingFields, patchTrigger, withInputs } from '../workflows/autopilots/form'
 import type { Autopilot } from '../workflows/autopilots/list'
-import { plannedRights, type ShownRight } from '../workflows/autopilots/rights'
+import { liveRights, plannedRights, type ShownRight } from '../workflows/autopilots/rights'
 import type { SetupOutcome, SetupProblem } from '../workflows/autopilots/setup'
 import type { AutopilotTemplate } from '../workflows/autopilots/templates'
 import { triggerOf } from '../../../shared/workflows/triggers'
@@ -67,7 +67,7 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     if (chosen.value !== value) return
     if ('reason' in doc) problem.value = { kind: 'library', problem: doc }
     else if ('reason' in live) problem.value = { kind: 'run', reason: live.reason }
-    else use(doc.definition, live.plan.permissions)
+    else use(doc.definition, liveRights(live))
   }
 
   async function choose(value: string) {
@@ -92,7 +92,7 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     // Gibt es ihn schon, ändert der nächste Klick ihn und legt keinen zweiten an.
     id.value = outcome.id ?? id.value
     problem.value = outcome.problem
-    if (outcome.problem.kind === 'rights') rights.value = outcome.problem.plan.permissions
+    if (outcome.problem.kind === 'rights') rights.value = outcome.problem.rights
     return false
   }
 
