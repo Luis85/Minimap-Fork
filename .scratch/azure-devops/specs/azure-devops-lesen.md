@@ -51,7 +51,15 @@ Vorschlag, noch nicht unabhängig geprüft.
 
 **Alternativen.** Ein Feld `remote` für alle Anbieter statt `azure` neben `github` wäre einheitlicher, verlangt aber eine Migration der Datensätze und der PR-Skills, die `github.*` lesen. Direkte HTTP-Aufrufe wären schneller als `az`, widersprechen aber A3.
 
-**Kollision.** [#324](https://github.com/MichaelKayos/Minimap/pull/324) ändert unter anderem `pr-git.ts`, `github-client.ts`, `pull-request-git.ts`, `src/shared/pull-requests.ts` und die PR-Komponenten. Wer zuerst nach `main` kommt, bestimmt, wer die Schnittstelle nachzieht.
+**Verhältnis zu [#324](https://github.com/MichaelKayos/Minimap/pull/324)** (gelesen am 23.12.2026, Stand `a31a62090`, offen, kein Draft). Das GitHub-Kontrollzentrum ist dort eine dünne Erweiterung mit `uses: ['pull-requests']`: keine eigenen Routen, alles läuft über den PR-Dienst und `GitHubClient`. Für Azure DevOps folgt daraus:
+
+- Übernehmen: `usePrWorkspace`, der Slot `status` in `PrDetail.vue` für Policies und Läufe, `PluginPageLink`, `prState` und `matchesRequest` in `list.ts`.
+- Anbieterneutral machen: `signals` (CI, Anfragen, Änderungswünsche, offene Threads) liegt in `githubSchema`, passt inhaltlich aber auch für Azure DevOps.
+- Anpassen: `prState` nennt jeden PR ohne `github` „Unveröffentlicht“; das wäre für Azure DevOps falsch. Warteschlange, Zähler und Stapel des GitHub-Kontrollzentrums lesen alle PRs des Stores und würden Azure-PRs mitzeigen.
+- Nicht wiederverwenden: `pull-requests.workflows` (`src/shared/pr-actions.ts`) verlangt `besitzer/repository` und kennt Protokolle und Wiederholen von GitHub Actions. Pipeline-Läufe bekommen eine eigene lesende Anfrage der Erweiterung.
+- Verbindung und Backlog berühren #324 nur in den Listen der Erweiterungen und im Zusammenbau.
+
+**Merge-Schutz.** `pr-git.ts` und `finishMerge` in `src/main/pull-requests/index.ts` behandeln einen PR ohne `github` als rein lokal und erlauben den lokalen Merge. Ein mit Azure DevOps verbundener PR braucht dort im Hauptprozess eine Sperre (A7).
 
 **Risiken** (am echten Dienst ungeprüft, siehe Entscheidung 9):
 
@@ -71,6 +79,7 @@ Vorschlag, noch nicht unabhängig geprüft.
 7. Das Backlog bekommt eine einfache Listenseite mit Hierarchie und Status · in Dateien allein schlecht zu sehen · Nutzer, 23.12.2026 (F3) · betrifft A4
 8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
 9. Es gibt vorerst kein Testprojekt. Gebaut wird gegen Fixtures nach der Dokumentation von Microsoft; die Prüfung am echten Projekt ist ein eigenes Ticket für einen Menschen, und bis dahin gilt die Anbindung als nicht am echten Dienst geprüft · Nutzer, 23.12.2026 (F5: kein Testprojekt), Vorgehen: Vorschlag · betrifft A3 bis A6, A9
+10. Verbindung und Backlog werden zuerst gebaut; die Tickets zu Pull Requests und CI warten auf den Merge von #324 · sonst entstehen dieselben Umbauten zweimal · Vorschlag, noch nicht bestätigt · betrifft A5, A6
 
 ## Gates
 
