@@ -13,7 +13,7 @@ import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxChangesOf } from './changes'
 import type { CheckedSandbox, SandboxGuard } from './guard'
-import { isHeld, restore, setAside } from './move-pair'
+import { isHeld, restore, setAside, type MovedPair } from './move-pair'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type PlanData, type RemainderOptions, type RemainderReport } from './remainders'
 import { untilAborted } from './until-aborted'
@@ -31,9 +31,14 @@ interface DeletionParts {
   now?: () => number
 }
 
-interface DeletionOptions {
-  /** Löscht nur, wo nichts läuft und sicher nichts geändert ist; sonst `running` oder `changed`. Beendet nichts. */
-  onlyUnchanged?: boolean
+/** Unter welcher Bedingung eine Sandbox geht. Die Schritte sind dieselben. */
+interface DeletionPolicy {
+  /** Macht sie frei oder nennt, was sie hält. `running` ist kein gescheitertes Löschen. */
+  hold(checked: CheckedSandbox, signal: AbortSignal): Promise<'foreign-writer' | 'busy' | 'running' | undefined>
+  /** Ob sie weiter gehen darf: direkt vor dem Umbenennen und mit `aside` gleich danach. Sonst `changed`. */
+  allows(checked: CheckedSandbox, signal: AbortSignal, aside?: MovedPair): Promise<boolean>
+  /** Ob die Markierung den Grund nennt. */
+  notes(signal: AbortSignal): boolean
 }
 
 const refusal = <R extends DeletionRefusal>(reason: R) => ({ reason })
@@ -50,7 +55,7 @@ export function createSandboxDeletion({
   now = Date.now
 }: DeletionParts) {
   /** Ein zweiter Aufruf für dieselbe Sandbox bekommt das Ergebnis des ersten. */
-  const running = new Map<string, { result: Promise<DeletionResult>; onlyUnchanged: boolean }>()
+  const running = new Map<string, { result: Promise<DeletionResult>; policy: DeletionPolicy }>()
 
   const report = (what: string) => log.error('sandbox.delete', new Error(what))
 
@@ -69,28 +74,34 @@ export function createSandboxDeletion({
     return !('reason' in changes) && changes.total === 0
   }
 
-  /** Ohne Rückfrage endet auch Eigenes nicht: Dort arbeitet der Nutzer gerade. */
-  async function inUse(
-    checked: CheckedSandbox,
-    signal: AbortSignal
-  ): Promise<'foreign-writer' | 'running' | undefined> {
-    const { use } = await guard.look(checked, signal)
-    if (use === 'free') return undefined
-    return use === 'own' ? 'running' : 'foreign-writer'
+  /** Der Nutzer hat zugestimmt: Eigenes endet, Änderungen gehen mit. */
+  const agreed: DeletionPolicy = { hold: guard.freed, allows: async () => true, notes: () => true }
+
+  /** Ohne Rückfrage: nur, wo nichts läuft und sicher nichts geändert ist. Beendet nichts, dort arbeitet der Nutzer. */
+  const silent: DeletionPolicy = {
+    async hold(checked, signal) {
+      const { use } = await guard.look(checked, signal)
+      if (use === 'free') return undefined
+      return use === 'own' ? 'running' : 'foreign-writer'
+    },
+    async allows({ path, firstCommit }, signal, aside) {
+      if (!aside) return isUnchanged(signal, path)
+      return aside.worktrees !== 'left' && isUnchanged(signal, path, { path: aside.path, firstCommit })
+    },
+    // Abgebrochen, etwa weil der Nutzer sie gerade öffnet: Das ist kein gescheitertes Löschen.
+    notes: (signal) => !signal.aborted
   }
 
   /** Der letzte Schritt nach allen Prüfungen: umbenennen, löschen, eigene Daten entfernen. */
   async function discardNow(
     checked: CheckedSandbox,
+    policy: DeletionPolicy,
     forget: () => Promise<boolean>,
-    refuse: (reason: NotDeleted['reason']) => Promise<DeletionResult>,
-    signal: AbortSignal,
-    onlyUnchanged: boolean
+    signal: AbortSignal
   ): Promise<DeletionResult> {
     const aside = await setAside({ folders, report }, checked, signal)
-    if ('reason' in aside) return refuse(isHeld(aside) ? 'busy' : 'failed')
-    const moved = { path: aside.path, firstCommit: checked.firstCommit }
-    if (onlyUnchanged && (aside.worktrees === 'left' || !(await isUnchanged(signal, checked.path, moved)))) {
+    if ('reason' in aside) return refuse(checked, policy, isHeld(aside) ? 'busy' : 'failed', signal)
+    if (!(await policy.allows(checked, signal, aside))) {
       await restore({ folders, report }, checked, aside)
       return refusal('changed')
     }
@@ -105,49 +116,50 @@ export function createSandboxDeletion({
   const note = (path: AbsolutePath, reason: NotDeleted['reason']) =>
     files.update(path, SANDBOX_MARKER_PATH, (text) => withNotDeleted(text, { reason, at: now() }))
 
-  async function run(asked: AbsolutePath, signal: AbortSignal, onlyUnchanged: boolean): Promise<DeletionResult> {
+  async function refuse(
+    { path }: CheckedSandbox,
+    policy: DeletionPolicy,
+    reason: NotDeleted['reason'],
+    signal: AbortSignal
+  ): Promise<DeletionResult> {
+    if (policy.notes(signal)) await note(path, reason)
+    return refusal(reason)
+  }
+
+  async function run(asked: AbsolutePath, policy: DeletionPolicy, signal: AbortSignal): Promise<DeletionResult> {
     const checked = await guard.check(asked)
     if ('reason' in checked) return checked
-    return guard.alone(checked.id, () => runAlone(asked, checked, signal, onlyUnchanged))
+    return guard.alone(checked.id, () => runAlone(asked, checked, policy, signal))
   }
 
   async function runAlone(
     asked: AbsolutePath,
     checked: CheckedSandbox,
-    signal: AbortSignal,
-    onlyUnchanged: boolean
+    policy: DeletionPolicy,
+    signal: AbortSignal
   ): Promise<DeletionResult> {
-    const refuse = async (reason: NotDeleted['reason']): Promise<DeletionResult> => {
-      // Ohne Rückfrage abgebrochen, etwa weil der Nutzer sie gerade öffnet: Das ist kein gescheitertes Löschen.
-      if (!(onlyUnchanged && signal.aborted)) await note(checked.path, reason)
-      return refusal(reason)
-    }
-    const held = onlyUnchanged ? await inUse(checked, signal) : await guard.freed(checked, signal)
+    const held = await policy.hold(checked, signal)
     if (held === 'running') return refusal(held)
-    if (held) return refuse(held)
+    if (held) return refuse(checked, policy, held, signal)
     const forget = await planData([checked.path, checked.worktrees])
-    if (signal.aborted) return refuse('busy')
+    if (signal.aborted) return refuse(checked, policy, 'busy', signal)
     const gone = await guard.recheck(asked, checked)
-    if (gone) return gone === 'failed' ? refuse(gone) : refusal(gone)
+    if (gone) return gone === 'failed' ? refuse(checked, policy, gone, signal) : refusal(gone)
     // So spät wie möglich: Bis hierher kann noch etwas entstanden sein.
-    if (onlyUnchanged && !(await isUnchanged(signal, checked.path))) return refusal('changed')
-    return discardNow(checked, forget, refuse, signal, onlyUnchanged)
+    if (!(await policy.allows(checked, signal))) return refusal('changed')
+    return discardNow(checked, policy, forget, signal)
   }
 
-  function remove(
-    path: AbsolutePath,
-    signal: AbortSignal,
-    { onlyUnchanged = false }: DeletionOptions = {}
-  ): Promise<DeletionResult> {
+  function removeWith(policy: DeletionPolicy, path: AbsolutePath, signal: AbortSignal): Promise<DeletionResult> {
     const known = running.get(path)
     // Mit Zustimmung gilt das Ergebnis eines stillen Löschens nur, wenn es gelang.
-    if (known?.onlyUnchanged && !onlyUnchanged)
-      return known.result.then((result) => ('reason' in result ? remove(path, signal) : result))
+    if (known?.policy === silent && policy === agreed)
+      return known.result.then((result) => ('reason' in result ? removeWith(policy, path, signal) : result))
     if (known) return known.result
-    const result = run(path, signal, onlyUnchanged)
+    const result = run(path, policy, signal)
       .catch(failedWith<DeletionResult>({ reason: 'failed' }))
       .finally(() => running.delete(path))
-    running.set(path, { result, onlyUnchanged })
+    running.set(path, { result, policy })
     return result
   }
 
@@ -162,20 +174,26 @@ export function createSandboxDeletion({
     },
 
     /**
-     * Löscht die Sandbox samt `<Sandbox>.worktrees` und Minimaps Daten dazu, endgültig und ohne Rückfrage. Nie eine
-     * Ausnahme. Wer das aufruft,
-     * - hat den Nutzer gefragt, ob Änderungen in der Sandbox oder ihren Worktrees verloren gehen dürfen, oder gibt
-     *   `onlyUnchanged` mit. Jedes Löschen ohne Rückfrage muss das: Zwischen einer Prüfung vorher und dem Umbenennen
-     *   kann noch etwas entstehen;
+     * Löscht die Sandbox samt `<Sandbox>.worktrees` und Minimaps Daten dazu, endgültig. Nie eine Ausnahme. Wer das
+     * aufruft,
+     * - hat den Nutzer gefragt, ob Änderungen in der Sandbox oder ihren Worktrees verloren gehen dürfen; sonst gilt
+     *   `removeUnchanged`;
      * - hat jedes Fenster der Sandbox geschlossen: Ein offenes hält Wächter und Terminals und ergibt `busy`;
      * - gibt mit `signal` die Frist vor (`AbortSignal.timeout`) und lässt danach noch Zeit für die eigenen Daten; beim
      *   Beenden der App also etwas weniger als die Frist des Schritts.
      *
-     * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`), außer bei `changed` und
-     * `running` und nach einem Abbruch mit `onlyUnchanged`; ohne `onlyUnchanged` können eigene Sessions schon beendet
-     * sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
+     * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`); eigene Sessions können schon
+     * beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
      */
-    remove,
+    remove: (path: AbsolutePath, signal: AbortSignal): Promise<DeletionResult> => removeWith(agreed, path, signal),
+
+    /**
+     * Wie `remove`, ohne den Nutzer zu fragen: löscht nur, wo nichts läuft und sicher nichts geändert ist, und beendet
+     * nichts. Eine Prüfung vorher ersetzt das nicht: Bis zum Umbenennen kann noch etwas entstehen. `running`, `changed`
+     * und einen Abbruch nennt die Markierung nicht.
+     */
+    removeUnchanged: (path: AbsolutePath, signal: AbortSignal): Promise<DeletionResult> =>
+      removeWith(silent, path, signal),
 
     /**
      * Sie bleibt beim Beenden, weil dort Fremdes arbeitet: Der nächste Start zeigt „Nicht gelöscht“ (Entscheidung 25).

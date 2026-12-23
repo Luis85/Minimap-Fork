@@ -16,7 +16,7 @@ export function routeSandbox(
     moving(): string[]
     stopMoving(): void
     removal: SandboxRemoval
-    orphans: Pick<SandboxOrphans, 'list' | 'find' | 'hasForeignWriter' | 'keep' | 'remove'>
+    orphans: Pick<SandboxOrphans, 'list' | 'find' | 'withForeignWriter' | 'keep'>
   },
   opener: Pick<EnvironmentOpener, 'openEnvironment' | 'recentEnvironments'>,
   registry: Pick<WindowRegistry, 'environmentOf' | 'startPage'>
@@ -30,6 +30,10 @@ export function routeSandbox(
     if (shown) return shown.sandbox && shown.path === path ? shown.path : undefined
     return registry.startPage()?.id === sender.id ? inRecent(path) : undefined
   }
+
+  /** Verwaiste zeigt nur die Startseite, auch solche ohne Eintrag in „Zuletzt geöffnet“. */
+  const orphanFor = (path: string, sender: WindowConnection): AbsolutePath | undefined =>
+    registry.startPage()?.id === sender.id ? sandboxes.orphans.find(path) : undefined
 
   async function create(origin: WindowConnection, keepOrigin: boolean): Promise<SandboxReply> {
     const created = await sandboxes.create()
@@ -52,7 +56,7 @@ export function routeSandbox(
       return known ? sandboxes.removal.work(known) : { reason: 'unknown' }
     },
     remove: async (path, sender) => {
-      const known = named(path, sender)
+      const known = named(path, sender) ?? orphanFor(path, sender)
       return known ? sandboxes.removal.remove(known, sender) : { reason: 'not-sandbox' }
     },
     removing: () => sandboxes.removal.removing(),
@@ -62,14 +66,10 @@ export function routeSandbox(
     },
     // Ein Pfad gilt nur, wenn das Aufräumen ihn selbst gefunden hat; das prüft `orphans` je Aufruf.
     orphans: () => sandboxes.orphans.list(),
-    foreignWriter: (path) => sandboxes.orphans.hasForeignWriter(path),
+    foreignWriters: () => sandboxes.orphans.withForeignWriter(),
     keepOrphan: async (path, sender) => {
       const result = await sandboxes.orphans.keep(path, sender)
       return 'kept' in result ? { ...result, gaps: [...result.gaps] } : result
-    },
-    removeOrphan: async (path) => {
-      const result = await sandboxes.orphans.remove(path)
-      return 'reason' in result ? result : { deleted: true }
     }
   })
 }

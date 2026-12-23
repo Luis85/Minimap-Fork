@@ -1,6 +1,5 @@
 /** Reste im Sandbox-Ordner (ADR 0048): ein abgebrochenes Löschen zu Ende bringen, ein abgebrochenes Anlegen wegräumen. */
-import { basename, dirname } from 'node:path'
-import * as v from 'valibot'
+import { dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import {
   deletedFolderName,
@@ -12,10 +11,10 @@ import {
 import { parseSandboxMarker, SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SandboxFolders } from '../ports/sandbox-folders'
-import { folderIn } from './folder-in'
+import { folderIn, fullPath } from './folder-in'
 import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
-import { folderSchema, type SandboxWorkers } from './workers'
+import type { SandboxWorkers } from './workers'
 
 export interface RemainderOptions {
   signal: AbortSignal
@@ -69,13 +68,13 @@ export function createRemainders({ files, folders, place, guard, workers, planDa
    * neuen Ort, wenn es die alte Kopie einer behaltenen ist.
    */
   async function remainderAt(folder: AbsolutePath, id: string): Promise<{ movedTo?: AbsolutePath } | undefined> {
-    if ((await folders.kind(folderIn(dirname(folder)), basename(folder))) !== 'folder') return undefined
+    if ((await folders.kind(folder)) !== 'folder') return undefined
     const read = await files.readText(folder, SANDBOX_MARKER_PATH)
     if (!('reason' in read)) {
       const marker = parseSandboxMarker(read.text)
       if (marker?.id !== id || marker.profile !== place.profile) return undefined
-      const movedTo = v.safeParse(folderSchema, marker.movedTo)
-      return movedTo.success ? { movedTo: movedTo.output } : {}
+      const movedTo = fullPath(marker.movedTo)
+      return movedTo ? { movedTo } : {}
     }
     const isEmpty = async (path: AbsolutePath, except?: string) => {
       const names = await folders.names(path)
@@ -91,13 +90,14 @@ export function createRemainders({ files, folders, place, guard, workers, planDa
     id: string,
     signal: AbortSignal
   ): Promise<AbsolutePath | 'busy' | undefined> {
-    const aside = worktreesFolderName(deletedFolderName(id))
-    if ((await folders.kind(root, aside)) !== 'missing') return folderIn(root, aside)
-    const name = worktreesFolderName(sandboxFolderName(id))
-    if ((await folders.kind(root, name)) === 'missing' || (await folders.has(root, sandboxFolderName(id)))) return
-    const path = folderIn(root, name)
+    const name = worktreesFolderName(deletedFolderName(id))
+    const aside = folderIn(root, name)
+    if ((await folders.kind(aside)) !== 'missing') return aside
+    const former = folderIn(root, sandboxFolderName(id))
+    const path = folderIn(worktreesFolderName(former))
+    if ((await folders.kind(path)) === 'missing' || (await folders.has(former))) return
     if ((await workers.look([path], signal)) !== 'free') return 'busy'
-    const moved = await folders.move(path, root, aside, signal)
+    const moved = await folders.move(path, root, name, signal)
     return 'reason' in moved ? 'busy' : moved.path
   }
 
@@ -108,9 +108,9 @@ export function createRemainders({ files, folders, place, guard, workers, planDa
     if (!remainder) return false
     const worktrees = await worktreesLeft(root, id, signal)
     if (worktrees === 'busy') return false
-    const former = sandboxFolderName(id)
-    if (!(await folders.has(root, former))) {
-      const forget = await planData([former, worktreesFolderName(former)].map((name) => folderIn(root, name)))
+    const former = folderIn(root, sandboxFolderName(id))
+    if (!(await folders.has(former))) {
+      const forget = await planData([former, folderIn(worktreesFolderName(former))])
       const { movedTo } = remainder
       await forget(movedTo && [movedTo, folderIn(worktreesFolderName(movedTo))])
     }

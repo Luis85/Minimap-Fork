@@ -412,7 +412,7 @@ describe('Nebeneinander', () => {
     const results: unknown[] = []
     const step = async () => {
       if (results.length) return
-      results.push(await target.remove(path, never(), { onlyUnchanged: true }))
+      results.push(await target.removeUnchanged(path, never()))
       results.push(await target.keeping.move(path, place, options()))
     }
     const target: ReturnType<typeof deletionIn> = deletionIn(root, otherDrive(copying(step)))

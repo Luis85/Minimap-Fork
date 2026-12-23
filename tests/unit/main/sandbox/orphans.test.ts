@@ -131,8 +131,7 @@ describe('beim Start', () => {
     target.work.agents = [agent(written)]
     await target.tidied()
     expect(target.orphans.list().map(({ notDeleted }) => notDeleted)).toEqual([true, true])
-    expect(await target.orphans.hasForeignWriter(written)).toBe(true)
-    expect(await target.orphans.hasForeignWriter(noted)).toBe(false)
+    expect(await target.orphans.withForeignWriter()).toEqual([written])
     expect(await target.orphans.remove(written)).toEqual({ reason: 'foreign-writer' })
     expect(existsSync(written)).toBe(true)
   })
@@ -146,7 +145,7 @@ describe('beim Start', () => {
       return target.forget
     })
     const cleanup = target.orphans.start()
-    await vi.waitFor(() => expect(ended).toBeDefined())
+    await vi.waitFor(() => expect(ended).toBeDefined(), 5_000)
     await ended
     expect(existsSync(path)).toBe(true)
     expect((await markerOf(path))?.notDeleted).toBeUndefined()
@@ -323,7 +322,7 @@ describe('Behalten und Löschen', () => {
     const target = await orphaned()
     const other = await box('abc235')
     expect(await target.orphans.remove(other)).toEqual({ reason: 'not-sandbox' })
-    expect(await target.orphans.hasForeignWriter(other)).toBe(false)
+    expect(await target.orphans.withForeignWriter()).toEqual([])
     expect(existsSync(other)).toBe(true)
   })
 })

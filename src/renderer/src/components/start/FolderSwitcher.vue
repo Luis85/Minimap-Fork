@@ -196,8 +196,8 @@ const runs: Handlers<FolderMenuCommandId, void> = {
     <Teleport v-if="question" to="body">
       <SandboxRemoveDialog
         :name="question.name"
-        :changes="question.changes"
-        :work="question.work"
+        :changes="question.seen?.changes"
+        :work="question.seen?.work"
         @cancel="actions.cancelRemoval()"
         @remove="actions.removeSandbox()"
       />

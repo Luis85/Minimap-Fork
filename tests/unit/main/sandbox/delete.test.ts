@@ -238,9 +238,24 @@ describe('Fremdes hält das Löschen auf, Eigenes endet', () => {
   it('fragt die Anbieter nur einmal, wenn nichts zu beenden war', async () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
-    const look = vi.spyOn(target.workers, 'look')
     expect(await target.remove(path, never())).not.toHaveProperty('reason')
-    expect(look).toHaveBeenCalledOnce()
+    expect(target.work.asked).toBe(1)
+  })
+
+  it('fragt nach dem Beenden noch einmal, aber nicht davor ein zweites Mal', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    target.work.agents = [agent(path)]
+    target.work.started.add('aaaa1111')
+    expect(await target.remove(path, never())).not.toHaveProperty('reason')
+    expect(target.work.asked).toBe(2)
+  })
+
+  it('fragt für mehrere Sandboxes zugleich nur einmal', async () => {
+    const target = deletionIn(root)
+    const paths = [await target.sandbox(), await target.sandbox(), await target.sandbox()]
+    await Promise.all(paths.map((path) => target.use(path, never())))
+    expect(target.work.asked).toBe(1)
   })
 })
 
@@ -331,12 +346,10 @@ describe('Umbenennen und Frist', () => {
 })
 
 describe('ohne Rückfrage nur unverändert', () => {
-  const silent = { onlyUnchanged: true }
-
   it('löscht eine unveränderte Sandbox', async () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
-    expect(await target.remove(path, never(), silent)).toEqual({ deleted: true, remainder: false })
+    expect(await target.removeUnchanged(path, never())).toEqual({ deleted: true, remainder: false })
     expect(await readdir(root)).toEqual([])
   })
 
@@ -346,11 +359,11 @@ describe('ohne Rückfrage nur unverändert', () => {
     target.work.open = true
     target.work.onEnd = async () => expect.unreachable()
     const before = await snapshot(root)
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'running' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'running' })
     target.work.open = false
     target.work.agents = [agent(path)]
     target.work.started.add('aaaa1111')
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'running' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'running' })
     expect(target.work.stopped).toEqual([])
     expect(await snapshot(root)).toEqual(before)
   })
@@ -364,7 +377,7 @@ describe('ohne Rückfrage nur unverändert', () => {
       return target.forget
     })
     const marker = await markerOf(path)
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
     expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
     expect(await readFile(join(path, 'neu.txt'), 'utf8')).toBe('n')
     expect(await markerOf(path)).toEqual(marker)
@@ -386,7 +399,7 @@ describe('ohne Rückfrage nur unverändert', () => {
       }
     })
     const marker = await markerOf(path)
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
     expect((await readdir(root)).sort()).toEqual([basename(path), `${basename(path)}.worktrees`])
     expect(await readFile(join(path, 'neu.txt'), 'utf8')).toBe('n')
     expect(await readFile(join(`${path}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
@@ -399,7 +412,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     const path = await target.sandbox()
     const looks: unknown[][] = []
     target.work.changes = async (...given) => (looks.push(given), changed(0))
-    expect(await target.remove(path, never(), silent)).toEqual({ deleted: true, remainder: false })
+    expect(await target.removeUnchanged(path, never())).toEqual({ deleted: true, remainder: false })
     const aside = { path: box(`.loeschen-${basename(path).slice(-6)}`), firstCommit: FAKE_COMMIT }
     expect(looks).toEqual([[path], [path, aside]])
   })
@@ -413,7 +426,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     const before = await snapshot(root)
     const deadline = new AbortController()
     target.work.changes = async (_path, aside) => (aside ? second(() => deadline.abort()) : changed(0))
-    expect(await target.remove(path, deadline.signal, silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, deadline.signal)).toEqual({ reason: 'changed' })
     expect(await snapshot(root)).toEqual(before)
   })
 
@@ -426,7 +439,7 @@ describe('ohne Rückfrage nur unverändert', () => {
       }
     })
     target.work.changes = async (_path, aside) => changed(aside ? 1 : 0)
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
     expect(target.forget).not.toHaveBeenCalled()
     const next = deletionIn(root)
     const aside = `.loeschen-${basename(path).slice(-6)}`
@@ -443,7 +456,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     const path = await target.sandbox()
     target.work.changes = changes
     const before = await snapshot(root)
-    expect(await target.remove(path, never(), silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
     expect(await snapshot(root)).toEqual(before)
   })
 
@@ -455,7 +468,7 @@ describe('ohne Rückfrage nur unverändert', () => {
       deadline.abort()
       return new Promise(() => {})
     }
-    expect(await target.remove(path, deadline.signal, silent)).toEqual({ reason: 'changed' })
+    expect(await target.removeUnchanged(path, deadline.signal)).toEqual({ reason: 'changed' })
     expect(await readdir(root)).toHaveLength(2)
   })
 
@@ -463,7 +476,7 @@ describe('ohne Rückfrage nur unverändert', () => {
     const target = deletionIn(root)
     const path = await target.sandbox()
     target.work.changes = async () => changed(1)
-    const results = await Promise.all([target.remove(path, never(), silent), target.remove(path, never())])
+    const results = await Promise.all([target.removeUnchanged(path, never()), target.remove(path, never())])
     expect(results).toEqual([{ reason: 'changed' }, { deleted: true, remainder: false }])
   })
 })

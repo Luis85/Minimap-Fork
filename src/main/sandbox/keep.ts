@@ -4,7 +4,7 @@
  * Was bei einem Absturz dazwischen bleibt, steht in docs/sandbox-behalten.md.
  */
 import { randomBytes } from 'node:crypto'
-import { basename, dirname } from 'node:path'
+import { basename } from 'node:path'
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import { containsPath, cwdMatches, entryInside, type PathPlatform } from '../../shared/path-containment'
 import { worktreesFolderName } from '../../shared/sandbox/folder-name'
@@ -77,8 +77,7 @@ export function createSandboxKeeping({
   /** Der gewählte Ordner ohne Verweise, wenn die Sandbox dorthin ziehen kann. Ändert nichts. */
   async function placeFor(checked: CheckedSandbox, chosen: AbsolutePath): Promise<{ place: AbsolutePath } | Refusal> {
     const place = await folders.resolve(chosen)
-    if (place === undefined || (await folders.kind(folderIn(dirname(place)), basename(place))) !== 'folder')
-      return refusal('invalid-place')
+    if (place === undefined || (await folders.kind(place)) !== 'folder') return refusal('invalid-place')
     const { reach } = await guard.reachOf(checked)
     const real = (await Promise.all(reach.map(folders.resolve))).filter((folder) => folder !== undefined)
     // Nachsichtig verglichen: Ein Ort zu viel abgelehnt schadet nicht.
@@ -86,7 +85,7 @@ export function createSandboxKeeping({
       cwdMatches(folder, place, platform) || containsPath(folder, place, platform)
     if ([checked.root, ...reach, ...real].some(inside)) return refusal('invalid-place')
     const name = basename(checked.path)
-    const found = await Promise.all([name, worktreesFolderName(name)].map((one) => folders.kind(place, one)))
+    const found = await Promise.all([name, worktreesFolderName(name)].map((one) => folders.kind(folderIn(place, one))))
     return found.every((kind) => kind === 'missing') ? { place } : refusal('exists')
   }
 

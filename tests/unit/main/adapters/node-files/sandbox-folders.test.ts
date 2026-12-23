@@ -29,7 +29,7 @@ describe('Ordner im Sandbox-Ordner', () => {
     expect(await folders.create(root, 'neu')).toEqual({ path: at('neu') })
     expect(await folders.create(root, 'neu')).toEqual({ reason: 'exists' })
     await mkdir(at('leer'))
-    expect(await folders.has(root, 'leer')).toBe(true)
+    expect(await folders.has(at('leer'))).toBe(true)
     expect(await folders.move(at('neu'), root, 'leer')).toEqual({ reason: 'exists' })
     expect(await folders.move(at('neu'), root, 'fertig')).toEqual({ path: at('fertig') })
     expect((await readdir(root)).sort()).toEqual(['fertig', 'leer'])

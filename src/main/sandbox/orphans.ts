@@ -74,7 +74,7 @@ export function createSandboxOrphans(parts: OrphanParts) {
     const yields = new AbortController()
     const signal = AbortSignal.any([ending.signal, yields.signal])
     const removeOrShow = async (): Promise<void> => {
-      const result = await deletion.remove(one.path, signal, { onlyUnchanged: true })
+      const result = await deletion.removeUnchanged(one.path, signal)
       if ('reason' in result) await show(one)
       else report()
     }
@@ -194,12 +194,12 @@ export function createSandboxOrphans(parts: OrphanParts) {
     /** Der eigene Pfad einer verwaisten: Nur was das Aufräumen selbst gefunden hat, gilt. */
     find: (path: string): AbsolutePath | undefined => orphans.get(path)?.path,
 
-    /** Ob dort jemand arbeitet, den Minimap nicht beenden darf; nur für verwaiste. */
-    async hasForeignWriter(path: string): Promise<boolean> {
-      const one = orphans.get(path)
-      if (!one) return false
-      const seen = await deletion.use(one.path, ending.signal)
-      return 'use' in seen && seen.use === 'foreign'
+    /** Die Pfade der verwaisten, in denen jemand arbeitet, den Minimap nicht beenden darf. */
+    async withForeignWriter(): Promise<string[]> {
+      const seen = await Promise.all(
+        [...orphans.values()].map(async ({ path }) => ({ path, look: await deletion.use(path, ending.signal) }))
+      )
+      return seen.filter(({ look }) => 'use' in look && look.use === 'foreign').map(({ path }) => path)
     },
     keep,
     /** Löscht eine verwaiste. Eine inzwischen geöffnete ist keine mehr: Für sie galt die Zustimmung nicht. */

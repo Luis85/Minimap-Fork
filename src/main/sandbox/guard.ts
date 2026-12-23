@@ -49,7 +49,7 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     const [root, path] = await Promise.all([folders.resolve(place.root), folders.resolve(asked)])
     if (root === undefined || path === undefined || dirname(path) !== root) return { reason: 'outside-root' }
     // Ein Verweis auf eine echte Sandbox ist keine: Gelöscht würde sonst ein Ordner, den niemand genannt hat.
-    if ((await folders.kind(folderIn(dirname(asked)), basename(asked))) !== 'folder') return { reason: 'not-sandbox' }
+    if ((await folders.kind(asked)) !== 'folder') return { reason: 'not-sandbox' }
     const marker = await markerOf(path)
     if (!marker) return { reason: 'not-sandbox' }
     const worktrees = folderIn(root, worktreesFolderName(basename(path)))
@@ -74,15 +74,15 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
    * genügt der eine Blick: Jeder fragt alle Anbieter und dauert Sekunden.
    */
   async function freed(checked: CheckedSandbox, signal: AbortSignal): Promise<'foreign-writer' | 'busy' | undefined> {
-    const before = await look(checked, signal)
-    if (before.use === 'foreign') return 'foreign-writer'
-    if (before.use === 'free') return signal.aborted ? 'busy' : undefined
-    const ended = await workers.end(before.reach, signal)
+    const { reach, linked } = await reachOf(checked)
+    const ended = linked ? await workers.release(reach, signal) : 'foreign'
+    if (ended === 'foreign') return 'foreign-writer'
     // Reicht die Zeit nicht mehr zum Nachsehen, lag es am Beenden, nicht an Fremdem.
     if (signal.aborted) return 'busy'
+    if (ended === 'free') return undefined
     const { use: after } = await look(checked, signal)
     if (after === 'foreign') return signal.aborted ? 'busy' : 'foreign-writer'
-    return ended && after === 'free' ? undefined : 'busy'
+    return ended === 'ended' && after === 'free' ? undefined : 'busy'
   }
 
   /** Direkt vor dem Umbenennen: der Grund, wenn dort nicht mehr dieselbe Sandbox liegt. */

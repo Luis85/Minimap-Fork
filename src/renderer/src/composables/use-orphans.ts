@@ -1,42 +1,34 @@
 import { ref } from 'vue'
 import { followValue } from '../../../shared/contract/follow-value'
-import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
-import { orphanKept, sandboxRemoved, type ActionFailure } from '../start/start-page'
-import type { SandboxDoing } from '../start/sandbox-texts'
+import type { OrphanedSandbox, OrphanKeepReply } from '../../../shared/sandbox/orphan'
+import { orphanKept, type ActionFailure } from '../start/start-page'
 import { latest } from '../util/latest'
 
-/** Woher die verwaisten kommen und wer sie behält oder löscht; die Startseite reicht API und Store herein. */
+/** Woher die verwaisten kommen und wer sie behält; die Startseite reicht API und Store herein. */
 interface OrphanServices {
   subscribe: (listener: (list: OrphanedSandbox[]) => void) => () => void
   request: () => Promise<OrphanedSandbox[]>
-  foreignWriter: (path: string) => Promise<boolean>
+  foreignWriters: () => Promise<string[]>
   keep: (path: string) => Promise<OrphanKeepReply>
-  remove: (path: string) => Promise<OrphanRemoveReply>
 }
 
 /**
  * Die verwaisten Sandboxes der Startseite (sandbox-projekt/06): folgt ihrer Liste, sieht nach Sessions außerhalb und
- * führt „Behalten …“ und „Löschen“ aus, eines nach dem anderen.
+ * führt „Behalten …“ aus, eines nach dem anderen. Löschen geht wie bei jeder Sandbox (`useSandboxRemoval`).
  */
 export function useOrphans(services: OrphanServices) {
   const orphans = ref<OrphanedSandbox[]>([])
   /** Die Pfade, in denen Fremdes arbeitet oder es sich nicht nachsehen lässt. */
   const foreign = ref<ReadonlySet<string>>(new Set())
-  /** An dieser arbeitet Minimap gerade, und was es tut. */
-  const working = ref<{ path: string; doing: SandboxDoing }>()
+  /** Diese verschiebt Minimap gerade. */
+  const moving = ref<string>()
   const next = latest()
 
-  /** Eine nach der anderen; bis zur neuen Antwort gilt die alte. */
+  /** Bis zur neuen Antwort gilt die alte. */
   async function look(): Promise<void> {
     const isLatest = next()
-    for (const { path } of orphans.value) {
-      const found = await services.foreignWriter(path).catch(() => false)
-      if (!isLatest()) return
-      const paths = new Set(foreign.value)
-      if (found) paths.add(path)
-      else paths.delete(path)
-      foreign.value = paths
-    }
+    const found = orphans.value.length > 0 ? await services.foreignWriters().catch(() => []) : []
+    if (isLatest()) foreign.value = new Set(found)
   }
 
   function follow(): () => void {
@@ -47,27 +39,15 @@ export function useOrphans(services: OrphanServices) {
   }
 
   /** Der Hinweis dazu, wenn es einen gibt. */
-  async function run(
-    path: string,
-    doing: SandboxDoing,
-    act: () => Promise<ActionFailure | undefined>
-  ): Promise<ActionFailure | undefined> {
-    if (working.value !== undefined) return undefined
-    working.value = { path, doing }
+  async function keep(path: string): Promise<ActionFailure | undefined> {
+    if (moving.value !== undefined) return undefined
+    moving.value = path
     try {
-      return await act()
+      return await orphanKept(() => services.keep(path))
     } finally {
-      working.value = undefined
+      moving.value = undefined
     }
   }
 
-  return {
-    orphans,
-    foreign,
-    working,
-    look,
-    follow,
-    keep: (path: string) => run(path, 'moving', () => orphanKept(() => services.keep(path))),
-    remove: (path: string) => run(path, 'removing', () => sandboxRemoved(() => services.remove(path)))
-  }
+  return { orphans, foreign, moving, look, follow, keep }
 }

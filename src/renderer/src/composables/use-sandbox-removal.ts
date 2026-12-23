@@ -9,11 +9,11 @@ import { useSandboxStore } from '../stores/sandbox'
 interface RemovalQuestion {
   path: string
   name: string
-  changes: SandboxChangesReply
-  work: SandboxWorkReply
+  /** Fehlt bei einer verwaisten: Ihre Karte kennt die Änderungen schon, und Eigenes läuft dort nicht. */
+  seen?: { changes: SandboxChangesReply; work: SandboxWorkReply }
 }
 
-/** „Sandbox löschen …“ (sandbox-projekt/08): nachsehen, fragen, löschen. */
+/** „Sandbox löschen …“ (sandbox-projekt/06, 08): nachsehen, fragen, löschen. */
 export function useSandboxRemoval() {
   const question = ref<RemovalQuestion>()
   /** Diese sieht Minimap gerade an; bis dahin fragt nichts. */
@@ -29,8 +29,13 @@ export function useSandboxRemoval() {
     ])
     checking.value = undefined
     if ('reason' in work && work.reason === 'foreign-writer') return { action: 'removeFailed', reason: work.reason }
-    question.value = { path, name, changes, work }
+    question.value = { path, name, seen: { changes, work } }
     return undefined
+  }
+
+  /** Fragt nach einer verwaisten, ohne nachzusehen. */
+  function askOrphan({ path, name }: { path: string; name: string }): void {
+    question.value = { path, name }
   }
 
   /** Nach der Zustimmung; der Hinweis, wenn sie blieb. */
@@ -40,5 +45,5 @@ export function useSandboxRemoval() {
     return asked && sandboxRemoved(() => useSandboxStore().remove(asked.path))
   }
 
-  return { question, checking, ask, remove, cancel: (): void => void (question.value = undefined) }
+  return { question, checking, ask, askOrphan, remove, cancel: (): void => void (question.value = undefined) }
 }

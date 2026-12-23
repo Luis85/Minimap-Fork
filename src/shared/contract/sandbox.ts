@@ -4,7 +4,7 @@ import type { SandboxChangesReply } from '../sandbox/changes'
 import { SANDBOX_FAILURES, type SandboxReply } from '../sandbox/model'
 import { DELETION_REFUSALS } from '../sandbox/deletion'
 import { KEEP_GAPS, KEEP_REFUSALS } from '../sandbox/keeping'
-import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../sandbox/orphan'
+import type { OrphanedSandbox, OrphanKeepReply } from '../sandbox/orphan'
 import type { SandboxRemoveReply, SandboxWorkReply } from '../sandbox/removal'
 import { event, none, nothing, request, schemaOf } from './define'
 import { filledPath } from './values'
@@ -34,10 +34,6 @@ const kept = schemaOf<OrphanKeepReply>()(
   ])
 )
 
-const removed = schemaOf<OrphanRemoveReply>()(
-  v.union([v.object({ deleted: v.literal(true) }), v.object({ reason: v.picklist(DELETION_REFUSALS) })])
-)
-
 const work = schemaOf<SandboxWorkReply>()(
   v.union([
     v.object({ sessions: count, terminals: count }),
@@ -45,7 +41,7 @@ const work = schemaOf<SandboxWorkReply>()(
   ])
 )
 
-const removedNow = schemaOf<SandboxRemoveReply>()(
+const removed = schemaOf<SandboxRemoveReply>()(
   v.union([
     v.object({ deleted: v.literal(true) }),
     v.object({ cancelled: v.literal(true) }),
@@ -65,8 +61,8 @@ export const sandbox = {
   changes: request('sandbox.changes', { in: filledPath, out: changes, reads: true }),
   /** Was in dieser Sandbox läuft, für die Rückfrage vor „Sandbox löschen …“ (sandbox-projekt/08). */
   work: request('sandbox.work', { in: filledPath, out: work, reads: true }),
-  /** Löscht die Sandbox dieses Fensters oder eine aus der Liste der Startseite; die Oberfläche hat vorher gefragt. */
-  remove: request('sandbox.remove', { in: filledPath, out: removedNow }),
+  /** Löscht die Sandbox dieses Fensters oder eine von der Startseite, auch eine verwaiste; die Oberfläche hat vorher gefragt. */
+  remove: request('sandbox.remove', { in: filledPath, out: removed }),
   /** Die Pfade, die gerade gelöscht werden: Die Startseite kann erst dabei entstehen. */
   removing: request('sandbox.removing', { in: none, out: v.array(v.string()), reads: true }),
   removingChanged: event('sandbox.removing-changed', v.array(v.string()), { role: 'state' }),
@@ -76,12 +72,10 @@ export const sandbox = {
   orphans: request('sandbox.orphans', { in: none, out: orphans, reads: true }),
   /** Jede neue Liste der verwaisten. */
   orphansChanged: event('sandbox.orphans-changed', orphans, { role: 'state' }),
-  /** Ob in dieser verwaisten Fremdes arbeitet oder es sich nicht nachsehen lässt; für jeden anderen Pfad `false`. */
-  foreignWriter: request('sandbox.foreign-writer', { in: filledPath, out: v.boolean(), reads: true }),
+  /** Die verwaisten, in denen Fremdes arbeitet oder es sich nicht nachsehen lässt. */
+  foreignWriters: request('sandbox.foreign-writers', { in: none, out: v.array(v.string()), reads: true }),
   /** „Behalten …“: fragt nach dem Ort und verschiebt eine verwaiste dorthin. */
   keepOrphan: request('sandbox.keep-orphan', { in: filledPath, out: kept }),
-  /** Löscht eine verwaiste endgültig, mit Änderungen; die Oberfläche hat vorher gefragt. */
-  removeOrphan: request('sandbox.remove-orphan', { in: filledPath, out: removed }),
   /** Welche Sandboxes gerade umziehen: Ein Fenster kann erst währenddessen entstehen. */
   moving: request('sandbox.moving', { in: none, out: moving, reads: true }),
   movingChanged: event('sandbox.moving-changed', moving, { role: 'state' }),

@@ -1,6 +1,6 @@
 /**
- * „Sandbox löschen …“ jederzeit (sandbox-projekt/08): eine Sandbox, die offen sein kann, nach der Rückfrage löschen.
- * Zuerst nach Fremdem sehen, dann nach Ungespeichertem fragen, dann ihre Fenster schließen, zuletzt der Baustein aus
+ * Eine Sandbox nach der Rückfrage löschen (sandbox-projekt/06, 08): der eine Weg für jede. Eine verwaiste geht sofort,
+ * in ihr ist nichts offen. Bei jeder anderen zuerst nach Fremdem sehen, dann nach Ungespeichertem fragen, dann ihre Fenster schließen, zuletzt der Baustein aus
  * `delete.ts`. Verweigert er, gehen die Fenster wieder auf.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -18,7 +18,7 @@ interface RemovalParts {
   all: ReturnType<typeof createSandboxListing>
   workOf: SandboxWorkOf
   deletion: Pick<ReturnType<typeof createSandboxDeletion>, 'use'>
-  orphans: Pick<SandboxOrphans, 'holdsLock' | 'claim' | 'discard'>
+  orphans: Pick<SandboxOrphans, 'holdsLock' | 'claim' | 'discard' | 'find' | 'remove'>
   /** Was zu ihr gehört: sie selbst und jeder ihrer Worktrees. */
   insideOf(path: AbsolutePath): Promise<Inside>
   /** Ob darin ein direktes Terminal offen ist, dessen Session mit seinem Fenster endet. */
@@ -113,6 +113,13 @@ export function createSandboxRemoval(parts: RemovalParts) {
     return result
   }
 
+  /** Eine verwaiste: Kein Fenster zeigt sie, und Eigenes läuft dort nicht. */
+  async function runOrphan(path: AbsolutePath): Promise<SandboxRemoveReply> {
+    mark(path, true)
+    const result = await orphans.remove(path).finally(() => mark(path, false))
+    return 'reason' in result ? result : { deleted: true }
+  }
+
   return {
     /** Was dort läuft, für die Rückfrage. */
     async work(path: AbsolutePath): Promise<SandboxWorkReply> {
@@ -126,7 +133,7 @@ export function createSandboxRemoval(parts: RemovalParts) {
     remove(path: AbsolutePath, asking: WindowConnection): Promise<SandboxRemoveReply> {
       const known = running.get(path)
       if (known) return known
-      const result = run(path, asking)
+      const result = (orphans.find(path) ? runOrphan(path) : run(path, asking))
         .catch(failed)
         .finally(() => running.delete(path))
       running.set(path, result)

@@ -26,6 +26,7 @@ import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxGit } from '../ports/sandbox-git'
 import { runSetup, type SetupContext } from '../setup'
+import { folderIn } from './folder-in'
 import type { SandboxPlace } from './place'
 
 interface SandboxParts {
@@ -82,7 +83,7 @@ export function createSandboxes({
   /** Ein Versuch mit dieser Kennung; `taken`: Einer der Namen ist schon vergeben. */
   async function attempt(root: AbsolutePath, id: string): Promise<{ path: AbsolutePath } | Refusal | 'taken'> {
     const name = sandboxFolderName(id)
-    if (await folders.has(root, name)) return 'taken'
+    if (await folders.has(folderIn(root, name))) return 'taken'
     const staging = await folders.create(root, stagingFolderName(id))
     if ('reason' in staging)
       return staging.reason === 'exists' ? 'taken' : { reason: sandboxFailureOf(staging.reason), detail: 'Ordner' }

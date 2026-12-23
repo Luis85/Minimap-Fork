@@ -7,7 +7,8 @@ import { de } from '@src/shared/i18n/de'
 import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
 import { DELETION_REFUSALS } from '@src/shared/sandbox/deletion'
 import { KEEP_REFUSALS } from '@src/shared/sandbox/keeping'
-import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '@src/shared/sandbox/orphan'
+import type { OrphanedSandbox, OrphanKeepReply } from '@src/shared/sandbox/orphan'
+import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
 
 const words = de.sandbox.orphan
@@ -31,9 +32,9 @@ async function mountPage(
   orphans: OrphanedSandbox[],
   sandbox: {
     changes?: (path: string) => Promise<SandboxChangesReply>
-    foreignWriter?: (path: string) => Promise<boolean>
+    foreignWriters?: () => Promise<string[]>
     keepOrphan?: (path: string) => Promise<OrphanKeepReply>
-    removeOrphan?: (path: string) => Promise<OrphanRemoveReply>
+    remove?: (path: string) => Promise<SandboxRemoveReply>
   } = {},
   recent: RecentEnvironment[] = [project]
 ) {
@@ -44,8 +45,10 @@ async function mountPage(
       sessions: { overviews: () => Promise.resolve({}) },
       sandbox: {
         orphans: () => Promise.resolve(orphans),
+        removing: async () => [],
         changes: async () => counts(4, 1),
-        foreignWriter: async () => false,
+        foreignWriters: async () => [],
+        work: async () => ({ sessions: 0, terminals: 0 }),
         ...sandbox
       }
     }
@@ -86,12 +89,12 @@ describe('Karte', () => {
   })
 
   it('sperrt „Löschen“, solange jemand außerhalb arbeitet, und sieht beim Zurückkommen neu nach', async () => {
-    const foreignWriter = vi.fn(async () => true)
-    const { wrapper, cards, button } = await mountPage([orphan('a')], { foreignWriter })
+    const foreignWriters = vi.fn(async () => ['/sandboxes/sandbox-a'])
+    const { wrapper, cards, button } = await mountPage([orphan('a')], { foreignWriters })
     expect(cards()[0]!.text()).toContain(words.outside)
     expect(button(0, words.remove).attributes('disabled')).toBeDefined()
     expect(button(0, words.keep).attributes('disabled')).toBeUndefined()
-    foreignWriter.mockResolvedValue(false)
+    foreignWriters.mockResolvedValue([])
     window.dispatchEvent(new Event('focus'))
     await flushPromises()
     expect(cards()[0]!.text()).not.toContain(words.outside)
@@ -130,25 +133,28 @@ describe('Löschen', () => {
     await flushPromises()
     expect(document.querySelector('.sandbox-remove')).toBeNull()
     expect(document.activeElement).toBe(button(0, words.remove).element)
-    expect(api.sandbox.removeOrphan).not.toHaveBeenCalled()
+    expect(api.sandbox.remove).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 
   it('löscht erst nach „Löschen“, zeigt die Arbeit an der Karte und setzt den Fokus auf den nächsten Eintrag', async () => {
-    let finish!: (reply: OrphanRemoveReply) => void
+    let finish!: (reply: SandboxRemoveReply) => void
     const { wrapper, api, cards, button, inDialog } = await mountPage([orphan('a'), orphan('b')], {
-      removeOrphan: () => new Promise((resolve) => (finish = resolve))
+      remove: () => new Promise((resolve) => (finish = resolve))
     })
     await button(0, words.remove).trigger('click')
     await flushPromises()
     inDialog(words.remove).click()
     await flushPromises()
-    expect(api.sandbox.removeOrphan).toHaveBeenCalledExactlyOnceWith('/sandboxes/sandbox-a')
+    expect(api.sandbox.remove).toHaveBeenCalledExactlyOnceWith('/sandboxes/sandbox-a')
+    api.emit('sandbox.removingChanged', ['/sandboxes/sandbox-a'])
+    await flushPromises()
     expect(cards()[0]!.attributes('aria-busy')).toBe('true')
     expect(cards()[0]!.get('.doing').text()).toBe(de.sandbox.removal.removing)
     expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${de.sandbox.removal.removing}`)
     expect(button(1, words.keep).attributes('disabled')).toBeDefined()
     api.emit('sandbox.orphansChanged', [orphan('b')])
+    api.emit('sandbox.removingChanged', [])
     finish({ deleted: true })
     await flushPromises()
     expect(document.activeElement).toBe(button(0, words.keep).element)
@@ -158,10 +164,10 @@ describe('Löschen', () => {
 
   it('behält den Fokus in der Liste, wenn ihr Eintrag erst danach aus „Zuletzt geöffnet“ verschwindet', async () => {
     const listed: RecentEnvironment = { ...project, name: 'Sandbox a', path: '/sandboxes/sandbox-a', sandbox: true }
-    let finish!: (reply: OrphanRemoveReply) => void
+    let finish!: (reply: SandboxRemoveReply) => void
     const { wrapper, api, cards, button, inDialog } = await mountPage(
       [orphan('a')],
-      { removeOrphan: () => new Promise((resolve) => (finish = resolve)) },
+      { remove: () => new Promise((resolve) => (finish = resolve)) },
       [listed, project]
     )
     await button(0, words.remove).trigger('click')
@@ -188,9 +194,24 @@ describe('Löschen', () => {
     wrapper.unmount()
   })
 
+  it('schließt die Frage, wenn jemand sie inzwischen geöffnet hat: Danach war nicht gefragt', async () => {
+    const listed: RecentEnvironment = { ...project, name: 'Sandbox a', path: '/sandboxes/sandbox-a', sandbox: true }
+    const { wrapper, api, cards, button } = await mountPage([orphan('a')], {}, [listed, project])
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    api.emit('sandbox.orphansChanged', [])
+    await flushPromises()
+    expect(cards()).toHaveLength(2)
+    expect(document.querySelector('.sandbox-remove')).toBeNull()
+    await wrapper.get('.cards .remove').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('.sandbox-remove')).not.toBeNull()
+    wrapper.unmount()
+  })
+
   it.each(DELETION_REFUSALS)('nennt den Grund %s, und die Karte bleibt', async (reason) => {
     const { wrapper, cards, button, inDialog } = await mountPage([orphan('a')], {
-      removeOrphan: async () => ({ reason })
+      remove: async () => ({ reason })
     })
     await button(0, words.remove).trigger('click')
     await flushPromises()

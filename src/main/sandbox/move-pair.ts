@@ -31,9 +31,7 @@ export async function movePair(
 ): Promise<MovedPair | MoveRefusal> {
   const moved = await folders.move(path, parent, name, signal)
   if ('reason' in moved) return moved
-  const beside = basename(worktrees)
-  if ((await folders.kind(folderIn(dirname(worktrees)), beside)) === 'missing')
-    return { path: moved.path, worktrees: undefined }
+  if ((await folders.kind(worktrees)) === 'missing') return { path: moved.path, worktrees: undefined }
   const second = await folders.move(worktrees, parent, worktreesFolderName(name), signal)
   if (!('reason' in second)) return { path: moved.path, worktrees: second.path }
   const back = await folders.move(moved.path, folderIn(dirname(path)), basename(path))

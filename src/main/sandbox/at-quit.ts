@@ -22,9 +22,8 @@ interface AtQuitParts {
   all: ReturnType<typeof createSandboxListing>
   changesOf: SandboxChangesOf
   workOf: SandboxWorkOf
-  remove: ReturnType<typeof createSandboxDeletion>['remove']
-  /** Vermerkt an einer, dass Fremdes ihr Löschen aufhielt. */
-  noteForeignWriter: ReturnType<typeof createSandboxDeletion>['noteForeignWriter']
+  /** `noteForeignWriter` vermerkt an einer, dass Fremdes ihr Löschen aufhielt. */
+  deletion: Pick<ReturnType<typeof createSandboxDeletion>, 'remove' | 'removeUnchanged' | 'noteForeignWriter'>
   /** Schließt freie Chats darin; sie hielten ein Löschen ohne Rückfrage sonst auf. */
   closeIdle(path: AbsolutePath): Promise<void>
   keeping: Pick<ReturnType<typeof createSandboxKeeping>, 'choosePlace' | 'move'>
@@ -187,14 +186,14 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     const listed = await untilAborted(all(), signal, [])
     // Was in der Rückfrage stand, geht nur mit Zusage: Eine Shell darin hat bis hier geendet und fiele nicht mehr auf.
     const untouched = new Set(asked.map((entry) => entry.path))
-    const held = asked.filter(({ row }) => row.stays).map(({ path }) => parts.noteForeignWriter(path))
+    const held = asked.filter(({ row }) => row.stays).map(({ path }) => parts.deletion.noteForeignWriter(path))
     await Promise.all([
       ...held,
       ...listed.map(async ({ path }) => {
-        const onlyUnchanged = !agreed.has(path)
-        if (onlyUnchanged && (unlisted || untouched.has(path))) return
-        if (onlyUnchanged) await untilAborted(parts.closeIdle(path), signal, undefined)
-        await parts.remove(path, signal, { onlyUnchanged })
+        if (agreed.has(path)) return void (await parts.deletion.remove(path, signal))
+        if (unlisted || untouched.has(path)) return
+        await untilAborted(parts.closeIdle(path), signal, undefined)
+        await parts.deletion.removeUnchanged(path, signal)
       })
     ])
   }

@@ -22,9 +22,8 @@ function routes(created: { path: typeof path } | { reason: (typeof SANDBOX_FAILU
   const orphans = {
     list: () => [{ path: orphan, name: 'Sandbox', createdAt: 1, notDeleted: false }],
     find: (asked: string) => (asked === orphan ? orphan : undefined),
-    hasForeignWriter: vi.fn(async () => true),
-    keep: vi.fn(async () => ({ kept: true as const, path, gaps: ['links' as const] })),
-    remove: vi.fn(async () => ({ deleted: true as const, remainder: true }))
+    withForeignWriter: async () => [orphan],
+    keep: vi.fn(async () => ({ kept: true as const, path, gaps: ['links' as const] }))
   }
   const removal = {
     work: vi.fn(async () => ({ sessions: 1, terminals: 0 })),
@@ -85,14 +84,16 @@ it.each(SANDBOX_FAILURES)('gibt den Grund %s weiter und öffnet nichts', async (
 })
 
 it('reicht verwaiste mit ihren Änderungen durch, auch ohne Eintrag in „Zuletzt geöffnet“', async () => {
-  const { call, orphans, changesOf } = routes({ path })
+  const { call, orphans, changesOf, removal } = routes({ path })
   expect(await call(sandbox.orphans, undefined, page)).toEqual(orphans.list())
   expect(await call(sandbox.changes, orphan, page)).toMatchObject({ total: 3 })
   expect(changesOf).toHaveBeenCalledExactlyOnceWith(orphan)
-  expect(await call(sandbox.foreignWriter, orphan, page)).toBe(true)
+  expect(await call(sandbox.foreignWriters, undefined, page)).toEqual([orphan])
   expect(await call(sandbox.keepOrphan, orphan, page)).toEqual({ kept: true, path, gaps: ['links'] })
   expect(orphans.keep).toHaveBeenCalledExactlyOnceWith(orphan, page)
-  expect(await call(sandbox.removeOrphan, orphan, page)).toEqual({ deleted: true })
+  expect(await call(sandbox.remove, orphan, page)).toEqual({ deleted: true })
+  expect(removal.remove).toHaveBeenCalledExactlyOnceWith(orphan, page)
+  expect(await call(sandbox.remove, orphan, projectPage)).toEqual({ reason: 'not-sandbox' })
 })
 
 it.each(KEEP_REFUSALS)('gibt beim Behalten den Grund %s weiter', async (reason) => {
@@ -102,9 +103,9 @@ it.each(KEEP_REFUSALS)('gibt beim Behalten den Grund %s weiter', async (reason) 
 })
 
 it.each(DELETION_REFUSALS)('gibt beim Löschen den Grund %s weiter', async (reason) => {
-  const { call, orphans } = routes({ path })
-  orphans.remove.mockResolvedValueOnce({ reason } as never)
-  expect(await call(sandbox.removeOrphan, orphan, page)).toEqual({ reason })
+  const { call, removal } = routes({ path })
+  removal.remove.mockResolvedValueOnce({ reason } as never)
+  expect(await call(sandbox.remove, orphan, page)).toEqual({ reason })
 })
 
 describe('Sandbox löschen … (sandbox-projekt/08)', () => {

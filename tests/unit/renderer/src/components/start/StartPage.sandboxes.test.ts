@@ -58,7 +58,6 @@ it('löscht nach der Zustimmung; danach steht der Fokus auf dem nächsten Eintra
   await ask()
   await wrapper.get('.sandbox-remove .danger').trigger('click')
   expect(api.sandbox.remove).toHaveBeenCalledExactlyOnceWith(box.path)
-  expect(api.sandbox.removeOrphan).not.toHaveBeenCalled()
   api.emit('sandbox.removingChanged', [box.path])
   await flushPromises()
   const card = wrapper.get('.cards .card')

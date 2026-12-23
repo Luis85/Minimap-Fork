@@ -3,7 +3,7 @@
  * kopieren, prüfen und die Quelle zum Löschen beiseitelegen. Mit einem Grund liegt die Quelle vollständig an ihrem Platz
  * und am neuen Ort nichts. Die Quelle weicht erst, wenn die geprüfte Kopie unter ihrem endgültigen Namen liegt.
  */
-import { basename, dirname } from 'node:path'
+import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { keepingFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { KeepRefusal } from '../../shared/sandbox/keeping'
@@ -65,8 +65,6 @@ interface Stamps {
 
 export function createRelocation({ folders, report, newToken }: RelocationParts) {
   const parts = { folders, report }
-  const isMissing = async (path: AbsolutePath): Promise<boolean> =>
-    (await folders.kind(folderIn(dirname(path)), basename(path))) === 'missing'
 
   async function copyPair(
     from: FolderPair,
@@ -78,7 +76,8 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
     if ('reason' in main) return refusal(COPY_REASONS[main.reason])
     const beside = worktreesFolderName(name)
     const copy = { path: main.path, worktrees: folderIn(into, beside) }
-    if (await isMissing(from.worktrees)) return { copy, stamps: { path: main.stamp, worktrees: undefined } }
+    if ((await folders.kind(from.worktrees)) === 'missing')
+      return { copy, stamps: { path: main.stamp, worktrees: undefined } }
     const worktrees = await folders.copy(from.worktrees, into, beside, signal)
     if ('reason' in worktrees) return refusal(COPY_REASONS[worktrees.reason])
     return { copy, stamps: { path: main.stamp, worktrees: worktrees.stamp } }

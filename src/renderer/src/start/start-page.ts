@@ -9,7 +9,7 @@ import type { Messages } from '../../../shared/i18n'
 import type { SandboxChangesReply } from '../../../shared/sandbox/changes'
 import type { KeepRefusal } from '../../../shared/sandbox/keeping'
 import type { DeletionRefusal } from '../../../shared/sandbox/deletion'
-import type { OrphanedSandbox, OrphanKeepReply, OrphanRemoveReply } from '../../../shared/sandbox/orphan'
+import type { OrphanedSandbox, OrphanKeepReply } from '../../../shared/sandbox/orphan'
 import type { SandboxRemoveReply } from '../../../shared/sandbox/removal'
 import type { SandboxFailure, SandboxReply } from '../../../shared/sandbox/model'
 import type { SessionOverview, SessionOverviews } from '../../../shared/session'
@@ -60,9 +60,7 @@ export async function orphanKept(keep: () => Promise<OrphanKeepReply>): Promise<
 }
 
 /** Löscht eine Sandbox; der Hinweis, wenn sie blieb. Abbrechen ist keiner. */
-export async function sandboxRemoved(
-  remove: () => Promise<OrphanRemoveReply | SandboxRemoveReply>
-): Promise<OrphanNotice | undefined> {
+export async function sandboxRemoved(remove: () => Promise<SandboxRemoveReply>): Promise<OrphanNotice | undefined> {
   try {
     const reply = await remove()
     return 'reason' in reply ? { action: 'removeFailed', reason: reply.reason } : undefined

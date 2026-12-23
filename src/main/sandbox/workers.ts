@@ -3,11 +3,11 @@
  * Zweifel ist etwas fremd: eine Liste, die sich nicht lesen lässt, eine Session ohne Ordner, eine, deren Start durch
  * diesen Lauf der App nicht belegt ist. Was hier nicht auffällt, steht in docs/sandbox-loeschen.md.
  */
-import { isAbsolute } from 'node:path'
-import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ListedAgent } from '../../shared/claude/claude-cli'
 import { cwdMatches, type PathPlatform } from '../../shared/path-containment'
+import { fullPath } from './folder-in'
+import { gathered } from './gathered'
 import { untilAborted } from './until-aborted'
 
 /** Ob ein Ordner in der Sandbox oder einem ihrer Worktrees liegt. */
@@ -15,8 +15,11 @@ export type Inside = (folder: string) => boolean
 
 type SeenAgent = Pick<ListedAgent, 'sessionId' | 'attachId' | 'cwd' | 'kind' | 'pid' | 'state'>
 
-/** Der Ordner, den ein Programm für seine Session nennt. */
-export const folderSchema = v.pipe(v.string(), v.check(isAbsolute), v.brand('AbsolutePath'))
+/**
+ * So lange sammelt eine Abfrage der Anbieter Aufrufer. Ihre Listen gelten für den ganzen Rechner und dauern Sekunden:
+ * Wer mehrere Sandboxes zugleich ansieht, fragt nur einmal.
+ */
+const GATHER_MS = 50
 
 /** `foreign` schlägt `own`; `free`: Dort läuft nichts, was Minimap sieht. */
 export type SandboxUse = 'foreign' | 'own' | 'free'
@@ -26,6 +29,12 @@ export interface RunningThere {
   sessions: number
   /** Shells, in denen ein Programm läuft. */
   terminals: number
+}
+
+/** Eigene Sessions in einer Sandbox und was zu ihr gehört. */
+interface OwnThere {
+  agents: SeenAgent[]
+  inside: Inside
 }
 
 export interface WorkerParts {
@@ -62,20 +71,21 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
 
   /** Eine Session kann ihren Ordner anders schreiben, etwa über einen Verweis; darum zählt auch der aufgelöste Pfad. */
   async function worksIn(agent: SeenAgent, inside: Inside): Promise<boolean> {
-    const cwd = v.safeParse(folderSchema, agent.cwd)
+    const cwd = fullPath(agent.cwd)
     // Ohne vollen Pfad bleibt offen, wo sie arbeitet.
-    if (!cwd.success) return true
-    if (inside(cwd.output)) return true
-    const real = await resolve(cwd.output)
+    if (cwd === undefined || inside(cwd)) return true
+    const real = await resolve(cwd)
     return real !== undefined && inside(real)
   }
 
   /** Beendete Einträge ohne Prozess schreiben nicht mehr. */
   const over = ({ pid, state }: SeenAgent) => typeof pid !== 'number' && (state === 'stopped' || state === 'failed')
 
+  const askAll = gathered(() => Promise.all(listings().map((list) => list())), GATHER_MS)
+
   /** Die Sessions darin; `undefined`, wenn eine Liste sich nicht lesen ließ. */
   async function agentsIn(inside: Inside): Promise<SeenAgent[] | undefined> {
-    const lists = await Promise.all(listings().map((list) => list()))
+    const lists = await askAll()
     const found: SeenAgent[] = []
     for (const agents of lists) {
       if (!agents) return undefined
@@ -85,9 +95,7 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
   }
 
   /** Die eigenen Sessions darin; `foreign`, sobald dort etwas anderes arbeitet oder es offen bleibt. */
-  async function ownAgents(
-    folders: readonly AbsolutePath[]
-  ): Promise<{ agents: SeenAgent[]; inside: Inside } | 'foreign'> {
+  async function ownAgents(folders: readonly AbsolutePath[]): Promise<OwnThere | 'foreign'> {
     const { existing, inside } = await reachOf(folders)
     const agents = await agentsIn(inside)
     if (!agents || !agents.every((agent) => own.started(agent))) return 'foreign'
@@ -95,10 +103,12 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     return { agents, inside }
   }
 
+  const isFree = ({ agents, inside }: OwnThere): boolean => agents.length === 0 && !own.open(inside)
+
   async function seen(folders: readonly AbsolutePath[]): Promise<SandboxUse> {
     const found = await ownAgents(folders)
     if (found === 'foreign') return found
-    return found.agents.length > 0 || own.open(found.inside) ? 'own' : 'free'
+    return isFree(found) ? 'free' : 'own'
   }
 
   async function counted(folders: readonly AbsolutePath[]): Promise<RunningThere | 'foreign'> {
@@ -109,11 +119,7 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     return { sessions: listed.size + sessions, terminals }
   }
 
-  async function ended(folders: readonly AbsolutePath[]): Promise<boolean> {
-    const { inside } = await reachOf(folders)
-    const agents = await agentsIn(inside)
-    // Zwischen Nachsehen und Beenden kann Fremdes dazugekommen sein: Dann endet nichts.
-    if (!agents || !agents.every((agent) => own.started(agent))) return false
+  async function ended({ agents, inside }: OwnThere): Promise<boolean> {
     // Direkte Terminals enden mit `end`; `stop` gilt nur für Sessions im Hintergrund.
     const background = agents.filter(({ kind }) => kind === 'background')
     const stopped = await Promise.all([own.end(inside), ...background.map(({ sessionId }) => own.stop(sessionId))])
@@ -130,9 +136,19 @@ export function createSandboxWorkers({ platform, resolve, listings, heldElsewher
     /** Schließt freie Chats darin, damit sie ein Löschen ohne Rückfrage nicht aufhalten. */
     closeIdle: async (folders: readonly AbsolutePath[]): Promise<void> =>
       own.closeIdle((await reachOf(folders)).inside),
-    /** Beendet nur Eigenes. `false`: Etwas läuft noch, oder die Zeit reichte nicht. */
-    end: (folders: readonly AbsolutePath[], signal: AbortSignal): Promise<boolean> =>
-      untilAborted(ended(folders), signal, false)
+    /**
+     * Sieht nach und beendet sofort, was es an Eigenem fand; bei Fremdem endet nichts. `free`: Dort lief nichts.
+     * `left`: Etwas läuft noch, oder die Zeit reichte nicht.
+     */
+    async release(
+      folders: readonly AbsolutePath[],
+      signal: AbortSignal
+    ): Promise<'foreign' | 'free' | 'ended' | 'left'> {
+      const found = await untilAborted<OwnThere | 'foreign'>(ownAgents(folders), signal, 'foreign')
+      if (found === 'foreign') return found
+      if (isFree(found)) return 'free'
+      return (await untilAborted(ended(found), signal, false)) ? 'ended' : 'left'
+    }
   }
 }
 

@@ -244,7 +244,7 @@ function moveFocus(event: KeyboardEvent): void {
         :opening="opening"
         :orphan="card.orphan"
         :foreign="foreign.has(card.environment.path)"
-        :working="working !== undefined"
+        :working="working"
         :doing="doing(card.environment.path)"
         @open="openRecent(card.environment.path)"
         @forget="forget(card.environment, index)"
@@ -256,7 +256,7 @@ function moveFocus(event: KeyboardEvent): void {
       v-if="asked"
       :name="asked.name"
       :changes="asked.changes"
-      :work="'work' in asked ? asked.work : undefined"
+      :work="asked.work"
       @cancel="cancel()"
       @remove="remove(asked.path)"
     />

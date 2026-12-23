@@ -57,6 +57,8 @@ function fakeWork() {
   const work = {
     agents: [] as ListedAgent[],
     unreadable: false,
+    /** Wie oft die Anbieter gefragt wurden. */
+    asked: 0,
     elsewhere: false,
     open: false,
     /** Was dort neben den gelisteten Sessions läuft, wie die Rückfrage beim Beenden es zählt. */
@@ -72,7 +74,7 @@ function fakeWork() {
     changes: (async () => changed(0)) as SandboxChangesOf
   }
   const parts: Pick<WorkerParts, 'listings' | 'heldElsewhere' | 'own'> = {
-    listings: () => [async () => [], async () => (work.unreadable ? undefined : work.agents)],
+    listings: () => [async () => [], async () => (work.asked++, work.unreadable ? undefined : work.agents)],
     heldElsewhere: async () => work.elsewhere,
     own: {
       started: ({ attachId }) => work.started.has(attachId),

@@ -2,7 +2,6 @@
  * Ob eine Sandbox noch so ist, wie Minimap sie angelegt hat (ADR 0048, Entscheidung 9). Danach richtet sich auch, ob
  * Minimap sie ohne Frage löschen darf: Was sich nicht lesen lässt, ist `unknown`, nie unverändert.
  */
-import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import type { SandboxChangesReply } from '../../shared/sandbox/changes'
 import { SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
@@ -37,8 +36,7 @@ export type SandboxChangesOf = (path: AbsolutePath, aside?: AsideSandbox) => Pro
 
 export function createSandboxChanges({ git, folders, markerOf, unsaved, log }: ChangesParts): SandboxChangesOf {
   /** Ist sie inzwischen fort, etwa weil Minimap sie löscht, ist das kein Fehler fürs Protokoll. */
-  const vanished = async (path: AbsolutePath): Promise<boolean> =>
-    !(await folders.has(folderIn(dirname(path)), basename(path)).catch(() => true))
+  const vanished = async (path: AbsolutePath): Promise<boolean> => !(await folders.has(path).catch(() => true))
 
   async function read(path: AbsolutePath, aside?: AsideSandbox): Promise<SandboxChangesReply | { failed: string }> {
     const known = aside ?? (await markerOf(path))

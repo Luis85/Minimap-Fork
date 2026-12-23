@@ -15,8 +15,9 @@ beforeEach(async () => {
 })
 afterEach(() => clean())
 
-async function setup({ alone = true } = {}) {
+async function setup({ alone = true, orphan = false } = {}) {
   const target = deletionIn(root)
+  const former = orphan ? await target.sandbox() : undefined
   const order: string[] = []
   const windows = { mayClose: true, closes: true, onClose: async () => {}, terminals: false }
   const finish = target.finishRemainders
@@ -65,8 +66,8 @@ async function setup({ alone = true } = {}) {
   })
   // Nach dem Aufräumen angelegt, wie eine Sandbox dieses Laufs.
   await vi.waitFor(() => expect(tidied).toBe(true))
-  const path = await target.sandbox()
-  target.work.open = true
+  const path = former ?? (await target.sandbox())
+  target.work.open = !orphan
   target.work.changes = async () => changed(3)
   order.length = 0
   return { ...target, removal, orphans, cleanup, windows, order, path, asking, removed, use }
@@ -121,6 +122,23 @@ describe('löschen', () => {
     expect(await Promise.all(both)).toEqual([{ deleted: true }, { deleted: true }])
     expect(target.order.filter((one) => one === 'zu')).toHaveLength(1)
     expect(await there).toBe(false)
+  })
+})
+
+describe('eine verwaiste', () => {
+  it('geht sofort: kein Fenster wird gefragt oder geschlossen, und die Startseite sieht, dass sie geht', async () => {
+    const target = await setup({ orphan: true })
+    expect(await target.removal.remove(target.path, target.asking)).toEqual({ deleted: true })
+    expect(target.order).toEqual(['löscht 1', 'liste', 'löscht 0'])
+    expect(existsSync(target.path)).toBe(false)
+  })
+
+  it('bleibt bei Fremdem und steht danach wieder in der Liste', async () => {
+    const target = await setup({ orphan: true })
+    target.work.agents = [agent(target.path)]
+    expect(await target.removal.remove(target.path, target.asking)).toEqual({ reason: 'foreign-writer' })
+    expect(target.orphans.find(target.path)).toBe(target.path)
+    expect(target.removal.removing()).toEqual([])
   })
 })
 

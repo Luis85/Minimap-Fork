@@ -23,18 +23,17 @@ interface StartCardsPage {
 
 /**
  * Die Karten der Startseite: jede Umgebung mit Übersicht und Änderungen, soweit es sie schon gibt, verwaiste Sandboxes
- * zuerst (sandbox-projekt/06). Dazu „Behalten …“ und „Löschen“ der verwaisten und „Sandbox löschen …“ an jeder anderen
- * (sandbox-projekt/08), samt Rückfrage.
+ * zuerst (sandbox-projekt/06). Dazu „Behalten …“ der verwaisten und das Löschen jeder Sandbox (sandbox-projekt/08), samt
+ * Rückfrage.
  */
 export function useStartCards({ environments, overviews, failure, focusEntry }: StartCardsPage) {
   /** Erst nach der Liste; wer aus einer Sandbox zurückkommt, sieht ihren neuen Stand. */
   const { changes, load: loadChanges } = useSandboxChanges((path) => api.sandbox.changes(path))
-  const { orphans, foreign, working, look, follow, keep, remove } = useOrphans({
+  const { orphans, foreign, moving, look, follow, keep } = useOrphans({
     subscribe: (listener) => api.sandbox.onOrphansChanged(listener),
     request: () => api.sandbox.orphans(),
-    foreignWriter: (path) => api.sandbox.foreignWriter(path),
-    keep: (path) => useSandboxStore().keepOrphan(path),
-    remove: (path) => useSandboxStore().removeOrphan(path)
+    foreignWriters: () => api.sandbox.foreignWriters(),
+    keep: (path) => useSandboxStore().keepOrphan(path)
   })
   const cards = computed(() => startCards(environments.value, overviews.value, changes.value, orphans.value))
   const readChanges = () => void loadChanges(cards.value?.map(({ environment }) => environment))
@@ -49,8 +48,13 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
   /** Die Sandboxes, die Minimap gerade löscht, auch auf Wunsch eines anderen Fensters. */
   const removing = ref<ReadonlySet<string>>(new Set())
 
+  /** Minimap verschiebt oder löscht gerade eine verwaiste: Solange geht an keiner etwas. */
+  const working = computed(
+    () => moving.value !== undefined || orphans.value.some(({ path }) => removing.value.has(path))
+  )
+
   function doing(path: string): SandboxDoing | undefined {
-    if (working.value?.path === path) return working.value.doing
+    if (moving.value === path) return 'moving'
     if (removing.value.has(path)) return 'removing'
     return removal.checking.value === path ? 'checking' : undefined
   }
@@ -74,13 +78,20 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
   })
   onUnmounted(() => unfollow.forEach((stop) => stop()))
 
-  /** Die verwaiste, deren „Löschen“ gerade fragt; verschwindet sie, schließt sich die Frage. */
-  const askedPath = ref<string>()
+  /**
+   * Die Sandbox, deren Löschen gerade fragt. Verschwindet sie, oder ist sie inzwischen verwaist oder keine verwaiste mehr,
+   * schließt sich die Frage: Die Zustimmung gälte sonst für etwas anderes.
+   */
   const asked = computed(() => {
-    const orphan = cards.value?.find((card) => card.orphan !== undefined && card.orphan.path === askedPath.value)
-    if (orphan) return { name: orphan.environment.name, path: orphan.environment.path, changes: orphan.changes }
     const { value } = removal.question
-    return cards.value?.some(({ environment }) => environment.path === value?.path) ? value : undefined
+    const card = value && cards.value?.find(({ environment }) => environment.path === value.path)
+    if (!card || (card.orphan === undefined) !== (value.seen !== undefined)) return undefined
+    return { path: value.path, name: value.name, changes: value.seen?.changes ?? card.changes, work: value.seen?.work }
+  })
+
+  // Sonst hielte die unsichtbare Frage jede weitere auf.
+  watch([removal.question, asked], () => {
+    if (removal.question.value && !asked.value) removal.cancel()
   })
 
   let stopWaiting = (): void => {}
@@ -117,20 +128,13 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     doingNow,
     /** „Löschen“ einer verwaisten oder „Sandbox löschen …“. */
     async ask({ environment, orphan }: StartCard): Promise<void> {
-      if (orphan) return void (askedPath.value = environment.path)
+      if (orphan) return removal.askOrphan(environment)
       failure.value = undefined
       failure.value = await removal.ask(environment)
     },
-    cancel(): void {
-      askedPath.value = undefined
-      removal.cancel()
-    },
+    cancel: removal.cancel,
     keep: (path: string) => settle(path, keep),
     /** Nach der Zustimmung in der Rückfrage. */
-    remove(path: string): void {
-      const orphaned = askedPath.value === path
-      askedPath.value = undefined
-      void settle(path, orphaned ? remove : removal.remove)
-    }
+    remove: (path: string) => settle(path, removal.remove)
   }
 }

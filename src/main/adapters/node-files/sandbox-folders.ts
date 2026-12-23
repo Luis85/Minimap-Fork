@@ -37,10 +37,10 @@ export function sandboxFolders(
       ),
     ensure: (folder) => made(folder, true),
     create: (parent, name) => made(join(parent, name), false),
-    has: (parent, name) => has(join(parent, name)),
-    async kind(parent, name) {
+    has,
+    async kind(path) {
       try {
-        const found = await lstat(join(parent, name))
+        const found = await lstat(path)
         if (found.isSymbolicLink()) return 'link'
         return found.isDirectory() ? 'folder' : 'other'
       } catch (error) {

@@ -26,8 +26,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     all: () => all(),
     changesOf: (path) => changesOf(path),
     workOf: target.workOf,
-    remove: target.remove,
-    noteForeignWriter: target.noteForeignWriter,
+    deletion: target,
     insideOf: async (path) => (folder) =>
       [path, `${path}.worktrees`, ...(state.elsewhere ? [state.elsewhere] : [])].some((one) =>
         cwdMatches(one, folder, pathPlatformFor(process.platform))
@@ -133,7 +132,7 @@ describe('Welche Sandboxes in der Rückfrage stehen', () => {
   })
 
   it('was nach der Zeitgrenze nicht feststeht, gilt als geändert, und die Session darin gehört trotzdem zur Zeile', async () => {
-    const target = setup({ lookMs: 200, removeMs: 5_000 })
+    const target = setup({ lookMs: 1_000, removeMs: 5_000 })
     const path = await target.sandbox()
     target.countWith(() => new Promise(() => {}))
     vi.spyOn(target.guard, 'reachOf').mockReturnValue(new Promise(() => {}))

@@ -14,10 +14,10 @@ export interface SandboxFolders {
   ensure(folder: AbsolutePath): Promise<{ path: AbsolutePath } | FolderRefusal>
   /** Legt einen neuen Unterordner an; gibt es den Namen schon, `exists`. */
   create(parent: AbsolutePath, name: string): Promise<{ path: AbsolutePath } | FolderRefusal>
-  /** Ob unter dem Namen etwas liegt. */
-  has(parent: AbsolutePath, name: string): Promise<boolean>
-  /** Was unter dem Namen liegt, ohne einem Verweis zu folgen; auch eine Junction ist ein `link`. */
-  kind(parent: AbsolutePath, name: string): Promise<'folder' | 'link' | 'other' | 'missing' | FolderRefusal>
+  /** Ob unter dem Pfad etwas liegt. */
+  has(path: AbsolutePath): Promise<boolean>
+  /** Was unter dem Pfad liegt, ohne einem Verweis zu folgen; auch eine Junction ist ein `link`. */
+  kind(path: AbsolutePath): Promise<'folder' | 'link' | 'other' | 'missing' | FolderRefusal>
   /** Die Namen im Ordner; ein fehlender hat keine. */
   names(folder: AbsolutePath): Promise<readonly string[] | FolderRefusal>
   /**
