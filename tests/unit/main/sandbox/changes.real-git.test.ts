@@ -34,7 +34,8 @@ const write = (name: string, text = 'neu\n') => writeFile(join(path, name), text
 function changes(aside?: AbsolutePath) {
   const log = { error: vi.fn() }
   const markerOf = async () => ({ version: 1 as const, id: 'abc234', createdAt: 1, profile: 'profil', firstCommit })
-  return createSandboxChanges({ git: sandboxGit({ runGit }), markerOf, unsaved: async () => 0, log })(
+  const folders = { has: async () => true }
+  return createSandboxChanges({ git: sandboxGit({ runGit }), folders, markerOf, unsaved: async () => 0, log })(
     path,
     aside && { path: aside, firstCommit }
   )

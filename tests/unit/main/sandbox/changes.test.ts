@@ -14,15 +14,18 @@ const worktree = `${path}.worktrees/idee`
 interface Situation {
   state?: SandboxGitState | SandboxGitRefusal
   known?: boolean
+  /** Der Ordner liegt noch da. */
+  there?: boolean
   drafts?: Awaited<ReturnType<FolderData['unsaved']>>
 }
 
-function changesWith({ state = CLEAN_STATE, known = true, drafts = 0 }: Situation = {}) {
+function changesWith({ state = CLEAN_STATE, known = true, there = true, drafts = 0 }: Situation = {}) {
   const log = { error: vi.fn() }
   const git = { state: vi.fn(fakeSandboxGit({ state }).state) }
   const markerOf = async () => (known ? marker : undefined)
   const unsaved = vi.fn(async () => drafts)
-  return { changesOf: createSandboxChanges({ git, markerOf, unsaved, log }), git, log, unsaved }
+  const folders = { has: async () => there }
+  return { changesOf: createSandboxChanges({ git, folders, markerOf, unsaved, log }), git, log, unsaved }
 }
 
 const none = { commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: 0, total: 0 }
@@ -66,6 +69,22 @@ describe('Änderungen einer Sandbox', () => {
   ])('ist unbekannt, nie unverändert: %s', async (_name, situation) => {
     const { changesOf, log } = changesWith(situation)
     expect(await changesOf(path)).toEqual({ reason: 'unknown' })
+    expect(log.error).toHaveBeenCalledOnce()
+  })
+
+  it.each<[string, Situation]>([
+    ['vor dem Lesen', { known: false }],
+    ['während Git liest', { state: { reason: 'failed' } }]
+  ])('ist unbekannt, aber kein Fehler, wenn sie inzwischen gelöscht ist: %s', async (_name, situation) => {
+    const { changesOf, log } = changesWith({ ...situation, there: false })
+    expect(await changesOf(path)).toEqual({ reason: 'unknown' })
+    expect(log.error).not.toHaveBeenCalled()
+  })
+
+  it('meldet einen Fehler an einer beiseitegelegten, obwohl unter ihrem Pfad nichts mehr liegt', async () => {
+    const { changesOf, log } = changesWith({ state: { reason: 'failed' }, there: false })
+    const aside = { path: absolutePath('/sandboxes/.loeschen-abc234'), firstCommit: FAKE_COMMIT }
+    expect(await changesOf(path, aside)).toEqual({ reason: 'unknown' })
     expect(log.error).toHaveBeenCalledOnce()
   })
 

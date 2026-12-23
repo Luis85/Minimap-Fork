@@ -1,6 +1,6 @@
 /** Die Sandbox-Projekte des Testprofils (ADR 0048), für Job 01 und 12. */
 import { existsSync } from 'node:fs'
-import { readdir, rm } from 'node:fs/promises'
+import { readdir, rename, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { e2eRoot, inPage } from './harness.mjs'
 
@@ -22,5 +22,8 @@ export async function clearSandboxes() {
     for (const { name, path } of await window.minimap.environments.recent())
       if (name.startsWith('Sandbox · ')) await window.minimap.environments.forget(path)
   })
+  // Erst beiseite: Liest ein Fenster gerade noch, trifft es keine halb gelöschte. Hält es sie, geht nur das Löschen.
+  for (const name of await sandboxFolders())
+    await rename(join(sandboxes, name), join(sandboxes, `fort-${name}`)).catch(() => {})
   await rm(sandboxes, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
 }

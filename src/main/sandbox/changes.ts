@@ -2,18 +2,21 @@
  * Ob eine Sandbox noch so ist, wie Minimap sie angelegt hat (ADR 0048, Entscheidung 9). Danach richtet sich auch, ob
  * Minimap sie ohne Frage löschen darf: Was sich nicht lesen lässt, ist `unknown`, nie unverändert.
  */
+import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import type { SandboxChangesReply } from '../../shared/sandbox/changes'
 import { SANDBOX_MARKER_PATH } from '../../shared/sandbox/marker'
 import { worktreesFolderName } from '../../shared/sandbox/folder-name'
 import type { FolderData } from '../ports/folder-data'
 import type { Logger } from '../ports/logger'
+import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxGit } from '../ports/sandbox-git'
 import { folderIn } from './folder-in'
 import type { Sandboxes } from './sandboxes'
 
 interface ChangesParts {
   git: Pick<SandboxGit, 'state'>
+  folders: Pick<SandboxFolders, 'has'>
   markerOf: Sandboxes['markerOf']
   /** Was der Nutzer schrieb und nur Minimap hält; mit der Sandbox verschwände es (ADR 0048, Entscheidung 9). */
   unsaved: FolderData['unsaved']
@@ -32,27 +35,32 @@ interface AsideSandbox {
  */
 export type SandboxChangesOf = (path: AbsolutePath, aside?: AsideSandbox) => Promise<SandboxChangesReply>
 
-export function createSandboxChanges({ git, markerOf, unsaved, log }: ChangesParts): SandboxChangesOf {
-  const unknown = (path: AbsolutePath, detail: string): SandboxChangesReply => {
-    log.error('sandbox.changes', new Error(`${path}: ${detail}`))
-    return { reason: 'unknown' }
-  }
+export function createSandboxChanges({ git, folders, markerOf, unsaved, log }: ChangesParts): SandboxChangesOf {
+  /** Ist sie inzwischen fort, etwa weil Minimap sie löscht, ist das kein Fehler fürs Protokoll. */
+  const vanished = async (path: AbsolutePath): Promise<boolean> =>
+    !(await folders.has(folderIn(dirname(path)), basename(path)).catch(() => true))
 
-  async function read(path: AbsolutePath, aside?: AsideSandbox): Promise<SandboxChangesReply> {
+  async function read(path: AbsolutePath, aside?: AsideSandbox): Promise<SandboxChangesReply | { failed: string }> {
     const known = aside ?? (await markerOf(path))
-    if (!known) return unknown(path, 'no valid marker')
+    if (!known) return { failed: 'no valid marker' }
     // Vor Git: Speichert der Nutzer währenddessen, sieht das eine den Text oder das andere die Datei.
     const drafts = await unsaved([path, folderIn(worktreesFolderName(path))])
-    if (typeof drafts === 'object') return unknown(path, drafts.reason)
+    if (typeof drafts === 'object') return { failed: drafts.reason }
     const state = await git.state(aside?.path ?? path, {
       firstCommit: known.firstCommit,
       excluded: [SANDBOX_MARKER_PATH]
     })
-    if ('reason' in state) return unknown(path, state.detail ?? state.reason)
+    if ('reason' in state) return { failed: state.detail ?? state.reason }
     const { commits, stashes, files } = state
     const worktrees = state.worktrees.length
     return { commits, stashes, files, drafts, worktrees, total: commits + stashes + files + drafts + worktrees }
   }
 
-  return (path, aside) => read(path, aside).catch((error: unknown) => unknown(path, String(error)))
+  return async (path, aside) => {
+    const found = await read(path, aside).catch((error: unknown) => ({ failed: String(error) }))
+    if (!('failed' in found)) return found
+    // Eine beiseitegelegte liegt nicht mehr unter ihrem Pfad; fort ist sie deshalb nicht.
+    if (aside || !(await vanished(path))) log.error('sandbox.changes', new Error(`${path}: ${found.failed}`))
+    return { reason: 'unknown' }
+  }
 }

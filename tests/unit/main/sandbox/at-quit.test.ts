@@ -23,7 +23,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
   const state = { present: true, restarting: false, closes: true, orphans: [] as AbsolutePath[], elsewhere: '' }
   const refused = vi.fn(async (_name: string, _reason: string) => {})
   const quitting = createSandboxesAtQuit({
-    all: target.all,
+    all: () => all(),
     changesOf: (path) => changesOf(path),
     workOf: target.workOf,
     remove: target.remove,
@@ -47,6 +47,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     moved: () => void calls.push('liste'),
     limits
   })
+  let all = target.all
   let changesOf = (path: AbsolutePath) => target.work.changes(path)
   const answer = async (choices: Record<string, QuitSandboxChoice>) =>
     quitting.choosePlaces(
@@ -63,6 +64,7 @@ function setup(limits = { lookMs: 5_000, removeMs: 5_000 }) {
     quitting,
     look,
     answer,
+    listWith: (list: typeof all) => (all = list),
     countWith: (count: typeof changesOf) => (changesOf = count)
   }
 }
@@ -192,9 +194,11 @@ describe('Löschen in den Schritten des Beendens', () => {
   })
 
   it('löscht nichts ohne Zusage, wenn nicht einmal die Liste rechtzeitig kam', async () => {
-    const target = setup({ lookMs: 0, removeMs: 5_000 })
+    const target = setup({ lookMs: 20, removeMs: 5_000 })
     const path = await target.sandbox()
+    target.listWith(() => new Promise(() => {}))
     expect((await target.look()).rows).toEqual([])
+    target.listWith(target.all)
     await target.quitting.shutdown()
     expect(existsSync(path)).toBe(true)
   })
