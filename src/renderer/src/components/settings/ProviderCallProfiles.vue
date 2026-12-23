@@ -23,6 +23,7 @@ import { pathName } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import type { ProfileValue } from './ProviderCallProfileEditor.vue'
 import ProviderCallProfileRow from './ProviderCallProfileRow.vue'
+import ProviderCallReset from './ProviderCallReset.vue'
 
 const props = defineProps<{ pathId?: string | undefined; profiles: readonly ProfileView[] }>()
 const t = useCliCallMessages()
@@ -110,10 +111,13 @@ function resetAll(): void {
     <h2 class="with-action" data-setting="call-profiles">
       {{ words.profiles }}
       <span v-if="resettable" class="heading-end">
-        <span v-if="wordOf(ALL)" class="state error" role="status">{{ wordOf(ALL) }}</span>
-        <button class="button quiet" type="button" data-action="reset-profiles" @click="resetAll">
-          {{ words.resetProfiles }}
-        </button>
+        <ProviderCallReset
+          :label="words.resetProfiles"
+          action="reset-profiles"
+          shown
+          :refused="wordOf(ALL)"
+          @reset="resetAll"
+        />
       </span>
     </h2>
     <details
@@ -134,16 +138,13 @@ function resetAll(): void {
             t.sessionDialogs.newSession.bypassWarning
           }}</span>
           <span class="state" role="status">{{ word }}</span>
-          <span v-if="wordOf(item.profile)" class="state error" role="status">{{ wordOf(item.profile) }}</span>
-          <button
-            v-if="own"
-            class="button quiet"
-            type="button"
-            data-action="reset-profile"
-            @click.prevent="resetProfile(item.profile)"
-          >
-            {{ words.reset }}
-          </button>
+          <ProviderCallReset
+            :label="words.reset"
+            action="reset-profile"
+            :shown="own"
+            :refused="wordOf(item.profile)"
+            @reset="resetProfile(item.profile)"
+          />
         </span>
       </summary>
       <ProviderCallProfileRow
@@ -204,8 +205,7 @@ function resetAll(): void {
   font-size: var(--text-s);
 }
 
-.call-profile-words .call-profile-warning,
-.call-profile-words .state.error {
+.call-profile-words .call-profile-warning {
   color: var(--red);
 }
 </style>
