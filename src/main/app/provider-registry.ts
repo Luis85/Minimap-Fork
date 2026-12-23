@@ -95,6 +95,7 @@ export function appProviders(
     turns: agent.turns,
     terminal: {
       strategy: 'background',
+      unattended: true,
       jobs: agent.sessions,
       async availability() {
         const { state } = status()

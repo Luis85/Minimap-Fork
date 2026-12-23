@@ -77,6 +77,10 @@ export interface CallEntry {
   readonly joined?: true
   /** Der Wert kommt aus der fertigen Eingabe des Prompt-Moduls: ihr Text oder ihr Ausgabeschema (cli-aufrufe/05). */
   readonly takes?: 'input' | 'schema'
+  /** Auch der Nutzer darf das Flag zusätzlich setzen: Die CLI sammelt seine Werte, und keiner hebt einen anderen auf. */
+  readonly shared?: true
+  /** Zusatzargumente, mit denen der Aufruf nicht startet, solange dieser Eintrag einen Wert hat. */
+  readonly bars?: readonly string[]
   /** Nur bei `protocol`: Minimap setzt den Wert je Aufruf (`--print-timeout`); einstellbar ist er nie. */
   readonly perCall?: true
 }

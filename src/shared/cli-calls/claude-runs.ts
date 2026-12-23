@@ -129,6 +129,17 @@ const promptArgument: CallEntry = {
   takes: 'input'
 }
 
+/**
+ * Was ein unbeaufsichtigter Workflowschritt nicht darf (`UNATTENDED_DENIED`, workflows/74), nur für diesen Start; der
+ * Start eines Tickets setzt es nicht. Ein Zusatz ohne jede Prüfung gäbe mehr Rechte, als freigegeben sind.
+ */
+const denied: CallEntry = {
+  ...flag('--disallowedTools', call('disallowed-tools')),
+  help: false,
+  shared: true,
+  bars: ['--dangerously-skip-permissions', '--allow-dangerously-skip-permissions']
+}
+
 export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
   path('claude.turn', 'pipe', 'stdin-text', turnEntries, { profiles: CLAUDE_TURN_PROFILES, modes: CLAUDE_MODES }),
   path(
@@ -152,6 +163,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     'argument',
     [
       ...startEntries(flag('--bg', protocol('background'))),
+      denied,
       promptArgument,
       platformEnvironment,
       ...endpoint,
@@ -226,6 +238,17 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     flag('-p', { ...protocol('print'), help: '--print' }),
     allowlist
   ])
+]
+
+/**
+ * Die Befehle, die einen Pull Request mergen, als Regeln von Claude Code (workflows/74): die GitHub-CLI in beiden Shells
+ * und das Werkzeug der GitHub-Server über MCP. Kein vollständiger Schutz: `gh api`, ein Push auf die Basis oder ein
+ * anders geschriebener Aufruf treffen keine Regel. `git merge` bleibt frei, weil ein Pull Request seine Basis holt.
+ */
+export const UNATTENDED_DENIED: readonly string[] = [
+  'Bash(gh pr merge *)',
+  'PowerShell(gh pr merge *)',
+  'mcp__*__merge_pull_request'
 ]
 
 const present = 'present'
@@ -309,6 +332,7 @@ export function backgroundStartCall(
       'strict-mcp-config': present,
       'allowed-tools': { value: tools.flatMap(({ allowedTools }) => allowedTools) }
     }),
+    ...(start.unattended?.denied && { 'disallowed-tools': { value: start.unattended.denied } }),
     ...option('work-context-config', start.workContextConfig),
     // Rein additiv, nicht neben einem Werkzeugsatz: Terminal-Sessions bleiben ohne Einschränkungen (Q96).
     ...(!tools.length && option('interactions-config', start.interactionsConfig))
