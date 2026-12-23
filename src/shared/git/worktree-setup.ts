@@ -6,7 +6,9 @@
  *
  * Format von `.minimap/worktree.json` (beschrieben in `docs/agents/issue-tracker.md`):
  *
- *     { "setup": { "windows": ["npm ci", "copy .env.example .env"], "posix": ["npm ci"] } }
+ * ```json
+ * { "setup": { "windows": ["npm ci", "copy .env.example .env"], "posix": ["npm ci"] } }
+ * ```
  *
  * Je System eine Liste von Befehlen oder ein einzelner Befehl. Steht ein System
  * darin, gelten genau seine Befehle, auch eine leere Liste (keine Vorbereitung);
