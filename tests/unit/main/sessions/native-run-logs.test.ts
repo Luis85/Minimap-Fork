@@ -5,15 +5,22 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { testSessions } from '@tests/fakes/native-app-data'
 import { fileApproval } from './native-session-setup'
 import { defaultPolicy } from '@src/shared/sessions/log-policy'
+function reopen(data: Awaited<ReturnType<typeof fileApproval>>['data']) {
+  const next = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
+  const found = next.relations(root)
+  next.dispose()
+  if ('reason' in found) throw Error(found.reason)
+  return found.value[0]!
+}
 const root = absolutePath('/a')
 it.each([
-  { enabled: true, verified: true, block: false },
-  { enabled: false, verified: true, block: false },
-  { enabled: true, verified: false, block: false },
-  { enabled: true, verified: true, block: true }
+  { enabled: true, verified: true, block: false, kept: true },
+  { enabled: false, verified: true, block: false, kept: false },
+  { enabled: true, verified: false, block: false, kept: false },
+  { enabled: true, verified: true, block: true, kept: false }
 ])(
   'sichert nur geprüfte Blöcke mit aktiver Aufbewahrung ($enabled, $verified, $block)',
-  async ({ enabled, verified, block }) => {
+  async ({ enabled, verified, block, kept }) => {
     const { approve, data, registry, emit, run, request, readText } = await fileApproval()
     registry.retainRunLogs(
       () => enabled,
@@ -45,22 +52,18 @@ it.each([
     })
     emit({ ...run, kind: 'completed', sequence: 7 })
     const pending = registry.shutdown()
-    if (enabled) expect(pending).toBeInstanceOf(Promise)
-    else expect(pending).toBeUndefined()
+    expect(pending instanceof Promise).toBe(enabled)
     await pending
     expect(registry.shutdown()).toBeUndefined()
     registry.dispose()
-    const next = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
-    const found = next.relations(root)
-    if ('reason' in found) throw Error(found.reason)
-    const saved = found.value[0]!.verifiedDiffs
-    if (block) expect(found.value[0]?.omittedDiffs).toEqual([6])
-    if (enabled && verified && !block)
+    const restored = reopen(data)
+    const saved = restored.verifiedDiffs
+    expect(restored.omittedDiffs).toEqual(block ? [6] : undefined)
+    if (kept)
       expect(saved).toMatchObject([
         { commandId: 'one', files: [{ path: 'src/a.ts', sequence: 6, patch: '@@ 2 @@\n- alt\n+ token=•••' }] }
       ])
     else expect(saved).toBeUndefined()
-    expect(JSON.stringify(saved ?? [])).not.toMatch(/unverändert|geheim/)
-    next.dispose()
+    expect(JSON.stringify([saved])).not.toMatch(/unverändert|geheim/)
   }
 )

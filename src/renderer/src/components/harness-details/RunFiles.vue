@@ -5,7 +5,7 @@ import type { Turn } from '../../../../shared/harness/turns'
 import RunLinks from './RunLinks.vue'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
-const props = defineProps<{ turn: Turn; highlight?: number | undefined }>()
+const props = defineProps<{ turn: Turn; highlight?: number | undefined; runId?: string | undefined }>()
 const visible = ref(false)
 const files = computed(() => props.turn.changes ?? [])
 const visibility = computed(() => (visible.value ? c.value.hide : c.value.sensitive))
@@ -32,7 +32,7 @@ const fileTitle = (file: NonNullable<Turn['changes']>[number]) =>
       ><span v-for="(line,i) in file.patch.split('\n')" :key="i" :class="{add:line.startsWith('+'),remove:line.startsWith('-')}">{{line}}</span></pre>
       <p v-if="file.clipped">{{ c.partial }}</p>
     </details>
-    <RunLinks :turn="turn" />
+    <RunLinks :turn="turn" :run-id="runId" />
   </section>
 </template>
 <style scoped>

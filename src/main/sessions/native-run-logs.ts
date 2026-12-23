@@ -47,7 +47,7 @@ export function createRunLogs(
   entries: (root: AbsolutePath) => NativeReply<NativeEntry[]>
 ) {
   let policy: (() => boolean) | undefined
-  const pending = new Set<Promise<void>>()
+  const pending = new Map<Promise<void>, AbsolutePath>()
   let rules: (root: string) => LogPolicy = defaultPolicy
   function retainRunLogs(enabled: () => boolean, settings: (root: string) => LogPolicy = defaultPolicy) {
     rules = settings
@@ -66,7 +66,8 @@ export function createRunLogs(
     const limits = rules(root)
     if (!limits.days && !limits.bytes) return
     const all = entries(root)
-    if ('value' in all) prune(all.value, retentionPlan(all.value, limits, [], Date.now()).rows)
+    if ('value' in all)
+      prune(all.value, retentionPlan(all.value, { ...limits, global: [], patterns: [] }, [], Date.now()).rows)
   }
   async function capture(
     root: AbsolutePath,
@@ -103,12 +104,18 @@ export function createRunLogs(
     if (event.kind !== 'tool' || event.tool.action !== 'file' || event.tool.status !== 'completed') return
     if (event.tool.provenance === 'proposal' || !enabled()) return
     const task = capture(environment, event.sessionId, event)
-    pending.add(task)
+    pending.set(task, environment)
     const release = () => pending.delete(task)
     void task.then(release, release)
   }
   function flush() {
-    if (pending.size) return Promise.allSettled(pending).then(() => undefined)
+    if (pending.size) return Promise.allSettled(pending.keys()).then(() => undefined)
   }
-  return { observe, enabled, retainRunLogs, flush, busy: () => pending.size > 0 }
+  return {
+    observe,
+    enabled,
+    retainRunLogs,
+    flush,
+    busy: (root: AbsolutePath) => Array.from(pending.values()).includes(root)
+  }
 }

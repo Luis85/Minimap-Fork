@@ -247,6 +247,7 @@
       "src/shared/harness/**",
       "src/renderer/src/components/harness-details/**",
       "src/renderer/src/composables/use-turn-log.ts",
+      "src/renderer/src/stores/harness-storage.ts",
       "tests/unit/renderer/src/components/harness-details/**",
       "tests/unit/shared/harness/**"
     ]

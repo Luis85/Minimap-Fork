@@ -23,9 +23,9 @@ const section = computed(() => (props.hit.section === 'diff' ? undefined : props
     <p>{{ c.pinned }} · {{ c[hit.section] }}</p>
     <template v-if="section">
       <HarnessFlow :turn="turn" :initial="section" :group="undefined" frozen />
-      <RunLinks :turn="turn" />
+      <RunLinks :turn="turn" :run-id="hit.runId" />
     </template>
-    <RunFiles v-else :turn="turn" :highlight="hit.sequence" />
+    <RunFiles v-else :turn="turn" :highlight="hit.sequence" :run-id="hit.runId" />
   </article>
 </template>
 <style scoped>

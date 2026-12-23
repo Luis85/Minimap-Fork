@@ -4,13 +4,28 @@ import { maskText } from '../../../../shared/util/mask-secrets'
 import { responseText } from '../../../../shared/harness/turns'
 import { searchSize, type TurnHit, type TurnQuery } from '../../../../shared/harness/search'
 import { fileEvidence } from '../../../sessions'
-import { type Indexed } from './turns'
+import type { Indexed } from './turns'
 import { normalizePath, type LogPolicy, excluded } from '../../../../shared/sessions/log-policy'
 
+interface Candidate extends Indexed {
+  saved: NonNullable<NativeEntry['verifiedDiffs']>[number] | undefined
+  omitted: Set<number>
+}
+function candidates(root: string, sessions: NativeEntry[]) {
+  const rows: Candidate[] = []
+  for (const session of sessions) {
+    if (session.environment !== root) continue
+    const saved = new Map(session.verifiedDiffs?.map((turn) => [turn.commandId, turn]))
+    const omitted = new Set(session.omittedDiffs)
+    session.conversation.history.forEach((entry, index) =>
+      rows.push({ session, entry, ordinal: index + 1, saved: saved.get(entry.commandId), omitted })
+    )
+  }
+  return rows.sort(newest)
+}
 type FileMark = { path: string; previous?: string; sequence: number; patch?: string }
-function marks(row: Indexed, policy: LogPolicy) {
-  const { session, entry } = row
-  const saved = session.verifiedDiffs?.find((item) => item.commandId === entry.commandId)
+function marks(row: Candidate, policy: LogPolicy) {
+  const { session, entry, saved, omitted } = row
   const files = new Map<string, FileMark>()
   for (const e of entry.events) {
     if (e.kind !== 'tool' || e.tool.status !== 'completed' || e.tool.provenance === 'proposal') continue
@@ -21,7 +36,7 @@ function marks(row: Indexed, policy: LogPolicy) {
       e.tool.change === 'renamed' && e.tool.previous
         ? fileEvidence(session.cwd, { ...e, tool: { ...e.tool, target: e.tool.previous } })?.entry
         : undefined
-    if (excluded(policy, evidence.entry, previous) || session.omittedDiffs?.includes(e.sequence)) continue
+    if (excluded(policy, evidence.entry, previous) || omitted.has(e.sequence)) continue
     const verified = saved?.files.find((file) => file.path === path && file.sequence === e.sequence)
     files.set(path, {
       path,
@@ -95,23 +110,26 @@ function lineage(files: FileMark[], paths: Set<string>, windows: boolean) {
 export async function searchTurns(root: AbsolutePath, sessions: NativeEntry[], input: TurnQuery, policy: LogPolicy) {
   const windows = !root.startsWith('/')
   const q = { ...input, path: normalizePath(input.path.trim(), windows), text: input.text.trim().toLowerCase() }
-  const rows: Indexed[] = []
-  for (const session of sessions) {
-    if (session.environment !== root) continue
-    session.conversation.history.forEach((entry, index) => rows.push({ session, entry, ordinal: index + 1 }))
-  }
   const results: TurnHit[] = []
-  let paths = new Set([q.path])
+  let total = 0
+  const paths = new Set([q.path])
   const legacy = new Map<NativeEntry, Set<string>>()
   let count = 0
-  for (const row of rows.sort(newest)) {
+  for (const row of candidates(root, sessions)) {
     if (++count % 128 === 0) await new Promise<void>((resolve) => setImmediate(resolve))
     const files = marks(row, policy)
-    if (row.entry.submittedAt == null) {
-      if (!legacy.has(row.session)) legacy.set(row.session, new Set([q.path]))
-      paths = legacy.get(row.session)!
+    const activePaths = row.entry.submittedAt == null ? legacyPaths(legacy, row.session, q.path) : paths
+    const found: TurnHit[] = []
+    record(row, q, q.path ? lineage(files, activePaths, windows) : files, found)
+    for (const hit of found) {
+      if (total >= q.offset && results.length < searchSize) results.push(hit)
+      total++
     }
-    record(row, q, q.path ? lineage(files, paths, windows) : files, results)
   }
-  return { hits: results.slice(q.offset, q.offset + searchSize), total: results.length }
+  return { hits: results, total }
+}
+
+function legacyPaths(legacy: Map<NativeEntry, Set<string>>, session: NativeEntry, path: string) {
+  if (!legacy.has(session)) legacy.set(session, new Set([path]))
+  return legacy.get(session)!
 }

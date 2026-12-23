@@ -37,17 +37,18 @@ function invalidate() {
 const baseline = shallowRef<Turn>()
 const guide = computed(() => (log.value ? c.value.guide : ''))
 const rolling = ref(false)
+const panel = ref<RunView>('trace')
+function openSearch(id: string, landing: 'file' | 'search') {
+  initial.value = landing === 'search' ? id : ''
+  file.value = landing === 'file' ? id : ''
+  searchKey.value++
+  view.value = 'search'
+}
 useInvestigation().receive(
   'harnessDetails',
   () => !props.hidden,
   (id, landing) => {
-    if (landing !== 'session') {
-      initial.value = landing === 'search' ? id : ''
-      file.value = landing === 'file' ? id : ''
-      searchKey.value++
-      view.value = 'search'
-      return
-    }
+    if (landing !== 'session') return openSearch(id, landing)
     view.value = 'runs'
     panel.value = 'trace'
     rolling.value = true
@@ -63,7 +64,6 @@ function latest() {
 }
 const searchSession = computed(() => (initial.value || file.value || terminal.value ? '' : scope.value))
 const collapsed = ref(false)
-const panel = ref<RunView>('trace')
 const rows = computed(() => log.value?.rows.slice(0, rolling.value ? logLimit : 5) ?? [])
 const current = computed(() => log.value?.rows.find((row) => row.key === detail.value?.key))
 const missing = computed(() => frozen.value && !current.value)

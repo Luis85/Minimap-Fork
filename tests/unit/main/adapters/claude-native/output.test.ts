@@ -35,15 +35,9 @@ const line = (data: unknown) => JSON.stringify(data) + '\n'
 function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false, agentApi = false) {
   const trace: string[] = []
   const calls: v.InferOutput<typeof tool>[] = []
-  const initialized = vi.fn(() => {
-    trace.push('init')
-  })
-  const control = vi.fn((_data: unknown) => {
-    trace.push('control')
-  })
-  const result = vi.fn(() => {
-    trace.push('result')
-  })
+  const initialized = vi.fn(() => trace.push('init'))
+  const control = vi.fn((_data: unknown) => trace.push('control'))
+  const result = vi.fn(() => trace.push('result'))
   const denied = vi.fn((_id: string) => false)
   const serverMissing = vi.fn()
   const send = vi.fn()

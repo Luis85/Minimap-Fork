@@ -7,6 +7,29 @@ import { terminalTurns } from '@src/shared/harness/turns'
 import { defaultPolicy } from '@src/shared/sessions/log-policy'
 import JournalSearch from '@src/renderer/src/components/harness-details/JournalSearch.vue'
 import JournalStorage from '@src/renderer/src/components/harness-details/JournalStorage.vue'
+import HarnessPage from '@src/renderer/src/components/harness-details/HarnessPage.vue'
+import { useInvestigation } from '@src/renderer/src/composables/use-investigation'
+import { useViewStore } from '@src/renderer/src/stores/view'
+
+it('übernimmt Suchtext und Dateipfad getrennt und wechselt zurück zum Sessionverlauf', async () => {
+  const api = createFakeApi()
+  const lookup = vi.fn(() => ({ hits: [], total: 0 }))
+  api.answer(harnessDetails.search, lookup)
+  api.answer(harnessDetails.turns, () => ({ rows: [], detail: null, more: false }))
+  const { wrapper } = mountWithApp(HarnessPage, { api, language: 'en' })
+  const navigation = useInvestigation()
+  vi.spyOn(useViewStore(), 'navigatePluginPage').mockResolvedValue(true)
+  await navigation.open('harnessDetails', 'src/main.ts', 'file')
+  await flushPromises()
+  expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ path: 'src/main.ts', text: '' }))
+  await navigation.open('harnessDetails', 'needle', 'search')
+  await flushPromises()
+  expect(lookup).toHaveBeenLastCalledWith(expect.objectContaining({ path: '', text: 'needle' }))
+  await navigation.open('harnessDetails', 's')
+  await flushPromises()
+  expect(wrapper.find('.journal').exists()).toBe(false)
+  wrapper.unmount()
+})
 
 it.each(['input', 'output', 'diff'] as const)(
   'öffnet einen Treffer in %s verdeckt und erhält Suche und Position',

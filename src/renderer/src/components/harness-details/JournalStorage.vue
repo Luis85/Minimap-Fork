@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { useHarnessMessages } from '../../composables/use-harness-messages'
-import { api } from '../../app/api'
+import { useHarnessStorage } from '../../stores/harness-storage'
 
 import { onMounted, nextTick, useTemplateRef } from 'vue'
 import { safeParse } from 'valibot'
@@ -23,7 +23,8 @@ function cancel() {
 }
 const preview = shallowRef<StoragePlan>()
 const selected = ref<string[]>([])
-const busy = ref(false)
+const store = useHarnessStorage()
+const busy = computed(() => store.busy)
 const warning = ref('')
 const saved = ref(false)
 function message(reason: Extract<StorageReply, { reason: string }>['reason']) {
@@ -39,30 +40,23 @@ function show(data: StoragePlan) {
 }
 async function request(input: StorageRequest) {
   if (busy.value) return
-  busy.value = true
   warning.value = ''
   saved.value = false
-  try {
-    const result = await api.harnessDetails.storage(input)
-    if ('reason' in result) {
-      warning.value = message(result.reason)
-      preview.value = undefined
-      return
-    }
-    if (input.policy && !input.confirm) {
-      preview.value = result.value
-      void nextTick(() => heading.value?.focus())
-      return
-    }
-    show(result.value)
-    if (input.confirm) {
-      saved.value = true
-      emit('changed')
-    }
-  } catch {
-    warning.value = c.value.storageError
-  } finally {
-    busy.value = false
+  const result = await store.execute(input)
+  if ('reason' in result) {
+    warning.value = message(result.reason)
+    preview.value = undefined
+    return
+  }
+  if (input.policy && !input.confirm) {
+    preview.value = result.value
+    void nextTick(() => heading.value?.focus())
+    return
+  }
+  show(result.value)
+  if (input.confirm) {
+    saved.value = true
+    emit('changed')
   }
 }
 function reload() {

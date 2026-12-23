@@ -28,7 +28,7 @@ export function manageLogs(
   const rules = settings.get('harnessRules')
   const plan = preview(entries, root, rules, input)
   if (input.confirm === null) return { value: plan }
-  if (nativeSessions.runningCount(root) || nativeSessions.logBusy()) return { reason: 'busy' }
+  if (nativeSessions.runningCount(root) || nativeSessions.logBusy(root)) return { reason: 'busy' }
   if (!input.policy || input.confirm !== plan.version) return { reason: 'stale' }
   const undo = prune(entries, plan.rows)
   if ('reason' in nativeSessions.saveLinks()) {

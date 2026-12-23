@@ -8,7 +8,7 @@ import { isFullHash } from '../../../../shared/git/history'
 import { nameOf } from '../../pull-requests/list'
 const messages = useHarnessMessages()
 const c = computed(() => messages.value.harnessDetails)
-const props = defineProps<{ turn: Turn }>()
+const props = defineProps<{ turn: Turn; runId?: string | undefined }>()
 const { contexts, events, requests, load } = useEvidence()
 const { open, available } = useInvestigation()
 const actions = useSidebarActions()
@@ -24,16 +24,16 @@ const links = computed(() => {
     .flatMap((ctx) => events.facts[ctx.id]?.facts ?? [])
     .filter((f) => f.session === props.turn.session && f.state !== 'discarded')
   const ids = new Set(facts.map((f) => f.contextId))
-  const hashes = new Set(
-    facts.filter((f) => f.kind === 'commit' && f.source === 'minimap' && isFullHash(f.subject)).map((f) => f.subject)
-  )
+  const commits = facts.filter((f) => f.kind === 'commit' && f.source === 'minimap' && isFullHash(f.subject))
+  const hashes = new Set(commits.map((f) => f.subject))
+  const direct = new Set(commits.filter((f) => f.runId && f.runId === props.runId).map((f) => f.subject))
   const prs = requests.items.filter(
     (p) =>
       p.sessions?.includes(props.turn.session) ||
       (!!p.contextId && ids.has(p.contextId)) ||
       (!!p.github && hashes.has(p.github.head))
   )
-  return { hashes: [...hashes], prs, tickets: [...new Set(prs.flatMap((pr) => pr.tickets))] }
+  return { hashes: [...hashes], direct, prs, tickets: [...new Set(prs.flatMap((pr) => pr.tickets))] }
 })
 const empty = computed(() => !links.value.hashes.length && !links.value.prs.length)
 async function read() {
@@ -63,7 +63,7 @@ async function read() {
         :disabled="!available('gitControlCenter')"
         @click="open('gitControlCenter', hash)"
       >
-        {{ c.confirmed }} · {{ hash.slice(0, 10) }}
+        {{ links.direct.has(hash) ? c.turnCommit : c.confirmed }} · {{ hash.slice(0, 10) }}
       </button>
       <button
         v-for="pr in links.prs"
