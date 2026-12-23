@@ -4,7 +4,8 @@
  * Hauptprozesses ändert sich nie. Der Worker startet mit der ersten Anfrage. Stürzt er ab, liest ein
  * neuer einmal nach; antwortet er nicht, scheitern nur seine offenen Anfragen. `dispose` beendet ihn für immer.
  */
-import { access } from 'node:fs/promises'
+import { access, constants, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import workerPath from './session-worker?modulePath'
 import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
@@ -33,6 +34,19 @@ function startWorker(folder: string): StoreThread {
   // Ein ruhender Worker hält das Ende der App nicht auf.
   worker.unref()
   return worker
+}
+
+/** Wirft, wenn der Ordner fehlt oder sein Verlauf nicht lesbar ist: Das SDK meldete beides als leere Liste. */
+async function readable(folder: string): Promise<void> {
+  await access(folder)
+  const projects = join(folder, 'projects')
+  // Ein neues Konto hat noch keinen Verlauf.
+  const found = await stat(projects).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  })
+  if (found && !found.isDirectory()) throw new Error('projects is no folder')
+  if (found) await access(projects, constants.R_OK)
 }
 
 export function accountSessionStore(
@@ -93,8 +107,7 @@ export function accountSessionStore(
 
   return {
     async listSessions() {
-      // Einen fehlenden Ordner meldete das SDK als leere Liste.
-      await access(folder)
+      await readable(folder)
       return (await read('listSessions')) as ListedSession[]
     },
     getSessionInfo: async (sessionId) => (await read('getSessionInfo', sessionId)) as ListedSession | undefined,

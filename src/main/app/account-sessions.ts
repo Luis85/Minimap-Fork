@@ -166,6 +166,7 @@ export function accountSessions(
     listSessions,
     unreadAccounts: () => unread,
     localId: ids.local,
+    identified: known,
     noteStarted(attachId, account) {
       if (account && isFurtherAccount(account)) ids.bind(attachId, account)
     },
@@ -199,7 +200,10 @@ export function accountSessions(
       ...first.metadata,
       async getSessionInfo(id) {
         await known()
-        const info = await holding(id)?.metadata.getSessionInfo(ids.remote(id))
+        const sessions = holding(id)
+        const reading = sessions?.metadata.getSessionInfo(ids.remote(id))
+        // Fällt ein weiteres Konto aus, darf seine Einzelabfrage nicht die Liste der übrigen mitreißen.
+        const info = await (sessions === first ? reading : reading?.catch(() => undefined))
         return info && { ...info, sessionId: id }
       },
       renameSession: (id, title, dir) => writing(id, (own, remote) => own.renameSession(remote, title, dir)),

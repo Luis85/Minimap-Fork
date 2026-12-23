@@ -245,12 +245,12 @@ export function composeProviders(
     preferences,
     /**
      * `accounts`: hält die Instanzen der weiteren Konten auf dem Stand ihres Registers (mehrere-konten/04).
-     * `usageFolders`: ihre Ordner für das Kostenbuch (mehrere-konten/03).
+     * `usageFolders`: die Ordner aller Konten für das Kostenbuch (mehrere-konten/03).
      */
     providers: {
       ...providers,
       accounts: instances,
-      usageFolders: () => usageFoldersOf(further, background.sessions)
+      usageFolders: () => usageFoldersOf(claudeFolder(), further, background.sessions)
     },
     agentProvider,
     nativeProvider,

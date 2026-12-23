@@ -18,15 +18,27 @@ export interface FurtherAccounts<Agent> {
   /** Ein Konto kam dazu oder ging. */
   onChanged(listener: () => void): Disposable
 }
-/** Die Ordner der weiteren Konten für das Kostenbuch, mit den IDs der App. */
-export const usageFoldersOf = (
+
+/**
+ * Die Ordner aller Konten für das Kostenbuch, mit den IDs der App. Erst wenn feststeht, wem jede ID gehört: Sonst zählte
+ * der Verbrauch zweier Sessions mit derselben ID zusammen.
+ */
+export async function usageFoldersOf(
+  firstFolder: string,
   accounts: Pick<FurtherAccounts<unknown>, 'ids' | 'folderOf'>,
-  { localId }: Pick<AgentSessions, 'localId'>
-): UsageFolder[] =>
-  accounts.ids().flatMap((account) => {
-    const folder = accounts.folderOf(account)
-    return folder === undefined ? [] : [{ folder, localId: (id) => localId?.(account, id) ?? id }]
+  { localId, identified }: Pick<AgentSessions, 'localId' | 'identified'>
+): Promise<UsageFolder[]> {
+  await identified?.()
+  const named = (account: string, folder: string): UsageFolder => ({
+    folder,
+    localId: (id) => localId?.(account, id) ?? id
   })
+  const further = accounts.ids().flatMap((id) => {
+    const folder = accounts.folderOf(id)
+    return folder === undefined ? [] : [named(id, folder)]
+  })
+  return [named(FIRST_ACCOUNT.id, firstFolder), ...further]
+}
 
 type Metadata = Pick<SessionMetadata, 'watchTranscripts' | 'watchJobs'>
 type Watched = FurtherAccounts<{ sessions: { metadata: Metadata } }>
@@ -63,19 +75,21 @@ async function perAccount<Handle extends { close(): void }>(
       if (!closed) changed()
     })
   })
-  const [own] = await Promise.all([first, ...missing().map(add)])
-  handles.set(FIRST_ACCOUNT.id, own)
-  return {
-    own,
-    of: (id: string) => handles.get(id),
-    all: () => [...handles],
-    close() {
-      closed = true
-      listening.dispose()
-      for (const handle of handles.values()) handle.close()
-      handles.clear()
-    }
+  function close(): void {
+    closed = true
+    listening.dispose()
+    for (const handle of handles.values()) handle.close()
+    handles.clear()
   }
+  const adding = Promise.all(missing().map(add))
+  // Ohne den Wächter des ersten Kontos gibt es keinen gemeinsamen; die übrigen enden dann auch.
+  const own = await first.catch((error: unknown) => {
+    close()
+    throw error
+  })
+  await adding
+  handles.set(FIRST_ACCOUNT.id, own)
+  return { own, of: (id: string) => handles.get(id), all: () => [...handles], close }
 }
 
 export async function watchAccountJobs(first: Metadata, accounts: Watched, changed: () => void) {

@@ -139,7 +139,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
-  const live = () => ({ registry, sessions, nativeSessions })
+  const live = () => ({ registry, sessions, nativeSessions, localId: agentProvider.sessions.localId })
   const { accounts, claudeCalls } = composeAccounts({ ...parts, ...loggedParts, log, providers, stored }, profile, live)
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);

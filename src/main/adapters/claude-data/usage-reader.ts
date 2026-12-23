@@ -35,13 +35,13 @@ interface SessionFiles {
   subagents: Map<string, string>
 }
 
-/** `further`: die Ordner der weiteren Konten, bei jedem Lesen neu gefragt (mehrere-konten/03). */
+/** `folders`: die Ordner aller Konten, bei jedem Lesen neu gefragt (mehrere-konten/03); ohne Angabe nur `claudeDir`. */
 export function usageTranscripts(
   claudeDir: () => string,
-  further: () => readonly UsageFolder[] = () => []
+  folders: () => Promise<readonly UsageFolder[]> = async () => [{ folder: claudeDir(), localId: (id) => id }]
 ): UsageTranscripts {
   return {
-    read: (scope, previous) => readUsage([{ folder: claudeDir(), localId: (id) => id }, ...further()], scope, previous)
+    read: async (scope, previous) => readUsage(await folders(), scope, previous)
   }
 }
 

@@ -94,6 +94,8 @@ export interface AgentSessions {
   unreadAccounts?(): readonly string[]
   /** Unter welcher ID die App eine Session des Kontos führt; nur bei gleicher ID in zwei Ordnern eine andere (D5). */
   localId?(account: string, sessionId: SessionId): SessionId
+  /** Erfüllt, sobald die Listen aller Konten einmal gelesen sind; erst dann nennt `localId` jede ID endgültig. */
+  identified?(): Promise<void>
   /** Das Konto einer gelisteten Session von Claude (mehrere-konten/09); `undefined`: keine von Claude oder unbekannt. */
   accountOf?(sessionId: SessionId): string | undefined
   /**

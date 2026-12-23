@@ -145,7 +145,12 @@ export function watchActivity(
     const changes = sessionChanges(reported, sessions)
     reported = sessions
     if (disposed) return
-    for (const change of changes) sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
+    const unread = sessions && gaps.of(sessions)
+    for (const change of changes) {
+      // Antwortet das Konto der Session nicht, ist sie nicht beendet, nur unbekannt.
+      if (change.kind === 'ended' && gaps.unknown(change.sessionId, unread)) continue
+      sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
+    }
   }
   /** Nach der ID der Session ihr frühester bekannter Start. */
   const firstStarts = new Map<SessionId, number>()

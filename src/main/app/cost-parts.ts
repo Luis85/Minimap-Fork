@@ -16,8 +16,8 @@ export interface CostBookNeeds {
   costProfile: CostProfile
   worktrees: Pick<GitWorktrees, 'rootsOf' | 'removedOf'>
   log: Pick<Logger, 'info' | 'warn'>
-  /** Die Ordner der weiteren Konten (mehrere-konten/03), bei jedem Lesen neu gefragt. */
-  usageFolders?: () => readonly UsageFolder[]
+  /** Die Ordner aller Konten von Claude (mehrere-konten/03), bei jedem Lesen neu gefragt. */
+  usageFolders?: () => Promise<readonly UsageFolder[]>
 }
 
 export function costParts(
