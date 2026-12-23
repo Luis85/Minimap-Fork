@@ -12,8 +12,8 @@ export interface ExtensionData {
   saveData(data: Readonly<Record<string, unknown>>): Promise<{ readonly saved: true } | { readonly reason: string }>
 }
 
-/** Die bestätigte Verbindung und der letzte Abruf. */
-type FolderKey = 'connection' | 'fetch'
+/** Die bestätigte Verbindung, der letzte Abruf und zu welchem Stand der Nutzer Dateien behalten hat. */
+type FolderKey = 'connection' | 'fetch' | 'kept'
 
 export type FolderRecords = ReturnType<typeof createFolderRecords>
 
@@ -38,6 +38,8 @@ export function createFolderRecords(data: ExtensionData) {
     if (!all) return false
     const { [root]: _, ...others } = all
     const { [key]: _before, ...rest } = entryOf(all, root)
+    // In einem Schritt mit der Bestätigung: Was der Nutzer behalten wollte, galt der bisherigen Verbindung.
+    if (key === 'connection') delete rest['kept']
     const entry = value === undefined ? rest : { ...rest, [key]: value }
     const next = Object.keys(entry).length > 0 ? { ...others, [root]: { folder: root, ...entry } } : others
     return 'saved' in (await data.saveData(next))

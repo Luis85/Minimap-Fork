@@ -153,10 +153,12 @@ export const itemsAnswer = v.pipe(
 const standingAnswer = v.pipe(
   v.object({
     id,
+    rev: v.optional(v.number()),
     fields: v.object({ 'System.TeamProject': text, 'System.WorkItemType': text, 'System.State': text })
   }),
-  v.transform(({ id, fields }): WorkItemStanding => ({
+  v.transform(({ id, rev, fields }): WorkItemStanding => ({
     id,
+    revision: rev,
     project: fields['System.TeamProject'],
     type: fields['System.WorkItemType'],
     state: fields['System.State']

@@ -20,6 +20,7 @@ import type { AzureDevOps } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import { backlogText } from './backlog-file'
 import { createBacklogFolder, nameOf, type BacklogFiles, type FileChange, type FilePlan } from './backlog-folder'
+import type { KeptAnswer, KeptAnswers } from './kept-answers'
 import { connectionFile, type ConnectionFiles } from './connection-file'
 import type { FetchLog } from './fetch-log'
 import { createFieldMarkdown } from './markdown-text'
@@ -33,6 +34,7 @@ interface BacklogParts {
   /** Die einzige Verbindung, mit der etwas an den Dienst darf. */
   confirmed(root: AbsolutePath): Promise<AzureConnection | undefined>
   log: FetchLog
+  answers: KeptAnswers
   now(): number
   /** Ein Abruf des Ordners begann, kam voran oder ist zu Ende: der neue Stand. */
   announce(root: AbsolutePath, state: BacklogState): void
@@ -49,7 +51,12 @@ export interface FetchWindow {
 
 type WorkItems = Extract<Awaited<ReturnType<typeof readWorkItems>>, { value: unknown }>['value']
 
-const isEdited = (plan: FilePlan): plan is FileChange => 'change' in plan && !!plan.edited
+/** Was mit einer Datei zu tun ist und zu welcher Revision in Azure DevOps. */
+type Plan = FilePlan & { id: number; revision?: number | undefined }
+type EditedPlan = Plan & FileChange
+
+const isEdited = (plan: Plan): plan is EditedPlan => 'change' in plan && !!plan.edited
+const changeOf = ({ change }: FileChange): KeptAnswer['change'] => (change.kind === 'remove' ? 'remove' : 'update')
 /** Was auch der nächste Abruf so ließe, macht diesen nicht unvollständig. */
 const isSettled = ({ why }: KeptFile): boolean => why === 'edited' || why === 'unseen'
 
@@ -71,7 +78,7 @@ interface Running {
 }
 
 export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
-  const { azure, files, confirmed, log, now, announce } = parts
+  const { azure, files, confirmed, log, answers, now, announce } = parts
   const running = new Map<AbsolutePath, Running>()
   const folder = createBacklogFolder(files)
   const tools = { sha256: files.hash.sha256OfText, markdown: createFieldMarkdown() }
@@ -85,38 +92,72 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     connection: AzureConnection,
     { open, missing }: WorkItems,
     signal: AbortSignal
-  ): Promise<FilePlan[]> {
-    const plans: (FilePlan | undefined)[] = []
+  ): Promise<Plan[]> {
+    const plans: Plan[] = []
+    const add = (id: number, revision: number | undefined, plan: FilePlan | undefined): void => {
+      if (plan) plans.push({ ...plan, id, revision })
+    }
     for (const { item, category } of open) {
       if (signal.aborted) return []
-      plans.push(await folder.planWrite(root, connection, item.id, backlogText(item, category, connection, tools)))
+      const text = backlogText(item, category, connection, tools)
+      add(item.id, item.revision, await folder.planWrite(root, connection, item.id, text))
     }
-    for (const { id, standing } of missing) {
+    for (const { id, standing, revision } of missing) {
       if (signal.aborted) return []
-      if (standing === 'closed') plans.push(await folder.planRemoval(root, connection, id))
+      if (standing === 'closed') add(id, revision, await folder.planRemoval(root, connection, id))
       // Wieder offen: Der nächste Abruf holt den neuen Stand.
-      else plans.push({ file: nameOf(id), kept: standing === 'open' ? 'changed' : 'unseen' })
+      else add(id, revision, { file: nameOf(id), kept: standing === 'open' ? 'changed' : 'unseen' })
     }
-    return plans.filter((plan) => plan !== undefined)
+    return plans
   }
 
-  /** Fragt nach den von Hand geänderten Dateien. Die Antwort gilt für die gelesenen Stände; `undefined`: keine. */
+  /**
+   * Fragt nach den von Hand geänderten Dateien, außer der Nutzer hat eine zu genau diesem Stand schon behalten
+   * (Entscheidung 23). Die Antwort gilt für die genannten Dateien im gelesenen Stand; `undefined`: keine.
+   */
   async function decided(
-    plans: readonly FilePlan[],
-    ask: FetchWindow['ask'],
-    signal: AbortSignal
-  ): Promise<readonly FilePlan[] | undefined> {
-    const edited = plans.filter(isEdited)
-    if (edited.length === 0) return plans
-    const files = edited.map(({ file, change, edited: known }) => ({
-      file,
-      ...(known?.title && { title: known.title }),
-      change: change.kind === 'remove' ? ('remove' as const) : ('update' as const)
+    root: AbsolutePath,
+    connection: AzureConnection,
+    plans: readonly Plan[],
+    ask: (files: EditedFile[]) => Promise<OverwriteAnswer | undefined>
+  ): Promise<{ plans: readonly FilePlan[]; answers: KeptAnswer[] } | undefined> {
+    const before = new Map((await answers.of(root, connection)).map((answer) => [answer.id, answer]))
+    const isAnswered = (plan: EditedPlan): boolean => {
+      const answer = before.get(plan.id)
+      return answer?.revision === plan.revision && answer?.change === changeOf(plan)
+    }
+    const open = plans.filter(isEdited).filter((plan) => !isAnswered(plan))
+    const files = open.map((plan) => ({
+      file: plan.file,
+      ...(plan.edited?.title && { title: plan.edited.title }),
+      change: changeOf(plan)
     }))
-    const answer = await ask(files, signal)
+    const answer = files.length > 0 ? await ask(files) : 'keep'
     if (answer === undefined) return undefined
-    if (answer === 'overwrite') return plans
-    return plans.map((plan) => (isEdited(plan) ? { file: plan.file, kept: 'edited' } : plan))
+    const asked = new Set(open.map(({ id }) => id))
+    const staying = (plan: Plan): boolean => isEdited(plan) && (answer === 'keep' || !asked.has(plan.id))
+    const kept = open.flatMap((plan) =>
+      answer === 'keep' && plan.revision !== undefined
+        ? { id: plan.id, revision: plan.revision, change: changeOf(plan) }
+        : []
+    )
+    return {
+      plans: plans.map((plan) => (staying(plan) ? { file: plan.file, kept: 'edited' } : plan)),
+      answers: [...[...before.values()].filter(({ id }) => !asked.has(id)), ...kept]
+    }
+  }
+
+  /** Merkt sich die Antworten zu Dateien, die noch von Hand geändert sind; die übrigen sind vergessen. */
+  async function remember(
+    root: AbsolutePath,
+    connection: AzureConnection,
+    current: readonly KeptAnswer[]
+  ): Promise<void> {
+    const before = await answers.of(root, connection)
+    if (before.length === 0 && current.length === 0) return
+    const edited = new Set((await folder.all(root, connection)).flatMap((item) => (item.edited ? item.id : [])))
+    const next = current.filter(({ id }) => edited.has(id))
+    if (JSON.stringify(next) !== JSON.stringify(before)) await answers.save(root, connection, next)
   }
 
   /** Ändert Datei für Datei. Was dabei nicht geht, steht im Ergebnis; ein Grund beendet den Abruf. */
@@ -159,9 +200,12 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     if ('reason' in read) return read
     const plans = await planned(root, connection, read.value, signal)
     if (signal.aborted) return { reason: 'cancelled' }
-    const wanted = await decided(plans, ask, signal)
-    if (!wanted) return { reason: 'cancelled' }
-    const done = await carriedOut(root, allowed, wanted, signal)
+    const wanted = await decided(root, connection, plans, (files) => ask(files, signal))
+    if (!wanted || signal.aborted) return { reason: 'cancelled' }
+    if (!(await allowed())) return { reason: 'changed' }
+    // Vor dem Schreiben: Bricht es ab, gilt die Antwort trotzdem.
+    await remember(root, connection, wanted.answers)
+    const done = await carriedOut(root, allowed, wanted.plans, signal)
     if ('reason' in done) return done
     // Auch ohne Schreiben gilt der Abruf nur für die Verbindung, mit der er lief.
     if (!(await allowed())) return { reason: 'changed' }

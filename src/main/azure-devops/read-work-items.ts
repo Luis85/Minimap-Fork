@@ -32,7 +32,8 @@ type Standing = 'closed' | 'open' | 'unseen'
 
 interface WorkItemsRead {
   open: OpenItem[]
-  missing: { id: number; standing: Standing }[]
+  /** `revision` fehlt, wenn der Dienst sie nicht nennt. */
+  missing: { id: number; standing: Standing; revision: number | undefined }[]
 }
 
 /** Die Kategorie des Zustands: Derselbe Name kann je Art etwas anderes heißen. */
@@ -80,8 +81,11 @@ async function readMissing(
     if ('reason' in read) return read
     // Die Kategorien gelten nur für Work Items dieses Projekts.
     const own = read.value.filter((item) => item.project?.toLowerCase() === project)
-    const byId = new Map(own.map((item) => [item.id, standingOf(categoryOf(item))]))
-    missing.push(...batch.map((id) => ({ id, standing: byId.get(id) ?? ('unseen' as const) })))
+    const byId = new Map(own.map((item) => [item.id, item]))
+    for (const id of batch) {
+      const item = byId.get(id)
+      missing.push({ id, standing: item ? standingOf(categoryOf(item)) : 'unseen', revision: item?.revision })
+    }
   }
   return { value: missing }
 }

@@ -47,6 +47,7 @@ export interface WorkItem {
 /** Wo ein Work Item gerade steht. Was der Dienst nicht nennt, fehlt. */
 export interface WorkItemStanding {
   id: number
+  revision?: number | undefined
   /** Ein Work Item kann in ein anderes Projekt umziehen; dessen Zustände bedeuten dort vielleicht etwas anderes. */
   project?: string | undefined
   type?: string | undefined

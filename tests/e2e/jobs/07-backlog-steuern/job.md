@@ -334,6 +334,7 @@ Datei: `backlog-aus-azure-devops-abrufen.e2e.mjs` (azure-devops/03, 04, 05)
 5. Nach „Import“ filtern, mit den Tasten zu 8, Enter → `8.md` ist offen; „Zurück“ → der Fokus steht wieder auf 8.
 6. `7.md` außerhalb ergänzen; in Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
 7. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
+8. Noch einmal „Abrufen“ → keine Frage zum selben Stand, `7.md` bleibt und ist weiter genannt.
 
 ## Projektbezug im Studio nachlesen
 

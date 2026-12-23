@@ -1,4 +1,5 @@
 import type { ExtensionData } from '@src/main/azure-devops'
+import { asObject } from '@src/shared/util/as-object'
 
 /** `api.data` im Speicher; `flags` lassen Lesen oder Speichern scheitern. */
 export function memoryExtensionData() {
@@ -12,5 +13,9 @@ export function memoryExtensionData() {
       return { saved: true }
     }
   }
-  return { api, flags, read: () => data }
+  /** Verändert den Eintrag jedes Ordners an Minimap vorbei. */
+  const spoil = (change: (entry: Record<string, unknown>) => Record<string, unknown>): void => {
+    data = Object.fromEntries(Object.entries(data).map(([key, entry]) => [key, change(asObject(entry))]))
+  }
+  return { api, flags, read: () => data, spoil }
 }

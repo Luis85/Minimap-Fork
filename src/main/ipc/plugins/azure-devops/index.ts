@@ -14,6 +14,7 @@ import {
   createBacklogWatch,
   createConfirmations,
   createFetchLog,
+  createKeptAnswers,
   createFolderRecords,
   createOverwriteQuestions,
   type AzureConnectionsParts,
@@ -80,6 +81,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         files,
         confirmed: (root) => connections.confirmed(root),
         log: createFetchLog(records),
+        answers: createKeptAnswers(records),
         now: () => Date.now(),
         announce(root, state) {
           for (const { environment, page } of core.registry.environmentPages())

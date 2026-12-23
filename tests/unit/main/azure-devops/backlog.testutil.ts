@@ -6,6 +6,7 @@ import {
   createConfirmations,
   createFetchLog,
   createFolderRecords,
+  createKeptAnswers,
   type FetchWindow
 } from '@src/main/azure-devops'
 import type { WorkItem, WorkItemType } from '@src/main/ports/azure-devops'
@@ -80,7 +81,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
   azure.workItemStandings.mockImplementation(async (_, ids) => ({
     value: service.items
       .filter(({ id }) => ids.includes(id))
-      .map(({ id, type, state }) => ({ id, type, state, project: nord.project }))
+      .map(({ id, revision, type, state }) => ({ id, revision, type, state, project: nord.project }))
   }))
   const records = createFolderRecords(data.api)
   const connections = createAzureConnections({
@@ -96,6 +97,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
     files,
     confirmed: (path) => connections.confirmed(path),
     log: createFetchLog(records),
+    answers: createKeptAnswers(records),
     now: () => clock.now,
     announce
   })

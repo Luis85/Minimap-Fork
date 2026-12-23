@@ -347,7 +347,10 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
       }
     })
     expect(await azure.workItemStandings(connection, [3, 4, 5], never())).toEqual({
-      value: [{ id: 3, project: 'Süd', type: 'Bug', state: 'Done' }, { id: 5 }]
+      value: [
+        { id: 3, revision: 5, project: 'Süd', type: 'Bug', state: 'Done' },
+        { id: 5, revision: 1 }
+      ]
     })
     expect(calls()[0]?.args).toContain('--resource=workItemsBatch')
     expect(calls()[0]?.body).toEqual({

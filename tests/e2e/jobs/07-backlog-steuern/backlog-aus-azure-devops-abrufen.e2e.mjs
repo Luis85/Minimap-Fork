@@ -50,6 +50,7 @@ nordlicht(({ openProject }) => {
     // 5. Nach „Import“ filtern, mit den Tasten zu 8, Enter → `8.md` ist offen; „Zurück“ → der Fokus steht wieder auf 8.
     // 6. `7.md` außerhalb ergänzen; in Azure DevOps ist 7 umbenannt, 8 erledigt und 9 neu. „Abrufen“ → Rückfrage nennt `7.md`.
     // 7. „Behalten“ → „Stehen gelassen“ nennt `7.md`; sie ist unverändert, `8.md` ist weg, `9.md` da.
+    // 8. Noch einmal „Abrufen“ → keine Frage, `7.md` bleibt und ist weiter genannt.
     test('Die Dateien folgen den offenen Work Items, von Hand Geändertes bleibt', async () => {
       await test.step('Umgebung Nordlicht öffnen, „Azure DevOps“ wählen', async () => {
         await openProject()
@@ -127,6 +128,16 @@ nordlicht(({ openProject }) => {
         await byRole('button', 'Behalten', question()).click()
         await expect(page()).toContainText('Stehen gelassen · 1')
         expect((await readdir(join(folder, 'backlog'))).sort()).toEqual(['7.md', '9.md'])
+        expect(await readFile(edited, 'utf8')).toBe(before)
+      })
+
+      await test.step('Noch einmal abrufen: keine Frage zum selben Stand', async () => {
+        const before = await readFile(edited, 'utf8')
+        const calls = (await azureCalls()).length
+        await byRole('button', 'Abrufen', page()).click()
+        await expect.poll(async () => (await azureCalls()).length).toBeGreaterThan(calls)
+        await expect(page()).toContainText('Stehen gelassen · 1')
+        await expect(question()).toHaveCount(0)
         expect(await readFile(edited, 'utf8')).toBe(before)
       })
     })
