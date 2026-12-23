@@ -152,7 +152,7 @@ export function announcedCopy(output: string): AttachId | undefined {
 
 /**
  * Ohne Fenstertitel und andere OSC-Folgen samt Inhalt. `stripVTControlCharacters`
- * lässt einen Titel mit „\“ halb stehen, etwa den Pfad unter Windows.
+ * lässt einen Titel mit `\` halb stehen, etwa den Pfad unter Windows.
  */
 function withoutOsc(output: string): string {
   const [first = '', ...rest] = output.split('\u001b]')
