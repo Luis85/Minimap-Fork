@@ -13,7 +13,7 @@ branch: "retro/pr-278"
 base: "main"
 worktree: ".claude/worktrees/retro-pr-278"
 created_at: "2026-12-23T07:13:35.035Z"
-updated_at: "2026-12-23T10:26:23.055Z"
+updated_at: "2026-12-23T14:00:26.390Z"
 github:
   number: 332
   url: "https://github.com/MichaelKayos/Minimap/pull/332"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "10dc7964506296d262a4c45d04722b67cd297000"
+  head_sha: "a4c24d66955b205f56b9b61ed65776885d4d4187"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 1
+    passing: 28
     failing: 0
-    pending: 1
-    skipped: 6
+    pending: 0
+    skipped: 11
     failing_names: []
-  additions: 409
-  deletions: 0
-  changed_files: 13
-  commits: 7
+  additions: 2324
+  deletions: 252
+  changed_files: 82
+  commits: 30
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T07:14:21Z"
-  updated_at: "2026-12-23T10:26:22Z"
+  updated_at: "2026-12-23T14:00:24Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T10:26:23.055Z"
+  synced_at: "2026-12-23T14:00:26.390Z"
 ---
 
 # Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt
@@ -63,40 +63,53 @@ github:
 
 ## Worum es geht
 
-Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbox-Projekt) und elf Tickets für später, zu Werkzeug, Prozess und App. Stand nach dem Merge von #278; was dort schon erledigt wurde, ist aus den Tickets heraus. Dieser PR ändert keinen Code. Zuerst lohnen sich sandbox-projekt/10 (nach einem Absturz beim Löschen kann zuletzt Gespeichertes verloren gehen) und infrastructure/31 bis 34 (fünf von acht roten CI-Läufen wären lokal aufgefallen).
+Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbox-Projekt) und zehn ihrer elf Verbesserungen. In der App: Nach einem Absturz beim Löschen geht nichts Gespeichertes verloren, die Karte nennt den Grund, warum eine Sandbox nicht gelöscht wurde, und die Rückfrage beim Löschen steht sofort da. In der Entwicklung: `npm run check:push` meldet vor dem Push, was sonst erst die CI fand, und die E2E-Tests überstehen einen hängenden App-Start.
 
 ## Tickets
 
-- `.scratch/infrastructure/issues/31-pruefung-vor-dem-push.md`: offen (`needs-triage`), Eine Prüfung vor dem Push
-- `.scratch/infrastructure/issues/32-welle-erst-nach-gruen-pushen.md`: offen (`needs-triage`), Eine Welle erst nach grüner Prüfung pushen
-- `.scratch/infrastructure/issues/33-main-je-welle-holen.md`: offen (`needs-triage`), `main` je Welle holen
-- `.scratch/infrastructure/issues/34-adr-nummern-eindeutig.md`: offen (`needs-triage`), ADR-Nummern eindeutig halten
-- `.scratch/infrastructure/issues/35-grosse-tickets-schneiden.md`: offen (`needs-triage`), Große Tickets vor dem Bau schneiden
-- `.scratch/sandbox-projekt/issues/10-absturz-beim-loeschen.md`: offen (`needs-triage`), Nach einem Absturz beim Löschen noch einmal zählen
-- `.scratch/sandbox-projekt/issues/11-grund-an-der-karte.md`: offen (`needs-triage`), Grund an der Karte „Nicht gelöscht“
-- `.scratch/sandbox-projekt/issues/12-schneller-nachsehen.md`: offen (`needs-triage`), Schneller bis zur Rückfrage beim Löschen; mehrfache Abfragen sind mit #278 schon weg, offen ist die Dauer der einen
-- `.scratch/sandbox-projekt/issues/13-handproben.md`: offen (`needs-triage`), Handproben für Sandbox-Projekte
-- `.scratch/sandbox-projekt/issues/14-politur.md`: offen (`needs-triage`), Politur: Karte, Löschdialog und Rückfrage beim Beenden
-- `.scratch/testarchitektur/issues/96-app-start-einmal-wiederholen.md`: offen (`needs-triage`), E2E: App-Start wiederholen und Folgefehler vermeiden
+- `.scratch/infrastructure/issues/31-pruefung-vor-dem-push.md`: Nachprüfen
+- `.scratch/infrastructure/issues/32-welle-erst-nach-gruen-pushen.md`: Nachprüfen
+- `.scratch/infrastructure/issues/33-main-je-welle-holen.md`: Nachprüfen
+- `.scratch/infrastructure/issues/34-adr-nummern-eindeutig.md`: Nachprüfen
+- `.scratch/infrastructure/issues/35-grosse-tickets-schneiden.md`: Nachprüfen
+- `.scratch/sandbox-projekt/issues/10-absturz-beim-loeschen.md`: Nachprüfen
+- `.scratch/sandbox-projekt/issues/11-grund-an-der-karte.md`: Nachprüfen
+- `.scratch/sandbox-projekt/issues/12-schneller-nachsehen.md`: Nachprüfen
+- `.scratch/sandbox-projekt/issues/13-handproben.md`: offen, bewusst nicht in diesem Inkrement
+- `.scratch/sandbox-projekt/issues/14-politur.md`: Nachprüfen
+- `.scratch/testarchitektur/issues/96-app-start-einmal-wiederholen.md`: Nachprüfen
 
 ## Änderungen
 
-- `docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md`: Signale, Reibung mit Ursache, Verbesserungen nach Wirkung und Aufwand
+- **Löschen nach einem Absturz:** `src/main/sandbox/settled.ts`, `remainders.ts`, `delete.ts`. Die Markierung hält fest, ob das Löschen schon feststand; sonst zählt der nächste Start neu und legt die Sandbox zurück. Beschrieben in `docs/sandbox-loeschen.md`.
+- **Startseite und Dialoge:** Grund an der Karte „Nicht gelöscht“, Rückfrage sofort mit „Wird geprüft …“, gleiche Wörter in Karte, Löschdialog und Beenden, Fokus nach jedem Schließen (`use-start-focus.ts`).
+- **`npm run check:push`:** `scripts/quality/check-push.mjs`; Unit-Tests fährt weiter `check:fast`.
+- **ADR-Nummern:** `tests/lint/adr-nummern.test.ts`, läuft auch in der Schnellprüfung und damit bei reiner Doku. Regel in `docs/agents/domain.md`.
+- **E2E-Gerüst:** `scripts/lib/e2e-start.mjs`, `e2e-profile.mjs`, `tests/e2e/support/`. Ein hängender Start wird einmal wiederholt und immer gemeldet.
+- **Nachtlauf:** `nachtlauf-melden.yml` liest jetzt auch grüne Läufe. Zwei gleiche Eingriffe je Lauf und System werden ein Issue.
+- **Skill `implement-feature`:** `main` nach jeder Welle, Push nur mit grüner Prüfung, große Tickets vorher schneiden.
+- **Retro:** `docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md`
 
 ## Prüfung
 
-Nur Markdown, darum lokal keine Tests.
-
+- [ ] `npm run check:push`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
 
-- Tickets sichten: Priorität, Schnitt und Kriterien
+- App während des Löschens hart beenden und neu starten: Die Sandbox kommt zurück oder ist ganz weg
+- Sandbox-Abläufe unter macOS: dort bisher nicht geprüft
+- Der erste Nachtlauf nach dem Merge: Die geänderten Workflows liefen auf GitHub noch nicht
+- Handproben aus `sandbox-projekt/13`
 
 ## Offen
 
-- Die Befragung aus `pr-retro` steht aus; die Gewichtung ist die Sicht der Sitzung.
+- Einen von Hand geleerten Rest mit Worktrees daneben zeigt die App nirgends an.
+- `claude agents` braucht oft länger als die Frist von 4 Sekunden; dann steht „Sessions unbekannt“ da.
+- „Stoppen und löschen“ hat nach dem Freigeben keine kurze Klicksperre.
+- Einzelne Eingriffe des E2E-Gerüsts werden nicht über mehrere Nächte gezählt.
+- Die Befragung aus `pr-retro` steht aus.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
