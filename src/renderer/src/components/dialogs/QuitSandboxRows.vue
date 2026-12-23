@@ -66,8 +66,11 @@ const lossOf = ({ changes, worktrees }: QuitSandbox): string[] =>
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
+}
+
+/* Linien wie Kopf und Knopfleiste, Text auf ihrer Kante: kein eigener Rahmen im Rahmen des Dialogs. */
+.detail + .sandbox-rows {
+  border-top: 1px solid var(--line);
 }
 
 .sandbox-row {
@@ -76,7 +79,7 @@ const lossOf = ({ changes, worktrees }: QuitSandbox): string[] =>
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 10px 12px;
+  padding: 10px 16px;
 }
 
 .sandbox-row + .sandbox-row {
