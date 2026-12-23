@@ -71,7 +71,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 
 ## Änderungen
 
-- Bisher nur der Datensatz des Pull Requests.
+- Neuer Bereich `.scratch/azure-devops/` mit dem Plan [Azure DevOps lesen](https://github.com/MichaelKayos/Minimap/blob/feature/azure-devops/.scratch/azure-devops/specs/azure-devops-lesen.md): Anforderungen, Entwurf, offene Fragen.
 
 ## Prüfung
 
