@@ -1,4 +1,4 @@
-/** Die Sandbox-Projekte im Zusammenbau (ADR 0045): Ort nach dem Profil, Inhalt aus der Einrichtung. */
+/** Die Sandbox-Projekte im Zusammenbau (ADR 0048): Ort nach dem Profil, Inhalt aus der Einrichtung. */
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { DialogHost } from '../ports/host-dialog'

@@ -1,5 +1,5 @@
 /**
- * Wo ein Pfad nach dem Umzug von Ordnern liegt (ADR 0045). Rein, ohne Dateisystem, wie `path-containment.ts`.
+ * Wo ein Pfad nach dem Umzug von Ordnern liegt (ADR 0048). Rein, ohne Dateisystem, wie `path-containment.ts`.
  */
 import { entryInside, folderKey, type PathPlatform } from './path-containment'
 

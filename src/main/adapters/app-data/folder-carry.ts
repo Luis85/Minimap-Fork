@@ -1,4 +1,4 @@
-/** Texte des Nutzers an den neuen Ort eines Ordners mitnehmen (ADR 0045): Schlüssel und Felder nennen danach ihn. */
+/** Texte des Nutzers an den neuen Ort eines Ordners mitnehmen (ADR 0048): Schlüssel und Felder nennen danach ihn. */
 import { isRecord } from '../../../shared/util/as-object'
 import { isOwned, ownKeyPath, tupleOf, type Matcher } from './folder-match'
 import type { Place } from './folder-rules'

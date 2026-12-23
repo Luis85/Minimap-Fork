@@ -61,7 +61,7 @@ describe('useStartActions: Öffnen auf der Startseite (infrastructure/24)', () =
     expect(actions.actionFailure.value?.action).toBe('openFailed')
   })
 
-  it('teilt den Riegel mit dem Sandbox-Projekt und meldet dessen Grund (ADR 0045)', async () => {
+  it('teilt den Riegel mit dem Sandbox-Projekt und meldet dessen Grund (ADR 0048)', async () => {
     const { actions, services } = setup()
     const created = deferred<SandboxReply>()
     services.createSandbox.mockReturnValueOnce(created.promise)

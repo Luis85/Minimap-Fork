@@ -1,4 +1,4 @@
-/** Sandbox-Projekte (ADR 0045). */
+/** Sandbox-Projekte (ADR 0048). */
 const notCreated = 'Das Sandbox-Projekt ließ sich nicht anlegen'
 const notKept = 'Das Sandbox-Projekt ließ sich nicht behalten'
 const notDeleted = 'Das Sandbox-Projekt ließ sich nicht löschen'

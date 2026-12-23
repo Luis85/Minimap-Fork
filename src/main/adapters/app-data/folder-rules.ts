@@ -1,5 +1,5 @@
 /**
- * Wo in den Dateien der App ein Ordner steht (ADR 0045), damit seine Daten mit ihm verschwinden. Jede Datei aus
+ * Wo in den Dateien der App ein Ordner steht (ADR 0048), damit seine Daten mit ihm verschwinden. Jede Datei aus
  * `APP_FILES` hat hier eine Zeile: Eine neue ohne Zeile ist ein Typfehler. Nennt sie keinen Ordner, oder bleibt sie mit
  * Absicht, steht unter `kept` der Grund.
  */

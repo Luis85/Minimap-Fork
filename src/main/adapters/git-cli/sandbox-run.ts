@@ -1,4 +1,4 @@
-/** Was alle `git`-Aufrufe in einer Sandbox teilen (ADR 0045, Abschnitt „Git“). */
+/** Was alle `git`-Aufrufe in einer Sandbox teilen (ADR 0048, Abschnitt „Git“). */
 import type { GitRun } from '../../ports/git-cli'
 import type { SandboxGitRefusal } from '../../ports/sandbox-git'
 

@@ -1,4 +1,4 @@
-// ADR 0045: was Minimap in einem Ordner selbst laufen hat, und wie es dort endet.
+// ADR 0048: was Minimap in einem Ordner selbst laufen hat, und wie es dort endet.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Terminals } from '@src/main/terminal/terminals'
 import type { AttachId } from '@src/shared/claude/claude-cli'

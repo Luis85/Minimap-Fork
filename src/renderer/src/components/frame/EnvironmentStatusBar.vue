@@ -4,7 +4,8 @@
  * der Erweiterungen (erweiterungen/05), zuerst der Eintrag der festen Erweiterung Git mit Branch und Zustand des
  * Checkouts (architecture/130, `GitStatusToggle.vue`), und im abgesicherten Start das leise Wort „ohne Erweiterungen“
  * (erweiterungen/12, Abnahme 06); hier hört das Fenster auch, wenn der Kern eine abschaltet.
- * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`). Davor die Statuswörter der Nutzer-Erweiterungen
+ * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`) und, wer per Agenten-API mitliest, sieht oder steuert
+ * (`AccessStatus.vue`, agenten-zugriff/17). Davor die Statuswörter der Nutzer-Erweiterungen
  * (erweiterungen/28): höchstens eins je Erweiterung, ohne eigene Farbe, mit `lang` der Sprache, in der es steht; der
  * Knopf führt nur zur Liste der Erweiterungen (Q13). Gelesen nur aus dem Store, kein Wort lädt ein Bündel.
  */
@@ -16,6 +17,7 @@ import { useUserExtensionsStore } from '../../stores/user-extensions'
 import AppIcon from '../ui/AppIcon.vue'
 import SandboxChip from '../ui/SandboxChip.vue'
 import ProviderQuota from './ProviderQuota.vue'
+import AccessStatus from '../agent-access/AccessStatus.vue'
 
 defineProps<{ path: string; sandbox?: boolean | undefined }>()
 
@@ -40,7 +42,7 @@ onBeforeUnmount(() => {
 
 <template>
   <footer class="statusbar">
-    <AppIcon name="folder" /> <span :title="path">{{ path }}</span>
+    <AppIcon name="folder" /> <span class="path" :title="path">{{ path }}</span>
     <SandboxChip v-if="sandbox" />
     <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
     <button
@@ -56,6 +58,7 @@ onBeforeUnmount(() => {
       {{ word.text }}
     </button>
     <ProviderQuota />
+    <AccessStatus />
     <span v-if="users.safeMode" class="safe-mode" data-safe-mode>{{ t.extensions.safeMode.word }}</span>
   </footer>
 </template>
@@ -89,6 +92,15 @@ onBeforeUnmount(() => {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/*
+ * Wird es eng, kürzt sich zuerst der Pfad: Den Ordner nennt auch die Titelzeile, die Wörter rechts (wer zugreift,
+ * Branch) stehen nur hier (agenten-zugriff/17, Live-Prüfung bei 1030 px). Ganz steht er im Tooltip.
+ */
+.statusbar > .path {
+  flex: 0 100000 auto;
+  min-width: 4ch;
 }
 
 /* Abgesicherter Start (erweiterungen/12): ein leises Wort, nie gekürzt, ohne eigene Farbe. */

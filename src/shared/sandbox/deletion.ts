@@ -1,4 +1,4 @@
-/** Das Löschen einer Sandbox (ADR 0045): die Gründe, aus denen sie bleibt. */
+/** Das Löschen einer Sandbox (ADR 0048): die Gründe, aus denen sie bleibt. */
 import * as v from 'valibot'
 import type { Refused } from '../file-problem'
 import { createdAtSchema } from './model'

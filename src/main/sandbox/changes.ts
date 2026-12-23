@@ -1,5 +1,5 @@
 /**
- * Ob eine Sandbox noch so ist, wie Minimap sie angelegt hat (ADR 0045, Entscheidung 9). Danach richtet sich auch, ob
+ * Ob eine Sandbox noch so ist, wie Minimap sie angelegt hat (ADR 0048, Entscheidung 9). Danach richtet sich auch, ob
  * Minimap sie ohne Frage löschen darf: Was sich nicht lesen lässt, ist `unknown`, nie unverändert.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -15,7 +15,7 @@ import type { Sandboxes } from './sandboxes'
 interface ChangesParts {
   git: Pick<SandboxGit, 'state'>
   markerOf: Sandboxes['markerOf']
-  /** Was der Nutzer schrieb und nur Minimap hält; mit der Sandbox verschwände es (ADR 0045, Entscheidung 9). */
+  /** Was der Nutzer schrieb und nur Minimap hält; mit der Sandbox verschwände es (ADR 0048, Entscheidung 9). */
   unsaved: FolderData['unsaved']
   log: Pick<Logger, 'error'>
 }

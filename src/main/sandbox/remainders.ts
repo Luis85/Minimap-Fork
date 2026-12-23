@@ -1,4 +1,4 @@
-/** Reste im Sandbox-Ordner (ADR 0045): ein abgebrochenes Löschen zu Ende bringen, ein abgebrochenes Anlegen wegräumen. */
+/** Reste im Sandbox-Ordner (ADR 0048): ein abgebrochenes Löschen zu Ende bringen, ein abgebrochenes Anlegen wegräumen. */
 import { basename, dirname } from 'node:path'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'

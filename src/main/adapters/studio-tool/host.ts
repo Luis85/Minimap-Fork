@@ -20,15 +20,13 @@
  * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
  * Hauptbündel vorne, das Electron laden soll.
  */
-import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
-import { createServer, type Server, type Socket } from 'node:net'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/server-switch'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
 import type { StudioPipeListener, StudioPipePeer, LocalToolHost } from '../../ports/studio-tool'
+import { listenForLines } from '../pipe-lines'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
@@ -62,10 +60,13 @@ interface ServerOptions {
   ordered?: boolean
 }
 
-/** Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner. */
-function serverCommand(
+/**
+ * Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner.
+ * Auch für den Server `minimap` der eigenen Sessions (agenten-zugriff/11), der keine Pipe braucht.
+ */
+export function serverCommand(
   { folder, packaged, system, execPath, entry }: HostOptions,
-  { kind, env }: ServerOptions
+  { kind, env }: Pick<ServerOptions, 'kind' | 'env'>
 ): StudioServerCommand {
   const args = mcpServerArguments({
     kind,
@@ -74,52 +75,6 @@ function serverCommand(
     system
   })
   return { command: execPath, args, env: { ...env } }
-}
-
-/**
- * Liest Zeilen einer Verbindung, gibt sie an `peer` und schreibt jede Antwort als Zeile zurück:
- * `ordered` nacheinander in der Reihenfolge der Anfragen, sonst nebeneinander, sobald sie da ist.
- */
-function serve(socket: Socket, peer: StudioPipePeer, ordered: boolean): void {
-  let buffer = ''
-  let queue = Promise.resolve()
-  socket.setEncoding('utf8')
-  socket.on('error', () => {})
-  socket.on('close', () => peer.closed())
-  socket.on('data', (chunk: string) => {
-    buffer += chunk
-    if (buffer.length > MAX_LINE) {
-      socket.destroy()
-      return
-    }
-    for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
-      const line = buffer.slice(0, at)
-      buffer = buffer.slice(at + 1)
-      let message: unknown
-      try {
-        message = JSON.parse(line)
-      } catch {
-        message = undefined
-      }
-      const turn = ordered ? queue : Promise.resolve()
-      const answered = turn
-        .then(() => peer.receive(message))
-        .then((reply) => {
-          if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
-        })
-        .catch(() => {
-          socket.destroy()
-        })
-      if (ordered) queue = answered
-    }
-  })
-}
-
-async function listenOn(server: Server, address: string): Promise<boolean> {
-  return new Promise((done) => {
-    server.once('error', () => done(false))
-    server.listen(address, () => done(true))
-  })
 }
 
 export function studioToolHost(options: HostOptions): LocalToolHost {
@@ -137,25 +92,16 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalTo
   const configPath = (key: string): string => join(folder, `${key}.json`)
 
   async function listen(accept: () => StudioPipePeer): Promise<StudioPipeListener | { reason: 'failed' }> {
-    const sockets = new Set<Socket>()
-    const server = createServer((socket) => {
-      sockets.add(socket)
-      socket.on('close', () => sockets.delete(socket))
-      serve(socket, accept(), ordered)
+    const listening = await listenForLines({
+      system,
+      pipeName: spec.prefix,
+      folderPrefix: spec.prefix,
+      socketName: 'gateway.sock',
+      maxLine: MAX_LINE,
+      ordered,
+      accept
     })
-    const own = system === 'win32' ? undefined : await mkdtemp(join(tmpdir(), `${spec.prefix}-`)).catch(() => undefined)
-    if (system !== 'win32' && !own) return { reason: 'failed' }
-    const address = own ? join(own, 'gateway.sock') : `\\\\.\\pipe\\${spec.prefix}-${randomUUID()}`
-    if (!(await listenOn(server, address))) return { reason: 'failed' }
-    if (own) await chmod(address, 0o600).catch(() => undefined)
-    return {
-      address,
-      dispose() {
-        for (const socket of sockets) socket.destroy()
-        server.close()
-        if (own) void rm(own, { recursive: true, force: true }).catch(() => undefined)
-      }
-    }
+    return listening ? { address: listening.address, dispose: listening.close } : { reason: 'failed' }
   }
 
   return {

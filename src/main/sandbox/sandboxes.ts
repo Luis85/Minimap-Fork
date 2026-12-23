@@ -1,5 +1,5 @@
 /**
- * Sandbox-Projekte anlegen und erkennen (ADR 0045). Eine Sandbox entsteht in `.anlegen-<Kennung>` und bekommt erst
+ * Sandbox-Projekte anlegen und erkennen (ADR 0048). Eine Sandbox entsteht in `.anlegen-<Kennung>` und bekommt erst
  * fertig ihren Namen: Einrichtung, Repository mit einem Commit, Markierung, Umbenennen. Scheitert ein Schritt, geht nur
  * dieser Ordner wieder weg.
  */

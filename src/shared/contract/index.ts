@@ -1,10 +1,13 @@
 /** Der ganze Vertrag zwischen Oberfläche und Hauptprozess, je Bereich. */
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
+import { agentAccess } from './agent-access'
+import { agentDoor } from './agent-door'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
 import { workflowAssistant } from './workflow-assistant'
+import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
 import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
@@ -37,6 +40,7 @@ import { shell } from './shell'
 import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
+import { view } from './view'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflowImport } from './workflow-import'
@@ -87,6 +91,10 @@ const coreContract = {
   autopilot,
   outsideImport,
   recent,
+  view,
+  agentAccess,
+  agentDoor,
+  clientTokens,
   workContexts,
   workContextSources,
   workContextDerivations,

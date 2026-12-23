@@ -20,6 +20,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import type { NativeGlance } from './agent-access'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -51,6 +52,7 @@ export function routeNative(
   preview?: ChatPreview,
   extensions?: NativeExtensions,
   remote?: RemoteSources,
+  glance?: NativeGlance,
   // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
   ...gates: ContextGate[]
 ) {
@@ -75,6 +77,14 @@ export function routeNative(
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
+  }
+  /** Der Blick des Fensters, aus dem die Nachricht kommt, nur für einen Verweis „Bild“; ohne Aufnahme `unavailable`. */
+  function glanceFor(page: Connection, draft: { references: readonly { kind: string }[] }) {
+    if (!glance || !draft.references.some((ref) => ref.kind === 'glance')) return undefined
+    return async () => {
+      const shot = await glance(page.id)
+      return 'reason' in shot ? ({ reason: 'unavailable' } as const) : shot
+    }
   }
   function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
@@ -290,7 +300,9 @@ export function routeNative(
           item,
           input,
           gate,
-          () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId)
+          () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
+          undefined,
+          (draft) => glanceFor(page, draft)
         )
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),

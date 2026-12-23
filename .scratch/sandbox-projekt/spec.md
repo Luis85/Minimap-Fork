@@ -6,7 +6,7 @@ epic: "early-access-release"
 
 # Sandbox-Projekt
 
-Ein **Sandbox-Projekt** legt Minimap auf Klick in seinem eigenen Sandbox-Ordner an, eingerichtet wie nach „Projekt einrichten …“, und löscht es beim Beenden der App wieder. Zweck: Minimap ohne echtes Projekt ausprobieren und Agenten gefahrlos Wegwerfarbeit machen lassen. Entscheidungen in [ADR 0045](../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
+Ein **Sandbox-Projekt** legt Minimap auf Klick in seinem eigenen Sandbox-Ordner an, eingerichtet wie nach „Projekt einrichten …“, und löscht es beim Beenden der App wieder. Zweck: Minimap ohne echtes Projekt ausprobieren und Agenten gefahrlos Wegwerfarbeit machen lassen. Entscheidungen in [ADR 0048](../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md).
 
 ## Pläne
 

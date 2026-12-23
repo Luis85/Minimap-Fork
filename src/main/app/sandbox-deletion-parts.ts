@@ -1,5 +1,5 @@
 /**
- * Das Löschen und Behalten von Sandboxen im Zusammenbau (ADR 0045): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
+ * Das Löschen und Behalten von Sandboxen im Zusammenbau (ADR 0048): Woran Minimap eigene Arbeit in einem Ordner erkennt, wie es sie
  * beendet und welche Daten zu ihm gehören. Wer schreibt, ohne dass es hier auffällt, steht in docs/sandbox-loeschen.md.
  */
 import type { AbsolutePath } from '../../shared/brands'

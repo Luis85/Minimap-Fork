@@ -1,5 +1,5 @@
 /**
- * Aufräumen beim Start (ADR 0045, Entscheidung 11): Sandboxes aus einem früheren Lauf. Unveränderte gehen still, alle
+ * Aufräumen beim Start (ADR 0048, Entscheidung 11): Sandboxes aus einem früheren Lauf. Unveränderte gehen still, alle
  * anderen sind verwaist und warten auf „Behalten …“ oder „Löschen“. Was dieser Lauf anlegt oder öffnet, gehört nicht dazu;
  * ob eine andere Instanz läuft, sagt die Sperre.
  */

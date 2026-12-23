@@ -2,7 +2,7 @@
 
 Ein **Sandbox-Projekt** ist ein Projekt, das Minimap auf Klick in einem eigenen Ordner anlegt, eingerichtet wie nach „Projekt einrichten …“, und beim Beenden der App wieder löscht. Es dient zum Ausprobieren von Minimap ohne echtes Projekt und dazu, Agenten gefahrlos Wegwerfarbeit machen zu lassen. Die Idee des Nutzers: „I can choose a sandbox project which gets build in a temp folder and gets deleted on app close.“
 
-Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md), Begriffe in `GLOSSARY.md` (**Sandbox-Projekt**, **Sandbox-Ordner**, **Verwaist**). Verwandt: „Beispielprojekt“ (11.2) in [setup-onboarding](../../setup-onboarding/spec.md), Einrichtung in `src/main/setup/`, Beenden in `src/main/quit/` und `src/main/app/quit-flow.ts`.
+Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0048](../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md), Begriffe in `GLOSSARY.md` (**Sandbox-Projekt**, **Sandbox-Ordner**, **Verwaist**). Verwandt: „Beispielprojekt“ (11.2) in [setup-onboarding](../../setup-onboarding/spec.md), Einrichtung in `src/main/setup/`, Beenden in `src/main/quit/` und `src/main/app/quit-flow.ts`.
 
 ## Entscheidungen
 
@@ -35,7 +35,7 @@ Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0045](.
 
 ## Hinweis beim Mergen
 
-ADR-Nummer 0045: ursprünglich 0039, am 2026-12-22 beim Abgleich mit `main` umnummeriert, weil 0039 dort vergeben ist (0042 und 0043 sind auf anderen Zweigen vergeben).
+ADR-Nummer 0048: ursprünglich 0039, am 2026-12-22 beim Abgleich mit `main` umnummeriert, weil 0039 dort vergeben ist (0042 und 0043 sind auf anderen Zweigen vergeben).
 
 ## Tickets
 

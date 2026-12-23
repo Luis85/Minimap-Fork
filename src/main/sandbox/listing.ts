@@ -1,4 +1,4 @@
-/** Alle Sandboxes dieses Profils (ADR 0045), auch solche, die in „Zuletzt geöffnet“ fehlen. Reste sind keine. */
+/** Alle Sandboxes dieses Profils (ADR 0048), auch solche, die in „Zuletzt geöffnet“ fehlen. Reste sind keine. */
 import type { AbsolutePath } from '../../shared/brands'
 import type { SandboxMarker } from '../../shared/sandbox/marker'
 import type { SandboxFolders } from '../ports/sandbox-folders'

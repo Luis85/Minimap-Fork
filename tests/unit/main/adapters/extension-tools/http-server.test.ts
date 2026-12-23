@@ -95,7 +95,10 @@ describe('Werkzeugsatz „extensions“ über HTTP (mcp-server/04)', () => {
   it('nennt dieselben Werkzeuge mit denselben Schemas wie über stdio', async () => {
     const { port } = await serve()
     const client = await connect(port, environment)
-    const overHttp = (await client.listTools()).tools.map(({ name, description, inputSchema }) => ({
+    const listed = (await client.listTools()).tools
+    // Ohne Hinweise (agenten-zugriff/06): Nur Werkzeuge, die sie angeben, bekommen `annotations`.
+    expect(listed.filter((tool) => 'annotations' in tool || 'outputSchema' in tool)).toEqual([])
+    const overHttp = listed.map(({ name, description, inputSchema }) => ({
       name,
       description,
       inputSchema

@@ -1,5 +1,5 @@
 /**
- * Eine Sandbox samt Worktrees an einen anderen Ort bringen (ADR 0045): umbenennen, oder auf ein anderes Laufwerk
+ * Eine Sandbox samt Worktrees an einen anderen Ort bringen (ADR 0048): umbenennen, oder auf ein anderes Laufwerk
  * kopieren, prüfen und die Quelle zum Löschen beiseitelegen. Mit einem Grund liegt die Quelle vollständig an ihrem Platz
  * und am neuen Ort nichts. Die Quelle weicht erst, wenn die geprüfte Kopie unter ihrem endgültigen Namen liegt.
  */

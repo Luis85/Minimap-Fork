@@ -1,4 +1,4 @@
-// ADR 0045: der Sandbox-Ordner des Standardprofils je System, nie im Temp-Ordner.
+// ADR 0048: der Sandbox-Ordner des Standardprofils je System, nie im Temp-Ordner.
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

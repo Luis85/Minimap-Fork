@@ -1,4 +1,4 @@
-/** Anfragen der Sandbox-Projekte (ADR 0045): anlegen und wie jeden Ordner öffnen, Änderungen lesen, jederzeit löschen, verwaiste behalten oder löschen, Umzug beim Beenden. */
+/** Anfragen der Sandbox-Projekte (ADR 0048): anlegen und wie jeden Ordner öffnen, Änderungen lesen, jederzeit löschen, verwaiste behalten oder löschen, Umzug beim Beenden. */
 import { sandbox } from '../../../shared/contract/sandbox'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { SandboxReply } from '../../../shared/sandbox/model'

@@ -470,7 +470,7 @@ describe('Umschalter der Titelzeile (app-rahmen/29): das fragende Fenster bleibt
   })
 })
 
-describe('Sandbox-Projekt öffnen (ADR 0045)', () => {
+describe('Sandbox-Projekt öffnen (ADR 0048)', () => {
   it('trägt in Fenster und Liste denselben Namen aus Datum und Uhrzeit', async () => {
     const path = folder('sandbox-abc234')
     await openEnvironment(path, null)

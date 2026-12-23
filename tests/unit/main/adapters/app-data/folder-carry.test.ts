@@ -1,4 +1,4 @@
-// ADR 0045, Entscheidung 13: Was als Änderung zählt, steht nach „Behalten …“ unter dem neuen Pfad, über die echten Speicher.
+// ADR 0048, Entscheidung 13: Was als Änderung zählt, steht nach „Behalten …“ unter dem neuen Pfad, über die echten Speicher.
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

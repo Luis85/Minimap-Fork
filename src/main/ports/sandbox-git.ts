@@ -1,6 +1,6 @@
 /**
- * Das Repository einer Sandbox (ADR 0045): eigener kleiner Port neben `GitCli`, denn nur Minimap selbst ruft ihn, zum
- * Anlegen nur in einem Ordner, den es gerade angelegt hat. Befehle und Gründe stehen in ADR 0045.
+ * Das Repository einer Sandbox (ADR 0048): eigener kleiner Port neben `GitCli`, denn nur Minimap selbst ruft ihn, zum
+ * Anlegen nur in einem Ordner, den es gerade angelegt hat. Befehle und Gründe stehen in ADR 0048.
  */
 import type { AbsolutePath } from '../../shared/brands'
 

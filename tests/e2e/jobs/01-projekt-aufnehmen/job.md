@@ -94,7 +94,7 @@ Datei: `offene-umgebung-nach-vorn.e2e.mjs` (übernommen von testing/44 aus `02-u
 
 ## 5. Sandbox-Projekt anlegen
 
-Datei: `sandbox-anlegen.e2e.mjs` (sandbox-projekt/02, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+Datei: `sandbox-anlegen.e2e.mjs` (sandbox-projekt/02, [ADR 0048](../../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md))
 
 - **Auslöser:** „Sandbox-Projekt“ auf der Startseite oder im Ordnerumschalter der Titelzeile.
 - **Ergebnis:** Eine eingerichtete Sandbox liegt im Sandbox-Ordner des Profils und steht in einem eigenen Fenster; weitere stehen daneben.
@@ -112,7 +112,7 @@ Datei: `sandbox-anlegen.e2e.mjs` (sandbox-projekt/02, [ADR 0045](../../../../doc
 
 ## 6. Sandbox-Projekte nach einem Absturz
 
-Datei: `sandbox-aufraeumen.e2e.mjs` (sandbox-projekt/06, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+Datei: `sandbox-aufraeumen.e2e.mjs` (sandbox-projekt/06, [ADR 0048](../../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md))
 
 - **Auslöser:** Minimap startet, nachdem es mit offenen Sandboxes abgestürzt ist.
 - **Ergebnis:** Unveränderte Sandboxes sind fort. Geänderte stehen zuerst unter „Zuletzt geöffnet“, als „Verwaist“, zum Behalten oder Löschen.
@@ -129,7 +129,7 @@ Datei: `sandbox-aufraeumen.e2e.mjs` (sandbox-projekt/06, [ADR 0045](../../../../
 
 ## 7. Sandbox-Projekt löschen
 
-Datei: `sandbox-loeschen.e2e.mjs` (sandbox-projekt/08, [ADR 0045](../../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md))
+Datei: `sandbox-loeschen.e2e.mjs` (sandbox-projekt/08, [ADR 0048](../../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md))
 
 - **Auslöser:** „Sandbox löschen …“ im Ordnerumschalter der Sandbox oder an ihrer Karte auf der Startseite.
 - **Ergebnis:** Nach der Rückfrage ist das Fenster der Sandbox zu, die Startseite steht da, Ordner und Karte sind fort.

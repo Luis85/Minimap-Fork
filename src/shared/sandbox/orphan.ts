@@ -1,4 +1,4 @@
-/** Verwaiste Sandboxes (ADR 0045, Entscheidungen 11 und 14): was die Startseite über sie zeigt. */
+/** Verwaiste Sandboxes (ADR 0048, Entscheidungen 11 und 14): was die Startseite über sie zeigt. */
 import type { KeepGap, KeepRefusal } from './keeping'
 import type { DeletionRefusal } from './deletion'
 

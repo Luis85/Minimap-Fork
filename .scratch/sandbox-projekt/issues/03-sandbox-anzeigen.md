@@ -6,7 +6,7 @@ stage: build
 
 **What to build:** Eine Sandbox trägt überall, wo ein Ordner genannt wird, den Chip „Sandbox“ und wird nie mit einem echten Projekt verwechselt.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 9, 14; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 9, 14; [ADR 0048](../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

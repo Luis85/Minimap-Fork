@@ -1,5 +1,5 @@
 /**
- * Eine Sandbox mit echtem `git` (ADR 0045): genau ein Commit, nichts Offenes, unabhängig von der Konfiguration des
+ * Eine Sandbox mit echtem `git` (ADR 0048): genau ein Commit, nichts Offenes, unabhängig von der Konfiguration des
  * Nutzers und ohne eine Spur in seinem Heimatordner (ADR 0028).
  */
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'

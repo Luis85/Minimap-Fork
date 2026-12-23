@@ -1,5 +1,5 @@
 /**
- * Was Minimap selbst in einem Ordner laufen hat (ADR 0045): Das Löschen einer Sandbox beendet nur das. Shells und
+ * Was Minimap selbst in einem Ordner laufen hat (ADR 0048): Das Löschen einer Sandbox beendet nur das. Shells und
  * direkte Terminals sind eigene PTYs; bei Sessions im Hintergrund belegt erst der Start in diesem Lauf der App, dass
  * sie nicht vom Nutzer stammen (`claude --bg` sieht in der Liste genauso aus). Dazu die Fragen nach den Shells.
  */

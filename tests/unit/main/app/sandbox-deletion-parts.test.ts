@@ -1,5 +1,5 @@
 /**
- * ADR 0045: das Löschen im Zusammenbau. Ordner und Daten echt in einem Temp-Ordner; Fenster, Terminals und Anbieter als
+ * ADR 0048: das Löschen im Zusammenbau. Ordner und Daten echt in einem Temp-Ordner; Fenster, Terminals und Anbieter als
  * Attrappen.
  */
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
@@ -235,7 +235,7 @@ it('nimmt nach dem Behalten den neuen Ordner ohne Kennzeichen in die Liste und v
   expect(target.calls).toEqual(['kosten true false', `umzug ${kept}`, 'rest true false'])
 })
 
-describe('ungespeicherter Text beim Behalten (ADR 0045, Entscheidung 13)', () => {
+describe('ungespeicherter Text beim Behalten (ADR 0048, Entscheidung 13)', () => {
   const draft = (text: string) => ({ path: 'notiz.md', expected: null, draft: { text, baseHash: null } })
   async function withDrafts() {
     const target = setup()

@@ -1,6 +1,6 @@
 # Ein Sandbox-Projekt behalten
 
-Was beim Behalten einer Sandbox umzieht, was nicht und was nach einem Absturz liegt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`keep.ts`, `relocate.ts`, `move-pair.ts`, `guard.ts`), die Gründe und Lücken in `src/shared/sandbox/keeping.ts`.
+Was beim Behalten einer Sandbox umzieht, was nicht und was nach einem Absturz liegt. Die Entscheidung steht in [ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`keep.ts`, `relocate.ts`, `move-pair.ts`, `guard.ts`), die Gründe und Lücken in `src/shared/sandbox/keeping.ts`.
 
 ## Was umzieht
 

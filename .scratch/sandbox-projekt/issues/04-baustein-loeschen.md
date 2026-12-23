@@ -6,7 +6,7 @@ stage: build
 
 **What to build:** Ein Baustein im Hauptprozess (ohne Oberfläche) löscht eine Sandbox samt Worktrees und Minimaps eigenen Daten zu ihr, nur innerhalb des Sandbox-Ordners, ohne Verknüpfungen zu folgen, und verweigert es, solange ein fremder Prozess darin schreibt.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 4, 7, 8, 12, 13, 24, 25; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 4, 7, 8, 12, 13, 24, 25; [ADR 0048](../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

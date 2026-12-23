@@ -1,5 +1,5 @@
 /**
- * Die Markierung `.minimap/sandbox.json` (ADR 0045): Nur ein Ordner mit gültiger Markierung ist eine Sandbox. Was
+ * Die Markierung `.minimap/sandbox.json` (ADR 0048): Nur ein Ordner mit gültiger Markierung ist eine Sandbox. Was
  * fehlt, kaputt ist oder eine neuere Fassung trägt, ist keine. Unbekannte Felder stören nicht.
  */
 import * as v from 'valibot'

@@ -1,4 +1,4 @@
-/** Eine Sandbox und den Ordner ihrer Worktrees zusammen umbenennen (ADR 0045). */
+/** Eine Sandbox und den Ordner ihrer Worktrees zusammen umbenennen (ADR 0048). */
 import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { deletedFolderName, worktreesFolderName } from '../../shared/sandbox/folder-name'

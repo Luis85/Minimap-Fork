@@ -1,4 +1,4 @@
-// ADR 0045: wo ein Pfad nach dem Behalten einer Sandbox liegt, in der Schreibweise des alten.
+// ADR 0048: wo ein Pfad nach dem Behalten einer Sandbox liegt, in der Schreibweise des alten.
 import { expect, it } from 'vitest'
 import { movedPath } from '@src/shared/moved-path'
 import type { PathPlatform } from '@src/shared/path-containment'

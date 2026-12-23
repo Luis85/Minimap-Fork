@@ -1,4 +1,4 @@
-// ADR 0045: eine Sandbox anlegen, mit echten Dateien in einem Temp-Ordner und Git als Attrappe.
+// ADR 0048: eine Sandbox anlegen, mit echten Dateien in einem Temp-Ordner und Git als Attrappe.
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

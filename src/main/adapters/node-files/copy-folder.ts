@@ -1,5 +1,5 @@
 /**
- * Einen Ordner auf ein anderes Laufwerk kopieren und die Kopie prüfen (ADR 0045). Nicht `cp`: Es lässt sich nicht
+ * Einen Ordner auf ein anderes Laufwerk kopieren und die Kopie prüfen (ADR 0048). Nicht `cp`: Es lässt sich nicht
  * abbrechen, prüft nichts und legt Junctions nicht wieder als Junctions an. Die Quelle wird nur gelesen.
  */
 import { createHash } from 'node:crypto'

@@ -1,4 +1,4 @@
-/** Die Sandbox-Projekte des Testprofils (ADR 0045), für Job 01 und 12. */
+/** Die Sandbox-Projekte des Testprofils (ADR 0048), für Job 01 und 12. */
 import { existsSync } from 'node:fs'
 import { readdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'

@@ -1,5 +1,5 @@
 /**
- * Die Ordner im Sandbox-Ordner (ADR 0045). Er gehört zu keiner Umgebung, darum nicht der Port `EnvironmentFiles`.
+ * Die Ordner im Sandbox-Ordner (ADR 0048). Er gehört zu keiner Umgebung, darum nicht der Port `EnvironmentFiles`.
  * Gründe statt Ausnahmen; nichts überschreibt etwas Vorhandenes.
  */
 import type { AbsolutePath } from '../../shared/brands'

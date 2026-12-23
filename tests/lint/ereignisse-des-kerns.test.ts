@@ -43,26 +43,25 @@ interface Inspectable {
   entries?: Record<string, Inspectable>
   item?: Inspectable
   wrapped?: Inspectable
+  options?: readonly Inspectable[]
   pipe?: readonly { type: string }[]
+}
+
+/** Die Teile eines zusammengesetzten Schemas mit ihrem Pfad. */
+const PARTS: Record<string, (schema: Inspectable, path: string) => (readonly [Inspectable, string])[]> = {
+  object: (schema, path) => Object.entries(schema.entries ?? {}).map(([key, entry]) => [entry, `${path}.${key}`]),
+  optional: (schema, path) => [[schema.wrapped!, path]],
+  variant: (schema, path) => (schema.options ?? []).map((option) => [option, path]),
+  array: (schema, path) => [[schema.item!, `${path}[]`]]
 }
 
 /** Die Stellen einer Nutzlast, die gegen die Regel verstoßen, als Pfad. */
 function violations(schema: Inspectable, path = 'payload'): string[] {
-  switch (schema.type) {
-    case 'object':
-      return Object.entries(schema.entries ?? {}).flatMap(([key, entry]) => violations(entry, `${path}.${key}`))
-    case 'optional':
-      return violations(schema.wrapped!, path)
-    case 'array':
-      return violations(schema.item!, `${path}[]`)
-    case 'picklist':
-    case 'literal':
-      return []
-    case 'string':
-      return schema.pipe?.some((action) => action.type === 'brand') ? [] : [`${path}: Text ohne Marke`]
-    default:
-      return [`${path}: ${schema.type}`]
-  }
+  const parts = PARTS[schema.type]
+  if (parts) return parts(schema, path).flatMap(([part, at]) => violations(part, at))
+  if (schema.type === 'picklist' || schema.type === 'literal') return []
+  if (schema.type !== 'string') return [`${path}: ${schema.type}`]
+  return schema.pipe?.some((action) => action.type === 'brand') ? [] : [`${path}: Text ohne Marke`]
 }
 
 const mainFiles = sources
@@ -161,7 +160,7 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
 
   it('die Einträge des Katalogs nimmt im Hauptprozess nur der Sink', () => {
     const catalog =
-      /\b(coreEvents|kernelEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents|workflowEvents)\b/
+      /\b(coreEvents|kernelEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents|workflowEvents|accessEvents)\b/
     const users = mainFiles.filter(({ path, text }) => path !== SINK && catalog.test(text)).map(({ path }) => path)
     expect(users).toEqual([])
   })

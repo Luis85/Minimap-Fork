@@ -1,5 +1,5 @@
 /**
- * Port: Minimaps eigene Daten zu Ordnern, die ganz verschwinden (ADR 0045), in jeder Datei des Nutzerdatenordners. Ein
+ * Port: Minimaps eigene Daten zu Ordnern, die ganz verschwinden (ADR 0048), in jeder Datei des Nutzerdatenordners. Ein
  * Port für alle Speicher statt einer Methode je Speicher: So steht an einer Stelle, was zu einem Ordner gehört, und eine
  * neue Datei ohne Regel fällt auf (`adapters/app-data/folder-rules.ts`).
  */

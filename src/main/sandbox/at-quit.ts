@@ -1,5 +1,5 @@
 /**
- * Die Sandboxes beim Beenden der App (ADR 0045, sandbox-projekt/09): nachsehen, welche in die Rückfrage gehören, die
+ * Die Sandboxes beim Beenden der App (ADR 0048, sandbox-projekt/09): nachsehen, welche in die Rückfrage gehören, die
  * Antwort merken, behaltene vor den Schritten des Beendens verschieben und den Rest in seinem Schritt löschen. Was der
  * Nutzer in der Rückfrage nicht gesehen und mit „Löschen“ beantwortet hat, geht nur unverändert und ohne Arbeit darin.
  */

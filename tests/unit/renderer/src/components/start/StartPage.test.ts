@@ -311,7 +311,7 @@ describe('StartPage', () => {
   })
 })
 
-describe('Sandbox-Projekt auf der Startseite (ADR 0045)', () => {
+describe('Sandbox-Projekt auf der Startseite (ADR 0048)', () => {
   const mountWith = (create: () => Promise<SandboxReply>, language: 'de' | 'en' = 'de') =>
     mountPage(undefined, {
       language,

@@ -93,7 +93,7 @@ export function sessionActions(sessions: Sessions, sources: ActionSources): Sess
       reserveWorktreeShell: sources.worktrees.reserveWorktreeShell,
       sessionIdOf: sessions.sessionIdOfAttachId,
       holdStarting(attachId, sessionId) {
-        // Beide Wege des Fortsetzens melden hier den Prozess, den Minimap gerade startet (ADR 0045).
+        // Beide Wege des Fortsetzens melden hier den Prozess, den Minimap gerade startet (ADR 0048).
         terminals.noteStarted(attachId)
         sessions.holdStarting(attachId, sessionId)
       },

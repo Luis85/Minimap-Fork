@@ -1,5 +1,5 @@
 /**
- * Was vor dem Löschen und dem Behalten einer Sandbox gleich ist (ADR 0045): Ist es eine, arbeitet dort jemand, endet
+ * Was vor dem Löschen und dem Behalten einer Sandbox gleich ist (ADR 0048): Ist es eine, arbeitet dort jemand, endet
  * das Eigene, und ist gerade schon etwas anderes mit ihr im Gang.
  */
 import { basename, dirname } from 'node:path'

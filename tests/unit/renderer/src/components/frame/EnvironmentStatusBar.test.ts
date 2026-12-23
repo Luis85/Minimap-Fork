@@ -43,3 +43,11 @@ it('trägt an einer Sandbox den Chip hinter dem Pfad, sonst nicht (sandbox-proje
   expect(plain.find('.sandbox-chip').exists()).toBe(false)
   plain.unmount()
 })
+
+// Die Breiten selbst belegt die Live-Prüfung (agenten-zugriff/17); hier nur der Teil, den die Regel `.path` kürzt.
+it('der Pfad steht als eigener Teil, der sich zuerst kürzt, ganz im Tooltip', async () => {
+  const wrapper = await bar(false)
+  expect(wrapper.get('.statusbar > .path').text()).toBe('/repo')
+  expect(wrapper.get('.statusbar > .path').attributes('title')).toBe('/repo')
+  wrapper.unmount()
+})

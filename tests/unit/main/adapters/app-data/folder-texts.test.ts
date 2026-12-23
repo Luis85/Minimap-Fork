@@ -1,4 +1,4 @@
-// ADR 0045, Entscheidung 9: Text, den nur Minimap hält, zählt zu dem Ordner, mit dem er verschwände.
+// ADR 0048, Entscheidung 9: Text, den nur Minimap hält, zählt zu dem Ordner, mit dem er verschwände.
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

@@ -8,7 +8,7 @@ import type { RecentEnvironments } from '../ports/recents'
 /** Ein Eintrag der Liste mit seinem Pfad als Marke (`AbsolutePath`, gesetzt beim Lesen). */
 export type RecentEntry = RecentEnvironment & { path: AbsolutePath }
 
-/** Eine Sandbox heißt nach ihrer Entstehung, in der Sprache der App (ADR 0045), jeder andere Ordner wie er selbst. */
+/** Eine Sandbox heißt nach ihrer Entstehung, in der Sprache der App (ADR 0048), jeder andere Ordner wie er selbst. */
 export function toEnvironment<P extends string>(path: P, sandbox?: SandboxFacts): Environment & { path: P } {
   if (sandbox) return { path, name: sandboxName(sandbox.createdAt), sandbox: true }
   // Die Wurzel „/“ hat keinen Ordnernamen.

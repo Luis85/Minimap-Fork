@@ -1,5 +1,5 @@
 /**
- * Einen Ordner samt Inhalt löschen, ohne einem Verweis zu folgen (ADR 0045). Nicht `rm`: Es lässt sich nicht
+ * Einen Ordner samt Inhalt löschen, ohne einem Verweis zu folgen (ADR 0048). Nicht `rm`: Es lässt sich nicht
  * abbrechen, und was zuletzt gehen soll, kann es nicht sagen.
  */
 import { chmod, lstat, readdir, rmdir, stat, unlink } from 'node:fs/promises'

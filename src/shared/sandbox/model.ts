@@ -1,4 +1,4 @@
-/** Sandbox-Projekte (ADR 0045): was Hauptprozess und Oberfläche gemeinsam über sie wissen. */
+/** Sandbox-Projekte (ADR 0048): was Hauptprozess und Oberfläche gemeinsam über sie wissen. */
 import * as v from 'valibot'
 import type { FileReason } from '../file-problem'
 

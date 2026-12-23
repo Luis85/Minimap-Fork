@@ -99,7 +99,7 @@ export interface StartCard {
   orphan?: OrphanedSandbox
 }
 
-/** Verwaiste zuerst (ADR 0045, Entscheidung 14), auch ohne Eintrag in der Liste; danach jeder andere Ordner. */
+/** Verwaiste zuerst (ADR 0048, Entscheidung 14), auch ohne Eintrag in der Liste; danach jeder andere Ordner. */
 function orphansFirst(
   environments: RecentEnvironment[],
   orphans: readonly OrphanedSandbox[]

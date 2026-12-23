@@ -1,4 +1,4 @@
-/** Eine Sperre, die eine laufende Instanz hält; nach einem Absturz gibt das Betriebssystem sie frei (ADR 0045). */
+/** Eine Sperre, die eine laufende Instanz hält; nach einem Absturz gibt das Betriebssystem sie frei (ADR 0048). */
 import type { Disposable } from './disposable'
 
 export interface InstanceLock extends Disposable {

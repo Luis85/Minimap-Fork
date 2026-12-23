@@ -1,5 +1,5 @@
 /**
- * Wer in einer Sandbox und ihren Worktrees arbeitet (ADR 0045). Eigenes beendet das Löschen, Fremdes hält es auf. Im
+ * Wer in einer Sandbox und ihren Worktrees arbeitet (ADR 0048). Eigenes beendet das Löschen, Fremdes hält es auf. Im
  * Zweifel ist etwas fremd: eine Liste, die sich nicht lesen lässt, eine Session ohne Ordner, eine, deren Start durch
  * diesen Lauf der App nicht belegt ist. Was hier nicht auffällt, steht in docs/sandbox-loeschen.md.
  */

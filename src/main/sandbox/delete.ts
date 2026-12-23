@@ -1,5 +1,5 @@
 /**
- * Eine Sandbox endgültig löschen (ADR 0045). Die Reihenfolge trägt die Sicherheit: prüfen, nach Fremdem sehen, Eigenes
+ * Eine Sandbox endgültig löschen (ADR 0048). Die Reihenfolge trägt die Sicherheit: prüfen, nach Fremdem sehen, Eigenes
  * beenden, noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen, löschen, eigene
  * Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer weg. Ohne Rückfrage
  * zählt es nach dem Umbenennen noch einmal, erst dann kann niemand mehr hineinschreiben, und legt Geändertes zurück.

@@ -1,4 +1,4 @@
-// ADR 0045, Entscheidung 9: was an einer Sandbox eine Änderung ist, mit Git als Attrappe.
+// ADR 0048, Entscheidung 9: was an einer Sandbox eine Änderung ist, mit Git als Attrappe.
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import type { FolderData } from '@src/main/ports/folder-data'

@@ -1,4 +1,4 @@
-// ADR 0045: Alle Sandboxes des Profils, wie sie im Sandbox-Ordner liegen.
+// ADR 0048: Alle Sandboxes des Profils, wie sie im Sandbox-Ordner liegen.
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'

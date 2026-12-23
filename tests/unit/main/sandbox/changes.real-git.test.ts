@@ -1,5 +1,5 @@
 /**
- * Änderungen einer Sandbox mit echtem `git` (ADR 0045, Entscheidung 9). Die Konfiguration des Nutzers blendet dabei
+ * Änderungen einer Sandbox mit echtem `git` (ADR 0048, Entscheidung 9). Die Konfiguration des Nutzers blendet dabei
  * alles aus, was sie ausblenden kann.
  */
 import { appendFile, mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from 'node:fs/promises'

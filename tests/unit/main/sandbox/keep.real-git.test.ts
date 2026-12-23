@@ -1,5 +1,5 @@
 /**
- * Eine Sandbox mit echtem `git` behalten (ADR 0045): Danach kennt sie jeden Worktree an seinem neuen Ort, und in jedem
+ * Eine Sandbox mit echtem `git` behalten (ADR 0048): Danach kennt sie jeden Worktree an seinem neuen Ort, und in jedem
  * geht Git. Einmal umbenannt, einmal wie auf ein anderes Laufwerk kopiert.
  */
 import { mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'

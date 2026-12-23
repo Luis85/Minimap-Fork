@@ -1,4 +1,4 @@
-/** Port `FolderData` über die Dateien im Nutzerdatenordner (ADR 0045). */
+/** Port `FolderData` über die Dateien im Nutzerdatenordner (ADR 0048). */
 import { existsSync } from 'node:fs'
 import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'

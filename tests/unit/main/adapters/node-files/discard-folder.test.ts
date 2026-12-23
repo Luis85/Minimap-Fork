@@ -1,4 +1,4 @@
-// ADR 0045: Löschen, ohne Verweisen zu folgen. Echte Ordner, Junctions (Windows) und Symlinks in einem Temp-Ordner.
+// ADR 0048: Löschen, ohne Verweisen zu folgen. Echte Ordner, Junctions (Windows) und Symlinks in einem Temp-Ordner.
 import {
   chmod,
   lstat,

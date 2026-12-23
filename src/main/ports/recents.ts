@@ -5,7 +5,7 @@ import type { RecentItem, RecentOpened } from '../../shared/recent-items'
 export interface StoredEntry {
   path: AbsolutePath
   openedAt: number
-  /** Der Ordner ist ein Sandbox-Projekt (ADR 0045); fehlt an jedem anderen. */
+  /** Der Ordner ist ein Sandbox-Projekt (ADR 0048); fehlt an jedem anderen. */
   sandbox?: SandboxFacts | undefined
 }
 

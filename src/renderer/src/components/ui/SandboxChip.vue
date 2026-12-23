@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Der Chip „Sandbox“ (ADR 0045) neben jedem Namen eines Sandbox-Projekts. Er sagt, was es ist, kein Zustand: ohne Farbe. */
+/** Der Chip „Sandbox“ (ADR 0048) neben jedem Namen eines Sandbox-Projekts. Er sagt, was es ist, kein Zustand: ohne Farbe. */
 import { useMessages } from '../../composables/use-i18n'
 
 const t = useMessages()

@@ -1,3 +1,4 @@
+import { GLANCE_IMAGE_NAME } from '../../../shared/sessions/native-context'
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -116,6 +117,8 @@ export function referenceLabel(reference: NativeDraft['references'][number]): st
   switch (reference.kind) {
     case 'attachment':
       return reference.name
+    case 'glance':
+      return GLANCE_IMAGE_NAME
     case 'skill':
       return reference.id
     case 'file':

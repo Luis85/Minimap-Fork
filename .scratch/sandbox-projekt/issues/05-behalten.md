@@ -6,7 +6,7 @@ stage: build
 
 **What to build:** „Behalten …“ verschiebt eine Sandbox an einen gewählten Ort und macht sie zu einem gewöhnlichen Ordner; ein Baustein im Hauptprozess, den 06 und 09 aufrufen.
 
-Plan: [Entscheidungen](../specs/sandbox-projekt.md) 10, 13, 20, 24; [ADR 0045](../../../docs/adr/0045-sandbox-projekte-im-eigenen-ordner.md).
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 10, 13, 20, 24; [ADR 0048](../../../docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md).
 
 **Type:** task
 

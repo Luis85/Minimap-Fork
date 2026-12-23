@@ -1,4 +1,4 @@
-// ADR 0045: eine Sandbox behalten. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Git als Attrappen.
+// ADR 0048: eine Sandbox behalten. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Git als Attrappen.
 import { appendFile, copyFile, mkdir, readdir, readFile, rename, symlink, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

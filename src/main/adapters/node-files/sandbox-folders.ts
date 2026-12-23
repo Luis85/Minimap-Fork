@@ -1,4 +1,4 @@
-/** Port `SandboxFolders` mit `node:fs` (ADR 0045). */
+/** Port `SandboxFolders` mit `node:fs` (ADR 0048). */
 import { lstat, mkdir, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'

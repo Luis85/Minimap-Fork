@@ -38,7 +38,7 @@ it('richtet in einem Projekt die persönliche Arbeitskopie ein', async () => {
 it.each([
   ['in einer Sandbox', { sandbox: true as const }, 'unsupported'],
   ['ohne Umgebung', null, 'unavailable']
-])('richtet %s keine ein (ADR 0045)', async (_name, environment, reason) => {
+])('richtet %s keine ein (ADR 0048)', async (_name, environment, reason) => {
   const { once, personal } = setUp(environment)
   expect(await personal()).toEqual({ reason })
   expect(once).not.toHaveBeenCalled()

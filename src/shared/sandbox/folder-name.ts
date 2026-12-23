@@ -1,5 +1,5 @@
 /**
- * Die Namen im Sandbox-Ordner (ADR 0045): `sandbox-<6 Zeichen>` für eine fertige Sandbox, `.anlegen-<6 Zeichen>` für
+ * Die Namen im Sandbox-Ordner (ADR 0048): `sandbox-<6 Zeichen>` für eine fertige Sandbox, `.anlegen-<6 Zeichen>` für
  * eine, die gerade entsteht oder deren Anlegen abbrach, `.loeschen-<6 Zeichen>` für eine, die gerade verschwindet oder
  * deren Löschen abbrach. Ihre Worktrees liegen daneben, mit `.worktrees` am Namen.
  */

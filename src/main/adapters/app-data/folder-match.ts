@@ -1,4 +1,4 @@
-/** Woran ein Eintrag in den Daten der App als der eines Ordners zu erkennen ist (ADR 0045). */
+/** Woran ein Eintrag in den Daten der App als der eines Ordners zu erkennen ist (ADR 0048). */
 import { containsPath, folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { isRecord } from '../../../shared/util/as-object'
 import type { Place } from './folder-rules'

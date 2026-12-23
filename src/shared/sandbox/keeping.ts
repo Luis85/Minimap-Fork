@@ -1,4 +1,4 @@
-/** Das Behalten einer Sandbox (ADR 0045): die Gründe, aus denen sie bleibt, wo und was sie ist. */
+/** Das Behalten einer Sandbox (ADR 0048): die Gründe, aus denen sie bleibt, wo und was sie ist. */
 import type { AbsolutePath } from '../brands'
 import type { Refused } from '../file-problem'
 

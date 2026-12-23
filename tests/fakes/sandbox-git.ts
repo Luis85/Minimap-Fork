@@ -1,4 +1,4 @@
-/** Ersatz für den Port `SandboxGit` (ADR 0045): merkt sich die Aufrufe und legt nur den Ordner `.git` an. */
+/** Ersatz für den Port `SandboxGit` (ADR 0048): merkt sich die Aufrufe und legt nur den Ordner `.git` an. */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AbsolutePath } from '../../src/shared/brands'

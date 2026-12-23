@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-claude-sandbox-projekt-9ca4c4-ef5e7c0"
-title: "Sandbox-Projekt: Spec, Tickets, ADR 0045 und Clickdummy"
+title: "Sandbox-Projekt: Spec, Tickets, ADR 0048 und Clickdummy"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -57,7 +57,7 @@ github:
   synced_at: "2026-12-22T14:28:26.976Z"
 ---
 
-# Sandbox-Projekt: Spec, Tickets, ADR 0045 und Clickdummy
+# Sandbox-Projekt: Spec, Tickets, ADR 0048 und Clickdummy
 
 `pr-claude-sandbox-projekt-9ca4c4-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: in-development
 
@@ -67,13 +67,13 @@ Entwurf des Bereichs **Sandbox-Projekt** (nur Planung, kein Produktcode): ein ei
 
 - Spec: `.scratch/sandbox-projekt/spec.md`, Entscheidungen 1–25 in `specs/sandbox-projekt.md`
 - Tickets 01–09: 01 (Clickdummy) geschlossen, 02–06, 08, 09 auf `ready-for-agent` für den Autopilot, 07 (Beispielprojekt) `needs-info`
-- ADR 0045: Sandboxes liegen im eigenen Sandbox-Ordner von Minimap (nicht im Temp-Ordner), gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen und nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
+- ADR 0048: Sandboxes liegen im eigenen Sandbox-Ordner von Minimap (nicht im Temp-Ordner), gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen und nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
 - Glossar: Sandbox-Projekt, Sandbox-Ordner, Verwaist
 - Clickdummy `.scratch/sandbox-projekt/prototype/start-und-beenden/` (Startseite, verwaiste Sandbox, Rückfrage beim Beenden)
 
 ## Hinweise
 
-- ADR-Nummer 0045: ursprünglich 0039, beim Abgleich mit `main` am 2026-12-22 umnummeriert, weil 0039 dort vergeben ist.
+- ADR-Nummer 0048: ursprünglich 0039, beim Abgleich mit `main` am 2026-12-22 umnummeriert, weil 0039 dort vergeben ist.
 - `ENVIRONMENT.md` kommt über die Einrichtung (PR #275), 02 wartet nicht darauf.
 - Geprüft: Clickdummy durchgeklickt (alle Zustände, 700 px, Englisch), `vitest --project clickdummy` grün, Typecheck ohne Fehler in den neuen Dateien.
 

@@ -145,7 +145,7 @@ Die Journey startet die App mit dem Ersatz des Trays neu und danach ohne ihn; oh
 
 ## 8. Beenden mit Sandbox-Projekten
 
-Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0045)
+Datei: `beenden-mit-sandbox-projekten.e2e.mjs` (sandbox-projekt/09, ADR 0048)
 
 - **Auslöser:** Minimap beenden, während ein unverändertes und ein geändertes Sandbox-Projekt da sind.
 - **Ergebnis:** Die Rückfrage nennt nur das geänderte, mit „Löschen“ gewählt; Esc löscht nichts, „Beenden“ löscht beide.

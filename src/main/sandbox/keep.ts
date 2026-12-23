@@ -1,5 +1,5 @@
 /**
- * Eine Sandbox behalten (ADR 0045): Sie zieht samt Worktrees an einen gewählten Ort und ist dort ein gewöhnlicher
+ * Eine Sandbox behalten (ADR 0048): Sie zieht samt Worktrees an einen gewählten Ort und ist dort ein gewöhnlicher
  * Ordner. Bis zum Umzug ändert jeder Grund nichts; danach gilt sie als behalten, auch wenn ein Schritt nicht gelingt.
  * Was bei einem Absturz dazwischen bleibt, steht in docs/sandbox-behalten.md.
  */

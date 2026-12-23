@@ -1,4 +1,4 @@
-// ADR 0045: native Sessions einer Sandbox beenden und vergessen; die anderer Ordner bleiben.
+// ADR 0048: native Sessions einer Sandbox beenden und vergessen; die anderer Ordner bleiben.
 import { describe, expect, it, vi } from 'vitest'
 import { nativeFolderWork } from '@src/main/sessions/native-folder-work'
 import type { NativeEntry } from '@src/main/ports/native-history'
@@ -69,7 +69,7 @@ describe('Native Sessions eines Ordners', () => {
     expect(running.stop).not.toHaveBeenCalled()
   })
 
-  it('zählt Entwürfe mit Inhalt darin, leere und die anderer Ordner nicht (ADR 0045, Entscheidung 9)', () => {
+  it('zählt Entwürfe mit Inhalt darin, leere und die anderer Ordner nicht (ADR 0048, Entscheidung 9)', () => {
     const items = { a: draft('/box', 'Idee'), b: draft('/box/tief', ' '), c: draft('/boxen', 'x'), d: item('/box') }
     expect(work(items).draftsIn(inBox)).toBe(1)
     const broken = nativeFolderWork(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn(), vi.fn(), {

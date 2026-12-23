@@ -1,4 +1,4 @@
-/** Vertrag für Sandbox-Projekte (ADR 0045). */
+/** Vertrag für Sandbox-Projekte (ADR 0048). */
 import * as v from 'valibot'
 import type { SandboxChangesReply } from '../sandbox/changes'
 import { SANDBOX_FAILURES, type SandboxReply } from '../sandbox/model'

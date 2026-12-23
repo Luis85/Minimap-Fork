@@ -52,7 +52,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       pullRequests: router.area(pullRequests, {
         personal: (_, sender) => {
           const environment = core.registry.environmentOf(sender)
-          // Eine Sandbox bleibt, wie sie angelegt ist: Eine Arbeitskopie zählte als Änderung (ADR 0045, Entscheidung 9).
+          // Eine Sandbox bleibt, wie sie angelegt ist: Eine Arbeitskopie zählte als Änderung (ADR 0048, Entscheidung 9).
           if (environment?.sandbox) return Promise.resolve({ reason: 'unsupported' } as const)
           return environment ? ensurePersonal(core, environment.path, service) : Promise.resolve(absent)
         },

@@ -1,5 +1,5 @@
 /**
- * Was an einer Sandbox seit ihrem ersten Commit anders ist (ADR 0045, Entscheidung 9). Die Teile stehen einzeln, weil
+ * Was an einer Sandbox seit ihrem ersten Commit anders ist (ADR 0048, Entscheidung 9). Die Teile stehen einzeln, weil
  * Rückfragen Änderungen und Worktrees getrennt nennen; Sessions zählen nicht.
  */
 interface SandboxChanges {

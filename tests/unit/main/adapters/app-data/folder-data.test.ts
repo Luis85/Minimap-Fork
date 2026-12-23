@@ -1,5 +1,5 @@
 /**
- * ADR 0045: Nach dem Löschen einer Sandbox nennt keine Datei des Profils sie noch, und die Daten anderer Ordner sind,
+ * ADR 0048: Nach dem Löschen einer Sandbox nennt keine Datei des Profils sie noch, und die Daten anderer Ordner sind,
  * wie sie waren. Gefüllt über die echten Speicher in einem Temp-Ordner, dann jede Datei darin durchsucht.
  */
 import { createHash } from 'node:crypto'

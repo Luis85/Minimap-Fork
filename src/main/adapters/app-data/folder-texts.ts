@@ -1,5 +1,5 @@
 /**
- * Welche Dateien der App Text halten, den der Nutzer schrieb und den es sonst nirgends gibt (ADR 0045, Entscheidung 9).
+ * Welche Dateien der App Text halten, den der Nutzer schrieb und den es sonst nirgends gibt (ADR 0048, Entscheidung 9).
  * Er zählt als Änderung einer Sandbox: Ohne Frage verschwindet er nicht mit ihr. Jede Datei aus `APP_FILES` hat hier
  * eine Zeile, die zählt oder sagt, warum nicht. Im Zweifel zählt ein Eintrag. Was zählt, zieht beim Behalten mit um.
  */

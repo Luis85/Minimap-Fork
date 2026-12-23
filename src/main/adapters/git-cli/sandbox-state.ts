@@ -1,5 +1,5 @@
 /**
- * Was in einer Sandbox seit ihrem ersten Commit dazukam, nur lesend (ADR 0045, Abschnitt „Git“). Nach der Antwort
+ * Was in einer Sandbox seit ihrem ersten Commit dazukam, nur lesend (ADR 0048, Abschnitt „Git“). Nach der Antwort
  * löscht Minimap vielleicht ohne Frage: Jeder Zweifel ist darum ein Grund, nie eine Null.
  */
 import { readdir } from 'node:fs/promises'

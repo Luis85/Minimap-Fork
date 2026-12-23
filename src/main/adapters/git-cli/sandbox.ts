@@ -1,4 +1,4 @@
-/** Port `SandboxGit` mit `git` (ADR 0045, Abschnitt „Git“). */
+/** Port `SandboxGit` mit `git` (ADR 0048, Abschnitt „Git“). */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { HostPlatform } from '../../ports/host-platform'

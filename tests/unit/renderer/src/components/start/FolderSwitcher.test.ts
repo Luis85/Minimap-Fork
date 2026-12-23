@@ -210,7 +210,7 @@ describe('FolderSwitcher (app-rahmen/29)', () => {
     })
   })
 
-  describe('Sandbox-Projekt (ADR 0045)', () => {
+  describe('Sandbox-Projekt (ADR 0048)', () => {
     it('trägt den Chip am Knopf und in der Liste, ein gewöhnlicher Ordner nicht', async () => {
       const sandbox: RecentEnvironment = {
         name: 'Sandbox · 22.12.2026 14:05',

@@ -1,4 +1,4 @@
-/** Sandbox-Projekte in der Rückfrage beim Beenden (ADR 0045, sandbox-projekt/09): Zeile, Wahl und Fortschritt. */
+/** Sandbox-Projekte in der Rückfrage beim Beenden (ADR 0048, sandbox-projekt/09): Zeile, Wahl und Fortschritt. */
 import * as v from 'valibot'
 import { SANDBOX_ID } from './folder-name'
 

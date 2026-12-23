@@ -174,7 +174,7 @@ describe('markMissing (U19)', () => {
   })
 })
 
-describe('Sandbox-Projekte in der Liste (ADR 0045)', () => {
+describe('Sandbox-Projekte in der Liste (ADR 0048)', () => {
   const sandbox = { createdAt: new Date(2026, 11, 22, 14, 5).getTime() }
   const path = absolutePath('/sandboxes/sandbox-abc234')
 

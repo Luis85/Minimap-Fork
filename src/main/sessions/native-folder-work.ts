@@ -1,4 +1,4 @@
-/** Die nativen Sessions eines Ordners, wenn er ganz verschwindet (ADR 0045): beenden, dann ihren Verlauf vergessen. */
+/** Die nativen Sessions eines Ordners, wenn er ganz verschwindet (ADR 0048): beenden, dann ihren Verlauf vergessen. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReply } from '../ports/native-agent-provider'

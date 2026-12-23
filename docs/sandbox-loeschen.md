@@ -1,6 +1,6 @@
 # Ein Sandbox-Projekt löschen
 
-Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`, `orphans.ts`, `remove-open.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
+Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erkennt. Die Entscheidung steht in [ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md), der Code in `src/main/sandbox/` (`delete.ts`, `guard.ts`, `workers.ts`, `remainders.ts`, `orphans.ts`, `remove-open.ts`), verdrahtet in `src/main/app/sandbox-deletion-parts.ts`.
 
 ## Was geht
 
@@ -13,7 +13,7 @@ Wer solche Daten im Speicher hält und später schreibt (das Register der native
 
 ## Was als Änderung zählt
 
-Neben dem, was Git sieht ([ADR 0045](adr/0045-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-texts.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
+Neben dem, was Git sieht ([ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-texts.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
 
 ## Was bei den Anbietern bleibt
 

@@ -1,4 +1,4 @@
-// ADR 0045: eine Sandbox löschen. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Programme als Attrappen.
+// ADR 0048: eine Sandbox löschen. Echte Ordner und Verweise in einem Temp-Ordner; Sessions und Programme als Attrappen.
 import { mkdir, readdir, readFile, rename, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { basename, join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

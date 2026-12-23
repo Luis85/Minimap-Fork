@@ -48,6 +48,9 @@ import { keyOverview } from './key-overview'
 import { workContextsEn } from './work-context-catalog'
 import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
+import { agentAccess } from './agent-access'
+import { clientTokens } from './client-tokens'
+import { agentCli } from './agent-cli'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
@@ -114,6 +117,9 @@ export const en: Messages = {
   keyOverview,
   environmentFile,
   mcpServer,
+  agentAccess,
+  clientTokens,
+  agentCli,
   costs,
   costPrices,
   autopilot,

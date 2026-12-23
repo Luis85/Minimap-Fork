@@ -58,7 +58,7 @@ const argsMatch = (recorded: readonly string[], args: readonly string[]): boolea
 const CHECKED_IN = ['.minimap/worktree.json']
 
 /**
- * Das Repository einer neuen Sandbox (ADR 0045), nur im Ordner, in dem sie entsteht: `init` legt `.git` mit dem Branch
+ * Das Repository einer neuen Sandbox (ADR 0048), nur im Ordner, in dem sie entsteht: `init` legt `.git` mit dem Branch
  * `main` an, `add` und `commit` gelingen, `rev-parse` nennt einen Hash.
  */
 async function sandboxAnswer(args: readonly string[], cwd: string | undefined): Promise<RecordedGit | undefined> {
@@ -367,7 +367,7 @@ export const platform: HostPlatform = {
   claudeDir: () => join(fixtureRoot, 'claude'),
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),
   desktopSessionsDirs: () => [join(fixtureRoot, 'desktop-sessions')],
-  // Nicht das Testprofil: Die App nimmt darum den Sandbox-Ordner darin, nie einen des Rechners (ADR 0045).
+  // Nicht das Testprofil: Die App nimmt darum den Sandbox-Ordner darin, nie einen des Rechners (ADR 0048).
   defaultProfileDirs: () => ({
     userData: absolutePath(join(fixtureRoot, 'standardprofil')),
     sandboxes: absolutePath(join(fixtureRoot, 'standardprofil', 'Sandboxes'))

@@ -1,4 +1,4 @@
-/** „Sandbox löschen …“ jederzeit (ADR 0045, sandbox-projekt/08): was die Rückfrage braucht und wie es ausging. */
+/** „Sandbox löschen …“ jederzeit (ADR 0048, sandbox-projekt/08): was die Rückfrage braucht und wie es ausging. */
 import type { DeletionRefusal } from './deletion'
 
 /**

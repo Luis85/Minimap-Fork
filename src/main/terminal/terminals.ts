@@ -238,7 +238,7 @@ export function createTerminals({
 
   /** Die offenen Starts mit den Ordnern aus `also` (worktree-management/11, `open-starts.ts`). */
   const openStarts = createOpenStarts()
-  /** Was Minimap in einem Ordner laufen hat und selbst startete (ADR 0045). */
+  /** Was Minimap in einem Ordner laufen hat und selbst startete (ADR 0048). */
   const work = folderWork(() => state, runtimes, dispatchTerminal)
 
   /**
