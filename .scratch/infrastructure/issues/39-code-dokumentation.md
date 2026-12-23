@@ -8,13 +8,26 @@
 
 ## Abnahmekriterien
 
-- [ ] `npm run code-doku` erzeugt aus `src/` und `docs/` eine Website in `dist/code-doku/` und endet mit Exit 1 bei einem Link ins Leere.
-- [ ] Die Website zeigt Module, Komponenten, Bereiche, Rezepte und Entscheidungen, hell und dunkel, auch in schmalen Fenstern.
-- [ ] Erzeugte Seiten sind nicht im Repository; Quelle ist nur der Kommentar oder das Dokument.
-- [ ] `npm run code-doku:suche` findet Symbol, Datei und Ordner ohne Bau.
-- [ ] ESLint prüft die TSDoc-Syntax unter `src/` ohne Ausnahmen.
-- [ ] Ports, Verträge und Einstiege der Funktionen ohne Kommentar stehen in einer Liste, die nur schrumpfen darf.
-- [ ] Rezept, ADR und `AGENTS.md` beschreiben Standard und Befehle.
+- [x] `npm run code-doku` erzeugt aus `src/` und `docs/` eine Website in `dist/code-doku/` und endet mit Exit 1 bei einem Link ins Leere.
+  - Beleg: befehl · npm run code-doku: 3456 Module, Exit 0; Link ins Leere im Test tests/unit/scripts/code-doku.test.ts · dd228d910
+- [x] Die Website zeigt Module, Komponenten, Bereiche, Rezepte und Entscheidungen, hell und dunkel, auch in schmalen Fenstern.
+  - Beleg: test · tests/unit/scripts/code-doku.test.ts 9 bestanden; Seiten bei 1440 und 390 px, hell und dunkel, in Edge angesehen · dd228d910
+- [x] Erzeugte Seiten sind nicht im Repository; Quelle ist nur der Kommentar oder das Dokument.
+  - Beleg: commit · dist/ ist in .gitignore, build.mjs schreibt nur dorthin · dd228d910
+- [x] `npm run code-doku:suche` findet Symbol, Datei und Ordner ohne Bau.
+  - Beleg: test · tests/unit/scripts/code-doku-suche.test.ts 7 bestanden · dd228d910
+- [x] ESLint prüft die TSDoc-Syntax unter `src/` ohne Ausnahmen.
+  - Beleg: befehl · tsdoc/syntax über src: 0 Befunde; tests/lint/doc-kommentare.test.ts bestanden · dd228d910
+- [x] Ports, Verträge und Einstiege der Funktionen ohne Kommentar stehen in einer Liste, die nur schrumpfen darf.
+  - Beleg: test · tests/lint/doc-kommentare.test.ts 4 bestanden (45 Einträge) · dd228d910
+- [x] Rezept, ADR und `AGENTS.md` beschreiben Standard und Befehle.
+  - Beleg: commit · docs/howto/code-dokumentieren.md, docs/adr/0051, AGENTS.md · dd228d910
 - [ ] Ein Workflow baut die Seiten und legt sie als Artefakt ab.
 
 ## Comments
+
+### 23.12.2026: gebaut
+
+- `npm run check:fast` vor dem Merge von main: 29.840 Tests bestanden, 11 gescheitert (Fristen und ENOTEMPTY bei voll ausgelastetem Rechner). Einzeln wiederholt bestehen alle bis auf `tests/unit/main/adapters/node-files/outside-scan.test.ts` („liefert vor dem Ende eine Seite und lässt sich abbrechen“, Frist 5 s). Der Test und sein Adapter sind hier nicht geändert; maßgeblich ist der CI-Lauf.
+- 69 Verstöße gegen TSDoc in 28 Dateien sind korrigiert, nur Kommentartext.
+- Offen: der Workflow „Code-Dokumentation“ lief noch nicht. Ob die Seiten veröffentlicht werden, entscheidet der Nutzer; GitHub Pages trägt heute den PR-Bericht.
