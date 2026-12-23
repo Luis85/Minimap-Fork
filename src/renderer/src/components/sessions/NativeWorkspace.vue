@@ -32,15 +32,15 @@ const icons: Record<Companion, Component> = {
   plan: ListChecks
 }
 const choices = computed(() => COMPANIONS.filter((item) => item !== 'plan' || !!props.planPanel))
-// Die geparkte Anordnung bleibt gemountet. Vor dem Seitenwechsel muss ihr
+// Ein Workspace-Tab hinter dem vorderen bleibt gemountet (app-rahmen/92). Vor dem Wechsel muss sein
 // nativer Chat-Gast trotzdem verschwinden und die Freigabe erlöschen.
 const view = useViewStore()
-const parked = computed(() => {
+const hidden = computed(() => {
   if (!props.pane || active.value !== 'preview') return false
-  if (view.view.kind !== 'open') return view.detail?.id !== props.pane
+  if (!view.panes.some(({ id }) => id === props.pane)) return true
   return !!view.maximized && view.maximized !== props.pane
 })
-const desk = computed(() => (props.disabled || parked.value ? undefined : active.value))
+const desk = computed(() => (props.disabled || hidden.value ? undefined : active.value))
 const inlinePlan = computed(() => (!collapsed.value && desk.value === 'plan' ? undefined : props.planPanel))
 const visible = computed(() => !!desk.value && !collapsed.value)
 const panel = useTemplateRef('panel')

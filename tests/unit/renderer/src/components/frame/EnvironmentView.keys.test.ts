@@ -100,14 +100,15 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     expect(document.activeElement?.textContent).toBe('Live')
   })
 
-  it('eine Kachel öffnet ihre Session in der Detailansicht und behält den Workspace', async () => {
+  it('eine Kachel öffnet ihre Session im losen Tab und behält den Workspace-Tab (app-rahmen/92)', async () => {
     const { wrapper } = await view()
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'file', path: 'a.md' })
-    await main.park()
-    const workspace = main.parked
+    await main.navigate({ type: 'grid' })
+    const workspace = main.arrangement
     await wrapper.findAll('.raster .open-session')[1]!.trigger('click')
-    expect(main.view.kind).toBe('detail')
+    expect(main.frontTab?.kind).toBe('loose')
     expect(main.activeTerminal).toBe(finished.id)
     expect(main.arrangement).toBe(workspace)
   })

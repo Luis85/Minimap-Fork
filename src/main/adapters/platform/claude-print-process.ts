@@ -8,7 +8,8 @@ import { join } from 'node:path'
 import type { Readable, Writable } from 'node:stream'
 import { parentPort, workerData } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
-import type { ClaudePrintOptions, ClaudePrintResult } from '../../ports/claude-cli'
+import type { AgentCliResult } from '../../ports/agent-cli'
+import type { ClaudePrintOptions } from '../../ports/claude-cli'
 
 // Nur Betriebssystem, eigene Anmeldung, Netz- und Zeichensatzkonfiguration. Dieselbe Liste steht im Aufrufkatalog
 // (`CLAUDE_PRINT_ENVIRONMENT`, cli-aufrufe/02); hier eigen, weil der Windows-Worker diese Datei ohne Bündel lädt und
@@ -172,7 +173,7 @@ export function runPrint(
   args: readonly string[],
   options: PrintOptions,
   stdout: (text: string) => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   const { signal, deadline, env, windows } = options
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   if (deadline <= Date.now()) return Promise.resolve({ reason: 'timeout' })
@@ -191,7 +192,7 @@ export function runPrint(
     let confirmedStop: Promise<boolean> | undefined
     let grace: NodeJS.Timeout | undefined
     let settled = false
-    const finish = (result: ClaudePrintResult): void => {
+    const finish = (result: AgentCliResult): void => {
       if (settled) return
       settled = true
       closeInput()
@@ -253,7 +254,7 @@ export function runClaudePrint(
   stdout: (text: string) => void,
   windows = false,
   inputClosed?: () => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   // Die Variablen des MCP-Endpunkts nennt Minimap selbst (mcp-server/03); sie kommen nach dem Filter dazu.
   const env = { ...printEnvironment(environment), ...options.env }
   // Nur der verifizierte Turn liefert diese einmalige Zuordnung. Kein geerbter Client.
@@ -276,7 +277,7 @@ export type WindowsPrintMessage =
   | { kind: 'guard'; pid: number | undefined }
   | { kind: 'exited' }
   | { kind: 'stdout'; text: string }
-  | { kind: 'close'; result: ClaudePrintResult }
+  | { kind: 'close'; result: AgentCliResult }
   | { kind: 'ready' }
   | { kind: 'input-closed' }
 

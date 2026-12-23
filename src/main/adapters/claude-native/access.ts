@@ -60,6 +60,18 @@ function account(data: unknown, exitCode: number): NativeConnection {
   return { state: 'ready', subscription: true, accountId: v.parse(accountId, key) }
 }
 
+/** Auch bei geteilten Blöcken darf ein abgeschnittener JSON-Präfix keine Anmeldung bestätigen. */
+export async function probeAuth(print: Pick<CliCalls, 'start'>, options: AgentCliOptions) {
+  const limit = 16 * 1024
+  let stdout = ''
+  const result = await probePrint(print, CLAUDE_AUTH_STATUS, options, (part) => {
+    stdout += part.slice(0, limit + 1 - stdout.length)
+  })
+  if ('reason' in result) return result
+  if (stdout.length > limit) return { reason: 'invalid-result' } as const
+  return { stdout, exitCode: result.exitCode }
+}
+
 export async function checkAccess(
   print: Probes | undefined,
   available: () => Promise<boolean>,
@@ -69,19 +81,10 @@ export async function checkAccess(
   if (!print) return unavailable('not-installed')
   try {
     if (!(await available())) return unavailable('permission-required')
-    let output = ''
-    const result = await probePrint(
-      print,
-      CLAUDE_AUTH_STATUS,
-      { cwd, deadline: Date.now() + 10000, signal },
-      (part) => {
-        if (output.length <= 16384) output += part.slice(0, 16385)
-      }
-    )
+    const result = await probeAuth(print, { cwd, deadline: Date.now() + 10000, signal })
     if ('reason' in result) return unavailable(result.reason)
-    if (result.exitCode !== 0 && !output.trim()) return unavailable('incompatible')
-    if (output.length > 16384) return unavailable('invalid-result')
-    return account(parsedJson(output), result.exitCode)
+    if (result.exitCode !== 0 && !result.stdout.trim()) return unavailable('incompatible')
+    return account(parsedJson(result.stdout), result.exitCode)
   } catch {
     return unavailable('unavailable')
   }

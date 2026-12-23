@@ -45,6 +45,7 @@ import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
+import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
 import { routeShell } from './shell'
@@ -281,6 +282,7 @@ export function routeAll(
         pathPlatform: pathPlatformFor(platform.id),
         log
       }),
+      routeSandbox(router, parts.sandboxes, parts.opener, registry),
       routeSetup(router, {
         files,
         settings: parts.settings,
@@ -303,13 +305,7 @@ export function routeAll(
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {
-        data,
-        sessions: list,
-        registry,
-        terminals,
-        scopes,
-        log,
-        pty,
+        ...{ data, sessions: list, registry, terminals, scopes, log, pty },
         terminalAllowed: parts.policy?.attach
       }),
       routeShell(router, shellParts),

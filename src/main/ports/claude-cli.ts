@@ -3,8 +3,7 @@
  * von der Plattform braucht. Umgesetzt in `adapters/claude-cli/`.
  */
 import type { AttachId, ListedAgent, ShellResult } from '../../shared/claude/claude-cli'
-import type { SessionId } from '../../shared/brands'
-import type { Refused } from '../../shared/file-problem'
+import type { AgentCliOptions, AgentCliResult } from './agent-cli'
 import type { AgentSessions, SessionListingOptions, TerminalCommand } from './agent-provider'
 
 export type { Backgrounded, TerminalCommand } from './agent-provider'
@@ -22,29 +21,13 @@ interface ClaudeRunOptions {
   env?: Readonly<Record<string, string>> | undefined
 }
 
-export interface ClaudePrintOptions {
-  /** Vor dem ersten Byte auf stdin muss die schreibende CLI ihre Belegung nachweisen.
-   * Nur das Ende des Kindes bestätigt die Freigabe, nicht der Verlust des Workers. */
-  beforeInput?: (pid: number | undefined, exited: Promise<void>) => Promise<boolean>
-  inboxTurn?: string | undefined
+export interface ClaudePrintOptions extends AgentCliOptions {
   /** Kommt nach dem Filter zu den Variablen, mit denen die Plattform `claude -p` startet (mcp-server/03, Q9). */
   env?: Readonly<Record<string, string>> | undefined
-  cwd?: string | undefined
   /** Das gewählte Programm (cli-aufrufe/48), wie bei `runClaude`. */
   program?: string | undefined
-  /** Die Session dieses Turns (Claude nativ): Daran bindet der Zusammenbau ihr Token je Session (agenten-zugriff/15). */
-  agentSession?: SessionId | undefined
   stdin: string
-  /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
-   * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
-  onInput?: (write: (line: string | null) => boolean) => void
-  deadline: number
-  signal: AbortSignal
 }
-
-export type ClaudePrintResult =
-  | { exitCode: number; stderr: string }
-  | Refused<'not-installed' | 'unsupported' | 'canceled' | 'timeout' | 'failed' | 'unclear'>
 
 /** Wie `claude` als Prozess läuft. Das stellt die Plattform. */
 export interface ClaudeProcess {
@@ -55,7 +38,7 @@ export interface ClaudeProcess {
     args: readonly string[],
     options: ClaudePrintOptions,
     stdout: (text: string) => void
-  ): Promise<ClaudePrintResult>
+  ): Promise<AgentCliResult>
   /** Wie Claude Code in einem Terminal läuft; `program` wie bei `runClaude`. */
   claudeTerminal(args: readonly string[], program?: string): TerminalCommand
 }

@@ -119,7 +119,7 @@ describe('Das gewählte Programm (cli-aufrufe/48)', () => {
     const direct = vi.fn<DirectRun>(async () => ({ stdout: '[]', stderr: '', exitCode: 0 }))
     const flavor = { id: 'linux', shell: 'bash', resolveScript: 'suche', fallbackLocale: 'C.UTF-8' } as const
     const platform = createUnixPlatform(
-      { ...flavor, managedSettingsDir: '/etc', desktopSessionsDirs: () => [] },
+      { ...flavor, managedSettingsDir: '/etc', desktopSessionsDirs: () => [], defaultProfileDirs: vi.fn() },
       shell,
       direct
     )

@@ -6,24 +6,14 @@
 import { programLaunch } from '../agent-programs/batch-launch'
 import { runPrint } from '../platform/claude-print-process'
 import * as v from 'valibot'
-import {
-  callRefusalReason,
-  turnInputSchema,
-  type ProviderAuthStatus,
-  type TurnEvent,
-  type TurnInput
-} from '../../../shared/agent-provider'
+import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
-import { isCliCallRefusal, type CallRequest, type PathOverrides } from '../../../shared/cli-calls/types'
+import { type CallRequest, type PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
-import type { AgentCli, AgentCliOptions, CliCalls } from '../../ports/agent-cli'
-import type { ClaudePrintResult } from '../../ports/claude-cli'
+import type { AgentCli, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
 import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
-import { streamTurnEvents } from '../turn-stream'
-import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
-
-export type { GeminiPrintOutput } from './turn-output'
+import { GeminiTurnOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
   cwd: string
@@ -38,7 +28,7 @@ export type GeminiPrintRunner = (
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-) => Promise<ClaudePrintResult>
+) => Promise<AgentCliResult>
 
 interface GeminiTurnsDeps {
   /** Das System: Es bestimmt, wie `agy` startet und wie sein Prozessbaum endet. */
@@ -71,13 +61,6 @@ function agyAgentCli(findBinary: () => Promise<string | undefined>, print: Gemin
   }
 }
 
-/** `agy` kennt den Rückfall über die Login-Shell nicht; der Grund dafür endet als `failed`. */
-function printOutput(result: ClaudePrintResult): GeminiPrintOutput {
-  if (!('reason' in result)) return result
-  const { reason } = result
-  return { reason: reason === 'unsupported' ? 'failed' : reason }
-}
-
 /**
  * Startet `agy` über den gemeinsamen Läufer (cli-aufrufe/47): ohne stdin und mit der ganzen Umgebung; ein `agy.cmd` über
  * sein Ziel (Q30), die Argumente samt Prompt unverändert als Liste.
@@ -89,21 +72,6 @@ function agyPrint(platform: PlatformId): GeminiPrintRunner {
     const run = { ...options, env: { ...process.env, ...env }, windows: platform === 'win32' }
     return runPrint(launch.file, launch.args, run, onStdout)
   }
-}
-
-async function* streamTurn(
-  calls: CliCalls,
-  input: TurnInput,
-  request: CallRequest,
-  options: AgentCliOptions
-): AsyncGenerator<TurnEvent> {
-  yield* streamTurnEvents(options.signal, async (signal, emit) => {
-    const output = new GeminiTurnOutput(input.session, emit)
-    const result = await calls.start('antigravity.turn', request, { ...options, signal }, (chunk) => output.read(chunk))
-    // Ein Grund des Startdiensts (cli-aufrufe/08) hält den Turn an und steht als Wort am Lauf.
-    if (isCliCallRefusal(result)) return { kind: 'failure', reason: callRefusalReason(result.reason) }
-    return output.end(printOutput(result))
-  })
 }
 
 /** Die Hilfe wird nur gebraucht, wenn Zusatzargumente gegen sie zu prüfen sind. */
@@ -161,8 +129,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         input: prompt,
         ...(deps.environment && { env: deps.environment() })
       })
-      yield { kind: 'started' }
-      yield* streamTurn(calls, input, request, { cwd: input.cwd, deadline: input.deadline, signal })
+      yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal)
     }
   }
 }

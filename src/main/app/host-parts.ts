@@ -1,4 +1,5 @@
 import { jsonProfile } from '../adapters/app-data/profile'
+import { jsonFolderData } from '../adapters/app-data/folder-data'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
  * Dateien von Claude Code und der Umgebung, der Wächter (chokidar), die Textsuche (ripgrep), PTY, App-Daten, Fenster, Menüs und
@@ -10,8 +11,8 @@ import { outsideFiles } from '../adapters/node-files/outside-files'
 import { createImportStore } from '../adapters/sqlite/import-store'
 import { importGit } from '../adapters/git-cli/import-git'
 import { autopilotLocks } from '../adapters/app-data/autopilot-locks'
+import { instanceLock } from '../adapters/app-data/instance-lock'
 import { join } from 'node:path'
-import { mkdirSync, readdirSync } from 'node:fs'
 import { app, MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
@@ -69,8 +70,10 @@ import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
+import { sandboxGit } from '../adapters/git-cli/sandbox'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { sandboxFolders } from '../adapters/node-files/sandbox-folders'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
 import { createImportPlanner } from '../adapters/import-planner'
 import {
@@ -110,6 +113,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
+import { claimCache } from './autopilot-cache'
 import { programFile, promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
@@ -160,6 +164,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     appTray: trayOn(platform.id),
     gitFiles: nodeGitFiles,
     gitCli: gitCliOn(platform),
+    sandbox: {
+      folders: sandboxFolders(),
+      git: sandboxGit(platform),
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
+      lock: instanceLock
+    },
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
@@ -426,20 +436,3 @@ export function prepareAutopilotProcess() {
 
 /** Die Hülle der App von Electron (architecture/64). */
 export const hostShell: AppShell<AppIpcEvent> = electronAppShell
-
-/** Je gleichzeitig laufendem Prozess ein wiederverwendbarer Cache. Die
- * Sperre fällt auch bei einem Absturz mit dem Prozess weg. */
-function claimCache() {
-  const base = join(app.getPath('userData'), 'autopilot-cache')
-  const locks = autopilotLocks(join(base, 'locks'))
-  mkdirSync(base, { recursive: true })
-  const last = readdirSync(base).length
-  for (let index = 0; index <= last; index++) {
-    const path = join(base, String(index))
-    mkdirSync(path, { recursive: true })
-    if (!locks.acquire(path)) continue
-    app.setPath('sessionData', path)
-    app.once('quit', locks.dispose)
-    return
-  }
-}

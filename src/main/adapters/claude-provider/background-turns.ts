@@ -5,7 +5,7 @@ import { backgroundReply } from '../../../shared/prompts/encode/terminal'
 import type { BackgroundTurnControl, BackgroundTurnResult } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
 import { startPrint } from '../claude-native/request'
-import { claudePrintAuth } from './turns'
+import { claudePrintAuth } from './auth'
 import type { ClaudeTurnSettings } from './turn-settings'
 
 /** Über `claude -p` wie die Turns (`claude.background-answer`): Anhalten und Fortsetzen mit der Antwort. */

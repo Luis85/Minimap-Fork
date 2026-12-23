@@ -60,6 +60,8 @@ export const ownWindowKeys = [
   'src/renderer/src/components/sessions/ReadingView.vue',
   'src/renderer/src/composables/use-sidebar-drawer.ts',
   'src/renderer/src/composables/use-new-terminal-key.ts',
+  // Die Tasten der Tabs (app-rahmen/98): wie „Neues Terminal“ im Erfassen vor xterm.js, aus dem Register.
+  'src/renderer/src/composables/use-tab-keys.ts',
   'src/renderer/src/composables/use-overlay-escape.ts',
   'src/renderer/src/components/frame/TitleBarShell.vue'
 ]
