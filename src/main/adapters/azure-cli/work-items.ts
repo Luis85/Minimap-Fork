@@ -8,12 +8,17 @@ import {
   isClosedCategory,
   type WorkItem,
   type WorkItemStanding,
-  type WorkItemText,
+  type WorkItemTextField,
   type WorkItemType
 } from '../../ports/azure-devops'
 
-const DESCRIPTION = 'System.Description'
-const CRITERIA = 'Microsoft.VSTS.Common.AcceptanceCriteria'
+/** Die mehrzeiligen Felder beim Dienst. Welche ein Projekt hat, bestimmt sein Prozess. */
+const TEXT_FIELDS = [
+  ['description', 'System.Description'],
+  ['reproSteps', 'Microsoft.VSTS.TCM.ReproSteps'],
+  ['criteria', 'Microsoft.VSTS.Common.AcceptanceCriteria']
+] as const satisfies readonly (readonly [WorkItemTextField, string])[]
+/** Diese gehören zu jedem Prozess. */
 const FIELDS = [
   'System.Title',
   'System.WorkItemType',
@@ -21,9 +26,7 @@ const FIELDS = [
   'System.Parent',
   'System.AssignedTo',
   'System.IterationPath',
-  'System.AreaPath',
-  DESCRIPTION,
-  CRITERIA
+  'System.AreaPath'
 ]
 
 const quoted = (name: string): string => `'${name.replaceAll("'", "''")}'`
@@ -45,7 +48,11 @@ export function openQuery(types: readonly WorkItemType[]): string {
 }
 
 /** `errorPolicy: 'fail'`: Fehlt eines, scheitert der Aufruf, statt es still wegzulassen. */
-export const batchBody = (ids: readonly number[]) => ({ ids, fields: FIELDS, errorPolicy: 'fail' })
+export const batchBody = (ids: readonly number[], texts: readonly WorkItemTextField[]) => ({
+  ids,
+  fields: [...FIELDS, ...TEXT_FIELDS.flatMap(([key, name]) => (texts.includes(key) ? name : []))],
+  errorPolicy: 'fail'
+})
 
 /** `errorPolicy: 'omit'`: Was fehlt oder nicht lesbar ist, lässt der Dienst weg, statt den Aufruf scheitern zu lassen. */
 export const standingsBody = (ids: readonly number[]) => ({
@@ -66,6 +73,14 @@ export const typesAnswer = v.pipe(
     )
   }),
   v.transform(({ value }): WorkItemType[] => value)
+)
+
+/** Eine Liste ohne den Titel, den jedes Work Item hat, ist nicht die Liste der Felder; sonst fehlten still alle Texte. */
+export const textFieldsAnswer = v.pipe(
+  v.object({ value: v.array(v.object({ referenceName: v.string() })) }),
+  v.transform(({ value }) => new Set(value.map(({ referenceName }) => referenceName.toLowerCase()))),
+  v.check((names) => names.has('system.title')),
+  v.transform((names) => TEXT_FIELDS.flatMap(([key, name]) => (names.has(name.toLowerCase()) ? key : [])))
 )
 
 export const idsAnswer = v.pipe(
@@ -100,17 +115,20 @@ const itemAnswer = v.pipe(
       'System.AssignedTo': person,
       'System.IterationPath': text,
       'System.AreaPath': text,
-      [DESCRIPTION]: text,
-      [CRITERIA]: text
+      ...(Object.fromEntries(TEXT_FIELDS.map(([, name]) => [name, text])) as Record<
+        (typeof TEXT_FIELDS)[number][1],
+        typeof text
+      >)
     }),
     multilineFieldsFormat: v.optional(v.record(v.string(), v.unknown()), {})
   }),
   v.transform(({ id, rev, fields, multilineFieldsFormat }): WorkItem => {
-    const long = (name: typeof DESCRIPTION | typeof CRITERIA): WorkItemText | undefined => {
+    const texts: WorkItem['texts'] = {}
+    for (const [key, name] of TEXT_FIELDS) {
       const value = fields[name]
       const format = String(multilineFieldsFormat[name]).toLowerCase()
-      if (value === undefined) return undefined
-      return format === 'html' || format === 'markdown' ? { text: value, format } : { text: value }
+      if (value === undefined) continue
+      texts[key] = format === 'html' || format === 'markdown' ? { text: value, format } : { text: value }
     }
     return {
       id,
@@ -122,8 +140,7 @@ const itemAnswer = v.pipe(
       assigned: fields['System.AssignedTo'],
       iteration: fields['System.IterationPath'],
       area: fields['System.AreaPath'],
-      description: long(DESCRIPTION),
-      criteria: long(CRITERIA)
+      texts
     }
   })
 )

@@ -18,8 +18,10 @@ const item: WorkItem = {
   assigned: 'Kim Beispiel',
   iteration: 'Nordlicht App\\Sprint 24',
   area: 'Nordlicht App',
-  description: { text: '<p>Der Export enthält <b>alle</b> Rechnungen.</p>', format: 'html' },
-  criteria: { text: '- Zeitraum wählbar', format: 'markdown' }
+  texts: {
+    description: { text: '<p>Der Export enthält <b>alle</b> Rechnungen.</p>', format: 'html' },
+    criteria: { text: '- Zeitraum wählbar', format: 'markdown' }
+  }
 }
 const text = (change: Partial<WorkItem> = {}, connection = nord) =>
   backlogText({ ...item, ...change }, 'InProgress', connection, { sha256, markdown: createFieldMarkdown() })
@@ -61,12 +63,21 @@ Der Export enthält **alle** Rechnungen.
 `)
   })
 
+  it('der Text aus „Repro Steps“ steht hinter der Beschreibung und geht durch denselben Filter', () => {
+    const file = text({
+      type: 'Fehler',
+      texts: { ...item.texts, reproSteps: { text: '<ol><li>Öffnen<img src="x" onerror="alert(1)"></li></ol>' } }
+    })
+    expect(file.match(/^## .*/gm)).toEqual(['## Beschreibung', '## Repro Steps', '## Abnahmekriterien'])
+    expect(file).toContain('\n## Repro Steps\n\n1. Öffnen')
+    expect(file).not.toMatch(/<img|onerror/)
+  })
+
   it('lässt fehlende Felder und leere Abschnitte weg', () => {
     const file = text({
       parent: undefined,
       assigned: undefined,
-      description: { text: '<div><br></div>' },
-      criteria: undefined
+      texts: { description: { text: '<div><br></div>' }, reproSteps: { text: '<br>' } }
     })
     expect(headOf(file)).not.toHaveProperty('parent')
     expect(headOf(file)).not.toHaveProperty('assigned')
@@ -93,7 +104,11 @@ Der Export enthält **alle** Rechnungen.
       'x --- source: anders &lt;img src=x onerror=alert(1)> !&#91;b&#93;(https://evil.example/p.png) \\&lt;b\\&gt;'
     expect(head).toMatchObject({ source: 'azure-devops', id: 7, title: line, type: line, state: line, iteration: line })
     expect(head).toMatchObject({ area: line, assigned: 'A --- &lt;b>' })
-    expect(readBacklogFile(file, sha256)).toEqual({ id: 7, title: line, connection: nord, edited: false })
+    const shown = 'x --- source: anders <img src=x onerror=alert(1)> ![b](https://evil.example/p.png) &lt;b&gt;'
+    expect(readBacklogFile(file, sha256)).toEqual({
+      item: { id: 7, title: shown, type: shown, state: shown, parent: 2, assigned: 'A --- <b>', edited: false },
+      connection: nord
+    })
   })
 
   it.each(['yes', '123', 'null', '- a', '# a', 'it\'s: "x"', '{a}', '*a', '%', '@a'])(
@@ -106,7 +121,18 @@ Der Export enthält **alle** Rechnungen.
 
 describe('Zuordnen', () => {
   it('erkennt eine eigene, unveränderte Datei, auch mit CRLF und BOM', () => {
-    const own = { id: 7, title: 'Export prüfen', connection: nord, edited: false }
+    const own = {
+      item: {
+        id: 7,
+        title: 'Export prüfen',
+        type: 'User Story',
+        state: 'Active',
+        parent: 2,
+        assigned: 'Kim Beispiel',
+        edited: false
+      },
+      connection: nord
+    }
     expect(readBacklogFile(text(), sha256)).toEqual(own)
     expect(readBacklogFile(`\uFEFF${text().replaceAll('\n', '\r\n')}`, sha256)).toEqual(own)
     expect(sameText(text(), text().replaceAll('\n', '\r\n'))).toBe(true)
@@ -119,22 +145,32 @@ describe('Zuordnen', () => {
       text().replace(/checksum: .*\n/, ''),
       text().replace(/checksum: ./, 'checksum: x')
     ]
-    for (const changed of changes) expect(readBacklogFile(changed, sha256)).toMatchObject({ id: 7, edited: true })
+    for (const changed of changes)
+      expect(readBacklogFile(changed, sha256)).toMatchObject({ item: { id: 7, edited: true } })
   })
 
-  it('ein von Hand entfernter oder unbrauchbarer Titel macht die Datei nicht fremd', () => {
-    for (const line of ['', 'title: 2024\n']) {
-      const file = readBacklogFile(text().replace(/title: .*\n/, line), sha256)
-      expect(file).toEqual({ id: 7, title: undefined, connection: nord, edited: true })
+  it.each(['title', 'type', 'state', 'parent', 'assigned'])(
+    'ein von Hand entferntes oder unbrauchbares Feld %s fehlt und macht die Datei nicht fremd',
+    (key) => {
+      for (const line of ['', `${key}: [x]\n`]) {
+        const file = readBacklogFile(text().replace(new RegExp(`^${key}: .*\\n`, 'm'), line), sha256)
+        expect(file?.item).toMatchObject({ id: 7, edited: true })
+        expect(file?.item[key as 'title']).toBeUndefined()
+      }
     }
+  )
+
+  it('ein überlanger Wert aus dem Repository kommt gekürzt an', () => {
+    const file = readBacklogFile(text().replace('title: Export prüfen', `title: ${'x'.repeat(100_000)}`), sha256)
+    expect(file?.item.title).toHaveLength(1000)
   })
 
   it('Code, der wie ein Merge-Konflikt aussieht, macht die eigene Datei nicht fremd', () => {
     const file = text({
-      description: { text: '<pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD\n=======</pre>', format: 'html' }
+      texts: { description: { text: '<pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD\n=======</pre>', format: 'html' } }
     })
     expect(file).toContain('\n<<<<<<< HEAD\n')
-    expect(readBacklogFile(file, sha256)).toMatchObject({ edited: false })
+    expect(readBacklogFile(file, sha256)).toMatchObject({ item: { edited: false } })
   })
 
   it.each([

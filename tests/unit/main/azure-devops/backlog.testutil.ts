@@ -49,6 +49,7 @@ export const itemOf = (id: number, change: Partial<WorkItem> = {}): WorkItem => 
   title: `Eintrag ${id}`,
   type: 'User Story',
   state: 'New',
+  texts: {},
   ...change
 })
 export const range = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
@@ -72,6 +73,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
         .slice(0, limit)
     }
   })
+  azure.workItemTextFields.mockResolvedValue({ value: ['description', 'reproSteps', 'criteria'] })
   azure.workItems.mockImplementation(async (_, ids) => ({
     value: service.items.filter(({ id }) => ids.includes(id))
   }))
@@ -117,7 +119,7 @@ export const complete = { value: { incomplete: false, kept: [] } }
 export function held({ azure, service }: Setting) {
   let go!: () => void
   azure.workItems.mockImplementationOnce(
-    (_, ids, signal) =>
+    (_, ids, _texts, signal) =>
       new Promise((resolve) => {
         go = () => resolve({ value: service.items.filter(({ id }) => ids.includes(id)) })
         signal.addEventListener('abort', () => resolve({ reason: 'cancelled' }))

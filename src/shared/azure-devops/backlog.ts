@@ -35,6 +35,19 @@ export const fetchReportSchema = v.object({
 export type FetchReport = v.InferOutput<typeof fetchReportSchema>
 export type KeptFile = FetchReport['kept'][number]
 
+/** Ein Work Item, wie es in seiner Datei steht: Texte nur zum Anzeigen, nie als HTML oder Markdown. */
+export const backlogItemSchema = v.object({
+  id: count,
+  title: v.optional(v.string()),
+  type: v.optional(v.string()),
+  state: v.optional(v.string()),
+  parent: v.optional(count),
+  assigned: v.optional(v.string()),
+  /** Seit dem Abruf von Hand geändert. */
+  edited: v.boolean()
+})
+export type BacklogItem = v.InferOutput<typeof backlogItemSchema>
+
 /** Was „Überschreiben“ mit einer von Hand geänderten Datei macht. */
 const editedFileSchema = v.object({
   file: v.string(),

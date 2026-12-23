@@ -1,7 +1,7 @@
 /**
  * Was ein Abruf aus Azure DevOps liest: alle offenen Work Items eines Projekts (azure-devops/03), Zustände je Art, dann
- * Nummern, dann Pakete; danach einzeln, was aus den Dateien in der Abfrage fehlt (azure-devops/04). Es kommt alles oder
- * ein Grund, nie ein Teil.
+ * Nummern, dann welche Textfelder der Prozess hat (azure-devops/05) und Pakete; danach einzeln, was aus den Dateien in
+ * der Abfrage fehlt (azure-devops/04). Es kommt alles oder ein Grund, nie ein Teil.
  */
 import type { AzureConnection } from '../../shared/azure-devops/connection'
 import type { FetchProgress, FetchReason } from '../../shared/azure-devops/backlog'
@@ -99,9 +99,11 @@ export async function readWorkItems(reading: Reading): Promise<Read<WorkItemsRea
   const items: WorkItem[] = []
   const total = ids.value.length
   progress({ done: 0, total })
+  const texts = total === 0 ? { value: [] } : await asked(() => azure.workItemTextFields(connection, signal))
+  if ('reason' in texts) return texts
   while (items.length < total) {
     const batch = ids.value.slice(items.length, items.length + WORK_ITEMS_AT_ONCE)
-    const read = await asked(() => azure.workItems(connection, batch, signal))
+    const read = await asked(() => azure.workItems(connection, batch, texts.value, signal))
     if ('reason' in read) return read
     const byId = new Map(read.value.map((item) => [item.id, item]))
     const found = batch.flatMap((id) => byId.get(id) ?? [])

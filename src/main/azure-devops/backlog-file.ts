@@ -5,11 +5,12 @@
  */
 import { parse, stringify } from 'yaml'
 import * as v from 'valibot'
+import type { BacklogItem } from '../../shared/azure-devops/backlog'
 import { organizationUrl, type AzureConnection } from '../../shared/azure-devops/connection'
 import { splitHead } from '../../shared/frontmatter'
 import type { Sha256OfText } from '../../shared/text-shape'
 import type { WorkItem, WorkItemText } from '../ports/azure-devops'
-import { personName, safeHeading, safeValue } from './outside-text'
+import { personName, safeHeading, safeValue, shownValue } from './outside-text'
 
 /** Die Fassung der Datei; eine neuere gehört einem neueren Minimap und bleibt stehen. */
 const SCHEMA_VERSION = 1
@@ -58,8 +59,9 @@ export function backlogText(
   }
   const body =
     `\n# ${safeHeading(item.title) || item.id}\n\n> Aus Azure DevOps übernommen\n` +
-    section('Beschreibung', item.description) +
-    section('Abnahmekriterien', item.criteria)
+    section('Beschreibung', item.texts.description) +
+    section('Repro Steps', item.texts.reproSteps) +
+    section('Abnahmekriterien', item.texts.criteria)
   const sum = tools.sha256(`---\n${head}---\n${body}`)
   return `---\n${head}checksum: ${sum}\n---\n${body}`
 }
@@ -67,22 +69,42 @@ export function backlogText(
 /** Nummern sind beim Dienst 32 Bit breit; eine größere in einer Datei ließe jede Abfrage nach ihr scheitern. */
 const MAX_ID = 2 ** 31 - 1
 
+const idSchema = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ID))
+
+/**
+ * So lang zeigt die Seite einen Wert höchstens; Azure DevOps lässt für Titel und Namen weniger zu. Eine Datei aus dem
+ * Repository kann jeden Text enthalten.
+ */
+const SHOWN_LENGTH = 1000
+/** Ein Wert zum Anzeigen, ohne die Maske aus `safeValue`; was kein Text ist, fehlt. */
+const shown = v.fallback(
+  v.optional(
+    v.pipe(
+      v.string(),
+      v.transform((value) => shownValue(value.slice(0, SHOWN_LENGTH)))
+    )
+  ),
+  undefined
+)
+
 const headSchema = v.object({
   source: v.literal('azure-devops'),
   organization: v.string(),
   project: v.string(),
-  id: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ID)),
-  title: v.fallback(v.optional(v.string()), undefined),
+  id: idSchema,
+  title: shown,
+  type: shown,
+  state: shown,
+  parent: v.fallback(v.optional(idSchema), undefined),
+  assigned: shown,
   schema_version: v.literal(SCHEMA_VERSION)
 })
 
-/** Eine Datei, die ein Abruf angelegt hat: woher sie stammt und ob sie seither jemand geändert hat. */
+/** Eine Datei, die ein Abruf angelegt hat, und woher sie stammt. */
 export interface BacklogFile {
-  id: number
-  /** Wie er in der Datei steht; er kann von Hand geändert sein. */
-  title: string | undefined
+  /** Wie es in der Datei steht, zum Anzeigen als Text; alles kann von Hand geändert sein. */
+  item: BacklogItem
   connection: AzureConnection
-  edited: boolean
 }
 
 function headOf(yaml: string): v.InferOutput<typeof headSchema> | undefined {
@@ -106,6 +128,6 @@ export function readBacklogFile(raw: string, sha256: Sha256OfText): BacklogFile 
   const edited = CHECKSUM.exec(text)?.[1] !== sha256(text.replace(CHECKSUM, ''))
   // Code in einem Work Item darf so aussehen; ein Konflikt ändert dagegen immer die Prüfsumme.
   if (edited && CONFLICT.test(text)) return undefined
-  const { id, title, organization, project } = head
-  return { id, title, connection: { organization, project }, edited }
+  const { source: _, schema_version: _version, organization, project, ...item } = head
+  return { item: { ...item, edited }, connection: { organization, project } }
 }

@@ -1,6 +1,6 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Azure DevOps: baut beim ersten Gebrauch die Dienste der Verbindungen (azure-devops/02)
- * und des Backlogs (azure-devops/03, 04) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
+ * und des Backlogs (azure-devops/03, 04, 05) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
  * Abrufs liegen in den Daten der Erweiterung (`api.data`). Prüfung und Abruf enden mit dem Fenster, das sie begann, und
  * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners, eine Rückfrage nur an das, das abruft.
  */
@@ -11,6 +11,7 @@ import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops
 import {
   createAzureBacklog,
   createAzureConnections,
+  createBacklogWatch,
   createConfirmations,
   createFetchLog,
   createFolderRecords,
@@ -24,6 +25,8 @@ import type { ConnectionScopes } from '../../../page/connection-scope'
 import { publish } from '../../../page/publish'
 import type { AzureDevOps, ReadOriginUrl } from '../../../ports/azure-devops'
 import type { Connection } from '../../../ports/connection'
+import type { FileWatcher } from '../../../ports/file-watcher'
+import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { CoreContext } from '../core-context'
 import type { CoreFields } from '../core-fields'
@@ -35,6 +38,8 @@ interface AzureDevOpsCore {
   /** Der private Ordner für die Bodys der Aufrufe (azure-devops/03). */
   appFiles: Pick<AppFiles, 'file'>
   files: AzureConnectionsParts['files'] & BacklogFiles
+  watcher: FileWatcher
+  log: Pick<Logger, 'error'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
 }
@@ -46,6 +51,8 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
     ports: { azureDevOps: true, azureOrigin: true },
     appFiles: { file: true },
     files: true,
+    watcher: true,
+    log: true,
     registry: { environmentOf: true, environmentPages: true },
     scopes: { scopeOf: true }
   } satisfies CoreFields<AzureDevOpsCore>,
@@ -80,9 +87,19 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         }
       })
     )
-    return { connections, backlog, questions, viewed }
+    const watch = own(
+      createBacklogWatch({
+        watcher: core.watcher,
+        scopeOf: (window) => core.scopes.scopeOf(window),
+        log: core.log,
+        read: (root) => backlog.state(root),
+        busy: (root) => backlog.busy(root),
+        publish: (window, state) => publish(window, azureDevOps.backlogChanged, viewed(state, window))
+      })
+    )
+    return { connections, backlog, questions, viewed, watch }
   },
-  routes(router, { core }, { provided: { connections, backlog, questions, viewed } }) {
+  routes(router, { core }, { provided: { connections, backlog, questions, viewed, watch } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
     /** Ein Signal, das mit dem Fenster endet, solange `run` läuft. */
     async function whileOpen<T>(sender: Connection, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -118,6 +135,15 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
           const path = root(sender)
           return path ? viewed(await backlog.state(path), sender) : { items: 0, edited: 0 }
         },
+        items: async (_, sender) => {
+          const path = root(sender)
+          return path ? backlog.items(path) : []
+        },
+        watch: (_, sender) => {
+          const path = root(sender)
+          if (path) watch.show(path, sender)
+        },
+        unwatch: (_, sender) => watch.hide(sender),
         fetch: async (_, sender) => {
           const path = root(sender)
           if (!path) return { reason: 'unavailable' }

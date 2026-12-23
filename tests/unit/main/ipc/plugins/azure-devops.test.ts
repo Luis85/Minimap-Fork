@@ -1,4 +1,4 @@
-/** Der Haupt-Teil von Azure DevOps (azure-devops/02, 03, 04) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
+/** Der Haupt-Teil von Azure DevOps (azure-devops/02, 03, 04, 05) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { azureDevOpsMain } from '@src/main/ipc/plugins/azure-devops'
@@ -15,6 +15,7 @@ import { azureDevOps } from '@src/shared/contract/azure-devops'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { fakePage } from '@tests/fakes/connection'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
 import { testGitMain } from './test-git-main'
@@ -43,6 +44,7 @@ function dataClient() {
 
 function setUp(folder = '/repo') {
   const files = memoryFiles({})
+  const watcher = fakeFileWatcher()
   const azure = fakeAzureDevOps()
   const { project } = azure
   project.mockResolvedValue({ value: { id: 'a1', name: 'Nordlicht App' } })
@@ -59,6 +61,8 @@ function setUp(folder = '/repo') {
     },
     appFiles: { file: (name: string) => `/app-daten/${name}` },
     files,
+    watcher,
+    log,
     registry: {
       environmentOf: () => (folder ? environment : null),
       environmentPages: () => pages.map((page) => ({ environment, page }))
@@ -68,7 +72,7 @@ function setUp(folder = '/repo') {
   const route = routeHarness((router) =>
     switchMainPlugins([azureDevOpsMain], router, parts as never, log, { settings, coreApi: api.client })
   )
-  return { route, project, azure, openPort, pages, files, settings, log, data: api.data }
+  return { route, project, azure, openPort, pages, files, watcher, settings, log, data: api.data }
 }
 
 /** Ein Aufruf des Projekts, der erst mit dem Abbruch endet. */
@@ -152,13 +156,14 @@ describe('Haupt-Teil von Azure DevOps', () => {
 })
 
 describe('Abruf über die Route (azure-devops/03)', () => {
-  const item = { id: 1, revision: 1, title: 'Eins', type: 'Bug', state: 'New' }
+  const item = { id: 1, revision: 1, title: 'Eins', type: 'Bug', state: 'New', texts: {} }
 
   async function connected() {
     const setting = setUp()
     const { azure, route, pages } = setting
     azure.workItemTypes.mockResolvedValue({ value: [] })
     azure.openWorkItemIds.mockResolvedValue({ value: [1] })
+    azure.workItemTextFields.mockResolvedValue({ value: ['reproSteps'] })
     azure.workItems.mockResolvedValue({ value: [item] })
     const [first, second] = [fakePage(1), fakePage(2)]
     pages.push(first, second)
@@ -167,7 +172,7 @@ describe('Abruf über die Route (azure-devops/03)', () => {
   }
   const waits = ({ azure }: Awaited<ReturnType<typeof connected>>) =>
     azure.workItems.mockImplementationOnce(
-      (_, _ids, signal) =>
+      (_, _ids, _texts, signal) =>
         new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'cancelled' })))
     )
   const fetching = (page: ReturnType<typeof fakePage>) =>
@@ -265,6 +270,70 @@ describe('Abruf über die Route (azure-devops/03)', () => {
     scopes.endScopeOf(first)
     expect(await running).toEqual({ reason: 'cancelled' })
     expect(await text()).toBe(edited)
+  })
+
+  describe('Liste und Dateien (azure-devops/05)', () => {
+    const one = entryPath('.minimap/azure-devops/backlog/1.md')
+    const folder = '/repo/.minimap/azure-devops'
+    const eins = { id: 1, title: 'Eins', type: 'Bug', state: 'New', edited: false }
+
+    it('liest die Liste aus den Dateien; nach dem Trennen ist sie leer, die Dateien bleiben', async () => {
+      const { route, files, first, second } = await connected()
+      await route.call(azureDevOps.fetch, undefined, first)
+      expect(await route.call(azureDevOps.items, undefined, second)).toEqual([eins])
+      await route.call(azureDevOps.disconnect, nord, first)
+      expect(await route.call(azureDevOps.items, undefined, second)).toEqual([])
+      expect([...files.contents().keys()]).toEqual([one])
+    })
+
+    it('ändert sich eine Datei, meldet er den Stand nur dem Fenster, das die Seite zeigt', async () => {
+      const { route, files, watcher, first, second } = await connected()
+      await route.call(azureDevOps.fetch, undefined, first)
+      route.send(azureDevOps.watch, undefined, first)
+      const [before, other] = [fetching(first).length, fetching(second).length]
+      await files.update(absolutePath('/repo'), one, (text) => text?.replace('Eins', 'Zwei'))
+      watcher.at(folder)?.touch('backlog/1.md')
+      await vi.waitFor(() => expect(fetching(first)).toHaveLength(before + 1))
+      expect(fetching(first).at(-1)).toMatchObject({ items: 1, edited: 1 })
+      expect(fetching(second)).toHaveLength(other)
+      expect(await route.call(azureDevOps.items, undefined, first)).toMatchObject([{ title: 'Zwei', edited: true }])
+    })
+
+    it('der Wächter endet mit der Seite, mit dem Fenster und mit der Erweiterung', async () => {
+      const { route, watcher, settings, first, second } = await connected()
+      route.send(azureDevOps.watch, undefined, first)
+      expect(watcher.at(folder)).toBeDefined()
+      route.send(azureDevOps.unwatch, undefined, first)
+      expect(watcher.at(folder)).toBeUndefined()
+      route.send(azureDevOps.watch, undefined, first)
+      scopes.endScopeOf(first)
+      expect(watcher.at(folder)).toBeUndefined()
+      route.send(azureDevOps.watch, undefined, second)
+      settings.set('pluginSwitches', { 'azure-devops': 'off' })
+      expect(watcher.at(folder)).toBeUndefined()
+    })
+
+    it('während eines Abrufs schweigt der Wächter', async () => {
+      const setting = await connected()
+      const { route, azure, watcher, first, second } = setting
+      route.send(azureDevOps.watch, undefined, second)
+      waits(setting)
+      const running = route.call(azureDevOps.fetch, undefined, first)
+      await vi.waitFor(() => expect(azure.workItems).toHaveBeenCalledOnce())
+      const before = fetching(second).length
+      watcher.at(folder)?.rescan()
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      expect(fetching(second)).toHaveLength(before)
+      await route.call(azureDevOps.cancelFetch, undefined, first)
+      await running
+    })
+
+    it('ohne offenen Ordner gibt es weder Liste noch Wächter', async () => {
+      const { route, watcher } = setUp('')
+      expect(await route.call(azureDevOps.items, undefined, fakePage(1))).toEqual([])
+      route.send(azureDevOps.watch, undefined, fakePage(1))
+      expect(watcher.watches).toEqual([])
+    })
   })
 
   it('ohne offenen Ordner gibt es weder Stand noch Abruf', async () => {

@@ -13,7 +13,16 @@ import { azEnvironment, azProgram, type AzProgram } from './program'
 import { refusalOf } from './refusal'
 import { runAz } from './run'
 import { createSlots } from './slots'
-import { batchBody, idsAnswer, itemsAnswer, openQuery, standingsAnswer, standingsBody, typesAnswer } from './work-items'
+import {
+  batchBody,
+  idsAnswer,
+  itemsAnswer,
+  openQuery,
+  standingsAnswer,
+  standingsBody,
+  textFieldsAnswer,
+  typesAnswer
+} from './work-items'
 
 /** Je Aufruf. */
 const TIMEOUT_MS = 90_000
@@ -81,7 +90,7 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
    */
   async function workItemCall<S extends v.GenericSchema>(
     connection: AzureConnection,
-    resource: 'workItemTypes' | 'wiql' | 'workItemsBatch',
+    resource: 'workItemTypes' | 'fields' | 'wiql' | 'workItemsBatch',
     call: { body?: unknown; extra?: readonly string[] },
     answer: S,
     signal: AbortSignal
@@ -120,8 +129,9 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
       const call = { body: { query: openQuery(types) }, extra: [`--query-parameters=$top=${limit}`] }
       return workItemCall(connection, 'wiql', call, idsAnswer, signal)
     },
-    workItems: (connection, ids, signal) =>
-      workItemCall(connection, 'workItemsBatch', { body: batchBody(ids) }, itemsAnswer, signal),
+    workItemTextFields: (connection, signal) => workItemCall(connection, 'fields', {}, textFieldsAnswer, signal),
+    workItems: (connection, ids, texts, signal) =>
+      workItemCall(connection, 'workItemsBatch', { body: batchBody(ids, texts) }, itemsAnswer, signal),
     workItemStandings: (connection, ids, signal) =>
       workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal)
   }

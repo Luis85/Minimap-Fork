@@ -26,6 +26,9 @@ export interface WorkItemText {
   format?: 'html' | 'markdown' | undefined
 }
 
+/** Die mehrzeiligen Felder, die eine Datei enthält. Nicht jeder Prozess hat jedes. */
+export type WorkItemTextField = 'description' | 'reproSteps' | 'criteria'
+
 /** Ein Work Item, wie der Dienst es liefert: Alle Texte sind fremd und ungefiltert. */
 export interface WorkItem {
   id: number
@@ -38,8 +41,7 @@ export interface WorkItem {
   assigned?: string | undefined
   iteration?: string | undefined
   area?: string | undefined
-  description?: WorkItemText | undefined
-  criteria?: WorkItemText | undefined
+  texts: Partial<Record<WorkItemTextField, WorkItemText>>
 }
 
 /** Wo ein Work Item gerade steht. Was der Dienst nicht nennt, fehlt. */
@@ -69,8 +71,18 @@ export interface AzureDevOps {
     limit: number,
     signal: AbortSignal
   ): Promise<AzureAnswer<number[]>>
-  /** Diese Work Items (höchstens `WORK_ITEMS_AT_ONCE`); ist eines nicht lesbar, scheitert der Aufruf. */
-  workItems(connection: AzureConnection, ids: readonly number[], signal: AbortSignal): Promise<AzureAnswer<WorkItem[]>>
+  /** Welche der mehrzeiligen Felder das Projekt kennt: Nur nach diesen fragt `workItems`. */
+  workItemTextFields(connection: AzureConnection, signal: AbortSignal): Promise<AzureAnswer<WorkItemTextField[]>>
+  /**
+   * Diese Work Items (höchstens `WORK_ITEMS_AT_ONCE`) mit den Feldern `texts`; ist eines nicht lesbar, scheitert der
+   * Aufruf. Was der Dienst zu einem Feld sagt, das es nicht gibt, ist nicht dokumentiert.
+   */
+  workItems(
+    connection: AzureConnection,
+    ids: readonly number[],
+    texts: readonly WorkItemTextField[],
+    signal: AbortSignal
+  ): Promise<AzureAnswer<WorkItem[]>>
   /**
    * Wo diese Work Items stehen (höchstens `WORK_ITEMS_AT_ONCE`). Ein gelöschtes oder für den Nutzer nicht lesbares fehlt
    * in der Antwort, ohne dass der Aufruf scheitert: Fehlen heißt nie „erledigt“.

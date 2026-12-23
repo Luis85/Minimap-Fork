@@ -11,7 +11,7 @@ export const cleaned = (text: string): string =>
     .replace(/\p{Cs}/gu, '\uFFFD')
     .replace(/(?![\n\t])[\p{Cc}\u200B\u202A-\u202E\u2060-\u2069\uFEFF]/gu, '')
 
-const oneLine = (text: string): string => cleaned(text).replace(/\s+/g, ' ').trim()
+export const oneLine = (text: string): string => cleaned(text).replace(/\s+/g, ' ').trim()
 
 /**
  * Ein Zeichen, das nichts auslöst. `<` immer als Zeichenverweis und Klammern dann, wenn der Text eine Adresse enthält:
@@ -31,6 +31,15 @@ export function safeValue(text: string): string {
   const line = oneLine(text)
   return line.replace(/\\(?=[!-/:-@[-`{-~]|$)|[<[\]]|&(?=#?\w+;)/g, inert(line))
 }
+
+const MASKED: Readonly<Record<string, string>> = { '&lt;': '<', '&#91;': '[', '&#93;': ']' }
+
+/**
+ * Die Umkehrung von `safeValue`, nur für die Anzeige als Text: `shownValue(safeValue(text))` ist `text` in einer Zeile.
+ * Ein Durchgang, damit aus `\\&lt;` nie `<` wird. Auch ein von Hand geschriebener Wert bleibt eine Zeile.
+ */
+export const shownValue = (value: string): string =>
+  oneLine(value.replace(/\\([\\[\]&])|&(?:lt|#91|#93);/g, (all, char?: string) => char ?? MASKED[all] ?? all))
 
 /** Fließtext in Markdown: zusätzlich ohne Hervorhebung, Code, Tabellen und Formeln, die der Text nur zufällig ergäbe. */
 export const safeInline = (text: string): string =>

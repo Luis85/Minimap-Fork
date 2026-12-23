@@ -359,6 +359,8 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason:
         'Ordner einer Verbindung und die Fenster eines Ordners (`environmentPages`); die API v1 kennt keine Fenster.'
     },
+    { member: 'watcher', reason: 'Änderungen unter `.minimap/azure-devops/`; `files.changed` lässt `.minimap` aus.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     { member: 'appFiles', reason: 'Privater Ordner für die Bodys der Aufrufe von `az`; Dateien der App.' },
     { member: 'scopes', reason: 'Die Prüfung endet mit dem Fenster, das sie begann; die API v1 kennt keine Fenster.' }
   ]

@@ -72,6 +72,24 @@ describe('Abrufen', () => {
     expect(await backlog.state(root)).toMatchObject({ fetched: { at: 2_000 }, edited: 0 })
   })
 
+  it.each([
+    ['mit Repro Steps', ['description', 'reproSteps'] as const, true],
+    ['ohne Repro Steps', ['description', 'criteria'] as const, false],
+    ['ohne eines der Felder', [] as const, false]
+  ])('fragt nur nach Feldern, die der Prozess hat: %s', async (_, fields, repro) => {
+    const { azure, service, fetch, text } = await setUp([itemOf(1, { type: 'Fehler' })])
+    azure.workItemTextFields.mockResolvedValue({ value: [...fields] })
+    azure.workItems.mockImplementation(async (_connection, _ids, texts) => ({
+      value: service.items.map((item) => ({
+        ...item,
+        texts: Object.fromEntries(texts.map((name) => [name, { text: `Text ${name}` }]))
+      }))
+    }))
+    expect(await fetch()).toEqual(complete)
+    expect(azure.workItems.mock.calls[0]?.[2]).toEqual(fields)
+    expect(text(1).includes('## Repro Steps\n\nText reproSteps\n')).toBe(repro)
+  })
+
   it('übernimmt neue Stände', async () => {
     const { service, fetch, text } = await setUp()
     await fetch()
@@ -82,7 +100,7 @@ describe('Abrufen', () => {
 })
 
 describe('Ein gescheitertes oder abgebrochenes Lesen ändert keine Datei', () => {
-  const steps = ['workItemTypes', 'openWorkItemIds', 'workItems'] as const
+  const steps = ['workItemTypes', 'openWorkItemIds', 'workItemTextFields', 'workItems'] as const
   const reasons = ['signed-out', 'not-found-or-denied', 'timeout', 'unavailable'] as const
 
   it.each(steps.flatMap((step) => reasons.map((reason) => [step, reason] as const)))('%s: %s', async (step, reason) => {

@@ -71,6 +71,7 @@ describe('Port AzureDevOps über az (azure-devops/02)', () => {
       'project',
       'workItemTypes',
       'openWorkItemIds',
+      'workItemTextFields',
       'workItems',
       'workItemStandings'
     ])
@@ -269,7 +270,7 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
         ]
       }
     })
-    const answer = await azure.workItems(connection, [3, 4], never())
+    const answer = await azure.workItems(connection, [3, 4], ['description', 'criteria'], never())
     const same = { title: 'Eins', type: 'Bug', state: 'Active' }
     expect(answer).toEqual({
       value: [
@@ -281,13 +282,58 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
           assigned: 'Kim Beispiel',
           iteration: 'Süd\\Sprint 1',
           area: 'Süd',
-          description: { text: '**a**', format: 'markdown' },
-          criteria: { text: '<p>b</p>' }
+          texts: { description: { text: '**a**', format: 'markdown' }, criteria: { text: '<p>b</p>' } }
         },
-        { ...same, id: 4, revision: 1, assigned: 'Kim Beispiel' }
+        { ...same, id: 4, revision: 1, assigned: 'Kim Beispiel', texts: {} }
       ]
     })
     expect(calls()[0]?.body).toMatchObject({ ids: [3, 4], errorPolicy: 'fail' })
+  })
+
+  describe('mehrzeilige Felder (azure-devops/05)', () => {
+    const named = (...names: string[]) => ({
+      stdout: JSON.stringify({ count: names.length, value: names.map((referenceName) => ({ referenceName })) })
+    })
+    const scrum = [
+      'System.Title',
+      'System.Description',
+      'Microsoft.VSTS.Common.AcceptanceCriteria',
+      'Microsoft.VSTS.TCM.ReproSteps'
+    ]
+
+    it.each([
+      ['alle', scrum, ['description', 'reproSteps', 'criteria']],
+      ['ohne Repro Steps', scrum.slice(0, 3), ['description', 'criteria']],
+      ['ohne Abnahmekriterien', ['System.Title', ...scrum.slice(3)], ['reproSteps']]
+    ])('nennt, welche das Projekt hat: %s', async (_, names, fields) => {
+      const azure = client({ fields: named(...names) })
+      expect(await azure.workItemTextFields(connection, never())).toEqual({ value: fields })
+      expect(calls().map(({ args }) => args)).toEqual([[...invoke('fields'), ...end, ...json]])
+    })
+
+    it('fragt nur nach den genannten und liest „Repro Steps“ mit Format', async () => {
+      const fields = {
+        'System.Title': 'Eins',
+        'System.WorkItemType': 'Bug',
+        'System.State': 'Active',
+        'Microsoft.VSTS.TCM.ReproSteps': '1. Öffnen'
+      }
+      const format = { 'Microsoft.VSTS.TCM.ReproSteps': 'markdown' }
+      const azure = client({ workItemsBatch: { items: [{ id: 3, rev: 5, fields, multilineFieldsFormat: format }] } })
+      expect(await azure.workItems(connection, [3], ['reproSteps'], never())).toMatchObject({
+        value: [{ texts: { reproSteps: { text: '1. Öffnen', format: 'markdown' } } }]
+      })
+      await azure.workItems(connection, [3], [], never())
+      const asked = calls().map(({ body }) =>
+        ((body?.['fields'] ?? []) as string[]).filter((name) => !name.startsWith('System.'))
+      )
+      expect(asked).toEqual([['Microsoft.VSTS.TCM.ReproSteps'], []])
+    })
+
+    it('eine Liste ohne den Titel ist keine: Sonst fehlten still alle Texte', async () => {
+      const azure = client({ fields: named() })
+      expect(await azure.workItemTextFields(connection, never())).toEqual({ reason: 'unavailable' })
+    })
   })
 
   it('liest, wo Work Items stehen; weggelassene fehlen in der Antwort, ob als `null` oder gar nicht', async () => {
@@ -350,7 +396,8 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
     const evil = { ...connection, project: '@geheim.txt' }
     expect(await azure.workItemTypes(evil, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.openWorkItemIds(evil, [], 10, never())).toEqual({ reason: 'unavailable' })
-    expect(await azure.workItems(evil, [1], never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItems(evil, [1], [], never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItemTextFields(evil, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.workItemStandings(evil, [1], never())).toEqual({ reason: 'unavailable' })
     expect(calls()).toEqual([])
   })
@@ -363,7 +410,7 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
     })
     expect(await azure.workItemTypes(connection, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'unavailable' })
-    expect(await azure.workItems(connection, [3], never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItems(connection, [3], [], never())).toEqual({ reason: 'unavailable' })
     const odd = client({ workItemsBatch: { stdout: '{"value":[{"state":"Done"}]}' } })
     expect(await odd.workItemStandings(connection, [3], never())).toEqual({ reason: 'unavailable' })
   })

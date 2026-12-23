@@ -7,6 +7,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import type {
+  BacklogItem,
   BacklogState,
   EditedFile,
   FetchProgress,
@@ -54,6 +55,10 @@ const isSettled = ({ why }: KeptFile): boolean => why === 'edited' || why === 'u
 
 interface AzureBacklog extends Disposable {
   state(root: AbsolutePath): Promise<BacklogState>
+  /** Die Work Items aus den Dateien der Verbindung, nach Nummer; ohne Verbindung keine. */
+  items(root: AbsolutePath): Promise<BacklogItem[]>
+  /** Ob im Ordner ein Abruf läuft. */
+  busy(root: AbsolutePath): boolean
   fetch(root: AbsolutePath, window: FetchWindow): Promise<FetchOutcome>
   /** Bricht den Abruf ab und wartet, bis er zu Ende ist. */
   cancel(root: AbsolutePath): Promise<void>
@@ -165,8 +170,12 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     return { value: { incomplete, kept: done.value } }
   }
 
+  /** Die Verbindung aus der Datei, auch unbestätigt: Was im Ordner liegt, zeigt die Seite ohne Dienst. */
+  const connectionOf = async (root: AbsolutePath): Promise<AzureConnection | undefined> =>
+    (await connectionFile(files, root).read())?.connection
+
   async function state(root: AbsolutePath): Promise<BacklogState> {
-    const connection = (await connectionFile(files, root).read())?.connection
+    const connection = await connectionOf(root)
     const all = connection ? await folder.all(root, connection) : []
     const fetched = connection && (await log.last(root, connection))
     const edited = all.filter((file) => file.edited).length
@@ -186,6 +195,12 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
 
   return {
     state,
+    busy: (root) => running.has(root),
+
+    async items(root) {
+      const connection = await connectionOf(root)
+      return connection ? folder.all(root, connection) : []
+    },
 
     async fetch(root, { signal, ask }) {
       if (running.has(root)) return { reason: 'fetching' }
