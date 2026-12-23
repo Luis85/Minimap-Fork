@@ -27,6 +27,12 @@ export interface AskedQuestion {
   state: 'open' | 'dismissed' | 'finished'
 }
 
+/** Eine Session, deren Lauf bis `until` offen bleibt, auch wenn sie gerade nicht arbeitet. */
+export interface HeldSession {
+  sessionId: string
+  until: number
+}
+
 export interface RunWaits {
   /**
    * Die Sessions mit offener Entscheidungsanmeldung (Q94): angehalten, bis der Nutzer antwortet. Ihr Lauf wartet
@@ -35,6 +41,10 @@ export interface RunWaits {
   deciding?: readonly string[] | undefined
   unsent?: readonly UnsentDecision[] | undefined
   asked?: readonly AskedQuestion[] | undefined
+  /** Eben mit einer Antwort fortgesetzt: Die Liste zeigt die Session noch nicht als arbeitend. */
+  resumed?: readonly HeldSession[] | undefined
+  /** Eine neue Zeile `**Frage:**` ließ sich gerade nicht stellen; der Wächter fragt wieder. */
+  asking?: readonly HeldSession[] | undefined
 }
 
 /** Wo der Nutzer die Frage eines wartenden Laufs findet. */
@@ -66,14 +76,17 @@ const linkOf = ({ threadId, messageId }: AskedQuestion): RunQuestion => ({ threa
 export function waitOutcome(
   run: AutopilotRun,
   session: Pick<Session, 'status'> | undefined,
-  { deciding = [], unsent = [], asked }: RunWaits
+  { deciding = [], unsent = [], asked, resumed = [] }: RunWaits
 ): WaitChange | undefined {
   if (run.sessionId === undefined || isWorking(session)) return undefined
   const questions = questionsOf(run, asked)
+  const open = questions.find(({ state }) => state === 'open')
   if (deciding.includes(run.sessionId)) {
-    const open = questions.find(({ state }) => state === 'open')
     return { result: 'deciding', failure: undefined, ...(open && { question: linkOf(open) }) }
   }
+  if (resumed.some(({ sessionId }) => sessionId === run.sessionId)) return { result: 'running', failure: undefined }
+  // Gestellt, aber niemand hält sie gerade (die Inbox ist aus): Eingeschaltet geht das Warten weiter.
+  if (open) return { result: 'needs-you', failure: undefined }
   const fresh = (id: string) => !run.waitsSeen?.includes(id)
   const failed = unsent.find((one) => one.sessionId === run.sessionId && fresh(one.id))
   if (failed) return { result: 'needs-you', failure: failed.failure, waitsSeen: [...(run.waitsSeen ?? []), failed.id] }

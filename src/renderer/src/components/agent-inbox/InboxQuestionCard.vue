@@ -27,6 +27,8 @@ type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
 const busy = ref(false)
 const failed = ref(false)
+/** Der Lauf, der fragte, ist zu Ende: Die Antwort wurde nicht geschrieben (agent-inbox/13). */
+const runEnded = ref(false)
 const finished = ref(false)
 const options = computed(() => props.message.question?.options ?? [])
 const references = computed(() =>
@@ -67,6 +69,7 @@ async function act(action: QuestionAction['action'], next = false): Promise<void
   failed.value = false
   const result = await attention.act({ threadId: props.thread.id, messageId: props.message.id, action })
   failed.value = 'reason' in result
+  runEnded.value = 'reason' in result && result.reason === 'run-ended'
   if (!failed.value) {
     dialog.value = undefined
     finished.value = action.kind !== 'advice'
@@ -166,7 +169,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
         </div>
       </div>
     </div>
-    <p v-if="actionFailed" role="status">{{ t.inbox.chatWrites.failed }}</p>
+    <p v-if="actionFailed" role="status">{{ runEnded ? words.runEnded : t.inbox.chatWrites.failed }}</p>
     <InboxQuestionActionDialog
       v-if="dialog"
       :kind="dialog"

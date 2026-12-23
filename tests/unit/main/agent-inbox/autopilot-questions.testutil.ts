@@ -1,7 +1,7 @@
 /** Ein bekannter Autopilot-Lauf mit Rückfrage für die Tests des Koordinators (agent-inbox/13). */
 import { vi } from 'vitest'
 import * as v from 'valibot'
-import { createAutopilotQuestions, type AskingSessions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
+import { createAutopilotQuestions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
 import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '@src/main/ports/autopilot-questions'
 import { absolutePath } from '@src/shared/brands'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
@@ -91,26 +91,34 @@ export function fixture(
     }
   }
   let state: Awaited<ReturnType<AutopilotQuestionSessions['inspect']>> = { state: 'busy' }
-  const sessions: AskingSessions = {
+  const sessions: AutopilotQuestionSessions = {
     lease: vi.fn(async (_id, work) => work()) as AutopilotQuestionSessions['lease'],
     takeOver: vi.fn(async (_id, work) => work()),
+    isTyping: vi.fn(() => false),
     inspect: vi.fn(async () => state),
     stop: vi.fn(async () => true),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }
+  let latest = initial
+  const ended = vi.fn(() => false)
   const inbox = {
     subscribe(_root: unknown, receive: (snapshot: InboxSnapshot) => void) {
       emit = receive
-      return { read: async () => initial, dispose() {} }
+      return { read: async () => latest, dispose() {} }
     }
   }
-  const service = createAutopilotQuestions({ runs, sessions, inbox })
+  const service = createAutopilotQuestions({ runs, sessions, inbox, ended })
   return {
     service,
     /** Ein neuer Prozess mit demselben Speicher. */
-    restarted: () => createAutopilotQuestions({ runs, sessions, inbox }),
+    restarted: () => createAutopilotQuestions({ runs, sessions, inbox, ended }),
     read: () => run,
-    send: (next: InboxSnapshot) => emit(next),
+    send: (next: InboxSnapshot) => {
+      latest = next
+      emit(next)
+    },
+    /** Hat der Lauf des Autopiloten sein Ende? */
+    ended,
     state: (next: typeof state) => {
       state = next
     },

@@ -57,7 +57,7 @@ describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
     expect(await app.start(root, { ...run, stoppedId: undefined }, () => true)).toEqual({ reason: 'unclear' })
     expect(app.resume).not.toHaveBeenCalled()
     const denied = setup(() => false)
-    expect(await denied.start(root, run, () => true)).toEqual({ reason: 'unclear' })
+    expect(await denied.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(denied.resume).not.toHaveBeenCalled()
   })
   it('prüft die Erlaubnis nach der Statusabfrage erneut', async () => {
@@ -67,16 +67,26 @@ describe('Antwort des Autopiloten an den angehaltenen Auftrag', () => {
       active = false
       return { state: 'stopped', attachId: stoppedId }
     })
-    expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(app.sessionIdOfAttachId).not.toHaveBeenCalled()
   })
   it('verwirft abgebrochene Vorgänge und eine inzwischen andere Job-ID', async () => {
     const app = setup()
-    expect(await app.start(root, run, () => false)).toEqual({ reason: 'unclear' })
+    expect(await app.start(root, run, () => false)).toEqual({ reason: 'not-sent' })
     expect(app.inspect).not.toHaveBeenCalled()
     app.inspect.mockResolvedValueOnce({ state: 'stopped', attachId: aid('other') })
-    expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
     expect(app.sessionIdOfAttachId).not.toHaveBeenCalled()
+  })
+  it('startete sicher nichts, wenn die letzte Statusabfrage scheitert; danach ist ein Fehler unklar', async () => {
+    const app = setup()
+    app.inspect.mockRejectedValueOnce(new Error('weg'))
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'not-sent' })
+    app.resume.mockImplementationOnce(async (_id, _job, _cwd, _body, check) => {
+      await check()
+      return { reason: 'failed' }
+    })
+    expect(await app.start(root, run, () => true)).toEqual({ reason: 'unclear' })
   })
   it.each([true, false])('hält eine fremde Session an (Kopie gemeldet: %s)', async (copy) => {
     const app = setup()

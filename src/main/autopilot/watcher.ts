@@ -126,8 +126,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   /**
-   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
-   * und „wartet auf den Worktree“: Dann liest der Wächter neu, auch wenn sonst
+   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“,
+   * „wartet auf den Worktree“, „eben fortgesetzt“ und einer noch ausstehenden Rückfrage: Dann liest der Wächter neu, auch wenn sonst
    * nichts meldet. Ein Wecker je Ordner, keine Schleife.
    */
   function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
@@ -197,7 +197,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? [])])
+    wake(environmentPath, [
+      ...settling,
+      ...waiting,
+      ...(queue.remote ?? []),
+      ...(found.resumed ?? []),
+      ...(found.asking ?? [])
+    ])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         ...found,

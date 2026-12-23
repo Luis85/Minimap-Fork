@@ -331,6 +331,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
         interactionsTool: contributions.interactionSessions,
         askQuestion: contributions.askAutopilotQuestion,
+        asksQuestions: contributions.asksAutopilotQuestions,
         nativeFolders: git.nativeFolders,
         gitCli: parts.gitCli,
         callOverrides,

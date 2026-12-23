@@ -1,3 +1,4 @@
+import type { AutopilotRunView } from '../../../../shared/autopilot/runs'
 import { resumeQuestion } from './resume'
 import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
@@ -7,7 +8,6 @@ import { messages } from '../../../../shared/i18n/current'
 import {
   createAutopilotDecisions,
   createAutopilotQuestions,
-  type AskingSessions,
   type AutopilotQuestionSessions,
   type InboxReadModel
 } from '../../../agent-inbox'
@@ -27,9 +27,11 @@ type Parts = {
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
   inbox: InboxReadModel
+  /** Ist der Lauf des Autopiloten zu dieser Rückfrage zu Ende (agent-inbox/13)? */
+  ended?: ((root: AbsolutePath, run: AutopilotQuestionRun) => boolean) | undefined
   platform: PlatformId
   sessions(): Sessions
-  terminals: Pick<Terminals, 'withBackgroundLease' | 'stopSession' | 'closeTerminal'>
+  terminals: Pick<Terminals, 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor jedem Wecken: ein neues Token für das Studio-Werkzeug der Session (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
 }
@@ -113,7 +115,7 @@ function backgroundSessions(
   { files, platform, sessions, terminals, automation }: SessionParts,
   provider: Pick<AgentSessions, 'listAgents'>,
   background: BackgroundTurnControl
-): AskingSessions {
+): AutopilotQuestionSessions {
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
     if (!(await knownWorktree(current, { files, platform }, root, run))) return { state: 'unknown' }
@@ -124,6 +126,7 @@ function backgroundSessions(
   return {
     lease: terminals.withBackgroundLease,
     takeOver: takeOverFromTerminal({ terminals, sessions }),
+    isTyping: terminals.isTyping,
     inspect,
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
@@ -132,8 +135,17 @@ function backgroundSessions(
   }
 }
 
+/**
+ * Ist der Lauf des Autopiloten zu einer Rückfrage zu Ende (agent-inbox/13)? Erst mit dem Ende in seinem Verlauf; ein
+ * dort unbekannter kann noch offen sein.
+ */
+export const endedRun =
+  (runsOf: (root: AbsolutePath) => readonly Pick<AutopilotRunView, 'sessionId' | 'start' | 'end'>[]) =>
+  (root: AbsolutePath, { sessionId, startedAt }: Pick<AutopilotQuestionRun, 'sessionId' | 'startedAt'>): boolean =>
+    runsOf(root).some((run) => run.sessionId === sessionId && run.start === startedAt && run.end !== undefined)
+
 export function appAutopilotQuestions(parts: Parts) {
-  const { runs, providerSessions, inbox } = parts
+  const { runs, providerSessions, inbox, ended } = parts
   if (!providerSessions?.backgroundTurns) return undefined
   return createAutopilotQuestions({
     runs,
@@ -142,7 +154,8 @@ export function appAutopilotQuestions(parts: Parts) {
       providerSessions,
       wakingBackground(providerSessions.backgroundTurns, parts.wake)
     ),
-    inbox
+    inbox,
+    ...(ended && { ended })
   })
 }
 

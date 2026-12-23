@@ -24,6 +24,7 @@ import {
   createAutopilot,
   askedQuestions,
   decidingSessions,
+  resumedSessions,
   unsentDecisions,
   type UnattendedStart
 } from '../autopilot'
@@ -61,6 +62,8 @@ interface AutopilotParts {
   headless?: HeadlessRun | undefined
   /** Stellt die Rückfrage eines Laufs in der Inbox (Beitrag `askAutopilotQuestion`). */
   askQuestion?: AskAutopilotQuestion | undefined
+  /** Stellt gerade jemand Rückfragen? Ist die Inbox aus, wartet kein Lauf auf eine Antwort. */
+  asksQuestions?: (() => boolean) | undefined
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
   boardConfig: BoardConfig
@@ -85,6 +88,7 @@ function autopilotOf({
   locks,
   headless,
   askQuestion,
+  asksQuestions,
   platform,
   pilotProfile,
   boardConfig,
@@ -149,7 +153,14 @@ function autopilotOf({
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
-    decidingSessions: (root) => decidingSessions(pilotProfile.decisions, root, pilotProfile.questions),
+    // Ohne Fenster zählen offene Rückfragen immer: Ob die App sie gerade stellt, weiß die Kommandozeile nicht.
+    decidingSessions: (root) =>
+      decidingSessions(
+        pilotProfile.decisions,
+        root,
+        headless || (asksQuestions?.() ?? true) ? pilotProfile.questions : undefined
+      ),
+    resumedSessions: (root) => resumedSessions(pilotProfile.decisions, root, pilotProfile.questions, Date.now()),
     unsentDecisions: (root) => unsentDecisions(pilotProfile.decisions, root, pilotProfile.questions),
     askedQuestions: (root) => askedQuestions(pilotProfile.questions, root),
     // Ohne Fenster könnte niemand antworten: Der Lauf endet wie bisher mit *Frage offen* (agent-inbox/13).

@@ -39,6 +39,8 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
       runs,
       sessions: {
         lease: async (_id, work) => work(),
+        takeOver: async (_id, stop) => stop(),
+        isTyping: () => false,
         inspect,
         stop: async (_run, attachId) => 'value' in (await background.stop(attachId, cwd)),
         resume: resumeQuestion({

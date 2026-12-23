@@ -12,7 +12,7 @@ import type { Session } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
-import type { AskedQuestion, UnsentDecision } from '../../shared/autopilot/run-waits'
+import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
 import type { SyncHooks } from './sync'
 
@@ -48,6 +48,8 @@ export interface AutopilotDependencies extends SyncHooks {
   decidingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
   /** Sessions, deren freigegebene Entscheidung oder Antwort sicher nicht hinausging, mit Grund (cli-aufrufe/53). */
   unsentDecisions?(environmentPath: AbsolutePath): Promise<readonly UnsentDecision[]>
+  /** Sessions, die Minimap eben mit einer Antwort fortsetzte: Bis die Liste sie arbeitend zeigt, vergeht noch etwas. */
+  resumedSessions?(environmentPath: AbsolutePath): Promise<readonly HeldSession[]>
   /** Die gestellten Rückfragen aus den Tickets (agent-inbox/13). */
   askedQuestions?(environmentPath: AbsolutePath): Promise<readonly AskedQuestion[]>
   /** Stellt dem Nutzer eine neue Zeile `**Frage:**`; ohne (kein Fenster) endet der Lauf mit *Frage offen*. */

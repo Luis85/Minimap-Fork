@@ -4,7 +4,7 @@ import { columnOf, isReviewColumn } from '../../shared/workflow/board'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { DEFAULT_REVIEW_LIMIT, startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { autopilotQueue, type RemoteClaim, type AutopilotQueue } from '../../shared/autopilot/queue'
-import type { AskedQuestion, UnsentDecision } from '../../shared/autopilot/run-waits'
+import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import { needsTicketCopy, type FailedStart } from '../../shared/autopilot/watch'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { Session } from '../../shared/session'
@@ -29,11 +29,15 @@ export interface Look {
   /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
   unsent?: readonly UnsentDecision[] | undefined
   asked?: readonly AskedQuestion[] | undefined
+  resumed?: readonly HeldSession[] | undefined
+  asking?: readonly HeldSession[] | undefined
 }
+
+const heldIds = (held: readonly HeldSession[] = []) => held.map(({ sessionId }) => sessionId)
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
 export function queueFor(
-  { increments, claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions, deciding }: Look,
+  { increments, claims, seenSince, owned = [], issues, workflow, snapshot, worktrees, sessions, ...held }: Look,
   autopilot: AutopilotConfig,
   startingPath?: string
 ) {
@@ -48,7 +52,8 @@ export function queueFor(
     doneInMain: snapshot.doneInMain,
     worktrees,
     sessions,
-    deciding
+    // Eben fortgesetzt oder gleich gefragt: Auch sie halten ihr Ticket, ohne dass die Session gerade arbeitet.
+    deciding: [...(held.deciding ?? []), ...heldIds(held.resumed), ...heldIds(held.asking)]
   })
   const limit = autopilot.reviewLimit ?? DEFAULT_REVIEW_LIMIT
   if (limit > 0 && owned.length >= limit) {
