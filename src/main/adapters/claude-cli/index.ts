@@ -19,7 +19,7 @@ import type { CallRequest, CallValues } from '../../../shared/cli-calls/types'
 import { Failed, failureOf } from '../../../shared/failure'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { SessionResult } from '../../ports/agent-provider'
-import type { AgentRunOptions, CliCalls } from '../../ports/agent-cli'
+import type { AgentRunOptions, CliCalls, TerminalReady } from '../../ports/agent-cli'
 import { messages } from '../../../shared/i18n/current'
 import { environmentContext } from '../../../shared/template-variables/environment'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -115,12 +115,18 @@ export function claudeCli(calls: Calls): ClaudeCli {
 /**
  * Wie eine PTY `claude attach` startet (`claude.terminal`). Das Wie kommt von der Plattform. `cwd`: der Ordner der
  * PTY, die Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26); Branch und Basis kennt das Anhängen
- * nicht, ein Argument nur aus ihnen fällt weg.
+ * nicht, ein Argument nur aus ihnen fällt weg. `ready`: was `terminalReady` davor geklärt hat (cli-aufrufe/45).
  */
-export function attachCommand(calls: Pick<CliCalls, 'terminal'>, attachId: AttachId, cwd?: string): TerminalCommand {
+export function attachCommand(
+  calls: Pick<CliCalls, 'terminal'>,
+  attachId: AttachId,
+  cwd?: string,
+  ready?: TerminalReady
+): TerminalCommand {
   const values = { attach: { value: [checkedAttachId(attachId)] } }
   const template = cwd ? { template: { environment: environmentContext(cwd) } } : {}
-  const command = calls.terminal('claude.terminal', { values, input: { kind: 'argument', value: '' }, ...template })
+  const request = { values, input: { kind: 'argument', value: '' }, ...template } as const
+  const command = calls.terminal('claude.terminal', request, ready)
   if ('reason' in command) throw new Failed(refusalFailure(command.reason))
   return command
 }

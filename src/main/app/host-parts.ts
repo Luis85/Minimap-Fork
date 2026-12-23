@@ -34,7 +34,7 @@ import { foreignServers } from '../local-agent'
 import { localAgentEnd, mcpClientsOn, ollamaParts } from './ollama-host-parts'
 import type { AppFiles } from '../host'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
-import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-calls'
+import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
@@ -93,7 +93,7 @@ import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
 import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
-import type { LocateProgram } from '../ports/agent-cli'
+import type { CliCalls, LocateProgram } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -130,10 +130,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const watcher = createWatchHubs({ watcher: fileWatcher, realpath: realPathOf })
   // Branch und Basis für Vorlagenvariablen in den Zusätzen jedes Wegs (cli-aufrufe/35, Q26).
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
-  const claudeCalls = createCliCalls(claudeAgentCli(platform), undefined, branches)
   return {
     platform,
-    claudeCalls,
+    claudeCalls: (stored) => createCliCalls(claudeAgentCli(platform), stored, branches),
     github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
@@ -142,8 +141,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     agentPrograms: agentPrograms(platform),
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (locate: LocateProgram, stored?: StoredOverrides) =>
-        accountQuotas(locate, platform.id, withStoredOverrides(claudeCalls, stored), stored)
+      accountQuotas: (locate: LocateProgram, calls: CliCalls, stored?: StoredOverrides) =>
+        accountQuotas(locate, platform.id, calls, stored)
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,

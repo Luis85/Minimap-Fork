@@ -111,11 +111,16 @@ export interface AppParts {
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
-  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
-  claudeCalls: CliCalls
+  /**
+   * Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag
+   * und Kontingent. Er entsteht einmal, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08, 45).
+   */
+  claudeCalls(stored: StoredOverrides): CliCalls
   github: GitHubClient
   accountQuotas?: (
     locate: LocateProgram,
+    /** Der Startdienst aus `claudeCalls`, für das Kontingent von Claude. */
+    calls: CliCalls,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
     stored?: StoredOverrides
   ) => import('../ports/account-quota').AccountQuota[]

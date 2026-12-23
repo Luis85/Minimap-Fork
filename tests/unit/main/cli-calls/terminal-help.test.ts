@@ -1,6 +1,6 @@
 /**
  * Zusatzargumente für die PTY (`claude.terminal`) gegen `claude --help` (cli-aufrufe/08, Review): Vor dem Start fragt
- * der Dienst die Hilfe (`terminalHelp`, zwischengespeichert), damit ein vertipptes Flag `flag-unknown` ist, bevor die
+ * der Dienst die Hilfe (`terminalReady`, zwischengespeichert), damit ein vertipptes Flag `flag-unknown` ist, bevor die
  * PTY startet. Ohne lesbare Hilfe gilt „nicht prüfbar“ wie bisher.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -28,25 +28,27 @@ function world(extra: readonly string[], help = 'Usage: claude [options]\n  --ad
 describe('Zusätze im Terminal gegen claude --help', () => {
   it('ein unbekanntes Flag ist vor dem Start flag-unknown', async () => {
     const { calls, terminal } = world(['--erfunden'])
-    await calls.terminalHelp('claude.terminal')
-    expect(calls.terminal('claude.terminal', attach)).toEqual({ reason: 'flag-unknown' })
+    const ready = await calls.terminalReady('claude.terminal')
+    expect(calls.terminal('claude.terminal', attach, ready)).toEqual({ reason: 'flag-unknown' })
     expect(terminal).not.toHaveBeenCalled()
   })
 
   it('ein bekanntes startet; die Hilfe wird nicht bei jedem Start neu gefragt', async () => {
     const { calls, spawn } = world(['--add-dir', '../docs'])
-    await calls.terminalHelp('claude.terminal')
-    await calls.terminalHelp('claude.terminal')
-    expect(calls.terminal('claude.terminal', attach)).toMatchObject({ args: expect.arrayContaining(['--add-dir']) })
+    await calls.terminalReady('claude.terminal')
+    const ready = await calls.terminalReady('claude.terminal')
+    expect(calls.terminal('claude.terminal', attach, ready)).toMatchObject({
+      args: expect.arrayContaining(['--add-dir'])
+    })
     expect(spawn).toHaveBeenCalledTimes(1)
   })
 
   it('ohne Zusätze fragt er keine Hilfe; ohne lesbare Hilfe nicht prüfbar', async () => {
     const plain = world([])
-    await plain.calls.terminalHelp('claude.terminal')
+    expect(plain.calls.terminalReady('claude.terminal')).toBeUndefined()
     expect(plain.spawn).not.toHaveBeenCalled()
     const unreadable = world(['--erfunden'], '')
-    await unreadable.calls.terminalHelp('claude.terminal')
-    expect(unreadable.calls.terminal('claude.terminal', attach)).not.toHaveProperty('reason')
+    const ready = await unreadable.calls.terminalReady('claude.terminal')
+    expect(unreadable.calls.terminal('claude.terminal', attach, ready)).not.toHaveProperty('reason')
   })
 })

@@ -7,7 +7,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
 import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
-import type { LocateProgram } from '../ports/agent-cli'
+import type { CliCalls, LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -161,12 +161,15 @@ export function composeProviders(
     environment,
     interactions,
     endpoint,
+    claudeCalls,
     programs,
     overrides
   }: {
     environment?: EndpointVariables
     interactions?: InteractionLaunch
     endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+    /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für das Kontingent. */
+    claudeCalls?: CliCalls | undefined
     /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
     programs?: ProgramLookup | undefined
     /** Die Abweichungen je Weg (cli-aufrufe/08); `--safe-mode` von Claude steht dort als `safe-mode`. */
@@ -210,7 +213,7 @@ export function composeProviders(
           stored
         })
       ),
-    parts.accountQuotas?.(locate, stored)
+    claudeCalls && parts.accountQuotas?.(locate, claudeCalls, stored)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)

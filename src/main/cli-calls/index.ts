@@ -8,9 +8,8 @@
  * der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44: `claude --bg` folgt dem Terminalprofil).
  *
  * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
- * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Er nimmt die
- * Hilfe der letzten Probe, die `terminalHelp` vor dem Start frisch hält (höchstens `HELP_AGE` alt, je Abweichung der
- * Probe); ohne eine gilt „nicht prüfbar“.
+ * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Was zu klären
+ * ist, klärt `terminalReady` davor (cli-aufrufe/45), und sein Ergebnis geht an `terminal`; ohne es gilt „nicht prüfbar“.
  *
  * Nennen die Zusätze eines Wegs Vorlagenvariablen (cli-aufrufe/35, Q26), gibt der Dienst jedem Aufruf ihren Kontext
  * (`callTemplate`): Datum und Sprache, die Umgebung aus dem Startordner, darüber, was der Aufrufer weiß; Branch und
@@ -68,7 +67,7 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
 }
 
 const HELP_LIMIT = 131072
-/** Wie lange die Hilfe für den Befehl der PTY gilt; danach fragt `terminalHelp` neu (etwa nach einem Update). */
+/** Wie lange die Hilfe für den Befehl der PTY gilt; danach fragt `terminalReady` neu (etwa nach einem Update). */
 const HELP_AGE = 5 * 60_000
 
 export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}), branches?: ReadBranches): CliCalls {
@@ -131,42 +130,20 @@ export function createCliCalls(cli: AgentCli, given: StoredOverrides = () => ({}
       if ('reason' in plan) return plan
       return cli.run ? cli.run(plan, options) : unsupported
     },
-    terminalHelp(path) {
-      if (!needsHelp(path, checked(path, { values: {} })) || freshHelp() !== undefined) return undefined
-      return claudeHelp().then(
-        () => undefined,
-        () => undefined
-      )
+    terminalReady(path) {
+      if (!needsHelp(path, checked(path, { values: {} }))) return undefined
+      return (async () => {
+        const help = freshHelp() ?? (await claudeHelp().catch(() => undefined))
+        return help === undefined ? {} : { help }
+      })()
     },
-    terminal(path, given) {
+    terminal(path, given, ready = {}) {
       const request = withCallTemplate(checked(path, given), undefined)
-      const help = needsHelp(path, request) ? lastHelp?.text : undefined
+      const help = needsHelp(path, request) ? ready.help : undefined
       const plan = planned(path, help === undefined ? request : { ...request, help }, 'terminal')
       if ('reason' in plan) return plan
       return cli.terminal ? cli.terminal(plan) : unsupported
     }
-  }
-}
-
-/**
- * Ein Startdienst, der schon gebaut ist, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08): Der Zusammenbau
- * kennt sie erst nach den Teilen der Plattform (`AppParts.claudeCalls`). Ohne `stored` bleibt er, wie er ist.
- */
-export function withStoredOverrides(calls: CliCalls, given?: StoredOverrides): CliCalls {
-  if (!given) return calls
-  const stored: StoredOverrides = (path) => withProfileSource(path, given)
-  const withStored = (path: string, request: CallRequest): CallRequest => ({
-    ...request,
-    overrides: merged(stored(path), request.overrides)
-  })
-  return {
-    pipes: calls.pipes,
-    profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
-    overrides: (path) => merged(stored(path), calls.overrides(path)),
-    start: (path, request, options, stdout) => calls.start(path, withStored(path, request), options, stdout),
-    run: (path, request, options) => calls.run(path, withStored(path, request), options),
-    terminalHelp: (path) => calls.terminalHelp(path),
-    terminal: (path, request) => calls.terminal(path, withStored(path, request))
   }
 }
 

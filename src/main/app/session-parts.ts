@@ -1,5 +1,6 @@
 import { Failed } from '../../shared/failure'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
+import type { TerminalReady } from '../ports/agent-cli'
 import type { AttachId, ClaudeCli, TerminalCommand } from '../ports/claude-cli'
 import type { ClaudeData, SessionPreferences } from '../ports/claude-data'
 
@@ -15,7 +16,7 @@ export function sessionParts(
 ): {
   cli: ClaudeCli
   data: ClaudeData
-  attach(id: AttachId, cwd?: string): TerminalCommand
+  attach(id: AttachId, cwd?: string, ready?: TerminalReady): TerminalCommand
 } {
   return {
     cli: {
@@ -38,6 +39,6 @@ export function sessionParts(
         return { ...index, historyOf: (...args) => sessions.historyOf(index, ...args).then(previousValue) }
       }
     },
-    attach: (id, cwd) => previousValue(sessions.attach(id, cwd))
+    attach: (id, cwd, ready) => previousValue(sessions.attach(id, cwd, ready))
   }
 }

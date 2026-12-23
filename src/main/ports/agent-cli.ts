@@ -77,6 +77,12 @@ export interface AgentCli {
   terminal?(plan: CallPlan): TerminalCommand
 }
 
+/** Was `terminalReady` für den nächsten Befehl der PTY geklärt hat. */
+export interface TerminalReady {
+  /** Die Hilfe der CLI, gegen die `terminal` die Zusatzargumente prüft. */
+  help?: string
+}
+
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
 export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
@@ -101,11 +107,11 @@ export interface CliCalls {
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
   /**
-   * Fragt vor einem Befehl für die PTY die Hilfe der CLI, wenn der Weg Zusatzargumente hat (zwischengespeichert);
-   * `terminal` prüft sie danach gegen sie (`flag-unknown`). Ohne lesbare Hilfe bleibt es „nicht prüfbar“;
-   * `undefined`: nichts zu fragen, der Befehl entsteht ohne Warten.
+   * Klärt vor einem Befehl für die PTY, was er nicht abwarten kann: die Hilfe der CLI, wenn der Weg Zusatzargumente
+   * hat. Der Aufrufer gibt das Ergebnis an `terminal`; ohne lesbare Hilfe bleibt es „nicht prüfbar“. `undefined`:
+   * nichts zu klären, der Befehl entsteht ohne Warten.
    */
-  terminalHelp(path: string): Promise<void> | undefined
-  /** Der Befehl für die PTY eines Wegs `terminal`. */
-  terminal(path: string, request: CallRequest): TerminalCommand | Refused<CliCallReason>
+  terminalReady(path: string): Promise<TerminalReady> | undefined
+  /** Der Befehl für die PTY eines Wegs `terminal`; mit `ready` gegen die Hilfe geprüft (`flag-unknown`). */
+  terminal(path: string, request: CallRequest, ready?: TerminalReady): TerminalCommand | Refused<CliCallReason>
 }
