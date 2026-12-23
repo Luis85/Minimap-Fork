@@ -1,3 +1,4 @@
+import { usageEvents } from './usage-events'
 import * as v from 'valibot'
 import type { SessionId } from '../../../shared/brands'
 import { pathPlatformFor } from '../../../shared/path-containment'
@@ -159,27 +160,9 @@ async function run(
       session.emit({ ...event, ...(redacted ? { redacted } : {}), sequence: ++session.state.sequence })
     },
     quota,
-    usage(usage) {
-      const stamped = usage && { ...usage, measuredAt: Date.now() }
-      session.emit({ kind: 'context-usage', usage: stamped, runId, sessionId, sequence: ++session.state.sequence })
-    },
-    compacted() {
-      session.emit({ kind: 'compacted', outcome: 'completed', runId, sessionId, sequence: ++session.state.sequence })
-    },
+    ...usageEvents(session, input),
     settled: answers.settled,
     denied: answers.denied,
-    consumption(inputTokens, outputTokens, costUSD, meter) {
-      session.emit({
-        kind: 'usage',
-        meter,
-        runId,
-        sessionId,
-        inputTokens,
-        outputTokens,
-        ...(costUSD !== undefined && { costUSD }),
-        sequence: ++session.state.sequence
-      })
-    },
     result: answers.end
   })
   const { accountId, threadId } = session.state
