@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-wertstrom-luecken-f878f7a"
 title: "Wertstrom: Lücken der Workflows geschlossen"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-23T08:01:36.493Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/wertstrom-luecken"
 base: "main"
 worktree: ".claude/worktrees/feature-wertstrom-luecken"
 created_at: "2026-12-23T08:01:36.493Z"
-updated_at: "2026-12-23T08:01:36.493Z"
-github: null
+updated_at: "2026-12-23T08:12:43.026Z"
+github:
+  number: 335
+  url: "https://github.com/MichaelKayos/Minimap/pull/335"
+  node_id: "PR_kwDOWAAyNc8AAAABZXU92A"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "32f594a794a243df7a07eee295bf583f4437c646"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 11
+    failing_names: []
+  additions: 3280
+  deletions: 401
+  changed_files: 133
+  commits: 12
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-23T08:12:38Z"
+  updated_at: "2026-12-23T08:12:41Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-23T08:12:43.026Z"
 ---
 
 # Wertstrom: Lücken der Workflows geschlossen
 
-`pr-feature-wertstrom-luecken-f878f7a` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-wertstrom-luecken-f878f7a` · [#335](https://github.com/MichaelKayos/Minimap/pull/335) · Stufe: in-development
 
 ## Worum es geht
 
@@ -74,5 +112,9 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 - Auftragsschritte starten heute nur Claude. Der Vorschlag der Werte liest auch Verläufe von Codex und Gemini.
 - Der Startdialog des Wertstroms hat 36 Haken (workflows/81).
 - Der Dienst heißt an der Oberfläche „Datei neu anlegen“, auch wenn er eine Zeile anfügt.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-wertstrom-luecken-f878f7a -->
 
 ## Kommentare
