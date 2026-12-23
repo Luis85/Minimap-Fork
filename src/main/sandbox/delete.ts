@@ -3,7 +3,8 @@
  * beenden und danach noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen,
  * löschen, eigene Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer
  * weg. Ohne Rückfrage zählt es nach dem Umbenennen noch einmal, erst dann kann niemand mehr hineinschreiben, und legt
- * Geändertes zurück.
+ * Geändertes zurück. Bevor die erste Datei geht, steht in der Markierung, dass das Löschen feststeht (`settled.ts`):
+ * mit Zustimmung schon vor dem Umbenennen, ohne sie erst nach dem letzten Zählen.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { DeletionRefusal, DeletionResult, NotDeleted } from '../../shared/sandbox/deletion'
@@ -11,12 +12,12 @@ import { SANDBOX_MARKER_PATH, withNotDeleted } from '../../shared/sandbox/marker
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { SandboxFolders } from '../ports/sandbox-folders'
-import type { SandboxChangesOf } from './changes'
+import { isUnchanged, type SandboxChangesOf } from './changes'
 import type { CheckedSandbox, SandboxGuard } from './guard'
 import { isHeld, restore, setAside, type MovedPair } from './move-pair'
 import type { SandboxPlace } from './place'
 import { createRemainders, discardBoth, type PlanData, type RemainderOptions, type RemainderReport } from './remainders'
-import { untilAborted } from './until-aborted'
+import { settle, unsettle } from './settled'
 import type { SandboxUse, SandboxWorkers } from './workers'
 
 interface DeletionParts {
@@ -33,6 +34,8 @@ interface DeletionParts {
 
 /** Unter welcher Bedingung eine Sandbox geht. Die Schritte sind dieselben. */
 interface DeletionPolicy {
+  /** Ob der Nutzer zugestimmt hat: Dann steht das Löschen fest, sobald nichts mehr dagegen spricht. */
+  agreed: boolean
   /** Macht sie frei oder nennt, was sie hält. `running` ist kein gescheitertes Löschen. */
   hold(checked: CheckedSandbox, signal: AbortSignal): Promise<'foreign-writer' | 'busy' | 'running' | undefined>
   /** Ob sie weiter gehen darf: direkt vor dem Umbenennen und mit `aside` gleich danach. Sonst `changed`. */
@@ -66,27 +69,26 @@ export function createSandboxDeletion({
       return fallback
     }
 
-  const finishRemainders = createRemainders({ files, folders, place, guard, workers, planData, report })
-
-  /** Unbekannt zählt als geändert, auch wenn die Zeit zum Zählen nicht reicht. */
-  async function isUnchanged(signal: AbortSignal, ...where: Parameters<SandboxChangesOf>): Promise<boolean> {
-    const changes = await untilAborted(changesOf(...where), signal, { reason: 'unknown' as const })
-    return !('reason' in changes) && changes.total === 0
-  }
+  const finishRemainders = createRemainders({
+    ...{ files, folders, place, guard, workers, changesOf, planData },
+    report,
+    now
+  })
 
   /** Der Nutzer hat zugestimmt: Eigenes endet, Änderungen gehen mit. */
-  const agreed: DeletionPolicy = { hold: guard.freed, allows: async () => true, notes: () => true }
+  const agreed: DeletionPolicy = { agreed: true, hold: guard.freed, allows: async () => true, notes: () => true }
 
   /** Ohne Rückfrage: nur, wo nichts läuft und sicher nichts geändert ist. Beendet nichts, dort arbeitet der Nutzer. */
   const silent: DeletionPolicy = {
+    agreed: false,
     async hold(checked, signal) {
       const { use } = await guard.look(checked, signal)
       if (use === 'free') return undefined
       return use === 'own' ? 'running' : 'foreign-writer'
     },
     async allows({ path, firstCommit }, signal, aside) {
-      if (!aside) return isUnchanged(signal, path)
-      return aside.worktrees !== 'left' && isUnchanged(signal, path, { path: aside.path, firstCommit })
+      if (!aside) return isUnchanged(changesOf(path), signal)
+      return aside.worktrees !== 'left' && isUnchanged(changesOf(path, { path: aside.path, firstCommit }), signal)
     },
     // Abgebrochen, etwa weil der Nutzer sie gerade öffnet: Das ist kein gescheitertes Löschen.
     notes: (signal) => !signal.aborted
@@ -99,11 +101,19 @@ export function createSandboxDeletion({
     forget: () => Promise<boolean>,
     signal: AbortSignal
   ): Promise<DeletionResult> {
+    const { path } = checked
+    // Scheitert es ab hier, nimmt `refuse` den Vermerk wieder weg; sonst täte es der nächste Versuch.
+    const ready = policy.agreed ? await settle(files, path, now()) : await unsettle(files, path)
+    if (!ready) return refuse(checked, policy, 'failed', signal)
     const aside = await setAside({ folders, report }, checked, signal)
     if ('reason' in aside) return refuse(checked, policy, isHeld(aside) ? 'busy' : 'failed', signal)
     if (!(await policy.allows(checked, signal, aside))) {
       await restore({ folders, report }, checked, aside)
       return refusal('changed')
+    }
+    if (!policy.agreed && !(await settle(files, aside.path, now()))) {
+      await restore({ folders, report }, checked, aside)
+      return refuse(checked, policy, 'failed', signal)
     }
     // Ab hier ist die Sandbox weg: Kein Fehler macht daraus noch ein gescheitertes Löschen.
     const discarded =
@@ -207,11 +217,12 @@ export function createSandboxDeletion({
 
     /**
      * Räumt auf, was früheres Löschen übrig ließ (`.loeschen-<Kennung>`), samt Daten. Ein Ordner ohne passende
-     * Markierung bleibt. Reste des Anlegens (`.anlegen-<Kennung>`) gehen nur, wenn `staging` für ihre Kennung `true`
+     * Markierung bleibt. Steht darin nicht, dass das Löschen feststand, zählt es erst; was nicht sicher unverändert
+     * ist, kommt an seinen Platz zurück (`restored`). Reste des Anlegens (`.anlegen-<Kennung>`) gehen nur, wenn `staging` für ihre Kennung `true`
      * sagt: Ob eine laufende Instanz den Ordner gerade füllt, ist hier nicht zu sehen, das muss der Aufrufer
      * ausschließen (Sperre je Instanz). Dasselbe gilt für ein Löschen, das in einer anderen Instanz noch läuft.
      */
     finishRemainders: (options: RemainderOptions): Promise<RemainderReport> =>
-      finishRemainders(options).catch(failedWith<RemainderReport>({ finished: [], remaining: [] }))
+      finishRemainders(options).catch(failedWith<RemainderReport>({ finished: [], remaining: [], restored: [] }))
   }
 }

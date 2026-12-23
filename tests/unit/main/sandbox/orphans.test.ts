@@ -93,6 +93,16 @@ describe('beim Start', () => {
     expect(target.names()).toEqual(['sandbox-abc234'])
   })
 
+  it('zeigt gleich als verwaist, was aus einem abgestürzten Löschen zurückkommt', async () => {
+    const target = setup()
+    await marked(join(root, '.loeschen-abc234'), 'abc234')
+    target.work.changes = async () => changed(1)
+    await target.tidied()
+    await vi.waitFor(() => expect(target.names()).toEqual(['sandbox-abc234']))
+    expect(target.seen).toEqual(['sandbox-abc234'])
+    expect(await readdir(root)).toEqual(['sandbox-abc234'])
+  })
+
   it('lässt die Sandboxes und Reste eines anderen Profils liegen', async () => {
     const target = setup()
     await box('abc234', 'anderes')
