@@ -42,7 +42,7 @@ describe('Laufende Sessions eines Kontos', () => {
 })
 
 it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
-  let limit: AccountLimit | undefined
+  const quota: { limit?: AccountLimit } = {}
   let quotaRead = () => {}
   const parts = {
     platform: { id: 'linux', claudeDir: () => '/home/a/.claude' } as never,
@@ -60,8 +60,11 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
     accounts: { sync: vi.fn(), agentOf: () => undefined },
     quota: {
       forget: vi.fn(),
-      limitOf: (): AccountLimit | undefined => limit,
-      onRead: (listener: () => void) => void (quotaRead = listener)
+      limitOf: (): AccountLimit | undefined => quota.limit,
+      onRead: (listener: () => void) => {
+        quotaRead = listener
+        return { dispose() {} }
+      }
     }
   }
   const live: Session[] = []
@@ -79,7 +82,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const before = heard.length
   quotaRead()
   expect(heard).toHaveLength(before)
-  limit = { until: 5 }
+  quota.limit = { until: 5 }
   quotaRead()
   expect(accounts.list()[0]?.state).toEqual({ kind: 'limited', until: 5 })
   expect(heard).toHaveLength(before + 1)

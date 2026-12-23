@@ -5,6 +5,7 @@ import type { QuotaWindow } from '../../../../shared/provider-quota'
 import { targets } from '../../../../shared/provider-settings'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
+import { quotaPeriod } from '../../settings/accounts'
 import ProviderQuotaDetails from './ProviderQuotaDetails.vue'
 import NativeProviderMark from '../sessions/NativeProviderMark.vue'
 
@@ -13,10 +14,7 @@ const messages = useMessages()
 const words = computed(() => messages.value.providerSettings)
 const t = computed(() => words.value.quotaPanel)
 const id = useId()
-function period(minutes: number) {
-  if (minutes === 10080) return t.value.weekly
-  return minutes % 60 ? t.value.minutes(minutes) : t.value.hours(minutes / 60)
-}
+const period = (minutes: number) => quotaPeriod(t.value, minutes)
 function percent(item: QuotaWindow) {
   return new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 1 }).format(item.used / 100)
 }

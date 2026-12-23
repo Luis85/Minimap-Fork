@@ -2,7 +2,7 @@
 // was die Journeys einstellen: Automatisch speichern, den gemerkten Bereich der Seitenleiste, Reihenfolge und
 // Auswahl der Bereiche im Ribbon, die abgeschalteten Erweiterungen und die Vorgabe des Anbieters, jeweils auf den Stand aus der Quelle (`seedFixtures`, `settingDefaults`).
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { byRole, inPage, page, test } from '../../support/harness.mjs'
 import { chatRoot, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { project } from '../../support/shared.mjs'
@@ -68,6 +68,31 @@ function resetPrimary() {
     const result = await api.savePreferences({ ...expected, primary, expected, confirm: true })
     if ('reason' in result) throw new Error(`Vorgabe nicht zurückgesetzt: ${result.reason}`)
   }, seededPrimary)
+}
+
+/** Der Konfigurationsordner des Kontos, das die Journey einträgt; er fehlt vor dem Fall. */
+export const accountFolder = join(dirname(project), 'claude-e2e-konto')
+
+/** Für das Kontenregister (mehrere-konten/06): entfernt danach jedes weitere Konto und den angelegten Ordner. */
+export function useAccountState() {
+  const drop = () => rm(accountFolder, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
+  test.beforeEach(drop)
+  test.afterEach(async () => {
+    try {
+      await inPage(async () => {
+        const { accounts, providers } = window.minimap
+        for (const { id, first } of await accounts.list()) if (!first) await accounts.remove({ id })
+        const { value } = await providers.preferences()
+        if (!value) return
+        const { file: _file, last: _last, ...expected } = value
+        const { account: _account, folderAccount: _folder, ...rest } = expected
+        const result = await providers.savePreferences({ ...rest, expected, confirm: true })
+        if ('reason' in result) throw new Error(`Standardkonto nicht zurückgesetzt: ${result.reason}`)
+      })
+    } finally {
+      await drop()
+    }
+  })
 }
 
 const agentRoot = join(project, '.minimap', 'agents')

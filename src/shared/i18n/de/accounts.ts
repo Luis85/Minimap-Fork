@@ -1,0 +1,45 @@
+import type { AccountReason } from '../../accounts/account'
+
+/** Die Konten der Anbieter (mehrere-konten/06): Liste in den Einstellungen und Wörter der Kontozustände. */
+export const accounts = {
+  add: 'Konto hinzufügen …',
+  name: 'Name',
+  folder: 'Ordner',
+  choose: 'Wählen …',
+  create: 'Hinzufügen',
+  createFolder: (folder: string) => `${folder} leer anlegen?`,
+  createConfirm: 'Anlegen',
+  rename: 'Umbenennen',
+  renameOf: (name: string) => `„${name}“ umbenennen`,
+  save: 'Speichern',
+  remove: 'Entfernen',
+  removeOf: (name: string) => `„${name}“ entfernen`,
+  removeQuestion: (name: string) => `„${name}“ aus Minimap entfernen?`,
+  running: (name: string, count: number) =>
+    count === 1 ? `Eine Session von „${name}“ läuft.` : `${count} Sessions von „${name}“ laufen.`,
+  close: 'Schließen',
+  defaultAccount: 'Standardkonto',
+  states: {
+    'signed-in': 'angemeldet',
+    'signed-out': 'abgemeldet',
+    unreachable: 'nicht erreichbar',
+    limited: (time: string) => `Limit bis ${time}`,
+    /** Der Anbieter nennt keinen Zeitpunkt. */
+    limitedOpen: 'Limit erreicht',
+    duplicate: (name: string) => `gleiches Konto wie „${name}“`
+  },
+  reasons: {
+    'invalid-name': 'Name ungültig',
+    'duplicate-name': 'Name vergeben',
+    'folder-not-absolute': 'Kein vollständiger Pfad',
+    'folder-missing': 'Ordner fehlt',
+    'not-a-folder': 'Kein Ordner',
+    'folder-failed': 'Ordner nicht zugänglich',
+    'duplicate-folder': 'Ordner schon eingetragen',
+    'unknown-account': 'Konto nicht mehr eingetragen',
+    'first-account': 'Das erste Konto bleibt',
+    'sessions-running': 'Sessions laufen',
+    'sessions-unknown': 'Laufende Sessions nicht feststellbar',
+    unsaved: 'Nicht gespeichert'
+  } satisfies Record<AccountReason, string>
+}

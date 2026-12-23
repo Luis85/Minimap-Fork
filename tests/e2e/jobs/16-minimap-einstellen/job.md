@@ -292,3 +292,22 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 
 1. Messprobe im Prüfprofil installieren, neu starten und Nordlicht öffnen.
 2. Unter „Diagnose“ den Systemmonitor öffnen. „Messungen von Erweiterungen“ aufklappen. Die Zeile nennt messprobe, abgleich und Erfolgreich.
+
+## 15. Ein Konto hinzufügen
+
+Datei: `konto-hinzufuegen.e2e.mjs` (mehrere-konten/06)
+
+- **Auslöser:** Im Abschnitt „Anbieter / Konten“ „Konto hinzufügen …“, danach „Standardkonto“ für diesen Ordner und „Entfernen“.
+- **Ergebnis:** Das Konto steht mit Namen und Ordner in der Liste, sein fehlender Ordner ist nach einer Rückfrage leer angelegt; die Wahl des Standardkontos gilt sofort. Entfernen nimmt es aus der Liste, der Ordner bleibt.
+- **Grenzen:** `accounts.json` und `provider-settings.json` im Profil über IPC und Hauptprozess, der Konfigurationsordner auf der Platte.
+
+`useAccountState` entfernt danach jedes weitere Konto über die App und löscht den Ordner. Was darunter liegt: Vorschlag, Gründe je Feld, Umbenennen, laufende Sessions, Tastatur und Fokus (`tests/unit/renderer/src/components/settings/SettingsAccounts.test.ts`), Wörter und Feld je Grund (`tests/unit/renderer/src/settings/accounts.node.test.ts`), Register und Ordnerregeln (`tests/unit/main/providers/accounts.test.ts`), Kontozustand (`tests/unit/main/providers/account-states.test.ts`), Standardkonto und sein Rückfall (`tests/unit/main/providers/preferences.test.ts`).
+
+### Journey: Ein Konto mit neuem Ordner steht in der Liste und lässt sich als Standardkonto wählen; Entfernen lässt den Ordner stehen
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Konten“ → das erste Konto steht da, ohne Standardkonto.
+2. „Konto hinzufügen …“, Name „E2E Arbeit“ → als Ordner ist „~/.claude-e2e-arbeit“ vorgeschlagen.
+3. Einen Ordner eintragen, den es nicht gibt, „Hinzufügen“ → Minimap fragt, ob es ihn leer anlegt.
+4. „Anlegen“ → das Konto steht in der Liste, der Ordner ist da und leer.
+5. „Standardkonto · Dieser Ordner“ auf „E2E Arbeit“ → gespeichert, ohne Knopf.
+6. „Entfernen“, bestätigen → die Zeile und das Standardkonto sind weg, der Ordner bleibt.

@@ -4,6 +4,7 @@ import { accountLimit, latestWindows } from '../../shared/accounts/limit'
 import { instanceId } from '../../shared/sessions/provider-target'
 import type { AccountLimit, ProviderQuota, QuotaAge, QuotaWindow } from '../../shared/provider-quota'
 import { createSerially, type Serially } from '../../shared/util/serially'
+import { createStateSource } from '../page/state-source'
 import type { AccountQuota } from '../ports/account-quota'
 
 type Id = ProviderQuota['instanceId']
@@ -89,7 +90,7 @@ export function createQuotaService(
   const since = new Map<Id, number>()
   const fromChat = (id: Id) => chat(id).filter(({ reportedAt }) => reportedAt >= (since.get(id) ?? 0))
   let started = false
-  const listeners = new Set<() => void>()
+  const reads = createStateSource<[]>()
 
   function add(source: AccountQuota) {
     const id = v.parse(instanceId, source.id)
@@ -152,7 +153,7 @@ export function createQuotaService(
     if (!targets().includes(id) && !(await optional.get(id))) return empty
     const reader = readers.get(id)
     const account = await reader?.read(wanted)
-    for (const listener of listeners) listener()
+    reads.emit()
     return open(id) && readers.get(id) === reader ? reply(id, account) : empty
   }
   async function start() {
@@ -173,9 +174,7 @@ export function createQuotaService(
     lastWindows,
     limitOf,
     /** Nach jedem Lesen: Ein Limit kann dazugekommen oder abgelaufen sein (mehrere-konten/06). */
-    onRead(listener: () => void) {
-      listeners.add(listener)
-    },
+    onRead: reads.on,
     start,
     turnEnded,
     dispose: () => lifetimeController.abort()
