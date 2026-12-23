@@ -1,10 +1,14 @@
+---
+stage: build
+---
+
 # 11: Grund an der Karte „Nicht gelöscht“
 
 **What to build:** Die Karte einer Sandbox, die sich nicht löschen ließ, nennt den Grund aus der Markierung.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Die Markierung hält den Grund, `OrphanedSandbox.notDeleted` gibt nur Ja oder Nein weiter.
 

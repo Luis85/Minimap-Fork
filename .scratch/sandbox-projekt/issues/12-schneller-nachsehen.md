@@ -1,14 +1,20 @@
+---
+stage: build
+---
+
 # 12: Schneller bis zur Rückfrage beim Löschen
 
 **What to build:** Die Zeit vom Klick auf „Sandbox löschen …“ bis zur Rückfrage sinkt, ohne eine Prüfung auf fremde Arbeit zu verlieren.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Ein Blick dauert laut `docs/sandbox-loeschen.md` gut zwei Sekunden.
 
 Schon erledigt mit [PR #278](https://github.com/MichaelKayos/Minimap/pull/278): Die Anbieter werden nebeneinander gefragt, gleichzeitige Fragen teilen sich eine Abfrage (`src/main/sandbox/gathered.ts`), das Löschen selbst fragt nicht mehr doppelt, und eine verwaiste Sandbox fragt sofort. Offen ist die Dauer der einen Abfrage vor der Rückfrage: welcher Anbieter sie bestimmt und ob die Rückfrage schon erscheinen kann, während er noch antwortet.
+
+Entscheidung: Die Rückfrage erscheint sofort und füllt sich, sobald die Antworten da sind. Bis dahin ist der Knopf zum Löschen gesperrt, damit niemand zustimmt, ohne zu sehen, was läuft. Arbeitet dort Fremdes, schließt sie sich mit dem Grund.
 
 ## Abnahmekriterien
 

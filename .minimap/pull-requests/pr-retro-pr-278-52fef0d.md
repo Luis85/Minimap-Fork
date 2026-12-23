@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-retro-pr-278-52fef0d"
 title: "Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T07:13:35.035Z"
@@ -13,7 +13,7 @@ branch: "retro/pr-278"
 base: "main"
 worktree: ".claude/worktrees/retro-pr-278"
 created_at: "2026-12-23T07:13:35.035Z"
-updated_at: "2026-12-23T10:21:23.500Z"
+updated_at: "2026-12-23T10:26:23.055Z"
 github:
   number: 332
   url: "https://github.com/MichaelKayos/Minimap/pull/332"
@@ -25,41 +25,41 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "3eb503120687853ef3ba8d0e80619cb8dd3f79ed"
+  head_sha: "10dc7964506296d262a4c45d04722b67cd297000"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "clean"
+  merge_state: "unstable"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 11
+    passing: 1
     failing: 0
-    pending: 0
-    skipped: 14
+    pending: 1
+    skipped: 6
     failing_names: []
-  additions: 391
+  additions: 409
   deletions: 0
   changed_files: 13
-  commits: 3
+  commits: 7
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T07:14:21Z"
-  updated_at: "2026-12-23T10:21:22Z"
+  updated_at: "2026-12-23T10:26:22Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T10:21:23.500Z"
+  synced_at: "2026-12-23T10:26:23.055Z"
 ---
 
 # Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt
 
-`pr-retro-pr-278-52fef0d` · [#332](https://github.com/MichaelKayos/Minimap/pull/332) · Stufe: refinement
+`pr-retro-pr-278-52fef0d` · [#332](https://github.com/MichaelKayos/Minimap/pull/332) · Stufe: in-development
 
 ## Worum es geht
 
@@ -103,3 +103,5 @@ Nur Markdown, darum lokal keine Tests.
 <!-- minimap-pr: pr-retro-pr-278-52fef0d -->
 
 ## Kommentare
+
+- 2026-12-23 · Luis85 · Fortgesetzt: in-development, alle Tickets außer den Handproben (sandbox-projekt/13)

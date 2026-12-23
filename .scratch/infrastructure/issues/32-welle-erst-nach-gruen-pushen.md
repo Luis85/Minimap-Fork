@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 32: Eine Welle erst nach grüner Prüfung pushen
 
 **What to build:** `implement-feature` verlangt vor jedem Push des Integrationszweigs ein grünes `check:push` und das gelesene Ergebnis des vorigen CI-Laufs.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 31
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Dieselben drei Befunde gingen zweimal in die CI, eine Stunde auseinander.
 

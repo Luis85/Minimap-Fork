@@ -1,10 +1,14 @@
+---
+stage: build
+---
+
 # 96: E2E: App-Start wiederholen und Folgefehler vermeiden
 
 **What to build:** Läuft der Start der App im E2E in die Frist, versucht ihn das Gerüst einmal neu und hält das im Ergebnis fest. Scheitert ein Fall, stört sein Rest den nächsten nicht.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). In einem Lauf mit 228 Fällen scheiterte einer an der Frist von 30 s in `tests/e2e/support/harness.mjs`; allein lief er danach zweimal durch. In einem späteren Lauf endete die absichtlich abgestürzte App nicht in 20 s (`restartApp`). Ihre Sandbox blieb liegen, und daran scheiterte auch der nächste Fall; der zweite Lauf war grün.
 

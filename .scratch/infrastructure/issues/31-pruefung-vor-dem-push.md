@@ -1,10 +1,14 @@
+---
+stage: build
+---
+
 # 31: Eine Prüfung vor dem Push
 
 **What to build:** `npm run check:push` prüft vor dem Push, was sonst erst die CI meldet: Format, oxlint, ESLint für geänderte Dateien, toter Code, feste Texte, das Einstiegsbudget und die erzeugten Typen des Erweiterungspakets.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Fünf von acht roten CI-Läufen kamen aus solchen Prüfungen. Kurz vor dem Merge kamen noch zwei dazu: das Budget und veraltete Typen in `packages/extension-api/types/`. `check:fast` deckt davon nur Typen und oxlint ab.
 

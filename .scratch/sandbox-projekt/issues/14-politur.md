@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 14: Politur: Karte, Löschdialog und Rückfrage beim Beenden
 
 **What to build:** Die drei Ansichten nebeneinander auf Wortwahl, Fokus und schmale Breiten durchsehen und angleichen.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md).
 

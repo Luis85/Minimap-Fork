@@ -1,10 +1,14 @@
+---
+stage: build
+---
+
 # 33: `main` je Welle holen
 
 **What to build:** `implement-feature` holt `origin/main` nach jeder Welle und noch einmal direkt vor den teuren Prüfungen am Ende.
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4-ef5e7c0.md). Nach dem grünen Stand kamen 338 Commits mit sieben Konflikten dazu; die Prüfungen galten nicht mehr. Auf den letzten Metern wiederholte es sich zweimal: erst 43, dann 157 Commits, beide mit Konflikten und einem gerissenen Einstiegsbudget.
 
