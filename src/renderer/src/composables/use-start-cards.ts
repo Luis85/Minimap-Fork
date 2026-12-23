@@ -87,11 +87,7 @@ export function useStartCards({ environments, overviews, failure, focusEntry, re
     const { value } = removal.question
     const card = value && cards.value?.find(({ environment }) => environment.path === value.path)
     if (!card || (card.orphan === undefined) !== (value.seen !== undefined)) return undefined
-    const {
-      path,
-      name,
-      seen = { changes: card.changes ?? { reason: 'unknown' }, work: { sessions: 0, terminals: 0 } }
-    } = value
+    const { path, name, seen = { changes: card.changes, work: { sessions: 0, terminals: 0 } } } = value
     return { path, name, ...seen }
   })
 

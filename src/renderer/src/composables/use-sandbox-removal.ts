@@ -15,7 +15,7 @@ interface Seen {
 interface RemovalQuestion {
   path: string
   name: string
-  /** Fehlt bei einer verwaisten: Ihre Karte kennt die Änderungen schon, und Eigenes läuft dort nicht. */
+  /** Fehlt bei einer verwaisten: Ihre Karte kennt die Änderungen oder liest sie gerade, und Eigenes läuft dort nicht. */
   seen?: Seen
 }
 
