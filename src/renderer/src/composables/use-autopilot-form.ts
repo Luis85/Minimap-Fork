@@ -5,6 +5,7 @@
 import * as v from 'valibot'
 import { computed, ref, shallowRef } from 'vue'
 import { parallelRuns } from '../../../shared/contract/workflow-runs'
+import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { newestPublished } from '../../../shared/workflows/newest-version'
 import type { Trigger } from '../../../shared/workflows/triggers'
@@ -14,8 +15,8 @@ import { useWorkflowsStore } from '../stores/workflows'
 import { missingFields, patchTrigger, withInputs } from '../workflows/autopilots/form'
 import type { Autopilot } from '../workflows/autopilots/list'
 import { liveRights, plannedRights, type ShownRight } from '../workflows/autopilots/rights'
+import { withAgent } from '../workflows/autopilots/agent'
 import type { SetupOutcome, SetupProblem } from '../workflows/autopilots/setup'
-import type { AutopilotTemplate } from '../workflows/autopilots/templates'
 import { triggerOf } from '../../../shared/workflows/triggers'
 
 /** Ein vorhandener Autopilot, eine Vorlage oder nichts davon: ein eigener aus einem Workflow. */
@@ -81,13 +82,21 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     else use(doc.definition, liveRights(live))
   }
 
+  /** Eine Vorlage nennt den Anbieter, mit dem sie startet, bevor jemand zustimmt; ohne einen startet sie nicht. */
+  async function prepare(own: WorkflowDefinition) {
+    const definition = withAgent(own, await api.workflowRuns.agents())
+    if (chosen.value !== TEMPLATE) return
+    if (definition) use(definition, plannedRights(definition))
+    else problem.value = { kind: 'run', reason: 'unattended' }
+  }
+
   async function choose(value: string) {
     chosen.value = value
     source.value = undefined
     rights.value = []
     problem.value = undefined
-    if (template && value === TEMPLATE) use(template.definition, plannedRights(template.definition))
-    else await read(value).catch(() => (problem.value = { kind: 'run', reason: 'unavailable' }))
+    const reading = template && value === TEMPLATE ? prepare(template.definition) : read(value)
+    await reading.catch(() => (problem.value = { kind: 'run', reason: 'unavailable' }))
   }
 
   function patch(change: Record<string, unknown>) {

@@ -3,6 +3,7 @@
  * registrierter Anbieter steht damit ohne Änderung an den Workflows zur Wahl.
  */
 import type { AbsolutePath } from '../../shared/brands'
+import type { StartableAgent } from '../../shared/contract/workflow-runs'
 import { models } from '../../shared/new-session'
 import { sameTarget } from '../../shared/provider-settings'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
@@ -28,8 +29,16 @@ export function workflowAgents(parts: Parts) {
     }
     return background(target) ? parts.claudeReady.ready() : !!parts.directTerminalFor?.(target.instanceId)
   }
+  /** Ob der Anbieter ohne Menschen startet und dabei Werkzeuge verweigern kann. */
+  function alone(target: ProviderTarget) {
+    const terminal = target.kind === 'terminal' && parts.providers.resolve(target.instanceId)?.terminal
+    return !!terminal && terminal.strategy === 'background' && terminal.unattended === true
+  }
   const list = (environment: AbsolutePath) =>
     parts.providers.targets().filter((target) => startable(environment, target))
+
+  const offered = (environment: AbsolutePath) =>
+    list(environment).map((target): StartableAgent => (alone(target) ? { ...target, unattended: true } : target))
 
   /** Ohne Angabe: der Anbieter, mit dem die Umgebung neue Sessions startet, sonst der erste, der starten kann. */
   function standard(environment: AbsolutePath, model: string | undefined) {
@@ -69,11 +78,10 @@ export function workflowAgents(parts: Parts) {
         const effect = taskEffect(definition, node)
         if ('reason' in effect || effect.target !== 'new') return false
         const target = resolve(environment, definition, node)
-        const terminal = target?.kind === 'terminal' && parts.providers.resolve(target.instanceId)?.terminal
-        return !!terminal && terminal.strategy === 'background' && terminal.unattended === true
+        return !!target && alone(target)
       })
     )
   }
-  return { list, resolve, accepts, unattended }
+  return { list, offered, resolve, accepts, unattended }
 }
 export type WorkflowAgents = ReturnType<typeof workflowAgents>

@@ -207,7 +207,7 @@ export function withWorkflowActors(
       executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts, agents),
-      agents: agents.list,
+      agents: agents.offered,
       unattended: agents.unattended,
       sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }

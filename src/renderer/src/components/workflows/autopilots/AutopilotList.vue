@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import type { AutopilotSubject } from '../../../composables/use-autopilot-form'
+import { useAutopilotTemplates } from '../../../composables/use-autopilot-templates'
 import { useFollowers } from '../../../composables/use-followers'
 import { useMessages } from '../../../composables/use-i18n'
 import { useNow } from '../../../composables/use-now'
@@ -10,7 +11,6 @@ import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { problemText, runLine, triggerLine } from '../../../workflows/autopilots/lines'
 import type { Autopilot } from '../../../workflows/autopilots/list'
-import { autopilotTemplates, type AutopilotTemplate } from '../../../workflows/autopilots/templates'
 import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
 import AutopilotDialog from './AutopilotDialog.vue'
@@ -20,9 +20,6 @@ import AutopilotTemplates from './AutopilotTemplates.vue'
 import TicketAutopilotRow from './TicketAutopilotRow.vue'
 
 /** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, je Autopilot eine Zeile, darunter die Vorlagen. */
-const props = withDefaults(defineProps<{ templates?: readonly AutopilotTemplate[] }>(), {
-  templates: () => autopilotTemplates
-})
 const store = useWorkflowAutopilotsStore()
 const requests = usePullRequestsStore()
 const runs = useWorkflowRunsStore()
@@ -32,10 +29,11 @@ const t = useMessages()
 const l = computed(texts)
 const now = useNow()
 const project = useProjectChoices(() => '')
+const templates = useAutopilotTemplates()
 const editing = shallowRef<AutopilotSubject>()
 const problem = ref<string>()
 // Ein Name gibt es je Projekt einmal: Eine eingerichtete Vorlage steht nicht noch einmal da.
-const open = computed(() => props.templates.filter(({ name }) => !store.rows.some((row) => row.entry.name === name)))
+const open = computed(() => templates.value.filter(({ name }) => !store.rows.some((row) => row.entry.name === name)))
 const lines = computed(() =>
   store.rows.map((row) => {
     const title = requests.items.find(({ github }) => github && github.number === row.run?.pull)?.title

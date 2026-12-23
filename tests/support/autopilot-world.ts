@@ -9,7 +9,9 @@ import { absolutePath } from '@src/shared/brands'
 import type { MinimapApi } from '@src/shared/contract'
 import type { RunReason, TriggerStatus } from '@src/shared/contract/workflow-runs'
 import type { WorkflowDocument } from '@src/shared/contract/workflows'
+import { targets } from '@src/shared/provider-settings'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
+import { promptAgent } from '@src/shared/workflows/prompt-agent'
 
 export const environment = absolutePath('/projekt')
 /** Was die Oberfläche beim Einschalten schickt, vor der Prüfung im Vertrag. */
@@ -50,12 +52,12 @@ export function autopilotWorld() {
   const plan = async ({ id, version }: { id: string; version: string }) => {
     const doc = await library.version({ id, version })
     if ('reason' in doc) return { reason: 'changed' as const }
-    return buildPlan(environment, doc.definition, doc.file, () => ({
-      allowed: true,
-      level: 'full',
-      connected: true,
-      fingerprint: state.fingerprint
-    }))
+    return buildPlan(environment, doc.definition, doc.file, ({ definition, node, effect }) => {
+      // Wie im Hauptprozess: Ein Auftrag mit neuer Session nennt seinen Anbieter.
+      const starts = effect.right === 'prompt' && effect.target === 'new'
+      const provider = starts ? (promptAgent(definition, node)?.provider ?? targets.background) : undefined
+      return { allowed: true, level: 'full', connected: true, fingerprint: state.fingerprint, provider }
+    })
   }
   const ports = {
     workflows: {

@@ -2,7 +2,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { useWorkflowsStore } from '@src/renderer/src/stores/workflows'
-import type { AutopilotTemplate } from '@src/renderer/src/workflows/autopilots/templates'
+import type { AutopilotTemplate } from '@src/shared/workflows/autopilot-template'
 import { workflow } from '@tests/support/autopilot-world'
 import { event, setup } from './autopilot-list.testutil'
 
@@ -14,7 +14,7 @@ const template: AutopilotTemplate = {
 
 describe('Vorlagen', () => {
   it('ist mit zwei Klicks an; der Dialog zeigt vorher Auslöser und Rechte', async () => {
-    const { wrapper, click, primary, state } = await setup([], [template])
+    const { wrapper, click, primary, state } = await setup([], async () => () => [template])
     await click(wrapper.get('[data-template=pruefen]'))
     expect(state.entries).toEqual([])
     expect(wrapper.get('[data-trigger=event]').text()).toContain('Ticket')

@@ -2,7 +2,7 @@ import type { BoardConfig } from '../../ports/board-config'
 import { poll } from '../../../shared/util/follow'
 import { asObject } from '../../../shared/util/as-object'
 import type { AbsolutePath, EventId, SessionId } from '../../../shared/brands'
-import { workflowRuns } from '../../../shared/contract/workflow-runs'
+import { workflowRuns, type StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
@@ -28,7 +28,6 @@ import { createBackgroundChecks, workflowConfigOf, type Board } from '../../work
 import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
 import { runningInJournal, type JournalPage } from '../../workflows'
@@ -39,7 +38,7 @@ export interface RunActors {
   executors: WorkflowExecutor[]
   authority: WorkflowAuthority
   /** Womit ein Auftrag gerade starten kann, für die Wahl im Editor (workflows/82). */
-  agents?: ((environment: AbsolutePath) => ProviderTarget[]) | undefined
+  agents?: ((environment: AbsolutePath) => StartableAgent[]) | undefined
   /** Ob die Session eines geprüften Schritts noch arbeitet (workflows/73). */
   sessionActivity?: ((environment: AbsolutePath, session: SessionId) => Promise<SessionActivity>) | undefined
   /** Ob jeder Agentenschritt ohne Menschen starten kann (workflows/74). */

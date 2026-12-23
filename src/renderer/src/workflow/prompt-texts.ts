@@ -20,6 +20,7 @@ export const PROMPT_GROUPS = [
   'commit',
   'document-review',
   'workflow',
+  'autopilot',
   'mail',
   'ollama',
   'ollama-result',

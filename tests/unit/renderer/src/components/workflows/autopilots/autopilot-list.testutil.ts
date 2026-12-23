@@ -3,8 +3,11 @@ import { flushPromises } from '@vue/test-utils'
 import { expect, vi } from 'vitest'
 import AutopilotList from '@src/renderer/src/components/workflows/autopilots/AutopilotList.vue'
 import { useWorkflowsStore } from '@src/renderer/src/stores/workflows'
-import type { AutopilotTemplate } from '@src/renderer/src/workflows/autopilots/templates'
-import { workflowRuns } from '@src/shared/contract/workflow-runs'
+import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
+import { mergeSlots, type AutopilotTemplatesLoader } from '@src/renderer/src/frame/plugin-slots'
+import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
+import { targets } from '@src/shared/provider-settings'
+import { workflowRuns, type StartableAgent } from '@src/shared/contract/workflow-runs'
 import { workflows } from '@src/shared/contract/workflows'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -13,7 +16,19 @@ import { autopilotWorld } from '@tests/support/autopilot-world'
 
 export const event = (name: string) => ({ trigger: { kind: 'event', event: name } })
 
-export async function setup(existing: WorkflowDefinition[] = [], templates?: readonly AutopilotTemplate[]) {
+/** Eine laufende Erweiterung bringt die Vorlagen mit; welche, ist hier gleich. */
+function contribute(templates: AutopilotTemplatesLoader) {
+  const [id = ''] = usePluginStates().running.value
+  usePluginSlotsStore().parts = [
+    { id, slots: { ...mergeSlots([]), autopilotTemplates: [templates] }, capabilities: {} }
+  ]
+}
+
+export async function setup(
+  existing: WorkflowDefinition[] = [],
+  templates?: AutopilotTemplatesLoader,
+  agents: StartableAgent[] = [targets.direct, { ...targets.background, unattended: true }]
+) {
   const world = autopilotWorld()
   const { ports, library, state } = world
   const api = createFakeApi()
@@ -27,11 +42,14 @@ export async function setup(existing: WorkflowDefinition[] = [], templates?: rea
   api.answer(workflows.publish, ports.workflows.publish)
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.triggers, () => ({ actor: 'human:a', entries: state.entries }))
+  api.answer(workflowRuns.agents, () => agents)
   api.answer(workflowRuns.preview, ports.workflowRuns.preview)
   api.answer(workflowRuns.activate, ports.workflowRuns.activate)
   api.answer(workflowRuns.deactivate, ports.workflowRuns.deactivate)
   for (const definition of existing) await world.publish(definition)
-  const { wrapper } = mountWithApp(AutopilotList, { api, attach: true, props: templates ? { templates } : {} })
+  const { wrapper } = mountWithApp(AutopilotList, { api, attach: true })
+  if (templates) contribute(templates)
+  else usePluginSlotsStore().parts = []
   await useWorkflowsStore().refresh()
   await flushPromises()
   const row = (id: string) => wrapper.get(`[data-autopilot="${id}"]`)

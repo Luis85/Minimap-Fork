@@ -3,6 +3,7 @@ import type { CalledWorkflow } from '../../../../shared/contract/workflow-runs'
 import { sameJson } from '../../../../shared/interactions/canonical-json'
 import { taskEffect, type EffectPlan } from '../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
+import { promptAgent } from '../../../../shared/workflows/prompt-agent'
 import { providerName } from '../../sessions/session-identity'
 import { texts } from './texts'
 
@@ -42,8 +43,9 @@ export function plannedRights(definition: WorkflowDefinition): ShownRight[] {
       const effect = taskEffect(definition, node)
       if ('reason' in effect) return []
       const { right, target, level, secretRefs } = effect
+      const provider = right === 'prompt' && target === 'new' ? promptAgent(definition, node)?.provider : undefined
       return [
-        { right, target, level },
+        { right, target, level, provider },
         ...secretRefs.map((name) => ({ right: 'secret' as const, target: name, level }))
       ]
     })

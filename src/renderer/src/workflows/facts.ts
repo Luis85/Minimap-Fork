@@ -122,7 +122,8 @@ function factWord(fact: Fact, { words, verdicts, states }: Texts): string {
     case 'review':
       return words.review(verdicts[fact.verdict])
     case 'opened':
-      return words.opened(fact.branch, !!fact.draft)
+      // Ein Wert des Laufs steht erst beim Start fest.
+      return words.opened(fact.branch.replaceAll(/\{\{[^{}]*\}\}/g, '…'), !!fact.draft)
   }
 }
 

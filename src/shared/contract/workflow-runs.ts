@@ -10,6 +10,10 @@ import { workflowDefinitionSchema } from '../workflows/model'
 import { providerTarget } from '../sessions/provider-target'
 import { interceptorIdSchema } from '../workflows/intercept'
 
+/** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
+const startableAgent = v.strictObject({ ...providerTarget.entries, unattended: v.optional(v.literal(true)) })
+export type StartableAgent = v.InferOutput<typeof startableAgent>
+
 const key = v.pipe(name, v.nonEmpty())
 const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 const reference = { runId: key, sequence: index }
@@ -134,7 +138,7 @@ export const workflowRuns = {
     reads: true
   }),
   /** Womit ein Auftrag gerade starten kann (workflows/82). */
-  agents: request('workflow-runs.agents', { in: none, out: v.array(providerTarget), reads: true }),
+  agents: request('workflow-runs.agents', { in: none, out: v.array(startableAgent), reads: true }),
   preview: request('workflow-runs.preview', {
     in: v.object({ id: key, version: key, file: key }),
     out: v.union([v.object({ plan: effectPlanSchema, calls: v.optional(v.array(calledWorkflow)) }), issue]),

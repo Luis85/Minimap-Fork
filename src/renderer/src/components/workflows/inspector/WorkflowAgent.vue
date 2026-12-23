@@ -74,7 +74,8 @@ function choose(event: Event) {
   const { value } = event.target as HTMLSelectElement
   const target = choices.value.find((item) => key(item) === value)
   // Modell und Aufwand gehören zum bisherigen Anbieter.
-  emit('patch', { provider: target && { ...target }, model: undefined, effort: undefined })
+  const provider = target && { instanceId: target.instanceId, kind: target.kind }
+  emit('patch', { provider, model: undefined, effort: undefined })
 }
 function update(field: 'model' | 'effort', event: Event) {
   emit('patch', { [field]: (event.target as HTMLInputElement | HTMLSelectElement).value.trim() || undefined })

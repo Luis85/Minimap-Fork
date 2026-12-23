@@ -4,7 +4,7 @@ import { triggerOf } from '../../../../../shared/workflows/triggers'
 import { useMessages } from '../../../composables/use-i18n'
 import type { ProjectChoices } from '../../../workflows/event-names'
 import { triggerLine } from '../../../workflows/autopilots/lines'
-import type { AutopilotTemplate } from '../../../workflows/autopilots/templates'
+import type { AutopilotTemplate } from '../../../../../shared/workflows/autopilot-template'
 import { texts } from '../../../workflows/autopilots/texts'
 
 const props = defineProps<{ templates: readonly AutopilotTemplate[]; project: ProjectChoices }>()
