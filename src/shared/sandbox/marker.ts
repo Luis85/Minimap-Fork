@@ -27,6 +27,12 @@ const markerSchema = v.object({
   firstCommit: v.pipe(v.string(), v.regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/)),
   /** Das letzte gescheiterte Löschen. Fehlt es oder ist es unlesbar, gilt die Markierung trotzdem. */
   notDeleted: v.fallback(v.optional(notDeletedSchema), undefined),
+  /**
+   * Seit wann feststeht, dass sie gelöscht wird: Der Nutzer stimmte zu, oder das letzte Zählen fand nichts. Nur unter
+   * dem Namen zum Löschen bedeutet es etwas (`main/sandbox/settled.ts`). Fehlt es oder ist es unlesbar, steht es nicht
+   * fest.
+   */
+  deletionSettledAt: v.fallback(v.optional(createdAtSchema), undefined),
   /** Nur in der alten Kopie einer behaltenen Sandbox: ihr neuer Ordner. */
   movedTo: v.fallback(v.optional(v.string()), undefined)
 })
@@ -46,11 +52,18 @@ export const sandboxMarkerText = (marker: Omit<SandboxMarker, 'version'>): strin
   `${JSON.stringify({ version: SANDBOX_MARKER_VERSION, ...marker }, null, 2)}\n`
 
 /**
- * Der Text der Markierung mit dem Grund eines gescheiterten Löschens; alles andere darin bleibt. `undefined`, wenn der
- * Text keine gültige Markierung ist.
+ * Der Text der Markierung mit dem Grund eines gescheiterten Löschens: Damit steht auch keines mehr fest. Alles andere
+ * darin bleibt. `undefined`, wenn der Text keine gültige Markierung ist.
  */
 export const withNotDeleted = (text: string, notDeleted: NotDeleted): string | undefined =>
-  withFields(text, { notDeleted })
+  withFields(text, { notDeleted, deletionSettledAt: undefined })
+
+/** Der Text der Markierung mit dem Vermerk, dass das Löschen feststeht. */
+export const withDeletionSettled = (text: string, at: number): string | undefined =>
+  withFields(text, { deletionSettledAt: at })
+
+export const withoutDeletionSettled = (text: string): string | undefined =>
+  withFields(text, { deletionSettledAt: undefined })
 
 /** Der Text der Markierung einer alten Kopie mit dem Ordner, in den die Sandbox zog. */
 export const withMovedTo = (text: string, movedTo: string): string | undefined => withFields(text, { movedTo })

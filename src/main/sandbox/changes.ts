@@ -12,6 +12,7 @@ import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxGit } from '../ports/sandbox-git'
 import { folderIn } from './folder-in'
 import type { Sandboxes } from './sandboxes'
+import { untilAborted } from './until-aborted'
 
 interface ChangesParts {
   git: Pick<SandboxGit, 'state'>
@@ -33,6 +34,12 @@ interface AsideSandbox {
  * Minimap zu ihr hält, steht weiter unter ihrem Pfad. Ein Worktree zählt auch dann: Git nennt ihn mit seinem alten Ort.
  */
 export type SandboxChangesOf = (path: AbsolutePath, aside?: AsideSandbox) => Promise<SandboxChangesReply>
+
+/** Unbekannt zählt als geändert, auch wenn die Zeit zum Zählen nicht reicht. */
+export async function isUnchanged(changes: ReturnType<SandboxChangesOf>, signal: AbortSignal): Promise<boolean> {
+  const seen = await untilAborted(changes, signal, { reason: 'unknown' as const })
+  return !('reason' in seen) && seen.total === 0
+}
 
 export function createSandboxChanges({ git, folders, markerOf, unsaved, log }: ChangesParts): SandboxChangesOf {
   /** Ist sie inzwischen fort, etwa weil Minimap sie löscht, ist das kein Fehler fürs Protokoll. */

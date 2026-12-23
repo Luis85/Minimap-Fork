@@ -54,6 +54,7 @@
     "budget": "node scripts/quality/entry-budget.mjs",
     "quality:change": "node scripts/quality/quality.mjs --change",
     "check:fast": "node scripts/quality/check-fast.mjs",
+    "check:push": "node scripts/quality/check-push.mjs",
     "probe:remove": "node scripts/quality/plugin-removal.mjs",
     "check": "node scripts/quality/check.mjs",
     "nachtlauf:tickets": "node scripts/nachtlauf/tickets.mjs",

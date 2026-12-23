@@ -4,15 +4,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { RecentEnvironment } from '@src/shared/environment'
 import { de } from '@src/shared/i18n/de'
+import { en } from '@src/shared/i18n/en'
 import type { SandboxChangesReply } from '@src/shared/sandbox/changes'
-import { DELETION_REFUSALS } from '@src/shared/sandbox/deletion'
+import { DELETION_REFUSALS, NOTED_REFUSALS } from '@src/shared/sandbox/deletion'
 import { KEEP_REFUSALS } from '@src/shared/sandbox/keeping'
 import type { OrphanedSandbox, OrphanKeepReply } from '@src/shared/sandbox/orphan'
 import type { SandboxRemoveReply } from '@src/shared/sandbox/removal'
 import StartPage from '@src/renderer/src/components/start/StartPage.vue'
+// Die Rückfrage lädt die Seite erst beim Fragen; hier ist sie schon da.
+import '@src/renderer/src/components/start/SandboxRemoveDialog.vue'
 
 const words = de.sandbox.orphan
-const orphan = (id: string, notDeleted = false): OrphanedSandbox => ({
+const orphan = (id: string, notDeleted?: OrphanedSandbox['notDeleted']): OrphanedSandbox => ({
   path: `/sandboxes/sandbox-${id}`,
   name: `Sandbox ${id}`,
   createdAt: Date.parse('2026-12-01T10:00:00Z'),
@@ -70,7 +73,7 @@ async function mountPage(
 describe('Karte', () => {
   it('steht vor allen Ordnern, auch ohne Eintrag, mit Wort, Änderungen und Worktrees; sie öffnet nichts', async () => {
     const listed: RecentEnvironment = { ...project, name: 'alt', path: '/sandboxes/sandbox-b', sandbox: true }
-    const { wrapper, cards } = await mountPage([orphan('a'), orphan('b', true)], {}, [project, listed])
+    const { wrapper, cards } = await mountPage([orphan('a'), orphan('b', 'busy')], {}, [project, listed])
     expect(cards().map((card) => card.get('.name').text())).toEqual(['Sandbox a', 'Sandbox b', 'Nordlicht'])
     const [first, second] = cards()
     expect(first!.element.tagName).toBe('DIV')
@@ -78,6 +81,30 @@ describe('Karte', () => {
     expect(first!.get('.status-word').text()).toBe(words.orphaned)
     expect(first!.findAll('.changes').map((one) => one.text())).toEqual(['3 Änderungen', '1 Worktree'])
     expect(second!.get('.status-word').text()).toBe(words.notDeleted)
+    expect(first!.find('.reason').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(NOTED_REFUSALS)('nennt neben „Nicht gelöscht“ kurz den Grund %s, in beiden Sprachen', async (reason) => {
+    const { wrapper, cards } = await mountPage([orphan('a', reason)])
+    expect(cards()[0]!.get('.status-word').text()).toBe(words.notDeleted)
+    expect(cards()[0]!.get('.reason').text()).toBe(words.notDeletedReason[reason])
+    for (const { sandbox } of [de, en]) {
+      const text = sandbox.orphan.notDeletedReason[reason]
+      expect(text).toMatch(/^.{5,30}$/)
+      expect(text).not.toBe(sandbox.orphan.outside)
+    }
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['foreign-writer', [words.outside]],
+    ['busy', [words.notDeletedReason.busy, words.outside]]
+  ] as const)('sagt bei %s nicht zweimal, dass dort vielleicht jemand arbeitet', async (reason, expected) => {
+    const foreignWriters = async () => ['/sandboxes/sandbox-a']
+    const { wrapper, cards } = await mountPage([orphan('a', reason)], { foreignWriters })
+    const details = cards()[0]!.findAll('.card-details > span:not([class*="chip"], .state-word, .changes)')
+    expect(details.map((one) => one.text())).toEqual(expected)
     wrapper.unmount()
   })
 
@@ -137,6 +164,26 @@ describe('Löschen', () => {
     wrapper.unmount()
   })
 
+  it.each<[string, SandboxChangesReply, string]>([
+    ['gezählt', counts(4, 1), '3 Änderungen · 1 Worktree'],
+    ['nicht lesbar', { reason: 'unknown' }, de.sandbox.changesUnknown]
+  ])('sperrt „Löschen“, bis die Änderungen da sind: %s', async (_name, reply, text) => {
+    let answer!: (reply: SandboxChangesReply) => void
+    const { wrapper, button, inDialog } = await mountPage([orphan('a')], {
+      changes: () => new Promise((resolve) => (answer = resolve))
+    })
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    const detail = () => document.querySelector('.sandbox-remove .detail')!.textContent!.trim()
+    expect(detail()).toBe(de.sandbox.removal.checking)
+    expect(inDialog(words.remove).disabled).toBe(true)
+    answer(reply)
+    await flushPromises()
+    expect(detail()).toBe(text)
+    expect(inDialog(words.remove).disabled).toBe(false)
+    wrapper.unmount()
+  })
+
   it('löscht erst nach „Löschen“, zeigt die Arbeit an der Karte und setzt den Fokus auf den nächsten Eintrag', async () => {
     let finish!: (reply: SandboxRemoveReply) => void
     const { wrapper, api, cards, button, inDialog } = await mountPage([orphan('a'), orphan('b')], {
@@ -185,24 +232,28 @@ describe('Löschen', () => {
   })
 
   it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async () => {
-    const { wrapper, api, button } = await mountPage([orphan('a')])
+    const { wrapper, api, cards, button } = await mountPage([orphan('a')])
+    ;(button(0, words.remove).element as HTMLElement).focus()
     await button(0, words.remove).trigger('click')
     await flushPromises()
     api.emit('sandbox.orphansChanged', [])
     await flushPromises()
     expect(document.querySelector('.sandbox-remove')).toBeNull()
+    expect(document.activeElement).toBe(cards()[0]!.element)
     wrapper.unmount()
   })
 
   it('schließt die Frage, wenn jemand sie inzwischen geöffnet hat: Danach war nicht gefragt', async () => {
     const listed: RecentEnvironment = { ...project, name: 'Sandbox a', path: '/sandboxes/sandbox-a', sandbox: true }
     const { wrapper, api, cards, button } = await mountPage([orphan('a')], {}, [listed, project])
+    ;(button(0, words.remove).element as HTMLElement).focus()
     await button(0, words.remove).trigger('click')
     await flushPromises()
     api.emit('sandbox.orphansChanged', [])
     await flushPromises()
     expect(cards()).toHaveLength(2)
     expect(document.querySelector('.sandbox-remove')).toBeNull()
+    expect(document.activeElement).toBe(cards()[0]!.element)
     await wrapper.get('.cards .remove').trigger('click')
     await flushPromises()
     expect(document.querySelector('.sandbox-remove')).not.toBeNull()

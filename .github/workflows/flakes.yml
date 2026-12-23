@@ -131,6 +131,8 @@ jobs:
             mkdir -p "$MINIMAP_E2E_ARTIFACTS"
             node tests/e2e/run.mjs --stage=fake || echo "::warning::Durchgang $i, Stufe fake: Exit-Code $?"
             cp "$MINIMAP_E2E_ARTIFACTS/fake-result.json" "$temp/flakes/fake-$i.json" || true
+            # Das Urteil nennt die Eingriffe des Gerüsts; „Nachtlauf melden“ liest sie daraus (testarchitektur/96).
+            cp "$MINIMAP_E2E_ARTIFACTS/fake-verdict.json" "$temp/flakes/fake-$i-eingriffe.json" || true
             echo "::endgroup::"
             [[ ",$GRUPPEN," == *,web,* ]] || continue
             echo "::group::Durchgang $i von $WIEDERHOLUNGEN: test:web"
