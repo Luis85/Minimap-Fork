@@ -12,6 +12,8 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { Disposable } from '../ports/disposable'
 import { composeHeadless } from './compose'
+import { createCliCallOverrides, createProgramLookup } from '../cli-calls'
+import { legacySafeMode } from './provider-registry'
 import type { AppParts } from './app-parts'
 import { parseCommand, commandConfig } from './autopilot-command'
 import { eventLine, reportRuns, type CommandEvent } from './autopilot-report'
@@ -86,7 +88,13 @@ export async function autopilotCommand(
     }
     return 0
   }
-  const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log)
+  const stored = createCliCallOverrides({
+    file: profile.calls.cliCalls,
+    log,
+    legacySafeMode: legacySafeMode(() => settings)
+  }).of
+  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
+  const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
   if (problem) {
     emit({ event: problem })
     return exitCodes[problem]

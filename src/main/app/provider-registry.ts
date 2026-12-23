@@ -7,7 +7,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
 import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
-import type { CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { CallPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -137,6 +137,12 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
   }
 }
 
+/** Ohne Programmsuche (Tests ohne Profil) gibt es kein Programm. */
+const noPrograms: CallPrograms = {
+  locate: async () => ({ reason: 'program-missing' }),
+  chosen: () => undefined
+}
+
 export function composeProviders(
   parts: AppParts,
   {
@@ -194,14 +200,14 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
-  const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
+  const search = programs ?? noPrograms
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, search, stored))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, locate, stored),
+    parts.directTerminal?.(preferences.codexTerminal, search, stored),
     parts.native.claude &&
       own(
         parts.native.claude(owners, environment, {
@@ -210,10 +216,11 @@ export function composeProviders(
           agentApi: agentApis?.claude,
           safeMode: claudeSafeMode,
           promptText,
-          stored
+          stored,
+          programs
         })
       ),
-    claudeCalls && parts.accountQuotas?.(locate, claudeCalls, stored)
+    claudeCalls && parts.accountQuotas?.(search, claudeCalls, stored)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -268,7 +275,7 @@ export function composeStartupStatus(parts: {
   locate: LocateProgram
 }) {
   const { platform, cli, log, providers, broadcast, locate } = parts
-  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude') }
+  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude', { fresh: true }) }
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false

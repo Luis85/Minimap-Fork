@@ -35,8 +35,8 @@ function programs(
   auto: Partial<Record<ProgramProvider, string>> = {}
 ): AgentPrograms & { find: ReturnType<typeof vi.fn>; version: ReturnType<typeof vi.fn> } {
   return {
-    find: vi.fn(async (provider: ProgramProvider, chosen?: string) => {
-      const file = chosen ?? auto[provider]
+    find: vi.fn(async (provider: ProgramProvider) => {
+      const file = auto[provider]
       return file ? { file } : undefined
     }),
     version: vi.fn(async (_provider: ProgramProvider, file: string) => installed[file]),
@@ -105,7 +105,10 @@ describe('Gewählter Pfad je Anbieter', () => {
     expect(stored()).toEqual({ version: 1, programs: { claude: '/opt/claude' } })
     expect(found.chosen('claude')).toBe('/opt/claude')
     expect(await found.locate('claude')).toEqual({ file: '/opt/claude' })
-    expect(search.find).toHaveBeenLastCalledWith('claude', '/opt/claude')
+    expect(search.find).not.toHaveBeenCalled()
+    // „Erneut prüfen“ liest die Umgebung der Login-Shell neu und behält den gewählten Pfad (cli-aufrufe/48).
+    expect(await found.locate('claude', { fresh: true })).toEqual({ file: '/opt/claude' })
+    expect(search.find).toHaveBeenLastCalledWith('claude', { fresh: true })
     expect(await found.reset('claude')).toEqual({ saved: true })
     expect(found.chosen('claude')).toBeUndefined()
     expect(await found.locate('claude')).toEqual({ file: '/usr/bin/claude' })

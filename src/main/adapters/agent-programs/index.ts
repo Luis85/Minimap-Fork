@@ -123,10 +123,10 @@ async function runProbe(
 
 export function agentPrograms(platform: ProgramPlatform, home: () => string = homedir): AgentPrograms {
   return {
-    async find(provider, chosen) {
-      if (provider === 'claude') return platform.locateClaude(chosen)
-      const file = chosen ?? (await search(platform, provider, home()))
-      return file && (await isProgram(file, platform.id)) ? { file } : undefined
+    async find(provider, given) {
+      if (provider === 'claude') return platform.locateClaude(given)
+      const file = await search(platform, provider, home())
+      return file ? { file } : undefined
     },
     version: (provider, file, overrides = {}) =>
       runProbe(provider, file, composeProbe(provider, versionValues(provider), overrides), platform.id),

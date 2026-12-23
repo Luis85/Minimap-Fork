@@ -15,7 +15,7 @@ describe('Proben mit Abweichungen', () => {
   it('die Programmsuche gibt der Probe --version die Abweichungen ihres Wegs', async () => {
     const version = vi.fn(async () => 'codex-cli 0.180.0')
     const programs: AgentPrograms = {
-      find: async (_provider, chosen) => (chosen ? { file: chosen } : undefined),
+      find: async () => undefined,
       version,
       identity: async (file) => file + '#1'
     }

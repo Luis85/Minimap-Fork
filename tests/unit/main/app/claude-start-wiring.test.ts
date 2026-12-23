@@ -6,10 +6,12 @@
  */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createUnixPlatform, type DirectRun, type LoginShell } from '@src/main/adapters/platform/unix'
+import { autopilotCommand } from '@src/main/app/autopilot-cli'
 import { compose } from '@src/main/app/compose'
 import type { MenuParts } from '@src/main/menu/menu'
-import type { CliCalls } from '@src/main/ports/agent-cli'
+import type { AgentPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { Disposable } from '@src/main/ports/disposable'
@@ -17,11 +19,11 @@ import { terminalCall } from '@src/shared/claude/claude-cli'
 import { runInStartTerminal } from '@src/main/terminal/start-terminal'
 import { fakePage } from '@tests/fakes/connection'
 import { fakePtyPort } from '@tests/fakes/pty'
-import { fakeShell, parts, run, useComposeFolder } from './compose-fakes'
+import { fakeShell, parts, run, settle, useComposeFolder } from './compose-fakes'
 
 useComposeFolder()
-const running: Disposable[] = []
-afterEach(() => running.splice(0).forEach((app) => app.dispose()))
+const apps: Disposable[] = []
+afterEach(() => apps.splice(0).forEach((app) => app.dispose()))
 
 const HELP = 'Usage: claude [options]\n  --add-dir <dirs>\n'
 type Paths = Readonly<Record<string, object>>
@@ -30,7 +32,7 @@ const saved = (paths: Paths, programs: Readonly<Record<string, string>> = {}) =>
   writeFileSync(join(run.folder, 'cli-calls.json'), JSON.stringify({ version: 1, programs, paths }))
 
 /** `compose` mit einer Plattform, die ihre Starts festhält; `calls` ist der Dienst, den Routen und Menü bekommen. */
-function composed(given: Partial<HostPlatform> = {}) {
+function composed(given: Partial<HostPlatform> = {}, agentPrograms?: AgentPrograms) {
   const printClaude = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, _options, stdout) => {
     if (args.includes('--help')) stdout(HELP)
     if (args.includes('--version')) stdout('2.1.400 (Claude Code)')
@@ -43,9 +45,10 @@ function composed(given: Partial<HostPlatform> = {}) {
     startMarker: null
   }))
   let calls: CliCalls | undefined
-  const app = compose(
+  const app = { ...parts('linux', { printClaude, claudeTerminal, ...given }), ...(agentPrograms && { agentPrograms }) }
+  const running = compose(
     {
-      ...parts('linux', { printClaude, claudeTerminal, ...given }),
+      ...app,
       menu: (menu: MenuParts) => {
         calls = menu.claudeCalls as CliCalls
         return { dispose: () => {}, run: () => {}, recording: () => false }
@@ -53,8 +56,8 @@ function composed(given: Partial<HostPlatform> = {}) {
     },
     fakeShell().shell
   )
-  running.push(app)
-  return { printClaude, claudeTerminal, calls: () => calls! }
+  apps.push(running)
+  return { app, printClaude, claudeTerminal, calls: () => calls! }
 }
 
 /** Ein Start im Terminal über den Dienst des Zusammenbaus; die PTY endet sofort. */
@@ -97,4 +100,69 @@ it('ohne Zusatzargumente startet das Terminal ohne Warten und ohne --help', asyn
   expect(spawn).toHaveBeenCalledOnce()
   await result
   expect(helps(printClaude)).toEqual([])
+})
+
+describe('Das gewählte Programm (cli-aufrufe/48)', () => {
+  const CHOSEN = '/opt/claude/claude'
+  const AUTO = '/usr/bin/claude'
+
+  /** Eine Unix-Plattform mit Login-Shell und Start als Ersatz; `started` sind die gestarteten Programme. */
+  function unix() {
+    const shell = vi.fn<LoginShell>(async () => ({
+      stdout: `claude: command\n\0${AUTO}\n\0PATH=/usr/bin\0`,
+      stderr: '',
+      exitCode: 0
+    }))
+    const direct = vi.fn<DirectRun>(async () => ({ stdout: '[]', stderr: '', exitCode: 0 }))
+    const flavor = { id: 'linux', shell: 'bash', resolveScript: 'suche', fallbackLocale: 'C.UTF-8' } as const
+    const platform = createUnixPlatform(
+      { ...flavor, managedSettingsDir: '/etc', desktopSessionsDirs: () => [] },
+      shell,
+      direct
+    )
+    const given: Partial<HostPlatform> = {
+      runClaude: platform.runClaude,
+      locateClaude: platform.locateClaude,
+      gitSupport: { check: async () => ({ state: 'ready' }) } as never
+    }
+    return { shell, given, started: () => direct.mock.calls.map(([file]) => file) }
+  }
+  /** Die Programmsuche über dieser Plattform; der gewählte Pfad nennt `version`. */
+  const search = (platform: Partial<HostPlatform>, version = '2.1.400 (Claude Code)'): AgentPrograms => ({
+    find: async (provider) => (provider === 'claude' ? platform.locateClaude?.() : undefined),
+    version: async (_provider, file) => (file === CHOSEN ? version : undefined),
+    identity: async (file) => file
+  })
+  const list = { values: { agents: 'present', json: 'present' } } as const
+
+  it('ein Start vor der ersten Prüfung der App nimmt den gewählten Pfad', async () => {
+    saved({}, { claude: CHOSEN })
+    const { given, started } = unix()
+    const { calls } = composed(given, search(given))
+    await vi.waitFor(() => expect(calls()).toBeDefined())
+    await calls().run('claude.sessions', list)
+    expect(started()[0]).toBe(CHOSEN)
+  })
+
+  it('die Autopilot-Prüfung prüft den gewählten Pfad; danach startet Claude weiter mit ihm', async () => {
+    saved({}, { claude: CHOSEN })
+    const { given, started } = unix()
+    const { calls, app } = composed(given, search(given))
+    await settle()
+    const lines: string[] = []
+    await autopilotCommand(app, fakeShell().shell, [run.folder, '--check', '--json'], (line) => lines.push(line))
+    // Git und Claude bestehen; die Anmeldung kennt der Ersatz nicht.
+    expect(lines.map((line) => JSON.parse(line))).toEqual([{ version: 1, event: 'auth' }])
+    await calls().run('claude.sessions', list)
+    expect(started().at(-1)).toBe(CHOSEN)
+  })
+
+  it('besteht der gewählte Pfad die Prüfung nicht, meldet die Autopilot-Prüfung Claude', async () => {
+    saved({}, { claude: CHOSEN })
+    const { given } = unix()
+    const { app } = composed(given, search(given, 'v22.1.0'))
+    const lines: string[] = []
+    await autopilotCommand(app, fakeShell().shell, [run.folder, '--check', '--json'], (line) => lines.push(line))
+    expect(lines.map((line) => JSON.parse(line))).toEqual([{ version: 1, event: 'claude' }])
+  })
 })

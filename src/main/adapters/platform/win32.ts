@@ -175,7 +175,7 @@ function printGuard(worker: Worker, beforeInput: ClaudePrintOptions['beforeInput
 function printInWorker(
   launch: ClaudeLaunch,
   args: readonly string[],
-  { signal, onInput, beforeInput, ...options }: ClaudePrintOptions,
+  { signal, onInput, beforeInput, program: _program, ...options }: ClaudePrintOptions,
   stdout: (text: string) => void
 ): Promise<ClaudePrintResult> {
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
@@ -251,7 +251,9 @@ interface WindowsLaunchDependencies {
  * Die Plattform Windows. Wo `claude` liegt, sucht sie wie macOS einmal und
  * merkt es sich (A7): Die Suche prüft je Ordner im PATH mehrere Dateien, und
  * `claude agents` läuft alle zwei Sekunden. Neu gesucht wird mit `locateClaude`
- * (Start der App, „Erneut prüfen“) und wenn das Gemerkte nicht mehr da ist.
+ * und `fresh` (Start der App, „Erneut prüfen“) und wenn das Gemerkte nicht mehr da
+ * ist. Nennt ein Start ein gewähltes Programm (`program`, cli-aufrufe/48), läuft nur
+ * dieses; fehlt es, startet nichts.
  */
 export function createWindowsPlatform(
   deps: WindowsLaunchDependencies = {
@@ -264,36 +266,29 @@ export function createWindowsPlatform(
   shellHost: ShellHost = systemShellHost
 ): HostPlatform {
   let known: ClaudeLaunch | undefined
-  /** Der gewählte Pfad aus der Programmsuche (cli-aufrufe/07); `undefined`: was die Suche findet. */
-  let chosen: string | undefined
   const launchOf = deps.launchOf ?? ((file: string) => chosenProgramLaunch(file, process.env['PATH'] ?? ''))
 
   function findAfresh(): ClaudeLaunch | undefined {
-    known = chosen ? launchOf(chosen) : deps.find()
+    known = deps.find()
     return known
   }
 
-  function launch(): ClaudeLaunch {
-    const found = known ?? findAfresh()
+  function required(found: ClaudeLaunch | undefined): ClaudeLaunch {
     if (!found) throw new ClaudeNotStarted(messages().failures.platform.claudeExeMissing)
     return found
   }
 
   /** Das Gemerkte, solange die Datei noch da ist; sonst neu gesucht. */
-  function checkedLaunch(): ClaudeLaunch {
-    if (known && !deps.exists(known.file)) known = undefined
-    return launch()
-  }
+  const present = (): ClaudeLaunch | undefined => (known && deps.exists(known.file) ? known : findAfresh())
 
   return {
     id: 'win32',
-    async locateClaude(file) {
-      chosen = file
-      const found = findAfresh()
+    async locateClaude({ fresh = false } = {}) {
+      const found = fresh ? findAfresh() : present()
       return found && { file: found.found }
     },
-    async runClaude(args, { cwd, timing, env } = {}) {
-      const used = launch()
+    async runClaude(args, { cwd, timing, env, program } = {}) {
+      const used = required(program === undefined ? (known ?? findAfresh()) : launchOf(program))
       // Nur mit Variablen ein fünftes Argument: Sonst bleibt der Aufruf, wie er war.
       const extra = env ? [env] : []
       try {
@@ -301,24 +296,24 @@ export function createWindowsPlatform(
       } catch (error) {
         // Nur wenn `claude` gar nicht lief und das Gemerkte fehlt (deinstalliert,
         // aktualisiert): einmal neu suchen. Lief es schon, etwa bis zur Zeitüberschreitung,
-        // könnte ein zweiter Aufruf `claude --bg` doppelt starten (Nachlauf 02).
-        if (!(error instanceof ClaudeNotStarted) || deps.exists(used.file)) throw error
+        // könnte ein zweiter Aufruf `claude --bg` doppelt starten (Nachlauf 02). Ein gewähltes Programm ersetzt nichts.
+        if (program !== undefined || !(error instanceof ClaudeNotStarted) || deps.exists(used.file)) throw error
         if (known === used) known = undefined
-        const again = launch()
+        const again = required(known ?? findAfresh())
         return deps.run(again.file, [...again.prefixArgs, ...args], cwd, timing, ...extra)
       }
     },
     printClaude(args, options, stdout) {
-      const found = known && deps.exists(known.file) ? known : findAfresh()
+      const found = options.program === undefined ? present() : launchOf(options.program)
       return found ? printInWorker(found, args, options, stdout) : Promise.resolve({ reason: 'not-installed' })
     },
     // Nur mit Signal ein fünftes Argument (worktree-management/19).
     runGit: gitRunner(deps.findGit, (git, args, { cwd, timeoutMs, signal }) =>
       deps.runGit(git, args, cwd, timeoutMs, ...(signal ? [signal] : []))
     ),
-    claudeTerminal(args) {
+    claudeTerminal(args, program) {
       // Selten: Hier lohnt die Prüfung vorab, ein Terminal kann nicht wiederholen.
-      const { file, prefixArgs } = checkedLaunch()
+      const { file, prefixArgs } = required(program === undefined ? present() : launchOf(program))
       return {
         file,
         args: [...prefixArgs, ...args],

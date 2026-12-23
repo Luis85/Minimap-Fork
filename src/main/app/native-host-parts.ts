@@ -32,10 +32,10 @@ export function nativeHostParts(
     extensions: nativeExtensions(platform, environmentFiles),
     index: nativeIndex(platform, github),
     owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-    codex: (appFiles, owners, environment, agentApi, locate, stored) =>
+    codex: (appFiles, owners, environment, agentApi, programs, stored) =>
       codexProvider(
         { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
-        programFile(locate, 'codex'),
+        programFile(programs?.locate, 'codex'),
         owners,
         environment,
         agentApi,

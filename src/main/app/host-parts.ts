@@ -93,7 +93,7 @@ import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
 import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
-import type { CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { CallPrograms, CliCalls } from '../ports/agent-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -132,7 +132,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   return {
     platform,
-    claudeCalls: (stored) => createCliCalls(claudeAgentCli(platform), stored, branches),
+    claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs),
     github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
@@ -141,8 +141,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     agentPrograms: agentPrograms(platform),
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (locate: LocateProgram, calls: CliCalls, stored?: StoredOverrides) =>
-        accountQuotas(locate, platform.id, calls, stored)
+      accountQuotas: (programs: CallPrograms, calls: CliCalls, stored?: StoredOverrides) =>
+        accountQuotas(programs.locate, platform.id, calls, stored)
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -207,15 +207,20 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry, platform, github, host === systemPlatform),
     interactionsTool: interactionsToolOn(platform.id, mainEntry),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate, stored) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, programs, stored) => {
       const data = claudeData(platform, log, watcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const { text: promptText, filled } = promptsOf(prompts)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
-      const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)), stored, branches)
+      const agents = createCliCalls(
+        claudeAgentCli(withAgentEnvironment(platform, environment)),
+        stored,
+        branches,
+        programs
+      )
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
-      const findBinary = programFile(locate, 'antigravity')
+      const findBinary = programFile(programs?.locate, 'antigravity')
       const gemini = geminiProvider(platform, watcher, {
         environment,
         promptText,
@@ -250,10 +255,10 @@ export function directTerminalOn(
 ): Pick<AppParts, 'directTerminal'> {
   if (platform.id !== 'win32' || arch !== 'x64') return {}
   return {
-    directTerminal: (settings, locate, stored) =>
+    directTerminal: (settings, programs, stored) =>
       codexTerminal(
         settings,
-        terminalProgram(locate),
+        terminalProgram(programs.locate),
         () => platform.shellTerminal().env,
         stored,
         (cwd) => readBranchAndBase(gitCliOn(platform), cwd),

@@ -288,10 +288,10 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
-    claudeCalls: (stored) => cliCallsOn(platform, stored),
+    claudeCalls: (stored, programs) => cliCallsOn(platform, stored, programs),
     // Claude sucht die Plattform; Codex und `agy` gibt es hier nicht (cli-aufrufe/07).
     agentPrograms: {
-      find: async (provider, chosen) => (provider === 'claude' ? platform.locateClaude(chosen) : undefined),
+      find: async (provider, search) => (provider === 'claude' ? platform.locateClaude(search) : undefined),
       version: async () => undefined,
       identity: async () => undefined
     },

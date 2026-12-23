@@ -286,9 +286,9 @@ function recordedAnswer(
 export const platform: HostPlatform = {
   // Das echte System: Menü, Kürzel und Schrift richten sich danach.
   id: isWindows ? 'win32' : process.platform === 'linux' ? 'linux' : 'darwin',
-  async locateClaude(chosen) {
+  async locateClaude() {
     // Liegt diese Datei im Testprofil, fehlt `claude` (Seite „claude fehlt“).
-    return (await claudeMissing()) ? undefined : { file: chosen ?? '/demo/bin/claude' }
+    return (await claudeMissing()) ? undefined : { file: '/demo/bin/claude' }
   },
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).

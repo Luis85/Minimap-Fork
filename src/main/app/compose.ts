@@ -37,7 +37,7 @@ import {
 } from './provider-registry'
 import { createCliCallOverrides, createProgramLookup } from '../cli-calls'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
-import type { LocateProgram } from '../ports/agent-cli'
+import { laterPrograms } from './call-host-parts'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -98,13 +98,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
   const promptsLater = () => prompts
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit dem Profil; erst ein Start fragt sie.
-  const locate: LocateProgram = (provider) => programs.locate(provider)
+  const located = laterPrograms(() => programs)
   // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
   const stored: StoredOverrides = (path) => callOverrides.of(path)
   // Der eine Startdienst für Menü, Terminal, Commit-Vorschlag und Kontingent (cli-aufrufe/45).
-  const claudeCalls = parts.claudeCalls(stored)
+  const claudeCalls = parts.claudeCalls(stored, located)
   const environment = mcpEndpoint.environment
-  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, locate, stored)
+  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, located, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -349,7 +349,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     providers,
     broadcast,
-    locate,
+    locate: programs.locate,
     checked: runtimes.checked
   })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus

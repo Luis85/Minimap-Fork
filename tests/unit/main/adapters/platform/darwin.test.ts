@@ -83,24 +83,42 @@ describe('macOS: claude einmal auflösen, dann direkt starten', () => {
 
     expect(await platform.locateClaude()).toBeUndefined()
     kind = 'command'
-    expect(await platform.locateClaude()).toEqual({ file: '/usr/local/bin/claude' })
+    expect(await platform.locateClaude({ fresh: true })).toEqual({ file: '/usr/local/bin/claude' })
     expect(shell).toHaveBeenCalledTimes(2)
   })
 
-  it('startet einen gewählten Pfad mit den Variablen der Login-Shell, bis die Suche wieder automatisch ist (cli-aufrufe/07)', async () => {
+  it('startet ein gewähltes Programm direkt mit den Variablen der Login-Shell und merkt es sich nicht (cli-aufrufe/48)', async () => {
+    const program = '/opt/claude/bin/claude'
+    const shell = loginShell('alias')
     const direct = vi.fn<DirectRun>(async () => ok('[]'))
-    const platform = createMacPlatform(loginShell('alias'), direct)
+    const platform = createMacPlatform(shell, direct)
 
-    expect(await platform.locateClaude('/opt/claude/bin/claude')).toEqual({ file: '/opt/claude/bin/claude' })
-    await platform.runClaude(['agents', '--json'])
+    await platform.runClaude(['agents', '--json'], { program })
     expect(direct).toHaveBeenLastCalledWith(
       '/opt/claude/bin/claude',
       ['agents', '--json'],
       expect.objectContaining({ PATH: '/opt/homebrew/bin:/usr/bin' }),
       undefined
     )
-    expect(platform.claudeTerminal([])).toMatchObject({ file: '/opt/claude/bin/claude' })
+    expect(platform.claudeTerminal([], program)).toMatchObject({
+      file: program,
+      env: { PATH: '/opt/homebrew/bin:/usr/bin' },
+      startMarker: null
+    })
+    expect(platform.claudeTerminal([])).toMatchObject({ file: 'zsh' })
     expect(await platform.locateClaude()).toEqual({ file: 'claude', shell: 'alias' })
+    // Die Login-Shell löste einmal auf, nicht je Start.
+    expect(shell).toHaveBeenCalledExactlyOnceWith(RESOLVE_SCRIPT)
+  })
+
+  it('startet ein gewähltes Programm auch, wenn die Login-Shell scheitert, statt ersatzweise über sie (cli-aufrufe/48)', async () => {
+    const shell = vi.fn<LoginShell>(async () => Promise.reject(new Error('Login-Shell')))
+    const direct = vi.fn<DirectRun>(async () => ok('[]'))
+    const platform = createMacPlatform(shell, direct)
+    await platform.runClaude(['agents'], { program: '/opt/claude' })
+    expect(direct.mock.calls.map(([file]) => file)).toEqual(['/opt/claude'])
+    expect(platform.claudeTerminal([], '/opt/claude')).toMatchObject({ file: '/opt/claude' })
+    expect(shell.mock.calls.map(([script]) => script)).toEqual([RESOLVE_SCRIPT])
   })
 
   it('liest die Variablen für die Einstellungen aus derselben Auflösung', async () => {

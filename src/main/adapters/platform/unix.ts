@@ -94,6 +94,12 @@ function terminalEnvironment(
   return env
 }
 
+/** Die Variablen der App, falls die Login-Shell keine nennt. */
+const inheritedVariables = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(process.env).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]]))
+  )
+
 /** Was eine POSIX-Plattform von der anderen unterscheidet. */
 export interface UnixFlavor {
   id: Exclude<PlatformId, 'win32'>
@@ -114,8 +120,8 @@ export interface UnixFlavor {
  * wo `claude` liegt und welche Variablen gelten. Danach starten Aufrufe und
  * Terminals das Programm direkt. Ist `claude` ein Alias oder eine Funktion,
  * oder ist die Auflösung noch nicht da, geht es wie bisher über die Shell.
- * Ein gewählter Pfad (cli-aufrufe/07) ersetzt das gefundene Programm; die Variablen
- * der Login-Shell bleiben.
+ * Nennt ein Start ein gewähltes Programm (`program`, cli-aufrufe/48), läuft genau
+ * dieses direkt mit den Variablen der Login-Shell, auch neben einem Alias.
  */
 export function createUnixPlatform(
   flavor: UnixFlavor,
@@ -126,13 +132,10 @@ export function createUnixPlatform(
   let pending: Promise<ClaudeRuntime> | undefined
   /** Die letzte fertige Auflösung, für das Terminal, das nicht warten kann. */
   let resolved: ClaudeRuntime | undefined
-  /** Der gewählte Pfad aus der Programmsuche; `undefined`: was die Login-Shell findet. */
-  let chosen: string | undefined
 
   function resolveAfresh(): Promise<ClaudeRuntime> {
     const run = shell(flavor.resolveScript).then((result) => {
-      const found = parseClaudeRuntime(result.stdout)
-      const runtime: ClaudeRuntime = chosen ? { kind: 'direct', file: chosen, env: found.env } : found
+      const runtime = parseClaudeRuntime(result.stdout)
       if (pending === run) resolved = runtime
       return runtime
     })
@@ -146,24 +149,30 @@ export function createUnixPlatform(
 
   const runtime = (): Promise<ClaudeRuntime> => pending ?? resolveAfresh()
 
+  /** Was ein Start ausführt: das gewählte Programm, sonst die Auflösung; `undefined`, wenn sie scheitert. */
+  async function launchOf(program: string | undefined): Promise<ClaudeRuntime | undefined> {
+    const found = await runtime().catch(() => undefined)
+    return program === undefined ? found : { kind: 'direct', file: program, env: found?.env ?? inheritedVariables() }
+  }
+
   return {
     id: flavor.id,
-    async locateClaude(file) {
-      chosen = file
-      const found = await resolveAfresh()
+    async locateClaude({ fresh = false } = {}) {
+      const found = await (fresh ? resolveAfresh() : runtime())
       if (found.kind === 'direct') return { file: found.file }
       return found.kind === 'shell' ? { file: 'claude', shell: found.reason } : undefined
     },
-    async runClaude(args, options) {
-      const found = await runtime().catch(() => undefined)
+    async runClaude(args, { program, ...given } = {}) {
+      const options = Object.keys(given).length ? given : undefined
+      const found = await launchOf(program)
       if (found?.kind === 'direct') {
         const env = options?.env ? { ...found.env, ...options.env } : found.env
         return direct(found.file, args, env, options?.cwd)
       }
       return shell(claudeCommand(args), options)
     },
-    async printClaude(args, options, stdout) {
-      const found = await runtime().catch(() => undefined)
+    async printClaude(args, { program, ...options }, stdout) {
+      const found = await launchOf(program)
       if (!found || found.kind === 'missing') return { reason: 'not-installed' }
       if (found.kind !== 'direct') return { reason: 'unsupported' }
       return runClaudePrint(found.file, args, found.env, options, stdout)
@@ -180,12 +189,13 @@ export function createUnixPlatform(
         ),
       (git, args, { cwd, timeoutMs, signal }) => spawnGit(git.file, args, { cwd, env: git.env, timeoutMs, signal })
     ),
-    claudeTerminal(args) {
-      if (resolved?.kind === 'direct') {
+    claudeTerminal(args, program) {
+      const file = program ?? (resolved?.kind === 'direct' ? resolved.file : undefined)
+      if (file !== undefined) {
         return {
-          file: resolved.file,
+          file,
           args: [...args],
-          env: terminalEnvironment(resolved.env, flavor.fallbackLocale),
+          env: terminalEnvironment(resolved?.env ?? process.env, flavor.fallbackLocale),
           // Ohne Shell beginnt die Ausgabe direkt bei Claude Code.
           startMarker: null
         }

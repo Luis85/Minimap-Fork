@@ -6,7 +6,7 @@
  * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt,
  * von einer neueren Fassung oder ein Eintrag ungültig, sucht der Anbieter automatisch, und das Protokoll sagt es als
  * `cli-calls.invalid`, ohne Pfad. Die Version prüft der Port einmal je Stand der Datei: Die Statusabfrage von Claude
- * fragt alle zwei Sekunden.
+ * fragt alle zwei Sekunden. Der gewählte Pfad steht nur hier (cli-aufrufe/48); der Port ist eine reine Abfrage.
  *
  * Migration: Der Pfad der Codex-Terminals (`file` in `provider-settings.json`) wird beim ersten Lesen
  * `programs.codex`; erst wenn das geschrieben ist, fällt der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht
@@ -24,7 +24,7 @@ import {
 } from '../../shared/cli-calls/overrides'
 import type { Refused } from '../../shared/file-problem'
 import { executableFile } from '../../shared/provider-settings'
-import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-cli'
+import type { AgentPrograms, FoundProgram, ProgramReason, ProgramSearch } from '../ports/agent-cli'
 import type { CallFiles } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
 import type { PathOverrides, StoredOverrides } from '../../shared/cli-calls/types'
@@ -121,18 +121,15 @@ export function createProgramLookup({
     return fits ? { file } : incompatible
   }
 
-  /** Mit dem geprüften Pfad an den Port: Claude startet danach mit ihm. */
-  async function take(provider: ProgramProvider, file: string): Promise<Located> {
-    const result = await check(provider, file)
-    if ('reason' in result) return result
-    return (await programs.find(provider, file)) ?? missing
-  }
-
-  /** Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. */
-  async function locate(provider: ProgramProvider): Promise<Located> {
+  /**
+   * Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. `fresh` sucht
+   * auch neben einem gewählten Pfad neu: Claude startet ihn mit den Variablen der Login-Shell (ADR 0007).
+   */
+  async function locate(provider: ProgramProvider, search?: ProgramSearch): Promise<Located> {
     const file = current()[provider]
-    if (file) return take(provider, file)
-    return (await programs.find(provider)) ?? missing
+    if (!file) return (await (search ? programs.find(provider, search) : programs.find(provider))) ?? missing
+    if (search?.fresh) await programs.find(provider, search).catch(() => undefined)
+    return check(provider, file)
   }
 
   /** Die Ausgaben der Proben für den Teil „Aufruf“ je Programm, Stand der Datei und Abweichungen der Probe. */
@@ -184,13 +181,13 @@ export function createProgramLookup({
       const result = await check(provider, file)
       if ('reason' in result) return result
       if (!write((content) => withProgram(content, provider, file))) return unsaved
-      return take(provider, file)
+      return result
     },
     /** Zurück zur automatischen Suche. */
     async reset(provider: ProgramProvider): Promise<Saved> {
       if (!write((content) => withProgram(content, provider, undefined))) return unsaved
       if (provider === 'codex') files.legacyCodex.clear()
-      await programs.find(provider)
+      await programs.find(provider, { fresh: true })
       return { saved: true }
     }
   }

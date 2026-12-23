@@ -59,7 +59,7 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { AgentPrograms, CallPrograms, CliCalls } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
@@ -79,6 +79,8 @@ interface ClaudeTurnParts {
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
   stored?: StoredOverrides | undefined
+  /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
+  programs?: CallPrograms | undefined
 }
 
 export interface AppParts {
@@ -96,10 +98,10 @@ export interface AppParts {
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
   agentPrograms: AgentPrograms
-  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  /** `programs`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    locate: LocateProgram,
+    programs: CallPrograms,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
     stored?: StoredOverrides
   ) => NonNullable<ProviderInstance['terminal']>
@@ -113,12 +115,13 @@ export interface AppParts {
   platform: HostPlatform
   /**
    * Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag
-   * und Kontingent. Er entsteht einmal, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08, 45).
+   * und Kontingent. Er entsteht einmal, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08, 45) und der einen
+   * Programmsuche (cli-aufrufe/48).
    */
-  claudeCalls(stored: StoredOverrides): CliCalls
+  claudeCalls(stored: StoredOverrides, programs?: CallPrograms): CliCalls
   github: GitHubClient
   accountQuotas?: (
-    locate: LocateProgram,
+    programs: CallPrograms,
     /** Der Startdienst aus `claudeCalls`, für das Kontingent von Claude. */
     calls: CliCalls,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
@@ -173,7 +176,7 @@ export interface AppParts {
       environment?: EndpointVariables,
       agentApi?: SessionServerFor,
       /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
-      locate?: LocateProgram,
+      programs?: CallPrograms,
       /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
       stored?: StoredOverrides
     ): NativeAgentProvider & Disposable
@@ -233,7 +236,7 @@ export interface AppParts {
     localTools?: () => LocalToolSources,
     prompts?: () => Pick<Prompts, 'text' | 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
-    locate?: LocateProgram,
+    programs?: CallPrograms,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
     stored?: StoredOverrides
   ): LoggedParts

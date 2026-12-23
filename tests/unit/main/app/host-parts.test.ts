@@ -63,15 +63,15 @@ const platformOf = (id: HostPlatform['id']) =>
 
 describe('Bausteine je Plattform', () => {
   it('Codex im Terminal gibt es nur unter Windows x64', () => {
-    const locate = vi.fn()
+    const programs = { locate: vi.fn(), chosen: () => undefined }
     expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
     expect(directTerminalOn(platformOf('linux'), 'x64')).toEqual({})
     const parts = directTerminalOn(platformOf('win32'), 'x64')
     const settings = () => ({ enabled: true })
-    expect(parts.directTerminal?.(settings, locate)).toEqual({ kind: 'codex' })
+    expect(parts.directTerminal?.(settings, programs)).toEqual({ kind: 'codex' })
     const env = fake.codexTerminal.mock.calls[0]?.[2] as () => unknown
     // Das Programm kommt aus der einen Programmsuche (cli-aufrufe/07).
-    expect(fake.codexTerminal.mock.calls[0]?.slice(0, 2)).toEqual([settings, { locate }])
+    expect(fake.codexTerminal.mock.calls[0]?.slice(0, 2)).toEqual([settings, { locate: programs.locate }])
     expect(env()).toEqual({ PATH: '/bin' })
   })
 

@@ -126,26 +126,42 @@ describe('claude unter Windows einmal suchen (A7)', () => {
     expect(deps.find).toHaveBeenCalledTimes(1)
   })
 
-  it('sucht bei locateClaude jedes Mal neu: Start der App und „Erneut prüfen“', async () => {
+  it('sucht bei locateClaude nur mit fresh neu: Start der App und „Erneut prüfen“', async () => {
     const { deps, platform } = platformWith()
-    await platform.locateClaude()
+    await platform.locateClaude({ fresh: true })
+    await platform.locateClaude({ fresh: true })
     await platform.locateClaude()
     await platform.runClaude(['agents'])
     expect(deps.find).toHaveBeenCalledTimes(2)
   })
 
-  it('startet einen gewählten Pfad statt des gefundenen, bis die Suche wieder automatisch ist (cli-aufrufe/07)', async () => {
+  it('startet ein gewähltes Programm statt des gefundenen und merkt es sich nicht (cli-aufrufe/48)', async () => {
     const chosen = { found: 'D:\\tools\\claude.cmd', file: 'D:\\node\\node.exe', prefixArgs: ['D:\\tools\\cli.js'] }
     const { deps } = platformWith(new Set([found.file, chosen.file]))
     const launchOf = vi.fn((file: string) => (file === chosen.found ? chosen : undefined))
     const platform = createWindowsPlatform({ ...deps, launchOf })
-    expect(await platform.locateClaude(chosen.found)).toEqual({ file: chosen.found })
-    await platform.runClaude(['agents'])
+    await platform.runClaude(['agents'], { program: chosen.found })
+    expect(platform.claudeTerminal(['attach'], chosen.found)).toMatchObject({
+      file: chosen.file,
+      args: [...chosen.prefixArgs, 'attach']
+    })
     expect(deps.run).toHaveBeenLastCalledWith(chosen.file, [...chosen.prefixArgs, 'agents'], undefined, undefined)
     expect(deps.find).not.toHaveBeenCalled()
     expect(await platform.locateClaude()).toEqual({ file: found.file })
     await platform.runClaude(['agents'])
     expect(deps.run).toHaveBeenLastCalledWith(found.file, ['agents'], undefined, undefined)
+  })
+
+  it('startet für ein fehlendes gewähltes Programm kein anderes (cli-aufrufe/48)', async () => {
+    const { deps } = platformWith()
+    const platform = createWindowsPlatform({ ...deps, launchOf: () => undefined })
+    const program = 'D:\\weg\\claude.exe'
+    await expect(platform.runClaude(['agents'], { program })).rejects.toThrow()
+    expect(() => platform.claudeTerminal([], program)).toThrow()
+    const options = { program, stdin: '', deadline: Date.now() + 1000, signal: new AbortController().signal }
+    expect(await platform.printClaude?.(['-p'], options, () => {})).toEqual({ reason: 'not-installed' })
+    expect(deps.run).not.toHaveBeenCalled()
+    expect(deps.find).not.toHaveBeenCalled()
   })
 
   it('nennt den Installationsbefehl für PowerShell (testing/64)', () => {
