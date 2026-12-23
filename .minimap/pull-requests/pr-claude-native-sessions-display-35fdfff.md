@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-claude-native-sessions-display-35fdfff"
-title: "native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)"
+title: "native-agent-sessions: Reiter Umgebung in der Begleitfläche (Ticket 57)"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "claude/native-sessions-display-aaa928"
 base: "main"
 worktree: ".claude/worktrees/claude-native-sessions-display-aaa928"
 created_at: "2026-12-19T11:34:25Z"
-updated_at: "2026-12-22T14:24:12.757Z"
+updated_at: "2026-12-23T06:03:42.213Z"
 github:
   number: 165
   url: "https://github.com/MichaelKayos/Minimap/pull/165"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "fb1ad1fe487f57857747016d02662f38eb095a42"
+  head_sha: "2050acf803d96089de4868edc120c87d3cc28699"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,44 +38,75 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 4
+    passing: 0
     failing: 0
-    pending: 15
-    skipped: 9
+    pending: 2
+    skipped: 6
     failing_names: []
-  additions: 838
-  deletions: 9
-  changed_files: 11
-  commits: 6
+  additions: 2857
+  deletions: 74
+  changed_files: 61
+  commits: 38
   comments: 0
   closing_issues: []
   created_at: "2026-12-19T11:34:25Z"
-  updated_at: "2026-12-22T14:24:11Z"
+  updated_at: "2026-12-23T06:03:41Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T14:24:12.757Z"
+  synced_at: "2026-12-23T06:03:42.213Z"
 ---
 
-# native-agent-sessions: Reiter Umgebung (Clickdummy, Tickets 57–59)
+# native-agent-sessions: Reiter Umgebung in der Begleitfläche (Ticket 57)
 
 `pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: in-development
 
 ## Worum es geht
 
-Agenten-Sessions bekommen in der Begleitfläche einen Reiter **Umgebung**, nach der Seitenleiste der Claude-Desktop-App: wo die Session arbeitet (Lokal, Ordner, Branch, Repository, Worktrees, Anweisungen, Gedächtnis), welche Dateien sie erzeugt hat und, später, ihre Hintergrundaufgaben.
+Agenten-Sessions bekommen in der Begleitfläche einen Reiter **Umgebung**, nach der Seitenleiste der Claude-Desktop-App. Er zeigt, wo die Session arbeitet: Lokal, Ordner, Branch, Repository, die übrigen Worktrees, Anweisungen und Gedächtnis. Darunter stehen die Dateien, die die Session angelegt, geändert oder gelöscht hat. Jede Zeile öffnet ihr Ziel. **Hinzufügen** legt eine neue `AGENTS.md` im Editor an, die erst beim Speichern geschrieben wird.
 
-Dieser PR enthält nur Planung, keinen App-Code:
+## Tickets
 
-- Clickdummy `.scratch/native-agent-sessions/prototype/umgebung/` (`npm run clickdummy -- native-agent-sessions/umgebung`), vom Nutzer angenommen.
-- Entscheidungen 6 und 7 in `.scratch/native-agent-sessions/spec.md`.
-- Ticket 57 (Umgebung und Dateien) an den Autopilot übergeben (`ready-for-agent`).
-- Ticket 58 (Hintergrundaufgaben) wartet auf 57 und die Erkundung 59 (`needs-info`).
-- Ticket 59 (Erkundung, was Claude Code und Codex über Subagents und Hintergrundbefehle melden) liegt bei einer Person (`ready-for-human`).
+- `.scratch/native-agent-sessions/issues/57-umgebung-im-begleitbereich.md`: gebaut, in der Prüfspalte (`verify`). 6 von 7 Kriterien abgehakt; Kriterium 6 (Breiten) wartet auf die Prüfung von Hand.
+- `.scratch/native-agent-sessions/issues/58-hintergrundaufgaben-im-begleitbereich.md`: offen (`needs-info`), wartet auf 59.
+- `.scratch/native-agent-sessions/issues/59-hintergrundaufgaben-erkunden.md`: offen, Erkundung bei einer Person (`ready-for-human`).
+- `.scratch/native-agent-sessions/issues/94-neue-datei-in-zwei-feldern.md`: neu, Restpunkt aus 57 (`needs-triage`).
+- `.scratch/native-agent-sessions/issues/95-branch-zeile-hebt-branch-hervor.md`: neu, Restpunkt aus 57 (`needs-triage`).
+- `.scratch/native-agent-sessions/issues/96-gedaechtnis-lange-pfade.md`: neu, Restpunkt aus 57 (`needs-info`).
+
+## Änderungen
+
+- Planung: Clickdummy `.scratch/native-agent-sessions/prototype/umgebung/` (`npm run clickdummy -- native-agent-sessions/umgebung`); Entscheidungen 6 und 7 in `.scratch/native-agent-sessions/spec.md`; die Entscheidungen im Lauf stehen im Ticket 57.
+- Oberfläche: Reiter `NativeEnvironment.vue` mit `NativeEnvironmentFolder.vue`, `NativeEnvironmentFiles.vue`, `NativeEnvironmentMore.vue`, `NativeEnvironmentPlace.vue` und `native-environment.css` unter `src/renderer/src/components/sessions/`. Die Begleitfläche kennt den Reiter `environment` (`use-native-desk.ts`, `NativeCompanions.vue`, Einstellung `nativeCompanions` in `src/shared/settings.ts`).
+- Logik: `src/renderer/src/sessions/native-environment.ts` (Kürzung, Ordnerteile, übrige Worktrees, erzeugte Dateien) und `use-native-environment.ts`. Lädt nur, solange der Reiter sichtbar ist.
+- Neue Datei ohne Schreiben: `startNewFile` im Editing-Store, `newFile` im Edit-Modell (`use-edit-model.ts`, `use-preview-feed.ts`). Das Speichern schreibt mit `expectedHash: null` und überschreibt keine inzwischen entstandene Datei.
+- Hauptprozess: Vertrag `native.folder-facts` und `native.open-memory` (`src/shared/contract/native.ts`), Port `src/main/ports/native-folder-facts.ts`, Adapter `src/main/adapters/node-files/native-folder-facts.ts` (ein `git rev-parse`, Gedächtnis nur für Claude Code, Repository nur als https), Schema `src/shared/sessions/native-folder-facts.ts`. Die nativen Host-Teile stehen jetzt in `src/main/app/native-host-parts.ts`.
+- Kataloge: `src/shared/i18n/{de,en}/native-environment.ts`, `nativeDesk.environment`.
+- Doku: `GLOSSARY.md` nennt die Ausnahme „Umgebung“ für den Reiter und den Begriff **Begleitfläche**.
+
+## Prüfung
+
+- [ ] `npm run check:fast`: lokal nicht gelaufen, der Speicher reicht nicht (Typprüfung bricht mit Heap-Überlauf ab). Gelaufen: berührte Unit-Tests, oxlint, eslint, Lint-Tests; nach dem Merge von main die Routen- und App-Tests (491 grün).
+- [ ] `node tests/e2e/run.mjs --affected`: lokal nicht gelaufen (Speicher); die Linux-E2E der betroffenen Specs laufen in der CI.
+- [x] `npm run quality:change`: kein neuer Befund (auf b9a47bbfd).
+- [ ] `CI grün` auf dem letzten Commit: läuft. Zuletzt grün auf b9a47bbfd (Lauf 51170585233).
+- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+
+## Von Hand prüfen
+
+Braucht eine in Minimap gestartete Agenten-Session. Eine im Terminal gestartete, beendete Session zeigt nur die Leseansicht ohne Begleitfläche.
+
+- Reiter Umgebung gegen den Clickdummy bei 1280 und 1030 px.
+- Breiten: unter 420 px keine Zeilenzahlen, lange Namen gekürzt, unter 820 px liegt die Begleitfläche über dem Chat (Kriterium 6 von 57).
+- Hinzufügen, AGENTS.md tippen und speichern; die Zeile zeigt danach die Datei.
+- Gedächtnis bei Claude Code öffnet `MEMORY.md` im Standardprogramm, bei Codex fehlt die Zeile.
+- Repository öffnet die https-Adresse.
 
 ## Offen
 
-Draft, bis die Umsetzung von 57 dazukommt.
+- Kriterium 6 von 57 (Breiten) ist nicht abgehakt, siehe oben.
+- Restpunkte aus der Prüfung als Tickets 94 bis 96.
+- 58 und 59 bleiben für ein späteres Inkrement.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
