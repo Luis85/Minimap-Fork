@@ -3,15 +3,35 @@ import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import type { StartSessionResult } from '@src/shared/session'
 import { targets } from '@src/shared/provider-settings'
-import { providerTarget } from '@src/shared/sessions/provider-target'
+import { instanceId, providerTarget } from '@src/shared/sessions/provider-target'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
+import type { AccountHold } from '@src/main/providers'
+import { workflowAccounts } from '@src/main/app/workflow-account'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 
 const environment = absolutePath('/a')
 const sessionId = sid('abc')
 const reuse = { level: 'full' as const, runId: 'test', nodeId: 'task', invocationId: 1 }
-function setup(attach = true, signedOut = false) {
+/** Zwei Konten: `arbeit` ist das Standardkonto des Ordners, das erste wäre immer bereit. */
+const arbeit = parse(instanceId, 'claude:arbeit')
+function accountsOf({ signedOut = false, hold = undefined as AccountHold | undefined, standard = true } = {}) {
+  const asked: (string | undefined)[] = []
+  const accounts = workflowAccounts(
+    {
+      of: () => (standard ? arbeit : undefined),
+      hold: async (account) => (!account ? { reason: 'account-missing' } : account === arbeit ? hold : undefined)
+    },
+    {
+      async checkStart({ account }) {
+        asked.push(account)
+        return signedOut && account === arbeit ? { kind: 'signed-out', message: '' } : undefined
+      }
+    }
+  )
+  return { accounts, asked }
+}
+function setup(attach = true, { accounts } = accountsOf(), account?: string) {
   const page = fakePage(1)
   const start = vi.fn(async (): Promise<StartSessionResult> => ({ ok: true, sessionId }))
   const resume = vi.fn(async () => ({ outcome: 'resumed' as const }))
@@ -32,7 +52,8 @@ function setup(attach = true, signedOut = false) {
         status: 'free' as const,
         location: attach ? ('app' as const) : ('background' as const),
         archived: false,
-        lastActivity: 1
+        lastActivity: 1,
+        ...(account && { account })
       }
     ],
     isHiddenSession: async () => false,
@@ -51,7 +72,7 @@ function setup(attach = true, signedOut = false) {
     dialog: { message: async () => 1 },
     start,
     resume,
-    signedOut: async () => signedOut,
+    accounts,
     scopeOf: () => scope,
     project: () => environment,
     terminals,
@@ -70,7 +91,7 @@ function setup(attach = true, signedOut = false) {
 }
 describe('Interaktive Zustellung im Fenster', () => {
   it('startet und weckt in einem abgemeldeten Konto nichts (mehrere-konten/04)', async () => {
-    const { port, request, start, resume } = setup(false, true)
+    const { port, request, start, resume } = setup(false, accountsOf({ signedOut: true }), arbeit)
     expect(await port.send(request)).toEqual({ reason: 'signed-out' })
     expect(await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })).toEqual({
       reason: 'signed-out'
@@ -79,10 +100,50 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(resume).not.toHaveBeenCalled()
   })
   it('hält einen anderen Anbieter wegen des abgemeldeten Claude-Kontos nicht an (mehrere-konten/04)', async () => {
-    const { port, request, start } = setup(true, true)
+    const { port, request, start } = setup(true, accountsOf({ signedOut: true }))
     const provider = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
     expect(await port.send({ ...request, provider })).toEqual({ sessionId })
     expect(start).toHaveBeenCalledOnce()
+  })
+  it('startet im Standardkonto des Ordners und nennt es dem Start (mehrere-konten/08)', async () => {
+    const { port, request, start } = setup()
+    expect(await port.send(request)).toEqual({ sessionId })
+    expect(start).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ providerId: 'claude', account: arbeit })
+    )
+  })
+  it.each<[string, Parameters<typeof accountsOf>[0], string]>([
+    ['entfernt', { hold: { reason: 'account-missing' } }, 'account-missing'],
+    ['doppelt', { hold: { reason: 'account-duplicate' } }, 'account-duplicate'],
+    ['nicht erreichbar', { hold: { reason: 'account-unreachable' } }, 'account-unreachable'],
+    ['am Limit', { hold: { reason: 'rate-limited', open: false } }, 'rate-limited'],
+    ['am Limit ohne Zeitpunkt', { hold: { reason: 'rate-limited', open: true } }, 'rate-limited'],
+    ['nicht lesbar', { standard: false }, 'account-missing']
+  ])('wartet mit dem Grund und weicht nicht aus, wenn das Standardkonto %s ist', async (_name, state, reason) => {
+    const accounts = accountsOf(state)
+    const { port, request, start } = setup(true, accounts)
+    expect(await port.send(request)).toEqual({ reason })
+    expect(start).not.toHaveBeenCalled()
+    expect(accounts.asked).toEqual([])
+  })
+  it('wiederholt der Nutzer den Schritt, hält ein Limit ohne Zeitpunkt ihn nicht mehr auf, eines mit Zeitpunkt schon', async () => {
+    const open = setup(true, accountsOf({ hold: { reason: 'rate-limited', open: true } }))
+    expect(await open.port.send({ ...open.request, pastLimit: true })).toEqual({ sessionId })
+    const timed = setup(true, accountsOf({ hold: { reason: 'rate-limited', open: false } }))
+    expect(await timed.port.send({ ...timed.request, pastLimit: true })).toEqual({ reason: 'rate-limited' })
+  })
+  it('weckt eine Session in ihrem Konto, auch wenn das Standardkonto des Ordners nicht bereit ist', async () => {
+    const accounts = accountsOf({ signedOut: true })
+    const { port, request, resume } = setup(false, accounts, 'claude')
+    await port.send({ ...request, reuse, readOnly: false, target: 'selected:abc' })
+    expect(resume).toHaveBeenCalledOnce()
+    expect(accounts.asked).toEqual(['claude'])
+  })
+  it('meldet auch einen Kontozustand, den erst der Start findet, als Grund', async () => {
+    const { port, request, start } = setup()
+    start.mockResolvedValueOnce({ ok: false, failure: { kind: 'signed-out', message: '' } })
+    expect(await port.send(request)).toEqual({ reason: 'signed-out' })
   })
   it.each([
     ['busy', 'checkout-busy'],

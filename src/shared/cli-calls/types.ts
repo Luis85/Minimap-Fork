@@ -24,6 +24,15 @@ export type AccountStop = (typeof ACCOUNT_STOPS)[number]
 export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
 
 /**
+ * Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits
+ * und weicht nie auf ein anderes Konto aus.
+ */
+export const ACCOUNT_HOLDS = ['signed-out', 'rate-limited', ...ACCOUNT_STOPS] as const
+export type AccountHoldReason = (typeof ACCOUNT_HOLDS)[number]
+export const isAccountHold = (reason: unknown): reason is AccountHoldReason =>
+  ACCOUNT_HOLDS.some((known) => known === reason)
+
+/**
  * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
  * Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
  * der Erweiterungs-API (`LastRunInfo.reason`) die Liste selbst, kein Verweis auf dieses Modul (erweiterungen/34).

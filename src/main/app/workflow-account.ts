@@ -1,0 +1,40 @@
+/**
+ * Das Konto eines Auftrags im Workflow (mehrere-konten/08, Q3): Eine neue Session nimmt das Standardkonto des Ordners,
+ * eine bestehende läuft in ihrem weiter. Ist es nicht bereit, wartet der Schritt mit dem Zustand als Grund.
+ */
+import { isAccountHold, type AccountHoldReason } from '../../shared/cli-calls/types'
+import { isClaudeInstance } from '../../shared/accounts/instance'
+import type { SessionId } from '../../shared/brands'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { UnattendedAccount } from '../providers'
+import type { PromptRequest } from '../workflows'
+
+type Request = Pick<PromptRequest, 'environment' | 'cwd' | 'pastLimit'>
+export type WorkflowAccounts = ReturnType<typeof workflowAccounts>
+
+export function workflowAccounts(accounts: UnattendedAccount, cli: Pick<ClaudeCli, 'checkStart'>) {
+  async function stop(
+    { environment, cwd = environment, pastLimit }: Request,
+    account: ReturnType<UnattendedAccount['of']>,
+    id?: SessionId
+  ): Promise<AccountHoldReason | undefined> {
+    const hold = await accounts.hold(account)
+    // Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Schritt wiederholt.
+    if (hold && !(hold.reason === 'rate-limited' && hold.open && pastLimit)) return hold.reason
+    const failure = await cli.checkStart?.({ path: 'claude.background', cwd, unattended: true, account }, id)
+    return isAccountHold(failure?.kind) ? failure.kind : undefined
+  }
+  return {
+    /** Das Konto einer neuen Session von Claude oder warum sie wartet; ein anderer Anbieter prüft seines selbst. */
+    async start(
+      request: Request,
+      instance: string
+    ): Promise<{ account?: ReturnType<UnattendedAccount['of']> } | { reason: AccountHoldReason }> {
+      if (!isClaudeInstance(instance)) return {}
+      const account = accounts.of(request.environment)
+      const reason = await stop(request, account)
+      return reason ? { reason } : { account }
+    },
+    stop
+  }
+}

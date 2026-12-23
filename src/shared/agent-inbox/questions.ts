@@ -1,5 +1,6 @@
 import * as v from 'valibot'
-import { isAccountHold, isChainLimit, type AccountHoldReason, type Delivery, type DeliverySnapshot } from './delivery'
+import { isAccountHold, type AccountHoldReason } from '../cli-calls/types'
+import { isChainLimit, type Delivery, type DeliverySnapshot } from './delivery'
 import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
 import { openQuestions, REVIEW_OWNER } from '../workflow/review-thread'
 
