@@ -18,10 +18,14 @@ if (!npmCli) {
 }
 const root = resolve(import.meta.dirname, '..', '..')
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+const base = mergeBase()
 const changed = changedFiles(
   // Gegen den Arbeitsordner, nicht gegen HEAD: So zählen auch nicht committete Änderungen.
-  git('diff', '--name-only', '--no-renames', '-z', mergeBase()),
+  git('diff', '--name-only', '--no-renames', '-z', base),
   git('ls-files', '--others', '--exclude-standard', '-z')
 )
 const lanes = checkPushLanes(process.execPath, root, npmCli, changed, (file) => existsSync(join(root, file)))
+// Auch, was wegfällt, ist so zu sehen: ohne „npm run budget“ traf die Änderung den Einstieg nicht.
+const names = lanes.flat(2).map(({ name }) => name)
+console.log(`${changed.length} geänderte Dateien seit ${base.slice(0, 9)}. Läuft: ${names.join(', ')}`)
 process.exit(await runLanesInTerminal(lanes, root))
