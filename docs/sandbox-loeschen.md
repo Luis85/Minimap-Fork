@@ -5,7 +5,7 @@ Was beim Löschen einer Sandbox geht, was bleibt und was Minimap dabei nicht erk
 ## Was geht
 
 - der Ordner der Sandbox und `<Sandbox>.worktrees` daneben, samt allem darin. Verknüpfungen und Junctions verschwinden selbst, ihr Ziel behält alles.
-- Minimaps eigene Daten zu diesen Pfaden im Benutzerdatenordner. Welche Datei wo einen Ordner nennt, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; Dateien, deren Name ein Hash des Pfads ist, in `folder-data.ts` daneben.
+- Minimaps eigene Daten zu diesen Pfaden im Benutzerdatenordner. Welche Datei wo einen Ordner nennt und was mit seinen Einträgen geschieht, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; Dateien, deren Name ein Hash des Pfads ist, in `folder-data.ts` daneben.
 
 Ein Worktree an einem anderen Ort bleibt liegen. Er verliert sein Repository.
 
@@ -13,7 +13,9 @@ Wer solche Daten im Speicher hält und später schreibt (das Register der native
 
 ## Was als Änderung zählt
 
-Neben dem, was Git sieht ([ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-texts.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
+Neben dem, was Git sieht ([ADR 0048](adr/0048-sandbox-projekte-im-eigenen-ordner.md#git)), zählt Text, den der Nutzer schrieb und den nur Minimap hält: ungespeicherter Text im Editor, Entwürfe in der Inbox und in Chats, Notizen aus Reviews, begonnene Antworten und Ähnliches, in der Sandbox und in ihren Worktrees. Welche Datei solchen Text führt und warum eine andere nicht zählt, steht je Datei in `src/main/adapters/app-data/folder-rules.ts`; eine neue Datei ohne Zeile ist ein Typfehler. Wie gezählt wird, steht daneben in `folder-texts.ts`. Lässt sich eine nicht lesen, ist der Stand unbekannt. Einstellungen, Spuren von Minimap selbst und schon gesendete Nachrichten zählen nicht. Nach „Löschen“ geht auch dieser Text.
+
+Auch die Daten der Erweiterungen zählen (`extension-data/<id>/data.json`): je Eintrag unter dem Pfad einmal, wenn darin etwas anderes steht als Leeres. Minimap weiß nicht, was eine Erweiterung ablegt, darum zählt im Zweifel jeder Eintrag. Ausgenommen sind nur Erweiterungen von Minimap, die ohne Zutun des Nutzers schreiben (`AUTOMATIC_DATA` in `folder-rules.ts`): die Pull Requests. Einstellungen der Erweiterungen zählen nicht.
 
 ## Was bei den Anbietern bleibt
 
