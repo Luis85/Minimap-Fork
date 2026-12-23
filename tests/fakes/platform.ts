@@ -234,6 +234,14 @@ function inboxDecision(args: readonly string[], stdin: string, reply: boolean) {
   return reply ? { kind: 'reply', body: 'Antwort der Ersatz-CLI' } : { kind: 'no_reply' }
 }
 
+function printFailure(stdin: string, mode: string | undefined, sessionId: string): AgentCliResult | undefined {
+  // Scheitert endgültig, bis ein neuer Auftrag INBOX_REPLY verlangt.
+  if (stdin.includes('INBOX_FAIL') && mode !== 'REPLY') return { exitCode: 1, stderr: 'Gescheitert' }
+  if (mode !== 'RETRY' || failedPrintSessions.has(sessionId)) return
+  failedPrintSessions.add(sessionId)
+  return { exitCode: 1, stderr: 'ENOTFOUND' }
+}
+
 async function printTurn(
   args: readonly string[],
   stdin: string,
@@ -244,10 +252,8 @@ async function printTurn(
   if (!sessionId) return { reason: 'failed' }
   if (signal.aborted) return { reason: 'canceled' }
   const mode = /\bINBOX_(RETRY|WAIT|REPLY)\b/.exec(stdin)?.[1]
-  if (mode === 'RETRY' && !failedPrintSessions.has(sessionId)) {
-    failedPrintSessions.add(sessionId)
-    return { exitCode: 1, stderr: 'ENOTFOUND' }
-  }
+  const failure = printFailure(stdin, mode, sessionId)
+  if (failure) return failure
   stdout(JSON.stringify({ type: 'system', subtype: 'init', session_id: sessionId }) + '\n')
   if (mode === 'WAIT') return waitForPrintStop(signal)
   stdout(

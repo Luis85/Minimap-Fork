@@ -176,6 +176,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(switches['alt-0']).toBe('off')
   })
 
+  it('merkt den Reiter Umgebung der Begleitfläche je Session (native-agent-sessions/57)', () => {
+    const { values } = readSettings({ nativeCompanions: { a: 'environment', b: 'team', c: 'unbekannt' } })
+    expect(values.nativeCompanions).toEqual({ a: 'environment', b: 'team' })
+  })
+
   it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {
     const { values } = readSettings({ markdownFolds: { plan: ['ziel'], alt: false } })
     expect(values.markdownFolds).toEqual({ plan: ['ziel'] })

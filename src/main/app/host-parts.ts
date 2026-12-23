@@ -1,4 +1,3 @@
-import { remoteHost } from './remote-host'
 import { jsonProfile } from '../adapters/app-data/profile'
 /**
  * Die echten Bausteine für `compose`: Plattform des laufenden Systems, CLI, Agent SDK,
@@ -39,10 +38,6 @@ import { createCliCalls, withStoredOverrides, type ReadBranches } from '../cli-c
 import { readBranchAndBase } from '../sessions'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { accountQuotas } from '../adapters/quota'
-import { nativeInventory } from '../adapters/node-files/native-inventory'
-import { nativeExtensions } from '../adapters/extensions'
-import { codexProvider } from '../adapters/electron/codex-provider'
-import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
@@ -64,6 +59,7 @@ import { electronDiagnostics } from '../adapters/electron/diagnostics'
 import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
+import { nativeHostParts } from './native-host-parts'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
 import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher, realPathOf } from '../adapters/chokidar/file-watcher'
@@ -73,7 +69,6 @@ import type { GitHubClient } from '../ports/github-client'
 import { createPersonalGit } from '../adapters/git-cli/personal'
 import { createPullRequestGit } from '../adapters/git-cli/pr-git'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
-import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
@@ -116,7 +111,7 @@ import { createWindows } from '../windows'
 import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
 import { programFile, promptsOf } from './call-host-parts'
-import { agentApiHostParts, nativeClaudeOn } from './agent-api-host-parts'
+import { agentApiHostParts } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -183,23 +178,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     ...agentApiHostParts(platform.id, mainEntry),
-    native: {
-      remote: remoteHost,
-      inventory: nativeInventory(platform, environmentFiles),
-      extensions: nativeExtensions(platform, environmentFiles),
-      index: nativeIndex(platform, github),
-      owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment, agentApi, locate, stored) =>
-        codexProvider(
-          { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
-          programFile(locate, 'codex'),
-          owners,
-          environment,
-          agentApi,
-          stored
-        ),
-      claude: nativeClaudeOn(platform, environmentFiles, branches)
-    },
+    native: nativeHostParts(platform, github, branches),
     workflowHttp,
     workflowPorts: {
       workflowCipher: electronWorkflowCipher(safeStorage, platform.id),

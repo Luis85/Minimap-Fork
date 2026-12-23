@@ -5,6 +5,8 @@ import { independentReview } from './independent-review'
 import { randomUUID } from 'node:crypto'
 import { is, parse } from 'valibot'
 import type { InventoryReader } from '../ports/native-inventory'
+import type { FolderFactsReader } from '../ports/native-folder-facts'
+import { folderFactsOf } from './native-folder-facts'
 import { inventoryProvider, type Inventory } from '../../shared/sessions/native-inventory'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
@@ -31,10 +33,11 @@ import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } 
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
-/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, die Quelle `session.*`. */
+/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
 interface NativeExtras {
   index?: NativeIndex | undefined
   readInventory?: InventoryReader | undefined
+  readFolderFacts?: FolderFactsReader | undefined
   sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
   /** Die Texte des Katalogs für die unabhängige Prüfung (cli-aufrufe/16). */
   promptText?: PromptTextOf | undefined
@@ -48,7 +51,7 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, sessions, promptText }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions, promptText }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
@@ -395,6 +398,7 @@ export function createNativeSessions(
     list,
     discover,
     inventory,
+    ...folderFactsOf(readFolderFacts),
     gitAllowed,
     find,
     ...shelf,

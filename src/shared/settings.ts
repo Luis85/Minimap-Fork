@@ -213,7 +213,10 @@ const CORE_SETTINGS = {
   sidebarTabs: v.optional(perFolder(v.union([v.picklist(STORED_RIBBON_AREAS), userArea])), () => ({})),
   /** Die Git-Leiste je Umgebung (git/06). */
   gitBar: v.optional(perFolder(gitBar), () => ({})),
-  nativeCompanions: v.optional(perFolder(v.picklist(['preview', 'team', 'changes', 'plan'])), () => ({})),
+  nativeCompanions: v.optional(
+    perFolder(v.picklist(['preview', 'team', 'changes', 'environment', 'plan'])),
+    () => ({})
+  ),
   /** Globaler Standard-Anbieter für neue Sessions (gemini-integration/06). */
   defaultProvider: v.optional(agentProviderIdSchema, DEFAULT_PROVIDER_ID),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
