@@ -1,3 +1,4 @@
+import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { uncommittedOf } from '../../../shared/git/worktree-details'
@@ -99,20 +100,21 @@ export function workspaces(parts: Sources) {
     return current?.head === head && !current.files.length
   }
 
+  /** Der Ordner eines Laufs an einem Pull Request; nach dem Merge ein neuer vom Zielbranch. */
+  async function ofPull(input: Parameters<PrepareWorkspace>[0], pull: PullOrigin) {
+    // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
+    if (gitAction(input.node)?.operation === 'cleanup') return changed
+    const prepare = pull.mergedInto ? mergedWorkspace : pullWorkspace
+    return prepare(parts, tips, { ...input, pull }).catch(() => ({ reason: 'worktree-missing' as const }))
+  }
+
   const prepareWorkspace: PrepareWorkspace = async (input) => {
     const { environment, run, node } = input
     if (!needsFolder(input)) return { cwd: environment }
     const branch = scope(input)
     if (!branch) return changed
     const action = gitAction(node)
-    if (!branch.length && run.pull) {
-      // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
-      if (action?.operation === 'cleanup') return changed
-      const prepare = run.pull.mergedInto ? mergedWorkspace : pullWorkspace
-      return prepare(parts, tips, { ...input, pull: run.pull }).catch(() => ({
-        reason: 'worktree-missing' as const
-      }))
-    }
+    if (!branch.length && run.pull) return ofPull(input, run.pull)
     if (!branch.length && workflowIsolation(run.definition, node) === 'workspace') {
       if (run.review && !(await cleanRevision(environment, run.review.head))) return changed
       return action?.operation === 'cleanup' ? changed : { cwd: environment }

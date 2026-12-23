@@ -1,6 +1,7 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { RunActivation, RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
+import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
@@ -237,6 +238,14 @@ export function createTriggers(parts: Parts) {
     return drain(reserved, page)
   }
 
+  /** Das Vorkommnis an einem Pull Request, wenn es zählt; `closed`, sobald sein Merge gelesen ist. */
+  function claimed(item: Deferred, pull: PullOrigin, definition: WorkflowDefinition, all: readonly WorkflowRun[]) {
+    if (opensPull(definition, all, pull)) return undefined
+    const claim = claimOf(pull, parts.facts?.(), environment, source.now())
+    if (claim === 'drop') return undefined
+    return claim === 'start' && pull.mergedInto ? { ...item, closed: true as const } : item
+  }
+
   /**
    * Die Vorkommnisse mit ihren Werten; ohne passende Daten oder mit einem Geheimnis darin startet nichts, und am
    * eigenen Pull Request des Autopiloten auch nicht.
@@ -253,10 +262,8 @@ export function createTriggers(parts: Parts) {
       if (!fields) return { paused: 'event-inputs' }
       if (parts.secret(fields)) return { paused: 'sensitive' }
       const item = deferredOf(event, values)
-      if (item.pull && opensPull(definition, all, item.pull)) continue
-      const claim = item.pull ? claimOf(item.pull, parts.facts?.(), environment, source.now()) : 'start'
-      const settled = claim === 'start' && item.pull?.mergedInto
-      if (claim !== 'drop') items.push(settled ? { ...item, closed: true } : item)
+      const kept = item.pull ? claimed(item, item.pull, definition, all) : item
+      if (kept) items.push(kept)
     }
     return items
   }
