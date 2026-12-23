@@ -24,6 +24,7 @@ import { admission, claimOf } from './admission'
 import { deferredOf, queued, without, type Deferred } from './deferred'
 import { valuesBefore, valuesOf } from './event-inputs'
 import { opensPull } from './own-pull'
+import { createQueue } from './queue'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
@@ -437,25 +438,11 @@ export function createTriggers(parts: Parts) {
     parts.changed('')
     return { ok: true }
   }
-  /**
-   * Wecken, Öffnen, Uhr und Nachholen laufen nacheinander: Zwei Durchgänge über dieselbe Aktivierung verlören sonst
-   * einen am Wechsel ihrer `nonce`, und ein Ereignis kommt nicht wie ein Poll noch einmal.
-   */
-  let queue: Promise<unknown> = Promise.resolve()
-  function serially<A extends unknown[], R>(work: (...args: A) => Promise<R>) {
-    return (...args: A): Promise<R> => {
-      const next = queue.then(
-        () => work(...args),
-        () => work(...args)
-      )
-      queue = next.catch(() => undefined)
-      return next
-    }
-  }
+  const serially = createQueue()
   return {
-    activate,
     status,
-    deactivate,
+    activate: serially(activate),
+    deactivate: serially(deactivate),
     tick: serially(tick),
     catchUp: serially(catchUp),
     wake: serially(wake),

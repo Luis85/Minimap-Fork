@@ -55,7 +55,7 @@ describe('Zustimmung zu Fassung und Rechten', () => {
 
   it('aktiviert nicht mit den Rechten eines früheren Plans', async () => {
     const context = await setup()
-    ok(context.monitor.triggers.deactivate('file'))
+    ok(await context.monitor.triggers.deactivate('file'))
     const plan = await context.plan()
     context.source.fingerprint = 'wider'
     const keys = plan.permissions.map((row) => row.key)

@@ -232,7 +232,7 @@ describe('Während die Session arbeitet', () => {
     await label(2, { checks: 'running' })
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
     await vi.waitFor(() => expect(last(runs()[0])?.state.pending[0]?.questionId).toBeDefined())
-    expect(app.monitor.triggers.deactivate(input.plan.file)).toEqual({ ok: true })
+    expect(await app.monitor.triggers.deactivate(input.plan.file)).toEqual({ ok: true })
     await label(3)
     world.session = 'resting'
     await tick()

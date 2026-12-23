@@ -116,7 +116,7 @@ it('pausiert nach geänderter Fassung und behält die Wahl der zugewiesenen Pers
   await context.deliver('git.head-moved', head)
   expect(context.list()).toHaveLength(0)
   expect(ok(context.monitor.triggers.status()).entries[0]?.status).toBe('paused')
-  ok(context.monitor.triggers.deactivate('file'))
+  ok(await context.monitor.triggers.deactivate('file'))
   expect(ok(context.monitor.triggers.status()).entries).toEqual([])
 })
 it('weist einen rekursiven Abschluss als Auslöser zurück', async () => {
