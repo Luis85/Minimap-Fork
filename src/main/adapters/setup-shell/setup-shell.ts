@@ -10,6 +10,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { SetupRun, SetupShell } from '../../ports/setup-shell'
 import { spawnFailure } from '../../../shared/util/spawn-failure'
+import { killTree } from '../kill-tree'
 
 type Environment = Record<string, string | undefined>
 
@@ -36,21 +37,6 @@ export function shellLaunch(id: HostPlatform['id'], command: string, comSpec: st
     }
   }
   return { file: '/bin/sh', args: ['-c', command], windowsVerbatimArguments: false, detached: true }
-}
-
-/** Beendet den Befehl samt allem, was er startete. */
-function killTree(id: HostPlatform['id'], child: ChildProcess): void {
-  if (child.pid === undefined) return
-  try {
-    if (id === 'win32') {
-      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on(
-        'error',
-        () => child.kill()
-      )
-    } else process.kill(-child.pid, 'SIGKILL')
-  } catch {
-    // Schon beendet.
-  }
 }
 
 /** Die Umgebung des Benutzers, unter macOS und Linux mit dem PATH der Login-Shell, dazu `extra`. */

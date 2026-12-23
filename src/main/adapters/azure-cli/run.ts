@@ -4,8 +4,9 @@
  * im Adapter.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
-import { win32 } from 'node:path'
+import { spawnFailure } from '../../../shared/util/spawn-failure'
 import type { PlatformId } from '../../ports/host-platform'
+import { killTree } from '../kill-tree'
 import type { AzProgram } from './program'
 
 interface AzRunOptions {
@@ -26,21 +27,6 @@ const OUTPUT_BYTES = 32 * 1024 * 1024
 /** So lange wartet ein Ende höchstens darauf, dass der Prozess zu ist. */
 const STOP_GRACE_MS = 5_000
 
-function killTree(system: PlatformId, child: ChildProcess, systemRoot: string | undefined): void {
-  if (child.pid === undefined) return
-  try {
-    if (system !== 'win32') process.kill(-child.pid, 'SIGKILL')
-    else
-      spawn(
-        win32.join(systemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'),
-        ['/pid', String(child.pid), '/T', '/F'],
-        { windowsHide: true, stdio: 'ignore' }
-      ).on('error', () => child.kill())
-  } catch {
-    // Schon beendet.
-  }
-}
-
 /** Sammelt beide Ausgaben; `full` meldet, dass die Grenze erreicht ist. */
 function collect(child: ChildProcess, full: () => void) {
   const chunks = { stdout: [] as Buffer[], stderr: [] as Buffer[] }
@@ -54,18 +40,29 @@ function collect(child: ChildProcess, full: () => void) {
   return (name: keyof typeof chunks): string => Buffer.concat(chunks[name]).toString('utf8')
 }
 
+/** Warum `az` gar nicht erst lief: Nur eine fehlende Datei heißt, dass es nicht installiert ist. */
+const notStarted = (error: NodeJS.ErrnoException): AzRun => ({
+  reason: spawnFailure(error) === 'missing' ? 'program-missing' : 'unavailable'
+})
+
 export function runAz(program: AzProgram, args: readonly string[], options: AzRunOptions): Promise<AzRun> {
   const { system, cwd, env, signal, timeoutMs } = options
   if (signal.aborted) return Promise.resolve({ reason: 'cancelled' })
   return new Promise((resolve) => {
-    const child = spawn(program.file, [...program.before, ...args], {
-      cwd,
-      env,
-      shell: false,
-      windowsHide: true,
-      detached: system !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    let child: ChildProcess
+    try {
+      child = spawn(program.file, [...program.before, ...args], {
+        cwd,
+        env,
+        shell: false,
+        windowsHide: true,
+        detached: system !== 'win32',
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } catch (error) {
+      resolve(notStarted(error as NodeJS.ErrnoException))
+      return
+    }
     let stopped: StopReason | undefined
     let grace: ReturnType<typeof setTimeout> | undefined
     const finish = (run: AzRun): void => {
@@ -84,8 +81,8 @@ export function runAz(program: AzProgram, args: readonly string[], options: AzRu
     const timer = setTimeout(() => stop('timeout'), timeoutMs)
     signal.addEventListener('abort', cancel, { once: true })
     const text = collect(child, () => stop('unavailable'))
-    child.on('error', () => {
-      if (child.pid === undefined) finish({ reason: 'program-missing' })
+    child.on('error', (error) => {
+      if (child.pid === undefined) finish(notStarted(error))
     })
     child.on('close', (exitCode) => {
       if (stopped) finish({ reason: stopped })
