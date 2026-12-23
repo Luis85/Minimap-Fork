@@ -40,6 +40,8 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 4, 
   - Prüfung: standard · Test mit verzögertem az-Ersatz · manual
 - [ ] Die Seite „Azure DevOps“ steht im Ribbon und entspricht beim Verbinden und Trennen dem Clickdummy, per Tastatur bedienbar, auf Deutsch und Englisch.
   - Prüfung: review · Abgleich je Zustand · manual
+- [ ] Eine unbestätigte Verbindung aus dem Repository lässt sich mit „Trennen“ verwerfen, ohne Aufruf an den Dienst (Entscheidung 25).
+  - Prüfung: standard · Datei weg, kein az-Aufruf · manual
 
 ## Comments
 

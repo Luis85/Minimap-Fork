@@ -28,6 +28,8 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7, 
   - Prüfung: review · Abgleich je Zustand · manual
 - [ ] Die Datei eines Bugs enthält auch den Text aus „Repro Steps“; ein Prozess ohne dieses Feld lässt den Abruf nicht scheitern (Entscheidung 21).
   - Prüfung: standard · Fixture mit und ohne Feld · manual
+- [ ] Auch bei einer unbestätigten Verbindung steht der Stand über der Liste (Entscheidung 24).
+  - Prüfung: standard · Test je Zustand · manual
 
 ## Comments
 

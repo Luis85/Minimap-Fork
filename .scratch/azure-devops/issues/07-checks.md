@@ -12,7 +12,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 2, 
 
 **Anforderungen:** A5, A6, A7, A10
 
-Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324) (Entscheidung 10).
+[#324](https://github.com/MichaelKayos/Minimap/pull/324) ist seit dem 23.12.2026 gemergt (Entscheidung 10); der Entwurf ist noch gegen diesen Stand zu prüfen.
 
 ## Abnahmekriterien
 

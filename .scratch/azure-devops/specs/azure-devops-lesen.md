@@ -36,7 +36,7 @@ Nicht enthalten: Work Items ändern oder anlegen; Pull Requests in Azure DevOps 
 
 ## Entwurf
 
-Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md) (vorgeschlagen) und [Was die az CLI liefert](../research/azure-devops-lesen/az-cli.md). Kein Aufruf wurde an einer echten Organisation geprüft (Entscheidung 9).
+Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md) (angenommen) und [Was die az CLI liefert](../research/azure-devops-lesen/az-cli.md). Kein Aufruf wurde an einer echten Organisation geprüft (Entscheidung 9).
 
 **Zugang** (A3, A7, A9). Port `AzureDevOps` unter `core.ports` der Erweiterung, Adapter `src/main/adapters/azure-cli/`. Der Port kennt nur benannte lesende Vorgänge. Der Adapter startet az ohne Shell aus festen Orten, unter Windows `python.exe -X utf8 -IBm azure.cli`, sonst `az`; Arbeitsordner ist der Nutzerordner, nie das Projekt. Immer dabei: `--org`, `--project` (wo es ihn gibt), `--detect false`, `--output json`, `AZURE_EXTENSION_USE_DYNAMIC_INSTALL=no`, Telemetrie aus. Zeitgrenze 90 s je Aufruf, höchstens zwei Aufrufe zugleich, Abbrechen beendet az samt Kindprozessen. An az gehen nur aufgezählte Umgebungsvariablen: System- und Nutzerordner, `PATH`, `AZURE_CONFIG_DIR`, `AZURE_EXTENSION_DIR`, `AZURE_DEVOPS_EXT_CONFIG_DIR`, unter Linux `DBUS_SESSION_BUS_ADDRESS` und `XDG_RUNTIME_DIR`, Proxy und Zertifikate (`HTTPS_PROXY`, `NO_PROXY`, `REQUESTS_CA_BUNDLE`) und, wenn gesetzt, `AZURE_DEVOPS_EXT_PAT`; keine davon steht je in Protokoll oder Fehlertext. Bodys für `invoke` stehen in einer privaten Datei unter den App-Daten und werden danach gelöscht. Antworten liest Valibot. az ersetzt einen Wert, der mit `@` beginnt, durch den Inhalt der genannten Datei, auch in `--project=@pfad` und `project=@pfad` (lokal nachgestellt). Darum lehnt der Adapter jeden Wert von außen ab, der mit `@` beginnt. Antworten sind auf 32 MB je Aufruf begrenzt, darüber gilt `unavailable`. Eine Ablehnung der Anmeldung (401, auch ein abgelaufenes Token) gilt als `signed-out`. Gründe: `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied` (ein Grund, weil der Dienst beides nicht trennt), `timeout`, `cancelled`, `too-many`, `unavailable`.
 
@@ -48,10 +48,10 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - Eine Verbindung gilt auf einem Rechner erst nach Bestätigung. Sie nennt Organisation und Projekt und die Folge für das Repository (Entscheidung 6). Gemerkt wird sie in den App-Daten für Ordner, Organisation und Projekt; ändert sich eines davon, etwa nach einem Pull, fragt Minimap neu. Ohne Bestätigung startet kein az-Aufruf mit `--org`.
 - Minimap schreibt die Datei erst nach einer gelungenen Probe am Projekt. Trennen löscht diese Datei und die Bestätigung auf diesem Rechner; das Abbild bleibt liegen. Die Seite zeigt nur Dateien der aktuellen Verbindung, nach dem Trennen also keine.
 
-**Backlog** (A4, A10). Ein Abruf liest Zustände je Typ, dann IDs, dann Pakete zu 200, und schreibt erst, wenn alles gelesen ist. Je Work Item eine Datei `.minimap/azure-devops/backlog/<id>.md` mit Herkunft (`source: azure-devops`, Organisation, Projekt), ID, Titel, Typ, Status, Kategorie, übergeordneter ID, Zuständig (nur Anzeigename; ist er selbst eine Mailadresse, bleibt das Feld leer), Iteration, Bereich, Adresse, Revision, `schema_version` und Prüfsumme im Frontmatter, darunter Beschreibung und Abnahmekriterien. Grenze 2000 Work Items, darüber `too-many` statt eines stillen Teilstands.
+**Backlog** (A4, A10). Ein Abruf liest Zustände je Typ, dann die Felder des Projekts, dann IDs, dann Pakete zu 200, und schreibt erst, wenn alles gelesen ist. Je Work Item eine Datei `.minimap/azure-devops/backlog/<id>.md` mit Herkunft (`source: azure-devops`, Organisation, Projekt), ID, Titel, Typ, Status, Kategorie, übergeordneter ID, Zuständig (nur Anzeigename; ist er selbst eine Mailadresse, bleibt das Feld leer), Iteration, Bereich, Adresse, Revision, `schema_version` und Prüfsumme im Frontmatter, darunter Beschreibung und Abnahmekriterien. Grenze 2000 Work Items, darüber `too-many` statt eines stillen Teilstands.
 
 - Es gibt keine Indexdatei. Eigene Dateien erkennt Minimap am Frontmatter (Herkunft, Verbindung, ID gleich Dateiname); andere fasst es nie an. Ist `<id>.md` für ein offenes Work Item belegt, aber nicht zuordenbar (Merge-Konflikt, frühere Verbindung, neuere `schema_version`), nennt Minimap die Datei, und der Abruf gilt als unvollständig. Der Zeitpunkt des Abrufs steht in den App-Daten, damit ein Abruf ohne Änderungen nichts im Repository ändert.
-- Entfernt wird nur, was Azure DevOps ausdrücklich als `Completed` oder `Removed` meldet. Rechte gelten je Bereich, also kann ein Work Item für eine Person nur unsichtbar sein. Minimap liest darum die IDs, die in der Abfrage fehlen, einzeln nach; was dann nicht zurückkommt, bleibt liegen und wird als „nicht mehr sichtbar“ genannt.
+- Entfernt wird nur, was Azure DevOps ausdrücklich als `Completed` oder `Removed` meldet. Rechte gelten je Bereich, also kann ein Work Item für eine Person nur unsichtbar sein. Minimap liest darum die IDs, die in der Abfrage fehlen, in eigenen Paketen nach; was dann nicht zurückkommt, bleibt liegen und wird als „nicht mehr sichtbar“ genannt.
 - Reihenfolge: neue und geänderte Dateien schreiben, danach erledigte entfernen. Nach einem Abbruch stellt der nächste Abruf den Stand her.
 - Je Ordner läuft ein Abruf, über alle Fenster. Direkt vor dem Schreiben prüft Minimap die Verbindung erneut; jedes Schreiben und Entfernen nutzt `expect` mit dem gelesenen Stand der Datei. Hat sich etwas geändert, wird die Datei nicht angefasst und genannt.
 - Von Hand geändert ist eine Datei, deren Prüfsumme abweicht: über die ganze Datei ohne die Zeile der Prüfsumme, mit `\n` als Zeilenende. Minimap nennt diese Dateien und fragt, bevor es sie überschreibt oder entfernt.
@@ -71,7 +71,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - Der Filter „Meine“ kennt nur das GitHub-Konto. Für Azure-PRs steht er in diesem Inkrement nicht zur Verfügung und sagt das.
 - Ist die Erweiterung aus, verhält sich die PR-Ansicht wie ohne sie.
 
-**Verhältnis zu [#324](https://github.com/MichaelKayos/Minimap/pull/324)** (gelesen am 23.12.2026, Stand `a31a62090`, offen, kein Draft). Das GitHub-Kontrollzentrum ist dort eine dünne Erweiterung mit `uses: ['pull-requests']`: keine eigenen Routen, alles läuft über den PR-Dienst und `GitHubClient`. Für Azure DevOps folgt daraus:
+**Verhältnis zu [#324](https://github.com/MichaelKayos/Minimap/pull/324)** (gelesen am 23.12.2026, Stand `a31a62090`; seit dem 23.12.2026 gemergt und in diesem Branch). Das GitHub-Kontrollzentrum ist dort eine dünne Erweiterung mit `uses: ['pull-requests']`: keine eigenen Routen, alles läuft über den PR-Dienst und `GitHubClient`. Für Azure DevOps folgt daraus:
 
 - Übernehmen: `usePrWorkspace`, der Slot `status` in `PrDetail.vue` für Policies und Läufe, `PluginPageLink`, `prState` und `matchesRequest` in `list.ts`.
 - Anbieterneutral machen: `signals` (CI, Anfragen, Änderungswünsche, offene Threads) liegt in `githubSchema`, passt inhaltlich aber auch für Azure DevOps.
@@ -113,6 +113,8 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 21. Bei Bugs steht auch der Text aus „Repro Steps“ in der Datei · viele Prozesse führen den Text dort statt in der Beschreibung · Nutzer, 23.12.2026 · betrifft A4
 22. „Azure DevOps“ steht im Ribbon nach „Pull Requests“, mit dem Symbol `ticket` · Nutzer, 23.12.2026 · betrifft A2
 23. Nach „Behalten“ fragt Minimap zu einer von Hand geänderten Datei erst wieder, wenn sich das Work Item in Azure DevOps ändert; gemerkt wird das je Rechner · sonst fragt jeder Abruf neu · Nutzer, 23.12.2026 · betrifft A4
+24. Auch bei einer unbestätigten Verbindung steht der Stand über der Liste, etwa „Auf diesem Rechner noch nicht abgerufen“ · sonst ist nicht zu sehen, wie alt sie ist · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A4
+25. Eine unbestätigte Verbindung lässt sich mit „Trennen“ verwerfen · sonst bleibt ein falsches Projekt aus dem Repository stehen · Nutzer, 23.12.2026, weicht vom Clickdummy ab · betrifft A2
 
 ## Gates
 
@@ -126,4 +128,4 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 
 Einstieg: Phase Lösung (Nutzer, 23.12.2026). Review durch einen Agenten ohne Vorwissen am Stand `fae51894e`: 2 Befunde P0, 10 P1, 6 P2.
 
-Zweites Review durch einen anderen Agenten ohne Vorwissen am Stand `62e015eae`: 0 Befunde P0, 9 P1, 17 P2, danach in Plan, Tickets und Clickdummy eingearbeitet. Offen bleiben zwei P2: `main` vor Ticket 02 einarbeiten (Tabs im Hauptbereich, ADR 0049) und der Status der Tickets. Es gab kein drittes Review.
+Zweites Review durch einen anderen Agenten ohne Vorwissen am Stand `62e015eae`: 0 Befunde P0, 9 P1, 17 P2, danach in Plan, Tickets und Clickdummy eingearbeitet. Die beiden danach offenen P2 (`main` einarbeiten, Status der Tickets) sind vor Ticket 02 erledigt. Es gab kein drittes Review.
