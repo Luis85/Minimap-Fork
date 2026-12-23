@@ -15,6 +15,7 @@ import {
 import { useMessages } from '../../composables/use-i18n'
 import { useAzureDevOpsStore } from '../../stores/azure-devops'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import AzureField from './AzureField.vue'
 import AzureQuestion from './AzureQuestion.vue'
 import AzureReason from './AzureReason.vue'
 
@@ -84,40 +85,20 @@ function confirm(): void {
     <button type="button" class="button primary" @click="ask(given.connection)">{{ t.azureDevOps.review }}</button>
   </div>
   <form v-else class="form-dialog" @submit.prevent="ready && ask(typed)">
-    <label class="field">
-      <span class="caption"
-        >{{ t.azureDevOps.organization
-        }}<small v-if="suggestion && organization === suggestion.organization">
-          · {{ t.azureDevOps.fromOrigin }}</small
-        ></span
-      >
-      <input
-        v-model="organization"
-        autocomplete="off"
-        spellcheck="false"
-        :aria-invalid="invalidOrganization"
-        aria-describedby="azure-organization-error"
-      />
-      <span id="azure-organization-error" class="error" role="alert">{{
-        invalidOrganization ? t.azureDevOps.invalidName : ''
-      }}</span>
-    </label>
-    <label class="field">
-      <span class="caption"
-        >{{ t.azureDevOps.project
-        }}<small v-if="suggestion && project === suggestion.project"> · {{ t.azureDevOps.fromOrigin }}</small></span
-      >
-      <input
-        v-model="project"
-        autocomplete="off"
-        spellcheck="false"
-        :aria-invalid="invalidProject"
-        aria-describedby="azure-project-error"
-      />
-      <span id="azure-project-error" class="error" role="alert">{{
-        invalidProject ? t.azureDevOps.invalidProject : ''
-      }}</span>
-    </label>
+    <AzureField
+      id="azure-organization"
+      v-model="organization"
+      :label="t.azureDevOps.organization"
+      :suggested="suggestion?.organization"
+      :error="invalidOrganization ? t.azureDevOps.invalidName : undefined"
+    />
+    <AzureField
+      id="azure-project"
+      v-model="project"
+      :label="t.azureDevOps.project"
+      :suggested="suggestion?.project"
+      :error="invalidProject ? t.azureDevOps.invalidProject : undefined"
+    />
     <AzureReason v-if="store.reason" :reason="store.reason" />
     <button type="submit" class="button primary" :disabled="!ready">
       {{ store.reason ? t.azureDevOps.retry : t.azureDevOps.connect }}
@@ -141,7 +122,7 @@ function confirm(): void {
       <dd class="mono">
         <ul>
           <li>{{ CONNECTION_PATH }}</li>
-          <li>{{ BACKLOG_PATH }}*.md</li>
+          <li>{{ `${BACKLOG_PATH}*.md` }}</li>
         </ul>
       </dd>
       <dt>{{ t.azureDevOps.visibleTo }}</dt>
@@ -161,9 +142,6 @@ form,
 form > .button,
 .given > .button {
   align-self: flex-start;
-}
-.error:empty {
-  display: none;
 }
 .given p {
   margin: 0;

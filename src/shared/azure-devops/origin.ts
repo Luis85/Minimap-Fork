@@ -5,7 +5,7 @@
  */
 import { checkedConnection, type AzureConnection } from './connection'
 
-export interface AzureOrigin extends AzureConnection {
+interface AzureOrigin extends AzureConnection {
   repository: string
 }
 

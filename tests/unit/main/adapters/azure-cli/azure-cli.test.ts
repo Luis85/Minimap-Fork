@@ -1,12 +1,12 @@
 /** Der Adapter mit einem Ersatz für `az` als echtem Prozess (`tests/fakes/azure-cli.mjs`); kein Aufruf verlässt den Rechner. */
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { azureCliOn, type AzureCliOptions } from '@src/main/adapters/azure-cli'
 
 const system = process.platform === 'win32' ? 'win32' : process.platform === 'darwin' ? 'darwin' : 'linux'
-const standIn = resolve('tests/fakes/azure-cli.mjs')
+const standIn = join(import.meta.dirname, '../../../../fakes/azure-cli.mjs')
 const connection = { organization: 'nordlicht', project: 'Übersicht Süd' }
 const SECRET = 'beispielwert-4711-geheim'
 

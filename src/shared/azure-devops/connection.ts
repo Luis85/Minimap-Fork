@@ -6,13 +6,13 @@
 import * as v from 'valibot'
 
 /** Nur Buchstaben, Ziffern und Bindestrich, mit Buchstabe oder Ziffer an beiden Enden: nie Adresse, Host oder Option. */
-export const organizationSchema = v.pipe(v.string(), v.maxLength(50), v.regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i))
+const organizationSchema = v.pipe(v.string(), v.maxLength(50), v.regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i))
 
 /**
  * Die Namensregeln von Azure DevOps. `@` ist überall verboten: `az` ersetzt einen Wert, der damit beginnt, durch den
  * Inhalt der genannten Datei.
  */
-export const projectSchema = v.pipe(
+const projectSchema = v.pipe(
   v.string(),
   v.minLength(1),
   v.maxLength(64),

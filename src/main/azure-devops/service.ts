@@ -14,7 +14,7 @@ import type { Disposable } from '../ports/disposable'
 import type { Confirmations } from './confirmations'
 import { connectionFile, type ConnectionFiles, type StoredConnection } from './connection-file'
 
-export type ConnectionOutcome = { value: ConnectionState } | { reason: ConnectionReason }
+type ConnectionOutcome = { value: ConnectionState } | { reason: ConnectionReason }
 
 export interface AzureConnectionsParts {
   azure: AzureDevOps
@@ -23,7 +23,7 @@ export interface AzureConnectionsParts {
   confirmations: Confirmations
 }
 
-export interface AzureConnections extends Disposable {
+interface AzureConnections extends Disposable {
   state(root: AbsolutePath): Promise<ConnectionState>
   /** `signal`: Das Fenster, das prüfen lässt, ist zu Ende. */
   connect(root: AbsolutePath, input: AzureConnection, signal: AbortSignal): Promise<ConnectionOutcome>

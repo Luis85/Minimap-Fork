@@ -8,7 +8,7 @@ import { win32 } from 'node:path'
 import type { PlatformId } from '../../ports/host-platform'
 import type { AzProgram } from './program'
 
-export interface AzRunOptions {
+interface AzRunOptions {
   system: PlatformId
   cwd: string
   env: Record<string, string>
@@ -16,7 +16,7 @@ export interface AzRunOptions {
   timeoutMs: number
 }
 
-export type AzRun =
+type AzRun =
   | { exitCode: number; stdout: string; stderr: string }
   | { reason: 'program-missing' | 'timeout' | 'cancelled' | 'unavailable' }
 
