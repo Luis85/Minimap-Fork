@@ -68,7 +68,7 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
-interface ClaudeTurnParts {
+export interface ClaudeTurnParts {
   /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
   interactions?: InteractionLaunch | undefined
   /**
