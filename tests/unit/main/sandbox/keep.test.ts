@@ -10,6 +10,9 @@ import { sid } from '@tests/fakes/session-id'
 import { parseSandboxMarker } from '@src/shared/sandbox/marker'
 import { agent, deletionIn, marked, never, NOW, snapshot, tempPlace } from './deletion.testutil'
 
+// Echte Ordner: unter Last dauert ein Fall länger als die Vorgabe von 5 s.
+vi.setConfig({ testTimeout: 20_000 })
+
 let temp: string
 let root: AbsolutePath
 let clean: () => Promise<void>

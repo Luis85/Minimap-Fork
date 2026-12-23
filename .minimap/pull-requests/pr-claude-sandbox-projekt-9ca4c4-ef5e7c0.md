@@ -13,13 +13,13 @@ branch: "claude/sandbox-projekt-9ca4c4"
 base: "main"
 worktree: ".claude/worktrees/sandbox-projekt-9ca4c4"
 created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-23T05:43:51.430Z"
+updated_at: "2026-12-23T09:18:37.604Z"
 github:
   number: 278
   url: "https://github.com/MichaelKayos/Minimap/pull/278"
   node_id: "PR_kwDOWAAyNc8AAAABYalkTQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
@@ -27,12 +27,12 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "81dbb69ab083526f0dba754ba45be6ea5ece54b3"
+  head_sha: "f7d45758809f4defe3a8ab7d8392f937304afefd"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -41,20 +41,20 @@ github:
     passing: 23
     failing: 0
     pending: 0
-    skipped: 12
+    skipped: 31
     failing_names: []
-  additions: 15715
-  deletions: 534
-  changed_files: 245
+  additions: 15736
+  deletions: 563
+  changed_files: 246
   commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:57:16Z"
-  updated_at: "2026-12-23T05:43:50Z"
+  updated_at: "2026-12-23T09:18:33Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T05:43:51.430Z"
+  synced_at: "2026-12-23T09:18:37.604Z"
 ---
 
 # Sandbox-Projekt: Wegwerf-Projekt anlegen, löschen und behalten
@@ -86,14 +86,20 @@ Alle unter `.scratch/sandbox-projekt/issues/`; 01 (Clickdummy) ist geschlossen.
 - Oberfläche: Karten der Startseite, Ordnerumschalter, Statusleiste, Rückfrage beim Beenden
 - [ADR 0048](docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md) (bisher 0045, beim Abgleich mit `main` neu nummeriert): eigener Sandbox-Ordner, gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen, nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
 - `docs/sandbox-loeschen.md`, `docs/sandbox-behalten.md`: Ablauf und Grenzen
-- Aufgeräumt (d9f279441): eine Funktion löscht verwaiste und offene Sandboxes, `askQuit` ist der eine Einstieg der Rückfrage beim Beenden
+- Nach einer Durchsicht des Aufbaus:
+  - Behoben: Daten der Erweiterungen zu einer Sandbox zählten nicht als Änderung und gingen bei „Behalten …“ verloren. Jetzt zählen sie und ziehen mit.
+  - Eine Zeile je App-Datei sagt, wo ein Ordner steht und was mit seinen Einträgen geschieht (`folder-rules.ts`), statt zwei Tabellen
+  - Ein Weg zum Löschen (`sandbox.remove`) für offene und verwaiste; `remove` und `removeUnchanged` statt eines Schalters
+  - Wer gleichzeitig nach laufenden Sessions fragt, teilt sich eine Abfrage der Anbieter
+  - `absolutePathSchema` ersetzt dreizehn gleiche Schemas, auch außerhalb der Sandbox
+- Neuer Skill `final-check` (`.claude/skills/final-check/`): prüft vor dem Merge den Aufbau einer Änderung und setzt gewählte Befunde um
 - Einstiegsbudget 874600 → 888300 Bytes
 
 ## Prüfung
 
 - [x] Typen, Lint, Format und betroffene Unit-Tests
 - [x] `npm run quality:change`: kein Befund
-- [ ] `node tests/e2e/run.mjs --affected`: auf `37ae04f33` 227 von 228 bestanden. Gescheitert ist `sandbox-aufraeumen`, weil ein Fehler im Protokoll stand, als eine Sandbox während des Zählens gelöscht wurde. Behoben in `0ac53a834`; danach die vier Sandbox-Journeys dreimal grün, der ganze Lauf nicht wiederholt
+- [x] E2E der Sandbox-Projekte und des Beendens auf `914a74f72`: 5 von 5 bestanden
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
