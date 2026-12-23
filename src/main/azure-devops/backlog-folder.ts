@@ -6,6 +6,8 @@
 import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { BacklogItem, KeptFile } from '../../shared/azure-devops/backlog'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { createSerially } from '../../shared/util/serially'
+import { mapLimited } from '../git/map-limited'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
 
@@ -15,6 +17,8 @@ type FileName = `${number}.md`
 export const nameOf = (id: number): FileName => `${id}.md`
 /** Beschreibungen können groß sein; darüber gilt eine Datei als nicht zuzuordnen. */
 const FILE_BYTES = 16_000_000
+/** So viele Dateien liest er zugleich; bis zu 2.000 nacheinander dauerten auf einer langsamen Platte viele Sekunden. */
+const FILES_AT_ONCE = 32
 
 export type BacklogFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'remove' | 'makeFolder' | 'list' | 'hash'>
 
@@ -39,8 +43,8 @@ export function createBacklogFolder(files: BacklogFiles) {
   const sha256 = files.hash.sha256OfText
   /** Je Ordner die zuletzt gelesenen Dateien mit ihrem Stempel: Die Seite liest den Stand oft. */
   const cache = new Map<AbsolutePath, Map<FileName, Known>>()
-  /** Je Ordner das laufende Lesen: Das nächste wartet und findet dann die meisten Dateien im Zwischenspeicher. */
-  const reading = new Map<AbsolutePath, Promise<void>>()
+  /** Je Ordner ein Lesen nach dem anderen: Das nächste findet die meisten Dateien im Zwischenspeicher. */
+  const serially = createSerially()
 
   const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
 
@@ -102,14 +106,17 @@ export function createBacklogFolder(files: BacklogFiles) {
   async function scan(root: AbsolutePath): Promise<BacklogFile[]> {
     const entries = await files.list(root, FOLDER, { stamps: true })
     const before = cache.get(root)
-    const now = new Map<FileName, Known>()
-    for (const { name, kind, stamp } of Array.isArray(entries) ? entries : []) {
-      const own = nameOf(Number.parseInt(name, 10))
-      if (kind !== 'file' || name !== own) continue
-      const known = before?.get(own)
-      const unchanged = stamp !== undefined && known?.stamp === stamp
-      now.set(own, unchanged ? known : { stamp, file: await readFile(root, own) })
-    }
+    const names = Array.isArray(entries) ? entries : []
+    const own = names.flatMap(({ name, kind, stamp }) => {
+      const file = nameOf(Number.parseInt(name, 10))
+      return kind === 'file' && name === file ? { file, stamp } : []
+    })
+    const known = await mapLimited(own, FILES_AT_ONCE, async ({ file, stamp }): Promise<[FileName, Known]> => {
+      const last = before?.get(file)
+      if (last && stamp !== undefined && last.stamp === stamp) return [file, last]
+      return [file, { stamp, file: await readFile(root, file) }]
+    })
+    const now = new Map(known)
     cache.set(root, now)
     return Array.from(now.values()).flatMap(({ file }) => file ?? [])
   }
@@ -127,18 +134,11 @@ export function createBacklogFolder(files: BacklogFiles) {
       return made === 'created' || made === 'exists'
     },
     /** Die Work Items dieser Verbindung, nach Nummer. */
-    all(root: AbsolutePath, connection: AzureConnection): Promise<BacklogItem[]> {
-      const next = (reading.get(root) ?? Promise.resolve()).then(() => scan(root))
-      const settled = next.then(
-        () => undefined,
-        () => undefined
-      )
-      reading.set(root, settled)
-      return next.then((files) =>
-        files
-          .flatMap((file) => (sameConnection(connection, file.connection) ? file.item : []))
-          .sort((one, other) => one.id - other.id)
-      )
+    async all(root: AbsolutePath, connection: AzureConnection): Promise<BacklogItem[]> {
+      const files = await serially(root, () => scan(root))
+      return files
+        .flatMap((file) => (sameConnection(connection, file.connection) ? file.item : []))
+        .sort((one, other) => one.id - other.id)
     }
   }
 }
