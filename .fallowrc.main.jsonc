@@ -133,6 +133,7 @@
         "patterns": ["src/main/system-monitor/**"],
         "publicFiles": ["src/main/system-monitor/index.ts"]
       },
+      { "name": "sandbox", "patterns": ["src/main/sandbox/**"], "publicFiles": ["src/main/sandbox/index.ts"] },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -240,6 +241,7 @@
       { "from": "costs", "allow": ["diagnostics", "page"] },
       // Board und Einrichtung nichts aus dem Explorer (architecture/37): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
+      { "from": "sandbox", "allow": ["setup"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
       { "from": "windows", "allow": ["host", "i18n", "page", "view"] },
       // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
@@ -287,6 +289,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "studio",
           "studio-assistants",
@@ -346,6 +349,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "studio",
           "system-monitor",
@@ -391,6 +395,7 @@
           "rename",
           "sessions",
           "settings",
+          "sandbox",
           "setup",
           "system-monitor",
           "terminal",

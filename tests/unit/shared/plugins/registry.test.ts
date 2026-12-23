@@ -17,6 +17,7 @@ import {
   ownerOf,
   pageOptions,
   pagesOf,
+  pageTitleOf,
   paneKindConflicts,
   paneKindFiles,
   paneKindOf,
@@ -57,7 +58,7 @@ const other = definePlugin({
   messages: { de: { other: { title: 'Andere' } }, en: { other: { title: 'Other' } } },
   settings: {},
   menuCommands: {},
-  pages: { other: { hidden: true } }
+  pages: { other: { hidden: true, title: (m) => m.other.title } }
 })
 const userPing = request('ext.probe.ping', { in: v.string(), out: v.string() })
 // Eine Nutzer-Erweiterung entsteht aus ihrem Manifest (erweiterungen/25). Menü und Symbol kennt ein Manifest noch
@@ -92,8 +93,11 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(corePluginsWithContract.map(({ id }) => id)).toEqual(corePlugins.map(({ id }) => id))
     corePluginsWithContract.forEach((plugin, index) => {
       expect({ ...plugin, contract: undefined }).toEqual({ ...corePlugins[index], contract: undefined })
-      expect(Object.keys(plugin.contract).length).toBeGreaterThan(0)
     })
+    // Nur die reine Ansichts-Erweiterung nutzt ausschließlich vorhandene Kanäle.
+    expect(
+      corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)
+    ).toEqual(['git-control-center', 'github-control-center'])
     // Die Daten ohne Vertrag lädt die Oberfläche vor dem ersten Bild; die Schemas bleiben draußen.
     for (const plugin of corePlugins) expect(plugin.contract).toBeUndefined()
   })
@@ -102,9 +106,19 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(contractOf([probe, other])).toEqual({ probe: { ping } })
     expect(messagesOf([probe, other], 'en')).toEqual({ probe: { menu: 'Open probe' }, other: { title: 'Other' } })
     expect(pagesOf([probe, other])).toEqual(['probe', 'other'])
-    expect(pageOptions([probe, other], 'other')).toEqual({ hidden: true })
+    expect(pageOptions([probe, other], 'other')).toMatchObject({ hidden: true })
     expect(pageOptions([probe, other], 'archive')).toBeUndefined()
+    // Der Name einer Seite liest den ganzen Katalog; ohne `title` oder ohne Eigner keiner (app-rahmen/92).
+    expect(pageTitleOf([probe, other], 'other', messagesOf([probe, other], 'en'))).toBe('Other')
+    expect(pageTitleOf([probe, other], 'probe', messagesOf([probe, other], 'en'))).toBeUndefined()
+    expect(pageTitleOf([probe, other], 'archive', {})).toBeUndefined()
     expect(iconsOf([probe])).toEqual({ open: 'list' })
+  })
+
+  it('jede Seite einer Kern-Erweiterung hat einen Namen in beiden Sprachen (app-rahmen/92: ihr Tab heißt nicht „Seite“)', () => {
+    for (const language of ['de', 'en'] as const)
+      for (const kind of pagesOf(corePlugins))
+        expect(pageTitleOf(corePlugins, kind, messagesFor(language)), kind).toMatch(/\S/)
   })
 
   it('Ableitungen über die Vereinigung sind distributiv: zwei Erweiterungen mit verschiedenen Schlüsseln', () => {

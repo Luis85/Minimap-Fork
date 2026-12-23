@@ -1,11 +1,24 @@
 import * as v from 'valibot'
+import { sandboxFactsSchema, type SandboxFacts } from '../../../shared/sandbox/model'
 import { asObject } from '../../../shared/util/as-object'
 import { recentItemSchema, withOpened, type RecentItem } from '../../../shared/recent-items'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { Recents, StoredEntry } from '../../ports/recents'
 
 /** Gespeichert, wie das Öffnen ihn aufgelöst hat (`realpath` in `open-environment.ts`): ein voller Pfad. */
-const storedEntrySchema = v.object({ path: v.pipe(v.string(), v.brand('AbsolutePath')), openedAt: v.number() })
+const storedEntrySchema = v.object({
+  path: v.pipe(v.string(), v.brand('AbsolutePath')),
+  openedAt: v.number(),
+  // Unbrauchbares kostet nur den Namen, nicht den Eintrag.
+  sandbox: v.fallback(v.optional(sandboxFactsSchema), undefined)
+})
+
+/** Ein Eintrag zum Speichern; an einem gewöhnlichen Ordner steht nichts von einer Sandbox. */
+const entryOf = (path: string, openedAt: number, sandbox: SandboxFacts | undefined) => ({
+  path,
+  openedAt,
+  ...(sandbox && { sandbox })
+})
 
 function entriesOf(stored: unknown): StoredEntry[] {
   const entries = asObject(stored)['entries']
@@ -55,10 +68,12 @@ export function jsonRecents(data: AppData): Recents {
           return { reason: 'io' }
         }
       },
-      remember(path, openedAt) {
-        return update(data, environments, (current) => ({
-          entries: [{ path, openedAt }, ...entriesOf(current).filter((entry) => entry.path !== path)]
-        }))
+      remember(path, openedAt, sandbox) {
+        return update(data, environments, (current) => {
+          const entries = entriesOf(current)
+          const known = sandbox ?? entries.find((entry) => entry.path === path)?.sandbox
+          return { entries: [entryOf(path, openedAt, known), ...entries.filter((entry) => entry.path !== path)] }
+        })
       },
       forget(path) {
         // Einen unbekannten Pfad auch bei beschädigter Datei unangetastet lassen.
@@ -77,7 +92,7 @@ export function jsonRecents(data: AppData): Recents {
         return update(data, environments, (current) => {
           const entries = entriesOf(current)
           if (entries.some((item) => item.path === entry.path)) return undefined
-          return { entries: [...entries, { path: entry.path, openedAt: entry.openedAt }] }
+          return { entries: [...entries, entryOf(entry.path, entry.openedAt, entry.sandbox)] }
         })
       }
     },

@@ -137,10 +137,8 @@ describe('useViewHistory (app-rahmen/30)', () => {
       expect(shown.activeFile).toBe('A.md')
       expect(reader.scrollTop).toBe(135)
       expect(gone.scrollTop).toBe(0)
-      await history.back()
-      expect(shown.view.kind).toBe('grid')
-      await history.forward()
-      expect(shown.activeFile).toBe('A.md')
+      // Geteilt wurde der lose Tab zum Workspace-Tab: Das Raster davor kommt nicht in ihn zurück (app-rahmen/96).
+      expect(history.hasBack).toBe(false)
       await history.forward()
       expect(shown.panes).toHaveLength(2)
       expect(shown.activeFile).toBe('C.md')
@@ -233,6 +231,41 @@ describe('useViewHistory (app-rahmen/30)', () => {
     expect(showElsewhere).toHaveBeenCalledWith('fremd')
     expect(focusElsewhere).toHaveBeenCalledExactlyOnceWith(1)
     expect(shown.view).toEqual({ kind: 'grid' })
+  })
+
+  it('jeder Tab geht seinen eigenen Verlauf; ein Wechsel des Tabs ist kein Schritt (app-rahmen/96)', async () => {
+    const { shown, history } = await start({ app: { missingFiles: async () => [] } })
+    await shown.navigate({ type: 'page', kind: 'archive' })
+    await shown.showFile('a.md')
+    const loose = shown.tabs.front
+    expect(history.hasBack).toBe(true)
+    await shown.newWorkspaceTab()
+    const workspace = shown.tabs.front
+    expect(workspace).not.toBe(loose)
+    expect(history.hasBack).toBe(false)
+    await shown.showTab(loose)
+    expect(history.hasBack).toBe(true)
+    await history.back()
+    expect(shown.tabs.front).toBe(loose)
+    expect(shown.view).toEqual({ kind: 'archive' })
+    await history.back()
+    expect(shown.view).toEqual({ kind: 'grid' })
+    expect(history.hasBack).toBe(false)
+    await shown.showTab(workspace)
+    expect(history.hasBack).toBe(false)
+    expect(history.hasForward).toBe(false)
+    await shown.showTab(loose)
+    expect(history.hasForward).toBe(true)
+    await history.forward()
+    expect(shown.view).toEqual({ kind: 'archive' })
+  })
+
+  it('Schließen verwirft den Verlauf des Tabs; der neue lose Tab beginnt von vorn', async () => {
+    const { shown, history } = await start()
+    await shown.navigate({ type: 'page', kind: 'archive' })
+    await shown.closeTab(shown.tabs.front)
+    expect(shown.view).toEqual({ kind: 'grid' })
+    expect(history.hasBack).toBe(false)
   })
 
   it('die Maustasten Zurück und Vor gehen im Verlauf, andere nicht; ausgehängt nichts mehr', async () => {

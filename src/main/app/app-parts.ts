@@ -26,6 +26,7 @@ import type { ExtensionHostAppParts } from './extension-host-parts'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { McpEndpointHostParts } from './mcp-endpoint-parts'
 import type { InventoryReader } from '../ports/native-inventory'
+import type { FolderFactsReader } from '../ports/native-folder-facts'
 import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
@@ -40,6 +41,10 @@ import type { GitAdapters } from '../ports/git-adapters'
 import type { GitHubClient } from '../ports/github-client'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
+import type { FolderData } from '../ports/folder-data'
+import type { InstanceLock } from '../ports/instance-lock'
+import type { SandboxFolders } from '../ports/sandbox-folders'
+import type { SandboxGit } from '../ports/sandbox-git'
 import type { PtyPort } from '../ports/pty'
 import type { ImportParts } from '../outside-file-sync'
 import type { BrowserHost } from '../ports/browser-host'
@@ -127,6 +132,15 @@ export interface AppParts {
   gitFiles: GitAdapters['gitFiles']
   /** `git` aus dem PATH, nur mit den Befehlen aus ADR 0016 und 0017; nur für den Port `Git`. */
   gitCli: GitAdapters['gitCli']
+  /** Ordner und Repository der Sandbox-Projekte (ADR 0048). */
+  sandbox: {
+    folders: SandboxFolders
+    git: SandboxGit
+    /** Minimaps eigene Daten zu einem Ordner, der verschwindet. */
+    data(file: AppFiles['file'], log: Logger, paths: PathPlatform): FolderData
+    /** Die Sperre einer laufenden Instanz an dieser Datei. */
+    lock(file: AbsolutePath): InstanceLock
+  }
   /** Die Shell für die Befehle, die einen neuen Worktree vorbereiten (worktree-management/06). */
   setupShell: GitAdapters['setupShell']
   /**
@@ -156,6 +170,8 @@ export interface AppParts {
     remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
     inventory?: InventoryReader
+    /** Repository und Gedächtnis des Arbeitsordners einer Session (native-agent-sessions/57). */
+    folderFacts?: FolderFactsReader
     extensions?: NativeExtensions
     owners?(appFiles: AppFiles): CheckoutOwners
     /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */

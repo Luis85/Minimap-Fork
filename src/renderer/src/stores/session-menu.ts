@@ -10,7 +10,7 @@ import {
 import { renameBlock, type Session, type SessionMenuChoice } from '../../../shared/session'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
-import { useItemDetail } from '../composables/use-item-detail'
+import { useShowAlone } from '../composables/use-show-alone'
 import { m } from '../composables/use-i18n'
 import { titleOf } from '../sessions/status'
 import { useDialogsStore } from './dialogs'
@@ -38,7 +38,7 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
   const board = useWorkflowStateStore()
   const view = useViewStore()
   const sidebar = useRightSidebarStore()
-  const { openSession: openDetail } = useItemDetail()
+  const { openSession: openAlone, openSessionInNewTab } = useShowAlone()
   let requestId = 0
   /** Sessions, deren Feld das Beenden geschlossen hat: „Fortsetzen“ holt sie dorthin zurück. */
   const closedPanes = new Set<string>()
@@ -146,9 +146,10 @@ export const useSessionMenuStore = defineStore('sessionMenu', () => {
     else if (action === 'session-rename') dialogs.openRename(session)
     else if (action === 'session-resume') {
       // In der Leseansicht ist auch die Meldung zu sehen, falls es scheitert. Sie ersetzt nur das
-      // aktive Feld, wie ein Klick auf die Kachel; eine behaltene Anordnung kommt dabei zurück (app-rahmen/43).
+      // aktive Feld, wie ein Klick auf die Kachel; steht sie schon in einem Tab, kommt dieser nach vorn (app-rahmen/92).
       void terminals.openSession(session).then(() => terminals.resume(sessionId))
-    } else if (action === 'session-open') void openDetail(session)
+    } else if (action === 'session-open') void openAlone(session)
+    else if (action === 'session-new-tab') void openSessionInNewTab(session)
     else if (action === 'session-right-sidebar') void sidebar.showSession(session)
   }
 

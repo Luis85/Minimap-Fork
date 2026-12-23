@@ -11,7 +11,6 @@ import { useWorkspaceRowMenu } from '../../composables/use-workspace-row-menu'
 import { toStored, workspaceGeometry } from '../../frame/layout-memory'
 import { pickerGroups, type WorkspacePickerEntry } from '../../frame/workspace-switcher'
 import { switcherKeydown } from '../../frame/workspace-switcher-keys'
-import { useLayoutMemoryStore } from '../../stores/layout-memory'
 import { useViewStore } from '../../stores/view'
 import { useWorkspaceLibraryStore } from '../../stores/workspace-library'
 import { useWorkspaceSwitcherStore, workspaceSwitcherId } from '../../stores/workspace-switcher'
@@ -27,7 +26,6 @@ const emit = defineEmits<{ opened: [] }>()
 const t = useMessages()
 const w = computed(() => t.value.workspace)
 const main = useViewStore()
-const memory = useLayoutMemoryStore()
 const library = useWorkspaceLibraryStore()
 const ui = useWorkspaceSwitcherStore()
 const { name, apply, applyLayout, error, cancel, select, choosePreset, openPreset, askName, submit, remove } =
@@ -44,9 +42,7 @@ useKeys({ 'workspace-switcher': () => ui.close(true) }, { owner: overlay, captur
 const groups = computed(() =>
   pickerGroups({
     titles: w.value,
-    remembered: memory.remembered,
-    arrangement: main.arrangement,
-    activeId: library.activeId,
+    open: new Set(main.tabList.flatMap(({ workspaceId }) => workspaceId ?? [])),
     draft: library.draft,
     views: library.views,
     presets: library.presets,
@@ -128,7 +124,7 @@ watch(query, () => {
     <div
       v-if="ui.open"
       :id="workspaceSwitcherId"
-      class="workspace-picker"
+      class="picker-popover workspace-picker"
       role="dialog"
       :aria-label="w.title"
       @keydown="onKeydown"
@@ -184,7 +180,7 @@ watch(query, () => {
     <WorkspaceNameDialog
       v-if="name"
       :request="name"
-      :source-name="library.activeName ?? w.current"
+      :source-name="library.activeName ?? t.tabs.workspace(main.arrangementTab?.number ?? 1)"
       :folder-name="folderName"
       :busy="library.pending"
       :error="error"

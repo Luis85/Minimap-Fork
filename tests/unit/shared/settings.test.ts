@@ -64,6 +64,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
       mcpServerInbox: true,
+      alwaysSaveLogs: false,
+      harnessRules: { global: [], projects: [] },
       mcpServerMinimap: true,
       agentApiAccess: {},
       interactionsDefault: false,
@@ -172,6 +174,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(Object.keys(switches)).toHaveLength(200)
     expect(switches).toMatchObject(explicit)
     expect(switches['alt-0']).toBe('off')
+  })
+
+  it('merkt den Reiter Umgebung der Begleitfläche je Session (native-agent-sessions/57)', () => {
+    const { values } = readSettings({ nativeCompanions: { a: 'environment', b: 'team', c: 'unbekannt' } })
+    expect(values.nativeCompanions).toEqual({ a: 'environment', b: 'team' })
   })
 
   it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {

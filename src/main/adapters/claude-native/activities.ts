@@ -1,3 +1,4 @@
+import type { RunMeter } from '../../../shared/sessions/native-meter'
 import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -33,6 +34,7 @@ export interface OutputHooks {
   compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
+  consumption?(inputTokens: number, outputTokens: number, costUSD: number | undefined, meter: RunMeter): void
   result?(): void
 }
 const initialization = v.object({

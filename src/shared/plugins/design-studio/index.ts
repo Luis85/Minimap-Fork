@@ -30,7 +30,7 @@ export const designStudioPlugin = definePlugin({
     }
   },
   // Die Seite des Studios (design-studio/09): eine native View, die wissen will, ob sie verdeckt ist.
-  pages: { studio: { hidden: true } },
+  pages: { studio: { hidden: true, title: (m) => m.studio.area } },
   // Das Studio meldet nichts, was andere ohne Frage wissen wollen.
   events: [],
   // Die Prüfspalte fragt den Prüftab über `visual-check` (Entscheidung 3).

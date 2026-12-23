@@ -93,26 +93,28 @@ export const useNewSessionStore = defineStore('newSession', () => {
    * „Worktree“ der freien Session übernommen hat (worktree-management/05).
    */
   let quickStartInWorktree: (() => boolean) | undefined
-  function onQuickStart(route: () => boolean): void {
-    quickStartInWorktree = route
-  }
+  const onQuickStart = (route: () => boolean): void => void (quickStartInWorktree = route)
   /**
    * Der native Schnellstart (M15, Ticket 58, D47): `true`, wenn er bei nativem Standard einen Chat
    * rechts geöffnet hat; sonst bleibt es beim Dialog.
    */
   let nativeQuickStart: (() => Promise<boolean>) | undefined
-  function onNativeQuickStart(start: () => Promise<boolean>): void {
-    nativeQuickStart = start
-  }
+  const onNativeQuickStart = (start: () => Promise<boolean>): void => void (nativeQuickStart = start)
 
   /**
-   * Der Start im Vollbild. Eine offene Anordnung kommt hinter das Raster
-   * (app-rahmen/43), statt zu gehen: Dateien und Canvas behalten ihre
-   * Änderungen, und die Session bekommt danach ein Feld darin (`launch`).
+   * Ob der gezeigte Start aus einem Workspace-Tab kam: Dann bekommt die Session danach ein Feld darin, sonst steht sie
+   * im losen Tab (Entscheidung 22, app-rahmen/94).
+   */
+  let startedFromWorkspace = false
+  /**
+   * Der Start im losen Tab (app-rahmen/92). Ein Workspace-Tab bleibt stehen:
+   * Dateien und Canvas behalten ihre Änderungen; kam der Start von dort, bekommt
+   * die Session danach ein Feld darin (`showStartedSession`).
    */
   function showNewSession(state: NewSessionState): void {
+    if (!view.newSessionShown) startedFromWorkspace = view.frontTab?.kind === 'workspace'
     terminals.newSession = state
-    void view.navigate([{ type: 'park' }, { type: 'starting' }])
+    void view.navigate({ type: 'starting' })
   }
 
   function isStarting(): boolean {
@@ -144,12 +146,13 @@ export const useNewSessionStore = defineStore('newSession', () => {
   }
   function startBackground(request?: LaunchRequest, ticket?: SessionLink): Promise<void> {
     if (!startup.requireClaude()) return Promise.resolve()
-    // Eine offene Anordnung bleibt: Die neue Session bekommt ein neues Feld neben dem aktiven (terminal/35).
-    // Ein neuer Worktree zeigt seine Vorbereitung im Vollbild, mit Ausgabe und „Trotzdem
+    // Ein Workspace-Tab vorn bleibt: Die neue Session bekommt ein neues Feld neben dem aktiven (terminal/35,
+    // Entscheidung 22). Ein neuer Worktree zeigt seine Vorbereitung im Vollbild, mit Ausgabe und „Trotzdem
     // starten“ (worktree-management/06); die Anordnung ist so lange beiseitegelegt, danach
     // kommt die Session wie beim Schnellstart in ein Feld darin.
-    if (view.layout && request?.worktree?.kind !== 'new') return startBeside(request, ticket)
-    // Ohne gezeigte Anordnung verlässt keine Datei ihr Feld: Eine behaltene bleibt, wie sie ist (app-rahmen/43).
+    if (view.frontTab?.kind === 'workspace' && request?.worktree?.kind !== 'new') return startBeside(request, ticket)
+    // Eine Seite oder der lose Tab vorn: Der Start kommt in den losen Tab und ersetzt dessen Inhalt; ein
+    // Workspace-Tab dahinter bleibt, wie er ist (Entscheidung 22).
     return startNewSessionNow(request, ticket)
   }
 
@@ -275,8 +278,11 @@ export const useNewSessionStore = defineStore('newSession', () => {
   function showStartedSession(id: SessionId, { onStarted }: StartDestination): void {
     if (onStarted) return onStarted(id)
     if (!view.newSessionShown) return
-    if (view.parked) terminals.show(id)
-    else terminals.activate(id)
+    // Kam der Start nicht aus einem Workspace-Tab, ersetzt die Session ihn im losen Tab (Entscheidung 22).
+    if (!startedFromWorkspace || !view.arrangement) return terminals.activate(id)
+    // Zurück zum Workspace-Tab; die Session bekommt dort ein Feld neben dem aktiven.
+    void view.navigate([{ type: 'leave' }, { type: 'workspace' }])
+    terminals.show(id)
   }
 
   /** Rückfragen und halbe Worktrees brauchen das Vollbild. Ein laufender Start behält es. */
@@ -295,12 +301,12 @@ export const useNewSessionStore = defineStore('newSession', () => {
   /** Schnellstart für die rechte Seitenleiste. Nur bei einer Rückfrage wechselt der Hauptbereich. */
   async function startForSidebar(place: (id: SessionId, confirmed: boolean) => void): Promise<void> {
     if (!startup.requireClaude() || dialogs.busy() || isStarting()) return
-    const workspaceShown = view.view.kind === 'open'
+    const workspaceShown = view.frontTab?.kind === 'workspace'
     await launch(initialStart(), undefined, {
       wanted: () => true,
       place: (id) => place(id, false),
       onStarted: (id) => {
-        if (view.newSessionShown) void (workspaceShown ? view.unpark() : view.navigate({ type: 'leave' }))
+        if (view.newSessionShown) void (workspaceShown ? view.showWorkspace() : view.navigate({ type: 'leave' }))
         place(id, true)
       }
     })

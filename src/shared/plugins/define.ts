@@ -86,7 +86,12 @@ interface PluginUiCommand<M, Pages extends string = string> {
 }
 
 /** Eine Hauptseite: ihr Name ist die Ansicht. */
-export interface PluginPage {
+export interface PluginPage<M = CatalogPart> {
+  /**
+   * Ihr Name, etwa im Titel ihres Tabs (app-rahmen/92); liest nur den eigenen Katalog. Ohne Angabe nennt ihn ein
+   * Ribbon-Bereich mit dieser Seite, sonst das Wort „Seite“.
+   */
+  title?(m: M): string
   /** Strg+F nimmt den Filter der Seite (suche/07). */
   filter?: true
   /** Die Seite erfährt, ob sie verdeckt ist. */
@@ -152,7 +157,7 @@ interface PluginSpec<
   M extends CatalogPart,
   S extends Readonly<Record<string, v.GenericSchema>>,
   Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
-  P extends Readonly<Record<string, PluginPage>>,
+  P extends Readonly<Record<string, PluginPage<M>>>,
   U extends readonly string[] = readonly string[],
   UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>> = Readonly<
     Record<string, PluginUiCommand<M, keyof P & string>>
@@ -271,7 +276,7 @@ export function definePlugin<
   M extends CatalogPart,
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
-  const P extends Readonly<Record<string, PluginPage>>,
+  const P extends Readonly<Record<string, PluginPage<M>>>,
   const UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const U extends readonly string[] = readonly [],
@@ -292,7 +297,7 @@ type Defined<
   M extends CatalogPart,
   S extends Readonly<Record<string, v.GenericSchema>>,
   Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
-  P extends Readonly<Record<string, PluginPage>>,
+  P extends Readonly<Record<string, PluginPage<M>>>,
   U extends readonly string[],
   UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,

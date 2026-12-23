@@ -50,9 +50,16 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     const absent = { reason: 'unavailable' } as const
     return {
       pullRequests: router.area(pullRequests, {
-        personal: (_, sender) => {
+        workflows: (input, sender) => {
           const path = root(sender)
-          return path ? ensurePersonal(core, path, service) : Promise.resolve(absent)
+          if (!path) return Promise.resolve(absent)
+          return core.ports.pullRequestGit.workflows?.(path, input) ?? Promise.resolve(absent)
+        },
+        personal: (_, sender) => {
+          const environment = core.registry.environmentOf(sender)
+          // Eine Sandbox bleibt, wie sie angelegt ist: Eine Arbeitskopie zählte als Änderung (ADR 0048, Entscheidung 9).
+          if (environment?.sandbox) return Promise.resolve({ reason: 'unsupported' } as const)
+          return environment ? ensurePersonal(core, environment.path, service) : Promise.resolve(absent)
         },
         list: (_, sender) => {
           const path = root(sender)
