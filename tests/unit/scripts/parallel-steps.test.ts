@@ -105,6 +105,16 @@ describe('checkFastSteps', () => {
       'clickdummy'
     ])
   })
+
+  it('lässt die Typprüfung aus, wenn kein Code geändert ist, und startet die Tests, die geänderte Doku lesen', () => {
+    const steps = checkFastSteps('node', '/r', ['--changed'], { code: false, readers: ['tests/unit/a.test.ts'] })
+    expect(steps.map(({ name }) => name)).toEqual([
+      'oxlint',
+      'Vitest (betroffene Tests)',
+      'Vitest (Tests, die geänderte Doku lesen)'
+    ])
+    expect(steps.at(-1)?.args.slice(1, 4)).toEqual(['run', '--passWithNoTests', 'tests/unit/a.test.ts'])
+  })
 })
 
 describe('checkPhases', () => {

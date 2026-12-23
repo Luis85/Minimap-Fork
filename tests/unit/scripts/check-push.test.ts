@@ -1,7 +1,7 @@
 // `npm run check:push` (infrastructure/31): welche Prüfungen zu welchen geänderten Dateien laufen.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { batches, changedFiles, checkPushLanes } from '../../../scripts/lib/check-push.mjs'
+import { batches, checkPushLanes } from '../../../scripts/lib/check-push.mjs'
 
 const lanes = (changed: string[], gone: string[] = []) =>
   checkPushLanes('node', '/r', '/npm-cli.js', changed, (file) => !gone.includes(file))
@@ -89,11 +89,5 @@ describe('batches', () => {
   it('gibt einer zu langen Datei eine eigene Gruppe und lässt nichts übrig ohne Dateien', () => {
     expect(batches(['a'.repeat(20), 'b'], 10)).toEqual([['a'.repeat(20)], ['b']])
     expect(batches([])).toEqual([])
-  })
-})
-
-describe('changedFiles', () => {
-  it('liest mehrere Ausgaben von git -z, jede Datei einmal, auch mit Leerzeichen und Umlaut', () => {
-    expect(changedFiles('a.ts\0über uns.md\0', '', 'a.ts\0neu.ts\0')).toEqual(['a.ts', 'über uns.md', 'neu.ts'])
   })
 })

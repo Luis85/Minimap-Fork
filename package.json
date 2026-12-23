@@ -19,6 +19,7 @@
     "metriken": "node scripts/measure/metriken.mjs",
     "pr:sitzungen": "node scripts/dev/pr-sessions.mjs",
     "wertstrom:spur": "node scripts/dev/wertstrom.mjs",
+    "workflows": "node scripts/dev/workflows.mjs",
     "worktree:add": "node scripts/dev/worktree.mjs add",
     "worktree:list": "node scripts/dev/worktree.mjs list",
     "worktree:merge": "node scripts/dev/worktree.mjs merge",

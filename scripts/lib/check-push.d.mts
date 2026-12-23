@@ -2,7 +2,6 @@
 import type { Step } from './parallel-steps.mjs'
 
 export declare function batches(files: string[], maxChars?: number): string[][]
-export declare function changedFiles(...outputs: string[]): string[]
 export declare function checkPushLanes(
   node: string,
   root: string,

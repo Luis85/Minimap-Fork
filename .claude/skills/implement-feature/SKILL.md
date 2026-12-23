@@ -19,6 +19,8 @@ How many writers run at once follows the **resource budget** (`CLAUDE.md`), meas
 
 Done when: you have a table of wave, ticket, blockers, files it will touch (from a quick read), writer model, and parked tickets with their outside blocker, and each ticket passes the gate of `implement-ticket` step 1 (decisions numbered, criteria checkable). Gaps go to the user as one grilling round before anything is built.
 
+**Newly used capabilities.** Take the list `Neu genutzte Fähigkeiten` from the plan (`technical-discovery` step 3); when it is missing, make it now from the tickets, by the same rule. Wave 1 does not start while an entry is `offen`: do its trial run in the real app first (`live-check`), or take it to the user when only they can. A failed trial run becomes a ticket for the gap that blocks every ticket needing the capability; then cut the waves again. "None" is a valid list, written down.
+
 When the area has a Werkbank clickdummy (`.scratch/<area>/prototype/<topic>/` with `main.ts` and `.vue` drafts), its drafts move to `src/` as they are (see `implement-ticket` step 1) rather than being rewritten; name the draft file in the brief of the ticket that builds the screen.
 
 ## 2. Agree once
@@ -36,7 +38,7 @@ For a feature branch, open it with `start-pr "<feature title>" in-development` (
 
 The **baseline** of the run is the merge base with `origin/main` (`git merge-base HEAD origin/main`), or with the design branch while that is not merged. It moves each time main comes in, so commits from main never count as the run's own. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
-Done when: the worktree builds, its PR is in `stage:in-development`, and every wave-1 ticket has its survey.
+Done when: the worktree builds, its PR is in `stage:in-development`, every wave-1 ticket has its survey, and every newly used capability has a result or a reason (step 1).
 
 ## 4. Build in waves
 

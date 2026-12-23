@@ -44,11 +44,6 @@ export function batches(files, maxChars = MAX_CHARS) {
   return groups
 }
 
-/** Die Dateien aus Ausgaben von `git … -z`, jede einmal. */
-export function changedFiles(...outputs) {
-  return [...new Set(outputs.flatMap((output) => output.split('\0')).filter(Boolean))]
-}
-
 /**
  * Die Bahnen von `check:push` (`runLanes` in parallel-steps.mjs): Bahnen laufen nebeneinander, ihre Glieder
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
