@@ -96,9 +96,11 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
 9. Es gibt vorerst kein Testprojekt. Gebaut wird gegen Fixtures nach der Dokumentation von Microsoft; die Prüfung am echten Projekt ist ein eigenes Ticket für einen Menschen, und bis dahin gilt die Anbindung als nicht am echten Dienst geprüft · Nutzer, 23.12.2026 (F5: kein Testprojekt), Vorgehen: Vorschlag · betrifft A3 bis A6, A9
 10. Verbindung und Backlog werden zuerst gebaut; die Tickets zu Pull Requests und CI warten auf den Merge von #324 · sonst entstehen dieselben Umbauten zweimal · Nutzer, 23.12.2026 · betrifft A5, A6. Ist #324 noch offen, wenn Ticket 05 fertig ist, wird neu entschieden.
-11. Die Verbindung zum Azure-PR wird abgeleitet statt im Datensatz gespeichert · eine Stelle weniger, Datensätze bleiben gleich · Vorschlag, dem Nutzer am 23.12.2026 genannt · betrifft A5, A8
-12. Eine Verbindung braucht je Rechner eine Bestätigung, und die Adresse ist fest `dev.azure.com` · sonst kann ein fremdes Repository die Anmeldung umleiten · Vorschlag nach dem Review · betrifft A11
-13. PRs anderer Repositories desselben Projekts werden gezeigt, zählen aber nicht bei Branch-Regeln · Vorschlag nach dem Review · betrifft A5
+11. Die Verbindung zum Azure-PR wird abgeleitet statt im Datensatz gespeichert · eine Stelle weniger, Datensätze bleiben gleich · Nutzer, 23.12.2026 · betrifft A5, A8
+12. Eine Verbindung braucht je Rechner eine Bestätigung, und die Adresse ist fest `dev.azure.com` · sonst kann ein fremdes Repository die Anmeldung umleiten · Nutzer, 23.12.2026, nach dem Review · betrifft A11
+13. PRs anderer Repositories desselben Projekts werden gezeigt, zählen aber nicht bei Branch-Regeln · Nutzer, 23.12.2026, nach dem Review · betrifft A5
+14. Der Clickdummy entsteht, obwohl der Nutzen noch nicht belegt ist · er kostet wenig und braucht kein Azure-Projekt · Nutzer, 23.12.2026 · betrifft G1, G2
+15. Grenze 2000 Work Items je Abruf, Filter „Meine“ nur für GitHub · Nutzer, 23.12.2026 · betrifft A4, A5
 
 ## Gates
 
