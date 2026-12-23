@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
 import { startMcpAgent, stopMcpAgent } from './mcp-agent'
+import { absolutePath } from '../../src/shared/brands'
 import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
 import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
@@ -55,6 +56,28 @@ const argsMatch = (recorded: readonly string[], args: readonly string[]): boolea
 
 /** Eingecheckte Dateien, die ein neuer Worktree wie beim Auschecken mitbekommt (worktree-management/06). */
 const CHECKED_IN = ['.minimap/worktree.json']
+
+/**
+ * Das Repository einer neuen Sandbox (ADR 0048), nur im Ordner, in dem sie entsteht: `init` legt `.git` mit dem Branch
+ * `main` an, `add` und `commit` gelingen, `rev-parse` nennt einen Hash.
+ */
+async function sandboxAnswer(args: readonly string[], cwd: string | undefined): Promise<RecordedGit | undefined> {
+  if (!cwd || !basename(dirname(cwd)).startsWith('.anlegen-')) return undefined
+  if (args.includes('init')) {
+    await mkdir(join(cwd, '.git'))
+    await writeFile(join(cwd, '.git', 'HEAD'), 'ref: refs/heads/main\n')
+  }
+  return { args: [...args], stdout: args.includes('rev-parse') ? `${'5'.repeat(40)}\n` : '' }
+}
+
+/** Der Stand einer fertigen Sandbox: Neu ist nur, was ein Fall als `notiz.md` hineinlegt. */
+function sandboxState(args: readonly string[], cwd: string | undefined): RecordedGit | undefined {
+  if (!cwd || !args.includes('--git-dir=.git') || basename(dirname(cwd)) !== 'Sandboxes') return undefined
+  if (args.includes('rev-list')) return { args: [...args], stdout: '0\n' }
+  if (args.includes('--others') && !args.includes('--ignored') && existsSync(join(cwd, 'notiz.md')))
+    return { args: [...args], stdout: 'notiz.md\0' }
+  return { args: [...args], stdout: args.includes('worktree') ? `worktree ${cwd}\0\0` : '' }
+}
 
 async function copyCheckedIn(repo: string, worktree: string): Promise<void> {
   for (const file of CHECKED_IN) {
@@ -290,6 +313,7 @@ export const platform: HostPlatform = {
     // Liegt diese Datei im Testprofil, fehlt `claude` (Seite „claude fehlt“).
     return (await claudeMissing()) ? undefined : { file: chosen ?? '/demo/bin/claude' }
   },
+  claudeMissing,
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
@@ -351,6 +375,11 @@ export const platform: HostPlatform = {
   claudeDir: () => join(fixtureRoot, 'claude'),
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),
   desktopSessionsDirs: () => [join(fixtureRoot, 'desktop-sessions')],
+  // Nicht das Testprofil: Die App nimmt darum den Sandbox-Ordner darin, nie einen des Rechners (ADR 0048).
+  defaultProfileDirs: () => ({
+    userData: absolutePath(join(fixtureRoot, 'standardprofil')),
+    sandboxes: absolutePath(join(fixtureRoot, 'standardprofil', 'Sandboxes'))
+  }),
   // Wie in adapters/platform/win32.ts und darwin.ts: Auch Bilder aus den Tests zeigen den echten Befehl.
   // Git ist installiert. Den Repository-Stand steuert git-antworten.json im Testprofil.
   async runGit(args, options) {
@@ -358,7 +387,10 @@ export const platform: HostPlatform = {
       (text): RecordedGit[] => JSON.parse(text),
       () => []
     )
-    const recorded = recordedAnswer(answers, args, options)
+    const recorded =
+      sandboxState(args, options.cwd) ??
+      (await sandboxAnswer(args, options.cwd)) ??
+      recordedAnswer(answers, args, options)
     if (recorded?.addsWorktree) await addWorktree(args, answers, options.cwd)
     if (recorded?.removesWorktree) await removeWorktree(args, answers)
     return recorded

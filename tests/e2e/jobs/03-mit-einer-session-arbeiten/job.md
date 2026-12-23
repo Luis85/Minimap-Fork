@@ -226,10 +226,11 @@ Datei: `codex-im-terminal.e2e.mjs` (übernommen von testing/58, Fall `70-codex-t
 5. → die Argumente des Prozesses: `--` und der Auftrag als eines.
 6. Hauptprozess → ein laufendes Terminal von Codex.
 7. Enter → der Prozess zählt `PTY-<pid>-1`.
-8. Neu laden → genau eine Kachel mit dem Terminal.
-9. Kachel öffnen → dasselbe Terminal mit seiner Ausgabe.
-10. Enter → derselbe Prozess zählt `PTY-<pid>-2`.
-11. „Weitere Aktionen“ › „Terminal schließen“, bestätigen → kein Terminal mehr, auch nicht im Hauptprozess.
+8. Neu laden → das Terminal steht wieder vorn, mit seiner Ausgabe (die Tabs kommen wieder, app-rahmen/95).
+9. Zurück zum Raster → genau eine Kachel mit dem Terminal.
+10. Kachel öffnen → dasselbe Terminal mit seiner Ausgabe.
+11. Enter → derselbe Prozess zählt `PTY-<pid>-2`.
+12. „Weitere Aktionen“ › „Terminal schließen“, bestätigen → kein Terminal mehr, auch nicht im Hauptprozess.
 
 ## 11. Mit Ollama arbeiten
 

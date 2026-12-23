@@ -15,6 +15,7 @@ import { useWorkspaceSidebarDrop } from '../../composables/use-workspace-sidebar
 import { workspaceFocus } from '../../frame/workspace-focus'
 import { useMainArea } from '../../composables/use-main-area'
 import { activePaneElement } from '../../frame/pane-element'
+import { TAB_PANEL_ID, tabElementId } from '../../frame/tab-bar'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDragStore } from '../../stores/drag'
 import { useDrawerStore } from '../../stores/drawer'
@@ -38,6 +39,7 @@ import RightSidebarDrop from './RightSidebarDrop.vue'
 import SessionOverview from '../sessions/SessionOverview.vue'
 import SidePanel from './SidePanel.vue'
 import StartingSessionPane from './StartingSessionPane.vue'
+import TabBar from './TabBar.vue'
 
 /** Das Raster-Popup lädt erst, wenn es sich öffnet (Budget für den Einstieg, performance/02). */
 const SessionPicker = defineAsyncComponent(() => import('../sessions/SessionPicker.vue'))
@@ -75,7 +77,7 @@ const { focusWorkspace, focusActiveWorkspace, backToGrid } = workspaceFocus({
   fullscreen: () => fullscreen.value,
   overviewHidden: () => overviewHidden.value,
   overlaid: () => newSessionOpen.value || drawerVisible.value,
-  hasDetail: () => !!mainView.detail,
+  alone: () => !!mainView.layout && mainView.frontTab?.kind !== 'workspace',
   restoreOverview: () => overview.value?.restoreFocus(),
   navigate: (type) => mainView.navigate({ type }),
   closeDrawers: () => sidebarDrawer.closeDrawers(),
@@ -157,7 +159,15 @@ useEnvironmentFollowers({
       @dragleave="leaveWorkspace"
       @drop="dropInWorkspace"
     >
-      <div ref="content" class="content">
+      <!-- Die Tabs über dem Hauptbereich, immer zu sehen (app-rahmen/92); außerhalb von `.content` und seiner Größe. -->
+      <TabBar :folder-name="environment.name" />
+      <div
+        :id="TAB_PANEL_ID"
+        ref="content"
+        class="content"
+        role="tabpanel"
+        :aria-labelledby="mainView.frontTab ? tabElementId(mainView.frontTab.id) : undefined"
+      >
         <SessionOverview
           ref="overview"
           :hidden="overviewHidden"
@@ -199,7 +209,7 @@ useEnvironmentFollowers({
       <EnvironmentRightSidebar><RightSidebarContent ref="rightSidebar" :sessions="sessions" /></EnvironmentRightSidebar>
     </aside>
     <RightSidebarDrop />
-    <EnvironmentStatusBar :path="environment.path" :inert="statusBarInert" />
+    <EnvironmentStatusBar :path="environment.path" :sandbox="environment.sandbox" :inert="statusBarInert" />
     <OperationStack />
     <StartupChecklist
       v-if="project.current && !project.hidden"

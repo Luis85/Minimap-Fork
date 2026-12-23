@@ -65,5 +65,5 @@ export const interactionsPlugin = definePlugin({
     }
   },
   // Die native View der Gäste will wissen, ob die Seite verdeckt ist.
-  pages: { decisions: { hidden: true } }
+  pages: { decisions: { hidden: true, title: (m) => m.interactions.heading } }
 })

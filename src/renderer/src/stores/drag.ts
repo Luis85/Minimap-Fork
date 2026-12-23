@@ -153,13 +153,23 @@ export const useDragStore = defineStore('drag', () => {
     if (zonesShown.value || !target) view.hover(target)
   }
 
-  /** Der Zug eines schon gezeigten Inhalts verschiebt sein Feld. */
+  /** Der Zug eines schon gezeigten Inhalts verschiebt sein Feld; nur im vorderen Tab (`homeElsewhere`). */
   function movingPane(dropped: Dropped | undefined): PaneId | undefined {
     if (!dropped) return undefined
     if ('pane' in dropped) return dropped.pane
-    if ('path' in dropped) return view.paneOfFile(dropped.path)
-    if ('sessionId' in dropped) return view.paneOfSession(dropped.sessionId)
-    return undefined
+    const content = previewContent(dropped)
+    const home = content && content.kind !== 'shell' ? view.homeOf(content) : undefined
+    return home !== undefined && view.inFront(home) ? home : undefined
+  }
+
+  /**
+   * Ein Inhalt mit Zuhause in einem anderen Tab bleibt dort (app-rahmen/94): Ziehen in eine Randzone ist für ihn aus,
+   * wie für eine Shell, die schon in einem Feld steht.
+   */
+  function homeElsewhere(dropped: Dropped | undefined): boolean {
+    const content = previewContent(dropped)
+    const home = content && view.homeOf(content)
+    return home !== undefined && !view.inFront(home)
   }
 
   function previewContent(dropped: Dropped | undefined): Content | undefined {
@@ -174,6 +184,7 @@ export const useDragStore = defineStore('drag', () => {
   function edgePreview(target: DropTarget) {
     const dropped = source.value
     if (dropped && 'shellId' in dropped && !shellAvailable(dropped.shellId)) return undefined
+    if (homeElsewhere(dropped)) return undefined
     return view.previewEdge(target, movingPane(dropped), previewContent(dropped))
   }
 
@@ -216,6 +227,7 @@ export const useDragStore = defineStore('drag', () => {
   /** Eine Datei, Session oder ein Feld an der Randzone. */
   function placeAt(target: DropTarget, dropped: Exclude<Dropped, { fresh: NewKind }>): void {
     if ('shellId' in dropped) return placeShellAt(target, dropped.shellId)
+    if (homeElsewhere(dropped)) return
     const existing = movingPane(dropped)
     if (existing !== undefined) void view.navigate(moveToEdge(target, existing))
     else if ('path' in dropped) view.showFileAt(target, dropped.path)
@@ -252,12 +264,9 @@ export const useDragStore = defineStore('drag', () => {
     terminals.openSessionInto(chosen.pane, sessionId)
   }
 
-  /** Eine Shell bleibt einmalig, auch wenn ihre Anordnung hinter einer Detailansicht wartet. */
+  /** Eine Shell bleibt einmalig, auch wenn ihr Tab hinter dem vorderen wartet, montiert oder nicht. */
   function shellAvailable(shellId: string): boolean {
-    return (
-      !!shells.byId(shellId) &&
-      !view.retainedPanes.some(({ content }) => content?.kind === 'shell' && content.shell === shellId)
-    )
+    return !!shells.byId(shellId) && view.homeOf({ kind: 'shell', shell: shellId }) === undefined
   }
 
   function placeShellAt(target: DropTarget, shellId: string): void {

@@ -32,6 +32,7 @@ import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
 import { agentDefaults } from './agentDefaults'
+import { sandbox } from './sandbox'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
@@ -53,6 +54,7 @@ import { clientTokens } from './client-tokens'
 import { agentCli } from './agent-cli'
 import { agentMessages } from './agent-messages'
 import { costs } from './costs'
+import { tabs } from './tabs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
@@ -121,9 +123,11 @@ export const en: Messages = {
   clientTokens,
   agentCli,
   costs,
+  tabs,
   costPrices,
   autopilot,
   ...workContextsEn,
+  sandbox,
   nativeEnvironment,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')

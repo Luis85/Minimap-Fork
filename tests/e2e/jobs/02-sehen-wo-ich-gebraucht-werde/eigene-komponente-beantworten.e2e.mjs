@@ -13,7 +13,14 @@ import { agentCall, agentCallOnceBound, agentTools, clearAgent, requestAgent } f
 import { allSessions, project } from '../../support/shared.mjs'
 import { folderKey } from '../../support/folders.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
-import { componentUse, removeComponents, removeDecisions, seedComponents, useStartState } from './ausgangslage.mjs'
+import {
+  componentUse,
+  openDecisionsAfterRestart,
+  removeComponents,
+  removeDecisions,
+  seedComponents,
+  useStartState
+} from './ausgangslage.mjs'
 import { writeDecisions } from '../../support/decisions.mjs'
 
 const options = (...labels) => labels.map(([id, label]) => ({ id, label }))
@@ -73,8 +80,7 @@ const eventsOf = async (id) => (await latestOf(id))?.interaction.events ?? []
 
 /** Nordlicht öffnen, „Entscheidungen“, die Frage `subject` wählen. */
 async function openUse(restartAndOpenProject, subject) {
-  await restartAndOpenProject()
-  await byRole('button', /^Entscheidungen/, main()).click()
+  await openDecisionsAfterRestart(restartAndOpenProject)
   await byRole('navigation', 'Fragen', main())
     .getByRole('button', { name: new RegExp(`^${subject}`) })
     .click()

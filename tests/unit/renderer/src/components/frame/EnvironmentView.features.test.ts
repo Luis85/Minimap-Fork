@@ -105,10 +105,13 @@ describe('EnvironmentView: Menü „Gehe zu → Features“', () => {
     expect(useViewStore().workflowView).toBe('features')
   })
 
-  it('zeigt die Features ohne Rückfrage; die Datei mit Änderungen bleibt in der Anordnung dahinter (app-rahmen/43)', async () => {
+  it('zeigt die Features ohne Rückfrage; die Datei mit Änderungen bleibt im Workspace-Tab dahinter (app-rahmen/43, 92)', async () => {
     const { api, mainView, edits, showFeatures } = await view()
-    void mainView.navigate({ type: 'restore', view: openView({ kind: 'file', path: 'notiz.txt' }) })
-    edits.register('p1', dirtyGuard())
+    void mainView.navigate([
+      { type: 'workspace' },
+      { type: 'restore', view: openView({ kind: 'file', path: 'notiz.txt' }) }
+    ])
+    edits.register(mainView.activePane!, dirtyGuard())
     api.emit('app.commandRequested', 'go-features')
     await flushPromises()
     expect(edits.asking).toBeUndefined()

@@ -23,7 +23,7 @@ import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { createViews } from '../view'
 import type { ScopeOf } from '../page/connection-scope'
-import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
+import type { CloseAgreement, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
 import { createWindowTitles } from './window-title'
 import type { AppWindow, Rectangle, WindowHost, WindowState, ZoomStep } from '../ports/app-windows'
@@ -42,7 +42,7 @@ export interface WindowParts {
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
   leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed'>
   /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
-  mayCloseShells(page: WindowConnection): Promise<ClosePermission | false>
+  mayCloseShells(page: WindowConnection): Promise<CloseAgreement | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
   onEnvironmentOpen?(root: AbsolutePath): Disposable
   /** Hier entstehen `environment.opened` und `environment.closed` (erweiterungen/14). */
@@ -97,7 +97,7 @@ export function createWindows(
   const closeHides = createCloseHides({ hidesOnClose, quitting, closeHint, menuBar: host === 'darwin' })
 
   /** Beim Wechsel schon eingeholte Zustimmung, nur für das nächste Schließen. */
-  const permissions = new Map<number, ClosePermission>()
+  const permissions = new Map<number, CloseAgreement>()
 
   /**
    * Schließt sich ein Umgebungs-Fenster, fragt es vorher bei ungespeicherten
@@ -117,15 +117,17 @@ export function createWindows(
     const overtaken = (transition: symbol) => window.isDestroyed() || !leave.stillAllowed(window.page, transition)
 
     /** Die Shells: schon zugestimmt, sonst fragen und die laufenden Programme anhalten. */
-    async function shellsAllowed(prior: ClosePermission | undefined, transition: symbol): Promise<boolean> {
+    async function shellsAllowed(prior: CloseAgreement | undefined, transition: symbol): Promise<boolean> {
       const permission = prior ?? (await mayCloseShells(window.page))
       if (!permission || overtaken(transition)) return false
-      return permission === true || (await permission.stop()) !== false
+      return permission === true || !('stop' in permission) || (await permission.stop()) !== false
     }
 
-    async function closeIfAllowed(prior: ClosePermission | undefined) {
-      const transition = Symbol()
-      if (!(await leave.askToLeave(window.page, dialog, scopeOf, transition)) || window.isDestroyed()) return
+    async function closeIfAllowed(prior: CloseAgreement | undefined) {
+      const agreed = typeof prior === 'object' && 'transition' in prior ? prior.transition : undefined
+      const transition = agreed ?? Symbol()
+      if (!agreed && !(await leave.askToLeave(window.page, dialog, scopeOf, transition))) return
+      if (window.isDestroyed()) return
       if (!(await shellsAllowed(prior, transition)) || overtaken(transition)) return
       confirmed = true
       window.close()
@@ -276,6 +278,14 @@ export function createWindows(
     native.zoom(page, step)
   }
 
+  /**
+   * „Fenster schließen“ aus dem Menü und Mod+W am letzten Tab (app-rahmen/98): derselbe Weg wie das ✕ des Fensters,
+   * also verbergen oder nach Rückfrage schließen (`window.on('close')`, ADR 0025).
+   */
+  function closeWindow(page: Pick<WindowConnection, 'pageId'>): void {
+    native.ofPage(page)?.close()
+  }
+
   /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (security/07). */
   function openDevTools(page: Pick<WindowConnection, 'pageId'>): void {
     native.openDevTools(page)
@@ -383,6 +393,7 @@ export function createWindows(
     showStartWindow,
     showEnvironmentWindow,
     zoomPage,
+    closeWindow,
     openDevTools,
     updateStartWindow
   }

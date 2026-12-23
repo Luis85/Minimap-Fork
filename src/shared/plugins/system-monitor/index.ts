@@ -37,7 +37,7 @@ export const systemMonitorPlugin = definePlugin({
     }
   },
   // Misst nur, solange sie sichtbar ist: Die Seite will wissen, ob sie verdeckt ist.
-  pages: { monitor: { hidden: true } },
+  pages: { monitor: { hidden: true, title: (m) => m.systemMonitor.title } },
   events: defineEvents('system-monitor', {
     'pressure-changed': {
       summary: 'The memory pressure of the system changed to normal, high or critical.',

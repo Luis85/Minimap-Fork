@@ -23,7 +23,14 @@
  * schreiben nichts und lassen niemanden warten (D20); der letzte gute Block bleibt.
  */
 import * as v from 'valibot'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
+import {
+  absolutePathSchema,
+  childEntry,
+  ROOT_ENTRY,
+  type AbsolutePath,
+  type EntryPath,
+  type SessionId
+} from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { TOKENS_FILE, PREVIEW_FILE } from '../../shared/studio/design-system'
@@ -44,8 +51,6 @@ const MAX_PROTOTYPE_BYTES = 4_000_000
 const POLL_MS = 1_000
 /** So oft versucht die App es nach einer Ablehnung von selbst erneut; danach erst beim nächsten *frei*. */
 const RETRIES = 3
-
-const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /** Der Text der `tokens.css` je Designsystem mit gültigen Tokens. */
 type TokensById = ReadonlyMap<string, string>
@@ -195,7 +200,7 @@ export function createTokenBlocks(parts: TokenBlockParts) {
   async function placeOf(target: Target) {
     const session = await sessionOf(target.environment, target.prototypeId)
     const place = fileSourceRoot(target.environment, session)
-    const root = v.safeParse(rootSchema, place.root)
+    const root = v.safeParse(absolutePathSchema, place.root)
     const entry = childEntry(ROOT_ENTRY, ...target.path.split('/'))
     const here = root.success && entry && (target.kind === 'block' || place.where === 'session')
     return here ? { session, root: root.output, entry } : undefined

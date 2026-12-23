@@ -16,7 +16,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
 import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import type { ProfileDocument } from '../ports/interaction-profile'
@@ -33,7 +33,7 @@ const SESSION_KEY_PREFIX = 'session-'
 
 const entrySchema = v.object({
   key: v.pipe(v.string(), v.regex(/^session-[a-z0-9-]{1,56}$/)),
-  cwd: v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
+  cwd: absolutePathSchema
 })
 type Entry = v.InferOutput<typeof entrySchema>
 
