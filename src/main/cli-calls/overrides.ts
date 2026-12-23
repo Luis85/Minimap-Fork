@@ -172,7 +172,7 @@ export function createCliCallOverrides({
      * `template` die Vorlagenvariablen in Zusatzargumenten und Zusatzvariablen gefüllt (cli-aufrufe/35).
      */
     preview: (path: string, profile?: Pick<ChosenProfile, 'id' | 'shell'>, template?: TemplateContext) =>
-      previewCall(path, shown(path), undefined, profile, template),
+      previewCall(path, shown(path), profile, template),
     /** Die Abbildung der Profile eines Wegs mit Zustand, Folge einer Lockerung und Warnung. */
     profiles: (path: string) => previewProfiles(path, shown(path)),
     /** Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions) seine Vorschau (Q19). */

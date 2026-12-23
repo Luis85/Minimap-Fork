@@ -113,7 +113,7 @@ describe('Ein fünfter Anbieter aus Tabelle, Wegen und Adapter', { timeout: 30_0
     const overrides = { extra: ['--leise', '{{anbieter}}'] }
     const args = await runTurn(service(overrides).calls, 'Los')
     expect(args).toEqual(['--model', 'gross', '--mode', 'fragen', '--leise', 'beispiel', '--', 'Los'])
-    const preview = previewCall(turn, overrides, undefined, { id: 'workspace' }, {})
+    const preview = previewCall(turn, overrides, { id: 'workspace' }, {})
     if ('reason' in preview) throw new Error(preview.reason)
     expect(preview.args.map((arg) => ({ '<model>': 'gross', '<prompt>': 'Los' })[arg] ?? arg)).toEqual(args)
     expect(previewCalls('beispiel.probe', {})?.map(({ call }) => call)).toEqual(['version', 'help'])

@@ -155,7 +155,7 @@ describe.each([
       env: texts.map((value, index) => ({ name: 'ZUSATZ_' + index, value }))
     }
     const template = previewTemplate(environment, { date: isoDay(new Date()), language: processLanguage() })
-    const preview = previewCall(path.id, overrides, undefined, undefined, template)
+    const preview = previewCall(path.id, overrides, undefined, template)
     const started = await (ENTRY[path.id] ?? viaService)(path, overrides)
     if ('reason' in preview) throw new Error(preview.reason)
     if (preview.unavailable) {

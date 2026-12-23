@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
 import type { CallEntry, CallPath, CallValue, CallValues, ProfileId } from './types'
-import { jsonValue as json, placeholder, textValue } from './values'
+import { jsonValue as json, placeholder, textValue, variable } from './values'
 
 /** Was App Server und Proben von der Umgebung erben (Schreibung egal); Anmeldung und API-Schlüssel nie. */
 const CODEX_ENVIRONMENT = [
@@ -160,15 +160,6 @@ const rpc = (id: Label, name: string, role: Role, value?: unknown): CallEntry =>
   name,
   label: id,
   default: value === undefined ? absent : json(value)
-})
-const variable = (id: Label, name: string, secret?: true): CallEntry => ({
-  id,
-  kind: 'env',
-  role: 'protocol',
-  name,
-  label: id,
-  default: absent,
-  ...(secret && { secret })
 })
 const inherit = (value: CallValue): CallEntry => ({
   id: 'environment',

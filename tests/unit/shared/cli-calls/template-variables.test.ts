@@ -109,7 +109,7 @@ describe('Vorlagenvariablen im Aufruf (cli-aufrufe/35)', () => {
         { name: 'GEHEIM', value: '{{umgebung}}/geheimer-pfad', secret: true }
       ]
     }
-    const preview = previewCall('claude.chat', overrides, undefined, undefined, context)
+    const preview = previewCall('claude.chat', overrides, undefined, context)
     if ('reason' in preview) throw new Error(preview.reason)
     expect(preview.args).toEqual(expect.arrayContaining(['--add-dir', '/projekte/minimap', '{{ticket-titel}}']))
     expect(preview.env).toEqual(

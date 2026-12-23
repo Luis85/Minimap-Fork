@@ -13,21 +13,12 @@
  * `server-switch.ts`, das über die Zusammensetzung diesen Katalog lädt.
  */
 import type { CallEntry, CallPath, CallValues } from './types'
+import { variable } from './values'
 
 export const MCP_SERVER_SWITCH = '--minimap-mcp-server'
 
 /** Protokoll, dessen Wert Minimap je Aufruf setzt; als ein Argument mit „=“, wie die App es liest. */
 const perCall = { role: 'protocol', default: 'absent', perCall: true, help: false } as const
-
-const variable = (id: CallEntry['label'], name: string, secret?: true): CallEntry => ({
-  id,
-  kind: 'env',
-  name,
-  label: id,
-  role: 'protocol',
-  default: 'absent',
-  ...(secret && { secret })
-})
 
 const serverEntries: readonly CallEntry[] = [
   // Beim Entwickeln das Hauptbündel, das Electron laden soll; im Paket fehlt es.

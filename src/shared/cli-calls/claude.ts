@@ -9,7 +9,7 @@ import { INTERACTION_TOOL_NAMES } from '../interactions/mcp'
 import type { NativeStart } from '../sessions/native-provider'
 import { CLAUDE_CHAT_PROFILES, CLAUDE_MODES } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile } from './types'
-import { jsonValue as json } from './values'
+import { jsonValue as json, variable } from './values'
 
 /**
  * Was `claude -p` von der Umgebung erbt: nur Betriebssystem, eigene Anmeldung, Netz- und Zeichensatzkonfiguration,
@@ -81,15 +81,6 @@ export const setting = (
   label: id,
   default: value === undefined ? absent : { value: JSON.stringify(value) },
   ...(loosens !== undefined && { loosens })
-})
-export const variable = (id: Label, name: string, secret?: true): CallEntry => ({
-  id,
-  kind: 'env',
-  role: 'protocol',
-  name,
-  label: id,
-  default: absent,
-  ...(secret && { secret })
 })
 
 /** Die Prüfung ohne Werkzeuge: fest, ohne Profil; im Chat setzt das Profil den Wert. */

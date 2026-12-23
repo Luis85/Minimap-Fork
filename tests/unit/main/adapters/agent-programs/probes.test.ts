@@ -33,7 +33,7 @@ it.each(['claude', 'codex', 'antigravity'] as const)(
     execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: '' }))
     const overrides: PathOverrides = { extra: ['--tag', '{{datum}}-{{sprache}}-{{anbieter}}'] }
     const template = previewTemplate(undefined, { date: isoDay(new Date()), language: processLanguage() })
-    const preview = previewCall(CLI_PROVIDERS[provider].program.probe, overrides, undefined, undefined, template)
+    const preview = previewCall(CLI_PROVIDERS[provider].program.probe, overrides, undefined, template)
     if ('reason' in preview) throw new Error(preview.reason)
     const shown = preview.args[preview.args.indexOf('--tag') + 1]
     expect(shown).toContain(isoDay(new Date()))

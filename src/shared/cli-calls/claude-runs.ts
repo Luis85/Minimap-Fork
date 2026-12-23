@@ -11,7 +11,7 @@ import { terminalArgument } from '../prompts/encode/terminal'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL } from '../studio/studio-tool'
-import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting, variable } from './claude'
+import { call, CLAUDE_PRINT_ENVIRONMENT, flag, policy, protocol, setting } from './claude'
 import {
   CLAUDE_AUTOPILOT_MODES,
   CLAUDE_AUTOPILOT_PROFILES,
@@ -23,7 +23,7 @@ import {
   CLAUDE_UNATTENDED
 } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
-import { placeholder, textValue } from './values'
+import { placeholder, textValue, variable } from './values'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const

@@ -107,7 +107,7 @@ export function fakeCallsMain(
     const overrides = paths[path] ?? {}
     // Wie `createCliCallOverrides`: die Profile von `profilesFrom` (Q44).
     const shown = withProfileSource(path, (id) => paths[id] ?? {})
-    const preview = previewCall(path, shown, undefined, profile && { id: profile, shell })
+    const preview = previewCall(path, shown, profile && { id: profile, shell })
     if ('reason' in preview) return preview
     const calls = previewCalls(path, shown)
     return {

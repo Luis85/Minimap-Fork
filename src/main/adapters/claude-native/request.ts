@@ -121,7 +121,7 @@ export function printCall(
 export type NativePrintResult = AgentCliResult | Refused<CliCallStop | 'not-installed'>
 
 /**
- * Startet einen Turn über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält
+ * Startet einen Turn oder eine Probe über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält
  * seinen Grund (`stopReasonOf`), damit der Lauf ihn als Wort nennt.
  */
 export async function startPrint(

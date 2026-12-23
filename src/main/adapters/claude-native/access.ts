@@ -4,26 +4,14 @@ import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import { accountId, type NativeReason } from '../../../shared/sessions/native-values'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
-import { isCliCallRefusal, stopReasonOf, type CallValues } from '../../../shared/cli-calls/types'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import type { ClaudeProcess } from '../../ports/claude-cli'
-import type { NativePrintResult } from './request'
+import { startPrint } from './request'
 
 /** Der Startdienst: die Anmeldung (`claude.probe`, cli-aufrufe/03), Version und Hilfe aus seiner Programmsuche (49). */
 export type Probes = Pick<CliCalls, 'start' | 'programs'> & Partial<Pick<CliCalls, 'overrides'>>
 /** Wie die Plattform `claude -p` startet; der Startdienst kommt darüber (`claudeAgentCli`). */
 export type Print = NonNullable<ClaudeProcess['printClaude']>
-
-/** Eine Probe; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält seinen Grund (cli-aufrufe/08). */
-export async function probePrint(
-  probes: Pick<CliCalls, 'start'>,
-  values: CallValues,
-  options: AgentCliOptions,
-  stdout: (text: string) => void
-): Promise<NativePrintResult> {
-  const result = await probes.start('claude.probe', { values }, options, stdout)
-  return isCliCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
-}
 
 // Der Startdienst startet `claude -p` nur direkt aufgelöst in einer gefilterten Umgebung.
 // --bare würde die Anmeldung des Nutzers abschalten und einen API-Schlüssel verlangen.
@@ -63,8 +51,9 @@ function account(data: unknown, exitCode: number): NativeConnection {
 /** Auch bei geteilten Blöcken darf ein abgeschnittener JSON-Präfix keine Anmeldung bestätigen. */
 export async function probeAuth(print: Pick<CliCalls, 'start'>, options: AgentCliOptions) {
   const limit = 16 * 1024
+  const probe = { path: 'claude.probe', request: { values: CLAUDE_AUTH_STATUS } }
   let stdout = ''
-  const result = await probePrint(print, CLAUDE_AUTH_STATUS, options, (part) => {
+  const result = await startPrint(print, probe, options, (part) => {
     stdout += part.slice(0, limit + 1 - stdout.length)
   })
   if ('reason' in result) return result

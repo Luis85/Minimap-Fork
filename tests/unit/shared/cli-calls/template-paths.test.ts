@@ -107,7 +107,7 @@ describe('Vorschau einer nicht verfügbaren Variable (Q26)', () => {
         { name: 'TAG', value: '{{datum}}' }
       ]
     }
-    const preview = previewCall('codex.quota', overrides, undefined, undefined, { ...app, environment })
+    const preview = previewCall('codex.quota', overrides, undefined, { ...app, environment })
     if ('reason' in preview) throw new Error(preview.reason)
     expect(preview.unavailable).toEqual({ reason: 'value-invalid', extra: [1], env: ['ORT'] })
     expect(preview.args).not.toContain('/projekte/minimap')
@@ -116,7 +116,7 @@ describe('Vorschau einer nicht verfügbaren Variable (Q26)', () => {
   })
 
   it('ohne solche Variable fehlt die Angabe', () => {
-    const preview = previewCall('claude.chat', { extra: ['{{datum}}'] }, undefined, undefined, app)
+    const preview = previewCall('claude.chat', { extra: ['{{datum}}'] }, undefined, app)
     if ('reason' in preview) throw new Error(preview.reason)
     expect(preview.unavailable).toBeUndefined()
   })

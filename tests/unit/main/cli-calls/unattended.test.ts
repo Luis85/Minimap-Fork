@@ -15,7 +15,7 @@ const changed = (mode: string): PathOverrides => ({ profiles: { workspace: { 'pe
 const modeIn = (args: readonly string[]) => args.find((arg) => arg.startsWith('--permission-mode'))?.split('=')[1]
 
 function previewed(overrides: PathOverrides) {
-  const preview = previewCall('claude.autopilot', overrides, undefined, { id: 'workspace' })
+  const preview = previewCall('claude.autopilot', overrides, { id: 'workspace' })
   if ('reason' in preview) throw new Error(preview.reason)
   return modeIn(preview.args)
 }
@@ -76,8 +76,12 @@ describe('Unbeaufsichtigt nie ohne Rückfragen', () => {
 })
 
 it('nimmt --dangerously-skip-permissions als Zusatz (Pro-Modus)', () => {
-  const preview = previewCall('claude.autopilot', { extra: ['--dangerously-skip-permissions'] }, undefined, {
-    id: 'workspace'
-  })
+  const preview = previewCall(
+    'claude.autopilot',
+    { extra: ['--dangerously-skip-permissions'] },
+    {
+      id: 'workspace'
+    }
+  )
   expect('reason' in preview ? [] : preview.args).toContain('--dangerously-skip-permissions')
 })
