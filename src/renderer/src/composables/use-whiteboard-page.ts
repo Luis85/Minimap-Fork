@@ -3,62 +3,75 @@
  * einer gespeicherten. Eine Seite kommt nur nach vorn, wenn es sie heute ganz gibt; nichts startet dabei.
  */
 import { computed, watch } from 'vue'
-import type { SessionId } from '../../../shared/brands'
-import type { StoredWindowTab } from '../../../shared/contract/stored-tabs'
-import { sessionByAnyId } from '../../../shared/session'
 import type { WhiteboardPage } from '../../../shared/whiteboard/saved'
-import { fromStored, toStored } from '../frame/layout-memory'
+import type { WhiteboardView } from '../../../shared/whiteboard/view'
+import { refresh, toStored } from '../frame/layout-memory'
 import { tabTitle } from '../frame/tab-bar'
 import { contentsOf, type View } from '../frame/view-history'
-import { useSessionsStore } from '../stores/sessions'
 import { useViewStore } from '../stores/view'
 import { BLANK_PAGE, useWhiteboardStore } from '../stores/whiteboard'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
-import { pageFromStored, pageKey, pageToStored, type Page } from '../whiteboard/page'
+import { useWorktreesStore } from '../stores/worktrees'
+import { locatedContent, pageFromStored, pageToStored, type Page } from '../whiteboard/page'
 import { useMessages } from './use-i18n'
 import { usePageExists } from './use-page-exists'
+import { usePageKey } from './use-page-key'
 import { useTabNames } from './use-tab-names'
 import { useWorkspaceRestore } from './use-workspace-restore'
 
+/** Eine Seite, festgehalten für eine Antwort, die erst nach einem Seitenwechsel kommt. */
+export interface HeldPage {
+  /** Was die Datei über sie sagt. */
+  home: WhiteboardPage
+  /** Ob eine gespeicherte Ansicht heute diese Seite meint. */
+  is(stored: WhiteboardView): boolean
+}
+
 export function useWhiteboardPage() {
   const t = useMessages()
-  const names = useTabNames()
+  const tabNames = useTabNames()
   const store = useWhiteboardStore()
   const view = useViewStore()
-  const sessions = useSessionsStore()
+  const worktrees = useWorktreesStore()
   const library = useWorkspaceLibraryStore()
   const pages = usePageExists()
   const restore = useWorkspaceRestore()
+  const { names, current, keyOf } = usePageKey()
 
-  const today = (id: SessionId): SessionId => sessionByAnyId(sessions.sessions ?? [], id)?.id ?? id
-  const keyOf = (page: Page): string => pageKey(page, today)
-  const current = computed((): Page => ({ view: view.view, workspaceId: view.frontTab?.workspaceId }))
   const currentKey = computed(() => keyOf(current.value))
   const key = computed(() => (store.blank ? BLANK_PAGE : currentKey.value))
   watch(currentKey, (now) => store.visit(now, current.value, keyOf), { immediate: true, flush: 'sync' })
 
-  /** Was die Datei über die gezeigte Seite sagt. */
-  function describe(): WhiteboardPage {
+  function title(): string {
     const tab = view.tabList.find(({ front }) => front)
-    const stored = pageToStored(current.value)
+    return tab ? tabTitle(tab, t.value, tabNames) : t.value.whiteboard.board
+  }
+
+  /** Die gezeigte Seite. */
+  function hold(): HeldPage {
+    const page = current.value
+    const stored = pageToStored(page, names)
     return {
-      key: currentKey.value,
-      title: tab ? tabTitle(tab, t.value, names) : t.value.whiteboard.board,
-      ...(stored && { view: stored })
+      home: { title: title(), ...(stored && { view: stored }) },
+      is(other) {
+        const found = pageFromStored(other)
+        return !!found && keyOf(found) === keyOf(page)
+      }
     }
   }
 
-  /** Der Schlüssel einer gespeicherten Seite, wie er heute lautet. */
-  function keyOfStored(stored: StoredWindowTab): string | undefined {
-    const page = pageFromStored(stored)
-    return page && keyOf(page)
-  }
+  /** Der Worktree, wie Git ihn nennt; `undefined`, wenn es ihn nicht mehr gibt. */
+  const worktreeAt = (place: string): string | undefined =>
+    worktrees.worktrees.find(({ path }) => names.worktree(path) === place)?.path
 
   /** Öffnet eine Anordnung nur, wenn jeder Inhalt noch da ist; eine Session wie nach dem Neustart. */
   async function openLayout(target: Extract<View, { kind: 'open' }>): Promise<void> {
     const stored = toStored(target.layout, false)
-    if (!stored) return
-    const layout = fromStored(stored, 1, (await restore(stored)).resolve)
+    const resolve = stored && (await restore(stored)).resolve
+    const layout = refresh(target.layout, (content) => {
+      const located = locatedContent(content, worktreeAt)
+      return located && resolve ? resolve(located) : located
+    })
     if (!layout) return
     const page: View = { kind: 'open', layout }
     if (keyOf({ view: page }) !== keyOf({ view: target })) return
@@ -68,13 +81,15 @@ export function useWhiteboardPage() {
   }
 
   async function openPage({ view: target, workspaceId }: Page): Promise<void> {
-    if (workspaceId !== undefined) await library.openView(workspaceId)
-    else if (target.kind === 'open') await openLayout(target)
-    else if (pages.exists(target)) await view.openInNewTab({ view: target })
+    if (workspaceId !== undefined) return void (await library.openView(workspaceId))
+    if (target.kind === 'open') return openLayout(target)
+    const path = target.kind === 'worktree' && target.path !== null ? worktreeAt(target.path) : undefined
+    const page = path === undefined ? target : ({ kind: 'worktree', path } as const)
+    if (pages.exists(page)) await view.openInNewTab({ view: page })
   }
 
   /** Bringt die Seite nach vorn, in ihrem Tab oder einem neuen. `false`: Es gibt sie nicht mehr. */
-  async function reach(stored: StoredWindowTab): Promise<boolean> {
+  async function reach(stored: WhiteboardView): Promise<boolean> {
     const page = pageFromStored(stored)
     if (!page) return false
     const wanted = keyOf(page)
@@ -84,7 +99,7 @@ export function useWhiteboardPage() {
     return currentKey.value === wanted
   }
 
-  return { key, describe, keyOfStored, reach }
+  return { key, title, hold, reach }
 }
 
 export type WhiteboardPageAccess = ReturnType<typeof useWhiteboardPage>

@@ -24,7 +24,7 @@ async function mountApp(environment: { name: string; path: string } | null) {
       },
       environments: { recent: () => Promise.resolve([]) },
       sessions: { overviews: () => Promise.resolve({}) },
-      whiteboards: { list: () => Promise.resolve({ files: [] }) }
+      whiteboards: { list: () => Promise.resolve({ files: [], unreadable: [] }) }
     }
   })
   await flushPromises()

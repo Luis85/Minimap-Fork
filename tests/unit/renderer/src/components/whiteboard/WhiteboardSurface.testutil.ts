@@ -44,7 +44,7 @@ export async function mountInFolder(more: Record<string, unknown> = {}) {
   const api = {
     app: { environment: () => Promise.resolve({ name: 'Nordlicht', path: '/p/Nordlicht' }) },
     whiteboards: {
-      list: () => Promise.resolve({ files: [] }),
+      list: () => Promise.resolve({ files: [], unreadable: [] }),
       save: (request: WhiteboardSave) => {
         saves.push(request)
         const answer = answers.length > 1 ? answers.shift() : answers[0]

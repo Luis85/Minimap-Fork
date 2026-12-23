@@ -5,8 +5,10 @@
  */
 import { useTemplateRef } from 'vue'
 import { useWhiteboardFiles } from '../../composables/use-whiteboard-files'
+import { useWhiteboardOpen } from '../../composables/use-whiteboard-open'
 import { useWhiteboardPage } from '../../composables/use-whiteboard-page'
 import { useWhiteboardStore } from '../../stores/whiteboard'
+import { useWhiteboardStartStore } from '../../stores/whiteboard-start'
 import WhiteboardOpenDialog from './WhiteboardOpenDialog.vue'
 import WhiteboardSaveDialog from './WhiteboardSaveDialog.vue'
 import WhiteboardSurface from './WhiteboardSurface.vue'
@@ -16,7 +18,9 @@ const surface = useTemplateRef('surface')
 const page = useWhiteboardPage()
 const { key } = page
 const files = useWhiteboardFiles(page, () => surface.value?.commitNote())
-const { storage, problem, naming, listed } = files
+const { storage, naming } = files
+const { listed, openList, closeList, openFile } = useWhiteboardOpen(page, files)
+useWhiteboardStartStore()
 
 async function close(): Promise<void> {
   if (await files.confirmLeave()) store.close()
@@ -28,10 +32,10 @@ async function close(): Promise<void> {
     ref="surface"
     :page="key"
     :storage="storage"
-    @open="files.openList()"
+    @open="openList"
     @save="files.save()"
     @close="close"
   />
-  <WhiteboardSaveDialog v-if="naming" :problem="problem" @save="files.saveNamed" @close="files.cancelNaming()" />
-  <WhiteboardOpenDialog v-if="listed" :files="listed" @open="files.openFile" @close="files.closeList()" />
+  <WhiteboardSaveDialog v-if="naming" v-bind="naming" @save="files.saveNamed" @close="files.cancelNaming()" />
+  <WhiteboardOpenDialog v-if="listed" v-bind="listed" @open="openFile" @close="closeList" />
 </template>

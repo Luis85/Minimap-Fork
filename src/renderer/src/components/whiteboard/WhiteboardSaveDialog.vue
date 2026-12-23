@@ -8,7 +8,8 @@ import { suggestedName, whiteboardReasonText } from '../../whiteboard/file-texts
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 
-defineProps<{ problem?: WhiteboardReason | undefined }>()
+/** `busy`: Das Schreiben läuft; ein zweites Enter ändert nichts. */
+const { problem, busy } = defineProps<{ problem?: WhiteboardReason | undefined; busy: boolean }>()
 const emit = defineEmits<{ save: [name: string]; close: [] }>()
 
 const t = useMessages()
@@ -19,7 +20,7 @@ const possible = computed(() => isWhiteboardName(name.value.trim()))
 onMounted(() => field.value?.select())
 
 function submit(): void {
-  if (possible.value) emit('save', name.value.trim())
+  if (possible.value && !busy) emit('save', name.value.trim())
 }
 </script>
 
@@ -56,7 +57,7 @@ function submit(): void {
         <button type="button" class="button quiet" @click="emit('close')">
           {{ t.files.editing.cancel }} <kbd>Esc</kbd>
         </button>
-        <button type="submit" class="button primary" :disabled="!possible">
+        <button type="submit" class="button primary" :disabled="!possible || busy">
           {{ t.files.editing.save }} <kbd>Enter</kbd>
         </button>
       </div>

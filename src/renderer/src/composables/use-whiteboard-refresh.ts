@@ -1,76 +1,52 @@
-/** Holt das gespeicherte Whiteboard einer Seite (app-whiteboards/06), ohne Gezeichnetes zu verlieren. */
-import { isEmpty, united, type Board } from '../../../shared/whiteboard/board'
-import type { ListedWhiteboard, WhiteboardReason } from '../../../shared/whiteboard/saved'
+/** Holt das gespeicherte Whiteboard einer Seite (app-whiteboards/06), ohne Gezeichnetes zu verlieren (`page-file.ts`). */
+import type { WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { api } from '../app/api'
 import { useEnvironmentStore } from '../stores/environment'
-import { useWhiteboardStore } from '../stores/whiteboard'
-import type { WhiteboardPageAccess } from './use-whiteboard-page'
-
-interface OpenedWhiteboard {
-  file: ListedWhiteboard
-  board: Board
-}
+import { useWhiteboardStore, type Drawing } from '../stores/whiteboard'
+import { adopted, fileOf, linked, unreadableOf } from '../whiteboard/page-file'
+import type { HeldPage } from './use-whiteboard-page'
 
 const failed = (): { reason: WhiteboardReason } => ({ reason: 'failed' })
 
-/** `report`: warum es nicht ging. */
-export function useWhiteboardRefresh(page: WhiteboardPageAccess, report: (reason: WhiteboardReason) => void) {
+export function useWhiteboardRefresh() {
   const store = useWhiteboardStore()
   const environments = useEnvironmentStore()
 
-  /** Zuerst die Datei, aus der die Zeichnung kam, sonst eine, die diese Seite nennt. */
-  function fileOf(at: string, files: readonly ListedWhiteboard[]): ListedWhiteboard | undefined {
-    const path = store.savedOf(at)?.file.path
-    return (
-      files.find((file) => file.path === path) ??
-      files.find((file) => file.page?.view && page.keyOfStored(file.page.view) === at)
-    )
-  }
-
-  /** Ob die Zeichnung zu diesem Stand der Datei gehört, oder Ungespeichertes trägt, über das erst das Speichern fragt. */
-  function upToDate(at: string, file: ListedWhiteboard): boolean {
-    const saved = store.savedOf(at)
-    if (saved?.file.path !== file.path) return false
-    return saved.file.version === file.version || store.boardOf(at) !== saved.board
-  }
-
-  async function load(at: string, file: ListedWhiteboard): Promise<boolean> {
+  async function load(waiting: Drawing, path: string): Promise<boolean> {
     const stillHere = environments.staysHere()
-    const opened = await api.whiteboards.open({ path: file.path }).catch(failed)
+    const { saved } = waiting
+    const opened = await api.whiteboards.open({ path }).catch(failed)
     if (!stillHere()) return false
-    if ('reason' in opened) {
-      report(opened.reason)
-      return false
-    }
-    adopt(at, opened)
+    const drawing = store.today(waiting)
+    // Inzwischen gespeichert oder aus einer anderen Datei geladen: Die Antwort ist überholt.
+    if (drawing.saved !== saved) return true
+    drawing.loadProblem = 'reason' in opened ? opened.reason : undefined
+    if ('reason' in opened) return false
+    Object.assign(drawing, adopted(drawing, opened))
     return true
   }
 
-  /** Zeigt die gelesene Datei auf der Seite. Was dort schon ungespeichert steht, bleibt. */
-  function adopt(at: string, { file, board }: OpenedWhiteboard): void {
-    const drawn = store.boardOf(at)
-    const saved = store.savedOf(at)
-    // Ungespeichertes gehört zu seiner Datei; erst deren Speichern fragt.
-    if (saved && drawn !== saved.board) return
-    store.draw(at, !saved && drawn && !isEmpty(drawn) ? united(board, drawn) : board)
-    store.setSaved(at, { file, board })
-  }
-
-  /** `false`: Ob die Seite eine Datei hat, ist nicht bekannt. */
-  async function refresh(at: string): Promise<boolean> {
+  /** `false`: Ob die Seite eine Datei hat, ist nicht bekannt; der Grund steht an der Zeichnung. */
+  return async function refresh(waiting: Drawing, page: HeldPage): Promise<boolean> {
     const stillHere = environments.staysHere()
+    const { saved } = waiting
     const listed = await api.whiteboards.list().catch(failed)
     if (!stillHere()) return false
-    if ('reason' in listed) {
-      report(listed.reason)
-      return false
+    const drawing = store.today(waiting)
+    if (drawing.saved !== saved) return true
+    drawing.loadProblem = 'reason' in listed ? listed.reason : undefined
+    if ('reason' in listed) return false
+    const file = fileOf(drawing, listed.files, page.is)
+    if (file) {
+      const next = linked(drawing, file)
+      drawing.saved = next.saved
+      return next.load ? load(drawing, file.path) : true
     }
-    const file = fileOf(at, listed.files)
-    if (file) return upToDate(at, file) || load(at, file)
-    // Gelöscht, umbenannt oder an einem früheren Speicherort: Speichern legt sie neu an.
-    store.unlink(at)
+    const unreadable = unreadableOf(drawing, page.home.title, listed.unreadable)
+    drawing.loadProblem = unreadable?.reason
+    if (unreadable?.blocks) return false
+    // Gelöscht oder an einem früheren Speicherort: Speichern legt sie neu an, außer sie taucht wieder auf.
+    if (drawing.saved) drawing.saved = { ...drawing.saved, missing: true }
     return true
   }
-
-  return { refresh, adopt }
 }

@@ -41,6 +41,25 @@ describe('Store der Whiteboards', () => {
     expect([store.boardOf('neu'), store.boardOf('alt')]).toEqual([drawn, undefined])
   })
 
+  it('wer auf eine Antwort wartet, findet die Zeichnung auch unter dem neuen Schlüssel', () => {
+    const store = useWhiteboardStore()
+    const page = { view: { kind: 'grid' as const } }
+    store.draw('alt', drawn)
+    const waiting = store.drawingAt('alt')
+    store.visit('alt', page, () => 'alt')
+    store.visit('neu', page, () => 'neu')
+    store.today(waiting).problem = 'failed'
+    expect(store.drawingOf('neu')).toMatchObject({ board: drawn, problem: 'failed' })
+    expect(store.drawingOf('alt')).toBeUndefined()
+    // Auch wenn die neue Seite schon besucht war.
+    const other = store.drawingAt('b')
+    store.draw('a', drawn)
+    const moving = store.drawingAt('a')
+    store.move('a', 'b')
+    expect(store.today(moving)).toBe(other)
+    expect(other.board).toBe(drawn)
+  })
+
   it('gibt den Fokus dorthin zurück, wo er beim Einschalten stand; Verschwundenes lässt es', () => {
     const store = useWhiteboardStore()
     const before = document.body.appendChild(document.createElement('button'))
