@@ -1,0 +1,54 @@
+import type * as v from 'valibot'
+import type { AbsolutePath } from '../../shared/brands'
+import type { branchName, commitHash } from '../../shared/git/checkout-ids'
+import type { CHECK_RESULTS, labelName, PrWatchReason, REVIEW_VERDICTS } from '../../shared/pull-request-watch'
+
+type BranchName = v.InferOutput<typeof branchName>
+type Verdict = (typeof REVIEW_VERDICTS)[number]
+
+/** Ein Pull Request, soweit die Ereignisse ihn brauchen (workflows/71): ohne Titel, Beschreibung und Kommentare. */
+export interface WatchedPull {
+  number: number
+  branch: BranchName
+  base: BranchName
+  /** Der Kopf des Pull Requests. */
+  commit: v.InferOutput<typeof commitHash>
+  draft: boolean
+  open: boolean
+  merged: boolean
+  /** Aus einem anderen Repository, oder die Herkunft ist nicht bekannt. */
+  fork: boolean
+  labels: v.InferOutput<typeof labelName>[]
+  /** Der Stand der Prüfungen auf `commit`; `null` ohne Prüfungen. */
+  checks: 'running' | (typeof CHECK_RESULTS)[number] | null
+  /** Abgegebene Reviews; eine verworfene hat kein Urteil mehr. */
+  reviews: { id: string; verdict: Verdict | null }[]
+}
+
+/** Was das vorige Lesen schon kennt. */
+export interface KnownPulls {
+  repository: string
+  /** Die höchste Nummer; ein neuer Pull Request hat eine höhere. */
+  highest: number
+  /** Die Nummern, die offen waren. */
+  open: number[]
+}
+
+/**
+ * Der gelesene Stand: jeder offene Pull Request; mit `KnownPulls` dazu jeder, der seither geschlossen wurde, auch einer, der
+ * dazwischen erst entstand.
+ */
+export interface PullsRead {
+  repository: string
+  highest: number
+  pulls: WatchedPull[]
+}
+export type PullsReply = { value: PullsRead } | { reason: PrWatchReason }
+
+/** Der gespeicherte Stand je Umgebung. Die Fassung des Werts prüft der Dienst. */
+export interface PullRequestWatchStore {
+  /** Eine beschädigte Datei zählt als kein Stand; `unavailable`, wenn sie gerade nicht lesbar ist. */
+  read(environment: AbsolutePath): { value: unknown } | { reason: 'unavailable' }
+  /** `undefined` entfernt den Stand. Falsch heißt: nichts geschrieben. */
+  write(environment: AbsolutePath, state: Record<string, unknown> | undefined): boolean
+}

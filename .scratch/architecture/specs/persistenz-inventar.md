@@ -23,6 +23,7 @@ Die Tabelle ordnet die ursprünglich erfassten 38 Einträge aus [APP_FILES](../.
 | `started-from.json` | [started-from](../../../src/main/adapters/app-data/started-from.ts) | Sessionherkunft · 152 |
 | `direct-aliases.json` | [direct-bindings](../../../src/main/adapters/app-data/direct-bindings.ts) | Sessionherkunft · 152 |
 | `native-sessions.json` | [native-history](../../../src/main/adapters/app-data/native-history.ts) | Nativverlauf · 153 |
+| `pull-request-watch.json` | [pull-request-watch](../../../src/main/adapters/app-data/pull-request-watch.ts) | Pull Requests · workflows/71 |
 | `worktrees.json` | [worktree-profile](../../../src/main/adapters/app-data/worktree-profile.ts) | Worktrees · 156 |
 | `worktree-setup.json` | [worktree-profile](../../../src/main/adapters/app-data/worktree-profile.ts) | Worktrees · 156 |
 | `workflow.json` | [board-config](../../../src/main/adapters/app-data/board-config.ts) | Board · 157 |

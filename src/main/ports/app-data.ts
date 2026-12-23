@@ -36,6 +36,8 @@ export const APP_FILES = {
   /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
   rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
+  /** Der letzte Stand der Pull Requests je Umgebung, solange ein Autopilot auf sie hört (workflows/71, ADR 0050). */
+  pullRequestWatch: 'pull-request-watch.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',
   extraChoices: 'extra-choices.json',

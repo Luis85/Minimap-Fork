@@ -3,6 +3,9 @@ import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
+import * as v from 'valibot'
+import type { PrWatchReason } from '../../../shared/pull-request-watch'
+import type { GitHubAsk } from './pr-watch'
 export type GitHubCall = (args: string[]) => Promise<unknown>
 // Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
 function executable() {
@@ -41,23 +44,61 @@ function cliEnvironment() {
   return env
 }
 
+async function run(path: string, args: string[]) {
+  const { stdout } = await promisify(execFile)(path, args, {
+    cwd: homedir(),
+    windowsHide: true,
+    env: cliEnvironment(),
+    timeout: 25000,
+    maxBuffer: 2 * 1024 * 1024,
+    encoding: 'utf8'
+  })
+  return stdout
+}
+
 export const systemGh: GitHubCall = async (args) => {
   try {
     const path = executable()
     if (!path) return
-    const env = cliEnvironment()
-    const { stdout } = await promisify(execFile)(path, args, {
-      cwd: homedir(),
-      windowsHide: true,
-      env,
-      timeout: 25000,
-      maxBuffer: 2 * 1024 * 1024,
-      encoding: 'utf8'
-    })
+    const stdout = await run(path, args)
     if (args[0] === 'auth') return true
     const value: unknown = JSON.parse(stdout)
     return value
   } catch {
     return undefined
+  }
+}
+
+const failure = v.object({
+  code: v.fallback(v.unknown(), undefined),
+  killed: v.fallback(v.boolean(), false),
+  stdout: v.fallback(v.string(), ''),
+  stderr: v.fallback(v.string(), '')
+})
+const OFFLINE =
+  /error connecting|could not resolve|no such host|dial tcp|timeout|network is unreachable|connection (refused|reset)|\bEOF\b/i
+
+/** Der Grund aus dem Ende von `gh`; seine Meldungen sind immer englisch, Code 4 heißt „nicht angemeldet“. */
+export function ghFailure(error: unknown): { value: unknown } | { reason: PrWatchReason } {
+  const parsed = v.safeParse(failure, error)
+  if (!parsed.success) return { reason: 'unavailable' }
+  const { code, killed, stdout, stderr } = parsed.output
+  // GraphQL antwortet mit Daten und Fehlern zugleich; `gh` endet dann mit 1.
+  const answer = v.safeParse(v.pipe(v.string(), v.parseJson(), v.looseObject({ errors: v.array(v.unknown()) })), stdout)
+  if (answer.success) return { value: answer.output }
+  if (/rate limit/i.test(stderr)) return { reason: 'rate-limit' }
+  if (code === 4 || /HTTP 401|gh auth login/i.test(stderr)) return { reason: 'signed-out' }
+  return { reason: killed || OFFLINE.test(stderr) ? 'offline' : 'unavailable' }
+}
+
+/** Wie `systemGh`, aber mit dem Grund, warum es keine Antwort gibt. */
+export const askGh: GitHubAsk = async (args) => {
+  const path = executable()
+  if (!path) return { reason: 'unavailable' }
+  try {
+    const value: unknown = JSON.parse(await run(path, args))
+    return { value }
+  } catch (error) {
+    return ghFailure(error)
   }
 }

@@ -101,6 +101,15 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
         const origin = await remote(run, env)
         return origin ? gh.list(origin.repository) : { reason: 'unsupported' }
       }),
+    async watched(env, known) {
+      try {
+        const origin = await remote(run, env)
+        if (!origin) return { reason: 'no-repository' }
+        return await gh.watched(origin.repository, known?.repository === origin.repository ? known : undefined)
+      } catch {
+        return { reason: 'unavailable' }
+      }
+    },
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }

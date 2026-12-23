@@ -1,4 +1,5 @@
 import type { PrRemote } from '../../shared/pr-remote'
+import type { KnownPulls, PullsReply } from './pull-request-watch'
 import type { PrAction, PrInspection, PrReason, PullRequest } from '../../shared/pull-requests'
 
 export type PrWrite = Extract<PrAction, { kind: 'push' | 'publish' | 'merge' }>
@@ -7,5 +8,7 @@ export interface PullRequestGit {
   interact?(env: string, pr: PullRequest, request: PrRemote): Promise<PrReply<PullRequest>>
   inspect(env: string, pr: PullRequest): Promise<PrReply<PrInspection>>
   sync(env: string): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
+  /** Der Stand für die Ereignisse (workflows/71); `known` eines anderen Repositorys gilt nicht. */
+  watched(env: string, known?: KnownPulls): Promise<PullsReply>
   run(env: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
 }

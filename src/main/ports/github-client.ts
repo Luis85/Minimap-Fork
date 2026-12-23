@@ -2,6 +2,7 @@ import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
 import type { PrReply, PrWrite } from './pull-request-git'
+import type { KnownPulls, PullsReply } from './pull-request-watch'
 import type { NativeReply } from './native-agent-provider'
 
 /**
@@ -18,6 +19,8 @@ export interface GitHubClient {
     allowed?: () => boolean
   ): Promise<NativeReply<GitPublishOutcome>>
   list(repository: string): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
+  /** Der Stand für die Ereignisse der Pull Requests (workflows/71), mit möglichst einer Anfrage. */
+  watched(repository: string, known?: KnownPulls): Promise<PullsReply>
   inspect(repository: string, pr: PullRequest, local?: PrInspection): Promise<PrReply<PrInspection>>
   publish(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
   merge(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
