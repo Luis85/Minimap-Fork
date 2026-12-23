@@ -3,6 +3,7 @@
  * `freeze` → Bild malen → `hide`; beim Aufdecken `thaw` und das Bild zwei Frames
  * später weg, damit die View schon wieder steht. Scheitert die Aufnahme (`busy`,
  * `hidden`, `crashed`, `timeout`), verschwindet die View ohne Bild (`conceal`).
+ * Eine frisch geöffnete Seite hat vielleicht noch nichts gemalt; dann folgen weitere Versuche.
  * Deckt die Fläche auf, bevor die Aufnahme kommt, taut der Tab gleich wieder auf.
  */
 import type { BrowserReason } from '../../../shared/browser'
@@ -21,9 +22,12 @@ export interface FreezeEffects {
   show(image: Uint8Array | undefined): void
   /** Wartet einen Frame (`requestAnimationFrame`). */
   frame(): Promise<void>
+  /** Wartet zwischen zwei Versuchen, bis die Seite gemalt haben kann. */
+  pause(): Promise<void>
 }
 
-type Freezing = { kind: 'freezing'; tabId: string; cancelled: boolean }
+/** `outdated`: Während der Aufnahme sollte neu eingefroren werden; das folgt gleich danach. */
+type Freezing = { kind: 'freezing'; tabId: string; cancelled: boolean; outdated: boolean }
 
 type State = { kind: 'idle' } | Freezing | { kind: 'frozen'; tabId: string } | { kind: 'concealed'; tabId: string }
 
@@ -40,6 +44,9 @@ interface Freezer {
   readonly covered: boolean
 }
 
+/** So oft wird eine Seite aufgenommen, die noch nichts gemalt hat. */
+const MAX_ATTEMPTS = 10
+
 export function createFreezer(effects: FreezeEffects): Freezer {
   let state: State = { kind: 'idle' }
   /** Je Tab höchstens eine Aufnahme unterwegs; ein Tab, der vorher wieder vorne ist, übernimmt sie. */
@@ -52,6 +59,18 @@ export function createFreezer(effects: FreezeEffects): Freezer {
   function paint(image: Uint8Array | undefined): void {
     painted = image !== undefined
     effects.show(image)
+  }
+
+  /** Die Aufnahme; ohne Inhalt oder gescheitert noch einmal, solange die Fläche darüber liegt. */
+  async function capture(attempt: Freezing): Promise<Frozen> {
+    const { tabId } = attempt
+    for (let left = MAX_ATTEMPTS - 1; ; left--) {
+      const frozen = await effects.freeze(tabId)
+      if ('reason' in frozen ? frozen.reason !== 'failed' : frozen.jpeg.length > 0) return frozen
+      if (!('reason' in frozen)) effects.thaw(tabId)
+      if (left === 0 || state !== attempt || attempt.cancelled) return { reason: 'failed' }
+      await effects.pause()
+    }
   }
 
   async function settle(attempt: Freezing, frozen: Frozen): Promise<void> {
@@ -120,10 +139,28 @@ export function createFreezer(effects: FreezeEffects): Freezer {
       state = waiting
       return
     }
-    const attempt: Freezing = { kind: 'freezing', tabId, cancelled: false }
+    const attempt: Freezing = { kind: 'freezing', tabId, cancelled: false, outdated: false }
     state = attempt
     pending.set(tabId, attempt)
-    await settle(attempt, await effects.freeze(tabId))
+    await settle(attempt, await capture(attempt))
+    if (attempt.outdated && wanted === tabId) await renew(tabId)
+  }
+
+  async function renew(tabId: string): Promise<void> {
+    const current = state
+    if (current.kind === 'idle' || current.tabId !== tabId) return
+    if (current.kind === 'freezing') {
+      current.outdated = true
+      return
+    }
+    state = { kind: 'idle' }
+    if (current.kind === 'concealed') effects.reveal(tabId)
+    else effects.thaw(tabId)
+    await effects.frame()
+    await effects.frame()
+    if (state.kind !== 'idle') return
+    if (wanted === tabId) await cover(tabId)
+    else if (painted) paint(undefined)
   }
 
   return {
@@ -132,17 +169,6 @@ export function createFreezer(effects: FreezeEffects): Freezer {
     },
     cover,
     uncover,
-    async renew(tabId) {
-      const current = state
-      if (current.kind === 'idle' || current.kind === 'freezing' || current.tabId !== tabId) return
-      state = { kind: 'idle' }
-      if (current.kind === 'concealed') effects.reveal(tabId)
-      else effects.thaw(tabId)
-      await effects.frame()
-      await effects.frame()
-      if (state.kind !== 'idle') return
-      if (wanted === tabId) await cover(tabId)
-      else if (painted) paint(undefined)
-    }
+    renew
   }
 }

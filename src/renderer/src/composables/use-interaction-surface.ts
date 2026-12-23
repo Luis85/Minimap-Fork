@@ -7,11 +7,11 @@
 import { nextTick, onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import { api } from '../app/api'
 import { createFreezer } from '../browser/freeze'
+import { frame, pause } from '../browser/wait'
 import { useInteractionFeedbackStore } from '../stores/interaction-feedback'
 import { useWhiteboardStore } from '../stores/whiteboard'
 import { useGuestBounds } from './use-guest-bounds'
 
-const frame = (): Promise<void> => new Promise((done) => requestAnimationFrame(() => done()))
 /** Ein Teiler meldet viele Größen; ein neues Bild kommt danach. */
 const RENEW_MS = 200
 
@@ -44,7 +44,9 @@ export function useInteractionSurface(
       // Erst muss ihr Rechteck gemeldet sein (`useGuestBounds`), sonst gibt es noch nichts aufzunehmen.
       await nextTick()
       const frozen = await feedback.freeze(owner, 'whiteboard')
-      return 'reason' in frozen ? { reason: 'failed' } : { frozenId: tabId, jpeg: frozen.jpeg }
+      return 'reason' in frozen
+        ? { reason: frozen.reason === 'failed' ? 'failed' : 'hidden' }
+        : { frozenId: tabId, jpeg: frozen.jpeg }
     },
     hide: () => {},
     thaw(tabId) {
@@ -54,7 +56,8 @@ export function useInteractionSurface(
     conceal: () => (concealed.value = true),
     reveal: () => (concealed.value = false),
     show,
-    frame
+    frame,
+    pause
   })
 
   watch(
@@ -69,7 +72,7 @@ export function useInteractionSurface(
     observer = new ResizeObserver(() => {
       clearTimeout(renewal)
       const tabId = guest()
-      if (image.value && tabId) renewal = setTimeout(() => void freezer.renew(tabId), RENEW_MS)
+      if (whiteboard.shown && tabId) renewal = setTimeout(() => void freezer.renew(tabId), RENEW_MS)
     })
     if (surface.value) observer.observe(surface.value)
   })

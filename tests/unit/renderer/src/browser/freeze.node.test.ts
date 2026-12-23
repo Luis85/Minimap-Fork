@@ -19,7 +19,8 @@ function effects(answer: Awaited<ReturnType<FreezeEffects['freeze']>> = { frozen
     conceal: (tabId) => void log.push(`conceal ${tabId}`),
     reveal: (tabId) => void log.push(`reveal ${tabId}`),
     show: (image) => void log.push(image ? 'bild' : 'bild weg'),
-    frame: async () => void log.push('frame')
+    frame: async () => void log.push('frame'),
+    pause: async () => void log.push('pause')
   }
   return { fx, log, gate, release: () => release?.() }
 }
@@ -119,7 +120,8 @@ function heldEffects() {
     conceal: (tabId) => void log.push(`conceal ${tabId}`),
     reveal: (tabId) => void log.push(`reveal ${tabId}`),
     show: (image) => void log.push(image ? 'bild' : 'bild weg'),
-    frame: async () => void log.push('frame')
+    frame: async () => void log.push('frame'),
+    pause: async () => void log.push('pause')
   }
   const answer = async (tabId: string, frozen: Awaited<ReturnType<FreezeEffects['freeze']>>) => {
     const index = waiting.findIndex((one) => one.tabId === tabId)
@@ -178,6 +180,67 @@ describe('Einfrieren beim schnellen Wechsel der Tabs', () => {
     await freezer.uncover()
     await answer('t2', shot('f2'))
     expect(log.slice(-4)).toEqual(['thaw t2', 'frame', 'frame', 'bild weg'])
+    expect(freezer.covered).toBe(false)
+  })
+
+  it('lädt die Seite während der Aufnahme fertig, kommt danach ein neues Bild, auch wenn die erste scheitert', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    void freezer.renew('t1')
+    await answer('t1', { reason: 'hidden' })
+    await answer('t1', shot('f2'))
+    expect(log).toEqual([
+      'freeze t1',
+      'conceal t1',
+      'reveal t1',
+      'frame',
+      'frame',
+      'freeze t1',
+      'bild',
+      'frame',
+      'hide t1 f2'
+    ])
+  })
+})
+
+describe('Einfrieren einer Seite, die noch nichts gemalt hat', () => {
+  const empty = { frozenId: 'f0', jpeg: new Uint8Array() }
+
+  it('versucht es noch einmal, statt sie bis zum Schließen zu verbergen', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    await answer('t1', { reason: 'failed' })
+    await answer('t1', empty)
+    await answer('t1', shot('f1'))
+    expect(log).toEqual([
+      'freeze t1',
+      'pause',
+      'freeze t1',
+      'thaw t1',
+      'pause',
+      'freeze t1',
+      'bild',
+      'frame',
+      'hide t1 f1'
+    ])
+  })
+
+  it('gibt nach einigen Versuchen auf und verbirgt sie', async () => {
+    const { fx, log } = effects(empty)
+    await createFreezer(fx).cover('t1')
+    expect(log.at(-1)).toBe('conceal t1')
+    expect(log.filter((entry) => entry === 'thaw t1')).toHaveLength(log.filter((e) => e === 'freeze t1').length)
+  })
+
+  it('schließt die Fläche zwischen zwei Versuchen, folgt keiner mehr', async () => {
+    const { fx, log, answer } = heldEffects()
+    const freezer = createFreezer(fx)
+    void freezer.cover('t1')
+    await freezer.uncover()
+    await answer('t1', { reason: 'failed' })
+    expect(log).toEqual(['freeze t1'])
     expect(freezer.covered).toBe(false)
   })
 })
