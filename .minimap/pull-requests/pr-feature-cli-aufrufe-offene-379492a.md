@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-cli-aufrufe-offene-379492a"
 title: "cli-aufrufe: Offene Fragen, Entscheidungen und Fehler nach #334"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T21:04:58.275Z"
@@ -13,7 +13,7 @@ branch: "feature/cli-aufrufe-offene-punkte"
 base: "main"
 worktree: ".claude/worktrees/feature-cli-aufrufe-offene-punkte"
 created_at: "2026-12-23T21:04:58.275Z"
-updated_at: "2026-12-23T21:05:09.429Z"
+updated_at: "2026-12-23T21:19:19.704Z"
 github:
   number: 348
   url: "https://github.com/MichaelKayos/Minimap/pull/348"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "c1b8a27dc61f86645358cfebe2b213ac7828d650"
+  head_sha: "16ddd914451977f3b33d3d6734bedb8dd08c8ce3"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -41,25 +41,25 @@ github:
     passing: 0
     failing: 0
     pending: 2
-    skipped: 11
+    skipped: 6
     failing_names: []
-  additions: 79
-  deletions: 0
-  changed_files: 2
-  commits: 1
+  additions: 176
+  deletions: 16
+  changed_files: 11
+  commits: 4
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T21:05:04Z"
-  updated_at: "2026-12-23T21:05:07Z"
+  updated_at: "2026-12-23T21:19:17Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T21:05:09.429Z"
+  synced_at: "2026-12-23T21:19:19.704Z"
 ---
 
 # cli-aufrufe: Offene Fragen, Entscheidungen und Fehler nach #334
 
-`pr-feature-cli-aufrufe-offene-379492a` · [#348](https://github.com/MichaelKayos/Minimap/pull/348) · Stufe: refinement
+`pr-feature-cli-aufrufe-offene-379492a` · [#348](https://github.com/MichaelKayos/Minimap/pull/348) · Stufe: in-development
 
 ## Worum es geht
 
@@ -67,9 +67,10 @@ Nacharbeit zu #334: die offenen Fragen klären, die vermuteten Fehler nachstelle
 
 ## Tickets
 
-- `.scratch/cli-aufrufe/issues/57` bis `63`: offen
-- `.scratch/erweiterungen/issues/40-port-autopilot-questions-der-inbox-pruefen-oder-entfernen.md`: offen, wartet auf eine Entscheidung
-- `.scratch/design-systems/issues/14-bug-alte-tokens-nach-ungueltigen.md`: neu, offen
+- `.scratch/cli-aufrufe/issues/57`, `58`, `59`, `61`, `62`, `63`: in Arbeit
+- `.scratch/cli-aufrufe/issues/60`: wird nicht gebaut (Nutzerentscheidung)
+- `.scratch/agent-inbox/issues/13-orchestrator-fragen.md`: Rückfragen des Autopiloten über das Ticket, in Arbeit; damit erledigt sich `.scratch/erweiterungen/issues/40`
+- `.scratch/design-systems/issues/14-bug-alte-tokens-nach-ungueltigen.md`: in Arbeit
 
 ## Änderungen
 
