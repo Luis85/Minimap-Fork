@@ -2,7 +2,8 @@
  * Ersatz für `az` in Tests (azure-devops/02): Er spricht mit keinem Dienst. Seine Antworten stehen in `az.json` im
  * Arbeitsordner, je Befehl eine; jeden Aufruf schreibt er mit Argumenten, Arbeitsordner und Umgebung in `calls.jsonl`.
  * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, sonst die des ersten Arguments. `items` antwortet mit den
- * Work Items, deren Nummern im Body stehen; der Body steht mit im Aufruf.
+ * Work Items, deren Nummern im Body stehen, mit `errorPolicy: 'omit'` steht `null` für jede fehlende Nummer; der Body
+ * steht mit im Aufruf.
  * `hang` startet ein Kind, nennt dessen Nummer in `child.pid` und endet nicht von selbst.
  */
 import { spawn } from 'node:child_process'
@@ -22,8 +23,11 @@ if (answer.hang) {
   setInterval(() => {}, 1000)
 } else {
   if (answer.bytes) process.stdout.write('x'.repeat(answer.bytes))
-  if (answer.items)
-    process.stdout.write(JSON.stringify({ value: answer.items.filter(({ id }) => body.ids.includes(id)) }))
+  if (answer.items) {
+    const found = body.ids.map((wanted) => answer.items.find(({ id }) => id === wanted) ?? null)
+    const value = body.errorPolicy === 'omit' ? found : found.filter((item) => item !== null)
+    process.stdout.write(JSON.stringify({ value }))
+  }
   if (answer.stdout !== undefined) process.stdout.write(answer.stdout)
   if (answer.stderr !== undefined) process.stderr.write(answer.stderr)
   process.exitCode = answer.exitCode ?? 0

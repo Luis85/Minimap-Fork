@@ -9,6 +9,7 @@ export function fakeAzureDevOps() {
     project: vi.fn<AzureDevOps['project']>(missing),
     workItemTypes: vi.fn<AzureDevOps['workItemTypes']>(missing),
     openWorkItemIds: vi.fn<AzureDevOps['openWorkItemIds']>(missing),
-    workItems: vi.fn<AzureDevOps['workItems']>(missing)
+    workItems: vi.fn<AzureDevOps['workItems']>(missing),
+    workItemStandings: vi.fn<AzureDevOps['workItemStandings']>(missing)
   } satisfies AzureDevOps
 }

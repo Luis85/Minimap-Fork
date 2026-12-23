@@ -42,7 +42,16 @@ export interface WorkItem {
   criteria?: WorkItemText | undefined
 }
 
-/** So viele Work Items liest ein Aufruf von `workItems` höchstens. */
+/** Wo ein Work Item gerade steht. Was der Dienst nicht nennt, fehlt. */
+export interface WorkItemStanding {
+  id: number
+  /** Ein Work Item kann in ein anderes Projekt umziehen; dessen Zustände bedeuten dort vielleicht etwas anderes. */
+  project?: string | undefined
+  type?: string | undefined
+  state?: string | undefined
+}
+
+/** So viele Work Items liest ein Aufruf von `workItems` oder `workItemStandings` höchstens. */
 export const WORK_ITEMS_AT_ONCE = 200
 
 export interface AzureDevOps {
@@ -62,6 +71,15 @@ export interface AzureDevOps {
   ): Promise<AzureAnswer<number[]>>
   /** Diese Work Items (höchstens `WORK_ITEMS_AT_ONCE`); ist eines nicht lesbar, scheitert der Aufruf. */
   workItems(connection: AzureConnection, ids: readonly number[], signal: AbortSignal): Promise<AzureAnswer<WorkItem[]>>
+  /**
+   * Wo diese Work Items stehen (höchstens `WORK_ITEMS_AT_ONCE`). Ein gelöschtes oder für den Nutzer nicht lesbares fehlt
+   * in der Antwort, ohne dass der Aufruf scheitert: Fehlen heißt nie „erledigt“.
+   */
+  workItemStandings(
+    connection: AzureConnection,
+    ids: readonly number[],
+    signal: AbortSignal
+  ): Promise<AzureAnswer<WorkItemStanding[]>>
 }
 
 /** Ob ein Work Item mit diesem Zustand erledigt ist; ein unbekannter Zustand gilt als offen. */

@@ -13,7 +13,7 @@ import { azEnvironment, azProgram, type AzProgram } from './program'
 import { refusalOf } from './refusal'
 import { runAz } from './run'
 import { createSlots } from './slots'
-import { batchBody, idsAnswer, itemsAnswer, openQuery, typesAnswer } from './work-items'
+import { batchBody, idsAnswer, itemsAnswer, openQuery, standingsAnswer, standingsBody, typesAnswer } from './work-items'
 
 /** Je Aufruf. */
 const TIMEOUT_MS = 90_000
@@ -121,6 +121,8 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
       return workItemCall(connection, 'wiql', call, idsAnswer, signal)
     },
     workItems: (connection, ids, signal) =>
-      workItemCall(connection, 'workItemsBatch', { body: batchBody(ids) }, itemsAnswer, signal)
+      workItemCall(connection, 'workItemsBatch', { body: batchBody(ids) }, itemsAnswer, signal),
+    workItemStandings: (connection, ids, signal) =>
+      workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal)
   }
 }

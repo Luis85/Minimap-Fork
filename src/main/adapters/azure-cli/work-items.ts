@@ -4,7 +4,13 @@
  * gebaut, am echten Dienst nicht geprüft (ADR 0050).
  */
 import * as v from 'valibot'
-import { isClosedCategory, type WorkItem, type WorkItemText, type WorkItemType } from '../../ports/azure-devops'
+import {
+  isClosedCategory,
+  type WorkItem,
+  type WorkItemStanding,
+  type WorkItemText,
+  type WorkItemType
+} from '../../ports/azure-devops'
 
 const DESCRIPTION = 'System.Description'
 const CRITERIA = 'Microsoft.VSTS.Common.AcceptanceCriteria'
@@ -40,6 +46,13 @@ export function openQuery(types: readonly WorkItemType[]): string {
 
 /** `errorPolicy: 'fail'`: Fehlt eines, scheitert der Aufruf, statt es still wegzulassen. */
 export const batchBody = (ids: readonly number[]) => ({ ids, fields: FIELDS, errorPolicy: 'fail' })
+
+/** `errorPolicy: 'omit'`: Was fehlt oder nicht lesbar ist, lässt der Dienst weg, statt den Aufruf scheitern zu lassen. */
+export const standingsBody = (ids: readonly number[]) => ({
+  ids,
+  fields: ['System.TeamProject', 'System.WorkItemType', 'System.State'],
+  errorPolicy: 'omit'
+})
 
 const id = v.pipe(v.number(), v.integer(), v.minValue(1))
 
@@ -118,4 +131,23 @@ const itemAnswer = v.pipe(
 export const itemsAnswer = v.pipe(
   v.object({ value: v.array(itemAnswer) }),
   v.transform(({ value }) => value)
+)
+
+const standingAnswer = v.pipe(
+  v.object({
+    id,
+    fields: v.object({ 'System.TeamProject': text, 'System.WorkItemType': text, 'System.State': text })
+  }),
+  v.transform(({ id, fields }): WorkItemStanding => ({
+    id,
+    project: fields['System.TeamProject'],
+    type: fields['System.WorkItemType'],
+    state: fields['System.State']
+  }))
+)
+
+/** Ein weggelassenes Work Item steht als `null` in der Liste oder gar nicht (am echten Dienst nicht geprüft). */
+export const standingsAnswer = v.pipe(
+  v.object({ value: v.array(v.nullable(standingAnswer)) }),
+  v.transform(({ value }) => value.filter((standing) => standing !== null))
 )

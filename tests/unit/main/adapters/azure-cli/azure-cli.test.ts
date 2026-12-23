@@ -67,7 +67,13 @@ const alive = (pid: number): boolean => {
 
 describe('Port AzureDevOps über az (azure-devops/02)', () => {
   it('bietet nur benannte lesende Vorgänge', () => {
-    expect(Object.keys(client({}))).toEqual(['project', 'workItemTypes', 'openWorkItemIds', 'workItems'])
+    expect(Object.keys(client({}))).toEqual([
+      'project',
+      'workItemTypes',
+      'openWorkItemIds',
+      'workItems',
+      'workItemStandings'
+    ])
   })
 
   it('project: prüft die Erweiterung und liest das Projekt mit genau diesen Argumenten; Umlaute bleiben', async () => {
@@ -284,6 +290,29 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
     expect(calls()[0]?.body).toMatchObject({ ids: [3, 4], errorPolicy: 'fail' })
   })
 
+  it('liest, wo Work Items stehen; weggelassene fehlen in der Antwort, ob als `null` oder gar nicht', async () => {
+    const fields = { 'System.TeamProject': 'Süd', 'System.WorkItemType': 'Bug', 'System.State': 'Done' }
+    const azure = client({
+      workItemsBatch: {
+        items: [
+          { id: 3, rev: 5, fields },
+          { id: 5, rev: 1, fields: {} }
+        ]
+      }
+    })
+    expect(await azure.workItemStandings(connection, [3, 4, 5], never())).toEqual({
+      value: [{ id: 3, project: 'Süd', type: 'Bug', state: 'Done' }, { id: 5 }]
+    })
+    expect(calls()[0]?.args).toContain('--resource=workItemsBatch')
+    expect(calls()[0]?.body).toEqual({
+      ids: [3, 4, 5],
+      fields: ['System.TeamProject', 'System.WorkItemType', 'System.State'],
+      errorPolicy: 'omit'
+    })
+    const shorter = client({ workItemsBatch: { stdout: JSON.stringify({ count: 0, value: [] }) } })
+    expect(await shorter.workItemStandings(connection, [4], never())).toEqual({ value: [] })
+  })
+
   it('der Body verschwindet auch nach Fehler, Abbruch und Zeitgrenze', async () => {
     const failing = client({ wiql: { stderr: 'TF400813: x', exitCode: 1 } })
     expect(await failing.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'signed-out' })
@@ -322,6 +351,7 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
     expect(await azure.workItemTypes(evil, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.openWorkItemIds(evil, [], 10, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.workItems(evil, [1], never())).toEqual({ reason: 'unavailable' })
+    expect(await azure.workItemStandings(evil, [1], never())).toEqual({ reason: 'unavailable' })
     expect(calls()).toEqual([])
   })
 
@@ -334,5 +364,7 @@ describe('Work Items über az devops invoke (azure-devops/03)', () => {
     expect(await azure.workItemTypes(connection, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.openWorkItemIds(connection, [], 10, never())).toEqual({ reason: 'unavailable' })
     expect(await azure.workItems(connection, [3], never())).toEqual({ reason: 'unavailable' })
+    const odd = client({ workItemsBatch: { stdout: '{"value":[{"state":"Done"}]}' } })
+    expect(await odd.workItemStandings(connection, [3], never())).toEqual({ reason: 'unavailable' })
   })
 })
