@@ -3,14 +3,36 @@
 import * as v from 'valibot'
 import { environmentFiles } from '../../src/main/adapters/node-files/text-files.ts'
 import { createWorkflowLibrary } from '../../src/main/workflows/library.ts'
-import { buildPlan } from '../../src/main/workflows/policy/plan.ts'
+import { buildPlan, type WorkflowAuthority } from '../../src/main/workflows/policy/plan.ts'
 import { archived, boundDefinition } from '../../src/main/workflows/publications.ts'
-import { absolutePath } from '../../src/shared/brands.ts'
-import { workflows as contract } from '../../src/shared/contract/workflows.ts'
+import { type AbsolutePath, absolutePath } from '../../src/shared/brands.ts'
+import {
+  type LibraryProblem,
+  type WorkflowDocument,
+  type WorkflowListing,
+  workflows as contract
+} from '../../src/shared/contract/workflows.ts'
 import { FILE_REASONS, fileProblemText } from '../../src/shared/file-problem.ts'
 import { messagesFor } from '../../src/shared/i18n/index.ts'
 import { promptLevel } from '../../src/shared/workflows/effects.ts'
+import type { WorkflowDefinition } from '../../src/shared/workflows/model.ts'
 import { validateWorkflow } from '../../src/shared/workflows/validation.ts'
+
+type Library = ReturnType<typeof createWorkflowLibrary>
+type Problem = Pick<LibraryProblem, 'reason' | 'entry'>
+interface Finding {
+  file: string
+  id?: string
+  step?: string
+  error: boolean
+  rule: string
+  text: string
+}
+interface CommandResult {
+  out: string
+  err: string
+  exitCode: 0 | 1 | 2
+}
 
 const usage = `Aufruf:
   npm run workflows -- pruefen [name…]
@@ -21,14 +43,14 @@ const texts = messagesFor('de')
 const { canvas, library: words, monitor } = texts.workflows
 
 /** Der Text zu einem Grund der Bibliothek; Gründe ohne eigenen Text heißen wie in der Oberfläche „ungültig“. */
-function problemText({ reason, entry }) {
-  const own = words[reason]
+function problemText({ reason, entry }: Problem): string {
+  const own: unknown = Reflect.get(words, reason)
   if (typeof own === 'string') return own
-  if (FILE_REASONS.includes(reason)) return fileProblemText({ reason, entry }, texts.failures.file)
+  if (v.is(v.picklist(FILE_REASONS), reason)) return fileProblemText({ reason, entry }, texts.failures.file)
   return words.invalid
 }
 
-const problemFinding = (problem) => ({
+const problemFinding = (problem: Problem): Finding => ({
   file: problem.entry,
   error: true,
   rule: problem.reason,
@@ -36,7 +58,7 @@ const problemFinding = (problem) => ({
 })
 
 /** Name und Kennung eines Schritts, Flusses oder des Workflows selbst. */
-function stepLabel(definition, id) {
+function stepLabel(definition: WorkflowDefinition, id: string): string {
   const node = definition.nodes.find((n) => n.id === id)
   if (node) return `${node.name || canvas.kinds[node.kind]} (${id})`
   const flow = definition.flows.find((f) => f.id === id)
@@ -44,7 +66,7 @@ function stepLabel(definition, id) {
   return id === definition.id ? `${definition.name} (${id})` : id
 }
 
-function modelFindings({ file, definition }) {
+function modelFindings({ file, definition }: WorkflowDocument): Finding[] {
   return validateWorkflow(definition).findings.map(({ elementId, code, severity }) => ({
     file,
     id: elementId,
@@ -56,7 +78,7 @@ function modelFindings({ file, definition }) {
 }
 
 /** Aufrufe, deren Fassung das Veröffentlichen nicht binden könnte. */
-function bindingFindings({ file, definition }, published) {
+function bindingFindings({ file, definition }: WorkflowDocument, published: WorkflowDocument[]): Finding[] {
   return definition.nodes
     .filter((node) => !boundDefinition({ ...definition, nodes: [node] }, published, true))
     .map(({ id }) => ({ file, id, step: stepLabel(definition, id), error: true, rule: 'binding', text: words.binding }))
@@ -66,14 +88,14 @@ function bindingFindings({ file, definition }, published) {
  * Der Startplan je Schritt, als wäre der Entwurf veröffentlicht. Welche Session ein Auftrag fortführen darf, prüft
  * schon `validateWorkflow`; ob ein Anbieter bereit ist, weiß nur die laufende App.
  */
-function planFindings({ file, definition }, folder) {
+function planFindings({ file, definition }: WorkflowDocument, folder: AbsolutePath): Finding[] {
   const draft = { ...definition, version: 'entwurf', settings: { ...definition.settings, archived: false } }
-  const authority = ({ node, effect }) => ({
+  const authority: WorkflowAuthority = ({ node, effect }) => ({
     allowed: true,
     connected: true,
     level: effect.right === 'prompt' ? promptLevel(node, effect) : 'full'
   })
-  const findings = []
+  const findings: Finding[] = []
   for (const { id } of definition.nodes) {
     const plan = buildPlan(folder, draft, file, authority, id)
     if (!('reason' in plan)) continue
@@ -94,20 +116,19 @@ function planFindings({ file, definition }, folder) {
 }
 
 /** Startplan und Bindung nennen nur Schritte, an denen die Modellprüfung keinen Fehler fand. */
-function check(doc, published, folder) {
+function check(doc: WorkflowDocument, published: WorkflowDocument[], folder: AbsolutePath): Finding[] {
   const model = modelFindings(doc)
   const known = new Set(model.filter((f) => f.error).map((f) => f.id))
   const more = [...bindingFindings(doc, published), ...planFindings(doc, folder)]
-  return [...model, ...more.filter((f) => !known.has(f.id))]
+  return [...model, ...more.filter((f) => !f.id || !known.has(f.id))]
 }
 
-/** @param {{ file: string, step?: string, error: boolean, rule: string, text: string }} finding */
-const lineOf = ({ file, step, error, rule, text }) =>
+const lineOf = ({ file, step, error, rule, text }: Finding) =>
   [file, step, `${error ? 'Fehler' : 'Hinweis'} ${rule}`, text].filter(Boolean).join(' · ')
 
-async function openAll(library, files) {
-  const documents = []
-  const problems = []
+async function openAll(library: Library, files: string[]) {
+  const documents: WorkflowDocument[] = []
+  const problems: LibraryProblem[] = []
   for (const file of files) {
     const doc = await library.open({ file })
     if ('reason' in doc) problems.push(doc)
@@ -116,29 +137,29 @@ async function openAll(library, files) {
   return { documents, problems }
 }
 
-function readArguments([command, ...rest]) {
+function readArguments([command, ...rest]: string[]): { names: string[]; version?: string } | { reason: 'usage' } {
   const at = rest.indexOf('--fassung')
   const version = at < 0 ? undefined : rest[at + 1]
   const names = at < 0 ? rest : rest.toSpliced(at, 2)
   if (names.some((name) => name.startsWith('-'))) return { reason: 'usage' }
   if (command === 'pruefen' && at < 0) return { names }
-  const input = { file: 'x', revision: 'x', version }
-  if (command === 'veroeffentlichen' && names.length && v.is(contract.publish.input, input)) return { names, version }
-  return { reason: 'usage' }
+  if (command !== 'veroeffentlichen' || version === undefined || !names.length) return { reason: 'usage' }
+  const valid = v.is(contract.publish.input, { file: 'x', revision: 'x', version })
+  return valid ? { names, version } : { reason: 'usage' }
 }
 
 /** Die gewählten Entwürfe; ein Name geht mit und ohne `.bpmn`. */
-function choose(listing, names) {
+function choose(listing: WorkflowListing, names: string[]): { files: string[] } | { unknown: string[] } {
   const drafts = listing.items.filter((item) => item.version === undefined)
   if (!names.length) return { files: drafts.filter((item) => !item.archived).map((item) => item.file) }
   const known = new Set([...drafts.map((item) => item.file), ...listing.problems.map((p) => p.entry)])
   const files = [...new Set(names.map((name) => (name.endsWith('.bpmn') ? name : name + '.bpmn')))]
   const unknown = files.filter((file) => !known.has(file))
-  return unknown.length ? { reason: 'unknown', unknown } : { files }
+  return unknown.length ? { unknown } : { files }
 }
 
 /** Erst alles prüfen, dann schreiben: Ein Fehler in einem Entwurf hält auch die anderen an. */
-function refusals(documents, listing, version) {
+function refusals(documents: WorkflowDocument[], listing: WorkflowListing, version: string): Finding[] {
   return documents.flatMap(({ file, definition }) => {
     if (archived(definition)) return [problemFinding({ entry: file, reason: 'archived' })]
     const taken = listing.items.some((item) => item.id === definition.id && item.version === version)
@@ -146,8 +167,8 @@ function refusals(documents, listing, version) {
   })
 }
 
-async function publishAll(library, documents, version) {
-  const lines = []
+async function publishAll(library: Library, documents: WorkflowDocument[], version: string) {
+  const lines: string[] = []
   for (const { file, revision } of documents) {
     const made = await library.publish({ file, revision, version })
     if ('reason' in made) return { lines, failed: lineOf({ ...problemFinding(made), file }) }
@@ -156,17 +177,17 @@ async function publishAll(library, documents, version) {
   return { lines }
 }
 
-const failure = (err, exitCode, out = '') => ({ out, err, exitCode })
+const result = (err: string, exitCode: CommandResult['exitCode'], out = ''): CommandResult => ({ out, err, exitCode })
 
-export async function runWorkflows(args, folder) {
+export async function runWorkflows(args: string[], folder: string): Promise<CommandResult> {
   const call = readArguments(args)
-  if ('reason' in call) return failure(usage, 2)
+  if ('reason' in call) return result(usage, 2)
   const environment = absolutePath(folder)
   const library = createWorkflowLibrary(environmentFiles, environment)
   const listing = await library.list()
-  if ('reason' in listing) return failure(lineOf(problemFinding(listing)), 1)
+  if ('reason' in listing) return result(lineOf(problemFinding(listing)), 1)
   const chosen = choose(listing, call.names)
-  if (chosen.unknown) return failure(`Kein Entwurf: ${chosen.unknown.join(', ')}\n${usage}`, 2)
+  if ('unknown' in chosen) return result(`Kein Entwurf: ${chosen.unknown.join(', ')}\n${usage}`, 2)
 
   const published = await openAll(
     library,
@@ -183,8 +204,8 @@ export async function runWorkflows(args, folder) {
   const lines = findings.map(lineOf)
   const errors = findings.filter((f) => f.error).length
   lines.push(`${chosen.files.length} geprüft, ${errors} Fehler, ${findings.length - errors} Hinweise`)
-  if (errors) return failure(call.version ? 'Nichts veröffentlicht.' : '', 1, lines.join('\n'))
+  if (errors) return result(call.version ? 'Nichts veröffentlicht.' : '', 1, lines.join('\n'))
   if (!call.version) return { out: lines.join('\n'), err: '', exitCode: 0 }
-  const result = await publishAll(library, drafts.documents, call.version)
-  return failure(result.failed ?? '', result.failed ? 1 : 0, [...lines, ...result.lines].join('\n'))
+  const made = await publishAll(library, drafts.documents, call.version)
+  return result(made.failed ?? '', made.failed ? 1 : 0, [...lines, ...made.lines].join('\n'))
 }

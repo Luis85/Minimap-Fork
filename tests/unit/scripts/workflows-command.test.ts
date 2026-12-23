@@ -9,7 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { writeBpmn } from '@src/shared/workflows/bpmn'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { validateWorkflow } from '@src/shared/workflows/validation'
-import { runWorkflows } from '../../../scripts/dev/workflows-command.mjs'
+import { runWorkflows } from '../../../scripts/dev/workflows-command.ts'
 
 const box = { x: 0, y: 0, width: 40, height: 40 }
 const prompt = { completion: 'confirmation', prompt: 'Prüfe die Änderung.' }

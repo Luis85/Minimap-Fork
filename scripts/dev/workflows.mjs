@@ -12,7 +12,7 @@ import { bundleProgram } from '../lib/node-sea.mjs'
 const folder = mkdtempSync(join(tmpdir(), 'minimap-workflows-'))
 try {
   const program = join(folder, 'workflows.cjs')
-  await bundleProgram(join(import.meta.dirname, 'workflows-command.mjs'), program)
+  await bundleProgram(join(import.meta.dirname, 'workflows-command.ts'), program)
   const { runWorkflows } = createRequire(import.meta.url)(program)
   const { out, err, exitCode } = await runWorkflows(process.argv.slice(2), realpathSync(process.cwd()))
   if (out) console.log(out)
