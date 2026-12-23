@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 5, 9
 

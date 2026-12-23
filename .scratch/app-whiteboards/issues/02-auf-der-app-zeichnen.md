@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 4, 7, 8, 9
 

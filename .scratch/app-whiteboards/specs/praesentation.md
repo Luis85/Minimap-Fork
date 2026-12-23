@@ -67,4 +67,4 @@ Zeichnen über der App mit einem eigenen Whiteboard je Seite und ein leeres Whit
 | G1 | 2026-12-23 | übersprungen | Luis85 | Der Nutzer nennt Problem und Lösung selbst |
 | G2 | 2026-12-23 | übersprungen | Luis85 | Umfang steht im Auftrag, kleinste nützliche Lösung |
 | G3 | 2026-12-23 | übersprungen | Luis85 | Anforderungen aus Auftrag und Entscheidungen des Nutzers, keine eigene Prüfung |
-| G4 | 2026-12-23 | bestanden | Luis85 | Clickdummy angenommen (Entscheidung 9), ohne `review-plan` |
+| G4 | 2026-12-23 | erfüllt | Luis85 | Clickdummy angenommen (Entscheidung 9), ohne `review-plan` |
