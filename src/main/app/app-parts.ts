@@ -51,9 +51,29 @@ import type { WorkContextStore } from '../ports/work-context-store'
 import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
-import type { EndpointVariables } from '../mcp-endpoint'
+import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { SessionAgentApi, SessionServerCommand, SessionServerFor } from '../../shared/agent-api/session-server'
+import type { PlatformId } from '../ports/host-platform'
+import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { WindowCapture } from '../ports/window-capture'
+import type { ClientTokenFile } from '../ports/client-tokens'
+import type { ClientTokens } from '../agent-api'
 
 /** Was der Hauptprozess von außen bekommt. */
+/** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
+interface ClaudeTurnParts {
+  /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+  interactions?: InteractionLaunch | undefined
+  /**
+   * Das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`, agenten-zugriff/11)
+   * bekommen (agenten-zugriff/15).
+   */
+  sessionTokens?: SessionVariables | undefined
+  agentApi?: SessionAgentApi | undefined
+  /** Die Einstellung `claudeSafeMode`, je Turn gelesen. */
+  safeMode?: (() => boolean) | undefined
+}
+
 export interface AppParts {
   runtimeInventory?: (
     read: ReturnType<typeof import('../page/runtime-inventory').createRuntimeInventory>['read']
@@ -105,6 +125,14 @@ export interface AppParts {
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
+  /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
+  clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
+  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
+  windowCapture: WindowCapture
+  /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */
+  agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     remote?: import('../ports/remote-control').RemoteControl
     index?: NativeIndex
@@ -117,13 +145,14 @@ export interface AppParts {
     codex(
       appFiles: AppFiles,
       owners?: CheckoutOwners,
-      environment?: EndpointVariables
+      environment?: EndpointVariables,
+      agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
-    /** `interactions`: die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
+    /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      interactions?: InteractionLaunch
+      turns?: ClaudeTurnParts
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
@@ -176,6 +205,8 @@ export interface AppParts {
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
+  /** Nur für den E2E-Einstieg: Client-Tokens anlegen und widerrufen (agenten-zugriff/15). */
+  exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */

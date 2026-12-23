@@ -105,6 +105,18 @@ export interface Host {
     >
   }
 
+  /**
+   * Die Client-Tokens fremder Clients (agenten-zugriff/15): anlegen mit Name und Umgebung (der Klartext kommt nur
+   * hier), widerrufen über die Kennung. Bis die Oberfläche sie anlegt (15b), nur über den E2E-Einstieg.
+   */
+  clientTokens: {
+    create(
+      name: string,
+      environment: string
+    ): Promise<{ token: string; entry: { clientId: string; name: string } } | { reason: string }>
+    revoke(clientId: string): Promise<{ ok: true } | { reason: string }>
+  }
+
   /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
   tray: {
     /** Der zuletzt gemeldete Zustand: je offenem Ordner `{ page, name }`, der Autopilot als Wort. */

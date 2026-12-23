@@ -108,6 +108,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './app-parts'
+import { agentApiHostParts } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -169,6 +170,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
+    ...agentApiHostParts(platform.id, mainEntry),
     native: nativeHostParts(platform, github),
     workflowHttp,
     workflowPorts: {
@@ -201,7 +203,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     interactionsTool: interactionsToolOn(platform.id, mainEntry),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
-      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
+      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
+      // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, watcher, { environment })

@@ -1,3 +1,4 @@
+import { sessionServersOf } from './session-servers'
 import type { DirectBindings } from '../ports/session-origins'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
@@ -23,7 +24,7 @@ import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
-import type { EndpointVariables } from '../mcp-endpoint'
+import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
   createProviderRegistry,
@@ -148,24 +149,54 @@ export function composeProviders(
   own: ReturnType<typeof createLifecycle>['own'],
   settings: () => Settings,
   status: () => ClaudeStatus,
-  /** Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts und die Vorbereitung für `minimap-interactions`. */
-  { environment, interactions }: { environment?: EndpointVariables; interactions?: InteractionLaunch } = {},
+  /**
+   * Für die Prozesse der Anbieter: die Variablen des MCP-Endpunkts, die Vorbereitung für `minimap-interactions` und
+   * (`endpoint`) das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus
+   * der Server `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
+   */
+  {
+    environment,
+    interactions,
+    endpoint
+  }: {
+    environment?: EndpointVariables
+    interactions?: InteractionLaunch
+    endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+  } = {},
   runtime?: import('../ports/runtime-observer').RuntimeObserver
 ) {
+  const sessionTokens = endpoint?.tokenOfSession
+  const claudeSafeMode = () => settings().get('claudeSafeMode')
+  const agentApis =
+    endpoint &&
+    sessionServersOf(
+      parts.agentApiServer?.(appFiles),
+      endpoint,
+      () => settings().get('mcpServerMinimap'),
+      claudeSafeMode
+    )
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
   }
   const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment))
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, environment, interactions)),
+    parts.native.claude &&
+      own(
+        parts.native.claude(owners, environment, {
+          interactions,
+          sessionTokens,
+          agentApi: agentApis?.claude,
+          safeMode: claudeSafeMode
+        })
+      ),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

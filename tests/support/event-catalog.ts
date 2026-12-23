@@ -23,6 +23,9 @@ function kindOf(field: JsonSchema | boolean | undefined): string {
   if (field.const !== undefined) return `\`${String(field.const)}\``
   if (field.type === 'array') return `Liste: ${kindOf(field.items as JsonSchema)}`
   if (field.pattern) return `Kennung (\`${field.pattern}\`)`
+  // Eine Variante (etwa der Halter): jede Form mit ihren Feldern, durch „oder“ getrennt.
+  const options = field.oneOf ?? field.anyOf
+  if (options) return options.map((option) => `{ ${fieldsOf(option).replaceAll('<br>', ', ')} }`).join(' oder ')
   return 'Kennung'
 }
 

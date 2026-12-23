@@ -84,6 +84,7 @@ export interface MonitorSnapshot {
   /** Die Instanz kennzeichnet das Abo im Hauptprozess, auch bei einer Messlücke. */
   instance?: number
   observations?: Observation[]
+  extensionSamples?: import('../diagnostics/extension').ExtensionSample[]
   app: AppProcess[]
   /** Fehlt, wenn das System ihn nicht nennt; die Seite zeigt dann „nicht verfügbar“. */
   memory?: SystemMemory

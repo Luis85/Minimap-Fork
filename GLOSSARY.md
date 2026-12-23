@@ -16,6 +16,14 @@ _English_: Environment (im Code). _Not_: Workspace, Project
 Die Fläche neben dem Chat einer Agenten-Session, mit den Reitern Vorschau, Änderungen, Team, Umgebung und, wenn es einen Plan gibt, Plan. Die Wahl des Reiters merkt sich Minimap je Session. Unter 820 px Breite liegt sie über dem Chat. Im Code `Companion` (`src/renderer/src/composables/use-native-desk.ts`).
 _Avoid_: Seitenleiste (das ist die linke Leiste des Fensters), Panel
 
+**Wertstrom** (_English_: value stream):
+Der Weg eines Gegenstands (Plan oder Ticket) von der Idee bis zur bewerteten Wirkung beim Nutzer, in Phasen mit Gates. Die Reihenfolge ist eine Empfehlung, Rückwege gehören dazu. Als Workflows und Skills in `docs/wertstrom.md`.
+_Avoid_: Prozess, Pipeline
+
+**Gate**:
+Eine Entscheidung im *Wertstrom* (G1 bis G11), die ein Mensch auf Belege und eine unabhängige Prüfung stützt. Sie steht mit Datum, Urteil und Grund unter `## Gates` des Plans. Ein übersprungenes Gate braucht einen Grund.
+_Avoid_: Meilenstein, Freigabe (die ist nur ein mögliches Ergebnis)
+
 **Projekt** (_English_: project):
 Alles, was in einer Umgebung zusammengehört, um ein Produkt mit Agenten zu entwickeln: die nötige Dokumentation (Produkt, Glossar, Entscheidungen, Specs, Tickets unter `.scratch/`) und die Werkzeuge (Skills, Workflows, Agenten, MCP-Einträge, Skripte). Sein Zweck: alle Tätigkeiten sammeln und ordnen, die es braucht, um ein Produkt zu erforschen, zu entwickeln und auszuliefern. Ein Projekt lebt in einem Ordner, der Umgebung; seine Worktrees sind weitere Arbeitskopien desselben Projekts ([ADR 0027](docs/adr/0027-arbeitsstand-und-projekt.md)). Die Umgebung ist der Ort, das Projekt ihr Inhalt und sein Zweck. Seine Umgebung beschreibt und konfiguriert es in *ENVIRONMENT.md*.
 _Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Bereich oder ein Epic
@@ -356,6 +364,48 @@ _English_: AI team member
 Ein adressierbarer Beteiligter mit stabiler Identität. Ein Agent kann in unterschiedlichen Rollen auftreten. Gleichnamige Profile begründen keine gemeinsame Identität.
 _English_: Agent
 
+**Minimap-Agent** (Agents):
+Ein **Agent**, den Minimap ausführt: eine stabile Identität mit Profil, **Mini-Brain**, optionalem **Big-Brain** und Gedächtnis. Der Mensch spricht ihn über den Composer an. Mit Minimap arbeitet er über die **Agenten-API**. Er hat Chats, und jeder Chat läuft in einer oder mehreren Sessions. Ein Agent aus Projektdateien handelt erst nach Aktivierung auf diesem Rechner. Mitgeliefert ist der Agent „Minimap“. Plan in `.scratch/agents-actors-and-personas/specs/minimap-agenten.md`, ADR 0034.
+_Avoid_: Bot, Assistent; Agent als Wort für eine Session
+_English_: Minimap agent
+
+**Mini-Brain** (Agents):
+Das Verhalten eines **Minimap-Agenten**: ein Behavior Tree aus Daten mit festem Knotensatz, der an jedem **Takt** die nächste Aktion wählt, auch wann das **Big-Brain** denkt. Deterministisch, ohne Modell.
+_English_: mini-brain
+
+**Big-Brain** (Agents):
+Das angebundene Sprachmodell eines **Minimap-Agenten**: die Session eines Anbieters (Claude, Codex; Ollama über Minimaps eigene Schleife nach ADR 0029) oder ein kurzer eigener Modellaufruf. Ein Aufruf heißt **Gedanke**.
+_English_: big-brain
+
+**Gedanke** (Agents):
+Ein Aufruf des **Big-Brains**, den das **Mini-Brain** plant: ein Auftrag mit Versuch in der Session eines Chats. Je Chat läuft höchstens einer. Sein Ende kommt als Ereignis zurück und steht im Journal des Agenten.
+_English_: thought
+
+**Takt** (Agents):
+Eine Auswertung des **Mini-Brains** zu genau einem Ereignis, als reine Funktion. Ergebnis sind Beschlüsse und geplante Wirkungen als Daten. Ohne Ereignis gibt es keinen Takt.
+_English_: tick
+
+**Agenten-API**:
+Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbeiten: ein Katalog von Operationen nach Anwendungsfällen (`view.show`). Daraus entstehen die MCP-Werkzeuge des Servers `minimap` und die Befehle der CLI `minimap`. Der interne Vertrag ist etwas anderes. ADR 0034.
+_English_: agent API
+
+**Aufrufer** (Agenten-API):
+Wer eine Operation der **Agenten-API** ruft, so wie Minimap ihn erkennt: ein **Minimap-Agent** (mit oder ohne Session) oder ein fremder Client mit benanntem Client-Token. Der Token des Rechners öffnet nur die Tür.
+_English_: caller
+
+**Ansicht** (Agenten-API):
+Was der Hauptbereich eines Fensters gerade zeigt, als Verweise mit Fenster, Umgebung und Sichtbarkeit (`view.show`). Sie enthält keine Inhalte.
+_English_: view
+
+**Blick** (Agenten-API):
+Ein Bild des Fensters, so wie der Nutzer es sieht (`view.capture`). Minimap speichert es nicht.
+_English_: glance
+
+**Zugriff** (Agenten-API):
+Die Stufe, die ein **Aufrufer** für eine Umgebung hat: Aus, Ansicht, Sehen oder Steuern. Erteilt vom Nutzer, mit Frist für Sehen und Steuern, jederzeit widerrufbar.
+_Avoid_: Freigabe (die einer Session für Befehle und Dateien)
+_English_: access
+
 **Agentenauftrag** (Agents):
 Eine abgegrenzte Aufgabe für einen Agenten in einem Projektordner. Der Auftrag kann auf eine Rückfrage oder Freigabe warten und umfasst gegebenenfalls mehrere Ausführungsversuche.
 _English_: Agent run
@@ -410,11 +460,12 @@ _English_: Team
 
 **Agentenprofil** (Agent Inbox):
 Die im Projekt adressierbare Beschreibung eines **Agenten** in der Inbox: ein Profil `.minimap/agents/<id>.md` mit stabiler ID, Beschreibung, Rollenprompt, Provider, erlaubten Empfängern (`allowed_targets`) und Rechten (`capability_profile`). Je Agent und *Chat* gehört genau eine kurzlebige Claude-Session dazu, die nur die Inbox fortsetzt und die in Raster und Session-Baum nicht erscheint. Ein Agent ist keine Session und kein Subagent. Plan in `.scratch/agent-inbox/spec.md`. Im Code `AgentProfile`.
+Seit ADR 0034 (M9) gehen Agentenprofile in **Minimap-Agenten** auf; bis dahin gilt dieser Eintrag für die Inbox.
 _Avoid_: Bot, Assistent; Agent als Wort für eine Session
 _English_: Agent profile
 
 **Chat** (Agent Inbox):
-Ein dauerhaftes Gespräch in der Inbox zwischen dem Nutzer und *Agenten*: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*. Ein Chat ist keine Session. Im Code `Thread`.
+Ein dauerhaftes Gespräch zwischen dem Menschen und einem oder mehreren *Agenten*. Heute in der Inbox: ein Ordner `.minimap/chats/<uuid>/` mit `thread.md` und einer Datei je *Nachricht*, im Code `Thread`. Seit ADR 0034 (Q1) ist der Chat das sichtbare Gespräch mit einem **Minimap-Agenten**. Er läuft technisch in einer oder mehreren Sessions; der Inbox-Faden geht darin auf. Ein Chat ist keine Session.
 _Avoid_: Thread (in der Oberfläche), Konversation, Unterhaltung
 _English_: Chat
 

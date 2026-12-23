@@ -34,6 +34,7 @@ const LINE = { width: 60, height: 16 }
 
 const t = useMessages()
 // Die Überschrift erhält sofort den Fokus. Erst der erste Stand benötigt den Verlauf.
+const ExtensionMeasurements = defineAsyncComponent(() => import('./ExtensionMeasurements.vue'))
 const SystemMonitorHistory = defineAsyncComponent(() => import('./SystemMonitorHistory.vue'))
 const { snapshot, history, traces } = useSystemMonitor(() => props.hidden)
 // `t` im computed: Ein Wechsel der Sprache schreibt die Werte neu.
@@ -75,6 +76,7 @@ const claudeCode = computed(() =>
       </template>
       <SystemMonitorOutside v-if="claudeCode" :row="claudeCode" :line="LINE" />
       <SystemMonitorTrace v-if="snapshot?.observations?.length" :observations="snapshot.observations" />
+      <ExtensionMeasurements v-if="snapshot?.extensionSamples?.length" :samples="snapshot.extensionSamples" />
       <SystemMonitorHistory v-if="snapshot" :history="traces" />
     </div>
   </section>

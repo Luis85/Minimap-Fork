@@ -6,7 +6,7 @@ import { accountId, threadId, type NativeReason } from '../../../shared/sessions
 import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { CodexAccess } from './access'
-import type { Pipe } from './process'
+import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
@@ -23,7 +23,7 @@ type Server = {
    * Erkennung der echten CLI setzt es nicht: Ticket 25 wies den Weg ohne Modell nach, der Modellzug fehlt noch.
    */
   interactions?: boolean
-  connect(account: string, token: string): Promise<Pipe | undefined>
+  connect(account: string, token: string, session?: ServerSession): Promise<Pipe | undefined>
 }
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
@@ -82,9 +82,11 @@ type State = { server: Server; token: string; account: string; models: string[] 
 type Refusal = { reason: NativeReason }
 /** `interactions`: Diese Instanz darf `minimap-interactions` im `config` des Threads bekommen. */
 type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities; interactions: boolean }
-async function launch(state: State, backend: Backend, observe: Observer, mail = false): Promise<Instance | Refusal> {
+type Launch = { mail: boolean; session: ServerSession | undefined }
+async function launch(state: State, backend: Backend, observe: Observer, how: Launch): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
-  const pipe = await server.connect(account, token).catch(() => undefined)
+  const { mail, session } = how
+  const pipe = await server.connect(account, token, session).catch(() => undefined)
   if (!pipe) return { reason: 'failed' } as const
   const rpc = createRpc(pipe, observe)
   const init = await rpc.call('initialize', {
@@ -123,7 +125,7 @@ async function launch(state: State, backend: Backend, observe: Observer, mail = 
 export async function available(backend: Backend) {
   const state = await check(backend)
   if ('reason' in state) return state
-  const runtime = await launch(state, backend, () => undefined)
+  const runtime = await launch(state, backend, () => undefined, { mail: false, session: undefined })
   if ('reason' in runtime) return runtime
   runtime.rpc.close()
   return { value: runtime.capabilities }
@@ -191,7 +193,8 @@ async function exited(pending: Promise<void>) {
   }
 }
 
-export function runtime(backend: Backend, account: string, observe: Observer, mail = false) {
+/** `session`: die Session dieses Gesprächs; ihr App Server bekommt den Server `minimap` (agenten-zugriff/11). */
+export function runtime(backend: Backend, account: string, observe: Observer, mail = false, session?: ServerSession) {
   let current: Instance | undefined
   let closed = false
   let retiring = Promise.resolve()
@@ -229,7 +232,7 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
         }
         return current && observe(message)
       },
-      mail
+      { mail, session }
     )
     if ('reason' in next) return next
     if (closed) {

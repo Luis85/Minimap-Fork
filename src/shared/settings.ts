@@ -14,6 +14,8 @@
  * Hauptprozess oder `useSettingsStore` in der Oberfläche (`docs/howto/gespeicherte-einstellung.md`).
  */
 import * as v from 'valibot'
+import { ACCESS_LEVELS } from './agent-api/access'
+import { holderKeySchema } from './agent-api/caller'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history-policy'
 import {
@@ -219,6 +221,11 @@ const CORE_SETTINGS = {
   defaultProvider: v.optional(agentProviderIdSchema, DEFAULT_PROVIDER_ID),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
   providerActions: v.optional(providerActions, () => ({})),
+  /**
+   * Claude nativ startet seine Turns mit `--safe-mode` (agenten-zugriff/11, Entscheidung vom 2026-12-21): Vorgabe aus,
+   * denn der Schalter nimmt auch den Server `minimap` aus `--mcp-config` (keine Ansicht, kein Blick).
+   */
+  claudeSafeMode: v.optional(v.boolean(), false),
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
@@ -298,6 +305,22 @@ const CORE_SETTINGS = {
    * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
    */
   mcpServerInbox: v.optional(v.boolean(), true),
+  /**
+   * Der Schalter des Servers `minimap` (Agenten-API, agenten-zugriff/14) am MCP-Endpunkt: an ab Werk wie die anderen,
+   * wirkt nur, solange der Endpunkt läuft. Aus antwortet `/mcp/minimap` mit `server-disabled`, und seine Verbindungen
+   * enden; über die lokale Tür (CLI, `minimap` über stdio) antwortet jeder Aufruf `server-disabled`, auch in
+   * laufenden Sessions. Zugriff gibt der Schalter nicht: Den prüft das Tor je Aufrufer.
+   */
+  mcpServerMinimap: v.optional(v.boolean(), true),
+  /**
+   * Vorab erteilte Zugriffe der Agenten-API (agenten-zugriff/07, Q9): je Umgebung Halter (`agent:<id>` oder
+   * `client:<id>`) → Stufe; sie gelten ohne Frist, bis der Nutzer sie hier ändert. Ein ungültiger Halter oder eine
+   * unbekannte Stufe fällt beim Lesen weg und gilt damit als „Aus“.
+   */
+  agentApiAccess: v.optional(
+    perFolder(v.pipe(v.record(holderKeySchema, v.picklist(ACCESS_LEVELS)), v.maxEntries(1000))),
+    () => ({})
+  ),
   /** Der Port des lokalen Ollama-Servers auf `127.0.0.1` (G5, ollama-integration/09), nur für alle Ordner. */
   ollamaPort: v.optional(
     v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(OLLAMA_MAX_PORT)),

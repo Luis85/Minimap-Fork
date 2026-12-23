@@ -20,3 +20,5 @@ Eine Prüfanzeige kann den Stand eines wartenden Laufs sehen. Sie erhält weder 
 Eine ältere Lesefreigabe, die Installation oder eine neue Paketversion erteilen kein Eingriffsrecht. Für ältere Manifeste ohne passende explizite Freigabe bleibt der Eingriff bis zur Bestätigung gesperrt. Bereits genehmigte verpflichtende Prüfungen dürfen beim Wechsel nicht still entfallen. Unbekannte oder veraltete Zuweisungen liefern keine Daten. Der bestehende Ereignisstrom bleibt die einzige Quelle.
 
 Die Trennung beschränkt die übergebenen Schnittstellen. Gemeinsame Prozesse bieten keine technische Isolation für beliebigen fremden Code. Veröffentlichung, Herausgeberprüfung und Rückruf eines Marktplatzpakets bleiben Gegenstand von Studio 45. [Erweiterungen 51](../../.scratch/erweiterungen/issues/51-lesende-projektion.md) setzt die Entscheidung am gemeinsamen Host um. Dieses Dokument erteilt keine Freigaben.
+
+[Umsetzung, Migration und Prüfnachweise in #317](../../.scratch/studio-ecs/research/ereignisse-317.md).

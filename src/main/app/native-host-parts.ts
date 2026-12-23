@@ -4,7 +4,6 @@
  * die Anbieter Codex und Claude. Der Zusammenbau (`host-parts.ts`) reicht Plattform und GitHub herein.
  */
 import { remoteHost } from './remote-host'
-import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeFolderFactsReader } from '../adapters/node-files/native-folder-facts'
 import { nativeExtensions } from '../adapters/extensions'
@@ -14,7 +13,7 @@ import { electronShell } from '../adapters/electron/shell'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
-import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
+import { nativeClaudeOn } from './agent-api-host-parts'
 import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
@@ -27,15 +26,8 @@ export function nativeHostParts(platform: HostPlatform, github: GitHubClient): A
     extensions: nativeExtensions(platform, environmentFiles),
     index: nativeIndex(platform, github),
     owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-    codex: (appFiles, owners, environment) =>
-      codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
-    claude: (owners, environment = noEndpointVariables, interactions) =>
-      nativeClaudeProvider(
-        withAgentEnvironment(platform, environment),
-        undefined,
-        environmentFiles,
-        owners,
-        interactions
-      )
+    codex: (appFiles, owners, environment, agentApi) =>
+      codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
+    claude: nativeClaudeOn(platform, environmentFiles)
   }
 }
