@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 96: E2E: App-Start wiederholen und Folgefehler vermeiden
@@ -14,13 +14,29 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 ## Abnahmekriterien
 
-- [ ] Nur eine Zeitüberschreitung beim Start wird wiederholt, kein anderer Fehler
+- [x] Nur eine Zeitüberschreitung beim Start wird wiederholt, kein anderer Fehler
   - Prüfung: standard · Test mit beiden Fällen · manual
-- [ ] Vor dem zweiten Versuch ist der erste Prozess beendet und das Profil frei
+- [x] Vor dem zweiten Versuch ist der erste Prozess beendet und das Profil frei
   - Prüfung: standard · kein Prozess bleibt übrig · manual
-- [ ] Endet der abgestürzte Prozess nicht in der Frist, beendet ihn das Gerüst, und der nächste Fall beginnt ohne Reste
+- [x] Endet der abgestürzte Prozess nicht in der Frist, beendet ihn das Gerüst, und der nächste Fall beginnt ohne Reste
   - Prüfung: standard · Fall mit hängendem Prozess, danach ein Sandbox-Fall · manual
-- [ ] Der Bericht nennt jede Wiederholung
+- [x] Der Bericht nennt jede Wiederholung
   - Prüfung: standard · Zeile im Ergebnis · manual
 
 ## Comments
+
+**Umgesetzt (23.12.2026):**
+
+- Start: `scripts/lib/e2e-start.mjs` wiederholt genau einmal, nur bei `TimeoutError`, erst wenn der erste Prozess fort und das Profil frei ist. Playwright lehnt bei dieser Zeitüberschreitung weitere Promises unbehandelt ab; ohne `launchWithin` bliebe der Fall trotz des zweiten Versuchs rot.
+- Absturz: Endet der Prozess nicht in 20 s, beendet das Gerüst seinen Prozessbaum und wartet auf das freie Profil. Unter Windows überlebte `electron.exe` das `cmd.exe` davor. Wo die App von selbst enden muss (`afterExit`), scheitert der Fall weiter.
+- Reste: Nach einem gescheiterten Fall stellt der neue Worker das Testprofil aus der Vorlage her (`scripts/lib/e2e-profile.mjs`), für alle Fälle.
+- Bericht: „Eingriff des Gerüsts“ in der Ausgabe, `interventions` im Urteil, Warnung am Job der CI.
+
+Geprüft unter Windows:
+
+- Unit-Tests `e2e-start`, `e2e-profile`, `e2e-expected`; Typprüfung, oxlint, ESLint, Format, `quality:change` ohne Befund.
+- E2E `jobs/01-projekt-aufnehmen/sandbox` und `jobs/12-nichts-verlieren/beenden`: 5 von 5 bestanden, ohne Eingriff.
+- Mit vorübergehender Änderung (Endlosschleife statt Absturz, Frist von 700 ms für den Prozess und 1 ms für das Fenster): `sandbox-aufraeumen` besteht, die Ausgabe nennt jeden Eingriff.
+- Mit absichtlich gescheitertem Fall bei hängender App: zwei Sandboxes lagen vor dem Zurücksetzen da, danach keine; `sandbox-loeschen` bestand.
+
+Von Hand: unter Linux und macOS lief nichts davon; das harte Ende der Prozessgruppe zeigt erst ein CI-Lauf, in dem es eintritt.
