@@ -3,7 +3,8 @@
  * Weg für Autopilot, Inbox und Antwort nur lesend, Q6), `--bg` mit Fortsetzen (`claude.background`), die Antwort an
  * Hintergrund-Sessions (`claude.background-answer`), die Befehle für die PTY (`claude.terminal`), die Befehle der
  * Sessions (`claude.sessions`), das An- und Abmelden im Terminal (`claude.sign-in`), die Proben (`claude.probe`), das
- * Kontingent (`claude.quota`) und der Commit-Vorschlag (`claude.commit-suggestion`). Argument für Argument der heutige Aufruf (`fixtures/cli-aufrufe/`).
+ * Kontingent (`claude.quota`) und der Commit-Vorschlag (`claude.commit-suggestion`). Argument für Argument
+ * aufgezeichnet (`fixtures/cli-aufrufe/`).
  */
 import type { LoginAction, LoginMethod } from '../accounts/login'
 import { managedInboxTools, type TurnInput } from '../agent-provider'
@@ -12,7 +13,7 @@ import { terminalArgument } from '../prompts/encode/terminal'
 import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import { REPORT_RESULT_TOOL } from '../studio/studio-tool'
-import { call, CLAUDE_PRINT_ENVIRONMENT, configFolder, flag, policy, protocol, setting, variable } from './claude'
+import { call, CLAUDE_PRINT_ENVIRONMENT, configFolder, flag, policy, protocol, setting } from './claude'
 import {
   CLAUDE_AUTOPILOT_MODES,
   CLAUDE_AUTOPILOT_PROFILES,
@@ -20,9 +21,11 @@ import {
   CLAUDE_BACKGROUND_PROFILES,
   CLAUDE_BACKGROUND_START_PROFILES,
   CLAUDE_MODES,
-  CLAUDE_TURN_PROFILES
+  CLAUDE_TURN_PROFILES,
+  CLAUDE_UNATTENDED
 } from './profiles'
-import type { CallEntry, CallPath, CallValues, ChosenProfile, PerCall } from './types'
+import type { CallEntry, CallPath, CallValues, ChosenProfile, PathCall, PerCall } from './types'
+import { placeholder, textValue, variable } from './values'
 
 type Label = CallEntry['label']
 const joined = (id: Label) => ({ ...call(id), joined: true }) as const
@@ -61,9 +64,9 @@ const worktree = [
   variable('worktree-base', 'MINIMAP_WORKTREE_BASE'),
   variable('port-base', 'MINIMAP_PORT_BASE')
 ]
-const isolated = flag('--setting-sources', policy('setting-sources', { value: '' }))
+const isolated = flag('--setting-sources', policy('setting-sources', 'reads-hooks', { value: '' }))
 /** `--safe-mode` wie im Chat, Vorgabe aus; der Schalter in den Einstellungen setzt ihn auch auf Proben und Kontingent (Q29). */
-const safeMode = flag('--safe-mode', policy('safe-mode', 'absent'))
+const safeMode = flag('--safe-mode', policy('safe-mode', false, 'absent'))
 
 /**
  * Der Agenten-Turn: nie die MCP-Server des Nutzers (`--strict-mcp-config`); mit `--mcp-config` nur das
@@ -78,7 +81,7 @@ const turnEntries: CallEntry[] = [
   flag('--permission-mode', call('permission-mode')),
   flag('--permission-prompts', protocol('permission-prompts', { value: 'none' })),
   flag('--mcp-config', call('mcp-config')),
-  flag('--strict-mcp-config', policy('strict-mcp-config')),
+  flag('--strict-mcp-config', policy('strict-mcp-config', 'own-servers')),
   flag('--disallowedTools', call('disallowed-tools')),
   flag('--allowedTools', call('allowed-tools')),
   flag('--settings', { ...protocol('settings'), gathers: 'settings-key' }),
@@ -88,7 +91,7 @@ const turnEntries: CallEntry[] = [
   flag('--tools', call('tools')),
   flag('--model', call('model')),
   flag('--effort', call('effort')),
-  setting('disable-all-hooks', 'disableAllHooks', 'policy', true),
+  setting('disable-all-hooks', 'disableAllHooks', 'policy', true, 'hooks-run'),
   setting('permissions', 'permissions', 'call', undefined),
   allowlist,
   ...endpoint,
@@ -117,134 +120,6 @@ const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[
   flag('--mcp-config', joined('interactions-config'))
 ]
 
-const path = (
-  id: string,
-  mode: CallPath['mode'],
-  input: CallPath['input'],
-  entries: readonly CallEntry[],
-  mapping?: Pick<CallPath, 'profiles' | 'modes' | 'profilesFrom'>
-): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), entries, ...mapping })
-
-/** Der Prompt als Argument hinter `--`, nach den Zusatzargumenten; ein leerer entfällt. */
-const promptArgument: CallEntry = {
-  id: 'prompt',
-  kind: 'flag',
-  role: 'protocol',
-  name: '--',
-  label: 'prompt',
-  default: 'absent',
-  help: false,
-  takes: 'input'
-}
-
-export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
-  path('claude.turn', 'pipe', 'stdin-text', turnEntries, { profiles: CLAUDE_TURN_PROFILES, modes: CLAUDE_MODES }),
-  path(
-    'claude.background',
-    'run',
-    'argument',
-    [
-      ...startEntries(flag('--bg', protocol('background')), flag('--resume', call('resume'))),
-      promptArgument,
-      platformEnvironment,
-      ...endpoint,
-      ...worktree
-    ],
-    // Jeder Dialogstart folgt dem Terminalprofil (Q44), auch über Pipes.
-    { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES, profilesFrom: 'claude.terminal' }
-  ),
-  // Der Start des Autopiloten (Q45): wie `--bg`, mit eigener Abbildung der Profile.
-  path(
-    'claude.autopilot',
-    'run',
-    'argument',
-    [
-      ...startEntries(flag('--bg', protocol('background'))),
-      promptArgument,
-      platformEnvironment,
-      ...endpoint,
-      ...worktree
-    ],
-    { profiles: CLAUDE_AUTOPILOT_PROFILES, modes: CLAUDE_AUTOPILOT_MODES }
-  ),
-  // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
-  path('claude.background-answer', 'run', 'argument', [
-    flag('--bg', call('background')),
-    flag('--resume', call('resume')),
-    flag('stop', call('stop')),
-    promptArgument,
-    allowlist,
-    ...endpoint
-  ]),
-  // In der PTY: der Start mit `--bg`, der Hinweis zu `bypassPermissions` (den `--bg` verlangt, aber nie zeigt) und `attach`.
-  path(
-    'claude.terminal',
-    'terminal',
-    'argument',
-    [
-      ...startEntries(flag('--bg', call('background'))),
-      flag('--dangerously-skip-permissions', call('dangerously-skip-permissions')),
-      flag('attach', call('attach')),
-      promptArgument,
-      platformEnvironment,
-      ...endpoint,
-      ...worktree
-    ],
-    { profiles: CLAUDE_BACKGROUND_PROFILES, modes: CLAUDE_BACKGROUND_MODES }
-  ),
-  path('claude.sessions', 'run', undefined, [
-    flag('auth', call('auth')),
-    flag('agents', call('agents')),
-    flag('--json', call('json')),
-    flag('--all', call('all')),
-    flag('attach', call('attach')),
-    flag('--help', call('help')),
-    flag('stop', call('stop')),
-    flag('rm', call('remove')),
-    flag('--version', call('version')),
-    platformEnvironment,
-    ...endpoint
-  ]),
-  // An- und Abmelden in der PTY (mehrere-konten/07), nur auf Klick: ohne Endpunkt und Token, die Anmeldung braucht keine.
-  path('claude.sign-in', 'terminal', undefined, [
-    flag('auth', call('auth')),
-    flag('--console', call('console')),
-    platformEnvironment,
-    configFolder
-  ]),
-  // Proben und Anmeldung; mit `safe-mode` verlangt die Probe `--safe-mode` auch in `--help` (Pflichtliste des Chats).
-  path('claude.probe', 'run', undefined, [
-    safeMode,
-    isolated,
-    flag('auth', call('auth')),
-    flag('--json', call('json')),
-    flag('--version', call('version')),
-    flag('--help', call('help')),
-    allowlist,
-    ...endpoint
-  ]),
-  // Steueranfrage des Agent SDK auf stdin; die Abfrage startet ausdrücklich keinen MCP-Server, auch ohne `--safe-mode`.
-  path('claude.quota', 'run', 'stream-json', [
-    safeMode,
-    isolated,
-    flag('--strict-mcp-config', policy('strict-mcp-config')),
-    flag('--mcp-config', policy('mcp-config', { value: JSON.stringify({ mcpServers: {} }) })),
-    flag('-p', { ...protocol('print'), help: '--print' }),
-    flag('--no-session-persistence', protocol('no-session-persistence')),
-    flag('--verbose', protocol('verbose')),
-    flag('--input-format', protocol('input-format', { value: 'stream-json' })),
-    flag('--output-format', protocol('output-format', { value: 'stream-json' })),
-    allowlist,
-    configFolder
-  ]),
-  // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
-  path('claude.commit-suggestion', 'run', 'stdin-text', [
-    flag('-p', { ...protocol('print'), help: '--print' }),
-    allowlist,
-    configFolder
-  ])
-]
-
 const present = 'present'
 const text = (value: string) => ({ value })
 
@@ -260,6 +135,170 @@ export const claudeLoginCall = (action: LoginAction, method: LoginMethod): CallV
   auth: { value: [action === 'sign-in' ? 'login' : 'logout'] },
   ...(action === 'sign-in' && method === 'console' && { console: present })
 })
+const signInCalls: readonly PathCall[] = [
+  { call: 'login', values: claudeLoginCall('sign-in', 'subscription') },
+  { call: 'login-console', values: claudeLoginCall('sign-in', 'console') },
+  { call: 'logout', values: claudeLoginCall('sign-out', 'subscription') }
+]
+
+const probeCalls: readonly PathCall[] = [
+  { call: 'version', values: { version: present } },
+  { call: 'help', values: { help: present } },
+  { call: 'auth', values: CLAUDE_AUTH_STATUS }
+]
+
+/** Ein Befehl an eine Session; welche, weiß erst der Aufruf. */
+const sessionCall = (call: string): PathCall => ({ call, values: { [call]: { value: [placeholder(call)] } } })
+const sessionCalls: readonly PathCall[] = [
+  { call: 'version', values: { version: present } },
+  { call: 'auth', values: CLAUDE_AUTH_STATUS },
+  { call: 'auth-help', values: CLAUDE_AUTH_HELP },
+  { call: 'login-help', values: CLAUDE_LOGIN_HELP },
+  { call: 'agents', values: { agents: present, json: present } },
+  { call: 'agents-all', values: { agents: present, json: present, all: present } },
+  { call: 'attach-help', values: { attach: present, help: present } },
+  sessionCall('attach'),
+  sessionCall('stop'),
+  sessionCall('remove')
+]
+
+const path = (
+  id: string,
+  mode: CallPath['mode'],
+  input: CallPath['input'],
+  shown: Pick<CallPath, 'knows' | 'calls'>,
+  entries: readonly CallEntry[],
+  mapping?: Pick<CallPath, 'profiles' | 'modes' | 'profilesFrom' | 'unattended'>
+): CallPath => ({ id, provider: 'claude', mode, ...(input && { input }), ...shown, entries, ...mapping })
+
+/** Ein Weg einer Session mit einem Aufruf in der Vorschau. */
+const ofSession = { knows: 'session', calls: 'single' } as const
+
+/** Der Prompt als Argument hinter `--`, nach den Zusatzargumenten; ein leerer entfällt. */
+const promptArgument: CallEntry = {
+  id: 'prompt',
+  kind: 'flag',
+  role: 'protocol',
+  name: '--',
+  label: 'prompt',
+  default: 'absent',
+  help: false,
+  takes: 'input'
+}
+
+export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
+  path('claude.turn', 'pipe', 'stdin-text', ofSession, turnEntries, {
+    profiles: CLAUDE_TURN_PROFILES,
+    modes: CLAUDE_MODES
+  }),
+  path(
+    'claude.background',
+    'run',
+    'argument',
+    ofSession,
+    [
+      ...startEntries(flag('--bg', protocol('background')), flag('--resume', call('resume'))),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    // Jeder Dialogstart folgt dem Terminalprofil (Q44), auch über Pipes.
+    { profiles: CLAUDE_BACKGROUND_START_PROFILES, modes: CLAUDE_BACKGROUND_MODES, profilesFrom: 'claude.terminal' }
+  ),
+  // Der Start des Autopiloten (Q45): wie `--bg`, mit eigener Abbildung der Profile.
+  path(
+    'claude.autopilot',
+    'run',
+    'argument',
+    ofSession,
+    [
+      ...startEntries(flag('--bg', protocol('background'))),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    { profiles: CLAUDE_AUTOPILOT_PROFILES, modes: CLAUDE_AUTOPILOT_MODES, unattended: CLAUDE_UNATTENDED }
+  ),
+  // Über `claude -p` wie die Turns: `stop` und das Fortsetzen mit der Antwort nach `--`.
+  path('claude.background-answer', 'run', 'argument', ofSession, [
+    flag('--bg', call('background')),
+    flag('--resume', call('resume')),
+    flag('stop', call('stop')),
+    promptArgument,
+    allowlist,
+    ...endpoint
+  ]),
+  // In der PTY: der Start mit `--bg`, der Hinweis zu `bypassPermissions` (den `--bg` verlangt, aber nie zeigt) und `attach`.
+  path(
+    'claude.terminal',
+    'terminal',
+    'argument',
+    ofSession,
+    [
+      ...startEntries(flag('--bg', call('background'))),
+      flag('--dangerously-skip-permissions', call('dangerously-skip-permissions')),
+      flag('attach', call('attach')),
+      promptArgument,
+      platformEnvironment,
+      ...endpoint,
+      ...worktree
+    ],
+    { profiles: CLAUDE_BACKGROUND_PROFILES, modes: CLAUDE_BACKGROUND_MODES }
+  ),
+  path('claude.sessions', 'run', undefined, { knows: 'app', calls: sessionCalls }, [
+    flag('auth', call('auth')),
+    flag('agents', call('agents')),
+    flag('--json', call('json')),
+    flag('--all', call('all')),
+    flag('attach', call('attach')),
+    flag('--help', call('help')),
+    flag('stop', call('stop')),
+    flag('rm', call('remove')),
+    flag('--version', call('version')),
+    platformEnvironment,
+    ...endpoint
+  ]),
+  // An- und Abmelden in der PTY (mehrere-konten/07), nur auf Klick: ohne Endpunkt und Token, die Anmeldung braucht keine.
+  path('claude.sign-in', 'terminal', undefined, { knows: 'app', calls: signInCalls }, [
+    flag('auth', call('auth')),
+    flag('--console', call('console')),
+    platformEnvironment,
+    configFolder
+  ]),
+  // Proben und Anmeldung; mit `safe-mode` verlangt die Probe `--safe-mode` auch in `--help` (Pflichtliste des Chats).
+  path('claude.probe', 'run', undefined, { knows: 'app', calls: probeCalls }, [
+    safeMode,
+    isolated,
+    flag('auth', call('auth')),
+    flag('--json', call('json')),
+    flag('--version', call('version')),
+    flag('--help', call('help')),
+    allowlist,
+    ...endpoint
+  ]),
+  // Steueranfrage des Agent SDK auf stdin; die Abfrage startet ausdrücklich keinen MCP-Server, auch ohne `--safe-mode`.
+  path('claude.quota', 'run', 'stream-json', { knows: 'app', calls: 'single' }, [
+    safeMode,
+    isolated,
+    flag('--strict-mcp-config', policy('strict-mcp-config', 'own-servers')),
+    flag('--mcp-config', policy('mcp-config', false, { value: JSON.stringify({ mcpServers: {} }) })),
+    flag('-p', { ...protocol('print'), help: '--print' }),
+    flag('--no-session-persistence', protocol('no-session-persistence')),
+    flag('--verbose', protocol('verbose')),
+    flag('--input-format', protocol('input-format', { value: 'stream-json' })),
+    flag('--output-format', protocol('output-format', { value: 'stream-json' })),
+    allowlist,
+    configFolder
+  ]),
+  // Mit der eigenen Konfiguration des Nutzers; der Diff geht als Prompt auf stdin.
+  path('claude.commit-suggestion', 'run', 'stdin-text', ofSession, [
+    flag('-p', { ...protocol('print'), help: '--print' }),
+    allowlist,
+    configFolder
+  ])
+]
 
 /**
  * Die Werte je Aufruf des Agenten-Turns: das Profil (seine Abbildung steht in `CLAUDE_TURN_PROFILES`; `full` nimmt
@@ -313,12 +352,10 @@ const clean = (value = ''): string => value.replaceAll('\0', '')
  * Kodierer `terminal` (cli-aufrufe/20): Nach „--“ ist auch ein Text mit „-“ am Anfang kein Schalter; ein einzelnes
  * Wort wie „update“ bekommt ein Leerzeichen und ist so kein Unterbefehl (`claude -- mcp` ruft `mcp` auf).
  * Steuerzeichen entfernt der Schutzsatz; Überlänge ist `too-large`, dann startet nichts. Den Modus setzt das Profil
- * über die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16); `mode` setzt ihn darüber, nur für den
- * Start ohne Klick (`unattendedMode`: `acceptEdits`, wenn Claude `auto` ausblendet, nie `bypassPermissions`, Q45).
+ * über die Abbildung des Wegs mit ihren Abweichungen (cli-aufrufe/31, Q16).
  */
 export function backgroundStartCall(
-  start: StartInput,
-  mode?: string
+  start: StartInput
 ):
   | (Pick<PerCall, 'values' | 'template' | 'profile'> & { input: { kind: 'argument'; value: string } })
   | Refused<PromptReason> {
@@ -329,7 +366,6 @@ export function backgroundStartCall(
   const values: CallValues = {
     ...option('model', start.model),
     ...option('effort', start.effort),
-    ...option('permission-mode', mode),
     ...option('name', clean(start.name).trim()),
     ...(tools.length > 0 && {
       'mcp-config': { value: tools.map(({ config }) => config) },
@@ -382,7 +418,7 @@ const RESPAWN_PROFILES: readonly ChosenProfile[] = [{ id: 'read-only' }, { id: '
  */
 export function respawnModes(profile: (path: string, chosen: ChosenProfile) => CallValues | undefined): string[] {
   return RESPAWN_PROFILES.flatMap((chosen) => {
-    const mode = profile('claude.turn', chosen)?.['permission-mode']
-    return typeof mode === 'object' && typeof mode.value === 'string' ? [mode.value] : []
+    const mode = textValue(profile('claude.turn', chosen)?.['permission-mode'])
+    return mode === undefined ? [] : [mode]
   })
 }

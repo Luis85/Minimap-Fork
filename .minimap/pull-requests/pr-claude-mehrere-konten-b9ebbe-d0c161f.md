@@ -114,3 +114,4 @@ Alle unter `.scratch/mehrere-konten/issues/`.
 
 - 2026-12-23 · Luis85 · Fortgesetzt: in-development, Ticket 03 fertig bauen (Sessions aller Konten), Blocker: keine, Rückmeldung: noch nicht
 - 2026-12-23 · Luis85 · `check:fast` nach dem Merge von main (`cbf089ad8`) rot: 31.599 Tests bestanden, einer lief unter Last in die Zeitgrenze und besteht allein; `code-doku.test.ts` und die Typprüfung von `scripts/` scheiterten, weil `typedoc` lokal fehlte; oxlint abgebrochen, allein ohne Befund. Die Typprüfungen von Hauptprozess und Oberfläche brachen lokal wegen des Speichers ab, ihr Ergebnis kommt aus der CI.
+- 2026-12-23 · Luis85 · Auftrag: alle offenen Tickets bauen, CI grün, danach mergen. CI auf `3abd3101d` (mit main) grün, auch die beiden Typprüfungen.

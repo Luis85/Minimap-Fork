@@ -11,7 +11,7 @@ import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-s
 import type { Session } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
-import type { AutopilotView } from '../../shared/autopilot/runs'
+import type { AutopilotView, UnsentDecision } from '../../shared/autopilot/runs'
 import type { LimitOfStart } from './limit-store'
 import type { SyncHooks } from './sync'
 
@@ -47,6 +47,8 @@ export interface AutopilotDependencies extends SyncHooks {
    * antwortet. Ohne gilt keine als wartend.
    */
   decidingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
+  /** Sessions, deren freigegebene Entscheidung sicher nicht hinausging, mit Grund (cli-aufrufe/53). */
+  unsentDecisions?(environmentPath: AbsolutePath): Promise<readonly UnsentDecision[]>
   /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
   markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */

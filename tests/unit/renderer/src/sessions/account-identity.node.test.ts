@@ -16,6 +16,6 @@ it('zeigt für ein weiteres Konto Name und Zeichen von Claude, nie seine Kennung
 })
 
 it.each(ACCOUNT_STOPS)('nennt %s in Worten: am Start und an der Session', (reason) => {
-  expect(startReasonWord(reason, de, true)).toBe(de.nativeChat.accountStops[reason])
+  expect(startReasonWord(reason, de, true)).toBe(de.failures.refusals[reason])
   expect(waitingWord({ status: 'needs-you', waitingFor: reason })).toBe(de.status.waitingFor[reason])
 })

@@ -70,8 +70,7 @@ async function setup() {
         targets: () => [],
         accounts: { sync: vi.fn(), agentOf: () => undefined },
         quota: { forget: vi.fn(), limitOf: () => undefined, onRead: () => {} }
-      } as never,
-      stored: () => ({})
+      } as never
     },
     { accounts: storedFile(data.appData, APP_FILES.accounts) },
     () => ({

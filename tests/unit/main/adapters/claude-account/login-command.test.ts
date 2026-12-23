@@ -50,13 +50,13 @@ it('weiß nichts, wenn die Hilfe leer ist oder mit einem Fehler endet', async ()
   expect(await setup({ auth: authHelp(), login: loginHelp(), code: 1 }).commands.options()).toBeUndefined()
 })
 
-it('baut den Befehl je Aktion und Art; `--console` nur beim Anmelden über die Console', () => {
+it('baut den Befehl je Aktion und Art; `--console` nur beim Anmelden über die Console', async () => {
   const { commands } = setup({ auth: authHelp(), login: loginHelp() })
-  const argsOf = (...input: Parameters<typeof commands.command>) => {
-    const command = commands.command(...input)
+  const argsOf = async (...input: Parameters<typeof commands.command>) => {
+    const command = await commands.command(...input)
     return 'reason' in command ? command.reason : command.args
   }
-  expect(argsOf('claude', 'sign-in', 'subscription')).toEqual(['auth', 'login'])
-  expect(argsOf('claude', 'sign-in', 'console')).toEqual(['auth', 'login', '--console'])
-  expect(argsOf('claude', 'sign-out', 'console')).toEqual(['auth', 'logout'])
+  expect(await argsOf('claude', 'sign-in', 'subscription')).toEqual(['auth', 'login'])
+  expect(await argsOf('claude', 'sign-in', 'console')).toEqual(['auth', 'login', '--console'])
+  expect(await argsOf('claude', 'sign-out', 'console')).toEqual(['auth', 'logout'])
 })

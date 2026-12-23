@@ -32,7 +32,7 @@ import { composeAccounts } from './account-parts'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { callSettings } from './call-settings'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
-import type { LocateProgram } from '../ports/agent-cli'
+import { laterPrograms } from './call-host-parts'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { broadcaster } from '../page/publish'
@@ -93,17 +93,20 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
   const promptsLater = () => prompts
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit dem Profil; erst ein Start fragt sie.
-  const locate: LocateProgram = (provider) => programs.locate(provider)
+  const located = laterPrograms(() => programs)
   // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
   const stored: StoredOverrides = (path) => callOverrides.of(path)
+  // Der eine Startdienst für Menü, Terminal, Commit-Vorschlag und Kontingent (cli-aufrufe/45).
+  const plainCalls = parts.claudeCalls(stored, located)
   const environment = mcpEndpoint.environment
-  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, locate, stored)
+  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, located, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
-  const { programs, callOverrides } = callSettings(profile.calls, parts.agentPrograms, { log, stored }, () => settings)
+  const search = parts.agentPrograms(appFiles)
+  const { programs, callOverrides } = callSettings(profile.calls, search, { log, stored }, () => settings)
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -133,6 +136,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           ...endpointParts,
           serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
         },
+        claudeCalls: plainCalls,
         programs,
         overrides: callOverrides
       },
@@ -140,8 +144,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
   const live = () => ({ registry, sessions, nativeSessions, localId: agentProvider.sessions.localId })
-  const { accounts, claudeCalls } = composeAccounts({ ...parts, ...loggedParts, log, providers, stored }, profile, live)
-  const { cli, data: claudeData, attach } = session
+  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers }
+  const { accounts, claudeCalls } = composeAccounts(accountParts, profile, live)
+  const { cli, data: claudeData, attach, directTerminalFor } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -158,7 +163,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     runtime: runtimes.terminal,
     runtimeEnvironment: (owner) => registry.environmentOf(owner)?.path,
     ownership,
-    attachSession: attach,
+    attachSession: ({ prepared }) => attach(prepared!),
     pty,
     log,
     scopeOf,
@@ -350,7 +355,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     providers,
     ...{ broadcast, own, events: localEvents, sessions: agentProvider.sessions },
-    locate,
+    locate: programs.locate,
     checked: runtimes.checked
   })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
@@ -384,17 +389,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const direct = {
-      platform,
-      claudeCalls,
-      callOverrides,
-      programs,
-      cli,
-      directTerminalFor: session.directTerminalFor,
-      claudeStatus,
-      providersStatus,
-      pty
-    }
+    const calls = { claudeCalls, callOverrides, programs, cli, directTerminalFor }
+    const direct = { ...calls, platform, claudeStatus, providersStatus, pty }
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {

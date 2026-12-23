@@ -1,3 +1,4 @@
+import { callRefusals } from './call-refusals'
 import type { HostApp } from '../../session'
 import type { FailuresMessages } from '../de/failures'
 
@@ -7,6 +8,7 @@ const hostApps: Record<HostApp, string> = {
 }
 
 export const failures: FailuresMessages = {
+  refusals: callRefusals,
   profileFileType: 'Unexpected file type in the profile.',
   providerRegistry: {
     chat: 'The chat instance is missing.',

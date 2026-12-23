@@ -289,6 +289,10 @@ it.each(Object.entries(accountCases))('Aufruf %s in einem weiteren Konto', async
   expectRecorded(path + '/konto', calls)
 })
 
+/** Version und Hilfe fragt die eine Programmsuche je Programm (cli-aufrufe/49), nicht je Konto. */
+const ofProgram = ({ launcher, args }: Recorded) =>
+  launcher === 'print' && (args.includes('--version') || args.includes('--help'))
+
 it.each(Object.entries(cases))(
   'Aufruf %s ist in einem weiteren Konto bis auf den Ordner gleich',
   async (_name, item) => {
@@ -296,7 +300,7 @@ it.each(Object.entries(cases))(
     await inAccount('/konten/arbeit', () => item.run(recordingPlatform(calls)))
     const plain = calls.map(({ env, ...call }) => {
       const { CLAUDE_CONFIG_DIR: folder, ...rest } = env ?? {}
-      if (call.launcher !== 'terminal') expect(folder).toBe('/konten/arbeit')
+      if (call.launcher !== 'terminal') expect(folder).toBe(ofProgram(call) ? undefined : '/konten/arbeit')
       return { ...call, env: rest }
     })
     const first: Recorded[] = []

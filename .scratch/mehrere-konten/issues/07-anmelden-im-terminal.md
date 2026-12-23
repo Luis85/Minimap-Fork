@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 07: Anmelden und Abmelden im Terminal
 
 **What to build:** „Anmelden …“ und „Abmelden …“ öffnen ein Minimap-Terminal mit dem Befehl der CLI im Ordner des Kontos und lesen danach den Zustand neu.
@@ -28,3 +31,5 @@
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 5, Prüfung am Ende. Commits `53da49505`, `27210c23c`, `213c809d5`, `7661c22b1`. „Abmelden …“ läuft auf Klick ohne eigene Rückfrage und ist bei laufenden Sessions des Kontos gesperrt. Offen für 13: eine echte Anmeldung mit Browserlink und eingefügtem Code im Terminal der App. Grenze: Eine Session, die zwischen der Prüfung und dem Befehl beginnt, hält das Abmelden nicht auf.

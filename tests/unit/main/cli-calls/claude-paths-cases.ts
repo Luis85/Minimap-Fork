@@ -2,7 +2,7 @@
  * Wie die Aufzeichnung der übrigen Claude-Wege (cli-aufrufe/03) die Adapter über einer Ersatz-Plattform baut: seit der
  * Migration über den Startdienst (`cliCallsOn`). Nur dieser Teil folgte ihr; Fälle und Aufzeichnungen blieben.
  */
-import { attachCommand, claudeCli } from '@src/main/adapters/claude-cli'
+import { claudeCli } from '@src/main/adapters/claude-cli'
 import { checkAccess, probeLogin } from '@src/main/adapters/claude-native/access'
 import { probeClaude } from '@src/main/adapters/claude-native/protocol'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
@@ -13,14 +13,12 @@ import { createCommitSuggest } from '@src/main/git/commit-suggest'
 import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { terminalCall } from '@src/shared/claude/claude-cli'
+import { attachCall, terminalCall } from '@src/shared/claude/claude-cli'
 import { fakeClaudeData } from '@tests/fakes/claude-data'
-import { cliCallsOn as callsOn } from '@tests/fakes/cli-calls'
+import { cliCallsOn as callsOn, terminalCommand } from '@tests/fakes/cli-calls'
+import { safeStored } from '@tests/fakes/safe-mode'
 import { accountCalls } from '@src/main/adapters/claude-account'
 import type { AccountGate } from '@src/main/ports/agent-cli'
-import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
-import { CLAUDE_SAFE_MODE_PATHS } from '@src/shared/cli-calls/safe-mode'
-import type { StoredOverrides } from '@src/shared/cli-calls/types'
 
 /** Ein festgehaltener Start an der Plattform. */
 export interface Recorded {
@@ -58,9 +56,6 @@ const policy = {
   savedBackgroundOptions: async () => true
 }
 
-/** Der abgesicherte Modus, wie ihn der Schalter in `cli-calls.json` schreibt: `safe-mode` auf allen vier Wegen (Q29). */
-const safeStored: StoredOverrides = (path) => (CLAUDE_SAFE_MODE_PATHS.includes(path) ? CLAUDE_SAFE_MODE : {})
-
 export const claudeCase = {
   async turn(platform: Platform, input: TurnInput) {
     for await (const _event of claudeTurns(cliCallsOn(platform), policy).startTurn(input, signal()));
@@ -69,11 +64,10 @@ export const claudeCase = {
   cli: (platform: Platform) => claudeCli(cliCallsOn(platform)),
   terminal: (platform: Platform, input: StartInput) => {
     const call = terminalCall(input)
-    return 'reason' in call ? call : cliCallsOn(platform).terminal('claude.terminal', call)
+    return 'reason' in call ? call : terminalCommand(cliCallsOn(platform), call)
   },
-  disclaimer: (platform: Platform) =>
-    cliCallsOn(platform).terminal('claude.terminal', terminalCall('bypass-disclaimer')),
-  attach: (platform: Platform, attachId: AttachId) => attachCommand(cliCallsOn(platform), attachId),
+  disclaimer: (platform: Platform) => terminalCommand(cliCallsOn(platform), terminalCall('bypass-disclaimer')),
+  attach: (platform: Platform, attachId: AttachId) => terminalCommand(cliCallsOn(platform), attachCall(attachId)),
   runAuth: (platform: Platform) =>
     claudeProvider(
       cliCallsOn({ runClaude: platform.runClaude, claudeTerminal: platform.claudeTerminal }),
@@ -89,7 +83,7 @@ export const claudeCase = {
       signal: signal()
     }),
   probe: (platform: Platform, safeMode: boolean) =>
-    probeClaude(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal(), false, safeMode),
+    probeClaude(cliCallsOn(platform, safeMode ? safeStored : undefined), async () => true, signal()),
   quota: (platform: Platform, safeMode = false) =>
     claudeQuota(cliCallsOn(platform, safeMode ? safeStored : undefined), signal()),
   commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'calls'>) =>

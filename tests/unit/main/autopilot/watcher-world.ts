@@ -11,7 +11,7 @@ import { windowConnectionId, type WindowConnection as Page } from '@src/main/por
 import { DEFAULT_AUTOPILOT, type AutopilotConfig } from '@src/shared/autopilot/config'
 import type { TicketStartSettings } from '@src/main/autopilot/start-ticket'
 import type { UnattendedStartOutcome } from '@src/shared/autopilot/unattended-start'
-import type { AutopilotView } from '@src/shared/autopilot/runs'
+import type { AutopilotView, UnsentDecision } from '@src/shared/autopilot/runs'
 import { absolutePath, type AbsolutePath, type ConnectionId } from '@src/shared/brands'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { PathPlatform } from '@src/shared/path-containment'
@@ -79,6 +79,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const sessions: Session[] = []
   /** Die Sessions mit offener Entscheidungsanmeldung (Q94). */
   const deciding: string[] = []
+  /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
+  const unsent: UnsentDecision[] = []
   const pending: PendingStart[] = []
   const closers = new Map<ConnectionId, () => void>()
   const published: AutopilotView[] = []
@@ -122,6 +124,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     },
     markAutomatic,
     decidingSessions: async () => deciding,
+    unsentDecisions: async () => unsent,
     markFeatures: vi.fn(async (_environment: AbsolutePath, ids: readonly string[]) =>
       ids.map((id) => {
         if (marking.failing.includes(id))
@@ -162,6 +165,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     markAutomatic,
     sessions,
     deciding,
+    unsent,
     pending,
     start,
     published,

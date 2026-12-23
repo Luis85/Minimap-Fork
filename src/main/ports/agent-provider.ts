@@ -1,10 +1,11 @@
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { CallRefusal } from '../../shared/cli-calls/types'
 import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
-import type { StartCheck } from './agent-cli'
+import type { PreparedCall, StartCheck } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -44,8 +45,11 @@ export interface SessionListingOptions {
  * Einen Zug im Hintergrund anhalten und mit einer Antwort fortsetzen (Claude: `claude stop`, `--bg --resume`). Die
  * Inbox nutzt es für Antworten auf Fragen ihrer Agenten.
  */
-/** `too-large`: Die Antwort an die Session ist über ihrer Grenze; gesendet wurde nichts (cli-aufrufe/20, Q25). */
-type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | 'too-large'
+/**
+ * Ein Grund aus `CallRefusal` heißt, es lief kein Prozess: Die Antwort ist über ihrer Grenze (`too-large`, Q25) oder der
+ * Startdienst hält an (cli-aufrufe/53).
+ */
+type BackgroundTurnFailure = 'unavailable' | 'failed' | 'unclear' | CallRefusal
 export type BackgroundTurnResult<T> = { value: T } | Refused<BackgroundTurnFailure>
 
 export interface BackgroundTurnControl {
@@ -86,8 +90,13 @@ export interface AgentSessions {
     cwd: string,
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
-  /** `cwd`: der Ordner, in dem die PTY anhängt; Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
-  attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
+  /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
+  attach(prepared: PreparedCall): SessionResult<TerminalCommand>
+  /**
+   * Wo und unter welcher ID die CLI eine Session kennt (mehrere-konten/03, 04): Damit bereitet die Route das Anhängen
+   * mit dem Startdienst ihres Kontos vor (`CliCalls.forAccount`). Fehlt es, gibt es nur das eine Konto.
+   */
+  attachPlace?(attachId: AttachId): { account?: string; attachId: AttachId }
   /** Merkt das Konto einer Session, die über das Start-Terminal begann (mehrere-konten/04). */
   noteStarted?(attachId: AttachId, account: string | undefined): void
   /** Die Konten, deren Sessions in der letzten `listSessions` fehlen, weil ihr Ordner nicht lesbar war. */

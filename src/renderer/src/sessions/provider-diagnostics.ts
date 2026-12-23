@@ -1,5 +1,5 @@
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { isAccountStop } from '../../../shared/cli-calls/types'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { Messages } from '../../../shared/i18n'
 import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
 import type { HostInfo } from '../../../shared/host'
@@ -17,6 +17,7 @@ const guidance = {
   revoked: 'signInAgain',
   'rate-limited': 'quota',
   incompatible: 'incompatible',
+  'program-incompatible': 'incompatible',
   'unsupported-version': 'incompatible',
   'connection-lost': 'lost',
   offline: 'lost',
@@ -41,18 +42,19 @@ export function safeVersion(version: string) {
   return /^\d{1,5}(?:\.\d{1,5}){1,3}$/.test(version) ? version : undefined
 }
 
-/** Gründe, die bei jedem Anbieter gleich heißen: Enden der eigenen Schleife (G7, G18, G27) und die des Kontos. */
-function fixedWord(t: Messages, reason: NativeReason | undefined) {
+/** Gründe mit demselben Wort bei jedem Anbieter: das Ende der eigenen Schleife und ein Lauf, der nicht begann. */
+function sharedHint(t: Messages, reason: NativeReason | undefined) {
+  // Die Enden eines Laufs der eigenen Schleife (ollama-integration/06): als Wort (G7, G18, G27).
   if (reason === 'step-limit' || reason === 'context-full' || reason === 'server-crashed')
     return t.nativeChat.runEnds[reason]
-  if (isAccountStop(reason)) return t.nativeChat.accountStops[reason]
+  if (isCallRefusal(reason)) return t.failures.refusals[reason]
   return undefined
 }
 
 export function failureHint(t: Messages, provider: string | undefined, reason: NativeReason | undefined) {
+  const shared = sharedHint(t, reason)
+  if (shared) return shared
   const labels = t.sessionDialogs.newSession.native
-  const fixed = fixedWord(t, reason)
-  if (fixed) return fixed
   const claude = isClaudeInstance(provider)
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired
