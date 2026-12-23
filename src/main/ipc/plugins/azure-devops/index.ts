@@ -9,9 +9,9 @@ import type { BacklogState } from '../../../../shared/azure-devops/backlog'
 import { azureDevOps } from '../../../../shared/contract/azure-devops'
 import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops/contract'
 import {
+  BacklogWatch,
   createAzureBacklog,
   createAzureConnections,
-  createBacklogWatch,
   createConfirmations,
   createFetchLog,
   createKeptAnswers,
@@ -22,7 +22,7 @@ import {
   type FetchWindow
 } from '../../../azure-devops'
 import type { AppFiles } from '../../../host'
-import type { ConnectionScopes } from '../../../page/connection-scope'
+import { WindowPart, type ConnectionScopes } from '../../../page/connection-scope'
 import { publish } from '../../../page/publish'
 import type { AzureDevOps, ReadOriginUrl } from '../../../ports/azure-devops'
 import type { Connection } from '../../../ports/connection'
@@ -89,19 +89,22 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         }
       })
     )
-    const watch = own(
-      createBacklogWatch({
-        watcher: core.watcher,
-        scopeOf: (window) => core.scopes.scopeOf(window),
-        log: core.log,
-        read: (root) => backlog.state(root),
-        busy: (root) => backlog.busy(root),
-        publish: (window, state) => publish(window, azureDevOps.backlogChanged, viewed(state, window))
-      })
-    )
-    return { connections, backlog, questions, viewed, watch }
+    const watches = own(new WindowPart<BacklogWatch>())
+    const { watcher, log } = core
+    /** Der Wächter der Dateien für dieses Fenster; er endet mit ihm. */
+    const watchOf = (window: Connection): BacklogWatch =>
+      watches.of(
+        core.scopes.scopeOf(window),
+        () =>
+          new BacklogWatch({
+            ...{ watcher, log },
+            read: (root) => backlog.state(root),
+            busy: (root) => backlog.busy(root)
+          })
+      )
+    return { connections, backlog, questions, viewed, watchOf }
   },
-  routes(router, { core }, { provided: { connections, backlog, questions, viewed, watch } }) {
+  routes(router, { core }, { provided: { connections, backlog, questions, viewed, watchOf } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
     /** Ein Signal, das mit dem Fenster endet, solange `run` läuft. */
     async function whileOpen<T>(sender: Connection, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -143,9 +146,11 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         },
         watch: (_, sender) => {
           const path = root(sender)
-          if (path) watch.show(path, sender)
+          const report = (state: BacklogState): void =>
+            void publish(sender, azureDevOps.backlogChanged, viewed(state, sender))
+          if (path) watchOf(sender).start(path, report)
         },
-        unwatch: (_, sender) => watch.hide(sender),
+        unwatch: (_, sender) => watchOf(sender).dispose(),
         fetch: async (_, sender) => {
           const path = root(sender)
           if (!path) return { reason: 'unavailable' }

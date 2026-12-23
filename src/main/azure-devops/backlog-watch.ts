@@ -8,8 +8,6 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { BacklogState } from '../../shared/azure-devops/backlog'
 import { CONNECTION_PATH } from '../../shared/azure-devops/connection'
 import { follow, type Follower } from '../../shared/util/follow'
-import { WindowPart, type ScopeOf } from '../page/connection-scope'
-import type { Connection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
 import type { FileWatch, FileWatcher, WatchRule } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
@@ -27,22 +25,46 @@ const RULE: WatchRule = {
 
 interface BacklogWatchParts {
   watcher: FileWatcher
-  scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
   read(root: AbsolutePath): Promise<BacklogState>
   /** Ob im Ordner ein Abruf läuft. */
   busy(root: AbsolutePath): boolean
-  publish(window: Connection, state: BacklogState): void
 }
 
-class FilesOfWindow implements Disposable {
+/** Der Wächter eines Fensters; nach `dispose` kann er neu beginnen. */
+export class BacklogWatch implements Disposable {
+  private readonly parts: BacklogWatchParts
   private follower: Follower | undefined
   private watch: FileWatch | undefined
 
-  start(follower: Follower, watch: FileWatch): void {
+  constructor(parts: BacklogWatchParts) {
+    this.parts = parts
+  }
+
+  /** Ab jetzt bekommt `publish` jeden neuen Stand der Dateien; den ersten liest die Seite selbst. */
+  start(root: AbsolutePath, publish: (state: BacklogState) => void): void {
     this.dispose()
+    const { watcher, log, read, busy } = this.parts
+    const failed = (error: unknown): void => log.error('Backlog aus Azure DevOps lesen', error)
+    const follower = follow<BacklogState>({
+      read: () => read(root),
+      // Zahlen und Zeit bleiben gleich, wenn sich nur ein Titel ändert.
+      same: () => false,
+      publish,
+      collectMs: COLLECT_MS,
+      pausePerRead: 2,
+      failed
+    })
     this.follower = follower
-    this.watch = watch
+    this.watch = watcher.watch(
+      join(root, MINIMAP, FOLDER),
+      RULE,
+      (event) => {
+        if (event.kind === 'error') failed(event.message)
+        else if (event.kind !== 'ready' && !busy(root)) follower.touch()
+      },
+      { environment: root, owner: 'azure-devops' }
+    )
   }
 
   dispose(): void {
@@ -50,37 +72,5 @@ class FilesOfWindow implements Disposable {
     this.watch?.close()
     this.follower = undefined
     this.watch = undefined
-  }
-}
-
-export function createBacklogWatch({ watcher, scopeOf, log, read, busy, publish }: BacklogWatchParts) {
-  const windows = new WindowPart<FilesOfWindow>()
-  const partOf = (window: Connection) => windows.of(scopeOf(window), () => new FilesOfWindow())
-  const failed = (error: unknown): void => log.error('Backlog aus Azure DevOps lesen', error)
-  return {
-    /** Ab jetzt meldet das Fenster jeden neuen Stand der Dateien; den ersten liest die Seite selbst. */
-    show(root: AbsolutePath, window: Connection): void {
-      const follower = follow<BacklogState>({
-        read: () => read(root),
-        // Zahlen und Zeit bleiben gleich, wenn sich nur ein Titel ändert.
-        same: () => false,
-        publish: (state) => publish(window, state),
-        collectMs: COLLECT_MS,
-        pausePerRead: 2,
-        failed
-      })
-      const watch = watcher.watch(
-        join(root, MINIMAP, FOLDER),
-        RULE,
-        (event) => {
-          if (event.kind === 'error') failed(event.message)
-          else if (event.kind !== 'ready' && !busy(root)) follower.touch()
-        },
-        { environment: root, owner: 'azure-devops' }
-      )
-      partOf(window).start(follower, watch)
-    },
-    hide: (window: Connection): void => partOf(window).dispose(),
-    dispose: (): void => windows.dispose()
   }
 }
