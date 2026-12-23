@@ -62,6 +62,17 @@ Die Kurzformen bleiben und werden beim Lesen abgebildet (`wakesOf` in `src/share
 - **Pfade außerhalb des Wächters:** Der Wächter der Umgebung sieht nichts unter `.minimap/`, `.claude/`, `.git/`, `node_modules/` und nichts tiefer als 7 Ebenen. Ein Auslöser `file` oder `feature` auf so einen Pfad ist ein Befund der Prüfung; eine gespeicherte Aktivierung damit steht „Ausgesetzt – Pfad außerhalb des Wächters“.
 - **Offen:** Ereignisse `ext.<id>.*` kommen nur, solange die Erweiterung läuft und vertraut ist; einen eigenen Zustand „braucht X“ zeigt die Aktivierung dafür noch nicht.
 
+## Autopiloten
+
+Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter; die Zeile öffnet seine Einstellungen. Darunter steht jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat: Auslöser, Zustand, laufender oder letzter Lauf, Schalter. Der Zustand kommt aus der lokalen Aktivierung und den Läufen, einen eigenen Bestand gibt es nicht.
+
+- **Einrichten:** **Eigener Workflow** nimmt die Schritte eines veröffentlichten Workflows, dazu Name, Ereignis mit Filter und Eingaben. **Einschalten** legt daraus einen eigenen Workflow an, veröffentlicht und aktiviert ihn. Mitgelieferte Vorlagen (`src/renderer/src/workflows/autopilots/templates.ts`) sind mit „Einrichten“ und „Einschalten“ an.
+- **Rechte:** Der Dialog zeigt vor dem Klick, was der Autopilot ohne Rückfrage darf. Braucht die veröffentlichte Fassung etwas anderes, schaltet er nicht ein, sondern zeigt die neuen Rechte. Auch der Schalter einer Zeile führt beim Einschalten über den Dialog; Ausschalten wirkt sofort.
+- **Ändern:** **Speichern** veröffentlicht die nächste Fassung und schaltet sie ein. Enthält der Entwurf unveröffentlichte Änderungen, ändert der Dialog nichts. Andere Auslöser als Ereignisse ändert der Editor.
+- **Ausgesetzt:** Eine neuere veröffentlichte Fassung oder andere Rechte setzen die Aktivierung aus (`version`, `rights`), bis ein Mensch im Dialog zustimmt. Eine ältere Fassung lässt sich nicht aktivieren.
+- **Entfernen** schaltet aus und archiviert den Entwurf. Die Fassungen und ihre Läufe bleiben.
+- **GitHub:** Solange ein eingeschalteter Autopilot auf Pull Requests hört, steht oben, wann Minimap GitHub zuletzt las oder warum es scheiterte (`pull-requests.watch-changed`), mit einem Knopf zum Abgleichen.
+
 ## Grenzen und lokale Freigaben
 
 Automatische Auslöser werden je Projekt und Fassung lokal aktiviert. Minimap muss das Projekt geöffnet haben. Verpasste Zeitpunkte behandelt die gewählte Nachholregel. Ein persönlicher Auslöser kann auf mehreren Rechnern unabhängig laufen. Für einmalige Zuständigkeit die Zuweisung verwenden. Eine rechnerübergreifende Reservierung ist noch offen.
