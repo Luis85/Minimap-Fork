@@ -134,7 +134,7 @@ const terminalCases: Record<string, () => ReturnType<typeof buildGeminiStartComm
 }
 
 it('Terminal ohne eigene Grundlage erbt die Umgebung des Prozesses', () => {
-  const inherited = withoutForeignSession(process.env)
+  const inherited = withoutForeignSession(process.env, process.platform)
   expect(buildGeminiStartCommand(BINARY, { folder: '' }, worktree).env).toEqual({ ...inherited, ...worktree })
 })
 

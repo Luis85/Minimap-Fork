@@ -5,11 +5,11 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { isRecord } from '../../../shared/util/as-object'
-import { withoutForeignSession } from '../platform/foreign-session'
 import { programLaunch } from '../agent-programs/batch-launch'
 import * as v from 'valibot'
 import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { type CallRequest, type PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, AgentCliResult, CliCalls } from '../../ports/agent-cli'
@@ -98,7 +98,7 @@ function startAgy(binary: string, args: readonly string[], options: GeminiPrintO
   try {
     return spawn(launch.file, launch.args, {
       cwd: options.cwd,
-      env: { ...withoutForeignSession(process.env), ...options.env },
+      env: launchEnvironment({ path: 'antigravity.turn', env: options.env ?? {} }, process.env),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true
     })
