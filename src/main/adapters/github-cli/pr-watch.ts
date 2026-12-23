@@ -154,6 +154,13 @@ function variables(owned: string[], { open, closed }: Progress) {
   ]
 }
 
+/** Legt die Zeilen einer Antwort ab und sagt, welche Seiten noch fehlen; geschlossene nur bis zur bekannten Nummer. */
+function collect(rows: Map<number, Row>, highest: number, open?: Page, closed?: Page): Progress {
+  const past = closed?.nodes ?? []
+  for (const entry of [...(open?.nodes ?? []), ...past]) rows.set(entry.number, entry)
+  return { open: next(open, true), closed: next(closed, (past.at(-1)?.number ?? 0) > highest) }
+}
+
 /** Alle offenen und, mit einem vorigen Stand, die geschlossenen mit einer höheren Nummer als der bekannten. */
 async function lists(ask: GitHubAsk, owned: string[], known: KnownPulls | undefined) {
   const rows = new Map<number, Row>()
@@ -162,14 +169,11 @@ async function lists(ask: GitHubAsk, owned: string[], known: KnownPulls | undefi
     const reply = await query(ask, listed, LIST + PULL, variables(owned, progress))
     if ('reason' in reply) return reply
     const { open, closed, newest, nameWithOwner } = reply.value.data.repository
-    for (const entry of [...(open?.nodes ?? []), ...(closed?.nodes ?? [])]) rows.set(entry.number, entry)
-    const last = closed?.nodes.at(-1)?.number ?? 0
-    progress = { open: next(open, true), closed: next(closed, last > (known?.highest ?? 0)) }
-    if (!progress.open && !progress.closed) {
-      // Die höchste Nummer aus der Liste selbst: Einen Pull Request, der noch fehlt, bringt so das nächste Lesen.
-      const highest = Math.max(known?.highest ?? newest.nodes[0]?.number ?? 0, ...rows.keys())
-      return { value: { rows, highest, name: nameWithOwner } }
-    }
+    const seen = known?.highest ?? newest.nodes[0]?.number ?? 0
+    progress = collect(rows, seen, open, closed)
+    // Die höchste Nummer aus der Liste selbst: Einen Pull Request, der noch fehlt, bringt so das nächste Lesen.
+    if (!progress.open && !progress.closed)
+      return { value: { rows, highest: Math.max(seen, ...rows.keys()), name: nameWithOwner } }
   }
   return { reason: 'unavailable' as const }
 }

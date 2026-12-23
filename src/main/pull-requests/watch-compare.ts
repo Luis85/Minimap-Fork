@@ -50,21 +50,33 @@ function remembered({ branch, base, commit, draft, labels, checks, reviews }: Wa
   return { branch, base, commit, draft, labels, checks, reviews: reviews.map(({ id }) => id) }
 }
 
+function checksChange(pull: PullIds, before: Stored | undefined, { commit, checks }: WatchedPull): PullChange[] {
+  if (!checks || checks === 'running') return []
+  const same = before?.commit === commit && before.checks === checks
+  return same ? [] : [{ kind: 'checks-finished', pull, result: checks }]
+}
+
+function reviewChanges(pull: PullIds, before: Stored | undefined, { reviews }: WatchedPull): PullChange[] {
+  const known = new Set(before?.reviews)
+  return reviews.flatMap(({ id, verdict }) =>
+    verdict && !known.has(id) ? [{ kind: 'review-submitted' as const, pull, verdict }] : []
+  )
+}
+
 /** Was sich an einem Pull Request geändert hat; ohne `before` ist er neu. */
 function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
-  const { branch, base, commit, checks } = now
+  const { branch, base, commit } = now
   const pull = { number: v.parse(pullRequestNumber, String(now.number)), branch, base, commit }
-  const changes: PullChange[] = []
-  if (!before) changes.push({ kind: 'opened', pull })
-  if (!now.draft && (before?.draft ?? true)) changes.push({ kind: 'ready-for-review', pull })
-  for (const label of now.labels)
-    if (!before?.labels.includes(label)) changes.push({ kind: 'label-added', pull, label })
-  const same = before?.commit === commit && before.checks === checks
-  if (checks && checks !== 'running' && !same) changes.push({ kind: 'checks-finished', pull, result: checks })
-  for (const { id, verdict } of now.reviews)
-    if (verdict && !before?.reviews.includes(id)) changes.push({ kind: 'review-submitted', pull, verdict })
-  if (now.merged) changes.push({ kind: 'merged', pull })
-  return changes
+  const { draft, labels } = before ?? { draft: true, labels: [] }
+  const added = now.labels.filter((label) => !labels.includes(label))
+  return [
+    ...(before ? [] : [{ kind: 'opened' as const, pull }]),
+    ...(draft && !now.draft ? [{ kind: 'ready-for-review' as const, pull }] : []),
+    ...added.map((label) => ({ kind: 'label-added' as const, pull, label })),
+    ...checksChange(pull, before, now),
+    ...reviewChanges(pull, before, now),
+    ...(now.merged ? [{ kind: 'merged' as const, pull }] : [])
+  ]
 }
 
 function changesSince(previous: WatchedState, now: WatchedPull): PullChange[] {

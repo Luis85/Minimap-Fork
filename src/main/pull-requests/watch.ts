@@ -14,7 +14,7 @@ import { comparePulls, readWatchedState, type PullChange, type WatchedState } fr
 export const PULLS_INTERVAL = 5 * 60_000
 export const PULLS_LONGEST = 30 * 60_000
 
-export interface PullRequestWatchParts {
+interface PullRequestWatchParts {
   read(root: AbsolutePath, known: KnownPulls | undefined): Promise<PullsReply>
   store: PullRequestWatchStore
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
