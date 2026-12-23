@@ -23,6 +23,8 @@ export interface WatchedPull {
   checks: 'running' | (typeof CHECK_RESULTS)[number] | null
   /** Abgegebene Reviews mit ihrem Commit, die älteste zuerst; eine verworfene hat kein Urteil mehr. */
   reviews: { id: string; verdict: Verdict | null; commit: string | null }[]
+  /** Die GitHub-Logins der Zugewiesenen (workflows/74); `null`, wenn sie sich nicht vollständig lesen ließen. */
+  assignees: string[] | null
   /** Wann er angelegt wurde, in Millisekunden seit 1970. */
   createdAt: number
 }
@@ -43,6 +45,8 @@ export interface KnownPulls {
 export interface PullsRead {
   repository: string
   highest: number
+  /** Der angemeldete Login; `null`, wenn GitHub ihn nicht nennt. */
+  login: string | null
   pulls: WatchedPull[]
 }
 export type PullsReply = { value: PullsRead } | { reason: PrWatchReason }

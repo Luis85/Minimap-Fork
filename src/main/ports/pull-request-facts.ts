@@ -3,7 +3,9 @@ import type { PrWatchReason } from '../../shared/pull-request-watch'
 import type { WatchedPull } from './pull-request-watch'
 
 /** Ein Lesen der Pull Requests, begonnen um `at`: ihr Stand, oder warum er fehlt. */
-export type FactsReading = { at: number; pulls: readonly WatchedPull[] } | { at: number; reason: PrWatchReason }
+export type FactsReading =
+  | { at: number; pulls: readonly WatchedPull[]; login: string | null }
+  | { at: number; reason: PrWatchReason }
 
 /**
  * Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (workflows/73). Eine Erweiterung

@@ -116,7 +116,8 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     const previous = entry.fresh ? undefined : readWatchedState(stored.value)
     const reply = await parts.read(root, knownOf(previous))
     if (entry.generation !== generation) return entry.reason
-    entry.latest = 'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls }
+    entry.latest =
+      'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls, login: reply.value.login }
     if ('reason' in reply) return reply.reason
     const { state, changes } = comparePulls(previous, reply.value, now())
     if (!store.write(root, state)) return 'unavailable'

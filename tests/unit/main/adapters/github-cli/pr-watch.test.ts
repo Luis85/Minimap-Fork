@@ -100,6 +100,22 @@ describe('Stand der Pull Requests von GitHub', () => {
     expect(await only(row(1, changes))).toMatchObject({ fork })
   })
 
+  it.each([
+    [{ totalCount: 2, nodes: [{ login: 'kim' }, { login: 'alex' }] }, ['kim', 'alex']],
+    [{ totalCount: 0, nodes: [] }, []],
+    [{ totalCount: 2, nodes: [{ login: 'kim' }] }, null],
+    [null, null]
+  ])('nennt die Zugewiesenen nur vollständig (workflows/74): %j', async (assignees, expected) => {
+    expect(await only(row(1, { assignees }))).toMatchObject({ assignees: expected })
+  })
+
+  it('nennt den angemeldeten Login, ohne ihn `null` (workflows/74)', async () => {
+    const reply = listed(1, { open: page([row(1)]) })
+    expect(await readPulls(asking(reply), repository)).toMatchObject({ value: { login: null } })
+    const known = { value: { data: { ...reply.value.data, viewer: { login: 'kim' } } } }
+    expect(await readPulls(asking(known), repository)).toMatchObject({ value: { login: 'kim' } })
+  })
+
   const partly: Counts = [
     ['FAILURE', 1],
     ['IN_PROGRESS', 1]

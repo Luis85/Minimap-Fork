@@ -22,12 +22,17 @@ export function pull(number: number, changes: Partial<WatchedPull> = {}): Watche
     labels: [],
     checks: null,
     reviews: [],
+    assignees: [],
     createdAt: 0,
     ...changes
   }
 }
 
 /** Die Antwort eines Lesens mit diesen Pull Requests. */
-export function pullsRead(pulls: WatchedPull[], highest = Math.max(0, ...pulls.map(({ number }) => number))) {
-  return { value: { repository, highest, pulls } } satisfies PullsReply
+export function pullsRead(
+  pulls: WatchedPull[],
+  highest = Math.max(0, ...pulls.map(({ number }) => number)),
+  login: string | null = 'kim'
+) {
+  return { value: { repository, highest, login, pulls } } satisfies PullsReply
 }

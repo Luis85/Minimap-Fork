@@ -95,7 +95,7 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(await watch.facts.read(root)).toBe(false)
     watch.open(root)
     await settled()
-    expect(watch.facts.latest(root)).toEqual({ at: 100, pulls: [pull(1)] })
+    expect(watch.facts.latest(root)).toEqual({ at: 100, login: 'kim', pulls: [pull(1)] })
     world.time = 200
     world.reply = { reason: 'offline' }
     expect(await watch.facts.read(root)).toBe(true)

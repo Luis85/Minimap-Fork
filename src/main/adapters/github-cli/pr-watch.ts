@@ -17,13 +17,13 @@ const MISSING = 50
 
 const PULL =
   'fragment pull on PullRequest{number state createdAt isDraft isCrossRepository headRefName baseRefName headRefOid ' +
-  'headRepository{nameWithOwner}labels(first:100){nodes{name}}' +
+  'headRepository{nameWithOwner}labels(first:100){nodes{name}}assignees(first:100){totalCount nodes{login}}' +
   'reviews(last:30,states:[APPROVED,CHANGES_REQUESTED,DISMISSED]){nodes{id state commit{oid}}}' +
   'commits(last:1){nodes{commit{oid statusCheckRollup{state contexts(first:1){' +
   'checkRunCountsByState{state count}statusContextCountsByState{state count}}}}}}}'
 const LIST =
   'query($owner:String!,$name:String!,$open:Boolean!,$closed:Boolean!,$openAfter:String,$closedAfter:String){' +
-  'repository(owner:$owner,name:$name){nameWithOwner ' +
+  'viewer{login}repository(owner:$owner,name:$name){nameWithOwner ' +
   'newest:pullRequests(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}' +
   'open:pullRequests(states:OPEN,first:50,after:$openAfter,orderBy:{field:CREATED_AT,direction:ASC})@include(if:$open)' +
   '{pageInfo{hasNextPage endCursor}nodes{...pull}}' +
@@ -47,6 +47,7 @@ const row = v.object({
   headRefOid: v.string(),
   headRepository: v.nullish(v.object({ nameWithOwner: v.string() })),
   labels: v.nullable(v.object({ nodes: v.array(v.object({ name: v.string() })) })),
+  assignees: v.nullish(v.object({ totalCount: v.number(), nodes: v.array(v.object({ login: v.string() })) })),
   reviews: v.nullable(v.object({ nodes: v.array(review) })),
   commits: v.object({
     nodes: v.array(v.object({ commit: v.object({ oid: v.string(), statusCheckRollup: v.nullable(rollup) }) }))
@@ -60,6 +61,7 @@ const page = v.object({
 type Page = v.InferOutput<typeof page>
 const listed = v.object({
   data: v.object({
+    viewer: v.nullish(v.object({ login: v.pipe(v.string(), v.nonEmpty()) })),
     repository: v.object({
       nameWithOwner: v.string(),
       newest: v.object({ nodes: v.array(v.object({ number: v.number() })) }),
@@ -97,6 +99,12 @@ function fromFork({ isCrossRepository, headRepository }: Row, repository: string
   return isCrossRepository !== false || headRepository?.nameWithOwner.toLowerCase() !== repository.toLowerCase()
 }
 
+/** Eine gekürzte Liste ist keine: Der Fehlende könnte der sein, der den Pull Request beansprucht. */
+function assigneesOf({ assignees }: Row): WatchedPull['assignees'] {
+  if (!assignees || assignees.nodes.length !== assignees.totalCount) return null
+  return assignees.nodes.map(({ login }) => login)
+}
+
 const ids = v.object({ branch: branchName, base: branchName, commit: commitHash })
 
 /** Ein Name, den Git nicht annähme, kommt nicht in ein Ereignis: Der Pull Request fehlt dann im Stand. */
@@ -120,6 +128,7 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
       verdict: verdictOf(state),
       commit: commit?.oid ?? null
     })),
+    assignees: assigneesOf(entry),
     createdAt: Date.parse(entry.createdAt)
   }
 }
@@ -175,12 +184,15 @@ async function lists(ask: GitHubAsk, owned: string[], known: KnownPulls | undefi
   for (let count = 0; count < PAGES; count++) {
     const reply = await query(ask, listed, LIST + PULL, variables(owned, progress))
     if ('reason' in reply) return reply
-    const { open, closed, newest, nameWithOwner } = reply.value.data.repository
+    const { repository, viewer } = reply.value.data
+    const { open, closed, newest, nameWithOwner } = repository
     const seen = known?.highest ?? newest.nodes[0]?.number ?? 0
     progress = collect(rows, seen, open, closed)
     // Die höchste Nummer aus der Liste selbst: Einen Pull Request, der noch fehlt, bringt so das nächste Lesen.
-    if (!progress.open && !progress.closed)
-      return { value: { rows, highest: Math.max(seen, ...rows.keys()), name: nameWithOwner } }
+    if (!progress.open && !progress.closed) {
+      const highest = Math.max(seen, ...rows.keys())
+      return { value: { rows, highest, name: nameWithOwner, login: viewer?.login ?? null } }
+    }
   }
   return { reason: 'unavailable' as const }
 }
@@ -205,9 +217,9 @@ export async function readPulls(ask: GitHubAsk, repository: string, known?: Know
   const owned = ['-f', 'owner=' + owner, '-f', 'name=' + name]
   const found = await lists(ask, owned, known)
   if ('reason' in found) return found
-  const { rows, highest, name: current } = found.value
+  const { rows, highest, name: current, login } = found.value
   const problem = await missing(ask, owned, rows, known?.open ?? [])
   if (problem) return problem
   const pulls = [...rows.values()].flatMap((entry) => pullOf(entry, current) ?? []).sort((a, b) => a.number - b.number)
-  return { value: { repository, highest, pulls } }
+  return { value: { repository, highest, login, pulls } }
 }
