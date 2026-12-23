@@ -71,18 +71,19 @@ export function factField({ kind, ...fact }: FactDraft, texts: Texts): FactField
   }
 }
 
-export function writeFact({ kind }: FactDraft, value: string): FactDraft {
-  switch (kind) {
+/** Setzt den Wert der Bedingung; was sie sonst noch verlangt (`fresh`, `draft` an `opened`), bleibt. */
+export function writeFact(fact: FactDraft, value: string): FactDraft {
+  switch (fact.kind) {
     case 'draft':
-      return { kind, draft: value === 'draft' }
+      return { ...fact, draft: value === 'draft' }
     case 'review':
-      return { kind, verdict: value }
+      return { ...fact, verdict: value }
     case 'label':
-      return { kind, label: value }
+      return { ...fact, label: value }
     case 'opened':
-      return { kind, branch: value }
+      return { ...fact, branch: value }
     case 'checks-passed':
-      return { kind }
+      return fact
   }
 }
 
@@ -117,11 +118,11 @@ function factWord(fact: Fact, { words, verdicts, states }: Texts): string {
     case 'draft':
       return states[fact.draft ? 'draft' : 'ready']
     case 'label':
-      return words.label(fact.label)
+      return words.label(fact.label, !!fact.fresh)
     case 'review':
       return words.review(verdicts[fact.verdict])
     case 'opened':
-      return words.opened(fact.branch)
+      return words.opened(fact.branch, !!fact.draft)
   }
 }
 

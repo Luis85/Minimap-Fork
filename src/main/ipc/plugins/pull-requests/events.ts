@@ -13,7 +13,7 @@ import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
 import { publish as publishTo } from '../../../page/publish'
 import { createPullRequestWatch, type PullChange } from '../../../pull-requests'
-import { awaitsEvent } from '../../../workflows'
+import { awaitedMerges, awaitsEvent } from '../../../workflows'
 import type { PluginScope } from '../define'
 
 interface EventParts {
@@ -50,7 +50,10 @@ export function createPullRequestEvents(core: EventParts, scope: PluginScope<typ
     }
   }
   const watch = createPullRequestWatch({
-    read: (root, known) => core.ports.pullRequestGit.watched(root, known),
+    read: (root, known) => {
+      const open = known && [...new Set([...known.open, ...awaitedMerges(core.workflows, root)])]
+      return core.ports.pullRequestGit.watched(root, known && open && { ...known, open })
+    },
     store: core.prProfile.watch,
     needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.', { facts: true }),
     publish,

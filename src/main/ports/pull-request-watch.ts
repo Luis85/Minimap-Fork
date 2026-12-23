@@ -19,6 +19,8 @@ export interface WatchedPull {
   /** Aus einem anderen Repository, oder die Herkunft ist nicht bekannt. */
   fork: boolean
   labels: v.InferOutput<typeof labelName>[]
+  /** Wann ein Label zuletzt gesetzt wurde, in Millisekunden seit 1970; was GitHub nicht nennt, fehlt. */
+  labeledAt: ReadonlyMap<string, number>
   /** Der Stand der Prüfungen auf `commit`; `null` ohne Prüfungen. */
   checks: 'running' | (typeof CHECK_RESULTS)[number] | null
   /** Abgegebene Reviews mit ihrem Commit, die älteste zuerst; eine verworfene hat kein Urteil mehr. */
@@ -34,7 +36,7 @@ export interface KnownPulls {
   repository: string
   /** Die höchste Nummer; ein neuer Pull Request hat eine höhere. */
   highest: number
-  /** Die Nummern, die offen waren. */
+  /** Die Nummern, die offen waren, und gemergte, auf die noch ein Autopilot wartet: Sie werden einzeln gelesen. */
   open: number[]
 }
 

@@ -20,6 +20,7 @@ export function pull(number: number, changes: Partial<WatchedPull> = {}): Watche
     merged: false,
     fork: false,
     labels: [],
+    labeledAt: new Map(),
     checks: null,
     reviews: [],
     assignees: [],

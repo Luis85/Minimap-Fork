@@ -17,7 +17,9 @@ const MISSING = 50
 
 const PULL =
   'fragment pull on PullRequest{number state createdAt isDraft isCrossRepository headRefName baseRefName headRefOid ' +
-  'headRepository{nameWithOwner}labels(first:100){nodes{name}}assignees(first:100){totalCount nodes{login}}' +
+  'headRepository{nameWithOwner}labels(first:100){nodes{name}}' +
+  'labeled:timelineItems(last:50,itemTypes:[LABELED_EVENT]){nodes{...on LabeledEvent{createdAt label{name}}}}' +
+  'assignees(first:100){totalCount nodes{login}}' +
   'reviews(last:30,states:[APPROVED,CHANGES_REQUESTED,DISMISSED]){nodes{id state commit{oid}}}' +
   'commits(last:1){nodes{commit{oid statusCheckRollup{state contexts(first:1){' +
   'checkRunCountsByState{state count}statusContextCountsByState{state count}}}}}}}'
@@ -36,10 +38,11 @@ const rollup = v.object({
   contexts: v.object({ checkRunCountsByState: counts, statusContextCountsByState: counts })
 })
 const review = v.object({ id: v.string(), state: v.string(), commit: v.nullish(v.object({ oid: v.string() })) })
+const isoTime = v.pipe(v.string(), v.isoTimestamp())
 const row = v.object({
   number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
   state: v.picklist(['OPEN', 'CLOSED', 'MERGED']),
-  createdAt: v.pipe(v.string(), v.isoTimestamp()),
+  createdAt: isoTime,
   isDraft: v.boolean(),
   isCrossRepository: v.nullish(v.boolean()),
   headRefName: v.string(),
@@ -47,6 +50,9 @@ const row = v.object({
   headRefOid: v.string(),
   headRepository: v.nullish(v.object({ nameWithOwner: v.string() })),
   labels: v.nullable(v.object({ nodes: v.array(v.object({ name: v.string() })) })),
+  labeled: v.nullish(
+    v.object({ nodes: v.array(v.object({ createdAt: isoTime, label: v.object({ name: v.string() }) })) })
+  ),
   assignees: v.nullish(v.object({ totalCount: v.number(), nodes: v.array(v.object({ login: v.string() })) })),
   reviews: v.nullable(v.object({ nodes: v.array(review) })),
   commits: v.object({
@@ -122,6 +128,8 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
       const label = v.safeParse(labelName, name)
       return label.success ? [label.output] : []
     }),
+    // Die Liste beginnt mit dem ältesten: Je Label bleibt das jüngste Setzen.
+    labeledAt: new Map(entry.labeled?.nodes.map(({ label, createdAt }) => [label.name, Date.parse(createdAt)])),
     checks: checksOf(entry),
     reviews: (entry.reviews?.nodes ?? []).map(({ id, state, commit }) => ({
       id,

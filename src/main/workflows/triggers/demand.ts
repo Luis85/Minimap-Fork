@@ -39,3 +39,14 @@ export function awaitsEvent(
   if (listed.runs.some((run) => waitsOn(run, prefix, facts))) return true
   return activations ? false : undefined
 }
+
+/**
+ * Die gemergten Pull Requests, zu denen ein Vorkommnis noch auf die Prüfung ihrer Zuweisung wartet (workflows/77). Sie
+ * sind nicht mehr offen; ohne diese Nummern läse sie niemand mehr, und das Vorkommnis bliebe liegen.
+ */
+export function awaitedMerges(data: WorkflowProfile, environment: AbsolutePath): number[] {
+  const waiting = createActivations(data, environment)
+    .read()
+    ?.entries.flatMap(({ status, deferred }) => (status === 'active' ? (deferred ?? []) : []))
+  return (waiting ?? []).flatMap(({ pull, closed }) => (pull?.mergedInto && !closed ? [Number(pull.number)] : []))
+}

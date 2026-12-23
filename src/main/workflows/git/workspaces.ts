@@ -6,6 +6,7 @@ import { gitAction, workflowIsolation } from '../../../shared/workflows/git'
 import { checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
 import { localTip, pullTips } from './pull-tip'
+import { mergedWorkspace } from './merged-workspace'
 import { pullSlot, pullWorkspace } from './pull-workspace'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
 
@@ -38,7 +39,7 @@ function needsFolder(input: Context) {
 
 export function workspaces(parts: Sources) {
   const { data } = parts
-  const readTip = pullTips(parts)
+  const tips = pullTips(parts)
   const slot = (input: Context) => parts.hash(JSON.stringify([input.environment, input.run.runId, scope(input)]))
   async function owned(input: Context, cwd: AbsolutePath) {
     const found = read(data)?.[slot(input)]
@@ -47,13 +48,18 @@ export function workspaces(parts: Sources) {
 
   /**
    * Wovon ein eigener Worktree abzweigt. Bei einem Pull Request sein Stand: der im übernommenen Ordner des Laufs, davor
-   * der frisch geholte, ohne den lokalen Branch zu bewegen.
+   * der frisch geholte, ohne den lokalen Branch zu bewegen. Nach dem Merge steht dort der Zielbranch.
    */
   async function baseOf({ environment: root, run: { review, pull, runId } }: Context) {
     if (review) return review.head
     if (!pull) return text(await parts.git.head(root))
-    if (read(data)?.[pullSlot(parts, root, runId, pull)]) return localTip(parts.git, root, pull.branch)
-    const tip = await readTip(root, pull.branch)
+    const taken = read(data)?.[pullSlot(parts, root, runId, pull)]
+    if (taken) return localTip(parts.git, root, taken.branch)
+    if (pull.mergedInto) {
+      const target = await tips.remote(root, pull.mergedInto)
+      return 'reason' in target ? target : target.head
+    }
+    const tip = await tips.compared(root, pull.branch)
     return 'reason' in tip ? tip : tip.behind ? tip.head : (tip.local ?? tip.head)
   }
 
@@ -102,7 +108,8 @@ export function workspaces(parts: Sources) {
     if (!branch.length && run.pull) {
       // Den Worktree des Pull Requests räumt kein Lauf weg: Er kann dem Menschen gehören.
       if (action?.operation === 'cleanup') return changed
-      return pullWorkspace(parts, readTip, { ...input, pull: run.pull }).catch(() => ({
+      const prepare = run.pull.mergedInto ? mergedWorkspace : pullWorkspace
+      return prepare(parts, tips, { ...input, pull: run.pull }).catch(() => ({
         reason: 'worktree-missing' as const
       }))
     }

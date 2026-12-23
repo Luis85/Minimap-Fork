@@ -31,6 +31,7 @@ export const holdReasonSchema = v.picklist([
   // Sein Branch (ADR 0029): Er liegt im Worktree des Nutzers zurück, lief auseinander oder ließ sich nicht holen.
   'branch-behind',
   'branch-diverged',
+  'branch-exists',
   'fetch-failed',
   // Minimap startete nicht: Ein Flag der eigenen Einstellungen ist für diesen Start gesperrt.
   'flag-locked',

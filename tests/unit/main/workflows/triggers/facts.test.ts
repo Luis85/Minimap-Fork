@@ -14,7 +14,7 @@ function targets(conditions: object[], pr: string | number = '7') {
 function standing(conditions: object[], pulls: WatchedPull[]) {
   const found = targets(conditions)
   if (!found) throw new Error('keine Ziele')
-  return standingOf(found, pulls, SINCE)
+  return standingOf(found, pulls, { since: SINCE, commit: commitOf('a') })
 }
 const green = { kind: 'checks-passed' }
 const approved = { kind: 'review', verdict: 'approved' }
@@ -37,6 +37,18 @@ describe('Bedingungen am Pull Request', () => {
     expect(standing([{ kind: 'label', label: 'done' }], [pull(7, { labels: labels('Done') })])).toBe('open')
   })
 
+  it('zählt ein frisches Label nur seit dem Beginn des Schritts und auf dessen Commit', () => {
+    const fresh = [{ kind: 'label', label: 'done', fresh: true }]
+    const at = (time: number, changes = {}) => [
+      pull(7, { labels: labels('done'), labeledAt: new Map([['done', time]]), ...changes })
+    ]
+    expect(standing(fresh, at(SINCE))).toBe('met')
+    expect(standing(fresh, at(SINCE - 1))).toBe('open')
+    expect(standing(fresh, at(SINCE, { labeledAt: new Map() }))).toBe('open')
+    expect(standing(fresh, at(SINCE, { labels: [] }))).toBe('open')
+    expect(standing(fresh, at(SINCE, { commit: commitOf('b') }))).toBe('open')
+  })
+
   it('zählt ein Review nur am aktuellen Commit, und davon das jüngste mit Urteil', () => {
     expect(standing([approved], [pull(7, { reviews: [review('approved')] })])).toBe('met')
     expect(standing([approved], [pull(7, { reviews: [review('approved', commitOf('b'))] })])).toBe('open')
@@ -52,6 +64,12 @@ describe('Bedingungen am Pull Request', () => {
     expect(standing(opened, [pull(8, { createdAt: SINCE - 1 })])).toBe('open')
     expect(standing(opened, [pull(9, { createdAt: SINCE })])).toBe('open')
     expect(standing(opened, [pull(8, { createdAt: SINCE, fork: true })])).toBe('open')
+  })
+
+  it('verlangt einen neuen Pull Request auf Wunsch als Entwurf', () => {
+    const opened = [{ kind: 'opened', branch: 'feature/8', draft: true }]
+    expect(standing(opened, [pull(8, { createdAt: SINCE })])).toBe('met')
+    expect(standing(opened, [pull(8, { createdAt: SINCE, draft: false })])).toBe('open')
   })
 
   it('verlangt alle Bedingungen; nur die CI darf noch laufen', () => {

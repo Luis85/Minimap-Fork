@@ -22,6 +22,7 @@ import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import { admission, claimOf } from './admission'
 import { deferredOf, queued, without, type Deferred } from './deferred'
 import { valuesBefore, valuesOf } from './event-inputs'
+import { opensPull } from './own-pull'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
@@ -224,7 +225,7 @@ export function createTriggers(parts: Parts) {
     const checked = update.events.length ? await verify(row) : undefined
     if (checked && 'paused' in checked) return pause(row, checked.paused)
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
-    const fresh = checked ? collected(update.events, checked.definition) : []
+    const fresh = checked ? collected(update.events, checked.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
     for (const { key, signal } of update.events) if (signal) signals.set(key, signal)
     const deferred = queued(row, row.trigger, fresh)
@@ -236,10 +237,14 @@ export function createTriggers(parts: Parts) {
     return drain(reserved, page)
   }
 
-  /** Die Vorkommnisse mit ihren Werten; ohne passende Daten oder mit einem Geheimnis darin startet nichts. */
+  /**
+   * Die Vorkommnisse mit ihren Werten; ohne passende Daten oder mit einem Geheimnis darin startet nichts, und am
+   * eigenen Pull Request des Autopiloten auch nicht.
+   */
   function collected(
     events: Update['events'],
-    definition: WorkflowDefinition
+    definition: WorkflowDefinition,
+    all: readonly WorkflowRun[]
   ): Deferred[] | { paused: Activation['reason'] } {
     const items: Deferred[] = []
     for (const event of events) {
@@ -248,8 +253,10 @@ export function createTriggers(parts: Parts) {
       if (!fields) return { paused: 'event-inputs' }
       if (parts.secret(fields)) return { paused: 'sensitive' }
       const item = deferredOf(event, values)
+      if (item.pull && opensPull(definition, all, item.pull)) continue
       const claim = item.pull ? claimOf(item.pull, parts.facts?.(), environment, source.now()) : 'start'
-      if (claim !== 'drop') items.push(claim === 'closed' ? { ...item, closed: true } : item)
+      const settled = claim === 'start' && item.pull?.mergedInto
+      if (claim !== 'drop') items.push(settled ? { ...item, closed: true } : item)
     }
     return items
   }

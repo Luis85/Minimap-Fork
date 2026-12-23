@@ -45,5 +45,5 @@ export const pullRequestEvents = [
     { ...pull, verdict: v.picklist(REVIEW_VERDICTS) },
     { ...example, verdict: 'approved' }
   ),
-  coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example)
+  coreEvent('pull-requests.merged', 'A pull request was merged.', pull, example, { merged: true })
 ]

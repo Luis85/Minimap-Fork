@@ -70,11 +70,11 @@ function factText({ t }: Render, fact: Fact, pull: string): string {
     case 'draft':
       return t.facts.draft(pull, fact.draft)
     case 'label':
-      return t.facts.label(pull, code(fact.label))
+      return t.facts.label(pull, code(fact.label), !!fact.fresh)
     case 'review':
       return t.facts.review(pull, fact.verdict)
     case 'opened':
-      return t.facts.opened(code(fact.branch))
+      return t.facts.opened(code(fact.branch), !!fact.draft)
   }
 }
 

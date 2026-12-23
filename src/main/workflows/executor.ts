@@ -32,6 +32,7 @@ type PullWorkspaceReason = Extract<
   | 'worktree-missing'
   | 'branch-behind'
   | 'branch-diverged'
+  | 'branch-exists'
   | 'fetch-failed'
   | 'checkout-busy'
 >

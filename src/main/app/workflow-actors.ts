@@ -189,7 +189,9 @@ export function withWorkflowActors(
     terminals,
     scopeOf: scopes.scopeOf,
     text: (id) => parts.prompts.filled(id),
-    registry
+    registry,
+    // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
+    git: { head: (folder) => parts.git.workflow.head(folder) }
   })
   const services = createServiceExecutor({
     files,

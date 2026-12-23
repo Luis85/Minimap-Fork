@@ -39,7 +39,7 @@ const deferred = v.strictObject({
   lineage: v.array(text),
   values: v.record(text, v.union([v.string(), v.boolean(), v.number()])),
   pull: v.optional(pullOriginSchema),
-  /** Der Pull Request war schon beim Ereignis geschlossen, etwa nach dem Merge. */
+  /** Der Pull Request ist gemergt, und der Anspruch auf ihn ist geprüft. */
   closed: v.optional(v.literal(true))
 })
 const activation = v.strictObject({

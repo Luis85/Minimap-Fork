@@ -134,12 +134,13 @@ export const workflowSkill: typeof de = {
   facts: {
     checks: (pull) => `CI of pull request ${pull} is green on its current commit`,
     draft: (pull, draft) => `pull request ${pull} is ${draft ? 'a' : 'not a'} draft`,
-    label: (pull, label) => `pull request ${pull} has the label ${label}`,
+    label: (pull, label, fresh) =>
+      `pull request ${pull} has the label ${label}${fresh ? ', set in this step for its current commit' : ''}`,
     review: (pull, verdict) =>
       verdict === 'approved'
         ? `a review approves the current commit of pull request ${pull}`
         : `a review requests changes on the current commit of pull request ${pull}`,
-    opened: (branch) => `a new pull request from the branch ${branch} exists`,
+    opened: (branch, draft) => `a new ${draft ? 'draft ' : ''}pull request from the branch ${branch} exists`,
     within: (rules, minutes) => `${rules} (deadline: ${minutes} minutes)`
   },
   artifactAt: (path) => `the file ${path} exists`,

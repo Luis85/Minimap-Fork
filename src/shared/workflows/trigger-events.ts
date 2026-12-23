@@ -56,11 +56,12 @@ export function carriesPull(name: string): boolean {
   return ['number', 'branch', 'base', 'commit'].every((field) => fields.includes(field))
 }
 
-/** Der Pull Request eines Ereignisses (workflows/74): Nummer und Branch, sonst nichts daraus. */
+/** Der Pull Request eines Ereignisses (workflows/74): Nummer und Branch, nach dem Merge auch der Zielbranch. */
 export function pullOf({ name, payload }: Pick<CoreEvent, 'name' | 'payload'>): PullOrigin | undefined {
-  if (!carriesPull(name)) return undefined
-  const { number, branch } = asObject(payload)
-  const pull = v.safeParse(pullOriginSchema, { number, branch })
+  if (!isCoreName(name) || !carriesPull(name)) return undefined
+  const { number, branch, base } = asObject(payload)
+  const { merged } = coreEventEntry(name)
+  const pull = v.safeParse(pullOriginSchema, { number, branch, ...(merged && { mergedInto: base }) })
   return pull.success ? pull.output : undefined
 }
 

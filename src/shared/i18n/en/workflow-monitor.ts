@@ -179,6 +179,7 @@ export const workflowMonitor = {
     'worktree-missing': "The pull request's worktree is not available.",
     'branch-behind': 'The branch in your worktree is behind GitHub.',
     'branch-diverged': 'The local branch and GitHub have diverged.',
+    'branch-exists': 'The new branch already exists.',
     'fetch-failed': 'The branch could not be fetched from GitHub.',
     'flag-locked': 'A flag in your own arguments is locked for this start.',
     window: "Waiting for the project's window.",

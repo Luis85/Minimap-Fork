@@ -1,6 +1,7 @@
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { targets } from '../../shared/provider-settings'
 import type { DialogHost } from '../ports/host-dialog'
+import type { GitWorkflow } from '../ports/git'
 import type { NativeFolders } from '../ports/native-folders'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { ScopeOf } from '../page/connection-scope'
@@ -34,6 +35,7 @@ interface Parts {
   scopeOf: ScopeOf
   text: PromptTextOf
   registry: Pick<WindowRegistry, 'environmentOf'>
+  git: Pick<GitWorkflow, 'head'>
 }
 
 /** Ein Auftrag startet ohne Klick am Anbieter, darum gilt die Regel für Automatisierung, je Anbieter und Art. */
@@ -79,5 +81,13 @@ export function createWorkflowInteractive(parts: Parts) {
         page
       )
   })
-  return createInteractiveExecutor({ ...port, text: parts.text, agentFor: parts.agents.resolve })
+  return createInteractiveExecutor({
+    ...port,
+    text: parts.text,
+    agentFor: parts.agents.resolve,
+    async head(folder) {
+      const head = await parts.git.head(folder)
+      return 'value' in head ? head.value.trim() : undefined
+    }
+  })
 }

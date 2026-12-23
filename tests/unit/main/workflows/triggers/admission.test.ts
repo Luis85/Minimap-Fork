@@ -28,10 +28,23 @@ it.each([
   ['drop', { assignees: ['kim', 'alex'] }],
   ['drop', { fork: true }],
   ['wait', { assignees: null }],
-  ['closed', { open: false, merged: true }],
+  ['drop', { open: false, merged: true }],
   ['drop', { open: false, assignees: ['alex'] }]
 ] as const)('ein Vorkommnis ergibt %s bei %j', (expected, changes) => {
   expect(claim(changes as Partial<WatchedPull>)).toBe(expected)
+})
+
+it('prüft nach dem Merge denselben Anspruch und wartet, bis der Pull Request gelesen ist', () => {
+  const merged = v.parse(pullOriginSchema, { number: '2', branch: 'feature/2', mergedInto: 'main' })
+  const facts = (...pulls: WatchedPull[]) => ({
+    latest: () => ({ at: 0, login: 'kim', pulls }),
+    read: async () => true
+  })
+  const closed = { open: false, merged: true }
+  expect(claimOf(merged, facts(pull(2, closed)), environment, 0)).toBe('start')
+  expect(claimOf(merged, facts(pull(2, { ...closed, assignees: ['alex'] })), environment, 0)).toBe('drop')
+  expect(claimOf(merged, facts(), environment, 0)).toBe('wait')
+  expect(claimOf(origin, facts(), environment, 0)).toBe('drop')
 })
 
 it('wartet ohne Login, ohne die Erweiterung und bei einem alten Lesen', () => {

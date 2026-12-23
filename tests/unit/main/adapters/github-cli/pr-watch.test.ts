@@ -62,6 +62,13 @@ describe('Stand der Pull Requests von GitHub', () => {
     expect(args.at(-1)).not.toMatch(/\b(title|body|comments)\b/)
   })
 
+  it('nennt je Label, wann es zuletzt gesetzt wurde', async () => {
+    const at = (createdAt: string, name = 'done') => ({ createdAt, label: { name } })
+    const labeled = { nodes: [at('2026-12-20T10:00:00Z'), at('2026-12-21T10:00:00Z', 'x'), at('2026-12-22T10:00:00Z')] }
+    expect((await only(row(1, { labeled })))?.labeledAt.get('done')).toBe(Date.parse('2026-12-22T10:00:00Z'))
+    expect((await only(row(1)))?.labeledAt.size).toBe(0)
+  })
+
   it('liest ohne bekannten Stand nur die offenen, über alle Seiten', async () => {
     const ask = asking(listed(9, { open: page([row(1)], 'c1') }), listed(9, { open: page([row(2)]) }))
     const reply = await readPulls(ask, repository)

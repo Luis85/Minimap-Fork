@@ -61,7 +61,7 @@ function standing(run: WorkflowRun, marker: FactsMarker, reading: FactsReading |
   if (!reading || 'reason' in reading || reading.at < marker.since) return 'unread' as const
   const facts = factsOf(run.definition.nodes.find(({ id }) => id === marker.nodeId)?.settings?.['completion'])
   const targets = facts && factTargets(facts, run.checkpoints.at(-1)?.state.values ?? {})
-  return targets ? standingOf(targets, reading.pulls, marker.since) : ('open' as const)
+  return targets ? standingOf(targets, reading.pulls, marker) : ('open' as const)
 }
 
 type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]

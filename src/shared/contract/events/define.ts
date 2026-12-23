@@ -39,6 +39,11 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
    * `tests/lint/ereignisse-des-kerns.test.ts` prüft sie gegen `payload`, damit sie nicht veraltet.
    */
   readonly example: Readonly<Record<string, unknown>>
+  /**
+   * Es meldet einen gemergten Pull Request (workflows/77): Sein Branch ist fertig und kann auf GitHub schon fehlen. Ein
+   * Lauf dazu arbeitet darum vom Zielbranch aus.
+   */
+  readonly merged?: true
 }
 
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
@@ -81,7 +86,8 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
   name: Name,
   summary: string,
   entries: Entries,
-  example: v.InferInput<v.ObjectSchema<Entries, undefined>>
+  example: v.InferInput<v.ObjectSchema<Entries, undefined>>,
+  traits: Pick<CoreEventEntry, 'merged'> = {}
 ): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>> {
   const payload = v.object(entries)
   const value = v.pipe(
@@ -98,7 +104,8 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
     name,
     summary,
     payload,
-    example: example as Readonly<Record<string, unknown>>
+    example: example as Readonly<Record<string, unknown>>,
+    ...traits
   }
 }
 

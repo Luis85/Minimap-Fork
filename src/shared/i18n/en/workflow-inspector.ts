@@ -110,9 +110,9 @@ export const workflowInspector = {
     verdicts: { approved: 'approved', changes: 'changes requested' },
     words: {
       checks: 'CI green',
-      label: (name: string) => `Label ‘${name}’`,
+      label: (name: string, fresh: boolean) => `Label ‘${name}’${fresh ? ' newly set' : ''}`,
       review: (verdict: string) => `Review: ${verdict}`,
-      opened: (branch: string) => `New pull request from ${branch}`
+      opened: (branch: string, draft: boolean) => `New ${draft ? 'draft ' : ''}pull request from ${branch}`
     }
   },
   calledWorkflow: 'Workflow ID',

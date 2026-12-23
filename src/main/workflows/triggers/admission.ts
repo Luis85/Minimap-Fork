@@ -5,7 +5,8 @@
  * - `wait`: Der Autopilot hat schon so viele Läufe, wie zugleich erlaubt sind, am selben Pull Request schreibt noch
  *   einer, oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das Vorkommnis bleibt und startet später,
  *   höchstens einmal.
- * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen.
+ * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen. Ein gemergter
+ *   ist nie offen: Fehlt er im Stand, wartet das Vorkommnis, bis er gelesen ist (`awaitedMerges`, workflows/77).
  * - `loop`: Der Autopilot lief in kurzer Zeit zu oft. Ob ein Label von einem Menschen oder von seiner eigenen Session
  *   kam, sagt GitHub nicht, denn beide sind derselbe Login; darum begrenzt die Zahl einen Kreis.
  */
@@ -53,30 +54,28 @@ interface Asked {
   readonly definition: WorkflowDefinition
 }
 
-type Claim = Admission | 'closed'
-
 /** Wem der Pull Request gehört, nach dem letzten Lesen; ohne Zuweisung und Login startet nichts. */
 export function claimOf(
   pull: NonNullable<Deferred['pull']>,
   facts: PullRequestFacts | undefined,
   environment: AbsolutePath,
   now: number
-): Claim {
+): Admission {
   const reading = facts?.latest(environment)
   if (!reading || 'reason' in reading || now - reading.at > FRESH) return 'wait'
   const found = reading.pulls.find(({ number }) => String(number) === pull.number)
-  if (!found || found.fork) return 'drop'
+  if (!found) return pull.mergedInto ? 'wait' : 'drop'
+  if (found.fork) return 'drop'
   const { login } = reading
   if (!login || !found.assignees) return 'wait'
   if (found.assignees.some((name) => name.toLowerCase() !== login.toLowerCase())) return 'drop'
-  return found.open ? 'start' : 'closed'
+  return found.open || pull.mergedInto ? 'start' : 'drop'
 }
 
-/** `closed` am Vorkommnis: Es galt schon einem geschlossenen Pull Request, der eigene Anspruch ist geprüft. */
+/** `closed` am Vorkommnis: Der Pull Request ist gemergt und der eigene Anspruch geprüft; beides ändert sich nicht mehr. */
 function claimed({ item, facts, environment, now }: Asked): Admission {
   if (!item.pull || item.closed) return 'start'
-  const claim = claimOf(item.pull, facts, environment, now)
-  return claim === 'closed' ? 'drop' : claim
+  return claimOf(item.pull, facts, environment, now)
 }
 
 function looping({ row, item, runs, now }: Asked): boolean {

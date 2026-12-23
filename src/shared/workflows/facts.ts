@@ -6,8 +6,10 @@
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
+import { commitHash } from '../git/checkout-ids'
 import { labelName, REVIEW_VERDICTS } from '../pull-request-watch'
 import { templateReferences } from './bindings'
+import type { WorkflowDefinition } from './model'
 
 /** Der Zweig eines neuen Pull Requests: fest oder mit Verweisen auf Werte des Laufs. */
 const branchText = v.pipe(
@@ -20,9 +22,13 @@ const branchText = v.pipe(
 const FACTS = [
   v.strictObject({ kind: v.literal('checks-passed') }),
   v.strictObject({ kind: v.literal('draft'), draft: v.boolean() }),
-  v.strictObject({ kind: v.literal('label'), label: labelName }),
+  /**
+   * `fresh`: Das Label zählt nur, wenn es seit dem Beginn des Schritts gesetzt wurde und der Pull Request noch auf dem
+   * Commit steht, mit dem der Schritt begann (workflows/77). Ein altes Label von einem früheren Commit gilt so nicht.
+   */
+  v.strictObject({ kind: v.literal('label'), label: labelName, fresh: v.optional(v.literal(true)) }),
   v.strictObject({ kind: v.literal('review'), verdict: v.picklist(REVIEW_VERDICTS) }),
-  v.strictObject({ kind: v.literal('opened'), branch: branchText })
+  v.strictObject({ kind: v.literal('opened'), branch: branchText, draft: v.optional(v.literal(true)) })
 ] as const
 const factSchema = v.variant('kind', FACTS)
 export type Fact = v.InferOutput<typeof factSchema>
@@ -69,10 +75,20 @@ export function factReferences({ pull, conditions }: FactsCompletion) {
   }
 }
 
+/** Die Branches, auf denen Schritte des Workflows neue Pull Requests öffnen, wie sie in den Bedingungen stehen. */
+export function openedTemplates({ nodes }: Pick<WorkflowDefinition, 'nodes'>): string[] {
+  return nodes.flatMap(({ settings }) =>
+    (factsOf(settings?.['completion'])?.conditions ?? []).flatMap((fact) =>
+      fact.kind === 'opened' ? [fact.branch] : []
+    )
+  )
+}
+
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /**
  * Die Frage eines Schritts, den Minimap selbst prüft, im Laufjournal: Damit prüft sie nach einem Neustart weiter, ohne
- * den Auftrag erneut zu senden. `since` und `due` sind der Beginn des Schritts und seine Frist in Millisekunden seit 1970.
+ * den Auftrag erneut zu senden. `since` und `due` sind der Beginn des Schritts und seine Frist in Millisekunden seit 1970,
+ * `commit` der Kopf des Pull Requests beim Senden, wenn eine Bedingung ihn braucht (`fresh`).
  */
 const factsMarker = v.pipe(
   v.string(),
@@ -85,7 +101,8 @@ const factsMarker = v.pipe(
     nodeId: v.pipe(v.string(), v.nonEmpty()),
     sessionId: sessionIdSchema,
     since: count,
-    due: count
+    due: count,
+    commit: v.optional(commitHash)
   })
 )
 export type FactsMarker = v.InferOutput<typeof factsMarker>

@@ -12,11 +12,12 @@ import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import { checkout, type Checkout } from '../../ports/workflow-profile'
 import type { PrepareWorkspace } from '../executor'
-import { localTip, type PullTip, type ReadPullTip } from './pull-tip'
+import { localTip, type PullTip, type ReadPullTips } from './pull-tip'
 import { output, read, safe, save, text, verified, type Sources } from './slots'
 
-type Input = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
-type Prepared = Awaited<ReturnType<PrepareWorkspace>>
+export type PullInput = Parameters<PrepareWorkspace>[0] & { pull: PullOrigin }
+type Input = PullInput
+export type Prepared = Awaited<ReturnType<PrepareWorkspace>>
 type Slots = NonNullable<ReturnType<typeof read>>
 
 const missing = { reason: 'worktree-missing' } as const
@@ -27,7 +28,7 @@ export function pullSlot({ hash }: Pick<Sources, 'hash'>, root: AbsolutePath, ru
   return hash(JSON.stringify([root, pull.owner ?? runId, 'pull', pull.number]))
 }
 
-async function permitted({ signal, stillAllowed }: Input) {
+export async function permitted({ signal, stillAllowed }: Input) {
   return !signal?.aborted && (!stillAllowed || (await stillAllowed()))
 }
 
@@ -48,7 +49,7 @@ async function clean(parts: Sources, folder: string) {
   return status !== undefined && uncommittedOf(status)?.files.length === 0
 }
 
-async function entryOf(parts: Sources, root: AbsolutePath, path: string, branch: string) {
+export async function entryOf(parts: Sources, root: AbsolutePath, path: string, branch: string) {
   const parsed = v.safeParse(checkout, { path: await parts.real(path), branch })
   return parsed.success && (await verified(parts, root, parsed.output)) ? parsed.output : undefined
 }
@@ -100,9 +101,11 @@ async function existing(parts: Sources, root: AbsolutePath, branch: string) {
 }
 
 /** Der gemerkte Ordner des Laufs, auch mit Änderungen: Sie sind seine eigenen. */
-async function known(parts: Sources, input: Input, entry: Checkout): Promise<Prepared> {
+export async function known(parts: Sources, input: Input, entry: Checkout): Promise<Prepared> {
   const { environment: root, command, pull } = input
-  const valid = entry.branch === pull.branch && (await verified(parts, root, entry))
+  // Nach einem Merge ist es der eigene neue Branch, sonst der des Pull Requests.
+  const own = !!pull.mergedInto || entry.branch === pull.branch
+  const valid = own && (await verified(parts, root, entry))
   // Beim Fortsetzen ist der Auftrag schon draußen: ungewiss, nicht wiederholbar.
   if (!valid) return command.kind === 'resume' ? { reason: 'changed' } : missing
   parts.adopt?.(root, entry.path)
@@ -125,14 +128,14 @@ async function take(parts: Sources, input: Input, slots: Slots, key: string, tip
 }
 
 /** Der Worktree für einen Schritt des Laufs oder warum er anhält; in einem fremden Stand ändert sich nichts. */
-export async function pullWorkspace(parts: Sources, readTip: ReadPullTip, input: Input): Promise<Prepared> {
+export async function pullWorkspace(parts: Sources, tips: ReadPullTips, input: Input): Promise<Prepared> {
   const { environment: root, run, pull } = input
   const slots = read(parts.data)
   if (!slots || !(await safe(parts.git, root))) return missing
   const key = pullSlot(parts, root, run.runId, pull)
   const entry = slots[key]
   if (entry) return known(parts, input, entry)
-  const tip = await readTip(root, pull.branch)
+  const tip = await tips.compared(root, pull.branch)
   if ('reason' in tip) return tip
   const taken = await take(parts, input, slots, key, tip)
   if ('reason' in taken) return taken

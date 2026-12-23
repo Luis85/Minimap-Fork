@@ -1,8 +1,9 @@
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import { commitHash } from '../../../shared/git/checkout-ids'
 import { fillReferences } from '../../../shared/workflows/bindings'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
-import { factsOf, readFactsMarker, type FactsCompletion } from '../../../shared/workflows/facts'
+import { factsOf, readFactsMarker, type FactsCompletion, type FactsMarker } from '../../../shared/workflows/facts'
 import { promptCompletion } from '../../../shared/workflows/settings'
 import { withOutputRequest } from '../../../shared/workflows/proposal'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
@@ -43,6 +44,8 @@ interface Port {
   agentFor(environment: AbsolutePath, definition: WorkflowDefinition, node: WorkflowNode): ProviderTarget | undefined
   /** Die Prompttexte in der Sprache der App (ADR 0046). */
   text: PromptTextOf
+  /** Der Commit im Ordner des Schritts; damit zählt ein frisches Label nur an ihm (workflows/77). */
+  head?: (folder: AbsolutePath) => Promise<string | undefined>
   /** Die Uhr für Beginn und Frist geprüfter Bedingungen, im Test ersetzt. */
   now?: () => number
   send(
@@ -84,10 +87,15 @@ function ask(input: WorkflowExecution, sessionId?: SessionId): WorkflowOutcome {
   return { kind: 'ask', questionId: JSON.stringify({ runId, revision, invocationId, nodeId, sessionId }) }
 }
 /** Die Frage an Minimap selbst: Sie prüft die Bedingungen (`triggers/facts-wait.ts`), kein Mensch und kein Agent. */
-function check(input: WorkflowExecution, facts: FactsCompletion, since: number, sessionId: SessionId): WorkflowOutcome {
+function check(
+  input: WorkflowExecution,
+  facts: FactsCompletion,
+  start: Pick<FactsMarker, 'since' | 'commit'>,
+  sessionId: SessionId
+): WorkflowOutcome {
   const { runId, revision, invocationId, nodeId } = input.command
-  const due = since + facts.minutes * 60_000
-  const marker = { facts: true, runId, revision, invocationId, nodeId, sessionId, since, due }
+  const due = start.since + facts.minutes * 60_000
+  const marker = { facts: true, runId, revision, invocationId, nodeId, sessionId, due, ...start }
   return { kind: 'ask', questionId: JSON.stringify(marker) }
 }
 function answer(input: WorkflowExecution): WorkflowOutcome {
@@ -150,6 +158,13 @@ function notSent({ run, page }: WorkflowExecution): WorkflowOutcome {
   return run.unattended && gone ? { kind: 'reject', blockedBy: 'window' } : { kind: 'fail' }
 }
 
+/** Der Commit, an dem ein frisches Label zählt; ohne lesbaren Kopf gibt es keinen und der Auftrag geht nicht raus. */
+async function startCommit({ head }: Port, input: WorkflowExecution, facts: FactsCompletion | undefined) {
+  if (!facts?.conditions.some((fact) => fact.kind === 'label' && fact.fresh)) return {}
+  const commit = v.safeParse(commitHash, await head?.(input.cwd ?? input.environment))
+  return commit.success ? { commit: commit.output } : undefined
+}
+
 /** Sendet den Auftrag; danach fragt der Schritt einen Menschen oder, mit Bedingungen, Minimap selbst. */
 async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect): Promise<WorkflowOutcome> {
   const facts = factsOf(input.node.settings?.['completion'])
@@ -158,9 +173,11 @@ async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffe
   const request = preparedPrompt(port, input, effect)
   if (!request) return notSent(input)
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
-  const since = (port.now ?? Date.now)()
+  const at = await startCommit(port, input, facts)
+  if (!at) return { kind: 'fail' }
+  const start = { since: (port.now ?? Date.now)(), ...at }
   const result = await port.send(request)
-  if ('sessionId' in result) return facts ? check(input, facts, since, result.sessionId) : ask(input, result.sessionId)
+  if ('sessionId' in result) return facts ? check(input, facts, start, result.sessionId) : ask(input, result.sessionId)
   if (result.reason === 'fail') return notSent(input)
   return result.reason === 'unknown' ? { kind: 'unknown' } : { kind: 'reject', blockedBy: result.reason }
 }
