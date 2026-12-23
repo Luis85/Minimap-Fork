@@ -31,6 +31,7 @@ usePageHeading(heading)
 const connected = computed(() => (store.state?.kind === 'connected' ? store.state.connection : undefined))
 /** Die Datei nennt eine Verbindung, bestätigt oder nicht: Dann zeigt die Seite, was unter ihr im Projekt liegt. */
 const listed = computed(() => !!store.connection && !!list.items?.length)
+const empty = computed(() => connected.value && list.items && backlog.state?.fetched && !backlog.running)
 const asking = ref(false)
 
 function refresh(): void {
@@ -96,13 +97,10 @@ watch([() => store.state?.kind, () => !!backlog.running], async () => {
       <AzureStand v-if="connected" :connection="connected" />
       <AzureReason v-if="connected && store.reason" :reason="store.reason" />
     </header>
-    <div v-if="store.state && !connected" class="body">
-      <AzureConnect />
-      <AzureBacklog v-if="listed" class="shared" />
-    </div>
-    <div v-else-if="listed" class="body"><AzureBacklog /></div>
-    <div v-else-if="connected && list.items && backlog.state?.fetched && !backlog.running" class="body">
-      <p class="notice" role="status">{{ t.azureDevOps.none }}</p>
+    <div v-if="store.state" class="body">
+      <AzureConnect v-if="!connected" />
+      <AzureBacklog v-if="listed" :class="{ shared: !connected }" />
+      <p v-else-if="empty" class="notice" role="status">{{ t.azureDevOps.none }}</p>
     </div>
     <AzureQuestion
       v-if="asking && connected"

@@ -7,7 +7,7 @@ import { sameConnection, type AzureConnection } from '../../shared/azure-devops/
 import type { BacklogItem, KeptFile } from '../../shared/azure-devops/backlog'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { createSerially } from '../../shared/util/serially'
-import { mapLimited } from '../git/map-limited'
+import { mapLimited } from '../../shared/util/map-limited'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
 

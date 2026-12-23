@@ -29,7 +29,7 @@ export interface BacklogRow {
   context: boolean
 }
 
-export interface BacklogTree {
+interface BacklogTree {
   items: readonly BacklogItem[]
   /** Nur Eltern aus der Liste, ohne Kreise. */
   parents: ReadonlyMap<number, number>
