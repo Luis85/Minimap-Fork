@@ -4,8 +4,7 @@
  */
 import { computed, ref, shallowRef } from 'vue'
 import { api } from '@src/renderer/src/app/api'
-import { entryPath } from '@src/shared/brands'
-import { emptyBoard, toCanvas, type Board } from './board'
+import { emptyBoard, type Board } from './board'
 import type { Page, SavedBoard } from './seite'
 
 export const DEFAULT_LOCATION = 'Whiteboards'
@@ -33,9 +32,8 @@ export function createStorage() {
 
   async function write(name: string, board: Board, page?: Page): Promise<SavedBoard | undefined> {
     const path = `${location.value}/${name}.canvas`
-    const text = toCanvas(board, page && { key: page.key, title: page.title })
-    const result = await api.canvas.save({ path: entryPath(path), baseHash: '', text, create: true })
-    if (result.kind !== 'saved') return undefined
+    const result = await api.whiteboards.save({ board, target: { kind: 'new', name } })
+    if ('reason' in result) return undefined
     const saved = { path, name, board, page }
     files.value = [saved, ...files.value.filter((file) => file.path !== path)]
     return saved

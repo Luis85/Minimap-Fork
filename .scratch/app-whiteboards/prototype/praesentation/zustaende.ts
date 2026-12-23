@@ -1,4 +1,5 @@
 /** Zustände, Randfälle und Beispielzeichnungen des Clickdummys. */
+import { entryPath } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import type { ClickdummyData, EdgeCase } from '@clickdummy/kit'
 import { INKS, newId, type Board, type Note, type Stroke } from './board'
@@ -19,7 +20,11 @@ export const states: Record<string, string> = {
 }
 
 export const data: ClickdummyData = ({ answer, emit }) => {
-  answer(contract.canvas.save, () => ({ kind: 'saved', hash: 'clickdummy' }))
+  answer(contract.whiteboards.save, () => ({
+    path: entryPath('Whiteboards/Whiteboard.canvas'),
+    name: 'Whiteboard',
+    version: 'clickdummy'
+  }))
   let revision = 0
   answer(contract.environmentFile.watch, () => {
     const fields = { name: 'Minimap', docs: { glossary: 'GLOSSARY.md' }, backlog: '.scratch', setup: ['npm install'] }

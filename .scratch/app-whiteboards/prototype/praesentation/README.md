@@ -24,5 +24,5 @@ Entwurf zu [app-whiteboards/01](../../issues/01-clickdummy.md), Plan: [praesenta
 
 - Echt: das Fenster der App mit den Beispieldaten, Dialograhmen, Rückfrage, Knöpfe, Stapel der Overlays.
 - Neu: beide Knöpfe, Fläche, Leiste, Notiz, Laserpointer, Dialoge zum Speichern und Öffnen, Zeile in den Einstellungen, vier Symbole und vier Farbtokens.
-- „Speichern“ schreibt nichts, Geladenes kommt aus dem Speicher. Das Panel „Prototyp“ zeigt im Protokoll Pfad und Inhalt der `.canvas`.
+- „Speichern“ schreibt nichts, Geladenes kommt aus dem Speicher. Das Panel „Prototyp“ zeigt im Protokoll Name und Zeichnung.
 - Fehlt noch: Fehler beim Speichern, beim leeren Whiteboard ein Name, den es schon gibt, Löschen gespeicherter Whiteboards, die Gastseite des Browsers unter dem Laserpointer.
