@@ -12,7 +12,7 @@ import { CLAUDE_AUTH_STATUS } from '../../../shared/cli-calls/claude-runs'
 import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import type { CallRequest } from '../../../shared/cli-calls/types'
-import { claudeLogin } from '../../../shared/claude/login'
+import { claudeLogin, type ClaudeLogin } from '../../../shared/claude/login'
 import type { Failure } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -56,6 +56,14 @@ async function shellLogin(
   return result && !('reason' in result) ? claudeLogin(parsedJson(result.stdout), result.exitCode) : undefined
 }
 
+/**
+ * Womit der Ordner angemeldet ist, gelesen in der Umgebung eines Terminals. Ohne genanntes Konto kann ein Schlüssel der
+ * Shell die Anmeldung überdecken (`undefined`); ob sie gewechselt hat, sagt erst die gefilterte Umgebung (Chat, Turns,
+ * Kontingent).
+ */
+const ownLogin = (login: ClaudeLogin): AccountLogin | undefined =>
+  login.state === 'signed-in' && !login.identity ? undefined : accountLogin(login)
+
 export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): CliCalls {
   function bound(request: CallRequest): CallRequest | undefined {
     const account = gate.accessOf(id)
@@ -77,10 +85,7 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
     // Nur ein Konto (`readable` ist dann `true`): Die Antwort änderte am Start des Nutzers nichts.
     if (!start.unattended && gate.readable(id) === true) return undefined
     const login = gate.accessOf(id) && (await readLogin(start))
-    // Ohne genanntes Konto kann ein Schlüssel der Shell die Anmeldung des Ordners überdecken; ob sie gewechselt hat,
-    // sagt erst die gefilterte Umgebung (Chat, Turns, Kontingent).
-    const covered = login?.state === 'signed-in' && !login.identity
-    const stop = admit(login && !covered ? accountLogin(login) : undefined)
+    const stop = admit(login && ownLogin(login))
     if (stop) return refusalFailure(stop)
     return start.unattended && login?.state === 'signed-out'
       ? { kind: 'signed-out', message: messages().failures.common.signedOut }

@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 06: Einstellungen › Konten
 
 **What to build:** Unter Einstellungen › Anbieter steht eine Kontenliste, in der man Claude-Konten hinzufügt, umbenennt, entfernt und ihren Zustand sieht.
@@ -34,3 +37,5 @@
 2026-12-20: Clickdummy abgenommen (05), Kriterien abgeglichen (C2, C4). Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 3, Prüfung am Ende. Commits `87d4c0ab6`, `dd55d4f9b`, `503088f32`, `fac63c775`, `83a4424b6`. E2E-Journey `konto-hinzufuegen` geschrieben, läuft zuerst in der CI. Codex kommt mit 11 in die Liste. Ollama fehlt in der Liste, weil es dort nichts zu verwalten gibt.
