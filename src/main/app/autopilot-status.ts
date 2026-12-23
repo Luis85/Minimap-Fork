@@ -1,5 +1,6 @@
 import { messages } from '../../shared/i18n/current'
 import { runsView, type AutopilotRun } from '../../shared/autopilot/runs'
+import { runWord } from '../../shared/autopilot/run-word'
 import { limitMinutes } from '../../shared/autopilot/run-limit'
 import { DEFAULT_REVIEW_LIMIT, type AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
@@ -15,19 +16,14 @@ export function statusLine(
   const locked = locks?.busy(root) ?? false
   const runs = runsView(history)
   if (json) return JSON.stringify({ version: 1, root, config, locked, runs })
-  const { autopilotCli: words, autopilotRun, autopilotLimit } = messages().status
+  const { status } = messages()
+  const words = status.autopilotCli
   const options = optionLine(config)
   return [
     [config.on ? words.on : words.off, locked ? words.locked : words.free, singleLine(root)].join(' · '),
     options,
     ...runs.map((run) =>
-      [
-        new Date(run.start).toJSON(),
-        singleLine(run.ticket),
-        autopilotRun[run.result],
-        run.result === 'limit-stopped' && run.limit && autopilotLimit[run.limit],
-        run.cleanedAt && words.cleaned
-      ]
+      [new Date(run.start).toJSON(), singleLine(run.ticket), runWord(status, run), run.cleanedAt && words.cleaned]
         .filter(Boolean)
         .join(' · ')
     )
