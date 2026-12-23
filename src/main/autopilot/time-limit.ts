@@ -31,6 +31,14 @@ type Deps = Pick<
   'runs' | 'stopSession' | 'noteLimit' | 'sessionsOf' | 'boardOf' | 'decidingSessions' | 'now' | 'log'
 >
 
+/** Der Wächter, dessen Lesung die Grenze durchsetzt. */
+interface Watching {
+  /** Seit wann ein Fenster den Ordner zeigt, für die Uhren. */
+  since: number
+  /** Zeigt noch ein Fenster den Ordner? Danach stoppt diese Lesung nichts mehr. */
+  live(): boolean
+}
+
 /** Das Gedächtnis ohne den begonnenen Stopp dieses Laufs. */
 const withoutStop = (memory: AutopilotMemory, run: Pick<AutopilotRun, 'ticket' | 'start'>): AutopilotMemory => ({
   ...memory,
@@ -52,7 +60,7 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
       workflow,
       tickets: snapshot.tickets,
       sessions,
-      pending: [],
+      pending: snapshot.unreadable,
       stuck: [],
       deciding,
       seenSince,
@@ -117,12 +125,20 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
     }
   }
 
-  /** Schreibt den gelungenen Stopp: Verlauf, Reihe der Grenzstopps, Zeile im Ticket. */
+  /**
+   * Schreibt den gelungenen Stopp: Verlauf, Reihe der Grenzstopps, Zeile im Ticket. Die Zeile nur, wer ihn in den
+   * Verlauf schrieb: Lädt das Fenster während des Stopps neu, schließt die neue Lesung ihn womöglich schon ab.
+   */
   async function record(root: AbsolutePath, run: AutopilotRun, minutes: number): Promise<void> {
     const at = now()
-    runs.update(root, (current) => limitStopped(current, run, 'time', at))
+    let first = false
+    runs.update(root, (current) => {
+      const next = limitStopped(current, run, 'time', at)
+      first = next !== current
+      return next
+    })
     store.saveMemory(root, afterLimitStop(withoutStop(store.memory(root), run), runs.runs(root), at))
-    await note(run, minutes)
+    if (first) await note(run, minutes)
   }
 
   /**
@@ -175,15 +191,16 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
 
   /**
    * Stoppt die Läufe nacheinander, jeden nur, wenn er nach einer frischen Lesung noch arbeitet: Der Stopp davor dauert,
-   * und inzwischen kann er fertig sein oder warten. Dann bleibt er für die nächste Lesung. Gibt den neuesten Stand zurück.
+   * und inzwischen kann er fertig sein oder warten. Dann bleibt er für die nächste Lesung. Schloss das letzte Fenster,
+   * stoppt er keinen mehr. Gibt den neuesten Stand zurück.
    */
-  async function stopAll(root: AbsolutePath, found: Look, due: Overdue[], watchedSince: number): Promise<Look> {
+  async function stopAll(root: AbsolutePath, found: Look, due: Overdue[], { since, live }: Watching): Promise<Look> {
     let current = found
     for (const { run } of due) {
       const fresh = await reread(root, current)
-      if (!fresh) return current
+      if (!fresh || !live()) return current
       current = fresh
-      keepClocks(root, current, watchedSince)
+      keepClocks(root, current, since)
       const still = overdue(root, current).find((one) => sameRun(one.run, run))
       if (still) await enforce(root, still)
     }
@@ -192,24 +209,25 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
 
   /**
    * Setzt die Grenze durch und gibt die Lesung zurück, nach einem Stopp mit frisch gelesenen Sessions.
-   * `watchedSince`: seit wann ein Fenster den Ordner zeigt, für die Uhren.
    */
   return async function enforceLimit(
     root: AbsolutePath,
     found: Look | undefined,
-    watchedSince: number
+    watching: Watching
   ): Promise<Look | undefined> {
     // Hält ein anderer Prozess die Sperre, stoppt nur er.
     if (!found || store.busy(root)) return found
-    keepClocks(root, found, watchedSince)
+    keepClocks(root, found, watching.since)
     await completeStops(root, found)
     forgetEnded(root)
     const due = overdue(root, found)
-    if (!due.length || !store.take(root)) return found
+    // Nach dem Schließen gäbe niemand die Sperre mehr frei.
+    if (!due.length || !watching.live() || !store.take(root)) return found
     const current = await store
-      .writing(root, () => stopAll(root, found, due, watchedSince))
+      .writing(root, () => stopAll(root, found, due, watching))
       .finally(() => {
-        // Ausgeschaltet gilt die Sperre nur für den Stopp; ein laufender PR-Auftrag behält sie.
+        // Ausgeschaltet gilt die Sperre nur für den Stopp; ein laufender PR-Auftrag behält sie. Schloss das Fenster
+        // inzwischen, gab `writing` sie an seinem Ende schon frei.
         if (!store.config(root).on) store.releaseUnused(root)
       })
     // Scheitert das Lesen hier, gilt die Liste von vorher; die nächste Lesung holt es nach.
