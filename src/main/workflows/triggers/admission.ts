@@ -27,11 +27,18 @@ const STARTS_PER_DAY = 20
 /** Ein älteres Lesen sagt nichts über die Zuweisung von jetzt, etwa nach dem Ruhezustand des Rechners. */
 const FRESH = 10 * 60_000
 
-const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled', 'failed', 'rejected']
+const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
+const OPEN: readonly string[] = ['running', 'waiting', 'unknown']
 
-/** Auch ein Lauf, der jemanden braucht, arbeitet noch: Seine Session und ihr Worktree sind nicht fertig. */
+/**
+ * Auch ein Lauf, der jemanden braucht, ist nicht zu Ende: Seine Session und ihr Worktree sind nicht fertig. Scheitert
+ * ein Zweig oder lehnt jemand ihn ab, während ein anderer noch offen ist, geht er ebenso weiter.
+ */
 function ongoing(run: WorkflowRun): boolean {
-  return !ENDED.includes(run.checkpoints.at(-1)?.state.status ?? 'stopped')
+  const state = run.checkpoints.at(-1)?.state
+  if (!state || ENDED.includes(state.status)) return false
+  if (state.status !== 'failed' && state.status !== 'rejected') return true
+  return state.pending.some(({ status }) => OPEN.includes(status))
 }
 
 /** Ob ein Schritt mehr darf als lesen; ein aufgerufener Workflow könnte es. */
@@ -80,8 +87,11 @@ function claimed({ item, facts, environment, now }: Asked): Admission {
 
 function looping({ row, item, runs, now }: Asked): boolean {
   if (!item.pull) return false
+  // Neu einschalten heißt: Ein Mensch hat hingesehen. Danach zählt es von vorn.
+  const { since = 0 } = row
   const recent = runs.filter(
-    (run) => run.occurrence && run.pull && run.definition.id === row.id && now - (run.checkpoints[0]?.at ?? 0) < DAY
+    ({ occurrence, pull, definition, checkpoints }) =>
+      occurrence && pull && definition.id === row.id && (checkpoints[0]?.at ?? 0) >= Math.max(since, now - DAY)
   )
   const same = recent.filter((run) => run.pull?.number === item.pull?.number)
   return same.length >= STARTS_PER_PULL || recent.length >= STARTS_PER_DAY

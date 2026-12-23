@@ -5,11 +5,13 @@ import { join } from 'node:path'
 import * as v from 'valibot'
 import { expect, it, onTestFinished } from 'vitest'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
-import { claimOf } from '@src/main/workflows/triggers/admission'
+import { admission, claimOf } from '@src/main/workflows/triggers/admission'
 import { queued, type Deferred } from '@src/main/workflows/triggers/deferred'
+import type { Activation } from '@src/main/workflows/triggers/storage'
+import type { WorkflowRun } from '@src/shared/workflows/journal'
 import { pullOriginSchema } from '@src/shared/workflows/pull-origin'
 import { pull } from '@tests/fakes/watched-pulls'
-import { environment, harness, ok } from './trigger-harness'
+import { definition, environment, harness, ok, shape } from './trigger-harness'
 
 const MINUTE = 60_000
 const originOf = (number: string) => v.parse(pullOriginSchema, { number, branch: 'feature/' + number })
@@ -74,4 +76,20 @@ it('liest eine Aktivierung ohne `parallel` als höchstens einen Lauf zugleich', 
   const context = harness(directory, { kind: 'event', event: 'ticket.moved' })
   ok(await context.activate())
   expect(ok(context.fresh().triggers.status()).entries).toMatchObject([{ status: 'active', parallel: 1 }])
+})
+
+it.each([
+  ['wait', 'failed', 'running'],
+  ['wait', 'rejected', 'waiting'],
+  ['start', 'failed', 'failed'],
+  ['start', 'cancelled', 'running']
+] as const)('ergibt %s nach einem Lauf mit Stand %s, dessen anderer Zweig %s ist', (expected, status, other) => {
+  const job = { ...shape, id: 'agent', kind: 'prompt' as const, settings: { rights: 'workspace', prompt: 'x' } }
+  const own = definition({ kind: 'event', event: 'ticket.moved' }, undefined, job)
+  const pending = [{ status: 'failed' }, { status: other }]
+  const run = { definition: own, occurrence: { key: 'a', lineage: [] }, pull: origin }
+  const runs = [{ ...run, checkpoints: [{ at: 0, state: { status, pending } }] }] as unknown as WorkflowRun[]
+  const item: Deferred = { key: 'b', lineage: [], values: {}, pull: origin, closed: true }
+  const row = { id: own.id, parallel: 5 } as Activation
+  expect(admission({ row, item, runs, facts: undefined, environment, now: 1, definition: own })).toBe(expected)
 })

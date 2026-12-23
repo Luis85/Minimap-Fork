@@ -125,8 +125,9 @@ export function createTriggers(parts: Parts) {
       missed: 0,
       status: 'active',
       unattended: true,
+      since: source.now(),
       ...(parallel ? { parallel } : {}),
-      ...carried(state.entries, id, trigger),
+      ...carried(state.entries, doc.definition, trigger),
       nonce: crypto.randomUUID()
     }
     if (!storage.register(row, state.entries)) return { reason: 'conflict' }
@@ -134,10 +135,19 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
 
-  /** Speichern an einem eingeschalteten Autopiloten verliert nicht, was schon wartet. */
-  function carried(rows: readonly Activation[], id: string, trigger: Activation['trigger']): Partial<Activation> {
-    const before = rows.find((entry) => entry.id === id && entry.status === 'active')
-    return before?.deferred?.length && sameJson(before.trigger, trigger) ? { deferred: before.deferred } : {}
+  /**
+   * Speichern und neu Einschalten, auch nach einer Pause, verlieren nicht, was schon wartet; das verwirft nur das
+   * Ausschalten. Passt ein Wert nicht zu den Eingaben der neuen Fassung, fällt das Vorkommnis weg.
+   */
+  function carried(
+    rows: readonly Activation[],
+    definition: WorkflowDefinition,
+    trigger: Activation['trigger']
+  ): Pick<Activation, 'deferred'> {
+    const before = rows.find((entry) => entry.id === definition.id)
+    if (!before || !sameJson(before.trigger, trigger)) return {}
+    const deferred = before.deferred?.filter(({ values }) => inputs(definition, values))
+    return deferred?.length ? { deferred } : {}
   }
 
   /** Setzt aus, bis ein Mensch neu einschaltet, immer mit einem Grund. */

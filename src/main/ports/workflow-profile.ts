@@ -69,6 +69,8 @@ const activation = v.strictObject({
    * Aktivierungen fehlt es: Mit einem Agentenschritt setzen sie mit `rights` aus, bis ein Mensch neu einschaltet.
    */
   unattended: v.optional(v.literal(true)),
+  /** Seit wann sie eingeschaltet ist, in Millisekunden seit 1970: Frühere Läufe zählen nicht für `loop`. */
+  since: v.optional(count),
   /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
   reason: v.optional(v.picklist(PAUSE_REASONS))
 })
