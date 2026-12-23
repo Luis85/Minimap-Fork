@@ -687,6 +687,8 @@
       "src/renderer/src/plugins/azure-devops/**",
       "src/renderer/src/stores/azure-devops.ts",
       "src/renderer/src/stores/azure-backlog.ts",
+      "src/renderer/src/stores/azure-backlog-list.ts",
+      "src/renderer/src/azure-devops/**",
       "src/renderer/src/components/azure-devops/**",
       "tests/unit/shared/plugins/azure-devops.test.ts",
       "tests/unit/main/ipc/plugins/azure-devops.test.ts",
@@ -694,6 +696,8 @@
       "tests/unit/renderer/src/components/azure-devops/**",
       "tests/unit/renderer/src/stores/azure-devops.test.ts",
       "tests/unit/renderer/src/stores/azure-backlog.test.ts",
+      "tests/unit/renderer/src/stores/azure-backlog-list.test.ts",
+      "tests/unit/renderer/src/azure-devops/**",
       "tests/web/plugins/azure-devops.ts"
     ]
   },

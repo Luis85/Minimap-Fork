@@ -1,6 +1,6 @@
 import type { azureDevOps as de } from '../de/azure-devops'
 
-/** Die Seite „Azure DevOps“ (azure-devops/02, 03, 04). */
+/** Die Seite „Azure DevOps“ (azure-devops/02 bis 05). */
 export const azureDevOps: typeof de = {
   title: 'Azure DevOps',
   organization: 'Organization',
@@ -34,6 +34,17 @@ export const azureDevOps: typeof de = {
   asOf: 'As of',
   open: 'open',
   incomplete: 'Fetch incomplete',
+  none: 'No open work items',
+  workItems: 'Work items',
+  search: 'Title or number',
+  type: 'Type',
+  status: 'State',
+  all: 'All',
+  expandAll: 'Expand all',
+  collapseAll: 'Collapse all',
+  noHits: 'No matches',
+  resetFilter: 'Reset filters',
+  edited: 'Edited by hand',
   left: 'Left in place',
   editedTitle: 'Overwrite files edited by hand?',
   changes: {
