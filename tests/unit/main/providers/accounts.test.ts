@@ -63,6 +63,16 @@ describe('Konten auflisten', () => {
     expect(accounts.accessOf('claude')).toEqual({ folder: '/anders', inherited: true })
   })
 
+  it('nennt mit einem Konto jedes weitere mit demselben Ordner (mehrere-konten/07)', async () => {
+    let folder = home
+    const { accounts, added } = setup({ firstFolder: () => folder })
+    const { id } = await added('Arbeit', work)
+    expect(accounts.sharing(id)).toEqual([id])
+    folder = work
+    expect(accounts.sharing(id)).toEqual(['claude', id])
+    expect(accounts.sharing('claude:weg')).toEqual([])
+  })
+
   it('protokolliert einen kaputten Eintrag einmal, ohne Werte', () => {
     const { appData } = memoryAppData({ [APP_FILES.accounts]: { accounts: [{ name: 'geheim' }] } })
     const { accounts, log } = setup({ appData })

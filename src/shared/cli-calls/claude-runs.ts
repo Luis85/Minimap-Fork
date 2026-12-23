@@ -2,9 +2,10 @@
  * Die übrigen Aufrufwege von Claude Code im Katalog (cli-aufrufe/03, ADR 0045): der Agenten-Turn (`claude.turn`, ein
  * Weg für Autopilot, Inbox und Antwort nur lesend, Q6), `--bg` mit Fortsetzen (`claude.background`), die Antwort an
  * Hintergrund-Sessions (`claude.background-answer`), die Befehle für die PTY (`claude.terminal`), die Befehle der
- * Sessions (`claude.sessions`), die Proben (`claude.probe`), das Kontingent (`claude.quota`) und der Commit-Vorschlag
- * (`claude.commit-suggestion`). Argument für Argument der heutige Aufruf (`fixtures/cli-aufrufe/`).
+ * Sessions (`claude.sessions`), das An- und Abmelden im Terminal (`claude.sign-in`), die Proben (`claude.probe`), das
+ * Kontingent (`claude.quota`) und der Commit-Vorschlag (`claude.commit-suggestion`). Argument für Argument der heutige Aufruf (`fixtures/cli-aufrufe/`).
  */
+import type { LoginAction, LoginMethod } from '../accounts/login'
 import { managedInboxTools, type TurnInput } from '../agent-provider'
 import type { Refused } from '../file-problem'
 import { terminalArgument } from '../prompts/encode/terminal'
@@ -204,6 +205,13 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     platformEnvironment,
     ...endpoint
   ]),
+  // An- und Abmelden in der PTY (mehrere-konten/07), nur auf Klick: ohne Endpunkt und Token, die Anmeldung braucht keine.
+  path('claude.sign-in', 'terminal', undefined, [
+    flag('auth', call('auth')),
+    flag('--console', call('console')),
+    platformEnvironment,
+    configFolder
+  ]),
   // Proben und Anmeldung; mit `safe-mode` verlangt die Probe `--safe-mode` auch in `--help` (Pflichtliste des Chats).
   path('claude.probe', 'run', undefined, [
     safeMode,
@@ -242,6 +250,16 @@ const text = (value: string) => ({ value })
 
 /** `claude auth status --json`: über die Proben (`claude.probe`) und, ohne Pipes, über `claude.sessions`. */
 export const CLAUDE_AUTH_STATUS: CallValues = { auth: { value: ['status'] }, json: present }
+
+/** `claude auth --help` und `claude auth login --help` (`claude.sessions`): welche Befehle es gibt (mehrere-konten/07). */
+export const CLAUDE_AUTH_HELP: CallValues = { auth: present, help: present }
+export const CLAUDE_LOGIN_HELP: CallValues = { auth: { value: ['login'] }, help: present }
+
+/** Der Befehl in der PTY (`claude.sign-in`). Ohne Zusatz meldet `claude auth login` mit dem Abo an. */
+export const claudeLoginCall = (action: LoginAction, method: LoginMethod): CallValues => ({
+  auth: { value: [action === 'sign-in' ? 'login' : 'logout'] },
+  ...(action === 'sign-in' && method === 'console' && { console: present })
+})
 
 /**
  * Die Werte je Aufruf des Agenten-Turns: das Profil (seine Abbildung steht in `CLAUDE_TURN_PROFILES`; `full` nimmt

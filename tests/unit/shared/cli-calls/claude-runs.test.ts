@@ -98,6 +98,7 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
     'claude.background-answer': 'run Allowlist',
     'claude.terminal': 'terminal alles',
     'claude.sessions': 'run alles',
+    'claude.sign-in': 'terminal alles',
     'claude.probe': 'run Allowlist',
     'claude.quota': 'run Allowlist',
     'claude.commit-suggestion': 'run Allowlist'

@@ -4,6 +4,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
+import { claudeLoginCommands } from '../adapters/claude-account/login-command'
 import { withStoredOverrides } from '../cli-calls'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
@@ -14,7 +15,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { createStateSource } from '../page/state-source'
 import type { AccountView } from '../../shared/accounts/account'
 import type { Accounts } from '../ipc/routes/accounts'
-import { createAccounts, createAccountStates, type ProviderRegistry } from '../providers'
+import { createAccountLogins, createAccounts, createAccountStates, type ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
@@ -87,12 +88,14 @@ export function composeAccounts(
     limitOf: providers.quota.limitOf,
     changed: refresh
   })
+  const running = (id: string) =>
+    runningSessions(id, late(), () => providers.accounts.agentOf(id)?.sessions.listAgents())
   const register = createAccounts({
     store: profile.accounts,
     folders: accountFolders,
     firstFolder: () => platform.claudeDir(),
     platform: pathPlatformFor(platform.id),
-    running: (id) => runningSessions(id, late(), () => providers.accounts.agentOf(id)?.sessions.listAgents()),
+    running,
     hasTarget: (id) => providers.targets().some(({ instanceId }) => instanceId === id),
     stateOf: states.of,
     // Erst die Instanzen, dann melden: `startable` fragt sie.
@@ -103,11 +106,27 @@ export function composeAccounts(
     loginChanged: providers.quota.forget,
     log
   })
+  /** Die Hilfe der CLI ist für jedes Konto dieselbe; das erste fragt sie, damit keine in einem fremden Ordner läuft. */
+  const claudeLogin = claudeLoginCommands(accounts.calls(calls, FIRST_ACCOUNT.id), (id) => accounts.calls(calls, id))
+  const logins = createAccountLogins({
+    // Bisher ist jedes Konto eines von Claude; ein weiterer Anbieter gibt hier seinen Befehl (mehrere-konten/11).
+    commandsOf: (id) => (register.accessOf(id) ? claudeLogin : undefined),
+    async running(id) {
+      const counts = await Promise.all(register.sharing(id).map(running))
+      // Dieselbe Session kann in zwei Konten eines Ordners stehen: nicht zusammenzählen.
+      return counts.reduce(
+        (most, count) => (most === undefined || count === undefined ? undefined : Math.max(most, count)),
+        0
+      )
+    },
+    check: states.check,
+    stateOf: (id) => register.list().find((account) => account.id === id)?.state
+  })
   accounts.bind(register)
   providers.accounts.sync(register.further())
   providers.quota.onRead(refresh)
   return {
-    accounts: { ...register, check: states.check, onChanged: changes.on },
+    accounts: { ...register, ...logins, check: states.check, onChanged: changes.on },
     // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.
     claudeCalls: accounts.calls(calls, FIRST_ACCOUNT.id)
   }

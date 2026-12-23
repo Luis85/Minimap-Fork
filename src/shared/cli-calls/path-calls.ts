@@ -5,7 +5,7 @@
  * Zielordner), steht als Platzhalter.
  */
 import { AGY_PROBES, agyProbeValues } from './antigravity'
-import { CLAUDE_AUTH_STATUS } from './claude-runs'
+import { CLAUDE_AUTH_HELP, CLAUDE_AUTH_STATUS, CLAUDE_LOGIN_HELP, claudeLoginCall } from './claude-runs'
 import { codexProbeValues } from './codex'
 import type { CallValues } from './types'
 
@@ -29,12 +29,19 @@ export const PATH_CALLS: Readonly<Record<string, readonly PathCall[]>> = {
   'claude.sessions': [
     { call: 'version', values: { version: present } },
     { call: 'auth', values: CLAUDE_AUTH_STATUS },
+    { call: 'auth-help', values: CLAUDE_AUTH_HELP },
+    { call: 'login-help', values: CLAUDE_LOGIN_HELP },
     { call: 'agents', values: { agents: present, json: present } },
     { call: 'agents-all', values: { agents: present, json: present, all: present } },
     { call: 'attach-help', values: { attach: present, help: present } },
     { call: 'attach', values: session('attach') },
     { call: 'stop', values: session('stop') },
     { call: 'remove', values: session('remove') }
+  ],
+  'claude.sign-in': [
+    { call: 'login', values: claudeLoginCall('sign-in', 'subscription') },
+    { call: 'login-console', values: claudeLoginCall('sign-in', 'console') },
+    { call: 'logout', values: claudeLoginCall('sign-out', 'subscription') }
   ],
   'codex.probe': [
     { call: 'version', values: codexProbeValues('version') },

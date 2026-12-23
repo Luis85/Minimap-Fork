@@ -1,4 +1,5 @@
 import type { AccountReason } from '../../accounts/account'
+import type { LoginReason } from '../../accounts/login'
 
 /** Die Konten der Anbieter (mehrere-konten/06): Liste in den Einstellungen und Wörter der Kontozustände. */
 export const accounts = {
@@ -18,6 +19,25 @@ export const accounts = {
   running: (name: string, count: number) =>
     count === 1 ? `Eine Session von „${name}“ läuft.` : `${count} Sessions von „${name}“ laufen.`,
   close: 'Schließen',
+  signIn: 'Anmelden …',
+  signInOf: (name: string) => `„${name}“ anmelden …`,
+  signOut: 'Abmelden …',
+  signOutOf: (name: string) => `„${name}“ abmelden …`,
+  /** Statt des Kontozustands, solange das Terminal offen ist. */
+  inTerminal: { 'sign-in': 'Anmeldung im Terminal', 'sign-out': 'Abmeldung im Terminal' },
+  methodQuestion: 'Womit anmelden?',
+  methods: { subscription: 'Abo', console: 'Console (API)' },
+  loginFailed: { 'sign-in': 'Anmeldung nicht abgeschlossen', 'sign-out': 'Abmeldung nicht abgeschlossen' },
+  loginReasons: {
+    'unknown-account': 'Konto nicht mehr eingetragen',
+    'not-offered': 'Befehl fehlt in der installierten CLI',
+    unreadable: 'Hilfe der CLI nicht lesbar',
+    'sessions-running': 'Sessions laufen',
+    'sessions-unknown': 'Laufende Sessions nicht feststellbar',
+    busy: 'Schon in einem Terminal offen',
+    cancelled: 'Abgebrochen',
+    failed: 'Befehl nicht gestartet'
+  } satisfies Record<LoginReason, string>,
   defaultAccount: 'Standardkonto',
   states: {
     'signed-in': 'angemeldet',

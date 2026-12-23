@@ -32,7 +32,7 @@ export const FIRST_ACCOUNT = { id: targets.background.instanceId, provider: 'cla
  * Die Kontozustände (Entwurf, Tabelle „Kontozustände“), kein Sessionstatus. `duplicate` folgt aus dem Register, die
  * übrigen aus Anmeldung, Ordner und Kontingent (`providers/account-states.ts`).
  */
-const accountState = v.variant('kind', [
+export const accountState = v.variant('kind', [
   v.object({ kind: v.picklist(['signed-in', 'signed-out', 'unreachable']) }),
   /** `until`: Zeitpunkt in Millisekunden seit 1970, wenn der Anbieter ihn nennt. */
   v.object({ kind: v.literal('limited'), until: v.exactOptional(v.number()) }),
