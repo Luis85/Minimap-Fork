@@ -20,13 +20,10 @@ describe('Entwürfe: betroffene Tests und eigenes Tor', () => {
     expect(triggers('electron-e2e.yml')).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review', 'labeled'])
   })
 
-  // Was im Entwurf läuft, steht im Tor; was nicht läuft, schließt den Entwurf ausdrücklich aus (testarchitektur/99).
+  // Was im Entwurf läuft, steht im Tor (testarchitektur/99); welche Jobs das sind, rechnet ci-workflows-stufen.test.ts aus.
   it('checks.yml: im Entwurf nur erstes Tor, Build, betroffene Unit-Tests und E2E, alle im Tor', () => {
-    const inDraft = Object.keys(checks).filter(
-      (job) => !/!github\.event\.pull_request\.draft/.test(condition(checks, job))
-    )
-    expect(inDraft.sort()).toEqual(['build', 'e2e', 'gruen', 'schnellpruefung', 'umfang', 'unit-entwurf'])
-    for (const job of inDraft) if (job !== 'gruen') expect(needsOf(checks['gruen']?.needs)).toContain(job)
+    const inDraft = ['build', 'e2e', 'schnellpruefung', 'umfang', 'unit-entwurf']
+    for (const job of inDraft) expect(needsOf(checks['gruen']?.needs)).toContain(job)
     for (const job of inDraft) expect(String(checks[job]?.['runs-on'] ?? 'ubuntu-'), job).toMatch(/^ubuntu-/)
     expect(condition(checks, 'unit-entwurf')).toMatch(/&& github\.event\.pull_request\.draft$/)
     expect(condition(checks, 'e2e')).toBe("github.event_name == 'pull_request' && needs.umfang.outputs.code == 'true'")
@@ -83,7 +80,7 @@ describe('Entwürfe: betroffene Tests und eigenes Tor', () => {
   it('electron-e2e.yml: bei Entwürfen kein Job', () => {
     for (const [job, { if: when }] of Object.entries(jobsOf('electron-e2e.yml')))
       expect(String(when), job).toMatch(
-        /!github\.event\.pull_request\.draft|^github\.event_name != 'pull_request'$|^github\.event_name == 'schedule'$/
+        /!github\.event\.pull_request\.draft|^needs\.stand\.outputs\.neu == 'true'$|^github\.event_name != 'pull_request'$|^github\.event_name == 'schedule'( \|\| \(github\.event_name == 'workflow_dispatch' && [^|]+\))?$/
       )
   })
 })

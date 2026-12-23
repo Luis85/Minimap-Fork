@@ -6,7 +6,7 @@
 
 **Blocked by:** 99, 103
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 1, 7, 8
 
@@ -16,15 +16,23 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 1, 7, 8
 
 ## Abnahmekriterien
 
-- [ ] Ein bereiter PR ohne passende Pfade startet keinen Job unter Windows oder macOS
+- [x] Ein bereiter PR ohne passende Pfade startet keinen Job unter Windows oder macOS
   - Prüfung: standard · `ci-workflows`-Test · manual
-- [ ] Eine Änderung an `package-lock.json`, `scripts/package/`, `native/` oder am Terminal-Adapter startet Plattform-Suite, PTY und Paket auf beiden Systemen
+  - Beleg: test · `tests/unit/scripts/ci-workflows-stufen.test.ts` rechnet die Bedingungen je Auslöser aus · testarchitektur/104
+- [x] Eine Änderung an `package-lock.json`, `scripts/package/`, `native/` oder am Terminal-Adapter startet Plattform-Suite, PTY und Paket auf beiden Systemen
   - Prüfung: standard · Test von `ci-umfang` · manual
-- [ ] Der Weg vor einem Release fährt unter Windows und macOS dieselben Tests wie heute
+  - Beleg: test · `tests/unit/scripts/ci-umfang.test.ts` (`platformScope`) und `ci-workflows-stufen.test.ts` · testarchitektur/104
+- [x] Der Weg vor einem Release fährt unter Windows und macOS dieselben Tests wie heute
   - Prüfung: critical · Vergleich der Jobs mit `teil: windows` und `teil: macos` · manual
-- [ ] Die Probe „Entfernen“ läuft im PR nur bei Änderungen an der Liste der Kern-Erweiterungen, ihrer Dateiliste oder dem Skript
+  - Beleg: test · `ci-workflows-stufen.test.ts`: `teil: windows` und `teil: macos` starten dieselben Jobs mit denselben Schritten wie vorher; kein Release-Lauf · testarchitektur/104
+- [x] Die Probe „Entfernen“ läuft im PR nur bei Änderungen an der Liste der Kern-Erweiterungen, ihrer Dateiliste oder dem Skript
   - Prüfung: standard · Test von `probeScope` · manual
+  - Beleg: test · `tests/unit/scripts/ci-umfang.test.ts` (`probeScope`) · testarchitektur/104
 - [ ] Drei bereite PRs ohne passende Pfade kosten je Push rund 65 Runner-Minuten
   - Prüfung: standard · drei Lauf-IDs · manual
 
 ## Comments
+
+**Umgesetzt (23.12.2026):** Dazu Entscheidung 8: Ein Push auf `main` fährt weder Probe noch Node 26. Zu den Pfaden des Plans kam `scripts/native/`.
+
+- Offen: die Kosten an drei bereiten PRs ohne passende Pfade. PR 340 zählt nicht, er ändert `package.json`.

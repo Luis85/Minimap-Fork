@@ -6,7 +6,7 @@
 
 **Blocked by:** 105
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md)
 
@@ -18,12 +18,14 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 
 ## Abnahmekriterien
 
-- [ ] `npm run test:mutation -- --mutate <datei>` läuft auf dem aktuellen `main` durch
+- [x] `npm run test:mutation -- --mutate <datei>` läuft auf dem aktuellen `main` durch
   - Prüfung: standard · Ausgabe unter Comments · manual
+  - Beleg: befehl · `src/shared/terminal/shell-quote.ts`: 94 Mutanten, 88,3 %, 1 min 28 s unter Windows · testarchitektur/106
 - [ ] Der Lauf endet spätestens an seiner Zeitgrenze und behält bis dahin geprüfte Dateien
   - Prüfung: standard · zwei Nächte hintereinander, die zweite prüft weiter · manual
-- [ ] Zuletzt geänderte Dateien kommen zuerst
+- [x] Zuletzt geänderte Dateien kommen zuerst
   - Prüfung: standard · Test der Auswahl · manual
+  - Beleg: test · `tests/unit/scripts/mutation.test.ts` (`mutationQueue`) · testarchitektur/106
 - [ ] Ein niedriger Wert macht den Nachtlauf nie rot; ein Absturz von Stryker schon
   - Prüfung: standard · Test des Workflows · manual
 - [ ] Die Zusammenfassung nennt Wert, überlebende Mutanten je Datei und die Änderung zur Vornacht
@@ -32,3 +34,7 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 ## Comments
 
 - 2026-12-23, zweiter Probelauf auf `4cab527bf` unter Windows, unter Last (mehrere Sessions auf dem Rechner): `npx stryker run --mutate src/shared/terminal/shell-quote.ts --dryRunTimeoutMinutes 20 --concurrency 2`. Nach gut 40 Minuten ohne Ergebnis von Hand abgebrochen; die zwei Testprozesse hatten zusammen rund 85 Minuten CPU-Zeit verbraucht und 2,7 und 1,1 GB belegt, für eine Datei mit 64 Zeilen. In welchem Abschnitt der Lauf hing, zeigt die Ausgabe nicht (nur `clear-text`). Offen ist, ob `related: true` zu viele Tests wählt. Das erste Kriterium ist nicht erfüllt.
+
+- 2026-12-23, Ursache der langen Läufe: `related: true` wählt jeden Test, der die Datei mittelbar importiert. Jetzt laufen je Datei nur ihre eigenen Tests (`tests/unit/<pfad>/<name>*.test.ts`). Preis: Ein Mutant, den nur ein fremder Test bemerkt, gilt als überlebend, und Dateien ohne eigene Tests fehlen.
+- 2026-12-23, Umfang: 420 Dateien haben eigene Tests. Bei gut einer Minute je Datei braucht der erste Durchgang etwa eine Woche mit 90 Minuten je Nacht.
+- 2026-12-23, ein Absturz macht die Nacht rot, in der er auftritt, und steht im Stand; die Datei kommt erst wieder dran, wenn sie oder ihre Tests sich ändern.

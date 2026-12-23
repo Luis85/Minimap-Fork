@@ -96,6 +96,20 @@ export function testSources(git, root) {
     })
 }
 
+/** Die Regeltests, die Doku lesen: Sie laufen in einem eigenen Projekt, darum hier genannt. */
+export const DOC_RULES = ['tests/lint/adr-nummern.test.ts', 'tests/lint/plugin-removal-list.test.ts']
+
+/** Je Bereich eine Datei, die es nicht geben muss: Es zählt nur der Ordner; Markdown der Wurzel zählt je Datei. */
+const EVERY_AREA = ['docs/x.md', '.claude/x.md', '.scratch/x.md', '.minimap/x.md']
+
+/**
+ * Alle Tests, die Doku, Skills, Tickets oder Akten lesen: die Suite Doku der CI (testarchitektur/100). Aus dem Text der
+ * Tests bestimmt, damit ein neuer Test von selbst dazugehört. `rootFiles`: die Markdown-Dateien der Wurzel.
+ */
+export function docTests(sources, rootFiles) {
+  return [...docReaders([...EVERY_AREA, ...rootFiles], sources), ...DOC_RULES]
+}
+
 /** Kann eine dieser Dateien von einem Test gelesen werden? Dann lohnt es, die Testdateien zu lesen. */
 export function touchesDocs(files) {
   return areasOf(files).size > 0

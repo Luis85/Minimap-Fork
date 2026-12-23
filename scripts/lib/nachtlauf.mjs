@@ -1,5 +1,5 @@
 // Roter Nachtlauf als GitHub-Issue (testarchitektur/66): liest aus den Berichten eines gescheiterten geplanten Laufs auf
-// `main` (Prüfungen, Electron E2E, Flake-Lauf) die gescheiterten Fälle, bildet je Fall einen stabilen Schlüssel und
+// `main` (Electron E2E, Flake-Lauf) die gescheiterten Fälle, bildet je Fall einen stabilen Schlüssel und
 // plant, welches Issue neu entsteht und welches einen Kommentar bekommt. Den Zugriff auf GitHub macht
 // scripts/nachtlauf/melden.mjs; `npm run nachtlauf:tickets` übernimmt die Issues als Ticket (nachtlauf-tickets.mjs).
 import { createHash } from 'node:crypto'

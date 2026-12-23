@@ -6,7 +6,7 @@
 
 **Blocked by:** 98, 103
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 2, 3, 7, 8
 
@@ -16,17 +16,26 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 2, 3, 7, 8
 
 ## Abnahmekriterien
 
-- [ ] Der Nachtlauf fährt Plattform-Suite, PTY und Paket, E2E auf drei Systemen, Rauchtest im Browser, Probe und Node 26
+- [x] Der Nachtlauf fährt Plattform-Suite, PTY und Paket, E2E auf drei Systemen, Rauchtest im Browser, Probe und Node 26
   - Prüfung: standard · `ci-workflows`-Test · manual
-- [ ] Ohne neuen Commit seit dem letzten vollständigen Nachtlauf startet nur die Abfrage; ein roter Lauf zählt nicht als erledigt
+  - Beleg: test · `tests/unit/scripts/ci-workflows-stufen.test.ts` rechnet die Bedingungen je Auslöser aus · testarchitektur/105
+- [x] Ohne neuen Commit seit dem letzten vollständigen Nachtlauf startet nur die Abfrage; ein roter Lauf zählt nicht als erledigt
   - Prüfung: standard · Test der Entscheidung · manual
+  - Beleg: test · `tests/unit/scripts/nachtlauf-noetig.test.ts` · testarchitektur/105
 - [ ] Rote Fälle und Eingriffe des Gerüsts werden wie bisher Issues
   - Prüfung: standard · `nachtlauf`-Tests und ein echter Lauf · manual
-- [ ] Flake-Lauf und volle Unit-Tests unter Windows und macOS laufen einmal je Woche und von Hand
+- [x] Flake-Lauf und volle Unit-Tests unter Windows und macOS laufen einmal je Woche und von Hand
   - Prüfung: standard · `ci-workflows`-Test · manual
+  - Beleg: test · `tests/unit/scripts/ci-workflows-stufen.test.ts` rechnet die Bedingungen je Auslöser aus · testarchitektur/105
 - [ ] Eine Woche lang endet der Nachtlauf vor 6 Uhr UTC
   - Prüfung: standard · Lauf-IDs mit Endzeit · manual
 - [ ] README-Screenshots, E2E-Zeiten und Caches entstehen weiter
   - Prüfung: review · je ein Beleg aus einem Lauf · manual
 
 ## Comments
+
+**Umgesetzt (23.12.2026):**
+
+- Der Nachtlauf bleibt `electron-e2e.yml` unter seinem Namen und ruft `checks.yml` mit `teil: nacht` auf; „Nachtlauf melden“ und nachstarten.yml hören auf den Namen. Geplant 20:23 UTC, der Wochenlauf Sonntag 06:17 UTC.
+- Mit dem Label `alle-systeme` laufen im PR jetzt auch die Plattform-Jobs.
+- Offen, erst nach dem Merge zu belegen: ein geplanter Lauf mit Issues, eine Woche mit Ende vor 6 Uhr UTC, Screenshots, Zeiten und Caches.

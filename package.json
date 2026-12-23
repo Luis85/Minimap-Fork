@@ -63,7 +63,7 @@
     "test:e2e": "npm run build:e2e && node tests/e2e/run.mjs",
     "test:e2e:parallel": "npm run build:e2e && node tests/e2e/parallel.mjs",
     "test:e2e:kern": "npm run build:e2e && node tests/e2e/run.mjs --kern",
-    "test:mutation": "node scripts/quality/schwer.mjs test:mutation node_modules/@stryker-mutator/core/bin/stryker.js run",
+    "test:mutation": "node scripts/quality/schwer.mjs test:mutation scripts/quality/mutation.mjs",
     "screenshots": "npm run build:e2e && node tests/e2e/run.mjs --screenshots",
     "install-app": "npm run build:mac && node scripts/install/install-app.mjs",
     "postinstall": "install-electron && node scripts/install/fix-node-pty.mjs"

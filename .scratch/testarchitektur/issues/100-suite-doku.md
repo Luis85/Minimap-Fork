@@ -6,7 +6,7 @@
 
 **Blocked by:** 99
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Teststufen](../specs/teststufen.md)
 
@@ -16,13 +16,23 @@ Heute fährt reine Doku die ganze Schnellprüfung samt Typen und fallow. Mehrere
 
 ## Abnahmekriterien
 
-- [ ] Ein PR nur mit Doku startet weder Typprüfung, fallow, Bau noch E2E
+- [x] Ein PR nur mit Doku startet weder Typprüfung, fallow, Bau noch E2E
   - Prüfung: standard · `ci-workflows`-Test · manual
-- [ ] Die Liste der Tests, die Doku lesen, steht an einer Stelle; ein neuer solcher Test außerhalb der Liste wird rot
+  - Beleg: test · `tests/unit/scripts/ci-workflows-stufen.test.ts` rechnet die Bedingungen je Auslöser aus · testarchitektur/100
+- [x] Die Liste der Tests, die Doku lesen, steht an einer Stelle; ein neuer solcher Test außerhalb der Liste wird rot
   - Prüfung: standard · Test unter `tests/lint/` · manual
-- [ ] Eine doppelte ADR-Nummer und eine ungültige PR-Akte machen den Lauf rot
+  - Beleg: test · `tests/unit/scripts/doc-readers.test.ts`: `docTests` liest die Tests aus ihrem Text, ein neuer gehört von selbst dazu · testarchitektur/100
+- [x] Eine doppelte ADR-Nummer und eine ungültige PR-Akte machen den Lauf rot
   - Prüfung: standard · je ein Verstoß · manual
+  - Beleg: test · `tests/lint/adr-nummern.test.ts` und `tests/unit/scripts/pr-akten.test.ts`, je mit einem Verstoß · testarchitektur/100
 - [ ] Ein PR nur mit Doku kostet höchstens drei Runner-Minuten, „Code-Dokumentation“ nicht mitgezählt
   - Prüfung: standard · Lauf-ID · manual
 
 ## Comments
+
+**Umgesetzt (23.12.2026):**
+
+- „Umfang“ prüft reine Doku gleich selbst: Ein eigener Job kostete eine angefangene Minute mehr. Akten unter `.minimap/pull-requests/` zählen jetzt als Doku; vorher war kein PR mit Akte je reine Doku.
+- Abweichung vom zweiten Kriterium: Statt einer Liste, die rot wird, wenn ein Test fehlt, bestimmt `docTests` die Tests aus ihrem Text. Nur zwei Regeltests unter `tests/lint/` stehen von Hand in `DOC_RULES`; einen neuen dort findet die Suite nicht.
+- 37 Testdateien, 51 s auf dem Entwicklungsrechner bei 60 % Last.
+- Offen: die Kosten an einem echten PR nur mit Doku.

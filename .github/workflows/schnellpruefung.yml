@@ -34,7 +34,7 @@ jobs:
       - run: npm run format:check
       - run: npx oxlint
       - run: npm run quality:static
-      # Auch für reine Doku, die keine Unit-Tests startet: Dort entstehen doppelte ADR-Nummern (infrastructure/34).
+      # Doppelte ADR-Nummern (infrastructure/34); bei reiner Doku prüft sie die Suite Doku (checks.yml, Job „Umfang“).
       - run: npx vitest run --project lint tests/lint/adr-nummern.test.ts
       - run: npm run typecheck
         env:

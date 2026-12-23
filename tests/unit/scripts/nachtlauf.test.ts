@@ -222,6 +222,25 @@ describe('Rote Jobs ohne Fall', () => {
     ])
   })
 
+  it('meldet Jobs aus einem aufgerufenen Workflow, auch wenn dasselbe System E2E-Berichte hat (testarchitektur/105)', () => {
+    const jobs = ['Volle Unit-Tests Windows / Plattform-Tests (windows, 1/2)', 'Prüfungen / Plattform (macos)'].map(
+      (name) => ({
+        name,
+        conclusion: 'failure',
+        steps: [step('x', 'failure')]
+      })
+    )
+    const covered = new Set([
+      'electron-e2e-diagnostics-windows-1',
+      'electron-e2e-diagnostics-macos-1',
+      'flakes-windows'
+    ])
+    expect(findingsFromJobs(jobs, 'Flake-Lauf', covered).map(({ label, system }) => [label, system])).toEqual([
+      ['Flake-Lauf › Volle Unit-Tests Windows / Plattform-Tests (windows)', 'Windows'],
+      ['Flake-Lauf › Prüfungen / Plattform (macos)', 'macOS']
+    ])
+  })
+
   it('gibt jedem Teil eines Jobs denselben Schlüssel', () => {
     const shards = [1, 2].map((shard) => ({
       name: `Linux / Electron (${shard}/3)`,
