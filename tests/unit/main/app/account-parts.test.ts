@@ -4,7 +4,7 @@ import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { composeAccounts, runningSessions } from '@src/main/app/account-parts'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type SessionId } from '@src/shared/brands'
 import type { AccountLimit } from '@src/shared/provider-quota'
 import type { Session } from '@src/shared/session'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -34,6 +34,23 @@ describe('Laufende Sessions eines Kontos', () => {
     )
     expect(await runningSessions('claude:x', parts)).toBe(3)
     expect(await runningSessions('claude:y', parts)).toBe(0)
+  })
+
+  it('zählt mit, was die CLI des Kontos in nicht offenen Ordnern und fremden Terminals kennt (mehrere-konten/03)', async () => {
+    const parts = known([], [session('d', 'claude', 'nowhere')])
+    const agents = async () => ({ ok: true as const, value: [{ sessionId: sid('anderswo') }] })
+    expect(await runningSessions('claude:x', parts, agents)).toBe(1)
+    const failed = async () => ({ ok: false as const, failure: { kind: 'cli-failed' as const, message: '' } })
+    expect(await runningSessions('claude:x', parts, failed)).toBeUndefined()
+  })
+
+  it('zählt eine Session nur im Konto, dem sie gehört, und mit eigenem Namen nicht doppelt (D5)', async () => {
+    const shown = { ...session('a-x', 'claude', 'background'), account: 'claude:x' }
+    const localId = (account: string, id: SessionId) => (account === 'claude:x' && id === sid('a') ? sid('a-x') : id)
+    const parts = { ...known([], [shown]), localId }
+    const agents = async () => ({ ok: true as const, value: [{ sessionId: sid('a') }] })
+    expect(await runningSessions('claude:x', parts, agents)).toBe(1)
+    expect(await runningSessions('claude', parts)).toBe(0)
   })
 
   it('weiß es nicht, wenn der native Verlauf nicht lesbar ist', async () => {

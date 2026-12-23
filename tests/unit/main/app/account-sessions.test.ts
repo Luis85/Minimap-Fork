@@ -41,7 +41,12 @@ function setup() {
   const open = (first = sessionsOf('erstes', calls)) =>
     accountSessions(
       first,
-      (id) => (accounts.has(id) ? { sessions: accounts.get(id)!, preferences: {} as never } : undefined),
+      {
+        ids: () => [...accounts.keys()],
+        agentOf: (id) => (accounts.has(id) ? { sessions: accounts.get(id)! } : undefined),
+        folderOf: (id) => (accounts.has(id) ? `/konten/${id}` : undefined),
+        onChanged: () => ({ dispose: () => {} })
+      },
       jsonAccountBindings(appData)
     )
   return { calls, accounts, open }
@@ -62,7 +67,6 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     const { calls, open } = setup()
     const sessions = open()
     await sessions.startInBackground(input, cwd)
-    await sessions.listAgents()
     await touch(sessions)
     expect(calls.every((call) => call.startsWith('erstes.'))).toBe(true)
   })

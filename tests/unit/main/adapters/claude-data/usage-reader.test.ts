@@ -7,7 +7,12 @@ import metricLines from '@fixtures/claude-data/metrics.json'
 import forkLines from '@fixtures/claude-data/fork.json'
 import { usageTranscripts } from '@src/main/adapters/claude-data/usage-reader'
 import type { SessionId } from '@src/shared/brands'
-import { environmentUsage, projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
+import {
+  environmentUsage,
+  projectFolderName,
+  type UsageScope,
+  type UsageState
+} from '@src/shared/claude-data/usage-session'
 import { totalsBy } from '@src/shared/claude-data/usage-sums'
 
 type Name = keyof typeof lines
@@ -232,9 +237,10 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     const second = setup()
     first.write(first.main, `${ORIGIN}.jsonl`, text('thinking'))
     second.write(second.main, `${ORIGIN}.jsonl`, text('thinking', 'nextDay'))
-    second.write(second.main, `${WORKTREE}.jsonl`, text('worktreeAnswer'))
+    second.write(second.worktree, `${WORKTREE}.jsonl`, text('worktreeState', 'worktreeAnswer'))
     const alias = `0a0b0c0d-${ORIGIN}`
-    const further = [
+    const folders = [
+      { folder: join(first.projects, '..'), localId: (id: SessionId) => id },
       {
         folder: join(second.projects, '..'),
         localId: (id: SessionId) => (id === ORIGIN ? (alias as SessionId) : id)
@@ -242,7 +248,7 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     ]
     const reader = usageTranscripts(
       () => join(first.projects, '..'),
-      () => further
+      async () => folders
     )
     const state = await reader.read(first.scope)
     expect(
@@ -251,13 +257,14 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
         .toSorted()
     ).toEqual([ORIGIN, WORKTREE, alias].toSorted())
     expect(answers(state, first.scope, ORIGIN)).toBe(1)
-    expect(answers(state, first.scope, alias)).toBe(2)
+    // Die kopierte Antwort zählt nur einmal, bei der Session, aus der sie stammt.
+    expect(answers(state, first.scope, alias)).toBe(1)
 
     // Ein nicht lesbarer Ordner behält seinen Stand, die übrigen lesen weiter.
     rmSync(second.projects, { recursive: true })
-    first.write(first.main, `${ORIGIN}.jsonl`, text('thinking', 'nextDay'))
+    first.write(first.main, `${ORIGIN}.jsonl`, text('thinking', 'fallback'))
     const later = await reader.read(first.scope, state)
     expect(answers(later, first.scope, ORIGIN)).toBe(2)
-    expect(answers(later, first.scope, alias)).toBe(2)
+    expect(answers(later, first.scope, alias)).toBe(1)
   })
 })
