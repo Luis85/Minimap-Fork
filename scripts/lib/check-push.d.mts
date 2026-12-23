@@ -14,5 +14,6 @@ export declare function checkPushLanes(
   root: string,
   npmCli: string,
   changed: string[],
-  exists: (file: string) => boolean
+  exists: (file: string) => boolean,
+  options?: { full?: boolean }
 ): Step[][][]

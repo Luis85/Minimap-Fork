@@ -20,7 +20,8 @@ const GB = 1024 ** 3
  */
 export const NEEDS = {
   'check:fast': { gb: 8, cpu: 0.5 },
-  'check:push': { gb: 10, cpu: 0.6 },
+  'check:push': { gb: 5, cpu: 0.25 },
+  'check:push --voll': { gb: 10, cpu: 0.6 },
   check: { gb: 10, cpu: 1 },
   'quality:change': { gb: 4, cpu: 0.6 },
   'test:mutation': { gb: 8, cpu: 0.6 },

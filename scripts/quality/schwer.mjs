@@ -11,7 +11,8 @@ if (!name || !script || !NEEDS[name]) {
   console.error(`Aufruf: node scripts/quality/schwer.mjs <Name> <Skript> […]; Namen: ${Object.keys(NEEDS).join(', ')}`)
   process.exit(2)
 }
-await takeTurn(name)
+// Mit `--voll` hat ein Befehl einen eigenen Bedarf, wenn einer eingetragen ist.
+await takeTurn(args.includes('--voll') && NEEDS[`${name} --voll`] ? `${name} --voll` : name)
 if (isSmallMachine()) process.env['MINIMAP_TEST_WORKERS'] ??= '1'
 const child = spawn(process.execPath, [script, ...args], { stdio: 'inherit' })
 // Strg+C erreicht auch den Befehl; hier nur auf sein Ende warten, damit der Anteil so lange belegt bleibt.

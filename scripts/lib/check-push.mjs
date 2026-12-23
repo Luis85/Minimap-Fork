@@ -63,9 +63,11 @@ export function eslintSteps(node, root, changed, exists) {
 /**
  * Die Bahnen von `check:push` (`runLanes` in parallel-steps.mjs): Bahnen laufen nebeneinander, ihre Glieder
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
- * Dateien, auch gelöschte; `exists` sagt, ob es eine noch gibt.
+ * Dateien, auch gelöschte; `exists` sagt, ob es eine noch gibt. In der Vorgabe nur, was wenig Speicher braucht
+ * (testarchitektur/102); `full` ergänzt Typprüfung, `quality:static` und nach einer Änderung am Einstieg Build und Budget. Ohne
+ * `full` meldet sie das erste Tor der CI nach etwa drei Minuten.
  */
-export function checkPushLanes(node, root, npmCli, changed, exists) {
+export function checkPushLanes(node, root, npmCli, changed, exists, { full = false } = {}) {
   const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
   const eslint = eslintSteps(node, root, changed, exists).map((step) => [step])
   const ruleTests = {
@@ -75,12 +77,13 @@ export function checkPushLanes(node, root, npmCli, changed, exists) {
   }
   const entry = changed.some((file) => ENTRY.some((pattern) => pattern.test(file)))
   return [
-    [[npm('typecheck')], ...(entry ? [[npm('build'), npm('budget')]] : [])],
-    [...eslint, [ruleTests]],
+    ...(full ? [[[npm('typecheck')], ...(entry ? [[npm('build'), npm('budget')]] : [])]] : []),
+    ...(eslint.length > 0 ? [eslint] : []),
+    [[ruleTests]],
     [
       [npm('format:check')],
       [{ name: 'oxlint', file: node, args: [join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')] }],
-      [npm('quality:static')]
+      ...(full ? [[npm('quality:static')]] : [])
     ]
   ]
 }
