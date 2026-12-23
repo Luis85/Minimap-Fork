@@ -42,7 +42,10 @@ const reason = v.picklist([
   'missing',
   'exists',
   'corrupt',
-  'inputs'
+  'inputs',
+  // Wiederholen oder Neustart: Jemand hält das Ticket, oder ob es jemand hält, ist nicht bekannt (workflows/28).
+  'held',
+  'ticket-unknown'
 ])
 const issue = v.object({ reason })
 const status = v.union([v.object({ runId: key }), issue])
@@ -69,8 +72,12 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * Wächters der Umgebung und bekäme nie ein Ereignis. Ohne Grund: Fassung oder Rechte prüfen.
  */
 export const PAUSE_REASONS = ['unwatched-path'] as const
-/** Warum das letzte Ereignis keinen Lauf startete: `held`, der Autopilot oder ein anderer Lauf hält das Ticket (workflows/28). */
-export const NOT_STARTED_REASONS = ['held'] as const
+/**
+ * Warum das letzte Ereignis keinen Lauf startete (workflows/28): `held`, der Autopilot oder ein anderer Lauf hält das
+ * Ticket, das Ereignis ist verbraucht; `unknown`, das ist noch nicht bekannt, der Start folgt, sobald es das ist.
+ */
+const NOT_STARTED_REASONS = ['held', 'unknown'] as const
+export type NotStarted = (typeof NOT_STARTED_REASONS)[number]
 const activation = v.object({
   id: key,
   version: key,

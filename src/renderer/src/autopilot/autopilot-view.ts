@@ -15,11 +15,13 @@ import { sameRun } from '../../../shared/autopilot/run-limit'
 import type { FailureKind } from '../../../shared/failure'
 import type { HoldReason } from '../../../shared/autopilot/queue'
 import { ticketClaim } from '../../../shared/workflow/ticket-claim'
+import { runWord } from '../../../shared/autopilot/run-word'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
   PAUSE_AFTER_FAILURES,
   type AutopilotState,
   type FailedStart,
+  type HeldStart,
   type RetryOutcome
 } from '../../../shared/autopilot/watch'
 import type { Session } from '../../../shared/session'
@@ -95,17 +97,13 @@ export function resultTone(result: RunOutcome): string | undefined {
   return FAILED_RESULTS.includes(result) ? 'status-failed' : undefined
 }
 
-/** Das Ergebnis als Wort, nach einem Grenzstopp mit der Art der Grenze: „an Grenze gestoppt · Zeit“ (laufgrenzen/05). */
-export function resultWord({ result, limit }: Pick<AutopilotRunView, 'result' | 'limit'>): string {
-  const { autopilotRun, autopilotLimit } = m().status
-  const word = autopilotRun[result]
-  return result === 'limit-stopped' && limit ? `${word} · ${autopilotLimit[limit]}` : word
-}
+/** Das Ergebnis eines Laufs als Wort, mit der Art der Grenze (`runWord`). */
+export const resultWord = (run: Pick<AutopilotRunView, 'result' | 'limit'>): string => runWord(m().status, run)
 
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing' | 'workflow'
+export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing' | HeldStart['reason']
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
@@ -118,6 +116,7 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   working: 'working',
   unknown: 'unknown',
   workflow: 'workflow',
+  journal: 'journal',
   'worktree-missing': 'worktree-missing',
   'ticket-unreadable': undefined,
   'wrong-type': undefined,
@@ -204,19 +203,25 @@ export interface RecentRow {
   end: number
 }
 
+/** Ein abholbares Ticket, das der Autopilot wegen eines Workflows nicht startet, mit dem Grund. */
+export interface WorkflowHold {
+  label: TicketLabel
+  reason: HeldStart['reason']
+}
+
 /**
  * Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33).
  * `missing`: in der Auslöserspalte, aber ihr Worktree fehlt (`worktree-missing`);
  * sie stehen unter „Hängengeblieben“ ohne „Erneut starten“, frei werden sie im
  * Reiter „Worktrees“ (Q37). `heldByWorkflow`: abholbar, aber ein Workflow hält
- * das Ticket (workflows/28); sie stehen mit diesem Wort unter „Als Nächstes“.
+ * das Ticket oder könnte es halten (`HeldStart`, workflows/28); sie stehen mit dem Grund unter „Als Nächstes“.
  */
 interface TicketSections {
   stuck: StuckRow[]
   missing: TicketLabel[]
   working: WorkingRow[]
   next: TicketLabel[]
-  heldByWorkflow: TicketLabel[]
+  heldByWorkflow: WorkflowHold[]
   blocked: BlockedRow[]
   recent: RecentRow[]
 }
@@ -398,7 +403,9 @@ export function ticketSections(
     missing,
     working,
     next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
-    heldByWorkflow: heldFor('workflow'),
+    heldByWorkflow: (['workflow', 'journal'] as const).flatMap((reason) =>
+      heldFor(reason).map((label) => ({ label, reason }))
+    ),
     blocked: heldFor('blocked').map((label) => ({ label, blockers: blockersOf(label.path, tickets, doneInMain) })),
     recent
   }

@@ -25,6 +25,7 @@ import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
 import { isLiveSession, sessionLookup } from '../workflow/board'
 import { ticketLocation } from '../workflow/markdown'
+import { CLAIM_REASONS } from '../workflow/ticket-claim'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
 import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
 import { limitStreak, stopFailureSchema, type StopFailure } from './run-limit'
@@ -302,11 +303,13 @@ export interface WaitingWorktree {
 }
 
 /**
- * Ein Ticket, dessen Start der Wächter nicht versuchte, weil ein Workflow es hält (workflows/28). Es bleibt in der
+ * Ein Ticket, dessen Start der Wächter nicht versuchte, weil ein Workflow es hält oder das Laufjournal nicht lesbar
+ * ist (workflows/28). Es bleibt in der
  * Warteschlange, zurückgehalten mit Grund; nach `until` fragt der Wächter neu.
  */
 export interface HeldStart {
   ticket: string
+  reason: (typeof CLAIM_REASONS)[number]
   until: number
 }
 
@@ -400,14 +403,15 @@ type RetryRefusal = 'starting' | 'unknown' | 'worktree-missing' | 'working'
 
 /**
  * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
- * keine startete (`RetryRefusal`, `workflow`, wenn ein Workflow das Ticket
- * hält, oder der Grund des Starts). Ursache, Zeit
+ * keine startete (`RetryRefusal`, `workflow` oder `journal` wie in `HeldStart`, oder der Grund des Starts). Ursache, Zeit
  * und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
  */
-export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | RetryRefusal | 'workflow' }
+export type RetryOutcome =
+  | { sessionId: SessionId }
+  | { reason: UnattendedStartReason | RetryRefusal | HeldStart['reason'] }
 
 /** Die Gründe von `RetryOutcome`, für das Schema im Vertrag; `worktree-missing` ist auch ein Grund des Starts. */
-export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting', 'unknown', 'working', 'workflow'] as const
+export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting', 'unknown', 'working', ...CLAIM_REASONS] as const
 
 /**
  * Ob „Erneut starten“ das Ticket jetzt nicht starten darf, und warum;
@@ -544,9 +548,10 @@ export function watchState(facts: WatchFacts): AutopilotState {
       return [{ ticket: entry.ticket.path, ...(worktree !== undefined && { worktree }), failed }]
     })
   ]
-  const byWorkflow = queue.pickable.filter(
-    ({ ticket: { path } }) => !busy.has(path) && !failedOf(path) && facts.held?.some(({ ticket }) => ticket === path)
-  )
+  const byWorkflow = queue.pickable.flatMap(({ ticket: { path } }) => {
+    const held = busy.has(path) || failedOf(path) ? undefined : facts.held?.find(({ ticket }) => ticket === path)
+    return held ? [{ ticket: path, reason: held.reason }] : []
+  })
   // Gescheitert und blockiert steht unter „Blockiert“, auch außerhalb der Auswahl (Q61).
   const blockedFailures = queue.unpicked.filter(({ ticket, reason }) => reason === 'blocked' && failedOf(ticket.path))
   return {
@@ -567,7 +572,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
         ticket: ticket.path,
         reason: reason ?? 'blocked'
       })),
-      ...byWorkflow.map(({ ticket }) => ({ ticket: ticket.path, reason: 'workflow' as const }))
+      ...byWorkflow
     ],
     claimed: queue.claimed.map(({ ticket, worktree }) => ({ ticket: ticket.path, worktree })),
     stuck

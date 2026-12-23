@@ -1,6 +1,7 @@
 // Ein Workflow-Zweig wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47) – mit dem lokalen
 // Fake der Interaktionsseiten, ohne echte Hintergrundaufträge oder Sessions. Ablauf:
 // start → split → [gate (wartet auf release-1) → next] ∥ [other] → end.
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -89,6 +90,7 @@ function setup(wait: Record<string, unknown> = gate, withPort = true, prep = fal
   let owned = true
   const fresh = () =>
     createRunMonitor({
+      claimTicket: freeTickets,
       data: jsonWorkflows(createAppData((name) => join(directory, name))),
       environment,
       library: { version: async () => document },

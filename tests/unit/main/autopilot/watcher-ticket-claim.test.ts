@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SETTLE_MS } from '@src/shared/autopilot/watch'
-import type { Disposable } from '@src/main/ports/disposable'
-import type { TicketHeld } from '@src/main/ports/ticket-claims'
+import type { TicketClaims } from '@src/main/ports/ticket-claims'
 import { ENV, path, settled, started, ticket, world } from './watcher-world'
 
 /** Der Wächter fragt vor jedem Start den Anschluss, der Tickets reserviert (workflows/28). */
@@ -9,7 +8,7 @@ import { ENV, path, settled, started, ticket, world } from './watcher-world'
 function claimed(held: string[] = []) {
   const w = world()
   const dispose = vi.fn()
-  const claim = vi.fn((_root: string, one: string): Disposable | TicketHeld =>
+  const claim = vi.fn((_root: string, one: string): ReturnType<TicketClaims['claim']> =>
     held.includes(one) ? { reason: 'held' } : { dispose }
   )
   w.deps.claimTicket = claim
@@ -31,6 +30,18 @@ describe('Reservierung des Tickets vor dem Start', () => {
       runs: []
     })
     expect(w.deps.store.memory(ENV)).toEqual({ streak: 0, failures: [] })
+  })
+
+  it('nennt ein nicht lesbares Laufjournal mit eigenem Grund, auch bei „Erneut starten“', async () => {
+    const { w, claim } = claimed()
+    claim.mockReturnValue({ reason: 'journal' })
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    expect(started(w.start)).toEqual([])
+    expect(w.published.at(-1)).toMatchObject({ held: [{ ticket: path('01'), reason: 'journal' }], pickable: [] })
+    expect(await w.autopilot.retry(ENV, path('01'))).toEqual({ reason: 'journal' })
   })
 
   it('fragt nach Ablauf der Frist neu, nicht bei jeder Lesung, und startet, wenn das Ticket frei ist', async () => {

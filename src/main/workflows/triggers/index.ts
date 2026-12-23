@@ -1,5 +1,5 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
-import type { RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
+import type { NotStarted, RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
@@ -7,9 +7,8 @@ import { triggerOf } from '../../../shared/workflows/triggers'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
-import type { Disposable } from '../../ports/disposable'
 import type { EventSink } from '../../ports/event-sink'
-import type { TicketHeld } from '../../ports/ticket-claims'
+import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
 import { runTrigger, type createWorkflowRuns } from '../runs'
@@ -40,8 +39,8 @@ interface Parts {
   decisions: DecisionSource
   changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
-  /** Reserviert das Ticket für einen Auslöser auf `ready-for-agent` (workflows/28); ohne ihn fragt niemand. */
-  claimTicket?: ((ticket: string) => Promise<Disposable | TicketHeld>) | undefined
+  /** Reserviert das Ticket für einen Auslöser auf `ready-for-agent` (workflows/28). */
+  claimTicket: ClaimTicket
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
@@ -54,20 +53,34 @@ export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
 export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, policy, accept } = parts
   const storage = createActivations(data, environment, parts.events)
+  /**
+   * Warum das letzte Ereignis je Workflow keinen Lauf startete. Nur im Speicher: Ein neues Feld in der Ablage machte
+   * sie für eine ältere App unlesbar, und nach einem Neustart fehlt nur das Wort.
+   */
+  const notStarted = new Map<string, NotStarted>()
+  function note(id: string, reason?: NotStarted) {
+    if (notStarted.get(id) === reason) return
+    if (reason) notStarted.set(id, reason)
+    else notStarted.delete(id)
+    parts.changed('')
+  }
 
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, reason, notStarted, next, missed }) => ({
-      file,
-      id,
-      version,
-      status,
-      ...(reason ? { reason } : {}),
-      ...(notStarted ? { notStarted } : {}),
-      next,
-      missed
-    }))
+    const entries = state.entries.map(({ file, id, version, status, reason, next, missed }) => {
+      const word = notStarted.get(id)
+      return {
+        file,
+        id,
+        version,
+        status,
+        ...(reason ? { reason } : {}),
+        ...(word ? { notStarted: word } : {}),
+        next,
+        missed
+      }
+    })
     return { actor: state.actor, entries }
   }
 
@@ -130,6 +143,7 @@ export function createTriggers(parts: Parts) {
       nonce: crypto.randomUUID()
     }
     if (!storage.register(row, state.entries)) return { reason: 'conflict' }
+    notStarted.delete(id)
     parts.changed('')
     return { ok: true }
   }
@@ -156,7 +170,9 @@ export function createTriggers(parts: Parts) {
 
   /**
    * Was `collect` für die Aktivierung fand, übernehmen und starten. Nur ein Start braucht die Prüfung von Fassung,
-   * Rechten und Zuständigkeit; ein vorgerückter Cursor oder Stempel allein nicht.
+   * Rechten und Zuständigkeit; ein vorgerückter Cursor oder Stempel allein nicht. Wartet die Aktivierung auf ein
+   * Ticket, reserviert sie es vor dem Start. Hält es schon jemand, startet nichts, und die Aktivierung nennt es; das
+   * Ereignis ist verbraucht.
    */
   async function settle(
     row: Activation,
@@ -168,40 +184,33 @@ export function createTriggers(parts: Parts) {
     const update = await collect(all.runs)
     if (!update) return { ok: true }
     if (update.events.length && !(await verify(row))) return pause(row)
-    if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
-    // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
-    // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
-    const patch = update.events.length ? { ...update.patch, notStarted: undefined } : update.patch
-    const reserved = storage.replace(row, patch)
-    if (!reserved) return { reason: 'conflict' }
-    parts.changed('')
-    for (const event of update.events) {
-      const stop = await startClaimed(reserved, page, event)
-      if (stop) return stop
+    if (!update.events.length || row.trigger.kind !== 'ticket') return begin(row, page, update)
+    const claim = await parts.claimTicket(row.trigger.path)
+    if ('reason' in claim) {
+      // Unbekannt: Der Stempel bleibt stehen, `listed` und das Öffnen vergleichen noch einmal.
+      const used = claim.reason === 'unknown' || storage.replace(row, update.patch)
+      if (used) note(row.id, claim.reason)
+      return { reason: 'conflict' }
     }
-    return { ok: true }
+    // Danach hält der Lauf im Journal das Ticket (`ticketInJournal`).
+    return begin(row, page, update).finally(() => claim.dispose())
   }
 
   /**
-   * Reserviert vor dem Start das Ticket, auf das die Aktivierung wartet. Hält es schon jemand, startet nichts, und die
-   * Aktivierung nennt es; das Ereignis ist verbraucht. Danach hält der Lauf im Journal das Ticket (`ticketInJournal`).
+   * Reserviert die Ereignisse vor der ersten Übergabe und startet ihre Läufe. Nach einem Absturz oder unklarem Start
+   * darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
    */
-  async function startClaimed(
-    reserved: Activation,
-    page: WindowConnection | undefined,
-    event: Update['events'][number]
-  ): Promise<Outcome | undefined> {
-    if (reserved.trigger.kind !== 'ticket') return startOne(reserved, page, event)
-    const claim = await parts.claimTicket?.(reserved.trigger.path)
-    if (claim && 'reason' in claim) {
-      if (storage.replace(reserved, { notStarted: claim.reason })) parts.changed('')
-      return { reason: 'conflict' }
+  async function begin(row: Activation, page: WindowConnection | undefined, update: Update): Promise<Outcome> {
+    if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
+    const reserved = storage.replace(row, update.patch)
+    if (!reserved) return { reason: 'conflict' }
+    if (update.events.length) notStarted.delete(row.id)
+    parts.changed('')
+    for (const event of update.events) {
+      const stop = await startOne(reserved, page, event)
+      if (stop) return stop
     }
-    try {
-      return await startOne(reserved, page, event)
-    } finally {
-      claim?.dispose()
-    }
+    return { ok: true }
   }
 
   /** Startet einen Lauf für ein reserviertes Ereignis; ein Ergebnis heißt: hier aufhören. */
@@ -265,6 +274,16 @@ export function createTriggers(parts: Parts) {
     await waits(page, { kind: 'open' })
   }
 
+  /** Die Sessions sind neu gelesen: Aktivierungen, die auf ihren Status warten, vergleichen noch einmal. */
+  async function listed(page?: WindowConnection) {
+    for (const entry of active(page))
+      if (notStarted.get(entry.id) === 'unknown') {
+        const result = await settle(entry, page, (all) => caughtUp(entry, source, all))
+        // Inzwischen gibt es nichts mehr zu starten, etwa weil das Ticket nicht mehr bereit ist.
+        if ('ok' in result) note(entry.id)
+      }
+  }
+
   let remaining = new Map<string, EventId>()
   async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
     const all = runs.list()
@@ -309,7 +328,9 @@ export function createTriggers(parts: Parts) {
     return settle(row, page, () => scheduled(row, source, input.decision))
   }
   function deactivate(file: string): Outcome {
+    const row = storage.read()?.entries.find((entry) => entry.file === file)
     if (!storage.remove(file)) return { reason: 'unavailable' }
+    if (row) notStarted.delete(row.id)
     parts.changed('')
     return { ok: true }
   }
@@ -328,10 +349,18 @@ export function createTriggers(parts: Parts) {
       return next
     }
   }
+  const listedNext = serially(listed)
+  let listing = false
   return {
     activate,
     status,
     deactivate,
+    /** Die Liste kommt oft neu; ohne wartende Aktivierung und während eines Vergleichs kostet sie nichts. */
+    async listed(page?: WindowConnection) {
+      if (listing || ![...notStarted.values()].includes('unknown')) return
+      listing = true
+      await listedNext(page).finally(() => (listing = false))
+    },
     tick: serially(tick),
     catchUp: serially(catchUp),
     wake: serially(wake),

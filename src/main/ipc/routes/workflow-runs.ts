@@ -9,10 +9,11 @@ import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { TicketHeld } from '../../ports/ticket-claims'
+import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import { publish } from '../../page/publish'
+import type { Sessions } from '../../sessions'
 import {
   projectEvents,
   createRunMonitor,
@@ -59,7 +60,9 @@ interface Options {
   /** Der Strom im Hauptprozess und das Journal: Auslöser und Warteknoten hören darauf (architecture/129). */
   feed?: TriggerFeed | undefined
   /** Reserviert ein Ticket gegen den Autopiloten, bevor ein Auslöser darauf startet (workflows/28). */
-  claimTicket?: ((environment: AbsolutePath, ticket: string) => Promise<Disposable | TicketHeld>) | undefined
+  claimTicket(environment: AbsolutePath, ticket: string): ReturnType<ClaimTicket>
+  /** Die Sessions einer Umgebung sind neu gelesen: Auslöser, die auf ihren Status warten, versuchen es noch einmal. */
+  list?: Pick<Sessions, 'onListed'> | undefined
   /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136). */
   interceptors?: Interceptors | undefined
 }
@@ -93,7 +96,6 @@ async function reviewedHead(parts: Options, environment: AbsolutePath, item: Tic
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   const path = environmentPathIn(parts.registry)
-  const { claimTicket } = parts
   let closed = false
   const monitors = new Map<
     AbsolutePath,
@@ -128,6 +130,14 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       void (opened ? local.open(page) : local.wake(event, page)).catch(() => undefined)
     }
   })
+  const relisted = parts.list?.onListed((environment) => {
+    const page = pageOf(environment)
+    if (page)
+      void monitors
+        .get(environment)
+        ?.local.listed(page)
+        .catch(() => undefined)
+  })
   function monitor(sender: WindowConnection) {
     const environment = path(sender)
     const existing = monitors.get(environment)
@@ -137,7 +147,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       environment,
       events: parts.events,
       interceptors: parts.interceptors,
-      claimTicket: claimTicket && ((ticket) => claimTicket(environment, ticket)),
+      claimTicket: (ticket) => parts.claimTicket(environment, ticket),
       triggers: {
         ...projectEvents(environment, parts.files, parts.git.workflow),
         refreshTickets: () => {
@@ -254,6 +264,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     dispose() {
       closed = true
       listening?.()
+      relisted?.dispose()
       watch?.dispose()
       trees?.dispose()
       for (const { timer, ticks } of monitors.values()) {

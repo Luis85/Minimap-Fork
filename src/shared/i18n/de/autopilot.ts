@@ -102,8 +102,6 @@ export const autopilot = {
     /** Beginn und Ende eines Laufs (Q80): „10:20–10:21“, „gestern 17:40–18:55“. */
     span: (start: string, end: string) => `${start}–${end}`,
     none: 'Keine.',
-    /** Unter „Als Nächstes“: Der Autopilot holt es erst, wenn der Workflow-Lauf endet (workflows/28). */
-    heldByWorkflow: 'Workflow hält das Ticket',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
     /** Unter „In Arbeit“ statt einer Zeit, nur für ein frisch abgeholtes Ticket (Q45). */
@@ -122,14 +120,18 @@ export const autopilot = {
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
-    /** „Erneut starten“ versuchte keinen Start (`RefusalWord`). */
+    /**
+     * „Erneut starten“ versuchte keinen Start (`RefusalWord`). `workflow` und `journal` auch unter „Als Nächstes“ und
+     * am Pull Request: Der Autopilot holt das Ticket erst, wenn der Workflow-Lauf endet (workflows/28).
+     */
     refused: {
       starting: 'startet schon',
       'no-window': 'kein Fenster offen',
       working: 'Session arbeitet',
       unknown: 'Status unbekannt',
       'worktree-missing': 'Worktree fehlt',
-      workflow: 'Workflow hält das Ticket'
+      workflow: 'Workflow hält das Ticket',
+      journal: 'Laufjournal der Workflows nicht lesbar'
     },
     /**
      * Die Ursache eines gescheiterten Starts (`StartCause`, Q78), neben

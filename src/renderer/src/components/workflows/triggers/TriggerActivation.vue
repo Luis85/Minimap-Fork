@@ -22,7 +22,8 @@ const status = computed(() => {
   const row = current.value
   if (!row) return l.value.disabled
   if (row.reason === 'unwatched-path') return l.value.unwatchedPath
-  return row.status === 'active' && row.notStarted ? l.value.ticketHeld : l.value[row.status]
+  if (row.status !== 'active' || !row.notStarted) return l.value[row.status]
+  return row.notStarted === 'held' ? l.value.ticketHeld : l.value.ticketUnknown
 })
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)

@@ -84,11 +84,14 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
   wrapper.unmount()
 })
 
-it('nennt am aktiven Auslöser, dass der letzte Lauf am belegten Ticket nicht startete', async () => {
+it.each([
+  ['held', 'Ticket schon in Arbeit'],
+  ['unknown', 'Lauf wartet, bis der Status der Sessions bekannt ist']
+] as const)('nennt am aktiven Auslöser, warum der letzte Lauf nicht startete: %s', async (notStarted, word) => {
   const api = createFakeApi()
   const entry = { id: 'demo', version: '1', file: 'original', status: 'active' as const, next: 0, missed: 0 }
   api.answer(workflowRuns.list, () => ({ items: [] }))
-  api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [{ ...entry, notStarted: 'held' }] }))
+  api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [{ ...entry, notStarted }] }))
   const trigger = { kind: 'ticket', path: '.scratch/f/issues/01-t.md' }
   const definition: WorkflowDefinition = {
     id: 'demo',
@@ -104,5 +107,5 @@ it('nennt am aktiven Auslöser, dass der letzte Lauf am belegten Ticket nicht st
     language: 'de'
   })
   await flushPromises()
-  expect(wrapper.get('[data-action=activate]').text()).toContain('Lauf nicht gestartet, Ticket schon in Arbeit')
+  expect(wrapper.get('[data-action=activate]').text()).toContain(word)
 })
