@@ -67,11 +67,19 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 
 ## Tickets
 
-- Noch keine. Sie entstehen nach dem Entwurf unter `.scratch/azure-devops/issues/`.
+- `.scratch/azure-devops/issues/01-clickdummy.md` offen, zuerst
+- `.scratch/azure-devops/issues/02-verbinden.md` offen, nach 01
+- `.scratch/azure-devops/issues/03-backlog-abrufen.md` offen, nach 02
+- `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` offen, nach 03
+- `.scratch/azure-devops/issues/05-backlog-seite.md` offen, nach 04
+- `.scratch/azure-devops/issues/06-pull-requests.md` offen, wartet auf #324
+- `.scratch/azure-devops/issues/07-checks.md` offen, wartet auf #324
+- `.scratch/azure-devops/issues/08-echtes-projekt.md` offen, braucht ein Testprojekt
 
 ## Änderungen
 
-- Neuer Bereich `.scratch/azure-devops/` mit dem Plan [Azure DevOps lesen](https://github.com/MichaelKayos/Minimap/blob/feature/azure-devops/.scratch/azure-devops/specs/azure-devops-lesen.md): Anforderungen, Entwurf, offene Fragen.
+- Bereich `.scratch/azure-devops/`: Plan, Recherche zur az CLI und acht Tickets.
+- `docs/adr/0050-azure-devops-lesen-ueber-die-az-cli.md`, vorgeschlagen.
 
 ## Prüfung
 
@@ -87,9 +95,9 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 
 ## Offen
 
-- Der PR-Dienst und seine Datensätze kennen bisher nur GitHub. Der Entwurf klärt eine anbieterneutrale Form, die bestehende Datensätze weiter liest.
-- Überschneidung mit #324 (Kontrollzentren für Git und GitHub).
-- Nicht in diesem Inkrement: Schreiben von Work Items, Veröffentlichen, Kommentieren und Abschließen von Pull Requests in Azure DevOps.
+- Die Gates G1 bis G5 sind nicht erfüllt: Ein unabhängiges Review fand 2 Befunde P0. Der technische ist im Entwurf behoben, aber nicht erneut geprüft; ein Nutzer mit Azure-Projekt fehlt.
+- Es gibt kein Testprojekt. Bis Ticket 08 gilt die Anbindung als nicht am echten Dienst geprüft.
+- Nicht in diesem Inkrement: Schreiben nach Azure DevOps, Azure DevOps Server.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
