@@ -22,3 +22,5 @@
 ## Comments
 
 18.12.2026 · Recherche ITER-01: Das Paper zeigt für Claude ein gemischtes Bild (Selbstangabe): FreeHand vorn auf Opus 5.5 (+7,0 Punkte, auf Terminal-Bench 4 allein nicht signifikant), Claude Code vorn auf Sonnet 5.5 (+6,7 Punkte). Die knappe Vorlage für erfahrene Nutzer steht als Ticket in [session-templates/13](../../session-templates/issues/13-knappe-vorlage-fuer-eigene-setups.md); dieses Ticket liefert ihr die Messung (EXP-16).
+
+- 2026-12-23: Bleibt für später, hinter [01](01-wiederholbare-tickets-als-pruefstand.md). Kosten und Zeit der Tabelle kommen aus denselben Quellen wie dort. Bis dahin gilt für Änderungen an der Vorlage die Regel aus der [Spec](../spec.md).
