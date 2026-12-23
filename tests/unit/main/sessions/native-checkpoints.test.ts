@@ -41,6 +41,26 @@ async function setup() {
   return { data, registry, start, changed, failure, complete, sessionId }
 }
 
+it('speichert Laufzeiten ohne geöffnete Detailseite im normalen Journal', async () => {
+  const { data, registry, failure, complete } = await setup()
+  failure.mockRestore()
+  const enabled = vi.fn(() => true)
+  const policy = registry.retainRunLogs(enabled)
+  complete()
+  registry.flushHistory()
+  const saved = jsonNativeHistory(data).load()
+  if ('reason' in saved) throw Error(saved.reason)
+  expect(saved.value[0]?.retainedThrough).toBe(1)
+  const turn = saved.value[0]?.conversation.history[0]
+  expect(turn?.prompt).toBe('Test')
+  expect(turn?.observed?.[4]).toBeGreaterThanOrEqual(turn?.submittedAt ?? 0)
+  expect(turn?.events.at(-1)?.kind).toBe('completed')
+  policy.dispose()
+  enabled.mockClear()
+  registry.saveLinks()
+  expect(enabled).not.toHaveBeenCalled()
+  registry.dispose()
+})
 it.each([true, false])(
   'meldet den ungesicherten Verlauf und sichert ohne erneuten Auftrag (Timer %s)',
   async (timer) => {
