@@ -127,6 +127,10 @@ nordlicht(({ openProject }) => {
         await expect
           .poll(async () => (await kept()).map(({ shellId }) => shellId))
           .toEqual([shellId, expect.stringMatching(/^[0-9a-z]+-1$/)])
+        // Das Aufräumen schickt ^C an jede Shell: Träfe es eine, die noch startet, endete sie vor ihrer ersten Ausgabe,
+        // und die App meldete „Terminal-Start gescheitert“ (testarchitektur/98).
+        await expect.poll(bufferText).toContain('fake$')
+        await expect.poll(bufferText).not.toContain('TICKEN ENDE')
       })
     })
   })
