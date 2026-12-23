@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-agent — später, nach agent-inbox/52
+**Status:** ready-for-agent — später, nach agent-inbox/59
 
 [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) (Baustein A) · [Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Abschnitte 1 A und 3 · `src/shared/workflows/effects.ts` · `src/main/workflows/policy/index.ts`
 
@@ -21,4 +21,4 @@ Entscheidung des Nutzers am 2026-12-19: je Empfehlung ein Folgeticket im zustän
 
 ## Comments
 
-- 2026-12-20, Triage: `ready-for-agent`, später (nach [agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)). Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Workflows und Delegation (#111) sind gebaut.
+- 2026-12-20, Triage: `ready-for-agent`, später (nach [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)). Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Workflows und Delegation (#111) sind gebaut.

@@ -120,7 +120,7 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
     const titles = { inbox: 'E', clarify: 'K', ready: 'B', build: 'B', verify: 'N', closed: 'G' }
     useWorkflowStateStore().config = {
       ...defaultConfig(titles, 'a', 'b', 'c'),
-      epics: [{ id: 'welt', title: 'Welt', description: '' }]
+      epics: [{ id: 'welt', title: 'Welt', description: '', features: [] }]
     }
     useWorkflowStateStore().snapshot = snapshot({
       features: [feature({ id: 'dorf', path: '.scratch/dorf', epic: 'welt' })]
@@ -151,6 +151,33 @@ describe('EnvironmentView: Verlauf der Ansichten', () => {
     await settle()
     expect(history.hasForward).toBe(false)
     expect(history.hasBack).toBe(true)
+  })
+
+  it('zwei Tabs: Alt+← geht nur im vorderen zurück, der Wechsel des Tabs ist kein Schritt (app-rahmen/96)', async () => {
+    const { mainView, history } = await view()
+    await mainView.showFile('a.md')
+    await settle()
+    const loose = mainView.tabs.front
+    await mainView.newWorkspaceTab()
+    await settle()
+    expect(history.hasBack).toBe(false)
+    const alt = (): void => {
+      const key = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, cancelable: true })
+      key.getModifierState = () => false
+      window.dispatchEvent(key)
+    }
+    alt()
+    await settle()
+    expect(mainView.tabs.list).toHaveLength(2)
+    expect(mainView.tabs.front).not.toBe(loose)
+    await mainView.showTab(loose)
+    await settle()
+    expect(mainView.activeFile).toBe('a.md')
+    alt()
+    await settle()
+    expect(mainView.tabs.front).toBe(loose)
+    expect(mainView.activeFile).toBeUndefined()
+    expect(history.hasForward).toBe(true)
   })
 
   it('Alt+← geht zurück, außer das Terminal hat den Fokus; die Maustaste 3 immer', async () => {

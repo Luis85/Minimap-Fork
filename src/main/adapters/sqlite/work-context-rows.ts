@@ -47,7 +47,7 @@ export function present(row: Record<string, SQLInputValue>) {
 }
 
 export const current =
-  'SELECT c.contextId AS id,c.projectId,r.title,c.revision,c.created,r.created AS updated,c.state,c.previous,' +
+  'SELECT c.contextId AS id,c.projectId,r.title,c.revision,c.created,r.created AS updated,c.state,c.previous,c.purpose,' +
   '(SELECT count(*) FROM links l WHERE l.contextId=c.contextId) AS links ' +
   'FROM contexts c JOIN revisions r ON r.contextId=c.contextId AND r.revision=c.revision WHERE c.projectId=?'
 

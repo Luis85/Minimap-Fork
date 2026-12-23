@@ -12,7 +12,8 @@ import type { Environment } from '../environment'
 import type { Language, LanguageSetting } from '../i18n'
 import * as v from 'valibot'
 import { event, message, none, nothing, request, schemaOf } from './define'
-import { MAX_STORED_PANES, storedLayout, storedSidebarContent } from './stored-layout'
+import { MAX_STORED_PANES, storedSidebarContent } from './stored-layout'
+import { storedTabs } from './stored-tabs'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { entry, MAX_PATH, requestId } from './values'
@@ -105,7 +106,7 @@ export const app = {
   /** „Erneut prüfen“: prüft nach einem Fehler neu. Ein Erfolg gilt bis zum Ende der App. */
   recheckClaude: request('app.recheck-claude', { in: none, out: claudeStatus }),
   /** Der Stand der Prüfung hat sich geändert. Geht an alle Fenster. */
-  claudeStatusChanged: event('app.claude-status-changed', claudeStatus),
+  claudeStatusChanged: event('app.claude-status-changed', claudeStatus, { role: 'state' }),
   /** Status aller registrierten KI-Anbieter (claude, gemini, …). */
   providersStatus: request('app.providers-status', {
     in: none,
@@ -120,7 +121,8 @@ export const app = {
   /** Der Status der KI-Anbieter hat sich geändert. Geht an alle Fenster. */
   providersStatusChanged: event(
     'app.providers-status-changed',
-    schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema)
+    schemaOf<ProvidersCheckStatus>()(providersCheckStatusSchema),
+    { role: 'state' }
   ),
   /** Umgebung dieses Fensters. `null` im Fenster mit der Startseite. */
   environment: request('app.environment', { in: none, out: v.nullable(environment), reads: true }),
@@ -129,20 +131,20 @@ export const app = {
   /** Ob ein Symbol im Statusbereich steht (ADR 0025); ohne gilt „Knopf Schließen: In den Tray“ nicht (app-rahmen/81). */
   trayAvailable: request('app.tray-available', { in: none, out: v.boolean(), reads: true }),
   /** Das Symbol kam später (Linux: Antwort über DBus, app-rahmen/81). Geht an alle Fenster. */
-  trayAvailableChanged: event('app.tray-available-changed', v.boolean()),
+  trayAvailableChanged: event('app.tray-available-changed', v.boolean(), { role: 'state' }),
   /** Die Sprache der App jetzt. Das Fenster kennt sie schon beim Laden; nach „Neu laden“ kann die von dort veraltet sein. */
   language: request('app.language', { in: none, out: language, reads: true }),
   /** Die Sprache wurde im Menü umgestellt. Geht an alle Fenster. */
-  languageChanged: event('app.language-changed', language),
+  languageChanged: event('app.language-changed', language, { role: 'state' }),
   /**
    * Die Wahl der Sprache von der Seite Einstellungen (app-rahmen/75): wie die Wahl im Menü
    * über `setLanguageSetting`, damit Menü und alle Fenster folgen.
    */
   setLanguage: message('app.set-language', { in: languageSetting }),
   /**
-   * Die gemerkte Anordnung der Umgebung dieses Fensters (app-rahmen/43), dazu
-   * die Dateien darin, die sich nicht wiederherstellen lassen. `null` ohne
-   * Anordnung, `unavailable` bei ungültiger oder nicht lesbarer Anordnung.
+   * Die gemerkten Tabs der Umgebung dieses Fensters (app-rahmen/95, früher die eine Anordnung, app-rahmen/43),
+   * dazu die Dateien darin, die sich nicht wiederherstellen lassen; `legacy`: Es war ein alter Eintrag. `null` ohne
+   * Eintrag, `unavailable` bei ungültigem, unbekanntem oder nicht lesbarem.
    */
   layout: request('app.layout', {
     in: none,
@@ -150,7 +152,8 @@ export const app = {
       v.null(),
       v.literal('unavailable'),
       v.object({
-        layout: storedLayout,
+        tabs: storedTabs,
+        legacy: v.exactOptional(v.literal(true)),
         missing: v.pipe(v.array(v.pipe(v.string(), v.maxLength(MAX_PATH))), v.maxLength(MAX_STORED_PANES)),
         incomplete: v.exactOptional(v.literal(true))
       })
@@ -168,12 +171,12 @@ export const app = {
     reads: true
   }),
   /**
-   * Die Anordnung der Umgebung dieses Fensters hat sich geändert; `null`: Es
-   * gibt keine mehr. Der Hauptprozess schreibt gedrosselt und beim Schließen
+   * Die Tabs der Umgebung dieses Fensters haben sich geändert; `null`: Es
+   * gibt nichts mehr zu merken. Der Hauptprozess schreibt gedrosselt und beim Schließen
    * des Fensters (`main/windows/layout-store.ts`). Erst danach gilt sie als bestätigt.
    */
   setLayout: request('app.set-layout', {
-    in: v.union([v.nullable(storedLayout), v.object({ layout: v.nullable(storedLayout), ifStored: storedLayout })]),
+    in: v.union([v.nullable(storedTabs), v.object({ layout: v.nullable(storedTabs), ifStored: storedTabs })]),
     out: layoutWriteOutcome
   }),
   /**
@@ -192,7 +195,18 @@ export const app = {
    * `app-menu-commands.ts`), gewählt im Menü oder über sein Kürzel. Das Fenster führt ihn
    * über seine Tabelle von Handlern aus (`followCommands`, app-rahmen/49).
    */
-  commandRequested: event('app.command-requested', schemaOf<WindowCommandId>()(v.picklist(windowCommandIds))),
+  commandRequested: event('app.command-requested', schemaOf<WindowCommandId>()(v.picklist(windowCommandIds)), {
+    role: 'command'
+  }),
+  /**
+   * Ein Befehl einer Nutzer-Erweiterung, gewählt im App-Menü (erweiterungen/28): `<id>.<befehl>`. Das Fenster, in dem
+   * gewählt wurde, findet den Besitzer und führt ihn über das Bündel aus; beim ersten Mal lädt es.
+   */
+  userCommandRequested: event(
+    'app.user-command-requested',
+    v.pipe(v.string(), v.maxLength(140), v.regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/)),
+    { role: 'command' }
+  ),
   /**
    * Führt einen Befehl des App-Menüs aus, gewählt in der Suche (suche/02): derselbe Weg
    * wie Menü und Kürzel. Der Hauptprozess prüft, ob er für dieses Fenster gerade
@@ -211,7 +225,8 @@ export const app = {
     'app.notice',
     schemaOf<WindowNotice>()(
       v.object({ message: v.string(), detail: v.exactOptional(v.string()), calm: v.exactOptional(v.literal(true)) })
-    )
+    ),
+    { role: 'command' }
   ),
   /** Ein Fehler der Oberfläche, fürs Protokoll des Hauptprozesses (A15). */
   reportError: message('app.report-error', { in: uiErrorReportSchema }),
@@ -228,7 +243,7 @@ export const app = {
    * antwortet selbst mit Ja, solange keine da ist: Eine Oberfläche, die noch
    * nicht angemeldet ist, hat nichts zu verlieren.
    */
-  leaveRequested: event('app.leave-requested', v.number()),
+  leaveRequested: event('app.leave-requested', v.number(), { role: 'command' }),
   /** Das Studio wartet auf die Entscheidung. Keine parallele native Rückfrage. */
   checkingLeave: message('app.checking-leave', { in: v.object({ requestId }) }),
   /** Bei neuer Eingabe darf das Fenster seine vorherige Zustimmung widerrufen. */
@@ -260,7 +275,9 @@ export const app = {
     reads: true
   }),
   /** Das Fenster soll die Felder der Erweiterung `plugin` abschließen; Antwort mit `answerPluginLeaving`. */
-  pluginLeaving: event('app.plugin-leaving', v.object({ requestId: v.number(), plugin: v.string() })),
+  pluginLeaving: event('app.plugin-leaving', v.object({ requestId: v.number(), plugin: v.string() }), {
+    role: 'command'
+  }),
   /** `allowed`: Die Felder sind gespeichert oder verworfen; `false`: abgebrochen, die Erweiterung bleibt an. */
   answerPluginLeaving: message('app.answer-plugin-leaving', { in: v.object({ requestId, allowed: v.boolean() }) }),
   /**
@@ -283,7 +300,7 @@ export const app = {
    * Die App soll enden, während Sessions laufen: Das Fenster fragt, was mit
    * ihnen geschieht (app-rahmen/27). Antwort mit `app.answerQuit`.
    */
-  quitQuestion: event('app.quit-question', quitQuestion),
+  quitQuestion: event('app.quit-question', quitQuestion, { role: 'command' }),
   /** Die Antwort auf `quitQuestion`. */
   answerQuit: message('app.answer-quit', { in: v.object({ requestId, choice: v.picklist(QUIT_CHOICES) }) })
 }

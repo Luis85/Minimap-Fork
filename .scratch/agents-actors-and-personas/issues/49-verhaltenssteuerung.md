@@ -30,3 +30,4 @@ Dieselbe aufgezeichnete Folge aus Auswahl, Zielwechsel, Rückfrage, abgelehntem 
 
 - 2026-12-20, Triage: `ready-for-agent` (Recherche). Grund: Der Nutzer plant das Verhaltensmodell für die Akteure am Board innerhalb der nächsten zwei Monate; der Vergleich soll vorher stehen.
 - 2026-12-20 · Abgrenzung zu agenten-zugriff (#280): Baum statt GOAP ist dort in M2 entschieden (`.scratch/agents-actors-and-personas/specs/minimap-agenten.md`); der Vergleich mit Ereignisregeln läuft im Spike 70. Status nach dem Grilling 69 setzen.
+- 2026-12-20: Entschieden in M2 ([Minimap-Agenten](../specs/minimap-agenten.md)): Behavior Tree aus Daten mit festem Knotensatz, kein GOAP. Den praktischen Vergleich mit Ereignisregeln übernimmt der Spike [70](70-spike-takt-und-nachspielen.md).

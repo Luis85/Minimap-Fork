@@ -25,7 +25,8 @@ export const keyOverview: KeyOverviewMessages = {
     chooseHit: 'Choose result',
     openHit: 'Open result',
     openHitBeside: 'Open result beside',
-    nextTab: 'Next, previous tab',
+    nextSearchFilter: 'Next, previous search filter',
+    showTab: 'Show tab 1 to 8',
     closeOverlay: 'Close search, dialog or popup',
     backToGrid: 'Back to grid',
     moveBetweenTiles: 'Move between tiles',
@@ -50,7 +51,6 @@ export const keyOverview: KeyOverviewMessages = {
     focusedTicket: 'focused ticket',
     markdown: 'Markdown preview',
     selection: 'selection in a document',
-    studio: 'Studio',
     nativeSession: 'native session'
   },
   keys: {

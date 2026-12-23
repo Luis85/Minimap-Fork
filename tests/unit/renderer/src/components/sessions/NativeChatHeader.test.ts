@@ -41,7 +41,6 @@ function header(status: SessionStatus = 'free', pane?: PaneId, archived = false)
       snapshot,
       draft: newDraft(),
       rows: [],
-      texts: new Map(),
       viewOnly: false
     },
     stubs: { NativeContext: true, NativeChatIdentity: true, NativeTeam: true, NativeHandoff: true },
@@ -91,6 +90,7 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/80)', () => {
       'pane-split-down',
       'pane-maximize',
       'pane-move',
+      'pane-move-tab',
       'pane-balance',
       'pane-close',
       'pane-lock',

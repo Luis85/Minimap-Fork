@@ -32,7 +32,8 @@ export const keyOverview = {
     chooseHit: 'Treffer wählen',
     openHit: 'Treffer öffnen',
     openHitBeside: 'Treffer daneben öffnen',
-    nextTab: 'Nächster, voriger Reiter',
+    nextSearchFilter: 'Nächster, voriger Filter der Suche',
+    showTab: 'Tab 1 bis 8 zeigen',
     closeOverlay: 'Suche, Dialog oder Popup schließen',
     backToGrid: 'Zurück ins Raster',
     moveBetweenTiles: 'Zur Kachel daneben',
@@ -58,7 +59,6 @@ export const keyOverview = {
     focusedTicket: 'Ticket mit Fokus',
     markdown: 'Markdown-Vorschau',
     selection: 'Auswahl im Dokument',
-    studio: 'Studio',
     nativeSession: 'native Session'
   },
   /** Tasten, deren Name je Sprache anders ist; der Schlüssel ist der Name im Accelerator. */

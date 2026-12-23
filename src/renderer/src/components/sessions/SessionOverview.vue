@@ -7,10 +7,10 @@
  * Worktrees oder des Hauptordners zeigt dasselbe Raster nur deren Sessions
  * (worktree-management/09, Q28, Q29), gleich unter dem Kopf, „braucht dich“ zuerst,
  * darunter seine Abschnitte zum Zuklappen (29); Kopf und Abschnitte bringt die Kern-Erweiterung Worktrees
- * (`worktreeView`, erweiterungen/08).
+ * (`worktree-view`, erweiterungen/08 und 26).
  */
 import { computed, ref, useTemplateRef, watch } from 'vue'
-import { useItemDetail } from '../../composables/use-item-detail'
+import { useShowAlone } from '../../composables/use-show-alone'
 import { useOverviewFocus } from '../../composables/use-overview-focus'
 import { useOverviewRaster } from '../../composables/use-overview-raster'
 import { newSessionWorktreeOf } from '../../composables/use-quick-start-here'
@@ -18,6 +18,7 @@ import { hasId, tileAction, type RasterTile } from '../../sessions/raster-tiles'
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { api } from '../../app/api'
 import { useNewSessionStore } from '../../stores/new-session'
+import { useCapabilitiesStore } from '../../stores/capabilities'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSessionsStore } from '../../stores/sessions'
 import { useSettingsStore } from '../../stores/settings'
@@ -36,10 +37,11 @@ import { useSessionFilters } from '../../stores/session-filters'
 import type { SessionId } from '../../../../shared/brands'
 
 const slots = usePluginSlotsStore()
+const capabilities = useCapabilitiesStore()
+/** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (`worktree-view`, erweiterungen/26). */
+const worktreeView = computed(() => capabilities.get('worktree-view'))
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
-  /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
-  openLayout: []
   /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
   slot: [sessionId: SessionId, element: HTMLElement | undefined]
   /** Die Stelle einer Shell-Kachel für ihr Terminal (`ShellTile.vue`, terminal/42). */
@@ -53,7 +55,7 @@ const shells = useShellsStore()
 const newSessions = useNewSessionStore()
 const mainView = useViewStore()
 const worktrees = useWorktreesStore()
-const { openSession } = useItemDetail()
+const { openSession, openSessionInNewTab } = useShowAlone()
 const overview = ref<HTMLElement>()
 const rasterTop = useTemplateRef('rasterTop')
 
@@ -118,8 +120,10 @@ watch([() => worktrees.worktrees, () => worktreeShown.value?.path, () => props.h
   }
 })
 
-function openTile(tile: RasterTile): void {
+/** Mod+Klick und Mittelklick auf eine Kachel: ein neuer Tab (app-rahmen/92); die neue Session beim Start nicht. */
+function openTile(tile: RasterTile, newTab = false): void {
   if (!hasId(tile.session)) newSessions.showStarting()
+  else if (newTab && tileAction(tile) !== 'show') void openSessionInNewTab(tile.session)
   else void openSession(tile.session, tileAction(tile) === 'show')
 }
 
@@ -149,7 +153,6 @@ defineExpose({
       :show-counts="showCounts"
       :status-filter="statusFilter"
       @list="(kind) => mainView.navigate({ type: 'page', kind })"
-      @open-layout="emit('openLayout')"
       @toggle="filters.pickStatus"
       @show-all="showAll"
     />
@@ -164,7 +167,7 @@ defineExpose({
           :session="tile.session"
           :without-worktree="!!worktreeShown"
           :provisional="tile.provisional"
-          @open="openTile(tile)"
+          @open="(newTab) => openTile(tile, newTab)"
           @slot="(id, slot) => emit('slot', id, slot)"
         />
         <NewSessionPlace
@@ -193,8 +196,8 @@ defineExpose({
     />
     <!-- Darunter in der Ansicht eines Worktrees, was die Erweiterung Worktrees zeigt (erweiterungen/08). -->
     <component
-      :is="slots.worktreeView.below"
-      v-if="worktreeShown && slots.worktreeView"
+      :is="worktreeView.below"
+      v-if="worktreeShown && worktreeView"
       :path="worktreeShown.path"
       :environment-path="environmentPath"
       :hidden="hidden"

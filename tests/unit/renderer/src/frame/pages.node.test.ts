@@ -8,7 +8,8 @@ import {
   pageResolves,
   type PageFacts
 } from '@src/renderer/src/frame/pages'
-import { advance } from '@src/renderer/src/frame/main-view'
+import { advance, viewOf } from '@src/renderer/src/frame/main-view'
+import { frameOf } from '../../../builders'
 import { viewKey } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (user-interface/10). */
@@ -49,11 +50,11 @@ describe('pages', () => {
   })
 
   it('ein Sprung zu einer Gruppe der Einstellungen ist kein Teil der Seite: Zurück und Vor kennen nur sie (app-rahmen/75)', () => {
-    const frame = advance({ view: { kind: 'grid' }, paneCount: 0 }, { type: 'page', kind: 'settings' })
-    expect(frame.view).toEqual({ kind: 'settings' })
+    const frame = advance(frameOf([{ kind: 'loose', view: { kind: 'grid' } }]), { type: 'page', kind: 'settings' })
+    expect(viewOf(frame)).toEqual({ kind: 'settings' })
     // Die Ansicht trägt keine Gruppe; der Verlauf merkt nur die Seite.
-    expect(advance(frame, { type: 'page', kind: 'settings' }).view).toEqual(frame.view)
-    expect(viewKey(frame.view)).toBe(viewKey({ kind: 'settings' }))
+    expect(viewOf(advance(frame, { type: 'page', kind: 'settings' }))).toEqual(viewOf(frame))
+    expect(viewKey(viewOf(frame))).toBe(viewKey({ kind: 'settings' }))
   })
 })
 
@@ -93,11 +94,11 @@ describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
   })
 
   it('der Weg zu den Kosten ist ein Eintrag im Verlauf, mit oder ohne Umfang (kosten/06)', () => {
-    const frame = advance({ view: { kind: 'grid' }, paneCount: 0 }, { type: 'costs' })
-    expect(frame.view).toEqual({ kind: 'costs' })
+    const frame = advance(frameOf([{ kind: 'loose', view: { kind: 'grid' } }]), { type: 'costs' })
+    expect(viewOf(frame)).toEqual({ kind: 'costs' })
     const scoped = advance(frame, { type: 'costs', scope: { kind: 'feature', id: 'f' } })
-    expect(scoped.view).toEqual({ kind: 'costs', scope: { kind: 'feature', id: 'f' } })
-    expect(viewKey(scoped.view)).not.toBe(viewKey(frame.view))
+    expect(viewOf(scoped)).toEqual({ kind: 'costs', scope: { kind: 'feature', id: 'f' } })
+    expect(viewKey(viewOf(scoped))).not.toBe(viewKey(viewOf(frame)))
   })
 
   it('die Überschrift bekommt den Fokus bei Seiten ohne Angaben und bei jeder Kostenseite', () => {

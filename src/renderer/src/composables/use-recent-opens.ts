@@ -31,7 +31,8 @@ export function recentOpensFollower(): Follower {
         } else if (action.name === 'openSessionBeside') recent.note('session', action.args[0])
       }),
       view.$onAction((action) => {
-        if (action.name === 'showFile' || action.name === 'showFileBeside') recent.note('file', action.args[0])
+        if (action.name === 'showFile' || action.name === 'showFileBeside' || action.name === 'showFileFromTerminal')
+          recent.note('file', action.args[0])
       }),
       navigation.$onAction((action) => {
         if (action.name === 'openTicket') recent.note('ticket', action.args[0])

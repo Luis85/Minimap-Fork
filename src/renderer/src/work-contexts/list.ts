@@ -45,6 +45,7 @@ export interface WorkContextRow {
   title: string
   state: WorkContextState
   /** Der Zustand als Wort. */
+  workPackage?: true
   stateWord: string
   links: string
   changed: string
@@ -82,6 +83,7 @@ export function workContextRows(
       const links = count ? texts.links(count) : texts.noLinks
       const changed = texts.changed(texts.when(summary.updated))
       return {
+        ...(summary.purpose === 'package' && { workPackage: true as const }),
         id: summary.id,
         title: summary.title,
         state,

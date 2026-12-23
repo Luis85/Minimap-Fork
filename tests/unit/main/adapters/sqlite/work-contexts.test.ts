@@ -65,6 +65,14 @@ describe.each(['Datei', 'Arbeitsspeicher'])('Bestand der Arbeitsstände (%s)', (
     await rm(directory, { force: true, recursive: true })
   })
 
+  it('erkennt ein Arbeitspaket in der Liste unabhängig vom Titel', async () => {
+    const { projectId } = await project(store, main)
+    await created(store, projectId, 'Paket')
+    const result = await store.create(projectId, { ...draft('Paket'), purpose: 'package' })
+    expect(result).toMatchObject({ value: { purpose: 'package' } })
+    const list = await store.list(projectId)
+    expect('value' in list && list.value.filter((row) => row.purpose === 'package')).toHaveLength(1)
+  })
   it('gibt gleich benannten Ständen in zwei Projekten und im selben Projekt getrennte, stabile IDs', async () => {
     const a = await project(store, main)
     const b = await project(store, clone)

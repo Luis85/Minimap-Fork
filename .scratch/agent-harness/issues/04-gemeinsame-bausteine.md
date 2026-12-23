@@ -21,7 +21,7 @@
   - Beleg: manuell · Abschnitt 3 in [ergebnis.md](../research/bausteine/ergebnis.md), geprüft gegen `docs/architecture.md` und `.fallowrc.main.jsonc` auf `origin/main`
 - [x] Die Verantwortlichen der PRs bekommen das Ergebnis als Kommentar. Kein PR wird von hier aus geändert. (Bedeutung am 2026-12-19 ersetzt: Folgetickets statt Kommentare; kein PR wird geändert, nichts auf GitHub gepostet.)
   - Prüfung: critical · Nutzer gibt die Kommentare frei · manual
-  - Beleg: manuell · Nutzer 2026-12-19: Folgetickets statt Kommentare: [workflows/27](../../workflows/issues/27-gemeinsames-schema-fuer-bestaetigung.md) (Bestätigung), [agent-inbox/51](../../agent-inbox/issues/51-gemeinsames-schema-fuer-kontextpaket.md) (Kontextpaket), [agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md) (genau einmal), [agents-actors-and-personas/68](../../agents-actors-and-personas/issues/68-gemeinsames-schema-fuer-identitaet.md) (Identität), Kommentar zu [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (Ticket belegen)
+  - Beleg: manuell · Nutzer 2026-12-19: Folgetickets statt Kommentare: [workflows/27](../../workflows/issues/27-gemeinsames-schema-fuer-bestaetigung.md) (Bestätigung), [agent-inbox/58](../../agent-inbox/issues/58-gemeinsames-schema-fuer-kontextpaket.md) (Kontextpaket), [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md) (genau einmal), [agents-actors-and-personas/68](../../agents-actors-and-personas/issues/68-gemeinsames-schema-fuer-identitaet.md) (Identität), Kommentar zu [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (Ticket belegen)
 
 ## Comments
 

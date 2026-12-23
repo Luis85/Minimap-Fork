@@ -4,9 +4,9 @@
 
 **Type:** research
 
-**Blocked by:** always-on-agents/18
+**Blocked by:** always-on-agents/29
 
-**Status:** needs-triage — schließt nach always-on-agents/18
+**Status:** needs-triage — schließt nach always-on-agents/29
 
 [Spec](../spec.md) · [security](../../security/spec.md) · [terminal](../../terminal/spec.md) · [worktree-management](../../worktree-management/spec.md)
 
@@ -22,7 +22,7 @@
   - Entfällt (Triage vom 2026-12-20): Es gibt vorerst keinen Filter für Autopilot und Always-on, also auch keinen Probelauf. Die konkreten Lecks schließt [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md).
 - [ ] Fehlerausgaben im Laufprotokoll des Autopiloten (`autopilot-runs.json`, bis 64 000 Zeichen) laufen durch denselben Geheimnisschutz wie bei Workflows.
   - Prüfung: review · Fundstelle im Code und Gegenprobe · manual
-  - Abgehakt, sobald [always-on-agents/18](../../always-on-agents/issues/18-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md) behoben ist (Maskieren mit `maskCredentials`).
+  - Abgehakt, sobald [always-on-agents/29](../../always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md) behoben ist (Maskieren mit `maskCredentials`).
 - [x] Optionen für eine abgeschottete Ausführung sind mit Aufwand je Plattform verglichen: Container, WSL oder ein eigenes Benutzerkonto. Die Empfehlung kann auch „nicht nötig“ sein.
   - Prüfung: standard · Empfehlung mit Grund · manual
   - Beleg: manuell · [Ergebnis](../research/umgebung/ergebnis.md) Abschnitt 5, Empfehlung „nicht nötig“ mit Grund und Auslöser, Aufwand geschätzt
@@ -36,7 +36,7 @@
   - Die Behauptung der Ticketzeile „Terminal- und Autopilot-Sessions erben alles“ stimmt bis auf Kennungen fremder Terminals (`claudeEnvironment`). Unter macOS und Linux erben sie sogar alles, was die Login-Shell exportiert. Codex im Terminal und Gemini erben ebenfalls alles. Der native Codex filtert, läuft auf `main` aber nur unter Windows x64 (`codex/process.ts:96`).
 - 2026-12-19, Entscheidungen des Nutzers:
   - **Isolation** (Container, WSL, eigenes Konto): nicht nötig. Kriterium 5 ist abgehakt; die Empfehlung aus der Antwort gilt.
-  - **Geheimnisschutz im Laufprotokoll (Kriterium 4):** Die Eigenschaft gilt heute nicht, das Kriterium bleibt offen. Der Nutzer hat **Maskieren** gewählt, nicht Verweigern. Folge: Bugticket [always-on-agents/18](../../always-on-agents/issues/18-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md). Das Kriterium wird mit dessen Behebung abgehakt.
+  - **Geheimnisschutz im Laufprotokoll (Kriterium 4):** Die Eigenschaft gilt heute nicht, das Kriterium bleibt offen. Der Nutzer hat **Maskieren** gewählt, nicht Verweigern. Folge: Bugticket [always-on-agents/29](../../always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md). Das Kriterium wird mit dessen Behebung abgehakt.
   - **Zwei Lecks in der Umgebung gestarteter Sessions:** Folgeticket [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md) (`MINIMAP_MCP_TOKEN` als Geheimnis im Katalog, `claudeEnvironment` lässt Kennungen fremder Claude-Sessions durch).
   - **Probelauf je Plattform (Kriterium 3, critical):** bleibt offen und der Status bleibt `needs-triage`. Es braucht einen Menschen an einem Mac und einen an einem Linux-Rechner (Probe mit Skript: [Ergebnis, Abschnitt 6](../research/umgebung/ergebnis.md#6-probelauf-je-plattform-offen-braucht-einen-menschen-auf-macos-und-linux)). Windows ist vorgeprüft.
 - 2026-12-19, nach ollama-integration: **Fremde MCP-Server der Ollama-Sessions** ([ollama-integration/11](../../ollama-integration/issues/11-mcp-client-eigene-server.md)) sind ein neuer Ort, an dem Minimap die Umgebung eines Prozesses selbst baut, und damit der konkrete Ort für den Filter. Belegt im Code dieses Branches:
@@ -45,7 +45,7 @@
   - Den `PATH` liest `platform.shellVariables(['PATH'])` (`src/main/app/host-parts.ts:230`): unter macOS und Linux aus der interaktiven Login-Shell (`-l -i -c`, `src/main/adapters/platform/unix.ts:42`, `:197`), unter Windows aus `process.env` (`win32.ts:319–325`). Scheitert das Lesen, bleibt der `PATH` des Prozesses.
   - **Sonst nichts aus `process.env`:** kein `MINIMAP_MCP_TOKEN`, keine Anmeldevariablen wie `ANTHROPIC_API_KEY` oder `GH_TOKEN`, keine Kennungen anderer Sessions. Ein Geheimnis erreicht den Server nur, wenn der Nutzer es selbst als `env`-Zeile einträgt. HTTP-Server bekommen keine Umgebung, Minimap sendet keine Kopfzeilen.
   - Die Werkzeug-Freigabe hängt am Eintrag samt Umgebung (G35, `src/shared/sessions/native-grants.ts:9`). Arbeitsordner ist `cwd` der Session (`client.ts:50`); begrenzt auf ihn ist der Server nicht (G38).
-- 2026-12-20, Triage: Entschieden: Keine Denylist der Umgebung für Autopilot und Always-on, jetzt nicht; der Vorschlag aus der Answer ist zurückgestellt. [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md) schließt die konkreten Lecks. Kriterium 3 (Probelauf je Plattform) entfällt damit. Blockiert von [always-on-agents/18](../../always-on-agents/issues/18-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md): Offen ist nur noch Kriterium 4, und das hakt die Behebung von 18 ab. Hier ist nichts mehr zu bauen, darum bleibt der Status `needs-triage` (nicht `ready-for-agent`) mit dem Vermerk „schließt nach 18“; zu schließen, sobald 18 behoben ist.
+- 2026-12-20, Triage: Entschieden: Keine Denylist der Umgebung für Autopilot und Always-on, jetzt nicht; der Vorschlag aus der Answer ist zurückgestellt. [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md) schließt die konkreten Lecks. Kriterium 3 (Probelauf je Plattform) entfällt damit. Blockiert von [always-on-agents/29](../../always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md): Offen ist nur noch Kriterium 4, und das hakt die Behebung von 18 ab. Hier ist nichts mehr zu bauen, darum bleibt der Status `needs-triage` (nicht `ready-for-agent`) mit dem Vermerk „schließt nach 18“; zu schließen, sobald 18 behoben ist.
 
 ## Answer
 

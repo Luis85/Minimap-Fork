@@ -31,7 +31,12 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
 })
 
 describe('rowMenuEntry: welche Zeile ein Menü hat (infrastructure/27)', () => {
-  it('nur eine gespeicherte Ansicht oder Vorlage', () => {
+  it('eine Vorlage, gespeicherte oder ungespeicherte Ansicht, nie die Arbeitsanordnung', () => {
+    expect(rowMenuEntry({ key: 'd', id: 'd1', name: 'Entwurf', manage: 'draft' })).toEqual({
+      id: 'd1',
+      name: 'Entwurf',
+      kind: 'draft'
+    })
     expect(rowMenuEntry({ key: 'v', id: 'v1', name: 'Plan', manage: 'view' })).toEqual({
       id: 'v1',
       name: 'Plan',

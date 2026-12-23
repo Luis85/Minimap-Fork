@@ -15,7 +15,7 @@ import {
 } from 'vue'
 import { providePageHeading } from '../../composables/use-page-heading'
 import { headingFocusKey, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
-import { viaOf } from '../../frame/main-view'
+import { viaOf } from '../../frame/view-reducer'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
@@ -32,13 +32,6 @@ const PAGE_LOADING_DELAY_MS = 300
 // Erst beim Öffnen des Boards; bis dahin, nach `PAGE_LOADING_DELAY_MS`, ein Platzhalter mittig (workflow-board/56).
 const WorkflowView = defineAsyncComponent({
   loader: () => import('../workflow/WorkflowView.vue'),
-  loadingComponent: PageLoading,
-  delay: PAGE_LOADING_DELAY_MS
-})
-
-// Das Studio (design-studio/09) gehört erst beim Öffnen zum geladenen Code.
-const StudioView = defineAsyncComponent({
-  loader: () => import('../browser/StudioView.vue'),
   loadingComponent: PageLoading,
   delay: PAGE_LOADING_DELAY_MS
 })
@@ -74,6 +67,11 @@ const current = useTemplateRef<ComponentPublicInstance>('current')
 
 /** Je Seite ihre Komponente. Eine neue Seite ohne Angaben bekommt hier ihre Zeile. */
 const components: Record<PageKind, Component> = {
+  imports: defineAsyncComponent({
+    loader: () => import('../outside-import/ImportView.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   review: defineAsyncComponent({
     loader: () => import('../workflow/ReviewPage.vue'),
     loadingComponent: PageLoading,
@@ -88,7 +86,11 @@ const components: Record<PageKind, Component> = {
   archive: ArchiveList,
   ended: EndedList,
   workflows: WorkflowsView,
-  studio: StudioView,
+  projectMap: defineAsyncComponent({
+    loader: () => import('../project-map/ProjectMapPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   settings: SettingsPage,
   ...pluginComponents,
   features: WorkflowView,
@@ -99,8 +101,8 @@ const components: Record<PageKind, Component> = {
 /** Die Seite, auch das Board unter einem Vollbild. */
 const page = computed<PageKind | undefined>(() => mainView.page ?? viaOf(mainView.view)?.kind)
 /**
- * Board und Workflows brauchen die Umgebung; Studio (die native View) und Seiten mit `hidden`
- * (Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
+ * Board und Workflows brauchen die Umgebung; Seiten mit `hidden` (Studio, die native View;
+ * Systemmonitor: er misst nur sichtbar), ob sie verdeckt sind; die anderen Seiten nichts.
  */
 const pageProps = computed(() => {
   // Die Seite einer Nutzer-Erweiterung (erweiterungen/10) erfährt, welche sie ist.

@@ -23,6 +23,11 @@ import ExplorerHeader from './ExplorerHeader.vue'
 defineProps<{ environmentName: string }>()
 const emit = defineEmits<{ 'open-file': [path: string] }>()
 
+import { useImportDrop } from '../../composables/use-import-drop'
+import { folderOf } from '../../outside-import/selection'
+import { useImportStore } from '../../stores/outside-import'
+const imports = useImportStore()
+const incoming = useImportDrop()
 const store = useExplorerStore()
 const startReport = useStartReportStore()
 const drag = useDragStore()
@@ -66,11 +71,20 @@ const { clicked, pointed, dragStarted } = explorerPointer(
   {
     focusTree: () => tree.value?.focus({ preventScroll: true }),
     toggle: (path) => store.toggle(path),
-    showFile: (path) => mainView.showDetail({ kind: 'file', path }),
+    showFile: (path) => mainView.showAlone({ kind: 'file', path }),
     opened: (path) => emit('open-file', path),
     fileDragStarted: (path) => drag.fileDragStarted(path)
   }
 )
+/**
+ * Ein Mittelklick auf eine Datei öffnet sie in einem neuen Tab (app-rahmen/92). Mod+Klick bleibt hier Auswahl
+ * (`explorerPointer`), darum nur der Mittelklick und „In neuem Tab öffnen“ im Menü.
+ */
+function middleClicked(event: MouseEvent, row: { path: string; kind: 'file' | 'folder' }): void {
+  if (event.button !== 1 || row.kind !== 'file') return
+  event.preventDefault()
+  void mainView.openInNewTab({ content: { kind: 'file', path: row.path } })
+}
 const { navigate, showMenu } = useExplorerKeys(viewport, choice, {
   rows: () => store.rows,
   entryPaths: () => entryPaths.value,
@@ -99,6 +113,7 @@ watch(
 
 let resizes: ResizeObserver | undefined
 onMounted(() => {
+  if (!imports.state) void imports.refresh()
   resizes = new ResizeObserver(viewport.measure)
   if (scroller.value) resizes.observe(scroller.value)
 })
@@ -143,6 +158,9 @@ defineExpose({ focusTree: () => tree.value?.focus() })
   <ExplorerHeader />
   <div
     ref="scroller"
+    @dragover="incoming.over"
+    @drop="incoming.receive($event, '')"
+    @paste="incoming.receive($event, '')"
     class="scroller"
     @scroll="scrollTop = ($event.target as HTMLElement).scrollTop"
     @wheel.passive="store.endReveal"
@@ -191,11 +209,14 @@ defineExpose({ focusTree: () => tree.value?.focus() })
             :expanded="row.expanded"
             :link="row.link"
             :in-field="inField(row)"
+            :origin="imports.origins.get(row.path)?.source"
             :deleting="isDeleting(row)"
             :aria-busy="isDeleting(row) ? 'true' : undefined"
+            @drop="incoming.receive($event, folderOf(row.path, row.kind === 'folder'))"
             @dragstart="dragStarted($event, row)"
             @dragend="drag.fileDragEnded"
             @click="pointed($event, row)"
+            @auxclick="middleClicked($event, row)"
             @contextmenu.prevent="showMenu(row)"
           />
         </template>

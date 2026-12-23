@@ -5,7 +5,7 @@ title: "Epic Agent Harness mit Bereichen und Tickets"
 stage: "refinement"
 claim:
   status: "claimed"
-  since: "2026-12-23T09:51:06.031Z"
+  since: "2026-12-23T09:54:59.291Z"
 collaborators: []
 blocked_by: []
 arbeitsstand: null
@@ -13,7 +13,7 @@ branch: "claude/agent-harness-freehand-b64312"
 base: "main"
 worktree: ".claude/worktrees/claude-agent-harness-freehand-b64312"
 created_at: "2026-12-18T08:45:21Z"
-updated_at: "2026-12-23T09:51:06.031Z"
+updated_at: "2026-12-23T09:54:59.291Z"
 github:
   number: 115
   url: "https://github.com/MichaelKayos/Minimap/pull/115"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "4e0dd469a4cbaa1cbc97fce7e49cd933896f9bdd"
+  head_sha: "2009e1e4a777440c8efab56afd21f9fec858c4ec"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,23 +38,23 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 13
+    passing: 0
     failing: 0
     pending: 0
-    skipped: 18
+    skipped: 0
     failing_names: []
-  additions: 3485
+  additions: 3607
   deletions: 15
-  changed_files: 63
-  commits: 21
+  changed_files: 64
+  commits: 22
   comments: 1
   closing_issues: []
   created_at: "2026-12-18T08:45:21Z"
-  updated_at: "2026-12-23T09:50:55Z"
+  updated_at: "2026-12-23T09:51:16Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T09:51:06.031Z"
+  synced_at: "2026-12-23T09:54:59.291Z"
 ---
 
 # Epic Agent Harness mit Bereichen und Tickets
@@ -115,7 +115,7 @@ Damit nichts doppelt gebaut wird, ist je Anliegen ein Besitzer festgehalten (Zei
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-## Kommentare
+## Übergaben
 
 ## Kommentare auf GitHub
 

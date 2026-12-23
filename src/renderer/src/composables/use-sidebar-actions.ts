@@ -1,10 +1,16 @@
-import { pluginRibbonArea, type CoreRibbonArea, type PluginRibbonArea } from '../../../shared/ribbon-areas'
+import {
+  pluginRibbonArea,
+  type CoreRibbonArea,
+  type PluginRibbonArea,
+  type UserRibbonArea
+} from '../../../shared/ribbon-areas'
 import type { Session } from '../../../shared/session'
 import type { SimplePage } from '../frame/pages'
 import { isFullscreen } from '../frame/workspace-view'
 import { useDragStore } from '../stores/drag'
 import { useDrawerStore } from '../stores/drawer'
 import { useNewSessionStore } from '../stores/new-session'
+import { usePluginRegisterStore } from '../stores/plugin-register'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSettingsPageStore } from '../stores/settings-page'
 import { sectionFor, type SettingsTarget } from '../settings/settings-sections'
@@ -17,7 +23,7 @@ import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
 import { useWorktreeGroupStore } from '../stores/worktree-group'
 import { measureAfterPaint } from '../util/performance'
-import { useItemDetail } from './use-item-detail'
+import { useShowAlone } from './use-show-alone'
 import { useQuickStartHere } from './use-quick-start-here'
 import type { SessionId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
@@ -48,12 +54,12 @@ export function useOpenSession(): (session: Session) => void {
 /** Ein Bereich des Kerns mit Übersicht, dazu der Abschnitt Sessions im Workspace mit dem Raster „Alle Sessions“. */
 type CoreOverviewArea = Exclude<CoreRibbonArea, 'explorer'> | 'sessions'
 /** Dazu die Bereiche der Erweiterungen; ihre Übersicht ist ihre Seite (`page` in den Daten, erweiterungen/18). */
-export type OverviewArea = CoreOverviewArea | PluginRibbonArea
+export type OverviewArea = CoreOverviewArea | PluginRibbonArea | UserRibbonArea
 
 /** Nach einer Session oder Datei aus der Schublade geht der Fokus in den Arbeitsbereich. */
 const intoWorkspace = { focusWorkspace: true }
-/** „Alle Sessions“ und das Plus daneben: immer ins Raster, auch aus einem Board. */
-const toGrid = [{ type: 'park' }, { type: 'grid' }] as const
+/** „Alle Sessions“ und das Plus daneben: immer ins Raster, auch aus einem Board; ein Workspace-Tab bleibt stehen. */
+const toGrid = { type: 'grid' } as const
 
 /**
  * Was Seitenleiste und Bäume auslösen (app-rahmen/51): Sie rufen die Stores selbst,
@@ -73,7 +79,7 @@ export function useSidebarActions() {
   const recent = useRecentItemsStore()
   const quickStartHere = useQuickStartHere()
   const settingsPage = useSettingsPageStore()
-  const { openSession: open, focus: focusItem } = useItemDetail()
+  const { openSession: open, focus: focusItem } = useShowAlone()
 
   /** Ein Ticket aus dem Baum im Board, auch aus dem Vollbild. */
   function openTicket(path: string): void {
@@ -95,13 +101,7 @@ export function useSidebarActions() {
     async workflows(create = false): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, create ? { type: 'workflows', create: true } : { type: 'workflows' }])
-    },
-    /** Die Seite des Studios, etwa über „Gehe zu → Studio“ (app-rahmen/64). */
-    async studio(): Promise<boolean> {
-      drawer.close()
-      drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+      return mainView.navigate(create ? { type: 'workflows', create: true } : { type: 'workflows' })
     },
     /**
      * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 84). Mit `target` zeigt sie diesen
@@ -113,9 +113,7 @@ export function useSidebarActions() {
       drawer.close()
       drag.closePicker()
       if (options.filter) settingsPage.requestFilter()
-      const shown =
-        mainView.page === 'settings' ||
-        (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
+      const shown = mainView.page === 'settings' || (await mainView.navigate({ type: 'page', kind: 'settings' }))
       if (!shown) settingsPage.takeFilter()
       else if (target) settingsPage.open(sectionFor(target))
     },
@@ -126,14 +124,17 @@ export function useSidebarActions() {
     openPage(kind: SimplePage): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, { type: 'page', kind }])
+      return mainView.navigate({ type: 'page', kind })
     },
     /**
      * Ein Bereich ohne Übersicht (Dateien) oder ein früherer (Worktrees, Sessions) aus dem Ribbon verlässt die Seite
-     * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
+     * Einstellungen (Entscheidung 28): zurück zum zuletzt benutzten Workspace-Tab, sonst ins Raster.
      */
     async leaveSettings(): Promise<boolean> {
-      return mainView.page !== 'settings' || mainView.navigate([{ type: 'grid' }, { type: 'unpark' }])
+      return (
+        mainView.page !== 'settings' ||
+        mainView.navigate(mainView.arrangement ? { type: 'workspace' } : { type: 'grid' })
+      )
     },
     /** „Daneben öffnen“ im Baum: rechts neben dem aktiven Feld; ohne Anordnung wie ein Klick. */
     openBeside(session: Session): void {
@@ -164,14 +165,14 @@ export function useSidebarActions() {
     async openWorktree(path: string | null): Promise<void> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+      await mainView.navigate({ type: 'worktree', path })
     },
     /**
      * Der Worktree-Chip im Kopf einer Session (M15, Ticket 74): seine Ansicht und links die Gruppe
      * unter Arbeitsstände mit seiner Zeile im Fokus.
      */
     async showWorktree(path: string): Promise<void> {
-      const shown = await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+      const shown = await mainView.navigate({ type: 'worktree', path })
       drag.closePicker()
       if (shown) useWorktreeGroupStore().focusRow(path)
     },
@@ -191,7 +192,7 @@ export function useSidebarActions() {
     },
     /** „Alle Sessions“ über dem Baum; der Fokus geht danach ins Raster. */
     async allSessions(): Promise<boolean> {
-      const shown = await mainView.navigate([...toGrid])
+      const shown = await mainView.navigate(toGrid)
       drawer.close(intoWorkspace)
       return shown
     },
@@ -204,7 +205,7 @@ export function useSidebarActions() {
     async newSessionDialog(): Promise<void> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([...toGrid])
+      await mainView.navigate(toGrid)
       if (!isFullscreen(mainView)) newSessions.openDialog()
     },
     /**
@@ -213,7 +214,7 @@ export function useSidebarActions() {
      */
     async activatePane(pane: PaneId): Promise<void> {
       drag.closePicker()
-      await mainView.navigate([{ type: 'unpark' }, { type: 'activate', pane }])
+      await mainView.navigate({ type: 'activate', pane })
       drawer.close(intoWorkspace)
     },
     /** Ein Feature aus der Liste im Bereich Feature Backlog (app-rahmen/70): sein Board. */
@@ -226,7 +227,7 @@ export function useSidebarActions() {
     async openWorkflowItem(target: { definition: string } | { run: string }): Promise<void> {
       drawer.close()
       drag.closePicker()
-      await mainView.navigate([{ type: 'park' }, { type: 'workflows', ...target }])
+      await mainView.navigate({ type: 'workflows', ...target })
     },
     /**
      * Ein Arbeitsstand im Editor oder, ohne `id`, die Übersicht der Arbeitsstände (M15, Ticket 53);
@@ -235,7 +236,7 @@ export function useSidebarActions() {
     async openWorkContext(id?: string): Promise<boolean> {
       drawer.close()
       drag.closePicker()
-      return mainView.navigate([{ type: 'park' }, { type: 'workContext', id }])
+      return mainView.navigate({ type: 'workContext', id })
     },
     /** Das Plus neben „Features“: dort „Neues Feature“; der Dialog gehört zur Feature-Ansicht. */
     newFeature(): void {
@@ -249,6 +250,7 @@ export function useSidebarActions() {
    * Kopfzeile. `false`: Die Navigation wurde verweigert (etwa eine Canvas mit Änderungen), der
    * Hauptbereich blieb. Der Workspace ohne gemerkte Anordnung zeigt trotzdem seine Liste.
    */
+  const register = usePluginRegisterStore()
   const overviews: Record<CoreOverviewArea, () => Promise<boolean> | boolean> = {
     workspace: async () => {
       await actions.workspace()
@@ -262,16 +264,17 @@ export function useSidebarActions() {
     },
     workflows: () => actions.workflows(),
     workContexts: () => actions.openWorkContext(),
-    studio: () => actions.studio()
+    projectMap: () => actions.openPage('projectMap')
   }
 
-  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite, wie Studio (etwa die Inbox). */
+  /** Die Übersicht eines Bereichs einer Erweiterung: ihre Seite (etwa die Inbox oder das Studio). */
   async function pluginOverview(area: string): Promise<boolean> {
-    const page = pluginRibbonArea(area)?.page
+    // Bei einer Nutzer-Erweiterung `<id>.<seite>` (erweiterungen/29); `MainPages.vue` zeigt sie als ihre Seite.
+    const page = pluginRibbonArea(area, register.userAreas)?.page
     if (!page) return true
     drawer.close()
     drag.closePicker()
-    return mainView.navigate([{ type: 'park' }, { type: 'page', kind: page as SimplePage }])
+    return mainView.navigate({ type: 'page', kind: page as SimplePage })
   }
 
   return {
