@@ -39,8 +39,7 @@ const de = {
     'signed-out': 'abgemeldet',
     limited: (time: string) => `Limit bis ${time}`,
     unreachable: 'nicht erreichbar',
-    duplicate: (name: string) => `gleiches Konto wie „${name}“`,
-    'other-access': 'anderer Zugang'
+    duplicate: (name: string) => `gleiches Konto wie „${name}“`
   }
 }
 
@@ -77,8 +76,7 @@ const en: typeof de = {
     'signed-out': 'signed out',
     limited: (time) => `limit until ${time}`,
     unreachable: 'unreachable',
-    duplicate: (name) => `same account as "${name}"`,
-    'other-access': 'other access'
+    duplicate: (name) => `same account as "${name}"`
   }
 }
 

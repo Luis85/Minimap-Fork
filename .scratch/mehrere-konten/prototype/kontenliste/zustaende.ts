@@ -59,7 +59,7 @@ const scenes: Record<string, Scene> = {
 /** Zustände mit ihrer Beschriftung im Panel; der erste gilt ohne Hash. */
 export const states: Record<string, string> = {
   liste: 'Einstellungen › Anbieter › Konten',
-  zustaende: 'Alle sechs Kontozustände',
+  zustaende: 'Alle fünf Kontozustände',
   hinzufuegen: 'Konto hinzufügen',
   'ordner-anlegen': 'Hinzufügen: Ordner fehlt',
   umbenennen: 'Umbenennen „Kunde“',
