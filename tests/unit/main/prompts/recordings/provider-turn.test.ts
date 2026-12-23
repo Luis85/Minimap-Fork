@@ -57,7 +57,7 @@ async function claudeStdin(language: Language) {
   }
   const policy = { available: async () => true, permissions: async () => ({}) }
   const prompts = promptsIn(language)
-  const turns = claudeTurns(cliCallsOver(print), policy, (id) => prompts.text(id))
+  const turns = claudeTurns(cliCallsOver(print), policy, (id) => prompts.filled(id))
   for await (const _ of turns.startTurn(input, new AbortController().signal));
   expect(calls).toHaveLength(2)
   const { args, stdin } = calls[1]!
@@ -76,7 +76,7 @@ async function agyPrintArgument(language: Language) {
   const turns = geminiTurns({
     calls: agyCalls({}, print),
     authStatus: async () => 'signed-in',
-    promptText: (id) => prompts.text(id)
+    promptText: (id) => prompts.filled(id)
   })
   for await (const _ of turns.startTurn(input, new AbortController().signal));
   expect(calls).toHaveLength(1)

@@ -12,7 +12,8 @@ import { stopReasonOf } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
-import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
+import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
+import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import { GeminiTurnOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
@@ -38,7 +39,7 @@ interface GeminiTurnsDeps {
   /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
   /** Die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne sie die englischen Vorgaben. */
-  promptText?: PromptText | undefined
+  promptText?: PromptTextOf | undefined
 }
 
 /**
@@ -66,7 +67,7 @@ export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agy
 export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
   const { calls } = deps
   const now = deps.now ?? Date.now
-  const promptText = deps.promptText ?? defaultPromptText
+  const promptText = deps.promptText ?? catalogueTexts('en')
 
   return {
     async *startTurn(candidate, signal) {

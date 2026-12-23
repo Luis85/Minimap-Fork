@@ -1,15 +1,13 @@
 /**
  * Zusammensetzung der Prompts (ADR 0046): Aus den Teilen eines Wegs und dem wirksamen Text des Katalogs entsteht ein
  * fertiger Wert `ComposedInput`, den der Aufruf nur noch an seine Stelle setzt (stdin, Argument, `--print=` …).
- * Rein; die Texte in der Sprache der App mit den Abweichungen gibt der Dienst `src/main/prompts/` als `PromptText`.
+ * Rein; die Texte in der Sprache der App mit den Abweichungen gibt der Dienst `src/main/prompts/` als `PromptTextOf` (`text-of.ts`).
  *
  * Bisher nur der Agenten-Turn (cli-aufrufe/17); die übrigen Wege kommen mit 16 und 18 bis 22.
  */
 import type { Refused } from '../file-problem'
-import { PROMPT_CATALOGUE } from './catalogue'
 import { guardText, USER_TEXT, type GuardRules } from './guards'
 import type { PromptReason } from './reasons'
-import type { PromptTextId } from './texts/ids'
 
 /** Wo der Aufruf den Wert einsetzt (Spec „Übergabe an den Startdienst“); der Startdienst (cli-aufrufe/02) nimmt ihn. */
 type ComposedKind = 'stdin-text' | 'stream-json' | 'argument' | 'rpc-items' | 'http-messages' | 'pty-text'
@@ -20,12 +18,6 @@ export interface ComposedInput {
   /** Das Ausgabeschema für `--json-schema`, gesperrt: Es gehört zum Text, nicht zum Aufruf. */
   schema?: string
 }
-
-/** Der wirksame Text einer Kennung, in der Sprache der App und mit Abweichungen (`Prompts.text`). */
-export type PromptText = (id: PromptTextId) => string
-
-/** Ohne Dienst (Tests, Teile ohne Zusammenbau): die englische Vorgabe des Katalogs. */
-export const defaultPromptText: PromptText = (id) => PROMPT_CATALOGUE.texts.en[id]
 
 /** Das Schema der Entscheidung eines Agenten-Turns; gesperrt, in jeder Sprache gleich. */
 export const DECISION_JSON = JSON.stringify({

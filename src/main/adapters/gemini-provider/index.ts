@@ -16,7 +16,7 @@ import { listGeminiSessions } from './conversations'
 import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
 import { agyAgentCli, geminiTurns, type GeminiPrintRunner } from './turns'
-import type { PromptText } from '../../../shared/prompts/compose'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
@@ -26,7 +26,7 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   /** Die Variablen des MCP-Endpunkts für Turns ohne Terminal (mcp-server/03, Q9). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
   /** Die Texte des Katalogs in der Sprache der App für die Turns (cli-aufrufe/17). */
-  promptText?: PromptText | undefined
+  promptText?: PromptTextOf | undefined
   /** Der Startdienst über dem Port von `agy` (`createCliCalls`), für Turns, Terminal und Proben (cli-aufrufe/52). */
   launch: (cli: AgentCli) => CliCalls
 }

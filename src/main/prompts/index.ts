@@ -92,10 +92,10 @@ export function createPrompts({
   return {
     /** Jeder Text in jeder Sprache mit Vorgabe und Zustand, dazu die Sprache der App. */
     texts: () => ({ language: language(), texts: promptTextViews(catalogue, current()) }),
-    /** Der Text, der wirkt, in der Sprache der App oder in `lang`. */
-    text: (id: PromptTextId, lang: Language = language()): string =>
-      effectivePromptText(catalogue, current(), id, lang),
-    /** Wie `text`, mit eingesetzten Bausteinen: was ein Weg als `PromptTextOf` bekommt (cli-aufrufe/22). */
+    /**
+     * Der Text, der wirkt, in der Sprache der App oder in `lang`, mit eingesetzten Bausteinen: was ein Weg als
+     * `PromptTextOf` bekommt (cli-aufrufe/22). Den rohen Text sieht nur das Fenster (`texts`).
+     */
     filled(id: PromptTextId, lang: Language = language()): string {
       const overrides = current()
       return withBlocks((part) => effectivePromptText(catalogue, overrides, part, lang))(id)
