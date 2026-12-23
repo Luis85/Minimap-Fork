@@ -16,6 +16,7 @@ import js from '@eslint/js'
 import vue from 'eslint-plugin-vue'
 import globals from 'globals'
 import oxlint from 'eslint-plugin-oxlint'
+import tsdoc from 'eslint-plugin-tsdoc'
 import tseslint from 'typescript-eslint'
 import { runnerImport } from 'vite'
 import { e2ePlugin } from './scripts/lib/eslint-e2e.mjs'
@@ -673,6 +674,8 @@ export default tseslint.config(
     ignores: tests,
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } }
   },
+  // Doc-Kommentare in der Syntax von TSDoc: Daraus entsteht die Code-Dokumentation (docs/howto/code-dokumentieren.md).
+  { files: ['src/**/*.{ts,vue}'], ignores: tests, plugins: { tsdoc }, rules: { 'tsdoc/syntax': 'error' } },
   // Zeilen je Datei ohne Leer- und Kommentarzeilen (quality/37): ein Fehler, seit keine Datei mehr darüber liegt.
   ...[
     ['src/**/*.{ts,vue}', 400],
