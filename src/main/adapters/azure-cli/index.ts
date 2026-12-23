@@ -75,9 +75,10 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
   ): Promise<AzureAnswer<v.InferOutput<S>>> {
     const az = program()
     if (!az) return { reason: 'program-missing' }
-    const run = await slot(() =>
+    const run = await slot(signal, () =>
       runAz(az, [...args, '--output', 'json'], { system, cwd: home, env: azEnvironment(env), signal, timeoutMs })
     )
+    if (!run) return { reason: 'cancelled' }
     if ('reason' in run) return run
     if (run.exitCode !== 0) return { reason: refusalOf(run.stderr) }
     const value = v.safeParse(answer, parsed(run.stdout))
