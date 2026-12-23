@@ -9,6 +9,7 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { layeredVariables } from './environment'
 import { extraArgsProblem } from './extras'
 import { fillExtras } from './template'
 import { hasNul, textValue, valueProblem } from './values'
@@ -214,7 +215,10 @@ export function variableProblem({ name, value }: { name: string; value: string }
   return undefined
 }
 
-/** Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. */
+/**
+ * Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. Jede Schreibung
+ * bleibt in dieser Folge stehen; ob `Path` und `PATH` dieselbe sind, entscheidet der Start (`launchEnvironment`).
+ */
 function environment(
   path: CallPath,
   overrides: PathOverrides,
@@ -223,17 +227,16 @@ function environment(
   const variables = path.entries.filter((entry) => entry.kind === 'env' && entry.name !== '*')
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
   if (Object.values(worktree).some((value) => value.includes('\0'))) return refuse('value-invalid')
-  const env: Record<string, string> = { ...worktree }
   for (const variable of overrides.env ?? []) {
     const problem = variableProblem(variable)
     if (problem) return refuse(problem)
-    env[variable.name] = variable.value
   }
   // Protokollvariablen zuletzt: nur die, die der Weg nennt.
   const protocol = Object.entries(own ?? {})
   if (protocol.some(([name, value]) => !fixed.has(name.toUpperCase()) || value.includes('\0')))
     return refuse('value-invalid')
-  return { env: { ...env, ...Object.fromEntries(protocol) } }
+  const extra = (overrides.env ?? []).map(({ name, value }) => ({ [name]: value }))
+  return { env: layeredVariables(false, worktree, ...extra, own ?? {}) }
 }
 
 /** Ob es den Weg auf diesem System (`<plattform>-<arch>`) gibt; ohne `systems` überall. */
