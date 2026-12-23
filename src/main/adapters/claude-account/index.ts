@@ -67,7 +67,10 @@ export function accountCalls(calls: CliCalls, gate: AccountGate, id: string): Cl
     // Nur ein Konto (`readable` ist dann `true`): Die Antwort änderte am Start des Nutzers nichts.
     if (!start.unattended && gate.readable(id) === true) return undefined
     const login = gate.accessOf(id) && (await readLogin(start))
-    const stop = admit(login && accountLogin(login))
+    // Ohne genanntes Konto kann ein Schlüssel der Shell die Anmeldung des Ordners überdecken; ob sie gewechselt hat,
+    // sagt erst die gefilterte Umgebung (Chat, Turns, Kontingent).
+    const covered = login?.state === 'signed-in' && !login.identity
+    const stop = admit(login && !covered ? accountLogin(login) : undefined)
     if (stop) return refusalFailure(stop)
     return start.unattended && login?.state === 'signed-out'
       ? { kind: 'signed-out', message: messages().failures.common.signedOut }

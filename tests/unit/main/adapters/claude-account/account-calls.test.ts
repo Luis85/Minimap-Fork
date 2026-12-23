@@ -135,8 +135,8 @@ describe('Prüfung vor dem Start', () => {
       for (const access of [first, work]) {
         const parts = harness(access, answer)
         expect(await start(parts)).toMatchObject({ ok: true })
-        // Ohne genanntes Konto nimmt das Register die hinterlegte Kennung weg.
-        expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', {})
+        // Ein Schlüssel der Shell kann die Anmeldung des Ordners überdecken: Die hinterlegte Kennung bleibt.
+        expect(parts.admit).toHaveBeenCalledExactlyOnceWith('claude:arbeit', undefined)
       }
     }
   )
