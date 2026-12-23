@@ -133,6 +133,7 @@ describe('Agent-Provider für Claude-Sessions', () => {
     [{ loggedIn: true, authMethod: 'claude.ai' }, 'signed-in'],
     [{ loggedIn: false, authMethod: 'none' }, 'signed-out'],
     [{ loggedIn: true, authMethod: 'api_key' }, 'unknown'],
+    [{ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'external' }, 'unknown'],
     [{ loggedIn: 'true' }, 'unknown']
   ])('wertet die Anmeldung über den Status der CLI aus (%j)', async (auth, expected) => {
     const { provider, runClaude } = claude(auth)
@@ -153,13 +154,19 @@ describe('Agent-Provider für Claude-Sessions', () => {
       permissions: async () => ({})
     })
     expect(await provider.authStatus()).toBe('signed-in')
+    printClaude.mockImplementationOnce(async (_args, _options, output) => {
+      output(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' }).padEnd(16384))
+      output('x')
+      return { exitCode: 0, stderr: '' }
+    })
+    expect(await provider.authStatus()).toBe('unknown')
     printClaude.mockResolvedValueOnce({ reason: 'not-installed' })
     expect(await provider.authStatus()).toBe('unavailable')
     printClaude.mockResolvedValueOnce({ reason: 'timeout' })
     expect(await provider.authStatus()).toBe('unknown')
     available.mockResolvedValueOnce(false)
     expect(await provider.authStatus()).toBe('unavailable')
-    expect(printClaude).toHaveBeenCalledTimes(3)
+    expect(printClaude).toHaveBeenCalledTimes(4)
     expect(runClaude).not.toHaveBeenCalled()
   })
 

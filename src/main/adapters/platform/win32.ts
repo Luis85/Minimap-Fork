@@ -6,7 +6,8 @@ import { Worker } from 'node:worker_threads'
 import { timingSink } from '../../../shared/util/timing'
 import commandWorker from './win32-command?modulePath'
 import type { WindowsCommand, WindowsCommandCancel, WindowsCommandResult } from './win32-command'
-import type { ClaudePrintOptions, ClaudePrintResult, ShellResult } from '../../ports/claude-cli'
+import type { AgentCliResult } from '../../ports/agent-cli'
+import type { ClaudePrintOptions, ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform } from '../../ports/host-platform'
 import { existsSync } from 'node:fs'
 import type { GitRun } from '../../ports/git-cli'
@@ -177,7 +178,7 @@ function printInWorker(
   args: readonly string[],
   { signal, onInput, beforeInput, ...options }: ClaudePrintOptions,
   stdout: (text: string) => void
-): Promise<ClaudePrintResult> {
+): Promise<AgentCliResult> {
   if (signal.aborted) return Promise.resolve({ reason: 'canceled' })
   return new Promise((resolve) => {
     const { file, prefixArgs } = launch
@@ -202,7 +203,7 @@ function printInWorker(
       inputChannel.close()
       worker.postMessage(null)
     }
-    function finish(result: ClaudePrintResult): void {
+    function finish(result: AgentCliResult): void {
       inputChannel.close()
       signal.removeEventListener('abort', stop)
       resolve(result)
