@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 12: Umgebung gestarteter Sessions: zwei Lecks
@@ -22,8 +22,9 @@ stage: build
 - [x] `MINIMAP_MCP_TOKEN` steht in `ENV_HANDOFFS` als Geheimnis (`secret: true`), und alles, was den Katalog für Maskierung oder Filter nutzt, behandelt ihn so. `MINIMAP_MCP_PORT` ist kein Geheimnis und steht dort mit `secret: false`. Die Weitergabe an jede PTY und jeden Agenten (Q9) bleibt.
   - Prüfung: standard · Unit-Test des Katalogs und des Filters · manual
   - Beleg: test · `env-catalog.test.ts`; CI grün, Lauf 51337730037 · 126997e51
-- [ ] `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_MESSAGING_SOCKET` und `CLAUDE_CODE_MESSAGING_TOKEN` (dazu `CLAUDECODE` und `CLAUDE_CODE_ENTRYPOINT`) fehlen in jeder Umgebung, mit der Minimap `claude` startet, auf jeder Plattform. Unter Windows ist das `claudeEnvironment` (`src/main/adapters/platform/win32-launch.ts:146`, Liste `FOREIGN_TERMINAL` `:175–188`, genutzt in `win32.ts:66`, `:182`, `:313`). Unter macOS und Linux, wo heute nichts gefiltert wird: `terminalEnvironment` (`src/main/adapters/platform/unix.ts:86–95`) für `claudeTerminal` (`:183` mit der Umgebung der Login-Shell, `:192` mit `process.env`), `runClaude` (`:152–158`, direkt mit `found.env` aus der Login-Shell `:155`, sonst über die Login-Shell) und `runInLoginShell` (`:306`, `{ ...process.env, ...options.env }`). Anmeldung beim Anbieter und Minimaps eigener MCP-Endpunkt (`withEnvironment`, `withAgentEnvironment` in `src/main/mcp-endpoint/environment.ts:18–37`, Zusätze nach dem Filter) funktionieren weiter.
+- [x] `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_MESSAGING_SOCKET` und `CLAUDE_CODE_MESSAGING_TOKEN` (dazu `CLAUDECODE` und `CLAUDE_CODE_ENTRYPOINT`) fehlen in jeder Umgebung, mit der Minimap `claude` startet, auf jeder Plattform. Unter Windows ist das `claudeEnvironment` (`src/main/adapters/platform/win32-launch.ts:146`, Liste `FOREIGN_TERMINAL` `:175–188`, genutzt in `win32.ts:66`, `:182`, `:313`). Unter macOS und Linux, wo heute nichts gefiltert wird: `terminalEnvironment` (`src/main/adapters/platform/unix.ts:86–95`) für `claudeTerminal` (`:183` mit der Umgebung der Login-Shell, `:192` mit `process.env`), `runClaude` (`:152–158`, direkt mit `found.env` aus der Login-Shell `:155`, sonst über die Login-Shell) und `runInLoginShell` (`:306`, `{ ...process.env, ...options.env }`). Anmeldung beim Anbieter und Minimaps eigener MCP-Endpunkt (`withEnvironment`, `withAgentEnvironment` in `src/main/mcp-endpoint/environment.ts:18–37`, Zusätze nach dem Filter) funktionieren weiter.
   - Prüfung: review · Unit-Test je Plattform-Zweig (Windows, macOS/Linux direkt und über die Login-Shell), Gegenprobe an Terminal und `claude --bg` · manual
+  - Beleg: manual · Gegenprobe in der Live-App unter Linux an Terminal und `claude --bg`, 2026-12-23 · c05a19059; Windows und macOS: Unit-Tests je Plattform
 - [x] Ein Test belegt für beide Lecks, dass sie vorher bestanden und nachher geschlossen sind.
   - Prüfung: standard · Unit-Test zuerst rot, dann grün · manual
   - Beleg: test · `foreign-session.test.ts` und `env-catalog.test.ts`, vorher rot; CI grün, Lauf 51337730037 · 126997e51
@@ -37,3 +38,4 @@ stage: build
 - 2026-12-23, Abgleich mit ADR 0045: Die Liste liegt im Aufrufmodul (`src/shared/cli-calls/foreign-session.ts`), `launchEnvironment` lässt die Namen auf jedem Weg weg. Geschlossen sind damit auch Terminal und Proben von `agy` und die Kontingente von `agy` und Codex. Die Mess-Skripte laden `win32-launch.ts` wieder direkt. Tests vorher rot (15), danach grün. Offen: Die Vorschau der Aufrufe sagt weiter „Ganze Umgebung“. Commits 3e23c7f28, f8230ecfc.
 - 2026-12-23, letzte Befunde des Reviews: Eine Funktion `withoutForeignSession` in `src/shared/cli-calls/foreign-session.ts` für alle Wege, auf jedem System ohne Groß und Klein. Commit 2384f099b.
 - 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 auf 126997e51. Offen ist nur die Gegenprobe an Terminal und `claude --bg` in der laufenden App (Kriterium 2): In der Live-App ließ sich über die Fernsteuerung kein Terminal öffnen. Die Unit-Tests je Plattform sind grün.
+- 2026-12-23, Gegenprobe in der Live-App (Linux), gestartet aus einer Claude-Session mit allen fünf Kennungen: In der Umgebung des Terminals, von `claude --bg`, des dabei gestarteten Daemons und der Session selbst fehlen alle fünf, `MINIMAP_MCP_TOKEN` ist da. Unter Windows und macOS nicht von Hand geprüft, dort belegen es die Unit-Tests. In die Prüfspalte.

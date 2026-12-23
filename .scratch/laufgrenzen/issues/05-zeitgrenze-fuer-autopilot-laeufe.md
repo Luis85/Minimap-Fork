@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 05: Zeitgrenze für Autopilot-Läufe
@@ -34,8 +34,9 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
 - [x] Das Ticket im Worktree bekommt die Zeile `**An Grenze gestoppt:** Zeit, <n> Minuten` in den Kommentaren (wie `**Check rot:**`). Es gibt keinen Neustart ohne Klick; Unterhaltung und Worktree bleiben. Die Warteschlange zeigt das Ticket unter „Hängengeblieben“ (Worktree ohne lebende Session, Q13), der Verlauf mit eigenem Wort. `lateReview` gilt auch für `limit-stopped` (`src/shared/autopilot/runs.ts` `lateReview`): Bringt die Session das Ticket nach „Erneut starten“ doch in die Prüfung, wird der Lauf *in Prüfung*; das Feld `limit` bleibt am Lauf, damit die Zählung den Grenzstopp weiter sieht.
   - Prüfung: review · E2E-Journey im Autopilot-Job mit Fake-Session; Unit-Test von `lateReview` mit `limit-stopped`, `limit` bleibt · manual
   - Beleg: test · E2E-Journey in `tickets-ohne-klick-starten.e2e.mjs`, Unit-Test von `lateReview`; CI grün, Lauf 51337730037 · 126997e51
-- [ ] *an Grenze gestoppt* steht in Rot wie die Fehlerwörter (Q34), die Warteschlange zeigt es unter „Hängengeblieben“ mit Grund „an Grenze gestoppt · Zeit“, Verlauf und Zählung führen es getrennt von *hängengeblieben* (entschieden in der Triage vom 2026-12-20). Der Status steht immer auch als Wort da.
+- [x] *an Grenze gestoppt* steht in Rot wie die Fehlerwörter (Q34), die Warteschlange zeigt es unter „Hängengeblieben“ mit Grund „an Grenze gestoppt · Zeit“, Verlauf und Zählung führen es getrennt von *hängengeblieben* (entschieden in der Triage vom 2026-12-20). Der Status steht immer auch als Wort da.
   - Prüfung: critical · Nutzer sieht Farbe und Ort an der laufenden App · manual
+  - Beleg: manual · Nutzer hat Farbe und Ort in der Live-App angesehen und bestätigt, 2026-12-23 · c05a19059
 - [x] Ohne offenes Fenster greift keine Grenze (Q10, Q27). Bei der nächsten Lesung stoppt der Wächter einen Lauf über der Grenze; `end` ist dann der Zeitpunkt der Beobachtung.
   - Prüfung: standard · Unit-Test mit Fake-Uhr: Lesung nach Ablauf · manual
   - Beleg: test · `watcher-limit.test.ts`: Stopp bei der nächsten Lesung; CI grün, Lauf 51337730037 · 126997e51
@@ -63,3 +64,4 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
 - 2026-12-23, Entscheidung des Nutzers: Auch hängengebliebene Läufe ohne Grenzstopp startet „Erneut starten“ per Klick, wenn im Worktree Änderungen offen sind. Verworfen oder committet wird dabei nichts. Abgelehnt wird weiter bei auseinandergelaufenem Branch und neben einer arbeitenden Session. Mit offenen Änderungen spult Minimap den Worktree nicht vor: Der Agent arbeitet dann auf dem Stand, den der Worktree hat.
 - 2026-12-23, letzte Befunde des Reviews: Die Grenze gilt auch, wenn die Lesung an der Frist scheitert oder der Inkrementplan fehlt (nach 1 Minute neu), und nach einer zurückgestellten Uhr. Ein Lauf ohne Ticket im Board endet als *hängengeblieben*, sobald seine Session beendet oder fort ist. Offene Läufe fallen nicht aus dem Verlauf. Nach dem Schließen des Fensters stoppt eine laufende Lesung nichts mehr; die Zeile im Ticket steht nur einmal. Tests vorher rot (13), danach grün. Commits cdfea3923, 1fb43ff7a.
 - 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 auf 126997e51. In der Live-App gesehen (Beispielordner, Autopilot aus): „Hängengeblieben“ mit „an Grenze gestoppt · Zeit“ in Rot, Worktree und „Erneut starten“; Einstellung „Zeitgrenze je Lauf“ mit 120 Minuten. Offen ist nur das kritische Kriterium 7: Farbe und Ort sieht der Nutzer selbst an. Schläft der Rechner während der Arbeit, zählt diese Zeit mit.
+- 2026-12-23, Prüfung durch den Nutzer: Kriterium 7 bestätigt. Beispielordner mit zwei erfundenen Läufen, Autopilot aus: „an Grenze gestoppt · Zeit“ in Rot unter „Hängengeblieben“, darunter „hängengeblieben“ in Grau; auch „Letzte Läufe“ führt beide getrennt. In die Prüfspalte.
