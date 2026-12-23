@@ -10,7 +10,7 @@ Plan: [Teststufen](../specs/teststufen.md)
 
 **Anforderungen:** A9
 
-Am 23.12.2026 sind 17 Issues mit dem Label `nachtlauf` offen: Rauchtest im Browser, E2E unter Windows, Probe „Entfernen“ für fünf Erweiterungen, „Plattform-Tests (windows)“ und Einzelfälle. macOS-Jobs brachen zuletzt nach 15 Minuten ab. `npm run nachtlauf:tickets` übernimmt die Issues als Tickets.
+Am 23.12.2026 sind 23 Issues mit dem Label `nachtlauf` offen: Rauchtest im Browser, E2E unter Windows, Probe „Entfernen“ für fünf Erweiterungen, „Plattform-Tests (windows)“ und Einzelfälle. macOS-Jobs brachen zuletzt nach 15 Minuten ab. `npm run nachtlauf:tickets` übernimmt die Issues als Tickets.
 
 ## Abnahmekriterien
 
@@ -22,3 +22,22 @@ Am 23.12.2026 sind 17 Issues mit dem Label `nachtlauf` offen: Rauchtest im Brows
   - Prüfung: standard · drei Lauf-IDs · manual
 
 ## Comments
+
+### Stand 2026-12-23
+
+Letzte Läufe: E2E 51275308653 und Flakes 51289839017 rot, Prüfungen 51266419208 grün.
+
+| Issue | Fall | Stand |
+| --- | --- | --- |
+| 320 | `native-overview`: Agenten- und Terminal-Session teilen | Test suchte den entfernten Knopf `test-path` (cli-aufrufe/10) und „Aktuelle Anordnung“ (app-rahmen/93); behoben |
+| 283 | `native-chat`: Tastatur | Ticket 93; Test angepasst, Ursache vermutet |
+| 127 | Shell übersteht das Neuladen (Windows) | Aufräumen traf eine startende Shell; behoben. Vorher lokal 4 von 6 Durchgängen rot (3 mit dieser Meldung, einer ohne erfasste Meldung), danach 10 von 10 grün |
+| 316 | Rauchtest im Browser (macOS) | Folge von 320 und 283; im nächsten Nachtlauf prüfen |
+| 299 | Wenn das Anhängen scheitert | nicht in den letzten Läufen; Ticket 90 |
+| 270, 254, 251, 158, 128 | Einzelfälle | nicht in den letzten Läufen; Tickets 92, 84, 83, 81, 82 |
+| 309 bis 314 | Plattform-Tests (windows), Probe „Entfernen“ | Prüfungen vom 23.12. grün; Kandidaten zum Schließen |
+| 293, 294, 318, 319, 321, 322, 323 | Einzelfälle und Sammelissue | nicht in den letzten Läufen, noch ohne Ticket; Kandidaten zum Schließen |
+
+- Noch in keinem Nachtlauf, aber auf `main` immer rot: zwei Fälle in `smoke.web.mjs`, die die mit app-rahmen/92 entfallene „Detailansicht“ suchten. Auf den losen Tab umgestellt.
+- Browsersuite lokal in Chromium: 83 von 88 grün vor dieser Umstellung; die zwei Smoke-Fälle danach grün, drei `clickdummy-static`-Fälle brauchen den statischen Build, den ich lokal nicht gebaut habe.
+- macOS nach 15 Minuten: „macOS / Testbuild“ bekam in dem Lauf nie einen Runner zugewiesen (Name des Runners leer) und wurde abgebrochen. Ursache ist die Warteschlange von GitHub, nicht der Test.

@@ -15,7 +15,7 @@ Ein Entwurf kostet fast so viel wie ein bereiter Pull Request, und schwere Prüf
 | Wartezeit des macOS-Jobs in Lauf 51341968510 | 11 Minuten |
 | Jobs zugleich, Spitze am 23.12. | 25 |
 | Nächtliche E2E, 17. bis 23.12. | 7 von 7 Läufen rot |
-| Offene Issues mit dem Label `nachtlauf` | 17 |
+| Offene Issues mit dem Label `nachtlauf` | 23 |
 
 - **Nachtläufe im Arbeitstag:** Geplant sind 00:41, 01:23 und 02:17 UTC. GitHub startete sie zuletzt 5 bis 6 Stunden später; der Flake-Lauf endete gegen 12 Uhr UTC.
 - **Kein Tor:** Doku und Workflows nennen `CI grün` Pflichtprüfung. Im Ruleset von `main` steht keine Pflichtprüfung.

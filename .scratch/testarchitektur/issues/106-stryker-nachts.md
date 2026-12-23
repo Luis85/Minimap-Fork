@@ -30,3 +30,5 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
   - Prüfung: review · Zusammenfassung eines Laufs · manual
 
 ## Comments
+
+- 2026-12-23, zweiter Probelauf auf `4cab527bf` unter Windows, unter Last (mehrere Sessions auf dem Rechner): `npx stryker run --mutate src/shared/terminal/shell-quote.ts --dryRunTimeoutMinutes 20 --concurrency 2`. Nach gut 40 Minuten ohne Ergebnis von Hand abgebrochen; die zwei Testprozesse hatten zusammen rund 85 Minuten CPU-Zeit verbraucht und 2,7 und 1,1 GB belegt, für eine Datei mit 64 Zeilen. In welchem Abschnitt der Lauf hing, zeigt die Ausgabe nicht (nur `clear-text`). Offen ist, ob `related: true` zu viele Tests wählt. Das erste Kriterium ist nicht erfüllt.

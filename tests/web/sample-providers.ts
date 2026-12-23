@@ -5,7 +5,7 @@ import { preferences, targets, sameTarget, type ProviderPreferences } from '../.
 import { models, efforts } from '../../src/shared/new-session'
 /** Wie im echten Profil überlebt nur die ausdrücklich gespeicherte Wahl das Neuladen. */
 export function sampleProviders({ answer }: FakeTransport, folder: string) {
-  const { providers, shell } = contract
+  const { providers, shell, cliCalls } = contract
   const key = 'sample-provider-preferences'
   const read = v.safeParse(preferences, JSON.parse(globalThis.sessionStorage?.getItem(key) ?? 'null'))
   let value: ProviderPreferences = read.success
@@ -32,6 +32,11 @@ export function sampleProviders({ answer }: FakeTransport, folder: string) {
   )
   answer(providers.remember, (target) => save({ ...value, last: value.remember ? target : null }))
   answer(providers.executable, () => ({ value: 'C:/Programme/Codex/codex.exe' }))
+  answer(cliCalls.program, ({ provider }) =>
+    provider === 'codex'
+      ? { file: 'C:/Programme/Codex/codex.exe', chosen: false }
+      : { reason: 'program-missing', chosen: false }
+  )
   answer(providers.offer, ({ instanceId, kind }) => {
     const target = { instanceId, kind }
     if (sameTarget(target, targets.direct) && !value.direct) return { reason: 'unavailable' }
