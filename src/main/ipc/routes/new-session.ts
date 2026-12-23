@@ -189,17 +189,13 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
   let shellVariables: Promise<Record<string, string | undefined>> | undefined
   const cancels = startCancels()
   return router.area(newSession, {
-    // Ein Paket braucht eine Arbeitskopie, aber weder Anbieter noch Startfreigabe für eine Session.
-    packageWorktree: async ({ title }, sender) => {
+    // Arbeitskopie ohne Session für ein Paket oder einen im Verlauf gewählten Commit.
+    packageWorktree: async (input, sender) => {
       const root = environmentPathOf(sender)
       const form = await dependencies.worktrees.form(root, {})
       if (form.unavailable || !form.base || !windowStillIn(dependencies.registry, sender, root)) return { ok: false }
-      const result = await dependencies.worktrees.create(root, {
-        kind: 'new',
-        base: form.base,
-        short: form.short,
-        packageTitle: title
-      })
+      const request = 'title' in input ? { base: form.base, short: form.short, packageTitle: input.title } : input
+      const result = await dependencies.worktrees.create(root, { kind: 'new', ...request })
       if ('reason' in result)
         return result.reason === 'incomplete' ? { ok: false, incomplete: result.worktree } : { ok: false }
       return { ok: true, path: result.path, branch: result.branch, base: result.base }

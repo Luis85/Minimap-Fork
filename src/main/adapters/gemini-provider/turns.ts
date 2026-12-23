@@ -7,29 +7,13 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { isRecord } from '../../../shared/util/as-object'
 import { programLaunch } from '../agent-programs/batch-launch'
 import * as v from 'valibot'
-import {
-  callRefusalReason,
-  turnInputSchema,
-  type ProviderAuthStatus,
-  type TurnEvent,
-  type TurnInput
-} from '../../../shared/agent-provider'
+import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
-import {
-  isCliCallRefusal,
-  type CallRequest,
-  type CliCallReason,
-  type PathOverrides
-} from '../../../shared/cli-calls/types'
-import type { Refused } from '../../../shared/file-problem'
+import { type CallRequest, type PathOverrides } from '../../../shared/cli-calls/types'
 import type { AgentTurns } from '../../ports/agent-provider'
-import type { AgentCli, AgentCliOptions, CliCalls } from '../../ports/agent-cli'
-import type { ClaudePrintResult } from '../../ports/claude-cli'
+import type { AgentCli, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
-import { streamTurnEvents } from '../turn-stream'
-import { GeminiTurnOutput, type GeminiPrintOutput } from './turn-output'
-
-export type { GeminiPrintOutput } from './turn-output'
+import { GeminiTurnOutput } from './turn-output'
 
 export interface GeminiPrintOptions {
   cwd: string
@@ -44,7 +28,7 @@ export type GeminiPrintRunner = (
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-) => Promise<GeminiPrintOutput>
+) => Promise<AgentCliResult>
 
 interface GeminiTurnsDeps {
   findBinary: () => Promise<string | undefined>
@@ -76,13 +60,6 @@ function agyAgentCli(findBinary: () => Promise<string | undefined>, print: Gemin
       return print(binary, args, { cwd: cwd ?? process.cwd(), deadline, signal, ...variables }, stdout)
     }
   }
-}
-
-/** Ein Grund des Startdiensts (etwa `flag-unknown`) startet nichts und endet als `failed`. */
-function printOutput(result: ClaudePrintResult | Refused<CliCallReason>): GeminiPrintOutput {
-  if (!('reason' in result)) return result
-  const { reason } = result
-  return reason === 'not-installed' || reason === 'timeout' || reason === 'canceled' ? { reason } : { reason: 'failed' }
 }
 
 function errorCodeOf(error: unknown): string | undefined {
@@ -134,7 +111,7 @@ function spawnAgyPrint(
   args: readonly string[],
   options: GeminiPrintOptions,
   onStdout: (chunk: string) => void
-): Promise<GeminiPrintOutput> {
+): Promise<AgentCliResult> {
   if (options.signal.aborted) return Promise.resolve({ reason: 'canceled' })
   const remainingMs = options.deadline - Date.now()
   if (remainingMs <= 0) return Promise.resolve({ reason: 'timeout' })
@@ -146,7 +123,7 @@ function spawnAgyPrint(
     let stderr = ''
     let forceKill: NodeJS.Timeout | undefined
 
-    const finish = (result: GeminiPrintOutput) => {
+    const finish = (result: AgentCliResult) => {
       if (settled) return
       settled = true
       clearTimeout(deadlineTimer)
@@ -187,21 +164,6 @@ function spawnAgyPrint(
       else if (timedOut) finish({ reason: 'timeout' })
       else finish({ exitCode: code ?? 1, stderr })
     })
-  })
-}
-
-async function* streamTurn(
-  calls: CliCalls,
-  input: TurnInput,
-  request: CallRequest,
-  options: AgentCliOptions
-): AsyncGenerator<TurnEvent> {
-  yield* streamTurnEvents(options.signal, async (signal, emit) => {
-    const output = new GeminiTurnOutput(input.session, emit)
-    const result = await calls.start('antigravity.turn', request, { ...options, signal }, (chunk) => output.read(chunk))
-    // Ein Grund des Startdiensts (cli-aufrufe/08) hält den Turn an und steht als Wort am Lauf.
-    if (isCliCallRefusal(result)) return { kind: 'failure', reason: callRefusalReason(result.reason) }
-    return output.end(printOutput(result))
   })
 }
 
@@ -260,8 +222,7 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         input: prompt,
         ...(deps.environment && { env: deps.environment() })
       })
-      yield { kind: 'started' }
-      yield* streamTurn(calls, input, request, { cwd: input.cwd, deadline: input.deadline, signal })
+      yield* new GeminiTurnOutput(input).streamCliTurn(calls, request, signal)
     }
   }
 }

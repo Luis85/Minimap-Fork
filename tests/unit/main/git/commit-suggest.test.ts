@@ -3,7 +3,8 @@ import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { createCommitSuggest as createWithCalls } from '@src/main/git/commit-suggest'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOver } from '@tests/fakes/cli-calls'
-import type { ClaudePrintOptions, ClaudePrintResult } from '@src/main/ports/claude-cli'
+import type { AgentCliResult } from '@src/main/ports/agent-cli'
+import type { ClaudePrintOptions } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import { absolutePath } from '@src/shared/brands'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
@@ -112,7 +113,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: (_args, options) =>
-        new Promise<ClaudePrintResult>((resolve) => {
+        new Promise<AgentCliResult>((resolve) => {
           seenSignal = options.signal
           options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
         }),
@@ -130,12 +131,12 @@ describe('createCommitSuggest (git-integration/07)', () => {
   })
 
   it('meldet busy bei parallelem Aufruf im selben Ordner', async () => {
-    let finish!: (result: ClaudePrintResult) => void
+    let finish!: (result: AgentCliResult) => void
     const suggest = createCommitSuggest({
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: (_args, _options, stdout) =>
-        new Promise<ClaudePrintResult>((resolve) => {
+        new Promise<AgentCliResult>((resolve) => {
           finish = (res) => {
             stdout('Nachricht')
             resolve(res)
@@ -191,7 +192,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: (_args, options) =>
-        new Promise<ClaudePrintResult>((resolve) => {
+        new Promise<AgentCliResult>((resolve) => {
           signals.push(options.signal)
           options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
         }),
