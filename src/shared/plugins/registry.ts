@@ -189,6 +189,14 @@ export function pageOptions(list: readonly Plugin[], kind: string | undefined): 
   return owner?.plugin.pages[owner.own]
 }
 
+/**
+ * Der Name einer Seite einer Erweiterung (`title` ihrer Seite, app-rahmen/92) aus dem ganzen Katalog `m`, oder
+ * `undefined`, wenn keine sie erklärt oder sie keinen Namen hat.
+ */
+export function pageTitleOf(list: readonly Plugin[], kind: string, m: CatalogPart): string | undefined {
+  return pageOptions(list, kind)?.title?.(m)
+}
+
 export const settingsOf = <L extends readonly Plugin[]>(list: L): SettingsOf<L> =>
   merged(
     named(list, (plugin) => Object.entries(plugin.settings)),

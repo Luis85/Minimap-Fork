@@ -53,14 +53,15 @@ const library = useWorkspaceLibraryStore()
 /**
  * Im Workspace steht neben dem Namen der aktive Workspace als leiser Text mit Chevron (früher in
  * der Statusleiste). Er öffnet den Umschalter mit allen Workspaces und trägt dessen Anker
- * (`data-workspace-side`, `use-workspace-switcher.ts`); ohne Anordnung „Aktuelle Anordnung“.
+ * (`data-workspace-side`, `use-workspace-switcher.ts`); ohne gespeicherten der Titel des unbenannten
+ * Workspace-Tabs („Workspace 2“, app-rahmen/93).
  */
 const trigger = useTemplateRef<HTMLElement>('trigger')
 /** Aufgeklappt nur, solange der Umschalter an genau diesem Auslöser hängt, nicht am Plus oder an einem Feld. */
 const triggerExpanded = computed(() => switcher.open && !!trigger.value && switcher.anchor?.origin === trigger.value)
 const activeWorkspace = computed(() => {
   if (props.area !== 'workspace') return undefined
-  return library.activeName ?? t.value.workspace.current
+  return library.activeName ?? t.value.tabs.workspace(mainView.arrangementTab?.number ?? 1)
 })
 
 /** Was die Knöpfe rechts tun; welche es je Bereich gibt, entscheidet `frame/sidebar-heading-actions.ts`. */

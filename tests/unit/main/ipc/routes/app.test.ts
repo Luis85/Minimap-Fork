@@ -186,8 +186,16 @@ it('gibt eine ausstehende Pfadprüfung beim Neuladen nicht an den neuen Fenster-
   const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
   vi.mocked(deps.registry.environmentOf).mockReturnValue({ path: absolutePath('/repo'), name: 'Repo' })
   vi.mocked(deps.layouts.remembered).mockReturnValue({
-    root: { kind: 'pane', content: { kind: 'file', path: 'notiz.md' } },
-    active: 0
+    tabs: {
+      version: 2,
+      tabs: [
+        {
+          kind: 'workspace',
+          layout: { root: { kind: 'pane', content: { kind: 'file', path: 'notiz.md' } }, active: 0 }
+        }
+      ],
+      front: 0
+    }
   })
   let answer!: (kind: 'file') => void
   vi.mocked(deps.files.kind).mockReturnValue(new Promise((resolve) => (answer = resolve)))

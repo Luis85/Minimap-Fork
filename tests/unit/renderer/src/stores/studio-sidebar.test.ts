@@ -132,7 +132,7 @@ describe('Rechte Seitenleiste folgt dem Tab (design-studio/16, Q9)', () => {
     expect(sidebar.followsTab).toBe(false)
     expect(sidebar.sessionId).toBeUndefined()
     expect(sidebar.shellId).toBe(shell)
-    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+    await useViewStore().navigate({ type: 'page', kind: 'studio' })
     expect(sidebar.sessionId).toBe('a')
   })
 

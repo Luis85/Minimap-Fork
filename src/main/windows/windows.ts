@@ -276,6 +276,14 @@ export function createWindows(
     native.zoom(page, step)
   }
 
+  /**
+   * „Fenster schließen“ aus dem Menü und Mod+W am letzten Tab (app-rahmen/98): derselbe Weg wie das ✕ des Fensters,
+   * also verbergen oder nach Rückfrage schließen (`window.on('close')`, ADR 0025).
+   */
+  function closeWindow(page: Pick<WindowConnection, 'pageId'>): void {
+    native.ofPage(page)?.close()
+  }
+
   /** Die Entwicklerwerkzeuge der Seite, aus dem Menü „Diagnose“ (security/07). */
   function openDevTools(page: Pick<WindowConnection, 'pageId'>): void {
     native.openDevTools(page)
@@ -383,6 +391,7 @@ export function createWindows(
     showStartWindow,
     showEnvironmentWindow,
     zoomPage,
+    closeWindow,
     openDevTools,
     updateStartWindow
   }
