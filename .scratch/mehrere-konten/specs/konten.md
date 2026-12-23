@@ -132,6 +132,7 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 - Antwortet `claude auth status` nicht oder unlesbar, startet Minimap trotzdem. Der Ordner des Kontos ist gesetzt, ein anderes Konto kann also nicht einspringen.
 - Ein abgemeldetes Konto hält nur Läufe ohne Nutzer an (Autopilot, Inbox, Workflows: „braucht dich“, „abgemeldet“). Ein Terminal öffnet der Nutzer weiter wie bisher und kann sich darin anmelden.
 - Weiter abgelehnt werden ein entferntes Konto und dasselbe Konto ein zweites Mal (Q18), soweit die Kennung bekannt ist.
+- Wechselt die Anmeldung eines Ordners, gelten Kontingent und Limit der neuen Anmeldung. Ein gemerktes Limit der alten verfällt.
 - Konten mit API-Zugang haben keine Kontingentfenster des Abos. Minimap zeigt dort keine und meldet keinen Fehler.
 - Die gefilterte Umgebung des Chats bleibt: Ein Schlüssel aus der Shell gelangt nicht hinein, es zählt die Anmeldung im Ordner des Kontos.
 

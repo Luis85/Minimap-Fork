@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 09: Kontingent je Konto
 
 **What to build:** Minimap liest das Kontingent jedes Kontos in dessen Konfigurationsordner, ohne Summe über Konten.
@@ -30,3 +33,5 @@
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 3, Prüfung am Ende. Commits `68ed32fbb`, `094b156c0`. Turn-Ende und Startdialog nehmen einen Wert bis 60 s Alter, also höchstens eine Abfrage je Minute und Konto. Grenze: Bei 420 px Breite mit drei Konten und Codex läuft die Statusleiste 38 px über (nur an einer Kopie der CSS gemessen). Für 10: Läuft der Autopilot ohne Fenster, liest nichts das Kontingent; das Limit kommt dann nur aus Meldungen des Chats.
