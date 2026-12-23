@@ -26,6 +26,7 @@ function put(document: Document, path: string[], value: unknown): void {
 const placed = (fields: EnvironmentFields): [FieldKey, string[], unknown][] => [
   ['name', ['name'], fields.name],
   ['backlog', ['backlog'], fields.backlog],
+  ['whiteboards', ['whiteboards'], fields.whiteboards],
   ['setup', ['setup'], fields.setup],
   ...DOC_KEYS.map((key): [FieldKey, string[], unknown] => ['docs', ['docs', key], fields.docs[key] ?? null])
 ]

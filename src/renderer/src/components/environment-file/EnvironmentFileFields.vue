@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Die Felder von `ENVIRONMENT.md` im Abschnitt „Ordner“ (ADR 0038): Name, Backlog, Dokumente und Einrichten, je mit
+ * Die Felder von `ENVIRONMENT.md` im Abschnitt „Ordner“ (ADR 0038): Name, Backlog, Whiteboards, Dokumente und Einrichten, je mit
  * „ungültig“, wenn das gelesene Feld nicht taugte. Die Felder schreiben in den Entwurf; „Speichern …“ meldet `save`,
  * „Verwerfen“ `discard`. Geschrieben wird erst nach dem Diff (`SettingsEnvironmentFile.vue`).
  */
@@ -27,6 +27,9 @@ const label = (key: FieldKey): string =>
     </SettingsRow>
     <SettingsRow :label="label('backlog')" setting="environment-backlog">
       <input v-model="draft.backlog" name="backlog" type="text" maxlength="400" spellcheck="false" />
+    </SettingsRow>
+    <SettingsRow :label="label('whiteboards')" setting="environment-whiteboards">
+      <input v-model="draft.whiteboards" name="whiteboards" type="text" maxlength="400" spellcheck="false" />
     </SettingsRow>
     <SettingsRow
       v-for="key in DOC_KEYS"

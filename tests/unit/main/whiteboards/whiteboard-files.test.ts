@@ -137,3 +137,38 @@ describe('Whiteboards auflisten', () => {
     expect(await whiteboards.open(ROOT, 'Whiteboards/neuer.canvas')).toEqual({ reason: 'newer-version' })
   })
 })
+
+describe('Speicherort der Whiteboards (app-whiteboards/07)', () => {
+  const at = (folder: string) => `---\nversion: 1\nwhiteboards: ${folder}\n---\n`
+
+  it('steht in ENVIRONMENT.md und gilt beim nächsten Speichern und Auflisten; ein neuer verschiebt und löscht nichts', async () => {
+    const { whiteboards, files, text } = setUp({ 'ENVIRONMENT.md': at('docs/Skizzen') })
+    const first = await saved(whiteboards)
+    expect(first.path).toBe('docs/Skizzen/Skizze.canvas')
+    const before = text(first.path)
+    await files.writeText(ROOT, entryPath('ENVIRONMENT.md'), at('Neu/'), 'any')
+    expect(await whiteboards.list(ROOT)).toEqual({ files: [] })
+    const second = await saved(whiteboards)
+    expect(second.path).toBe('Neu/Skizze.canvas')
+    expect(await whiteboards.list(ROOT)).toEqual({ files: [second] })
+    expect(text(first.path)).toBe(before)
+    // Ein schon geöffnetes schreibt weiter in seine Datei.
+    const target = { kind: 'file', path: first.path, version: first.version } as const
+    expect(await whiteboards.save(ROOT, { board: { ...board, notes: [] }, target })).toMatchObject({ path: first.path })
+  })
+
+  it('ohne Datei, ohne Feld oder mit einem ungültigen gilt „Whiteboards“; nichts landet außerhalb', async () => {
+    const heads = [
+      '---\nversion: 1\n---\n',
+      at('../draußen'),
+      at('/etc'),
+      at('C:/x'),
+      at('[a]'),
+      '---\n: kaputt [\n---\n'
+    ]
+    for (const head of heads) {
+      const { whiteboards } = setUp({ 'ENVIRONMENT.md': head })
+      expect((await saved(whiteboards)).path).toBe('Whiteboards/Skizze.canvas')
+    }
+  })
+})
