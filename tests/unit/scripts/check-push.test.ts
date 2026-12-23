@@ -23,9 +23,18 @@ describe('checkPushLanes', () => {
   })
 
   it('gibt ESLint nur geänderte Quelldateien, die es noch gibt', () => {
-    const changed = ['src/main/a.ts', 'src/renderer/B.vue', 'scripts/c.mjs', 'eslint.config.js', 'docs/d.md', 'weg.ts']
+    const changed = [
+      'src/main/a.ts',
+      'src/renderer/B.vue',
+      'scripts/c.mjs',
+      'eslint.config.js',
+      'e.cjs',
+      'f.d.mts',
+      'docs/d.md',
+      'weg.ts'
+    ]
     expect(eslintFiles(changed, ['weg.ts'])).toEqual([
-      ['src/main/a.ts', 'src/renderer/B.vue', 'scripts/c.mjs', 'eslint.config.js']
+      ['src/main/a.ts', 'src/renderer/B.vue', 'scripts/c.mjs', 'eslint.config.js', 'e.cjs', 'f.d.mts']
     ])
   })
 

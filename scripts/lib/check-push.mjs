@@ -2,7 +2,7 @@
 // ohne Unit-Tests (die fährt `check:fast`). Befehle stehen in package.json; hier steht nur, was wann läuft.
 import { join } from 'node:path'
 
-const LINTED = /\.(ts|vue|mjs|js)$/
+const LINTED = /\.([cm]?[jt]s|vue)$/
 
 /**
  * Was den gebauten Einstieg oder sein Budget ändert: die Quellen der Oberfläche, die Pakete darin (samt der Liste

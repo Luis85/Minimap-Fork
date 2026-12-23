@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { deadReferences, duplicateGroups, duplicateProblems, parseAdrName, unknownNumbers } from './adr-nummern'
 
 // ADR-Nummern (infrastructure/34): Jede Nummer unter docs/adr/ gehört einer Datei, und jeder Verweis
-// auf eine ADR-Datei trifft eine, die es gibt. Eine Nummer vergibt ein Zweig kurz vor dem Merge
-// (docs/agents/domain.md); wer sie dann ändert, zieht die Verweise mit, und dieser Wächter meldet, was fehlt.
+// auf eine ADR-Datei trifft eine, die es gibt. Ein Zweig nimmt die nächste
+// freie Nummer und prüft sie kurz vor dem Merge noch einmal (docs/agents/domain.md); wer sie dann ändert, zieht die
+// Verweise mit. Dieser Wächter meldet Dateiverweise, die fehlen; eine bloße Erwähnung der alten Nummer sieht er nicht.
 
 /** Die Dopplungen von heute, je Datei; sie wachsen nicht, und fällt eine weg, muss sie hier weg. */
 const knownDuplicates = [
@@ -119,12 +120,14 @@ describe('ADR-Nummern: Muster', () => {
     const text = [
       'Siehe [ADR](docs/adr/0048-alt.md) und',
       '[noch eine](../adr/0048-alt.md), [hier](../../docs/adr/0048-alt.md#x),',
-      'dazu adr/0002-b.md, das es gibt.'
+      'dazu adr/0002-b.md, das es gibt,',
+      'und der Nachbar [ADR 0050](0050-größe.md) neben [ADR 0002](./0002-b.md).'
     ].join('\n')
     expect(deadReferences(text, new Set(['0002-b.md', '0048-neu.md']))).toEqual([
       { target: '0048-alt.md', line: 1 },
       { target: '0048-alt.md', line: 2 },
-      { target: '0048-alt.md', line: 2 }
+      { target: '0048-alt.md', line: 2 },
+      { target: '0050-größe.md', line: 4 }
     ])
   })
 

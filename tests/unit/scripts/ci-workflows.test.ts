@@ -56,11 +56,12 @@ describe('Schnellprüfung als erstes Tor (infrastructure/18)', () => {
       if (!exempt.includes(job)) expect(needsOf(needs), job).toContain('schnellpruefung')
   })
 
-  it('prüft Format, oxlint, fallow ohne Coverage und Typen, die billigen Schritte zuerst', () => {
+  it('prüft Format, oxlint, fallow ohne Coverage, ADR-Nummern und Typen, die billigen Schritte zuerst', () => {
     expect(runs(jobsOf('schnellpruefung.yml')).map(([, run]) => run)).toEqual([
       'npm run format:check',
       'npx oxlint',
       'npm run quality:static',
+      'npx vitest run --project lint tests/lint/adr-nummern.test.ts',
       'npm run typecheck'
     ])
   })

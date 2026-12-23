@@ -8,7 +8,7 @@ export interface AdrFile {
 
 /** Zerlegt einen ADR-Dateinamen `NNNN-titel.md`; alles andere (etwa README.md) ist keine ADR. */
 export function parseAdrName(name: string): AdrFile | undefined {
-  const match = /^(\d{4})-[\w-]+\.md$/.exec(name)
+  const match = /^(\d{4})-.+\.md$/.exec(name)
   const number = match?.[1]
   return number ? { file: name, number } : undefined
 }
@@ -50,11 +50,14 @@ export interface AdrReference {
   line: number
 }
 
-/** Verweise auf Dateien `adr/NNNN-titel.md` (auch mit `docs/`, `../` davor) mit ihrer Zeile. */
+/**
+ * Verweise auf Dateien `adr/NNNN-titel.md` (auch mit `docs/`, `../` davor) und auf Nachbarn, wie ADRs einander nennen
+ * (`](NNNN-titel.md)`), mit ihrer Zeile.
+ */
 export function adrFileReferences(text: string): AdrReference[] {
   const found: AdrReference[] = []
   text.split('\n').forEach((content, index) => {
-    for (const match of content.matchAll(/\badr\/(\d{4}-[\w-]+\.md)/g)) {
+    for (const match of content.matchAll(/(?:\badr\/|\]\((?:\.\/)?)(\d{4}-[\p{L}\p{N}_-]+\.md)/gu)) {
       if (match[1]) found.push({ target: match[1], line: index + 1 })
     }
   })

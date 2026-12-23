@@ -34,7 +34,7 @@ Done when: the user has answered both; these answers stand for the whole run.
 
 For a feature branch, open it with `start-pr "<feature title>" in-development` (branch `feature/<area>`, base the design branch): worktree, record and draft pull request in one; merge in the design branch if the tickets live only there. On the design PR, move it to `in-development` with `stage-pr`. Either way, the PR the run builds on is in `stage:in-development` from here.
 
-Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
+The **baseline** of the run is the merge base with `origin/main` (`git merge-base HEAD origin/main`), or with the design branch while that is not merged. It moves each time main comes in, so commits from main never count as the run's own. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
 Done when: the worktree builds, its PR is in `stage:in-development`, and every wave-1 ticket has its survey.
 
@@ -44,10 +44,11 @@ For each wave:
 
 1. **Worktrees:** one per ticket from the current head of the integration branch. On a PR: `npm run worktree:add -- --pr <n> <area>-<NN>` (branch `pr-<n>/<area>-<NN>` from the PR's head branch); otherwise `npm run worktree:add -- feature/<area>-<NN> --from feature/<area>`. Add `--install` if the ticket changes `package.json`. `npm run worktree:list -- --pr <n>` shows them all.
 2. **Writers in parallel**, one per ticket, briefed as in `implement-ticket` step 5, with these changes: its own worktree only, entered as its first step (see **Writers and worktrees** below); red first, then the code; checks are `npm run check:fast` and the unit tests of the touched files (`npx vitest run <files>`), never `npm run check`, E2E or coverage; small German commits `<area>/<NN>: …` with the attribution line; report files, design choices, tests, results, deviations. Writer model: `opus`; `sonnet` for a ticket that only changes text, docs, catalog entries or one small file.
-3. **Merge** each finished branch into the integration branch, smallest ticket first: `npm run worktree:merge -- pr-<n>/<area>-<NN>` (merges into the head branch's worktree, then removes the part's worktree and branch), or `git merge` into `feature/<area>`. A conflict goes back to the writer of the later branch (`SendMessage`) to rebase and resolve in its worktree. After the wave, run `npm run check:fast` on the feature branch; a red result goes to the writer whose ticket caused it.
-4. **Bring in main:** `git fetch origin main` and merge it into the integration branch after every wave, so conflicts stay small. A conflict in a file of this wave goes to the writer who knows it; any other the orchestrator resolves so that both sides keep their behaviour, and a conflict that needs a product decision goes to the user. Then `npm run check:fast -- <head before the merge>`.
-5. **Push**, only when both hold: `npm run check:push` is green on the exact commit, and the result of the previous CI run was read. A red run is fixed before the next wave is merged. This holds for every push of the run, also for a small fix after a merge. The push lets CI run on the PR.
-6. **Record:** set `stage` to the build column (a ticket without frontmatter gets one: `---\nstage: build\n---` above the title), add under `## Comments` the commits and "gebaut in Welle n, Prüfung am Ende". Remove the wave's worktrees and branches once merged: `npm run worktree:remove -- feature/<area>-<NN> --delete-branch --base feature/<area>` (it unlinks `node_modules` first). Start the surveys for the next wave while you merge this one.
+3. **Read the last CI run**, if the PR has one, and wait for it. Red: fix it and push the fix (point 6) before anything of this wave is merged.
+4. **Merge** each finished branch into the integration branch, smallest ticket first: `npm run worktree:merge -- pr-<n>/<area>-<NN>` (merges into the head branch's worktree, then removes the part's worktree and branch), or `git merge` into `feature/<area>`. A conflict goes back to the writer of the later branch (`SendMessage`) to rebase and resolve in its worktree. After the wave, run `npm run check:fast -- <head before the wave>` on the feature branch; a red result goes to the writer whose ticket caused it.
+5. **Bring in main:** `git fetch origin main` and merge it into the integration branch after every wave, so conflicts stay small. A conflict in a file of this wave goes to the writer who knows it; any other the orchestrator resolves so that both sides keep their behaviour, and a conflict that needs a product decision goes to the user. Then `npm run check:fast -- <head before the merge>`.
+6. **Push**, only when both hold: `npm run check:push` is green on the exact commit, and the result of the previous CI run was read (point 3). This holds for every push of the run, also for a small fix after a merge. The push lets CI run on the PR.
+7. **Record:** set `stage` to the build column (a ticket without frontmatter gets one: `---\nstage: build\n---` above the title), add under `## Comments` the commits and "gebaut in Welle n, Prüfung am Ende". Remove the wave's worktrees and branches once merged: `npm run worktree:remove -- feature/<area>-<NN> --delete-branch --base feature/<area>` (it unlinks `node_modules` first). Start the surveys for the next wave while you merge this one.
 
 Inside the run, a merged ticket counts as built for the tickets that depend on it. A ticket that stays red after two fix rounds is parked with its reason, and everything depending on it with it; the rest goes on. A real product decision that comes up mid-run goes to the user as one question while independent tickets keep going.
 
@@ -63,7 +64,7 @@ Done when: every ticket is merged into `feature/<area>` or parked with its reaso
 
 ## 5. Verify the whole
 
-First bring in `origin/main` once more, as in step 4: a green result counts only for the state it ran on. Then the expensive runs, once, on the integrated branch. They come from CI of the pushed branch: locally run at most `npm run check:fast`, `npm run quality:change -- --base <branch start>` and the affected E2E specs (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected=<branch start>`), push `feature/<area>` to its pull request (a draft is enough) and wait for `CI grün` (unit tests with coverage, fallow, build, Linux E2E of the affected specs). Without a pull request to push to or on request, run `npm run check` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`) locally instead, side by side only as far as the resource budget allows. Attribute every failure: it belongs to the run unless it also fails on the branch start (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
+First bring in `origin/main` once more, as in step 4, point 5: a green result counts only for the state it ran on. Then the expensive runs, once, on the integrated branch. They come from CI of the pushed branch: locally run at most `npm run check:fast -- <baseline>`, `npm run quality:change` (`-- --base <baseline>` on an unmerged design branch), the affected E2E specs (`npm run build:e2e`, then `node tests/e2e/run.mjs --affected=<baseline>`) and `npm run check:push`, push `feature/<area>` to its pull request (a draft is enough) and wait for `CI grün` (unit tests with coverage, fallow, build, Linux E2E of the affected specs). Without a pull request to push to or on request, run `npm run check` and the full fake E2E stage (`node tests/e2e/run.mjs --stage=fake`) locally instead, side by side only as far as the resource budget allows. Attribute every failure: it belongs to the run unless it also fails on the baseline (a detached worktree at that commit, run only now), or the full stage passes on rerun (a flake, noted). Send each failure to a fixer (`opus`, a fresh agent briefed with the failure, the ticket and the commits, or the original writer if it still has context), one at a time on the feature branch.
 
 Done when: the CI run (or, without CI, check and E2E) is green or matches the baseline with every difference explained, and `quality:change` adds no finding.
 
@@ -83,7 +84,7 @@ Done when: no P0 or P1 is open, and every P2 is fixed or listed for the user.
 
 One pass over the whole change:
 
-- **Code:** the `simplify` skill on the range since the branch start: reuse, duplication between tickets, names, dead code.
+- **Code:** the `simplify` skill on the range since the baseline: reuse, duplication between tickets, names, dead code.
 - **UI** (when the feature has screens): run the app (`run` skill), screenshot each new screen at 1280 and 1030 px against the area's clickdummy and `DESIGN.md`; fix gaps with the `impeccable` skill (`polish`). The screen follows the clickdummy unless a decision in the spec says otherwise.
 - **Texts:** UI text and docs in the app's tone, nothing explanatory in the UI.
 
@@ -99,7 +100,7 @@ Tick the met criteria of each ticket, set `stage` to the review column, keep the
 
 | New on main | Run again |
 | --- | --- |
-| only tickets, docs, records | nothing beyond the merge |
+| only tickets, docs, records | `npm run check:push`, which also finds an ADR number that main took meanwhile (`docs/agents/domain.md`) |
 | code, no conflict, no shared files | `npm run check:push`, then the CI run of the merge commit |
 | a conflict, shared files, or a contract, catalog or budget both sides changed | also the unit tests and E2E specs of the affected flows |
 
