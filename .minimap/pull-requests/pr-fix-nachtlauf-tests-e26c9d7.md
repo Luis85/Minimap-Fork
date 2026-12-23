@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-fix-nachtlauf-tests-e26c9d7"
 title: "Nachtlauf: veraltete und wackelnde Tests korrigieren"
 stage: "in-review"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-23T16:02:37.939Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "fix/nachtlauf-tests"
 base: "main"
 worktree: ".claude/worktrees/feature-teststufen"
 created_at: "2026-12-23T16:02:37.939Z"
-updated_at: "2026-12-23T16:02:37.939Z"
-github: null
+updated_at: "2026-12-23T16:05:02.489Z"
+github:
+  number: 341
+  url: "https://github.com/MichaelKayos/Minimap/pull/341"
+  node_id: "PR_kwDOWAAyNc8AAAABZgOv_g"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-review"
+  milestone: null
+  head_sha: "8f5a3cd5080bafd6cd30c756bfcdc13d547427b6"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 10
+    failing_names: []
+  additions: 111
+  deletions: 36
+  changed_files: 7
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-23T16:04:54Z"
+  updated_at: "2026-12-23T16:04:57Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-23T16:05:02.489Z"
 ---
 
 # Nachtlauf: veraltete und wackelnde Tests korrigieren
 
-`pr-fix-nachtlauf-tests-e26c9d7` · noch nicht auf GitHub · Stufe: in-review
+`pr-fix-nachtlauf-tests-e26c9d7` · [#341](https://github.com/MichaelKayos/Minimap/pull/341) · Stufe: in-review
 
 ## Worum es geht
 
@@ -57,5 +95,9 @@ nichts
 
 - Windows, macOS und der Rauchtest im Browser laufen erst im Nachtlauf.
 - Browserfälle in Chromium und WebKit je fünfmal wiederholt: 47 von 50 grün. Drei Durchgänge von `native-chat` scheiterten auf dem ausgelasteten Rechner beim Laden der Seite.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-fix-nachtlauf-tests-e26c9d7 -->
 
 ## Kommentare
