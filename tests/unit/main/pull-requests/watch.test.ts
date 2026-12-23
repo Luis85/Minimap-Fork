@@ -5,7 +5,7 @@ import type { KnownPulls, PullsReply } from '@src/main/ports/pull-request-watch'
 import { createPullRequestWatch, PULLS_INTERVAL, PULLS_LONGEST } from '@src/main/pull-requests/watch'
 import type { PullChange } from '@src/main/pull-requests/watch-compare'
 import { absolutePath } from '@src/shared/brands'
-import { PR_WATCH_REASONS } from '@src/shared/pull-request-watch'
+import { PR_WATCH_REASONS, type PrWatchState } from '@src/shared/pull-request-watch'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { labels, pull, pullsRead, repository } from '@tests/fakes/watched-pulls'
 
@@ -20,12 +20,14 @@ function setUp(memory = memoryAppData()) {
   }
   const read = vi.fn(async (_root: string, _known?: KnownPulls) => world.reply)
   const changes: PullChange[] = []
+  const states: PrWatchState[] = []
   const store = jsonPullRequestWatch(memory.appData)
   const watch = createPullRequestWatch({
     read,
     store,
     needed: () => world.needed,
     publish: (_root, change) => void changes.push(change),
+    changed: (_root, state) => void states.push(state),
     later(ms, run) {
       const timer = { ms, run }
       timers.push(timer)
@@ -44,7 +46,7 @@ function setUp(memory = memoryAppData()) {
     timer.run()
     await settled()
   }
-  return { memory, world, read, changes, store, watch, timers, tick, settled, kinds: () => changes.map((c) => c.kind) }
+  return { memory, world, read, changes, states, store, watch, timers, tick, settled, kinds: () => changes.map((c) => c.kind) }
 }
 
 describe('Regelmäßiges Lesen der Pull Requests', () => {
@@ -107,6 +109,33 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(await watch.readNow(root)).toEqual({ on: true, at: 200 })
     expect(kinds()).toEqual(['merged'])
     expect(timers.map(({ ms }) => ms)).toEqual([PULLS_INTERVAL])
+  })
+
+  it('sagt jeden neuen Stand einmal: an, gelesen, gescheitert, aus (workflows/76)', async () => {
+    const { watch, world, states, tick, settled } = setUp()
+    world.needed = false
+    watch.open(root)
+    await settled()
+    expect(states).toEqual([])
+    world.needed = true
+    watch.wake(root)
+    await settled()
+    expect(states.splice(0)).toEqual([
+      { on: true, at: null },
+      { on: true, at: 100 }
+    ])
+    await tick()
+    expect(states).toEqual([])
+    world.reply = { reason: 'offline' }
+    await tick()
+    await tick()
+    world.needed = false
+    watch.wake(root)
+    watch.wake(root)
+    expect(states).toEqual([
+      { on: true, at: 100, reason: 'offline' },
+      { on: false, at: null }
+    ])
   })
 
   it('liest je Umgebung eines nach dem anderen; mehrere Anfragen dazwischen werden eines', async () => {

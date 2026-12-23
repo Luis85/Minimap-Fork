@@ -30,6 +30,7 @@ import { createGates, skipped, skippedBefore, type RunSubject } from '../interce
 import type { Interceptors } from '../intercept/registry'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
+type Library = ReturnType<typeof createWorkflowLibrary>
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
@@ -38,7 +39,7 @@ interface Parts {
   data: WorkflowProfile
   environment: AbsolutePath
   owns?: (page: WindowConnection | undefined) => boolean
-  library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
+  library: Pick<Library, 'version'> & Partial<Pick<Library, 'list'>>
   cipher?: WorkflowCipher | undefined
   authority: WorkflowAuthority
   prepareWorkspace?: PrepareWorkspace | undefined

@@ -9,6 +9,7 @@ const absent: Requests = {
   personal: unavailable,
   list: unavailable,
   watchState: unavailable,
+  onWatchChanged: () => () => {},
   readNow: unavailable,
   create: unavailable,
   inspect: unavailable,

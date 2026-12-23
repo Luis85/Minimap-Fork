@@ -4,6 +4,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { LibraryProblem, WorkflowDocument, WorkflowListing } from '../../shared/contract/workflows'
 import { readBpmn, writeBpmn, type BpmnMetadata } from '../../shared/workflows/bpmn'
 import type { WorkflowDefinition } from '../../shared/workflows/model'
+import { triggerOf } from '../../shared/workflows/triggers'
 import { validateWorkflow } from '../../shared/workflows/validation'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { createWorkflowFiles } from './files'
@@ -21,7 +22,17 @@ const failed = (entry: string, reason: LibraryProblem['reason']): LibraryProblem
 
 function summary({ file, revision, definition }: WorkflowDocument) {
   const { id, name, version } = definition
-  return { file, revision, id, name, version, archived: archived(definition), preview: workflowPreview(definition) }
+  const trigger = triggerOf(definition)
+  return {
+    file,
+    revision,
+    id,
+    name,
+    version,
+    archived: archived(definition),
+    preview: workflowPreview(definition),
+    ...(trigger && { trigger })
+  }
 }
 
 /** Ein Projekt, ohne Autorität für Starts oder Rechte. Nur die Veröffentlichung darf eine Fassung anlegen. */

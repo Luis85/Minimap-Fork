@@ -26,7 +26,7 @@ interface PullRequestsCore {
   boardConfig: PackageSources['boardConfig']
   ports: { pullRequestGit: PrParts['ports']['pullRequestGit']; prPersonalGit?: PrParts['ports']['prPersonalGit'] }
   autopilot: Pick<Autopilot, 'touch'>
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
 }
 
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
@@ -42,7 +42,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     boardConfig: true,
     ports: { pullRequestGit: true, prPersonalGit: true },
     autopilot: { touch: true },
-    registry: { environmentOf: true }
+    registry: { environmentOf: true, environmentPages: true }
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
     const { core } = context

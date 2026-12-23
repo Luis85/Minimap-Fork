@@ -33,6 +33,7 @@ function setUp() {
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
   const world: { reply: PullsReply } = { reply: pullsRead([pull(1)]) }
+  const [page, other] = [fakePage(1), fakePage(2)]
   const watched = vi.fn(async () => world.reply)
   const parts = {
     git: fakeGit(),
@@ -42,7 +43,13 @@ function setUp() {
     workContexts: { projectId: async () => ({ value: 'project' }) },
     ports: { pullRequestGit: { watched, sync: async () => ({ value: { items: [], login: 'kim' } }) } },
     autopilot: { touch: vi.fn() },
-    registry: { environmentOf: () => ({ path: root, name: 'demo' }) }
+    registry: {
+      environmentOf: () => ({ path: root, name: 'demo' }),
+      environmentPages: () => [
+        { page, environment: { path: root, name: 'demo' } },
+        { page: other, environment: { path: absolutePath('/projects/other'), name: 'other' } }
+      ]
+    }
   }
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
@@ -71,7 +78,7 @@ function setUp() {
       },
       []
     )
-  return { events, world, watched, route, contributions, activations, activate }
+  return { page, other, events, world, watched, route, contributions, activations, activate }
 }
 
 describe('Ereignisse der Pull Requests (workflows/71)', () => {
@@ -89,6 +96,22 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     activations.remove('review.bpmn')
     expect(await route.call(pullRequests.readNow, undefined, fakePage(1))).toEqual(off)
     expect(watched).toHaveBeenCalledTimes(1)
+  })
+
+  it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
+    const { contributions, world, activate, route, page, other } = setUp()
+    contributions.environmentOpened(root)
+    activate()
+    await settled()
+    world.reply = { reason: 'signed-out' }
+    await route.call(pullRequests.readNow, undefined, page)
+    const sent = page.send.mock.calls.filter(([channel]) => channel === 'pull-requests.watch-changed')
+    expect(sent.map(([, state]) => state)).toEqual([
+      { on: true, at: null },
+      { on: true, at: expect.any(Number) },
+      { on: true, at: expect.any(Number), reason: 'signed-out' }
+    ])
+    expect(other.send).not.toHaveBeenCalled()
   })
 
   it('meldet jede Art von Änderung mit ihrer Nutzlast, einen Fork nie', async () => {

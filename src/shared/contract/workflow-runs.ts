@@ -67,9 +67,10 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
 /**
  * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
  * Wächters der Umgebung und bekäme nie ein Ereignis; `event-inputs`, dem Ereignis fehlte eine zugeordnete Eingabe, oder ihr Wert
- * passte nicht (workflows/72). Ohne Grund: Fassung oder Rechte prüfen.
+ * passte nicht (workflows/72); `version`, es gibt eine neuere veröffentlichte Fassung; `rights`, der Lauf braucht Rechte,
+ * denen niemand zugestimmt hat (workflows/76). Ohne Grund: Fassung prüfen.
  */
-export const PAUSE_REASONS = ['unwatched-path', 'event-inputs'] as const
+export const PAUSE_REASONS = ['unwatched-path', 'event-inputs', 'version', 'rights'] as const
 const activation = v.object({
   id: key,
   version: key,

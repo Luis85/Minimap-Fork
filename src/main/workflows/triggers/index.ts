@@ -4,6 +4,7 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
+import { newestPublished } from '../../../shared/workflows/newest-version'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
@@ -24,12 +25,17 @@ import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from '
 
 type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
+type Library = ReturnType<typeof createWorkflowLibrary>
+interface Verified {
+  definition: WorkflowDefinition
+  plan: EffectPlan
+}
 interface Parts {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
   owns?: ((page: WindowConnection | undefined) => boolean) | undefined
-  library: Pick<ReturnType<typeof createWorkflowLibrary>, 'version'>
+  library: Pick<Library, 'version'> & Partial<Pick<Library, 'list'>>
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
@@ -77,6 +83,14 @@ export function createTriggers(parts: Parts) {
     return !circular(definition, others)
   }
 
+  /** Ob es eine neuere veröffentlichte Fassung gibt: Für sie hat noch niemand zugestimmt (workflows/76). */
+  async function outdated({ id, version }: { id: string; version: string }) {
+    const listing = await parts.library.list?.()
+    if (!listing || 'reason' in listing) return false
+    const newest = newestPublished(listing.items, id)
+    return !!newest && newest.version !== version
+  }
+
   async function approveActivation(input: RunStart): Promise<Outcome> {
     const { id, version, file } = input.plan
     const live = await parts.preview({ id, version, file })
@@ -94,7 +108,7 @@ export function createTriggers(parts: Parts) {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' }
     const doc = await parts.library.version({ id, version })
-    if ('reason' in doc || doc.file !== file) return { reason: 'changed' }
+    if ('reason' in doc || doc.file !== file || (await outdated({ id, version }))) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
     if (
       !trigger ||
@@ -134,18 +148,21 @@ export function createTriggers(parts: Parts) {
     return { reason: 'changed' }
   }
 
-  async function verify(row: Activation) {
+  /** Fassung, Rechte und Zuständigkeit noch einmal; sonst der Grund, mit dem die Aktivierung aussetzt. */
+  async function verify(row: Activation): Promise<Verified | { paused: Activation['reason'] }> {
+    const refused = { paused: undefined }
     const target = { id: row.id, version: row.version }
     const doc = await parts.library.version(target)
-    if ('reason' in doc || doc.file !== row.file || !assigned(doc.definition, row.actor)) return undefined
+    if ('reason' in doc || doc.file !== row.file || !assigned(doc.definition, row.actor)) return refused
+    if (await outdated(row)) return { paused: 'version' }
     const state = storage.read()
-    if (!state || !(await safeGraph(doc.definition, state.entries))) return undefined
+    if (!state || !(await safeGraph(doc.definition, state.entries))) return refused
     const result = await parts.preview({ ...target, file: row.file })
-    if ('reason' in result || result.plan.file !== row.file) return undefined
+    if ('reason' in result || result.plan.file !== row.file) return refused
     const { plan } = result
-    if (!plan.permissions.length) return undefined
-    if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return undefined
-    return valuesBefore(doc.definition) ? { definition: doc.definition, plan } : undefined
+    if (!plan.permissions.length) return refused
+    if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return { paused: 'rights' }
+    return valuesBefore(doc.definition) ? { definition: doc.definition, plan } : refused
   }
 
   /**
@@ -161,7 +178,8 @@ export function createTriggers(parts: Parts) {
     if ('reason' in all) return all
     const update = await collect(all.runs)
     if (!update) return { ok: true }
-    if (update.events.length && !(await verify(row))) return pause(row)
+    const checked = update.events.length ? await verify(row) : undefined
+    if (checked && 'paused' in checked) return pause(row, checked.paused)
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
     // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
     // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
@@ -182,7 +200,7 @@ export function createTriggers(parts: Parts) {
     event: Update['events'][number]
   ): Promise<Outcome | undefined> {
     const current = await verify(reserved)
-    if (!current) return pause(reserved)
+    if ('paused' in current) return pause(reserved, current.paused)
     const { definition, plan } = current
     // Ohne passende Daten startet nichts: Die Aktivierung setzt aus und nennt den Grund.
     const fields = valuesFrom(definition, event.signal)
@@ -270,7 +288,10 @@ export function createTriggers(parts: Parts) {
     for (const entry of state.entries) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
       if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
-      else if (!(await verify(entry))) pause(entry)
+      else {
+        const checked = await verify(entry)
+        if ('paused' in checked) pause(entry, checked.paused)
+      }
     }
     await waits(page, { kind: 'tick' })
   }
@@ -279,7 +300,7 @@ export function createTriggers(parts: Parts) {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
     const checked = await verify(row)
-    if (!checked) return pause(row)
+    if ('paused' in checked) return pause(row, checked.paused)
     return settle(row, page, () => scheduled(row, source, input.decision))
   }
   function deactivate(file: string): Outcome {

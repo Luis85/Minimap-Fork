@@ -56,8 +56,19 @@ export function harness(
     definition: definition(trigger, wait, extra),
     file: 'file',
     revision: 'one',
-    metadata: { targetNamespace: 'test' }
+    metadata: { targetNamespace: 'test' },
+    /** Später veröffentlichte Fassungen desselben Workflows. */
+    newer: [] as string[]
   }
+  const entryOf = (name: string) => ({
+    file: 'file-' + name,
+    revision: name,
+    id: version.id,
+    name: 'Test',
+    version: name,
+    archived: false,
+    preview: { nodes: [], flows: [] }
+  })
   const actor: WorkflowExecutor = {
     available: () => true,
     execute: vi.fn(async () => ({ value: { kind: 'complete' as const } }))
@@ -80,7 +91,10 @@ export function harness(
     createRunMonitor({
       data: jsonWorkflows(createAppData((name) => join(directory, name))),
       environment,
-      library: { version: async () => document },
+      library: {
+        version: async () => document,
+        list: async () => ({ items: [entryOf(version.version), ...document.newer.map(entryOf)], problems: [] })
+      },
       executors: [actor],
       events,
       authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: source.fingerprint }),

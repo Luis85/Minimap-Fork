@@ -4,10 +4,13 @@
  * etwas zuhört, prüft sie nach jeder Änderung an Aktivierungen und Läufen.
  */
 import type { AbsolutePath } from '../../../../shared/brands'
+import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
+import type { WindowRegistry } from '../../../ports/window-registry'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
+import { publish as publishTo } from '../../../page/publish'
 import { createPullRequestWatch, type PullChange } from '../../../pull-requests'
 import { awaitsEvent } from '../../../workflows'
 import type { PluginScope } from '../define'
@@ -16,6 +19,7 @@ interface EventParts {
   prProfile: Pick<PullRequestProfile, 'watch'>
   workflows: WorkflowProfile
   ports: { pullRequestGit: Pick<PullRequestGit, 'watched'> }
+  registry: Pick<WindowRegistry, 'environmentPages'>
 }
 
 /** Was die Aktivierungen und Läufe der Umgebung ändert. */
@@ -48,7 +52,11 @@ export function createPullRequestEvents(core: EventParts, scope: PluginScope<typ
     read: (root, known) => core.ports.pullRequestGit.watched(root, known),
     store: core.prProfile.watch,
     needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
-    publish
+    publish,
+    changed: (root, state) => {
+      for (const { page, environment } of core.registry.environmentPages())
+        if (environment.path === root) publishTo(page, pullRequests.watchChanged, state)
+    }
   })
   for (const name of DEMAND)
     scope.events.on(name, ({ payload }) => {

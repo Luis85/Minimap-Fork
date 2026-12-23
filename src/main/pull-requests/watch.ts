@@ -20,6 +20,8 @@ interface PullRequestWatchParts {
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
   needed(root: AbsolutePath): boolean | undefined
   publish(root: AbsolutePath, change: PullChange): void
+  /** Der Stand für die Ansicht ist anders als der zuletzt gesagte (workflows/76). */
+  changed(root: AbsolutePath, state: PrWatchState): void
   /** Zeitgeber und Uhr, im Test ersetzt. */
   later?(ms: number, run: () => void): () => void
   now?(): number
@@ -35,6 +37,8 @@ interface Watched {
   fresh: boolean
   failures: number
   reason?: PrWatchReason | undefined
+  /** Der zuletzt gesagte Stand. */
+  told: PrWatchState
   cancel?: (() => void) | undefined
   running?: Promise<void> | undefined
   queued?: Promise<void> | undefined
@@ -43,6 +47,16 @@ interface Watched {
 function knownOf(state: WatchedState | undefined): KnownPulls | undefined {
   return state && { repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) }
 }
+
+const unread = (root: AbsolutePath): Watched => ({
+  root,
+  users: 0,
+  on: false,
+  generation: 0,
+  fresh: false,
+  failures: 0,
+  told: { on: false, at: null }
+})
 
 function afterTimeout(ms: number, run: () => void) {
   const timer = setTimeout(run, ms)
@@ -112,6 +126,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       entry.reason = reason
       entry.failures = reason ? entry.failures + 1 : 0
     }
+    tell(entry)
     schedule(entry)
   }
 
@@ -141,17 +156,27 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     return { on: true, at: at ?? null, ...(entry.reason ? { reason: entry.reason } : {}) }
   }
 
+  function tell(entry: Watched) {
+    const next = state(entry.root)
+    const { told } = entry
+    if (next.on === told.on && next.at === told.at && next.reason === told.reason) return
+    entry.told = next
+    parts.changed(entry.root, next)
+  }
+
   function wake(root: AbsolutePath) {
     const entry = watched.get(root)
     if (!entry) return
     const before = entry.on
-    if (wanted(entry) && !before) void request(entry)
+    const starting = wanted(entry) && !before
+    tell(entry)
+    if (starting) void request(entry)
   }
 
   return {
     /** Eine Umgebung ist offen, je Fenster einmal; mit dem letzten Fenster endet ihr Takt, ihr Stand bleibt. */
     open(root: AbsolutePath): Disposable {
-      const entry = watched.get(root) ?? { root, users: 0, on: false, generation: 0, fresh: false, failures: 0 }
+      const entry = watched.get(root) ?? unread(root)
       watched.set(root, entry)
       entry.users++
       if (entry.users === 1) wake(root)
