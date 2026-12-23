@@ -65,6 +65,8 @@ function conversation(
   let bound: string | undefined
   // Ob der Thread einen Turn hat: Erst dann führt Codex einen Verlauf, den ein neuer Prozess fortsetzen kann.
   let history = 'threadId' in input
+  // Nur beim Öffnen, das die neue `threadId` zurückgibt, und nur ohne Auftrag darf ein leerer Thread ersetzt werden.
+  let replaceable = 'empty' in input && input.empty === true
   const server = runtime(
     backend,
     accountId,
@@ -94,15 +96,27 @@ function conversation(
   const threadPolicy = (instance: Started, profile: ProfileId) =>
     codexThreadPolicy(profile, instance.capabilities.profiles.includes('approval'))
 
+  /**
+   * Beginnt den Thread oder setzt ihn fort. Einen Thread ohne Turn kennt ein neuer App Server nicht (`missing`);
+   * wissen beide Seiten von keinem Verlauf, tritt ein neuer mit denselben Werten an seine Stelle (cli-aufrufe/58).
+   */
+  async function bindThread(next: Started, policy: ReturnType<typeof threadPolicy>) {
+    const to = (id?: string) => bind(next.rpc, cwd, id, !!supportsMail(), policy, () => tools.config(next.interactions))
+    const result = await to(threadId)
+    if (!replaceable || !('reason' in result) || result.reason !== 'missing') return result
+    history = false
+    return to()
+  }
+
   async function connect(fresh = false) {
     const next = await server.start(fresh)
     current = next
     if ('reason' in next || next.reused) return next
     const policy = threadPolicy(next, threadProfile)
-    const result = await bind(next.rpc, cwd, threadId, !!supportsMail(), policy, () => tools.config(next.interactions))
+    const result = await bindThread(next, policy)
     if ('reason' in result) {
       void close('connection-lost')
-      return result
+      return result.reason === 'missing' ? { reason: 'failed' as const } : result
     }
     threadId = result.value
     bound = JSON.stringify(policy)
@@ -128,6 +142,7 @@ function conversation(
 
   async function open(): Promise<NativeReply<NativeSnapshot>> {
     const result = await connect()
+    replaceable = false
     if ('reason' in result) return result
     if (!threadId || closed) return { reason: 'connection-lost' }
     return {

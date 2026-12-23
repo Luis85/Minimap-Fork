@@ -46,10 +46,36 @@ prüfen könnte. Die Durchsetzung ist im Test am echten Server gemessen (siehe u
 
 Kein `connection-lost` nach der Korrektur. Die übrigen drei Tests am echten Server bleiben grün.
 
+## Leerer Thread nach dem Wiederöffnen (Ticket 58)
+
+Stand 2026-12-23, codex-cli 0.175.0, Windows 11, derselbe Aufbau; Test `58: …` in `local-runtime.test.ts`.
+
+**Gemessen vor der Korrektur:** öffnen (`thread/start`), schließen ohne Turn, mit derselben `threadId` wieder öffnen
+(neuer App Server, `thread/resume`). Codex antwortet
+`{"code":-32600,"message":"no rollout found for thread id …"}`, der Adapter gibt `failed` zurück. Der Chat lässt sich
+nicht fortsetzen; jeder weitere Versuch trifft denselben Fehler.
+
+**Korrektur:** Der leere Thread wird durch einen neuen mit denselben Werten ersetzt, wenn beide Seiten von keinem
+Verlauf wissen:
+
+- Minimap hat zum Gespräch keinen Auftrag (`lastRun` leer und kein Eintrag im Verlauf) und sagt das beim Fortsetzen
+  (`empty` in `nativeResume`);
+- Codex lehnt `thread/resume` mit „no rollout found“ ab (in `rpc.ts` der Grund `missing`, nur für diesen Aufruf).
+
+Der Versuch, den alten Thread fortzusetzen, kommt also immer zuerst. Die neue `threadId` steht danach im gespeicherten
+Stand, und die Belegung (`nativeWriter`) folgt ihr. Fehlt eine der beiden Bedingungen, bleibt es beim Fehler wie zuvor.
+
+| Schritt nach der Korrektur | Ergebnis |
+| --- | --- |
+| Leerer Thread, ohne `empty` | `failed`, wie zuvor |
+| Leerer Thread, mit `empty` | neuer Thread mit anderer ID |
+| Erster Turn mit `workspace` | läuft im selben Prozess, Datei geschrieben (`ALT` → `NEU`) |
+| Schließen, mit `empty` wieder öffnen | derselbe Thread, denn Codex hat jetzt einen Verlauf |
+
 ## Offen
 
-- Ein Codex-Chat ohne Turn, der neu geöffnet oder nach Verbindungsverlust wieder verbunden wird, setzt seine
-  `threadId` mit `thread/resume` fort und trifft vermutlich denselben Fehler „no rollout found“. Nicht gemessen,
-  nicht korrigiert.
+- Braucht ein offener Chat vor seiner ersten Nachricht einen neuen App Server (etwa nach erneuertem Token), scheitert
+  diese Nachricht weiter und der Chat endet; das Wiederöffnen gelingt dann. Dort ersetzt der Adapter nichts, weil er die
+  neue `threadId` nur beim Öffnen zurückgeben kann. Aus dem Code gelesen, nicht gemessen.
 - Ob `workspace` in der App bei 0.175.0 angeboten wird, hängt an `qualified` in `protocol.ts`; im Test ist es
   angeboten.

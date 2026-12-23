@@ -13,12 +13,13 @@ export function claimReason(reason: NativeReason): NativeReason {
 
 type Active = Extract<NativeSnapshot, { phase: 'active' }>
 
-export function sameThread(before: NativeSnapshot, after: NativeSnapshot) {
+/** `empty`: Ein Gespräch ohne Auftrag darf der Anbieter auf einem neuen Thread fortsetzen (cli-aufrufe/58). */
+export function sameThread(before: NativeSnapshot, after: NativeSnapshot, empty = false) {
   return (
     before.sessionId === after.sessionId &&
     before.providerId === after.providerId &&
     before.accountId === after.accountId &&
-    before.threadId === after.threadId &&
+    (empty || before.threadId === after.threadId) &&
     before.sequence === after.sequence
   )
 }

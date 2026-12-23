@@ -39,8 +39,15 @@ export interface ClaudeProcess {
     options: ClaudePrintOptions,
     stdout: (text: string) => void
   ): Promise<AgentCliResult>
-  /** Wie Claude Code in einem Terminal läuft; `program` wie bei `runClaude`. */
-  claudeTerminal(args: readonly string[], program?: string): TerminalCommand
+  /**
+   * Wie Claude Code in einem Terminal läuft; `program` wie bei `runClaude`. `variables`: die des Aufrufs, die auch
+   * nach den Startdateien einer Login-Shell gelten (cli-aufrufe/61); in die Umgebung legt sie der Aufrufer.
+   */
+  claudeTerminal(
+    args: readonly string[],
+    program?: string,
+    variables?: Readonly<Record<string, string>>
+  ): TerminalCommand
 }
 
 export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground'> {

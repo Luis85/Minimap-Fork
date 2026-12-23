@@ -12,7 +12,13 @@ import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { checkoutOwners } from '@src/main/adapters/checkout-owners'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createCodex } from '@src/main/adapters/codex/provider'
-import { nativeOpen, nativeStart, providerAnswer, nativeSteer } from '@src/shared/sessions/native-provider'
+import {
+  nativeOpen,
+  nativeResume,
+  nativeStart,
+  providerAnswer,
+  nativeSteer
+} from '@src/shared/sessions/native-provider'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
 import { open, config } from './test-server'
 
@@ -147,6 +153,18 @@ async function fixture(root: string, tools?: 'workspace') {
   })
   const events: NativeEvent[] = []
   const start = () => provider.open(parse(nativeOpen, { ...open, cwd }), (event) => events.push(event))
+  /** Öffnet das Gespräch wieder, sobald der vorige Prozess endete; `empty`: Minimap kennt keinen Auftrag dazu (58). */
+  async function reopen(threadId: string, sequence: number, empty?: true) {
+    const input = parse(nativeResume, { ...open, cwd, threadId, sequence, lastRun: null, ...(empty && { empty }) })
+    return vi.waitFor(
+      async () => {
+        const result = await provider.resume(input, (event) => events.push(event))
+        expect(result).not.toEqual({ reason: 'busy' })
+        return result
+      },
+      { timeout: 15000 }
+    )
+  }
   async function turn(profile: string, decision?: 'deny' | 'approve' | 'steer', shell = profile === 'approval') {
     events.length = 0
     const runId = crypto.randomUUID()
@@ -198,6 +216,7 @@ async function fixture(root: string, tools?: 'workspace') {
     capabilities: () => provider.capabilities(open.sessionId),
     model,
     start,
+    reopen,
     turn,
     dispose() {
       provider.dispose()
@@ -343,3 +362,35 @@ it('Q43: der erste Turn mit workspace schreibt im laufenden App Server, danach f
     await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
 }, 240000)
+
+it('58: ein leerer Chat nimmt nach dem Wiederöffnen seine erste Nachricht an, einer mit Turn behält seinen Thread', async ({
+  skip
+}) => {
+  skip(process.env['MINIMAP_LOCAL_CODEX'] !== '1', 'nur auf Wunsch: MINIMAP_LOCAL_CODEX=1 fehlt')
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'minimap-codex-')))
+  const test = await fixture(root, 'workspace')
+  try {
+    const first = await test.start()
+    if ('reason' in first) throw Error(first.reason)
+    const { threadId } = first.value
+    expect(await test.provider.close(open.sessionId)).toEqual({ value: true })
+    // Ohne die Zusage, dass kein Auftrag bekannt ist, bleibt es beim Fehler von Codex („no rollout found“).
+    expect(await test.reopen(threadId, 1)).toEqual({ reason: 'failed' })
+    const again = await test.reopen(threadId, 1, true)
+    if ('reason' in again) throw Error(again.reason)
+    expect(again.value.threadId).not.toBe(threadId)
+    const inside = join(test.cwd, 'demo.txt')
+    await writeFile(inside, 'ALT\n')
+    test.model.patch('demo.txt')
+    await test.turn('workspace')
+    expect(await readFile(inside, 'utf8')).toBe('NEU\n')
+    // Mit Verlauf bei Codex setzt dieselbe Zusage den Thread fort.
+    expect(await test.provider.close(open.sessionId)).toEqual({ value: true })
+    expect(await test.reopen(again.value.threadId, 9, true)).toMatchObject({
+      value: { threadId: again.value.threadId }
+    })
+  } finally {
+    test.dispose()
+    await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  }
+}, 180000)
