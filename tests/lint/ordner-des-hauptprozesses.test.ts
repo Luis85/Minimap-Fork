@@ -39,6 +39,8 @@ const forbidden: [string, string, string][] = [
   ['view → windows', inside('view'), entry('windows')],
   // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02) kennt keine andere Funktion
   ['cli-calls → sessions', inside('cli-calls'), entry('sessions')],
+  // Der Stand einer Datei (cli-aufrufe/56) kennt weder Aufrufe noch Prompttexte
+  ['stored-file → cli-calls', inside('stored-file'), entry('cli-calls')],
   // Die Prompttexte (cli-aufrufe/15) kennen nur Ports und shared
   ['prompts → sessions', inside('prompts'), entry('sessions')],
   // Ein Weg zu Git (architecture/134): `src/main/git` und die rohen Git-Ports nur in der Erweiterung Git
@@ -55,6 +57,8 @@ const forbidden: [string, string, string][] = [
 ]
 
 const allowed: [string, string][] = [
+  [inside('cli-calls'), entry('stored-file')],
+  [inside('prompts'), entry('stored-file')],
   [inside('sessions'), entry('terminal')],
   [inside('sessions'), entry('quit')],
   [inside('sessions'), 'src/main/sessions/actions.ts'],

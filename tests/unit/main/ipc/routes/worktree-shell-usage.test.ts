@@ -76,7 +76,7 @@ function world({ startedAtOnce = true } = {}) {
     rootsChanged: vi.fn()
   })
   const terminals = createTerminals({
-    attachSession: (id) => platform.claudeTerminal(['attach', id]),
+    attachSession: ({ attachId }) => platform.claudeTerminal(['attach', attachId!]),
     pty: ptys.port,
     scopeOf: scopes.scopeOf,
     log

@@ -12,7 +12,7 @@ import type { SandboxFolders } from '../ports/sandbox-folders'
 import type { SandboxGit } from '../ports/sandbox-git'
 import { folderIn } from './folder-in'
 import type { Sandboxes } from './sandboxes'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 
 interface ChangesParts {
   git: Pick<SandboxGit, 'state'>

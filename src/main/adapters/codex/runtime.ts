@@ -24,7 +24,7 @@ type Server = {
    * Erkennung der echten CLI setzt es nicht: Ticket 25 wies den Weg ohne Modell nach, der Modellzug fehlt noch.
    */
   interactions?: boolean
-  connect(account: string, token: string, session?: ServerSession): Promise<Pipe | undefined>
+  connect(account: string, token: string, session?: ServerSession): Promise<Pipe | Refusal>
 }
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
@@ -36,7 +36,8 @@ export interface Backend {
 
 function disconnected(reason: NativeReason): NativeConnection {
   if (reason === 'not-installed') return { subscription: false, reason, state: 'missing' }
-  if (reason === 'incompatible') return { subscription: false, reason, state: 'incompatible' }
+  if (reason === 'incompatible' || reason === 'program-incompatible')
+    return { subscription: false, reason, state: 'incompatible' }
   if (reason === 'busy') return { subscription: false, reason, state: 'signing-in' }
   const login = ['expired', 'revoked', 'signed-out', 'canceled', 'not-entitled', 'wrong-account'].includes(reason)
   return { subscription: false, reason, state: login ? 'sign-in-required' : 'unavailable' }
@@ -87,8 +88,8 @@ type Launch = { mail: boolean; session: ServerSession | undefined }
 async function launch(state: State, backend: Backend, observe: Observer, how: Launch): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
   const { mail, session } = how
-  const pipe = await server.connect(account, token, session).catch(() => undefined)
-  if (!pipe) return { reason: 'failed' } as const
+  const pipe = await server.connect(account, token, session).catch(() => ({ reason: 'failed' }) as const)
+  if ('reason' in pipe) return pipe
   const rpc = createRpc(pipe, observe)
   const init = await rpc.call('initialize', {
     ...(mail && server.version === qualified && { capabilities: { experimentalApi: true } }),

@@ -129,7 +129,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
       terminalBlocked: terminalBlocked()
     })
   )
-  const { directPending, directFailed, submit, securing, assignmentFailed, fullPending, confirmFull, cancelFull } =
+  const { directPending, directFailure, submit, securing, assignmentFailed, fullPending, confirmFull, cancelFull } =
     useNewSessionSubmit(
       {
         preset,
@@ -168,7 +168,7 @@ export function useNewSessionStart(inputs: StartInputs, services: SubmitServices
     startBlocked,
     directPending,
     securing,
-    directFailed,
+    directFailure,
     submit,
     fullPending,
     confirmFull,

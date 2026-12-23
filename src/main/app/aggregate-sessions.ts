@@ -6,6 +6,8 @@
  * Fehler einzelner Zusatz-Anbieter werden abgefangen, damit der Standardanbieter
  * unabhängig arbeitsfähig bleibt.
  */
+import { refusalFailure } from '../../shared/cli-calls/refusal'
+import { isCallRefusal } from '../../shared/cli-calls/types'
 import { messages } from '../../shared/i18n/current'
 import { directAliases, translatedCatalogue } from './direct-aliases'
 import type { DirectBindings } from '../ports/session-origins'
@@ -185,8 +187,10 @@ export function composeSessionParts(
             const { model, effort, profile, prompt } = input
             const launched = await terminal.launch(cwd, { model, effort, profile }, prompt, env)
             if ('value' in launched) return { ok: true, value: launched.value }
+            if (isCallRefusal(launched.reason)) return { ok: false, failure: refusalFailure(launched.reason) }
             return { ok: false, failure: { kind: 'not-started', message: messages().failures.common.launchDenied } }
           }
+          if (isCallRefusal(offer.reason)) return { ok: false, failure: refusalFailure(offer.reason) }
         }
         return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
       },
