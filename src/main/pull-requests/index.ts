@@ -39,6 +39,8 @@ import {
 
 export { ensurePersonal } from './personal'
 export { incrementReader, prTarget } from './automatic'
+export { createPullRequestWatch } from './watch'
+export type { PullChange } from './watch-compare'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
   git: Git

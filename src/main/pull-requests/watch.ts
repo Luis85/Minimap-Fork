@@ -20,8 +20,9 @@ interface PullRequestWatchParts {
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
   needed(root: AbsolutePath): boolean | undefined
   publish(root: AbsolutePath, change: PullChange): void
-  later(ms: number, run: () => void): () => void
-  now(): number
+  /** Zeitgeber und Uhr, im Test ersetzt. */
+  later?(ms: number, run: () => void): () => void
+  now?(): number
 }
 
 interface Watched {
@@ -43,8 +44,13 @@ function knownOf(state: WatchedState | undefined): KnownPulls | undefined {
   return state && { repository: state.repository, highest: state.highest, open: Object.keys(state.pulls).map(Number) }
 }
 
+function afterTimeout(ms: number, run: () => void) {
+  const timer = setTimeout(run, ms)
+  return () => clearTimeout(timer)
+}
+
 export function createPullRequestWatch(parts: PullRequestWatchParts) {
-  const { store } = parts
+  const { store, later = afterTimeout, now = Date.now } = parts
   const watched = new Map<AbsolutePath, Watched>()
 
   function stop(entry: Watched) {
@@ -77,7 +83,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
   function schedule(entry: Watched) {
     entry.cancel?.()
     const pause = Math.min(PULLS_INTERVAL * 2 ** Math.max(0, entry.failures - 1), PULLS_LONGEST)
-    entry.cancel = entry.on ? parts.later(pause, () => void request(entry)) : undefined
+    entry.cancel = entry.on ? later(pause, () => void request(entry)) : undefined
   }
 
   /** Erst speichern, dann melden: Lieber fehlt nach einem Absturz ein Ereignis, als dass ein Lauf zweimal startet. */
@@ -89,7 +95,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     const reply = await parts.read(root, knownOf(previous))
     if (entry.generation !== generation) return entry.reason
     if ('reason' in reply) return reply.reason
-    const { state, changes } = comparePulls(previous, reply.value, parts.now())
+    const { state, changes } = comparePulls(previous, reply.value, now())
     if (!store.write(root, state)) return 'unavailable'
     entry.fresh = false
     for (const change of changes) parts.publish(root, change)

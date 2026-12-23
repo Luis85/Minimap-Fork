@@ -5,12 +5,10 @@
  */
 import type { AbsolutePath } from '../../../../shared/brands'
 import type { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
-import { afterTimeout } from '../../../autopilot/sync'
 import type { PullRequestGit } from '../../../ports/pull-request-git'
 import type { PullRequestProfile } from '../../../ports/pull-request-profile'
 import type { WorkflowProfile } from '../../../ports/workflow-profile'
-import { createPullRequestWatch } from '../../../pull-requests/watch'
-import type { PullChange } from '../../../pull-requests/watch-compare'
+import { createPullRequestWatch, type PullChange } from '../../../pull-requests'
 import { awaitsEvent } from '../../../workflows'
 import type { PluginScope } from '../define'
 
@@ -50,9 +48,7 @@ export function createPullRequestEvents(core: EventParts, scope: PluginScope<typ
     read: (root, known) => core.ports.pullRequestGit.watched(root, known),
     store: core.prProfile.watch,
     needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
-    publish,
-    later: afterTimeout,
-    now: Date.now
+    publish
   })
   for (const name of DEMAND)
     scope.events.on(name, ({ payload }) => {

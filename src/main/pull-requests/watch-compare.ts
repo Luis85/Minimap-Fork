@@ -67,11 +67,11 @@ function reviewChanges(pull: PullIds, before: Stored | undefined, { reviews }: W
 function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
   const { branch, base, commit } = now
   const pull = { number: v.parse(pullRequestNumber, String(now.number)), branch, base, commit }
-  const { draft, labels } = before ?? { draft: true, labels: [] }
-  const added = now.labels.filter((label) => !labels.includes(label))
+  const labels = new Set(before?.labels)
+  const added = now.labels.filter((label) => !labels.has(label))
   return [
     ...(before ? [] : [{ kind: 'opened' as const, pull }]),
-    ...(draft && !now.draft ? [{ kind: 'ready-for-review' as const, pull }] : []),
+    ...(!now.draft && before?.draft !== false ? [{ kind: 'ready-for-review' as const, pull }] : []),
     ...added.map((label) => ({ kind: 'label-added' as const, pull, label })),
     ...checksChange(pull, before, now),
     ...reviewChanges(pull, before, now),
