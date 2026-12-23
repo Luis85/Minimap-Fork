@@ -51,7 +51,7 @@ describe.each([
       fake,
       `#!/bin/sh
 printf 'X=%s|FEST=%s|STARTDATEI=%s|ARGUMENT=%s|REST=%s|' "$X_WERT" "$FEST" "$STARTDATEI" "$1" "$(env | grep -c __minimap_env)"
-ps -o args= -p "$PPID" >"$HOME/prozess" 2>/dev/null
+ps -ww -o args= -p "$PPID" >"$HOME/prozess" 2>/dev/null
 exit 0
 `
     )
