@@ -89,6 +89,25 @@ function liveClaims(dir) {
     })
 }
 
+const LOCKED = new Set(['EPERM', 'EACCES', 'EBUSY'])
+
+/**
+ * Führt `change` aus und versucht es erneut, solange Windows die Datei sperrt: Ein anderer Befehl liest die Marke gerade,
+ * oder ein Virenscanner prüft sie (gesehen bei sechs `check:fast` zugleich). Gibt zurück, ob es gelang.
+ */
+export async function whileLocked(change, { tries = 40, waitMs = 25 } = {}) {
+  for (let left = tries; left > 0; left--) {
+    try {
+      change()
+      return true
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && LOCKED.has(String(error.code)))) throw error
+      await sleep(waitMs)
+    }
+  }
+  return false
+}
+
 const queueDir = (env) => env['MINIMAP_WARTESCHLANGE_ORDNER'] || join(homedir(), '.minimap-dev', 'warteschlange')
 
 /**
@@ -103,24 +122,33 @@ export async function takeTurn(name, { env = process.env, need = NEEDS[name], po
   const file = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${randomBytes(4).toString('hex')}.json`
   const path = join(dir, file)
   // Erst vollständig schreiben, dann umbenennen: Niemand liest eine halbe Marke.
-  const write = (claim) => {
-    writeFileSync(`${path}.neu`, JSON.stringify(claim))
-    renameSync(`${path}.neu`, path)
-  }
+  const write = (claim) =>
+    whileLocked(() => {
+      writeFileSync(`${path}.neu`, JSON.stringify(claim))
+      renameSync(`${path}.neu`, path)
+    })
   const claim = { pid: process.pid, name, cwd: process.cwd(), gb: need.gb, cpu: need.cpu }
-  write(claim)
+  // Ohne Marke lieber gleich laufen als die Prüfung scheitern lassen.
+  if (!(await write(claim))) {
+    console.error(`${name} läuft ohne Warteschlange: ${dir} ist gesperrt.`)
+    return () => {}
+  }
   const beat = setInterval(() => {
     try {
       utimesSync(path, new Date(), new Date())
-    } catch {
-      // Nach einem Ruhezustand hat ein anderer die Marke weggeräumt.
-      write(claim)
+    } catch (error) {
+      // Nach einem Ruhezustand hat ein anderer die Marke weggeräumt. Eine gesperrte meldet sich beim nächsten Mal.
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') write(claim).catch(() => {})
     }
   }, BEAT_MS)
   beat.unref()
   const release = () => {
     clearInterval(beat)
-    rmSync(path, { force: true })
+    try {
+      rmSync(path, { force: true })
+    } catch {
+      // Gerade gelesen: Ohne Meldung und ohne Prozess gilt sie ohnehin nicht mehr.
+    }
   }
   process.once('exit', release)
   // Wer im selben Augenblick mit früherem Namen kam, hat seine Marke jetzt geschrieben.
@@ -130,7 +158,7 @@ export async function takeTurn(name, { env = process.env, need = NEEDS[name], po
     const earlier = liveClaims(dir).filter((other) => other.file < file)
     if (fits(need, earlier, totalmem() / GB)) {
       claim.room = earlier[0]?.room ?? freemem() / GB
-      write(claim)
+      await write(claim)
       break
     }
     const ahead = earlier.map((other) => `${other.name} in ${other.cwd} (Prozess ${other.pid})`).join('; ')

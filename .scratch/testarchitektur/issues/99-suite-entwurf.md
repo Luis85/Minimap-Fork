@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 99: Suite Entwurf und zwei Tore
 
 **What to build:** Ein Push auf einen Entwurf fährt nur das erste Tor, den Build mit PTY, die betroffenen Unit-Tests und die betroffenen E2E; das Ergebnis heißt `Entwurf grün`.
@@ -28,10 +32,12 @@ Wartet auf den Merge von PR 332 (dort liegt 96). Betrifft `checks.yml`, `schnell
 - [x] Das erste Tor prüft ESLint für geänderte Dateien
   - Prüfung: standard · Verstoß gegen `max-lines` macht das Tor rot · manual
   - Beleg: befehl · `node scripts/quality/eslint-geaendert.mjs origin/main` mit einer Datei von 405 Zeilen: Exit 1, `max-lines` (lokal); der Schritt lief in Lauf 51397611944 · 599f21619
-- [ ] Der Sammeljob heißt im Entwurf `Entwurf grün` und sonst `CI grün`; nach `ready_for_review` gilt am selben Commit kein `CI grün` aus dem Entwurf
+- [x] Der Sammeljob heißt im Entwurf `Entwurf grün` und sonst `CI grün`; nach `ready_for_review` gilt am selben Commit kein `CI grün` aus dem Entwurf
   - Prüfung: critical · Probe an einem echten PR · manual
-- [ ] Drei Entwürfe kosten je Push höchstens 40 Runner-Minuten
+  - Beleg: ci · Probe-PR 345, Commit 87028822d: Entwurfslauf 51409083279 meldete nur `Entwurf grün`; `CI grün` kam erst aus Lauf 51410189544 nach `ready_for_review` · b4d3c692b
+- [x] Drei Entwürfe kosten je Push höchstens 40 Runner-Minuten
   - Prüfung: standard · drei Lauf-IDs unter Comments · manual
+  - Beleg: ci · Läufe 51403067883 (36 Minuten), 51409092354 (12), 51409083279 (6) · b4d3c692b
 - [x] Regeln und Skills nennen, welches Tor wofür zählt
   - Prüfung: review · keine Stelle verlangt `CI grün` von einem Entwurf · manual
   - Beleg: review · `git grep "CI grün"` über Regeln, Skills und Doku · 599f21619
@@ -47,6 +53,6 @@ Wartet auf den Merge von PR 332 (dort liegt 96). Betrifft `checks.yml`, `schnell
 
 **Offen:**
 
-- Tor nach `ready_for_review` am selben Commit: braucht einen PR, der bereit wird.
-- Kosten: zwei weitere Entwürfe, darunter einer, der nur einen Teil der Tests wählt.
 - Bricht jemand den Lauf eines bereiten PRs von Hand ab, ist `CI grün` übersprungen, und GitHub wertet das als bestanden. Das war schon so und zählt erst mit der Pflichtprüfung (107).
+
+**Proben (23.12.2026):** Zwei Wegwerf-PRs (345 nur Doku, 346 eine Komponente), wieder geschlossen, Branches gelöscht. Minuten ohne „Code-Dokumentation“ (rund 2). Der dritte Entwurf ändert nur Doku; mit Code sind es zwei: 12 Minuten für eine Komponente, 36 für den teuersten Fall.

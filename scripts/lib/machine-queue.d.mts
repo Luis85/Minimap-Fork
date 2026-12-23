@@ -10,3 +10,4 @@ export declare function takeTurn(
   name: string,
   options?: { env?: Env; need?: Need | undefined; pollMs?: number }
 ): Promise<() => void>
+export declare function whileLocked(change: () => void, options?: { tries?: number; waitMs?: number }): Promise<boolean>

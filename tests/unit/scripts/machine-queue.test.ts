@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fits, isSmallMachine, queues, takeTurn } from '../../../scripts/lib/machine-queue.mjs'
+import { fits, isSmallMachine, queues, takeTurn, whileLocked } from '../../../scripts/lib/machine-queue.mjs'
 
 const GB = 1024 ** 3
 const need = { gb: 8, cpu: 0.5 }
@@ -39,6 +39,29 @@ describe('isSmallMachine und queues', () => {
     expect(queues({})).toBe(true)
     for (const env of [{ CI: 'true' }, { MINIMAP_WARTESCHLANGE: 'aus' }, { MINIMAP_WARTESCHLANGE_ANTEIL: 'x' }])
       expect(queues(env)).toBe(false)
+  })
+})
+
+describe('whileLocked', () => {
+  const locked = (code: string) => Object.assign(new Error(code), { code })
+
+  it('versucht es erneut, solange die Datei gesperrt ist, und gibt danach auf, ohne zu werfen', async () => {
+    const change = vi.fn().mockImplementationOnce(() => {
+      throw locked('EPERM')
+    })
+    expect(await whileLocked(change, { waitMs: 1 })).toBe(true)
+    expect(change).toHaveBeenCalledTimes(2)
+    const never = () => {
+      throw locked('EBUSY')
+    }
+    expect(await whileLocked(never, { tries: 3, waitMs: 1 })).toBe(false)
+  })
+
+  it('reicht andere Fehler weiter', async () => {
+    const full = () => {
+      throw locked('ENOSPC')
+    }
+    await expect(whileLocked(full)).rejects.toThrow('ENOSPC')
   })
 })
 
@@ -94,6 +117,12 @@ describe('takeTurn', { timeout: 30_000 }, () => {
     const outer = start(nested)
     await until(() => expect(outer.output.out).toContain('innen los'))
     expect(outer.output.err).toBe('')
+  })
+
+  it('übersteht viele Befehle zugleich, die einander die Marken lesen', async () => {
+    const many = Array.from({ length: 6 }, () => start(''))
+    await until(() => expect(many.map(({ output }) => output.out.trim())).toEqual(many.map(() => 'los')))
+    expect(many.map(({ output }) => output.err).join('')).not.toContain('Error')
   })
 
   it('zählt eine Marke ohne Meldung nicht, auch wenn ihre Prozessnummer wieder vergeben ist', async () => {
