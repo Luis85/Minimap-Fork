@@ -508,7 +508,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     /** Hält eine Session das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
     ticketHeld: (environmentPath: AbsolutePath, ticket: string, withoutClaude: () => Promise<boolean>) =>
       ticketHeld(deps, environmentPath, ticket, withoutClaude),
-    retry: manualRetry({ look, startsOf, launch, store, runs: deps.runs, platform: deps.platform }),
+    retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)
     }

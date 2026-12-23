@@ -112,6 +112,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **„Erneut starten“ bei unbekanntem Status** (Q75, ändert Q55): Ist der Status einer Session im Worktree oder die Session-Liste noch unbekannt, lehnt „Erneut starten“ ab, bis er bekannt ist.
 - **Ticket bleibt in der Auslöserspalte** (Q76): Hat ein Start das Ticket nicht aus der Auslöserspalte bewegt (Eintrag ins Ticket gescheitert, Ziel der Vorlage leer oder links der Auslöserspalte), zählt er als *Start gescheitert*, zu den 3 Fehlstarts und unter „Hängengeblieben“. Der Dialog übernimmt keine Vorlage mit solchem Ziel.
 - **Fehlender Worktree-Ordner** (Q77, präzisiert Q37): „Erneut starten“ legt keinen neuen Worktree an, sondern lehnt mit „Worktree fehlt“ ab.
+- **„Erneut starten“ mit offenen Änderungen** (Nutzer, 23.12.2026, präzisiert Q100): Offene Änderungen im Worktree halten den Klick nicht auf, sie bleiben, wie sie sind. Bei auseinandergelaufenem Branch lehnt er mit diesem Wort ab. Von selbst startet der Wächter dort weiterhin nie.
 - **Gründe als Wort** (Q78): Jeder Grund eines gescheiterten Starts hat ein Wort im Katalog neben „Vorbereitung gescheitert“ bzw. „Start gescheitert“; unter „Ausgabe“ steht nur echte Ausgabe von Git oder Claude.
 - **Knopf vor dem ersten Lesen** (Q79, präzisiert Q20): zeigt den Schalter als Wort, „Autopilot an“ oder „Autopilot aus“.
 - **Letzte Läufe** (Q80): mit Start und Ende wie im Clickdummy.

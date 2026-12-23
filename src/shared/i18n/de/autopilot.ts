@@ -129,7 +129,6 @@ export const autopilot = {
       'no-window': 'kein Fenster offen',
       working: 'Session arbeitet',
       unknown: 'Status unbekannt',
-      dirty: 'ungespeicherte Änderungen',
       diverged: 'auseinandergelaufen',
       'worktree-missing': 'Worktree fehlt',
       workflow: 'Workflow hält das Ticket',

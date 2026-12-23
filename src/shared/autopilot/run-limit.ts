@@ -125,13 +125,6 @@ export function limitDeadlines(
 export const hasOpenRun = (runs: readonly Pick<LimitRun, 'end'>[]): boolean => runs.some(({ end }) => end === undefined)
 
 /**
- * Hat die Grenze den letzten Lauf des Tickets mitten in der Arbeit beendet? Gescheiterte Starts danach ändern daran
- * nichts. Seine offenen Änderungen im Worktree sind dann die Arbeit, die „Erneut starten“ fortsetzt.
- */
-export const stoppedAtWork = (runs: readonly LimitRun[], ticket: string): boolean =>
-  runs.findLast((run) => run.ticket === ticket && run.reason === undefined)?.result === 'limit-stopped'
-
-/**
  * Wie viele Läufe zuletzt in Folge an der Grenze endeten, nach ihrem Ende
  * geordnet; jedes andere Ergebnis beginnt die Reihe neu. `since`: das letzte
  * „Fortsetzen“, ältere Läufe zählen nicht.

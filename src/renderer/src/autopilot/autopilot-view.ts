@@ -108,7 +108,6 @@ export type RefusalWord =
   | 'no-window'
   | 'working'
   | 'unknown'
-  | 'dirty'
   | 'diverged'
   | 'worktree-missing'
   | HeldStart['reason']
@@ -123,7 +122,6 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   'no-window': 'no-window',
   working: 'working',
   unknown: 'unknown',
-  dirty: 'dirty',
   diverged: 'diverged',
   workflow: 'workflow',
   journal: 'journal',
