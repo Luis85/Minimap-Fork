@@ -11,7 +11,7 @@ export interface BacklogFilter {
   state: string
 }
 
-/** Eine sichtbare Zeile; `node` und `parentKey` braucht die Tastatur (`sessions/session-tree-keys.ts`). */
+/** Eine sichtbare Zeile; `node` und `parentKey` braucht die Tastatur (`util/tree-keys.ts`). */
 export interface BacklogRow {
   node: { key: string }
   parentKey: string | undefined

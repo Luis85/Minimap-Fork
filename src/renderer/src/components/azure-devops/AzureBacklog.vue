@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Die Work Items als Baum mit Filtern (azure-devops/05): ein Tabstopp, Tasten wie im Baum der Sessions
- * (`session-tree-keys.ts`). Eine Zeile öffnet ihre Datei; zurück auf der Seite steht der Fokus wieder auf ihr.
+ * Die Work Items als Baum mit Filtern (azure-devops/05): ein Tabstopp, Bewegen, Klappen und Öffnen mit den Tasten aus
+ * `tree-keys.ts`; Menü und Buchstabensuche gibt es hier nicht. Eine Zeile öffnet ihre Datei; zurück auf der Seite steht der Fokus wieder auf ihr.
  */
 import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { BACKLOG_PATH } from '../../../../shared/azure-devops/connection'
@@ -10,7 +10,7 @@ import type { BacklogRow } from '../../azure-devops/backlog-tree'
 import { useMessages } from '../../composables/use-i18n'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useOpenFile } from '../../composables/use-open-file'
-import { treeKey } from '../../sessions/session-tree-keys'
+import { treeKey } from '../../util/tree-keys'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
 import { useViewStore } from '../../stores/view'
 import AzureBacklogRow from './AzureBacklogRow.vue'
