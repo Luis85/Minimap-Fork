@@ -77,7 +77,7 @@ Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern 
 - `src/shared/diagrams/`: Diagrammdatei, Typen `c4` (sieben Sichten auf ein Modell) und `mermaid`, Bild mit Fokus, Story-Seite. Ein neuer Typ ist eine Datei und eine Zeile (`docs/howto/neuer-diagrammtyp.md`).
 - Kern-Erweiterung `diagrams`: Dateien auf `.diagrams.json` zeigen im Feld ihre Story, Belege öffnen ihre Stelle. Der Zeichner liegt außerhalb der Erweiterung, damit er ohne App läuft.
 - `scripts/diagrams/` und Skill `explain-system` mit eingechecktem Bündel `diagrams.mjs`: `types`, `docs`, `check`, `render`, `story`. Ein Test vergleicht Bündel und Quelltext.
-- Belege im C4-Modell dürfen überall im Projekt liegen, nicht nur unter `src/`, auch beim Baustein `architecture` in der App (Entscheidung 5 in `.scratch/agent-driven-interactions/specs/diagramme-ohne-app.md`, `docs/breaking-changes.md`).
+- Belege im C4-Modell dürfen überall im Projekt liegen, nicht nur unter `src/`, auch beim Baustein `architecture` in der App (Entscheidung 5 in `.scratch/agent-driven-interactions/specs/diagramme-ohne-app.md`).
 - Beispielstory `docs/diagramme/minimap.diagrams.json`
 
 ## Prüfung
@@ -103,17 +103,5 @@ Neue E2E-Journey „Ein Diagramm als Story lesen“ (Job 04); ohne den Sprung zu
 - Skill in andere Projekte bringen (agent-driven-interactions/72)
 - Baustein `architecture` und Export zeichnen noch im alten Layout (agent-driven-interactions/73)
 - PNG nur unter Windows mit Edge ausprobiert
-
-## Kommentare
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-<!-- minimap-pr: pr-feature-diagramme-ohne-app-a6ac384 -->
-
-## Kommentare
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-
-<!-- minimap-pr: pr-feature-diagramme-ohne-app-a6ac384 -->
 
 ## Kommentare
