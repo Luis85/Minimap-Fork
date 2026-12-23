@@ -130,7 +130,7 @@ describe('Lokales Laufjournal', () => {
   })
   it('lehnt sensible Eingaben, verschachtelte Zugangsdaten und Ausgaben ab', () => {
     const api = fresh()
-    expect(api.start(def, 'r', { 'start.password': 'pass' })).toEqual({ reason: 'sensitive' })
+    expect(api.start(def, 'r', { values: { 'start.password': 'pass' } })).toEqual({ reason: 'sensitive' })
     expect(api.start({ ...def, settings: { http: { headers: { Authorization: 'value' } } } }, 'r')).toEqual({
       reason: 'sensitive'
     })

@@ -397,7 +397,7 @@ describe('Zyklen über das Laufjournal', () => {
   it('startet nicht auf den eigenen Commit, wohl auf einen fremden', async () => {
     const context = harness(directory, { kind: 'git' }, undefined, commit)
     ok(await context.activate())
-    ok(runsOf().start(context.document.definition, 'own-run', { 'commit.head': own }))
+    ok(runsOf().start(context.document.definition, 'own-run', { values: { 'commit.head': own } }))
     context.source.stamp = own
     await context.deliver('git.head-moved', head(own))
     expect(context.list()).toHaveLength(1)
@@ -437,7 +437,7 @@ describe('Zyklen über das Laufjournal', () => {
   it('erkennt den eigenen Commit auch für kind: event auf git.head-moved', async () => {
     const context = harness(directory, { kind: 'event', event: 'git.head-moved' }, undefined, commit)
     ok(await context.activate())
-    ok(runsOf().start(context.document.definition, 'own-run', { 'commit.head': own }))
+    ok(runsOf().start(context.document.definition, 'own-run', { values: { 'commit.head': own } }))
     await context.deliver('git.head-moved', head(own))
     expect(context.list()).toHaveLength(1)
     await context.deliver('git.head-moved', head(foreign))

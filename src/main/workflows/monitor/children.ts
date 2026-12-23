@@ -164,22 +164,18 @@ export function createChildCalls(parts: Parts) {
     const verdict = await parts.beforeRun({ ...subject, source: run.runId })
     if (signal?.aborted || !input.stillAllowed || !(await input.stillAllowed())) return { kind: 'reject' }
     if (signal?.aborted || !parts.policy.granted(approved.plan)) return { kind: 'reject' }
-    const start = parts.runs.start(
-      doc.definition,
-      runId,
-      verdict.values,
-      undefined,
-      approved.plan,
-      {
+    const start = parts.runs.start(doc.definition, runId, {
+      values: verdict.values,
+      approved: approved.plan,
+      source: {
         runId: run.runId,
         sequence: run.checkpoints.length,
         invocationId: input.command.invocationId
       },
-      undefined,
-      run.review,
-      verdict.gate,
-      inheritedFrom(run)
-    )
+      review: run.review,
+      gate: verdict.gate,
+      ...inheritedFrom(run)
+    })
     if ('reason' in start) return { kind: 'reject' }
     // Ein Eingang im Journal ist noch kein Abschluss. Ohne belegtes Ende bleibt
     // der übergeordnete Auftrag ungeklärt, auch bei Zeitablauf oder Abbruch.

@@ -157,7 +157,7 @@ it('überspringt über Aufrufe vermittelte Zyklen und übernimmt unabhängige Ab
       lanes: [],
       flows: [{ id: 'one', sourceId: 'a', targetId: 'b' }]
     }
-    ok(runs.start(simple, runId, {}, undefined, undefined, parent ? { runId: parent, sequence: 1 } : undefined))
+    ok(runs.start(simple, runId, { source: parent ? { runId: parent, sequence: 1 } : undefined }))
   }
   finish('child', 'baseline')
   ok(await context.activate())

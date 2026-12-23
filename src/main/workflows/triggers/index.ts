@@ -294,20 +294,15 @@ export function createTriggers(parts: Parts) {
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }
     const values = verdict?.values ?? fields
-    const inherited = { pull: item.pull, unattended: true as const }
     const result = accept(
-      runs.start(
-        definition,
-        runId,
+      runs.start(definition, runId, {
         values,
-        undefined,
-        plan,
-        undefined,
+        approved: plan,
         occurrence,
-        undefined,
-        verdict?.gate,
-        inherited
-      ),
+        gate: verdict?.gate,
+        pull: item.pull,
+        unattended: true
+      }),
       page
     )
     if ('reason' in result) return restored(struck, row, result.reason)

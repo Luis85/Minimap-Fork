@@ -11,7 +11,7 @@ const waits = (id: string, ...keys: string[]) => ({
   id,
   deferred: keys.map((key) => ({ key, lineage: [], values: {} }))
 })
-const events = ['a', 'b'].map((key) => ({ key, lineage: [], signal }))
+const events = ['a', 'b'].map((key) => ({ key, lineage: [], ...(signal && { signal }) }))
 
 it('merkt sich ein Ereignis je Aktivierung und vergisst es mit dem Vorkommnis', () => {
   const signals = createSignals()

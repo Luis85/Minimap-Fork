@@ -43,6 +43,13 @@ type Origin = Pick<
 /** Was ein Lauf von seiner Aktivierung oder seinem Aufrufer übernimmt (workflows/74). */
 type Inherited = Pick<WorkflowRun, 'pull' | 'unattended'>
 
+/** Was ein neuer Lauf außer Definition und Kennung mitbekommt; `source` nennt den Aufrufer. */
+interface StartOptions extends Pick<Origin, 'approved' | 'source' | 'occurrence' | 'review'>, Inherited {
+  values?: EngineValues | undefined
+  limits?: Partial<EngineLimits> | undefined
+  gate?: RunGate | undefined
+}
+
 /**
  * Neu starten und abzweigen tut ein Mensch: Der Lauf bleibt am Pull Request und in demselben Worktree, seine Sessions
  * fragen aber wieder nach.
@@ -196,18 +203,11 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
   function start(
     definition: WorkflowDefinition,
     runId: string,
-    values?: EngineValues,
-    limits?: Partial<EngineLimits>,
-    approved?: WorkflowRun['approved'],
-    source?: WorkflowRun['source'],
-    occurrence?: WorkflowRun['occurrence'],
-    review?: WorkflowRun['review'],
-    gate?: RunGate,
-    inherited: Inherited = {}
+    { values, limits, source, gate, ...begun }: StartOptions = {}
   ): Change {
     if (!definition.version || definition.settings?.['archived'] === true) return { reason: 'invalidDefinition' }
     const called = source && { ...source, kind: 'call' as const }
-    const origin = { definition, approved, source: called, occurrence, review, ...inherited }
+    const origin = { definition, source: called, ...begun }
     const bounded = { ...limits, ...gate?.limits }
     if (gate?.hold) return hold(origin, [], runId, values ?? {}, bounded, gate)
     const transition = startWorkflow(definition, runId, values, bounded)
