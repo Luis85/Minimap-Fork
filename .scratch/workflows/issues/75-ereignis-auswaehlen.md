@@ -24,3 +24,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+23.12.2026 · Gebaut (ab 981cb818c), Prüfung am Ende. Labels sind ein Textfeld mit Vorschlägen aus den Labels der gelesenen Pull Requests, keine geschlossene Auswahl: `.minimap/pr-labels.json` liest die App nicht.
