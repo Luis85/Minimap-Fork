@@ -1,0 +1,62 @@
+<script setup lang="ts">
+// Das Gerüst einer Zeile der Autopiloten: Name, Auslöser, Zustand und rechts die Bedienung (workflows/76, 78).
+defineProps<{ name: string; trigger: string; tone?: string | undefined }>()
+defineEmits<{ open: [] }>()
+</script>
+<template>
+  <li class="row">
+    <button type="button" class="open" @click="$emit('open')">
+      <strong class="truncate">{{ name }}</strong>
+      <span class="trigger">{{ trigger }}</span>
+      <span class="state" :class="tone"><slot name="state" /></span>
+    </button>
+    <slot />
+  </li>
+</template>
+<style scoped>
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.row:last-child {
+  border-bottom: 0;
+}
+.open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 2px 16px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.open:hover {
+  background: var(--hover);
+}
+.trigger {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+@container (max-width: 620px) {
+  .open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

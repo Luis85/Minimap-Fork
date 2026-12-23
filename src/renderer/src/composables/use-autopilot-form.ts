@@ -7,7 +7,10 @@ import { computed, ref, shallowRef } from 'vue'
 import { parallelRuns } from '../../../shared/contract/workflow-runs'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
+import { usableWorkflows } from '../../../shared/workflows/autopilots/library'
 import { newestPublished } from '../../../shared/workflows/newest-version'
+import { useAutopilotProposal } from './use-autopilot-proposal'
 import type { Trigger } from '../../../shared/workflows/triggers'
 import { api } from '../app/api'
 import { useWorkflowAutopilotsStore } from '../stores/workflow-autopilots'
@@ -19,42 +22,47 @@ import { withAgent } from '../../../shared/workflows/autopilots/agent'
 import type { SetupOutcome, SetupProblem } from '../workflows/autopilots/setup'
 import { triggerOf } from '../../../shared/workflows/triggers'
 
-/** Ein vorhandener Autopilot, eine Vorlage oder nichts davon: ein eigener aus einem Workflow. */
+/**
+ * Ein vorhandener Autopilot, der Vorschlag eines Agenten (mit seiner Vorlage, wenn er eine nennt), eine Vorlage oder
+ * nichts davon: ein eigener aus einem Workflow.
+ */
 export interface AutopilotSubject {
   readonly autopilot?: Autopilot
   readonly template?: AutopilotTemplate
+  readonly proposal?: AutopilotProposal
 }
 
 /** Der Wert der Vorlage in der Auswahl des Workflows; keine Kennung enthält Leerzeichen. */
 const TEMPLATE = 'template '
 const FIRST: Trigger = { kind: 'event', event: 'ticket.moved' }
 
-export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
+export function useAutopilotForm({ autopilot, template, proposal: proposed }: AutopilotSubject) {
   const store = useWorkflowAutopilotsStore()
   const library = useWorkflowsStore()
   const id = ref(autopilot?.id)
   const existing = computed(() => store.rows.find((row) => row.id === id.value))
-  const name = ref(autopilot?.entry.name ?? template?.name ?? '')
-  const trigger = shallowRef<Trigger>(autopilot?.trigger ?? (template && triggerOf(template.definition)) ?? FIRST)
+  const name = ref(autopilot?.entry.name ?? proposed?.name ?? template?.name ?? '')
+  const trigger = shallowRef<Trigger>(
+    autopilot?.trigger ?? proposed?.trigger ?? (template && triggerOf(template.definition)) ?? FIRST
+  )
   const chosen = ref('')
   /** Ein leeres Zahlenfeld gibt `''`. */
-  const parallel = ref<number | ''>(autopilot?.activation?.parallel ?? 1)
+  const parallel = ref<number | ''>(autopilot?.activation?.parallel ?? proposed?.parallel ?? 1)
   const source = shallowRef<WorkflowDefinition>()
   const rights = shallowRef<readonly ShownRight[]>([])
   const problem = shallowRef<SetupProblem>()
 
+  const proposal = useAutopilotProposal(proposed, id, problem)
+
   const options = computed(() => {
-    const { items } = library.listing
-    const hidden = new Set(items.filter((item) => item.archived && !item.version).map((item) => item.id))
-    const ids = new Set(items.filter((item) => item.version && !hidden.has(item.id)).map((item) => item.id))
-    const entries = [...ids].flatMap((key) => newestPublished(items, key) ?? [])
-    const workflows = entries.map((entry) => ({ value: entry.id, label: entry.name }))
+    const workflows = usableWorkflows(library.listing.items).map((entry) => ({ value: entry.id, label: entry.name }))
     return template ? [{ value: TEMPLATE, label: template.name }, ...workflows] : workflows
   })
   const missing = computed(() => (source.value ? missingFields({ trigger: trigger.value, source: source.value }) : []))
   const ready = computed(
     () =>
       !store.busy &&
+      !proposal.outdated.value &&
       !!name.value.trim() &&
       !!source.value &&
       !missing.value.length &&
@@ -108,9 +116,9 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
   }
 
   function take(outcome: SetupOutcome): boolean {
-    if (outcome.ok) return true
     // Gibt es ihn schon, ändert der nächste Klick ihn und legt keinen zweiten an.
     id.value = outcome.id ?? id.value
+    if (outcome.ok) return true
     problem.value = outcome.problem
     if (outcome.problem.kind === 'rights') rights.value = outcome.problem.rights
     return false
@@ -127,7 +135,11 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
       parallel: Number(parallel.value)
     }
     const current = existing.value
-    return take(current ? await store.change(current, form, rights.value) : await store.create(form, rights.value))
+    const done = take(
+      current ? await store.change(current, form, rights.value) : await store.create(form, rights.value)
+    )
+    await proposal.settle()
+    return done
   }
 
   async function remove(): Promise<boolean> {
@@ -135,9 +147,11 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     return existing.value ? take(await store.remove(existing.value)) : false
   }
 
-  void choose(autopilot?.id ?? (template ? TEMPLATE : ''))
+  const workflow = proposed?.source.kind === 'workflow' ? proposed.source.id : ''
+  void choose(autopilot?.id ?? (template ? TEMPLATE : workflow))
 
   return {
+    proposal,
     existing,
     name,
     trigger,

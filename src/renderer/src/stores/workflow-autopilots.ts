@@ -5,6 +5,8 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { followValue } from '../../../shared/contract/follow-value'
+import type { DiscardReason } from '../../../shared/contract/autopilot-proposals'
+import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
 import type { PrWatchState } from '../../../shared/pull-request-watch'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
@@ -29,6 +31,8 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
   const runs = useWorkflowRunsStore()
   const busy = ref(false)
   const watched = shallowRef<PrWatchState>(UNREAD)
+  /** Offene Vorschläge der Agenten (workflows/78); jede Änderung kommt als ganze Liste. */
+  const proposals = shallowRef<readonly AutopilotProposal[]>([])
   const rows = computed(() => listAutopilots(library.listing.items, runs.automation?.entries ?? [], runs.items))
   /** Der Stand des Lesens; `undefined`, solange kein eingeschalteter Autopilot auf Pull Requests hört. */
   const github = computed(() => {
@@ -59,8 +63,17 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
   const follow = followOnce(() => [
     followValue(requestClient(api).onWatchChanged, readWatch, (state) => (watched.value = state), {
       onError: () => (watched.value = UNREAD)
-    })
+    }),
+    followValue(api.autopilotProposals.onChanged, api.autopilotProposals.list, (list) => (proposals.value = list))
   ])
+
+  /** Entfernt den Vorschlag in der gezeigten Fassung; sonst der Grund. */
+  async function discard({ id, revision }: AutopilotProposal): Promise<DiscardReason | undefined> {
+    const done = await api.autopilotProposals
+      .discard({ id, revision })
+      .catch(() => ({ reason: 'unavailable' as const }))
+    return 'reason' in done ? done.reason : undefined
+  }
 
   async function readNow() {
     const reply = await requestClient(api)
@@ -71,6 +84,8 @@ export const useWorkflowAutopilotsStore = defineStore('workflow-autopilots', () 
 
   return {
     rows,
+    proposals,
+    discard,
     busy,
     github,
     follow,

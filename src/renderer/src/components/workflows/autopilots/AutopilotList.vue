@@ -15,11 +15,12 @@ import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
 import AutopilotDialog from './AutopilotDialog.vue'
 import AutopilotGithub from './AutopilotGithub.vue'
+import AutopilotProposalRow from './AutopilotProposalRow.vue'
 import AutopilotRow from './AutopilotRow.vue'
 import AutopilotTemplates from './AutopilotTemplates.vue'
 import TicketAutopilotRow from './TicketAutopilotRow.vue'
 
-/** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, je Autopilot eine Zeile, darunter die Vorlagen. */
+/** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, Vorschläge der Agenten, je Autopilot eine Zeile, darunter die Vorlagen. */
 const store = useWorkflowAutopilotsStore()
 const requests = usePullRequestsStore()
 const runs = useWorkflowRunsStore()
@@ -44,6 +45,14 @@ const lines = computed(() =>
     }
   })
 )
+const proposals = computed(() =>
+  store.proposals.map((proposal) => {
+    const { source } = proposal
+    const template = source.kind === 'template' ? templates.value.find(({ id }) => id === source.id) : undefined
+    const trigger = triggerLine(proposal.trigger, project.value, t.value.workflows.monitor.triggers)
+    return { trigger, subject: { proposal, ...(template && { template }) } }
+  })
+)
 /** Ausschalten wirkt sofort. Einschalten zeigt erst, was der Autopilot darf. */
 async function toggle(autopilot: Autopilot, on: boolean) {
   problem.value = undefined
@@ -66,6 +75,15 @@ async function toggle(autopilot: Autopilot, on: boolean) {
   <div class="autopilots">
     <ul class="rows" :aria-label="l.title">
       <TicketAutopilotRow @problem="problem = $event" />
+      <AutopilotProposalRow
+        v-for="{ subject, trigger } in proposals"
+        :key="subject.proposal.id"
+        :data-proposal="subject.proposal.id"
+        :name="subject.proposal.name"
+        :trigger="trigger"
+        :proposer="subject.proposal.proposer"
+        @open="editing = subject"
+      />
       <AutopilotRow
         v-for="{ row, trigger, run } in lines"
         :key="row.id"

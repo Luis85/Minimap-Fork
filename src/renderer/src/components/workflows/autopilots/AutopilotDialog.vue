@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MOST_PARALLEL } from '../../../../../shared/contract/workflow-runs'
+import { MOST_PARALLEL } from '../../../../../shared/workflows/autopilots/limits'
 import { useAutopilotForm, type AutopilotSubject } from '../../../composables/use-autopilot-form'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
@@ -19,6 +19,7 @@ const emit = defineEmits<{ close: [] }>()
 const store = useWorkflowAutopilotsStore()
 const form = useAutopilotForm(props.subject)
 const { existing, name, trigger, chosen, parallel, source, rights, problem, options, missing, ready } = form
+const { open: proposal, outdated } = form.proposal
 const t = useMessages()
 const l = computed(texts)
 const done = computed(() => factWords(source.value, t.value.workflows.canvas.fields.facts))
@@ -27,7 +28,13 @@ const waiting = computed(() =>
 )
 const title = computed(() => existing.value?.entry.name ?? l.value.setUpTitle)
 const action = computed(() => (existing.value && isOn(existing.value) ? l.value.save : l.value.enable))
+/** Ein Vorschlag lässt sich verwerfen, ein eingerichteter Autopilot entfernen. */
+const dismissal = computed(() => {
+  if (existing.value) return { label: l.value.remove, step: form.remove }
+  return proposal.value && { label: l.value.discard, step: form.proposal.discard }
+})
 const alert = computed(() => {
+  if (outdated.value) return l.value.proposal[outdated.value]
   if (problem.value) return problemText(problem.value, t.value.workflows)
   return missing.value.length ? l.value.missing(missing.value.join(', ')) : undefined
 })
@@ -45,6 +52,7 @@ async function finish(step: () => Promise<boolean>) {
   >
     <header class="dialog-heading">
       <h1 id="autopilot-title">{{ title }}</h1>
+      <span v-if="proposal" class="from">{{ l.proposedBy(proposal.proposer) }}</span>
     </header>
     <div class="content">
       <label class="field"><span class="caption">{{ l.name }}</span><input v-model="name" data-field="name" /></label>
@@ -77,13 +85,13 @@ async function finish(step: () => Promise<boolean>) {
     </div>
     <footer class="dialog-actions">
       <button
-        v-if="existing"
+        v-if="dismissal"
         type="button"
         class="button quiet remove"
-        :disabled="store.busy"
-        @click="finish(form.remove)"
+        :disabled="store.busy || !!outdated"
+        @click="finish(dismissal.step)"
       >
-        {{ l.remove }}
+        {{ dismissal.label }}
       </button>
       <button type="button" class="button" :disabled="store.busy" @click="emit('close')">{{ l.cancel }}</button>
       <button type="button" class="button primary" :disabled="!ready" @click="finish(form.submit)">{{ action }}</button>
@@ -115,6 +123,10 @@ h2 {
 ul {
   margin: 0;
   padding-left: 18px;
+}
+.from {
+  color: var(--muted);
+  font-size: var(--text-m);
 }
 .remove {
   margin-right: auto;

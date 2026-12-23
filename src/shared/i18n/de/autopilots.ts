@@ -19,6 +19,12 @@ export interface AutopilotTexts {
   readonly choose: string
   readonly rights: string
   readonly doneWhen: string
+  readonly proposedBy: (agent: string) => string
+  readonly review: string
+  readonly reviewNamed: (name: string) => string
+  readonly discard: string
+  /** Warum der offene Dialog einen Vorschlag nicht mehr einschaltet. */
+  readonly proposal: Readonly<Record<'changed' | 'gone', string>>
   readonly on: string
   readonly off: string
   readonly enable: string
@@ -62,6 +68,11 @@ export const autopilots: AutopilotTexts = {
   choose: 'Wählen',
   rights: 'Darf ohne Rückfrage',
   doneWhen: 'Fertig, wenn',
+  proposedBy: (agent) => `Vorschlag von ${agent}`,
+  review: 'Prüfen',
+  reviewNamed: (name) => `${name} prüfen`,
+  discard: 'Verwerfen',
+  proposal: { changed: 'Der Vorschlag wurde geändert', gone: 'Der Vorschlag wurde zurückgezogen' },
   on: 'An',
   off: 'Aus',
   enable: 'Einschalten',
