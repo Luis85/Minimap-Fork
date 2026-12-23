@@ -213,13 +213,13 @@ Datei: `wenn-das-beenden-scheitert.e2e.mjs` (übernommen von testing/53, Fall 06
 
 Datei: `codex-im-terminal.e2e.mjs` (übernommen von testing/58, Fall `70-codex-terminal` aus main)
 
-- **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“ (nach der Freigabe „Codex im Terminal · Experimentell“ in den Einstellungen).
+- **Auslöser:** „Mit Optionen“, Anbieter „Codex“, Session-Art Terminal, „Starten“, ohne Schalter in den Einstellungen (mehrere-konten/15).
 - **Ergebnis:** Codex läuft in einem Terminal der App und bekommt den Auftrag unverändert als ein Argument; das Terminal übersteht das Neuladen der Seite mit demselben Prozess.
 - **Grenzen:** Einstellungen im Hauptprozess, PTY (Argumente und Tasten des Prozesses, nachgebaut mit `tests/e2e/fixtures/direct-agent.cjs`), Neuladen der Seite.
 
 ### Journey: Codex bekommt den Auftrag als ein Argument, und sein Terminal übersteht das Neuladen
 
-1. Umgebung Nordlicht öffnen, „Codex im Terminal“ freigeben → kein Terminal.
+1. Umgebung Nordlicht öffnen → kein Terminal.
 2. „Mit Optionen“ → Anbieter „Claude Code“.
 3. Anbieter „Codex“ → Session-Art Terminal.
 4. Auftrag `--model "A B" & %PATH%`, „Starten“ → ohne Rückfrage das Terminal im Feld.

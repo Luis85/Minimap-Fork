@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { targets, sameTarget } from '../../../../shared/provider-settings'
+import { sameTarget, targets } from '../../../../shared/provider-settings'
 import { isCallRefusal } from '../../../../shared/cli-calls/types'
 import type { ProviderTarget } from '../../../../shared/sessions/provider-target'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
@@ -34,9 +34,7 @@ const recent = computed(() =>
     templates.templatesOf('session').filter((item) => item.id === id)
   )
 )
-const choices = computed(() =>
-  store.choices.filter((item) => store.current?.direct || !sameTarget(item, targets.direct))
-)
+const choices = computed(() => store.choices)
 function label(target: ProviderTarget) {
   const words = t.value.providerSettings
   if (sameTarget(target, targets.background)) return words.background

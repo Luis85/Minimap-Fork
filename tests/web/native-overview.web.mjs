@@ -44,7 +44,6 @@ test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstelle
   // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
   await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
   const settings = page.locator('.settings-page[data-section="providers"]')
-  await settings.getByRole('checkbox', { name: /Codex im Terminal/ }).check()
   await settings.locator('[data-setting="default-provider"] select').selectOption({ label: 'Codex · Chat' })
   // Das Programm je Anbieter steht im Abschnitt „Aufruf“ (cli-aufrufe/10).
   await page.locator('#sidebar-panel-settings button[data-section="calls"]').click()

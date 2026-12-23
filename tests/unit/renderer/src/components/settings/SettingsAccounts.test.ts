@@ -33,7 +33,6 @@ const stored: ProviderPreferences = {
   primary: targets.background,
   folder: null,
   last: null,
-  direct: false,
   remember: false,
   disabled: [],
   file: null,
@@ -236,13 +235,13 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
   it('schreibt nach einer Änderung von anderswo auf den neuen Stand und lässt sie stehen', async () => {
     const { wrapper, save, setPreferences } = await setup()
     save.mockImplementationOnce(() => {
-      setPreferences({ direct: true })
+      setPreferences({ remember: true })
       return { reason: 'stale' }
     })
     await wrapper.get(everywhere).setValue(work.id)
     await flushPromises()
     expect(save).toHaveBeenCalledTimes(2)
-    expect(save.mock.lastCall![0]).toMatchObject({ account: work.id, direct: true, expected: { direct: true } })
+    expect(save.mock.lastCall![0]).toMatchObject({ account: work.id, remember: true, expected: { remember: true } })
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 

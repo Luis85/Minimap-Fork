@@ -111,7 +111,6 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
       primary: targets.background,
       folder: null,
       last: null,
-      direct: false,
       remember: false,
       disabled: [],
       file: null,

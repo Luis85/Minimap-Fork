@@ -42,7 +42,6 @@ const initial = {
   folder: targets.chat,
   last: null,
   remember: true,
-  direct: true,
   disabled: [],
   file: null,
   policy: null
@@ -233,7 +232,12 @@ it('startet das direkte Terminal nur ausdrücklich und ohne die Rechte der vorig
 it('fällt bei gesperrtem Ziel nicht auf eine andere Session zurück', async () => {
   const { wrapper, api } = await mountDialog(
     { name: '', prompt: 'Test', target: targets.direct },
-    { providers: { ...providers, preferences: async () => ({ value: { ...initial, direct: false } }) } }
+    {
+      providers: {
+        ...providers,
+        preferences: async () => ({ value: { ...initial, disabled: [targets.direct.instanceId] } })
+      }
+    }
   )
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })

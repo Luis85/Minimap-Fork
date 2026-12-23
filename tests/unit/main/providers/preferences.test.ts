@@ -14,7 +14,7 @@ const direct = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
 const primary = parse(providerTarget, { instanceId: 'claude', kind: 'terminal' })
 const work = parse(instanceId, 'claude:arbeit')
 const kunde = parse(instanceId, 'claude:kunde')
-const baseline = { primary, folder: null, policy: null, remember: false, direct: false, disabled: [] }
+const baseline = { primary, folder: null, policy: null, remember: false, disabled: [] }
 const initial = { ...baseline, expected: baseline, confirm: false }
 function setup() {
   const { appData, files: saved } = memoryAppData()
@@ -73,14 +73,29 @@ describe('Lokale Anbietereinstellungen', () => {
     const { preferences } = setup()
     expect(preferences.save(root, { ...initial, primary: extra })).toMatchObject({ value: { primary: extra } })
   })
-  it('belässt die alte Vorgabe und sperrt das experimentelle Terminal bis zur Freigabe', () => {
+  it('Codex im Terminal ist ohne Schalter an, bis Codex als Anbieter abgeschaltet ist (mehrere-konten/15)', () => {
     const { preferences } = setup()
-    expect(preferences.get(root)).toMatchObject({ value: { primary, folder: null, remember: false, direct: false } })
-    expect(preferences.codexTerminal()).toEqual({ enabled: false })
-    expect(preferences.enabled(direct)).toBe(false)
-    expect(preferences.save(root, { ...initial, primary: direct })).toEqual({ reason: 'invalid-options' })
-    expect(preferences.save(root, { ...initial, direct: true, primary: direct })).toHaveProperty('value')
+    expect(preferences.get(root)).toMatchObject({ value: { primary, folder: null, remember: false } })
+    expect(preferences.enabled(direct)).toBe(true)
+    expect(preferences.save(root, { ...initial, primary: direct })).toMatchObject({ value: { primary: direct } })
     expect(preferences.codexTerminal()).toEqual({ enabled: true })
+    const expected = { ...baseline, primary: direct }
+    const disable = { ...initial, ...expected, expected, disabled: [direct.instanceId], confirm: true }
+    expect(preferences.save(root, disable)).toHaveProperty('value')
+    expect(preferences.codexTerminal()).toEqual({ enabled: false })
+  })
+  it.each([true, false])('liest eine Datei mit dem früheren Schalter auf %s weiter (mehrere-konten/15)', (old) => {
+    const { preferences, saved } = setup()
+    const { folder: _folder, policy: _policy, ...stored } = baseline
+    saved.set(APP_FILES.providerSettings, { defaults: { ...stored, primary: old ? direct : primary, direct: old } })
+    expect(preferences.codexTerminal()).toEqual({ enabled: true })
+    const { value } = preferences.get(root) as { value: object }
+    expect(value).toMatchObject({ primary: old ? direct : primary })
+    expect(value).not.toHaveProperty('direct')
+    const expected = { ...baseline, primary: old ? direct : primary }
+    expect(preferences.save(root, { ...initial, ...expected, expected, remember: true })).toHaveProperty('value')
+    // Eine ältere Fassung verlangt den Schlüssel und liest die Datei weiter.
+    expect(saved.get(APP_FILES.providerSettings)).toHaveProperty('defaults.direct', true)
   })
   it('merkt nur bei Zustimmung pro Ordner und verlangt eine Entscheidung beim Deaktivieren', () => {
     const { preferences } = setup()

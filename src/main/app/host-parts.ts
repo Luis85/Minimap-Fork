@@ -252,13 +252,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
+/**
+ * Codex startet direkt im Terminal (`directTerminal`), unter macOS, Linux und Windows x64 (mehrere-konten/15). Unter Windows
+ * auf anderen Prozessoren gibt es den Baustein nicht: Programmsuche und Job-Objekt kennen dort nur x64.
+ */
 export function directTerminalOn(
   platform: HostPlatform,
   arch: string = process.arch
 ): Pick<AppParts, 'directTerminal'> {
-  if (platform.id !== 'win32' || arch !== 'x64') return {}
-  return { directTerminal: codexTerminal }
+  if (platform.id === 'win32' && arch !== 'x64') return {}
+  return { directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id) }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */

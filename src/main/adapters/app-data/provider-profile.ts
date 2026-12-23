@@ -26,8 +26,10 @@ export function jsonProviderRules(data: Pick<AppData, 'readChecked'>): ProviderP
 }
 
 function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) {
-  if (raw['defaults'] === undefined) return { primary: fallback(), direct: false, remember: false, disabled: [] }
-  const parsed = v.safeParse(globalPreferences, raw['defaults'])
+  if (raw['defaults'] === undefined) return { primary: fallback(), remember: false, disabled: [] }
+  // Der frühere Schalter „Codex im Terminal“ gilt nicht mehr, an wie aus (mehrere-konten/15).
+  const { direct: _direct, ...stored } = asObject(raw['defaults'])
+  const parsed = v.safeParse(globalPreferences, stored)
   return parsed.success ? parsed.output : undefined
 }
 
@@ -87,7 +89,8 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
     save(root, input) {
       const { folder, policy: rule, confirm: _confirm, expected, account: all, folderAccount: here, ...next } = input
       const failed = patch(file, {
-        defaults: next,
+        // Eine ältere Fassung verlangt den Schalter und wiese die Datei ohne ihn ab.
+        defaults: { ...next, direct: true },
         ['folder:' + root]: folder ?? undefined,
         // Nicht unter `defaults`: Eine ältere Fassung wiese dort einen fremden Schlüssel ab.
         [account]: all,
