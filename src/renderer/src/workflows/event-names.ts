@@ -9,7 +9,7 @@ import { filterFields, type FilterField, type ProjectValues } from '../../../sha
 import { currentLanguage } from '../composables/use-i18n'
 
 /** Ein Wert mit dem Namen, unter dem er zur Wahl steht. */
-export interface Choice {
+interface Choice {
   readonly value: string
   readonly label: string
 }
