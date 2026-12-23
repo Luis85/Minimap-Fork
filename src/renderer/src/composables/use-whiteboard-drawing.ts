@@ -1,3 +1,4 @@
+/** Zeichnen auf dem Whiteboard: die Zeichnung einer Seite ändern und zurücknehmen (app-whiteboards/02). */
 import { computed, shallowRef, watch } from 'vue'
 import { emptyBoard, type Board } from '../../../shared/whiteboard/board'
 import { useWhiteboardStore } from '../stores/whiteboard'

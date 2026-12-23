@@ -1,12 +1,12 @@
+/**
+ * Das Whiteboard über der App (app-whiteboards/02): ob es an ist, das Werkzeug und je Seite (`whiteboard/page.ts`) ihre
+ * Zeichnung. Sie lebt so lange wie das Fenster. Die Titelzeile hält ihn im Einstieg: vom Whiteboard nur Typen.
+ */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { Board } from '../../../shared/whiteboard/board'
 import type { Tool } from '../whiteboard/tools'
 
-/**
- * Das Whiteboard über der App (app-whiteboards/02): ob es an ist, das Werkzeug und je Seite (`whiteboard/page.ts`) ihre
- * Zeichnung. Sie lebt so lange wie das Fenster. Die Titelzeile hält ihn im Einstieg: vom Whiteboard nur Typen.
- */
 export const useWhiteboardStore = defineStore('whiteboard', () => {
   const shown = ref(false)
   const tool = ref<Tool>('pen')

@@ -1,3 +1,4 @@
+/** Die Tasten des Whiteboards am Fenster (app-whiteboards/02); was sie bedeuten, steht in `whiteboard/keys.ts`. */
 import { isTypingTarget } from '../util/typing-target'
 import { whiteboardKey, type WhiteboardAction } from '../whiteboard/keys'
 import { useOverlay } from './use-overlay'
