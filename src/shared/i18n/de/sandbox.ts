@@ -25,6 +25,15 @@ export const sandbox = {
   orphan: {
     orphaned: 'Verwaist',
     notDeleted: 'Nicht gelöscht',
+    /** Der Grund daneben, aus der Zeit des Versuchs (sandbox-projekt/11). */
+    notDeletedReason: {
+      'not-sandbox': 'War kein Sandbox-Projekt',
+      'outside-root': 'Lag nicht im Sandbox-Ordner',
+      /** Vielleicht: Auch eine Liste, die sich nicht lesen ließ, hält das Löschen auf. */
+      'foreign-writer': 'War vielleicht in Benutzung',
+      busy: 'Ordner war gesperrt',
+      failed: 'Unbekannter Fehler'
+    },
     /** Dort arbeitet Fremdes, oder eine Liste ließ sich nicht lesen. */
     outside: 'Vielleicht in Benutzung',
     worktrees: (n: number) => (n === 1 ? '1 Worktree' : `${n} Worktrees`),

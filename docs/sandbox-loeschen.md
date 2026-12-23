@@ -107,7 +107,7 @@ Nach dem ersten Fenster sieht Minimap die Sandboxes seines Profils durch (`creat
 
 Öffnet der Nutzer eine Sandbox oder einen Ordner von ihr, an der Schritt 4 gerade arbeitet, gibt das Löschen auf, und das Fenster geht auf. War es schon zu weit, wartet das Öffnen auf das Ende; dann verschwindet die Karte, ohne Meldung.
 
-Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
+Eine verwaiste heißt „Nicht gelöscht“, wenn `notDeleted` in der Markierung steht; daneben steht kurz der Grund von damals. Arbeitet dort jetzt vielleicht jemand, ersetzt „Vielleicht in Benutzung“ den Grund `foreign-writer`. „Behalten …“ und „Löschen“ nehmen nur Pfade an, die das Aufräumen selbst gefunden hat. Beim Beenden bricht Minimap das Aufräumen ab und wartet nur auf ein begonnenes Löschen oder Verschieben.
 
 ## Was Minimap nicht erkennt
 

@@ -93,7 +93,7 @@ describe('RecentCard', () => {
       ['removing', 'Wird gelöscht …'],
       ['moving', 'Wird verschoben']
     ])('nennt als Wort, was Minimap gerade mit ihr tut: %s', async (doing, word) => {
-      const orphan = { path: 'C:\\Projekt', name: 'Projekt', createdAt: 0, notDeleted: false }
+      const orphan = { path: 'C:\\Projekt', name: 'Projekt', createdAt: 0 }
       for (const props of [{ doing }, { doing, orphan, changes: counts(2) }]) {
         const html = await renderHtml(RecentCard, { environment: environment({ sandbox: true }), ...props })
         expect(html).toContain(`<span class="doing">${word}</span>`)

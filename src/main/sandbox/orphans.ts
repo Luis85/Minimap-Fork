@@ -190,7 +190,7 @@ export function createSandboxOrphans(parts: OrphanParts) {
           path,
           name: sandboxName(createdAt),
           createdAt,
-          notDeleted: notDeleted !== undefined
+          ...(notDeleted && { notDeleted: notDeleted.reason })
         }))
         .sort((a, b) => b.createdAt - a.createdAt),
     /** Der eigene Pfad einer verwaisten: Nur was das Aufräumen selbst gefunden hat, gilt. */

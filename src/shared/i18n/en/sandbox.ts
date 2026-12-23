@@ -22,6 +22,13 @@ export const sandbox: SandboxMessages = {
   orphan: {
     orphaned: 'Orphaned',
     notDeleted: 'Not deleted',
+    notDeletedReason: {
+      'not-sandbox': 'Was not a sandbox project',
+      'outside-root': 'Was not in the sandbox folder',
+      'foreign-writer': 'May have been in use',
+      busy: 'Folder was locked',
+      failed: 'Unknown error'
+    },
     outside: 'May be in use',
     worktrees: (n) => (n === 1 ? '1 worktree' : `${n} worktrees`),
     keep: 'Keep …',
