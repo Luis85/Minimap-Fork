@@ -121,7 +121,6 @@ Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter
 - **Wieder einschalten** behält, was schon wartete, auch nach einer Pause; nur Ausschalten verwirft es. Für `loop` zählen danach nur Läufe seit dem Einschalten.
 - **Zeitpläne:** Mit „Begrenzt nachholen“ oder von Hand zugesagte Termine starten nacheinander, auch wenn inzwischen der nächste Termin kommt. Von den übrigen wartet nur der jüngste.
 - **Vorübergehend:** Solange Minimap die Anbieter noch prüft, etwa nach dem Start, oder eine Datei oder Ablage gerade nicht lesbar ist, setzt nichts aus. Das Ereignis bleibt, und der nächste Takt versucht es wieder (`src/main/workflows/triggers/verify.ts`).
-- **Entfernen** schaltet aus und archiviert den Entwurf. Die Fassungen und ihre Läufe bleiben.
 - **Gleichzeitig:** So viele Läufe dieses Autopiloten arbeiten höchstens zugleich, 1 bis 10, ohne Angabe einer. Die Zahl steht in der Aktivierung, nicht in der Fassung. Ein Lauf, der nur noch auf einen Menschen wartet, zählt nicht mit, denn er arbeitet nicht (`src/main/workflows/triggers/idle.ts`); arbeitet seine Session noch, zählt er. Am selben Pull Request schreibt trotzdem nur einer. Das gilt für jeden Auslöser, auch für Zeitpläne. Wie viele Ereignisse warten, nennt `queued` der Aktivierung (`workflow-runs.triggers`).
 - **GitHub:** Solange ein eingeschalteter Autopilot auf Pull Requests hört, steht oben, wann Minimap GitHub zuletzt las oder warum es scheiterte (`pull-requests.watch-changed`), mit einem Knopf zum Abgleichen.
 

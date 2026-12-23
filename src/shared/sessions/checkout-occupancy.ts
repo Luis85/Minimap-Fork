@@ -8,7 +8,7 @@ type Activity = Pick<Session, 'id' | 'cwd' | 'worktree' | 'location' | 'title' |
   stopping: boolean
 }
 /** Sessions früherer Läufe und seit wann ihr Schritt abgeschlossen ist (`settledSessions`, workflows/74). */
-export type SettledSessions = ReadonlyMap<string, number>
+type SettledSessions = ReadonlyMap<string, number>
 
 /** Sie ruht, und seit dem Ende ihres Schritts geschah in ihr nichts: Sonst schrieb ein Mensch hinein. */
 function restsSince({ id, status, lastActivity, resuming, stopping }: Activity, settled: SettledSessions | undefined) {
