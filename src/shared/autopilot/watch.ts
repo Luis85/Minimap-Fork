@@ -393,9 +393,10 @@ export function resumed({ paused: _paused, ...kept }: AutopilotMemory, now: numb
  * `worktree-missing`, wenn Git den Worktree des Tickets führt, sein Ordner aber
  * fehlt (Q77: kein zweiter Worktree); `working`, wenn im Worktree eine Session
  * *läuft* oder *braucht dich*. Neben einer freien startet es: Das Ticket ist
- * dann hängengeblieben (Q13, Q55).
+ * dann hängengeblieben (Q13, Q55). `dirty` und `diverged`: Der Worktree ließ
+ * sich nicht auf den Stand des Remotes bringen (Q100, `retry.ts`).
  */
-type RetryRefusal = 'starting' | 'unknown' | 'worktree-missing' | 'working'
+type RetryRefusal = 'starting' | 'unknown' | 'worktree-missing' | 'working' | 'dirty' | 'diverged'
 
 /**
  * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
@@ -409,7 +410,7 @@ export type RetryOutcome =
 /** Die Gründe von `RetryOutcome`, für das Schema im Vertrag; `worktree-missing` ist auch ein Grund des Starts. */
 export const RETRY_REASONS = [
   ...UNATTENDED_START_REASONS,
-  ...(['starting', 'unknown', 'working'] as const),
+  ...(['starting', 'unknown', 'working', 'dirty', 'diverged'] as const),
   ...CLAIM_REASONS
 ] as const
 
