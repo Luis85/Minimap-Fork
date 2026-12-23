@@ -30,10 +30,14 @@ interface ProgramFacts {
   readonly minVersion?: string
 }
 
-/** Eine Liste in einem Profil: `grows`: mehr Namen lockern, sonst weniger; `json`: als JSON statt mit Komma. */
+/**
+ * Eine Liste in einem Profil: `grows`: mehr Namen lockern, sonst weniger; `json`: als JSON statt mit Komma;
+ * `absentIsAll`: Ohne den Eintrag bietet die CLI alles an.
+ */
 interface ListFacts {
   readonly json: boolean
   readonly grows: boolean
+  readonly absentIsAll?: true
   readonly consequence: 'tools' | 'asks'
 }
 
@@ -46,10 +50,19 @@ export interface CliProvider {
   readonly start?: string
   /** Namen desselben Flags in `--help`: Ist einer fest, sind es alle. */
   readonly aliases?: readonly (readonly string[])[]
-  /** Der Eintrag des Freigabemodus und wie viel jeder Modus ohne Rückfrage erlaubt; ein unbekannter gilt als der freieste. */
-  readonly modes?: { readonly entry: string; readonly freedom: Readonly<Record<string, number>> }
+  /**
+   * Der Eintrag des Freigabemodus und wie viel jeder Modus ohne Rückfrage erlaubt; ein unbekannter gilt als der
+   * freieste. `unlock`: der Schalter, der den freiesten erst wählbar macht.
+   */
+  readonly modes?: {
+    readonly entry: string
+    readonly freedom: Readonly<Record<string, number>>
+    readonly unlock?: string
+  }
   /** Die Einträge der Profile, die Listen von Werkzeugen oder Regeln sind. */
   readonly lists?: Readonly<Record<string, ListFacts>>
+  /** Der Eintrag mit Regeln als JSON-Objekt und seine Schalter, die auf den Arbeitsordner begrenzen. */
+  readonly folders?: { readonly entry: string; readonly limits: readonly string[] }
 }
 
 const table = {
@@ -74,14 +87,19 @@ const table = {
     ],
     modes: {
       entry: 'permission-mode',
-      freedom: { plan: 0, default: 1, manual: 1, acceptEdits: 2, auto: 3, dontAsk: 3, bypassPermissions: 4 }
+      freedom: { plan: 0, default: 1, manual: 1, acceptEdits: 2, auto: 3, dontAsk: 3, bypassPermissions: 4 },
+      unlock: 'allow-dangerously-skip-permissions'
     },
     lists: {
-      tools: { json: false, grows: true, consequence: 'tools' },
+      tools: { json: false, grows: true, absentIsAll: true, consequence: 'tools' },
       'disallowed-tools': { json: false, grows: false, consequence: 'tools' },
       'permissions-deny': { json: true, grows: false, consequence: 'tools' },
       'permissions-allow': { json: true, grows: true, consequence: 'asks' },
       'permissions-ask': { json: true, grows: false, consequence: 'asks' }
+    },
+    folders: {
+      entry: 'permissions',
+      limits: ['blockReadsOutsideWorkingDirectories', 'blockWritesOutsideWorkingDirectories']
     }
   },
   codex: {

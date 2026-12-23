@@ -15,14 +15,13 @@ export type ProfileConsequence = (typeof PROFILE_CONSEQUENCES)[number]
 
 type Modes = NonNullable<CliProvider['modes']>
 type List = NonNullable<CliProvider['lists']>[string]
+type Folders = NonNullable<CliProvider['folders']>
 
-/** Was der Anbieter eines Wegs in der Tabelle über Modi und Listen sagt; leer ohne Weg (Ollama). */
+/** Was der Anbieter eines Wegs in der Tabelle über Modi, Listen und Ordnergrenzen sagt; leer ohne Weg (Ollama). */
 function providerOf(pathId: string): CliProvider {
   const path = cliCallPath(pathId)
   return path ? CLI_PROVIDERS[path.provider] : {}
 }
-
-const FOLDER_LIMITS = ['blockReadsOutsideWorkingDirectories', 'blockWritesOutsideWorkingDirectories']
 
 function parsed(value: CallValue): unknown {
   const text = textValue(value)
@@ -46,13 +45,11 @@ function names(value: CallValue, json: boolean): string[] | undefined {
 }
 
 function listLoosening(
-  entry: string,
-  { json, grows, consequence }: List,
+  { json, grows, absentIsAll, consequence }: List,
   base: CallValue,
   value: CallValue
 ): ProfileConsequence | undefined {
-  // Ohne `--tools` bietet Claude alle Werkzeuge an.
-  if (entry === 'tools' && value === 'absent') return consequence
+  if (absentIsAll && value === 'absent') return consequence
   const before = names(base, json)
   const after = names(value, json)
   if (!before || !after) return 'other'
@@ -60,12 +57,12 @@ function listLoosening(
   return wider.some((name) => !narrower.includes(name)) ? consequence : undefined
 }
 
-/** `permissions` des Agenten-Turns: fällt eine Ordnergrenze weg, `folder`; jede andere Änderung `other`. */
-function folderLoosening(base: CallValue, value: CallValue): ProfileConsequence {
+/** Die Regeln als Objekt: fällt eine Ordnergrenze weg, `folder`; jede andere Änderung `other`. */
+function folderLoosening({ limits }: Folders, base: CallValue, value: CallValue): ProfileConsequence {
   const before = parsed(base)
   const after = parsed(value)
   const limited = (rules: unknown, key: string) => isRecord(rules) && rules[key] === true
-  return FOLDER_LIMITS.some((key) => limited(before, key) && !limited(after, key)) ? 'folder' : 'other'
+  return limits.some((key) => limited(before, key) && !limited(after, key)) ? 'folder' : 'other'
 }
 
 /**
@@ -82,11 +79,10 @@ export function profileLoosening(
   const base = profileRow(profileTable(id).rows, profile, entry, shell)?.value
   if (base === undefined || sameValue(base, value)) return undefined
   if (typeof base === 'object' && 'source' in base) return 'other'
-  const { modes, lists } = providerOf(id)
+  const { modes, lists, folders } = providerOf(id)
   if (modes?.entry === entry) return freedomOf(modes, value) > freedomOf(modes, base) ? 'mode' : undefined
-  if (entry === 'allow-dangerously-skip-permissions') return value === 'present' ? 'mode' : undefined
+  if (modes?.unlock === entry) return value === 'present' ? 'mode' : undefined
   const list = lists?.[entry]
-  if (list) return listLoosening(entry, list, base, value)
-  if (entry === 'permissions') return folderLoosening(base, value)
-  return 'other'
+  if (list) return listLoosening(list, base, value)
+  return folders?.entry === entry ? folderLoosening(folders, base, value) : 'other'
 }
