@@ -46,14 +46,15 @@ it.each([
 ])('schlägt für „%s“ den Ordner „%s“ vor (Q2)', (name, folder) => expect(suggestedFolder(name)).toBe(folder))
 
 it('ordnet jeden Grund seinem Feld zu', () => {
-  const fields = Object.groupBy(Object.keys(words.reasons) as AccountReason[], fieldOf)
-  expect(fields.name).toEqual(['invalid-name', 'duplicate-name'])
-  expect(fields.folder).toEqual([
+  const at = (field: string) =>
+    (Object.keys(words.reasons) as AccountReason[]).filter((reason) => fieldOf(reason) === field)
+  expect(at('name')).toEqual(['invalid-name', 'duplicate-name'])
+  expect(at('folder')).toEqual([
     'folder-not-absolute',
     'folder-missing',
     'not-a-folder',
     'folder-failed',
     'duplicate-folder'
   ])
-  expect(fields.form).toContain('unsaved')
+  expect(at('form')).toContain('unsaved')
 })

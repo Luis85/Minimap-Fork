@@ -4,13 +4,13 @@
  * sie als nicht gespeichert und steht im Protokoll.
  */
 import { defineStore } from 'pinia'
-import type { AccountView } from '../../../shared/accounts/account'
+import type { AccountReason, AccountView } from '../../../shared/accounts/account'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 
 type Id = AccountView['id']
 
-const unsaved = { reason: 'unsaved' } as const
+const unsaved: { reason: AccountReason; running?: number } = { reason: 'unsaved' }
 
 export const useAccountsStore = defineStore('accounts', () => {
   const add = (input: { name: string; folder: string; create: boolean }) =>

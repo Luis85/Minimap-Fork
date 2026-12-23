@@ -321,8 +321,7 @@ export const platform: HostPlatform = {
     if (args[0] === '--bg') return startFakeBackground(args.slice(1), options?.cwd)
     if (args[0] === 'stop') return stopFakeBackground(args[1])
     // Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat hier keine (mehrere-konten/06).
-    if (args[0] === 'agents' && options?.env?.['CLAUDE_CONFIG_DIR'])
-      return { stdout: '[]', stderr: '', exitCode: 0 }
+    if (args[0] === 'agents' && options?.env?.['CLAUDE_CONFIG_DIR']) return { stdout: '[]', stderr: '', exitCode: 0 }
     return queryFakeClaude(args)
   },
   async printClaude(args, { stdin, signal }, stdout) {

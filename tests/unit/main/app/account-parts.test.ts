@@ -63,7 +63,6 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
       limitOf: (): AccountLimit | undefined => quota.limit,
       onRead: (listener: () => void) => {
         quotaRead = listener
-        return { dispose() {} }
       }
     }
   }
