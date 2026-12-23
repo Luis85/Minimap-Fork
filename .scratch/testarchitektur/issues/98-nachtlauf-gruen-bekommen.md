@@ -46,4 +46,8 @@ Letzte Läufe: E2E 51275308653 und Flakes 51289839017 rot, Prüfungen 5126641920
 - Browsersuite lokal in Chromium: 83 von 88 grün vor dieser Umstellung; die zwei Smoke-Fälle danach grün, drei `clickdummy-static`-Fälle brauchen den statischen Build, den ich lokal nicht gebaut habe.
 - macOS nach 15 Minuten: „macOS / Testbuild“ bekam in dem Lauf nie einen Runner zugewiesen (Name des Runners leer) und wurde abgebrochen. Ursache ist die Warteschlange von GitHub, nicht der Test.
 
-**2026-12-23.** Ins Nachprüfen: Offen sind drei Nachtläufe hintereinander. Der Nachtlauf auf dem Branch (Lauf 51435464039) hatte unter Linux und Windows keinen roten Fall.
+**2026-12-23.** Ins Nachprüfen: Offen sind drei Nachtläufe hintereinander. Der Nachtlauf auf dem Branch (Lauf 51435464039) hatte unter Linux und Windows keinen roten Fall, unter macOS zwei.
+
+Neu gesehen, Lauf 51435464039, Versuch 6, „macOS / Electron (3/3)“ (80 von 82 bestanden): `interview-fuehren.e2e.mjs` und `persona-anlegen.e2e.mjs` scheitern nach dem Neustart der App mit `TimeoutError: locator.click: Timeout 30000ms exceeded`, weil „Idee ausarbeiten“ und „Research“ in der Seitenleiste nie erscheinen. Einzeln wiederholt waren beide grün. Die Issues 245 und 247 nennen dieselben Fälle mit einem anderen Fehler (App-Start unter Windows).
+
+Vermutete Ursache, nicht nachgestellt: `sidebarTab` in `tests/e2e/support/shared.mjs` fragt einmal, ob die Seitenleiste sichtbar ist, und klickt dann nicht. Nach dem Neustart steht das Studio vorn und klappt sie unter 1440 px ein; geschieht das erst nach der Abfrage, bleibt sie zu.
