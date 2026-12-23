@@ -25,7 +25,7 @@ import {
   type UnattendedStart
 } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
-import { ticketClaim } from '../../shared/autopilot/queue'
+import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'

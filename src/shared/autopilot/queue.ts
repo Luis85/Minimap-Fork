@@ -31,6 +31,7 @@ import {
 } from '../workflow/board'
 import { priorityOrder } from '../workflow/priority'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
+import { ticketClaim } from '../workflow/ticket-claim'
 import { triggerColumn, type AutopilotConfig, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
 
@@ -177,23 +178,6 @@ export function isWorkingSession(session: QueueSession): boolean {
 }
 
 type FindSession = (id: string) => QueueSession | undefined
-
-/** Ein abgerissener Chat hat weder Ort noch Status. Nur ein bestätigtes Ende gibt sein Ticket frei. */
-function holdsTicket(session: QueueSession) {
-  if (session.archived) return false
-  return session.status !== 'ended' || session.location !== 'nowhere'
-}
-
-/** Dieselbe Zuordnung für Auswahl, letzte Startprüfung, erneuten Versuch und Einstieg im Dialog. */
-export function ticketClaim<T extends QueueSession>(
-  ticket: Pick<Ticket, 'sessions'>,
-  find: (id: string) => T | undefined
-): { reason: 'live' | 'unknown'; session?: T } | undefined {
-  const session = linkedSessions(ticket, find).find(holdsTicket)
-  if (session) return { reason: isLiveSession(session) && session.status ? 'live' : 'unknown', session }
-  if (ticket.sessions.some((id) => !find(id))) return { reason: 'unknown' }
-  return undefined
-}
 
 type TicketState =
   | { kind: 'pickable'; worktree?: string }

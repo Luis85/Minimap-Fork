@@ -6,7 +6,7 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
-import { ticketClaim } from '../../../shared/autopilot/queue'
+import { ticketClaim } from '../../../shared/workflow/ticket-claim'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
   PAUSE_AFTER_FAILURES,
