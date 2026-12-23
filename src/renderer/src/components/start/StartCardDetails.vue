@@ -58,21 +58,30 @@ const t = useMessages()
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 0;
-  margin-top: 2px;
+  margin: 2px 0 0 -15px;
   color: var(--muted);
   font-size: var(--text-s);
+  /* Am Anfang einer umbrochenen Zeile liegt der Punkt links der Kante und fällt weg. */
+  clip-path: inset(0 0 0 15px);
+}
+
+.card-details > :deep(:first-child) {
+  margin-left: 15px;
 }
 
 /* Der Punkt zwischen den Angaben entfällt, wenn eine Angabe fehlt. */
 .card-details > :deep(* + *)::before {
-  content: '·';
-  margin: 0 6px;
+  display: inline-block;
+  flex: none;
+  width: 15px;
   color: var(--hidden);
+  text-align: center;
+  content: '·';
 }
 
-/* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css. */
+/* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css; ihr Abstand zählt hier nicht mit. */
 .card-details > :deep(.state-word)::before {
-  margin-right: 1px;
+  margin-right: -5px;
 }
 
 .card-details time {
