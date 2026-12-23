@@ -44,6 +44,7 @@ import { projectMap } from './project-map'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { view } from './view'
+import { whiteboards } from './whiteboards'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflowImport } from './workflow-import'
@@ -98,6 +99,7 @@ const coreContract = {
   outsideImport,
   recent,
   view,
+  whiteboards,
   agentAccess,
   agentDoor,
   clientTokens,

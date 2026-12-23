@@ -465,6 +465,7 @@
       "tests/unit/shared/contract/canvas.test.ts",
       "tests/unit/shared/canvas/parse.test.ts",
       "tests/unit/shared/canvas/serialize.test.ts",
+      "tests/unit/shared/canvas/whiteboard-file.test.ts",
       "tests/unit/main/ipc/plugins/canvas.test.ts",
       "tests/unit/main/ipc/plugins/canvas/**",
       "tests/unit/renderer/src/canvas/**",
