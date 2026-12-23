@@ -7,18 +7,23 @@ import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { PROBE_PATHS, type ProgramProvider } from '@src/shared/cli-calls/overrides'
 import { previewCall } from '@src/shared/cli-calls/preview'
 import { previewTemplate } from '@src/shared/cli-calls/template'
+import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { processLanguage } from '@src/shared/i18n/current'
 import { isoDay } from '@src/shared/template-variables/app'
 
 const { execFile } = vi.hoisted(() => ({ execFile: vi.fn() }))
 vi.mock('node:child_process', () => ({ execFile }))
-afterEach(() => void vi.resetAllMocks())
+afterEach(() => void vi.clearAllMocks())
 
+type Print = NonNullable<ClaudeProcess['printClaude']>
+
+const print = vi.fn<Print>(async () => ({ exitCode: 0, stderr: '' }))
 const platform = {
   id: 'linux' as const,
   shellVariables: async () => ({}),
-  locateClaude: async () => undefined
+  locateClaude: async () => undefined,
+  printClaude: print
 }
 
 it.each(['claude', 'codex', 'antigravity'] as const)(
@@ -34,6 +39,10 @@ it.each(['claude', 'codex', 'antigravity'] as const)(
     const programs = agentPrograms(platform, () => '/home/nutzer')
     await programs.version(provider, '/opt/programm', overrides)
     await programs.help?.(provider, '/opt/programm', provider + '.probe', overrides)
-    expect(execFile.mock.calls.map(([, args]) => args[args.indexOf('--tag') + 1])).toEqual([shown, shown])
+    // Claude läuft über die Plattform, mit genau dieser Datei (cli-aufrufe/49); die übrigen direkt.
+    const started: (readonly string[])[] =
+      provider === 'claude' ? print.mock.calls.map(([args]) => args) : execFile.mock.calls.map(([, args]) => args)
+    for (const [, options] of print.mock.calls) expect(options.program).toBe('/opt/programm')
+    expect(started.map((args) => args[args.indexOf('--tag') + 1])).toEqual([shown, shown])
   }
 )

@@ -8,6 +8,7 @@ import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { sid } from '@tests/fakes/session-id'
 import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { programsOver } from '@tests/fakes/programs'
 
 function fakePlatform(): Pick<HostPlatform, 'id' | 'shellVariables'> {
   return {
@@ -57,11 +58,14 @@ describe('geminiProvider', () => {
       launch: launchCliCalls,
       dataDir: () => dir,
       findBinary: async () => '/opt/homebrew/bin/agy',
+      programs: programsOver({
+        find: async () => ({ file: '/opt/homebrew/bin/agy' }),
+        version: async () => '1.5.30\n'
+      }),
       run: async (_bin, args) => {
         if (args[0] === 'login') return { ok: true, stdout: 'Signed in\n', stderr: '', exitCode: 0 }
         if (args[0] === 'models')
           return { ok: true, stdout: 'gemini-4-neon-high  Gemini 4 Neon (High)\n', stderr: '', exitCode: 0 }
-        if (args[0] === '--version') return { ok: true, stdout: '1.5.30\n', stderr: '', exitCode: 0 }
         if (args[0] === 'conversations') return { ok: true, stdout: '', stderr: '', exitCode: 0 }
         return { ok: true, stdout: '', stderr: '', exitCode: 0 }
       }

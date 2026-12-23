@@ -138,11 +138,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    agentPrograms: agentPrograms(platform),
+    agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
     ...directTerminalOn(platform),
     ...(host === systemPlatform && {
       accountQuotas: (programs: CallPrograms, calls: CliCalls, stored?: StoredOverrides) =>
-        accountQuotas(programs.locate, platform.id, calls, stored)
+        accountQuotas(programs, platform.id, calls, stored)
     }),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -226,6 +226,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         promptText,
         launch: (cli) => createCliCalls(cli, undefined, branches),
         findBinary,
+        programs,
         stored,
         branches
       })
@@ -262,7 +263,8 @@ export function directTerminalOn(
         () => platform.shellTerminal().env,
         stored,
         (cwd) => readBranchAndBase(gitCliOn(platform), cwd),
-        platform.id
+        platform.id,
+        programs.help
       )
   }
 }

@@ -24,6 +24,7 @@ vi.mock('node:child_process', async (original) => {
   return { ...actual, execFile }
 })
 
+const { noPrograms } = await import('@src/main/cli-calls')
 const { accountQuotas } = await import('@src/main/adapters/quota')
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
@@ -45,9 +46,10 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas(async () => ({ file: binary }), process.platform as PlatformId).find(
-      (item) => item.id === 'antigravity'
-    )
+    const source = accountQuotas(
+      { ...noPrograms, locate: async () => ({ file: binary }) },
+      process.platform as PlatformId
+    ).find((item) => item.id === 'antigravity')
     const signal = new AbortController().signal
     expect(await source?.read(signal)).toEqual([])
     expect(started).toHaveLength(1)

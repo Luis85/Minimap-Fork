@@ -6,8 +6,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli } from '@src/main/ports/agent-cli'
+import { claudePrograms } from '@tests/fakes/programs'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 
+const options = { deadline: Date.now() + 60_000, signal: new AbortController().signal }
 const attach = { values: { attach: { value: ['0b2bcfa8'] } }, input: { kind: 'argument', value: '' } } as const
 
 function world(extra: readonly string[], help = 'Usage: claude [options]\n  --add-dir <dirs>\n') {
@@ -22,7 +24,11 @@ function world(extra: readonly string[], help = 'Usage: claude [options]\n  --ad
     startMarker: null
   }))
   const stored = (path: string): PathOverrides => (path === 'claude.terminal' ? { extra } : {})
-  return { calls: createCliCalls({ spawn, terminal }, stored), spawn, terminal }
+  const programs = claudePrograms({
+    printClaude: (args, { stdin }, stdout) =>
+      spawn({ path: 'claude.probe', provider: 'claude', mode: 'run', args, env: {}, stdin }, options, stdout)
+  })
+  return { calls: createCliCalls({ spawn, terminal }, stored, undefined, programs), spawn, terminal }
 }
 
 describe('Zusätze im Terminal gegen claude --help', () => {

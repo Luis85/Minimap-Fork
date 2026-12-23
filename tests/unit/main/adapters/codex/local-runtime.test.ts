@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { localServer } from '@src/main/adapters/codex/process'
+import { programsOver } from '@tests/fakes/programs'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { checkoutOwners } from '@src/main/adapters/checkout-owners'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
@@ -123,7 +124,7 @@ async function fixture(root: string, tools?: 'workspace') {
   const server = localServer(
     process.platform,
     join(root, 'profil'),
-    async () => (await agentPrograms(windowsPath).find('codex'))?.file,
+    programsOver(agentPrograms(windowsPath, undefined, join(root, 'profil'))),
     tools,
     checkoutOwners(join(root, 'owners'), nodeGitFiles)
   )

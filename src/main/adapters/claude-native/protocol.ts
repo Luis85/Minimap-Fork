@@ -1,5 +1,5 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
-import { probePrint, type Probes } from './access'
+import type { Probes } from './access'
 import { CLAUDE_SAFE_MODE } from '../../../shared/cli-calls/claude'
 import { requiredFlags } from '../../../shared/cli-calls/compose'
 
@@ -40,16 +40,13 @@ function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean, print:
   return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
-async function probe(print: Probes, signal: AbortSignal, flag: 'version' | 'help') {
-  let data = ''
-  const values = { [flag]: 'present' as const }
-  const result = await probePrint(print, values, { deadline: Date.now() + 10000, signal }, (part) => {
-    if (data.length <= 131072) data += part.slice(0, 131073)
-  })
-  if ('reason' in result) return result
-  if (result.exitCode !== 0 || data.length > 131072) return { reason: 'incompatible' } as const
-  return { value: data }
-}
+/** Der Grund der Programmsuche als Grund der Laufzeit; eine Probe, die nicht durchlief, fragt das nächste Mal neu. */
+const VERSION_REASONS = {
+  'program-missing': 'not-installed',
+  'program-incompatible': 'incompatible',
+  unsupported: 'unsupported',
+  unanswered: 'unavailable'
+} as const
 
 export async function inspectClaude(
   print: Probes | undefined,
@@ -78,17 +75,19 @@ export async function probeClaude(
   if (!print) return blocked('not-installed')
   try {
     if (signal.aborted || !(await available())) return blocked('permission-required')
-    const result = await probe(print, signal, 'version')
-    if ('reason' in result) return blocked(result.reason)
-    const version = /^(\d{1,5}\.\d{1,5}\.\d{1,5}) \(Claude Code\)$/.exec(result.value.trim())?.[1]
-    if (!version) return blocked('incompatible')
+    // Beides aus der Programmsuche (cli-aufrufe/49): Bei unverändertem Programm startet dafür kein Prozess.
+    const found = await print.programs.version('claude')
+    if (signal.aborted) return blocked('canceled')
+    if ('reason' in found) return blocked(VERSION_REASONS[found.reason], found.version)
+    const { version } = found
     const [major, minor, patch] = version.split('.').map(Number)
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
-    const help = await probe(print, signal, 'help')
-    if ('reason' in help) return blocked(help.reason, version)
-    if (!qualifiedFlags(help.value, sealed, safeMode, print)) return blocked('incompatible', version)
-    const interactions = /--allowedTools\b/.test(help.value)
-    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value), interactions }
+    const help = await print.programs.help(sealed ? 'claude.sealed-review' : 'claude.chat')
+    if (signal.aborted) return blocked('canceled')
+    if (help === undefined) return blocked('unavailable', version)
+    if (!qualifiedFlags(help, sealed, safeMode, print)) return blocked('incompatible', version)
+    const interactions = /--allowedTools\b/.test(help)
+    return { version, protocol: 'approval', reason: null, modes: unattendedModes(help), interactions }
   } catch {
     return blocked('unavailable')
   }

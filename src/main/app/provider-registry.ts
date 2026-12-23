@@ -6,8 +6,8 @@ import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
-import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
-import type { CallPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import { noPrograms, type CliCallOverrides, type ProgramLookup } from '../cli-calls'
+import type { CliCalls, LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -135,12 +135,6 @@ function registerAdditional(providers: ProviderRegistry, configuredProviders: re
   for (const instance of configuredProviders) {
     if ('reason' in providers.register(instance)) throw new Error(messages().failures.providerRegistry.invalid)
   }
-}
-
-/** Ohne Programmsuche (Tests ohne Profil) gibt es kein Programm. */
-const noPrograms: CallPrograms = {
-  locate: async () => ({ reason: 'program-missing' }),
-  chosen: () => undefined
 }
 
 export function composeProviders(

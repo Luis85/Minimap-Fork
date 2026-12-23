@@ -9,7 +9,8 @@
  * wirksame Abbildung eines Profils (`profile`, cli-aufrufe/29), die die Prüfungen der Adapter nehmen. Die Abweichungen
  * der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44: `claude --bg` folgt dem Terminalprofil).
  *
- * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start `claude --help` (Probe des Katalogs); ein
+ * Hat ein Weg von Claude Zusatzargumente, fragt der Dienst vor dem Start die Hilfe bei der Programmsuche, die
+ * sie je Stand der Datei einmal liest (`claude --help`, cli-aufrufe/49); ein
  * Flag, das die Hilfe nicht nennt, ist `flag-unknown`. Der Befehl für die PTY entsteht ohne Warten: Was zu klären
  * ist, klärt `terminalReady` davor (cli-aufrufe/45), und sein Ergebnis geht an `terminal`; ohne es gilt „nicht prüfbar“.
  *
@@ -19,7 +20,6 @@
  * Er nimmt Branch und Basis nur aus dem Kontext des Aufrufers (`fillStartInput`).
  */
 import { composeCall } from '../../shared/cli-calls/compose'
-import { composeProbe } from '../../shared/cli-calls/probe'
 import { inheritance } from '../../shared/cli-calls/environment'
 import { effectiveProfile, withProfileSource } from '../../shared/cli-calls/profile-overrides'
 import type {
@@ -34,6 +34,7 @@ import { cliCallPath } from '../../shared/cli-calls/catalog'
 import { withCallTemplate, withGitTemplate, type ReadBranches } from '../../shared/cli-calls/template'
 import type { Refused } from '../../shared/file-problem'
 import type { AgentCli, CallPrograms, CliCalls, ProgramReason, TerminalReady } from '../ports/agent-cli'
+import { noPrograms } from './programs'
 
 type Launcher = 'spawn' | 'run' | 'terminal'
 
@@ -70,45 +71,20 @@ function merged(own: PathOverrides, given: PathOverrides | undefined): PathOverr
   }
 }
 
-const HELP_LIMIT = 131072
-/** Wie lange die Hilfe für den Befehl der PTY gilt; danach fragt `terminalReady` neu (etwa nach einem Update). */
-const HELP_AGE = 5 * 60_000
-
 export function createCliCalls(
   cli: AgentCli,
   given: StoredOverrides = () => ({}),
   branches?: ReadBranches,
-  programs?: CallPrograms
+  programs: CallPrograms = noPrograms
 ): CliCalls {
-  let lastHelp: { text: string; probe: string; at: number } | undefined
   // Die Abweichungen der Profile eines Wegs mit `profilesFrom` kommen von jenem Weg (Q44).
   const stored: StoredOverrides = (path) => withProfileSource(path, given)
 
-  /**
-   * `claude --help` über die Probe des Katalogs mit ihren Abweichungen (etwa `safe-mode`, Q29); `undefined`, wenn sie
-   * sich nicht lesen lässt.
-   */
-  async function claudeHelp(): Promise<string | undefined> {
-    const overrides = stored('claude.probe')
-    const probe = composeProbe('claude', { help: 'present' }, overrides)
-    if ('reason' in probe) return undefined
-    const chosen = await chosenProgram('claude.probe')
-    if ('reason' in chosen) return undefined
-    let text = ''
-    const options = { ...chosen, deadline: Date.now() + 10000, signal: AbortSignal.timeout(10000) }
-    const result = await cli.spawn(probe, options, (part) => {
-      if (text.length <= HELP_LIMIT) text += part
-    })
-    if ('reason' in result || result.exitCode !== 0 || !/(^|\s)--?[A-Za-z]/.test(text)) return undefined
-    lastHelp = { text, probe: JSON.stringify(overrides), at: Date.now() }
-    return text
-  }
-
-  const choice = (path: string) => (cliCallPath(path)?.provider === 'claude' ? programs?.chosen('claude') : undefined)
+  const choice = (path: string) => (cliCallPath(path)?.provider === 'claude' ? programs.chosen('claude') : undefined)
 
   /** Das gewählte und geprüfte Programm eines Wegs; leer ohne Wahl, dann startet die Plattform das gefundene. */
   async function chosenProgram(path: string): Promise<{ program?: string } | Refused<ProgramReason>> {
-    if (choice(path) === undefined || !programs) return {}
+    if (choice(path) === undefined) return {}
     const found = await programs.locate('claude')
     return 'reason' in found ? found : { program: found.file }
   }
@@ -120,28 +96,24 @@ export function createCliCalls(
   const needsHelp = (path: string, request: CallRequest) =>
     request.help === undefined && !!request.overrides?.extra?.length && cliCallPath(path)?.provider === 'claude'
 
-  /** Die Hilfe der letzten Probe, solange sie jung ist und die Abweichungen der Probe gleich sind. */
-  const freshHelp = () =>
-    lastHelp && Date.now() - lastHelp.at < HELP_AGE && lastHelp.probe === JSON.stringify(stored('claude.probe'))
-      ? lastHelp.text
-      : undefined
-
   async function prepared(path: string, given: CallRequest, cwd: string | undefined): Promise<CallRequest> {
     const request = await withGitTemplate(path, checked(path, given), cwd, branches)
     if (!needsHelp(path, request)) return request
-    const help = await claudeHelp().catch(() => undefined)
+    const help = await programs.help(path)
     return help === undefined ? request : { ...request, help }
   }
 
   return {
     pipes: cli.pipes ?? true,
+    programs,
     profile: (path, chosen) => effectiveProfile(path, chosen, stored(path)),
     overrides: stored,
     async start(path, request, options, stdout) {
       const plan = planned(path, await prepared(path, request, options.cwd), 'spawn')
       if ('reason' in plan) return plan
       const chosen = await chosenProgram(path)
-      return 'reason' in chosen ? chosen : cli.spawn(plan, { ...options, ...chosen }, stdout)
+      if ('reason' in chosen) return chosen
+      return cli.spawn(plan, chosen.program === undefined ? options : { ...options, ...chosen }, stdout)
     },
     async run(path, request, options) {
       const plan = planned(path, await prepared(path, request, options?.cwd), 'run')
@@ -157,7 +129,7 @@ export function createCliCalls(
       return (async (): Promise<TerminalReady> => {
         const chosen = await chosenProgram(path)
         if ('reason' in chosen || !asksHelp) return chosen
-        const help = freshHelp() ?? (await claudeHelp().catch(() => undefined))
+        const help = await programs.help(path)
         return help === undefined ? chosen : { ...chosen, help }
       })()
     },
@@ -176,5 +148,5 @@ export function createCliCalls(
 }
 
 export type { ReadBranches } from '../../shared/cli-calls/template'
-export { createProgramLookup, type ProgramLookup } from './programs'
+export { createProgramLookup, noPrograms, type ProgramLookup } from './programs'
 export { createCliCallOverrides, type CliCallOverrides } from './overrides'

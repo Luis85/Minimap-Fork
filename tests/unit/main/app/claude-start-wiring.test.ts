@@ -45,7 +45,10 @@ function composed(given: Partial<HostPlatform> = {}, agentPrograms?: AgentProgra
     startMarker: null
   }))
   let calls: CliCalls | undefined
-  const app = { ...parts('linux', { printClaude, claudeTerminal, ...given }), ...(agentPrograms && { agentPrograms }) }
+  const app = {
+    ...parts('linux', { printClaude, claudeTerminal, ...given }),
+    ...(agentPrograms && { agentPrograms: () => agentPrograms })
+  }
   const running = compose(
     {
       ...app,
@@ -131,6 +134,7 @@ describe('Das gewählte Programm (cli-aufrufe/48)', () => {
   const search = (platform: Partial<HostPlatform>, version = '2.1.400 (Claude Code)'): AgentPrograms => ({
     find: async (provider) => (provider === 'claude' ? platform.locateClaude?.() : undefined),
     version: async (_provider, file) => (file === CHOSEN ? version : undefined),
+    help: async () => undefined,
     identity: async (file) => file
   })
   const list = { values: { agents: 'present', json: 'present' } } as const

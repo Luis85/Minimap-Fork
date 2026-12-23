@@ -1,6 +1,6 @@
 /**
  * Die eine Programmsuche je Anbieter (cli-aufrufe/07, ADR 0045): ein gewählter Pfad aus `userData/cli-calls.json`
- * überspringt die Suche und gilt nur mit passender Version (`programVersion`), sonst sucht der Port automatisch.
+ * überspringt die Suche und gilt nur mit passender Version (`programRelease`), sonst sucht der Port automatisch.
  * „Zurücksetzen“ nimmt den Pfad weg. Den Pfad liefert nur der Dateidialog des Fensters; die Seite nennt nie einen.
  *
  * Gelesen wird erst, wenn jemand fragt, und dann einmal, wie die Prompttexte (`prompts/index.ts`). Ist die Datei kaputt,
@@ -16,7 +16,8 @@ import * as v from 'valibot'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
 import {
   PROBE_PATHS,
-  programVersion,
+  plainOutput,
+  programRelease,
   readCliCallFile,
   withProgram,
   type ChosenPrograms,
@@ -24,10 +25,17 @@ import {
 } from '../../shared/cli-calls/overrides'
 import type { Refused } from '../../shared/file-problem'
 import { executableFile } from '../../shared/provider-settings'
-import type { AgentPrograms, FoundProgram, ProgramReason, ProgramSearch } from '../ports/agent-cli'
+import type {
+  AgentPrograms,
+  CallPrograms,
+  FoundProgram,
+  ProgramReason,
+  ProgramSearch,
+  ProgramVersion
+} from '../ports/agent-cli'
 import type { CallFiles } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
-import type { PathOverrides, StoredOverrides } from '../../shared/cli-calls/types'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 type Located = FoundProgram | Refused<ProgramReason>
 type Saved = { saved: true } | Refused<'unsaved'>
@@ -37,7 +45,21 @@ const incompatible = { reason: 'program-incompatible' } as const
 const unsaved = { reason: 'unsaved' } as const
 
 /** Ohne ein einziges Flag ist eine Ausgabe keine Hilfe; sonst wäre jedes Zusatzargument unbekannt. */
-const isHelp = (output: string) => /(^|\s)--?[A-Za-z]/.test(output)
+const isHelp = (output: string) => /(^|\s)--?[A-Za-z]/.test(plainOutput(output))
+
+/** Eine Probe und welche Ausgabe gilt; eine andere zählt als gescheitert. */
+type Probe =
+  | { kind: 'version'; valid(output: string): boolean }
+  | { kind: 'help' | 'terminal-help'; path: string; valid(output: string): boolean }
+const versionProbe: Probe = { kind: 'version', valid: (output) => output.trim() !== '' }
+
+/** Ohne Programmsuche (etwa der Dienst über dem Port von `agy`) gibt es kein Programm und nichts zu prüfen. */
+export const noPrograms: CallPrograms = {
+  locate: async () => missing,
+  chosen: () => undefined,
+  version: async () => missing,
+  help: async () => undefined
+}
 
 export function createProgramLookup({
   files,
@@ -52,8 +74,8 @@ export function createProgramLookup({
   stored?: StoredOverrides
 }) {
   let chosen: ChosenPrograms | undefined
-  /** Geprüfte Stände je Anbieter und Datei: passend oder nicht. */
-  const checked = new Map<string, boolean>()
+  /** Die Ausgaben der Proben je Anbieter, Art, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
+  const outputs = new Map<string, Promise<string | undefined>>()
 
   /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
   function legacyCodex(): string | undefined {
@@ -104,21 +126,37 @@ export function createProgramLookup({
 
   const current = (): ChosenPrograms => chosen ?? load()
 
-  /** Gibt es die Datei, und passt ihre Version zum Anbieter? Einmal je Stand der Datei. */
+  /**
+   * Eine Probe beim Programm: bei gleichem Stand der Datei und gleichen Abweichungen die gemerkte Ausgabe.
+   * `undefined`: Es gibt die Datei nicht, oder die Probe lief nicht durch; das nächste Mal fragt sie neu.
+   */
+  async function output(provider: ProgramProvider, file: string, probe: Probe): Promise<string | undefined> {
+    const identity = await programs.identity(file)
+    if (identity === undefined) return undefined
+    const overrides = stored(PROBE_PATHS[provider])
+    const key = JSON.stringify([provider, probe.kind, identity, overrides])
+    const known = outputs.get(key)
+    if (known) return known
+    const run =
+      probe.kind === 'version'
+        ? programs.version(provider, file, overrides)
+        : programs.help(provider, file, probe.path, overrides)
+    const asked = run.then(
+      (text) => (text !== undefined && probe.valid(text) ? text : undefined),
+      () => undefined
+    )
+    outputs.set(key, asked)
+    const answer = await asked
+    if (answer === undefined) outputs.delete(key)
+    return answer
+  }
+
+  /** Gibt es die Datei, und passt ihre Version zum Anbieter? */
   async function check(provider: ProgramProvider, file: string): Promise<Located> {
     if (!v.is(executableFile, file)) return incompatible
-    const identity = await programs.identity(file)
-    if (identity === undefined) return missing
-    const overrides = stored(PROBE_PATHS[provider])
-    const key = JSON.stringify([provider, identity, overrides])
-    let fits = checked.get(key)
-    if (fits === undefined) {
-      const output = await programs.version(provider, file, overrides).catch(() => undefined)
-      fits = output !== undefined && programVersion(provider, output) !== undefined
-      // Lief das Programm nicht (etwa eine Zeitüberschreitung beim Start), fragt der nächste Aufruf neu.
-      if (output !== undefined) checked.set(key, fits)
-    }
-    return fits ? { file } : incompatible
+    if ((await programs.identity(file)) === undefined) return missing
+    const answer = await output(provider, file, versionProbe)
+    return answer !== undefined && programRelease(provider, answer)?.supported ? { file } : incompatible
   }
 
   /**
@@ -132,47 +170,28 @@ export function createProgramLookup({
     return check(provider, file)
   }
 
-  /** Die Ausgaben der Proben für den Teil „Aufruf“ je Programm, Stand der Datei und Abweichungen der Probe. */
-  const probed = new Map<string, string>()
-
-  /**
-   * Eine Probe beim Programm des Anbieters, gemerkt, solange Datei und Abweichungen gleich sind; eine Ausgabe, die
-   * `valid` nicht nimmt (etwa eine Hilfe ohne Flag), fragt das nächste Mal neu.
-   */
-  async function probe(
-    provider: ProgramProvider,
-    kind: string,
-    run: (file: string, overrides: PathOverrides) => Promise<string | undefined>,
-    valid: (output: string) => boolean = () => true
-  ): Promise<string | undefined> {
-    const located = await locate(provider)
-    if ('reason' in located) return undefined
-    const overrides = stored(PROBE_PATHS[provider])
-    const key = JSON.stringify([provider, kind, (await programs.identity(located.file)) ?? located.file, overrides])
-    const known = probed.get(key)
-    if (known !== undefined) return known
-    const output = await run(located.file, overrides).catch(() => undefined)
-    if (output === undefined || !valid(output)) return undefined
-    probed.set(key, output)
-    return output
-  }
-
   return {
     locate,
-    /** Die Version des Programms (cli-aufrufe/10); `undefined` ohne Programm oder lesbare Ausgabe. */
-    async version(provider: ProgramProvider): Promise<string | undefined> {
-      const output = await probe(provider, 'version', (file, overrides) => programs.version(provider, file, overrides))
-      return output === undefined ? undefined : programVersion(provider, output)
+    async version(provider: ProgramProvider): Promise<ProgramVersion> {
+      const located = await locate(provider)
+      if ('reason' in located) return located
+      if (located.shell !== undefined) return { reason: 'unsupported' }
+      const answer = await output(provider, located.file, versionProbe)
+      if (answer === undefined) return { reason: 'unanswered' }
+      const release = programRelease(provider, answer)
+      if (!release) return incompatible
+      return release.supported ? { version: release.version } : { ...incompatible, version: release.version }
     },
-    /**
-     * Die Hilfe der CLI für einen Weg (cli-aufrufe/10, Q9), gegen die der Start seine Zusatzargumente prüft;
-     * `undefined`: nicht lesbar, also „nicht prüfbar“. Minimaps eigene Wege fragen keine.
-     */
+    /** Minimaps eigene Wege fragen keine Hilfe, ein Alias der Login-Shell gibt keine (ADR 0007). */
     async help(path: string): Promise<string | undefined> {
       const provider = cliCallPath(path)?.provider
-      const read = programs.help
-      if (!provider || provider === 'minimap' || !read) return undefined
-      return probe(provider, path, (file, overrides) => read(provider, file, path, overrides), isHelp)
+      if (!provider || provider === 'minimap') return undefined
+      const located = await locate(provider).catch(() => missing)
+      if ('reason' in located || located.shell !== undefined) return undefined
+      // Codex hat eine Hilfe je Unterbefehl (Q14), die übrigen Anbieter eine für alle Wege.
+      const kind = path === 'codex.terminal' ? 'terminal-help' : 'help'
+      const answer = await output(provider, located.file, { kind, path, valid: isHelp })
+      return answer === undefined ? undefined : plainOutput(answer)
     },
     /** Der gewählte Pfad; `undefined`: automatisch. */
     chosen: (provider: ProgramProvider): string | undefined => current()[provider],

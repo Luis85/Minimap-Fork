@@ -100,7 +100,6 @@ it('Proben wie aufgezeichnet', async () => {
   const probes = {
     anmeldung: () => cli.authStatus(),
     modelle: () => cli.listModels(),
-    version: () => cli.version(),
     gespraeche: () => cli.listConversationsRaw(),
     'gespraeche-probe': () => cli.probeList()
   }

@@ -51,7 +51,19 @@ export interface CallPrograms {
   locate: LocateProgram
   /** Der gewählte Pfad, ungeprüft; `undefined`: automatisch. */
   chosen(provider: ProgramProvider): string | undefined
+  /** Die Version des Programms, gemerkt je Stand der Datei und Abweichungen der Probe (cli-aufrufe/49). */
+  version(provider: ProgramProvider): Promise<ProgramVersion>
+  /** Die Hilfe der CLI für einen Weg (Q9), gemerkt wie die Version; `undefined`: nicht lesbar, also „nicht prüfbar“. */
+  help(path: string): Promise<string | undefined>
 }
+
+/**
+ * Die Version, oder warum nicht; ein zu altes Programm nennt seine dazu. `unsupported`: `claude` ist nur ein Alias oder
+ * eine Funktion der Login-Shell (ADR 0007). `unanswered`: Die Probe lief nicht durch; das nächste Mal fragt sie neu.
+ */
+export type ProgramVersion =
+  | { version: string }
+  | (Refused<ProgramReason | 'unsupported' | 'unanswered'> & { version?: string })
 
 /** Die Programmsuche je Anbieter (cli-aufrufe/07), umgesetzt in `adapters/agent-programs/`. */
 export interface AgentPrograms {
@@ -70,7 +82,7 @@ export interface AgentPrograms {
    * Die Ausgabe von `--help` aus der Probe des Katalogs für einen Weg (bei Codex die Hilfe seines Unterbefehls, Q14),
    * mit den gespeicherten Abweichungen der Probe; `undefined`, wenn das Programm nicht lief (cli-aufrufe/10).
    */
-  help?(provider: ProgramProvider, file: string, path: string, overrides?: PathOverrides): Promise<string | undefined>
+  help(provider: ProgramProvider, file: string, path: string, overrides?: PathOverrides): Promise<string | undefined>
   /** Der Stand der Datei, damit eine Prüfung nur nach einer Änderung neu läuft; `undefined`: keine Datei. */
   identity(file: string): Promise<string | undefined>
 }
@@ -111,6 +123,8 @@ export type TerminalReady =
 export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
   readonly pipes: boolean
+  /** Die Programmsuche dieses Diensts: Version und Hilfe für die Prüfungen eines Adapters (cli-aufrufe/49). */
+  readonly programs: CallPrograms
   /**
    * Die wirksame Abbildung eines Profils mit den gespeicherten Abweichungen (cli-aufrufe/29), wie der nächste Start
    * sie nimmt; für die Prüfungen eines Adapters (Modus und Werkzeuge im `init`). `undefined` wie `profileValues`.

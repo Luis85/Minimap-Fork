@@ -107,15 +107,4 @@ describe('gemini-provider CLI', () => {
     })
     await expect(nonZeroCli.listModels()).resolves.toEqual([])
   })
-
-  it('liest die getrimmte CLI-Version oder liefert undefined bei Fehlern', async () => {
-    const cli = createGeminiCli({
-      findBinary: async () => '/opt/homebrew/bin/agy',
-      run: async () => ({ ok: true, stdout: ' 1.5.30 \n', stderr: '', exitCode: 0 })
-    })
-    await expect(cli.version()).resolves.toBe('1.5.30')
-
-    const missing = createGeminiCli({ findBinary: async () => undefined })
-    await expect(missing.version()).resolves.toBeUndefined()
-  })
 })

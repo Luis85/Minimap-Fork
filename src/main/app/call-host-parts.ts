@@ -15,11 +15,13 @@ export function promptsOf(prompts: Parameters<AppParts['logged']>[5]) {
 /** Die Programmsuche, die erst nach den Teilen entsteht, die sie bekommen; gefragt wird sie erst bei einem Start. */
 export const laterPrograms = (programs: () => CallPrograms): CallPrograms => ({
   locate: (provider, search) => programs().locate(provider, search),
-  chosen: (provider) => programs().chosen(provider)
+  chosen: (provider) => programs().chosen(provider),
+  version: (provider) => programs().version(provider),
+  help: (path) => programs().help(path)
 })
 
 /** Der Pfad des Programms aus der Programmsuche (cli-aufrufe/07); ohne Suche oder ohne Fund keiner. */
-export function programFile(locate: LocateProgram | undefined, provider: 'codex' | 'antigravity') {
+export function programFile(locate: LocateProgram | undefined, provider: 'antigravity') {
   return async () => {
     const found = await locate?.(provider)
     return found && 'file' in found ? found.file : undefined

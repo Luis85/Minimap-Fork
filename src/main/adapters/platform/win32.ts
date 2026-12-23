@@ -288,19 +288,21 @@ export function createWindowsPlatform(
       return found && { file: found.found }
     },
     async runClaude(args, { cwd, timing, env, program } = {}) {
-      const used = required(program === undefined ? (known ?? findAfresh()) : launchOf(program))
       // Nur mit Variablen ein fünftes Argument: Sonst bleibt der Aufruf, wie er war.
-      const extra = env ? [env] : []
+      const run = (launch: ClaudeLaunch) =>
+        deps.run(launch.file, [...launch.prefixArgs, ...args], cwd, timing, ...(env ? [env] : []))
+      // Ein gewähltes Programm ersetzt nichts (cli-aufrufe/48).
+      if (program !== undefined) return run(required(launchOf(program)))
+      const used = required(known ?? findAfresh())
       try {
-        return await deps.run(used.file, [...used.prefixArgs, ...args], cwd, timing, ...extra)
+        return await run(used)
       } catch (error) {
         // Nur wenn `claude` gar nicht lief und das Gemerkte fehlt (deinstalliert,
         // aktualisiert): einmal neu suchen. Lief es schon, etwa bis zur Zeitüberschreitung,
-        // könnte ein zweiter Aufruf `claude --bg` doppelt starten (Nachlauf 02). Ein gewähltes Programm ersetzt nichts.
-        if (program !== undefined || !(error instanceof ClaudeNotStarted) || deps.exists(used.file)) throw error
+        // könnte ein zweiter Aufruf `claude --bg` doppelt starten (Nachlauf 02).
+        if (!(error instanceof ClaudeNotStarted) || deps.exists(used.file)) throw error
         if (known === used) known = undefined
-        const again = required(known ?? findAfresh())
-        return deps.run(again.file, [...again.prefixArgs, ...args], cwd, timing, ...extra)
+        return run(required(known ?? findAfresh()))
       }
     },
     printClaude(args, options, stdout) {

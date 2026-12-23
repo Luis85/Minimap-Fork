@@ -14,8 +14,7 @@ import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
 import { nativeClaudeOn } from './agent-api-host-parts'
-import { programFile } from './call-host-parts'
-import type { ReadBranches } from '../cli-calls'
+import { noPrograms, type ReadBranches } from '../cli-calls'
 import type { HostPlatform } from '../ports/host-platform'
 import type { GitHubClient } from '../ports/github-client'
 import type { AppParts } from './app-parts'
@@ -35,7 +34,7 @@ export function nativeHostParts(
     codex: (appFiles, owners, environment, agentApi, programs, stored) =>
       codexProvider(
         { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
-        programFile(programs?.locate, 'codex'),
+        programs ?? noPrograms,
         owners,
         environment,
         agentApi,

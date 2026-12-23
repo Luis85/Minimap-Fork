@@ -79,8 +79,8 @@ async function viaCodex(path: CallPath, overrides: PathOverrides): Promise<Compo
   const [platform] = (path.systems?.[0] ?? 'linux-x64').split('-')
   const system = { ...requestOf(path, overrides) }
   const id = path.id as Parameters<typeof codexCall>[0]
-  // Das Programm gibt es hier nicht: Ohne lesbare Hilfe gilt „nicht prüfbar“.
-  return codexCall(id, '/nicht/da/codex', system, platform!, { cwd, branches })
+  // Ohne Programmsuche keine Hilfe: Dann gilt „nicht prüfbar“.
+  return codexCall(id, system, platform!, { cwd, branches })
 }
 
 async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promise<Composed> {

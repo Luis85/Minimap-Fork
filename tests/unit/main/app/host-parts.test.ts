@@ -5,6 +5,7 @@
  * (ollama-integration/11).
  */
 import { describe, expect, it, vi } from 'vitest'
+import { noPrograms } from '@src/main/cli-calls'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import type { AppFiles } from '@src/main/host'
 import type { Logger } from '@src/main/ports/logger'
@@ -63,7 +64,7 @@ const platformOf = (id: HostPlatform['id']) =>
 
 describe('Bausteine je Plattform', () => {
   it('Codex im Terminal gibt es nur unter Windows x64', () => {
-    const programs = { locate: vi.fn(), chosen: () => undefined }
+    const programs = { ...noPrograms, locate: vi.fn() }
     expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
     expect(directTerminalOn(platformOf('linux'), 'x64')).toEqual({})
     const parts = directTerminalOn(platformOf('win32'), 'x64')

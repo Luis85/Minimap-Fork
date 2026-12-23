@@ -16,7 +16,7 @@ import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
 import type { PromptText } from '../../../shared/prompts/compose'
-import type { AgentCli, CliCalls } from '../../ports/agent-cli'
+import type { AgentCli, CallPrograms, CliCalls } from '../../ports/agent-cli'
 import type { ReadBranches } from '../../../shared/cli-calls/template'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
@@ -27,6 +27,8 @@ interface GeminiProviderDeps extends GeminiCliDeps {
   promptText?: PromptText | undefined
   /** Der Startdienst über dem Port von `agy` für die Turns (`createCliCalls`, cli-aufrufe/05). */
   launch: (cli: AgentCli) => CliCalls
+  /** Version und Hilfe von `agy` aus der Programmsuche (cli-aufrufe/49); ohne sie nicht prüfbar. */
+  programs?: Pick<CallPrograms, 'version' | 'help'> | undefined
   /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen beim Fortsetzen (cli-aufrufe/35, Q26). */
   branches?: ReadBranches | undefined
 }
@@ -41,6 +43,15 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
   const home = deps.homeDir ?? homedir
   const resolveBinary = deps.findBinary
   const resolveDataDir = deps.dataDir ?? (() => defaultGeminiDataDir(home()))
+  const helpOf = (path: string) => async () => deps.programs?.help(path)
+  const probes = {
+    probeList: cli.probeList,
+    probeAttach: cli.probeAttach,
+    async version() {
+      const found = await deps.programs?.version('antigravity')
+      return found && !('reason' in found) ? found.version : undefined
+    }
+  }
   const turns = geminiTurns({
     findBinary: resolveBinary,
     authStatus: () => cli.authStatus(),
@@ -48,7 +59,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
     environment: deps.environment,
     promptText: deps.promptText,
     launch: deps.launch,
-    help: () => cli.help(),
+    help: helpOf('antigravity.turn'),
     ...(deps.stored && { overrides: () => deps.stored?.('antigravity.turn') ?? {} })
   })
 
@@ -72,7 +83,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
 
   const sessions = createGeminiDirectTerminal(() => cli.resolveBinary(), resolveDataDir, platform.id, {
     overrides: () => deps.stored?.('antigravity.terminal') ?? {},
-    help: () => cli.help(),
+    help: helpOf('antigravity.terminal'),
     ...(deps.branches && { branches: deps.branches })
   })
   return {
@@ -102,7 +113,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
     },
     catalogue: {
       listAgents: () => fromSession(() => listGeminiAgents(resolveDataDir(), () => cli.listConversationsRaw())),
-      ...sessionReadSupport(loadSessions, cli, metadata)
+      ...sessionReadSupport(loadSessions, probes, metadata)
     }
   } satisfies ProviderInstance
 }

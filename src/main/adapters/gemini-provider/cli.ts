@@ -2,7 +2,7 @@
  * CLI-Runner für Antigravity (`agy`).
  * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen. Die Argumente der
  * Proben kommen aus dem Weg `antigravity.probe` des Katalogs (cli-aufrufe/05); das Programm aus der einen
- * Programmsuche (`findBinary`, cli-aufrufe/07).
+ * Programmsuche (`findBinary`, cli-aufrufe/07), Version und Hilfe ebenso (`CallPrograms`, cli-aufrufe/49).
  */
 import { execFile, type ExecFileException } from 'node:child_process'
 import { homedir } from 'node:os'
@@ -43,12 +43,9 @@ interface GeminiCli {
   resolveBinary(): Promise<string | undefined>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
-  version(): Promise<string | undefined>
   listConversationsRaw(): Promise<string | undefined>
   probeList(): Promise<ShellResult>
   probeAttach(): Promise<ShellResult>
-  /** `agy --help` (Q9), je Programm und Version einmal gefragt; `undefined`: keine lesbare Hilfe, nicht prüfbar. */
-  help(): Promise<string | undefined>
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -147,22 +144,6 @@ export function createGeminiCli(deps: GeminiCliDeps): GeminiCli {
     }))
   }
 
-  async function version(): Promise<string | undefined> {
-    const result = await exec('version', DEFAULT_TIMEOUT_MS)
-    if (!result || !result.ok || result.exitCode !== 0) return undefined
-    const trimmed = stripAnsiAndSpinner(result.stdout).trim()
-    return trimmed || undefined
-  }
-
-  async function readHelp(): Promise<string | undefined> {
-    const result = await exec('help', DEFAULT_TIMEOUT_MS)
-    if (!result?.ok || result.exitCode !== 0) return undefined
-    return stripAnsiAndSpinner(result.stdout).trim() || undefined
-  }
-
-  /** Das Ergebnis der Probe `--help` je Programm und Version, solange die App läuft. */
-  const helps = new Map<string, Promise<string | undefined>>()
-
   return {
     resolveBinary: () => resolveBinary().catch(() => undefined),
     async authStatus(): Promise<ProviderAuthStatus> {
@@ -178,20 +159,6 @@ export function createGeminiCli(deps: GeminiCliDeps): GeminiCli {
       const result = await exec('models', LIST_TIMEOUT_MS)
       if (!result || !result.ok || result.exitCode !== 0) return []
       return parseModelsOutput(result.stdout)
-    },
-
-    version,
-
-    async help(): Promise<string | undefined> {
-      const binary = await resolveBinary().catch(() => undefined)
-      if (!binary) return undefined
-      const key = binary + '\n' + ((await version()) ?? '')
-      const known = helps.get(key) ?? readHelp()
-      helps.set(key, known)
-      // Keine lesbare Hilfe (etwa eine Zeitüberschreitung) wird beim nächsten Mal neu gefragt.
-      const help = await known
-      if (help === undefined) helps.delete(key)
-      return help
     },
 
     async listConversationsRaw(): Promise<string | undefined> {

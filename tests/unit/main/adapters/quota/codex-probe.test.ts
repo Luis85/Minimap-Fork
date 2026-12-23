@@ -3,7 +3,9 @@
  * Abweichungen von `codex.probe`, wie jede andere Probe von Codex.
  */
 import { afterEach, expect, it, vi } from 'vitest'
+import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { accountQuotas } from '@src/main/adapters/quota'
+import { programsOver } from '@tests/fakes/programs'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 
 const { execFile, spawn } = vi.hoisted(() => ({ execFile: vi.fn(), spawn: vi.fn() }))
@@ -18,12 +20,11 @@ it('die Hilfe vor dem Kontingent fragt mit den Abweichungen von codex.probe', as
     'codex.quota': { extra: ['--erfunden'] },
     'codex.probe': { env: [{ name: 'HTTPS_PROXY', value: 'http://proxy' }] }
   }
-  const sources = accountQuotas(
-    async () => ({ file: process.execPath }),
-    'linux',
-    undefined,
-    (path) => paths[path] ?? {}
-  )
+  const stored = (path: string) => paths[path] ?? {}
+  const platform = { id: 'linux' as const, shellVariables: async () => ({}), locateClaude: async () => undefined }
+  const { version, help } = agentPrograms(platform)
+  const programs = programsOver({ find: async () => ({ file: process.execPath }), version, help }, stored)
+  const sources = accountQuotas(programs, 'linux', undefined, stored)
   const codex = sources.find((source) => source.id === 'codex')
   expect(await codex?.read(new AbortController().signal)).toEqual([])
   expect(spawn).not.toHaveBeenCalled()

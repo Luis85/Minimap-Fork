@@ -1,3 +1,4 @@
+import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
@@ -290,11 +291,11 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     windows: fakeWindows,
     claudeCalls: (stored, programs) => cliCallsOn(platform, stored, programs),
     // Claude sucht die Plattform; Codex und `agy` gibt es hier nicht (cli-aufrufe/07).
-    agentPrograms: {
+    agentPrograms: () => ({
+      ...agentPrograms(platform),
       find: async (provider, search) => (provider === 'claude' ? platform.locateClaude(search) : undefined),
-      version: async () => undefined,
-      identity: async () => undefined
-    },
+      identity: async (file) => file
+    }),
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,

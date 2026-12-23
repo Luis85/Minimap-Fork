@@ -1,5 +1,4 @@
-import { execFile, spawn } from 'node:child_process'
-import { promisify } from 'node:util'
+import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
@@ -9,10 +8,11 @@ import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
-import { codexProbeValues, codexServerValues } from '../../../shared/cli-calls/codex'
+import { codexServerValues } from '../../../shared/cli-calls/codex'
 import { pathSupported } from '../../../shared/cli-calls/compose'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import type { PathOverrides, StoredOverrides } from '../../../shared/cli-calls/types'
+import type { CallPrograms } from '../../ports/agent-cli'
 import { codexCall, codexProbe, codexSystem } from './call'
 
 /** Die Session, für die ein App Server startet: Jede Session hat ihren eigenen Prozess (`runtime` je Gespräch). */
@@ -42,12 +42,29 @@ export interface Pipe {
   listen(line: (line: string) => void, end: () => void): void
 }
 
+/** Der Grund der Programmsuche als Grund der Prüfung; `unanswered` heißt, die Probe der Version lief nicht durch. */
+const SEARCH_REASONS = {
+  'program-missing': 'not-installed',
+  'program-incompatible': 'incompatible',
+  unsupported: 'incompatible',
+  unanswered: 'failed'
+} as const
+
+/** Datei und Version des Programms, oder warum es nicht taugt; ein zu altes nennt seine Version dazu. */
+async function installed(programs: Pick<CallPrograms, 'locate' | 'version'>) {
+  const located = await programs.locate('codex')
+  if ('reason' in located) return { reason: SEARCH_REASONS[located.reason] }
+  const found = await programs.version('codex')
+  if (!('reason' in found)) return { file: located.file, version: found.version }
+  return { reason: SEARCH_REASONS[found.reason], ...(found.version && { version: found.version }) }
+}
+
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
 export function localServer(
   platform: string,
   root: string,
-  /** Das Programm aus der einen Programmsuche (cli-aufrufe/07), bei jeder Prüfung neu gefragt. */
-  find: () => Promise<string | undefined>,
+  /** Programm, Version und Hilfe aus der einen Programmsuche (cli-aufrufe/07, 49), bei jeder Prüfung neu gefragt. */
+  programs: Pick<CallPrograms, 'locate' | 'version' | 'help'>,
   tools: 'approval' | 'workspace' = 'approval',
   owners?: CheckoutOwners,
   /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
@@ -60,17 +77,14 @@ export function localServer(
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
     if (!pathSupported('codex.chat', codexSystem(platform))) return { reason: 'incompatible' } as const
-    const file = await find()
-    if (!file) return { reason: 'not-installed' } as const
     try {
+      const found = await installed(programs)
+      if ('reason' in found) return found
+      const { file, version } = found
       // Die Proben mit den gespeicherten Abweichungen von `codex.probe`, wie die Vorschau sie zeigt.
       const probe = stored('codex.probe')
       const env = planEnvironment(root, '', process.env, probe)
       await mkdir(root, { recursive: true })
-      const version = await probeVersion(file, root, env, probe)
-      if (!version) return { reason: 'incompatible' } as const
-      if (!version.startsWith('0.') || Number(version.split('.')[1]) < 175)
-        return { reason: 'incompatible', version } as const
       const key = await fileIdentity(file, version)
       const evidence =
         cached?.key === key
@@ -92,7 +106,7 @@ export function localServer(
           if ((await fileIdentity(file, version)) !== key) return
           const minimap = session && agentApi?.(session)
           const extra = { ...environment(), ...minimap?.variables }
-          const start = { file, home, platform, extra, overrides: stored('codex.chat'), probe: stored('codex.probe') }
+          const start = { file, home, platform, extra, overrides: stored('codex.chat'), help: programs.help }
           return connect({ ...start, token, ...(minimap && { minimap }) }, approval, account, owners)
         }
       }
@@ -101,19 +115,6 @@ export function localServer(
     }
   }
 }
-/** `codex --version` aus dem Katalog (`codex.probe`); `undefined`, wenn die Ausgabe keine Version nennt. */
-async function probeVersion(file: string, root: string, env: NodeJS.ProcessEnv, overrides: PathOverrides) {
-  const probe = codexProbe(codexProbeValues('version'), undefined, overrides)
-  if ('reason' in probe) return undefined
-  const { stdout } = await promisify(execFile)(file, [...probe.args], {
-    env,
-    cwd: root,
-    windowsHide: true,
-    timeout: 5000
-  })
-  return /^codex-cli (\d{1,5}\.\d{1,5}\.\d{1,5})$/.exec(stdout.trim())?.[1]
-}
-
 async function fileIdentity(file: string, version: string) {
   const info = await stat(file)
   return JSON.stringify([file, version, info.ino, info.size, info.mtimeMs, info.ctimeMs])
@@ -131,8 +132,8 @@ function started<T>(minimap: IssuedSessionServer | undefined, start: () => T): T
 
 interface ServerStart {
   overrides: PathOverrides
-  /** Die Abweichungen von `codex.probe` für die Probe `--help` vor einem Start mit Zusatzargumenten. */
-  probe: PathOverrides
+  /** Die Hilfe der Programmsuche vor einem Start mit Zusatzargumenten. */
+  help: CallPrograms['help']
   file: string
   home: string
   platform: string
@@ -144,7 +145,7 @@ interface ServerStart {
 
 /** Der Aufruf des App Servers aus dem Katalog (`codex.chat`); ein Grund startet nichts und beendet das Token. */
 async function connect(
-  { file, home, platform, token, extra, minimap, overrides, probe }: ServerStart,
+  { file, home, platform, token, extra, minimap, overrides, help }: ServerStart,
   approval: boolean,
   account: string,
   owners?: CheckoutOwners
@@ -155,7 +156,7 @@ async function connect(
     env: { ...extra, CODEX_HOME: home, ACCESS_TOKEN: token },
     overrides
   } as const
-  const plan = await codexCall('codex.chat', file, request, platform, { probe })
+  const plan = await codexCall('codex.chat', request, platform, { help })
   if ('reason' in plan) {
     minimap?.end()
     return undefined

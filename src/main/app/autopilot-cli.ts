@@ -93,7 +93,7 @@ export async function autopilotCommand(
     log,
     legacySafeMode: legacySafeMode(() => settings)
   }).of
-  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
+  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms(appFiles), log, stored })
   const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
   if (problem) {
     emit({ event: problem })

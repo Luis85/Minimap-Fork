@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 import { checkAccess } from '@src/main/adapters/claude-native/access'
 import { accountQuotas } from '@src/main/adapters/quota'
+import { noPrograms } from '@src/main/cli-calls'
 import type { CallPrograms, ProgramReason } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
@@ -24,6 +25,7 @@ const process = {
 beforeEach(() => vi.clearAllMocks())
 
 const search = (reason?: ProgramReason): CallPrograms => ({
+  ...noPrograms,
   chosen: () => CHOSEN,
   locate: vi.fn(async () => (reason ? { reason } : { file: CHOSEN }))
 })
@@ -62,7 +64,7 @@ it.each(['program-missing', 'program-incompatible'] as const)(
 
 it('die Anbieter zeigen dafür kein Kontingent, keine Anmeldung und keine Sessions eines anderen Programms', async () => {
   const calls = service('program-missing')
-  const quota = accountQuotas(search('program-missing').locate, 'linux', calls)
+  const quota = accountQuotas(search('program-missing'), 'linux', calls)
   for (const { read } of quota) expect(await read(new AbortController().signal)).toEqual([])
   expect(await checkAccess(calls, async () => true, new AbortController().signal)).toMatchObject({
     subscription: false

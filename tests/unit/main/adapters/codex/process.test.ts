@@ -2,6 +2,8 @@ import { join, resolve } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { agentPrograms } from '@src/main/adapters/agent-programs'
+import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
 
 const { access, mkdir, stat, execFile, spawn, probeProtocol } = vi.hoisted(() => ({
@@ -22,7 +24,20 @@ const appData = resolve('appdata')
 /** Das Programm aus der Programmsuche (cli-aufrufe/07); `undefined`: nicht gefunden. */
 const find = vi.fn<() => Promise<string | undefined>>()
 const codex = join(bin, 'codex.exe')
-const server = localServer('win32', root, find)
+/** Die echte Programmsuche mit den echten Proben von Codex (cli-aufrufe/49), je Test neu. */
+function search() {
+  const { version, help, identity } = agentPrograms(
+    { id: 'win32', shellVariables: async () => ({}), locateClaude: async () => undefined },
+    undefined,
+    root
+  )
+  const found = async () => {
+    const file = await find()
+    return file === undefined ? undefined : { file }
+  }
+  return programsOver({ find: found, version, help, identity })
+}
+const server = () => localServer('win32', root, search())()
 
 function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
   vi.stubGlobal('process', Object.create(process, { arch: { value: arch }, env: { value: env } }))
@@ -30,7 +45,7 @@ function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
 
 beforeEach(() => {
   host()
-  stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1 })
+  stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1, isFile: () => true })
   probeProtocol.mockResolvedValue('approval')
   access.mockResolvedValue(undefined)
   find.mockResolvedValue(codex)
@@ -43,8 +58,8 @@ afterEach(() => {
 })
 
 it('sucht auf nicht unterstützten Systemen gar nicht erst nach Codex', async () => {
-  expect(await localServer('linux', root, find)()).toEqual({ reason: 'incompatible' })
-  expect(await localServer('darwin', root, find)()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('linux', root, search())()).toEqual({ reason: 'incompatible' })
+  expect(await localServer('darwin', root, search())()).toEqual({ reason: 'incompatible' })
   host('arm64')
   expect(await server()).toEqual({ reason: 'incompatible' })
   expect(find).not.toHaveBeenCalled()
@@ -53,7 +68,6 @@ it('sucht auf nicht unterstützten Systemen gar nicht erst nach Codex', async ()
 it('prüft die Version des Programms aus der Programmsuche ohne Anmeldedaten', async () => {
   host('x64', { APPDATA: appData, PATH: bin, OPENAI_API_KEY: 'fremd', ACCESS_TOKEN: 'fremd' })
   expect(await server()).toMatchObject({ version: '0.175.0', approval: true, workspace: false })
-  expect(find).toHaveBeenCalledOnce()
   expect(execFile).toHaveBeenCalledWith(
     codex,
     ['--version'],
@@ -75,7 +89,7 @@ it('meldet ohne gefundenes Programm eine fehlende Installation und legt kein Pro
 
 it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async () => {
   execFile.mockImplementationOnce((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.176.0' }))
-  expect(await localServer('win32', root, find, 'workspace')()).toMatchObject({
+  expect(await localServer('win32', root, search(), 'workspace')()).toMatchObject({
     version: '0.176.0',
     verified: true,
     approval: false,
@@ -84,26 +98,26 @@ it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async (
 })
 
 it('bietet minimap-interactions auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
-  const checked = await localServer('win32', root, find, 'workspace')()
+  const checked = await localServer('win32', root, search(), 'workspace')()
   expect(checked).toMatchObject({ version: '0.175.0', verified: true, approval: true })
   expect(checked).not.toHaveProperty('interactions')
 })
 
 it('übernimmt bei Änderungen der Datei keinen alten Protokollnachweis', async () => {
-  const inspect = localServer('win32', root, find)
+  const inspect = localServer('win32', root, search())
   expect(await inspect()).toMatchObject({ verified: true })
   expect(await inspect()).toMatchObject({ verified: true })
   expect(probeProtocol).toHaveBeenCalledOnce()
-  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2, isFile: () => true })
   probeProtocol.mockResolvedValue('blocked')
   expect(await inspect()).toEqual({ reason: 'incompatible', version: '0.175.0' })
   expect(probeProtocol).toHaveBeenCalledTimes(2)
 })
 
 it('startet bei einer Änderung zwischen Anmeldung und Start keinen ungeprüften Server', async () => {
-  const checked = await localServer('win32', root, find)()
+  const checked = await localServer('win32', root, search())()
   if ('reason' in checked) throw Error()
-  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2 })
+  stat.mockResolvedValue({ ino: 2, mtimeMs: 2, size: 10, ctimeMs: 2, isFile: () => true })
   expect(await checked.connect('account', 'test')).toBeUndefined()
   expect(spawn).not.toHaveBeenCalled()
 })
@@ -156,7 +170,7 @@ it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgeb
     sessions.push(session)
     return { server: minimap, variables: { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }, end }
   })
-  const checked = await localServer('win32', root, find, 'approval', undefined, () => ({}), agentApi)()
+  const checked = await localServer('win32', root, search(), 'approval', undefined, () => ({}), agentApi)()
   if ('reason' in checked) throw Error()
   await checked.connect('account', 'test')
   const plain = spawn.mock.calls.at(-1)

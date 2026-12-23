@@ -1,5 +1,5 @@
 import { win32 } from 'node:path'
-import type { LocateProgram } from '../../ports/agent-cli'
+import type { CallPrograms, LocateProgram } from '../../ports/agent-cli'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
 import { terminalArgument } from '../../../shared/prompts/encode/terminal'
@@ -35,7 +35,9 @@ export function codexTerminal(
   /** Branch und Basis des Startordners für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
   branches?: ReadBranches,
   /** Das System des Starts; den direkten Start gibt es nur unter Windows (`directTerminalOn`). */
-  system: PlatformId = 'win32'
+  system: PlatformId = 'win32',
+  /** Die Hilfe der Programmsuche für Zusatzargumente (cli-aufrufe/49). */
+  help?: CallPrograms['help']
 ): Direct {
   const disabled = { reason: 'unavailable' } as const
   async function executable() {
@@ -59,8 +61,8 @@ export function codexTerminal(
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
       const input = { kind: 'argument', value: argument.value } as const
       const request = { values: {}, input, overrides: stored('codex.terminal') }
-      const place = { cwd, branches, probe: stored('codex.probe') }
-      const plan = await codexCall('codex.terminal', result.value, request, system, place)
+      const place = { cwd, branches, help }
+      const plan = await codexCall('codex.terminal', request, system, place)
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
       return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }

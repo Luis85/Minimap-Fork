@@ -96,8 +96,8 @@ export interface AppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
-  agentPrograms: AgentPrograms
+  /** Die automatische Programmsuche je Anbieter und die Proben `--version` und `--help` (cli-aufrufe/07, 49); den Rest hält `ProgramLookup`. */
+  agentPrograms(appFiles: Pick<AppFiles, 'file'>): AgentPrograms
   /** `programs`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
   directTerminal?: (
     settings: () => { enabled: boolean },

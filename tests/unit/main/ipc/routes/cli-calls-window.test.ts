@@ -25,7 +25,7 @@ function setup(options: { dialog?: string | null; alive?: boolean; help?: string
   const agentPrograms: AgentPrograms = {
     find: async (provider) => (provider === 'claude' ? { file: '/bin/claude' } : undefined),
     version: async (_provider, file) => installed[file],
-    identity: async (file) => (file in installed ? file + '#1' : undefined),
+    identity: async (file) => (file in installed || file === '/bin/claude' ? file + '#1' : undefined),
     help: async () => options.help
   }
   const lookup = createProgramLookup({ files: jsonCallFiles(appData), programs: agentPrograms, log })

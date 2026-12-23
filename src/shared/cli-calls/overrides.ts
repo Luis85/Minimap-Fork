@@ -57,23 +57,35 @@ export function withProgram(
   return Object.keys(next).length ? { ...rest, programs: next } : rest
 }
 
-/** Codex ab 0.175 wie der App Server (`codex/process.ts`). */
-const codexSupported = (major: number, minor: number) => major > 0 || minor >= 175
-
-/**
- * Die Version aus der Ausgabe von `--version`, wenn sie zum Anbieter passt; sonst `undefined` (`program-incompatible`).
- * Claude nennt sich in der Ausgabe, Codex heißt `codex-cli`; `agy` nennt eine Nummer als erstes Wort.
- */
-export function programVersion(provider: ProgramProvider, output: string): string | undefined {
-  // Wie `agy` selbst gelesen wird (`gemini-provider/cli.ts`): ohne Farben und ohne Zwischenstände eines Spinners.
-  const text = stripVTControlCharacters(output)
-    .split('\n')
+/** Eine Ausgabe ohne Farben und ohne Zwischenstände eines Spinners; ein Zeilenende von Windows ist keiner. */
+export const plainOutput = (output: string): string =>
+  stripVTControlCharacters(output)
+    .split(/\r*\n/)
+    .map((line) => line.replace(/\r+$/, ''))
     .map((line) => line.slice(line.lastIndexOf('\r') + 1))
     .join('\n')
     .trim()
-  if (provider === 'claude') return /^(\d+\.\d+\.\d+) \(Claude Code\)/.exec(text)?.[1]
-  if (provider === 'antigravity') return /^(?:agy\s+)?v?(\d+\.\d+(?:\.\d+)?)\b/i.exec(text)?.[1]
-  const version = /^codex-cli (\d{1,5})\.(\d{1,5})\.(\d{1,5})$/.exec(text)
-  if (!version) return undefined
-  return codexSupported(Number(version[1]), Number(version[2])) ? version.slice(1).join('.') : undefined
+
+const VERSION_OUTPUT: Readonly<Record<ProgramProvider, RegExp>> = {
+  claude: /^(\d+\.\d+\.\d+) \(Claude Code\)/,
+  codex: /^codex-cli (\d{1,5}\.\d{1,5}\.\d{1,5})$/,
+  antigravity: /^(?:agy\s+)?v?(\d+\.\d+(?:\.\d+)?)\b/i
+}
+
+/** Die Mindestversion von Codex für jeden Weg: 0.175, die erste mit dem geprüften App Server. */
+function codexSupported(version: string): boolean {
+  const [major = 0, minor = 0] = version.split('.').map(Number)
+  return major > 0 || minor >= 175
+}
+
+/**
+ * Die Version aus der Ausgabe von `--version` und ob Minimap sie nimmt; `undefined`: nicht das Programm des Anbieters.
+ * Claude nennt sich in der Ausgabe, Codex heißt `codex-cli`; `agy` nennt eine Nummer als erstes Wort.
+ */
+export function programRelease(
+  provider: ProgramProvider,
+  output: string
+): { version: string; supported: boolean } | undefined {
+  const version = VERSION_OUTPUT[provider].exec(plainOutput(output))?.[1]
+  return version === undefined ? undefined : { version, supported: provider !== 'codex' || codexSupported(version) }
 }
