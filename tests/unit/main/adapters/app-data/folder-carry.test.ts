@@ -89,6 +89,26 @@ describe('Behalten nimmt mit, was der Nutzer schrieb', () => {
     expect(data.read(f.assignments)).toEqual({})
   })
 
+  it('nimmt Daten und Einstellungen jeder Erweiterung mit, auch leere und solche, die nicht zählen', async () => {
+    const { data, keep } = stores()
+    const entries = (root: string) => ({
+      [root]: { text: box },
+      [join(worktreesOf(root), 'ast')]: '',
+      [`${box}5`]: 'Nachbar'
+    })
+    const names = [
+      'extension-data/notizen/data.json',
+      'extension-data/notizen/settings.json',
+      'extension-data/pull-requests/data.json'
+    ] as const
+    const wrapped = (root: string) => ({ data: entries(root), settings: entries(root) })
+    for (const name of names) data.update(name, () => wrapped(box))
+    data.update('extension-data/alt/data.json', () => entries(box))
+    expect(await keep()).toEqual({ failed: [] })
+    for (const name of names) expect(data.read(name)).toEqual(wrapped(kept))
+    expect(data.read('extension-data/alt/data.json')).toEqual(entries(kept))
+  })
+
   it('schreibt den neuen Ordner auch in die begonnene Antwort', async () => {
     const { data, keep } = stores()
     const question = (environmentId: string, workdir: string) => {

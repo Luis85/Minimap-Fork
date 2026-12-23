@@ -12,45 +12,12 @@ import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { sha256OfText } from '../node-hash'
 import { costBookFile } from './cost-book-file'
-import { carried, type Carrier } from './folder-carry'
-import { isOwned, keyMatcher, ownKeyPath, pathMatcher, tupleOf, type Matcher } from './folder-match'
-import { EXTENSION_RULE, FOLDER_RULES, type Place, type Rule } from './folder-rules'
-import { FOLDER_TEXTS, STAYS_BEHIND, textsIn, type Count } from './folder-texts'
+import { rewritten, type Carrier, type Carrying } from './folder-carry'
+import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher } from './folder-match'
+import { APP_ROWS, extensionRows, type Row } from './folder-rules'
 import { inboxProfileFiles } from './inbox-profile'
 
-type AppKey = keyof typeof APP_FILES
-
 type FileFor = (...parts: string[]) => AbsolutePath
-
-/** Eine Datei mit ihren Behältern; `count`, wenn sie Texte des Nutzers hält. */
-interface Ruled {
-  /** Fehlt bei Dateien von Erweiterungen. */
-  key?: AppKey
-  name: AppFile
-  places: readonly Place[]
-  count?: Count | undefined
-}
-
-const countOf = (key: AppKey): Count | undefined => {
-  const count = FOLDER_TEXTS[key]
-  return typeof count === 'function' ? count : undefined
-}
-
-/** Der Behälter ohne die Einträge der Ordner; derselbe, wenn keiner dabei war. */
-function without(container: unknown, place: Place, matcher: Matcher): unknown {
-  const { empties } = place
-  const owned = (entry: unknown): boolean => isOwned(entry, place, matcher)
-  if (Array.isArray(container)) return container.some(owned) ? container.filter((entry) => !owned(entry)) : container
-  if (!isRecord(container)) return container
-  const gone = new Set(Object.keys(container).filter((key) => matcher.isKey(key) || owned(container[key])))
-  if (gone.size === 0) return container
-  const entries = Object.entries(container)
-  return Object.fromEntries(
-    empties
-      ? entries.map(([key, entry]) => [key, gone.has(key) ? null : entry])
-      : entries.filter(([key]) => !gone.has(key))
-  )
-}
 
 /** Ändert den Behälter unter diesem Weg, ohne etwas anderes in der Datei zu ändern. */
 function changedAt(
@@ -126,20 +93,28 @@ export function jsonFolderData(
     if (!read) throw new Error(`${name}: nicht lesbar`)
   }
 
-  async function ruled(): Promise<Ruled[]> {
-    const all: [AppKey | undefined, AppFile, Rule][] = (Object.keys(FOLDER_RULES) as AppKey[]).map((key) => [
-      key,
-      APP_FILES[key],
-      FOLDER_RULES[key]
-    ])
-    for (const id of await names(file('extension-data')))
-      all.push(
-        [undefined, `extension-data/${id}/data.json`, EXTENSION_RULE],
-        [undefined, `extension-data/${id}/settings.json`, EXTENSION_RULE]
-      )
-    return all.flatMap(([key, name, rule]) =>
-      'kept' in rule ? [] : [{ ...(key && { key, count: countOf(key) }), name, places: rule }]
-    )
+  /** Alle Dateien mit ihrer Zeile, samt denen der Erweiterungen. */
+  async function allRows(): Promise<Row[]> {
+    const entries = await readdir(file('extension-data'), { withFileTypes: true }).catch((error: unknown) => {
+      if (asObject(error)['code'] === 'ENOENT') return []
+      throw error
+    })
+    return [...APP_ROWS, ...entries.filter((entry) => !entry.isFile()).flatMap(({ name }) => extensionRows(name))]
+  }
+
+  /** Was in dieser Datei zählt; `undefined`, wenn sie nicht zu lesen ist. */
+  function countIn([name, rule]: Row, matcher: Matcher): number | undefined {
+    if (!('count' in rule) || !rule.count) return 0
+    const stored = data.readChecked(name)
+    if (!stored.ok) return undefined
+    let total = 0
+    for (const place of rule.places) {
+      const container = place.at.reduce<unknown>((inner, step) => asObject(inner)[step], stored.value)
+      const own = container === undefined ? [] : ownEntries(container, place, matcher)
+      if (!own && !place.loose) return undefined
+      for (const [key, entry] of own ?? []) total += rule.count(entry, key)
+    }
+    return total
   }
 
   /** Die Bindungen der Inbox an diese Ordner und die Kennungen der Inboxen, die es nur für sie gibt. */
@@ -178,7 +153,13 @@ export function jsonFolderData(
     async unsaved(folders) {
       const matcher = keyMatcher(pathMatcher(folders, platform), new Set())
       try {
-        return textsIn((name) => data.readChecked(name), matcher)
+        let total = 0
+        for (const row of await allRows()) {
+          const count = countIn(row, matcher)
+          if (count === undefined) return { reason: 'unreadable' }
+          total += count
+        }
+        return total
       } catch (error) {
         log.error('folder-data.unsaved', error)
         return { reason: 'unreadable' }
@@ -186,10 +167,14 @@ export function jsonFolderData(
     },
     async plan(folders) {
       const isPath = pathMatcher(folders, platform)
-      const rules = await ruled()
+      const rows = await allRows().catch((error: unknown) => {
+        log.error('folder-data.plan', error)
+        return APP_ROWS
+      })
       const paths = new Set<string>(folders)
       for (const folder of folders) for (const name of await names(folder)) paths.add(join(folder, name))
-      for (const { name } of rules) {
+      for (const [name, rule] of rows) {
+        if (rule.fate === 'kept') continue
         const read = data.readChecked(name)
         if (read.ok) pathsIn(read.value, isPath, paths)
       }
@@ -222,21 +207,23 @@ export function jsonFolderData(
           }
         }
         /** Alt und neu wechseln in einem Schreiben: Scheitert es, steht der alte Eintrag noch da. */
-        const clear = ({ key, name, places, count }: Ruled): void => {
+        const clear = ([name, rule]: Row): void => {
+          if (rule.fate === 'kept') return
           let left = 0
-          const blocked = () => void left++
-          const next = (container: unknown, place: Place): unknown =>
-            carrier && count
-              ? carried(container, place, { matcher, carrier, count, blocked })
-              : without(container, place, matcher)
+          const isWorth: Carrying['isWorth'] = (entry, key) =>
+            rule.fate === 'whole' || (rule.fate === 'text' && rule.count(entry, key) > 0)
+          const carrying = carrier && { carrier, isWorth, blocked: () => void left++ }
           change(name, (current) =>
-            carrier && key && STAYS_BEHIND.has(key)
+            carrier && rule.fate === 'left'
               ? current
-              : places.reduce((value, place) => changedAt(value, place.at, (inner) => next(inner, place)), current)
+              : rule.places.reduce(
+                  (value, place) => changedAt(value, place.at, (inner) => rewritten(inner, place, matcher, carrying)),
+                  current
+                )
           )
           if (left > 0) throw new Error(`${name}: occupied (${left})`)
         }
-        for (const rule of rules) await step(rule.name, () => clear(rule))
+        for (const row of rows) await step(row[0], () => clear(row))
         await step(APP_FILES.inboxBackground, () => {
           change(APP_FILES.inboxBackground, (current) =>
             Object.fromEntries(Object.entries(asObject(current)).filter(([id]) => !ids.has(id)))

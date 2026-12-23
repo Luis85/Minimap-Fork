@@ -1,7 +1,25 @@
 /** Woran ein Eintrag in den Daten der App als der eines Ordners zu erkennen ist (ADR 0048). */
 import { containsPath, folderKey, type PathPlatform } from '../../../shared/path-containment'
 import { isRecord } from '../../../shared/util/as-object'
-import type { Place } from './folder-rules'
+
+/** Ein Behälter in der Datei, Objekt oder Liste, mit den Einträgen des Ordners. */
+export interface Place {
+  /** Der Weg zum Behälter; leer für die Datei selbst. */
+  at: readonly string[]
+  /**
+   * Die Felder eines Eintrags, die seinen Ordner nennen. Bei einem Objekt zählt immer auch der Schlüssel: der Pfad
+   * (auch als `folder:<Pfad>` und `last:<Pfad>`), sein SHA-256 oder eine Liste als JSON mit dem Pfad darin.
+   */
+  owner?: readonly string[]
+  /** Der Eintrag selbst ist ein Pfad. */
+  isPath?: true
+  /** Der Eintrag wird `null` statt zu verschwinden. */
+  empties?: true
+  /** Felder in jeder Tiefe eines Eintrags, die den Ordner noch einmal nennen; beim Behalten ziehen sie mit um. */
+  nested?: readonly string[]
+  /** Dort darf auch etwas anderes als ein Behälter stehen. Sonst gilt die Datei dann als unlesbar. */
+  loose?: true
+}
 
 /** Ob ein Text einen der Ordner nennt: als Pfad, als Schlüssel mit Pfad darin oder als Hash. */
 export interface Matcher {
@@ -42,8 +60,21 @@ export const keyMatcher = (isPath: Matcher['isPath'], hashes: ReadonlySet<string
     tupleOf(key).some((part) => typeof part === 'string' && isPath(part))
 })
 
-/** Ob ein Eintrag selbst seinen Ordner nennt; sein Schlüssel zählt extra. */
-export const isOwned = (entry: unknown, { owner = [], isPath }: Place, matcher: Matcher): boolean =>
-  isPath && typeof entry === 'string'
-    ? matcher.isPath(entry)
-    : isRecord(entry) && owner.some((field) => typeof entry[field] === 'string' && matcher.isPath(entry[field]))
+/** Die Einträge eines Behälters, in einer Liste unter ihrer Stelle; `undefined`: Es ist keiner. */
+export const entriesIn = (container: unknown): [string, unknown][] | undefined =>
+  Array.isArray(container) || isRecord(container) ? Object.entries(container) : undefined
+
+/** Die Einträge des Ordners in einem Behälter: Ihr Schlüssel nennt ihn oder sie selbst. */
+export function ownEntries(
+  container: unknown,
+  { owner = [], isPath }: Place,
+  matcher: Matcher
+): [string, unknown][] | undefined {
+  const isOwned = (entry: unknown): boolean =>
+    isPath && typeof entry === 'string'
+      ? matcher.isPath(entry)
+      : isRecord(entry) && owner.some((field) => typeof entry[field] === 'string' && matcher.isPath(entry[field]))
+  return entriesIn(container)?.filter(
+    ([key, entry]) => (!Array.isArray(container) && matcher.isKey(key)) || isOwned(entry)
+  )
+}

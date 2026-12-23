@@ -5,8 +5,6 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
-import { FOLDER_TEXTS } from '@src/main/adapters/app-data/folder-texts'
-import { FOLDER_RULES } from '@src/main/adapters/app-data/folder-rules'
 import { writeMarkdownDraft } from '@src/main/adapters/app-data/markdown-drafts'
 import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -135,9 +133,45 @@ describe('Texte, die nur Minimap hält', () => {
     expect(await unsaved()).toEqual({ reason: 'unreadable' })
   })
 
-  it('hat für jeden Speicher ohne Zählung einen Grund und zählt nur, wo auch das Löschen greift', () => {
-    for (const [name, count] of Object.entries(FOLDER_TEXTS))
-      if (typeof count === 'string') expect(count).not.toBe('')
-      else expect(FOLDER_RULES[name as keyof typeof FOLDER_RULES]).not.toHaveProperty('kept')
+  it.each<[string, number, unknown]>([
+    ['einen Text', 1, 'Gedanke'],
+    ['einen Text tief darin', 1, { a: [{ b: 'Gedanke' }] }],
+    ['eine Zahl', 1, 0],
+    ['einen Schalter', 1, { an: false }],
+    ['nichts', 0, null],
+    ['einen leeren Text', 0, ''],
+    ['nur Leeres', 0, { a: '', b: [], c: { d: null, e: [{}] } }]
+  ])('zählt %s in den Daten einer Erweiterung: %i', async (_name, expected, entry) => {
+    const { data, unsaved } = stores()
+    data.update('extension-data/notizen/data.json', () => ({ data: { [box]: entry, [`${box}5`]: 'Nachbar' } }))
+    expect(await unsaved()).toBe(expected)
+  })
+
+  it('zählt je Eintrag, auch in der älteren Form ohne Hülle, aber keine Einstellungen', async () => {
+    const { data, unsaved } = stores()
+    const own = { [box]: { a: 1, b: 2 }, [join(`${box}.worktrees`, 'ast')]: 'Im Ast' }
+    data.update('extension-data/notizen/data.json', () => ({ data: own }))
+    data.update('extension-data/alt/data.json', () => ({ [box]: 'Alt', data: 'kein Behälter' }))
+    data.update('extension-data/notizen/settings.json', () => ({ settings: { [box]: 'dunkel' } }))
+    expect(await unsaved()).toBe(3)
+  })
+
+  it('zählt nicht, was die Pull Requests von Minimap selbst führen, auch unlesbar nicht', async () => {
+    const { data, unsaved } = stores()
+    data.update('extension-data/pull-requests/data.json', () => ({ [box]: { revision: 1 } }))
+    expect(await unsaved()).toBe(0)
+    await writeFile(join(userData, 'extension-data', 'pull-requests', 'data.json'), '{ kaputt')
+    expect(await unsaved()).toBe(0)
+  })
+
+  it('ist unlesbar, wenn es die Daten einer Erweiterung sind; Einstellungen und fremde Dateien stören nicht', async () => {
+    const { data, unsaved } = stores()
+    const folder = join(userData, 'extension-data')
+    data.update('extension-data/notizen/settings.json', () => ({ settings: {} }))
+    await writeFile(join(folder, 'notizen', 'settings.json'), '{ kaputt')
+    await writeFile(join(folder, '.DS_Store'), '')
+    expect(await unsaved()).toBe(0)
+    await writeFile(join(folder, 'notizen', 'data.json'), '{ kaputt')
+    expect(await unsaved()).toEqual({ reason: 'unreadable' })
   })
 })

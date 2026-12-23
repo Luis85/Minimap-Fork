@@ -21,7 +21,7 @@ const testParts: AppParts = {
 
 5. Die [Vertragstests](../../tests/unit/main/settings/persistence.test.ts) für die neue Umsetzung ergänzen. Auch Schreibfehler, konkurrierende Fenster, erneutes Öffnen und [Beenden](../../tests/unit/main/app/settings-shutdown.test.ts) prüfen. Die [Grenzprüfung](../../tests/lint/profilzugriffe.test.ts) schützt Fachcode und IPC vor neuen direkten Dateizugriffen auf das Profil.
 
-6. Jede Datei in `APP_FILES` braucht eine Zeile in [folder-rules](../../src/main/adapters/app-data/folder-rules.ts): wo sie einen Ordner nennt, oder warum sie beim Löschen einer Sandbox bleibt. Ohne Zeile scheitert der Typecheck, ohne Fall im [Test](../../tests/unit/main/adapters/app-data/folder-data.test.ts) der Unit-Test. Eine Datei außerhalb von `APP_FILES`, deren Name aus dem Pfad entsteht, gehört in `folder-data.ts` daneben, eine Ausnahme in [sandbox-loeschen](../sandbox-loeschen.md).
+6. Jede Datei in `APP_FILES` braucht eine Zeile in [folder-rules](../../src/main/adapters/app-data/folder-rules.ts): wo sie einen Ordner nennt und ob seine Einträge als Text des Nutzers zählen und beim Behalten mitziehen oder warum sie gehen; oder warum die Datei beim Löschen einer Sandbox bleibt. Eine neue Zählung gehört in [folder-texts](../../src/main/adapters/app-data/folder-texts.ts). Ohne Zeile scheitert der Typecheck, ohne Fall im [Test](../../tests/unit/main/adapters/app-data/folder-data.test.ts) der Unit-Test. Eine Datei außerhalb von `APP_FILES`, deren Name aus dem Pfad entsteht, gehört in `folder-data.ts` daneben, eine Ausnahme in [sandbox-loeschen](../sandbox-loeschen.md).
 
 ## Anforderungen an weitere Umsetzungen
 

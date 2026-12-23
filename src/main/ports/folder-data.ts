@@ -16,8 +16,9 @@ export interface FolderData {
    * Pfads, und die Namen der Worktrees stehen nur auf der Platte. Das Ergebnis entfernt die Daten; ein Speicher, der
    * scheitert, steht im Protokoll und unter `failed`, die anderen gehen trotzdem. Beides wirft nie.
    *
-   * Mit `to` sind die Ordner umgezogen, Stelle für Stelle: Was `unsaved` zählt, steht danach unter dem neuen Pfad, nur
-   * der Rest geht. Was sich nicht mitnehmen lässt, bleibt unter dem alten; ein Eintrag am neuen Ort wird nie ersetzt.
+   * Mit `to` sind die Ordner umgezogen, Stelle für Stelle: Was `unsaved` zählt und alles von Erweiterungen steht danach
+   * unter dem neuen Pfad, nur der Rest geht. Was sich nicht mitnehmen lässt, bleibt unter dem alten; ein
+   * Eintrag am neuen Ort wird nie ersetzt.
    */
   plan(
     folders: readonly AbsolutePath[]
