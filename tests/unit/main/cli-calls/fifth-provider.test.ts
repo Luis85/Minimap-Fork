@@ -98,13 +98,14 @@ describe('Ein fünfter Anbieter aus Tabelle, Wegen und Adapter', { timeout: 30_0
     const file = install('2.10.0')
     const { programs } = service()
     expect(await programs.locate(beispiel)).toEqual({ file })
-    expect(await programs.version(beispiel)).toEqual({ version: '2.10.0' })
+    expect(await programs.version(beispiel)).toEqual({ file, version: '2.10.0' })
     expect(await programs.help(turn)).toContain('--leise')
   })
 
   it('ein zu altes Programm ist program-incompatible', async () => {
-    install('2.0.9')
-    expect(await service().programs.version(beispiel)).toEqual({ reason: 'program-incompatible', version: '2.0.9' })
+    const file = install('2.0.9')
+    const old = { reason: 'program-incompatible', file, version: '2.0.9' }
+    expect(await service().programs.version(beispiel)).toEqual(old)
   })
 
   it('startet, was die Vorschau zeigt, mit Zusatzargumenten und Vorlagenvariablen', async () => {

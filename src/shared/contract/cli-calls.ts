@@ -149,14 +149,20 @@ export const cliCalls = {
   /**
    * Das Programm eines Anbieters (cli-aufrufe/07): `read` sucht es (gewählt und geprüft, sonst automatisch), `choose`
    * öffnet den Dateidialog des Fensters, `reset` kehrt zu automatisch zurück. `chosen`: ein Pfad ist gewählt;
-   * `version`: die Version des Programms, wenn `--version` sie lesbar nennt (cli-aufrufe/10).
+   * `version`: die Version des Programms, wenn `--version` sie lesbar nennt (cli-aufrufe/10). `unanswered`: Es lief
+   * nicht durch; als Grund, wenn es darum nicht gewählt wurde.
    */
   program: request('cli-calls.program', {
     in: v.object({ provider: programProvider, action: v.picklist(['read', 'choose', 'reset']) }),
     out: v.union([
-      v.object({ file: v.string(), chosen: v.boolean(), version: v.optional(v.string()) }),
       v.object({
-        reason: v.picklist(['program-missing', 'program-incompatible', 'unsaved', 'canceled']),
+        file: v.string(),
+        chosen: v.boolean(),
+        version: v.optional(v.string()),
+        unanswered: v.optional(v.literal(true))
+      }),
+      v.object({
+        reason: v.picklist(['program-missing', 'program-incompatible', 'unanswered', 'unsaved', 'canceled']),
         chosen: v.boolean()
       })
     ])

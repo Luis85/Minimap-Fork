@@ -186,6 +186,7 @@ export const cliCalls: CliCallMessages = {
     reasons: {
       'program-missing': 'Program missing',
       'program-incompatible': 'Program incompatible',
+      unanswered: 'No response',
       'flag-locked': 'Flag locked',
       'flag-unknown': 'Flag unknown',
       'value-invalid': 'Value invalid',

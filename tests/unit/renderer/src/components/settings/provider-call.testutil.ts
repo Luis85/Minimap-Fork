@@ -85,8 +85,9 @@ function withChange(
   return reason ? { reason } : { ...current, env }
 }
 
-/** Was die installierte CLI sagt: ihre Hilfe (fehlt: nicht lesbar) und die Version je Anbieter. */
+/** Was die installierte CLI sagt: ihre Hilfe (fehlt: nicht lesbar), die Version je Anbieter und wer nicht antwortet. */
 export interface FakeCli {
+  unanswered?: string
   help?: string
   versions?: Record<string, string>
 }
@@ -160,7 +161,8 @@ export function fakeCallsMain(
     const file = programs[provider]
     const version = cli.versions?.[provider]
     if (!file) return { reason: 'program-missing', chosen: !!chosen[provider] }
-    return { file, chosen: !!chosen[provider], ...(version && { version }) }
+    const unanswered = cli.unanswered === provider && { unanswered: true as const }
+    return { file, chosen: !!chosen[provider], ...(version && { version }), ...unanswered }
   })
   return { api, paths }
 }

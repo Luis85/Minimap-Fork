@@ -28,7 +28,10 @@ export interface FoundProgram {
   shell?: string
 }
 
-/** Kein Programm gefunden, oder der gewählte Pfad ist kein passendes (Spec „Gründe“). */
+/**
+ * Kein Programm gefunden, oder der gewählte Pfad ist kein passendes (Spec „Gründe“). Eines, das nur nicht antwortet,
+ * ist keines von beiden: Der Start versucht es.
+ */
 export type ProgramReason = Extract<CliCallReason, 'program-missing' | 'program-incompatible'>
 
 /**
@@ -53,19 +56,24 @@ export interface CallPrograms {
   locate: LocateProgram
   /** Der gewählte Pfad, ungeprüft; `undefined`: automatisch. */
   chosen(provider: ProgramProvider): string | undefined
-  /** Die Version des Programms, gemerkt je Stand der Datei und Abweichungen der Probe (cli-aufrufe/49). */
+  /**
+   * Das Programm mit seiner Version, gemerkt je Stand der Datei und Abweichungen der Probe (cli-aufrufe/49), höchstens
+   * fünf Minuten. Wer beides braucht, fragt nur hier.
+   */
   version(provider: ProgramProvider): Promise<ProgramVersion>
   /** Die Hilfe der CLI für einen Weg (Q9), gemerkt wie die Version; `undefined`: nicht lesbar, also „nicht prüfbar“. */
   help(path: string): Promise<string | undefined>
 }
 
 /**
- * Die Version, oder warum nicht; ein zu altes Programm nennt seine dazu. `unsupported`: `claude` ist nur ein Alias oder
- * eine Funktion der Login-Shell (ADR 0007). `unanswered`: Die Probe lief nicht durch; das nächste Mal fragt sie neu.
+ * Programm und Version, oder warum nicht; `file` nennt auch dann das Programm, wenn eines da ist, und ein zu altes seine
+ * Version. `unsupported`: `claude` ist nur ein Alias oder eine Funktion der Login-Shell (ADR 0007). `unanswered`: Die
+ * Probe lief nicht durch, also ist offen, ob es das passende Programm ist; das nächste Mal fragt sie neu.
  */
 export type ProgramVersion =
-  | { version: string }
-  | (Refused<ProgramReason | 'unsupported' | 'unanswered'> & { version?: string })
+  | { file: string; version: string }
+  | (Refused<ProgramReason | 'unanswered'> & { file?: string; version?: string })
+  | (Refused<'unsupported'> & { file?: string; version?: string })
 
 /** Die Programmsuche je Anbieter (cli-aufrufe/07), umgesetzt in `adapters/agent-programs/`. */
 export interface AgentPrograms {

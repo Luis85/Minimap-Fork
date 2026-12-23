@@ -142,6 +142,12 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
     expect(wrapper.get('[data-setting=call-program] .state').text()).toBe('Bereit · Version 2.1.352')
   })
 
+  it('nennt ein Programm ohne Antwort mit seinem Pfad statt als bereit', async () => {
+    const { wrapper } = await section({}, undefined, 'de', { unanswered: 'claude' })
+    expect(wrapper.get('[data-setting=call-program] .call-path').text()).toBe('/usr/local/bin/claude')
+    expect(wrapper.get('[data-setting=call-program] .state.error').text()).toBe('Antwortet nicht')
+  })
+
   it('bekommt geheime Werte nie, behält sie ohne Eingabe und ersetzt sie mit Eingabe (Q22)', async () => {
     const secret = { name: 'API_KEY', value: 'geheim-geheim-geheim-1', secret: true as const }
     const { wrapper, api, paths } = await section({ 'claude.chat': { env: [secret] } })

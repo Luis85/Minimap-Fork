@@ -4,9 +4,10 @@
  * „Zurücksetzen“ nimmt den Pfad weg. Den Pfad liefert nur der Dateidialog des Fensters; die Seite nennt nie einen.
  *
  * Lesen, Merken, Melden und Schreiben macht der eine Stand der Datei (`store.ts`, cli-aufrufe/56), den die Abweichungen
- * teilen; ein ungültiger Eintrag steht ohne Pfad im Protokoll, und der Anbieter sucht automatisch. Die Version prüft der
- * Port einmal je Stand der Datei: Die Statusabfrage von Claude fragt alle zwei Sekunden. Der gewählte Pfad steht nur
- * hier (cli-aufrufe/48); der Port ist eine reine Abfrage.
+ * teilen; ein ungültiger Eintrag steht ohne Pfad im Protokoll, und der Anbieter sucht automatisch. Version und Hilfe
+ * fragt der Port einmal je Stand der Datei und höchstens `ANSWER_AGE_MS` lang: Die Statusabfrage von Claude fragt alle
+ * zwei Sekunden, aber ein Umschalter (Volta, asdf, mise) startet hinter einer gleichen Datei ein anderes Programm. Der
+ * gewählte Pfad steht nur hier (cli-aufrufe/48); der Port ist eine reine Abfrage.
  *
  * Migration: Der Pfad der Codex-Terminals (`file` in `provider-settings.json`) wird beim ersten Lesen
  * `programs.codex`; erst wenn das geschrieben ist, fällt der alte Schlüssel weg. Lässt sich `cli-calls.json` nicht
@@ -39,6 +40,8 @@ import { storedPart, type Saved } from '../stored-file'
 import type { CliCallStore } from './store'
 
 type Located = FoundProgram | Refused<ProgramReason>
+/** Was die Probe `--version` über ein Programm mit eigener Datei sagt. */
+type Checked = Exclude<ProgramVersion, Refused<'unsupported'>>
 
 const missing = { reason: 'program-missing' } as const
 const incompatible = { reason: 'program-incompatible' } as const
@@ -54,7 +57,24 @@ interface Probe {
   helpFor?: string
   valid(output: string): boolean
 }
+/** So lange gilt eine gemerkte Antwort, ab der Frage gerechnet. */
+const ANSWER_AGE_MS = 5 * 60_000
+
+/** Eine Antwort einer Probe, auch eine laufende. */
+interface Answer {
+  asked: Promise<string | undefined>
+  at: number
+}
+
 const versionProbe: Probe = { call: 'version', valid: (output) => output.trim() !== '' }
+
+/** Was die Antwort auf `--version` über das Programm `file` sagt. */
+function releaseOf(provider: ProgramProvider, file: string, answer: string | undefined): Checked {
+  if (answer === undefined) return { reason: 'unanswered', file }
+  const release = programRelease(provider, answer)
+  if (!release) return { ...incompatible, file }
+  return release.supported ? { file, version: release.version } : { ...incompatible, file, version: release.version }
+}
 
 /** Ohne Programmsuche (etwa der Dienst über dem Port von `agy`) gibt es kein Programm und nichts zu prüfen. */
 export const noPrograms: CallPrograms = {
@@ -77,8 +97,14 @@ export function createProgramLookup({
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08): Die Probe `--version` nimmt die ihres Wegs. */
   stored?: StoredOverrides
 }) {
-  /** Die Ausgaben der Proben je Anbieter, Aufruf, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
-  const outputs = new Map<string, Promise<string | undefined>>()
+  /** Die Antworten je Anbieter, darin je Aufruf, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
+  const answers = new Map<ProgramProvider, Map<string, Answer>>()
+
+  function answersOf(provider: ProgramProvider): Map<string, Answer> {
+    const known = answers.get(provider) ?? new Map<string, Answer>()
+    answers.set(provider, known)
+    return known
+  }
 
   /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
   function legacyPath(): string | undefined {
@@ -102,16 +128,18 @@ export function createProgramLookup({
   const current = storedPart(store, { select: (state) => state.programs, migrate: migrated, fallback: {} })
 
   /**
-   * Eine Probe beim Programm: bei gleichem Stand der Datei und gleichen Abweichungen die gemerkte Ausgabe.
+   * Eine Probe beim Programm: bei gleichem Stand der Datei und gleichen Abweichungen die gemerkte Ausgabe, höchstens
+   * `ANSWER_AGE_MS` alt.
    * `undefined`: Es gibt die Datei nicht, oder die Probe lief nicht durch; das nächste Mal fragt sie neu.
    */
   async function output(provider: ProgramProvider, file: string, probe: Probe): Promise<string | undefined> {
     const identity = await programs.identity(file)
     if (identity === undefined) return undefined
     const overrides = stored(CLI_PROVIDERS[provider].program.probe)
-    const key = JSON.stringify([provider, probe.call, identity, overrides])
-    const known = outputs.get(key)
-    if (known) return known
+    const key = JSON.stringify([probe.call, identity, overrides])
+    const known = answersOf(provider)
+    const last = known.get(key)
+    if (last && Date.now() - last.at < ANSWER_AGE_MS) return last.asked
     const run =
       probe.helpFor === undefined
         ? programs.version(provider, file, overrides)
@@ -120,42 +148,48 @@ export function createProgramLookup({
       (text) => (text !== undefined && probe.valid(text) ? text : undefined),
       () => undefined
     )
-    outputs.set(key, asked)
+    known.set(key, { asked, at: Date.now() })
     const answer = await asked
-    if (answer === undefined) outputs.delete(key)
+    // Nur die eigene: Dazwischen kann eine neuere Frage hier stehen.
+    if (answer === undefined && known.get(key)?.asked === asked) known.delete(key)
     return answer
   }
 
-  /** Gibt es die Datei, und passt ihre Version zum Anbieter? */
-  async function check(provider: ProgramProvider, file: string): Promise<Located> {
+  /** Ein gewählter Pfad: Gibt es die Datei, und passt ihre Version zum Anbieter? */
+  async function check(provider: ProgramProvider, file: string): Promise<Checked> {
     if (!v.is(executableFile, file)) return incompatible
     if ((await programs.identity(file)) === undefined) return missing
-    const answer = await output(provider, file, versionProbe)
-    return answer !== undefined && programRelease(provider, answer)?.supported ? { file } : incompatible
+    return releaseOf(provider, file, await output(provider, file, versionProbe))
   }
+
+  const find = async (provider: ProgramProvider, search?: ProgramSearch): Promise<Located> =>
+    (await (search ? programs.find(provider, search) : programs.find(provider))) ?? missing
 
   /**
    * Das Programm des Anbieters für jeden seiner Wege: gewählt und geprüft, sonst automatisch gefunden. `fresh` sucht
-   * auch neben einem gewählten Pfad neu: Claude startet ihn mit den Variablen der Login-Shell (ADR 0007).
+   * auch neben einem gewählten Pfad neu, denn Claude startet ihn mit den Variablen der Login-Shell (ADR 0007), und
+   * vergisst die Antworten der Proben. Ein gewähltes, das gerade nicht antwortet, bleibt das gewählte: Der Start
+   * versucht genau dieses, nie ein anderes.
    */
   async function locate(provider: ProgramProvider, search?: ProgramSearch): Promise<Located> {
+    if (search?.fresh) answers.delete(provider)
     const file = current()[provider]
-    if (!file) return (await (search ? programs.find(provider, search) : programs.find(provider))) ?? missing
-    if (search?.fresh) await programs.find(provider, search).catch(() => undefined)
-    return check(provider, file)
+    if (!file) return find(provider, search)
+    if (search?.fresh) await find(provider, search).catch(() => undefined)
+    const found = await check(provider, file)
+    return 'reason' in found && found.reason !== 'unanswered' ? { reason: found.reason } : { file }
   }
 
   return {
     locate,
     async version(provider: ProgramProvider): Promise<ProgramVersion> {
-      const located = await locate(provider)
+      const chosen = current()[provider]
+      if (chosen) return check(provider, chosen)
+      const located = await find(provider)
       if ('reason' in located) return located
-      if (located.shell !== undefined) return { reason: 'unsupported' }
-      const answer = await output(provider, located.file, versionProbe)
-      if (answer === undefined) return { reason: 'unanswered' }
-      const release = programRelease(provider, answer)
-      if (!release) return incompatible
-      return release.supported ? { version: release.version } : { ...incompatible, version: release.version }
+      const { file, shell } = located
+      if (shell !== undefined) return { reason: 'unsupported', file }
+      return releaseOf(provider, file, await output(provider, file, versionProbe))
     },
     /** Minimaps eigene Wege fragen keine Hilfe, ein Alias der Login-Shell gibt keine (ADR 0007). */
     async help(path: string): Promise<string | undefined> {
@@ -170,18 +204,23 @@ export function createProgramLookup({
     },
     /** Der gewählte Pfad; `undefined`: automatisch. */
     chosen: (provider: ProgramProvider): string | undefined => current()[provider],
-    /** Prüft den Pfad aus dem Dateidialog und speichert ihn nur, wenn er passt. */
-    async choose(provider: ProgramProvider, file: string): Promise<Located | Refused<'unsaved'>> {
+    /** Prüft den Pfad aus dem Dateidialog neu und speichert ihn nur, wenn das Programm antwortet und passt. */
+    async choose(
+      provider: ProgramProvider,
+      file: string
+    ): Promise<{ file: string } | Refused<ProgramReason | 'unanswered' | 'unsaved'>> {
+      answers.delete(provider)
       const result = await check(provider, file)
-      if ('reason' in result) return result
+      if ('reason' in result) return { reason: result.reason }
       const saved = choose(provider, file)
-      return 'reason' in saved ? saved : result
+      return 'reason' in saved ? saved : { file }
     },
     /** Zurück zur automatischen Suche. */
     async reset(provider: ProgramProvider): Promise<Saved> {
       const saved = choose(provider, undefined)
       if ('reason' in saved) return saved
       if (provider === 'codex') legacyCodex.clear()
+      answers.delete(provider)
       await programs.find(provider, { fresh: true })
       return saved
     }

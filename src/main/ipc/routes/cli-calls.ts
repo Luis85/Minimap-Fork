@@ -70,8 +70,22 @@ export interface ProgramParts {
   scopeOf: ScopeOf
 }
 
+const missing = 'program-missing' as const
 type ProgramAction = 'read' | 'choose' | 'reset'
-const canceled = { reason: 'canceled' } as const
+
+/**
+ * Das Programm eines Anbieters mit seiner Version, wenn sie sich lesen lässt (cli-aufrufe/10). Ein gewähltes, das nicht
+ * passt, nennt nur den Grund; eines, das nicht antwortet, bleibt mit seinem Pfad stehen, denn der Start nimmt es.
+ */
+async function shownProgram(lookup: ProgramLookup, provider: ProgramProvider) {
+  const chosen = lookup.chosen(provider) !== undefined
+  const found = await lookup.version(provider)
+  if (!('reason' in found)) return { ...found, chosen }
+  const { file, reason } = found
+  if (file === undefined) return { reason: reason === 'program-incompatible' ? reason : missing, chosen }
+  if (chosen && reason === 'program-incompatible') return { reason, chosen }
+  return { file, chosen, ...(reason === 'unanswered' && { unanswered: true as const }) }
+}
 
 /** Liest, wählt oder setzt das Programm eines Anbieters zurück; den Pfad nennt nur der Dateidialog des Fensters. */
 async function program(
@@ -80,30 +94,19 @@ async function program(
   action: ProgramAction,
   page: WindowConnection
 ) {
-  if (!parts) return { reason: 'program-missing' as const, chosen: false }
+  if (!parts) return { reason: missing, chosen: false }
   const { lookup, dialog, scopeOf } = parts
-  const chosen = () => lookup.chosen(provider) !== undefined
-  const reply = (
-    result: { file: string } | { reason: 'program-missing' | 'program-incompatible' | 'unsaved' | 'canceled' }
-  ) => ('file' in result ? { file: result.file, chosen: chosen() } : { reason: result.reason, chosen: chosen() })
   if (action === 'reset') {
     const reset = await lookup.reset(provider)
-    if ('reason' in reset) return reply(reset)
+    if ('reason' in reset) return { reason: reset.reason, chosen: lookup.chosen(provider) !== undefined }
   }
   if (action === 'choose') {
     const scope = scopeOf(page)
     const file = await (dialog?.chooseExecutable?.(page) ?? Promise.resolve(null))
-    if (file === null || !scope.alive) return reply(canceled)
-    return withVersion(lookup, provider, reply(await lookup.choose(provider, file)))
+    const result = file === null || !scope.alive ? { reason: 'canceled' as const } : await lookup.choose(provider, file)
+    if ('reason' in result) return { reason: result.reason, chosen: lookup.chosen(provider) !== undefined }
   }
-  return withVersion(lookup, provider, reply(await lookup.locate(provider)))
-}
-
-/** Ein gefundenes Programm mit seiner Version, wenn sie sich lesen lässt (cli-aufrufe/10). */
-async function withVersion<Reply extends object>(lookup: ProgramLookup, provider: ProgramProvider, found: Reply) {
-  if (!('file' in found)) return found
-  const answer = await lookup.version(provider)
-  return 'reason' in answer ? found : { ...found, version: answer.version }
+  return shownProgram(lookup, provider)
 }
 
 /** Je gespeichertem Zusatzargument sein Zustand gegen die Hilfe der CLI (Q18); ohne Zusätze oder Programme keiner. */

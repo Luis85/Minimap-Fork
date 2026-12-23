@@ -8,8 +8,8 @@ import { orUnsaved } from '../util/or-unsaved'
 
 /** Das Programm eines Anbieters, wie `cliCalls.program` es liefert. */
 type ProgramState =
-  | { file: string; chosen: boolean; version?: string | undefined }
-  | { reason: 'program-missing' | 'program-incompatible' | 'unsaved' | 'canceled'; chosen: boolean }
+  | { file: string; chosen: boolean; version?: string | undefined; unanswered?: true | undefined }
+  | { reason: 'program-missing' | 'program-incompatible' | 'unanswered' | 'unsaved' | 'canceled'; chosen: boolean }
 
 type Saved = { saved: true } | { reason: CliCallReason | 'unsaved' }
 type ResetTarget = Parameters<typeof api.cliCalls.resetOverride>[0]

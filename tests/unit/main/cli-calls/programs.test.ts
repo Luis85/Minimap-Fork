@@ -140,15 +140,23 @@ describe('Gewählter Pfad je Anbieter', () => {
     expect(await found.locate('antigravity')).toEqual({ reason: 'program-missing' })
   })
 
-  it('fragt nach einem Lauf ohne Ausgabe neu, statt das Programm für die Sitzung zu sperren', async () => {
-    const installed: Record<string, string> = { '/opt/claude': '2.1.346 (Claude Code)' }
-    const search = programs(installed)
+  it('ein gewähltes, das nicht antwortet, bleibt das gewählte und heißt nicht unpassend', async () => {
+    const search = programs({ '/opt/claude': '2.1.346 (Claude Code)' }, { claude: '/auto/claude' })
+    await lookup(search).choose('claude', '/opt/claude')
     const found = lookup(search)
-    await found.choose('claude', '/opt/claude')
-    search.version.mockResolvedValueOnce(undefined)
-    const fresh = lookup(search)
-    expect(await fresh.locate('claude')).toEqual({ reason: 'program-incompatible' })
-    expect(await fresh.locate('claude')).toEqual({ file: '/opt/claude' })
+    search.version.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Zeitlimit'))
+    expect(await found.locate('claude')).toEqual({ file: '/opt/claude' })
+    expect(await found.version('claude')).toEqual({ reason: 'unanswered', file: '/opt/claude' })
+    expect(await found.version('claude')).toEqual({ file: '/opt/claude', version: '2.1.346' })
+    expect(search.find).not.toHaveBeenCalled()
+  })
+
+  it('ein Programm ohne Antwort lässt sich nicht wählen', async () => {
+    const search = programs({ '/opt/claude': '2.1.346 (Claude Code)' })
+    search.version.mockResolvedValue(undefined)
+    const found = lookup(search)
+    expect(await found.choose('claude', '/opt/claude')).toEqual({ reason: 'unanswered' })
+    expect(found.chosen('claude')).toBeUndefined()
   })
 
   it('prüft die Version je Stand der Datei nur einmal', async () => {
@@ -158,6 +166,58 @@ describe('Gewählter Pfad je Anbieter', () => {
     await found.locate('claude')
     await found.locate('claude')
     expect(search.version).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Gemerkte Antworten hinter einem unveränderten Umschalter (cli-aufrufe/49)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  /** Ein Umschalter: Die Datei bleibt gleich, das Programm dahinter wechselt. */
+  function shim() {
+    const installed: Record<string, string> = { '/shims/claude': '2.1.346 (Claude Code)' }
+    const search = programs(installed, { claude: '/shims/claude' })
+    return { search, found: lookup(search), update: () => (installed['/shims/claude'] = '2.1.400 (Claude Code)') }
+  }
+  const newer = { file: '/shims/claude', version: '2.1.400' }
+
+  it('gelten fünf Minuten ab der Frage, auch wenn dazwischen jemand fragt', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { search, found, update } = shim()
+    await found.version('claude')
+    update()
+    for (let minute = 1; minute < 5; minute++) {
+      vi.setSystemTime(Date.now() + 60_000)
+      expect(await found.version('claude')).toMatchObject({ version: '2.1.346' })
+    }
+    expect(search.version).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(Date.now() + 60_000)
+    expect(await found.version('claude')).toEqual(newer)
+  })
+
+  it.each([
+    ['„Erneut prüfen“', (found: ReturnType<typeof lookup>) => found.locate('claude', { fresh: true })],
+    ['Wählen', (found: ReturnType<typeof lookup>) => found.choose('claude', '/shims/claude')],
+    ['Zurücksetzen', (found: ReturnType<typeof lookup>) => found.reset('claude')]
+  ])('fallen weg mit %s', async (_name, act) => {
+    const { found, update } = shim()
+    await found.version('claude')
+    update()
+    await act(found)
+    expect(await found.version('claude')).toEqual(newer)
+  })
+
+  it('eine alte, spät gescheiterte Frage nimmt eine neuere Antwort nicht weg', async () => {
+    const { search, found } = shim()
+    let fail!: (text: undefined) => void
+    search.version.mockReturnValueOnce(new Promise((resolve) => (fail = resolve)))
+    const old = found.version('claude')
+    await vi.waitFor(() => expect(search.version).toHaveBeenCalledTimes(1))
+    await found.locate('claude', { fresh: true })
+    await found.version('claude')
+    fail(undefined)
+    expect(await old).toEqual({ reason: 'unanswered', file: '/shims/claude' })
+    await found.version('claude')
+    expect(search.version).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -188,8 +248,8 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
   it('nennt die Version des gefundenen Programms, je Stand der Datei einmal gefragt', async () => {
     const search = programs({ '/usr/bin/claude': '2.1.352 (Claude Code)\n' }, { claude: '/usr/bin/claude' })
     const found = lookup(search)
-    expect(await found.version('claude')).toEqual({ version: '2.1.352' })
-    expect(await found.version('claude')).toEqual({ version: '2.1.352' })
+    expect(await found.version('claude')).toEqual({ file: '/usr/bin/claude', version: '2.1.352' })
+    expect(await found.version('claude')).toEqual({ file: '/usr/bin/claude', version: '2.1.352' })
     expect(search.version).toHaveBeenCalledTimes(1)
   })
 
@@ -201,15 +261,19 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
         { antigravity: '/opt/agy', codex: '/opt/codex' }
       )
     )
-    expect(await found.version('antigravity')).toEqual({ reason: 'program-incompatible' })
-    expect(await found.version('codex')).toEqual({ reason: 'program-incompatible', version: '0.174.9' })
+    expect(await found.version('antigravity')).toEqual({ reason: 'program-incompatible', file: '/opt/agy' })
+    expect(await found.version('codex')).toEqual({
+      reason: 'program-incompatible',
+      file: '/opt/codex',
+      version: '0.174.9'
+    })
   })
 
   it('ein Alias der Login-Shell hat keine Datei zum Prüfen (ADR 0007)', async () => {
     const search = programs({ claude: '2.1.352 (Claude Code)' })
     search.find.mockResolvedValue({ file: 'claude', shell: 'alias' })
     const found = lookup(search)
-    expect(await found.version('claude')).toEqual({ reason: 'unsupported' })
+    expect(await found.version('claude')).toEqual({ reason: 'unsupported', file: 'claude' })
     expect(await found.help('claude.terminal')).toBeUndefined()
     expect(search.version).not.toHaveBeenCalled()
   })
@@ -220,7 +284,7 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
     const help = vi.fn(async (): Promise<string | undefined> => 'Usage: claude --model')
     help.mockResolvedValueOnce('kein Flag').mockRejectedValueOnce(new Error('verweigert'))
     const found = lookup({ ...search, help })
-    expect(await found.version('claude')).toEqual({ reason: 'unanswered' })
+    expect(await found.version('claude')).toEqual({ reason: 'unanswered', file: '/bin/claude' })
     await Promise.all([found.version('claude'), found.version('claude')])
     expect(search.version).toHaveBeenCalledTimes(2)
     expect(await found.help('claude.chat')).toBeUndefined()
@@ -258,7 +322,7 @@ describe('Version und Hilfe für den Teil „Aufruf“ (cli-aufrufe/10)', () => 
     const search = programs({ '/opt/codex': 'codex-cli 0.178.0\r\n' }, { codex: '/opt/codex' })
     const help = async () => '\u001b[1mUsage: codex\u001b[0m\r\n  --enable <FEATURE>\r\n'
     const found = lookup({ ...search, help })
-    expect(await found.version('codex')).toEqual({ version: '0.178.0' })
+    expect(await found.version('codex')).toEqual({ file: '/opt/codex', version: '0.178.0' })
     expect(await found.help('codex.chat')).toBe('Usage: codex\n  --enable <FEATURE>')
   })
 

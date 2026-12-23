@@ -18,7 +18,9 @@ const program = computed(() => store.programs[props.provider])
 const file = computed(() => (program.value && 'file' in program.value ? program.value.file : undefined))
 const reason = computed(() => (program.value && 'reason' in program.value ? program.value.reason : undefined))
 const version = computed(() => (program.value && 'version' in program.value ? program.value.version : undefined))
+const unanswered = computed(() => !!program.value && 'unanswered' in program.value && !!program.value.unanswered)
 const stateWord = computed(() => {
+  if (unanswered.value) return words.value.reasons.unanswered
   if (file.value) return words.value.states.ready + (version.value ? ` · ${words.value.version} ${version.value}` : '')
   return reason.value && reason.value !== 'canceled' ? words.value.reasons[reason.value] : ''
 })
@@ -42,7 +44,9 @@ async function run(action: 'choose' | 'reset'): Promise<void> {
     <span class="settings-row-control call-program-control">
       <span class="call-program-file">
         <code v-if="file" class="call-path">{{ file }}</code>
-        <span v-if="stateWord" class="state" :class="{ error: !file }" role="status">{{ stateWord }}</span>
+        <span v-if="stateWord" class="state" :class="{ error: !file || unanswered }" role="status">{{
+          stateWord
+        }}</span>
       </span>
       <span class="call-program-actions">
         <button class="button" type="button" :disabled="busy" @click="run('choose')">{{ words.choose }}</button>

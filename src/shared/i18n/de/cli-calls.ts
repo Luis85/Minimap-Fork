@@ -188,10 +188,11 @@ export const cliCalls = {
       unknown: 'unbekannt',
       unchecked: 'nicht prüfbar'
     },
-    /** Ein Grund als Wort (`CliCallReason` und `unsaved`), wie im Autopiloten. */
+    /** Ein Grund als Wort (`CliCallReason`, dazu `unanswered` am Programm und `unsaved`), wie im Autopiloten. */
     reasons: {
       'program-missing': 'Programm fehlt',
       'program-incompatible': 'Programm unpassend',
+      unanswered: 'Antwortet nicht',
       'flag-locked': 'Flag gesperrt',
       'flag-unknown': 'Flag unbekannt',
       'value-invalid': 'Wert ungültig',
