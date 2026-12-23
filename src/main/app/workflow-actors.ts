@@ -208,6 +208,7 @@ export function withWorkflowActors(
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts, agents),
       agents: agents.offered,
+      checking: parts.claudeReady.checking,
       unattended: agents.unattended,
       sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }

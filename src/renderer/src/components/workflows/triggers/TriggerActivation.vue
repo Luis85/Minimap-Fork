@@ -18,7 +18,10 @@ const PAUSED = {
   sensitive: 'sensitiveValue',
   loop: 'tooOften',
   backlog: 'tooMany',
-  unattended: 'notUnattended'
+  unattended: 'notUnattended',
+  unassigned: 'notAssigned',
+  missing: 'versionMissing',
+  provider: 'providerNotReady'
 } as const
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
 const store = useWorkflowRunsStore()

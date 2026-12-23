@@ -1,11 +1,9 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
-import type { RunActivation, RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
-import type { EffectPlan } from '../../../shared/workflows/effects'
+import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
-import { newestPublished } from '../../../shared/workflows/newest-version'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { EngineValues } from '../../../shared/workflows/engine'
@@ -13,10 +11,8 @@ import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
-import type { createWorkflowLibrary } from '../library'
 import { runTrigger, type createWorkflowRuns } from '../runs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
-import type { createWorkflowPolicy } from '../policy'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
@@ -32,31 +28,23 @@ import { resumeWindow, usable } from './window-wait'
 import { inputs } from '../monitor/inputs'
 import type { createFactsWait } from './facts-wait'
 import { resumeDecisions, type DecisionSource } from './decision-wait'
-import { circular } from './cycles'
-import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from './events'
+import { baseline, catchUp as caughtUp, observe, scheduled, type Found, type Update } from './events'
+import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
 
 type Outcome = { ok: true } | Failure
-type Library = ReturnType<typeof createWorkflowLibrary>
 /** Womit es nach einem Vorkommnis weitergeht. */
-type Next = { row: Activation } | Failure
-interface Verified {
-  definition: WorkflowDefinition
-  plan: EffectPlan
-}
-interface Parts {
+type Next = { row: Activation } | { wait: true } | Failure
+/** `late`: Gerade war etwas nicht lesbar; das Vorkommnis ist nicht verloren, der nächste Takt versucht es wieder. */
+type Settled = Outcome | 'late'
+/** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist. */
+const MOST_LATE = 500
+interface Parts extends Checks {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
   owns?: ((page: WindowConnection | undefined) => boolean) | undefined
-  library: Pick<Library, 'version'> & Partial<Pick<Library, 'list'>>
-  policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
-  preview: (target: {
-    id: string
-    version: string
-    file: string
-  }) => Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Failure>
   approve: ReturnType<typeof createConsent>['approve']
   source: TriggerSources
   decisions: DecisionSource
@@ -66,24 +54,14 @@ interface Parts {
   /** Dieselbe Prüfung auf Geheimnisse wie beim Start von Hand (`monitor/index.ts`). */
   secret: (values: EngineValues) => boolean
   facts?: (() => PullRequestFacts | undefined) | undefined
-  /** Ob jeder Agentenschritt der Fassung ohne Menschen starten kann (workflows/74). */
-  unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
 
-export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
-  const trigger = triggerOf(doc)
-  return !!trigger && (!trigger.owner || trigger.owner === actor)
-}
-
-const allOf = (own: WorkflowDefinition, calls: readonly CalledWorkflow[]) => [own, ...calls.map((c) => c.definition)]
-
 export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, policy, accept } = parts
   const storage = createActivations(data, environment, parts.events)
-  /** Geprüfte Fassungen: Sie ändern sich nicht, und was nur wartet, braucht keine zweite Prüfung je Takt. */
-  const known = new Map<string, WorkflowDefinition>()
+  const verifier = createVerifier(parts, storage)
   /** Die Ereignisse zu wartenden Vorkommnissen, solange die App läuft; ihre Nutzlast kommt in keine Ablage. */
   const signals = new Map<string, CoreEvent>()
 
@@ -101,25 +79,6 @@ export function createTriggers(parts: Parts) {
       missed
     }))
     return { actor: state.actor, entries }
-  }
-
-  async function safeGraph(definition: WorkflowDefinition, rows: Activation[]) {
-    const others: WorkflowDefinition[] = []
-    for (const entry of rows) {
-      if (entry.status === 'paused' || entry.id === definition.id) continue
-      const doc = await parts.library.version({ id: entry.id, version: entry.version })
-      if ('reason' in doc || doc.file !== entry.file) continue
-      others.push(doc.definition)
-    }
-    return !circular(definition, others)
-  }
-
-  /** Ob es eine neuere veröffentlichte Fassung gibt: Für sie hat noch niemand zugestimmt (workflows/76). */
-  async function outdated({ id, version }: { id: string; version: string }) {
-    const listing = await parts.library.list?.()
-    if (!listing || 'reason' in listing) return false
-    const newest = newestPublished(listing.items, id)
-    return !!newest && newest.version !== version
   }
 
   async function approveActivation(input: RunStart, definition: WorkflowDefinition): Promise<Outcome> {
@@ -140,15 +99,10 @@ export function createTriggers(parts: Parts) {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' }
     const doc = await parts.library.version({ id, version })
-    if ('reason' in doc || doc.file !== file || (await outdated({ id, version }))) return { reason: 'changed' }
+    if ('reason' in doc || doc.file !== file || (await verifier.outdated({ id, version }))) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
-    if (
-      !trigger ||
-      trigger.kind === 'manual' ||
-      unwatchedPath(trigger) ||
-      !(await safeGraph(doc.definition, state.entries))
-    )
-      return { reason: 'invalidDefinition' }
+    if (!trigger || trigger.kind === 'manual' || unwatchedPath(trigger)) return { reason: 'invalidDefinition' }
+    if (!(await verifier.acyclic(doc.definition, state.entries))) return { reason: 'loop' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!valuesBefore(doc.definition) || Object.keys(input.values).length) return { reason: 'inputs' }
     const all = runs.list()
@@ -185,56 +139,38 @@ export function createTriggers(parts: Parts) {
     return before?.deferred?.length && sameJson(before.trigger, trigger) ? { deferred: before.deferred } : {}
   }
 
-  function pause(row: Activation, reason?: Activation['reason'], patch: Partial<Activation> = {}): Failure {
-    if (storage.replace(row, { ...patch, status: 'paused', ...(reason ? { reason } : {}) })) parts.changed('')
+  /** Setzt aus, bis ein Mensch neu einschaltet, immer mit einem Grund. */
+  function pause(row: Activation, reason: NonNullable<Activation['reason']>, patch: Partial<Activation> = {}): Failure {
+    if (storage.replace(row, { ...patch, status: 'paused', reason })) parts.changed('')
     return { reason: 'changed' }
   }
 
-  /** Fassung, Rechte und Zuständigkeit noch einmal; sonst der Grund, mit dem die Aktivierung aussetzt. */
-  async function verify(row: Activation): Promise<Verified | { paused: Activation['reason'] }> {
-    const refused = { paused: undefined }
-    const target = { id: row.id, version: row.version }
-    const doc = await parts.library.version(target)
-    if ('reason' in doc || doc.file !== row.file || !assigned(doc.definition, row.actor)) return refused
-    if (await outdated(row)) return { paused: 'version' }
-    const state = storage.read()
-    if (!state || !(await safeGraph(doc.definition, state.entries))) return refused
-    const result = await parts.preview({ ...target, file: row.file })
-    if ('reason' in result || result.plan.file !== row.file) return refused
-    const { plan } = result
-    if (!plan.permissions.length) return refused
-    if (result.calls.some((item) => !item.granted)) return { paused: 'rights' }
-    if (parts.unattended?.(allOf(doc.definition, result.calls)) === false) return { paused: 'unattended' }
-    if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return { paused: 'rights' }
-    if (!valuesBefore(doc.definition)) return refused
-    known.set(row.id + '@' + row.version, doc.definition)
-    return { definition: doc.definition, plan }
-  }
-
   /**
-   * Was `collect` für die Aktivierung fand, übernehmen und starten. Nur ein Start braucht die Prüfung von Fassung,
-   * Rechten und Zuständigkeit; ein vorgerückter Cursor oder Stempel allein nicht.
+   * Was `collect` für die Aktivierung fand, übernehmen und starten. Die Werte brauchen nur die Definition; Fassung,
+   * Rechte und Zuständigkeit prüft jeder Start selbst, und bis dahin steht das Vorkommnis schon in der Ablage.
    */
   async function settle(
     row: Activation,
     page: WindowConnection | undefined,
-    collect: (all: WorkflowRun[]) => Promise<Update | undefined> | Update | undefined
-  ): Promise<Outcome> {
+    collect: (all: WorkflowRun[]) => Promise<Found> | Found
+  ): Promise<Settled> {
     const all = runs.list()
-    if ('reason' in all) return all
+    if ('reason' in all) return 'late'
     const update = await collect(all.runs)
+    if (update === 'unreadable') return 'late'
     if (!update) return { ok: true }
-    const checked = update.events.length ? await verify(row) : undefined
-    if (checked && 'paused' in checked) return pause(row, checked.paused)
+    const doc = update.events.length ? await verifier.read(row) : undefined
+    if (doc && 'wait' in doc) return 'late'
+    if (doc && 'paused' in doc) return pause(row, doc.paused)
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
-    const fresh = checked ? collected(update.events, checked.definition, all.runs) : []
+    const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
-    for (const { key, signal } of update.events) if (signal) signals.set(key, signal)
     const deferred = queued(row, row.trigger, fresh)
     if (!deferred) return pause(row, 'backlog', update.patch)
     // Cursor und wartende Vorkommnisse in einem Zug: Danach ist jedes entweder hier oder gestartet.
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
-    if (!reserved) return { reason: 'conflict' }
+    if (!reserved) return 'late'
+    for (const { key, signal } of update.events) if (signal) signals.set(key, signal)
     parts.changed('')
     return drain(reserved, page)
   }
@@ -255,7 +191,7 @@ export function createTriggers(parts: Parts) {
     events: Update['events'],
     definition: WorkflowDefinition,
     all: readonly WorkflowRun[]
-  ): Deferred[] | { paused: Activation['reason'] } {
+  ): Deferred[] | { paused: 'event-inputs' | 'sensitive' } {
     const items: Deferred[] = []
     for (const event of events) {
       const values = valuesOf(definition, event.signal)
@@ -274,6 +210,7 @@ export function createTriggers(parts: Parts) {
     let current = row
     for (const item of row.deferred ?? []) {
       const next = await startOne(current, page, item)
+      if ('wait' in next) break
       if ('reason' in next) return next
       current = next.row
     }
@@ -286,10 +223,7 @@ export function createTriggers(parts: Parts) {
     return admission({ row, item, runs: all.runs, facts: parts.facts?.(), environment, now: source.now(), definition })
   }
 
-  function strike(row: Activation, item: Deferred) {
-    signals.delete(item.key)
-    return storage.replace(row, { deferred: without(row, item) })
-  }
+  const strike = (row: Activation, item: Deferred) => storage.replace(row, { deferred: without(row, item) })
 
   /** Was ohne Start zu tun ist; `undefined` heißt starten. Streichen und Aussetzen stehen danach in der Ablage. */
   function refused(row: Activation, item: Deferred, verdict: ReturnType<typeof admitted>): Next | undefined {
@@ -308,10 +242,11 @@ export function createTriggers(parts: Parts) {
 
   /** Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. */
   async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
-    const before = known.get(row.id + '@' + row.version)
+    const before = verifier.known(row)
     const early = before && refused(row, item, admitted(row, item, before, page))
     if (early) return early
-    const current = await verify(row)
+    const current = await verifier.verify(row)
+    if ('wait' in current) return current
     if ('paused' in current) return pause(row, current.paused)
     const { definition, plan } = current
     const fields = inputs(definition, item.values)
@@ -349,14 +284,23 @@ export function createTriggers(parts: Parts) {
       ),
       page
     )
-    return 'reason' in result ? pause(struck) : { row: struck }
+    if ('reason' in result) return restored(struck, row, result.reason)
+    signals.delete(item.key)
+    return { row: struck }
   }
 
-  /** Aktive Aktivierungen; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
+  /** Der Lauf steht nicht im Journal: Das Vorkommnis kommt zurück und startet später, oder die Aktivierung setzt aus. */
+  function restored(struck: Activation, row: Activation, reason: Failure['reason']): Next {
+    const doubt = doubtOf(reason)
+    const { deferred } = row
+    if ('paused' in doubt) return pause(struck, doubt.paused, { deferred })
+    return storage.replace(struck, { deferred }) ? doubt : { reason: 'conflict' }
+  }
+
+  /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
   function active(page?: WindowConnection) {
-    const state = storage.read()
-    if (!state || (parts.owns && !parts.owns(page))) return []
-    return state.entries.filter((entry) => {
+    if (parts.owns && !parts.owns(page)) return []
+    return storage.read()?.entries.filter((entry) => {
       if (entry.status !== 'active' || !unwatchedPath(entry.trigger)) return entry.status === 'active'
       if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
       return false
@@ -365,12 +309,36 @@ export function createTriggers(parts: Parts) {
 
   /** Was wartet, bekommt bei jedem Takt und beim Öffnen eine neue Chance. */
   async function drainAll(page?: WindowConnection) {
-    for (const entry of active(page)) if (entry.deferred?.length) await drain(entry, page)
+    for (const entry of active(page) ?? []) if (entry.deferred?.length) await drain(entry, page)
+  }
+
+  /** Ereignisse und das Öffnen (`open`), die noch nicht jede Aktivierung übernehmen konnte, in ihrer Reihenfolge. */
+  let late: Array<CoreEvent | 'open'> = []
+
+  /**
+   * Bietet jeder Aktivierung an, was noch offen ist. Konnte eine etwas nicht übernehmen, bekommt sie auch das Spätere
+   * erst beim nächsten Mal: Ihr Cursor darf das Frühere nicht überspringen. Für die übrigen ist es dann schon bekannt.
+   */
+  async function settleLate(page?: WindowConnection) {
+    const behind = new Set<string>()
+    const kept: typeof late = []
+    for (const cause of late) {
+      const rows = active(page)
+      for (const row of rows ?? []) {
+        if (behind.has(row.id)) continue
+        const found = (all: WorkflowRun[]) =>
+          cause === 'open' ? caughtUp(row, source, all) : observe(row, cause, source, all)
+        if ((await settle(row, page, found)) === 'late') behind.add(row.id)
+      }
+      if (!rows || behind.size) kept.push(cause)
+    }
+    late = kept.slice(-MOST_LATE)
   }
 
   /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
   async function wake(event: CoreEvent, page?: WindowConnection) {
-    for (const entry of active(page)) await settle(entry, page, (all) => observe(entry, event, source, all))
+    late.push(event)
+    await settleLate(page)
     await waits(page, { kind: 'event', event })
   }
 
@@ -379,7 +347,8 @@ export function createTriggers(parts: Parts) {
    * nachlesen und den Zustand mit dem Stempel vergleichen; Warteknoten ebenso.
    */
   async function open(page?: WindowConnection) {
-    for (const entry of active(page)) await settle(entry, page, (all) => caughtUp(entry, source, all))
+    if (!late.includes('open')) late.push('open')
+    await settleLate(page)
     await drainAll(page)
     await waits(page, { kind: 'open' })
   }
@@ -411,14 +380,14 @@ export function createTriggers(parts: Parts) {
 
   /** Zeitpläne, Zeitgeber und was noch auf seinen Start wartet; kein Zustand eines Auslösers wird abgefragt. */
   async function tick(page?: WindowConnection) {
-    const state = storage.read()
-    if (!state || (parts.owns && !parts.owns(page))) return
+    if (parts.owns && !parts.owns(page)) return
     active(page)
-    for (const entry of state.entries) {
+    if (late.length) await settleLate(page)
+    for (const entry of storage.read()?.entries ?? []) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
       if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
       else {
-        const checked = await verify(entry)
+        const checked = await verifier.verify(entry)
         if ('paused' in checked) pause(entry, checked.paused)
       }
     }
@@ -429,9 +398,10 @@ export function createTriggers(parts: Parts) {
   async function catchUp(input: CatchUp, page?: WindowConnection): Promise<Outcome> {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
-    const checked = await verify(row)
+    const checked = await verifier.verify(row)
     if ('paused' in checked) return pause(row, checked.paused)
-    return settle(row, page, () => scheduled(row, source, input.decision))
+    const settled = 'wait' in checked ? 'late' : await settle(row, page, () => scheduled(row, source, input.decision))
+    return settled === 'late' ? { reason: 'unavailable' } : settled
   }
   function deactivate(file: string): Outcome {
     if (!storage.remove(file)) return { reason: 'unavailable' }

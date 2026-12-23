@@ -1,6 +1,7 @@
 import { createServiceTests } from './service-tests'
 import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
-import { createTriggers, assigned } from '../triggers'
+import { createTriggers } from '../triggers'
+import { assigned } from '../triggers/verify'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
@@ -42,12 +43,14 @@ interface Parts extends FactSources {
   data: WorkflowProfile
   environment: AbsolutePath
   owns?: (page: WindowConnection | undefined) => boolean
-  library: Pick<Library, 'version'> & Partial<Pick<Library, 'list'>>
+  library: Pick<Library, 'version' | 'list'>
   cipher?: WorkflowCipher | undefined
   authority: WorkflowAuthority
   prepareWorkspace?: PrepareWorkspace | undefined
   /** Ob alle Agentenschritte dieser Definitionen ohne Menschen starten können (workflows/74). */
   unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
+  /** Ob die Anbieter noch geprüft werden (workflows/74): Bis dahin sagt eine fehlende Freigabe nichts. */
+  checking?: (() => boolean) | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */

@@ -63,8 +63,7 @@ async function enable(
     ...(parallel && { parallel })
   })
   if (!('reason' in done)) return { ok: true, id }
-  // Veröffentlicht ist nur, was gültig ist: Dann sagt dieser Grund, dass er sich selbst auslösen könnte.
-  return refused(done.reason === 'invalidDefinition' ? { kind: 'loop' } : { kind: 'run', reason: done.reason }, id)
+  return refused(done.reason === 'loop' ? { kind: 'loop' } : { kind: 'run', reason: done.reason }, id)
 }
 
 const baseOf = ({ file, revision }: Pick<WorkflowDocument, 'file' | 'revision'>) => ({ file, revision })

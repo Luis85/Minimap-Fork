@@ -35,6 +35,8 @@ export async function baseline(trigger: Trigger, source: TriggerSources, all: Wo
 
 type Occurrence = { key: string; lineage: string[]; signal?: CoreEvent }
 export type Update = { patch: Partial<Activation>; events: Occurrence[] }
+/** Was ein Anlass ergibt: nichts, etwas, oder der Zustand ist gerade `unreadable` und wird später noch einmal gelesen. */
+export type Found = Update | 'unreadable' | undefined
 
 function completions(row: Activation, workflowId: string, all: WorkflowRun[]): Update | undefined {
   const fresh = finished(all, workflowId).filter((run) => !row.completed.includes(run.runId))
@@ -71,12 +73,12 @@ export function scheduled(
  * dieselbe Änderung einen Lauf, nicht zwei. Ein eigener Commit (`commitLineage`) rückt den Stempel vor, startet aber
  * nichts.
  */
-async function compare(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Update | undefined> {
+async function compare(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Found> {
   const { trigger } = row
   if (trigger.kind === 'completion') return completions(row, trigger.workflowId, all)
   if (trigger.kind !== 'git' && !('path' in trigger)) return undefined
   const stamp = await source.read(trigger)
-  if (stamp === undefined) return { patch: { status: 'paused' }, events: [] }
+  if (stamp === undefined) return 'unreadable'
   if (row.stamp === stamp) return undefined
   if (!detects(trigger.kind, row.stamp, stamp)) return { patch: { stamp }, events: [] }
   const lineage = trigger.kind === 'git' ? commitLineage(stamp, all, row.id) : []
@@ -155,11 +157,12 @@ export async function observe(
   event: CoreEvent,
   source: TriggerSources,
   all: WorkflowRun[]
-): Promise<Update | undefined> {
+): Promise<Found> {
   if (!matchesEvent(source, row.environment, row.trigger, row.cursor, event, all)) return undefined
   const cursor = { cursor: event.id }
   if (row.trigger.kind === 'event') return { patch: cursor, events: occurrence(row, event, all) }
   const update = await compare(row, source, all)
+  if (update === 'unreadable') return update
   return { patch: { ...update?.patch, ...cursor }, events: update?.events ?? [] }
 }
 
@@ -200,9 +203,10 @@ async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[
 }
 
 /** Einmal je Öffnen der Umgebung: Verpasstes nachlesen und den Zustand mit dem Stempel vergleichen. */
-export async function catchUp(row: Activation, source: TriggerSources, all: WorkflowRun[]) {
+export async function catchUp(row: Activation, source: TriggerSources, all: WorkflowRun[]): Promise<Found> {
   if (row.trigger.kind === 'event') return replay(row, source, all)
   const update = await compare(row, source, all)
+  if (update === 'unreadable') return update
   const latest = source.latest?.()
   const cursor = latest && latest !== row.cursor ? { cursor: latest } : {}
   if (!update && !('cursor' in cursor)) return undefined

@@ -91,6 +91,9 @@ export const autopilots: AutopilotTexts = {
     loop: 'zu oft gestartet',
     backlog: 'zu viele Ereignisse',
     unattended: 'Agent startet nicht unbeaufsichtigt',
+    unassigned: 'nicht mehr dir zugewiesen',
+    missing: 'Fassung fehlt',
+    provider: 'Anbieter nicht bereit',
     check: 'nicht startbar'
   },
   started: (when) => `gestartet ${when}`,

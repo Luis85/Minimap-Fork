@@ -121,7 +121,7 @@ it('pausiert nach geänderter Fassung und behält die Wahl der zugewiesenen Pers
 })
 it('weist einen rekursiven Abschluss als Auslöser zurück', async () => {
   const { activate } = setup({ kind: 'completion', workflowId: 'def' })
-  expect(await activate()).toEqual({ reason: 'invalidDefinition' })
+  expect(await activate()).toEqual({ reason: 'loop' })
 })
 it('verweigert die Übernahme eines Zeitereignisses durch eine manuelle Antwort', async () => {
   const { monitor, plan, list } = setup({ kind: 'manual' }, { kind: 'timer', minutes: 1 })

@@ -51,7 +51,9 @@ const reason = v.picklist([
   'corrupt',
   'inputs',
   // Der Anbieter eines Agentenschritts kann nicht unbeaufsichtigt starten (workflows/74).
-  'unattended'
+  'unattended',
+  // Beim Einschalten: Der Workflow löste sich selbst wieder aus, auch über andere.
+  'loop'
 ])
 /** `workflow` nennt den aufgerufenen Workflow, an dem ein Start scheitert (workflows/64). */
 const issue = v.object({ reason, workflow: v.optional(key) })
@@ -87,7 +89,9 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * passte nicht (workflows/72); `version`, es gibt eine neuere veröffentlichte Fassung; `rights`, der Lauf braucht Rechte,
  * denen niemand zugestimmt hat (workflows/76); `sensitive`, ein Wert des Ereignisses sieht aus wie ein Geheimnis; `loop`, er
  * lief in kurzer Zeit zu oft; `backlog`, zu viele Ereignisse warten; `unattended`, der Anbieter eines Agentenschritts kann nicht
- * unbeaufsichtigt starten (workflows/74). Ohne Grund: Fassung prüfen.
+ * unbeaufsichtigt starten; `unassigned`, der Workflow ist jemand anderem zugewiesen; `missing`, die Fassung oder eine, die sie
+ * aufruft, gibt es nicht mehr; `provider`, der Anbieter eines Agentenschritts ist nicht bereit (workflows/74). Ohne Grund stehen
+ * nur ältere Aktivierungen: Fassung prüfen.
  */
 export const PAUSE_REASONS = [
   'unwatched-path',
@@ -97,7 +101,10 @@ export const PAUSE_REASONS = [
   'sensitive',
   'loop',
   'backlog',
-  'unattended'
+  'unattended',
+  'unassigned',
+  'missing',
+  'provider'
 ] as const
 export const parallelRuns = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
 const activation = v.object({

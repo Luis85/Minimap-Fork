@@ -41,6 +41,8 @@ export interface RunActors {
   agents?: ((environment: AbsolutePath) => StartableAgent[]) | undefined
   /** Ob die Session eines geprüften Schritts noch arbeitet (workflows/73). */
   sessionActivity?: ((environment: AbsolutePath, session: SessionId) => Promise<SessionActivity>) | undefined
+  /** Ob die Anbieter noch geprüft werden (workflows/74). */
+  checking?: (() => boolean) | undefined
   /** Ob jeder Agentenschritt ohne Menschen starten kann (workflows/74). */
   unattended?: ((environment: AbsolutePath, definitions: readonly WorkflowDefinition[]) => boolean) | undefined
 }
@@ -158,6 +160,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       facts: () => parts.contributions?.pullRequestFacts(),
       sessionActivity: parts.workflowActors?.sessionActivity,
       unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) !== false,
+      checking: parts.workflowActors?.checking,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),

@@ -418,13 +418,13 @@ describe('Zyklen über das Laufjournal', () => {
       { kind: 'ticket', path: moved.ticket }
     ]) {
       const context = harness(directory, trigger, undefined, comment)
-      expect(await context.activate()).toEqual({ reason: 'invalidDefinition' })
+      expect(await context.activate()).toEqual({ reason: 'loop' })
     }
   })
 
   it('prüft git.status-changed weiter bei der Aktivierung, nicht zur Laufzeit', async () => {
     const context = harness(directory, { kind: 'event', event: 'git.status-changed' }, undefined, commit)
-    expect(await context.activate()).toEqual({ reason: 'invalidDefinition' })
+    expect(await context.activate()).toEqual({ reason: 'loop' })
   })
 
   it('startet nicht auf das Ende eines Laufs einer anderen Umgebung', async () => {

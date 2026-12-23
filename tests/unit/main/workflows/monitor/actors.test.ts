@@ -19,6 +19,7 @@ import { sid } from '@tests/fakes/session-id'
 import type { SetupShell } from '@src/main/ports/setup-shell'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 let directory = ''
 beforeEach(() => {
@@ -89,6 +90,7 @@ function setup(
     data: jsonWorkflows(createAppData((name) => join(directory, name))),
     environment: absolutePath('/a'),
     library: {
+      list: emptyListing,
       version: async ({ id }) => ({
         file: id + '.published.bpmn',
         definition: id === 'child' ? child : parent,

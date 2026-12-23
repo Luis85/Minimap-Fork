@@ -65,7 +65,7 @@ describe('Einrichten', () => {
 
   it('bleibt aus und nennt seine Kennung, wenn das Einschalten abgelehnt wird; der nächste Klick legt keinen zweiten an', async () => {
     const { ports, state, only, change } = setup()
-    state.refuse.activate = 'invalidDefinition'
+    state.refuse.activate = 'loop'
     const refused = await createAutopilot(ports, form, shown)
     expect(refused).toMatchObject({ ok: false, problem: { kind: 'loop' }, id: (await only()).id })
     expect((await only()).state).toBe('off')

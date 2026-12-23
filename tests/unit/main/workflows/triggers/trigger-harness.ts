@@ -8,8 +8,11 @@ import { vi } from 'vitest'
 import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
+import type { AtomicStore } from '@src/main/ports/atomic-store'
 import type { EventSink } from '@src/main/ports/event-sink'
+import type { WorkflowProfile } from '@src/main/ports/workflow-profile'
 import { absolutePath } from '@src/shared/brands'
+import type { LibraryProblem } from '@src/shared/contract/workflows'
 import { eventOwner, type CoreEvent, type CoreEventName } from '@src/shared/contract/events'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -73,7 +76,33 @@ export function harness(
     available: () => true,
     execute: vi.fn(async () => ({ value: { kind: 'complete' as const } }))
   }
-  const source = { refreshTickets: vi.fn(), now: 1_000_000, stamp: 'baseline', fingerprint: 'allowed', reads: 0 }
+  const source = {
+    refreshTickets: vi.fn(),
+    now: 1_000_000,
+    stamp: 'baseline' as string | undefined,
+    fingerprint: 'allowed',
+    reads: 0,
+    /** Ob der Anbieter startet, und ob Minimap das noch prüft. */
+    connected: true,
+    checking: false,
+    /** Warum die Datei der Fassung gerade nicht zu lesen ist. */
+    broken: undefined as LibraryProblem['reason'] | undefined,
+    /** Welche Ablagen gerade nicht lesbar sind. */
+    unreadable: new Set<keyof WorkflowProfile>()
+  }
+  function profile(): WorkflowProfile {
+    const stored = jsonWorkflows(createAppData((name) => join(directory, name)))
+    const guarded = <T>(name: keyof WorkflowProfile, store: AtomicStore<T>): AtomicStore<T> => ({
+      read: () => (source.unreadable.has(name) ? { reason: 'unavailable' } : store.read()),
+      change: (apply) => (source.unreadable.has(name) ? 'unavailable' : store.change(apply))
+    })
+    return {
+      ...stored,
+      runs: guarded('runs', stored.runs),
+      policy: guarded('policy', stored.policy),
+      triggers: guarded('triggers', stored.triggers)
+    }
+  }
   const sink = recordingEvents()
   const journal = memoryJournal()
   const record = () => {
@@ -89,15 +118,19 @@ export function harness(
   }
   const fresh = () =>
     createRunMonitor({
-      data: jsonWorkflows(createAppData((name) => join(directory, name))),
+      data: profile(),
       environment,
       library: {
-        version: async () => document,
-        list: async () => ({ items: [entryOf(version.version), ...document.newer.map(entryOf)], problems: [] })
+        version: async () => (source.broken ? { reason: 'binding', entry: '.minimap/workflows' } : document),
+        list: async () => ({
+          items: [...(source.broken ? [] : [version.version]), ...document.newer].map(entryOf),
+          problems: source.broken && source.broken !== 'missing' ? [{ reason: source.broken, entry: 'file' }] : []
+        })
       },
+      checking: () => source.checking,
       executors: [actor],
       events,
-      authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: source.fingerprint }),
+      authority: () => ({ allowed: true, level: 'full', connected: source.connected, fingerprint: source.fingerprint }),
       changed: vi.fn(),
       triggers: {
         now: () => source.now,

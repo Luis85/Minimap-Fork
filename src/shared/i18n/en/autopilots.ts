@@ -36,6 +36,9 @@ export const autopilots: AutopilotTexts = {
     loop: 'started too often',
     backlog: 'too many events',
     unattended: 'agent cannot start unattended',
+    unassigned: 'no longer assigned to you',
+    missing: 'version is missing',
+    provider: 'provider is not ready',
     check: 'cannot start'
   },
   started: (when) => `started ${when}`,

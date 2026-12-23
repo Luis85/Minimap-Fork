@@ -156,7 +156,7 @@ export function computer(root: AbsolutePath, world: World, data: WorkflowProfile
       resolve: () => ({ instanceId: 'claude', terminal: { strategy: 'background', unattended: true } })
     },
     preferences: { get: () => ({ reason: 'storage' }) },
-    claudeReady: { ready: () => !world.checking },
+    claudeReady: { ready: () => !world.checking, checking: () => world.checking },
     scopes: { scopeOf: () => ({ alive: true }) },
     system: { dialog: {} },
     sessions: { resume: {} },

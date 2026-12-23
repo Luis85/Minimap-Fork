@@ -26,6 +26,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { routeHarness } from '@tests/support/route-harness'
 import { computer } from './computer'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 const root = absolutePath('/projects/demo')
 export const tree = absolutePath('/projects/demo.worktrees/feature-2')
@@ -146,6 +147,7 @@ export async function setUp(options: Setup = {}) {
       data: workflows,
       environment: root,
       library: {
+        list: emptyListing,
         async version({ id }) {
           const definition = definitions.find((one) => one.id === id)
           if (!definition) return { reason: 'missing', entry: id }
@@ -161,6 +163,7 @@ export async function setUp(options: Setup = {}) {
       facts: () => contributions.pullRequestFacts(),
       owns: (sender) => sender === page && !world.gone,
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
+      checking: actors.checking,
       sessionActivity: actors.sessionActivity
     })
   /** Wie das Journal: alles nach dem Cursor, auch über einen Neustart. */

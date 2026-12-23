@@ -9,6 +9,7 @@ import { createRunMonitor, createWorkflowRuns, type WorkflowExecutor } from '@sr
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import type { WorkflowRun } from '@src/shared/workflows/journal'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 let folder = ''
 beforeEach(() => {
@@ -48,6 +49,7 @@ function setup() {
       data: jsonWorkflows(data),
       environment,
       library: {
+        list: emptyListing,
         version: async ({ id }) => ({
           file: id,
           revision: 'one',

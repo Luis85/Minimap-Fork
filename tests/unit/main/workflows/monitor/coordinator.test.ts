@@ -17,6 +17,7 @@ import {
 } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 const box = { x: 1, y: 1, width: 20, height: 30 }
 const version = { id: 'def', version: '1' }
@@ -59,6 +60,7 @@ function setup(executors: WorkflowExecutor[], prepareWorkspace?: PrepareWorkspac
     data: jsonWorkflows(createAppData((name) => join(folder, name))),
     environment: absolutePath('/a'),
     library: {
+      list: emptyListing,
       version: async () => ({
         file: 'snapshot',
         definition: published,

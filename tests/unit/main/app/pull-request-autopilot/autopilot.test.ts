@@ -123,6 +123,19 @@ describe('Ein Ereignis, das noch nicht starten kann', () => {
     expect(runs()).toHaveLength(2)
   })
 
+  it('wartet nach dem Start der App, bis der Anbieter geprüft ist, und setzt nicht aus', async () => {
+    const { world, label, tick, start, row, restart } = await setUp()
+    world.checking = true
+    restart()
+    await label(2)
+    await tick()
+    expect(start).not.toHaveBeenCalled()
+    expect(row()).toMatchObject({ status: 'active' })
+    world.checking = false
+    await tick()
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  })
+
   it('startet erst, wenn das Fenster geladen ist', async () => {
     const { world, label, tick, runs, start } = await setUp()
     world.loading = true

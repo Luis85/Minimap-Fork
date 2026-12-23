@@ -23,6 +23,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { sid } from '@tests/fakes/session-id'
 import { pull } from '@tests/fakes/watched-pulls'
 import { environment, ok, shape } from './trigger-harness'
+import { emptyListing } from '@tests/fakes/workflow-library'
 
 let directory = ''
 beforeEach(() => {
@@ -79,6 +80,7 @@ function setup(completion: unknown = green) {
       data: profile(),
       environment,
       library: {
+        list: emptyListing,
         version: async () => ({ definition, file: 'file', revision: 'one', metadata: { targetNamespace: 'test' } })
       },
       executors: [
