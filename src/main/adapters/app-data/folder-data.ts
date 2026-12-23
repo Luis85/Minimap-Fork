@@ -13,11 +13,17 @@ import type { Logger } from '../../ports/logger'
 import { sha256OfText } from '../node-hash'
 import { costBookFile } from './cost-book-file'
 import { rewritten, type Carrier, type Carrying } from './folder-carry'
-import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher } from './folder-match'
+import { keyMatcher, ownEntries, ownKeyPath, pathMatcher, tupleOf, type Matcher, type Place } from './folder-match'
 import { APP_ROWS, extensionRows, type Row } from './folder-rules'
 import { inboxProfileFiles } from './inbox-profile'
 
 type FileFor = (...parts: string[]) => AbsolutePath
+
+/** Die Einträge des Ordners an dieser Stelle der Datei; `undefined`, wenn dort etwas Unverständliches steht. */
+function ownAt(value: unknown, place: Place, matcher: Matcher): [string, unknown][] | undefined {
+  const container = place.at.reduce((inner, step) => asObject(inner)[step], value)
+  return ownEntries(container, place, matcher) ?? (container === undefined || place.loose ? [] : undefined)
+}
 
 /** Ändert den Behälter unter diesem Weg, ohne etwas anderes in der Datei zu ändern. */
 function changedAt(
@@ -109,10 +115,9 @@ export function jsonFolderData(
     if (!stored.ok) return undefined
     let total = 0
     for (const place of rule.places) {
-      const container = place.at.reduce<unknown>((inner, step) => asObject(inner)[step], stored.value)
-      const own = container === undefined ? [] : ownEntries(container, place, matcher)
-      if (!own && !place.loose) return undefined
-      for (const [key, entry] of own ?? []) total += rule.count(entry, key)
+      const own = ownAt(stored.value, place, matcher)
+      if (!own) return undefined
+      for (const [key, entry] of own) total += rule.count(entry, key)
     }
     return total
   }
