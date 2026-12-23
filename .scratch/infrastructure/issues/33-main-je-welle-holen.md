@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 33: `main` je Welle holen
@@ -14,11 +14,13 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 ## Abnahmekriterien
 
-- [ ] Schritt 4 und Schritt 5 nennen den Zeitpunkt und was bei Konflikten geschieht
+- [x] Schritt 4 und Schritt 5 nennen den Zeitpunkt und was bei Konflikten geschieht
   - Prüfung: review · Skill gelesen · manual
-- [ ] Vor dem Merge steht, was nach einem neuen Stand von `main` noch einmal laufen muss und was nicht
+- [x] Vor dem Merge steht, was nach einem neuen Stand von `main` noch einmal laufen muss und was nicht
   - Prüfung: review · Skill gelesen · manual
-- [ ] Der Abschlussbericht nennt den Rückstand zu `main`
+- [x] Der Abschlussbericht nennt den Rückstand zu `main`
   - Prüfung: review · Skill gelesen · manual
 
 ## Comments
+
+2026-12-23: In `implement-feature` umgesetzt (Schritt 4, Punkt 4, Anfang von Schritt 5, Tabelle in Schritt 8 und Abschlussbericht). Nur Anleitung, kein Test; ob sie trägt, zeigt der nächste Lauf.

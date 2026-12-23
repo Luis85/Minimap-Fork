@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 35: Große Tickets vor dem Bau schneiden
@@ -14,9 +14,11 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 ## Abnahmekriterien
 
-- [ ] Schritt 1 nennt Anzeichen für ein zu großes Ticket und was dann geschieht
+- [x] Schritt 1 nennt Anzeichen für ein zu großes Ticket und was dann geschieht
   - Prüfung: review · Skill gelesen · manual
-- [ ] Nacharbeiten aus dem Review gehen in Teilen an Schreiber statt als eine Liste an einen
+- [x] Nacharbeiten aus dem Review gehen in Teilen an Schreiber statt als eine Liste an einen
   - Prüfung: review · Skill gelesen · manual
 
 ## Comments
+
+2026-12-23: In `implement-feature` umgesetzt (Schritt 1 und Schritt 6). Nur Anleitung, kein Test; ob sie trägt, zeigt der nächste Lauf.

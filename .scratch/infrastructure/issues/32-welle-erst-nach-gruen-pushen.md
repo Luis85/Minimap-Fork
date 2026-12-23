@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 32: Eine Welle erst nach grüner Prüfung pushen
@@ -16,9 +16,11 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 ## Abnahmekriterien
 
-- [ ] Schritt 4 nennt beide Bedingungen, auch für kleine Nacharbeiten nach einem Merge
+- [x] Schritt 4 nennt beide Bedingungen, auch für kleine Nacharbeiten nach einem Merge
   - Prüfung: review · Skill gelesen · manual
-- [ ] Ein roter Lauf wird behoben, bevor die nächste Welle dazukommt
+- [x] Ein roter Lauf wird behoben, bevor die nächste Welle dazukommt
   - Prüfung: review · Skill gelesen · manual
 
 ## Comments
+
+2026-12-23: In `implement-feature` umgesetzt (Schritt 4, Punkt 5). Nur Anleitung, kein Test; ob sie trägt, zeigt der nächste Lauf.
