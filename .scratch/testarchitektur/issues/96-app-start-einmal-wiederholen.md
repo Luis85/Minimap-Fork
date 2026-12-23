@@ -40,3 +40,11 @@ Geprüft unter Windows:
 - Mit absichtlich gescheitertem Fall bei hängender App: zwei Sandboxes lagen vor dem Zurücksetzen da, danach keine; `sandbox-loeschen` bestand.
 
 Von Hand: unter Linux und macOS lief nichts davon; das harte Ende der Prozessgruppe zeigt erst ein CI-Lauf, in dem es eintritt.
+
+**Nach dem Review (23.12.2026):**
+
+- `nach-einem-absturz` startet mit `afterCrash` neu; kein anderer Fall lässt den Hauptprozess abstürzen. Das Gerüst merkt sich dafür den Prozess, denn Playwright gibt ihn nach dem Ende der Verbindung nicht mehr her.
+- Vor dem Zurücksetzen des Profils endet, was es noch hält. Gelingt das nicht, bleibt es stehen, und der Bericht nennt es.
+- Start und Ende nach einem Absturz bekommen ihre Zeit vorab und geben sie danach zurück (`withExtraTime`). Ein Fall, der schon in seine Frist lief, bekommt keine.
+- „Nachtlauf melden“ liest auch grüne Nachtläufe, nennt jeden Eingriff und legt ab zwei gleichen je Lauf und System ein Issue an. Offen: Einzelne Eingriffe über mehrere Nächte zählt nichts zusammen.
+- `real/start` ist `serial`: Der ConPTY-Fall und der Fall zum Beenden brauchen die Session aus „Neue Session starten und tippen“.
