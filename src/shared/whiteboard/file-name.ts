@@ -20,8 +20,10 @@ export function isWhiteboardName(name: string): boolean {
 
 /** Der Name einer Datei zum Titel einer Seite: Was Windows verbietet, wird ein Leerzeichen. */
 export function nameFromTitle(title: string): string {
-  // oxlint-disable-next-line no-control-regex -- Steuerzeichen sind in Windows-Namen verboten.
-  const plain = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ')
+  // Steuerzeichen liegen vor dem Leerzeichen; Windows verbietet auch sie.
+  const plain = Array.from(title, (one) => (one < ' ' || '\\/:*?"<>|'.includes(one) ? ' ' : one))
+    .join('')
+    .replace(/\s+/g, ' ')
   // Platz für die Zahl von `countedName`; `Array.from` zerteilt kein Zeichen aus zwei Einheiten.
   const short = Array.from(plain.trim())
     .slice(0, (MAX_WHITEBOARD_NAME - 8) / 2)

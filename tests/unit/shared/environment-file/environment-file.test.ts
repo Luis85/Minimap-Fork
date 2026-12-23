@@ -170,4 +170,11 @@ describe('fieldsValid', () => {
     expect(fieldsValid({ ...EMPTY_FIELDS, name: ' ' })).toBe(false)
     expect(fieldsValid({ ...EMPTY_FIELDS, setup: Array.from({ length: 31 }, () => 'x') })).toBe(false)
   })
+
+  it('ohne Angabe bleibt der Speicherort in der Datei, `null` entfernt ihn', () => {
+    const source = '---\nversion: 1\nwhiteboards: docs/Skizzen\n---\n'
+    const { whiteboards: _none, ...others } = EMPTY_FIELDS
+    expect(withFields(source, others)).toBe(source)
+    expect(withFields(source, EMPTY_FIELDS)).toBe('---\nversion: 1\n---\n')
+  })
 })

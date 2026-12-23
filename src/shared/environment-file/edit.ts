@@ -58,7 +58,9 @@ function editedYaml(yaml: string, fields: EnvironmentFields, keep: readonly Fiel
   if (!document) return undefined
   if (!document.has('version')) document.set('version', ENVIRONMENT_VERSION)
   if (!keep.includes('docs')) dropUnlessMap(document)
-  for (const [key, path, value] of placed(fields)) if (!keep.includes(key)) put(document, path, value)
+  for (const [key, path, value] of placed(fields)) {
+    if (value !== undefined && !keep.includes(key)) put(document, path, value)
+  }
   dropEmptyDocs(document)
   return document.toString({ lineWidth: 0 }).replace(/\n$/, '')
 }

@@ -72,7 +72,7 @@ const dialogs = useDialogsStore()
 const whiteboard = useWhiteboardStore()
 const overlays = useOverlaysStore()
 // Das Whiteboard liegt im Stapel. Ein Dialog darüber steht oft in der App; er sperrt selbst, was unter ihm liegt.
-const locked = computed(() => whiteboard.blocking && overlays.stack.length < 2)
+const locked = computed(() => whiteboard.blocking && overlays.stack.filter(({ kind }) => kind === 'dialog').length < 2)
 // Die Stores und Zuhörer, die dem Hauptprozess für das ganze Fenster folgen (architecture/100).
 // Immer zuhören: Hinweise warten, bis eine Ansicht sie zeigt (Nachlauf 02).
 useFollowers([

@@ -23,7 +23,8 @@ async function mountApp(environment: { name: string; path: string } | null) {
         claudeStatus: () => Promise.resolve({ state: 'ok' as const })
       },
       environments: { recent: () => Promise.resolve([]) },
-      sessions: { overviews: () => Promise.resolve({}) }
+      sessions: { overviews: () => Promise.resolve({}) },
+      whiteboards: { list: () => Promise.resolve({ files: [] }) }
     }
   })
   await flushPromises()
@@ -68,6 +69,10 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
 
     // Eine Rückfrage steht in der App: Solange sie offen ist, sperrt nur sie.
     const overlays = useOverlaysStore()
+    const menu = overlays.open('menu')
+    await flushPromises()
+    expect(app.element.inert).toBe(true)
+    overlays.close(menu)
     const question = overlays.open('dialog')
     await flushPromises()
     expect(app.element.inert).toBe(false)
