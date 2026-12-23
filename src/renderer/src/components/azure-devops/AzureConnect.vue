@@ -68,14 +68,12 @@ function confirm(): void {
   </AzureGiven>
   <form v-else class="form-dialog" @submit.prevent="ready && ask(typed)">
     <AzureField
-      id="azure-organization"
       v-model="organization"
       :label="t.azureDevOps.organization"
       :suggested="suggestion?.organization"
       :error="invalidOrganization ? t.azureDevOps.invalidName : undefined"
     />
     <AzureField
-      id="azure-project"
       v-model="project"
       :label="t.azureDevOps.project"
       :suggested="suggestion?.project"

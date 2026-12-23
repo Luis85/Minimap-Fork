@@ -13,10 +13,12 @@ const COMMANDS: Partial<Record<Reason, string>> = {
   'signed-out': 'az login'
 }
 const command = computed(() => COMMANDS[props.reason])
+/** Abgebrochen hat der Nutzer selbst: Das ist kein Fehler. */
+const calm = computed(() => props.reason === 'cancelled')
 </script>
 
 <template>
-  <p class="reason" role="alert">
+  <p class="reason" :class="{ calm }" :role="calm ? 'status' : 'alert'">
     <span>{{ t.azureDevOps.reasons[reason] }}</span>
     <code v-if="command">{{ command }}</code>
   </p>
@@ -29,6 +31,9 @@ const command = computed(() => COMMANDS[props.reason])
   gap: 4px 12px;
   margin: 0;
   color: var(--red);
+}
+.reason.calm {
+  color: var(--muted);
 }
 code {
   color: var(--text);
