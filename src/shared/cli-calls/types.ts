@@ -244,7 +244,7 @@ export interface PerCall {
   readonly template?: TemplateContext
 }
 
-/** Der Aufruf, den der Port startet. Das Programm sucht bisher die Plattform (`provider`), cli-aufrufe/07 den Port. */
+/** Der zusammengesetzte Aufruf eines Wegs, ohne Programm: Das ergänzt der Startdienst (`PreparedCall`), bei Claude die Plattform. */
 export interface CallPlan {
   readonly path: string
   readonly provider: CallPath['provider']

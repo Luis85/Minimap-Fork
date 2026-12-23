@@ -76,7 +76,7 @@ function releaseOf(provider: ProgramProvider, file: string, answer: string | und
   return release.supported ? { file, version: release.version } : { ...incompatible, file, version: release.version }
 }
 
-/** Ohne Programmsuche (etwa der Dienst über dem Port von `agy`) gibt es kein Programm und nichts zu prüfen. */
+/** Für einen Startdienst ohne Programmsuche: jedes Programm fehlt, und es gibt nichts zu prüfen. */
 export const noPrograms: CallPrograms = {
   locate: async () => missing,
   chosen: () => undefined,

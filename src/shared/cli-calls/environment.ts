@@ -2,7 +2,8 @@
  * Die Umgebung eines Starts (cli-aufrufe/04, ADR 0045): was ein Weg von seiner Quelle erbt, steht im Eintrag `env` mit
  * dem Namen `*`. Eine Liste von Namen gilt ohne Rücksicht auf die Schreibung (Windows), die Schreibung der Quelle
  * bleibt; `present` erbt alles. Darüber legen sich die Zusatz- und Protokollvariablen des Aufrufs (`CallPlan.env`).
- * Claude wendet seine Allowlist bisher auf der Plattform an (`printEnvironment`); Codex über diese Funktion.
+ * Bei Codex und Antigravity baut `launchEnvironment` die Umgebung, für Starts und Proben; bei Claude löst die
+ * Plattform Programm und Umgebung zusammen auf und wendet die Allowlist selbst an (`printEnvironment`, ADR 0007).
  *
  * Unter Windows zählt die Schreibung eines Namens nicht. Bekäme ein Prozess `Path` und `PATH`, nähme Node die nach dem
  * Alphabet erste, gleich welche Schicht sie setzte. Darum legt jede Stelle, an der die Umgebung eines Aufrufs fertig

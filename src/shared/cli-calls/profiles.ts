@@ -2,7 +2,7 @@
  * Die Abbildung der Berechtigungsprofile im Aufrufkatalog (cli-aufrufe/28, ADR 0045, Q10 und Q16): was jedes Profil je
  * Anbieter und Weg setzt, als Einträge mit `profile`. Die Wege nehmen ihre Tabelle als `profiles`; die Zusammensetzung
  * legt die Werte des gewählten Profils vor die Werte je Aufruf, und die Prüfungen der Adapter (Modus im `init`,
- * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Ergebnis Argument für Argument wie vor dem Umzug
+ * Werkzeuge, Rückmeldung von Codex) lesen dieselben Werte. Das Ergebnis ist Argument für Argument aufgezeichnet
  * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar);
  * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
@@ -201,7 +201,7 @@ const workspaceTurn = (profile: ProfileId) =>
 /**
  * Codex-Chat (`codex.chat`): `sandbox` und `approvalPolicy` des Threads (Q43) und `approvalPolicy` und `sandboxPolicy`
  * je Turn, Art `rpc`, nur lesend (Q7). `workspace` und `full` („Ohne Rückfragen“, Q31) schreiben nur im Arbeitsordner
- * und fragen nie, auch mit Shell. `approval` bleibt lesend wie vor dem Umzug: es fragt nur mit Shell. Die Laufzeit
+ * und fragen nie, auch mit Shell. `approval` liest nur und fragt nur mit Shell. Die Laufzeit
  * bietet `full` nicht an (`adapters/codex/runtime.ts`); die Zeile gilt für die Vorschau. Fest, weil Codex die Werte
  * zurückmelden muss (`runtime.ts`).
  */

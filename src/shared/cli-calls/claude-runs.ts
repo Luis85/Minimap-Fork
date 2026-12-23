@@ -3,7 +3,7 @@
  * Weg für Autopilot, Inbox und Antwort nur lesend, Q6), `--bg` mit Fortsetzen (`claude.background`), die Antwort an
  * Hintergrund-Sessions (`claude.background-answer`), die Befehle für die PTY (`claude.terminal`), die Befehle der
  * Sessions (`claude.sessions`), die Proben (`claude.probe`), das Kontingent (`claude.quota`) und der Commit-Vorschlag
- * (`claude.commit-suggestion`). Argument für Argument der heutige Aufruf (`fixtures/cli-aufrufe/`).
+ * (`claude.commit-suggestion`). Argument für Argument aufgezeichnet (`fixtures/cli-aufrufe/`).
  */
 import { managedInboxTools, type TurnInput } from '../agent-provider'
 import type { Refused } from '../file-problem'

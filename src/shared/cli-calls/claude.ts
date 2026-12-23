@@ -1,6 +1,6 @@
 /**
  * Die Aufrufwege von Claude Code im Katalog (cli-aufrufe/02, ADR 0045): der native Chat je Turn (`claude.chat`) und
- * die abgeschlossene Prüfung ohne Werkzeuge (`claude.sealed-review`), Argument für Argument der heutige Aufruf
+ * die abgeschlossene Prüfung ohne Werkzeuge (`claude.sealed-review`), Argument für Argument aufgezeichnet
  * (`fixtures/cli-aufrufe/`). Was ein Profil setzt, steht in der Abbildung `CLAUDE_CHAT_PROFILES` (cli-aufrufe/28); die
  * Prüfung ohne Werkzeuge hat kein Profil, ihre Werte sind fest.
  */
@@ -65,7 +65,7 @@ export const policy = (id: Label, loosens: Loosens, value: CallEntry['default'] 
   ({ id, label: id, role: 'policy', loosens, default: value }) as const
 export const protocol = (id: Label, value: CallEntry['default'] = present) =>
   ({ id, label: id, role: 'protocol', default: value }) as const
-/** Werte je Aufruf stehen in `--help` wie heute, auch wenn ein Aufruf sie nicht setzt. */
+/** Ein Wert je Aufruf; ohne ihn fehlt der Eintrag. Die Probe verlangt sein Flag in `--help` trotzdem. */
 export const call = (id: Label) => ({ id, label: id, role: 'call', default: absent }) as const
 export const setting = (
   id: Label,

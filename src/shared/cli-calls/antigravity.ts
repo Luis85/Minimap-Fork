@@ -1,7 +1,7 @@
 /**
  * Die Aufrufwege von Antigravity (`agy`, Anbieter Gemini) im Katalog (cli-aufrufe/05, ADR 0045): der Agenten-Turn ohne
  * Terminal (`antigravity.turn`), die Proben (`antigravity.probe`, dazu `--help`, Q9), das Terminal
- * (`antigravity.terminal`) und das Kontingent (`antigravity.quota`), Argument für Argument der heutige Aufruf
+ * (`antigravity.terminal`) und das Kontingent (`antigravity.quota`), Argument für Argument aufgezeichnet
  * (`fixtures/cli-aufrufe/antigravity-*`). `agy` erbt die ganze Umgebung des Prozesses; was zum Terminal dazukommt
  * (Worktree, Endpunkt, Token je Session), legt der PTY-Port darüber.
  */
@@ -27,7 +27,7 @@ const entry = (
 /** Ein Wert, den Minimap je Aufruf setzt (Modell, Modus, Effort, Session). */
 const perCallFlag = (id: Label, name: string) => entry(id, 'flag', name, { role: 'call', default: 'absent' })
 
-/** Die ganze Umgebung des Prozesses, wie heute; keine Allowlist. */
+/** Die ganze Umgebung des Prozesses; keine Allowlist. */
 const inherited = entry('environment', 'env', '*', { role: 'protocol', default: 'present' })
 
 const turnEntries: readonly CallEntry[] = [

@@ -1,7 +1,7 @@
 /**
  * Die Aufrufwege von Codex im Katalog (cli-aufrufe/04, ADR 0045): der App Server je Gespräch (`codex.chat`), die
  * Proben (`--version`, Protokollschema, `--help` je Unterbefehl), das Terminal und das Kontingent, Argument für
- * Argument der heutige Aufruf (`fixtures/cli-aufrufe/codex-*`). Jeder `-c`-Schlüssel ist ein Eintrag `config`, die
+ * Argument aufgezeichnet (`fixtures/cli-aufrufe/codex-*`). Jeder `-c`-Schlüssel ist ein Eintrag `config`, die
  * Parameter von `thread/start` und `turn/start` sind Einträge `rpc`, nur lesend (Q7) und je Profil (Q43): Codex meldet
  * sie zurück, und Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
  */
@@ -181,7 +181,7 @@ const appServer = [
 ]
 
 /**
- * Die `-c`-Schlüssel des Chats in der Folge von heute: das Modell kommt nur über das Abo (Anbieter mit `ACCESS_TOKEN`),
+ * Die `-c`-Schlüssel des Chats in fester Folge: das Modell kommt nur über das Abo (Anbieter mit `ACCESS_TOKEN`),
  * das Token bleibt aus den Befehlen der Shell. `features.shell_tool` folgt dem Nachweis der Freigaben, der Server
  * `minimap` der Session (agenten-zugriff/11).
  */
@@ -256,7 +256,7 @@ export function codexProbeValues(probe: Probe, out?: string): CallValues {
 }
 
 export const CODEX_PATHS: readonly CallPath[] = [
-  // Der Chat bleibt auf Windows x64 begrenzt wie heute.
+  // Den Chat gibt es nur unter Windows x64.
   {
     id: 'codex.chat',
     provider: 'codex',
