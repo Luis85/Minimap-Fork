@@ -199,15 +199,8 @@ function readArgs(argv) {
   }
 }
 
-/** Führt ein Kommando aus; `argv` ohne `node` und Skript, `browser` macht die PNGs. */
-export async function runDiagrams(argv, browser = findBrowser()) {
-  const parsed = readArgs(argv)
-  if (typeof parsed === 'string') return misuse(parsed)
-  const { values, positionals } = parsed
-  const [command, subject] = positionals
-  if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
-  if (command === 'docs') return docs(subject)
-  if (command !== 'check' && command !== 'render' && command !== 'story') return misuse('unknown command')
+/** Die Kommandos, die eine Diagrammdatei lesen: prüfen, ein Bild, die Story. */
+async function withFile(command, subject, values, browser) {
   const theme = DIAGRAM_THEMES.find((each) => each === values.theme)
   if (values.theme !== undefined && !theme) return misuse('theme is light or dark')
   if (!subject) return misuse('file missing')
@@ -218,4 +211,17 @@ export async function runDiagrams(argv, browser = findBrowser()) {
   if (command === 'check') return check(read.document, resolve(String(values.root ?? '.')))
   if (command === 'render') return render(read.document, { ...values, out }, theme ?? 'light', browser)
   return story(read.document, resolve(out), theme, browser)
+}
+
+/** Führt ein Kommando aus; `argv` ohne `node` und Skript, `browser` macht die PNGs. */
+export async function runDiagrams(argv, browser = findBrowser()) {
+  const parsed = readArgs(argv)
+  if (typeof parsed === 'string') return misuse(parsed)
+  const { values, positionals } = parsed
+  const [command, subject] = positionals
+  if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
+  if (command === 'docs') return docs(subject)
+  if (command === 'check' || command === 'render' || command === 'story')
+    return withFile(command, subject, values, browser)
+  return misuse('unknown command')
 }

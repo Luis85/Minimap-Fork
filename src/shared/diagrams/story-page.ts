@@ -7,7 +7,7 @@ import type { Picture } from './picture'
 import { DIAGRAM_FONT, DIAGRAM_MONO, escapeXml, THEME_COLORS, type DiagramTheme } from './theme'
 import type { StoryWords } from './words'
 
-export interface StoryPageStep {
+interface StoryPageStep {
   title: string
   text: string
   /** Das Bild je Farbschema; bei zweien entscheidet das System des Lesers. */

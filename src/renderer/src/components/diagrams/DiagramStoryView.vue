@@ -1,18 +1,16 @@
 <script setup lang="ts">
 /**
- * Eine Diagrammdatei als Story (agent-driven-interactions/74): links die Schritte, daneben Überschrift, Text und Bild,
- * darunter Verbindungen und Belege. Nur zum Lesen; ein Beleg öffnet seine Stelle. Dieselbe Story wie auf der Seite, die
+ * Eine Diagrammdatei als Story (agent-driven-interactions/74): links die Schritte, daneben Überschrift, Text und Bild
+ * (`DiagramStepPicture.vue`). Nur zum Lesen. Dieselbe Story wie auf der Seite, die
  * `diagrams.mjs story` schreibt, mit den Bildern aus demselben Zeichner.
  */
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { sourceOf } from '../../../../shared/interactions/c4/source'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { PaneId } from '../../../../shared/pane'
-import { api } from '../../app/api'
 import { useDiagramStory } from '../../composables/use-diagram-story'
 import { useMessages } from '../../composables/use-i18n'
-import { useOpenFile } from '../../composables/use-open-file'
 import type { ViewMode } from '../../preview/file-view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import DiagramStepPicture from './DiagramStepPicture.vue'
 
 const props = defineProps<{ path: string; pane: PaneId; active: boolean }>()
 const emit = defineEmits<{ mode: [mode: ViewMode]; close: [] }>()
@@ -24,16 +22,12 @@ watch(mode, (now) => emit('mode', now), { immediate: true })
 const count = computed(() => story.value?.stops.length ?? 0)
 const heading = useTemplateRef<HTMLElement>('heading')
 const scroller = useTemplateRef<HTMLElement>('scroller')
-const openFile = useOpenFile()
-/** Warum ein Beleg nicht aufging, neben ihm als Wort. */
-const notOpened = ref<{ source: string; reason: 'notFound' | 'openFailed' }>()
 
 /** Wechselt den Schritt; der Fokus geht auf seine Überschrift, damit auch eine Vorlesehilfe ihn nennt. */
 async function show(to: number): Promise<void> {
   const before = at.value
   go(to)
   if (at.value === before) return
-  notOpened.value = undefined
   await nextTick()
   scroller.value?.scrollTo?.({ top: 0 })
   heading.value?.focus({ preventScroll: true })
@@ -50,16 +44,6 @@ function onKey(event: KeyboardEvent): void {
   if (to === undefined || (frame && frame.scrollWidth > frame.clientWidth)) return
   event.preventDefault()
   void show(to)
-}
-
-async function open(source: string): Promise<void> {
-  const place = sourceOf(source)
-  if (!place) return
-  notOpened.value = undefined
-  const found = await api.explorer.existingFiles([place.path]).catch(() => undefined)
-  const entry = found?.[0]
-  if (entry) await openFile(entry, { line: place.line })
-  else notOpened.value = { source, reason: found ? 'notFound' : 'openFailed' }
 }
 </script>
 
@@ -82,38 +66,7 @@ async function open(source: string): Promise<void> {
           <h2 ref="heading" tabindex="-1">{{ stop.title }}</h2>
           <p v-if="stop.text" class="text">{{ stop.text }}</p>
           <p v-if="failed" class="notice-banner" role="alert">{{ t.diagramView.failed }}</p>
-          <template v-if="picture">
-            <p class="about">{{ picture.about }}</p>
-            <div class="picture" tabindex="0" role="group" :aria-label="picture.about">
-              <img
-                :src="picture.url"
-                :alt="picture.about"
-                :width="picture.width"
-                :height="picture.height"
-                :style="{ minWidth: `${Math.round(picture.width * 0.75)}px` }"
-              />
-            </div>
-            <details v-if="picture.links.length">
-              <summary>{{ t.diagramStory.connections }}</summary>
-              <ul class="compact-list">
-                <li v-for="(link, index) in picture.links" :key="index">{{ link }}</li>
-              </ul>
-            </details>
-          </template>
-          <details v-if="sources.length" data-test="diagram-sources">
-            <summary>{{ t.diagramStory.sources }}</summary>
-            <ul class="compact-list">
-              <li v-for="{ label, source } in sources" :key="`${label} ${source}`">
-                {{ label }}
-                <button type="button" class="text-button link" @click="open(source)">
-                  <code>{{ source }}</code>
-                </button>
-                <span v-if="notOpened?.source === source" class="muted" role="status">
-                  {{ t.diagramView[notOpened.reason] }}
-                </span>
-              </li>
-            </ul>
-          </details>
+          <DiagramStepPicture v-if="picture" :key="at" :picture="picture" :sources="sources" />
         </div>
       </div>
       <footer v-if="count > 1" class="story-bar">
@@ -205,8 +158,8 @@ async function open(source: string): Promise<void> {
 }
 .step h2 {
   margin: 0;
-  font-size: 22px;
-  line-height: 1.3;
+  font-size: var(--text-display);
+  line-height: 1.2;
   text-wrap: balance;
 }
 .step h2:focus {
@@ -218,32 +171,6 @@ async function open(source: string): Promise<void> {
   font-size: var(--text-l);
   line-height: 1.5;
   text-wrap: pretty;
-}
-.about {
-  margin: 16px 0 10px;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-.picture {
-  overflow-x: auto;
-}
-.picture img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-details {
-  margin-top: 14px;
-  font-size: var(--text-m);
-}
-summary {
-  width: fit-content;
-  color: var(--muted);
-  cursor: pointer;
-}
-details ul {
-  margin-top: 6px;
-  overflow-wrap: anywhere;
 }
 .story-bar {
   display: flex;

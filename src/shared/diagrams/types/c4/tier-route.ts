@@ -18,7 +18,7 @@ const FOOT = 22
 const REST = { above: 18, below: 26 }
 const LOOP = { out: 28, inset: 28 }
 
-export interface RoutedLine {
+interface RoutedLine {
   index: number
   points: C4Point[]
   /** Neben welchem Stück die Beschriftung zuerst Platz sucht: Anfang oder Ende, von oben gesehen. */
@@ -37,7 +37,7 @@ interface Edge {
   labelAt: 'upper' | 'lower'
 }
 
-export interface TierRoutes {
+interface TierRoutes {
   tops: number[]
   height: number
   lines: RoutedLine[]

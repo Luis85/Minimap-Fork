@@ -112,6 +112,40 @@ function legendStrip(scene: Scene, words: DiagramWords, width: number, theme: Di
   return { svg: entries.join(''), height: y + 4 }
 }
 
+/** Setzt Kopf, Zeichnung und Legende untereinander. */
+function sheet(
+  body: string,
+  size: { width: number; height: number },
+  frame: { width: number; pad: number; title: string; theme: DiagramTheme },
+  { head, legend }: { head: Strip; legend: Strip | undefined }
+): Pick<Picture, 'svg' | 'height'> {
+  const { width, pad, title, theme } = frame
+  const bodyY = pad + head.height
+  const legendY = bodyY + size.height + 24
+  const height = Math.ceil(legend ? legendY + legend.height + pad : bodyY + size.height + pad)
+  const svg = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" font-family="${DIAGRAM_FONT}">`,
+    `<title>${escapeXml(title)}</title>`,
+    `<defs>${arrowMarkers(theme)}</defs>`,
+    `<rect width="${width}" height="${height}" fill="${THEME_COLORS[theme].page}"/>`,
+    `<g transform="translate(${pad} ${pad})">${head.svg}</g>`,
+    `<g transform="translate(${(width - size.width) / 2} ${bodyY})">${body}</g>`,
+    legend ? `<g transform="translate(${pad} ${legendY})">${legend.svg}</g>` : '',
+    '</svg>'
+  ].join('')
+  return { svg, height }
+}
+
+/** Die gezeigten Teile, die der Fokus nicht zurücknimmt, und die Verbindungen als Sätze. */
+function contentOf(scene: Scene | undefined, focus: readonly string[]): Pick<Picture, 'parts' | 'links'> {
+  if (!scene) return { parts: [], links: [] }
+  const strong = strongIn(scene, focus)
+  return {
+    parts: scene.boxes.filter(({ id }) => strong.box(id)).map(({ id }) => id),
+    links: scene.lines.map(({ title }) => title)
+  }
+}
+
 /** Zeichnet eine Stelle eines Diagramms als Bild. */
 export async function drawPicture(target: DiagramTarget, options: PictureOptions): Promise<Picture | DiagramProblem> {
   const { words, theme } = options
@@ -134,26 +168,10 @@ export async function drawPicture(target: DiagramTarget, options: PictureOptions
   const line = joined(drawing.subtitle, title === drawing.title ? '' : drawing.title, revision)
   const head = options.bare ? { svg: '', height: 0 } : headStrip({ title, line, text: options.text }, inner, theme)
   const legend = scene ? legendStrip(scene, words, inner, theme) : undefined
-  const bodyY = pad + head.height
-  const legendY = bodyY + size.height + 24
-  const height = Math.ceil(legend ? legendY + legend.height + pad : bodyY + size.height + pad)
-  const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" font-family="${DIAGRAM_FONT}">`,
-    `<title>${escapeXml(title)}</title>`,
-    `<defs>${arrowMarkers(theme)}</defs>`,
-    `<rect width="${width}" height="${height}" fill="${THEME_COLORS[theme].page}"/>`,
-    `<g transform="translate(${pad} ${pad})">${head.svg}</g>`,
-    `<g transform="translate(${(width - size.width) / 2} ${bodyY})">${body}</g>`,
-    legend ? `<g transform="translate(${pad} ${legendY})">${legend.svg}</g>` : '',
-    '</svg>'
-  ].join('')
-  const strong = scene && strongIn(scene, target.focus)
   return {
-    svg,
+    ...sheet(body, size, { width, pad, title, theme }, { head, legend }),
+    ...contentOf(scene, target.focus),
     width,
-    height,
-    about: joined(drawing.subtitle, drawing.title, revision),
-    parts: scene && strong ? scene.boxes.filter(({ id }) => strong.box(id)).map(({ id }) => id) : [],
-    links: scene ? scene.lines.map((each) => each.title) : []
+    about: joined(drawing.subtitle, drawing.title, revision)
   }
 }

@@ -3,7 +3,7 @@ import { readDiagramDocument, type DiagramTarget } from '../../../shared/diagram
 import type { FilePreview } from '../../../shared/explorer'
 import type { ViewMode } from '../preview/file-view'
 
-export interface StoryStop extends DiagramTarget {
+interface StoryStop extends DiagramTarget {
   title: string
   text: string
 }
@@ -15,7 +15,7 @@ export interface ShownStory {
 }
 
 /** Die Story aus dem Text einer Datei; `undefined`, wenn er keine gültige Diagrammdatei ist. */
-export function storyOf(text: string): ShownStory | undefined {
+function storyOf(text: string): ShownStory | undefined {
   let value: unknown
   try {
     value = JSON.parse(text)

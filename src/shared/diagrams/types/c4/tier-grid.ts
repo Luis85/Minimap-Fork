@@ -24,7 +24,7 @@ export interface GridBox {
   x: number
 }
 
-export interface GridGroup {
+interface GridGroup {
   element: C4Element
   first: number
   last: number
