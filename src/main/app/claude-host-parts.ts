@@ -7,7 +7,7 @@ import type { StoredOverrides } from '../../shared/cli-calls/types'
 import type { PromptText } from '../../shared/prompts/compose'
 import { accountPlatform } from '../adapters/claude-account'
 import { claudeCli } from '../adapters/claude-cli'
-import { claudeData } from '../adapters/claude-data'
+import { accountSessionStore, claudeData } from '../adapters/claude-data'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { accountQuotas } from '../adapters/quota'
@@ -35,11 +35,13 @@ export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account
   return (account) => {
     const id = account?.id ?? FIRST_ACCOUNT.id
     const place = account ? accountPlatform(platform, account.folder) : platform
-    const preferences = claudeData(place, log, watcher)
+    // Das Agent SDK liest den Ordner aus der Umgebung: ein weiteres Konto bekommt darum einen eigenen Worker (R1).
+    const store = account && accountSessionStore(account.folder)
+    const preferences = claudeData(place, log, watcher, store)
     const plain = createCliCalls(claudeAgentCli(withAgentEnvironment(place, environment)), stored, branches)
     const calls = accounts.calls(plain, id)
     const agent = claudeProvider(calls, claudeCli(calls), preferences, claudeTurnSettings(place), promptText, id)
-    return { ...agent, preferences }
+    return { ...agent, preferences, ...(store && { dispose: store.dispose }) }
   }
 }
 

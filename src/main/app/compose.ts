@@ -281,7 +281,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
   const { git } = own(gitService)
-  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log }))
+  const { usageFolders } = providers
+  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log, usageFolders }))
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -295,7 +296,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       events,
       recentEnvironments: opener.recentEnvironments,
       pluginSessions: contributions.ownSessions,
-      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      nativeClaudeIds: () => nativeSessions.claudeIds(agentProvider.sessions.localId),
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },

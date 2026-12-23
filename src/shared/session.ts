@@ -95,6 +95,8 @@ export interface SessionList {
   sessions: Session[]
   /** Eine fehlgeschlagene Suche ist kein leeres Inventar. */
   unavailable?: true | undefined
+  /** Die Konten, deren Sessions fehlen, weil ihr Ordner gerade nicht lesbar ist (mehrere-konten/03). */
+  unreadAccounts?: string[] | undefined
   /** Nur ausdrücklich vom Anbieter bestätigte Löschungen. */
   deleted?: SessionId[] | undefined
 }
@@ -104,6 +106,12 @@ export interface Session {
   /** Ohne Art ist es eine bestehende Terminal-Session. */
   kind?: 'native' | 'terminal' | undefined
   providerId?: string | undefined
+  /**
+   * Das weitere Konto einer Session von Claude aus der Liste der CLI: die Kennung seiner Instanz (`claude:<uuid>`,
+   * mehrere-konten/03). Fehlt beim ersten Konto und bei anderen Anbietern. Ein nativer Chat nennt sein Konto schon in
+   * `providerId`.
+   */
+  account?: string | undefined
   /** Lokale Nummer für die Filter der App. Keine Kontokennung. */
   accountNumber?: number | undefined
   /** Text, Bezüge oder Folgeaufträge, auch wenn der Chat noch nicht geöffnet ist. */

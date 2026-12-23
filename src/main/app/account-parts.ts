@@ -36,7 +36,7 @@ export async function runningSessions(
   agents?: () => Promise<SessionResult<Pick<ListedAgent, 'sessionId'>[]>> | undefined
 ) {
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
-  const runs = ({ providerId, location }: Session) => providerId === id && location !== 'nowhere'
+  const runs = ({ providerId, account, location }: Session) => (account ?? providerId) === id && location !== 'nowhere'
   const listed = await agents?.()
   if (listed && !listed.ok) return undefined
   const found = new Set(listed?.value.map(({ sessionId }) => sessionId))

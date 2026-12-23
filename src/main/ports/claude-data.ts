@@ -14,6 +14,8 @@ export type {
 
 export interface ClaudeData extends SessionMetadata, SessionPreferences {
   listSessions(): Promise<LocatedSession[]>
+  /** Die Konten, deren Sessions in der letzten Liste fehlen (mehrere-konten/03). */
+  unreadAccounts?(): readonly string[]
 }
 
 /** Einstellungen für den bestehenden interaktiven Startdialog. `account`: das Konto des Starts, ohne Angabe das erste. */

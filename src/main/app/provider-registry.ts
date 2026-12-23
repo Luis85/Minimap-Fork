@@ -23,7 +23,8 @@ import type { Logger } from '../ports/logger'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProviderInstance } from '../ports/provider-instance'
 import type { InteractionLaunch } from '../ports/interaction-launch'
-import type { AppParts } from './app-parts'
+import { usageFoldersOf, type FurtherAccounts } from './account-watchers'
+import type { AccountAgent, AppParts } from './app-parts'
 import type { AppFiles } from '../host'
 import type { ProviderProfile } from '../ports/provider-profile'
 import type { createLifecycle } from './lifecycle'
@@ -196,7 +197,17 @@ export function composeProviders(
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
   // Die Instanzen entstehen gleich danach; gefragt wird erst bei einem Start (mehrere-konten/04).
   const agentOf = (account: string) => instances.agentOf(account)
-  const background = { ...firstAgent, sessions: accountSessions(firstAgent.sessions, agentOf, bindings.accounts) }
+  const further: FurtherAccounts<AccountAgent> = {
+    ids: () => instances.ids(),
+    agentOf,
+    folderOf: (id) => instances.folderOf(id),
+    onChanged: (listener) => instances.onChanged(listener)
+  }
+  const claudeFolder = () => parts.platform.claudeDir()
+  const background = {
+    ...firstAgent,
+    sessions: accountSessions(firstAgent.sessions, further, bindings.accounts, claudeFolder)
+  }
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
@@ -232,8 +243,15 @@ export function composeProviders(
   )
   return {
     preferences,
-    /** `accounts`: hält die Instanzen der weiteren Konten auf dem Stand ihres Registers (mehrere-konten/04). */
-    providers: { ...providers, accounts: instances },
+    /**
+     * `accounts`: hält die Instanzen der weiteren Konten auf dem Stand ihres Registers (mehrere-konten/04).
+     * `usageFolders`: ihre Ordner für das Kostenbuch (mehrere-konten/03).
+     */
+    providers: {
+      ...providers,
+      accounts: instances,
+      usageFolders: () => usageFoldersOf(further, background.sessions)
+    },
     agentProvider,
     nativeProvider,
     previousWriter: owners?.occupied,

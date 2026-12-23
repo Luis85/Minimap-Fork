@@ -32,7 +32,6 @@ import {
 } from '../sandbox'
 import type { NativeSessions } from '../sessions'
 import type { Terminals } from '../terminal'
-import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
 /** So lange wartet das Zählen auf die Prozesse unter den Shells; was dann nicht feststeht, zählt als laufend. */
@@ -46,8 +45,7 @@ export interface RunningWork {
   costBook: Pick<CostParts['book'], 'forget'>
   registry: Pick<WindowRegistry, 'environmentPages'>
   agentProvider: { sessions: Pick<AgentSessions, 'listAgents'> }
-  /** `accounts`: die weiteren Konten von Claude (mehrere-konten/04); jedes führt seine eigene Liste. */
-  providers: Pick<ProviderRegistry, 'agents'> & { accounts?: Pick<AccountInstances, 'sessions'> }
+  providers: Pick<ProviderRegistry, 'agents'>
   previousWriter: ((path: string) => Promise<boolean>) | undefined
   locks: Pick<AutopilotLocks, 'busy'> | undefined
   /** Ob der Nutzer für Claude Code ein eigenes Programm wählte (cli-aufrufe/07). */
@@ -72,8 +70,8 @@ function listingsOf({ agentProvider, providers, claudeChosen }: RunningWork, cla
     return !claudeChosen() && (await claudeMissing()) ? [] : undefined
   }
   const others = providers.agents().flatMap(({ sessions }) => sessions ?? [])
-  const accounts = [agentProvider.sessions, ...(providers.accounts?.sessions() ?? [])]
-  return [...accounts.map(claude), ...others.map((sessions) => async () => (await readable(sessions)).agents)]
+  // Die Liste von Claude nennt alle Konten und scheitert, wenn eines nicht antwortet (mehrere-konten/03).
+  return [claude(agentProvider.sessions), ...others.map((sessions) => async () => (await readable(sessions)).agents)]
 }
 
 interface Needs {

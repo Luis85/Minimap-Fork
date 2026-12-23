@@ -33,6 +33,11 @@ export interface Backgrounded {
 export interface SessionListingOptions {
   includeStopped?: boolean
   onUnreadable?: (count: number) => void
+  /**
+   * Hört jedes Konto, dessen Liste sich nicht lesen ließ, während die übrigen antworteten (mehrere-konten/03). Ohne
+   * Zuhörer scheitert dann die ganze Liste, damit niemand eine unvollständige für vollständig hält.
+   */
+  onUnreadAccount?: (account: string) => void
 }
 
 /**
@@ -85,6 +90,10 @@ export interface AgentSessions {
   attach(attachId: AttachId, cwd?: string): SessionResult<TerminalCommand>
   /** Merkt das Konto einer Session, die über das Start-Terminal begann (mehrere-konten/04). */
   noteStarted?(attachId: AttachId, account: string | undefined): void
+  /** Die Konten, deren Sessions in der letzten `listSessions` fehlen, weil ihr Ordner nicht lesbar war. */
+  unreadAccounts?(): readonly string[]
+  /** Unter welcher ID die App eine Session des Kontos führt; nur bei gleicher ID in zwei Ordnern eine andere (D5). */
+  localId?(account: string, sessionId: SessionId): SessionId
   /** Das Konto einer gelisteten Session von Claude (mehrere-konten/09); `undefined`: keine von Claude oder unbekannt. */
   accountOf?(sessionId: SessionId): string | undefined
   /**

@@ -1,0 +1,108 @@
+/**
+ * Die Sessions eines weiteren Kontos über das Agent SDK (mehrere-konten/03, R1): ein Worker je Konto mit eigener
+ * Umgebung, denn das SDK liest `CLAUDE_CONFIG_DIR` aus ihr und nimmt den Ordner nicht als Option. Die Umgebung des
+ * Hauptprozesses ändert sich nie. Der Worker startet mit der ersten Anfrage. Stürzt er ab, liest ein
+ * neuer einmal nach; antwortet er nicht, scheitern nur seine offenen Anfragen. `dispose` beendet ihn für immer.
+ */
+import { access } from 'node:fs/promises'
+import { Worker } from 'node:worker_threads'
+import workerPath from './session-worker?modulePath'
+import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
+import type { Disposable } from '../../ports/disposable'
+import type { ListedSession, SessionStore } from './session-store'
+import type { StoreReply, StoreRequest } from './session-worker'
+
+/** Was der Speicher vom Thread braucht; im Test ein Ersatz im selben Prozess. */
+export interface StoreThread {
+  postMessage(request: StoreRequest): void
+  on(event: 'message', listener: (reply: StoreReply) => void): unknown
+  on(event: 'error' | 'exit', listener: () => void): unknown
+  terminate(): unknown
+}
+
+type Pending = { resolve(value: unknown): void; reject(error: Error): void; timer: NodeJS.Timeout }
+
+/** So lange darf eine Antwort dauern; danach gilt der Worker als hängend und endet. */
+const ANSWER_LIMIT_MS = 30_000
+
+/** Der Worker ist abgestürzt: Lesen versucht es einmal mit einem neuen, damit die Sessions nicht kurz verschwinden. */
+const ENDED = 'session worker ended'
+
+function startWorker(folder: string): StoreThread {
+  const worker = new Worker(workerPath, { env: { ...process.env, [CONFIG_FOLDER_VARIABLE]: folder } })
+  // Ein ruhender Worker hält das Ende der App nicht auf.
+  worker.unref()
+  return worker
+}
+
+export function accountSessionStore(
+  folder: string,
+  start: (folder: string) => StoreThread = startWorker
+): SessionStore & Disposable {
+  let thread: StoreThread | undefined
+  let disposed = false
+  let nextId = 0
+  const pending = new Map<number, Pending>()
+
+  /** Beendet den Thread; was offen ist, scheitert. */
+  function stop(ended: StoreThread | undefined, reason: string): void {
+    if (!ended || thread !== ended) return
+    thread = undefined
+    for (const { reject, timer } of pending.values()) {
+      clearTimeout(timer)
+      reject(new Error(reason))
+    }
+    pending.clear()
+    void Promise.resolve(ended.terminate()).catch(() => undefined)
+  }
+
+  function running(): StoreThread {
+    if (thread) return thread
+    const started = (thread = start(folder))
+    started.on('message', (reply) => {
+      const waiting = pending.get(reply.id)
+      if (!waiting) return
+      pending.delete(reply.id)
+      clearTimeout(waiting.timer)
+      if ('error' in reply) waiting.reject(new Error(reply.error))
+      else waiting.resolve(reply.value)
+    })
+    started.on('error', () => stop(started, ENDED))
+    started.on('exit', () => stop(started, ENDED))
+    return started
+  }
+
+  function ask<Op extends StoreRequest['op']>(op: Op, ...args: Parameters<SessionStore[Op]>): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      if (disposed) return reject(new Error('session worker disposed'))
+      const id = ++nextId
+      const worker = running()
+      const timer = setTimeout(() => stop(worker, 'session worker timed out'), ANSWER_LIMIT_MS)
+      timer.unref()
+      pending.set(id, { resolve, reject, timer })
+      worker.postMessage({ id, op, args } as StoreRequest)
+    })
+  }
+
+  function read<Op extends 'listSessions' | 'getSessionInfo'>(op: Op, ...args: Parameters<SessionStore[Op]>) {
+    return ask(op, ...args).catch((error: unknown) => {
+      if (disposed || !(error instanceof Error) || error.message !== ENDED) throw error
+      return ask(op, ...args)
+    })
+  }
+
+  return {
+    async listSessions() {
+      // Einen fehlenden Ordner meldete das SDK als leere Liste.
+      await access(folder)
+      return (await read('listSessions')) as ListedSession[]
+    },
+    getSessionInfo: async (sessionId) => (await read('getSessionInfo', sessionId)) as ListedSession | undefined,
+    renameSession: async (...args) => void (await ask('renameSession', ...args)),
+    archiveSession: async (...args) => void (await ask('archiveSession', ...args)),
+    dispose() {
+      disposed = true
+      stop(thread, 'session worker disposed')
+    }
+  }
+}

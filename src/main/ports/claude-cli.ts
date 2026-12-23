@@ -56,6 +56,8 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
    * `claude attach`, das eine gestoppte Session weckt. Ein Fehler heißt: nicht starten.
    */
   checkStart?: AgentSessions['checkStart']
+  /** Das Konto einer gelisteten Session (mehrere-konten/03). */
+  accountOf?: AgentSessions['accountOf']
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }
