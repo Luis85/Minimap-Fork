@@ -11,7 +11,7 @@ import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useNewSessionStore } from '../../stores/new-session'
 import { useDirectStart } from '../../composables/use-direct-start'
 import { useWorkflowTemplatesStore } from '../../stores/workflow-templates'
-import { useNoticesStore } from '../../stores/notices'
+import { NOTICE_TTL, useNoticesStore } from '../../stores/notices'
 import { useSettingsStore } from '../../stores/settings'
 import { NO_WORKTREE } from '../../sessions/worktree-choice'
 import { providerName } from '../../sessions/session-identity'
@@ -50,6 +50,20 @@ async function show() {
     store.current = undefined
   })
 }
+/** Startet direkt; einen Grund mit eigenem Wort zeigt die Meldung (cli-aufrufe/53), den Rest klärt der Dialog. */
+async function startedDirect(target: ProviderTarget): Promise<boolean> {
+  const started = await launchDirect(target, { prompt: '' })
+  if ('value' in started) return true
+  if (isCallRefusal(started.reason))
+    notices.show({
+      kind: 'window',
+      tone: 'error',
+      text: t.value.environment.pane.startFailed,
+      detail: t.value.failures.refusals[started.reason],
+      ttl: NOTICE_TTL.window
+    })
+  return false
+}
 async function choose(target: ProviderTarget) {
   if (pending.value) return
   const dialog = () => sessions.openDialog({ name: '', prompt: '', worktree: props.worktree, target })
@@ -61,11 +75,7 @@ async function choose(target: ProviderTarget) {
     if ('reason' in reply || target.kind === 'native') return dialog()
     if (sameTarget(target, targets.background)) return emit('background')
     if (props.worktree && props.worktree !== NO_WORKTREE) return dialog()
-    const started = await launchDirect(target, { prompt: '' })
-    if ('value' in started) return
-    if (isCallRefusal(started.reason))
-      notices.showNotice(t.value.environment.pane.startFailed, t.value.failures.refusals[started.reason])
-    dialog()
+    if (!(await startedDirect(target))) dialog()
   } catch {
     open.value = false
     dialog()
