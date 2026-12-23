@@ -209,7 +209,8 @@ describe('Verbindung aus dem Repository', () => {
   it.each([
     JSON.stringify({ version: 1, ...nord, organization: 'https://evil.example' }),
     JSON.stringify({ version: 1, ...nord, project: '@C:/geheim.txt' }),
-    'kein json'
+    'kein json',
+    JSON.stringify({ version: 1, ...nord, note: 'x'.repeat(64 * 1024) })
   ])('eine ungültige Datei ist keine Verbindung: %j', async (text) => {
     const { connections, project } = setUp({ [FILE]: text })
     expect(await connections.state(root)).toEqual({ kind: 'none' })

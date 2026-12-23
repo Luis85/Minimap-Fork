@@ -5,6 +5,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 
 const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops')
 const FILE = childEntry(FOLDER, 'connection.json')
+/** Die Datei hat drei kurze Felder, und jeder Schritt eines Abrufs liest sie neu. Eine größere gilt als nicht lesbar. */
+const FILE_BYTES = 64 * 1024
 
 /** Was in der Datei steht; `version` fehlt, wenn es keine gibt. Eine ungültige Datei ist keine Verbindung. */
 export interface StoredConnection {
@@ -18,7 +20,7 @@ export function connectionFile(files: ConnectionFiles, root: AbsolutePath) {
   return {
     /** `undefined`: Dort liegt etwas, das sich nicht lesen lässt. */
     async read(): Promise<StoredConnection | undefined> {
-      const read = await files.readText(root, FILE)
+      const read = await files.readText(root, FILE, { maxBytes: FILE_BYTES })
       if ('reason' in read) return read.reason === 'missing' ? {} : undefined
       const connection = readConnection(read.text)
       return { version: read.version, ...(connection && { connection }) }
