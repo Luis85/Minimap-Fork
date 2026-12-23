@@ -2,7 +2,8 @@ import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 import type { CliCallReason, ProfileId } from '../../../shared/cli-calls/types'
 import { api } from '../app/api'
-import type { CallProvider, SavedVariable } from '../settings/call-view'
+import type { ProgramProvider } from '../../../shared/cli-calls/providers'
+import type { SavedVariable } from '../settings/call-view'
 import { orUnsaved } from '../util/or-unsaved'
 
 /** Das Programm eines Anbieters, wie `cliCalls.program` es liefert. */
@@ -20,7 +21,7 @@ type ResetTarget = Parameters<typeof api.cliCalls.resetOverride>[0]
  */
 export const useCliCallsStore = defineStore('cli-calls', () => {
   /** Je Anbieter das zuletzt gelesene Programm; fehlt, bis es gelesen ist. */
-  const programs = reactive<Partial<Record<CallProvider, ProgramState>>>({})
+  const programs = reactive<Partial<Record<ProgramProvider, ProgramState>>>({})
 
   /** Ein Richtlinienwert, sofort gespeichert; gleich der Vorgabe setzt der Hauptprozess zurück. */
   function setEntry(path: string, entry: string, value: 'present' | 'absent' | { value: string }): Promise<Saved> {
@@ -68,7 +69,7 @@ export const useCliCallsStore = defineStore('cli-calls', () => {
    * Liest, wählt (Dateidialog des Fensters) oder setzt das Programm zurück; ein Abbruch des Dialogs ändert nichts.
    * Bricht die Verbindung beim Wählen oder Zurücksetzen ab, ist das Programm `unsaved`, beim Lesen bleibt der Stand.
    */
-  async function program(provider: CallProvider, action: 'read' | 'choose' | 'reset'): Promise<void> {
+  async function program(provider: ProgramProvider, action: 'read' | 'choose' | 'reset'): Promise<void> {
     const reply = await orUnsaved(() => api.cliCalls.program({ provider, action }))
     if ('chosen' in reply) {
       if (!('reason' in reply) || reply.reason !== 'canceled') programs[provider] = reply

@@ -54,9 +54,11 @@ const inboxEntries: readonly CallEntry[] = [
   variable('inbox-turn', 'MINIMAP_INBOX_TURN', true)
 ]
 
+const own = { provider: 'minimap', mode: 'pipe', knows: 'none', calls: 'single' } as const
+
 export const MINIMAP_PATHS: readonly CallPath[] = [
-  { id: 'minimap.mcp-server', provider: 'minimap', mode: 'pipe', entries: serverEntries },
-  { id: 'minimap.inbox', provider: 'minimap', mode: 'pipe', entries: inboxEntries }
+  { id: 'minimap.mcp-server', ...own, entries: serverEntries },
+  { id: 'minimap.inbox', ...own, entries: inboxEntries }
 ]
 
 /** Die Werte für den MCP-Server: Art, Profil, beim Entwickeln das Bündel, unter Linux ohne Anzeige. */

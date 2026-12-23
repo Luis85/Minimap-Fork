@@ -9,10 +9,8 @@
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
 import { composeFilled } from './compose'
-import { PATH_CALLS } from './path-calls'
 import { fillExtras, type UnavailableExtras } from './template'
-import { effectiveProfile } from './profile-overrides'
-import { AUTOPILOT_PATH, unattendedMode } from '../autopilot/autopilot-profile'
+import { placeholder } from './values'
 import type {
   CallEntry,
   CallPath,
@@ -49,9 +47,6 @@ interface CallPreview {
    */
   readonly unavailable?: UnavailableExtras
 }
-
-/** Ein Platzhalter für den Wert je Aufruf mit dieser Kennung. */
-export const placeholder = (id: string) => '<' + id + '>'
 
 /** Ein geheimer Wert Minimaps, gekürzt: lange zeigen ihren Anfang, kurze nichts. */
 const shortSecret = (value: string) => (value.length >= 16 ? value.slice(0, 4) + '…' : '…')
@@ -119,22 +114,8 @@ export function previewCall(
 ): CallPreview | Refused<CliCallReason> {
   const path = cliCallPath(pathId)
   if (!path) return { reason: 'path-unsupported' }
-  const values = {
-    ...placeholderValues(path, sample?.values, profile),
-    ...unattendedValues(pathId, overrides, profile)
-  }
+  const values = placeholderValues(path, sample?.values, profile)
   return previewWith(path, overrides, values, sample?.env, profile, template)
-}
-
-/**
- * Der Modus des Autopiloten, wie ihn der Start ohne Klick setzt (Q49, `unattendedMode`): `bypassPermissions` aus einer
- * Abweichung wird `auto`, damit die Vorschau dem Start gleicht. Ob Claude `auto` ausblendet, weiß nur der Start.
- */
-function unattendedValues(pathId: string, overrides: PathOverrides, profile: ChosenProfile | undefined): CallValues {
-  if (pathId !== AUTOPILOT_PATH || !profile) return {}
-  const effective = effectiveProfile(pathId, profile, overrides)?.['permission-mode']
-  const mode = unattendedMode(typeof effective === 'object' ? [effective.value].flat()[0] : undefined, false)
-  return mode ? { 'permission-mode': { value: mode } } : {}
 }
 
 function previewWith(
@@ -170,7 +151,7 @@ function previewWith(
 }
 
 /**
- * Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions, `PATH_CALLS`) eine eigene Vorschau mit den
+ * Je Aufruf eines Wegs mit festen Aufrufen (Proben, Befehle der Sessions, `CallPath.calls`) eine eigene Vorschau mit den
  * Wörtern, die der Start nimmt (Q19); `undefined` für Wege ohne solche Liste. Ein Aufruf, der sich nicht
  * zusammensetzen lässt, fehlt.
  */
@@ -180,9 +161,8 @@ export function previewCalls(
   template?: PerCall['template']
 ): { call: string; preview: CallPreview }[] | undefined {
   const path = cliCallPath(pathId)
-  const calls = PATH_CALLS[pathId]
-  if (!path || !calls) return undefined
-  return calls.flatMap(({ call, values }) => {
+  if (!path || path.calls === 'single') return undefined
+  return path.calls.flatMap(({ call, values }) => {
     const preview = previewWith(path, overrides, values, undefined, undefined, template)
     return 'reason' in preview ? [] : [{ call, preview }]
   })

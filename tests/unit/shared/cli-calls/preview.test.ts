@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { claudePrintValues } from '@src/shared/cli-calls/claude'
 import { composeCall } from '@src/shared/cli-calls/compose'
-import { placeholder, previewCall } from '@src/shared/cli-calls/preview'
+import { previewCall } from '@src/shared/cli-calls/preview'
+import { placeholder } from '@src/shared/cli-calls/values'
 import type { CallPlan, PathOverrides, PerCall } from '@src/shared/cli-calls/types'
 
 const start = {

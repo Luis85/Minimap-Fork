@@ -5,11 +5,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { CLI_CALL_PATHS, cliCallPath } from '@src/shared/cli-calls/catalog'
+import { PROGRAM_PROVIDERS } from '@src/shared/cli-calls/overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import type { CallEntry } from '@src/shared/cli-calls/types'
 import { cliCallMessages } from '@src/shared/i18n/cli-calls'
 import {
-  CALL_PROVIDERS,
   editorOf,
   entryName,
   entryState,
@@ -38,7 +38,7 @@ const entry = (path: string, id: string): CallEntry => {
 
 describe('Wege je Anbieter (Q19)', () => {
   it('zeigt jeden Weg der drei Anbieter, auch Proben, Befehle der Sessions und Kontingent, und keinen von Minimap', () => {
-    const shown = CALL_PROVIDERS.flatMap(pathsOf).map((path) => path.id)
+    const shown = PROGRAM_PROVIDERS.flatMap(pathsOf).map((path) => path.id)
     expect(shown).toEqual(CLI_CALL_PATHS.filter((path) => path.provider !== 'minimap').map((path) => path.id))
     expect(shown).toEqual(expect.arrayContaining(['claude.probe', 'claude.sessions', 'claude.quota', 'codex.probe']))
   })
@@ -46,7 +46,7 @@ describe('Wege je Anbieter (Q19)', () => {
   it('hat für jeden gezeigten Weg einen Namen in de und en', () => {
     for (const language of ['de', 'en'] as const) {
       const names = cliCallMessages[language].cliCalls.view.paths
-      for (const path of CALL_PROVIDERS.flatMap(pathsOf)) expect(pathName(names, path), path.id).not.toBe(path.id)
+      for (const path of PROGRAM_PROVIDERS.flatMap(pathsOf)) expect(pathName(names, path), path.id).not.toBe(path.id)
     }
     expect(pathName(cliCallMessages.de.cliCalls.view.paths, cliCallPath('claude.probe')!)).toBe('Proben')
   })

@@ -12,6 +12,7 @@ import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { previewTemplate } from '@src/shared/cli-calls/template'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
+import type { CliProviderId } from '@src/shared/cli-calls/providers'
 import {
   pathsOf as providerPaths,
   withEntry,
@@ -37,7 +38,7 @@ type Reset =
   | { scope: 'profile-entry'; path: string; profile: ProfileId; entry: string; shell?: boolean | undefined }
   | { scope: 'profile'; path: string; profile: ProfileId }
   | { scope: 'extra' | 'env' | 'profiles' | 'path'; path: string }
-  | { scope: 'provider'; provider: 'claude' | 'codex' | 'antigravity' | 'minimap' }
+  | { scope: 'provider'; provider: CliProviderId }
 
 /** Die Umgebung der Beispieldaten (`npm run dev:web`). */
 const ENVIRONMENT = '/Users/lea/code/nordlicht'

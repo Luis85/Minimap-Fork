@@ -4,32 +4,22 @@
  * Lockerung (`other`), nie umgekehrt. Ob ein Profil `full` warnt, hängt nie davon ab.
  */
 import { isRecord } from '../util/as-object'
+import { cliCallPath } from './catalog'
 import { profileRow, profileTable } from './profile-overrides'
+import { CLI_PROVIDERS, type CliProvider } from './providers'
 import type { CallValue, ProfileId } from './types'
 import { sameValue } from './values'
 
 export const PROFILE_CONSEQUENCES = ['mode', 'tools', 'asks', 'folder', 'other'] as const
 export type ProfileConsequence = (typeof PROFILE_CONSEQUENCES)[number]
 
-/** Wie viel ein Freigabemodus ohne Rückfrage erlaubt (Claude und `agy`); ein unbekannter gilt als der freieste. */
-const MODE_RANK: Readonly<Record<string, number>> = {
-  plan: 0,
-  default: 1,
-  manual: 1,
-  acceptEdits: 2,
-  'accept-edits': 2,
-  auto: 3,
-  dontAsk: 3,
-  bypassPermissions: 4
-}
+type Modes = NonNullable<CliProvider['modes']>
+type List = NonNullable<CliProvider['lists']>[string]
 
-/** Listen von Werkzeugen: als Text mit Komma oder als JSON; `grows`: mehr Namen lockern, sonst weniger. */
-const LISTS: Readonly<Record<string, { json: boolean; grows: boolean; consequence: ProfileConsequence }>> = {
-  tools: { json: false, grows: true, consequence: 'tools' },
-  'disallowed-tools': { json: false, grows: false, consequence: 'tools' },
-  'permissions-deny': { json: true, grows: false, consequence: 'tools' },
-  'permissions-allow': { json: true, grows: true, consequence: 'asks' },
-  'permissions-ask': { json: true, grows: false, consequence: 'asks' }
+/** Was der Anbieter eines Wegs in der Tabelle über Modi und Listen sagt; leer ohne Weg (Ollama). */
+function providerOf(pathId: string): CliProvider {
+  const path = cliCallPath(pathId)
+  return path ? CLI_PROVIDERS[path.provider] : {}
 }
 
 const FOLDER_LIMITS = ['blockReadsOutsideWorkingDirectories', 'blockWritesOutsideWorkingDirectories']
@@ -47,7 +37,8 @@ function parsed(value: CallValue): unknown {
   }
 }
 
-const rank = (value: CallValue) => MODE_RANK[textOf(value) ?? ''] ?? Number.POSITIVE_INFINITY
+/** Wie viel ein Modus erlaubt, nach der Tabelle des Anbieters; ein unbekannter gilt als der freieste. */
+const freedomOf = ({ freedom }: Modes, value: CallValue) => freedom[textOf(value) ?? ''] ?? Number.POSITIVE_INFINITY
 
 /** Die Namen einer Liste; `absent` ist leer, `undefined`, wenn der Wert keine lesbare Liste ist. */
 function names(value: CallValue, json: boolean): string[] | undefined {
@@ -57,8 +48,12 @@ function names(value: CallValue, json: boolean): string[] | undefined {
   return Array.isArray(list) && list.every((item) => typeof item === 'string') ? list : undefined
 }
 
-function listLoosening(entry: string, base: CallValue, value: CallValue): ProfileConsequence | undefined {
-  const { json, grows, consequence } = LISTS[entry]!
+function listLoosening(
+  entry: string,
+  { json, grows, consequence }: List,
+  base: CallValue,
+  value: CallValue
+): ProfileConsequence | undefined {
   // Ohne `--tools` bietet Claude alle Werkzeuge an.
   if (entry === 'tools' && value === 'absent') return consequence
   const before = names(base, json)
@@ -90,9 +85,11 @@ export function profileLoosening(
   const base = profileRow(profileTable(id).rows, profile, entry, shell)?.value
   if (base === undefined || sameValue(base, value)) return undefined
   if (typeof base === 'object' && 'source' in base) return 'other'
-  if (entry === 'permission-mode' || entry === 'mode') return rank(value) > rank(base) ? 'mode' : undefined
+  const { modes, lists } = providerOf(id)
+  if (modes?.entry === entry) return freedomOf(modes, value) > freedomOf(modes, base) ? 'mode' : undefined
   if (entry === 'allow-dangerously-skip-permissions') return value === 'present' ? 'mode' : undefined
-  if (entry in LISTS) return listLoosening(entry, base, value)
+  const list = lists?.[entry]
+  if (list) return listLoosening(entry, list, base, value)
   if (entry === 'permissions') return folderLoosening(base, value)
   return 'other'
 }

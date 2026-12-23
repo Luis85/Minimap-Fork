@@ -15,14 +15,15 @@
 import * as v from 'valibot'
 import { cliCallPath } from '../../shared/cli-calls/catalog'
 import {
-  PROBE_PATHS,
+  isProgramProvider,
   plainOutput,
   programRelease,
   readCliCallFile,
   withProgram,
-  type ChosenPrograms,
-  type ProgramProvider
+  type ChosenPrograms
 } from '../../shared/cli-calls/overrides'
+import { helpCallOf } from '../../shared/cli-calls/probe'
+import { CLI_PROVIDERS, type ProgramProvider } from '../../shared/cli-calls/providers'
 import type { Refused } from '../../shared/file-problem'
 import { executableFile } from '../../shared/provider-settings'
 import type {
@@ -48,10 +49,14 @@ const unsaved = { reason: 'unsaved' } as const
 const isHelp = (output: string) => /(^|\s)--?[A-Za-z]/.test(plainOutput(output))
 
 /** Eine Probe und welche Ausgabe gilt; eine andere zählt als gescheitert. */
-type Probe =
-  | { kind: 'version'; valid(output: string): boolean }
-  | { kind: 'help' | 'terminal-help'; path: string; valid(output: string): boolean }
-const versionProbe: Probe = { kind: 'version', valid: (output) => output.trim() !== '' }
+interface Probe {
+  /** Der Aufruf des Wegs der Proben; gleiche Aufrufe teilen sich eine Antwort. */
+  call: string
+  /** Der Weg, für den die Hilfe gefragt ist; ohne ihn die Version. */
+  helpFor?: string
+  valid(output: string): boolean
+}
+const versionProbe: Probe = { call: 'version', valid: (output) => output.trim() !== '' }
 
 /** Ohne Programmsuche (etwa der Dienst über dem Port von `agy`) gibt es kein Programm und nichts zu prüfen. */
 export const noPrograms: CallPrograms = {
@@ -74,7 +79,7 @@ export function createProgramLookup({
   stored?: StoredOverrides
 }) {
   let chosen: ChosenPrograms | undefined
-  /** Die Ausgaben der Proben je Anbieter, Art, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
+  /** Die Ausgaben der Proben je Anbieter, Aufruf, Stand der Datei und Abweichungen; auch laufende, nie gescheiterte. */
   const outputs = new Map<string, Promise<string | undefined>>()
 
   /** Der Pfad der Codex-Terminals aus der Zeit vor `cli-calls.json`. */
@@ -133,14 +138,14 @@ export function createProgramLookup({
   async function output(provider: ProgramProvider, file: string, probe: Probe): Promise<string | undefined> {
     const identity = await programs.identity(file)
     if (identity === undefined) return undefined
-    const overrides = stored(PROBE_PATHS[provider])
-    const key = JSON.stringify([provider, probe.kind, identity, overrides])
+    const overrides = stored(CLI_PROVIDERS[provider].program.probe)
+    const key = JSON.stringify([provider, probe.call, identity, overrides])
     const known = outputs.get(key)
     if (known) return known
     const run =
-      probe.kind === 'version'
+      probe.helpFor === undefined
         ? programs.version(provider, file, overrides)
-        : programs.help(provider, file, probe.path, overrides)
+        : programs.help(provider, file, probe.helpFor, overrides)
     const asked = run.then(
       (text) => (text !== undefined && probe.valid(text) ? text : undefined),
       () => undefined
@@ -185,12 +190,12 @@ export function createProgramLookup({
     /** Minimaps eigene Wege fragen keine Hilfe, ein Alias der Login-Shell gibt keine (ADR 0007). */
     async help(path: string): Promise<string | undefined> {
       const provider = cliCallPath(path)?.provider
-      if (!provider || provider === 'minimap') return undefined
+      if (!provider || !isProgramProvider(provider)) return undefined
       const located = await locate(provider).catch(() => missing)
       if ('reason' in located || located.shell !== undefined) return undefined
       // Codex hat eine Hilfe je Unterbefehl (Q14), die übrigen Anbieter eine für alle Wege.
-      const kind = path === 'codex.terminal' ? 'terminal-help' : 'help'
-      const answer = await output(provider, located.file, { kind, path, valid: isHelp })
+      const call = helpCallOf(provider, path)
+      const answer = await output(provider, located.file, { call, helpFor: path, valid: isHelp })
       return answer === undefined ? undefined : plainOutput(answer)
     },
     /** Der gewählte Pfad; `undefined`: automatisch. */

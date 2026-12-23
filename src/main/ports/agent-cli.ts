@@ -6,7 +6,7 @@
  * (cli-aufrufe/07): ein Pfad je Anbieter, gewählt oder automatisch.
  */
 import type { Refused } from '../../shared/file-problem'
-import type { ProgramProvider } from '../../shared/cli-calls/overrides'
+import type { ProgramProvider } from '../../shared/cli-calls/providers'
 import type {
   CallPlan,
   CallRequest,
@@ -77,7 +77,7 @@ export interface AgentPrograms {
   find(provider: ProgramProvider, search?: ProgramSearch): Promise<FoundProgram | undefined>
   /**
    * Die Ausgabe von `--version` aus der Probe des Katalogs, mit den gespeicherten Abweichungen ihres Wegs
-   * (`PROBE_PATHS`); `undefined`, wenn das Programm nicht lief.
+   * (`probe` der Tabelle); `undefined`, wenn das Programm nicht lief.
    */
   version(provider: ProgramProvider, file: string, overrides?: PathOverrides): Promise<string | undefined>
   /**

@@ -4,25 +4,23 @@
  * zerfällt und wie Zeilen der Zusatzvariablen ohne geheime Werte (Q22) zum Speichern werden.
  */
 import { CLI_CALL_PATHS } from '../../../shared/cli-calls/catalog'
+import { isProgramProvider } from '../../../shared/cli-calls/overrides'
+import type { ProgramProvider } from '../../../shared/cli-calls/providers'
 import type { CallEntry, CallPath, CallValue } from '../../../shared/cli-calls/types'
 import { jsonKind } from '../../../shared/cli-calls/values'
 import type { Language } from '../../../shared/i18n'
 import { templateVariables } from '../../../shared/template-variables/registry'
 
-/** Die Anbieter mit Teil „Aufruf“ (Spec „Oberfläche“: außer Ollama); Minimaps eigene Prozesse haben keinen. */
-export const CALL_PROVIDERS = ['claude', 'codex', 'antigravity'] as const
-export type CallProvider = (typeof CALL_PROVIDERS)[number]
-
 /** Alle Wege eines Anbieters in der Folge des Katalogs, auch Proben, Befehle der Sessions und Kontingent (Q19). */
-export const pathsOf = (provider: CallProvider): CallPath[] =>
+export const pathsOf = (provider: ProgramProvider): CallPath[] =>
   CLI_CALL_PATHS.filter((path) => path.provider === provider)
 
 /** Der Name eines Wegs im Katalog der Texte (`cliCalls.view.paths`, je Anbieter); sonst seine Kennung. */
 export function pathName(
-  names: Readonly<Record<CallProvider, Readonly<Record<string, string>>>>,
+  names: Readonly<Record<ProgramProvider, Readonly<Record<string, string>>>>,
   path: CallPath
 ): string {
-  if (path.provider === 'minimap') return path.id
+  if (!isProgramProvider(path.provider)) return path.id
   return names[path.provider][path.id.slice(path.provider.length + 1)] ?? path.id
 }
 

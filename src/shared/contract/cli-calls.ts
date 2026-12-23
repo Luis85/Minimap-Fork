@@ -10,7 +10,9 @@
  */
 import * as v from 'valibot'
 import { CLI_CALL_PATHS } from '../cli-calls/catalog'
+import { PROGRAM_PROVIDERS } from '../cli-calls/overrides'
 import { PROFILE_CONSEQUENCES } from '../cli-calls/profile-loosening'
+import { CLI_PROVIDERS, type CliProviderId } from '../cli-calls/providers'
 import { SAFE_MODE_STATES } from '../cli-calls/safe-mode'
 import { CLI_CALL_REASONS, PROFILE_IDS } from '../cli-calls/types'
 import { event, none, request } from './define'
@@ -20,8 +22,8 @@ const MAX_TEXT = 8192
 
 const pathId = v.picklist(CLI_CALL_PATHS.map((path) => path.id))
 const profileId = v.picklist(PROFILE_IDS)
-const provider = v.picklist(['claude', 'codex', 'antigravity', 'minimap'])
-const programProvider = v.picklist(['claude', 'codex', 'antigravity'])
+const provider = v.picklist(Object.keys(CLI_PROVIDERS) as CliProviderId[])
+const programProvider = v.picklist(PROGRAM_PROVIDERS)
 const text = v.pipe(v.string(), v.maxLength(MAX_TEXT))
 const words = v.pipe(v.array(text), v.maxLength(MAX_ITEMS))
 const callValue = v.union([

@@ -178,6 +178,8 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
     provider: 'claude',
     mode: 'pipe',
     input: 'stream-json',
+    knows: 'session',
+    calls: 'single',
     entries: claudePrintEntries(false),
     profiles: CLAUDE_CHAT_PROFILES,
     modes: CLAUDE_MODES
@@ -187,6 +189,8 @@ export const CLAUDE_PATHS: readonly CallPath[] = [
     provider: 'claude',
     mode: 'pipe',
     input: 'stream-json',
+    knows: 'session',
+    calls: 'single',
     entries: claudePrintEntries(true)
   }
 ]

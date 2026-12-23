@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { previewCall } from '@src/shared/cli-calls/preview'
-import { fillExtras, knownVariables, PATH_KNOWS } from '@src/shared/cli-calls/template'
+import { fillExtras, knownVariables } from '@src/shared/cli-calls/template'
 import type { CallPlan, PathOverrides } from '@src/shared/cli-calls/types'
 
 const chat = {
@@ -22,9 +22,11 @@ const planOf = (plan: CallPlan | { reason: string }): CallPlan => {
 }
 
 describe('Was ein Weg kennt (Q26)', () => {
-  it('jeder Weg des Katalogs außer Minimaps eigenen nennt, was er kennt', () => {
-    const paths = CLI_CALL_PATHS.filter((path) => path.provider !== 'minimap').map((path) => path.id)
-    expect(Object.keys(PATH_KNOWS).sort()).toEqual([...paths].sort())
+  it('nur Minimaps eigene Wege kennen keine Variable', () => {
+    const none = CLI_CALL_PATHS.filter((path) => path.knows === 'none').map((path) => path.provider)
+    expect(new Set(none)).toEqual(new Set(['minimap']))
+    const own = CLI_CALL_PATHS.filter((path) => path.provider === 'minimap')
+    expect(own.every((path) => path.knows === 'none')).toBe(true)
     expect(knownVariables('minimap.inbox')).toEqual([])
   })
 

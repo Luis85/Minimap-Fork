@@ -4,7 +4,7 @@
  * Ersetzung; Variablen aus Ticket oder Feature bleiben als Text stehen, ebenso Unbekanntes. Start und Vorschau nehmen
  * dieselbe Funktion (`fillExtras` in `composeCall` und `previewCall`), auf jedem Weg.
  *
- * Was ein Weg kennen kann, steht fest je Weg (`PATH_KNOWS`): Wege einer Session (Chat, Turns, Hintergrund, Terminal,
+ * Was ein Weg kennen kann, steht am Weg (`CallPath.knows`): Wege einer Session (Chat, Turns, Hintergrund, Terminal,
  * Commit-Vorschlag) alle acht, das Modell nur mit einem Eintrag `model`; Proben, Kontingent, die Befehle der Sessions und der App Server von Codex (je Konto,
  * nicht je Umgebung) nur Anbieter, Datum und Sprache; Minimaps eigene Prozesse keine. Eine Variable, die der Weg nicht kennt, lehnt er ab (`value-invalid`); eine, die er
  * kennt, nimmt ihren Wert aus dem Kontext des Aufrufs (`PerCall.template`, im Hauptprozess `callTemplate`), den
@@ -17,17 +17,10 @@ import { isoDay } from '../template-variables/app'
 import { environmentContext } from '../template-variables/environment'
 import { placeholderPattern } from '../template-variables/grammar'
 import { cliCallPath } from './catalog'
+import { CLI_PROVIDERS } from './providers'
 import { substitute } from '../template-variables/substitute'
 import type { TemplateContext } from '../template-variables/types'
 import type { CallPath, CallRequest, CallValues, CliCallReason, PathOverrides } from './types'
-
-/** Der Anbieter einer Session zum Anbieter eines Wegs (`agy` startet Sessions des Anbieters `gemini`). */
-const SESSION_PROVIDER: Record<CallPath['provider'], string | undefined> = {
-  claude: 'claude',
-  codex: 'codex',
-  antigravity: 'gemini',
-  minimap: undefined
-}
 
 /** Die Variablen eines Wegs einer Session: alle acht mit `uses` `cli`. */
 const SESSION_VARIABLES = ['project', 'environment', 'branch', 'base', 'provider', 'model', 'date', 'language'] as const
@@ -35,41 +28,14 @@ const SESSION_VARIABLES = ['project', 'environment', 'branch', 'base', 'provider
 const APP_VARIABLES = ['provider', 'date', 'language'] as const
 
 /**
- * Was ein Weg kennen kann (Q26), je Weg des Katalogs; ein Weg, der hier fehlt (Minimaps eigene Prozesse), kennt keine.
- * Ein Test hält die Liste beim Katalog.
- */
-export const PATH_KNOWS: Readonly<Record<string, 'session' | 'app'>> = {
-  'claude.chat': 'session',
-  'claude.sealed-review': 'session',
-  'claude.turn': 'session',
-  'claude.background': 'session',
-  'claude.autopilot': 'session',
-  'claude.background-answer': 'session',
-  'claude.terminal': 'session',
-  'claude.commit-suggestion': 'session',
-  'claude.sessions': 'app',
-  'claude.probe': 'app',
-  'claude.quota': 'app',
-  // Der App Server läuft je Konto, nicht je Umgebung; Ordner und Modell nennt erst der Thread (RPC).
-  'codex.chat': 'app',
-  'codex.terminal': 'session',
-  'codex.probe': 'app',
-  'codex.quota': 'app',
-  'antigravity.turn': 'session',
-  'antigravity.terminal': 'session',
-  'antigravity.probe': 'app',
-  'antigravity.quota': 'app'
-}
-
-/**
  * Die Kennungen der Variablen, die ein Weg kennt; das Modell nur ein Weg, der eines setzt (Eintrag `model`): Die
  * Antwort an eine Session im Hintergrund, der Commit-Vorschlag und das Terminal von Codex wählen keines.
  */
 export function knownVariables(pathId: string): readonly string[] {
-  const knows = PATH_KNOWS[pathId]
-  if (knows === 'app') return APP_VARIABLES
-  if (knows !== 'session') return []
-  const model = cliCallPath(pathId)?.entries.some((entry) => entry.id === 'model')
+  const path = cliCallPath(pathId)
+  if (path?.knows === 'app') return APP_VARIABLES
+  if (path?.knows !== 'session') return []
+  const model = path.entries.some((entry) => entry.id === 'model')
   return model ? SESSION_VARIABLES : SESSION_VARIABLES.filter((id) => id !== 'model')
 }
 
@@ -149,7 +115,7 @@ const fillContext = (
   values: CallValues | undefined
 ): TemplateContext => ({
   ...given,
-  provider: given?.provider ?? SESSION_PROVIDER[path.provider],
+  provider: given?.provider ?? CLI_PROVIDERS[path.provider].session,
   model: given?.model ?? valueOf(values, 'model')
 })
 

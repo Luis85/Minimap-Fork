@@ -39,13 +39,3 @@ export function autopilotProfileOfMode(mode: unknown): AutopilotProfile | undefi
   )
   return row && isAutopilotProfile(row.profile) ? row.profile : undefined
 }
-
-/**
- * Der Modus, den der Start ohne Klick über den wirksamen setzt (always-on-agents Q15): nie `bypassPermissions` (dann
- * `auto`), und blendet die Claude-Konfiguration `auto` aus, „Änderungen annehmen“. `undefined`: der wirksame bleibt.
- */
-export function unattendedMode(effective: string | undefined, autoHidden: boolean): string | undefined {
-  const mode = effective === 'bypassPermissions' ? 'auto' : effective
-  const started = mode === 'auto' && autoHidden ? 'acceptEdits' : mode
-  return started === effective ? undefined : started
-}

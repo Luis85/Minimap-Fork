@@ -10,7 +10,7 @@ import type { Messages } from '../i18n'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../sessions/provider-io'
 import { backgroundStartCall } from '../cli-calls/claude-runs'
 import { composeCall } from '../cli-calls/compose'
-import { START_PATHS, startMode } from '../cli-calls/start-profiles'
+import { startMode, startPath } from '../cli-calls/start-profiles'
 import type { PathOverrides, PerCall } from '../cli-calls/types'
 import type { Refused } from '../file-problem'
 import type { PromptReason } from '../prompts/reasons'
@@ -69,7 +69,7 @@ export function needsBypassDisclaimer(
   profile: StartInput['profile'],
   overrides: { of(path: string): PathOverrides } | undefined
 ): boolean {
-  return startMode('claude', profile, overrides?.of(START_PATHS.claude) ?? {}) === 'bypassPermissions'
+  return startMode('claude', profile, overrides?.of(startPath('claude')) ?? {}) === 'bypassPermissions'
 }
 
 /**

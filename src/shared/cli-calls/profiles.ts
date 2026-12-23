@@ -6,7 +6,15 @@
  * (`fixtures/cli-aufrufe/`). Einträge, die in `read-only` Schreiben sperren, sind `protocol` (Q16: nicht einstellbar);
  * die übrigen sind `policy` und lassen sich je Weg in `cli-calls.json` ändern (`profile-overrides.ts`, cli-aufrufe/29).
  */
-import type { CallValue, CallValues, ChosenProfile, ProfileEntry, ProfileId, ProfileSource } from './types'
+import type {
+  CallValue,
+  CallValues,
+  ChosenProfile,
+  ProfileEntry,
+  ProfileId,
+  ProfileSource,
+  UnattendedRule
+} from './types'
 import { jsonValue as json } from './values'
 
 type Value = CallValue | ProfileSource
@@ -143,6 +151,15 @@ export const CLAUDE_BACKGROUND_MODES = [
 ] as const
 /** Der Autopilot ohne `bypassPermissions` (always-on-agents Q15). */
 export const CLAUDE_AUTOPILOT_MODES = CLAUDE_BACKGROUND_MODES.filter((mode) => mode !== 'bypassPermissions')
+/**
+ * Der Start ohne Klick nie mit `bypassPermissions`, auch nicht aus einer Abweichung; blendet die Claude-Konfiguration
+ * `auto` aus, „Änderungen annehmen“ (always-on-agents Q15).
+ */
+export const CLAUDE_UNATTENDED: UnattendedRule = {
+  entry: 'permission-mode',
+  never: { bypassPermissions: 'auto' },
+  hidden: { auto: 'acceptEdits' }
+}
 export const ANTIGRAVITY_MODES = ['plan', 'accept-edits', 'auto'] as const
 
 /** `agy --mode` im Turn und mit `-i` (Q16): `read-only`, `workspace`, `full`. */
