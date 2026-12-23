@@ -148,6 +148,7 @@ function folderEntries(t: Messages): SettingEntry[] {
     { label: t.settingsPage.groups.autopilot, section: 'autopilot', setting: 'autopilot-column' },
     { label: autopilot.column, section: 'autopilot', setting: 'autopilot-column' },
     { label: autopilot.concurrency, section: 'autopilot', setting: 'autopilot-concurrency' },
+    { label: autopilot.timeLimit, section: 'autopilot', setting: 'autopilot-time-limit' },
     { label: autopilot.features, section: 'autopilot', setting: 'autopilot-features' },
     { label: autopilot.templates, section: 'autopilot', setting: 'autopilot-auto-ticket' },
     { label: autopilot.model, section: 'autopilot', setting: 'autopilot-model' },

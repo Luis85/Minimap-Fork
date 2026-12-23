@@ -5,7 +5,14 @@
  * Der Stand nennt Tickets nur als Pfad; Titel, Nummer und Typ kommen aus dem
  * Board. Reine Funktionen.
  */
-import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
+import {
+  failedResult,
+  type AutopilotRunView,
+  type AutopilotView,
+  type RunOutcome
+} from '../../../shared/autopilot/runs'
+import { sameRun } from '../../../shared/autopilot/run-limit'
+import type { FailureKind } from '../../../shared/failure'
 import type { HoldReason } from '../../../shared/autopilot/queue'
 import { ticketClaim } from '../../../shared/workflow/ticket-claim'
 import { startCause } from '../../../shared/autopilot/unattended-start'
@@ -59,7 +66,12 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   if (view.runningHeadless) return { tone: 'off', reason: words.runningHeadless, queue: undefined, running: undefined }
   if (!view.on) return { tone: 'off', running: undefined, queue: undefined, reason: undefined }
   if (view.paused) {
-    return { tone: 'paused', running: undefined, queue: undefined, reason: words.pausedReason(PAUSE_AFTER_FAILURES) }
+    return {
+      tone: 'paused',
+      running: undefined,
+      queue: undefined,
+      reason: words.pausedReason[view.paused.reason](PAUSE_AFTER_FAILURES)
+    }
   }
   return {
     tone: 'on',
@@ -73,12 +85,21 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   }
 }
 
+/** Die Ergebnisse in Rot (Q34). */
+const FAILED_RESULTS: readonly RunOutcome[] = ['prepare-failed', 'start-failed', 'check-red', 'limit-stopped']
+
 /** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* und *wartet auf Entscheidung* amber, *läuft* blau, sonst keine. */
 export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
   if (result === 'needs-you' || result === 'question-open' || result === 'deciding') return 'status-needs-you'
-  if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
-  return undefined
+  return FAILED_RESULTS.includes(result) ? 'status-failed' : undefined
+}
+
+/** Das Ergebnis als Wort, nach einem Grenzstopp mit der Art der Grenze: „an Grenze gestoppt · Zeit“ (laufgrenzen/05). */
+export function resultWord({ result, limit }: Pick<AutopilotRunView, 'result' | 'limit'>): string {
+  const { autopilotRun, autopilotLimit } = m().status
+  const word = autopilotRun[result]
+  return result === 'limit-stopped' && limit ? `${word} · ${autopilotLimit[limit]}` : word
 }
 
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
@@ -138,8 +159,9 @@ export function ticketLabel(path: string, tickets: readonly Ticket[], title?: st
 export interface StuckRow {
   label: TicketLabel
   worktree: string | undefined
-  /** Das Ergebnis als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst *hängengeblieben*. */
+  /** Das Ergebnis als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst wie `stuckResult`. */
   result: RunOutcome
+  limit?: AutopilotRunView['limit']
   /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`). */
   cause: string | undefined
   /** Die Befehle oder Dateien, die die Ursache betrifft (Q82), als Liste unter dem Wort. */
@@ -161,6 +183,8 @@ export interface WorkingRow {
   worktree: string | undefined
   session: Session | undefined
   fresh: boolean
+  /** Der Lauf ist über der Zeitgrenze, sein Stopp scheiterte: der Satz mit Grund (laufgrenzen/05). */
+  stopFailed?: string
 }
 
 /** So lange gilt ein abgeholtes Ticket als frisch (Q45): eine Minute, wie „jetzt“ in den relativen Zeiten. */
@@ -175,6 +199,7 @@ export interface RecentRow {
   cleanedAt?: number | undefined
   label: TicketLabel
   result: RunOutcome
+  limit?: AutopilotRunView['limit']
   start: number
   end: number
 }
@@ -227,10 +252,14 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
   return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
 }
 
-/** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
-function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
-  const result = view.runs.findLast((run) => run.ticket === ticket)?.result
-  return result === 'question-open' || result === 'check-red' ? result : 'stuck'
+/** Die Ergebnisse, die ein hängengebliebenes Ticket statt *hängengeblieben* nennt. */
+const STUCK_RESULTS: readonly RunOutcome[] = ['question-open', 'check-red', 'limit-stopped']
+
+/** Das Ergebnis ohne Fehlstart: das des letzten Laufs, wenn es zu `STUCK_RESULTS` gehört (Q41), sonst *hängengeblieben*. */
+function stuckResult(view: AutopilotView, ticket: string): Pick<StuckRow, 'result' | 'limit'> {
+  const last = view.runs.findLast((run) => run.ticket === ticket)
+  if (!last || !STUCK_RESULTS.includes(last.result)) return { result: 'stuck' }
+  return { result: last.result, ...(last.limit && { limit: last.limit }) }
 }
 
 /** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */
@@ -246,7 +275,7 @@ function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] 
   return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
-    result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
+    ...(failed ? { result: failedResult(failed.reason) } : stuckResult(view, ticket)),
     cause: syncProblem ? m().autopilot.syncProblem[syncProblem] : failed && causeWord(failed),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
@@ -292,6 +321,15 @@ function workingStatus(session: Session | undefined, result: RunOutcome) {
   return OPEN_STATUSES.find((open) => open === status)
 }
 
+/** Warum der Stopp des Laufs an der Zeitgrenze scheiterte, als Satz; ein seltener Grund ohne eigenes Wort als unbekannt. */
+function stopFailedWord(view: AutopilotView, run: AutopilotRunView): string | undefined {
+  const failure = view.stopFailures?.find((one) => sameRun(one, run))
+  if (!failure) return undefined
+  const { stopFailed, stopReasons } = m().autopilot.tickets
+  const words: Partial<Record<FailureKind, string>> = stopReasons
+  return stopFailed(words[failure.reason] ?? stopReasons.unexpected)
+}
+
 /**
  * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*, *wartet auf Entscheidung*) mit dem Status ihrer
  * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
@@ -311,7 +349,8 @@ function workingRows(
     if (!status) return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
-    return [{ label, status, worktree: run.worktree, session, fresh }]
+    const stopFailed = stopFailedWord(view, run)
+    return [{ label, status, worktree: run.worktree, session, fresh, ...(stopFailed && { stopFailed }) }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
   rows.push(...assignedRows(view, tickets, find, listed))
@@ -349,6 +388,7 @@ export function ticketSections(
     .map((run) => ({
       label: ticketLabel(run.ticket, tickets, run.title),
       result: run.result,
+      ...(run.limit && { limit: run.limit }),
       ...(run.cleanedAt !== undefined && { cleanedAt: run.cleanedAt }),
       start: run.start,
       end: run.end ?? run.start
