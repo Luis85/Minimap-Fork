@@ -14,7 +14,7 @@ import type { ListedSession, SessionStore } from './session-store'
 import type { StoreReply, StoreRequest } from './session-worker'
 
 /** Was der Speicher vom Thread braucht; im Test ein Ersatz im selben Prozess. */
-export interface StoreThread {
+interface StoreThread {
   postMessage(request: StoreRequest): void
   on(event: 'message', listener: (reply: StoreReply) => void): unknown
   on(event: 'error' | 'exit', listener: () => void): unknown
@@ -26,8 +26,13 @@ type Pending = { resolve(value: unknown): void; reject(error: Error): void; time
 /** So lange darf eine Antwort dauern; danach gilt der Worker als hängend und endet. */
 const ANSWER_LIMIT_MS = 30_000
 
-/** Der Worker ist abgestürzt: Lesen versucht es einmal mit einem neuen, damit die Sessions nicht kurz verschwinden. */
-const ENDED = 'session worker ended'
+/**
+ * Warum der Speicher ohne Antwort des SDK scheitert; steht nur im Protokoll. Nach `worker-ended` (abgestürzt) versucht
+ * Lesen es einmal mit einem neuen Worker, damit die Sessions nicht kurz verschwinden.
+ */
+type StoreFailure = 'projects-unreadable' | 'worker-disposed' | 'worker-ended' | 'worker-timeout'
+const failed = (reason: StoreFailure) => new Error(reason)
+const ENDED: StoreFailure = 'worker-ended'
 
 function startWorker(folder: string): StoreThread {
   const worker = new Worker(workerPath, { env: { ...process.env, [CONFIG_FOLDER_VARIABLE]: folder } })
@@ -45,7 +50,7 @@ async function readable(folder: string): Promise<void> {
     if (error.code === 'ENOENT') return undefined
     throw error
   })
-  if (found && !found.isDirectory()) throw new Error('projects is no folder')
+  if (found && !found.isDirectory()) throw failed('projects-unreadable')
   if (found) await access(projects, constants.R_OK)
 }
 
@@ -59,12 +64,12 @@ export function accountSessionStore(
   const pending = new Map<number, Pending>()
 
   /** Beendet den Thread; was offen ist, scheitert. */
-  function stop(ended: StoreThread | undefined, reason: string): void {
+  function stop(ended: StoreThread | undefined, reason: StoreFailure): void {
     if (!ended || thread !== ended) return
     thread = undefined
     for (const { reject, timer } of pending.values()) {
       clearTimeout(timer)
-      reject(new Error(reason))
+      reject(failed(reason))
     }
     pending.clear()
     void Promise.resolve(ended.terminate()).catch(() => undefined)
@@ -88,10 +93,10 @@ export function accountSessionStore(
 
   function ask<Op extends StoreRequest['op']>(op: Op, ...args: Parameters<SessionStore[Op]>): Promise<unknown> {
     return new Promise((resolve, reject) => {
-      if (disposed) return reject(new Error('session worker disposed'))
+      if (disposed) return reject(failed('worker-disposed'))
       const id = ++nextId
       const worker = running()
-      const timer = setTimeout(() => stop(worker, 'session worker timed out'), ANSWER_LIMIT_MS)
+      const timer = setTimeout(() => stop(worker, 'worker-timeout'), ANSWER_LIMIT_MS)
       timer.unref()
       pending.set(id, { resolve, reject, timer })
       worker.postMessage({ id, op, args } as StoreRequest)
@@ -115,7 +120,7 @@ export function accountSessionStore(
     archiveSession: async (...args) => void (await ask('archiveSession', ...args)),
     dispose() {
       disposed = true
-      stop(thread, 'session worker disposed')
+      stop(thread, 'worker-disposed')
     }
   }
 }

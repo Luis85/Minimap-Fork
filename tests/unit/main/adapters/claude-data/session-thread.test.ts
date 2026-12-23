@@ -68,7 +68,7 @@ it('startet den Worker erst mit der ersten Anfrage und ordnet die Antworten zu',
 it('liest nach einem Absturz einmal mit einem neuen Worker nach, schreibt aber nie doppelt', async () => {
   const { threads, store } = setup()
   const read = store.getSessionInfo(id)
-  const written = expect(store.renameSession(id, 'Neu', '/repo')).rejects.toThrow('session worker ended')
+  const written = expect(store.renameSession(id, 'Neu', '/repo')).rejects.toThrow('worker-ended')
   threads[0]!.emit('error')
   threads[0]!.emit('exit')
   await written
@@ -80,14 +80,14 @@ it('liest nach einem Absturz einmal mit einem neuen Worker nach, schreibt aber n
   threads[1]!.emit('exit')
   await vi.waitFor(() => expect(threads).toHaveLength(3))
   threads[2]!.emit('exit')
-  await expect(again).rejects.toThrow('session worker ended')
+  await expect(again).rejects.toThrow('worker-ended')
   expect(threads).toHaveLength(3)
 })
 
 it('beendet einen Worker, der nicht antwortet; die nächste Anfrage bekommt einen neuen', async () => {
   vi.useFakeTimers()
   const { threads, store } = setup()
-  const hanging = expect(store.getSessionInfo(id)).rejects.toThrow('timed out')
+  const hanging = expect(store.getSessionInfo(id)).rejects.toThrow('worker-timeout')
   await vi.advanceTimersByTimeAsync(30_000)
   await hanging
   expect(threads[0]!.terminate).toHaveBeenCalledOnce()
@@ -98,11 +98,11 @@ it('beendet einen Worker, der nicht antwortet; die nächste Anfrage bekommt eine
 
 it('endet mit dem Konto und startet danach nicht mehr', async () => {
   const { threads, start, store } = setup()
-  const open = expect(store.getSessionInfo(id)).rejects.toThrow('disposed')
+  const open = expect(store.getSessionInfo(id)).rejects.toThrow('worker-disposed')
   store.dispose()
   await open
   expect(threads[0]!.terminate).toHaveBeenCalledOnce()
-  await expect(store.getSessionInfo(id)).rejects.toThrow('disposed')
+  await expect(store.getSessionInfo(id)).rejects.toThrow('worker-disposed')
   expect(start).toHaveBeenCalledOnce()
 })
 
