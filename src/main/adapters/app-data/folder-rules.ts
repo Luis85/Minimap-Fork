@@ -28,7 +28,7 @@ import {
  * - `dropped`: Er geht. `setting`: Einstellung, Ansicht oder zuletzt Benutztes; `trace`: schreibt die App selbst mit,
  *   etwa Kennungen, Stände und Verlauf; `agent-made`: Definitionen, die ein Agent speichert.
  */
-export type Rule =
+type Rule =
   | { fate: 'text' | 'left'; places: readonly Place[]; count: Count }
   | { fate: 'whole'; places: readonly Place[]; count?: Count }
   | { fate: 'dropped'; places: readonly Place[]; because: 'setting' | 'trace' | 'agent-made' }
