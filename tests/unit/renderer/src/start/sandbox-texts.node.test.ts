@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '@src/shared/i18n/en'
-import { changesText, lossTexts } from '@src/renderer/src/start/sandbox-texts'
-
-describe('changesText', () => {
-  it('sagt nur bei einer gelesenen Null „Unchanged“', () => {
-    const counts = (total: number) => ({ commits: 0, stashes: 0, files: 0, drafts: 0, worktrees: total, total })
-    expect([counts(0), counts(1), counts(2), { reason: 'unknown' as const }].map((it) => changesText(en, it))).toEqual([
-      'Unchanged',
-      '1 change',
-      '2 changes',
-      'Changes unknown'
-    ])
-  })
-})
+import { lossTexts } from '@src/renderer/src/start/sandbox-texts'
 
 describe('lossTexts', () => {
   it('nennt Änderungen und Worktrees einzeln und zählt keinen Worktree doppelt', () => {

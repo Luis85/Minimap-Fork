@@ -96,14 +96,28 @@ const lossOf = ({ changes, worktrees }: QuitSandbox): string[] =>
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  margin-left: -15px;
   color: var(--muted);
   font-size: var(--text-s);
+  /* Wie auf der Karte (StartCardDetails.vue): kein Punkt am Anfang einer umbrochenen Zeile. */
+  clip-path: inset(0 0 0 15px);
+}
+
+.details > :first-child {
+  margin-left: 15px;
 }
 
 .details > :not(:first-child)::before {
-  content: '·';
-  margin: 0 6px;
+  display: inline-block;
+  flex: none;
+  width: 15px;
   color: var(--hidden);
+  text-align: center;
+  content: '·';
+}
+
+.details > .status-label:not(:first-child)::before {
+  margin-right: -5px;
 }
 
 .segmented > button {

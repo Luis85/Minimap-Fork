@@ -50,6 +50,8 @@ it('wiederholt Fake-Stufe und test:web, ohne beim ersten roten Durchgang aufzuh�
   const loop = named('Wiederhole Fake-Stufe und test:web')?.run ?? ''
   expect(loop).toContain('node tests/e2e/run.mjs --stage=fake || ')
   expect(loop).toContain('fake-result.json')
+  // Die Eingriffe des Gerüsts liest „Nachtlauf melden“ (testarchitektur/96).
+  expect(loop).toContain('"$MINIMAP_E2E_ARTIFACTS/fake-verdict.json" "$temp/flakes/fake-$i-eingriffe.json"')
   expect(loop).toMatch(/--reporter=list,json \$WEB \\\s+\|\| /)
 })
 

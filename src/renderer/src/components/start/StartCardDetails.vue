@@ -10,7 +10,7 @@ import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
-import { changesText, doingText, type SandboxDoing } from '../../start/sandbox-texts'
+import { doingText, lossTexts, type SandboxDoing } from '../../start/sandbox-texts'
 import { formatTime, formatWhen } from '../../util/format'
 import SandboxChip from '../ui/SandboxChip.vue'
 import OrphanDetails from './OrphanDetails.vue'
@@ -42,7 +42,9 @@ const t = useMessages()
           <span class="status-word">{{ sessionStatusWord(overview.status) }}</span>
         </span>
       </template>
-      <span v-if="changes" class="changes">{{ changesText(t, changes) }}</span>
+      <template v-if="changes">
+        <span v-for="text in lossTexts(t, changes)" :key="text" class="changes">{{ text }}</span>
+      </template>
       <time :datetime="new Date(environment.openedAt).toISOString()" :title="formatTime(environment.openedAt)">
         {{ formatWhen(environment.openedAt) }}
       </time>
@@ -56,21 +58,30 @@ const t = useMessages()
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 0;
-  margin-top: 2px;
+  margin: 2px 0 0 -15px;
   color: var(--muted);
   font-size: var(--text-s);
+  /* Am Anfang einer umbrochenen Zeile liegt der Punkt links der Kante und fällt weg. */
+  clip-path: inset(0 0 0 15px);
+}
+
+.card-details > :deep(:first-child) {
+  margin-left: 15px;
 }
 
 /* Der Punkt zwischen den Angaben entfällt, wenn eine Angabe fehlt. */
 .card-details > :deep(* + *)::before {
-  content: '·';
-  margin: 0 6px;
+  display: inline-block;
+  flex: none;
+  width: 15px;
   color: var(--hidden);
+  text-align: center;
+  content: '·';
 }
 
-/* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css. */
+/* Punkt und Wort: `.status-label` und `.status-dot` in sessions/status.css; ihr Abstand zählt hier nicht mit. */
 .card-details > :deep(.state-word)::before {
-  margin-right: 1px;
+  margin-right: -5px;
 }
 
 .card-details time {

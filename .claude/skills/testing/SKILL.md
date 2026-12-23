@@ -61,6 +61,7 @@ Run each one that applies:
 | --- | --- |
 | while working | `npx vitest run <path>`, then `npm run check:fast` |
 | before moving a ticket to review | `npm run check:fast`, `npm run quality:change` and `node tests/e2e/run.mjs --affected` (after `npm run build:e2e`; without hits the core), then push to the (draft) pull request: its green `CI grün` counts; `npm run check` locally only on request or without CI |
+| before each push | `npm run check:push` |
 | anything under `tests/e2e/` or a journey's path through the app | `MINIMAP_E2E_GREP='<Job> › <Use Case>' npm run test:e2e -- --stage=fake` (whole use case in one profile) |
 | PTY adapter, ConPTY, the packaged app | `npm run test:pty`, `npm run check:full` (only on request) |
 
