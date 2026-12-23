@@ -58,7 +58,8 @@ export function useGuestFreeze(options: {
 
   function show(jpeg: Uint8Array | undefined): void {
     if (image.value) URL.revokeObjectURL(image.value)
-    image.value = jpeg ? URL.createObjectURL(new Blob([jpeg.slice()], { type: 'image/jpeg' })) : undefined
+    // Eine Seite, die noch lädt, kann eine leere Aufnahme liefern: Die Fläche bleibt dann leer, statt ein kaputtes Bild zu zeigen.
+    image.value = jpeg?.length ? URL.createObjectURL(new Blob([jpeg.slice()], { type: 'image/jpeg' })) : undefined
     seen.value = jpeg ? pending : undefined
   }
 

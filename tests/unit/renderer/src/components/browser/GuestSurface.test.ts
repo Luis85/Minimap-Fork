@@ -205,6 +205,84 @@ describe('Gastfläche: unter dem Whiteboard (app-whiteboards/04)', () => {
   })
 })
 
+describe('Gastfläche: gescheiterte Aufnahme (app-whiteboards/04)', () => {
+  /** Lässt die Wartezeit und die Frames mehrerer Versuche laufen. */
+  async function settle(): Promise<void> {
+    for (let step = 0; step < 10; step++) {
+      vi.advanceTimersByTime(200)
+      await flushPromises()
+      await frame()
+      await frame()
+    }
+  }
+
+  /** Eine Fläche in Ruhe, deren nächste `failing` Aufnahmen scheitern. */
+  async function failingSurface(failing: number) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const mounted = mountSurface()
+    await settle()
+    let left = failing
+    mounted.api.answer(browser.freeze, () =>
+      left-- > 0
+        ? { reason: 'failed' }
+        : {
+            frozenId: 'f1',
+            documentEpoch: 1,
+            viewport: { width: 1200, height: 960 },
+            jpeg: new Uint8Array([0xff, 0xd8])
+          }
+    )
+    return mounted
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('unter dem Whiteboard folgt ein weiterer Versuch, bis das Bild steht', async () => {
+    const { api, wrapper } = await failingSurface(2)
+    useWhiteboardStore().toggle()
+    await settle()
+    expect(api.browser.freeze).toHaveBeenCalledTimes(3)
+    expect(wrapper.find('img').exists()).toBe(true)
+  })
+
+  it('nach drei weiteren Versuchen ist Schluss; ein neuer Rahmen beginnt von vorn', async () => {
+    const { api, wrapper } = await failingSurface(4)
+    useWhiteboardStore().toggle()
+    await settle()
+    expect(api.browser.freeze).toHaveBeenCalledTimes(4)
+    expect(wrapper.find('img').exists()).toBe(false)
+    box = { ...box, width: 640 }
+    observed?.()
+    await settle()
+    expect(wrapper.find('img').exists()).toBe(true)
+  })
+
+  it('unter einem Dialog ohne Whiteboard bleibt es bei einem Versuch', async () => {
+    const { api } = await failingSurface(1)
+    useOverlaysStore().open('dialog')
+    await settle()
+    expect(api.browser.freeze).toHaveBeenCalledTimes(1)
+  })
+
+  it('eine leere Aufnahme zeigt kein kaputtes Bild', async () => {
+    const { api, wrapper } = mountSurface()
+    api.answer(browser.freeze, () => ({
+      frozenId: 'f1',
+      documentEpoch: 1,
+      viewport: { width: 1200, height: 960 },
+      jpeg: new Uint8Array()
+    }))
+    await flushPromises()
+    useOverlaysStore().open('dialog')
+    await flushPromises()
+    await frame()
+    expect(api.browser.hide).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+})
+
 describe('Gastfläche: Viewport (design-studio/12)', () => {
   it('„An Fläche anpassen“ füllt die Fläche ohne Layoutgröße und nennt die Größe mit „angepasst“', async () => {
     const { api, wrapper } = mountSurface()
