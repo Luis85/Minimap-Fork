@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 10: Limit erreicht: Session und Autopilot warten
 
 **What to build:** Erreicht ein Konto sein Limit, bleibt die Session an ihm gebunden und zeigt „braucht dich“ mit dem Zeitpunkt, und der Autopilot startet erst nach dem Zurücksetzen im selben Konto weiter.
@@ -28,3 +31,5 @@
 2026-12-20: Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-23: Gebaut in Welle 5, Prüfung am Ende. Commits `354fc22a5`, `bfa8646b6`, `30003cefb`, `f76464b64`, `5f61df554`, nach dem Merge von main `ded53da72`. Das Ticket, dessen Turn ans Limit stieß, steht auf „braucht dich“ und startet nie von selbst neu. Ein Wochenlimit eines einzelnen Modells hält nur den Turn an, nicht das Konto. Grenzen: Claude im Terminal und im Hintergrund meldet Minimap kein `rate_limit_event`; dort zeigt sich das Limit erst am Konto, wenn das Kontingent nach dem Turn gelesen ist, die Session selbst bekommt den Grund nicht. Der gelesene Wert kann bis zu 60 s alt sein, bis dahin kann der Autopilot noch ein Ticket starten. `minimap autopilot` ohne Fenster fragt kein Kontingent ab und kennt bei Claude nur ein vorher gemerktes Limit.
