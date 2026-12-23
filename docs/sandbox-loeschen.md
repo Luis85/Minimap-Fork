@@ -81,7 +81,7 @@ Unter Windows lässt sich ein Ordner nur umbenennen, wenn niemand ihn hält. Jed
 2. **Noch einmal nach Fremdem sehen.** Ist etwas da, bleibt alles offen und nichts endet.
 3. **Ungespeichertes.** Jedes Fenster der Sandbox und ihrer Worktrees fragt wie beim Schließen. Ein Nein beendet den Vorgang ohne Meldung.
 4. **Fenster zu.** Aus dem Fenster der Sandbox kommt zuerst die Startseite, sonst endete mit dem letzten Fenster die App. Ab hier heißt die Karte „Wird gelöscht …“, und jedes Öffnen wartet.
-5. **Löschen** mit dem Baustein von oben, samt Änderungen. Ein direktes Terminal endet mit seinem Fenster; bis es aus der Liste seines Anbieters verschwindet, wartet Minimap höchstens 5 Sekunden.
+5. **Löschen** mit dem Baustein von oben, samt Änderungen. Ein direktes Terminal endet mit seinem Fenster; bis es aus der Liste seines Anbieters verschwindet, wartet Minimap höchstens 5 Sekunden. Ohne ein solches Terminal wartet es nicht. Lief nichts, genügt vor dem Umbenennen ein Blick; nach dem Beenden eigener Arbeit sieht es noch einmal nach Fremdem. Jeder Blick fragt alle Anbieter und dauert gut zwei Sekunden.
 
 Verweigert der Baustein nach Schritt 4, gehen die geschlossenen Fenster wieder auf, und das der Sandbox nennt den Grund. So auch bei `busy`: Ob ein Programm den Ordner hält, zeigt erst das Umbenennen, und dafür müssen die Fenster schon zu sein. Eigene Sessions können dann schon beendet sein. Endet die App dabei, bricht das Löschen an der nächsten sicheren Stelle ab wie beim Aufräumen, und kein Fenster geht mehr auf.
 

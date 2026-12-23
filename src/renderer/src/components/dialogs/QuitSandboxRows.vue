@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { QuitSandbox, QuitSandboxChoice } from '../../../../shared/sandbox/quitting'
 import { useMessages } from '../../composables/use-i18n'
-import { lossTexts } from '../../start/sandbox-texts'
+import { lossTexts, workTexts } from '../../start/sandbox-texts'
 
 /**
  * Die Sandbox-Projekte in der Rückfrage beim Beenden (sandbox-projekt/09): je Zeile Name, Zustand als Wort und die
@@ -14,18 +14,13 @@ const t = useMessages()
 const choose = (id: string, choice: QuitSandboxChoice) => (choices.value = { ...choices.value, [id]: choice })
 
 /** Was darin gerade läuft, je Art ein Wort. */
-function workIn({ stays, sessions, terminals }: QuitSandbox): { text: string; state: string }[] {
-  const text = t.value.sandbox.quit
-  return [
-    ...(stays ? [{ text: t.value.sandbox.orphan.outside, state: 'status-needs-you' }] : []),
-    ...(sessions ? [{ text: text.sessions(sessions), state: 'status-running' }] : []),
-    ...(terminals ? [{ text: text.terminals(terminals), state: 'status-running' }] : [])
-  ]
-}
+const workIn = (row: QuitSandbox): { text: string; state: string }[] => [
+  ...(row.stays ? [{ text: t.value.sandbox.orphan.outside, state: 'status-needs-you' }] : []),
+  ...workTexts(t.value, row).map((text) => ({ text, state: 'status-running' }))
+]
 
-function removeText({ sessions, terminals }: QuitSandbox): string {
-  return sessions || terminals ? t.value.sandbox.quit.stopAndRemove : t.value.sandbox.orphan.remove
-}
+const removeText = (row: QuitSandbox): string =>
+  workTexts(t.value, row).length > 0 ? t.value.sandbox.quit.stopAndRemove : t.value.sandbox.orphan.remove
 
 /** Was verloren ginge, mit denselben Worten wie auf der Startseite. */
 const lossOf = ({ changes, worktrees }: QuitSandbox): string[] =>

@@ -5,6 +5,7 @@
 import { basename, dirname } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { worktreesFolderName } from '../../shared/sandbox/folder-name'
+import type { SandboxMarker } from '../../shared/sandbox/marker'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
@@ -30,6 +31,7 @@ export interface CheckedSandbox {
   worktrees: AbsolutePath
   /** Woran sich zeigt, ob sie noch unverändert ist. */
   firstCommit: string
+  marker: SandboxMarker
 }
 
 interface Look {
@@ -51,7 +53,7 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     const marker = await markerOf(path)
     if (!marker) return { reason: 'not-sandbox' }
     const worktrees = folderIn(root, worktreesFolderName(basename(path)))
-    return { id: marker.id, root, path, worktrees, firstCommit: marker.firstCommit }
+    return { id: marker.id, root, path, worktrees, firstCommit: marker.firstCommit, marker }
   }
 
   /** Alles, was zu ihr gehört: sie selbst, der Ordner ihrer Worktrees und jeder Worktree, den Git verzeichnet. */
@@ -67,11 +69,15 @@ export function createSandboxGuard({ files, folders, place, markerOf, workers }:
     return { reach, linked, use: linked ? await workers.look(reach, signal) : 'foreign' }
   }
 
-  /** Beendet Eigenes; der Grund, wenn danach noch etwas läuft oder Fremdes da ist. */
+  /**
+   * Beendet Eigenes und sieht dann noch einmal nach; der Grund, wenn noch etwas läuft oder Fremdes da ist. Lief nichts,
+   * genügt der eine Blick: Jeder fragt alle Anbieter und dauert Sekunden.
+   */
   async function freed(checked: CheckedSandbox, signal: AbortSignal): Promise<'foreign-writer' | 'busy' | undefined> {
     const before = await look(checked, signal)
     if (before.use === 'foreign') return 'foreign-writer'
-    const ended = before.use === 'free' || (await workers.end(before.reach, signal))
+    if (before.use === 'free') return signal.aborted ? 'busy' : undefined
+    const ended = await workers.end(before.reach, signal)
     // Reicht die Zeit nicht mehr zum Nachsehen, lag es am Beenden, nicht an Fremdem.
     if (signal.aborted) return 'busy'
     const { use: after } = await look(checked, signal)

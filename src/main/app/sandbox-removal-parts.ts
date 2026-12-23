@@ -17,7 +17,10 @@ const LIMITS = { lookMs: 4_000, checkMs: 10_000, settleMs: 5_000, pollMs: 200 }
 const ASKING_MS = 400
 
 interface Parts {
-  sandboxes: Pick<ReturnType<typeof sandboxParts>, 'all' | 'workOf' | 'deletion' | 'orphans' | 'insideOf'>
+  sandboxes: Pick<
+    ReturnType<typeof sandboxParts>,
+    'all' | 'workOf' | 'deletion' | 'orphans' | 'insideOf' | 'hasDirectTerminals'
+  >
   windows: Pick<AppWindows, 'showStartWindow'> & {
     registry: Pick<WindowRegistry, 'pages' | 'pageShown' | 'environmentPages' | 'closePage' | 'focusPage' | 'startPage'>
   }
@@ -79,9 +82,9 @@ export function removalWindows({
 
 export function sandboxRemovalParts(parts: Parts) {
   const { sandboxes, opener, broadcast, log } = parts
-  const { all, workOf, deletion, orphans, insideOf } = sandboxes
+  const { all, workOf, deletion, orphans, insideOf, hasDirectTerminals } = sandboxes
   return createSandboxRemoval({
-    ...{ all, workOf, deletion, orphans, insideOf, log },
+    ...{ all, workOf, deletion, orphans, insideOf, hasDirectTerminals, log },
     windows: removalWindows(parts),
     removed: opener.dropForgotten,
     changed: (paths) => broadcast(contract.removingChanged, paths),

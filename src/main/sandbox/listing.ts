@@ -5,7 +5,6 @@ import type { SandboxFolders } from '../ports/sandbox-folders'
 import { folderIn } from './folder-in'
 import type { SandboxGuard } from './guard'
 import type { SandboxPlace } from './place'
-import type { Sandboxes } from './sandboxes'
 
 export interface ListedSandbox {
   /** Ohne Verweise, wie in „Zuletzt geöffnet“. */
@@ -17,12 +16,11 @@ interface ListingParts {
   folders: Pick<SandboxFolders, 'names'>
   place: SandboxPlace
   guard: Pick<SandboxGuard, 'check'>
-  markerOf: Sandboxes['markerOf']
 }
 
 /** Lässt sich der Ordner nicht lesen, ist die Liste leer: Dann geschieht auch mit keiner Sandbox etwas. */
 export const createSandboxListing =
-  ({ folders, place, guard, markerOf }: ListingParts) =>
+  ({ folders, place, guard }: ListingParts) =>
   async (): Promise<ListedSandbox[]> => {
     const names = await folders.names(place.root)
     if ('reason' in names) return []
@@ -32,9 +30,7 @@ export const createSandboxListing =
         // `.anlegen-…` und `.loeschen-…` tragen ihre Markierung schon oder noch, sind aber keine Sandboxes.
         if (name.startsWith('.')) return undefined
         const checked = await guard.check(path)
-        if ('reason' in checked) return undefined
-        const marker = await markerOf(checked.path)
-        return marker && { path: checked.path, marker }
+        return 'reason' in checked ? undefined : { path: checked.path, marker: checked.marker }
       })
     )
     return found.filter((one) => one !== undefined)

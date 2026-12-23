@@ -122,8 +122,9 @@ export function createSandboxKeeping({
 
   /**
    * Was nach dem Umzug kommt. Die alte Kopie nennt den neuen Ordner: Nach einem Absturz zieht das Aufräumen beim Start
-   * mit um, was der Nutzer schrieb, statt es zu löschen. Dann die Liste, damit der Nutzer den Ordner auch nach einem Absturz findet; zuletzt das
-   * Löschen der alten Kopie, das am längsten dauert und das `finishRemainders` vollenden kann.
+   * mit um, was der Nutzer schrieb, statt es zu löschen. Dann die Liste, damit der Nutzer den Ordner auch nach einem
+   * Absturz findet; zuletzt das Löschen der alten Kopie, das am längsten dauert und das `finishRemainders` vollenden
+   * kann.
    */
   async function settle(
     checked: CheckedSandbox,

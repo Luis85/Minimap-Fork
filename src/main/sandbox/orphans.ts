@@ -141,7 +141,8 @@ export function createSandboxOrphans(parts: OrphanParts) {
 
     /**
      * Vor jedem Öffnen eines Ordners: Die Sandbox, zu der er gehört, ist ab jetzt eine dieses Laufs, auch wenn er nur
-     * in ihr oder einem ihrer Worktrees liegt. Ein stilles Löschen gibt auf; war es schon zu weit oder löscht oder verschiebt der Nutzer sie, wartet das Öffnen, bis feststeht, ob es sie noch gibt.
+     * in ihr oder einem ihrer Worktrees liegt. Ein stilles Löschen gibt auf; war es schon zu weit oder löscht oder
+     * verschiebt der Nutzer sie, wartet das Öffnen, bis feststeht, ob es sie noch gibt.
      */
     async claim(folder: AbsolutePath): Promise<void> {
       opened.add(folder)
@@ -201,7 +202,7 @@ export function createSandboxOrphans(parts: OrphanParts) {
     async hasForeignWriter(path: string): Promise<boolean> {
       const one = orphans.get(path)
       if (!one) return false
-      const seen: { use: string } | { reason: DeletionRefusal } = await deletion.use(one.path, ending.signal)
+      const seen = await deletion.use(one.path, ending.signal)
       return 'use' in seen && seen.use === 'foreign'
     },
     keep,

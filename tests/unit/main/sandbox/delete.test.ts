@@ -234,6 +234,14 @@ describe('Fremdes hält das Löschen auf, Eigenes endet', () => {
     expect(await target.remove(path, never())).toEqual({ reason: 'foreign-writer' })
     expect(await readdir(root)).toHaveLength(2)
   })
+
+  it('fragt die Anbieter nur einmal, wenn nichts zu beenden war', async () => {
+    const target = deletionIn(root)
+    const path = await target.sandbox()
+    const look = vi.spyOn(target.workers, 'look')
+    expect(await target.remove(path, never())).not.toHaveProperty('reason')
+    expect(look).toHaveBeenCalledOnce()
+  })
 })
 
 describe('Umbenennen und Frist', () => {

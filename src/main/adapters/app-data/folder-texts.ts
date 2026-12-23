@@ -139,7 +139,7 @@ export const FOLDER_TEXTS: Record<keyof typeof APP_FILES, Count | NotCounted> = 
  * Zählt, zieht aber nicht um: Ein Auftrag gilt nur mit seiner Session und der Kennung ihres Ordners. Er bleibt unter dem
  * alten Pfad stehen.
  */
-export const STAYS_BEHIND: ReadonlySet<string> = new Set<keyof typeof APP_FILES>(['nativeAutomations'])
+export const STAYS_BEHIND: ReadonlySet<keyof typeof APP_FILES> = new Set(['nativeAutomations'])
 
 function containerAt(value: unknown, steps: readonly string[]): unknown {
   return steps.reduce((inner, step) => asObject(inner)[step], value)

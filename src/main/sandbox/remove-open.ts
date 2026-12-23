@@ -21,6 +21,8 @@ interface RemovalParts {
   orphans: Pick<SandboxOrphans, 'holdsLock' | 'claim' | 'discard'>
   /** Was zu ihr gehört: sie selbst und jeder ihrer Worktrees. */
   insideOf(path: AbsolutePath): Promise<Inside>
+  /** Ob darin ein direktes Terminal offen ist, dessen Session mit seinem Fenster endet. */
+  hasDirectTerminals(inside: Inside): boolean
   windows: {
     /** Fragt in jedem Fenster darin nach Ungespeichertem. `false`: Eines soll bleiben. */
     mayClose(inside: Inside, transition: symbol, asking: WindowConnection): Promise<boolean>
@@ -87,6 +89,7 @@ export function createSandboxRemoval(parts: RemovalParts) {
     const reason = await refusedAtOnce(path)
     if (reason) return { reason }
     const inside = await parts.insideOf(path)
+    const terminalsEnd = parts.hasDirectTerminals(inside)
     const transition = Symbol()
     if (!(await windows.mayClose(inside, transition, asking))) return { cancelled: true }
 
@@ -96,7 +99,7 @@ export function createSandboxRemoval(parts: RemovalParts) {
       .discard(path, async (ending) => {
         const windowsThere = await windows.close(inside, transition, asking)
         reopen = windowsThere.reopen
-        if (windowsThere.closed) await settle(path, ending)
+        if (windowsThere.closed && terminalsEnd) await settle(path, ending)
         return windowsThere.closed
       })
       .catch(failed)

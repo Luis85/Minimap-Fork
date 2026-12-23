@@ -159,7 +159,7 @@ export function deletionIn(root: AbsolutePath, changes: { folders?: Partial<Sand
     await writeFile(join(worktree, 'w.txt'), 'w')
     return made.path
   }
-  const all = createSandboxListing({ folders, place, guard, markerOf: sandboxes.markerOf })
+  const all = createSandboxListing({ folders, place, guard })
   return {
     ...deletion,
     all,

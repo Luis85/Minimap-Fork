@@ -99,9 +99,12 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     return { path, inside, row }
   }
 
+  /** Ob es beim Beenden um Sandboxes gehen kann; ohne Warten. */
+  const isActive = (): boolean => parts.present() && !parts.restarting()
+
   async function look() {
     withdraw()
-    if (parts.restarting() || !parts.present()) return rowsFor
+    if (!isActive()) return rowsFor
     const signal = AbortSignal.timeout(limits.lookMs)
     const listed = await untilAborted(all(), signal, undefined)
     unlisted = listed === undefined
@@ -148,12 +151,10 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
   }
 
   /** Nacheinander: Kopieren auf ein anderes Laufwerk wird nebeneinander nicht schneller. */
-  async function moveAll(): Promise<{ name: string; reason: KeepRefusal } | undefined> {
+  async function moveAll(): Promise<{ name: string; reason: KeepRefusal } | 'aborted' | undefined> {
     const signal = AbortSignal.any([ending.signal, stopping.signal])
-    let last = ''
     try {
       for (const [index, { entry, place }] of kept.entries()) {
-        last = entry.row.name
         if (signal.aborted) break
         parts.showMoving(kept.slice(index).map((one) => one.entry.row.name))
         const result = await keeping.move(entry.path, place, { signal, endOwn: true })
@@ -161,7 +162,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
         parts.moved(entry.path)
       }
       // Auch wenn das letzte beim Abbruch schon fertig wurde: Die App endet dann nicht.
-      return signal.aborted ? { name: last, reason: 'aborted' } : undefined
+      return signal.aborted ? 'aborted' : undefined
     } finally {
       parts.showMoving([])
     }
@@ -176,7 +177,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     const work = closed ? moveAll() : Promise.resolve({ name: first.entry.row.name, reason: 'running' as const })
     moving = work
     const problem = await work
-    if (problem && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
+    if (typeof problem === 'object' && problem.reason !== 'aborted') await parts.refused(problem.name, problem.reason)
     return !problem
   }
 
@@ -200,7 +201,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
 
   return {
     /** Ob beim Beenden wegen einer Sandbox zu fragen sein kann; ohne Warten. */
-    mayAsk: (): boolean => parts.present() && !parts.restarting(),
+    mayAsk: isActive,
     look,
     choosePlaces,
     moveKept,
@@ -220,7 +221,7 @@ export function createSandboxesAtQuit(parts: AtQuitParts) {
     name: 'sandboxes.delete',
     /** Der Schritt des Beendens, nach dem Leeren der Terminals. Ein Versprechen nur, wenn es Sandboxes geben kann. */
     shutdown(): Promise<void> | undefined {
-      if (parts.restarting() || !parts.present()) return undefined
+      if (!isActive()) return undefined
       return removeAll(AbortSignal.timeout(limits.removeMs))
     }
   }

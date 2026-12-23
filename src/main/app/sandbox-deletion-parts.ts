@@ -198,9 +198,13 @@ export function sandboxEndings(
   }
   return {
     insideOf,
-    all: createSandboxListing({ folders, place, guard, markerOf }),
+    /** Jede Sandbox des Profils. */
+    all: createSandboxListing({ folders, place, guard }),
+    /** Was darin läuft, für die Rückfragen. */
     workOf: createSandboxWorkOf({ guard, workers }),
+    hasDirectTerminals: (inside: Inside) => running().terminals.directTerminalsIn(inside).length > 0,
     closeIdle: (path: AbsolutePath) => workers.closeIdle([path]),
+    /** Löschen, Nachsehen und Reste. */
     deletion: createSandboxDeletion({ ...shared, place, workers, changesOf }),
     keeping: createSandboxKeeping({ ...shared, git, dialog, recents, platform: paths })
   }

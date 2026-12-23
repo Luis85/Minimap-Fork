@@ -18,7 +18,7 @@ afterEach(() => clean())
 async function setup({ alone = true } = {}) {
   const target = deletionIn(root)
   const order: string[] = []
-  const windows = { mayClose: true, closes: true, onClose: async () => {} }
+  const windows = { mayClose: true, closes: true, onClose: async () => {}, terminals: false }
   const finish = target.finishRemainders
   let tidied = !alone
   target.finishRemainders = async (options) => finish(options).finally(() => (tidied = true))
@@ -44,6 +44,7 @@ async function setup({ alone = true } = {}) {
     deletion: { use },
     orphans,
     insideOf: async (path) => (folder) => folder.startsWith(path),
+    hasDirectTerminals: () => windows.terminals,
     windows: {
       async mayClose() {
         order.push('gefragt')
@@ -95,11 +96,18 @@ describe('löschen', () => {
 
   it('wartet auf das Ende eines direkten Terminals, das mit dem Fenster zuging', async () => {
     const target = await setup()
+    target.windows.terminals = true
     target.windows.onClose = async () => {
       target.work.agents = [agent(target.path)]
       setTimeout(() => (target.work.agents = []), 50)
     }
     expect(await target.removal.remove(target.path, target.asking)).toEqual({ deleted: true })
+  })
+
+  it('sieht ohne direktes Terminal nur einmal nach, ehe die Fenster zugehen', async () => {
+    const target = await setup()
+    expect(await target.removal.remove(target.path, target.asking)).toEqual({ deleted: true })
+    expect(target.use).toHaveBeenCalledOnce()
   })
 
   it('ein zweiter Aufruf bekommt dasselbe Ergebnis, und ein Öffnen wartet, bis sie weg ist', async () => {

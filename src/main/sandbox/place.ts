@@ -1,4 +1,4 @@
-import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { samePath, type PathPlatform } from '../../shared/path-containment'
 import type { AbsolutePath } from '../../shared/brands'
 
 /** Wo die Sandboxes eines Profils liegen und wie es in ihren Markierungen heißt. */
@@ -18,8 +18,7 @@ export function sandboxPlace(
   sha256OfText: (text: string) => string
 ): SandboxPlace {
   const userData = appFiles.file()
-  const isStandard =
-    containsPath(standard.userData, userData, platform) && containsPath(userData, standard.userData, platform)
+  const isStandard = samePath(standard.userData, userData, platform)
   // Windows unterscheidet Groß und Klein nicht: derselbe Ordner, dieselbe Kennung.
   const folded = platform === 'win32' ? userData.toLowerCase() : userData
   return {

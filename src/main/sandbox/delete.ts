@@ -1,8 +1,9 @@
 /**
  * Eine Sandbox endgültig löschen (ADR 0048). Die Reihenfolge trägt die Sicherheit: prüfen, nach Fremdem sehen, Eigenes
- * beenden, noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen, löschen, eigene
- * Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer weg. Ohne Rückfrage
- * zählt es nach dem Umbenennen noch einmal, erst dann kann niemand mehr hineinschreiben, und legt Geändertes zurück.
+ * beenden und danach noch einmal sehen, die Schlüssel der eigenen Daten berechnen, noch einmal prüfen, umbenennen,
+ * löschen, eigene Daten entfernen. Bis zum Umbenennen bleibt alles, wie es ist; danach ist die Sandbox für den Nutzer
+ * weg. Ohne Rückfrage zählt es nach dem Umbenennen noch einmal, erst dann kann niemand mehr hineinschreiben, und legt
+ * Geändertes zurück.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { DeletionRefusal, DeletionResult, NotDeleted } from '../../shared/sandbox/deletion'
@@ -171,7 +172,8 @@ export function createSandboxDeletion({
      *   Beenden der App also etwas weniger als die Frist des Schritts.
      *
      * Bei einem Grund liegt alles noch da, und die Markierung nennt ihn (`notDeleted`), außer bei `changed` und
-     * `running` und nach einem Abbruch mit `onlyUnchanged`; ohne `onlyUnchanged` können eigene Sessions schon beendet sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
+     * `running` und nach einem Abbruch mit `onlyUnchanged`; ohne `onlyUnchanged` können eigene Sessions schon beendet
+     * sein. Mit `remainder` räumt `finishRemainders` den Rest weg.
      */
     remove,
 

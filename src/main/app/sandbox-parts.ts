@@ -76,7 +76,6 @@ export function sandboxParts(
     changesOf,
     /** Was ein früherer Lauf stehen ließ: Aufräumen beim Start und die verwaisten (sandbox-projekt/06). */
     orphans,
-    /** `all`: jede Sandbox des Profils; `deletion`: Löschen, Nachsehen und Reste; `keeping`: „Behalten …“; `workOf` und `closeIdle` für das Beenden. */
     ...endings
   }
 }

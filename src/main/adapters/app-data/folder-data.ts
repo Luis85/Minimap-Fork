@@ -11,23 +11,28 @@ import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { FolderData } from '../../ports/folder-data'
 import type { Logger } from '../../ports/logger'
 import { sha256OfText } from '../node-hash'
+import { costBookFile } from './cost-book-file'
 import { carried, type Carrier } from './folder-carry'
 import { isOwned, keyMatcher, ownKeyPath, pathMatcher, tupleOf, type Matcher } from './folder-match'
 import { EXTENSION_RULE, FOLDER_RULES, type Place, type Rule } from './folder-rules'
 import { FOLDER_TEXTS, STAYS_BEHIND, textsIn, type Count } from './folder-texts'
+import { inboxProfileFiles } from './inbox-profile'
+
+type AppKey = keyof typeof APP_FILES
 
 type FileFor = (...parts: string[]) => AbsolutePath
 
 /** Eine Datei mit ihren Behältern; `count`, wenn sie Texte des Nutzers hält. */
 interface Ruled {
-  key: string
+  /** Fehlt bei Dateien von Erweiterungen. */
+  key?: AppKey
   name: AppFile
   places: readonly Place[]
-  count: Count | undefined
+  count?: Count | undefined
 }
 
-const countOf = (key: string): Count | undefined => {
-  const count = Object.entries(FOLDER_TEXTS).find(([name]) => name === key)?.[1]
+const countOf = (key: AppKey): Count | undefined => {
+  const count = FOLDER_TEXTS[key]
   return typeof count === 'function' ? count : undefined
 }
 
@@ -90,18 +95,12 @@ function filesOf(hash: string): string[][] {
       [`inbox-${kind}`, 'agent-inbox', `${hash}.jsonl`],
       ['inbox-identities', `${kind}-${hash}`]
     ]),
-    ['autopilot-locks', `${hash}.lock`],
-    [`cost-book-${hash.slice(0, 32)}.json`]
+    ['autopilot-locks', `${hash}.lock`]
   ]
 }
 
 /** Was nur die Kennung der Inbox nennt. */
-const inboxFiles = (id: string): string[][] => [
-  [`inbox-access-${id}.json`],
-  [`inbox-roles-${id}.json`],
-  [`inbox-setup-${id}.json`],
-  ['inbox-owners', id]
-]
+const inboxFiles = (id: string): string[][] => [...inboxProfileFiles(id).map((name) => [name]), ['inbox-owners', id]]
 
 export function jsonFolderData(
   data: Pick<AppData, 'readChecked' | 'update'>,
@@ -119,7 +118,8 @@ export function jsonFolderData(
       (current) => {
         read = true
         const changed = next(current)
-        return JSON.stringify(changed) === JSON.stringify(current) || current === undefined ? undefined : changed
+        if (changed === current || current === undefined) return undefined
+        return JSON.stringify(changed) === JSON.stringify(current) ? undefined : changed
       },
       { onCorrupt: 'preserve' }
     )
@@ -127,18 +127,18 @@ export function jsonFolderData(
   }
 
   async function ruled(): Promise<Ruled[]> {
-    const all = Object.entries(FOLDER_RULES).map(([key, rule]): [string, AppFile, Rule] => [
+    const all: [AppKey | undefined, AppFile, Rule][] = (Object.keys(FOLDER_RULES) as AppKey[]).map((key) => [
       key,
-      APP_FILES[key as keyof typeof APP_FILES],
-      rule
+      APP_FILES[key],
+      FOLDER_RULES[key]
     ])
     for (const id of await names(file('extension-data')))
       all.push(
-        ['', `extension-data/${id}/data.json`, EXTENSION_RULE],
-        ['', `extension-data/${id}/settings.json`, EXTENSION_RULE]
+        [undefined, `extension-data/${id}/data.json`, EXTENSION_RULE],
+        [undefined, `extension-data/${id}/settings.json`, EXTENSION_RULE]
       )
     return all.flatMap(([key, name, rule]) =>
-      'kept' in rule ? [] : [{ key, name, places: rule, count: countOf(key) }]
+      'kept' in rule ? [] : [{ ...(key && { key, count: countOf(key) }), name, places: rule }]
     )
   }
 
@@ -230,7 +230,7 @@ export function jsonFolderData(
               ? carried(container, place, { matcher, carrier, count, blocked })
               : without(container, place, matcher)
           change(name, (current) =>
-            carrier && STAYS_BEHIND.has(key)
+            carrier && key && STAYS_BEHIND.has(key)
               ? current
               : places.reduce((value, place) => changedAt(value, place.at, (inner) => next(inner, place)), current)
           )
@@ -242,7 +242,12 @@ export function jsonFolderData(
             Object.fromEntries(Object.entries(asObject(current)).filter(([id]) => !ids.has(id)))
           )
         })
-        const own = [...[...hashes].flatMap(filesOf), ...[...ids].flatMap(inboxFiles)]
+        const costBooks = new Set([...paths].map((path) => costBookFile(path, platform)))
+        const own = [
+          ...[...hashes].flatMap(filesOf),
+          ...[...costBooks].map((name) => [name]),
+          ...[...ids].flatMap(inboxFiles)
+        ]
         for (const parts of [...own, ...bindings.map((name) => ['inbox-roots', name])])
           await step(parts.join('/'), () => rm(file(...parts), { recursive: true, force: true }))
         await step('outside-file-sync/imports.sqlite', () => forgetImports(isPath))
