@@ -325,10 +325,13 @@ describe('Bestätigungen', () => {
   it('zwei Ordner zugleich überschreiben sich nicht', async () => {
     const data = memoryExtensionData()
     const confirmations = createConfirmations(createFolderRecords(data.api))
-    await Promise.all([confirmations.set(root, { connection: nord }), confirmations.set(other, { connection: sued })])
+    await Promise.all([
+      confirmations.set(root, { connection: nord, projectName: nord.project }),
+      confirmations.set(other, { connection: sued, projectName: sued.project })
+    ])
     expect(data.read()).toEqual({
-      [root]: { folder: root, connection: nord },
-      [other]: { folder: other, connection: sued }
+      [root]: { folder: root, connection: { ...nord, name: nord.project } },
+      [other]: { folder: other, connection: { ...sued, name: sued.project } }
     })
   })
 

@@ -14,6 +14,7 @@ import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 
 const nord = { organization: 'nordlicht', project: 'Nordlicht App' }
+const confirmed = { connection: nord, projectName: nord.project }
 const kept7 = [{ id: 7, revision: 2, change: 'update' as const }]
 const FILE = 'extension-data/azure-devops/data.json'
 
@@ -42,7 +43,7 @@ async function setUp() {
   const fetches = createFetchLog(records)
   const answers = createKeptAnswers(records)
   for (const root of [box, other]) {
-    await confirmations.set(root, { connection: nord })
+    await confirmations.set(root, confirmed)
     await fetches.save(root, { connection: nord, at: 1_000, incomplete: false })
     await answers.save(root, nord, kept7)
   }
@@ -60,7 +61,7 @@ describe('Gemerktes je Ordner und die Regel für Ordner (ADR 0048)', () => {
     expect(await answers.of(box, nord)).toEqual([])
     expect(await answers.of(other, nord)).toEqual(kept7)
     expect(stored()).not.toContain(JSON.stringify(box).slice(1, -1))
-    expect(await confirmations.of(other)).toEqual({ connection: nord })
+    expect(await confirmations.of(other)).toEqual(confirmed)
     expect(await fetches.last(other, nord)).toEqual({ at: 1_000, incomplete: false })
   })
 
@@ -69,9 +70,9 @@ describe('Gemerktes je Ordner und die Regel für Ordner (ADR 0048)', () => {
     expect(await (await folders.plan([box]))([kept])).toEqual({ failed: [] })
     expect(await confirmations.of(kept)).toBeUndefined()
     expect(await confirmations.of(box)).toBeUndefined()
-    expect(await confirmations.of(other)).toEqual({ connection: nord })
-    await confirmations.set(kept, { connection: nord })
-    expect(await confirmations.of(kept)).toEqual({ connection: nord })
+    expect(await confirmations.of(other)).toEqual(confirmed)
+    await confirmations.set(kept, confirmed)
+    expect(await confirmations.of(kept)).toEqual(confirmed)
     expect(await answers.of(kept, nord)).toEqual([])
   })
 

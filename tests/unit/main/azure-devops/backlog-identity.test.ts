@@ -28,9 +28,9 @@ it('nennt die Datei das Projekt mit seiner Kennung, verschwindet Erledigtes trot
   expect(setting.azure.workItemStandings.mock.calls[0]?.[0]).toEqual(guid)
 })
 
-it('ohne gemerkten Namen bleibt die Datei: Unklar heißt nicht erledigt', async () => {
+it('heißt das Projekt im Dienst inzwischen anders, bleibt die Datei: Unklar heißt nicht erledigt', async () => {
   const setting = await byGuid()
-  setting.data.spoil((entry) => ({ ...entry, connection: guid }))
+  setting.data.spoil((entry) => ({ ...entry, connection: { ...guid, name: 'Früherer Name' } }))
   setting.service.items = [itemOf(1), itemOf(2, closed)]
   expect(await setting.fetch()).toEqual({ value: { incomplete: false, kept: [{ file: '2.md', why: 'unseen' }] } })
   expect([...setting.contents().keys()]).toHaveLength(2)
