@@ -24,6 +24,7 @@ import { createBacklogFolder, nameOf, type BacklogFiles, type FileChange, type F
 import type { KeptAnswer, KeptAnswers } from './kept-answers'
 import { connectionFile, type ConnectionFiles } from './connection-file'
 import type { FetchLog } from './fetch-log'
+import { createFolderTasks } from './folder-tasks'
 import { createFieldMarkdown } from './markdown-text'
 import { readWorkItems } from './read-work-items'
 
@@ -76,15 +77,9 @@ interface AzureBacklog extends Disposable {
   cancel(root: AbsolutePath): Promise<void>
 }
 
-interface Running {
-  progress: FetchProgress
-  controller: AbortController
-  ended?: Promise<unknown>
-}
-
 export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
   const { azure, files, confirmed, log, answers, now, announce } = parts
-  const running = new Map<AbsolutePath, Running>()
+  const tasks = createFolderTasks<{ progress: FetchProgress }>()
   const folder = createBacklogFolder(files)
   const tools = { sha256: files.hash.sha256OfText, markdown: createFieldMarkdown() }
 
@@ -225,7 +220,11 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     return { value: kept.sort((one, other) => Number.parseInt(one.file, 10) - Number.parseInt(other.file, 10)) }
   }
 
-  async function run(root: AbsolutePath, entry: Running, { ask, signal }: FetchWindow): Promise<FetchOutcome> {
+  async function run(
+    root: AbsolutePath,
+    task: { progress: FetchProgress },
+    { ask, signal }: FetchWindow
+  ): Promise<FetchOutcome> {
     const confirmation = await confirmed(root)
     if (!confirmation) return { reason: 'changed' }
     const { connection, projectName = connection.project } = confirmation
@@ -233,7 +232,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     const before = await state(root)
     announce(root, before)
     const progress = (next: FetchProgress): void => {
-      entry.progress = next
+      task.progress = next
       announce(root, { ...before, running: next })
     }
     const known = async () => (await folder.all(root, connection)).map(({ id }) => id)
@@ -270,23 +269,13 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     const all = connection ? await folder.all(root, connection) : []
     const fetched = connection && (await log.last(root, connection))
     const edited = all.filter((file) => file.edited).length
-    const progress = running.get(root)?.progress
+    const progress = tasks.of(root)?.progress
     return { items: all.length, edited, ...(fetched && { fetched }), ...(progress && { running: progress }) }
-  }
-
-  /** Erst wenn der neue Stand gemeldet ist, gilt der Abruf als zu Ende. */
-  async function finished(root: AbsolutePath, work: Promise<FetchOutcome>): Promise<FetchOutcome> {
-    try {
-      return await work
-    } finally {
-      running.delete(root)
-      announce(root, await state(root))
-    }
   }
 
   return {
     state,
-    busy: (root) => running.has(root),
+    busy: (root) => tasks.of(root) !== undefined,
 
     async items(root) {
       const connection = await connectionOf(root)
@@ -294,23 +283,14 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     },
 
     async fetch(root, { signal, ask }) {
-      if (running.has(root)) return { reason: 'fetching' }
-      const controller = new AbortController()
-      const entry: Running = { progress: { done: 0 }, controller }
-      running.set(root, entry)
-      const work = finished(root, run(root, entry, { ask, signal: AbortSignal.any([controller.signal, signal]) }))
-      entry.ended = work.catch(() => undefined)
-      return work
+      const task = { progress: { done: 0 } }
+      // Erst wenn der neue Stand gemeldet ist, gilt der Abruf als zu Ende.
+      const after = async (): Promise<void> => announce(root, await state(root))
+      const work = tasks.start(root, task, signal, (both) => run(root, task, { ask, signal: both }), after)
+      return work ?? { reason: 'fetching' }
     },
 
-    async cancel(root) {
-      const entry = running.get(root)
-      entry?.controller.abort()
-      await entry?.ended
-    },
-
-    dispose() {
-      for (const { controller } of running.values()) controller.abort()
-    }
+    cancel: (root) => tasks.cancel(root),
+    dispose: () => tasks.dispose()
   }
 }

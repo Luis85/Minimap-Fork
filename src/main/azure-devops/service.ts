@@ -13,6 +13,7 @@ import type { AzureDevOps, ReadOriginUrl } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import type { Confirmation, Confirmations } from './confirmations'
 import { connectionFile, type ConnectionFiles, type StoredConnection } from './connection-file'
+import { createFolderTasks } from './folder-tasks'
 
 type ConnectionOutcome = { value: ConnectionState } | { reason: ConnectionReason }
 
@@ -35,17 +36,9 @@ interface AzureConnections extends Disposable {
   confirmed(root: AbsolutePath): Promise<Confirmation | undefined>
 }
 
-/** Was in einem Ordner gerade läuft; `connection` nur bei einer Prüfung. */
-interface Running {
-  connection?: AzureConnection
-  controller: AbortController
-  /** Fertig, gleich wie es ausging. */
-  ended?: Promise<unknown>
-}
-
 export function createAzureConnections(parts: AzureConnectionsParts): AzureConnections {
   const { azure, readOrigin, files, confirmations } = parts
-  const running = new Map<AbsolutePath, Running>()
+  const tasks = createFolderTasks<{ connection?: AzureConnection }>()
 
   async function suggestion(root: AbsolutePath): Promise<ConnectionState> {
     const origin = azureOrigin(await readOrigin(root))
@@ -54,7 +47,7 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
   }
 
   async function state(root: AbsolutePath): Promise<ConnectionState> {
-    const checking = running.get(root)?.connection
+    const checking = tasks.of(root)?.connection
     if (checking) return { kind: 'checking', connection: checking }
     const connection = (await connectionFile(files, root).read())?.connection
     if (!connection) return suggestion(root)
@@ -63,16 +56,15 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     return { kind: 'unconfirmed', connection, ...(before && { before }) }
   }
 
-  /** Eine Änderung je Ordner; `run` bekommt den Eintrag, den `cancel` abbricht. */
+  /** Eine Änderung je Ordner; `connection` nur bei einer Prüfung. */
   async function alone(
     root: AbsolutePath,
-    entry: Running,
-    run: () => Promise<ConnectionReason | undefined>
+    about: { connection?: AzureConnection },
+    window: AbortSignal | undefined,
+    run: (signal: AbortSignal) => Promise<ConnectionReason | undefined>
   ): Promise<ConnectionOutcome> {
-    if (running.has(root)) return { reason: 'busy' }
-    running.set(root, entry)
-    const work = run().finally(() => running.delete(root))
-    entry.ended = work.catch(() => undefined)
+    const work = tasks.start(root, about, window, run)
+    if (!work) return { reason: 'busy' }
     const reason = await work
     return reason ? { reason } : { value: await state(root) }
   }
@@ -121,19 +113,13 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     async connect(root, input, signal) {
       const connection = checkedConnection(input)
       if (!connection) return { reason: 'invalid' }
-      const controller = new AbortController()
-      const both = AbortSignal.any([controller.signal, signal])
-      return alone(root, { connection, controller }, () => check(root, connection, both))
+      return alone(root, { connection }, signal, (both) => check(root, connection, both))
     },
 
-    async cancel(root) {
-      const entry = running.get(root)
-      entry?.controller.abort()
-      await entry?.ended
-    },
+    cancel: (root) => tasks.cancel(root),
 
     disconnect(root, input) {
-      return alone(root, { controller: new AbortController() }, async () => {
+      return alone(root, {}, undefined, async () => {
         const file = connectionFile(files, root)
         const { connection, version } = (await file.read()) ?? {}
         if (!version || !sameConnection(input, connection)) return 'changed'
@@ -150,8 +136,6 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
       return { connection: now.connection, projectName: (await confirmations.of(root))?.projectName }
     },
 
-    dispose() {
-      for (const { controller } of running.values()) controller.abort()
-    }
+    dispose: () => tasks.dispose()
   }
 }
