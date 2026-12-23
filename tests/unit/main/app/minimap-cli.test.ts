@@ -66,13 +66,13 @@ describe('minimap', () => {
   it('fragt die App über die Tür und gibt die Hülle als eine Zeile aus', async () => {
     const { door, asked } = await withApp()
     expect(await run(door, ['demo', 'echo', '--text', 'ab', '--times', '2', '--json'])).toEqual({
-      stdout: '{"apiVersion":"1.1","ok":true,"result":{"said":"abab"}}\n',
+      stdout: '{"apiVersion":"1.2","ok":true,"result":{"said":"abab"}}\n',
       stderr: '',
       exitCode: 0
     })
     expect(asked).toEqual([
       {
-        apiVersion: '1.1',
+        apiVersion: '1.2',
         operation: 'demo.echo',
         input: { text: 'ab', times: 2 },
         tokens: { agent: 'mma_gut' },
@@ -94,7 +94,7 @@ describe('minimap', () => {
       exitCode: 5
     })
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.1","ok":false,"reason":"app-not-running"}\n'
+      '{"apiVersion":"1.2","ok":false,"reason":"app-not-running"}\n'
     )
   })
 
@@ -139,7 +139,7 @@ describe('minimap', () => {
   it('eine Antwort, die nicht zur Hülle passt, ist operation-failed', async () => {
     const door: AgentDoorClient = { ask: async () => ({ reply: { kaputt: true } }) }
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.1","ok":false,"reason":"operation-failed"}\n'
+      '{"apiVersion":"1.2","ok":false,"reason":"operation-failed"}\n'
     )
   })
 
@@ -158,7 +158,7 @@ describe('minimap', () => {
     const door = memoryAgentDoor().client
     const local = { 'demo.peek': vi.fn(async () => ({ ok: true as const, value: { width: 3 } })) }
     expect((await run(door, ['demo', 'peek', '--json'], { local })).stdout).toBe(
-      '{"apiVersion":"1.1","ok":true,"result":{"width":3}}\n'
+      '{"apiVersion":"1.2","ok":true,"result":{"width":3}}\n'
     )
     expect(local['demo.peek']).toHaveBeenCalledWith({}, resolve('/arbeit'))
   })
@@ -253,7 +253,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     })
     expect(written).toEqual([{ path: resolve('/arbeit', 'blick.png'), bytes: png }])
     const json = await run(door, ['demo', 'snap', '--out', 'b.png', '--json'], { operations, writeFile })
-    expect(json.stdout).toBe('{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n')
+    expect(json.stdout).toBe('{"apiVersion":"1.2","ok":true,"result":{"width":7}}\n')
   })
 
   it('--out - schreibt die Bytes auf stdout, Text oder Hülle auf stderr', async () => {
@@ -261,7 +261,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     const text = await run(door, ['demo', 'snap', '--out', '-'], { operations, writeFile })
     expect(text).toEqual({ stdout: png, stderr: 'Blick\n', exitCode: 0 })
     const json = await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })
-    expect(json).toEqual({ stdout: png, stderr: '{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n', exitCode: 0 })
+    expect(json).toEqual({ stdout: png, stderr: '{"apiVersion":"1.2","ok":true,"result":{"width":7}}\n', exitCode: 0 })
     expect(written).toEqual([])
   })
 
@@ -274,7 +274,7 @@ describe('minimap mit Bild (agenten-zugriff/09)', () => {
     })
     expect(await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })).toEqual({
       stdout: '',
-      stderr: '{"apiVersion":"1.1","ok":false,"reason":"window-hidden"}\n',
+      stderr: '{"apiVersion":"1.2","ok":false,"reason":"window-hidden"}\n',
       exitCode: 4
     })
     expect(written).toEqual([])

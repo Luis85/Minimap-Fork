@@ -40,6 +40,7 @@ import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeAgentDoor } from './agent-door'
 import { routeAgentAccess } from './agent-access'
+import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
@@ -249,6 +250,8 @@ export function routeAll(
       runRoutes,
       routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
+      // Vorschlagen darf ein Agent nur Ereignisse, die gerade zum Katalog gehören (workflows/78).
+      routeAutopilotProposals(router, parts, (event) => pluginEvents.refusal(event) === undefined),
       routeWorkflow(router, {
         returnSources: {
           // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).

@@ -74,6 +74,7 @@ type DirectRoutes = Pick<
   | 'mcpEndpoint'
   | 'agentAccess'
   | 'clientTokens'
+  | 'connectProposals'
   | 'agentDoor'
   | 'startReport'
   | 'tray'

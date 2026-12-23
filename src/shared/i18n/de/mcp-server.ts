@@ -188,6 +188,20 @@ export const mcpServer = {
       'operation-failed': 'fehlgeschlagen',
       'no-window': 'kein Fenster',
       'window-hidden': 'Fenster verborgen',
+      'unknown-source': 'Quelle unbekannt',
+      'unknown-event': 'Ereignis unbekannt',
+      'invalid-filter': 'Filter ungültig',
+      'invalid-inputs': 'Zuordnung ungültig',
+      'missing-inputs': 'Eingabe fehlt',
+      'invalid-workflow': 'Workflow ungültig',
+      'not-unattended': 'startet nicht unbeaufsichtigt',
+      'could-loop': 'könnte sich selbst auslösen',
+      sensitive: 'enthält ein Geheimnis',
+      'invalid-name': 'Name nicht möglich',
+      'name-taken': 'Name schon vergeben',
+      'too-many-proposals': 'zu viele Vorschläge',
+      'proposal-too-large': 'Vorschlag zu groß',
+      'not-own': 'fremder Vorschlag',
       'capture-failed': 'Aufnahme fehlgeschlagen'
     } satisfies Record<McpCallOutcome, string>
   }

@@ -7,10 +7,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApi, nobodyCalls } from '@src/main/app/agent-api-parts'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
+import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { noViews } from '@tests/fakes/views'
+import { noProposals } from '@tests/fakes/autopilot-proposals'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const VALID = 'mm_' + 'Q'.repeat(43)
@@ -52,6 +54,7 @@ async function setup(on = true) {
     access: { check },
     callerOf: nobodyCalls,
     views: noViews,
+    autopilots: noProposals,
     capture: fakeWindowCapture().capture
   })
   await endpoint.start()
@@ -65,7 +68,7 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(admit()).toMatchObject({ server: 'minimap' })
     expect(endpoint.monitor().servers.minimap).toMatchObject({
       mounted: true,
-      tools: ['view_windows', 'view_show', 'view_capture']
+      tools: AGENT_OPERATIONS.map(({ id }) => id.replace('.', '_'))
     })
   })
 

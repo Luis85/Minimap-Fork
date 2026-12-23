@@ -5,6 +5,7 @@ import type { CoreFields } from '../core-fields'
  * enden seine Routen. `./events.ts` meldet `pull-requests.*` aus dem regelmäßigen Lesen (workflows/71).
  */
 import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
+import { autopilotTemplates } from '../../../../shared/plugins/pull-requests/autopilots'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
@@ -104,6 +105,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   contributes: {
     environmentOpened: ({ provided }, root) => provided.watch.open(root),
     // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
-    pullRequestFacts: ({ provided }) => provided.watch.facts
+    pullRequestFacts: ({ provided }) => provided.watch.facts,
+    // Dieselben Vorlagen wie in der Ansicht (Slot `autopilotTemplates`), für Vorschläge der Agenten (workflows/78).
+    autopilotTemplates: () => ({ of: autopilotTemplates })
   }
 })

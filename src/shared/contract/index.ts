@@ -6,6 +6,7 @@ import { agentDoor } from './agent-door'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
+import { autopilotProposals } from './autopilot-proposals'
 import { workflowAssistant } from './workflow-assistant'
 import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
@@ -95,6 +96,7 @@ const coreContract = {
   settings,
   projectMap,
   autopilot,
+  autopilotProposals,
   outsideImport,
   recent,
   view,

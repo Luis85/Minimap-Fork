@@ -8,6 +8,7 @@ import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { workflowDefinitionSchema } from '../workflows/model'
 import { providerTarget } from '../sessions/provider-target'
+import { MOST_PARALLEL } from '../workflows/autopilots/limits'
 import { interceptorIdSchema } from '../workflows/intercept'
 
 /** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
@@ -98,8 +99,6 @@ export const PAUSE_REASONS = [
   'backlog',
   'unattended'
 ] as const
-/** So viele Läufe eines Autopiloten arbeiten höchstens zugleich (workflows/74); ohne Angabe einer. */
-export const MOST_PARALLEL = 10
 export const parallelRuns = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
 const activation = v.object({
   id: key,

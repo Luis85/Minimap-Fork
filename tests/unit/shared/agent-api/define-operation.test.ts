@@ -37,7 +37,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
   })
 
   it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
-    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
+    const views = AGENT_OPERATIONS.filter(({ useCase }) => useCase === 'see-what-the-human-sees')
+    expect(views.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

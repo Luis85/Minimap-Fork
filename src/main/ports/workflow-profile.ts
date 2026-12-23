@@ -88,9 +88,13 @@ export const journal = v.pipe(
   v.strictObject({ runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema })) })
 )
 
+/** Die Zeilen prüft erst `workflows/proposals/storage.ts`: Eine unlesbare fehlt dann, statt die Datei zu sperren. */
+export const proposals = v.strictObject({ entries: v.array(v.unknown()) })
+
 export interface WorkflowProfile {
   runs: AtomicStore<v.InferOutput<typeof journal>>
   policy: AtomicStore<v.InferOutput<typeof policies>>
   triggers: AtomicStore<v.InferOutput<typeof activations>>
   workspaces: AtomicStore<v.InferOutput<typeof workspaceSlots>>
+  proposals: AtomicStore<v.InferOutput<typeof proposals>>
 }

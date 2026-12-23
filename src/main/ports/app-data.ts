@@ -48,6 +48,8 @@ export const APP_FILES = {
   providerPolicy: 'provider-policy.json',
   providerSettings: 'provider-settings.json',
   workflowTriggers: 'workflow-triggers.json',
+  /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
+  workflowProposals: 'workflow-proposals.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */

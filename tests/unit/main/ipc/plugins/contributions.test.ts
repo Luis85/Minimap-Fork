@@ -105,6 +105,15 @@ it('der Stand der Pull Requests kommt von der Erweiterung, die ihn liest; ohne s
   expect(all.pullRequestFacts()).toBeUndefined()
 })
 
+it('Vorlagen für Autopiloten kommen von jeder laufenden Erweiterung, die welche hat (workflows/78)', () => {
+  const all = createPluginContributions({ error: vi.fn() })
+  const of = () => []
+  const added = all.add('probe', { autopilotTemplates: { of } })
+  expect(all.autopilotTemplates()).toEqual([of])
+  added.dispose()
+  expect(all.autopilotTemplates()).toEqual([])
+})
+
 describe('Beitrag der Erweiterung zum Wecken (R5, Rückfall des Kerns)', () => {
   it('ohne Erweiterung, die Sessions bedient, ruft der Behälter den Rückfall des Kerns', async () => {
     const otherwise = vi.fn(async () => undefined)

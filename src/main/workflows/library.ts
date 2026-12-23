@@ -207,6 +207,8 @@ export function createWorkflowLibrary(files: EnvironmentFiles, environment: Abso
   }
 
   return {
+    /** Alle lesbaren Dokumente mit ihren Definitionen in einem Durchgang, ungeprüft. */
+    documents: scan,
     list,
     open,
     version,
