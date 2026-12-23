@@ -140,7 +140,7 @@ export function failedResult(reason: UnattendedStartReason): RunOutcome {
   return PREPARE_REASONS.includes(reason) ? 'prepare-failed' : 'start-failed'
 }
 
-export const isOpen = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)
+export const isOpenRun = (run: AutopilotRun): boolean => run.end === undefined && OPEN_OUTCOMES.includes(run.result)
 
 /**
  * Trägt einen Start ein. Gelungen: *läuft*, ohne Ende. Gescheitert: das Wort
@@ -156,7 +156,7 @@ export function startedRun(
 ): readonly AutopilotRun[] {
   if ('reason' in result && result.reason === 'no-window') return runs
   const closed = runs.map((run) =>
-    run.ticket === ticket && isOpen(run) ? { ...run, result: 'stuck' as const, end: now } : run
+    run.ticket === ticket && isOpenRun(run) ? { ...run, result: 'stuck' as const, end: now } : run
   )
   const added: AutopilotRun =
     'reason' in result
@@ -289,7 +289,7 @@ export function observedRuns(runs: readonly AutopilotRun[], observation: RunObse
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
     if (!ticket) return run
-    if (isOpen(run)) return observedOpen(run, ticket, observation, find)
+    if (isOpenRun(run)) return observedOpen(run, ticket, observation, find)
     const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
     return late ? { ...run, ...late } : run
   })

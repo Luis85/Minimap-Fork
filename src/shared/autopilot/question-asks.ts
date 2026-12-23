@@ -7,7 +7,7 @@ import { DEFAULT_PROVIDER_ID } from '../agent-provider'
 import type { Session } from '../session'
 import { sessionLookup } from '../workflow/board'
 import { questionTexts } from './check-red'
-import { isOpen, reviewed, type AutopilotRun, type RunObservation } from './runs'
+import { isOpenRun, reviewed, type AutopilotRun, type RunObservation } from './runs'
 import { askedLines } from './run-waits'
 
 interface QuestionAsk {
@@ -39,7 +39,7 @@ export function questionsToAsk(runs: readonly AutopilotRun[], reading: Reading):
     const ticket = tickets.get(run.ticket)
     const { sessionId, worktree, title } = run
     // Vor dem ersten Blick auf das Ticket steht nicht fest, welche Zeilen schon da waren (`questionSeen`).
-    if (!ticket || !isOpen(run) || title === undefined || run.start >= reading.seenSince) return []
+    if (!ticket || !isOpenRun(run) || title === undefined || run.start >= reading.seenSince) return []
     if (sessionId === undefined || worktree === undefined || !answerable(find(sessionId))) return []
     if (reviewed(ticket, reading.workflow)) return []
     const seen = Math.max(run.questionSeen ?? 0, askedLines(run, reading.asked))

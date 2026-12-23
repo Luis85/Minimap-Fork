@@ -55,7 +55,7 @@ export type AutopilotDecisionRequest = Pick<
 >
 
 /** `known`: Derselbe Lauf (Session, Interaktion, Start) war schon angemeldet; sein Stand bleibt, wie er ist. */
-export type AutopilotDecisionRegistration = 'registered' | 'known' | 'unavailable'
+type AutopilotDecisionRegistration = 'registered' | 'known' | 'unavailable'
 
 export interface AutopilotDecisionRuns {
   /** Die bekannten Entscheidungsläufe der Umgebung. */
