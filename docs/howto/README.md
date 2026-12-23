@@ -6,6 +6,10 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 
 | Rezept | Dateien ohne Tests (gezählt) |
 |---|---|
+| [Nutzer-Erweiterung messen](erweiterung-messen.md) | Manifest und Haupt-Teil |
+| [ECS über CLI und MCP](ecs-cli-mcp.md) | Ein Katalog für beide Zugänge |
+| [Aktivität einer Kern-Erweiterung anzeigen](plugin-aktivitaet.md) | 1 bis 2 bei vorhandener Art |
+| [Architekturänderung prüfen](architektur-pruefen.md) | Änderungskosten am zweiten Verbraucher messen |
 | [Anfrage oder Ereignis hinzufügen](anfrage-oder-ereignis.md) | Anfrage 3 bis 5, Ereignis 3 (auch je Session) |
 | [Profilspeicher wechseln](profilspeicher.md) | Je nach bestehendem Port und Adapter |
 | [Port mit Adapter](port-mit-adapter.md) | 5 bis 8 |
@@ -23,6 +27,7 @@ Je Rezept die Dateien in der Reihenfolge, in der man sie ändert, mit einem Beis
 | [Fixtures für eine neue Version von Claude Code](fixtures-neue-claude-version.md) | 1 Skript, dazu `expected/<version>.json` |
 | [Neue Art von Terminal](neue-art-von-terminal.md) | 6 bis 8, dazu die Komponente; Programm ohne Lebenszyklus 1 bis 2 |
 | [Live-Prüfung der echten App](live-pruefung.md) | keine: prüft eine Änderung in der laufenden Dev-App |
+| [Neue Operation der Agenten-API](neue-operation-der-agenten-api.md) | 2 bis 3: Katalog, Handler, mit eigenen Gründen Überwachung und Wörter |
 | [Beta-Release anlegen](beta-release.md) | keine: startet den Workflow „Pakete“ und veröffentlicht den Entwurf |
 
 Vor dem Commit: `npm run format`, `npm run lint`, `npm run typecheck`, gezielte Tests mit `npx vitest run <pfad>`; vor der Prüfspalte `npm run check:fast`, `npm run quality:change` und `node tests/e2e/run.mjs --affected`, dann der grüne CI-Lauf des gepushten Commits; `npm run check` lokal nur auf Verlangen oder ohne CI (siehe `CLAUDE.md`).

@@ -52,6 +52,7 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
       | 'settings'
       | 'data'
       | 'logger'
+      | 'diagnostics'
       | 'environment'
       | 'events'
       | 'ext'

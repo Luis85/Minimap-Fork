@@ -18,7 +18,7 @@ import {
 } from '../../../shared/mcp/endpoint'
 import type { McpCallEntry, McpCallOutcome, McpClientEntry, McpMonitorSnapshot } from '../../../shared/mcp/monitor'
 
-/** Die Zeilen: die beiden Server am Endpunkt und `studio`, der intern bleibt und nur lesend dasteht (Q2). */
+/** Die Zeilen: die Server am Endpunkt (auch `minimap`, agenten-zugriff/14) und `studio`, der intern bleibt und nur lesend dasteht (Q2). */
 export type McpServerRowId = McpServerName | 'studio'
 
 export interface McpServerRowView {
@@ -121,6 +121,16 @@ export const clientLabel = (client: McpClientEntry, unknown: string): string =>
 /** Rot steht nur ein Fehlschlag; ein Grund wie „Ordner nicht offen“ ist eine Ablehnung und steht fett (Q27). */
 export const isFailedOutcome = (outcome: McpCallOutcome): boolean =>
   outcome === 'tool-failed' || outcome === 'call-failed' || outcome === 'failed'
+
+/** Das Werkzeug des Blicks am Server `minimap` (`toolNameOf('view.capture')`, agenten-zugriff/09). */
+export const GLANCE_TOOL = 'view_capture'
+
+/**
+ * Was die Spalte *Werkzeug* nennt: ein gelungener Blick als Wort aus dem Katalog („Blick aufgenommen“, 09.6), denn
+ * Minimap behält das Bild nicht; sonst der Name des Werkzeugs.
+ */
+export const callLabel = (call: Pick<McpCallEntry, 'tool' | 'outcome'>, glanceTaken: string): string =>
+  call.tool === GLANCE_TOOL && call.outcome === 'ok' ? glanceTaken : call.tool
 
 /** Uhrzeit in der Sprache des Fensters: Aufrufe mit Sekunden, Clients seit wann ohne. */
 export const clockTime = (at: number, language: string, seconds: boolean): string =>

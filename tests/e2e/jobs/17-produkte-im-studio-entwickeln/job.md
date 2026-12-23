@@ -232,3 +232,19 @@ Ablehnung, Ladefehler, Versionswechsel und Widerruf prüfen `tests/unit/main/stu
 1. Im Produktmodell von Nordlicht eine Tabellenkopie der Markierungsregel anlegen.
 2. Den Vergleich der ersten Zeile umkehren und eigene Punktwerte einsetzen. Die Vorschau zeigt beide Ergebnisse.
 3. Speichern und wieder öffnen. Die bearbeitete Bedingung bleibt erhalten, die Testwerte sind zurückgesetzt. Es gibt keine Aktivierung und keine Agentenanfrage.
+4. Eine Spur bei Mindestabstand 32 festhalten und bei 30 wiederholen. Nur die gewählte Regel ordnet zu. Bei 32 zeigen wieder beide „Mehrdeutig“.
+
+## 13. Abonnements prüfen
+
+`laufzeiten.e2e.mjs` · Die Projektkarte in Nordlicht schließen und prüfen, ob ihre Abonnements noch aktiv sind.
+
+1. Projektkarte öffnen, dann im Studio das Produktmodell und „Laufzeiten“ wählen.
+2. Unter „Ereignisabos“ das abgemeldete Ticket-Abo auswählen und dessen Filter prüfen.
+3. Nur aktive Registrierungen anzeigen. Die Auswahl verschwindet. Nach Aktualisierung gibt es genau ein aktives Abo für den Abruf der Laufzeiten.
+
+## 14. Vergleichsstand prüfen
+
+`quellenvergleich.e2e.mjs` · Die Revision einer Beispielregel über die Grenze zwischen Produktmodell und Dateisystem verfolgen.
+
+1. Im Studio unter Laufzeiten die lokale Regel prüfen, als Vergleichsstand vormerken und das Modell speichern.
+2. Modell verlassen, die Datei von außen ändern und erneut öffnen. Die Quellenprüfung fordert zum erneuten Test auf. Auch ein zweiter Abruf behält den gespeicherten Stand als Bezug.

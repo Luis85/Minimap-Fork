@@ -287,6 +287,10 @@ export interface ExtensionApi {
     readonly settings: SettingsApi;
     readonly data: DataApi;
     readonly logger: ExtensionLogger;
+    /** Nur im Haupt-Teil für im Manifest erklärte Messungen. Der Host bestimmt Quelle, Zeit und Ordner. */
+    readonly diagnostics?: {
+        start(operation: string): ((outcome: 'ok' | 'failed') => void) | undefined;
+    };
     readonly environment: EnvironmentApi;
     /** Ereignisse lesen (`on`, `since`), eigene `ext.<id>.*` senden (`publish`); die des Kerns nie (Q29, Q32). */
     readonly events: ExtensionEventsApi;

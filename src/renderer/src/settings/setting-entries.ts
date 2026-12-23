@@ -81,6 +81,7 @@ function providerEntries(t: Messages): SettingEntry[] {
   return [
     { label: p.defaultProvider, section: 'providers', setting: 'default-provider' },
     { label: p.remember, section: 'providers', setting: 'remember' },
+    { label: p.claudeSafeMode, section: 'providers', setting: 'claude-safe-mode' },
     { label: p.direct, section: 'providers', setting: 'direct' },
     { label: p.shortcuts, section: 'providers', setting: 'shortcuts' },
     { label: p.installations, section: 'providers', setting: 'installations' },

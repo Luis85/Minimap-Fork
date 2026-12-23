@@ -115,6 +115,10 @@ else
       // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
       exposeUnattendedStart: (start) => {
         ;(globalThis as { __minimapUnattendedStart?: typeof start }).__minimapUnattendedStart = start
+      },
+      // Für den Treiber (`host.clientTokens`): Client-Tokens anlegen und widerrufen, bis die Oberfläche es kann (15b).
+      exposeClientTokens: (tokens) => {
+        ;(globalThis as { __minimapClientTokens?: typeof tokens }).__minimapClientTokens = tokens
       }
     },
     hostShell

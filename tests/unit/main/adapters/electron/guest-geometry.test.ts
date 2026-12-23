@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { clippedPlacement, coverBounds, isNewerGeometry, placementOf } from '@src/main/adapters/electron/guest-geometry'
+import {
+  clippedPlacement,
+  coverBounds,
+  isNewerGeometry,
+  placementOf,
+  shownPart
+} from '@src/main/adapters/electron/guest-geometry'
+import { guestPlacement } from '@src/shared/agent-api/glance'
 
 describe('Lage eines Gastes (Spike 03)', () => {
   it('rechnet das Rechteck mit dem Zoom der App-Seite', () => {
@@ -81,6 +88,18 @@ describe('Lage eines Gastes mit Viewport (design-studio/12)', () => {
     expect(metrics!.scale).toBe(438 / 900)
     expect(desktop.width * metrics!.scale).toBeGreaterThanOrEqual(bounds.width)
     expect(desktop.height * metrics!.scale).toBeGreaterThanOrEqual(bounds.height)
+  })
+})
+
+describe('Blick und Studio (agenten-zugriff/09)', () => {
+  it('mit Emulation unter Maßstab 1 derselbe Ausschnitt wie shownPart des Studios', () => {
+    // Spike design-studio: 1440 × 900 mit Maßstab 0,4 bei Skalierung 2 → Bild 2880 × 1800, Inhalt 1152 × 720.
+    const view = { width: 576, height: 360 }
+    const image = { width: 2880, height: 1800 }
+    const metrics = { width: 1440, height: 900, deviceScaleFactor: 0 as const, mobile: false as const, scale: 0.4 }
+    const place = guestPlacement({ x: 10, y: 20, ...view }, 2, image, { width: 4000, height: 3000 })
+    expect(place?.source).toEqual(shownPart(image, metrics, view))
+    expect(place?.at).toEqual({ x: 20, y: 40 })
   })
 })
 

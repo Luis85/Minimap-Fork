@@ -18,8 +18,9 @@ export function observeTicketFacts(
   const stop = view.on(({ id }) => {
     const [session, sequence = '0'] = id.split(':')
     const number = BigInt(sequence)
-    if (session === boot && number <= last) return
-    boot = session
+    // Ein Abonnement gehört genau einem Start des Hauptprozesses.
+    boot ??= session
+    if (session !== boot || number <= last) return
     last = number
     invalidate('live')
   })
