@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
+import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import type { StartSessionResult } from '@src/shared/session'
 import { targets } from '@src/shared/provider-settings'
+import { providerTarget } from '@src/shared/sessions/provider-target'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { createPromptPort } from '@src/main/app/workflow-session-delivery'
@@ -78,7 +80,7 @@ describe('Interaktive Zustellung im Fenster', () => {
   })
   it('hält einen anderen Anbieter wegen des abgemeldeten Claude-Kontos nicht an (mehrere-konten/04)', async () => {
     const { port, request, start } = setup(true, true)
-    const provider = { instanceId: 'codex', kind: 'terminal' as const }
+    const provider = parse(providerTarget, { instanceId: 'codex', kind: 'terminal' })
     expect(await port.send({ ...request, provider })).toEqual({ sessionId })
     expect(start).toHaveBeenCalledOnce()
   })
