@@ -35,6 +35,8 @@ export const accounts: typeof de = {
     cancelled: 'Cancelled',
     failed: 'Command not started'
   },
+  account: 'Account',
+  cancelSignIn: 'Cancel sign-in',
   defaultAccount: 'Default account',
   removed: 'Removed account',
   states: {

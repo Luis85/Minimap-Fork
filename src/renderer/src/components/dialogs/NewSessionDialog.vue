@@ -17,20 +17,22 @@ import { useNewSessionStore } from '../../stores/new-session'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
 import { useDirectStart } from '../../composables/use-direct-start'
+import { useAccountChoice } from '../../composables/use-account-choice'
 import { useSessionTarget } from '../../composables/use-session-target'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import NativeNewWorktree from './NativeNewWorktree.vue'
 import NewAgentOptions from './NewAgentOptions.vue'
 import SessionStartApproval from './SessionStartApproval.vue'
+import AccountChoice from './AccountChoice.vue'
 import SessionTargetChoice from './SessionTargetChoice.vue'
 import NewSessionSummary from './NewSessionSummary.vue'
 import NewSessionSettings from './NewSessionSettings.vue'
 import NewSessionActions from './NewSessionActions.vue'
 import NewSessionWorkContexts from './NewSessionWorkContexts.vue'
 import NewSessionCaption from './NewSessionCaption.vue'
-import { blocksDirect, showsLinkField, ticketDefaults, ticketSubtitle } from '../../sessions/dialog-preset'
+import { ticketSubtitle } from '../../sessions/dialog-preset'
 import type { DialogPreset, SessionLink } from '../../sessions/dialog-preset'
-import { usePersonalTargetStore } from '../../stores/personal-target'
+import { useDialogTicket } from '../../composables/use-dialog-ticket'
 import { useNewSessionWorktree } from '../../composables/use-new-session-worktree'
 import { useDesignSystemRequest } from '../../composables/use-design-system-request'
 import { NEW_WORKTREE, NO_WORKTREE } from '../../sessions/worktree-choice'
@@ -44,6 +46,8 @@ const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticke
 
 const target = useSessionTarget(props.preset)
 const { kind, key, choices, selected, loaded, native, direct, offer } = target
+const accountChoice = useAccountChoice(selected)
+const { accounts, id: accountId, visible: severalAccounts, reason: accountReason, signingIn } = accountChoice
 const providers = useProviderSettingsStore()
 const sidebar = useSidebarActions()
 const launchDirect = useDirectStart()
@@ -69,7 +73,7 @@ const {
   invalidTerminal,
   terminalFailure,
   showReset
-} = useTerminalDraft(input, props.preset, offer, direct, selected, native)
+} = useTerminalDraft(input, props.preset, offer, direct, selected, native, severalAccounts)
 const shortcut = shortcutsFor(api.host)
 const t = useMessages()
 // Worktree, Basis und der Absatz für den Agenten (worktree-management/04, 05, 07).
@@ -79,15 +83,8 @@ const { worktreeChoice, worktreeBase, worktreeInfo, requestedWorktree, chatFolde
     input,
     computed(() => !background.value)
   )
-const { ticket, ...defaults } = ticketDefaults(props.preset)
-const moveTicket = ref(defaults.moveTicket)
-const link = ref(defaults.link)
-const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
-const personal = usePersonalTargetStore()
-const directFolder = computed(() => (direct.value && !input.folder ? personal.preferred : undefined))
-const directLink = computed(() =>
-  blocksDirect(ticket, worktreeChoice.value === personal.preferred ? NO_WORKTREE : worktreeChoice.value, link.value)
-)
+const dialogTicket = useDialogTicket(props.preset, input, direct, worktreeChoice)
+const { ticket, moveTicket, link, linkField, directFolder, directLink } = dialogTicket
 // Ein neues Designsystem (design-systems/06): Beschreibung und ein Startauftrag, der Name und Beschreibung folgt.
 const designSystem = useDesignSystemRequest(props.preset?.designSystem, input)
 /** Unter dem Titel: was die Session mit dem Ticket tut, sonst woraus das neue Designsystem entsteht. */
@@ -101,7 +98,7 @@ const requirement = props.preset?.agent
 const rows = props.preset ? 9 : 4
 const preparing = computed(() => pending.value || securing.value)
 const locked = computed(() => !!agent.value?.locked || directPending.value || preparing.value)
-const busy = computed(() => !loaded.value || locked.value)
+const busy = computed(() => !loaded.value || locked.value || signingIn.value)
 const {
   confirmed,
   confirmLabel,
@@ -115,6 +112,7 @@ const {
   directPending,
   directFailure,
   submit,
+  signedIn,
   fullPending,
   confirmFull,
   cancelFull,
@@ -130,6 +128,7 @@ const {
     invalidChoice: invalidTerminal,
     directLink,
     chatBlocked: () => native.value && worktreeChoice.value === NEW_WORKTREE,
+    account: accountChoice,
     moveTicket,
     link,
     requestedWorktree,
@@ -216,6 +215,14 @@ function openProviderSettings() {
         :status="targetStatus"
         @settings="openProviderSettings"
       />
+      <AccountChoice
+        v-if="severalAccounts"
+        v-model="accountId"
+        v-model:signing-in="signingIn"
+        :accounts="accounts"
+        :disabled="busy"
+        @signed-in="signedIn"
+      />
       <KeepAlive>
         <NewAgentOptions
           v-if="chat"
@@ -299,8 +306,8 @@ function openProviderSettings() {
     <NewSessionActions
       :show-reset="showReset"
       :preparing="preparing"
-      :start-blocked="startBlocked"
-      :start-hint="startHint"
+      :start-blocked="startBlocked || signingIn"
+      :start-hint="accountReason ?? startHint"
       :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
       :full-pending="fullPending"
