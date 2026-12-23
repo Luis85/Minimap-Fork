@@ -6,7 +6,7 @@
  *   einer, oder wem der Pull Request gehört, lässt sich gerade nicht lesen. Das Vorkommnis bleibt und startet später,
  *   höchstens einmal.
  * - `drop`: Der Pull Request ist jemand anderem zugewiesen, kommt aus einem Fork oder ist nicht mehr offen. Ein gemergter
- *   ist nie offen: Fehlt er im Stand, wartet das Vorkommnis, bis er gelesen ist (`awaitedMerges`, workflows/77).
+ *   ist nie offen: Fehlt er im Stand, wartet das Vorkommnis, bis er gelesen ist (`awaitedPulls`, workflows/77).
  * - `loop`: Der Autopilot lief in kurzer Zeit zu oft. Ob ein Label von einem Menschen oder von seiner eigenen Session
  *   kam, sagt GitHub nicht, denn beide sind derselbe Login; darum begrenzt die Zahl einen Kreis.
  */
@@ -49,6 +49,9 @@ function writes(definition: WorkflowDefinition): boolean {
     return effect.right === 'workflow' || effect.level !== 'read-only'
   })
 }
+
+/** Nach dem Merge arbeitet ein Lauf in einem eigenen neuen Worktree (workflows/77) und stört dort niemanden. */
+const sharesWorktree = (pull: Deferred['pull']) => !!pull && !pull.mergedInto
 
 interface Asked {
   readonly row: Activation
@@ -106,7 +109,9 @@ export function admission(asked: Asked): Admission {
   const active = runs.filter(ongoing)
   const own = active.filter((run) => run.occurrence && run.definition.id === row.id && !idle.has(run.runId))
   if (own.length >= (row.parallel ?? 1)) return 'wait'
-  const busy = active.some((run) => run.pull && run.pull.number === item.pull?.number && writes(run.definition))
-  if (busy && writes(definition)) return 'wait'
+  if (sharesWorktree(item.pull) && writes(definition)) {
+    const same = active.filter(({ pull }) => pull?.number === item.pull?.number && sharesWorktree(pull))
+    if (same.some((run) => writes(run.definition))) return 'wait'
+  }
   return looping(asked) ? 'loop' : 'start'
 }

@@ -8,6 +8,8 @@ import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import { createWorkflowRuns } from '../runs'
 import { createActivations } from './storage'
+import { factsOf } from '../../../shared/workflows/facts'
+import { factTargets } from './facts'
 import { checksFacts } from './facts-wait'
 import { questionOf } from './wait'
 
@@ -40,13 +42,27 @@ export function awaitsEvent(
   return activations ? false : undefined
 }
 
+/** Der Pull Request, dessen Bedingungen ein Lauf gerade prüft. */
+function checkedPull(run: WorkflowRun): number[] {
+  const last = run.checkpoints.at(-1)
+  if (!last || RESTING.includes(last.state.status) || !checksFacts(run)) return []
+  return run.definition.nodes.flatMap(({ settings }) => {
+    const facts = factsOf(settings?.['completion'])
+    return (facts && factTargets(facts, last.state.values)?.pull) ?? []
+  })
+}
+
 /**
- * Die gemergten Pull Requests, zu denen ein Vorkommnis noch auf die Prüfung ihrer Zuweisung wartet (workflows/77). Sie
- * sind nicht mehr offen; ohne diese Nummern läse sie niemand mehr, und das Vorkommnis bliebe liegen.
+ * Die Pull Requests, auf die noch etwas wartet, auch wenn sie nicht mehr offen sind (workflows/77): ein Vorkommnis nach dem
+ * Merge auf die Prüfung ihrer Zuweisung, ein Lauf auf seine Bedingungen. Ohne diese Nummern läse sie niemand mehr.
  */
-export function awaitedMerges(data: WorkflowProfile, environment: AbsolutePath): number[] {
+export function awaitedPulls(data: WorkflowProfile, environment: AbsolutePath): number[] {
   const waiting = createActivations(data, environment)
     .read()
     ?.entries.flatMap(({ status, deferred }) => (status === 'active' ? (deferred ?? []) : []))
-  return (waiting ?? []).flatMap(({ pull, closed }) => (pull?.mergedInto && !closed ? [Number(pull.number)] : []))
+  const merged = (waiting ?? []).flatMap(({ pull, closed }) =>
+    pull?.mergedInto && !closed ? [Number(pull.number)] : []
+  )
+  const listed = createWorkflowRuns(data, environment).list()
+  return 'reason' in listed ? merged : [...merged, ...listed.runs.flatMap(checkedPull)]
 }

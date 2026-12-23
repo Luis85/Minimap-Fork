@@ -1,7 +1,7 @@
 /**
  * Ob die Bedingungen eines Schritts gelten (workflows/73), nur aus dem gelesenen Stand von GitHub. Ein Ergebnis der CI
- * und ein Review zählen allein am aktuellen Kopf-Commit; ein geschlossener Pull Request und einer aus einem Fork zählen
- * nie. Ein Label mit `fresh` zählt nur, wenn es seit dem Beginn des Schritts und auf dessen Commit gesetzt wurde
+ * und ein Review zählen allein am aktuellen Kopf-Commit, nach dem Merge am gemergten; ein ohne Merge geschlossener Pull
+ * Request und einer aus einem Fork zählen nie. Ein Label mit `fresh` zählt nur, wenn es seit dem Beginn des Schritts und auf dessen Commit gesetzt wurde
  * (workflows/77). Der Text des Agenten kommt hier nicht vor.
  */
 import * as v from 'valibot'
@@ -95,7 +95,8 @@ function isNew({ branch, draft }: Extract<Fact, { kind: 'opened' }>, pull: Watch
 
 /** Alle Bedingungen zusammen, seit dem Beginn des Schritts. */
 export function standingOf({ pull, conditions }: FactTargets, pulls: readonly WatchedPull[], start: Start): Standing {
-  const own = pulls.filter((item) => item.open && !item.fork)
+  // Nach dem Merge zählt, was an seinem Kopf galt; geschlossen ohne Merge ist kein Ergebnis.
+  const own = pulls.filter((item) => (item.open || item.merged) && !item.fork)
   const target = own.find(({ number }) => number === pull)
   const standings = conditions.map((fact): Standing => {
     if (fact.kind === 'opened') return own.some((item) => isNew(fact, item, start.since)) ? 'met' : 'open'

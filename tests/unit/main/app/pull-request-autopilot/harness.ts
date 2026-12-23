@@ -107,7 +107,13 @@ export async function setUp(options: Setup = {}) {
   const machinery = computer(root, world, workflows, page)
   const { actors, sessions, runClaude: start } = machinery
   const pages = [{ page, environment: { path: root, name: 'demo' } }]
-  const watched = vi.fn<PullRequestGit['watched']>(async () => pullsRead(world.pulls, undefined, world.login))
+  const watched = vi.fn<PullRequestGit['watched']>(async (_root, known) => {
+    // Wie GitHub: einen geschlossenen nennt es nur, wenn er neu ist oder jemand nach ihm fragt.
+    const named = ({ open, number }: WatchedPull) =>
+      open || (!!known && (known.open.includes(number) || number > known.highest))
+    const highest = Math.max(known?.highest ?? 0, ...world.pulls.map(({ number }) => number))
+    return pullsRead(world.pulls.filter(named), highest, world.login)
+  })
   const parts = {
     git: fakeGit(),
     files: memoryFiles({}),

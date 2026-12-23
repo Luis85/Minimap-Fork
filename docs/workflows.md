@@ -97,7 +97,7 @@ Ein Promptschritt endet mit deiner Bestätigung oder mit **Geprüfte Bedingungen
 | `review` | das jüngste Review mit Urteil auf seinem aktuellen Commit `approved` oder `changes` ist |
 | `opened` | nach dem Beginn des Schritts ein Pull Request von `branch` entstand; mit `"draft": true` nur als Entwurf |
 
-- **Welcher Pull Request:** `pull` ist genau ein Verweis auf einen Wert des Laufs mit der Nummer. `opened` braucht keinen; `branch` nennt den Branch, auch mit Verweisen. Ein geschlossener Pull Request oder einer aus einem Fork erfüllt nichts. Ohne gültige Nummer oder gültigen Branch sendet Minimap den Auftrag nicht.
+- **Welcher Pull Request:** `pull` ist genau ein Verweis auf einen Wert des Laufs mit der Nummer. `opened` braucht keinen; `branch` nennt den Branch, auch mit Verweisen. Nach dem Merge zählt, was an seinem gemergten Kopf gilt. Ein ohne Merge geschlossener Pull Request oder einer aus einem Fork erfüllt nichts. Ohne gültige Nummer oder gültigen Branch sendet Minimap den Auftrag nicht.
 - **Ein frisches Label** (`fresh`) schließt ein altes Ergebnis aus: Den Zeitpunkt nennt GitHub. Ist der Commit im Worktree nicht lesbar, sendet Minimap den Auftrag nicht. `fresh` und `draft` bei `opened` stehen in der Definition; das Formular zeigt sie, stellt sie aber nicht ein.
 - **Solange die Session arbeitet,** wartet der Schritt, auch wenn die Bedingungen schon gelten: Ein weiterer Commit kann sie noch ändern.
 - **Ruht oder endet sie** zwei Minuten lang, liest Minimap einmal frisch. Gilt alles, ist der Schritt fertig. Fehlt nur das Ende der CI auf dem aktuellen Commit, wartet er weiter bis zur Frist. Sonst, auch wenn GitHub nicht lesbar ist, steht der Lauf auf „braucht dich“.
@@ -151,7 +151,7 @@ Die Erweiterung Pull Requests bringt drei Vorlagen mit (`src/shared/plugins/pull
 | **Review** | bereit zum Review | Label `done` frisch gesetzt, kein Entwurf, CI grün | 4 Stunden |
 | **Retro** | gemergt | neuer Entwurf von `retro/pr-<Nummer>` | 2 Stunden |
 
-- **Kette:** Die drei hängen nur über GitHub zusammen. „Umsetzen“ nimmt den Entwurfsstatus weg, „Review“ wartet, bis dessen Lauf fertig ist. Nach einem Befund kommentiert „Review“, setzt den Pull Request auf Entwurf zurück und „braucht dich“. Den Merge macht ein Mensch.
+- **Kette:** Die drei hängen nur über GitHub zusammen. „Umsetzen“ nimmt den Entwurfsstatus weg, „Review“ wartet, bis dessen Lauf fertig ist. Nach einem Befund kommentiert „Review“, setzt den Pull Request auf Entwurf zurück und „braucht dich“. Den Merge macht ein Mensch, auch sofort nach `done`: „Review“ wird dann trotzdem fertig, und „Retro“ startet, ohne darauf zu warten, denn sie arbeitet in einem eigenen Worktree.
 - **Auftrag:** Er steht vollständig im Prompt (Einstellungen, Prompttexte, „Autopiloten“) und bekommt nur Nummer und Branch, nie Text aus dem Pull Request. Ein geänderter Prompttext gilt für Autopiloten, die danach eingerichtet werden.
 - **Anbieter:** Die Vorlage nimmt den ersten Anbieter, der ohne Klick starten kann, und zeigt ihn unter den Rechten. Gibt es keinen, nennt der Dialog den Grund.
 - **Voraussetzungen im Projekt:** eine CI und das Label `done`. Fehlt eines, „braucht dich“ der Lauf.

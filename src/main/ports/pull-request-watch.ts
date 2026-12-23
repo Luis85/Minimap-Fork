@@ -36,7 +36,7 @@ export interface KnownPulls {
   repository: string
   /** Die höchste Nummer; ein neuer Pull Request hat eine höhere. */
   highest: number
-  /** Die Nummern, die offen waren, und gemergte, auf die noch ein Autopilot wartet: Sie werden einzeln gelesen. */
+  /** Die Nummern, die offen waren, und geschlossene, auf die noch ein Autopilot wartet: Sie werden einzeln gelesen. */
   open: number[]
 }
 

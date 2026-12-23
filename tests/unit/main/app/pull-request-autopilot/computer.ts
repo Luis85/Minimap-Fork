@@ -72,8 +72,9 @@ function sessionsOf() {
       return rows
     },
     /** Was die jüngste Session gerade tut. */
-    set(activity: SessionActivity) {
-      const last = rows.at(-1)
+    /** Ohne Stelle die jüngste. */
+    set(activity: SessionActivity, index = -1) {
+      const last = rows.at(index)
       if (last) Object.assign(last, { status: activity && STATUS[activity], lastActivity: Date.now() })
     }
   }
