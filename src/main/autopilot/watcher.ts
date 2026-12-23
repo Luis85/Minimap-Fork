@@ -33,6 +33,8 @@ import { printOf, watcherRead } from './watcher-read'
 import { queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
+import { folderStarts, reserveTicket, type LaunchOutcome } from './folder-starts'
+import { ticketHeld } from './ticket-held'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
 import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
@@ -48,9 +50,7 @@ import {
   unlistedWorktrees,
   watchState,
   type AutopilotMemory,
-  type AutopilotState,
-  type SettlingStart,
-  type WaitingWorktree
+  type AutopilotState
 } from '../../shared/autopilot/watch'
 import { folderKey } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
@@ -89,19 +89,8 @@ interface Folder {
   failing: boolean
 }
 
-/** Die Starts eines Ordners, auch ohne Fenster. */
-interface FolderStarts {
-  /** Laufende Starts; nie zwei eines Tickets. */
-  readonly starting: Set<string>
-  /** Gelungene Starts, bis die Warteschlange sie als beansprucht sieht. */
-  settling: SettlingStart[]
-  /** Fehlstarts mit Worktree, bis die Worktrees ihn melden (`WaitingWorktree`). */
-  waiting: WaitingWorktree[]
-  /** Tickets, deren Worktree ein frisches `git worktree list` nicht mehr kennt (`unlistedWorktrees`). */
-  readonly gone: Set<string>
-  /** Wann ein Ticket zuletzt so geprüft wurde; laufende Prüfungen ohne Zeit. */
-  readonly checked: Map<string, number | undefined>
-}
+/** Ein Start: über „Erneut starten“ oder von der Automatik, mit seinen Einstellungen. */
+type Launch = { manual: boolean; settings: TicketStartSettings }
 
 /** Die Wächter aller Ordner, einmal im Zusammenbau angelegt. */
 
@@ -112,18 +101,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const keyOf = (environmentPath: string): string => folderKey(environmentPath, deps.platform)
   const store = guardStore(deps.store, deps.locks, keyOf)
   const folders = new Map<string, Folder>()
-  /** Die Starts je Ordner; gilt über das Fenster hinaus. */
-  const startsByFolder = new Map<string, FolderStarts>()
-
-  function startsOf(environmentPath: AbsolutePath): FolderStarts {
-    const key = keyOf(environmentPath)
-    let starts = startsByFolder.get(key)
-    if (!starts) {
-      starts = { starting: new Set(), settling: [], waiting: [], gone: new Set(), checked: new Map() }
-      startsByFolder.set(key, starts)
-    }
-    return starts
-  }
+  const startsOf = folderStarts(keyOf)
 
   /**
    * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
@@ -197,7 +175,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? [])])
+    starts.held = starts.held.filter(({ until }) => now() < until)
+    wake(environmentPath, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? [])])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         workflow,
@@ -234,7 +213,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }
-    const facts = { queue, config, memory, starting, settling, waiting, running, reserved }
+    const facts = { queue, config, memory, starting, settling, waiting, held: starts.held, running, reserved }
     const candidates = ticketsToStart(facts)
     for (const ticket of pendingTickets(folder, candidates, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath, found, ticket))
@@ -245,7 +224,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
     const offer = selectionOffer(config.scope, snapshot.features)
-    show(environmentPath, { ...watchState(facts), ...(offer && { selectionOffer: offer }) })
+    show(environmentPath, { ...watchState({ ...facts, held: starts.held }), ...(offer && { selectionOffer: offer }) })
   }
 
   /** Speichert die Konfiguration; der Wächter liest neu und holt danach. */
@@ -306,15 +285,21 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
   }
 
+  /** Startet ein Ticket, das kein Workflow hält; reserviert, bis Verlauf und Gedächtnis den Start kennen. */
+  async function launch(environmentPath: AbsolutePath, ticket: string, options: Launch): Promise<LaunchOutcome> {
+    const claim = reserveTicket(deps, startsOf(environmentPath), environmentPath, ticket)
+    if ('reason' in claim) {
+      read(environmentPath)
+      return claim
+    }
+    return launchReserved(environmentPath, ticket, options).finally(() => claim.dispose())
+  }
+
   /**
    * Startet ein Ticket und merkt sich das Ergebnis. Ein Wurf (darf nicht
    * vorkommen) gilt als *Start gescheitert* mit der Meldung als Ausgabe.
    */
-  async function launch(
-    environmentPath: AbsolutePath,
-    ticket: string,
-    { manual, settings }: { manual: boolean; settings: TicketStartSettings }
-  ): Promise<UnattendedStartOutcome> {
+  async function launchReserved(environmentPath: AbsolutePath, ticket: string, { manual, settings }: Launch) {
     const starts = startsOf(environmentPath)
     starts.starting.add(ticket)
     read(environmentPath)
@@ -483,11 +468,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       folders.get(keyOf(environmentPath))?.state ??
       withRuns(
         environmentPath,
-        unknownState(
-          store.config(environmentPath),
-          store.memory(environmentPath),
-          startsByFolder.get(keyOf(environmentPath))?.starting ?? new Set()
-        )
+        unknownState(store.config(environmentPath), store.memory(environmentPath), startsOf(environmentPath).starting)
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
     /** Dialog und Abschnitt Autopilot (app-rahmen/89): speichert, der Wächter liest neu und holt danach. */
@@ -508,6 +489,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
       store.saveMemory(environmentPath, resumed(store.memory(environmentPath)))
       read(environmentPath)
     },
+    /** Hält eine Session das Ticket? Für den Anspruch der Workflow-Auslöser (workflows/28). */
+    ticketHeld: (environmentPath: AbsolutePath, ticket: string) => ticketHeld(deps, environmentPath, ticket),
     retry: manualRetry({ look, startsOf, launch, store, platform: deps.platform }),
     dispose(): void {
       for (const [key, folder] of [...folders]) close(key, folder)

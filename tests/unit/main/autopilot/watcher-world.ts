@@ -91,6 +91,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   )
   const deps: AutopilotDependencies = {
     start,
+    claimTicket: () => ({ dispose: () => {} }),
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
     workflowConfigOf: async () => {

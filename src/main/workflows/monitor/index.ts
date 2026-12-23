@@ -33,6 +33,7 @@ import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
+  claimTicket?: Parameters<typeof createTriggers>[0]['claimTicket']
   /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
   decisions?: DecisionSource | undefined
   data: WorkflowProfile

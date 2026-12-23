@@ -38,6 +38,7 @@ export const workflowMonitor = {
     event: 'Ereignis',
     where: 'Filter',
     unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
+    ticketHeld: 'Aktiv – Lauf nicht gestartet, Ticket schon in Arbeit',
     schedule: 'Zeitplan',
     skip: 'Überspringen',
     latest: 'Einmal nachholen',

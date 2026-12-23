@@ -89,6 +89,7 @@ export interface QueueInput {
  * - `unknown`: Die verknüpfte Session fehlt oder ihr Ende ist ungewiss.
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist im Hauptordner nicht `resolved` oder fehlt (Q2, Q50).
+ * - `workflow`: Ein Workflow hält es (workflows/28); das ergänzt erst der Wächter (`watchState`).
  */
 export const HOLD_REASONS = [
   'closed',
@@ -98,7 +99,8 @@ export const HOLD_REASONS = [
   'live',
   'unknown',
   'worktree-missing',
-  'blocked'
+  'blocked',
+  'workflow'
 ] as const
 
 export type HoldReason = (typeof HOLD_REASONS)[number]

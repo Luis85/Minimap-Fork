@@ -1,5 +1,5 @@
 import { eventIdSchema } from '../../shared/brands'
-import { PAUSE_REASONS } from '../../shared/contract/workflow-runs'
+import { NOT_STARTED_REASONS, PAUSE_REASONS } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
 import { usageSchema } from '../../shared/workflows/effects'
 import { triggerSchema } from '../../shared/workflows/triggers'
@@ -52,7 +52,9 @@ const activation = v.strictObject({
    */
   cursor: v.optional(eventIdSchema),
   /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
-  reason: v.optional(v.picklist(PAUSE_REASONS))
+  reason: v.optional(v.picklist(PAUSE_REASONS)),
+  /** Warum das letzte Ereignis keinen Lauf startete (workflows/28); fehlt nach einem Start und in älterer Ablage. */
+  notStarted: v.optional(v.picklist(NOT_STARTED_REASONS))
 })
 export const activations = v.strictObject({
   actor: v.pipe(text, v.regex(/^human:[a-f0-9-]{36}$/)),

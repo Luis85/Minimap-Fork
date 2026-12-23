@@ -237,6 +237,17 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(wrapper.get('[aria-labelledby="autopilot-next"] .empty').text()).toBe('Ready leer')
   })
 
+  it('Als Nächstes nennt ein Ticket, das ein Workflow hält, mit dem Grund als Wort (workflows/28)', async () => {
+    const { wrapper } = await mountTickets(
+      view({ pickable: [{ ticket: path('03') }], held: [{ ticket: path('02'), reason: 'workflow' }] })
+    )
+    const rows = wrapper.get('[aria-labelledby="autopilot-next"]').findAll('li')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).not.toContain('Workflow')
+    expect(rows[1]!.text()).toContain('Zwei')
+    expect(rows[1]!.text()).toContain('Workflow hält das Ticket')
+  })
+
   it('In Arbeit: Punkt und Wort im Ton der Session, startet ohne Farbe', async () => {
     const { wrapper } = await mountTickets(
       view({ starting: [path('04')], runs: [{ ticket: path('02'), sessionId: sid('a'), start: 1, result: 'running' }] })

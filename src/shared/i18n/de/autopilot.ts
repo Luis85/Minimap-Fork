@@ -99,6 +99,8 @@ export const autopilot = {
     /** Beginn und Ende eines Laufs (Q80): „10:20–10:21“, „gestern 17:40–18:55“. */
     span: (start: string, end: string) => `${start}–${end}`,
     none: 'Keine.',
+    /** Unter „Als Nächstes“: Der Autopilot holt es erst, wenn der Workflow-Lauf endet (workflows/28). */
+    heldByWorkflow: 'Workflow hält das Ticket',
     /** Ein Ticket, dessen Start gerade läuft. */
     starting: 'startet',
     /** Unter „In Arbeit“ statt einer Zeit, nur für ein frisch abgeholtes Ticket (Q45). */
@@ -114,7 +116,8 @@ export const autopilot = {
       'no-window': 'kein Fenster offen',
       working: 'Session arbeitet',
       unknown: 'Status unbekannt',
-      'worktree-missing': 'Worktree fehlt'
+      'worktree-missing': 'Worktree fehlt',
+      workflow: 'Workflow hält das Ticket'
     },
     /**
      * Die Ursache eines gescheiterten Starts (`StartCause`, Q78), neben

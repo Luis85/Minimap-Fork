@@ -69,12 +69,15 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * Wächters der Umgebung und bekäme nie ein Ereignis. Ohne Grund: Fassung oder Rechte prüfen.
  */
 export const PAUSE_REASONS = ['unwatched-path'] as const
+/** Warum das letzte Ereignis keinen Lauf startete: `held`, der Autopilot oder ein anderer Lauf hält das Ticket (workflows/28). */
+export const NOT_STARTED_REASONS = ['held'] as const
 const activation = v.object({
   id: key,
   version: key,
   file: key,
   status: v.picklist(['waiting', 'active', 'paused']),
   reason: v.optional(v.picklist(PAUSE_REASONS)),
+  notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
   next: v.number(),
   missed: v.number()
 })
