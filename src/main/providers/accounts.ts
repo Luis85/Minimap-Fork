@@ -66,7 +66,7 @@ export function createAccounts({
   // Zwei gleichzeitige „Eintragen“ prüften sonst beide gegen den Stand davor.
   const serially = createSerially()
   let cached: { content: unknown } | undefined
-  /** Kennungen, die das Kontingent sah, bevor ein Start sie band; nur im Speicher. */
+  /** Die Kennungen, die das Kontingent zuletzt sah; nur im Speicher. */
   const seen = new Map<string, string>()
 
   const parse = (content: unknown) => readAccounts(content, { firstFolder: firstFolder(), platform })
@@ -209,16 +209,17 @@ export function createAccounts({
     return 'reason' in result ? result : { saved: true }
   }
 
-  /** Ob diese Anmeldung zum Konto passt und keinem früheren gehört; anders als `admit` bindet es nichts. */
-  function loginFits(id: string, accountId: string | undefined): boolean {
-    if (accountId) seen.set(id, accountId)
-    else seen.delete(id)
+  /**
+   * Ob diese Anmeldung keinem früheren Konto gehört; anders als `admit` bindet es nichts. Es zählt, womit der Ordner
+   * gerade angemeldet ist, erst danach die hinterlegte Kennung.
+   */
+  function ownLogin(id: string, accountId: string): boolean {
+    seen.set(id, accountId)
     const accounts = current().map((account) => {
-      const known = account.accountId ?? seen.get(account.id)
+      const known = seen.get(account.id) ?? account.accountId
       return { ...account, ...(known && { accountId: known }) }
     })
-    const account = accounts.find((item) => item.id === id)
-    return !!account && account.accountId === accountId && !duplicateOf(accounts, id, platform)
+    return accounts.some((account) => account.id === id) && !duplicateOf(accounts, id, platform)
   }
 
   return {
@@ -257,7 +258,7 @@ export function createAccounts({
     readable(id: string): Readable {
       const accounts = current()
       if (!accounts.some((account) => account.id === id) || duplicateOf(accounts, id, platform)) return false
-      return accounts.length === 1 || ((accountId) => loginFits(id, accountId))
+      return accounts.length === 1 || ((accountId) => ownLogin(id, accountId))
     },
     /**
      * Ob ein Start mit dieser Kontokennung aus der Zugangsprüfung zum Konto passt (mehrere-konten/04, D4). Ohne

@@ -98,7 +98,7 @@ describe('Quelle eines Kontos (mehrere-konten/09)', () => {
   })
 
   it('prüft sonst zuerst die Anmeldung und reicht nur ihre gehashte Kennung weiter', async () => {
-    const fits = vi.fn((_accountId: string | undefined) => true)
+    const fits = vi.fn((_accountId: string) => true)
     const { starts, read } = setup(fits)
     expect(await read()).toMatchObject([{ used: 7 }])
     expect(starts).toEqual(['auth', 'quota'])
@@ -107,8 +107,8 @@ describe('Quelle eines Kontos (mehrere-konten/09)', () => {
 
   it.each([
     ['abgemeldet', { loggedIn: false }, true],
-    ['anderer Zugang', { ...login, authMethod: 'api_key' }, true],
-    ['andere Anmeldung', undefined, false]
+    ['Zugang über die API', { ...login, authMethod: 'api_key' }, true],
+    ['Anmeldung eines früheren Kontos', undefined, false]
   ])('%s: keine Fenster und keine Abfrage', async (_name, status, fits) => {
     const { starts, read } = setup(() => fits, status)
     expect(await read()).toEqual([])

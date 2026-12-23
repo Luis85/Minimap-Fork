@@ -120,18 +120,21 @@ export function createQuotaService(
   /** Das Limit einer Instanz nach dem zuletzt Gelesenen, für Kontozustand und Autopilot; fragt nichts ab. */
   const limitOf = (id: Id): AccountLimit | undefined => accountLimit({ windows: lastWindows(id) }, Date.now())
 
+  const open = (id: Id) => !lifetimeController.signal.aborted && active(id)
+  function reply(id: Id, account: QuotaWindow[] = []): ProviderQuota {
+    const limit = limitOf(id)
+    const state = { instanceId: id, ...(limit && { limit }) }
+    if (account.length) return { ...state, source: 'account', windows: account }
+    const recent = chat(id)
+    return { ...state, source: recent.length ? 'chat' : 'unavailable', windows: recent }
+  }
   async function read(id: Id, wanted: QuotaAge): Promise<ProviderQuota> {
     const empty: ProviderQuota = { instanceId: id, source: 'unavailable', windows: [] }
-    if (lifetimeController.signal.aborted || !active(id)) return empty
+    if (!open(id)) return empty
     if (!targets().includes(id) && !(await optional.get(id))) return empty
     const reader = readers.get(id)
     const account = await reader?.read(wanted)
-    if (lifetimeController.signal.aborted || !active(id) || readers.get(id) !== reader) return empty
-    const limit = limitOf(id)
-    const state = { instanceId: id, ...(limit && { limit }) }
-    if (account?.length) return { ...state, source: 'account', windows: account }
-    const recent = chat(id)
-    return { ...state, source: recent.length ? 'chat' : 'unavailable', windows: recent }
+    return open(id) && readers.get(id) === reader ? reply(id, account) : empty
   }
   async function start() {
     started = true

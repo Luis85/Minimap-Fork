@@ -30,16 +30,16 @@ export async function claudeQuota(calls: CliCalls, signal: AbortSignal) {
 }
 
 /**
- * Die Quelle eines Kontos (mehrere-konten/09); `calls` gehört zu ihm, `readable` fragt jedes Lesen neu. Muss die
- * Anmeldung passen, liest zuerst `claude auth status` im selben Ordner: Abgemeldet, ein anderer Zugang oder ein
- * doppeltes Konto ergibt keine Fenster.
+ * Die Quelle eines Kontos (mehrere-konten/09); `calls` gehört zu ihm, `readable` fragt jedes Lesen neu. Gibt es mehrere
+ * Konten, liest zuerst `claude auth status` im selben Ordner, ob dieselbe Anmeldung schon bei einem anderen zählt. Ein
+ * Zugang ohne Abo, etwa über die API, hat keine Fenster; das ist kein Fehler.
  */
 export function claudeAccountQuota(id: string, calls: CliCalls, readable: () => Readable): AccountQuota {
-  async function fits(signal: AbortSignal) {
+  async function mayRead(signal: AbortSignal) {
     const allowed = readable()
     if (typeof allowed === 'boolean') return allowed
     const login = await checkAccess(calls, async () => true, signal, tmpdir())
     return login.state === 'ready' && allowed(login.accountId)
   }
-  return { id, read: async (signal) => (calls.pipes && (await fits(signal)) ? claudeQuota(calls, signal) : []) }
+  return { id, read: async (signal) => (calls.pipes && (await mayRead(signal)) ? claudeQuota(calls, signal) : []) }
 }

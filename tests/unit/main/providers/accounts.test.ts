@@ -256,7 +256,7 @@ describe('Zugang vor dem Start (mehrere-konten/04)', () => {
 })
 
 describe('Kontingent lesen (mehrere-konten/09)', () => {
-  const check = (accounts: ReturnType<typeof setup>['accounts'], id: string, login?: string) => {
+  const check = (accounts: ReturnType<typeof setup>['accounts'], id: string, login: string) => {
     const allowed = accounts.readable(id)
     return typeof allowed === 'boolean' ? allowed : allowed(login)
   }
@@ -268,14 +268,16 @@ describe('Kontingent lesen (mehrere-konten/09)', () => {
     expect(accounts.readable('claude:weg')).toBe(false)
   })
 
-  it('liest bei mehreren Konten nur mit der hinterlegten Anmeldung und bindet dabei nichts', async () => {
+  it('liest bei mehreren Konten jedes mit der Anmeldung seines Ordners und bindet dabei nichts', async () => {
     const { accounts, added, changed } = setup()
     const { id } = await added('Arbeit', work)
     accounts.setAccountId('claude', hash('a'))
     changed.mockClear()
     expect(check(accounts, 'claude', hash('a'))).toBe(true)
-    expect(check(accounts, 'claude', hash('b'))).toBe(false)
     expect(check(accounts, id, hash('b'))).toBe(true)
+    // Der Ordner des ersten Kontos ist inzwischen anders angemeldet, und zwar wie „Arbeit“.
+    expect(check(accounts, 'claude', hash('b'))).toBe(true)
+    expect(check(accounts, id, hash('b'))).toBe(false)
     expect(accounts.accessOf(id)).not.toHaveProperty('accountId')
     expect(changed).not.toHaveBeenCalled()
   })

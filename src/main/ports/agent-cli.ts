@@ -109,9 +109,9 @@ export interface AccountGate {
 
 /**
  * Ob Minimap das Kontingent eines Kontos lesen darf (mehrere-konten/09). Eine Funktion: erst nach dem Blick auf die
- * Anmeldung, mit deren gehashter Kennung; so steht nie das Kontingent eines anderen Zugangs unter seinem Namen.
+ * Anmeldung, mit deren gehashter Kennung; so fragt Minimap dieselbe Anmeldung nicht zweimal.
  */
-export type Readable = boolean | ((accountId: string | undefined) => boolean)
+export type Readable = boolean | ((accountId: string) => boolean)
 
 /** Der Startdienst je Konto (mehrere-konten/04): Er gibt den Ordner bei und prüft den Zugang vor dem Start. */
 export interface ClaudeAccounts {
