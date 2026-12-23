@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Speicherort einstellen
 
 **What to build:** Unter Einstellungen › Ordner steht, in welchem Ordner die Whiteboards liegen.
@@ -29,3 +33,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 6
 - Berührt `src/shared/environment-file/`, `contract/environment-file.ts`, `EnvironmentFileFields.vue`, ADR 0038.
 
 ## Comments
+
+- 2026-12-23: gebaut in Welle 4 (dfc2903bc, ac9bd440e), Prüfung am Ende.

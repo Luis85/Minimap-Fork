@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: Leeres Whiteboard anlegen und speichern
 
 **What to build:** „Neues Whiteboard“ in der Titelzeile öffnet eine leere Fläche über die ganze App, die sich als `.canvas` speichern lässt.
@@ -33,3 +37,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 3
 - Format aus PR #79, Pfeile mit `tool: "arrow"`; gelesen wird mit Valibot.
 
 ## Comments
+
+- 2026-12-23: gebaut in Welle 2 (0384a36c3, 31c15be6f, a406f1a5c, 41980097e, ac9bd440e), Prüfung am Ende.

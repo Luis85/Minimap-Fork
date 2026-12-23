@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Whiteboards der Seiten speichern und alle wieder laden
 
 **What to build:** Das Whiteboard einer Seite lässt sich speichern und erscheint dort wieder; „Whiteboard öffnen“ lädt jedes gespeicherte.
@@ -31,3 +35,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 3
 - Seitenschlüssel wie in `seite.ts` des Clickdummys, in `metadata.minimap.page`. Er muss Neustarts überstehen.
 
 ## Comments
+
+- 2026-12-23: gebaut in Welle 3 (cbfee1d2e, a406f1a5c), Prüfung am Ende.
