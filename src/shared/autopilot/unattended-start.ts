@@ -10,6 +10,7 @@ import type { AgentProviderId } from '../agent-provider'
 import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
+import { maskCredentials } from '../util/credentials'
 import { orUndefined } from '../util/lenient'
 import type { Effort, SessionModel } from '../new-session'
 import type { AutopilotProfile } from './autopilot-profile'
@@ -91,7 +92,7 @@ export type UnattendedStartReason = (typeof UNATTENDED_START_REASONS)[number]
  * den Vertrag. `worktree`: der Worktree, wenn es ihn gibt (er bleibt, Q14).
  * `output`: nur echte Ausgabe des gescheiterten Schritts, von Git, den Befehlen
  * der Vorbereitung oder Claude (Q33, Q78); den Grund nennt die Oberfläche als
- * Wort. `worktreeReason`: bei `worktree-failed` der Grund von Git. `failure`:
+ * Wort. Geheimnisse darin sind maskiert (`keptOutput`). `worktreeReason`: bei `worktree-failed` der Grund von Git. `failure`:
  * bei `start-failed` die Art des Fehlers (etwa `workspace-trust`: Claude Code
  * verlangt die Bestätigung des Ordners). `launched`: `claude --bg` lief schon;
  * die Session kann trotzdem laufen. `sessionId`: die Session, wenn sie läuft,
@@ -158,10 +159,10 @@ export const affectedSchema = v.pipe(
   v.maxLength(KEPT_AFFECTED)
 )
 
-/** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`. */
+/** Die Felder von `StartFailureFacts`, nachsichtig gelesen (`orUndefined`): für `autopilot.json` und `autopilot-runs.json`. Alte Ausgaben stehen dort noch mit Geheimnissen und werden hier maskiert (always-on-agents/29). */
 export const storedFailureFacts = {
   worktree: orUndefined(v.string()),
-  output: orUndefined(v.string()),
+  output: orUndefined(v.pipe(v.string(), v.transform(maskCredentials))),
   affected: orUndefined(affectedSchema),
   worktreeReason: orUndefined(v.picklist(NEW_WORKTREE_REASONS)),
   failure: orUndefined(failureSchema.entries.kind),
@@ -243,9 +244,24 @@ export function autopilotTemplate(
 /** So viel Ausgabe eines gescheiterten Schritts bewahrt der Start auf; das Ende zählt. */
 const KEPT_OUTPUT_CHARS = 64_000
 
-/** Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen. */
+/**
+ * Das Ende der Ausgabe, höchstens `KEPT_OUTPUT_CHARS` Zeichen, Geheimnisse maskiert (always-on-agents/29). Erst
+ * maskiert, dann gekürzt: Ein Schnitt mitten im Geheimnis ließe sonst einen Rest stehen, den kein Muster erkennt.
+ */
 export function keptOutput(text: string): string {
-  return text.length > KEPT_OUTPUT_CHARS ? text.slice(-KEPT_OUTPUT_CHARS) : text
+  return maskCredentials(text).slice(-KEPT_OUTPUT_CHARS)
+}
+
+/** So viel rohe Ausgabe bleibt beim Sammeln; der Vorsprung hält den Schnitt weit vor dem Teil, den `keptOutput` behält. */
+const GATHERED_CHARS = 4 * KEPT_OUTPUT_CHARS
+
+/**
+ * Hängt eine Teilausgabe an, noch unmaskiert: Ein Geheimnis kann über zwei Teile gehen. Nur für den Speicher, vor
+ * dem Aufbewahren durch `keptOutput`. Kürzt erst beim Doppelten, damit nicht jeder Teil alles kopiert.
+ */
+export function gatheredOutput(gathered: string, text: string): string {
+  const next = gathered + text
+  return next.length > 2 * GATHERED_CHARS ? next.slice(-GATHERED_CHARS) : next
 }
 
 /** Der Startauftrag aus Ticket-Namen, Prompt und den Autopilot-Einstellungen. */
