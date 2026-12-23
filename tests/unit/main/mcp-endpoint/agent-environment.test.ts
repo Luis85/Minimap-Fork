@@ -83,7 +83,7 @@ describe('Variablen des Endpunkts für Agenten ohne Terminal', () => {
         seen.push(options.env)
         return { reason: 'failed' }
       }),
-      authStatus: async () => 'signed-in',
+      access: async () => 'signed-in',
       environment: () => ({ MINIMAP_MCP_TOKEN: token })
     })
     const input: TurnInput = {

@@ -86,6 +86,6 @@ it('füllt einen Baustein in turn.decision für Claude und für Antigravity', as
     return { exitCode: 1, stderr: '' }
   })
   const { promptText } = given.gemini.mock.lastCall![0]
-  await drain(geminiTurns({ calls: agy, authStatus: async () => 'signed-in', promptText }))
+  await drain(geminiTurns({ calls: agy, access: async () => 'signed-in', promptText }))
   expect(args).toContain('--print=' + expected)
 })

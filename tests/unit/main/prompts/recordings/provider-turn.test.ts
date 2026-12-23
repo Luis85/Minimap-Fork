@@ -79,7 +79,7 @@ async function agyPrintArgument(language: Language) {
   const prompts = promptsIn(language)
   const turns = geminiTurns({
     calls: agyCalls({}, print),
-    authStatus: async () => 'signed-in',
+    access: async () => 'signed-in',
     promptText: (id) => prompts.filled(id)
   })
   for await (const _ of turns.startTurn(input, new AbortController().signal));

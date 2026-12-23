@@ -64,7 +64,7 @@ it.each(Object.entries(turnCases))('Turn %s wie aufgezeichnet', async (name, ite
       captured.push({ binary, args, options })
       return { exitCode: 0, stderr: '' }
     }),
-    authStatus: async () => 'signed-in',
+    access: async () => 'signed-in',
     now: () => NOW,
     ...(item.environment && { environment: () => endpoint })
   })
