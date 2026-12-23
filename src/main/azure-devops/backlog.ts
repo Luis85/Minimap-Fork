@@ -59,6 +59,8 @@ type Plan = FilePlan & { id: number; revision?: number | undefined }
 type EditedPlan = Plan & FileChange
 
 const isEdited = (plan: Plan): plan is EditedPlan => 'change' in plan && !!plan.edited
+const isChange = (plan: FilePlan): plan is FileChange => 'change' in plan
+const isRemoval = (plan: Plan): boolean => 'change' in plan && plan.change.kind === 'remove'
 const changeOf = ({ change }: FileChange): KeptAnswer['change'] => (change.kind === 'remove' ? 'remove' : 'update')
 /** Warum eine Datei bleibt, deren Work Item nicht erledigt ist. Wieder offen: Der nächste Abruf holt den neuen Stand. */
 const whyStaying = (standing: 'open' | 'unseen' | undefined): KeptFile['why'] =>
@@ -106,9 +108,10 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     const add = (id: number, revision: number | undefined, plan: FilePlan | undefined): void => {
       if (plan) plans.push({ ...plan, id, revision })
     }
-    for (const { item, category } of open) {
+    for (const one of open) {
       if (signal.aborted) return []
-      const text = textOf({ item, category }, connection)
+      const { item } = one
+      const text = textOf(one, connection)
       const plan: FilePlan | undefined =
         text === undefined
           ? { file: nameOf(item.id), kept: 'not-written' }
@@ -168,16 +171,13 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     plans: readonly Plan[],
     standings: WorkItems['standings']
   ): Promise<{ value: readonly Plan[] } | { reason: FetchReason }> {
-    const removals = new Set(
-      plans.flatMap((plan) => ('change' in plan && plan.change.kind === 'remove' ? plan.id : []))
-    )
-    const read = await standings([...removals])
+    const read = await standings(plans.filter(isRemoval).map(({ id }) => id))
     if ('reason' in read) return read
     const now = new Map(read.value.map(({ id, standing }) => [id, standing]))
     return {
       value: plans.map((plan) => {
         const standing = now.get(plan.id)
-        if (!removals.has(plan.id) || standing === 'closed') return plan
+        if (!isRemoval(plan) || standing === 'closed') return plan
         return { id: plan.id, file: plan.file, kept: whyStaying(standing) }
       })
     }
@@ -196,6 +196,27 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     if (JSON.stringify(next) !== JSON.stringify(before)) await answers.save(root, connection, next)
   }
 
+  /**
+   * Was nach der Rückfrage zu tun ist; noch ist keine Datei geändert. Ob der Abruf dabei abgebrochen wurde, prüft auch
+   * der Aufrufer: Das gilt vor jedem anderen Grund.
+   */
+  async function agreed(
+    root: AbsolutePath,
+    connection: AzureConnection,
+    items: WorkItems,
+    allowed: () => Promise<boolean>,
+    { ask, signal }: FetchWindow
+  ): Promise<{ value: readonly Plan[] } | { reason: FetchReason }> {
+    const plans = await planned(root, connection, items, signal)
+    if (signal.aborted) return { reason: 'cancelled' }
+    const wanted = await decided(root, connection, plans, (files) => ask(files, signal))
+    if (!wanted || signal.aborted) return { reason: 'cancelled' }
+    if (!(await allowed())) return { reason: 'changed' }
+    // Vor dem Schreiben: Bricht es ab, gilt die Antwort trotzdem.
+    await remember(root, connection, wanted.answers)
+    return wanted.asked ? stillClosed(wanted.plans, items.standings) : { value: wanted.plans }
+  }
+
   /** Ändert Datei für Datei. Was dabei nicht geht, steht im Ergebnis; ein Grund beendet den Abruf. */
   async function carriedOut(
     root: AbsolutePath,
@@ -203,17 +224,15 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     plans: readonly FilePlan[],
     signal: AbortSignal
   ): Promise<{ value: KeptFile[] } | { reason: FetchReason }> {
-    const kept: KeptFile[] = []
+    const kept: KeptFile[] = plans.flatMap((plan) => ('kept' in plan ? { file: plan.file, why: plan.kept } : []))
     let made = false
-    for (const plan of plans) {
-      if ('kept' in plan) {
-        kept.push({ file: plan.file, why: plan.kept })
-        continue
-      }
+    /** Den Ordner braucht nur das Schreiben, und nur einmal. */
+    const ready = async ({ change }: FileChange): Promise<boolean> =>
+      change.kind !== 'write' || (made ||= await folder.make(root))
+    for (const plan of plans.filter(isChange)) {
       if (!(await allowed())) return { reason: 'changed' }
       if (signal.aborted) return { reason: 'cancelled' }
-      if (plan.change.kind === 'write') made ||= await folder.make(root)
-      if (plan.change.kind === 'write' && !made) return { reason: 'not-written' }
+      if (!(await ready(plan))) return { reason: 'not-written' }
       const why = await folder.apply(root, plan)
       if (why) kept.push({ file: plan.file, why })
     }
@@ -227,7 +246,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
   ): Promise<FetchOutcome> {
     const confirmation = await confirmed(root)
     if (!confirmation) return { reason: 'changed' }
-    const { connection, projectName = connection.project } = confirmation
+    const { connection, projectName } = confirmation
     const allowed = async () => sameConnection(connection, (await confirmed(root))?.connection)
     const before = await state(root)
     announce(root, before)
@@ -241,14 +260,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     if ('reason' in read) return read
     // So alt ist der Stand der Dateien, auch wenn eine Frage danach lange offen bleibt.
     const readAt = now()
-    const plans = await planned(root, connection, read.value, signal)
-    if (signal.aborted) return { reason: 'cancelled' }
-    const wanted = await decided(root, connection, plans, (files) => ask(files, signal))
-    if (!wanted || signal.aborted) return { reason: 'cancelled' }
-    if (!(await allowed())) return { reason: 'changed' }
-    // Vor dem Schreiben: Bricht es ab, gilt die Antwort trotzdem.
-    await remember(root, connection, wanted.answers)
-    const current = wanted.asked ? await stillClosed(wanted.plans, read.value.standings) : { value: wanted.plans }
+    const current = await agreed(root, connection, read.value, allowed, { ask, signal })
     if (signal.aborted) return { reason: 'cancelled' }
     if ('reason' in current) return current
     const done = await carriedOut(root, allowed, current.value, signal)

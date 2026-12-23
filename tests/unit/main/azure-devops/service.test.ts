@@ -262,11 +262,11 @@ describe('Schreibweise und Name des Projekts', () => {
     expect(await connections.disconnect(root, nord)).toEqual({ value: { kind: 'none' } })
   })
 
-  it('eine Bestätigung ohne Namen, aus einer früheren Fassung, gilt weiter', async () => {
+  it('eine Bestätigung ohne Namen des Projekts gilt nicht', async () => {
     const { connections, data } = setUp()
     await connections.connect(root, nord, open())
     data.spoil((entry) => ({ ...entry, connection: nord }))
-    expect(await connections.confirmed(root)).toEqual({ connection: nord })
+    expect(await connections.confirmed(root)).toBeUndefined()
   })
 })
 

@@ -4,15 +4,15 @@ import { azureConnectionSchema, type AzureConnection } from '../../shared/azure-
 import type { FolderRecords } from './folder-records'
 
 const KEY = 'connection'
-const schema = v.object({ ...azureConnectionSchema.entries, name: v.fallback(v.optional(v.string()), undefined) })
+const schema = v.object({ ...azureConnectionSchema.entries, name: v.string() })
 
 /**
  * `projectName`: wie der Dienst das Projekt bei der Prüfung nannte. Die Datei kann es anders schreiben oder seine Kennung
- * nennen. Der Name dient nur dem Vergleich und geht nie an `az`; ältere Bestätigungen haben keinen.
+ * nennen. Der Name dient nur dem Vergleich und geht nie an `az`.
  */
 export interface Confirmation {
   connection: AzureConnection
-  projectName?: string | undefined
+  projectName: string
 }
 
 export interface Confirmations {
@@ -27,7 +27,7 @@ export function createConfirmations(records: FolderRecords): Confirmations {
       const stored = v.safeParse(schema, await records.of(KEY, root))
       if (!stored.success) return undefined
       const { name, ...connection } = stored.output
-      return { connection, ...(name !== undefined && { projectName: name }) }
+      return { connection, projectName: name }
     },
     set: (root, confirmation) =>
       records.set(KEY, root, confirmation && { ...confirmation.connection, name: confirmation.projectName })

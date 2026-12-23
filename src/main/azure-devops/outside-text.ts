@@ -13,12 +13,15 @@ export const cleaned = (text: string): string =>
 
 export const oneLine = (text: string): string => cleaned(text).replace(/\s+/g, ' ').trim()
 
+/** Ob ein Renderer darin eine Adresse findet, die er von selbst verlinkt. */
+export const hasAddress = (text: string): boolean => /:\/\/|www\./i.test(text)
+
 /**
  * Ein Zeichen, das nichts auslöst. `<` immer als Zeichenverweis und Klammern dann, wenn der Text eine Adresse enthält:
  * Renderer, die Adressen von selbst verlinken, nehmen ein `\` dahinter mit und ließen das nächste Zeichen gelten.
  */
 const inert = (text: string) => {
-  const address = /:\/\/|www\./i.test(text)
+  const address = hasAddress(text)
   return (char: string): string => {
     if (char === '<') return '&lt;'
     if (address && char === '[') return '&#91;'

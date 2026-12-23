@@ -1,5 +1,5 @@
 /** Fließtext eines Blocks als Markdown (azure-devops/03): Stücke mit Format und Link zu Zeilen und Absätzen. */
-import { safeInline } from './outside-text'
+import { hasAddress, safeInline } from './outside-text'
 
 /** Ein Link gilt einmal: Nach einem Umbruch darin steht der Rest als Text, sonst wüchse die Datei mit jeder Zeile. */
 export interface RunLink {
@@ -59,7 +59,7 @@ function joined(runs: readonly TextRun[]): TextRun[] {
 }
 
 /** Endet der Text mit einer Adresse? Ein Renderer, der sie von selbst verlinkt, nähme das nächste Zeichen mit. */
-const endsInAddress = (text: string): boolean => /:\/\/|www\./i.test(text.slice(text.lastIndexOf(' ') + 1))
+const endsInAddress = (text: string): boolean => hasAddress(text.slice(text.lastIndexOf(' ') + 1))
 
 function lineOf(runs: readonly TextRun[], used: Set<RunLink>): string {
   let line = ''

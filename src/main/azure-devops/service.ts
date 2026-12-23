@@ -130,10 +130,14 @@ export function createAzureConnections(parts: AzureConnectionsParts): AzureConne
     },
 
     async confirmed(root) {
-      const now = await state(root)
-      if (now.kind !== 'connected') return undefined
+      // Während einer Prüfung gilt keine. Läuft vor jeder Änderung, liest darum beides nur einmal.
+      if (tasks.of(root)?.connection) return undefined
+      const connection = (await connectionFile(files, root).read())?.connection
+      if (!connection) return undefined
+      const before = await confirmations.of(root)
+      if (!before || !sameConnection(connection, before.connection)) return undefined
       // Aufrufe und Dateien folgen der Schreibweise der Datei.
-      return { connection: now.connection, projectName: (await confirmations.of(root))?.projectName }
+      return { connection, projectName: before.projectName }
     },
 
     dispose: () => tasks.dispose()

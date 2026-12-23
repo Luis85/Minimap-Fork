@@ -53,9 +53,7 @@ export function createBacklogFolder(files: BacklogFiles) {
    * Eine Datei zu lesen kann den Prozess kurz belegen, und viele kommen zugleich von der Platte. Jede wartet darum auf
    * eine eigene Runde der Ereignisschleife; dazwischen kommt alles andere dran.
    */
-  let lastTurn: Promise<unknown> = Promise.resolve()
-  const ownTurn = (): Promise<unknown> =>
-    (lastTurn = lastTurn.then(() => new Promise<void>((resolve) => setImmediate(resolve))))
+  const ownTurn = (): Promise<void> => serially('turn', () => new Promise<void>((resolve) => setImmediate(resolve)))
 
   const entry = (file: FileName): EntryPath => childEntry(BACKLOG_FOLDER, file)
 
