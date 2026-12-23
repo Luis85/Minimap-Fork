@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-praesentations-f1a5fe2"
 title: "Präsentations-Whiteboard: über der App zeichnen und leere Whiteboards speichern"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-23T11:27:10.446Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/praesentations-whiteboard"
 base: "main"
 worktree: ".claude/worktrees/feature-praesentations-whiteboard"
 created_at: "2026-12-23T11:27:10.446Z"
-updated_at: "2026-12-23T11:27:10.446Z"
-github: null
+updated_at: "2026-12-23T11:31:39.739Z"
+github:
+  number: 338
+  url: "https://github.com/MichaelKayos/Minimap/pull/338"
+  node_id: "PR_kwDOWAAyNc8AAAABZa2zXw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "292ba22fc103ac3f334d685416f132e725408171"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 7
+    failing_names: []
+  additions: 143
+  deletions: 0
+  changed_files: 4
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-23T11:31:35Z"
+  updated_at: "2026-12-23T11:31:37Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-23T11:31:39.739Z"
 ---
 
 # Präsentations-Whiteboard: über der App zeichnen und leere Whiteboards speichern
 
-`pr-feature-praesentations-f1a5fe2` · noch nicht auf GitHub · Stufe: design
+`pr-feature-praesentations-f1a5fe2` · [#338](https://github.com/MichaelKayos/Minimap/pull/338) · Stufe: design
 
 ## Worum es geht
 
@@ -52,5 +90,9 @@ Wer mit Minimap präsentiert, soll schnell etwas aufmalen und festhalten können
 
 - Die App selbst ist noch nicht geändert. Die Annahmen des Plans warten auf eine Entscheidung.
 - Bibliothek, Vorlagen und großer Editor bleiben in PR #79.
+
+<!-- minimap-pr: pr-feature-praesentations-f1a5fe2 -->
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Kommentare
