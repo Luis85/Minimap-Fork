@@ -6,6 +6,7 @@
 import { existsSync } from 'node:fs'
 import { cp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { freeProfile } from './e2e-start.mjs'
 
 /** @param {string} root das Verzeichnis des Laufs */
 const profileOf = (root) => join(root, 'profile')
@@ -33,4 +34,17 @@ export async function restoreSeededProfile(root) {
   } finally {
     await cp(templateOf(root), profileOf(root), { recursive: true })
   }
+}
+
+/**
+ * Macht das Profil nach einem gescheiterten Fall frei und stellt es her. Hält es trotzdem noch ein Prozess, bleibt es,
+ * wie es ist: Er schriebe sonst in das neue Profil oder sperrte unter Windows dessen Dateien. Beides, was nicht
+ * gelingt, steht im Ergebnis des Laufs.
+ * @param {string} root
+ * @param {import('./e2e-start.mjs').EndSteps & { report: (message: string) => void }} steps
+ */
+export async function resetProfile(root, steps) {
+  const failed = 'Testprofil nach einem gescheiterten Fall nicht zurückgesetzt'
+  if (!(await freeProfile(steps))) return steps.report(`${failed}: Ein früherer Prozess hält es noch.`)
+  await restoreSeededProfile(root).catch((error) => steps.report(`${failed}: ${error?.message ?? error}`))
 }

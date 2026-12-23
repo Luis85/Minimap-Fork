@@ -62,6 +62,30 @@ export async function startWithRetry(steps) {
 }
 
 /**
+ * Gibt dem laufenden Fall, Hook oder Aufbau des Workers für `run` vorab `extra` ms dazu und danach seine Frist `limit`
+ * zurück: Ein Schritt mit eigenen Fristen (Start der App, Ende nach einem Absturz) endet so an ihnen und wird gemeldet,
+ * auch spät im Fall. Behalten darf der Fall nur die Zeit eines Schritts, der `keep` ruft, weil das Gerüst eingriff; die
+ * nicht gebrauchte Zeit verfällt immer, auch über mehrere Neustarts.
+ * @template T
+ * @param {{ limit: number, set: (ms: number) => void, now?: () => number }} clock
+ * @param {number} extra
+ * @param {(keep: () => void) => Promise<T>} run
+ * @returns {Promise<T>}
+ */
+export async function withExtraTime({ limit, set, now = Date.now }, extra, run) {
+  const began = now()
+  let kept = false
+  set(limit + extra)
+  try {
+    return await run(() => {
+      kept = true
+    })
+  } finally {
+    set(limit + (kept ? now() - began : 0))
+  }
+}
+
+/**
  * Führt einen Start mit der Frist `timeout` aus und hält die Folgen derselben Zeitüberschreitung vom Fall fern: Läuft
  * `electron.launch` ab, bevor der Prozess seinen Debugger meldet, lehnt Playwright weitere, von ihm nicht behandelte
  * Promises mit derselben Meldung ab. Der Worker nähme sie als eigenen Fehler, der Fall wäre rot und der zweite

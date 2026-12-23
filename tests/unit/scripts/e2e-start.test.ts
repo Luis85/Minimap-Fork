@@ -2,7 +2,7 @@
 // erste Prozess fort und das Testprofil frei ist.
 import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import { isStartTimeout, launchWithin, startWithRetry } from '../../../scripts/lib/e2e-start.mjs'
+import { isStartTimeout, launchWithin, startWithRetry, withExtraTime } from '../../../scripts/lib/e2e-start.mjs'
 
 const timeout = (message: string) => Object.assign(new Error(message), { name: 'TimeoutError' })
 const first = timeout('electron.launch: Timeout 30000ms exceeded.\nCall log:\n  - <launching>')
@@ -93,6 +93,46 @@ describe('isStartTimeout', () => {
     expect(isStartTimeout(first)).toBe(true)
     expect(isStartTimeout(new Error('Timeout 30000ms exceeded'))).toBe(false)
     expect(isStartTimeout('TimeoutError')).toBe(false)
+  })
+})
+
+describe('withExtraTime', () => {
+  /** Ein Fall mit 45 s Frist, dessen Uhr `time.now` ist; `limits` hält jede gesetzte Frist fest. */
+  function runningCase() {
+    const limits = [45_000]
+    const time = { now: 44_000 }
+    const step = (duration: number, intervened: boolean) =>
+      withExtraTime(
+        { limit: limits.at(-1)!, set: (ms) => void limits.push(ms), now: () => time.now },
+        300_000,
+        async (keep) => {
+          if (intervened) keep()
+          time.now += duration
+        }
+      )
+    return { limits, step }
+  }
+
+  it('gibt die Zeit vor dem Schritt und nimmt sie danach zurück, auch über mehrere Neustarts', async () => {
+    const { limits, step } = runningCase()
+    await step(3_000, false)
+    await step(3_000, false)
+    expect(limits).toEqual([45_000, 345_000, 45_000, 345_000, 45_000])
+  })
+
+  it('lässt dem Fall nach einem Eingriff nur die Zeit, die der Schritt brauchte', async () => {
+    const { limits, step } = runningCase()
+    await step(40_000, true)
+    expect(limits.at(-1)).toBe(85_000)
+  })
+
+  it('nimmt die Zeit auch nach einem Fehler zurück', async () => {
+    const limits: number[] = []
+    const failing = withExtraTime({ limit: 45_000, set: (ms) => void limits.push(ms) }, 1_000, () =>
+      Promise.reject(first)
+    )
+    await expect(failing).rejects.toBe(first)
+    expect(limits).toEqual([46_000, 45_000])
   })
 })
 
