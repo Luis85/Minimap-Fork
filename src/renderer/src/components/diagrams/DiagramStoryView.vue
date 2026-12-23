@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { ViewMode } from '../../preview/file-view'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import DiagramStepPicture from './DiagramStepPicture.vue'
+import DiagramStoryBar from './DiagramStoryBar.vue'
 
 const props = defineProps<{ path: string; pane: PaneId; active: boolean }>()
 const emit = defineEmits<{ mode: [mode: ViewMode]; close: [] }>()
@@ -32,8 +33,6 @@ async function show(to: number): Promise<void> {
   scroller.value?.scrollTo?.({ top: 0 })
   heading.value?.focus({ preventScroll: true })
 }
-
-const onSelect = (event: Event): void => void show(Number((event.target as HTMLSelectElement).value))
 
 function onKey(event: KeyboardEvent): void {
   if (event.target instanceof HTMLSelectElement) return
@@ -69,26 +68,7 @@ function onKey(event: KeyboardEvent): void {
           <DiagramStepPicture v-if="picture" :key="at" :picture="picture" :sources="sources" />
         </div>
       </div>
-      <footer v-if="count > 1" class="story-bar">
-        <span class="muted">{{ t.diagramStory.step(at + 1, count) }}</span>
-        <select class="step-select" :aria-label="t.diagramStory.steps" :value="at" @change="onSelect">
-          <option v-for="(each, index) in story.stops" :key="index" :value="index">
-            {{ index + 1 }} · {{ each.title }}
-          </option>
-        </select>
-        <button type="button" class="button" :aria-disabled="at === 0" @click="show(at - 1)">
-          {{ t.diagramStory.previous }}
-        </button>
-        <button
-          type="button"
-          class="button"
-          :class="{ primary: at < count - 1 }"
-          :aria-disabled="at === count - 1"
-          @click="show(at + 1)"
-        >
-          {{ t.diagramStory.next }}
-        </button>
-      </footer>
+      <DiagramStoryBar v-if="count > 1" :at="at" :titles="story.stops.map(({ title }) => title)" @go="show" />
     </template>
   </div>
 </template>
@@ -172,34 +152,12 @@ function onKey(event: KeyboardEvent): void {
   line-height: 1.5;
   text-wrap: pretty;
 }
-.story-bar {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-  padding: 10px clamp(16px, 3.2cqw, 40px);
-  border-top: 1px solid var(--line);
-}
-.story-bar .muted {
-  margin-right: auto;
-  font-size: var(--text-m);
-}
-.step-select {
-  display: none;
-  min-width: 0;
-  max-width: 320px;
-  text-overflow: ellipsis;
-}
-/* Neben den Schritten bliebe dem Bild zu wenig Breite; dann stehen sie unten zur Auswahl. */
+/* Neben den Schritten bliebe dem Bild zu wenig Breite; dann stehen sie in der Leiste unten zur Auswahl. */
 @container (width < 1120px) {
   .steps {
     display: none;
   }
-  .step-select {
-    display: block;
-  }
-  .step,
-  .story-bar {
+  .step {
     padding-inline: 16px;
   }
 }
