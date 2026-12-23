@@ -24,10 +24,16 @@ export interface FilePlan {
   kept?: KeptFile['why']
 }
 
+/** Eine gelesene Datei; `file` fehlt, wenn sie nicht zuzuordnen ist. */
+interface Known {
+  stamp: string | undefined
+  file: BacklogFile | undefined
+}
+
 export function createBacklogFolder(files: BacklogFiles) {
   const sha256 = files.hash.sha256OfText
   /** Je Ordner die zuletzt gelesenen Dateien mit ihrem Stempel: Die Seite liest den Stand oft. */
-  const cache = new Map<AbsolutePath, Map<string, { stamp: string | undefined; file: BacklogFile | undefined }>>()
+  const cache = new Map<AbsolutePath, Map<FileName, Known>>()
 
   const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
 
@@ -59,6 +65,12 @@ export function createBacklogFolder(files: BacklogFiles) {
     return ['changed', 'exists', 'missing'].includes(written.reason) ? 'changed' : 'not-written'
   }
 
+  async function readFile(root: AbsolutePath, name: FileName): Promise<BacklogFile | undefined> {
+    const read = await files.readText(root, entry(name), { maxBytes: FILE_BYTES })
+    const file = 'reason' in read ? undefined : readBacklogFile(read.text, sha256)
+    return file && nameOf(file.id) === name ? file : undefined
+  }
+
   return {
     /** `undefined`: Die Datei steht schon so da. */
     plan,
@@ -73,18 +85,13 @@ export function createBacklogFolder(files: BacklogFiles) {
     async all(root: AbsolutePath, connection: AzureConnection): Promise<BacklogFile[]> {
       const entries = await files.list(root, FOLDER, { stamps: true })
       const before = cache.get(root)
-      const now: NonNullable<typeof before> = new Map()
+      const now = new Map<FileName, Known>()
       for (const { name, kind, stamp } of Array.isArray(entries) ? entries : []) {
         const own = nameOf(Number.parseInt(name, 10))
         if (kind !== 'file' || name !== own) continue
-        const known = before?.get(name)
-        if (known && stamp !== undefined && known.stamp === stamp) {
-          now.set(name, known)
-          continue
-        }
-        const read = await files.readText(root, entry(own), { maxBytes: FILE_BYTES })
-        const file = 'reason' in read ? undefined : readBacklogFile(read.text, sha256)
-        now.set(name, { stamp, file: file && nameOf(file.id) === name ? file : undefined })
+        const known = before?.get(own)
+        const unchanged = stamp !== undefined && known?.stamp === stamp
+        now.set(own, unchanged ? known : { stamp, file: await readFile(root, own) })
       }
       cache.set(root, now)
       return Array.from(now.values()).flatMap(({ file }) =>

@@ -82,8 +82,15 @@ function tagEnd(html: string, from: number): number {
 
 const past = (index: number, length: number): number => (index < 0 ? -1 : index + length)
 
-/** Was bei `<` an der Stelle `at` steht: ein Tag, etwas zum Überspringen, oder `undefined` für ein bloßes Zeichen. */
-function markupAt(html: string, at: number): { end: number; token?: HtmlToken } | undefined {
+interface Markup {
+  /** Wo es danach weitergeht. */
+  end: number
+  /** Fehlt bei etwas, das niemand sieht. */
+  token?: HtmlToken
+}
+
+/** Das Tag, das bei `at` beginnt, oder ein Kommentar; `undefined`: nur ein `<`. `end` ist -1, wenn es nicht endet. */
+function tagAt(html: string, at: number): Markup | undefined {
   if (html.startsWith('<!--', at)) return { end: past(html.indexOf('-->', at + 4), 3) }
   if (html[at + 1] === '!' || html[at + 1] === '?') return { end: past(html.indexOf('>', at), 1) }
   const [head, slash, name] = /^<(\/?)([a-z][a-z0-9]*)/i.exec(html.slice(at, at + 24)) ?? []
@@ -100,23 +107,25 @@ function afterHidden(html: string, name: string, from: number): number {
   return close.exec(html)?.index ?? html.length
 }
 
+/** Was bei `<` an der Stelle `at` steht; was kein ganzes Tag ist, ist Text. */
+function markupAt(html: string, at: number): Markup {
+  const tag = tagAt(html, at)
+  if (!tag) return { end: at + 1, token: { text: '<' } }
+  const { end, token } = tag
+  if (end < 0) return { end: html.length, token: { text: decoded(html.slice(at)) } }
+  if (token && 'open' in token && HIDDEN.test(token.open)) return { end: afterHidden(html, token.open, end) }
+  return tag
+}
+
 export function* htmlTokens(html: string): Generator<HtmlToken> {
   let at = 0
   while (at < html.length) {
     const next = html.indexOf('<', at)
-    if (next !== at) yield { text: decoded(html.slice(at, next < 0 ? undefined : next)) }
+    const from = next < 0 ? html.length : next
+    if (from > at) yield { text: decoded(html.slice(at, from)) }
     if (next < 0) return
-    const markup = markupAt(html, next)
-    if (markup && markup.end < 0) {
-      // Das Tag endet nicht: Der Rest ist Text.
-      yield { text: decoded(html.slice(next)) }
-      return
-    }
-    if (!markup) yield { text: '<' }
-    at = markup?.end ?? next + 1
-    const token = markup?.token
-    if (!token) continue
-    if ('open' in token && HIDDEN.test(token.open)) at = afterHidden(html, token.open, at)
-    else yield token
+    const { end, token } = markupAt(html, next)
+    if (token) yield token
+    at = end
   }
 }
