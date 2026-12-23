@@ -25,13 +25,29 @@ function archived({ archived, conversation }: NativeEntry) {
   return !!archived && conversation.snapshot.phase === 'ended'
 }
 
-/** Der Status in der Liste; hielt das Konto die ruhende Session an, braucht sie den Nutzer. */
-function shownStatus(snapshot: NativeSnapshot, uncertain: boolean, denied?: AccountStop) {
+/** Der letzte Turn, wenn er am Limit endete und die Session seitdem ruht (mehrere-konten/10, Q4). */
+function limitedRun({ phase, lastRun }: NativeSnapshot) {
+  if (phase !== 'free' || lastRun?.result.kind !== 'failed' || lastRun.result.reason !== 'rate-limited')
+    return undefined
+  return { runId: lastRun.runId, until: lastRun.result.until }
+}
+
+/** Der Status in der Liste; hielt das Konto oder sein Limit die ruhende Session an, braucht sie den Nutzer. */
+function shownStatus(snapshot: NativeSnapshot, uncertain: boolean, { denied, settled }: Held) {
   if (denied && snapshot.phase !== 'active') return { status: 'needs-you', waitingFor: denied } as const
+  const limited = limitedRun(snapshot)
+  if (limited && limited.runId !== settled)
+    return { status: 'needs-you', waitingFor: 'rate-limited', limitUntil: limited.until } as const
   return { status: uncertain ? undefined : nativeStatus(snapshot) }
 }
 
-function summary(entry: NativeEntry, accountNumber: number, denied?: AccountStop): Session {
+/** Was die ruhende Session anhält; `settled`: der Lauf, dessen Limit mit der alten Anmeldung verfiel (D14). */
+interface Held {
+  denied: AccountStop | undefined
+  settled: string | undefined
+}
+
+function summary(entry: NativeEntry, accountNumber: number, held: Held): Session {
   const { snapshot, history } = entry.conversation
   const uncertain = snapshot.phase === 'ended' && snapshot.lastRun?.result.kind === 'unknown'
   const turn = history.at(-1)
@@ -46,7 +62,7 @@ function summary(entry: NativeEntry, accountNumber: number, denied?: AccountStop
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
     archived: archived(entry),
-    ...shownStatus(snapshot, uncertain, denied),
+    ...shownStatus(snapshot, uncertain, held),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
     model,
@@ -89,12 +105,13 @@ export function nativeOverview(
   const accounts = new Map<string, number>()
   /** Sessions, die ihr Konto zuletzt anhielt (mehrere-konten/04); nur im Speicher, der nächste Start prüft neu. */
   const denied = new WeakMap<NativeEntry, AccountStop>()
+  const settled = new WeakMap<NativeEntry, string>()
   function summarize(entry: NativeEntry) {
     const { providerId, accountId } = entry.conversation.snapshot
     const key = JSON.stringify([providerId, accountId])
     const number = accounts.get(key) ?? accounts.size + 1
     accounts.set(key, number)
-    const row = summary(entry, number, denied.get(entry))
+    const row = summary(entry, number, { denied: denied.get(entry), settled: settled.get(entry) })
     if (unsaved?.(entry)) row.historyUnsaved = true
     return row
   }
@@ -122,6 +139,18 @@ export function nativeOverview(
     revision++
     changes.emit(root)
     for (const [listener, path] of listeners) if (root === path) listener(list(path))
+  }
+  /** Der Ordner des Kontos ist anders angemeldet (D14): Das Limit der alten Anmeldung hält keine Session mehr an. */
+  function loginChanged(instance: string) {
+    const read = entries()
+    if ('reason' in read) return
+    for (const entry of read.value) {
+      const { snapshot } = entry.conversation
+      const limited = snapshot.providerId === instance && limitedRun(snapshot)
+      if (!limited || settled.get(entry) === limited.runId) continue
+      settled.set(entry, limited.runId)
+      changed(entry.environment)
+    }
   }
   function noteAccess(entry: NativeEntry, result: NativeReply<unknown>) {
     const before = denied.get(entry)
@@ -159,5 +188,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, follow, onChanged, changed, rename, tracked }
+  return { list, follow, onChanged, changed, rename, tracked, loginChanged }
 }

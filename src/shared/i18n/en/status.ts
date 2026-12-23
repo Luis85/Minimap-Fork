@@ -20,7 +20,12 @@ export const status: StatusMessages = {
     locked: 'folder locked',
     unavailable: 'unavailable',
     invalid: 'invalid arguments',
-    stopped: 'stopped'
+    stopped: 'stopped',
+    limited: 'waiting'
+  },
+  limit: {
+    until: (time) => `limit until ${time}`,
+    open: 'limit reached'
   },
   session: {
     'needs-you': 'needs you',

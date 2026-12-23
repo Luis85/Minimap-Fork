@@ -18,10 +18,14 @@ import type { NativeSessions, Sessions } from '../sessions'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
+type RunningParts = Omit<SessionParts, 'nativeSessions'> & {
+  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list'> }
+}
+
 interface SessionParts {
   registry: Pick<WindowRegistry, 'environmentPages'>
   sessions: Pick<Sessions, 'environmentSessions'>
-  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list'> }
+  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list' | 'loginChanged'> }
   /** Wie die App eine Session des Kontos nennt (mehrere-konten/03): So zählt keine doppelt. */
   localId?: AgentSessions['localId']
 }
@@ -33,7 +37,7 @@ interface SessionParts {
  */
 export async function runningSessions(
   id: string,
-  { registry, sessions, nativeSessions, localId }: SessionParts,
+  { registry, sessions, nativeSessions, localId }: RunningParts,
   agents?: () => Promise<SessionResult<Pick<ListedAgent, 'sessionId'>[]>> | undefined
 ) {
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
@@ -101,7 +105,10 @@ export function composeAccounts(
       providers.accounts.sync(register.further())
       show(register.list())
     },
-    loginChanged: providers.quota.forget,
+    loginChanged(id) {
+      providers.quota.forget(id)
+      late().nativeSessions.overview.loginChanged(id)
+    },
     log
   })
   /** Die Hilfe der CLI ist für jedes Konto dieselbe; das erste fragt sie, damit keine in einem fremden Ordner läuft. */

@@ -1,8 +1,9 @@
 import { onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { ProviderQuota, QuotaAge } from '../../../shared/provider-quota'
 import { api } from '../app/api'
+import { storeToRefs } from 'pinia'
+import { useAccountsStore } from '../stores/accounts'
 import { useProviderSettingsStore } from '../stores/provider-settings'
-import { useAccounts } from './use-accounts'
 import { useInterval } from './use-dom-event'
 
 type Row = Omit<ProviderQuota, 'source'> & { source: ProviderQuota['source'] | 'loading' }
@@ -15,7 +16,7 @@ export async function readQuotaForStart(): Promise<void> {
 
 export function useProviderQuota() {
   const settings = useProviderSettingsStore()
-  const { accounts, names } = useAccounts()
+  const { accounts, names } = storeToRefs(useAccountsStore())
   const data = shallowRef<Row[]>([])
   const failed = ref(false)
   const pending = ref(false)

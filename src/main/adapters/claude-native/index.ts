@@ -394,6 +394,7 @@ export function nativeClaudeProvider(
   return {
     id,
     quota: reports.read,
+    limit: reports.limit,
     inspectRuntime,
     review: sealedReview(calls, available, signal),
     connection,

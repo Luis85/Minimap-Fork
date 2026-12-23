@@ -26,6 +26,7 @@ import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workf
 import { ticketLocation } from '../../../shared/workflow/markdown'
 import type { Ticket, WorkflowConfig } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
+import { limitWord } from '../util/limit-word'
 
 /** Aus, angehalten (ein Fehler, rot, Q34) oder an (ohne Farbe). */
 type AutopilotTone = 'off' | 'paused' | 'on'
@@ -40,6 +41,8 @@ export interface AutopilotSummary {
   running: string | undefined
   queue: string | undefined
   reason: string | undefined
+  /** Er wartet auf ein Limit ohne Zeitpunkt, bis der Nutzer „Fortsetzen“ wählt (mehrere-konten/10). */
+  held?: true
 }
 
 type Columns = readonly Pick<WorkflowConfig['columns'][number], 'id' | 'title'>[]
@@ -58,6 +61,14 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
   return view.pickable.length ? words.inColumn(view.pickable.length, title) : words.columnEmpty(title)
 }
 
+/** Warum er nichts holt, sonst, was in der Auslöserspalte wartet. */
+function waitingText(view: AutopilotState, columns: Columns): string | undefined {
+  const words = m().autopilot
+  if (view.limit) return words.waitingLimit(limitWord(view.limit))
+  if (view.syncProblem) return words.syncProblem[view.syncProblem]
+  return view.waitingReview ? words.waitingReview(view.waitingReview) : queueText(view, columns)
+}
+
 /** Die Formel für Knopf und Untertitel; `undefined`, solange es keinen Stand gibt. */
 export function autopilotSummary(view: AutopilotState | undefined, columns: Columns): AutopilotSummary | undefined {
   if (!view) return undefined
@@ -70,12 +81,9 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   return {
     tone: 'on',
     running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
-    queue: view.syncProblem
-      ? words.syncProblem[view.syncProblem]
-      : view.waitingReview
-        ? words.waitingReview(view.waitingReview)
-        : queueText(view, columns),
-    reason: undefined
+    queue: waitingText(view, columns),
+    reason: undefined,
+    ...(view.limit && view.limit.until === undefined && { held: true })
   }
 }
 
@@ -249,7 +257,8 @@ export function causeWord(failed: FailedStart): string | undefined {
 
 /** Hielt das Konto den Start an (mehrere-konten/04): entfernt, doppelt oder abgemeldet. Dann braucht der Lauf den Nutzer; `cause` nennt den Grund. */
 const failedWord = ({ reason, failure }: FailedStart): RunOutcome =>
-  isAccountStop(failure) || failure === 'signed-out' ? 'needs-you' : failedResult(reason)
+  isAccountStop(failure) || failure === 'signed-out' || failure === 'rate-limited' ? 'needs-you' : failedResult(reason)
+
 /** Warum die freigegebene Entscheidung des letzten Laufs nicht hinausging, als Wort (cli-aufrufe/53). */
 function unsentWord(run: AutopilotRunView | undefined): string | undefined {
   if (run?.result !== 'needs-you' && run?.result !== 'stuck') return undefined

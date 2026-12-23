@@ -6,6 +6,7 @@ import { absolutePath } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { targets, type ProviderPreferences } from '@src/shared/provider-settings'
 import { instanceId } from '@src/shared/sessions/provider-target'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import SettingsAccounts from '@src/renderer/src/components/settings/SettingsAccounts.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -69,6 +70,7 @@ async function setup(list: AccountView[] = [first, work], folder = true) {
     windows: [{ minutes: 300, used: 42, resetsAt: 1, reportedAt: 1 }]
   }))
   const { wrapper } = mountWithApp(SettingsAccounts, { api, attach: true })
+  useAccountsStore().follow()
   mounted = wrapper
   if (folder) useEnvironmentStore().environment = { name: 'demo', path: absolutePath('/projekte/demo') }
   await flushPromises()

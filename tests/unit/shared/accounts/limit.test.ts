@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { accountLimit, latestWindows } from '@src/shared/accounts/limit'
+import { latestWindows, reachedLimit } from '@src/shared/accounts/limit'
 
 const now = 1000
 const window = (used: number, resetsAt: number | null, more = {}) => ({
@@ -9,7 +9,7 @@ const window = (used: number, resetsAt: number | null, more = {}) => ({
   reportedAt: 0,
   ...more
 })
-const limit = (...windows: ReturnType<typeof window>[]) => accountLimit({ windows }, now)
+const limit = (...windows: ReturnType<typeof window>[]) => reachedLimit({ windows }, now)?.limit
 
 it('ist erst bei einem ganz verbrauchten, noch nicht zurückgesetzten Fenster am Limit', () => {
   expect(limit()).toBeUndefined()
@@ -25,6 +25,22 @@ it('nennt den spätesten Zeitpunkt und keinen, wenn einer fehlt', () => {
 
 it('sperrt das Konto nicht wegen einer Modellgruppe', () => {
   expect(limit(window(100, 2000, { group: 'Modelle' }))).toBeUndefined()
+})
+
+it('hält eine Ablehnung bis zu ihrem Zeitpunkt, ohne Zeitpunkt bis zu einer neueren Lesung (mehrere-konten/10)', () => {
+  const refused = (windows: ReturnType<typeof window>[], until?: number) =>
+    reachedLimit({ windows, report: { limited: true, at: 500, ...(until && { until }) } }, now)
+  expect(refused([], 2000)).toEqual({ limit: { until: 2000 }, at: 500 })
+  expect(refused([], 900)).toBeUndefined()
+  expect(refused([window(10, 2000, { reportedAt: 400 })])).toEqual({ limit: {}, at: 500 })
+  expect(refused([window(10, 2000, { reportedAt: 600 })])).toBeUndefined()
+  expect(refused([window(10, 2000, { reportedAt: 600 })], 2000)).toEqual({ limit: { until: 2000 }, at: 500 })
+})
+
+it('zählt kein volles Fenster von vor einem zugelassenen Turn, etwa mit gekauftem Kontingent', () => {
+  const report = { limited: false, at: 500 }
+  expect(reachedLimit({ windows: [window(100, 2000, { reportedAt: 400 })], report }, now)).toBeUndefined()
+  expect(reachedLimit({ windows: [window(100, 2000, { reportedAt: 600 })], report }, now)).toBeDefined()
 })
 
 it('behält je Fenster die jüngste Meldung', () => {

@@ -48,11 +48,11 @@ describe('Lokale Grenzen', () => {
     await stream.next()
     expect(start).toHaveBeenCalledWith(input.runId, root, 'gemini')
     await stream.return?.()
-    expect(finish).toHaveBeenCalledWith('unknown')
+    expect(finish).toHaveBeenCalledWith('unknown', undefined)
     const received = []
     for await (const event of provider.startTurn(input, signal)) received.push(event.kind)
     expect(received).toEqual(['started', 'failure'])
-    expect(finish).toHaveBeenLastCalledWith('ended')
+    expect(finish).toHaveBeenLastCalledWith('ended', undefined)
   })
 
   it('fehlendes Git sperrt neue Arbeit und Automatik, ohne eine laufende Sitzung abzutrennen', () => {

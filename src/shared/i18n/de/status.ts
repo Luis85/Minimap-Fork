@@ -21,7 +21,13 @@ export const status = {
     locked: 'Ordner gesperrt',
     unavailable: 'nicht verfügbar',
     invalid: 'ungültige Argumente',
-    stopped: 'beendet'
+    stopped: 'beendet',
+    limited: 'wartet'
+  },
+  /** Das Limit des Kontos als Grund neben „braucht dich“ und „wartet“ (mehrere-konten/10). */
+  limit: {
+    until: (time: string): string => `Limit bis ${time}`,
+    open: 'Limit erreicht'
   },
   session: {
     'needs-you': 'braucht dich',

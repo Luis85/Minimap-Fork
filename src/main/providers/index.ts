@@ -119,7 +119,8 @@ export function createProviderRegistry(
     sources,
     active,
     () => targets().map((t) => t.instanceId),
-    (id) => resolve(id)?.native?.quota?.() ?? []
+    (id) => resolve(id)?.native?.quota?.() ?? [],
+    (id) => resolve(id)?.native?.limit?.()
   )
   return { register, unregister, targets, offer, resolve, agent, agents, quota }
 }

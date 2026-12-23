@@ -31,7 +31,7 @@ import type { createLifecycle } from './lifecycle'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { Broadcast } from '../page/publish'
 import type { LocalEvents } from '../page/local-events'
-import { quotaAfterRun, quotaAfterTurns } from './quota-turns'
+import { quotaAfterRun, quotaAfterTurns, sharedQuota } from './quota-turns'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
 import {
   createProviderPreferences,
@@ -113,6 +113,8 @@ export function automaticTurns(
   own({ dispose: () => abort.abort() })
   return {
     turnSignal: abort.signal,
+    /** Das Limit der Konten für den Autopiloten (mehrere-konten/10). */
+    accountLimits: providers.quota,
     reserveTurn(id: SessionId) {
       const lease = turnOwnership.reserve(id)
       return lease && { dispose: () => lease.release(true) }
@@ -254,6 +256,7 @@ export function composeProviders(
      */
     providers: {
       ...providers,
+      quota: sharedQuota(providers.quota),
       accounts: instances,
       usageFolders: () => usageFoldersOf(claudeFolder(), further, background.sessions)
     },

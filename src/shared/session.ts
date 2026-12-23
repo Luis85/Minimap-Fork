@@ -142,6 +142,8 @@ export interface Session {
   hostApp?: HostApp | undefined
   /** Bei *braucht dich*: worauf sie wartet, wie `claude agents --json` es sagt (etwa `permission prompt`). */
   waitingFor?: string | undefined
+  /** Bei `waitingFor: 'rate-limited'`: bis wann das Limit gilt (ms seit 1970), wenn der Anbieter es nannte (mehrere-konten/10). */
+  limitUntil?: number | undefined
   /** Frühere IDs derselben Session, die jüngste zuerst. */
   replaces?: SessionId[] | undefined
   /** Die Session, aus der diese mit `claude --bg` gestartet wurde (ihre heutige ID). Fehlt, wenn das unbekannt ist. */

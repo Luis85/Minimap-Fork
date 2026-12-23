@@ -37,7 +37,7 @@ const disabled = computed(() => busy.value || autopilot.view?.runningHeadless)
 const failure = ref<string>()
 
 const summary = computed(() => autopilotSummary(autopilot.view, board.config?.columns ?? []))
-const footer = computed(() => footerOf(summary.value?.tone))
+const footer = computed(() => footerOf(summary.value))
 
 // Solange der Dialog offen ist, liest der Wächter auch ausgeschaltet (Q47).
 onMounted(() => autopilot.dialogOpen(true))
