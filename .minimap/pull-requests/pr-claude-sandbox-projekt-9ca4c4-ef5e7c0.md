@@ -1,7 +1,7 @@
 ---
 schema_version: 3
 id: "pr-claude-sandbox-projekt-9ca4c4-ef5e7c0"
-title: "Sandbox-Projekt: Spec, Tickets, ADR 0048 und Clickdummy"
+title: "Sandbox-Projekt: Wegwerf-Projekt anlegen, löschen und behalten"
 stage: "in-development"
 claim:
   status: "claimed"
@@ -13,7 +13,7 @@ branch: "claude/sandbox-projekt-9ca4c4"
 base: "main"
 worktree: ".claude/worktrees/sandbox-projekt-9ca4c4"
 created_at: "2026-12-20T07:57:16Z"
-updated_at: "2026-12-22T14:28:26.976Z"
+updated_at: "2026-12-23T05:31:46.197Z"
 github:
   number: 278
   url: "https://github.com/MichaelKayos/Minimap/pull/278"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:in-development"
   milestone: null
-  head_sha: "9e280efa5863eb7c5fafc3c02fc26d2f888c311d"
+  head_sha: "0ac53a8347f3c0a2048041cae8ca65b975511a60"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,44 +38,84 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 21
+    passing: 23
     failing: 0
     pending: 0
     skipped: 12
     failing_names: []
-  additions: 1102
-  deletions: 20
-  changed_files: 22
-  commits: 7
+  additions: 15619
+  deletions: 525
+  changed_files: 245
+  commits: 99
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T07:57:16Z"
-  updated_at: "2026-12-22T14:28:23Z"
+  updated_at: "2026-12-23T05:31:45Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-22T14:28:26.976Z"
+  synced_at: "2026-12-23T05:31:46.197Z"
 ---
 
-# Sandbox-Projekt: Spec, Tickets, ADR 0048 und Clickdummy
+# Sandbox-Projekt: Wegwerf-Projekt anlegen, löschen und behalten
 
 `pr-claude-sandbox-projekt-9ca4c4-ef5e7c0` · [#278](https://github.com/MichaelKayos/Minimap/pull/278) · Stufe: in-development
 
-## Was
+## Worum es geht
 
-Entwurf des Bereichs **Sandbox-Projekt** (nur Planung, kein Produktcode): ein eingerichtetes Wegwerf-Projekt, das Minimap auf Klick anlegt und beim Beenden löscht.
+Ein Klick auf „Sandbox-Projekt“ (Startseite oder Ordnerumschalter) legt ein eingerichtetes Wegwerf-Projekt mit Git an und öffnet es. Beim Beenden löscht Minimap es wieder; mit Änderungen oder laufender Arbeit fragt es vorher: „Löschen“ oder „Behalten …“. So lässt sich etwas ausprobieren, ohne ein echtes Projekt anzufassen.
 
-- Spec: `.scratch/sandbox-projekt/spec.md`, Entscheidungen 1–25 in `specs/sandbox-projekt.md`
-- Tickets 01–09: 01 (Clickdummy) geschlossen, 02–06, 08, 09 auf `ready-for-agent` für den Autopilot, 07 (Beispielprojekt) `needs-info`
-- ADR 0048: Sandboxes liegen im eigenen Sandbox-Ordner von Minimap (nicht im Temp-Ordner), gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen und nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
-- Glossar: Sandbox-Projekt, Sandbox-Ordner, Verwaist
-- Clickdummy `.scratch/sandbox-projekt/prototype/start-und-beenden/` (Startseite, verwaiste Sandbox, Rückfrage beim Beenden)
+## Tickets
 
-## Hinweise
+Alle unter `.scratch/sandbox-projekt/issues/`; 01 (Clickdummy) ist geschlossen.
 
-- ADR-Nummer 0048: ursprünglich 0039, beim Abgleich mit `main` am 2026-12-22 umnummeriert, weil 0039 dort vergeben ist.
-- `ENVIRONMENT.md` kommt über die Einrichtung (PR #275), 02 wartet nicht darauf.
-- Geprüft: Clickdummy durchgeklickt (alle Zustände, 700 px, Englisch), `vitest --project clickdummy` grün, Typecheck ohne Fehler in den neuen Dateien.
+- `02-sandbox-projekt-anlegen.md`: Nachprüfen
+- `03-sandbox-anzeigen.md`: Nachprüfen
+- `04-baustein-loeschen.md`: Nachprüfen
+- `05-behalten.md`: Nachprüfen, Abweichung bei Kriterium 3 angenommen
+- `06-aufraeumen-nach-absturz.md`: Nachprüfen
+- `08-jederzeit-loeschen.md`: Nachprüfen, Abweichung bei Kriterium 2 angenommen
+- `09-rueckfrage-beim-beenden.md`: Nachprüfen
+- `07` (Beispielprojekt): offen, `needs-info`, nicht Teil dieses Inkrements
+
+## Änderungen
+
+- `src/main/sandbox/`: Anlegen, Erkennen, Änderungen zählen, Löschen, Behalten, Aufräumen nach einem Absturz, Beenden; zusammengebaut in `src/main/app/sandbox-*.ts`
+- `src/main/adapters/app-data/folder-*.ts`: Minimaps eigene Daten zu einem Ordner löschen oder mitnehmen
+- Vertrag `src/shared/contract/sandbox.ts`, Kataloge `sandbox` (de, en)
+- Oberfläche: Karten der Startseite, Ordnerumschalter, Statusleiste, Rückfrage beim Beenden
+- [ADR 0048](docs/adr/0048-sandbox-projekte-im-eigenen-ordner.md) (bisher 0045, beim Abgleich mit `main` neu nummeriert): eigener Sandbox-Ordner, gelöscht wird nur mit Markierung, ohne Verknüpfungen zu folgen, nie bei fremdem Schreiber; Daten der Anbieter bleiben unberührt (ADR 0028)
+- `docs/sandbox-loeschen.md`, `docs/sandbox-behalten.md`: Ablauf und Grenzen
+- Einstiegsbudget 874600 → 888300 Bytes
+
+## Prüfung
+
+- [x] Typen, Lint, Format und betroffene Unit-Tests
+- [x] `npm run quality:change`: kein Befund
+- [ ] `node tests/e2e/run.mjs --affected`: auf `37ae04f33` 227 von 228 bestanden. Gescheitert ist `sandbox-aufraeumen`, weil ein Fehler im Protokoll stand, als eine Sandbox während des Zählens gelöscht wurde. Behoben in `0ac53a834`; danach die vier Sandbox-Journeys dreimal grün, der ganze Lauf nicht wiederholt
+- [ ] `CI grün` auf dem letzten Commit: grün auf `0ac53a834` (letzter Commit mit Code), danach nur Tickets und PR-Datei
+- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+
+In der laufenden Dev-App unter Windows gesehen: Anlegen, Löschen aus Umschalter und Karte, Absturz mit „Verwaist“, Rückfrage beim Beenden.
+
+## Von Hand prüfen
+
+- „Behalten …“ mit dem Ordnerdialog des Systems, auch auf ein zweites Laufwerk
+- Löschen und Behalten, während Explorer oder ein Editor den Ordner offen hat
+- Löschen mit echter laufender Session und mit direktem Terminal
+- `claude` im eigenen Terminal, dann beenden: Die Sandbox bleibt und heißt danach „Nicht gelöscht“
+- Von Windows abmelden mit geänderter Sandbox: beim nächsten Start „Verwaist“
+- Beenden aus dem Tray ohne Fenster; „Abbrechen“ bei langem Verschieben
+- macOS und Linux
+
+## Offen
+
+- **05, Kriterium 3 (Abweichung angenommen):** „Behalten …“ nimmt ungespeicherten Text und Entwürfe mit. Das Ticket sagt „nicht mitgenommen“; der Text ginge sonst verloren.
+- **08, Kriterium 2 (Abweichung angenommen):** Hält ein Programm den Ordner, schließt das Fenster und geht mit dem Grund wieder auf, statt offen zu bleiben.
+- Verwaiste aus einem früheren Lauf stehen nicht in der Rückfrage beim Beenden.
+- Codex und Ollama, außerhalb von Minimap gestartet, erkennt das Löschen nicht; Editoren und Dev-Server nur unter Windows, wenn sie den Ordner halten.
+- Nach „Behalten …“ laufen geplante Aufträge der Sandbox nicht mehr.
+- Absolute Verknüpfungen (etwa von pnpm) zeigen nach „Behalten …“ ins Leere.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
