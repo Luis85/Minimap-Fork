@@ -177,22 +177,21 @@ const runs: Handlers<FolderMenuCommandId, void> = {
         <FolderEntryLabel :environment="entry" />
       </button>
       <hr />
-      <template v-for="entry in commands" :key="entry.id">
-        <hr v-if="entry.separated" />
-        <button
-          type="button"
-          class="item"
-          :class="{ danger: entry.danger }"
-          role="menuitem"
-          tabindex="-1"
-          :data-command="entry.id"
-          @click="execute(runs, entry.id, undefined)"
-        >
-          <AppIcon :name="icons[entry.id]" class="small icon" />
-          <span class="text">{{ entry.label }}</span>
-          <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
-        </button>
-      </template>
+      <button
+        v-for="entry in commands"
+        :key="entry.id"
+        type="button"
+        class="item"
+        :class="{ danger: entry.danger, separated: entry.separated }"
+        role="menuitem"
+        tabindex="-1"
+        :data-command="entry.id"
+        @click="execute(runs, entry.id, undefined)"
+      >
+        <AppIcon :name="icons[entry.id]" class="small icon" />
+        <span class="text">{{ entry.label }}</span>
+        <kbd v-if="entry.id === 'folder-choose'" class="menu-shortcut" aria-hidden="true">{{ folderShortcut }}</kbd>
+      </button>
     </div>
     <Teleport v-if="question" to="body">
       <SandboxRemoveDialog
@@ -348,6 +347,21 @@ const runs: Handlers<FolderMenuCommandId, void> = {
 .item .icon,
 .item .check {
   color: var(--hidden);
+}
+
+/* Die Linie über einem neuen Abschnitt, wie `hr`. */
+.item.separated {
+  position: relative;
+  margin-top: 11px;
+}
+
+.item.separated::before {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  left: 6px;
+  border-top: 1px solid var(--line);
+  content: '';
 }
 
 .item.danger,
