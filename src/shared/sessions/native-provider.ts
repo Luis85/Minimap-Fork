@@ -84,7 +84,7 @@ export function permittedNativeProfiles({ profiles, features }: NativeCapabiliti
     if (item === 'read-only') return sandbox || features['no-tools'] === 'confirmed'
     if (!sandbox || features['no-tools'] === 'confirmed') return false
     if (item === 'workspace') return features['workspace-write'] === 'confirmed'
-    if (item === 'bypass') return features.bypass === 'confirmed'
+    if (item === 'full') return features.bypass === 'confirmed'
     return features['file-approval'] === 'confirmed' && (commands === 'confirmed' || commands === 'unsupported')
   })
 }

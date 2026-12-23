@@ -104,7 +104,7 @@ async function bind(kind: 'human' | 'prompt' | 'wait' | 'decision', decisions?: 
     value: { kind: 'complete' },
     measured: { cost: 0.1, tokens: 2 }
   }))
-  const authority = { allowed: true, connected: true, level: 'edit' as const }
+  const authority = { allowed: true, connected: true, level: 'workspace' as const }
   const activity = createActivityLedger()
   const { call } = routeHarness<Page>((router) => {
     const data = createAppData((name) => join(folder, name))

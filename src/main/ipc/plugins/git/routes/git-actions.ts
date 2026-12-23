@@ -1,4 +1,5 @@
 /** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
+import type { PromptTextOf } from '../../../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../../../shared/brands'
 import { gitActions } from '../../../../../shared/contract/git-actions'
 import { needsSessionGuard } from '../../../../../shared/git/git-actions'
@@ -18,6 +19,7 @@ import type { Disposable } from '../../../../ports/disposable'
 import type { GitCli } from '../../../../ports/git-cli'
 import type { GitFiles } from '../../../../ports/git-files'
 import type { HostPlatform } from '../../../../ports/host-platform'
+import type { CliCalls } from '../../../../ports/agent-cli'
 import type { WindowConnection } from '../../../../ports/connection'
 import type { PtyPort } from '../../../../ports/pty'
 import type { WindowRegistry } from '../../../../ports/window-registry'
@@ -29,12 +31,16 @@ export interface GitActionsRouteParts {
   gitCli: GitCli
   gitFiles: GitFiles
   pty: Pick<PtyPort, 'spawn'>
-  platform: Pick<HostPlatform, 'gitTerminal' | 'printClaude' | 'gitSupport'>
+  platform: Pick<HostPlatform, 'gitTerminal' | 'gitSupport'>
+  /** Der Startdienst für den Commit-Vorschlag (`claude.commit-suggestion`, cli-aufrufe/03). */
+  claudeCalls: Pick<CliCalls, 'pipes' | 'start'>
   pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
   scopeOf: ScopeOf
   checkouts: Pick<GitCheckoutWatch, 'refreshGitCheckout'>
   sessions: Pick<Sessions, 'environmentSessions'>
+  /** Die Prompttexte für den Commit-Vorschlag (cli-aufrufe/22). */
+  promptText: PromptTextOf
 }
 
 export function routeGitActions(
@@ -44,12 +50,14 @@ export function routeGitActions(
     gitFiles,
     pty,
     platform,
+    claudeCalls,
     pathPlatform,
     registry,
     scopeOf,
     checkouts,
     sessions,
-    authorize
+    authorize,
+    promptText
   }: GitActionsRouteParts
 ): Disposable {
   /** Nach einer Aktion: jedes Fenster mit diesem Ordner liest den Zustand des Checkouts gleich neu. */
@@ -67,7 +75,8 @@ export function routeGitActions(
   const suggest = createCommitSuggest({
     cli: gitCli,
     files: gitFiles,
-    print: platform.printClaude?.bind(platform),
+    calls: claudeCalls,
+    promptText,
     platform: pathPlatform
   })
   const pageCleanups = new WindowPart<Disposable>()

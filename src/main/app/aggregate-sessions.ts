@@ -182,8 +182,8 @@ export function composeSessionParts(
             ...(input.model && { options: { model: input.model, effort: input.effort } })
           })
           if ('value' in offer) {
-            const { model, effort, mode, prompt } = input
-            const launched = await terminal.launch(cwd, { model, effort, mode }, prompt, env)
+            const { model, effort, profile, prompt } = input
+            const launched = await terminal.launch(cwd, { model, effort, profile }, prompt, env)
             if ('value' in launched) return { ok: true, value: launched.value }
             return { ok: false, failure: { kind: 'not-started', message: messages().failures.common.launchDenied } }
           }

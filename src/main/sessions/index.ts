@@ -25,3 +25,5 @@ export { migrationPlan } from './migration-plan'
 
 export { verifyPreview } from './native-verification'
 export { lendWriter } from './background-writer'
+export { readBranchAndBase } from './branch-and-base'
+export { readTemplateExample } from './template-example'

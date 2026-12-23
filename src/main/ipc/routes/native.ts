@@ -21,6 +21,7 @@ import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import type { NativeGlance } from './agent-access'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -53,6 +54,8 @@ export function routeNative(
   extensions?: NativeExtensions,
   remote?: RemoteSources,
   glance?: NativeGlance,
+  // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
+  promptText?: PromptTextOf,
   // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
   ...gates: ContextGate[]
 ) {
@@ -67,13 +70,17 @@ export function routeNative(
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
   // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
-  const mail = createNativeMail(sessions, (id) => {
-    const page = controls.get(id)
-    const root = page && rootOf(page)
-    const found = page && root ? sessions.find(root, id) : undefined
-    if (!page || !found || !('value' in found)) return
-    publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
-  })
+  const mail = createNativeMail(
+    sessions,
+    (id) => {
+      const page = controls.get(id)
+      const root = page && rootOf(page)
+      const found = page && root ? sessions.find(root, id) : undefined
+      if (!page || !found || !('value' in found)) return
+      publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
+    },
+    promptText
+  )
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)

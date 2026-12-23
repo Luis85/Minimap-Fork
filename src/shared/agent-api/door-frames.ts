@@ -15,12 +15,6 @@ import * as v from 'valibot'
 import { AGENT_API_VERSION, type AgentApiReason } from './define-operation'
 import { agentApiReply, type AgentApiAnswer } from './mcp-face'
 
-/**
- * Die Variable mit der Adresse der Tür. Ohne sie liest die CLI die Adresse aus der Datei der App
- * (`AGENT_DOOR_FILE` unter den Nutzerdaten); gesetzt ist sie etwa für ein eigenes Profil (`npm run live`).
- */
-export const AGENT_DOOR_VARIABLE = 'MINIMAP_AGENT_DOOR'
-
 /** Die Datei mit der Adresse der Tür, relativ zu den Nutzerdaten der App; Ordner 0700, Datei 0600. */
 export const AGENT_DOOR_FILE = ['agent-api', 'door.json'] as const
 

@@ -10,8 +10,7 @@ import { absolutePath as at } from '@src/shared/brands'
 import {
   INTERACTIONS_SERVER,
   INTERACTIONS_SKILL_VARIABLE,
-  INTERACTIONS_TOKEN_VARIABLE,
-  interactionsStartArguments
+  INTERACTIONS_TOKEN_VARIABLE
 } from '@src/shared/interactions/mcp'
 import {
   createBookController,
@@ -137,7 +136,6 @@ describe('Skill minimap-interactions (Ticket 14)', () => {
     await on?.release()
     await off?.release()
     expect(host.configs.size).toBe(0)
-    expect(interactionsStartArguments().filter((arg) => arg.startsWith('--'))).toEqual(['--allowedTools'])
     launch.dispose()
   })
 

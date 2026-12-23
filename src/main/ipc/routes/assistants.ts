@@ -10,6 +10,8 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Terminals } from '../../terminal'
+import type { Prompts } from '../../prompts'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 
 export interface Assistants {
   /** Der Anbieter der Assistenten; fehlt er, antworten sie `unavailable`. */
@@ -19,6 +21,8 @@ export interface Assistants {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   lease: Terminals['withBackgroundLease']
+  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
+  promptText: PromptTextOf
 }
 
 interface AssistantParts {
@@ -28,6 +32,7 @@ interface AssistantParts {
   system: { dialog: Pick<DialogHost, 'message'> }
   scopes: { scopeOf: ScopeOf }
   terminals: Pick<Terminals, 'withBackgroundLease'>
+  prompts: Pick<Prompts, 'filled'>
 }
 
 export function assistantsOf(parts: AssistantParts): Assistants {
@@ -38,6 +43,7 @@ export function assistantsOf(parts: AssistantParts): Assistants {
     files: parts.files,
     dialog: parts.system.dialog,
     scopeOf: parts.scopes.scopeOf,
-    lease: (id, work) => terminals.withBackgroundLease(id, work)
+    lease: (id, work) => terminals.withBackgroundLease(id, work),
+    promptText: (id) => parts.prompts.filled(id)
   }
 }

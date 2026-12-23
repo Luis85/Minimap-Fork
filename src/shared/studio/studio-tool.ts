@@ -60,8 +60,8 @@ export const STUDIO_TOOLS_SERVER = STUDIO_SERVER
  * `report_result`, die des Prüftabs (design-studio/20) und die des Dev-Browsers
  * (agent-driven-interactions/61). Die gespeicherten
  * Optionen einer Session gelten ab dem ersten Start; ob ein Prüftab-Werkzeug
- * etwas darf, entscheidet allein die Freigabe am Gateway. Die Schalter baut
- * `sessionToolArguments` (`shared/claude/claude-cli.ts`), nur beim ersten Start.
+ * etwas darf, entscheidet allein die Freigabe am Gateway. Die Schalter setzt
+ * der Aufrufweg `claude.background` (`backgroundStartCall` in `shared/cli-calls/claude-runs.ts`), nur beim ersten Start.
  */
 export const STUDIO_ALLOWED_TOOLS: readonly string[] = [
   REPORT_RESULT_TOOL,

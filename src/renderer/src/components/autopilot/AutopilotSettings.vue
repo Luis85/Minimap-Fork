@@ -2,7 +2,7 @@
 /**
  * Die Felder des Abschnitts Autopilot der Seite Einstellungen (always-on-agents/08, Q3, Q8, Q15, Q16, Q26, Q35;
  * app-rahmen/89): Auslöserspalte, Gleichzeitigkeit, Features oder Epics, Vorlage je Einstieg, Anbieter, Modell, Aufwand
- * und Berechtigungsmodus, je eine Zeile (`SettingsRow`) unter „Abholen“, „Vorlagen“ und „Session“. Jede Änderung geht
+ * und Profil (cli-aufrufe Q45), je eine Zeile (`SettingsRow`) unter „Abholen“, „Vorlagen“ und „Session“. Jede Änderung geht
  * als neuer Entwurf an den Abschnitt (`SettingsAutopilot.vue`); der schreibt nach der Frist.
  */
 import { useGeminiModels } from '../../composables/use-gemini-models'
@@ -15,14 +15,14 @@ import {
   autopilotTemplateEntries,
   chosenTemplate,
   draftWaiting,
-  permissionChoice,
+  profileChoice,
   sessionChoices,
   shownTrigger,
   templateGroups,
   triggerChoices,
   withEffort,
   withModel,
-  withPermissionMode,
+  withProfile,
   withTemplate,
   type TemplateRefusal,
   type AutopilotDraft
@@ -124,7 +124,7 @@ const offeredModels = computed(() =>
     : choices.value.models
 )
 function setProvider(value: string) {
-  const { model: _model, permissionMode: _mode, provider: _provider, ...rest } = props.draft
+  const { model: _model, profile: _profile, provider: _provider, ...rest } = props.draft
   emit('change', value === 'gemini' ? { ...rest, provider: 'gemini' } : rest)
 }
 function setModel(value: string) {
@@ -132,7 +132,7 @@ function setModel(value: string) {
   set({ model: gemini.value.find((id) => id === value) })
 }
 const setEffort = (value: string): void => emit('change', withEffort(props.draft, value))
-const setMode = (value: string): void => emit('change', withPermissionMode(props.draft, value))
+const setProfile = (value: string): void => emit('change', withProfile(props.draft, value))
 </script>
 
 <template>
@@ -225,8 +225,8 @@ const setMode = (value: string): void => emit('change', withPermissionMode(props
       :label="t.autopilot.settings.permissionMode"
       setting="autopilot-permission-mode"
     >
-      <select class="permission-mode" :value="permissionChoice(draft)" @change="setMode(valueOf($event))">
-        <option v-for="option in choices.permissionModes" :key="option.value" :value="option.value">
+      <select class="permission-mode" :value="profileChoice(draft)" @change="setProfile(valueOf($event))">
+        <option v-for="option in choices.profiles" :key="option.value" :value="option.value">
           {{ option.label }}
         </option>
       </select>

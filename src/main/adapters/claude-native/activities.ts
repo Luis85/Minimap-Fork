@@ -2,7 +2,9 @@ import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isSessionServerTool } from '../../../shared/agent-api/session-server'
-import { AGENT_API_SERVER } from '../../../shared/agent-api/mcp-face'
+import { AGENT_API_SERVER } from '../../../shared/agent-api/server-identity'
+import { CLAUDE_CHAT_PROFILES, profileText } from '../../../shared/cli-calls/profiles'
+import type { CallValues } from '../../../shared/cli-calls/types'
 import { INTERACTION_TOOL_NAMES, INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
 import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
@@ -10,6 +12,8 @@ type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
+  /** Die wirksame Abbildung des Profils mit den Abweichungen des Nutzers (cli-aufrufe/29); ohne die Vorgabe. */
+  mapping?: CallValues | undefined
   /** Der Turn hat den Server `minimap` der Agenten-API (agenten-zugriff/11): er allein darf im init stehen. */
   agentApi?: boolean
   /** Der Turn hat `minimap` bekommen, das init nennt ihn aber nicht. */
@@ -34,7 +38,8 @@ export interface OutputHooks {
 const initialization = v.object({
   tools: v.array(v.string()),
   apiKeySource: v.optional(v.picklist(['none', 'oauth'])),
-  permissionMode: v.optional(v.picklist(['default', 'dontAsk', 'acceptEdits', 'bypassPermissions'])),
+  // Jeder Modus, den eine Abbildung setzen kann (cli-aufrufe/29); ob er gilt, entscheidet `expectedMode`.
+  permissionMode: v.optional(v.string()),
   mcp_servers: v.optional(v.array(v.unknown()), [])
 })
 const namedServer = v.object({ name: v.string() })
@@ -86,12 +91,26 @@ const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }
 function permittedTool(name: string, hooks: OutputHooks | undefined, server = false) {
   return isSessionServerTool(name) ? hooks?.agentApi === true : permitted(name, hooks, server)
 }
+/**
+ * Was das Profil des Laufs in der Abbildung des Aufrufkatalogs setzt (cli-aufrufe/28), mit den Abweichungen des
+ * Nutzers, wie der Aufruf sie nahm (cli-aufrufe/29); ohne Lauf `read-only`.
+ */
+function profileValue(hooks: OutputHooks | undefined, entry: string) {
+  if (hooks?.mapping) {
+    const value = hooks.mapping[entry]
+    return typeof value === 'object' && typeof value.value === 'string' ? value.value : undefined
+  }
+  return profileText(CLAUDE_CHAT_PROFILES, { id: hooks?.profile ?? 'read-only', shell: hooks?.shell === true }, entry)
+}
+
+/**
+ * Nur die Werkzeuge, die `--tools` des Profils nennt; die von `minimap-interactions` nur, wenn der Lauf den Server
+ * bekam und das init ihn nennt (`--allowedTools` im Aufrufweg `claude.chat`).
+ */
 function permitted(name: string, hooks: OutputHooks | undefined, server: boolean) {
   if (!hooks) return false
   if (INTERACTION_TOOL_NAMES.includes(name)) return server && hooks.interactions === true
-  if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
-  if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
-  return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
+  return profileValue(hooks, 'tools')?.split(',').includes(name) ?? false
 }
 
 /**
@@ -99,10 +118,11 @@ function permitted(name: string, hooks: OutputHooks | undefined, server: boolean
  * Meldet sie ihn bei einem Profil mit Freigaben, lehnt der Lauf ab statt still ohne Rückfrage zu ändern.
  */
 function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) {
-  const profile = hooks?.profile ?? 'read-only'
-  if (profile === 'workspace') return mode === 'acceptEdits'
-  if (profile === 'bypass') return mode === 'bypassPermissions'
-  return mode === undefined || mode === 'default' || mode === 'dontAsk'
+  // Ohne `--permission-mode` (entfernt in der Abbildung) startet die CLI im Modus `default`.
+  const expected = profileValue(hooks, 'permission-mode') ?? 'default'
+  // Mit Freigaben (`default`) meldet die CLI den Modus auch gar nicht oder als `dontAsk`.
+  if (expected === 'default') return mode === undefined || mode === 'default' || mode === 'dontAsk'
+  return mode === expected
 }
 
 type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined

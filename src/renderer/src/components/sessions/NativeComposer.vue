@@ -257,6 +257,7 @@ function leave(event: FocusEvent) {
         v-if="settings"
         v-bind="settings"
         @update:model-value="draft.options = $event"
+        :session-id="sessionId"
         :draft="draft"
         :busy="busy"
         @opening="dismiss"

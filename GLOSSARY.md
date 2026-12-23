@@ -248,6 +248,26 @@ Die erste Nachricht für eine Session, die vom Workflow-Board aus startet, mit N
 _Avoid_: Prompt (das ist nur ihr Text), Preset, Muster
 _English_: Template (in der Oberfläche), Session template
 
+**Aufrufkatalog** (_English_: call catalog):
+Die Liste aller Aufrufwege (`<anbieter>.<weg>`, etwa `claude.chat`) mit ihren Einträgen in `src/shared/cli-calls/`: welche Flags, Variablen und Werte Minimap einer Agenten-CLI gibt, je Eintrag fest, einstellbar oder je Aufruf gesetzt. Aus ihm entstehen jeder Aufruf und seine Vorschau.
+_Avoid_: Befehlsliste
+_English_: call catalog
+
+**Berechtigungsprofil** (_English_: permission profile):
+Was ein Agent ohne Rückfrage darf, als eine von vier Kennungen: `read-only` (liest, schreibt nicht), `approval` (schreibt mit Rückfrage je Werkzeug, mit der Unterwahl `shell` auch für Befehle), `workspace` (ändert Dateien im Arbeitsordner ohne Rückfrage) und `full` (ohne Rückfrage, auch Befehle; die Wahl fragt einmal nach, bevor sie wirkt). Ein Satz für alle Anbieter, je Weg eine Teilmenge: der Chat bietet alle an, Agenten-Turns `read-only`, `workspace` und `full`. Die alten Namen `edit` und `bypass` heißen `workspace` und `full`. Der Nutzer wählt ein Profil, er legt keine eigenen an.
+_Avoid_: Freigabeprofil, Rechtestufe; nicht das Profil eines Agenten in der Inbox (Rolle, Vorlage, Empfänger, siehe *Minimap-Agent*), nicht der *Zugriff* der Agenten-API und nicht die *Freigabe* im Studio
+_English_: permission profile
+
+**Abbildung** (eines Berechtigungsprofils, _English_: mapping):
+Die Einträge im Aufrufkatalog (`src/shared/cli-calls/`), die ein *Berechtigungsprofil* je Anbieter und Aufrufweg setzt: Freigabemodus, Werkzeuge und Regeln bei Claude, `--mode` bei `agy`, die Werte von `approvalPolicy` und `sandboxPolicy` bei Codex, das Werkzeugangebot bei Ollama. Was in `read-only` Schreiben sperrt oder was das Protokoll prüft, ist fest; die übrigen Werte lassen sich je Weg ändern und zurücksetzen, nur aus dem Fenster, und wo eine Änderung die Isolation lockert, steht eine Zeile mit der Folge daneben.
+_Avoid_: Mapping, Preset
+_English_: mapping
+
+**Vorlagenvariable** (_English_: template variable):
+Ein `{{name}}` in einer *Vorlage* (Sitzungs- oder Setup-Vorlage), einem Prompttext oder einem Zusatzargument eines Aufrufs, das Minimap aus dem Kontext füllt: Ticket, Feature, Epic, Worktree, Branch und Basis, Projekt und Umgebung, Datum, Sprache, Anbieter und Modell. Jede hat einen deutschen und einen englischen Namen, beide gelten in jeder Vorlage, und steht einmal im Verzeichnis `src/shared/template-variables/` mit den Orten, an denen sie gilt. Unbekanntes bleibt stehen; eine bekannte Variable ohne Wert wird leer. Ein `{{baustein:<name>}}` setzt dagegen einen Prompttext ein, keinen Wert aus dem Kontext.
+_Avoid_: Platzhalter (das ist die Schreibweise `{{…}}`, nicht die Variable), Makro
+_English_: template variable
+
 **Autopilot**:
 Setzt die freigegebenen Tickets eines Ordners selbständig um: Der *Wächter* holt sie aus der *Auslöserspalte*, Minimap legt je Ticket einen Worktree an und startet darin einen *Orchestrator*; der Lauf endet in der Prüfspalte, ohne Merge. Auswahl und Priorität der Features stehen im Repo. Der Schalter und das Holintervall gelten lokal je Ordner und Rechner. Plan in `.scratch/always-on-agents/spec.md`.
 _Avoid_: Always on (in der Oberfläche), Dauerbetrieb, Automatik

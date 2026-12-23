@@ -9,9 +9,15 @@ import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { active, nameOf } from '../../pull-requests/list'
+import { usePromptTextsStore } from '../../stores/prompt-texts'
+import { currentLanguage } from '../../composables/use-i18n'
+import type { PromptTextId } from '../../../../shared/prompts/texts/ids'
 
 const props = defineProps<{ pr: PullRequest }>()
 const emit = defineEmits<{ prepare: [text: string] }>()
+const promptTexts = usePromptTextsStore()
+// Das Lesen beginnt mit der Ansicht, damit „Vorbereiten“ die Abweichungen schon hat.
+void promptTexts.textsReady(currentLanguage())
 const store = usePullRequestsStore()
 const workflow = useWorkflowStateStore()
 const t = usePrMessages()
@@ -23,7 +29,8 @@ const notes = computed(() => props.pr.notes)
 const unresolved = computed(() => notes.value.filter((n) => !n.resolved).length)
 const selected = ref<number[]>([])
 const mode = ref<'product' | 'design' | 'code'>('product')
-const template = ref<'reviewPrompt' | 'fixPrompt' | 'describePrompt'>('reviewPrompt')
+// Die Aufträge stehen im Katalog der Prompttexte, mit den Abweichungen des Nutzers (cli-aufrufe/22).
+const template = ref<PromptTextId>('review.pull-request')
 const index = ref(0)
 const criteria = computed(() =>
   workflow.tickets
@@ -42,9 +49,11 @@ watch(
     selected.value = []
   }
 )
-function prepare() {
+async function prepare() {
+  // Scheitert das Lesen, gilt die Vorgabe: Die Zeile des Auftrags fehlt nie.
+  const texts = await promptTexts.textsReady(currentLanguage())
   const request = [
-    m.value[template.value],
+    texts(template.value),
     nameOf(props.pr),
     props.pr.branch + ' → ' + props.pr.base,
     head.value,
@@ -86,9 +95,9 @@ function prepare() {
   <template v-if="active(pr) && store.tab !== 'history'">
     <div class="pr-row">
       <select v-model="template" :aria-label="m.template">
-        <option value="reviewPrompt">{{ m.agent }}</option>
-        <option value="fixPrompt">{{ m.correction }}</option>
-        <option value="describePrompt">{{ m.summary }}</option>
+        <option value="review.pull-request">{{ m.agent }}</option>
+        <option value="review.pull-request-fix">{{ m.correction }}</option>
+        <option value="review.pull-request-describe">{{ m.summary }}</option>
       </select>
       <button class="button" @click="prepare">{{ m.prepare }}</button>
     </div>

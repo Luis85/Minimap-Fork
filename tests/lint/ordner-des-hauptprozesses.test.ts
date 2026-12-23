@@ -37,6 +37,10 @@ const forbidden: [string, string, string][] = [
   // Die Ansicht je Fenster (agenten-zugriff/05) kennt nur page
   ['ipc → Inneres der Ansicht', 'src/main/ipc/routes/probe.ts', inside('view')],
   ['view → windows', inside('view'), entry('windows')],
+  // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02) kennt keine andere Funktion
+  ['cli-calls → sessions', inside('cli-calls'), entry('sessions')],
+  // Die Prompttexte (cli-aufrufe/15) kennen nur Ports und shared
+  ['prompts → sessions', inside('prompts'), entry('sessions')],
   // Ein Weg zu Git (architecture/134): `src/main/git` und die rohen Git-Ports nur in der Erweiterung Git
   ['workflow → Logik von Git', inside('workflow'), entry('git')],
   ['independent-review → Logik von Git', inside('independent-review'), entry('git')],
@@ -68,6 +72,9 @@ const allowed: [string, string][] = [
   [inside('view'), 'src/main/page/connection-scope.ts'],
   [inside('windows'), entry('view')],
   ['src/main/app/probe.ts', entry('view')],
+  ['src/main/app/probe.ts', entry('cli-calls')],
+  ['src/main/ipc/routes/probe.ts', entry('prompts')],
+  [inside('prompts'), 'src/main/ports/probe.ts'],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],

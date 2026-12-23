@@ -9,6 +9,7 @@ import { help, probe } from './test-protocol'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const auth = {
@@ -38,7 +39,13 @@ it('ein Turn nennt der Plattform seine Session, Prüfungen und Anmeldung nennen 
       managedSettingsDir: () => '',
       shellVariables: async () => ({})
     },
-    { available: async () => true, permissions: async () => ({}) }
+    { available: async () => true, permissions: async () => ({}) },
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    cliCallsOver(print)
   )
   const connected = await provider.connection()
   if (connected.state !== 'ready') throw new Error('nicht angemeldet')

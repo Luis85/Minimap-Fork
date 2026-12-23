@@ -59,6 +59,10 @@ import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
 import { connectExtensionEvents, extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
+import { routePrompts } from './prompts'
+import { routeCliCalls } from './cli-calls'
+import { routeTemplateVariables } from './template-variables'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -160,6 +164,8 @@ export function routeAll(
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
   const projectWrites = createSerially()
+  // Die Wege bekommen nur die Texte aus dem einen Dienst der Prompttexte (cli-aufrufe/22).
+  const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
     [
       plugins,
@@ -177,6 +183,15 @@ export function routeAll(
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
+      // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
+      routePrompts(router, parts.prompts, registry),
+      routeCliCalls(router, parts.callOverrides, registry, {
+        lookup: parts.programs,
+        dialog: system.dialog,
+        scopeOf
+      }),
+      // Die Beispielwerte im Katalog der Vorlagenvariablen (cli-aufrufe/38).
+      routeTemplateVariables(router, parts.gitCli, registry, pathPlatformFor(platform.id)),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
@@ -197,11 +212,12 @@ export function routeAll(
           host: parts.remote
         },
         parts.agentAccess?.glance,
+        promptText,
         // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
-      ...routeProviderSection(router, parts, registry, scopeOf, system.dialog, list?.invalidateSessionMetadata),
+      ...routeProviderSection(router, parts, registry, scopeOf, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
@@ -272,6 +288,7 @@ export function routeAll(
         registry,
         log,
         setupAllowed: parts.policy?.setup,
+        prompts: parts.prompts,
         skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),

@@ -19,6 +19,7 @@ import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/inte
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = v.parse(nativeSessionId, 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072')
 const cwd = '/repo'
@@ -196,8 +197,8 @@ describe('Laufzeit und Start', () => {
       probe(args, stdout, '2.1.346', text) ? exit : { exitCode: 1, stderr: '' }
 
   it('meldet die Fähigkeit nur, wenn die CLI --allowedTools nennt; sonst bleibt das Profil gleich', async () => {
-    const without = await probeClaude(cli(help), async () => true, signal)
-    const withFlag = await probeClaude(cli(helpWithAllowed), async () => true, signal)
+    const without = await probeClaude(cliCallsOver(cli(help)), async () => true, signal)
+    const withFlag = await probeClaude(cliCallsOver(cli(helpWithAllowed)), async () => true, signal)
     expect(without).toMatchObject({ protocol: 'approval', interactions: false })
     expect(withFlag).toMatchObject({ protocol: 'approval', interactions: true })
     expect(withFlag.modes).toEqual(without.modes)
@@ -251,7 +252,11 @@ describe('Laufzeit und Start', () => {
       { available: async () => true, permissions: async () => ({}) },
       undefined,
       undefined,
-      launch
+      launch,
+      undefined,
+      undefined,
+      // Der Startdienst über demselben Ersatz (cli-aufrufe/02): ohne ihn keine Turns.
+      cliCallsOver(print)
     )
     async function run() {
       const connected = await native.connection()

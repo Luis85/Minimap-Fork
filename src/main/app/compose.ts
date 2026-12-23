@@ -17,11 +17,10 @@ import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
 import { assembleGit } from '../ipc/plugins/git-assembly'
 import { createReviewBoard } from './wire-reviews'
-import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit } from '../quit'
 import { composeContributions } from './contribution-parts'
-import { createSettings } from '../settings'
+import { settingsParts } from './prompt-parts'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { composeAgentApiWiring } from './agent-api-wiring'
@@ -29,7 +28,16 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
-import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
+import {
+  composeProviders,
+  automaticTurns,
+  composeStartupStatus,
+  legacySafeMode,
+  registeredChat
+} from './provider-registry'
+import { createCliCallOverrides, createProgramLookup, withStoredOverrides } from '../cli-calls'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import type { LocateProgram } from '../ports/agent-cli'
 import { createLeave } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
@@ -87,12 +95,25 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const { localTools, offers } = localToolsOf(() => hosted.inProcess)
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
+  // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
+  const promptsLater = () => prompts
+  // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit dem Profil; erst ein Start fragt sie.
+  const locate: LocateProgram = (provider) => programs.locate(provider)
+  // Die Abweichungen je Weg (cli-aufrufe/08) ebenso; jeder Start fragt sie neu.
+  const stored: StoredOverrides = (path) => callOverrides.of(path)
+  const environment = mcpEndpoint.environment
+  const loggedParts = logged(log, environment, appFiles, () => settings, localTools, promptsLater, locate, stored)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const profile = parts.profile(appFiles.file, log, pathPlatformFor(platform.id))
   const { reviews: reviewProfile, boardConfig } = profile
+  const programs = createProgramLookup({ files: profile.calls, programs: parts.agentPrograms, log, stored })
+  const callOverrides = createCliCallOverrides({
+    file: profile.calls.cliCalls,
+    log,
+    legacySafeMode: legacySafeMode(() => settings)
+  })
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
@@ -121,11 +142,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         endpoint: {
           ...endpointParts,
           serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-        }
+        },
+        programs,
+        overrides: callOverrides
       },
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   const { cli, data: claudeData, attach } = session
+  const claudeCalls = withStoredOverrides(parts.claudeCalls, stored)
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -169,14 +193,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     capabilities,
     log
   })
-  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt.
-  const settings = createSettings({
-    store: profile.settings,
-    broadcast: (entry, value) => broadcast(entry, value),
-    log
-  })
+  // Die Fenster entstehen erst nach der Sprache; gemeldet wird eine Einstellung nur, wenn es sie gibt. Die Prompttexte
+  // (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
+  const { settings, language, prompts } = settingsParts({ profile, log, shell, parts }, () => broadcast)
   own({ name: 'settings', shutdown: settings.shutdown })
-  const language = createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage)
   // Erst beim Schließen oder Wechseln gelesen; `registry` steht dann längst (terminal/44).
   const mayCloseShells = (page: WindowConnection, closing = false) =>
     chats.closeNativeWindow(page, registry, nativeSessions, terminals, quit, dialog, scopeOf, (root) =>
@@ -282,7 +302,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions))
+  const nativeSessions = own(
+    chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
+  )
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
   const { autopilot } = own(
@@ -307,6 +329,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
         interactionsTool: contributions.interactionSessions,
         nativeFolders: git.nativeFolders,
+        gitCli: parts.gitCli,
+        callOverrides,
+        prompts,
         ...mode,
         changed: tray.refresh
       },
@@ -316,7 +341,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
 
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
-  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast, checked: runtimes.checked })
+  const startupStatus = composeStartupStatus({
+    platform,
+    cli,
+    log,
+    providers,
+    broadcast,
+    locate,
+    checked: runtimes.checked
+  })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   if (headless && local) {
@@ -348,7 +381,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const direct = { platform, cli, directTerminalFor: session.directTerminalFor, claudeStatus, providersStatus, pty }
+    const direct = {
+      platform,
+      claudeCalls,
+      callOverrides,
+      programs,
+      cli,
+      directTerminalFor: session.directTerminalFor,
+      claudeStatus,
+      providersStatus,
+      pty
+    }
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {
@@ -359,6 +402,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       opener,
       language,
+      prompts,
       claudeReady,
       settings
     }
@@ -411,7 +455,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   const schemes = { files, previewTickets, images, userExtensions }
   const workflow = { files, board, boardConfig, appFiles, log }
-  const menuParts = { menus: parts.menus, platform, appFiles, settings, opener, broadcast, diagnostics, host: system }
+  const menuParts = {
+    menus: parts.menus,
+    platform,
+    claudeCalls,
+    appFiles,
+    settings,
+    opener,
+    broadcast,
+    diagnostics,
+    host: system
+  }
   const menuWindows = { windows, registry, language, claudeReady, events: localEvents, log }
   const readyParts = { lifecycle, own, failure, on, startReport, schemes, language, pty, workflow, menu: parts.menu }
   const afterReady = { hosted, tray, windows, registry, startupStatus, quitting, routeRequests: handleRequests }

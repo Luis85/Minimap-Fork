@@ -24,6 +24,7 @@ import {
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import { firstFeatureFiles, planItems, resolveTemplates, wantedRoot } from '../../shared/setup/decisions'
 import { userTemplateFile } from '../../shared/setup/templates'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { normalizeConfig } from '../../shared/workflow/config'
 import { relativePath } from '../../shared/workflow/paths'
 import { REPO_CONFIG_PATH, type WorkflowConfig } from '../../shared/workflow/model'
@@ -67,6 +68,8 @@ export interface SetupContext extends TicketsSkillChoice {
   language: Language
   /** Fehlt, solange es session-templates/04 nicht gibt: Dann entstehen keine Startvorlagen. */
   sessionTemplates?: SessionTemplateSeeder | undefined
+  /** Die wirksamen Prompttexte in `language` für Bausteine der Vorlagen (cli-aufrufe/23); fehlt: die Vorgaben. */
+  texts?: PromptTextOf | undefined
 }
 
 /** Größer ist keine Vorlage, die ein Mensch pflegt. */
@@ -137,7 +140,7 @@ async function readTemplates(
   )
   const user: Partial<Record<SetupTemplateId, string>> = {}
   for (const [id, text] of texts) if (text !== undefined) user[id] = text
-  return resolveTemplates(user, context.language, project, tickets)
+  return resolveTemplates(user, context.language, project, tickets, context.texts)
 }
 
 /** Das erste Feature: der Inhalt des Ticket-Ordners, wenn es ihn gibt, entscheidet `firstFeatureFiles`. */

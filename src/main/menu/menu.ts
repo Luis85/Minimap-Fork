@@ -19,6 +19,7 @@ import type { Diagnostics } from '../ports/diagnostics'
 import type { AppCommands, MenuActions, MenuContext, MenuHost, UserCommands, UserMenuEntry } from '../ports/menu-host'
 import { showNotice } from '../page/window-notice'
 import type { HostPlatform } from '../ports/host-platform'
+import type { CliCalls } from '../ports/agent-cli'
 import { claudeVersionOf } from './about'
 import type { AppWindows } from '../windows'
 import type { ZoomStep } from '../ports/app-windows'
@@ -43,6 +44,8 @@ export interface MenuParts {
   /** Das native Menü (Port `MenuHost`). */
   menus: MenuHost
   platform: HostPlatform
+  /** Der Startdienst; „Über Minimap“ fragt darüber `claude --version` (`claude.sessions`, cli-aufrufe/03). */
+  claudeCalls: Pick<CliCalls, 'run'>
   appFiles: Pick<AppFiles, 'info' | 'logFolder'>
   settings: Pick<Settings, 'get' | 'set' | 'onSet'>
   opener: Pick<EnvironmentOpener, 'chooseEnvironment'>
@@ -82,6 +85,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   const {
     menus,
     platform,
+    claudeCalls,
     appFiles,
     settings,
     opener,
@@ -161,7 +165,8 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
 
   /** „Über Minimap“ unter Windows. Die Version von `claude` fragt es jedes Mal neu. */
   async function showAbout(page: WindowConnection | null): Promise<void> {
-    const claude = await platform.runClaude(['--version']).then(claudeVersionOf, (error: unknown) => {
+    const version = claudeCalls.run('claude.sessions', { values: { version: 'present' } })
+    const claude = await version.then(claudeVersionOf, (error: unknown) => {
       log.error('about.claude-version', error)
       return null
     })

@@ -5,6 +5,7 @@
  * nichts läuft mehr. Die Assistenten starten das Studio mit, das sie nutzen (`uses`).
  */
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { jsonResearch } from '@src/main/adapters/app-data/research-profile'
 import { randomUUID } from 'node:crypto'
@@ -111,7 +112,9 @@ function started() {
       files,
       dialog: { message: vi.fn(async () => 1) },
       scopeOf: () => scope,
-      lease: async (_: unknown, action: () => Promise<unknown>) => action()
+      lease: async (_: unknown, action: () => Promise<unknown>) => action(),
+      // Die Prompttexte des Katalogs (cli-aufrufe/15).
+      promptText: catalogueTexts('de')
     },
     research: jsonResearch(memoryAppData().appData),
     files,

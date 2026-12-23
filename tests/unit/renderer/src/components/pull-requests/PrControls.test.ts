@@ -13,6 +13,8 @@ import PrReview from '@src/renderer/src/components/pull-requests/PrReview.vue'
 import type { PrAction, PrGithub, PrInspection, PrSnapshot, PullRequest } from '@src/shared/pull-requests'
 import { prDefaults } from '@src/shared/autopilot/pr-options'
 import type { PrBatch } from '@src/shared/autopilot/pull-request'
+import { PROMPT_CATALOGUE } from '@src/shared/prompts/catalogue'
+import { promptTextViews } from '@src/shared/prompts/prompt-file'
 
 const github: PrGithub = {
   repository: 'team/demo',
@@ -283,6 +285,32 @@ describe('Prüfung am Commit', () => {
     await view.setProps({ pr: item() })
     expect(view.getComponent(PrFinding).props('head')).toBe('')
     view.unmount()
+  })
+})
+describe('Auftrag einer PR-Prüfung aus dem Katalog der Prompttexte (cli-aufrufe/22)', () => {
+  async function prepared(answer: () => unknown) {
+    const { api, store, pr, global } = setup()
+    api.answer(contract.prompts.texts, answer as never)
+    store.tab = 'review'
+    const view = mount(PrReview, { props: { pr }, global })
+    await flushPromises()
+    await press(view, 'Auftrag im Composer vorbereiten')
+    const [text] = view.emitted('prepare')![0] as [string]
+    view.unmount()
+    return text.split('\n')
+  }
+  it('nimmt die Abweichung des Nutzers', async () => {
+    const texts = promptTextViews(PROMPT_CATALOGUE, {
+      'review.pull-request': { de: { text: 'Eigener Auftrag', base: PROMPT_CATALOGUE.texts.de['review.pull-request'] } }
+    })
+    expect((await prepared(() => ({ language: 'de', texts })))[0]).toBe('Eigener Auftrag')
+  })
+  it('nimmt die Vorgabe, wenn das Lesen der Texte scheitert, statt die Zeile wegzulassen', async () => {
+    const lines = await prepared(() => {
+      throw new Error('weg')
+    })
+    expect(lines[0]).toBe(PROMPT_CATALOGUE.texts.de['review.pull-request'])
+    expect(lines[1]).toBe('CSV')
   })
 })
 describe('PR-Aufträge über den Autopiloten', () => {

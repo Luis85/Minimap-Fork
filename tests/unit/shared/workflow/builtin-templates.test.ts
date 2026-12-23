@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { entryPath } from '@src/shared/brands'
 import type { Language } from '@src/shared/i18n'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { fillBausteine } from '@src/shared/template-variables/bausteine'
 import { adoptsConfigPrompts, builtinTemplateIds, builtinTemplates } from '@src/shared/workflow/builtin-templates'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { defaultBoardPrompts, defaultFeaturePrompts, defaultPrompts, fillPrompt } from '@src/shared/workflow/prompt'
@@ -100,7 +102,7 @@ describe('eingebauter Satz', () => {
     (language) => {
       const set = templatesFor([], 'session', builtinTemplates(language, config))
       for (const { prompt } of set) {
-        expect(prompt.replace(/\{\{(datei|file)\}\}/g, '')).not.toContain('{{')
+        expect(prompt.replace(/\{\{(datei|file|baustein:[a-z-]+)\}\}/g, '')).not.toContain('{{')
         // Ein Skill bleibt vorn, auch mit Datei: Sie steht dann hinter ihm.
         const filled = fillPrompt(prompt, { kind: 'session', file: '@docs/notiz.md' }, config, language)
         expect(filled).toContain('@docs/notiz.md')
@@ -117,7 +119,7 @@ describe('eingebauter Satz', () => {
       expect(template.name).toBe('Clickdummy')
       expect(template.entries).toEqual(['prototype'])
       expect(template.prompt).toMatch(/\.scratch\/<[a-z]+>\/prototype\/<[a-z]+>\/clickdummy\.html/)
-      expect(template.prompt).not.toContain('{{')
+      expect(template.prompt.replace(/\{\{baustein:[a-z-]+\}\}/g, '')).not.toContain('{{')
     }
   )
 
@@ -219,7 +221,7 @@ describe('Vorlage „Worktree zusammenführen“ (worktree-management/10)', () =
   it.each(languages)('nennt Worktree, Branch und Basis und nur diese Platzhalter (%s)', (language) => {
     const { prompt } = byId(builtinTemplates(language, config), 'worktree-zusammenfuehren')
     for (const key of ['{{worktree}}', '{{branch}}', '{{base}}']) expect(prompt).toContain(key)
-    expect(prompt.replace(/\{\{(worktree|branch|base)\}\}/g, '')).not.toContain('{{')
+    expect(prompt.replace(/\{\{(worktree|branch|base|baustein:[a-z-]+)\}\}/g, '')).not.toContain('{{')
     const filled = fillPrompt(prompt, { kind: 'worktree', worktree }, config, language)
     expect(filled).toContain('terminal-35')
     expect(filled).toContain('minimap/terminal-35')
@@ -337,8 +339,9 @@ describe('Vorlagen des Autopiloten', () => {
   })
 
   it('gibt feste Antworten statt Rückfragen: Worktree, Basis HEAD, Push und Draft-PR ohne Merge', () => {
+    // Der Absatz zum Worktree und der Bericht sind Bausteine (cli-aufrufe/23).
     for (const id of autoIds) {
-      const de = byId(builtinTemplates('de', config), id).prompt
+      const de = fillBausteine(byId(builtinTemplates('de', config), id).prompt, catalogueTexts('de'))
       for (const word of [
         'Autopilot',
         'Worktree',
@@ -350,7 +353,7 @@ describe('Vorlagen des Autopiloten', () => {
         'Unklarheit'
       ])
         expect(de).toContain(word)
-      const en = byId(builtinTemplates('en', config), id).prompt
+      const en = fillBausteine(byId(builtinTemplates('en', config), id).prompt, catalogueTexts('en'))
       for (const word of [
         'Autopilot',
         'worktree',
@@ -416,10 +419,10 @@ describe('Vorlagen des Autopiloten', () => {
 
   it('lässt bei rotem Check das Ticket stehen und schreibt die feste Zeile **Check rot:** mit der Ausgabe unter Comments, nach dem Auftrag (Q41)', () => {
     for (const id of autoIds) {
-      const de = byId(builtinTemplates('de', config), id).prompt
+      const de = fillBausteine(byId(builtinTemplates('de', config), id).prompt, catalogueTexts('de'))
       expect(de).toMatch(/am Ende rot[^]*„Comments“[^]*`\*\*Check rot:\*\*`/)
       expect(de.indexOf('am Ende rot')).toBeGreaterThan(de.indexOf('{{auftrag}}'))
-      const en = byId(builtinTemplates('en', config), id).prompt
+      const en = fillBausteine(byId(builtinTemplates('en', config), id).prompt, catalogueTexts('en'))
       // Dieselbe Zeile auf Deutsch: Der Verlauf erkennt nur sie.
       expect(en).toMatch(/red at the end[^]*"Comments"[^]*`\*\*Check rot:\*\*`/)
       expect(en.indexOf('red at the end')).toBeGreaterThan(en.indexOf('{{task}}'))

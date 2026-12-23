@@ -24,7 +24,6 @@ import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
 import { cliHelp, cliLanguage, cliOutput, parseCli, type CliOutput } from '../../shared/agent-api/cli-face'
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
-  AGENT_DOOR_VARIABLE,
   doorReplyOf,
   doorReplyOfAsked,
   doorRequest,
@@ -32,6 +31,7 @@ import {
   type DoorReply
 } from '../../shared/agent-api/door-frames'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
+import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import { messagesFor } from '../../shared/i18n'
 import { agentDoorClient, defaultDoorFile } from '../adapters/agent-api-door/client'
 import { platform } from '../adapters/platform'
