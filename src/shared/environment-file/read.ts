@@ -116,7 +116,7 @@ export function fieldsValid(fields: EnvironmentFields): boolean {
   return (
     ok(text, fields.name) &&
     ok(path, fields.backlog) &&
-    ok(folder, fields.whiteboards) &&
+    ok(folder, fields.whiteboards ?? null) &&
     v.safeParse(setup, fields.setup).success &&
     Object.values(fields.docs).every((value) => v.safeParse(path, value).success)
   )

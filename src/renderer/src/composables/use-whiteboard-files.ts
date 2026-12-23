@@ -4,7 +4,13 @@
  */
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { isEmpty } from '../../../shared/whiteboard/board'
-import type { ListedWhiteboard, WhiteboardReason, WhiteboardTarget } from '../../../shared/whiteboard/saved'
+import type {
+  ListedWhiteboard,
+  WhiteboardFile,
+  WhiteboardPage,
+  WhiteboardReason,
+  WhiteboardTarget
+} from '../../../shared/whiteboard/saved'
 import { api } from '../app/api'
 import { useEditingStore } from '../stores/editing'
 import { useEnvironmentStore } from '../stores/environment'
@@ -67,22 +73,30 @@ export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () =>
     finishNaming(false)
   }
 
+  /** In dieselbe Datei; wurde sie außen geändert oder gelöscht, erst nach der Rückfrage. */
+  async function overwrite(at: string, file: WhiteboardFile, home: WhiteboardPage | undefined): Promise<boolean> {
+    const target = { kind: 'file' as const, path: file.path, ...(home && { page: home }) }
+    if (await write(at, { ...target, version: file.version })) return true
+    if (problem.value !== 'changed' || !(await editing.askOverwrite(file.name))) return false
+    return write(at, { ...target, version: null })
+  }
+
+  async function savePage(at: string): Promise<boolean> {
+    const home = page.describe()
+    if (!(await refresh(at))) return false
+    if (!isUnsaved(at)) return true
+    const saved = store.savedOf(at)
+    return saved ? overwrite(at, saved.file, home) : write(at, { kind: 'page', page: home })
+  }
+
   async function saveNow(): Promise<boolean> {
     commitNote()
     problem.value = undefined
     const at = page.key.value
     if (!isUnsaved(at)) return true
-    const blank = at === BLANK_PAGE
-    const shown = blank ? undefined : page.describe()
-    if (!blank && !(await refresh(at))) return false
-    if (!isUnsaved(at)) return true
+    if (at !== BLANK_PAGE) return savePage(at)
     const saved = store.savedOf(at)
-    if (!saved) return shown ? write(at, { kind: 'page', page: shown }) : askName()
-    const { path, version, name } = saved.file
-    const target = { kind: 'file' as const, path, ...(shown && { page: shown }) }
-    if (await write(at, { ...target, version })) return true
-    if (problem.value !== 'changed' || !(await editing.askOverwrite(name))) return false
-    return write(at, { ...target, version: null })
+    return saved ? overwrite(at, saved.file, undefined) : askName()
   }
 
   /** `true`: Es steht in der Datei. Ein zweiter Aufruf wartet auf den ersten. */

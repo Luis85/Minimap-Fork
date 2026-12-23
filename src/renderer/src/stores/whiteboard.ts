@@ -12,7 +12,7 @@ import type { Page } from '../whiteboard/page'
 import type { Tool } from '../whiteboard/tools'
 
 /** Die Datei einer Zeichnung und der Stand, der darin steht. */
-export interface SavedBoard {
+interface SavedBoard {
   file: WhiteboardFile
   board: Board
 }

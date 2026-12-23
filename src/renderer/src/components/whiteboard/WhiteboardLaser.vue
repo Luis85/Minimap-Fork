@@ -23,12 +23,17 @@ function hide(): void {
   trail.value = []
 }
 
+/** Etwas auf der Fläche, etwa die Leiste, nicht die Fläche selbst. */
+function onSurface(target: EventTarget | null): boolean {
+  const surface = root.value?.parentElement
+  return target !== surface && !!surface?.contains(target as Node | null)
+}
+
 /** Der Punkt folgt der Maus über App oder leerer Fläche, nicht über Titelzeile und Leiste. */
 function follow(event: PointerEvent): void {
   const box = root.value?.getBoundingClientRect()
   const at = { x: event.clientX - (box?.left ?? 0), y: event.clientY - (box?.top ?? 0) }
-  const surface = root.value?.parentElement
-  if (at.y < 0 || (event.target !== surface && surface?.contains(event.target as Node | null))) return hide()
+  if (at.y < 0 || onSurface(event.target)) return hide()
   point.value = at
   if (still) return
   trail.value = [...trail.value, { ...at, at: performance.now() }]

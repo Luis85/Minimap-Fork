@@ -25,8 +25,8 @@ export interface EnvironmentFields {
   name: string | null
   docs: Partial<Record<DocKey, string>>
   backlog: string | null
-  /** Der Ordner der gespeicherten Whiteboards, relativ (app-whiteboards/07); ohne Angabe `Whiteboards`. */
-  whiteboards: string | null
+  /** Der Ordner der gespeicherten Whiteboards, relativ (app-whiteboards/07); `null` oder ohne Angabe `Whiteboards`. */
+  whiteboards?: string | null
   setup: string[]
 }
 

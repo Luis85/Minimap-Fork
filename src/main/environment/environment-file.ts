@@ -74,7 +74,7 @@ function untouched(invalid: readonly FieldKey[], fields: EnvironmentFields): Fie
   const empty: Record<FieldKey, boolean> = {
     name: fields.name === null,
     backlog: fields.backlog === null,
-    whiteboards: fields.whiteboards === null,
+    whiteboards: !fields.whiteboards,
     setup: fields.setup.length === 0,
     docs: Object.values(fields.docs).every((value) => !value)
   }

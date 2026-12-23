@@ -6,7 +6,7 @@ import { useEnvironmentStore } from '../stores/environment'
 import { useWhiteboardStore } from '../stores/whiteboard'
 import type { WhiteboardPageAccess } from './use-whiteboard-page'
 
-export interface OpenedWhiteboard {
+interface OpenedWhiteboard {
   file: ListedWhiteboard
   board: Board
 }

@@ -18,5 +18,5 @@ export async function whiteboardLocation(
   const file = await files.readText(environment, ENVIRONMENT_FILE)
   const read = 'reason' in file ? undefined : readEnvironmentText(file.text)
   const named = read?.kind === 'ok' ? read.fields.whiteboards : null
-  return (named !== null && relativePath(named)) || DEFAULT_LOCATION
+  return (named && relativePath(named)) || DEFAULT_LOCATION
 }
