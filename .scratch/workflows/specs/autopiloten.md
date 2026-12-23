@@ -59,4 +59,9 @@ Damit die Tickets nebeneinander entstehen können:
 - **Autopilot (74, 76):** Zustand und Freigabe bleiben in der Aktivierung (`src/main/workflows/triggers/storage.ts`). Rechte und `parallel` gehören dazu.
 - **Vorschlag (78):** Eigener Anwendungsfall im Katalog der Agenten-API. Er hängt nicht mehr an [54](../issues/54-agenten-api-bereich-workflows.md), weil der Katalog schon besteht und keine der dortigen Operationen gebraucht wird.
 
-Wellen: 71, 72, 75 · 73, 74 · 76 · 77, 78.
+- **Was ein Autopilot ist (76, folgt aus Entscheidung 5):** Die Liste zeigt jeden Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat. An, wartend und ausgesetzt kommen aus der Aktivierung; ohne Aktivierung ist er aus. Name ist der Name des Workflows. Einrichten legt aus Vorlage oder gewähltem Workflow einen eigenen Workflow mit dem gewählten Auslöser an, veröffentlicht und aktiviert ihn. Ändern veröffentlicht eine neue Fassung und aktiviert sie mit den gezeigten Rechten. „Einschalten“ und „Speichern“ sind dabei der Klick des Menschen. „Entfernen“ schaltet aus und archiviert.
+- **Felder im Dialog:** „Fertig, wenn“ kommt mit 73, „Gleichzeitig“ mit 74. Ein Feld ohne Wirkung zeigt die Ansicht nicht.
+- **Labels (76):** Die Auswahl liest `.minimap/pr-labels.json`, dazu die Labels gelesener Pull Requests; andere bleiben als Text möglich.
+- **Geheimnisse (74):** Ein Start durch ein Ereignis prüft die Werte wie ein Start von Hand.
+
+Reihenfolge, ein Schreiber zur Zeit: 71, 72, 75, 76, 73, 74, 77, 78. 73 und 74 warten auf PR 335, der dieselben Dateien ändert.

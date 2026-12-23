@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 75: Ereignis mit Namen und Auswahllisten wählen
 
 **What to build:** Autopilot-Dialog und Workflow-Editor nutzen dieselbe Ereigniswahl mit Gruppen, Suche und Auswahllisten für die Filter.

@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 72: Daten des Ereignisses als Eingaben des Laufs
 
 **What to build:** Ein Lauf kennt den Gegenstand, der ihn ausgelöst hat, etwa Nummer und Branch des Pull Requests.
