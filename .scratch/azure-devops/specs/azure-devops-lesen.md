@@ -110,6 +110,8 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 18. Die Seite zeigt vorhandene Backlog-Dateien auch ohne Bestätigung und ohne az; beim Verbinden steht die laufende Prüfung mit „Abbrechen“ da · sonst sähe ein zweiter Rechner das geteilte Backlog nicht · Nutzer, 23.12.2026, nach dem zweiten Review · betrifft A2, A4
 19. Gebaut wird, obwohl kein Nutzer mit Azure-Projekt den Bedarf belegt (G1, G2 übersprungen); das Verhalten am echten Dienst bleibt ungeprüft, bis es ein Testprojekt gibt · Nutzer, 23.12.2026 · betrifft alle
 20. Tickets 02 bis 05 werden nacheinander gebaut, 06 und 07 warten auf #324 · Nutzer, 23.12.2026
+21. Bei Bugs steht auch der Text aus „Repro Steps“ in der Datei · viele Prozesse führen den Text dort statt in der Beschreibung · Nutzer, 23.12.2026 · betrifft A4
+22. „Azure DevOps“ steht im Ribbon nach „Pull Requests“, mit dem Symbol `ticket` · Nutzer, 23.12.2026 · betrifft A2
 
 ## Gates
 
