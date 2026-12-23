@@ -57,38 +57,28 @@ export function typecheckSteps(node, root) {
   ]
 }
 
+/** Die Vitest-Projekte von `check:fast`: alle außer `lint`. */
+const FAST_PROJECTS = ['node', 'node-io', 'dom', 'renderer-node', 'ssr', 'clickdummy']
+
 /**
  * `check:fast`: Typprüfung, oxlint und die betroffenen Tests der Projekte node, node-io, dom, renderer-node, ssr und
- * clickdummy (`changed`: Argumente).
+ * clickdummy (`changed`: Argumente). `code: false` lässt die Typprüfung aus (change-scope.mjs); `readers` sind Tests, die
+ * geänderte Doku lesen (doc-readers.mjs) und die `--changed` nicht findet (infrastructure/38).
  */
-export function checkFastSteps(node, root, changed) {
+export function checkFastSteps(node, root, changed, { code = true, readers = [] } = {}) {
   const vitest = join(root, 'node_modules', 'vitest', 'vitest.mjs')
   const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')
+  const projects = FAST_PROJECTS.flatMap((name) => ['--project', name])
+  const tests = (name, args) => ({
+    name,
+    file: node,
+    args: [vitest, 'run', '--passWithNoTests', ...args, ...projects]
+  })
   return [
-    ...typecheckSteps(node, root),
+    ...(code ? typecheckSteps(node, root) : []),
     { name: 'oxlint', file: node, args: [oxlint] },
-    {
-      name: 'Vitest (betroffene Tests)',
-      file: node,
-      args: [
-        vitest,
-        'run',
-        '--passWithNoTests',
-        ...changed,
-        '--project',
-        'node',
-        '--project',
-        'node-io',
-        '--project',
-        'dom',
-        '--project',
-        'renderer-node',
-        '--project',
-        'ssr',
-        '--project',
-        'clickdummy'
-      ]
-    }
+    tests('Vitest (betroffene Tests)', changed),
+    ...(readers.length > 0 ? [tests('Vitest (Tests, die geänderte Doku lesen)', readers)] : [])
   ]
 }
 

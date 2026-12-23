@@ -16,7 +16,8 @@
 // `npm run quality:change` (Argument `--change`): `fallow audit --base <Merge-Basis zu main oder origin/main, die jüngere>`, blockierend;
 //   prüft nur, was die Änderung hinzufügt, und nennt neue Befunde zuerst, geerbte nur als Zahl. Befunde allein aus
 //   geschätzter Coverage stehen getrennt und blockieren nicht (scripts/lib/audit-report.mjs, infrastructure/37); danach die
-//   Ordner des Hauptprozesses ganz (audit liest nur .fallowrc.jsonc, und dort steht heute kein Befund). Weitere Argumente dahinter gehen an fallow audit, auch ein
+//   Ordner des Hauptprozesses ganz (audit liest nur .fallowrc.jsonc, und dort steht heute kein Befund). Ändert der Zweig nur Doku und Bilder, entfällt beides
+//   (infrastructure/38). Weitere Argumente dahinter gehen an fallow audit, auch ein
 //   eigenes `--base <Ref>` (etwa `npm run quality:change -- --base feature/fundament`).
 // Sonst gehen die Argumente unverändert und berichtend an fallow, etwa `npm run quality -- health --format markdown`.
 //
@@ -34,6 +35,8 @@ import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { judgeAuditRun } from '../lib/audit-report.mjs'
+import { mainMergeBase, skipsFallow } from '../lib/change-scope.mjs'
+import { gitIn } from '../lib/git-in.mjs'
 import { judgeHealth } from '../lib/health-ceiling.mjs'
 
 /**
@@ -118,19 +121,13 @@ function healthCeiling() {
   return verdict.exit
 }
 
-// Merge-Basis der Änderung zu main: die jüngere von `main` und `origin/main`. Ein lokales `main`, das seit Tagen nicht
-// nachgezogen ist, hätte sonst die Änderungen anderer mitgeprüft und deren Befunde dieser Änderung zugeschrieben.
+const git = gitIn(fileURLToPath(new URL('../../', import.meta.url)))
+
 function mergeBase() {
-  const bases = ['main', 'origin/main']
-    .map((ref) => spawnSync('git', ['merge-base', 'HEAD', ref], { encoding: 'utf8' }))
-    .filter((result) => result.status === 0 && result.stdout.trim())
-    .map((result) => result.stdout.trim())
-  if (!bases.length) {
-    console.error('Keine Merge-Basis zu main gefunden (weder main noch origin/main).')
-    process.exit(2)
-  }
-  const isAncestor = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer]).status === 0
-  return bases.reduce((newest, base) => (isAncestor(newest, base) ? base : newest))
+  const base = mainMergeBase(git)
+  if (base) return base
+  console.error('Keine Merge-Basis zu main gefunden (weder main noch origin/main).')
+  process.exit(2)
 }
 
 // `fallow audit` mit dem Urteil aus scripts/lib/audit-report.mjs. Gibt den Exit-Status zurück.
@@ -158,6 +155,10 @@ if (args[0] === '--change') {
   const rest = args.slice(1)
   // Ein eigenes --base (etwa der Zweig, auf dem aufgebaut wird) geht vor.
   const ownBase = rest.some((arg) => arg === '--base' || arg.startsWith('--base='))
+  if (skipsFallow(git, rest)) {
+    console.error('fallow ausgelassen: Die Änderung betrifft weder Code noch Konfiguration.')
+    process.exit(0)
+  }
   const status = audit([...(ownBase ? [] : ['--base', mergeBase()]), ...rest])
   process.exit(status !== 0 ? status : step(mainFolders))
 }
