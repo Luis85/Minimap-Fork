@@ -63,19 +63,19 @@ github:
 
 ## Worum es geht
 
-Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/330)) fielen acht Lücken der App auf, zwei davon blockierten den Hauptablauf. Dieser PR schließt sie: Der Startdialog gibt auch die Rechte aufgerufener Workflows frei, ein Aufruf übersteht den Neustart, Werte des Agenten stehen als Vorschlag im Bestätigungsdialog, und Entscheidungen bleiben mit Grund im Bericht. Dazu kommt die Retro zu PR 330 mit sechs neuen Tickets.
+Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/330)) fielen acht Lücken der App auf, zwei davon blockierten den Hauptablauf. Dieser PR schließt sie: Der Startdialog gibt auch die Rechte aufgerufener Workflows frei, ein Aufruf übersteht den Neustart, Werte des Agenten stehen als Vorschlag im Bestätigungsdialog, und Entscheidungen bleiben mit Grund im Bericht. Auftragsschritte starten jetzt mit jedem angemeldeten Anbieter, nicht nur mit Claude Code. Dazu kommt die Retro zu PR 330 mit sieben Tickets, alle hier umgesetzt.
 
 ## Tickets
 
 - `.scratch/workflows/issues/63-werte-des-agenten-vorschlagen.md`: gebaut
 - `.scratch/workflows/issues/64-rechte-aufgerufener-workflows-freigeben.md`: gebaut
 - `.scratch/workflows/issues/65-gruende-im-journal-behalten.md`: gebaut
-- `.scratch/workflows/issues/66-aufruf-uebersteht-neustart.md`: gebaut, Nachstellen in der App offen
+- `.scratch/workflows/issues/66-aufruf-uebersteht-neustart.md`: gebaut
 - `.scratch/workflows/issues/67-modellpruefung-findet-blockaden.md`: gebaut
 - `.scratch/workflows/issues/68-flusskennzahlen-aus-laeufen.md`: gebaut
 - `.scratch/workflows/issues/69-skills-mit-doppelpunkt-fehlen.md`: gebaut
 - `.scratch/projektkarte/issues/09-anforderungen-und-wirkung.md`: gebaut
-- `.scratch/infrastructure/issues/36` bis `38`, `.scratch/workflows/issues/79` bis `81`: neu aus der Retro, offen
+- `.scratch/infrastructure/issues/36` bis `38`, `.scratch/workflows/issues/79` bis `82`: aus der Retro, gebaut
 
 ## Änderungen
 
@@ -83,6 +83,10 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 - `src/shared/workflows/proposal.ts`, `WorkflowDecision.vue`: Werte aus der letzten Antwort des Agenten als Vorschlag, ohne Hooks
 - `src/main/workflows/services/`: Dienst trägt eine Entscheidung als Tabellenzeile in ein Dokument ein
 - `src/shared/workflows/validation.ts`, `joins.ts`: „Prüfen“ findet drei sichere Blockaden, `autopilot.bpmn` ist korrigiert
+- `workflow-agents.ts`, `workflow-native-delivery.ts`: Aufträge starten über das Register mit jedem Anbieter, als Terminal oder Chat; Wahl im Inspektor, Anbieter je Recht im Startplan
+- `RunRights.vue`: ein Haken für alle Rechte eines Laufs samt Aufrufen
+- `npm run workflows`: prüft und veröffentlicht Workflows mit dem Code der App
+- `check:fast`, `quality:change`: lassen aus, was die Änderung nicht betrifft, und trennen geschätzte Befunde
 - `RunMetrics.vue`: Kennzahlen je Schritt ab fünf Läufen, Export ohne Inhalte
 - `src/main/adapters/claude-native/project-skills.ts`: Skills mit Doppelpunkt erscheinen, unlesbare mit Grund
 - Projektkarte: Anforderungen, Gates und Wirkung aus dem Plan
@@ -95,6 +99,7 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 ## Prüfung
 
 - [x] Typecheck, ESLint der geänderten Dateien, `tests/lint` (1122 Tests), vor dem letzten Merge von `main`
+- [x] In der App mit Ollama (gemma3) gelaufen: Wertstrom mit 29 Rechten über einen Haken gestartet, Discovery als Aufruf bis zum Ende trotz hartem Neustart der App, `autopilot.bpmn` bis in den eigenen Worktree, Vorschlagswerte korrigiert und bestätigt, Export der Kennzahlen gelesen
 - [x] In der App angesehen: Startdialog des Wertstroms, Entscheidung mit Wert und Grund, Tabellenzeile in fünf Läufen, Kennzahlen, Projektkarte bei rund 300 px
 - [x] Komplexität und CRAP mit gemessener Coverage: CI grün auf 0091c39c2; lokal meldet `npm run quality:change` sechs Befunde aus geschätzter Coverage
 - [x] Betroffene E2E-Tests (Linux): grün in der CI auf 0091c39c2, lokal nicht gelaufen
@@ -103,15 +108,14 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 
 ## Von Hand prüfen
 
-- Vorgeschlagene Werte mit einer echten Agenten-Session (63)
-- Neustart der App während eines Aufrufs (66)
-- `autopilot.bpmn` in der App starten (67)
-- Freigabe der Rechte (64) und Export der Kennzahlen (68) durch einen Menschen
+- Auftrag mit Claude Code im eigenen Projekt: Im Demo-Ordner fehlt das Vertrauen, das bestätigt nur ein Mensch
+- Auftrag mit dem Chat von Codex: braucht die Anmeldung in Minimap
 
 ## Offen
 
-- Auftragsschritte starten heute nur Claude. Der Vorschlag der Werte liest auch Verläufe von Codex und Gemini.
-- Der Startdialog des Wertstroms hat 36 Haken (workflows/81).
+- Ein neuer Anbieter braucht weiter seinen Adapter und die Anmeldung im Register. An den Workflows ändert sich nichts.
+- Das Terminal von Codex steht für Aufträge nicht zur Wahl, weil Minimap seine Sessions nicht wiederfindet; sein Chat schon.
+- Ein Skill geht als Name im Auftrag mit. Ein Modell, das Skills nicht selbst lädt, kennt seinen Inhalt nicht.
 - Der Dienst heißt an der Oberfläche „Datei neu anlegen“, auch wenn er eine Zeile anfügt.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
