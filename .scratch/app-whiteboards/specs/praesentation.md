@@ -44,6 +44,7 @@ Zeichnen über der App mit einem eigenen Whiteboard je Seite und ein leeres Whit
 7. Zeichnungen hängen in der ersten Version fest an der Fläche des Fensters: Sie scrollen nicht mit und sind in einem kleineren Fenster abgeschnitten. · Mitscrollen ist deutlich aufwendiger. · Nutzer, 23.12.2026, betrifft A1, A9
 8. Ungespeicherte Zeichnungen auf Seiten gehen beim Schließen des Fensters ohne Rückfrage verloren. · Schnelles Kritzeln soll nicht stören. · Nutzer, 23.12.2026, betrifft A9
 9. Der Clickdummy ist angenommen, mit den Festlegungen unten. · Nutzer, 23.12.2026, betrifft A1 bis A11
+10. Das Whiteboard einer Session heißt nach ihrem Titel, auch wenn er aus den ersten Wörtern der Nachricht besteht und mit der Datei ins Git kommen kann. · Nutzer, 23.12.2026, betrifft A9
 
 ## Festlegungen aus dem Clickdummy
 
