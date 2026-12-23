@@ -29,7 +29,10 @@ function sessionsOf(name: string, calls: string[], agents: unknown[] = []) {
     checkStart: async () => void done('check', {}),
     stop: async () => done('stop', {}),
     remove: async () => done('remove', {}),
-    backgroundTurns: { stop: async () => done('turn-stop', true), resume: async () => done('turn-resume', {}) },
+    backgroundTurns: {
+      stop: async () => done('turn-stop', true),
+      resume: async () => done('turn-resume', { attachId, copy: false })
+    },
     metadata: { startedSessionId: async () => void done('started', {}), liveJobAttachId: async () => attachId }
   } as unknown as AgentSessions
 }
@@ -83,6 +86,18 @@ describe('Sessions je Konto (mehrere-konten/04)', () => {
     expect(calls).toEqual(
       ['start', 'resume', 'stop', 'remove', 'check', 'turn-stop', 'started'].map((call) => `arbeit.${call}`)
     )
+  })
+
+  it('setzt einen Hintergrund-Turn im Konto seiner Session fort, ohne ihr Konto gar nicht', async () => {
+    const { calls, accounts, open } = setup()
+    const sessions = open()
+    await sessions.startInBackground({ ...input, account: work }, cwd)
+    calls.length = 0
+    const resume = () => sessions.backgroundTurns?.resume(session, attachId, cwd, 'Weiter', async () => true)
+    expect(await resume()).toEqual({ value: { attachId, copy: false } })
+    accounts.clear()
+    expect(await resume()).toEqual({ reason: 'unavailable' })
+    expect(calls).toEqual(['arbeit.turn-resume'])
   })
 
   it('merkt das Konto einer Session aus dem Start-Terminal und nennt sie in der Liste', async () => {
