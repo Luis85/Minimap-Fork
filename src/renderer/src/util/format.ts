@@ -97,7 +97,7 @@ export function formatSpan(start: number, end: number, now = Date.now()): { star
 
 /**
  * Wie voll der Kontext einer nativen Session ist (Anteil 0 bis 1, nach der Bindung ans Modell, M15 D41),
- * als Prozent in der Sprache der App; unter einem Prozent „<1%“ statt „0 %“. Ohne Messung `undefined`.
+ * als Prozent in der Sprache der App; unter einem Prozent `<1%` statt „0 %“. Ohne Messung `undefined`.
  */
 export function fractionPercent(fraction: number | undefined): string | undefined {
   if (fraction === undefined) return undefined
