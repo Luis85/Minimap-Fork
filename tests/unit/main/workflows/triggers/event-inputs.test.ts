@@ -15,16 +15,9 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(directory, { recursive: true, force: true }))
 
-const pull = {
-  environment: '/a',
-  number: '42',
-  branch: 'feature/login',
-  base: 'main',
-  commit: 'c'.repeat(40),
-  label: 'ready-for-dev'
-}
+const moved = { environment, ticket: '.scratch/a/issues/01-a.md', from: 'backlog', to: 'done' }
 const number: WorkflowField = { name: 'pr', type: 'string', required: true }
-const labelled = { kind: 'event', event: 'pull-requests.label-added', inputs: { pr: 'number', branch: 'branch' } }
+const supplying = { kind: 'event', event: 'ticket.moved', inputs: { pr: 'ticket', branch: 'to' } }
 
 function setup(trigger: Record<string, unknown>, startFields: WorkflowField[]) {
   const context = harness(directory, trigger)
@@ -36,14 +29,14 @@ function setup(trigger: Record<string, unknown>, startFields: WorkflowField[]) {
 
 describe('Eingaben aus dem Ereignis (workflows/72)', () => {
   it('aktiviert mit einer Pflichteingabe, die der Auslöser liefert, und startet mit ihren Werten', async () => {
-    const context = setup(labelled, [number, { name: 'branch', type: 'string' }])
+    const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     ok(await context.activate())
-    await context.deliver('pull-requests.label-added', pull)
-    await vi.waitFor(() => expect(context.values()).toEqual([{ 'start.pr': '42', 'start.branch': 'feature/login' }]))
+    await context.deliver('ticket.moved', moved)
+    await vi.waitFor(() => expect(context.values()).toEqual([{ 'start.pr': moved.ticket, 'start.branch': 'done' }]))
   })
 
   it('weist jede andere Pflichteingabe ohne Vorgabe weiter mit inputs ab', async () => {
-    const context = setup(labelled, [
+    const context = setup(supplying, [
       number,
       { name: 'branch', type: 'string' },
       { name: 'goal', type: 'string', required: true }
@@ -52,7 +45,7 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
   })
 
   it('weist von Hand mitgegebene Werte weiter ab', async () => {
-    const context = setup(labelled, [number, { name: 'branch', type: 'string' }])
+    const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     const plan = await context.plan()
     const keys = plan.permissions.map((row) => row.key)
     expect(await context.monitor.triggers.activate({ plan, keys, values: { 'start.pr': '1' } })).toEqual({
@@ -61,11 +54,7 @@ describe('Eingaben aus dem Ereignis (workflows/72)', () => {
   })
 
   it('liefert für ein nachgeholtes Ereignis dieselben Eingaben wie für ein sofort empfangenes', async () => {
-    const context = setup({ ...labelled, event: 'ticket.moved', inputs: { pr: 'ticket', branch: 'to' } }, [
-      number,
-      { name: 'branch', type: 'string' }
-    ])
-    const moved = { environment, ticket: '.scratch/a/issues/01-a.md', from: 'backlog', to: 'done' }
+    const context = setup(supplying, [number, { name: 'branch', type: 'string' }])
     context.happen('ticket.changed', { environment, ticket: moved.ticket })
     ok(await context.activate())
     await context.deliver('ticket.moved', moved)

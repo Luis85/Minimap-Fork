@@ -8,6 +8,7 @@ import { asObject } from '../../../../../shared/util/as-object'
 import TriggerSchedule from './TriggerSchedule.vue'
 import TriggerEvent from './TriggerEvent.vue'
 import TriggerInputs from './TriggerInputs.vue'
+import TriggerOwner from './TriggerOwner.vue'
 import { coreEventNames } from '../../../../../shared/contract/events'
 
 const props = defineProps<{ value: unknown; wait?: boolean; settings?: unknown }>()
@@ -45,10 +46,6 @@ function select(next: string) {
   if (next === 'event') item['event'] = coreEventNames[0]
   emit('change', item)
 }
-function assign(value: string) {
-  patch({ owner: value === 'personal' ? undefined : '' })
-  if (value === 'assigned') void store.loadTriggers()
-}
 </script>
 <template>
   <details @toggle="owned && store.loadTriggers()">
@@ -72,30 +69,7 @@ function assign(value: string) {
     <TriggerSchedule v-if="kind === 'schedule' || kind === 'timer'" :raw="raw" @patch="patch" />
     <TriggerEvent v-if="kind === 'event'" :raw="raw" @patch="patch" />
     <TriggerInputs v-if="kind === 'event' && !wait" :raw="raw" :settings="settings" @patch="patch" />
-    <template v-if="!wait">
-      <label class="field"
-        ><span class="caption">{{ l.owner }}</span>
-        <select :value="owned ? 'assigned' : 'personal'" @change="assign(($event.target as HTMLSelectElement).value)">
-          <option value="personal">{{ l.personal }}</option>
-          <option value="assigned">{{ l.assigned }}</option>
-        </select></label
-      >
-      <template v-if="owned">
-        <label class="field"
-          ><span>{{ l.localHint }}</span>
-          <input :value="raw['owner']" @change="patch({ owner: ($event.target as HTMLInputElement).value.trim() })"
-        /></label>
-        <button
-          type="button"
-          class="button"
-          :disabled="!store.automation"
-          @click="patch({ owner: store.automation?.actor })"
-        >
-          {{ l.myId }}
-        </button>
-        <p class="hint">{{ store.automation?.actor }}</p>
-      </template>
-    </template>
+    <TriggerOwner v-if="!wait" :raw="raw" @patch="patch" />
     <p v-if="!valid" class="error" role="alert">{{ l.invalid }}</p>
   </details>
 </template>
