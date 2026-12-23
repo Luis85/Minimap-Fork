@@ -2,24 +2,29 @@
 /**
  * Eine Zeile der Kontenliste (mehrere-konten/06, Q7, Q13; Entwurf aus mehrere-konten/05): Name, Ordner und
  * Kontingentfenster, Kontozustand als Wort und die Aktionen. Umbenennen geschieht in der Zeile, Entfernen fragt darunter
- * nach (`AccountRemove.vue`). Das erste Konto lässt sich nur umbenennen. „Anmelden …“ und „Abmelden“ kommen als erste
- * Aktionen dazu (mehrere-konten/07).
+ * nach (`AccountRemove.vue`). Das erste Konto lässt sich nicht entfernen. „Anmelden …“ und „Abmelden …“ öffnen darunter
+ * ein Terminal (mehrere-konten/07, `AccountLogin.vue`); kennt die CLI den Befehl nicht, ist der Knopf gesperrt, und der
+ * Grund steht in der Zeile (D11).
  */
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
+import type { LoginAction } from '../../../../shared/accounts/login'
 import { nameTaken } from '../../../../shared/accounts/register'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { stateWord } from '../../settings/accounts'
+import { loginActionOf, loginBlocked, stateWord } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
+import AccountLogin from './AccountLogin.vue'
 import AccountRemove from './AccountRemove.vue'
+
+export type AccountForm = 'rename' | 'remove' | 'login'
 
 const props = defineProps<{
   account: AccountView
   accounts: readonly AccountView[]
   quota: string
-  form: 'rename' | 'remove' | undefined
+  form: AccountForm | undefined
 }>()
-const emit = defineEmits<{ open: [form: 'rename' | 'remove']; close: []; removed: [] }>()
+const emit = defineEmits<{ open: [form: AccountForm]; close: []; removed: [] }>()
 const t = useMessages()
 const words = computed(() => t.value.accounts)
 const store = useAccountsStore()
@@ -31,7 +36,20 @@ const field = useTemplateRef<HTMLInputElement>('field')
 const renameButton = useTemplateRef<HTMLButtonElement>('rename-button')
 const removeButton = useTemplateRef<HTMLButtonElement>('remove-button')
 
-const state = computed(() => stateWord(words.value, props.account.state, currentLocale()))
+const loginButton = useTemplateRef<HTMLButtonElement>('login-button')
+const loginNoteId = useId()
+
+const action = computed(() => loginActionOf(props.account.state))
+/** Was gerade im Terminal läuft; der Zustand der Zeile kann sich währenddessen ändern. */
+const running = ref<LoginAction>()
+const options = ref<Awaited<ReturnType<typeof store.loginOptions>>>()
+const blocked = computed(() => loginBlocked(words.value, action.value, options.value))
+const methods = computed(() => (options.value && 'methods' in options.value ? options.value.methods : []))
+const state = computed(() =>
+  props.form === 'login' && running.value
+    ? words.value.inTerminal[running.value]
+    : stateWord(words.value, props.account.state, currentLocale())
+)
 const detail = computed(() => [props.account.folder, props.quota].filter(Boolean).join(' · '))
 const taken = computed(() =>
   nameTaken(props.accounts, { provider: props.account.provider, name: name.value.trim() }, props.account.id)
@@ -52,9 +70,16 @@ watch(
     if (form === 'remove') return
     // Nur ein Formular, das den Fokus mitnahm, gibt ihn seinem Knopf zurück.
     if (document.activeElement && document.activeElement !== document.body) return
-    ;(before === 'rename' ? renameButton : removeButton).value?.focus()
+    const buttons = { rename: renameButton, remove: removeButton, login: loginButton }
+    if (before) buttons[before].value?.focus()
   }
 )
+onMounted(async () => (options.value = await store.loginOptions(props.account.id)))
+
+function login(): void {
+  running.value = action.value
+  emit('open', 'login')
+}
 
 async function rename(): Promise<void> {
   const wanted = name.value.trim()
@@ -89,6 +114,7 @@ async function rename(): Promise<void> {
           nameProblem
         }}</small>
         <small v-else class="account-detail">{{ detail }}</small>
+        <small v-if="blocked && !form" :id="loginNoteId">{{ blocked }}</small>
       </span>
       <span class="account-state">{{ state }}</span>
       <span class="account-actions">
@@ -98,7 +124,20 @@ async function rename(): Promise<void> {
             {{ words.save }}
           </button>
         </template>
-        <template v-else>
+        <template v-else-if="form !== 'login'">
+          <button
+            v-if="action"
+            ref="login-button"
+            class="button"
+            :class="{ quiet: action === 'sign-out' }"
+            type="button"
+            :disabled="!options || !!blocked"
+            :aria-label="(action === 'sign-in' ? words.signInOf : words.signOutOf)(account.name)"
+            :aria-describedby="blocked ? loginNoteId : undefined"
+            @click="login()"
+          >
+            {{ action === 'sign-in' ? words.signIn : words.signOut }}
+          </button>
           <button
             ref="rename-button"
             class="button quiet"
@@ -121,6 +160,13 @@ async function rename(): Promise<void> {
         </template>
       </span>
     </div>
+    <AccountLogin
+      v-if="form === 'login' && running"
+      :account="account"
+      :action="running"
+      :methods="methods"
+      @close="emit('close')"
+    />
     <AccountRemove v-if="form === 'remove'" :account="account" @close="emit('close')" @removed="emit('removed')" />
   </li>
 </template>

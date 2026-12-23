@@ -15,9 +15,9 @@ import { useAccountsStore } from '../../stores/accounts'
 import { providerName } from '../../sessions/session-identity'
 import AccountAdd from './AccountAdd.vue'
 import AccountDefaults from './AccountDefaults.vue'
-import AccountRow from './AccountRow.vue'
+import AccountRow, { type AccountForm } from './AccountRow.vue'
 
-type Open = { form: 'add' } | { form: 'rename' | 'remove'; id: AccountView['id'] }
+type Open = { form: 'add' } | { form: AccountForm; id: AccountView['id'] }
 
 const t = useMessages()
 const store = useAccountsStore()
