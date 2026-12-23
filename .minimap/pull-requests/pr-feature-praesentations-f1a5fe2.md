@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-praesentations-f1a5fe2"
 title: "Präsentations-Whiteboard: über der App zeichnen und leere Whiteboards speichern"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T11:27:10.446Z"
@@ -13,7 +13,7 @@ branch: "feature/praesentations-whiteboard"
 base: "main"
 worktree: ".claude/worktrees/feature-praesentations-whiteboard"
 created_at: "2026-12-23T11:27:10.446Z"
-updated_at: "2026-12-23T11:31:39.739Z"
+updated_at: "2026-12-23T12:27:29.701Z"
 github:
   number: 338
   url: "https://github.com/MichaelKayos/Minimap/pull/338"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "292ba22fc103ac3f334d685416f132e725408171"
+  head_sha: "242825f6718db49350a7885f5c7cee2888776c9d"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -41,25 +41,25 @@ github:
     passing: 0
     failing: 0
     pending: 2
-    skipped: 7
+    skipped: 10
     failing_names: []
-  additions: 143
+  additions: 2056
   deletions: 0
-  changed_files: 4
-  commits: 1
+  changed_files: 26
+  commits: 5
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T11:31:35Z"
-  updated_at: "2026-12-23T11:31:37Z"
+  updated_at: "2026-12-23T12:27:28Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T11:31:39.739Z"
+  synced_at: "2026-12-23T12:27:29.701Z"
 ---
 
 # Präsentations-Whiteboard: über der App zeichnen und leere Whiteboards speichern
 
-`pr-feature-praesentations-f1a5fe2` · [#338](https://github.com/MichaelKayos/Minimap/pull/338) · Stufe: design
+`pr-feature-praesentations-f1a5fe2` · [#338](https://github.com/MichaelKayos/Minimap/pull/338) · Stufe: in-development
 
 ## Worum es geht
 
