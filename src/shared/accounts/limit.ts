@@ -11,7 +11,7 @@ interface LimitEvidence {
 }
 
 /** Ein erreichtes Limit und wann es zuletzt gemeldet wurde. */
-export interface ReachedLimit {
+interface ReachedLimit {
   limit: AccountLimit
   at: number
 }
