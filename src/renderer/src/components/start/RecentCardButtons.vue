@@ -3,7 +3,13 @@ import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 
 /** Die leisen Knöpfe über einer Karte (RecentCard.vue): ✕, an einer Sandbox daneben „Sandbox löschen …“. */
-defineProps<{ name: string; sandbox?: boolean | undefined; removeDisabled: boolean; forgetDisabled: boolean }>()
+defineProps<{
+  name: string
+  sandbox?: boolean | undefined
+  disabled: boolean
+  /** Minimap sieht vor der Rückfrage nach: Der Knopf behält den Fokus, damit sie ihn zurückgeben kann. */
+  checking: boolean
+}>()
 defineEmits<{ forget: []; remove: [] }>()
 const t = useMessages()
 </script>
@@ -15,7 +21,8 @@ const t = useMessages()
     class="button quiet forget remove"
     :aria-label="t.sandbox.removal.named(name)"
     :title="t.sandbox.removal.action"
-    :disabled="removeDisabled"
+    :disabled="disabled"
+    :aria-disabled="checking || undefined"
     @click="$emit('remove')"
   >
     <AppIcon name="trash" class="small" />
@@ -25,7 +32,7 @@ const t = useMessages()
     class="button quiet forget"
     :aria-label="t.start.forgetNamed(name)"
     :title="t.start.forget"
-    :disabled="forgetDisabled"
+    :disabled="disabled"
     @click="$emit('forget')"
   >
     <AppIcon name="close" class="small" />

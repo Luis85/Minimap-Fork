@@ -79,6 +79,9 @@ it('sagt, dass sie gerade geprüft wird, solange die Rückfrage noch fehlt', asy
   await ask()
   expect(wrapper.get('.cards .card .doing').text()).toBe(words.removal.checking)
   expect(wrapper.get('main > [role="status"]').text()).toBe(`Sandbox a: ${words.removal.checking}`)
+  // Nie `disabled`: Der Browser nähme dem Knopf den Fokus, und die Rückfrage könnte ihn nicht zurückgeben.
+  expect(wrapper.get('.cards .remove').attributes('disabled')).toBeUndefined()
+  expect(wrapper.get('.cards .remove').attributes('aria-disabled')).toBe('true')
 })
 
 it('zeigt beim Öffnen der Startseite schon, was ein anderes Fenster gerade löscht', async () => {

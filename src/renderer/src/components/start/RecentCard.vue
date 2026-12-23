@@ -112,8 +112,8 @@ const forgetKey = commandKeys(api.host.id, 'recent-forget')
       <RecentCardButtons
         :name="environment.name"
         :sandbox="environment.sandbox"
-        :remove-disabled="opening !== undefined || doing !== undefined"
-        :forget-disabled="opening !== undefined || doing === 'removing'"
+        :disabled="opening !== undefined || doing === 'removing'"
+        :checking="doing === 'checking'"
         @forget="$emit('forget')"
         @remove="$emit('remove')"
       />
