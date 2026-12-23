@@ -241,20 +241,26 @@ class WorkflowOfWindow implements Disposable {
             return
           }
           const target = resolved.path
-          this.worktreeWatchers.set(
-            path,
-            this.fileWatcher.watch(
-              target,
-              { depth: 2 },
-              changedOn(target, () => this.schedule(), this.log)
-            )
-          )
+          this.worktreeWatchers.set(path, this.fileWatcher.watch(target, { depth: 2 }, this.boardEvents(target)))
         },
         (error: unknown) => {
           if (key === this.key && this.worktreeWatchers.get(path) === undefined) this.worktreeWatchers.delete(path)
           this.log.error(`Beobachten des Worktrees ${path}`, error)
         }
       )
+    }
+  }
+
+  /** Der erste Stand kann vor dem Anschluss an den gemeinsamen Wächter eintreffen.
+   * Bis ready fehlen Einzelmeldungen. Danach einmal nachlesen, auch wenn gerade eine
+   * frühere Lesung läuft. Der Follower unterdrückt unveränderte Stände. */
+  private boardEvents(target: string) {
+    const key = this.key
+    const changed = changedOn(target, () => this.schedule(), this.log)
+    return (event: WatchEvent) => {
+      if (this.closed || key !== this.key) return
+      if (event.kind === 'ready') void this.snapshot.refresh()
+      else changed(event)
     }
   }
 
@@ -273,12 +279,10 @@ class WorkflowOfWindow implements Disposable {
     const target = 'path' in resolved ? resolved.path : watchable ? join(environmentPath, root) : undefined
     if (target) {
       // Feature-Ordner, `issues/` und die Dateien darin.
-      this.watcher = this.fileWatcher.watch(
-        target,
-        { depth: 2 },
-        changedOn(target, () => this.schedule(), this.log),
-        { environment: environmentPath, owner: 'workflow.board' }
-      )
+      this.watcher = this.fileWatcher.watch(target, { depth: 2 }, this.boardEvents(target), {
+        environment: environmentPath,
+        owner: 'workflow.board'
+      })
     }
     this.watchWorktrees(environmentPath, root)
     await this.snapshot.refresh()
