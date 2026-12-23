@@ -5,7 +5,7 @@ import type { Trigger } from '../../../../shared/workflows/triggers'
 import { formatWhen } from '../../util/format'
 import { describeEvent, type ProjectChoices } from '../event-names'
 import { libraryError } from '../library'
-import type { Autopilot, AutopilotRun } from './list'
+import type { Autopilot, AutopilotRun } from '../../../../shared/workflows/autopilots/list'
 import type { SetupProblem } from './setup'
 import { texts } from './texts'
 

@@ -7,7 +7,7 @@ import type { workflowInspector } from '../../../shared/i18n/de/workflow-inspect
 import { REVIEW_VERDICTS } from '../../../shared/pull-request-watch'
 import { factsOf, type Fact } from '../../../shared/workflows/facts'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import { pullField } from './autopilots/list'
+import { pullField } from '../../../shared/workflows/autopilots/list'
 import type { fieldSources } from './forms'
 
 type Texts = (typeof workflowInspector)['facts']

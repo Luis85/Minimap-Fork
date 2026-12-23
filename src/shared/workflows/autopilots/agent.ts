@@ -2,9 +2,9 @@
  * Der Anbieter einer Vorlage (workflows/77): Ein Autopilot startet ohne Klick, darum nimmt eine Vorlage den ersten
  * Anbieter, der das kann, und nennt ihn schon im Dialog. Ein gewählter Anbieter bleibt.
  */
-import type { StartableAgent } from '../../../../shared/contract/workflow-runs'
-import type { WorkflowDefinition } from '../../../../shared/workflows/model'
-import { promptAgent } from '../../../../shared/workflows/prompt-agent'
+import type { StartableAgent } from '../../contract/workflow-runs'
+import type { WorkflowDefinition } from '../model'
+import { promptAgent } from '../prompt-agent'
 
 /** Die Vorlage mit ihrem Anbieter; `undefined`, wenn gerade keiner ohne Menschen startet. */
 export function withAgent(

@@ -14,7 +14,7 @@ import type {
   SkillWriteResult
 } from '../../../shared/workflows/skill'
 import { newestPublished } from '../../../shared/workflows/newest-version'
-import type { Entry } from './library'
+import type { Entry } from '../../../shared/workflows/autopilots/library'
 
 type Labels = Messages['workflows']['skillDialog']
 export type SkillMode = 'save' | 'update' | 'remove'

@@ -8,9 +8,14 @@ import type { RunReason } from '../../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { validateWorkflow } from '../../../../shared/workflows/validation'
-import { workflowFile, type Entry } from '../library'
-import { buildDefinition, nextVersion, sameContent, type AutopilotForm } from './form'
-import type { Autopilot } from './list'
+import { workflowFile, type Entry } from '../../../../shared/workflows/autopilots/library'
+import {
+  buildDefinition,
+  nextVersion,
+  sameContent,
+  type AutopilotForm
+} from '../../../../shared/workflows/autopilots/form'
+import type { Autopilot } from '../../../../shared/workflows/autopilots/list'
 import { agreed, liveRights, type ShownRight } from './rights'
 
 type Library = Pick<MinimapApi['workflows'], 'archive' | 'create' | 'open' | 'publish' | 'remove' | 'rename' | 'save'>

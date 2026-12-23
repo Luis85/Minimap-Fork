@@ -2,11 +2,11 @@
  * Die Autopiloten eines Projekts aus dem, was es schon gibt (workflows/76): Die Bibliothek nennt die Workflows, die
  * Aktivierung sagt an oder ausgesetzt, die Läufe sagen, was gerade geschieht. Ein eigenes Modell gibt es nicht.
  */
-import type { MonitoredRun, TriggerStatus } from '../../../../shared/contract/workflow-runs'
-import type { WorkflowDefinition } from '../../../../shared/workflows/model'
-import { newestPublished } from '../../../../shared/workflows/newest-version'
-import { automaticQuestion, triggerOf, type Trigger } from '../../../../shared/workflows/triggers'
-import type { Entry } from '../library'
+import type { MonitoredRun, TriggerStatus } from '../../contract/workflow-runs'
+import type { WorkflowDefinition } from '../model'
+import { newestPublished } from '../newest-version'
+import { automaticQuestion, triggerOf, type Trigger } from '../triggers'
+import type { Entry } from './library'
 
 type Activation = TriggerStatus['entries'][number]
 type Run = MonitoredRun['run']

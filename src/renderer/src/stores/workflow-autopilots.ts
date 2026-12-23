@@ -9,8 +9,8 @@ import type { PrWatchState } from '../../../shared/pull-request-watch'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { requestClient } from '../pull-requests/client'
-import type { AutopilotForm } from '../workflows/autopilots/form'
-import { isOn, listAutopilots, listensToPulls, type Autopilot } from '../workflows/autopilots/list'
+import type { AutopilotForm } from '../../../shared/workflows/autopilots/form'
+import { isOn, listAutopilots, listensToPulls, type Autopilot } from '../../../shared/workflows/autopilots/list'
 import type { ShownRight } from '../workflows/autopilots/rights'
 import {
   changeAutopilot,

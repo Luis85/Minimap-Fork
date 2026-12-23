@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { missingFields, nextVersion, patchTrigger, withInputs } from '@src/renderer/src/workflows/autopilots/form'
+import { missingFields, nextVersion, patchTrigger, withInputs } from '@src/shared/workflows/autopilots/form'
 import { newestPublished } from '@src/shared/workflows/newest-version'
 import type { Trigger } from '@src/shared/workflows/triggers'
 import { workflow } from '@tests/support/autopilot-world'

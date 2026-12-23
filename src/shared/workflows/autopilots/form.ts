@@ -1,12 +1,12 @@
 /** Der Dialog „Autopilot einrichten“ als Daten: Aus Name, Auslöser und Workflow wird eine Definition (workflows/76). */
 import * as v from 'valibot'
-import { sameJson } from '../../../../shared/interactions/canonical-json'
-import { newestPublished } from '../../../../shared/workflows/newest-version'
-import type { WorkflowDefinition } from '../../../../shared/workflows/model'
-import { definitionSettingsSchema, type WorkflowField } from '../../../../shared/workflows/settings'
-import { fittingPayload } from '../../../../shared/workflows/trigger-inputs'
-import { triggerOf, triggerSchema, type Trigger } from '../../../../shared/workflows/triggers'
-import type { Entry } from '../library'
+import { sameJson } from '../../interactions/canonical-json'
+import { newestPublished } from '../newest-version'
+import type { WorkflowDefinition } from '../model'
+import { definitionSettingsSchema, type WorkflowField } from '../settings'
+import { fittingPayload } from '../trigger-inputs'
+import { triggerOf, triggerSchema, type Trigger } from '../triggers'
+import type { Entry } from './library'
 
 export interface AutopilotForm {
   readonly name: string

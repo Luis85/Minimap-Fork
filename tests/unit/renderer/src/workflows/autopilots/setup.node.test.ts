@@ -1,6 +1,6 @@
 /** Einrichten, Ändern und Entfernen gegen die echte Bibliothek (workflows/76): jeder Teilfehler endet ausgeschaltet. */
 import { describe, expect, it } from 'vitest'
-import { listAutopilots } from '@src/renderer/src/workflows/autopilots/list'
+import { listAutopilots } from '@src/shared/workflows/autopilots/list'
 import { plannedRights, type ShownRight } from '@src/renderer/src/workflows/autopilots/rights'
 import {
   changeAutopilot,
@@ -8,7 +8,7 @@ import {
   disableAutopilot,
   removeAutopilot
 } from '@src/renderer/src/workflows/autopilots/setup'
-import type { AutopilotForm } from '@src/renderer/src/workflows/autopilots/form'
+import type { AutopilotForm } from '@src/shared/workflows/autopilots/form'
 import type { Trigger } from '@src/shared/workflows/triggers'
 import { autopilotWorld, done, workflow, type ActivateInput } from '@tests/support/autopilot-world'
 

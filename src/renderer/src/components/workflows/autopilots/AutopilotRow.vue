@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import SwitchButton from '../../ui/SwitchButton.vue'
-import { isOn, type Autopilot } from '../../../workflows/autopilots/list'
+import { isOn, type Autopilot } from '../../../../../shared/workflows/autopilots/list'
 import { stateLine } from '../../../workflows/autopilots/lines'
 import { texts } from '../../../workflows/autopilots/texts'
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { filteredEntries, libraryTemplates, type LibraryFilter, type Entry } from '../../workflows/library'
+import { filteredEntries, libraryTemplates, type LibraryFilter } from '../../workflows/library'
+import type { Entry } from '../../../../shared/workflows/autopilots/library'
 import { workflowPreview } from '../../../../shared/workflows/preview'
 import { useSettingsStore } from '../../stores/settings'
 import { useWorkflowSkillsStore } from '../../stores/workflow-skills'
