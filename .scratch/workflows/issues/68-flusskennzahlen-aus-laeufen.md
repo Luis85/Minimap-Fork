@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 Herkunft: [Wertstrom](../../../docs/wertstrom/luecken.md) · Lücke 6 · verwandt: infrastructure/29
 
@@ -12,11 +12,15 @@ Als Verantwortlicher für den Ablauf möchte ich sehen, wo Arbeit wartet und wo 
 
 ## Abnahmekriterien
 
-- [ ] Je Schritt stehen Median von Arbeits- und Wartezeit, Anteil wiederholter Läufe und Kosten, mit der Zahl der Läufe dahinter.
+- [x] Je Schritt stehen Median von Arbeits- und Wartezeit, Anteil wiederholter Läufe und Kosten, mit der Zahl der Läufe dahinter.
   - Prüfung: standard · Unit-Test der Auswertung · manual
-- [ ] Unter fünf Läufen steht „zu wenige Läufe“ statt eines Medians.
+  - Beleg: test · tests/unit/renderer/src/workflows/run-metrics.node.test.ts, tests/unit/renderer/src/components/workflows/monitor/RunMetrics.test.ts · 0091c39c2
+- [x] Unter fünf Läufen steht „zu wenige Läufe“ statt eines Medians.
   - Prüfung: standard · Unit-Test · manual
+  - Beleg: test · tests/unit/renderer/src/workflows/run-metrics.node.test.ts, tests/unit/renderer/src/components/workflows/monitor/RunMetrics.test.ts · 0091c39c2
 - [ ] Der Export enthält keine Prompts, Werte, Namen oder Pfade.
   - Prüfung: critical · Test des Exports, Ansicht durch einen Menschen · manual
 
 ## Comments
+
+- 2026-12-23: gebaut in [PR 335](https://github.com/MichaelKayos/Minimap/pull/335), CI grün auf 0091c39c2. Offen: Die Ansicht des Exports durch einen Menschen (Kriterium 3); der Test in `run-metrics.node.test.ts` findet weder Prompts noch Werte, Namen oder Pfade. Kennzahlen nach fünf Läufen in der App angesehen.

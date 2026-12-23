@@ -96,8 +96,8 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 
 - [x] Typecheck, ESLint der geänderten Dateien, `tests/lint` (1122 Tests), vor dem letzten Merge von `main`
 - [x] In der App angesehen: Startdialog des Wertstroms, Entscheidung mit Wert und Grund, Tabellenzeile in fünf Läufen, Kennzahlen, Projektkarte bei rund 300 px
-- [ ] `npm run quality:change`: sechs neue Befunde, alle aus geschätzter Coverage; die CI misst sie
-- [ ] `node tests/e2e/run.mjs --affected`: trifft die ganze erste Stufe, läuft in der CI
+- [x] Komplexität und CRAP mit gemessener Coverage: CI grün auf 0091c39c2; lokal meldet `npm run quality:change` sechs Befunde aus geschätzter Coverage
+- [x] Betroffene E2E-Tests (Linux): grün in der CI auf 0091c39c2, lokal nicht gelaufen
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
@@ -105,6 +105,7 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 
 - Vorgeschlagene Werte mit einer echten Agenten-Session (63)
 - Neustart der App während eines Aufrufs (66)
+- `autopilot.bpmn` in der App starten (67)
 - Freigabe der Rechte (64) und Export der Kennzahlen (68) durch einen Menschen
 
 ## Offen
