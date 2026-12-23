@@ -8,6 +8,8 @@ minimap autopilot . --concurrency 2 --model opus --effort high --profile workspa
 
 Der Befehl läuft im Vordergrund. Strg+C beendet den Wächter, laufende Hintergrund-Sessions bleiben erhalten. Schalter überschreiben die lokalen Einstellungen für diesen Lauf. Erst `--save` speichert die Werte. Die Gleichzeitigkeit liegt zwischen 1 und 4. Das Holintervall zählt Minuten, die Prüfbremse entfällt bei 0. `--profile` wählt das Profil des Wegs „Autopilot“ (`read-only`, `approval`, `workspace`; nie `full`), das alte `--permission-mode` gilt weiter und wird als Profil gelesen (cli-aufrufe Q45). Mit `--cleanup-merged` darf der Wächter gemergte eigene Worktrees aufräumen. Mit `--json` hat jede Zeile eine Formatversion (`version: 1`) und ein Ereignis (`event`).
 
+Ist das Konto am Limit, meldet der Befehl `limited`, mit `until` (Millisekunden seit 1970), wenn der Zeitpunkt bekannt ist, und startet keine Tickets. Danach geht es von selbst weiter. Ohne `until` wartet er, bis der Befehl neu gestartet wird. Ohne Fenster fragt Minimap kein Kontingent ab: Ein Limit von Claude Code kennt der Befehl nur, wenn es vorher schon gemerkt war.
+
 ## Start prüfen
 
 `minimap autopilot <Ordner> --check` prüft nur. Ohne Ordner gilt beim Prüfen das aktuelle Verzeichnis. Ein fehlender Upstream lässt lokale Arbeit zu. Bei einem verknüpften Branch fragt Minimap dessen Stand mit `git ls-remote` ab. Das Vertrauen liest Minimap aus der Projektliste in `.claude.json`. Fehlt der Eintrag, das Hauptrepository einmal in Claude Code öffnen und dort die Vertrauensfrage beantworten.
