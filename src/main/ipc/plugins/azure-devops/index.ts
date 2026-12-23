@@ -23,7 +23,7 @@ import {
   type BacklogWatch
 } from '../../../azure-devops'
 import type { AppFiles } from '../../../host'
-import { WindowPart, type ConnectionScopes } from '../../../page/connection-scope'
+import { whileOpen, WindowPart, type ConnectionScopes } from '../../../page/connection-scope'
 import { publish } from '../../../page/publish'
 import type { AzureDevOps, ReadOriginUrl } from '../../../ports/azure-devops'
 import type { Connection } from '../../../ports/connection'
@@ -106,17 +106,6 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
   },
   routes(router, { core }, { provided: { connections, backlog, questions, viewed, watchOf } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
-    /** Ein Signal, das mit dem Fenster endet, solange `run` läuft. */
-    async function whileOpen<T>(sender: Connection, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
-      const controller = new AbortController()
-      const scope = core.scopes.scopeOf(sender)
-      const end = scope.own({ dispose: () => controller.abort() })
-      try {
-        return await run(controller.signal)
-      } finally {
-        scope.disown(end)
-      }
-    }
     return {
       azureDevOps: router.area(azureDevOps, {
         state: async (_, sender) => {
@@ -126,7 +115,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         connect: async (input, sender) => {
           const path = root(sender)
           if (!path) return { reason: 'unavailable' }
-          return whileOpen(sender, (signal) => connections.connect(path, input, signal))
+          return whileOpen(core.scopes.scopeOf(sender), (signal) => connections.connect(path, input, signal))
         },
         cancel: async (_, sender) => {
           const path = root(sender)
@@ -161,7 +150,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
             if (questions.of(sender.id)) publish(sender, azureDevOps.backlogChanged, viewed(state, sender))
             return answered
           }
-          return whileOpen(sender, (signal) => backlog.fetch(path, { signal, ask }))
+          return whileOpen(core.scopes.scopeOf(sender), (signal) => backlog.fetch(path, { signal, ask }))
         },
         answerOverwrite: ({ question, answer }, sender) => questions.answer(sender.id, question, answer),
         cancelFetch: async (_, sender) => {

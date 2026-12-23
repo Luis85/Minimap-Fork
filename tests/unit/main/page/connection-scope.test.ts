@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { windowConnectionId } from '@src/main/ports/connection'
-import { ConnectionScope, createConnectionScopes, WindowPart } from '@src/main/page/connection-scope'
+import { ConnectionScope, createConnectionScopes, whileOpen, WindowPart } from '@src/main/page/connection-scope'
 import { fakeConnection } from '@tests/fakes/connection'
 
 const resource = (name: string, order: string[] = []) => ({
@@ -338,5 +338,21 @@ describe('Bereich einer Verbindung ohne Fenster (architecture/112)', () => {
     scopes.endScopeOf(fakeConnection('erweiterungen-3', 'extension-host'))
 
     expect(log).toHaveBeenCalledWith('Verbindungs-Bereich beenden', expect.any(Error))
+  })
+})
+
+describe('whileOpen', () => {
+  it('bricht mit dem Bereich ab und hält danach nichts mehr', async () => {
+    const scope = new ConnectionScope(vi.fn())
+    let first!: AbortSignal
+    await expect(whileOpen(scope, async (signal) => ((first = signal), 'fertig'))).resolves.toBe('fertig')
+    await expect(whileOpen(scope, () => Promise.reject(new Error('x')))).rejects.toThrow('x')
+    const running = whileOpen(
+      scope,
+      (signal) => new Promise((resolve) => signal.addEventListener('abort', () => resolve('abgebrochen')))
+    )
+    scope.dispose()
+    await expect(running).resolves.toBe('abgebrochen')
+    expect(first.aborted).toBe(false)
   })
 })
