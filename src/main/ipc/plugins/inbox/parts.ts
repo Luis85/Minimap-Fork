@@ -53,7 +53,7 @@ type Parts = {
   agentProvider: AgentProvider
   providers?: ProviderRegistry | undefined
   platform: PlatformId
-  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
   /** Rahmen und Abschnitte der Turns in der Sprache der App, bei jedem Turn gefragt (cli-aufrufe/18). */
@@ -108,7 +108,7 @@ export function createAppInbox(
   parts: Parts,
   openJournal: OpenInboxJournal,
   sessions: () => Sessions,
-  runs?: AutopilotQuestionRuns
+  runs: AutopilotQuestionRuns
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
   /** Der volle HEAD, sobald er feststeht: `undefined` solange nicht, `null` außerhalb eines Repositorys. */

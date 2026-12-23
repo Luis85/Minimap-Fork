@@ -1,3 +1,4 @@
+import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { GitHubClient } from '../ports/github-client'
 import type { IncrementReader } from '../ports/increment-plan'
@@ -21,6 +22,7 @@ import {
   cleanupOwned,
   ownedWorktrees,
   createAutopilot,
+  askedQuestions,
   decidingSessions,
   unsentDecisions,
   type UnattendedStart
@@ -57,6 +59,8 @@ interface AutopilotParts {
   automation: GitAutomation
   locks?: AutopilotLocks | undefined
   headless?: HeadlessRun | undefined
+  /** Stellt die Rückfrage eines Laufs in der Inbox (Beitrag `askAutopilotQuestion`). */
+  askQuestion?: AskAutopilotQuestion | undefined
   platform: Pick<HostPlatform, 'id'>
   pilotProfile: AutopilotProfile
   boardConfig: BoardConfig
@@ -80,6 +84,7 @@ function autopilotOf({
   automation,
   locks,
   headless,
+  askQuestion,
   platform,
   pilotProfile,
   boardConfig,
@@ -144,8 +149,11 @@ function autopilotOf({
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
-    decidingSessions: (environmentPath) => decidingSessions(pilotProfile.decisions, environmentPath),
-    unsentDecisions: (environmentPath) => unsentDecisions(pilotProfile.decisions, environmentPath),
+    decidingSessions: (root) => decidingSessions(pilotProfile.decisions, root, pilotProfile.questions),
+    unsentDecisions: (root) => unsentDecisions(pilotProfile.decisions, root, pilotProfile.questions),
+    askedQuestions: (root) => askedQuestions(pilotProfile.questions, root),
+    // Ohne Fenster könnte niemand antworten: Der Lauf endet wie bisher mit *Frage offen* (agent-inbox/13).
+    askQuestion: headless ? undefined : askQuestion,
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
       setFeatureAutopilot(

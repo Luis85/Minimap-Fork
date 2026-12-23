@@ -4,7 +4,7 @@ import { columnOf, isReviewColumn } from '../../shared/workflow/board'
 import { ticketWorktreeAmong } from '../../shared/git/worktree-preselect'
 import { DEFAULT_REVIEW_LIMIT, startSettingsOf, type AutopilotConfig } from '../../shared/autopilot/config'
 import { autopilotQueue, type RemoteClaim, type AutopilotQueue } from '../../shared/autopilot/queue'
-import type { UnsentDecision } from '../../shared/autopilot/runs'
+import type { AskedQuestion, UnsentDecision } from '../../shared/autopilot/run-waits'
 import { needsTicketCopy, type FailedStart } from '../../shared/autopilot/watch'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { Session } from '../../shared/session'
@@ -28,6 +28,7 @@ export interface Look {
   deciding?: readonly string[] | undefined
   /** Freigegebene Entscheidungen, die nicht hinausgingen (cli-aufrufe/53). */
   unsent?: readonly UnsentDecision[] | undefined
+  asked?: readonly AskedQuestion[] | undefined
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */

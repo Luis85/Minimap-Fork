@@ -63,6 +63,7 @@ function asQuestion(run: AutopilotDecisionRun, body = ''): AutopilotQuestionRun 
     actor,
     threadId: '',
     questionId: interactionId,
+    line: 0,
     phase,
     stoppedId,
     answer

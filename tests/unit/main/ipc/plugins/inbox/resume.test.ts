@@ -18,6 +18,7 @@ const run: AutopilotQuestionRun = {
   actor: 'agent',
   threadId: 'thread',
   questionId: 'question',
+  line: 1,
   phase: 'resuming',
   stoppedId,
   answer: { id: 'receipt', body: 'Antwort' }

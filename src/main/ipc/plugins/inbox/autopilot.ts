@@ -1,4 +1,5 @@
 import { resumeQuestion } from './resume'
+import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
@@ -6,6 +7,7 @@ import { messages } from '../../../../shared/i18n/current'
 import {
   createAutopilotDecisions,
   createAutopilotQuestions,
+  type AskingSessions,
   type AutopilotQuestionSessions,
   type InboxReadModel
 } from '../../../agent-inbox'
@@ -21,13 +23,13 @@ import type { Terminals } from '../../../terminal'
 
 type Parts = {
   automation?: (root: string, cwd: string) => boolean
-  runs?: AutopilotQuestionRuns | undefined
+  runs: AutopilotQuestionRuns
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
   inbox: InboxReadModel
   platform: PlatformId
   sessions(): Sessions
-  terminals: Pick<Terminals, 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'withBackgroundLease' | 'stopSession' | 'closeTerminal'>
   /** Vor jedem Wecken: ein neues Token für das Studio-Werkzeug der Session (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
 }
@@ -111,7 +113,7 @@ function backgroundSessions(
   { files, platform, sessions, terminals, automation }: SessionParts,
   provider: Pick<AgentSessions, 'listAgents'>,
   background: BackgroundTurnControl
-): AutopilotQuestionSessions {
+): AskingSessions {
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
     if (!(await knownWorktree(current, { files, platform }, root, run))) return { state: 'unknown' }
@@ -121,6 +123,7 @@ function backgroundSessions(
   }
   return {
     lease: terminals.withBackgroundLease,
+    takeOver: takeOverFromTerminal({ terminals, sessions }),
     inspect,
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
@@ -131,7 +134,7 @@ function backgroundSessions(
 
 export function appAutopilotQuestions(parts: Parts) {
   const { runs, providerSessions, inbox } = parts
-  if (!runs || !providerSessions?.backgroundTurns) return undefined
+  if (!providerSessions?.backgroundTurns) return undefined
   return createAutopilotQuestions({
     runs,
     sessions: backgroundSessions(
