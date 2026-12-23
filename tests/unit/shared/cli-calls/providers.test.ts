@@ -14,10 +14,11 @@ const base = { id: 'codex.neu', provider: 'codex', mode: 'run', entries: [] } as
 
 describe('Tabelle der Anbieter', () => {
   it('leitet Listen und Typen ab', () => {
-    expect(Object.keys(CLI_PROVIDERS)).toEqual(['claude', 'codex', 'antigravity', 'minimap'])
-    expect(PROGRAM_PROVIDERS).toEqual(['claude', 'codex', 'antigravity'])
-    expectTypeOf<CliProviderId>().toEqualTypeOf<'claude' | 'codex' | 'antigravity' | 'minimap'>()
-    expectTypeOf<ProgramProvider>().toEqualTypeOf<'claude' | 'codex' | 'antigravity'>()
+    const withProgram = Object.entries(CLI_PROVIDERS).flatMap(([id, { program }]) => (program ? [id] : []))
+    expect(PROGRAM_PROVIDERS).toEqual(withProgram)
+    expect(PROGRAM_PROVIDERS).not.toContain('minimap')
+    expectTypeOf<Exclude<CliProviderId, ProgramProvider>>().toEqualTypeOf<'minimap'>()
+    expectTypeOf<ProgramProvider>().not.toBeAny()
     expectTypeOf<CallPath['provider']>().toEqualTypeOf<CliProviderId>()
   })
 

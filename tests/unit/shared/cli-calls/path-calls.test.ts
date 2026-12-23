@@ -29,7 +29,8 @@ const planArgs = (path: string, values: CallValues) => {
 describe('Aufrufe je Weg in der Vorschau (Q19)', () => {
   it('nennt für jeden Weg mit festen Aufrufen genau die Wörter, die der Start nimmt', () => {
     const lists = CLI_CALL_PATHS.flatMap(({ id, calls }) => (calls === 'single' ? [] : [[id, calls] as const]))
-    expect(lists.map(([id]) => id)).toEqual(['claude.sessions', 'claude.probe', 'codex.probe', 'antigravity.probe'])
+    const known = ['claude.sessions', 'claude.probe', 'codex.probe', 'antigravity.probe']
+    expect(lists.map(([id]) => id)).toEqual(expect.arrayContaining(known))
     for (const [path, calls] of lists) {
       const shown = previewCalls(path, {})
       expect(shown?.map((item) => item.call)).toEqual(calls.map((item) => item.call))

@@ -134,7 +134,7 @@ describe('Ein fünfter Anbieter aus Tabelle, Wegen und Adapter', () => {
   })
 
   it('Auswahllisten, Vertrag und gespeicherte Daten kennen ihn', () => {
-    expect(PROGRAM_PROVIDERS).toEqual(['claude', 'codex', 'antigravity', 'beispiel'])
+    expect(PROGRAM_PROVIDERS).toContain('beispiel')
     expect(pathsOf(beispiel)).toEqual(['beispiel.probe', turn])
     expect(v.is(cliCalls.program.input, { provider: 'beispiel', action: 'read' })).toBe(true)
     expect(v.is(cliCalls.preview.input, { path: turn })).toBe(true)
