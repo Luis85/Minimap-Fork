@@ -173,8 +173,11 @@ Vor dem ersten Schritt holt Minimap den Branch des Pull Requests von `origin`, n
 | vorhanden und sauber | Der Lauf nimmt ihn. |
 | fehlt | Minimap legt ihn an. |
 | vorhanden mit Änderungen von anderen | Nichts wird angefasst oder gesendet; der Lauf „braucht dich“. |
+| vorhanden, und darin steht noch die ruhende Session eines früheren Laufs | Der Lauf nimmt ihn (siehe unten). |
 | nur im Haupt-Checkout ausgecheckt | ebenso |
 | Ordner nicht lesbar | ebenso |
+
+Eine Session bleibt nach dem Ende ihres Schritts gelistet; Minimap beendet sie nicht. Sie belegt den Ordner für einen späteren Lauf nicht mehr, wenn das Laufjournal belegt, dass ein Lauf sie startete und ihr Schritt abgeschlossen ist, sie frei ist und seitdem nichts in ihr geschah (`src/main/workflows/settled-sessions.ts`). Jede andere Session belegt ihn: eine arbeitende, eine wartende, eine mit unbekanntem Stand und eine, in die danach jemand schrieb.
 
 **Nach dem Merge** (`pull-requests.merged`) gilt ein anderer Weg (`merged-workspace.ts`), denn der Branch ist oft schon gelöscht: Minimap holt nur den Zielbranch von `origin` und legt für den Lauf einen neuen Branch und Worktree von dessen geholtem Stand an. Der lokale Zielbranch bleibt, wie er ist. Gibt es den neuen Branch schon, lokal oder auf `origin`, „braucht dich“ der Lauf (`branch-exists`); lässt sich nichts holen, ebenso (`fetch-failed`).
 

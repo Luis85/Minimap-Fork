@@ -20,24 +20,26 @@ describe('Start durch ein Label', () => {
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
     expect(runs()).toMatchObject([{ unattended: true, pull: { number: '2', branch: 'feature/2' } }])
     expect(prepareWorkspace).toHaveBeenCalledOnce()
-    const [request, input] = start.mock.calls[0] ?? []
-    expect(request).toMatchObject({ cwd: tree, prompt: 'Setze PR 2 um' })
-    expect(input).toMatchObject({ profile: 'workspace', unattended: { denied: UNATTENDED_DENIED } })
+    const [args, options] = start.mock.calls[0] ?? []
+    expect(options).toMatchObject({ cwd: tree })
+    expect(args).toEqual(expect.arrayContaining(['Setze PR 2 um', ...UNATTENDED_DENIED]))
+    expect(args?.join(' ')).toMatch(/--permission-mode[ =]auto/)
   })
 
   it('gibt einem nur lesenden Schritt auch unbeaufsichtigt nur Leserechte', async () => {
     const { label, start } = await setUp({ step: { rights: 'read-only' } })
     await label(2)
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
-    expect(start.mock.calls[0]?.[1]).toMatchObject({ profile: 'read-only' })
+    expect(start.mock.calls[0]?.[0].join(' ')).toMatch(/--permission-mode[ =]plan/)
   })
 
   it('lässt einen von Hand gestarteten Lauf vor dem Schreiben fragen und schränkt ihn nicht ein', async () => {
     const { app, page, input, start } = await setUp()
     expect(await app.monitor.start({ ...input, values: { 'start.pr': '2' } }, page)).not.toHaveProperty('reason')
     await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
-    expect(start.mock.calls[0]?.[1]).toMatchObject({ profile: 'approval' })
-    expect(start.mock.calls[0]?.[1]).not.toHaveProperty('unattended')
+    const args = start.mock.calls[0]?.[0].join(' ')
+    expect(args).not.toMatch(/--permission-mode[ =]auto/)
+    expect(args).not.toContain(UNATTENDED_DENIED[0])
   })
 
   it('lässt sich nicht einschalten, wenn der Anbieter nicht unbeaufsichtigt startet', async () => {
@@ -135,9 +137,10 @@ describe('Ein Ereignis, das noch nicht starten kann', () => {
     'hält vor dem Senden ohne Fenster (%s) an und sendet später einmal',
     async (kind) => {
       const { world, label, tick, runs, start, prepareWorkspace } = await setUp()
-      prepareWorkspace.mockImplementationOnce(async () => {
+      const prepare = prepareWorkspace.getMockImplementation()
+      prepareWorkspace.mockImplementationOnce(async (input) => {
         world[kind] = true
-        return { cwd: tree }
+        return prepare ? prepare(input) : { reason: 'unavailable' }
       })
       await label(2)
       await vi.waitFor(() =>
@@ -174,12 +177,13 @@ describe('Anhalten vor dem Senden', () => {
   )
 
   it('nennt ein gesperrtes Flag des Nutzers als Grund', async () => {
-    const { label, runs, start } = await setUp()
-    start.mockResolvedValueOnce({ ok: false, failure: { kind: 'flag-locked', message: '' } })
+    const { world, label, runs, start } = await setUp()
+    world.extra = ['--bg']
     await label(2)
     await vi.waitFor(() =>
       expect(last(runs()[0])).toMatchObject({ blockedBy: 'flag-locked', state: { status: 'blocked' } })
     )
+    expect(start).not.toHaveBeenCalled()
   })
 })
 

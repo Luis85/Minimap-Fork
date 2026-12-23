@@ -69,7 +69,7 @@ describe('Die Kette', () => {
     await rests(pull(2, { ...ready, checks: 'passed' }))
     await ends('implement')
     await sent('review', 2)
-    expect(start.mock.calls[1]?.[0]).toMatchObject({ prompt: expect.stringContaining('Prüfe den Pull Request 2') })
+    expect(start.mock.calls[1]?.[0]).toContainEqual(expect.stringContaining('Prüfe den Pull Request 2'))
     const reviewed = { ...ready, checks: 'passed' as const, ...done() }
     await rests(pull(2, reviewed))
     await ends('review')
@@ -87,8 +87,7 @@ describe('Die Kette', () => {
     await tick()
     expect(ids()).toHaveLength(3)
     expect(world.pulls).toHaveLength(1)
-    for (const [, input] of start.mock.calls)
-      expect(input).toMatchObject({ profile: 'workspace', unattended: { denied: UNATTENDED_DENIED } })
+    for (const [args] of start.mock.calls) expect(args).toEqual(expect.arrayContaining([...UNATTENDED_DENIED]))
     expect(UNATTENDED_DENIED).toEqual(expect.arrayContaining(['Bash(gh pr merge *)', 'PowerShell(gh pr merge *)']))
   })
 
@@ -105,6 +104,41 @@ describe('Die Kette', () => {
     await tick()
     expect(ids()).toEqual(['review', 'implement'])
     expect(start).toHaveBeenCalledTimes(2)
+  })
+
+  it('läuft nach einem Befund ein zweites Mal durch „Umsetzen“, neben den ruhenden Sessions', async () => {
+    const { read, label, cancel, start, sent, rests, needsYou, ids, sessions } = await chain()
+    await read(pull(2, { labels: dev }))
+    await sent('implement', 1)
+    const ready = pull(2, { labels: dev, draft: false, checks: 'passed' })
+    await rests(ready)
+    await sent('review', 2)
+    await rests({ ...ready, draft: true })
+    await vi.waitFor(() => expect(needsYou('review')).toBe(true))
+    // Der Mensch nimmt den Befund an, beendet den Lauf und gibt den Pull Request noch einmal frei.
+    expect(await cancel()).not.toHaveProperty('reason')
+    await label(2)
+    await sent('implement', 3)
+    expect(ids()).toEqual(['implement', 'review', 'implement'])
+    expect(sessions.rows.map(({ status }) => status)).toEqual(['free', 'free', 'running'])
+    expect(new Set(start.mock.calls.map(([, { cwd }]) => cwd)).size).toBe(1)
+  })
+
+  it('wartet mit „Review“, wenn jemand nach dem Lauf in die alte Session schreibt', async () => {
+    const { world, read, tick, start, sent, rests, state, sessions } = await chain()
+    await read(pull(2, { labels: dev }))
+    await sent('implement', 1)
+    const ready = pull(2, { labels: dev, draft: false, checks: 'passed' })
+    world.loading = true
+    await rests(ready)
+    vi.setSystemTime(Date.now() + MINUTE)
+    sessions.set('resting')
+    world.loading = false
+    await vi.waitFor(async () => {
+      await tick()
+      expect(state('review')?.status).toBe('blocked')
+    })
+    expect(start).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -278,7 +278,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       sessions.schedulePush()
     },
     // Erst bei einer Anfrage gefragt; die Sessions entstehen gleich darunter.
-    occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
+    occupied: chats.nativeOccupancy(platform, () => sessions, terminals, profile.workflows)
   })
   const { git } = own(gitService)
   const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log }))

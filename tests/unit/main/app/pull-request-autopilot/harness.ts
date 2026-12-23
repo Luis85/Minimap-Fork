@@ -1,40 +1,31 @@
 /**
- * Ein Autopilot auf Pull Requests vom Lesen der Erweiterung bis zur Session (workflows/74). Ersetzt sind GitHub, Git und
- * der Start der Session; Ereignisse, Ablage, Auslöser und Lauf sind echt.
+ * Ein Autopilot auf Pull Requests vom Lesen der Erweiterung bis zur Session (workflows/74). Ersetzt sind GitHub, Git, die
+ * CLI und die Uhr (`computer.ts`); Ereignisse, Ablage, Auslöser, Lauf, Worktree, Belegung und Start der Session sind echt.
  */
 import { vi } from 'vitest'
 import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
-import type { StartInput } from '@src/main/sessions'
 import { createSettings } from '@src/main/settings'
-import {
-  createInteractiveExecutor,
-  createRunMonitor,
-  type PrepareWorkspace,
-  type SessionActivity
-} from '@src/main/workflows'
+import { createRunMonitor, type SessionActivity } from '@src/main/workflows'
 import { absolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
-import { catalogueTexts } from '@src/shared/prompts/text-of'
-import { targets } from '@src/shared/provider-settings'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
-import { sid } from '@tests/fakes/session-id'
 import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { routeHarness } from '@tests/support/route-harness'
+import { computer } from './computer'
 
 const root = absolutePath('/projects/demo')
 export const tree = absolutePath('/projects/demo.worktrees/feature-2')
@@ -101,11 +92,19 @@ export async function setUp(options: Setup = {}) {
     loading: false,
     /** Das Fenster ist zu; dem Monitor gehört die Umgebung dann nicht. */
     gone: false,
-    session: 'working' as SessionActivity,
+    /** Was die jüngste Session tut; jede frühere bleibt, wie sie war. */
+    set session(activity: SessionActivity) {
+      machinery.sessions.set(activity)
+    },
     /** Der Commit im Worktree des Laufs. */
-    head: commitOf('a') as string | undefined
+    head: commitOf('a') as string | undefined,
+    branches: () => ['main', ...world.pulls.map(({ branch }) => branch)],
+    extra: undefined as string[] | undefined,
+    checking: false
   }
   const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
+  const machinery = computer(root, world, workflows, page)
+  const { actors, sessions, runClaude: start } = machinery
   const pages = [{ page, environment: { path: root, name: 'demo' } }]
   const watched = vi.fn<PullRequestGit['watched']>(async () => pullsRead(world.pulls, undefined, world.login))
   const parts = {
@@ -141,26 +140,7 @@ export async function setUp(options: Setup = {}) {
   const route = routeHarness((router) =>
     switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events: sink, contributions, feed })
   )
-  const start = vi.fn<
-    (request: unknown, input: StartInput) => ReturnType<Parameters<typeof createPromptPort>[0]['start']>
-  >(async () => ({
-    ok: true,
-    sessionId: sid('abc')
-  }))
-  const port = createPromptPort({
-    permitted: () => true,
-    autoHidden: async () => false,
-    accepts: async () => true,
-    start,
-    resume: vi.fn(),
-    list: { schedulePush: vi.fn() },
-    terminals: {},
-    dialog: {},
-    platform: 'linux',
-    scopeOf: () => ({ alive: true }),
-    project: () => root
-  } as never)
-  const prepareWorkspace = vi.fn<PrepareWorkspace>(async () => ({ cwd: tree }))
+  const prepareWorkspace = vi.fn(actors.prepareWorkspace)
   const open = () =>
     createRunMonitor({
       data: workflows,
@@ -172,23 +152,16 @@ export async function setUp(options: Setup = {}) {
           return { definition, file: id + '.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } }
         }
       },
-      executors: [
-        createInteractiveExecutor({
-          ...port,
-          text: catalogueTexts('de'),
-          agentFor: () => targets.background,
-          head: async () => world.head
-        })
-      ],
+      executors: actors.executors,
       prepareWorkspace,
       events: sink,
-      authority: () => ({ allowed: true, level: 'full', connected: true }),
+      authority: actors.authority,
       changed: vi.fn(),
       triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id, since },
       facts: () => contributions.pullRequestFacts(),
       owns: (sender) => sender === page && !world.gone,
-      unattended: () => options.unattended ?? true,
-      sessionActivity: async () => world.session
+      unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
+      sessionActivity: actors.sessionActivity
     })
   /** Wie das Journal: alles nach dem Cursor, auch über einen Neustart. */
   async function since(cursor: EventId) {
@@ -265,7 +238,9 @@ export async function setUp(options: Setup = {}) {
     runs,
     row,
     cancel,
+    /** Jeder Aufruf der CLI: seine Argumente und sein Ordner. */
     start,
+    sessions,
     prepareWorkspace,
     /** Ein neuer Monitor auf derselben Ablage, wie nach einem Neustart der App. */
     restart: () => void (app.monitor = open())
