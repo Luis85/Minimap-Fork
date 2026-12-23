@@ -250,7 +250,7 @@ export interface CallPlan {
   readonly provider: CallPath['provider']
   readonly mode: CallMode
   readonly args: readonly string[]
-  /** Zusatz- und Protokollvariablen; die Allowlist wendet die Plattform auf ihre Umgebung an. */
+  /** Zusatz- und Protokollvariablen; was der Weg erbt, legt `launchEnvironment` darunter, bei Claude die Plattform. */
   readonly env: Readonly<Record<string, string>>
   readonly stdin: string
   /** Die Einträge `rpc` mit Wert als JSON-Text, nur lesend (Codex, Q7); fehlt bei Wegen ohne solche Einträge. */

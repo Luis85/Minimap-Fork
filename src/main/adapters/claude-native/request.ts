@@ -70,7 +70,6 @@ export function capabilities(
   }
 }
 
-/**
 /** Was ein Turn über die Werkzeuge der CLI hinaus bekommt. */
 interface TurnServers {
   /** Der Server `minimap-interactions` dieses Laufs: `--allowedTools` im Aufruf, der Server über stdin. */

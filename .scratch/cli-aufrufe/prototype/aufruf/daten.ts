@@ -137,7 +137,7 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
     const app = { date: new Date().toISOString().slice(0, 10), language: 'de' as const }
     // Wie die Route: auf jedem Weg (cli-aufrufe/35, Q26).
     const template = previewTemplate(environmentContext(ENVIRONMENT), app)
-    const preview = previewCall(path, overrides, undefined, profile && { id: profile, shell }, template)
+    const preview = previewCall(path, overrides, profile && { id: profile, shell }, template)
     if ('reason' in preview) return preview
     // Einfache Daten wie `plain` und `plainProfiles` der Route im Hauptprozess; geheime Werte nur als gesetzt
     // (cli-aufrufe/10, Q22), die benutzten Vorlagenvariablen (Q23) bleiben im Clickdummy leer.
