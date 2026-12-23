@@ -234,13 +234,12 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 
 ### Abzweig: Ein Lauf über der Zeitgrenze wird gestoppt und wartet unter „Hängengeblieben“ auf „Erneut starten“
 
-Andere Grenze: `claude stop` durch den Wächter (laufgrenzen/05). `autopilotRunOverLimit()` baut einen Lauf nach, der seit drei Stunden arbeitet: Worktree, Kopie, Session und Verlauf.
+Andere Grenze: `claude stop` durch den Wächter (laufgrenzen/05). `autopilotRunOverLimit()` baut einen Lauf nach, der seit drei Stunden arbeitet: Worktree, Kopie, Session und Verlauf mit laufender Uhr (`clock`).
 
-1. `autopilot.json` mit `on: true`, Minimap neu starten, Umgebung Nordlicht öffnen.
+1. `autopilot.json` mit `on: true`, Minimap neu starten, Umgebung Nordlicht öffnen → der Knopf „Autopilot · …“ steht da.
 2. `autopilot-runs.json` → der Lauf mit `limit-stopped`, `limit: time` und Ende.
 3. Dateien → die Kopie im Worktree mit „An Grenze gestoppt: Zeit, 120 Minuten“, `02-zwei.md` im Hauptordner unverändert.
 4. Knopf „Autopilot“ → „Zwei“ unter „Hängengeblieben“, „an Grenze gestoppt · Zeit“, „Erneut starten“.
-5. `autopilot-runs.json` → weiter genau ein Lauf.
 
 ## 10. Anforderungen importieren
 

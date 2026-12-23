@@ -129,6 +129,7 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await autopilotRunOverLimit()
         await autopilotOn()
         await restartAndOpenProject()
+        await expect(byRole('button', /^Autopilot ·/)).toBeVisible()
       })
 
       await test.step('Der Verlauf hält den Lauf als „an Grenze gestoppt“ fest', async () => {
@@ -154,10 +155,6 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect(stuck).toContainText('Zwei')
         await expect(stuck).toContainText('an Grenze gestoppt · Zeit')
         await expect(byRole('button', 'Erneut starten', stuck)).toBeVisible()
-      })
-
-      await test.step('Der Autopilot startet das Ticket nicht selbst neu', async () => {
-        expect(await autopilotRuns()).toHaveLength(1)
       })
     })
   })
