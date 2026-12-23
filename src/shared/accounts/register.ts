@@ -1,0 +1,104 @@
+/**
+ * Das Kontenregister, rein (mehrere-konten/02): `userData/accounts.json` lesen und schreiben, Namen, Ordner und doppelte
+ * Konten. Form: `accounts`, eine Liste in der Reihenfolge des Eintragens.
+ *
+ * Das erste Konto steht immer vorn, auch ohne Eintrag. Sein Ordner kommt bei jedem Lesen frisch von der Plattform
+ * (`claudeDir()`); der gespeicherte Pfad sagt nur, zu welchem Ordner die gespeicherte Kontokennung gehört. Zeigt
+ * `CLAUDE_CONFIG_DIR` später woanders hin, gilt der neue Ordner, und die alte Kennung zählt nicht mehr.
+ */
+import * as v from 'valibot'
+import { sameFolder, type PathPlatform } from '../path-containment'
+import { asObject } from '../util/as-object'
+import { orUndefined } from '../util/lenient'
+import { accountHash, accountSchema, FIRST_ACCOUNT, type Account } from './account'
+
+interface Host {
+  firstFolder: string
+  platform: PathPlatform
+}
+
+/** Ein Eintrag, der nicht gilt; ohne Werte, das Protokoll nennt nur Stelle und Grund. */
+interface InvalidAccount {
+  index?: number
+  reason: 'shape' | 'id' | 'folder'
+}
+
+// Eine kaputte Kontokennung kostet nur sie selbst: Die nächste Prüfung liest sie neu.
+const storedAccount = v.object({ ...accountSchema.entries, accountId: orUndefined(accountHash) })
+
+/** Voll nach den Regeln des Systems; ein Pfad, den sie nicht lesen, ist sich selbst nicht gleich. */
+export const isFullPath = (path: string, platform: PathPlatform): boolean => sameFolder(path, path, platform)
+
+function problemOf(account: Account, known: readonly Account[], platform: PathPlatform) {
+  // Weitere Kennungen tragen ihren Anbieter vorn, damit keine die Instanz eines anderen Anbieters trifft.
+  const own = account.id === FIRST_ACCOUNT.id || account.id.startsWith(`${account.provider}:`)
+  if (!own || known.some(({ id }) => id === account.id)) return 'id'
+  return isFullPath(account.folder, platform) ? undefined : 'folder'
+}
+
+function readEntry(stored: unknown, known: readonly Account[], platform: PathPlatform) {
+  const parsed = v.safeParse(storedAccount, stored)
+  if (!parsed.success) return { reason: 'shape' } as const
+  const { accountId, ...rest } = parsed.output
+  const account: Account = { ...rest, ...(accountId && { accountId }) }
+  const reason = problemOf(account, known, platform)
+  return reason ? { reason } : { account }
+}
+
+/** Das erste Konto mit dem Ordner von heute; seine Kennung gilt nur, wenn sie aus diesem Ordner stammt. */
+function firstOf(stored: Account | undefined, { firstFolder, platform }: Host): Account {
+  if (!stored) return { ...FIRST_ACCOUNT, folder: firstFolder }
+  const { accountId, ...rest } = stored
+  const kept = accountId && sameFolder(stored.folder, firstFolder, platform)
+  return { ...rest, folder: firstFolder, ...(kept && { accountId }) }
+}
+
+/** Liest den Inhalt der Datei (ohne `version`); ein kaputter Eintrag fällt allein weg. */
+export function readAccounts(content: unknown, host: Host): { accounts: Account[]; invalid: InvalidAccount[] } {
+  const stored = asObject(content)['accounts']
+  const invalid: InvalidAccount[] = []
+  const read: Account[] = []
+  if (Array.isArray(stored))
+    for (const [index, entry] of stored.entries()) {
+      const result = readEntry(entry, read, host.platform)
+      if ('account' in result) read.push(result.account)
+      else invalid.push({ index, reason: result.reason })
+    }
+  else if (stored !== undefined) invalid.push({ reason: 'shape' })
+  const isFirst = ({ id }: Account) => id === FIRST_ACCOUNT.id
+  return { accounts: [firstOf(read.find(isFirst), host), ...read.filter((account) => !isFirst(account))], invalid }
+}
+
+/** Der neue Inhalt; unbekannte Schlüssel daneben bleiben. */
+export const withAccounts = (content: unknown, accounts: readonly Account[]): Record<string, unknown> => ({
+  ...asObject(content),
+  accounts
+})
+
+const folded = (name: string) => name.normalize('NFC').toLocaleLowerCase()
+
+/** Ob ein anderes Konto desselben Anbieters schon so heißt, ohne Groß und klein. */
+export function nameTaken(accounts: readonly Account[], wanted: Pick<Account, 'provider' | 'name'>, except?: string) {
+  return accounts.some(
+    ({ id, provider, name }) => id !== except && provider === wanted.provider && folded(name) === folded(wanted.name)
+  )
+}
+
+/**
+ * Das früher eingetragene Konto, zu dem der Ordner dieses Kontos auch gehört (Q18): dieselbe Kontokennung oder derselbe
+ * Ordner, etwa wenn `CLAUDE_CONFIG_DIR` später auf den Ordner eines weiteren Kontos zeigt. Es folgt immer aus dem
+ * heutigen Stand: Fällt das frühere Konto weg, ist das spätere nicht mehr doppelt.
+ */
+export function duplicateOf(accounts: readonly Account[], id: string, platform: PathPlatform): Account | undefined {
+  const at = accounts.findIndex((account) => account.id === id)
+  const account = accounts[at]
+  if (!account) return undefined
+  return accounts
+    .slice(0, at)
+    .find(
+      (earlier) =>
+        earlier.provider === account.provider &&
+        ((account.accountId !== undefined && earlier.accountId === account.accountId) ||
+          sameFolder(earlier.folder, account.folder, platform))
+    )
+}
