@@ -58,6 +58,14 @@ export function ticketInJournal(
   return held ? 'held' : undefined
 }
 
+/** Der Grund für den Nutzer; ob ein Autopilot ohne Fenster gerade startet, ist für ihn auch nur „noch nicht bekannt“. */
+const REFUSALS = {
+  held: 'held',
+  remote: 'ticket-remote',
+  unknown: 'ticket-unknown',
+  headless: 'ticket-unknown'
+} as const
+
 /**
  * Wiederholen und Neustart setzen einen Lauf in Gang, der sein Ticket nicht mehr hält: vorher den Anspruch holen wie
  * ein Auslöser. Ein Lauf, der es noch hält, fragt nicht; er stünde sich sonst selbst im Weg.
@@ -67,10 +75,10 @@ export async function claimedControl<T>(
   kind: RunControl['kind'],
   run: WorkflowRun | undefined,
   apply: () => Promise<T>
-): Promise<T | { reason: 'held' | 'ticket-unknown' }> {
+): Promise<T | { reason: 'held' | 'ticket-remote' | 'ticket-unknown' }> {
   const ticket = run && !run.testNodeId && !holds(run) ? ticketOf(run) : undefined
   if (ticket === undefined || (kind !== 'retry' && kind !== 'restart')) return apply()
   const claim = await claimTicket(ticket)
-  if ('reason' in claim) return { reason: claim.reason === 'held' ? 'held' : 'ticket-unknown' }
+  if ('reason' in claim) return { reason: REFUSALS[claim.reason] }
   return apply().finally(() => claim.dispose())
 }

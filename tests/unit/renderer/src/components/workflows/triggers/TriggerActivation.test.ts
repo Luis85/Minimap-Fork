@@ -86,6 +86,8 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
 
 it.each([
   ['held', 'Ticket schon in Arbeit'],
+  ['remote', 'Lauf nicht gestartet, Ticket auf anderem Rechner'],
+  ['headless', 'Lauf wartet kurz, Autopilot ohne Fenster könnte das Ticket gerade starten'],
   ['unknown', 'Lauf wartet, bis der Status der Sessions bekannt ist']
 ] as const)('nennt am aktiven Auslöser, warum der letzte Lauf nicht startete: %s', async (notStarted, word) => {
   const api = createFakeApi()

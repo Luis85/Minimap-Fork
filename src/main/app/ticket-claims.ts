@@ -42,8 +42,8 @@ async function withoutClaude(claude: Pick<ClaudeStatusKeeper, 'status' | 'rechec
 }
 
 /**
- * Der Anspruch eines Workflow-Auslösers: erst reservieren, dann fragen, ob der Autopilot oder eine lebende Session
- * das Ticket hält (`ticketHeld`). In dieser Reihenfolge kann währenddessen kein Autopilot-Start beginnen. Lässt sich
+ * Der Anspruch eines Workflow-Auslösers: erst reservieren, dann fragen, ob der Autopilot, eine lebende Session, ein
+ * anderer Rechner oder ein Autopilot ohne Fenster das Ticket hält (`ticketHeld`). In dieser Reihenfolge kann währenddessen kein Autopilot-Start beginnen. Lässt sich
  * der Stand nicht lesen, ist er unbekannt: Es könnte jemand am Ticket arbeiten, aber sicher ist es nicht. Ohne Claude
  * auf dem Rechner wird er nie bekannt, dort kann aber auch keine Session davon laufen: Dann zählen nur die Chats der App.
  */

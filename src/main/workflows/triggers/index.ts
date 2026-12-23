@@ -187,8 +187,9 @@ export function createTriggers(parts: Parts) {
     if (!update.events.length || row.trigger.kind !== 'ticket') return begin(row, page, update)
     const claim = await parts.claimTicket(row.trigger.path)
     if ('reason' in claim) {
-      // Unbekannt: Der Stempel bleibt stehen, `listed` und das Öffnen vergleichen noch einmal.
-      const used = claim.reason === 'unknown' || storage.replace(row, update.patch)
+      // Noch offen: Der Stempel bleibt stehen, `listed`, die Uhr und das Öffnen vergleichen noch einmal.
+      const open = claim.reason === 'unknown' || claim.reason === 'headless'
+      const used = open || storage.replace(row, update.patch)
       if (used) note(row.id, claim.reason)
       return { reason: 'conflict' }
     }
@@ -274,10 +275,11 @@ export function createTriggers(parts: Parts) {
     await waits(page, { kind: 'open' })
   }
 
-  /** Die Sessions sind neu gelesen: Aktivierungen, die auf ihren Status warten, vergleichen noch einmal. */
-  async function listed(page?: WindowConnection) {
+  /** Aktivierungen, die mit diesem Grund warten, vergleichen noch einmal. */
+  async function again(reason: NotStarted, page?: WindowConnection) {
+    if (![...notStarted.values()].includes(reason)) return
     for (const entry of active(page))
-      if (notStarted.get(entry.id) === 'unknown') {
+      if (notStarted.get(entry.id) === reason) {
         const result = await settle(entry, page, (all) => caughtUp(entry, source, all))
         // Inzwischen gibt es nichts mehr zu starten, etwa weil das Ticket nicht mehr bereit ist.
         if ('ok' in result) note(entry.id)
@@ -307,7 +309,10 @@ export function createTriggers(parts: Parts) {
     if (mode.kind !== 'event') remaining = next
   }
 
-  /** Nur Zeitpläne und Zeitgeber bleiben an der Uhr; kein Zustand wird abgefragt. */
+  /**
+   * Zeitpläne und Zeitgeber bleiben an der Uhr, dazu die kurze Frist, in der ein Autopilot ohne Fenster ein Ticket
+   * starten könnte: Ihr Ende meldet kein Ereignis. Sonst wird kein Zustand abgefragt.
+   */
   async function tick(page?: WindowConnection) {
     const state = storage.read()
     if (!state || (parts.owns && !parts.owns(page))) return
@@ -317,6 +322,7 @@ export function createTriggers(parts: Parts) {
       if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
       else if (!(await verify(entry))) pause(entry)
     }
+    await again('headless', page)
     await waits(page, { kind: 'tick' })
   }
 
@@ -349,7 +355,8 @@ export function createTriggers(parts: Parts) {
       return next
     }
   }
-  const listedNext = serially(listed)
+  // Die Sessions sind neu gelesen: Der Status, auf den eine Aktivierung wartet, kann jetzt bekannt sein.
+  const listedNext = serially((page?: WindowConnection) => again('unknown', page))
   let listing = false
   return {
     activate,
