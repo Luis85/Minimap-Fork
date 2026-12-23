@@ -31,7 +31,7 @@ export const sandbox = {
       'outside-root': 'Lag nicht im Sandbox-Ordner',
       /** Vielleicht: Auch eine Liste, die sich nicht lesen ließ, hält das Löschen auf. */
       'foreign-writer': 'War vielleicht in Benutzung',
-      busy: 'Ordner war gesperrt',
+      busy: 'Programm hielt Ordner fest',
       failed: 'Unbekannter Fehler'
     },
     /** Dort arbeitet Fremdes, oder eine Liste ließ sich nicht lesen. */
@@ -88,7 +88,7 @@ export const sandbox = {
     terminals: (n: number) => (n === 1 ? '1 Terminal läuft' : `${n} Terminals laufen`),
     choiceOf: (name: string) => `Was mit „${name}“ geschieht`,
     closing: 'Minimap wird beendet',
-    moving: 'Wird verschoben'
+    moving: 'Wird verschoben …'
   }
 }
 

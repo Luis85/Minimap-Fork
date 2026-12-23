@@ -102,7 +102,8 @@ const { cards, foreign, working, asked, doing, doingNow, ask, cancel, keep, remo
   environments,
   overviews,
   failure: actionFailure,
-  focusEntry
+  focusEntry,
+  refocus
 })
 /** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
 const needYou = computed(() => needYouCount(cards.value))
@@ -148,6 +149,28 @@ function focusEntry(index: number): void {
   const items = entries()
   const target = items[indexAfterForget(index, items.length)] ?? createButton.value
   target?.focus()
+}
+
+/** Der Eintrag, in dem die Tastatur zuletzt stand, auch auf einem seiner Knöpfe. */
+let lastEntry = 0
+function rememberEntry({ target }: FocusEvent): void {
+  lastEntry = Array.from(list.value?.children ?? []).indexOf((target as Element).closest('li')!)
+}
+
+/** Verschwand das Element mit dem Fokus, etwa der Knopf eines Hinweises, geht er zum letzten Eintrag zurück. */
+async function refocus(): Promise<void> {
+  await nextTick()
+  if (document.activeElement === document.body) focusEntry(lastEntry)
+}
+
+function closeNotice(): void {
+  notice.value = undefined
+  void refocus()
+}
+
+function closeFailure(): void {
+  actionFailure.value = undefined
+  void refocus()
 }
 
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
@@ -202,8 +225,8 @@ function moveFocus(event: KeyboardEvent): void {
       :overview-failed="overviewFailed"
       :busy="busy"
       :creating-sandbox="creatingSandbox"
-      @close-notice="notice = undefined"
-      @close-failure="actionFailure = undefined"
+      @close-notice="closeNotice"
+      @close-failure="closeFailure"
       @undo="undoForget"
       @retry="loadOverviews()"
     />
@@ -236,7 +259,7 @@ function moveFocus(event: KeyboardEvent): void {
       :rows="[...initialSteps, ...recent.rows.value]"
     />
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
-    <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
+    <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus" @focusin="rememberEntry">
       <RecentCard
         v-for="(card, index) in cards"
         :key="card.environment.path"

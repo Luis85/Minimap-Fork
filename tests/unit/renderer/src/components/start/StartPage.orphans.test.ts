@@ -212,24 +212,28 @@ describe('Löschen', () => {
   })
 
   it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async () => {
-    const { wrapper, api, button } = await mountPage([orphan('a')])
+    const { wrapper, api, cards, button } = await mountPage([orphan('a')])
+    ;(button(0, words.remove).element as HTMLElement).focus()
     await button(0, words.remove).trigger('click')
     await flushPromises()
     api.emit('sandbox.orphansChanged', [])
     await flushPromises()
     expect(document.querySelector('.sandbox-remove')).toBeNull()
+    expect(document.activeElement).toBe(cards()[0]!.element)
     wrapper.unmount()
   })
 
   it('schließt die Frage, wenn jemand sie inzwischen geöffnet hat: Danach war nicht gefragt', async () => {
     const listed: RecentEnvironment = { ...project, name: 'Sandbox a', path: '/sandboxes/sandbox-a', sandbox: true }
     const { wrapper, api, cards, button } = await mountPage([orphan('a')], {}, [listed, project])
+    ;(button(0, words.remove).element as HTMLElement).focus()
     await button(0, words.remove).trigger('click')
     await flushPromises()
     api.emit('sandbox.orphansChanged', [])
     await flushPromises()
     expect(cards()).toHaveLength(2)
     expect(document.querySelector('.sandbox-remove')).toBeNull()
+    expect(document.activeElement).toBe(cards()[0]!.element)
     await wrapper.get('.cards .remove').trigger('click')
     await flushPromises()
     expect(document.querySelector('.sandbox-remove')).not.toBeNull()

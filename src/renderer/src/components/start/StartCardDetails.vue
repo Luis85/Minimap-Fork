@@ -10,7 +10,7 @@ import type { OrphanedSandbox } from '../../../../shared/sandbox/orphan'
 import type { SessionOverview } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { sessionStatusWord, statusHint } from '../../sessions/status'
-import { changesText, doingText, type SandboxDoing } from '../../start/sandbox-texts'
+import { doingText, lossTexts, type SandboxDoing } from '../../start/sandbox-texts'
 import { formatTime, formatWhen } from '../../util/format'
 import SandboxChip from '../ui/SandboxChip.vue'
 import OrphanDetails from './OrphanDetails.vue'
@@ -42,7 +42,9 @@ const t = useMessages()
           <span class="status-word">{{ sessionStatusWord(overview.status) }}</span>
         </span>
       </template>
-      <span v-if="changes" class="changes">{{ changesText(t, changes) }}</span>
+      <template v-if="changes">
+        <span v-for="text in lossTexts(t, changes)" :key="text" class="changes">{{ text }}</span>
+      </template>
       <time :datetime="new Date(environment.openedAt).toISOString()" :title="formatTime(environment.openedAt)">
         {{ formatWhen(environment.openedAt) }}
       </time>
