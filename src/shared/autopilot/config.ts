@@ -117,6 +117,16 @@ const storedConfig = v.object({
   permissionMode: v.optional(v.unknown())
 })
 
+/** Nur die gewählten Vorlagen, ohne leere Felder. */
+function templatesOf(stored: v.InferOutput<typeof storedConfig>['templates']): AutopilotConfig['templates'] {
+  const ticket = stored?.['auto-ticket']
+  const bug = stored?.['auto-bug-ticket']
+  return {
+    ...(ticket !== undefined && { 'auto-ticket': ticket }),
+    ...(bug !== undefined && { 'auto-bug-ticket': bug })
+  }
+}
+
 /**
  * Liest die gespeicherte Konfiguration eines Ordners. Jedes ungültige oder
  * fehlende Feld fällt auf seine Vorgabe zurück, die übrigen gelten (Q4).
@@ -126,8 +136,6 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
   if (!parsed.success) return DEFAULT_AUTOPILOT
   const { trigger, scope, on, concurrency, templates, provider, model, effort } = parsed.output
   const profile = parsed.output.profile ?? autopilotProfileOfMode(parsed.output.permissionMode)
-  const ticket = templates?.['auto-ticket']
-  const bug = templates?.['auto-bug-ticket']
   return {
     ...(parsed.output.fetchMinutes && { fetchMinutes: parsed.output.fetchMinutes }),
     trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
@@ -137,10 +145,7 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
     ...(parsed.output.reviewLimit !== undefined && { reviewLimit: parsed.output.reviewLimit }),
     ...(parsed.output.timeLimit && { timeLimit: parsed.output.timeLimit }),
     concurrency: concurrency ?? DEFAULT_AUTOPILOT.concurrency,
-    templates: {
-      ...(ticket !== undefined && { 'auto-ticket': ticket }),
-      ...(bug !== undefined && { 'auto-bug-ticket': bug })
-    },
+    templates: templatesOf(templates),
     ...(provider && { provider }),
     ...(model && { model }),
     ...(effort && { effort }),
