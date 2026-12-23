@@ -33,4 +33,6 @@ Plan: [Diagramme ohne laufende App](../specs/diagramme-ohne-app.md)
 ## Comments
 
 - 2026-12-23: `CI grün` auf 7781cb225 ([Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/51431547614)). Er deckt Linux ab; macOS, Windows und das Paket liefen noch nicht.
-- 2026-12-23: Eine gekürzte Datei prüft nur der Unit-Test, nicht die laufende App. Eine E2E-Journey für die Ansicht fehlt noch; `DEFINITION_OF_DONE.md` verlangt sie vor dem Review.
+- 2026-12-23: Eine gekürzte Datei prüft nur der Unit-Test, nicht die laufende App.
+- 2026-12-23: E2E-Journey „Ein Diagramm als Story lesen“ (Job 04, Use Case 9) ergänzt; lokal unter Windows grün. Ohne den Sprung zur Zeile scheitert sie am Schritt „Einen Beleg anklicken“ (Zeile 81 statt 40).
+- 2026-12-23: Im selben Job scheiterte lokal „README und Code stehen in der Vorschau …“ (`datei-ansehen.e2e.mjs:109`, `Expected: "export const views = …"`, `Received: ""`), auch ohne die neue Journey. Die Zwischenablage von Windows war gesperrt, auch für PowerShell; in der CI auf 7781cb225 ist der Fall grün.

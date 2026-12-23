@@ -102,7 +102,6 @@ Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern 
 
 - Skill in andere Projekte bringen (agent-driven-interactions/72)
 - App und Export zeichnen noch im alten Layout (agent-driven-interactions/73)
-- E2E-Journey für die Ansicht in der App
 - PNG nur unter Windows mit Edge ausprobiert
 
 ## Kommentare
