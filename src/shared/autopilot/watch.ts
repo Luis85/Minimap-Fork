@@ -256,8 +256,8 @@ export function unlistedWorktrees(
 /**
  * Die gescheiterten Starts, die noch gelten. Einer fällt weg, wenn an seinem
  * Ticket eine Session lebt, wenn sein Worktree aufgeräumt ist und das Ticket
- * ohne Worktree abholbar wäre (Q37; `gone`: was ein frisches `git worktree
- * list` bestätigt, `unlistedWorktrees`), oder wenn das Ticket in keiner Liste
+ * ohne Worktree abholbar wäre (Q37; `gone`: was ein frisches
+ * `git worktree list` bestätigt, `unlistedWorktrees`), oder wenn das Ticket in keiner Liste
  * mehr steht (geschlossen, gelöscht, eingestellt). Nach `launched` oder
  * `link-failed` lebt seine eigene Session daneben: Er bleibt, solange das
  * Ticket in der Auslöserspalte steht, sonst startete es nach dem Ende der
