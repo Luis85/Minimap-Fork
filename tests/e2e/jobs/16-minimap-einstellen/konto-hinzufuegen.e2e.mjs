@@ -61,7 +61,7 @@ nordlicht(({ openProject }) => {
       await test.step('Fehlt der Ordner, fragt Minimap nach', async () => {
         await field('Ordner').fill(accountFolder)
         await button('Hinzufügen').click()
-        await expect(byRole('alert', undefined, accounts())).toContainText('leer anlegen?')
+        await expect(accounts().getByRole('alert')).toContainText('leer anlegen?')
       })
 
       await test.step('„Anlegen“ trägt das Konto ein und legt den Ordner leer an', async () => {
