@@ -4,8 +4,7 @@ import { computed, ref } from 'vue'
 import type { ListedWhiteboard, UnreadableWhiteboard } from '../../../../shared/whiteboard/saved'
 import { useMessages } from '../../composables/use-i18n'
 import { whiteboardReasonText } from '../../whiteboard/file-texts'
-import AppIcon from '../ui/AppIcon.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
+import WhiteboardDialog from './WhiteboardDialog.vue'
 
 /** So viele Zeilen zeigt der Dialog höchstens; die Suche findet auch die übrigen. */
 const MAX_ROWS = 1_000
@@ -26,23 +25,7 @@ const rows = computed(() => {
 </script>
 
 <template>
-  <ModalDialog
-    class="modal-dialog form-dialog whiteboard-open"
-    aria-labelledby="whiteboard-open-title"
-    return-focus
-    @close="emit('close')"
-  >
-    <header class="dialog-heading">
-      <h1 id="whiteboard-open-title">{{ t.whiteboard.open }}</h1>
-      <button
-        type="button"
-        class="button quiet close"
-        :aria-label="t.sessionDialogs.closeDialog"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" />
-      </button>
-    </header>
+  <WhiteboardDialog name="whiteboard-open" :title="t.whiteboard.open" @close="emit('close')">
     <div class="content">
       <input
         v-model="query"
@@ -65,7 +48,7 @@ const rows = computed(() => {
       </ul>
       <p v-else class="none">{{ t.whiteboard.none }}</p>
     </div>
-  </ModalDialog>
+  </WhiteboardDialog>
 </template>
 
 <style scoped>

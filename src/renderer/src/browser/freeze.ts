@@ -121,6 +121,11 @@ export function createFreezer(effects: FreezeEffects): Freezer {
       state = waiting
       return
     }
+    await shoot(tabId)
+  }
+
+  /** Nimmt die Seite auf; wurde sie dabei überholt, gleich noch einmal. */
+  async function shoot(tabId: string): Promise<void> {
     const attempt: Freezing = { kind: 'freezing', tabId, cancelled: false, outdated: false }
     state = attempt
     pending.set(tabId, attempt)

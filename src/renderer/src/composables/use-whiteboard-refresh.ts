@@ -1,5 +1,5 @@
 /** Holt das gespeicherte Whiteboard einer Seite (app-whiteboards/06), ohne Gezeichnetes zu verlieren (`page-file.ts`). */
-import type { WhiteboardReason } from '../../../shared/whiteboard/saved'
+import type { WhiteboardList, WhiteboardReason } from '../../../shared/whiteboard/saved'
 import { api } from '../app/api'
 import { useEnvironmentStore } from '../stores/environment'
 import { useWhiteboardStore, type Drawing } from '../stores/whiteboard'
@@ -7,6 +7,16 @@ import { adopted, fileOf, linked, unreadableOf } from '../whiteboard/page-file'
 import type { HeldPage } from './use-whiteboard-page'
 
 const failed = (): { reason: WhiteboardReason } => ({ reason: 'failed' })
+
+/** Keine lesbare Datei gehört zur Seite. `false`: Eine unlesbare könnte es, das Speichern wartet. */
+function withoutFile(drawing: Drawing, page: HeldPage, { unreadable: broken }: WhiteboardList): boolean {
+  const unreadable = unreadableOf(drawing, page.home.title, broken)
+  drawing.loadProblem = unreadable?.reason
+  if (unreadable?.blocks) return false
+  // Gelöscht oder an einem früheren Speicherort: Speichern legt sie neu an, außer sie taucht wieder auf.
+  if (drawing.saved) drawing.saved = { ...drawing.saved, missing: true }
+  return true
+}
 
 export function useWhiteboardRefresh() {
   const store = useWhiteboardStore()
@@ -37,16 +47,9 @@ export function useWhiteboardRefresh() {
     drawing.loadProblem = 'reason' in listed ? listed.reason : undefined
     if ('reason' in listed) return false
     const file = fileOf(drawing, listed.files, page.is)
-    if (file) {
-      const next = linked(drawing, file)
-      drawing.saved = next.saved
-      return next.load ? load(drawing, file.path) : true
-    }
-    const unreadable = unreadableOf(drawing, page.home.title, listed.unreadable)
-    drawing.loadProblem = unreadable?.reason
-    if (unreadable?.blocks) return false
-    // Gelöscht oder an einem früheren Speicherort: Speichern legt sie neu an, außer sie taucht wieder auf.
-    if (drawing.saved) drawing.saved = { ...drawing.saved, missing: true }
-    return true
+    if (!file) return withoutFile(drawing, page, listed)
+    const next = linked(drawing, file)
+    drawing.saved = next.saved
+    return next.load ? load(drawing, file.path) : true
   }
 }

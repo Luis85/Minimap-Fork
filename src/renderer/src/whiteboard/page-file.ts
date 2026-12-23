@@ -14,7 +14,7 @@ import type {
 import type { WhiteboardView } from '../../../shared/whiteboard/view'
 
 /** Die Datei einer Zeichnung und der Stand, der darin steht. `missing`: Zuletzt gab es sie nicht. */
-export interface SavedBoard {
+interface SavedBoard {
   file: WhiteboardFile
   board: Board
   missing?: true

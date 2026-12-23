@@ -5,8 +5,7 @@ import { isWhiteboardName, MAX_WHITEBOARD_NAME } from '../../../../shared/whiteb
 import type { WhiteboardReason } from '../../../../shared/whiteboard/saved'
 import { useMessages } from '../../composables/use-i18n'
 import { suggestedName, whiteboardReasonText } from '../../whiteboard/file-texts'
-import AppIcon from '../ui/AppIcon.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
+import WhiteboardDialog from './WhiteboardDialog.vue'
 
 /** `busy`: Das Schreiben läuft; ein zweites Enter ändert nichts. */
 const { problem, busy } = defineProps<{ problem?: WhiteboardReason | undefined; busy: boolean }>()
@@ -25,23 +24,7 @@ function submit(): void {
 </script>
 
 <template>
-  <ModalDialog
-    class="modal-dialog form-dialog whiteboard-save"
-    aria-labelledby="whiteboard-save-title"
-    return-focus
-    @close="emit('close')"
-  >
-    <header class="dialog-heading">
-      <h1 id="whiteboard-save-title">{{ t.whiteboard.saveTitle }}</h1>
-      <button
-        type="button"
-        class="button quiet close"
-        :aria-label="t.sessionDialogs.closeDialog"
-        @click="emit('close')"
-      >
-        <AppIcon name="close" />
-      </button>
-    </header>
+  <WhiteboardDialog name="whiteboard-save" :title="t.whiteboard.saveTitle" @close="emit('close')">
     <form @submit.prevent="submit">
       <div class="fields">
         <label class="field">
@@ -67,7 +50,7 @@ function submit(): void {
         </button>
       </div>
     </form>
-  </ModalDialog>
+  </WhiteboardDialog>
 </template>
 
 <style scoped>

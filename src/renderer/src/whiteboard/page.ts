@@ -80,13 +80,8 @@ function contentToStored(content: Content, names: PageNames): WhiteboardContent 
   return withWorktree(content, names.worktree) as WhiteboardContent | undefined
 }
 
-function viewToStored({ view, workspaceId }: Page, names: PageNames): WhiteboardView | undefined {
-  if (workspaceId !== undefined) return { kind: 'saved', workspace: workspaceId }
-  if (view.kind !== 'open') {
-    const path = view.kind === 'worktree' && view.path !== null ? names.worktree(view.path) : undefined
-    const page = storedPage(view)
-    return page && { kind: 'kept', view: { kind: 'page', page: path === undefined ? page : { ...page, path } } }
-  }
+/** Eine Anordnung: ganz wie im Fenster, sonst nur ihre Inhalte, wenn alle einen Neustart überstehen. */
+function layoutToStored(view: Extract<View, { kind: 'open' }>, names: PageNames): WhiteboardView | undefined {
   const shown = contentsOf(view)
   if (!shown.length) return undefined
   if (shown.every((content) => storable(content) && content.kind !== 'shell')) {
@@ -95,6 +90,14 @@ function viewToStored({ view, workspaceId }: Page, names: PageNames): Whiteboard
   }
   const contents = shown.flatMap((content) => contentToStored(content, names) ?? [])
   return contents.length === shown.length ? { kind: 'contents', contents } : undefined
+}
+
+function viewToStored({ view, workspaceId }: Page, names: PageNames): WhiteboardView | undefined {
+  if (workspaceId !== undefined) return { kind: 'saved', workspace: workspaceId }
+  if (view.kind === 'open') return layoutToStored(view, names)
+  const path = view.kind === 'worktree' && view.path !== null ? names.worktree(view.path) : undefined
+  const page = storedPage(view)
+  return page && { kind: 'kept', view: { kind: 'page', page: path === undefined ? page : { ...page, path } } }
 }
 
 /**

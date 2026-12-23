@@ -80,19 +80,27 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     return found.reason === 'missing' ? undefined : { unreadable: { path, name: nameOf(path), reason: found.reason } }
   }
 
-  /** Alle Whiteboards am Speicherort. Was sich nicht lesen lässt, steht mit seinem Grund daneben. */
-  async function list(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
+  /** Die Dateien am Speicherort, die ein Whiteboard sein können, mit ihrem Stempel; ohne Ordner keine. */
+  async function candidates(
+    environment: AbsolutePath
+  ): Promise<{ path: EntryPath; stamp: string | undefined }[] | Problem> {
     const folder = await whiteboardLocation(files, environment)
     if (typeof folder === 'object') return folder
     const entries = await files.list(environment, folder, { stamps: true })
-    if ('reason' in entries) return entries.reason === 'missing' ? { files: [], unreadable: [] } : entries
-    const wanted = entries
+    if ('reason' in entries) return entries.reason === 'missing' ? [] : entries
+    return entries
       .filter(({ name, kind }) => kind === 'file' && name.toLowerCase().endsWith(WHITEBOARD_EXTENSION))
       .flatMap(({ name, stamp }) => {
         const path = childEntry(folder, name)
         return path ? [{ path, stamp }] : []
       })
       .sort((a, b) => a.path.localeCompare(b.path))
+  }
+
+  /** Alle Whiteboards am Speicherort. Was sich nicht lesen lässt, steht mit seinem Grund daneben. */
+  async function list(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
+    const wanted = await candidates(environment)
+    if ('reason' in wanted) return wanted
     const before = known.get(environment)
     const now = new Map<EntryPath, { stamp: string; found: ListedFile }>()
     const result: WhiteboardList = { files: [], unreadable: [] }
