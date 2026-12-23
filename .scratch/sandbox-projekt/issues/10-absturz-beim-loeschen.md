@@ -30,3 +30,10 @@ Entscheidung: Die Markierung hält fest, dass das Löschen feststeht (Zustimmung
 - Tests: `tests/unit/main/sandbox/crash.test.ts` (Abbruch genau an jedem Schritt, dann ein neuer Lauf auf denselben Ordnern), dazu `orphans.test.ts`.
 - `docs/sandbox-loeschen.md` und die Folgen für `docs/sandbox-behalten.md` sind angepasst; ADR 0048 stimmt weiter.
 - Von Hand offen: die App in der echten Umgebung beim Löschen hart beenden und neu starten.
+
+**Nachtrag aus dem Review.** Zwei Lücken geschlossen:
+
+- Eine leere Hülle `.loeschen-<Kennung>` geht nur noch, wenn keine Worktrees daneben liegen, die zu ihr gehören können. Vorher löschte der nächste Start sie ungezählt mit (Tests in `remainders.test.ts`).
+- Findet das letzte Zählen eine Änderung und lässt sich die Sandbox nicht zurücklegen, behält sie ihre Markierung: Der nächste Start zählt und zeigt sie als verwaist. Vorher verschwand sie aus jeder Liste. Die Markierung geht nur noch, wenn ein geschriebener Vermerk nicht auszuschließen ist (Tests in `delete.test.ts`, `crash.test.ts`, `orphans.test.ts`).
+
+Bekannt und nicht geändert: Ein Löschen mit Zustimmung, das auf ein so gescheitertes stilles Löschen wartet, meldet `outside-root`. Der Text dazu führt in die Irre, verloren geht nichts.
