@@ -186,7 +186,7 @@ _Avoid_: Whiteboard (das ist die Zeichenfläche der App), Board
 _English_: Canvas
 
 **Whiteboard**:
-Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche. Gespeichert ist es eine `.canvas`-Datei im Ordner der Umgebung, die auch die Canvas-Ansicht öffnet. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
+Eine Zeichenfläche über der ganzen App unter der Titelzeile, mit Laserpointer, Stift, Pfeil und Notizen, zum Zeigen und Skizzieren beim Präsentieren. „Neues Whiteboard“ öffnet stattdessen eine leere, deckende Fläche. Gespeichert ist es eine `.canvas`-Datei im Ordner der Umgebung, die auch die Canvas-Ansicht öffnet. Das einer Seite erscheint dort beim Einschalten von selbst; „Whiteboard öffnen“ listet alle. Jede Seite hat ihr eigenes; eine Seite ist, was der vordere Tab zeigt: ein gespeicherter Workspace, eine Anordnung nach ihren Inhalten oder eine Ansicht wie das Archiv. Im Code `src/shared/whiteboard/` und `src/renderer/src/whiteboard/`.
 _Avoid_: Canvas (eine Datei und ihre Ansicht), Board, Overlay
 _English_: Whiteboard
 

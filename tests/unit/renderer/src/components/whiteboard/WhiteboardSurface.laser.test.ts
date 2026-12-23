@@ -45,7 +45,7 @@ describe('Whiteboard mit dem Laserpointer (app-whiteboards/04)', () => {
 
   it('zeichnet nichts, sperrt die Farben, und Notizen nehmen nichts an', async () => {
     const { store, view, wrapper, surface, button, drag, strokes } = await overField()
-    store.draw(pageKey(view.view), withNote(emptyBoard, { x: 0, y: 0, text: 'Idee' }))
+    store.draw(pageKey({ view: view.view }), withNote(emptyBoard, { x: 0, y: 0, text: 'Idee' }))
     await flushPromises()
     await drag([0, 0], [90, 90])
     expect(strokes()).toEqual([])

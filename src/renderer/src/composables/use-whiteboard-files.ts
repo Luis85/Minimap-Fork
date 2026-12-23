@@ -1,14 +1,17 @@
 /**
- * Whiteboards speichern und verlassen (app-whiteboards/05). Eine Zeichnung bleibt offen, bis ihr Schreiben gelang; wurde
- * die Datei außen geändert, entscheidet der Nutzer. Nur die leere Fläche fragt vor dem Schließen.
+ * Whiteboards speichern, öffnen und verlassen (app-whiteboards/05, 06). Eine Zeichnung bleibt offen, bis ihr Schreiben
+ * gelang; wurde die Datei außen geändert, entscheidet der Nutzer. Nur die leere Fläche fragt vor dem Schließen.
  */
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { isEmpty } from '../../../shared/whiteboard/board'
-import type { WhiteboardReason, WhiteboardTarget } from '../../../shared/whiteboard/saved'
+import type { ListedWhiteboard, WhiteboardReason, WhiteboardTarget } from '../../../shared/whiteboard/saved'
+import { api } from '../app/api'
 import { useEditingStore } from '../stores/editing'
 import { useEnvironmentStore } from '../stores/environment'
 import { BLANK_PAGE, useWhiteboardStore } from '../stores/whiteboard'
 import { useMessages } from './use-i18n'
+import type { WhiteboardPageAccess } from './use-whiteboard-page'
+import { useWhiteboardRefresh } from './use-whiteboard-refresh'
 
 /** Was die Leiste über die Datei der Zeichnung zeigt. */
 export interface WhiteboardStorage {
@@ -19,7 +22,7 @@ export interface WhiteboardStorage {
 }
 
 /** `commitNote`: übernimmt den Text einer Notiz, an der gerade geschrieben wird. */
-export function useWhiteboardFiles(page: () => string, commitNote: () => void) {
+export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () => void) {
   const t = useMessages()
   const store = useWhiteboardStore()
   const editing = useEditingStore()
@@ -27,6 +30,9 @@ export function useWhiteboardFiles(page: () => string, commitNote: () => void) {
   const problem = shallowRef<WhiteboardReason>()
   /** Der Dialog mit dem Namen ist offen; gerufen wird, ob danach gespeichert ist. */
   const naming = shallowRef<(saved: boolean) => void>()
+  /** „Whiteboard öffnen“ zeigt diese Dateien. */
+  const listed = shallowRef<readonly ListedWhiteboard[]>()
+  const { refresh, adopt } = useWhiteboardRefresh(page, (reason) => (problem.value = reason))
   let running: Promise<boolean> | undefined
 
   function isUnsaved(at: string): boolean {
@@ -64,14 +70,19 @@ export function useWhiteboardFiles(page: () => string, commitNote: () => void) {
   async function saveNow(): Promise<boolean> {
     commitNote()
     problem.value = undefined
-    const at = page()
+    const at = page.key.value
+    if (!isUnsaved(at)) return true
+    const blank = at === BLANK_PAGE
+    const shown = blank ? undefined : page.describe()
+    if (!blank && !(await refresh(at))) return false
     if (!isUnsaved(at)) return true
     const saved = store.savedOf(at)
-    if (!saved) return askName()
+    if (!saved) return shown ? write(at, { kind: 'page', page: shown }) : askName()
     const { path, version, name } = saved.file
-    if (await write(at, { kind: 'file', path, version })) return true
+    const target = { kind: 'file' as const, path, ...(shown && { page: shown }) }
+    if (await write(at, { ...target, version })) return true
     if (problem.value !== 'changed' || !(await editing.askOverwrite(name))) return false
-    return write(at, { kind: 'file', path, version: null })
+    return write(at, { ...target, version: null })
   }
 
   /** `true`: Es steht in der Datei. Ein zweiter Aufruf wartet auf den ersten. */
@@ -97,6 +108,36 @@ export function useWhiteboardFiles(page: () => string, commitNote: () => void) {
     return choice === 'save' ? save() : choice === 'discard'
   }
 
+  async function openList(): Promise<void> {
+    problem.value = undefined
+    const stillHere = environments.staysHere()
+    const found = await api.whiteboards.list().catch(() => ({ reason: 'failed' as const }))
+    if (!stillHere()) return
+    if ('reason' in found) problem.value = found.reason
+    else listed.value = found.files
+  }
+
+  const closeList = (): void => void (listed.value = undefined)
+
+  /** Das Whiteboard einer Seite öffnet sich auf ihr; ein leeres und eines ohne erreichbare Seite auf der leeren Fläche. */
+  async function openFile({ path }: ListedWhiteboard): Promise<void> {
+    closeList()
+    const stillHere = environments.staysHere()
+    const opened = await api.whiteboards.open({ path }).catch(() => ({ reason: 'failed' as const }))
+    if (!stillHere()) return
+    if ('reason' in opened) return void (problem.value = opened.reason)
+    if (!(await confirmLeave())) return
+    const { page: home, ...file } = opened.file
+    if (home?.view && (await page.reach(home.view))) {
+      if (!stillHere()) return
+      store.showOverApp()
+      return adopt(page.key.value, opened)
+    }
+    store.openBlank()
+    store.draw(BLANK_PAGE, opened.board)
+    store.setSaved(BLANK_PAGE, { file, board: opened.board })
+  }
+
   // Beim Schließen des Fensters. Wer nach der Zustimmung weiterzeichnet, widerruft sie.
   let revoke: (() => void) | undefined
   onScopeDispose(
@@ -116,20 +157,39 @@ export function useWhiteboardFiles(page: () => string, commitNote: () => void) {
     },
     { flush: 'sync' }
   )
-  watch(page, () => (problem.value = undefined), { flush: 'sync' })
+  watch(
+    [page.key, () => environments.environment],
+    ([at, environment]) => {
+      problem.value = undefined
+      if (environment && at !== BLANK_PAGE) void refresh(at)
+    },
+    { immediate: true, flush: 'sync' }
+  )
   onScopeDispose(() => finishNaming(false))
 
   /** `undefined`, wo es nichts zu speichern gibt: ohne geöffneten Ordner. */
   const storage = computed((): WhiteboardStorage | undefined => {
-    const at = page()
-    if (!environments.environment || !store.blank) return undefined
+    const at = page.key.value
+    if (!environments.environment) return undefined
     const saved = store.savedOf(at)
     return {
-      name: saved?.file.name,
+      name: saved?.file.name ?? (store.blank ? undefined : page.describe().title),
       state: isUnsaved(at) ? 'unsaved' : saved && 'saved',
       problem: naming.value ? undefined : problem.value
     }
   })
 
-  return { storage, problem, naming: computed(() => !!naming.value), save, saveNamed, cancelNaming, confirmLeave }
+  return {
+    storage,
+    problem,
+    naming: computed(() => !!naming.value),
+    listed,
+    save,
+    saveNamed,
+    cancelNaming,
+    openList,
+    closeList,
+    openFile,
+    confirmLeave
+  }
 }

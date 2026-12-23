@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Leiste des Whiteboards unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, speichern, schließen. */
+/** Die Leiste des Whiteboards unten in der Mitte: Werkzeug, Farbe, zurücknehmen, leeren, öffnen, speichern, schließen. */
 import { INKS } from '../../../../shared/whiteboard/board'
 import { useMessages } from '../../composables/use-i18n'
 import type { WhiteboardStorage } from '../../composables/use-whiteboard-files'
@@ -10,7 +10,7 @@ import AppIcon from '../ui/AppIcon.vue'
 defineProps<{ empty: boolean; undoable: boolean; storage?: WhiteboardStorage | undefined }>()
 const tool = defineModel<Tool>('tool', { required: true })
 const color = defineModel<string>('color', { required: true })
-const emit = defineEmits<{ undo: []; clear: []; save: []; close: [] }>()
+const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; close: [] }>()
 
 const t = useMessages()
 const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
@@ -66,6 +66,15 @@ const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
     </button>
     <template v-if="storage">
       <i class="line"></i>
+      <button
+        type="button"
+        class="icon-button square"
+        :aria-label="t.whiteboard.open"
+        :title="t.whiteboard.open"
+        @click="emit('open')"
+      >
+        <AppIcon name="folder" />
+      </button>
       <span v-if="storage.name" class="name" :title="storage.name">{{ storage.name }}</span>
       <span v-if="storage.state" class="word">{{ t.whiteboard[storage.state] }}</span>
       <button type="button" class="button small" :disabled="storage.state !== 'unsaved'" @click="emit('save')">

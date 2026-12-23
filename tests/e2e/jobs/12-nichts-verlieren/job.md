@@ -177,3 +177,21 @@ Datei: `whiteboard-schliessen.e2e.mjs` (app-whiteboards/05)
 7. Startseite in einem zweiten Fenster → beide Fenster sind da.
 8. Fenster der Umgebung schließen, „Verwerfen“ → nur die Startseite bleibt.
 9. → die Datei hat einen Strich.
+
+## 10. Whiteboard einer Seite über einen Neustart
+
+Datei: `whiteboard-ueber-neustart.e2e.mjs` (app-whiteboards/06)
+
+- **Auslöser:** Auf einer Seite der App zeichnen, speichern und Minimap neu starten.
+- **Ergebnis:** Beim Einschalten auf derselben Seite sind Strich und Notiz wieder da; „Whiteboard öffnen“ führt von anderswo zu ihr.
+- **Grenzen:** Neustart von Electron, die Datei unter `Whiteboards/` mit dem Namen der Seite.
+
+### Journey: Nach dem Neustart steht es beim Einschalten wieder auf seiner Seite; „Whiteboard öffnen“ führt dorthin
+
+1. Umgebung Nordlicht öffnen, Gehe zu › Feature Backlog, „Auf der App zeichnen“ → das Whiteboard über der App.
+2. „Stift“, einen Strich ziehen → ein Strich.
+3. Doppelklick, „Hier weiter“ → „Nicht gespeichert“.
+4. Strg+S → „Gespeichert“, ohne Dialog; die Datei trägt den Namen der Seite und die Notiz.
+5. Neu starten, Gehe zu › Feature Backlog, einschalten → Strich und Notiz.
+6. Gehe zu › Pull Requests → keine Zeichnung.
+7. „Whiteboard öffnen“, die Seite suchen und wählen → wieder auf ihr, mit Strich und Notiz.

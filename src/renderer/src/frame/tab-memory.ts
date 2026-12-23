@@ -30,7 +30,7 @@ function workspaceLayout(layout: Layout): StoredLayout {
 }
 
 /** Eine Seite, wie sie gemerkt wird; der Start einer Session wird es nicht. */
-const storedPage = (view: View): StoredPage | undefined =>
+export const storedPage = (view: View): StoredPage | undefined =>
   view.kind === 'open' || view.kind === 'starting' ? undefined : { ...view }
 
 function storeTab(tab: Tab): StoredWindowTab | undefined {

@@ -126,6 +126,6 @@ describe('Notizen auf dem Whiteboard (app-whiteboards/03)', () => {
     await flushPromises()
     await field().setValue('Fertig')
     wrapper.unmount()
-    expect(store.boardOf(pageKey(view.view))?.notes.map(({ text }) => text)).toEqual(['Idee', 'Fertig'])
+    expect(store.boardOf(pageKey({ view: view.view }))?.notes.map(({ text }) => text)).toEqual(['Idee', 'Fertig'])
   })
 })

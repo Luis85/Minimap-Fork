@@ -8,6 +8,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { Board } from '../../../shared/whiteboard/board'
 import type { WhiteboardFile, WhiteboardReason, WhiteboardTarget } from '../../../shared/whiteboard/saved'
 import { api } from '../app/api'
+import type { Page } from '../whiteboard/page'
 import type { Tool } from '../whiteboard/tools'
 
 /** Die Datei einer Zeichnung und der Stand, der darin steht. */
@@ -19,6 +20,9 @@ export interface SavedBoard {
 /** Der Platz der leeren Fläche neben den Seiten. */
 export const BLANK_PAGE = 'blank'
 
+const without = <T>(map: ReadonlyMap<string, T>, gone: string): ReadonlyMap<string, T> =>
+  new Map([...map].filter(([key]) => key !== gone))
+
 export const useWhiteboardStore = defineStore('whiteboard', () => {
   const shown = ref(false)
   /** Eine eigene, deckende Fläche statt der Zeichnung über der App (app-whiteboards/05). */
@@ -28,6 +32,8 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
   const blocking = computed(() => shown.value && (blank.value || tool.value !== 'laser'))
   const boards = shallowRef<ReadonlyMap<string, Board>>(new Map())
   const saved = shallowRef<ReadonlyMap<string, SavedBoard>>(new Map())
+  /** Die besuchten Seiten, um ihre Zeichnung unter einem neuen Schlüssel wiederzufinden. */
+  const visited = new Map<string, Page>()
   /** Wo der Fokus beim Einschalten stand. */
   let opener: Element | null = null
 
@@ -38,7 +44,8 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     shown.value = true
   }
 
-  const toggle = (): void => (shown.value ? close() : show(false))
+  const showOverApp = (): void => show(false)
+  const toggle = (): void => (shown.value ? close() : showOverApp())
 
   /** Öffnet die leere Fläche; was vorher auf ihr stand, ist fort. */
   function openBlank(): void {
@@ -87,11 +94,43 @@ export const useWhiteboardStore = defineStore('whiteboard', () => {
     return undefined
   }
 
-  function forget(page: string): void {
-    const without = <T>(map: ReadonlyMap<string, T>) => new Map([...map].filter(([key]) => key !== page))
-    boards.value = without(boards.value)
-    saved.value = without(saved.value)
+  /** Die Datei der Seite gibt es nicht mehr; die Zeichnung bleibt, ungespeichert. */
+  function unlink(page: string): void {
+    saved.value = without(saved.value, page)
   }
 
-  return { shown, blank, tool, blocking, toggle, openBlank, close, returnFocus, boardOf, savedOf, draw, setSaved, save }
+  /** Eine Seite steht vorn. Hat ihre Session inzwischen eine neue ID, zieht die Zeichnung mit (`keyOf`: heute). */
+  function visit(key: string, page: Page, keyOf: (page: Page) => string): void {
+    const former = [...visited].find(([old, seen]) => old !== key && boards.value.has(old) && keyOf(seen) === key)?.[0]
+    visited.set(key, page)
+    if (former === undefined || boards.value.has(key)) return
+    draw(key, boards.value.get(former)!)
+    const state = saved.value.get(former)
+    if (state) setSaved(key, state)
+    forget(former)
+  }
+
+  function forget(page: string): void {
+    boards.value = without(boards.value, page)
+    unlink(page)
+  }
+
+  return {
+    shown,
+    blank,
+    tool,
+    blocking,
+    toggle,
+    showOverApp,
+    openBlank,
+    close,
+    returnFocus,
+    boardOf,
+    savedOf,
+    draw,
+    setSaved,
+    save,
+    unlink,
+    visit
+  }
 })

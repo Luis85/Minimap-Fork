@@ -38,7 +38,7 @@ import WhiteboardNotes from './WhiteboardNotes.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
 const { page, storage } = defineProps<{ page: string; storage?: WhiteboardStorage | undefined }>()
-const emit = defineEmits<{ save: []; close: [] }>()
+const emit = defineEmits<{ open: []; save: []; close: [] }>()
 
 const t = useMessages()
 const store = useWhiteboardStore()
@@ -161,6 +161,7 @@ onUnmounted(() => returning && store.returnFocus())
       :storage="storage"
       @undo="undo"
       @clear="change(emptyBoard)"
+      @open="emit('open')"
       @save="emit('save')"
       @close="emit('close')"
     />

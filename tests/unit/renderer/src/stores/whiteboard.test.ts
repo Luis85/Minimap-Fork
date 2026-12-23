@@ -32,6 +32,15 @@ describe('Store der Whiteboards', () => {
     expect(store.boardOf('b')).toBeUndefined()
   })
 
+  it('bekommt die Session einer Seite eine neue ID, zieht ihre Zeichnung mit', () => {
+    const store = useWhiteboardStore()
+    const page = { view: { kind: 'grid' as const } }
+    store.visit('alt', page, () => 'alt')
+    store.draw('alt', drawn)
+    store.visit('neu', page, () => 'neu')
+    expect([store.boardOf('neu'), store.boardOf('alt')]).toEqual([drawn, undefined])
+  })
+
   it('gibt den Fokus dorthin zurück, wo er beim Einschalten stand; Verschwundenes lässt es', () => {
     const store = useWhiteboardStore()
     const before = document.body.appendChild(document.createElement('button'))

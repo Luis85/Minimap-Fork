@@ -52,6 +52,19 @@ export function withNoteChange(board: Board, id: string, change: Partial<Omit<No
   return { ...board, notes: board.notes.map((note) => (note.id === id ? { ...note, ...change } : note)) }
 }
 
+const added = <T extends { id: string }>(base: readonly T[], more: readonly T[]): readonly T[] => {
+  const known = new Set(base.map(({ id }) => id))
+  const fresh = more.filter(({ id }) => !known.has(id))
+  return fresh.length ? [...base, ...fresh] : base
+}
+
+/** `base` und was `more` darüber hinaus zeigt; ohne Neues bleibt es `base`. */
+export function united(base: Board, more: Board): Board {
+  const strokes = added(base.strokes, more.strokes)
+  const notes = added(base.notes, more.notes)
+  return strokes === base.strokes && notes === base.notes ? base : { strokes, notes }
+}
+
 export function withoutNote(board: Board, id: string): Board {
   return { ...board, notes: board.notes.filter((note) => note.id !== id) }
 }

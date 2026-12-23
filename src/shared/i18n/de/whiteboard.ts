@@ -11,6 +11,11 @@ export const whiteboard = {
   deleteNote: 'Notiz löschen',
   undo: 'Rückgängig',
   clear: 'Alles löschen',
+  open: 'Whiteboard öffnen',
+  search: 'Suchen',
+  none: 'Keine Whiteboards',
+  /** Die Art in der Liste: gehört zu einer Seite der App. */
+  page: 'Seite',
   saved: 'Gespeichert',
   unsaved: 'Nicht gespeichert',
   saveTitle: 'Whiteboard speichern',
