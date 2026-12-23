@@ -14,7 +14,16 @@ export interface PreviewFeedServices {
   /** Speichern, Rückfrage, „Automatisch speichern“ und die Wächter der Felder (`useEditingStore`). */
   edits: Pick<
     ReturnType<typeof useEditingStore>,
-    'savePreview' | 'askOverwrite' | 'autoSave' | 'register' | 'unregister' | 'park' | 'takeParked' | 'adoptParked'
+    | 'savePreview'
+    | 'askOverwrite'
+    | 'autoSave'
+    | 'register'
+    | 'unregister'
+    | 'park'
+    | 'takeParked'
+    | 'adoptParked'
+    | 'isNewFile'
+    | 'forgetNewFile'
   >
   /** Der Slot der Vorschau im Feld; `release` sagt, ob er noch diesem Wächter gehörte (`pane-slots.ts`). */
   slots: { claim: (pane: PaneId, owner: object) => void; release: (pane: PaneId, owner: object) => boolean }
@@ -83,7 +92,9 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
       preview.value = shown
       services.clearFailure()
     },
-    autoSave: () => edits.autoSave
+    autoSave: () => edits.autoSave,
+    // Neue Dateien aus „Hinzufügen“: Fehlt die Datei, beginnt ein leerer Editor.
+    newFile: { startsEmpty: () => edits.isNewFile(inputs.path), found: () => edits.forgetNewFile(inputs.path) }
   })
   const { model, guard } = session
   const cleanups: (() => void)[] = []
@@ -138,6 +149,7 @@ export function usePreviewFeed(inputs: PreviewFeedInputs, services: PreviewFeedS
   }
 
   function stop(): void {
+    edits.forgetNewFile(inputs.path)
     cleanups.splice(0).forEach((cleanup) => cleanup())
     session.dispose()
     // Geht nur der Tab nach hinten, bleibt ein Entwurf mit seinem Wächter (`parked-drafts.ts`); sonst meldet er sich ab.

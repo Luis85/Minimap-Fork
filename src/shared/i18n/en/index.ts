@@ -13,6 +13,7 @@ import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
 import { nativePreviewControl } from './native-preview-control'
 import { nativeDesk } from './native-desk'
+import { nativeEnvironment } from './native-environment'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
@@ -125,6 +126,7 @@ export const en: Messages = {
   costPrices,
   autopilot,
   ...workContextsEn,
+  nativeEnvironment,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')
 }
