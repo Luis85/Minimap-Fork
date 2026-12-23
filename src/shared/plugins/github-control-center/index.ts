@@ -10,6 +10,6 @@ export const githubControlCenterPlugin = definePlugin({
   messages: { de: { githubCenter: de }, en: { githubCenter: en } },
   settings: {},
   menuCommands: {},
-  pages: { githubControlCenter: {} },
+  pages: { githubControlCenter: { title: (m) => m.githubCenter.title } },
   events: []
 })

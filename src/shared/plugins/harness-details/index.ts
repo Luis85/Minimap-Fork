@@ -13,6 +13,6 @@ export const harnessDetailsPlugin = definePlugin({
   },
   settingLabels: (m) => ({ alwaysSaveLogs: m.harnessDetails.alwaysSave }),
   menuCommands: {},
-  pages: { harnessDetails: { hidden: true } },
+  pages: { harnessDetails: { hidden: true, title: (m) => m.harnessDetails.title } },
   events: []
 })

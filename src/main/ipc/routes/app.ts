@@ -98,11 +98,11 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
       const environment = registry.environmentOf(sender)
       if (!environment) return 'unavailable'
       const scope = dependencies.scopes.scopeOf(sender)
-      const layout = layouts.remembered(environment.path)
-      if (!layout || layout === 'unavailable') return layout
-      const references = await missingFiles(files, environment.path, layout)
+      const remembered = layouts.remembered(environment.path)
+      if (!remembered || remembered === 'unavailable') return remembered
+      const references = await missingFiles(files, environment.path, remembered.tabs)
       if (!scope.alive || registry.environmentOf(sender)?.path !== environment.path) return 'unavailable'
-      return { layout, ...references }
+      return { ...remembered, ...references }
     },
     // Der Pfad kommt aus dem Fenster: Ein Projekt sieht nie die Wahl eines anderen.
     rightSidebar: (_input, sender) => {
