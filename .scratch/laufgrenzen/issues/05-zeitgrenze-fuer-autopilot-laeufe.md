@@ -47,3 +47,9 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
 - 2026-12-23, Entscheidungen des Nutzers nach dem Review:
   - Wartezeit zählt nicht: Nur Arbeitszeit läuft gegen die Grenze. Wartet der Lauf auf die Person oder auf eine Entscheidung, steht die Uhr, danach bleibt der Rest. Ersetzt „Wanduhr ab `start`“ in Kriterium 2.
   - Die Grenze gilt auch bei ausgeschaltetem Autopilot und geschlossenem Dialog, solange ein Lauf arbeitet und ein Fenster mit dem Projekt offen ist. „Aus“ heißt: keine neuen Starts.
+- 2026-12-23, Befunde des Reviews umgesetzt:
+  - Die Arbeitszeit steht als `clock` am Lauf. Eine freie Session arbeitet nicht, ihre Uhr steht. Ohne offenes Fenster zählt die Spanne ganz, wenn die Session davor und danach arbeitet; wartet sie danach, nur bis zu ihrer letzten Aktivität. Ein alter offener Lauf ohne `clock` behält bei der ersten Lesung mindestens die halbe Grenze.
+  - Ausgeschaltet liest der Wächter weiter, solange ein Lauf offen ist, und nimmt die Sperre nur für den Stopp.
+  - Vor jedem Stopp wird frisch gelesen. Ein begonnener Stopp steht in `autopilot.json` (`stopping`), bis der Verlauf ihn kennt.
+  - „Erneut starten“ setzt nach einem Grenzstopp auch mit offenen Änderungen im Worktree fort. Ohne Grenzstopp lehnt es bei offenen Änderungen weiter ab, bei auseinandergelaufenem Branch immer, jetzt mit diesem Wort statt „Status unbekannt“.
+  - Offen: Schläft der Rechner, während ein Lauf arbeitet, zählt die Schlafzeit mit. Die E2E-Journey ist angepasst und lief noch nicht.
