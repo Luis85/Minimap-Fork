@@ -11,6 +11,7 @@ import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 import { processLanguage } from '@src/shared/i18n/current'
 import { isoDay } from '@src/shared/template-variables/app'
+import { programsOver } from '@tests/fakes/programs'
 
 const { execFile } = vi.hoisted(() => ({ execFile: vi.fn() }))
 vi.mock('node:child_process', () => ({ execFile }))
@@ -47,3 +48,18 @@ it.each(['claude', 'codex', 'antigravity'] as const)(
     expect(started.map((args) => args[args.indexOf('--tag') + 1])).toEqual([shown, shown])
   }
 )
+
+it('agy --version und --help bekommen die gespeicherten Zusatzvariablen von antigravity.probe', async () => {
+  execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: '1.0.0' }))
+  const { version, help } = agentPrograms({ ...platform, agentEnvironment: async () => ({ PATH: '/usr/bin' }) })
+  const probe: PathOverrides = { env: [{ name: 'HTTPS_PROXY', value: 'http://proxy' }] }
+  const stored = (path: string) => (path === 'antigravity.probe' ? probe : {})
+  const programs = programsOver({ find: async () => ({ file: '/opt/agy' }), version, help }, stored)
+  await programs.version('antigravity')
+  await programs.help('antigravity.turn')
+  const env = { PATH: '/usr/bin', HTTPS_PROXY: 'http://proxy' }
+  expect(execFile.mock.calls.map(([file, args, options]) => [file, args, options.env])).toEqual([
+    ['/opt/agy', ['--version'], env],
+    ['/opt/agy', ['--help'], env]
+  ])
+})
