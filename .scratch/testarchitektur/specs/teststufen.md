@@ -86,7 +86,7 @@ flowchart LR
 
 ## Entscheidungen
 
-Vom Nutzer am 23.12.2026 bestätigt:
+Vom Nutzer am 23.12.2026 bestätigt (7 bis 10 nach dem ersten Entwurf des Plans):
 
 1. Ein bereiter PR fährt Windows und macOS nur bei Änderungen an Abhängigkeiten, Paketbau, nativem Code oder Terminal, und dann nur die Plattform-Suite · Grund: Ein kaputtes Paket fiele sonst erst nachts auf · betrifft A2, A4
 2. Die vollen Unit-Tests unter Windows und macOS laufen wöchentlich und vor Releases · Grund: Die Plattform-Suite deckt das Eigene ab. Preis: Ein Fehler in einem unmarkierten Test fällt bis zu eine Woche später auf · betrifft A4
@@ -94,9 +94,6 @@ Vom Nutzer am 23.12.2026 bestätigt:
 4. `CI grün` wird Pflichtprüfung im Ruleset von `main`, sobald der wackelnde Test behoben ist; einstellen muss es der Eigentümer des Repositorys · betrifft A6
 5. `check:push` ist in der Vorgabe leicht, die volle Prüfung läuft nur mit genug Speicher · Grund: Das erste Tor der CI wiederholt sie nach etwa drei Minuten · betrifft A7, A8
 6. PR 332 wird zuerst gemergt; dieser Umbau setzt darauf auf · Grund: beide ändern dieselben Workflows und Regeln
-
-Vorschläge aus dem Entwurf, noch nicht bestätigt:
-
 7. Die Probe „Entfernen“ läuft nachts und im bereiten PR nur, wenn sich die Liste der Kern-Erweiterungen, ihre Dateiliste oder das Skript ändert. Preis: Ein PR in `src/` kann sie brechen, ohne es zu merken · betrifft A1, A2
 8. Ein Push auf `main` fährt die Linux-Prüfungen ohne Probe und ohne Node 26; beide laufen nachts · betrifft A10
 9. Coverage und CRAP misst die CI erst im bereiten PR; im Entwurf bleibt `quality:change` lokal vor der Prüfspalte · betrifft A1, A2
@@ -124,4 +121,4 @@ Vorschläge aus dem Entwurf, noch nicht bestätigt:
 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
-| G3 | 2026-12-23 | offen | Luis85 | Entscheidungen 1 bis 6 bestätigt, 7 bis 10 stehen aus |
+| G3 | 2026-12-23 | erfüllt | Luis85 | Entscheidungen 1 bis 10 im Gespräch bestätigt; keine unabhängige Prüfung mit `review-plan` |

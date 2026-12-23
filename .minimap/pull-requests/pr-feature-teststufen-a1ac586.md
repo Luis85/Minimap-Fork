@@ -89,12 +89,12 @@ Dieser Stand enthält nur Plan und Tickets, keine Änderung an CI oder Skripten.
 
 ## Prüfung
 
-- [x] `npm run wertstrom:spur -- .scratch/testarchitektur/specs/teststufen.md`: jede Anforderung hat ein Ticket, G3 ist offen
+- [x] `npm run wertstrom:spur -- .scratch/testarchitektur/specs/teststufen.md`: jede Anforderung hat ein Ticket
 - [ ] `CI grün` auf dem letzten Commit
 
 ## Von Hand prüfen
 
-- Entscheidungen 7 bis 10 im Plan: Vorschläge, noch nicht bestätigt
+- nichts
 
 ## Offen
 
