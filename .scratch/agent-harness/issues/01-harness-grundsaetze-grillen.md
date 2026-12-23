@@ -29,6 +29,7 @@
 ## Comments
 
 - 2026-12-19: [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md) sagt, dieses Grilling nehme Ollama als Ausnahme zu Leitidee 1 auf (Ebene M, Minimap führt die Schleife). H1 bis H8 nennen sie nicht. Die Spec führt die Ausnahme jetzt unter Leitidee 1 und im Abschnitt „Für Ollama: die eigene Schleife“; ob H1 sie ausdrücklich nennt, steht unter den offenen Fragen der [Spec](../spec.md#offene-fragen). Status und Entscheidungen unverändert.
+- 2026-12-23: H8 ist ersetzt (Entscheidung des Nutzers): Das Epic „Agent Harness“ ist aufgelöst, der Bereich bleibt für H1 bis H7. H1 nennt jetzt die Ausnahme Ollama (M3); die offene Frage dazu ist damit beantwortet. H2 hat den Nachtrag zu M2 und M4. Einzelheiten in der [Spec](../spec.md#entscheidungen-grilling-19-dezember-2026).
 
 ## Answer
 

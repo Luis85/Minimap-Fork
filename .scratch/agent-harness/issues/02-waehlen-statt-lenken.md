@@ -36,6 +36,8 @@
 
 2026-12-19 (Orchestrator) · Nutzerentscheidungen: H2 verbindlich mit der geschärften Leitidee 2; (1) Stopp nur vorschlagen, die Person bestätigt; (2) Grenzen und Rechtemodus nur enger; (3) H1/H2 der Recherche meinen hier „Wählen statt Lenken“ und „Struktur je Modellstufe“, nicht H1–H8 der Spec; (4) ein Actor am Board ist ein Lauf je Beitrag (M), Hinweis an whiteboards/44.
 
+2026-12-23 · Nachtrag: M2 und M4 der [Minimap-Agenten](../../agents-actors-and-personas/specs/minimap-agenten.md) erweitern H2. Die Wahl trifft ein Behavior Tree ohne GOAP; das Mini-Brain führt lesende Operationen und Antworten aus Vorlagen selbst aus und Wirkungen bis zur erteilten Stufe. „Rechtemodus nur enger“ bindet das Verhaltensmodell, nicht die Person ([cli-aufrufe](../../cli-aufrufe/spec.md) Q49, abgeleitet). Der Durchgang der zehn Fälle bleibt gültig; [70](../../agents-actors-and-personas/issues/70-spike-takt-und-nachspielen.md) spielt sie nach.
+
 ## Answer
 
 **Nummerierung.** Die Kriterien zählen nach der Recherche: „H1“ ist dort „Wählen statt Lenken“ (in der Spec H2, Leitidee 2), „H2“ ist „Struktur je Modellstufe“.

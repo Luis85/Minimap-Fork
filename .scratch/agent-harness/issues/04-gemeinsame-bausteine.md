@@ -6,7 +6,7 @@
 
 **Status:** resolved
 
-[Bezug zu laufender Arbeit](../spec.md#bezug-zu-laufender-arbeit) · Draft-PRs #49, #61, #72, #75, #79, #100, #111 · Vorbild [always-on-agents/13](../../always-on-agents/issues/13-eine-regel-fuer-die-worktree-wahl.md) · [Ergebnis](../research/bausteine/ergebnis.md)
+[Seither entschieden](../spec.md#seither-entschieden) · Draft-PRs #49, #61, #72, #75, #79, #100, #111 · Vorbild [always-on-agents/13](../../always-on-agents/issues/13-eine-regel-fuer-die-worktree-wahl.md) · [Ergebnis](../research/bausteine/ergebnis.md)
 
 ## Abnahmekriterien
 
@@ -30,6 +30,12 @@
 **2026-12-19 (Nutzer):** Keine PR-Kommentare, stattdessen Folgetickets je Empfehlung im zuständigen Bereich (Liste im Beleg von Kriterium 4). Nichts wurde auf GitHub gesendet. Die vorbereiteten Kommentartexte in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, bleiben als Material. Das Budget bleibt getrennt bei laufgrenzen ([01](../../laufgrenzen/issues/01-grenzen-je-ebene.md), entschieden).
 
 **2026-12-19:** Die Kommentartexte für alle sieben PRs stehen vorbereitet in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, und warten auf die Freigabe des Nutzers. Nichts ist auf GitHub gesendet, kein PR geändert. #49 und #111 sind seit dem 18.12.2026 gemergt; für sie kommt statt eines PR-Kommentars auch ein Folgeticket im Bereich in Frage. Der Status bleibt bis zur Freigabe `needs-triage`.
+
+**2026-12-23, Nachtrag zu M1–M11** ([Minimap-Agenten](../../agents-actors-and-personas/specs/minimap-agenten.md), Entscheidungen des Nutzers vom 20. Dezember; bei Widerspruch gelten sie):
+
+- **M1:** Minimap-Agenten bekommen ein eigenes Modul (`src/shared/agents/`, `src/main/agents/`) mit Laufzeit und Gedankenaufbau. Das ist ein Bereich mit eigenem Besitz, kein Rahmen um alle: Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe. Die Empfehlung hier, kein gemeinsamer Ordner und kein `src/main/harness`, gilt weiter.
+- **M4:** Das Mini-Brain ruft Operationen der Agenten-API über dasselbe Tor wie jeder Agent. Ein weiterer Baustein entsteht dadurch nicht.
+- **Stand der Bausteine (abgeleitet):** siehe [Seither entschieden](../spec.md#seither-entschieden). Der Baustein „je ein stdio-MCP-Server“ ist mit ADR 0034 und 0047 beantwortet: ein Server `minimap`.
 
 ## Answer
 

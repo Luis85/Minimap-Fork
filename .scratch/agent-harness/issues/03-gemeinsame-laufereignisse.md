@@ -44,6 +44,10 @@
 Bauticket: [native-agent-sessions/101 · Läufe nativer Sessions als Ereignisse (`agent.run-*`)](../../native-agent-sessions/issues/101-laeufe-nativer-sessions-als-ereignisse.md), blockiert von architecture/123, 125 und 128. Die Bautickets für Autopilot (`autopilot.run-*`) und für Schemaversion und Leseregel des Katalogs sind noch nicht angelegt. In der Antwort unten steht `native.run-*` als Vorschlag; maßgeblich ist `agent.run-*`.
 
 - 2026-12-20, Triage: Frage 6 (`outcome: 'unknown'`, `for: 'limit'` mit Feld `limit` und `origin` in architecture/128) wird entschieden, wenn architecture/128 gebaut wird. Das Ende eines Agentenlaufs meldet das gebaute `session.run-finished`, kein `agent.run-ended`; [native-agent-sessions/101](../../native-agent-sessions/issues/101-laeufe-nativer-sessions-als-ereignisse.md) ist entsprechend angepasst.
+- 2026-12-23, Stand nach dem Bau von architecture/128 (`src/shared/contract/events/workflow.ts`):
+  - **Frage 6 beantwortet:** `outcome: 'unknown'` und `for: 'limit'` mit dem Feld `limit` (`steps`, `budget`) sind gebaut, `origin` nicht. Bisher braucht es niemand; hier ist dafür nichts offen.
+  - **Rest:** Läufe nativer Sessions sind geparkt ([native-agent-sessions/101](../../native-agent-sessions/issues/101-laeufe-nativer-sessions-als-ereignisse.md)). `autopilot.run-*` ist nicht gebaut und hat kein Ticket; es bekommt eines in always-on-agents, sobald jemand die Ereignisse braucht. Das Gleiche gilt für die Schemaversion in Manifest und `list_events`.
+  - **Name (Vorschlag):** `agent.run-*` ist inzwischen für Minimap-Agenten vorgesehen; native Sessions brauchen einen anderen, siehe 101.
 
 ## Answer
 
