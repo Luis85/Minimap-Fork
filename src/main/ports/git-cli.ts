@@ -29,11 +29,15 @@ import type { GitWriteCommands } from './git-write'
 /** Ein Exit-Code ungleich 0 ist ein Ergebnis, kein Grund. */
 export type GitRun = ShellResult | { reason: GitRunReason }
 
-/** Ein neuer Worktree: Ordner, neuer Branch und wovon er abzweigt (Branch oder Commit). */
+/**
+ * Ein neuer Worktree: Ordner, neuer Branch und wovon er abzweigt (Branch oder Commit). Mit `existing` gibt es den Branch
+ * schon (workflows/74): Git checkt ihn aus, wie er ist, und `base` ist nur sein Stand.
+ */
 interface NewWorktree {
   path: string
   branch: string
   base: string
+  existing?: boolean
 }
 
 /**

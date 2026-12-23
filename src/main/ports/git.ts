@@ -82,6 +82,8 @@ export interface GitWorkflow {
   head(repo: string): Promise<GitResult<string, GitReason | 'no-commit'>>
   currentBranch(repo: string): Promise<GitResult<string>>
   tip(repo: string, branch: string): Promise<GitResult<string>>
+  /** Der Stand von `origin/<branch>`, wie ihn das letzte Holen ließ; holt nichts. */
+  remoteTip(repo: string, branch: string): Promise<GitResult<string>>
   index(repo: string, head: string): Promise<GitResult<string>>
   commit(
     repo: string,

@@ -25,6 +25,7 @@ type WorkflowCommands = Pick<
   | 'head'
   | 'currentBranch'
   | 'workflowTip'
+  | 'remoteTip'
   | 'workflowIndex'
   | 'workflowCommit'
   | 'workflowMerge'
@@ -50,6 +51,7 @@ export function gitWorkflow(cli: WorkflowCommands): GitWorkflow {
     },
     currentBranch: read((repo: string) => cli.currentBranch(repo)),
     tip: read((repo: string, branch: string) => cli.workflowTip(repo, branch)),
+    remoteTip: read((repo: string, branch: string) => cli.remoteTip(repo, 'origin', branch)),
     index: read((repo: string, head: string) => cli.workflowIndex(repo, head)),
     commit: read((repo: string, message: string, index: ConfirmedIndex, allowed: () => Promise<boolean>) =>
       cli.workflowCommit(repo, message, index, allowed)

@@ -213,14 +213,14 @@ export function gitCliOn(platform: Pick<HostPlatform, 'runGit'>): GitCli {
         : Promise.resolve(REFUSED),
     currentBranch: (repo) => inRepo(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD']),
     listBranches: (repo) => inRepo(repo, ['for-each-ref', '--format=%(refname)', 'refs/heads']),
-    addWorktree: (repo, { path, branch, base }, signal) =>
-      withRefs([branch, base], () =>
-        platform.runGit([...WORKTREE, 'add', '--no-track', '--lock', '-b', branch, '--', path, base], {
-          cwd: repo,
-          timeoutMs: WORKTREE_WRITE_TIMEOUT_MS,
-          signal
-        })
-      ),
+    addWorktree: (repo, { path, branch, base, existing }, signal) =>
+      withRefs([branch, base], () => {
+        const from = existing
+          ? ['--lock', '--', path, branch]
+          : ['--no-track', '--lock', '-b', branch, '--', path, base]
+        const options = { cwd: repo, timeoutMs: WORKTREE_WRITE_TIMEOUT_MS, signal }
+        return platform.runGit([...WORKTREE, 'add', ...from], options)
+      }),
     listWorktrees: (repo) => inRepo(repo, [...WORKTREE, 'list', '--porcelain']),
     trackedInbox: (repo) => inRepo(repo, ['ls-files', '--cached', '-z', '--', '.minimap/chats/']),
     countCommits: (repo, base, branch) =>
