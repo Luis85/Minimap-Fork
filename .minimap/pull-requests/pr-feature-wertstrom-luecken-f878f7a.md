@@ -101,9 +101,9 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 - [x] Typecheck, ESLint der geänderten Dateien, `tests/lint` (1122 Tests), vor dem letzten Merge von `main`
 - [x] In der App mit Ollama (gemma3) gelaufen: Wertstrom mit 29 Rechten über einen Haken gestartet, Discovery als Aufruf bis zum Ende trotz hartem Neustart der App, `autopilot.bpmn` bis in den eigenen Worktree, Vorschlagswerte korrigiert und bestätigt, Export der Kennzahlen gelesen
 - [x] In der App angesehen: Startdialog des Wertstroms, Entscheidung mit Wert und Grund, Tabellenzeile in fünf Läufen, Kennzahlen, Projektkarte bei rund 300 px
-- [x] Komplexität und CRAP mit gemessener Coverage: CI grün auf 0091c39c2; lokal meldet `npm run quality:change` sechs Befunde aus geschätzter Coverage
-- [x] Betroffene E2E-Tests (Linux): grün in der CI auf 0091c39c2, lokal nicht gelaufen
-- [ ] `CI grün` auf dem letzten Commit
+- [x] Komplexität und CRAP mit gemessener Coverage: CI grün auf 5a6771970
+- [x] Betroffene E2E-Tests (Linux): grün in der CI auf 5a6771970, lokal nicht gelaufen
+- [x] `CI grün` auf 5a6771970, dem letzten Commit mit Code
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
@@ -113,6 +113,7 @@ Beim Bau des Wertstroms ([PR 330](https://github.com/MichaelKayos/Minimap/pull/3
 
 ## Offen
 
+- Keine neue E2E-Journey für die Wahl des Anbieters und den Haken für alle Rechte; belegt durch Komponententests und den Lauf in der App (Regel aus `DEFINITION_OF_DONE.md`).
 - Ein neuer Anbieter braucht weiter seinen Adapter und die Anmeldung im Register. An den Workflows ändert sich nichts.
 - Das Terminal von Codex steht für Aufträge nicht zur Wahl, weil Minimap seine Sessions nicht wiederfindet; sein Chat schon.
 - Ein Skill geht als Name im Auftrag mit. Ein Modell, das Skills nicht selbst lädt, kennt seinen Inhalt nicht.

@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 66: Aufruf eines Workflows übersteht Neustart und lange Dauer
 
 **What to build:** Ein Lauf, der einen anderen Workflow aufruft, nimmt nach einem Neustart der App dessen Ergebnis samt Rückgabewerten an. Ein Aufruf endet nicht mehr nach einer Minute, wenn niemand eine Frist gesetzt hat.
@@ -36,9 +40,12 @@ Der übergeordnete Lauf wartet weiter und übernimmt das Ergebnis des Teillaufs.
 - [x] Ein Aufruf ohne Frist läuft unbegrenzt; eine gesetzte Frist gilt weiter.
   - Prüfung: standard · Unit-Test der Fristen · manual
   - Beleg: test · tests/unit/main/workflows/monitor/calls.test.ts (ohne Frist, mit Frist) · 0091c39c2
-- [ ] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr.
+- [x] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr.
   - Prüfung: standard · Lauf in der App · manual
+  - Beleg: manuell · Lauf in der App am 23.12.2026 durch den Agenten, vom Nutzer beauftragt, nicht durch einen Menschen: App während des Aufrufs hart beendet und neu gestartet, die Discovery lief zu Ende, der Wertstrom ging weiter
 
 ## Comments
 
 - 2026-12-23: gebaut in [PR 335](https://github.com/MichaelKayos/Minimap/pull/335), CI grün auf 0091c39c2. Offen: Die Schritte zum Nachstellen sind in der App nicht durchgespielt.
+
+- 2026-12-23: Offener Punkt nachgeholt, mit Ollama (gemma3) in der App, geprüft vom Agenten im Auftrag des Nutzers, nicht von einem Menschen. CI grün auf 5a6771970. Nicht gezeigt: Claude Code und der Chat von Codex.

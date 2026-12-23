@@ -47,6 +47,8 @@ Die ersten drei Punkte kosteten den Nutzer am meisten.
 
 ## Verbesserungen
 
+Alle acht sind in [PR 335](https://github.com/MichaelKayos/Minimap/pull/335) umgesetzt; ihre Tickets stehen in der Prüfspalte.
+
 | # | Verbesserung | Datei | Art | Wirkung | Aufwand | Ticket |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Vor dem Bau einen kleinen Lauf in der echten App zeigen, der jede neu genutzte Fähigkeit einmal braucht | `.claude/skills/technical-discovery/SKILL.md`, `.claude/skills/implement-feature/SKILL.md` | Prozess | hoch | S | [infrastructure/36](../../.scratch/infrastructure/issues/36-probelauf-vor-dem-bau.md) |
