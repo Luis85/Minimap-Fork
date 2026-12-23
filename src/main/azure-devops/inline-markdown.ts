@@ -15,7 +15,7 @@ interface TextRun {
 }
 export type InlineRun = TextRun | 'break'
 
-/** Ein Zaun, den der Code darin nicht beendet. Als Schleife: Ein Feld kann mehr Zeichen „`“ haben als Argumente erlaubt sind. */
+/** Ein Zaun, den der Code darin nicht beendet. Als Schleife: Ein Feld kann mehr Backticks haben als Argumente erlaubt sind. */
 export function fenceFor(code: string, atLeast: number): string {
   let length = atLeast
   for (const [ticks] of code.matchAll(/`+/g)) length = Math.max(length, ticks.length + 1)
