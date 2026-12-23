@@ -21,7 +21,9 @@ const fetched = ref(true)
 const connecting = computed(() => /^(verbinden|grund)/.test(state.value))
 const running = computed(() => state.value === 'laeuft')
 const reason = computed(() => (connecting.value ? undefined : reasonOf(state.value)))
-const items = computed(() => (state.value === 'leer' || !fetched.value ? [] : all.value))
+/** Dateien aus dem Repository, die dieser Rechner nie abgerufen hat. */
+const shared = ref(false)
+const items = computed(() => (state.value === 'leer' || !(fetched.value || shared.value) ? [] : all.value))
 const edited = computed(() => items.value.filter((entry) => entry.edited))
 const number = (value: number) => value.toLocaleString(currentLocale())
 const time = computed(() => fetchedAt.toLocaleString(currentLocale(), { dateStyle: 'short', timeStyle: 'short' }))
@@ -34,7 +36,9 @@ watch(
   state,
   (next) => {
     if (next !== 'laeuft') clearInterval(timer)
-    if (next === 'neu') fetched.value = false
+    if (['verbinden-fremd', 'verbinden-geaendert', 'bestaetigt'].includes(next)) shared.value = true
+    else if (next === 'verbinden' || next === 'neu') shared.value = false
+    if (next === 'neu' || next === 'bestaetigt') fetched.value = false
     else if (!keepsStand.includes(next)) fetched.value = true
     if (next === 'datei') opened.value ??= all.value[2]
   },
@@ -64,7 +68,7 @@ function open(entry: WorkItem) {
 </script>
 
 <template>
-  <Verbinden v-if="connecting" />
+  <Verbinden v-if="connecting"><BacklogListe v-if="shared" :items="all" :collapsed="load" @open="open" /></Verbinden>
   <WorkItemDatei v-else-if="state === 'datei' && opened" :item="opened" @back="state = 'backlog'" />
   <section v-else class="page" :aria-label="t.title">
     <header>
@@ -78,8 +82,8 @@ function open(entry: WorkItem) {
       </div>
       <p class="stand">
         <span>{{ connection.organization }} / {{ connection.project }}</span>
-        <span>{{ fetched ? `${t.state} ${time}` : t.never }}</span>
-        <span v-if="fetched">{{ number(items.length) }} {{ t.open }}</span>
+        <span>{{ fetched ? `${t.state} ${time}` : shared ? t.neverHere : t.never }}</span>
+        <span v-if="fetched || shared">{{ number(items.length) }} {{ t.open }}</span>
         <span v-if="edited.length">{{ number(edited.length) }} {{ t.editedCount }}</span>
       </p>
       <LoadingNotice v-if="running" :label="`${t.fetching} · ${number(done)} ${t.of} ${number(total)}`" />

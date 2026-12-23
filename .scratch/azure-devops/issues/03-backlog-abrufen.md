@@ -22,11 +22,19 @@ Eine schon vorhandene eigene Datei wird in diesem Ticket nur überschrieben, wen
   - Prüfung: standard · Keine Datei angelegt · manual
 - [ ] Scheitert oder endet das Lesen vorzeitig, bleibt der bisherige Stand unverändert.
   - Prüfung: critical · Dateien vor und nach dem Abbruch sind gleich · manual
-- [ ] HTML und Markdown aus Azure DevOps ergeben einfaches Markdown ohne rohes HTML, ohne nachgeladene Bilder und nur mit `http(s)`-Links; der Inhalt ist als übernommen gekennzeichnet.
+- [ ] Alle Texte aus Azure DevOps, auch Titel, Bereich und Iteration, ergeben einfaches Markdown ohne rohes HTML, ohne nachgeladene Bilder und nur mit `http(s)`-Links; der Inhalt ist als übernommen gekennzeichnet.
   - Prüfung: critical · Bösartige Beispiele bleiben Text · manual
 - [ ] Zuständige stehen nur mit Anzeigenamen in der Datei.
-  - Prüfung: review · Keine Mailadresse in den Dateien · manual
+  - Prüfung: review · Das Feld „Zuständig“ enthält nie eine Mailadresse · manual
 - [ ] Während des Abrufs bleibt Minimap bedienbar, und der Abruf lässt sich abbrechen.
   - Prüfung: standard · Abbruch endet mit „abgebrochen“ · manual
+- [ ] Je Ordner läuft ein Abruf über alle Fenster; ändert sich währenddessen die Verbindung, schreibt er nichts.
+  - Prüfung: critical · Test mit zwei Fenstern und mit Trennen während des Lesens · manual
+- [ ] Eine Datei, die sich zwischen Lesen und Schreiben ändert, wird nicht überschrieben und genannt.
+  - Prüfung: critical · Test mit Änderung vor dem Schreiben · manual
+- [ ] Ist `<id>.md` belegt und nicht zuordenbar, nennt Minimap die Datei und meldet den Abruf als unvollständig.
+  - Prüfung: critical · Fixtures: Merge-Konflikt, frühere Verbindung, neuere `schema_version` · manual
+- [ ] „Abrufen“, Fortschritt und „Abbrechen“ entsprechen dem Clickdummy.
+  - Prüfung: review · Abgleich je Zustand · manual
 
 ## Comments

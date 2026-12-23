@@ -12,7 +12,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 2, 
 
 **Anforderungen:** A5, A7, A8, A10
 
-Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324) (Entscheidung 10).
+Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324) (Entscheidung 10). Vor dem Bau zu klären: was Entwicklung, Diskussion, Review und Historie zeigen (Entscheidung 17), und die Tabelle Aktion mal Zustand aus dem Plan.
 
 ## Abnahmekriterien
 
@@ -23,7 +23,7 @@ Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324
 - [ ] Gespeicherte Zustände und Datensätze von vor diesem Ticket bleiben lesbar.
   - Prüfung: critical · Test mit altem Zustand · manual
 - [ ] Für zugeordnete und ungeklärte PRs lehnt der Hauptprozess jede schreibende Aktion des Plans ab; die Oberfläche bietet sie nicht an.
-  - Prüfung: critical · Test je Aktion, direkt am Dienst · manual
+  - Prüfung: critical · Test je Zeile der Tabelle Aktion mal Zustand, direkt am Dienst · manual
 - [ ] Alle im Plan genannten Stellen nutzen das gemeinsame Prädikat statt `!pr.github`.
   - Prüfung: review · Suche findet keine übrige Stelle ohne Begründung · manual
 - [ ] Ein PR eines anderen Repositorys mit gleichem Branchnamen blockiert weder Anlegen noch Aufräumen und macht Abhängigkeiten nicht mehrdeutig.
@@ -32,5 +32,9 @@ Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324
   - Prüfung: standard · Zähler bleiben gleich · manual
 - [ ] Abgeschaltet verhält sich die PR-Ansicht wie ohne die Erweiterung.
   - Prüfung: standard · Bestehende PR-Tests sind grün · manual
+- [ ] Ein abgeschlossener Azure-PR wird einem lokalen PR nur bei gleichem Quell-Commit zugeordnet.
+  - Prüfung: critical · Test mit wiederverwendetem Branch `develop` · manual
+- [ ] Kurzform und alte Formen der Repository-Adresse werden erkannt; eine nicht lesbare Azure-Adresse gilt als ungeklärt.
+  - Prüfung: critical · Test je Form, kein lokaler Merge · manual
 
 ## Comments

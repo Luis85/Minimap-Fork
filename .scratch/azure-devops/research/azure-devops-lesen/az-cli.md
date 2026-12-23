@@ -46,3 +46,8 @@ Stand 23.12.2026 · az 2.85.0, Erweiterung `azure-devops` 1.0.3 unter Windows 11
 ## Am echten Dienst zu klären
 
 `multilineFieldsFormat` im Batch zusammen mit `fields`, `System.Parent` als Feld im Batch, Grenzen von `--top`, Meldungen bei fehlenden Rechten, Form von `context` in echten Policies.
+
+## Nachtrag 23.12.2026
+
+- az ersetzt Argumente, die mit `@` beginnen, durch den Inhalt der Datei, auch hinter `=` (`_expand_file_prefixed_files` in `azure.cli.core.commands`; lokal nachgestellt, ohne Aufruf an einen Dienst).
+- Am echten Dienst zu klären: Lässt eine Abfrage Work Items ohne Leserecht still weg? Liefert `workitemsbatch` mit `errorPolicy: omit` für sie nichts? Kommt `multilineFieldsFormat` im Batch der Version 7.1 mit? Welche Formen der Adresse nutzt `origin`, wenn Projekt und Repository gleich heißen?

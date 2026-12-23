@@ -11,7 +11,7 @@ Der Knopf **Prototyp** unten rechts gehört nicht zur App. Er wechselt Zustand, 
 
 ## Durchklicken
 
-1. **Verbinden:** `#verbinden` ist aus `origin` vorbelegt. „Verbinden“ öffnet die Bestätigung, danach steht das Backlog leer da.
+1. **Verbinden:** `#verbinden` ist aus `origin` vorbelegt. „Verbinden“ öffnet die Bestätigung, danach läuft kurz die Prüfung, dann steht das Backlog leer da.
 2. **Backlog:** „Abrufen“ läuft etwa drei Sekunden und lässt sich abbrechen. Ein zweiter Abruf trifft auf zwei von Hand geänderte Dateien und fragt nach. In der Liste gehen Pfeiltasten, Pos1, Ende und Enter; eine Zeile öffnet die Datei.
 3. **Pull Requests:** `#prs` zeigt Azure-PRs neben einem GitHub-PR. Azure-Zeilen und der mehrdeutige PR öffnen die Details.
 
@@ -19,10 +19,10 @@ Der Knopf **Prototyp** unten rechts gehört nicht zur App. Er wechselt Zustand, 
 
 | Link | Was |
 |---|---|
-| `#verbinden`, `#verbinden-frage` | nicht verbunden, Bestätigung |
-| `#verbinden-fremd`, `#verbinden-geaendert` | Verbindung aus dem Repository, noch nicht bestätigt; nach einem Pull geändert |
+| `#verbinden`, `#verbinden-frage`, `#verbinden-prueft` | nicht verbunden, Bestätigung, Prüfung läuft |
+| `#verbinden-fremd`, `#verbinden-geaendert` | Verbindung aus dem Repository, noch nicht bestätigt; nach einem Pull geändert. Die Liste aus den Dateien steht darunter |
 | `#grund-az`, `#grund-erweiterung`, `#grund-anmeldung`, `#grund-zugriff`, `#grund-zeit`, `#grund-netz` | warum Verbinden nicht ging |
-| `#neu`, `#laeuft`, `#backlog`, `#leer` | noch nie abgerufen, Abruf läuft, Liste, nichts offen |
+| `#neu`, `#bestaetigt`, `#laeuft`, `#backlog`, `#leer` | noch nie abgerufen, Dateien da und hier nie abgerufen, Abruf läuft, Liste, nichts offen |
 | `#abgebrochen`, `#abgemeldet`, `#zu-viele` | der Abruf brachte nichts Neues, der alte Stand bleibt |
 | `#ueberschreiben`, `#datei`, `#trennen` | Rückfrage zu geänderten Dateien, Datei, Trennen |
 | `#prs`, `#pr`, `#pr-bestanden`, `#pr-veraltet`, `#pr-unbekannt` | Übersicht, Checks in vier Zuständen |

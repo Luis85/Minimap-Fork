@@ -26,5 +26,7 @@ Wartet auf den Merge von [#324](https://github.com/MichaelKayos/Minimap/pull/324
   - Prüfung: standard · Test mit verzögerter Antwort · manual
 - [ ] Fehlen Commits lokal, steht dort „Diff nicht verfügbar“ statt eines leeren Diffs.
   - Prüfung: review · Vertrag unterscheidet beide Fälle · manual
+- [ ] Ohne Pflicht-Policies steht „Keine Pflicht-Policies“ da, nie „bestanden“.
+  - Prüfung: standard · Fixture mit rotem Lauf ohne Pflicht-Policy · manual
 
 ## Comments

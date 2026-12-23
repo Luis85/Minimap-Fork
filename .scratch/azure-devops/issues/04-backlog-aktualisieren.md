@@ -16,8 +16,8 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
 
 - [ ] Ein Abruf ohne Änderungen in Azure DevOps ändert keine Datei im Repository.
   - Prüfung: standard · `git status` bleibt leer · manual
-- [ ] Dateien nicht mehr offener Work Items werden erst nach vollständigem Lesen entfernt.
-  - Prüfung: critical · Kein Entfernen nach einem Fehler · manual
+- [ ] Entfernt werden nur Dateien von Work Items, die Azure DevOps als `Completed` oder `Removed` meldet, und erst nach vollständigem Lesen; nicht mehr sichtbare bleiben und werden genannt.
+  - Prüfung: critical · Kein Entfernen nach einem Fehler, bei 0 Treffern oder bei fehlendem Leserecht · manual
 - [ ] Vor dem Überschreiben oder Entfernen von Hand geänderter Dateien nennt Minimap sie und fragt; „Behalten“ lässt alle genannten stehen.
   - Prüfung: critical · Inhalt bleibt nach „Behalten“ gleich · manual
 - [ ] Andere Zeilenenden allein gelten nicht als Änderung.
@@ -28,5 +28,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
   - Prüfung: critical · Test mit Abbruch nach der ersten Datei · manual
 - [ ] Der Index für Markdown-Verweise lässt den Ordner aus.
   - Prüfung: standard · Verweise in Tickets bleiben vollständig · manual
+- [ ] Die Rückfrage zu geänderten Dateien entspricht dem Clickdummy.
+  - Prüfung: review · Abgleich mit `#ueberschreiben` · manual
 
 ## Comments

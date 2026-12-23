@@ -1,6 +1,6 @@
 # 05: Backlog-Seite mit Hierarchie und Status
 
-**What to build:** Eine Seite im Ribbon zeigt die abgerufenen Work Items als Hierarchie mit Typ und Status und startet den Abruf.
+**What to build:** Die Seite aus Ticket 02 zeigt die abgerufenen Work Items als Hierarchie mit Typ und Status und startet den Abruf.
 
 **Type:** task
 
@@ -8,7 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7
+Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7, 16, 18
 
 **Anforderungen:** A4, A10
 
@@ -16,7 +16,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 7
 
 - [ ] Die Seite zeigt Work Items unter ihrem übergeordneten, mit Typ und Status als Wort; ohne Elternteil in der Liste stehen sie oben, Kreise führen zu keinem Fehler.
   - Prüfung: standard · Fixture mit fehlendem Elternteil und Kreis · manual
-- [ ] Sie zeigt den letzten Stand mit Uhrzeit und funktioniert ohne Netz und ohne az.
+- [ ] Sie zeigt den letzten Stand mit Uhrzeit und funktioniert ohne Netz, ohne az und ohne Bestätigung der Verbindung.
   - Prüfung: standard · Liste sichtbar bei fehlendem az · manual
 - [ ] Abrufen, Abbrechen, Filtern und Öffnen einer Datei gehen mit Maus und Tastatur.
   - Prüfung: standard · E2E-Journey besteht · manual

@@ -20,6 +20,7 @@ export const reasonOf = (state: string): Reason | undefined => reasons[state]
 export const states: Record<string, string> = {
   verbinden: 'Verbinden · nicht verbunden',
   'verbinden-frage': 'Verbinden · Bestätigung',
+  'verbinden-prueft': 'Verbinden · Prüfung läuft',
   'verbinden-fremd': 'Verbinden · aus dem Repository, unbestätigt',
   'verbinden-geaendert': 'Verbinden · nach einem Pull geändert',
   'grund-az': 'Grund · az fehlt',
@@ -29,6 +30,7 @@ export const states: Record<string, string> = {
   'grund-zeit': 'Grund · Zeitüberschreitung',
   'grund-netz': 'Grund · nicht erreichbar',
   neu: 'Backlog · noch nicht abgerufen',
+  bestaetigt: 'Backlog · Dateien da, hier nie abgerufen',
   laeuft: 'Backlog · Abruf läuft',
   backlog: 'Backlog · Liste',
   abgebrochen: 'Backlog · Abruf abgebrochen',
