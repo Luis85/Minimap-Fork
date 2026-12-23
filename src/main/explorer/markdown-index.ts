@@ -14,7 +14,7 @@ type Folder = { path: EntryPath; rules: Rules }
 const excluded =
   /^(?:\.git|node_modules|vendor|\.venv|\.next|\.nuxt|build|dist|out|out-e2e|out-e2e-real|target|coverage|artifacts)$/i
 /** Ordner der Umgebung, die nur Abbilder enthalten: Reviews und das Backlog aus Azure DevOps (azure-devops/03). */
-const copies = new Set(['.minimap/reviews', '.minimap/azure-devops/backlog'])
+const copies: readonly string[] = ['.minimap/reviews', '.minimap/azure-devops/backlog']
 const maxFolders = 10000
 const maxDocuments = 5000
 const maxFilePaths = 10000
@@ -70,7 +70,7 @@ async function scan(
 
   async function consider(folder: EntryPath, entry: FolderEntry, rules: Rules) {
     const path = childEntry(folder, entry.name)
-    if (!path || excluded.test(entry.name) || copies.has(path.toLowerCase())) return
+    if (!path || excluded.test(entry.name) || copies.includes(path.toLowerCase())) return
     if (entry.kind === 'folder') {
       if (ignored(path, true, rules)) return
       if (folders.length < maxFolders) folders.push({ path, rules })

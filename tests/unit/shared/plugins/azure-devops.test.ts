@@ -16,7 +16,11 @@ describe('Daten der Kern-Erweiterung Azure DevOps (azure-devops/02)', () => {
       'azure-devops.state',
       'azure-devops.connect',
       'azure-devops.cancel',
-      'azure-devops.disconnect'
+      'azure-devops.disconnect',
+      'azure-devops.backlog',
+      'azure-devops.fetch',
+      'azure-devops.cancel-fetch',
+      'azure-devops.backlog-changed'
     ])
     expect(azureDevOpsPlugin.events).toEqual([])
   })

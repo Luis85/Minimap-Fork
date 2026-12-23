@@ -2,13 +2,16 @@
  * Der Ordner `.minimap/azure-devops/backlog/` (azure-devops/03). Geschrieben wird nur über den Stand, der vorher gelesen
  * wurde, und nur über Dateien, die ein Abruf angelegt hat und die seither niemand geändert hat. Entfernt wird hier nichts.
  */
-import { BACKLOG_PATH, sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
+import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { KeptFile } from '../../shared/azure-devops/backlog'
-import { entryPath, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
 
-const FOLDER = entryPath(BACKLOG_PATH.replace(/\/$/, ''))
+const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops', 'backlog')
+
+type FileName = `${number}.md`
+const nameOf = (id: number): FileName => `${id}.md`
 /** Beschreibungen können groß sein; darüber gilt eine Datei als nicht zuzuordnen. */
 const FILE_BYTES = 16_000_000
 
@@ -16,7 +19,7 @@ export type BacklogFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'makeF
 
 /** Was an einer Datei zu tun ist: schreiben über den Stand `version` (ohne: anlegen), oder warum nicht. */
 export interface FilePlan {
-  file: string
+  file: FileName
   write?: { text: string; version: string | undefined }
   kept?: KeptFile['why']
 }
@@ -26,7 +29,7 @@ export function createBacklogFolder(files: BacklogFiles) {
   /** Je Ordner die zuletzt gelesenen Dateien mit ihrem Stempel: Die Seite liest den Stand oft. */
   const cache = new Map<AbsolutePath, Map<string, { stamp: string | undefined; file: BacklogFile | undefined }>>()
 
-  const entry = (file: string): EntryPath => entryPath(FOLDER, file)
+  const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
 
   async function plan(
     root: AbsolutePath,
@@ -34,7 +37,7 @@ export function createBacklogFolder(files: BacklogFiles) {
     id: number,
     text: string
   ): Promise<FilePlan | undefined> {
-    const file = `${id}.md`
+    const file = nameOf(id)
     const read = await files.readText(root, entry(file), { maxBytes: FILE_BYTES })
     if ('reason' in read) {
       return read.reason === 'missing' ? { file, write: { text, version: undefined } } : { file, kept: 'foreign' }
@@ -47,7 +50,7 @@ export function createBacklogFolder(files: BacklogFiles) {
 
   async function write(
     root: AbsolutePath,
-    file: string,
+    file: FileName,
     { text, version }: NonNullable<FilePlan['write']>
   ): Promise<KeptFile['why'] | undefined> {
     const expect = version === undefined ? 'absent' : { version }
@@ -72,15 +75,16 @@ export function createBacklogFolder(files: BacklogFiles) {
       const before = cache.get(root)
       const now: NonNullable<typeof before> = new Map()
       for (const { name, kind, stamp } of Array.isArray(entries) ? entries : []) {
-        if (kind !== 'file' || !/^[1-9]\d*\.md$/.test(name)) continue
+        const own = nameOf(Number.parseInt(name, 10))
+        if (kind !== 'file' || name !== own) continue
         const known = before?.get(name)
         if (known && stamp !== undefined && known.stamp === stamp) {
           now.set(name, known)
           continue
         }
-        const read = await files.readText(root, entry(name), { maxBytes: FILE_BYTES })
+        const read = await files.readText(root, entry(own), { maxBytes: FILE_BYTES })
         const file = 'reason' in read ? undefined : readBacklogFile(read.text, sha256)
-        now.set(name, { stamp, file: file && `${file.id}.md` === name ? file : undefined })
+        now.set(name, { stamp, file: file && nameOf(file.id) === name ? file : undefined })
       }
       cache.set(root, now)
       return Array.from(now.values()).flatMap(({ file }) =>

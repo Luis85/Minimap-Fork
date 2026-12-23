@@ -9,8 +9,9 @@ import {
 } from '@src/main/azure-devops'
 import type { AzureAnswer, AzureDevOps, AzureProject } from '@src/main/ports/azure-devops'
 import { connectionText } from '@src/shared/azure-devops/connection'
-import { fakeAzureDevOps, memoryExtensionData } from '@tests/fakes/azure-devops'
+import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { memoryExtensionData } from './extension-data'
 
 const root = absolutePath('/repo')
 const other = absolutePath('/andere')

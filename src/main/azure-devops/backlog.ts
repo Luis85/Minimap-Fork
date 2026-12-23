@@ -120,6 +120,16 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     return { items: all.length, edited, ...(fetched && { fetched }), ...(progress && { running: progress }) }
   }
 
+  /** Erst wenn der neue Stand gemeldet ist, gilt der Abruf als zu Ende. */
+  async function finished(root: AbsolutePath, work: Promise<FetchOutcome>): Promise<FetchOutcome> {
+    try {
+      return await work
+    } finally {
+      running.delete(root)
+      announce(root, await state(root))
+    }
+  }
+
   return {
     state,
 
@@ -128,10 +138,7 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
       const controller = new AbortController()
       const entry: Running = { progress: { done: 0 }, controller }
       running.set(root, entry)
-      const work = run(root, entry, AbortSignal.any([controller.signal, signal])).finally(async () => {
-        running.delete(root)
-        announce(root, await state(root))
-      })
+      const work = finished(root, run(root, entry, AbortSignal.any([controller.signal, signal])))
       entry.ended = work.catch(() => undefined)
       return work
     },

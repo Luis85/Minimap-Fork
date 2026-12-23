@@ -10,8 +10,9 @@ import {
 import type { WorkItem, WorkItemType } from '@src/main/ports/azure-devops'
 import type { BacklogState } from '@src/shared/azure-devops/backlog'
 import { absolutePath, entryPath } from '@src/shared/brands'
-import { fakeAzureDevOps, memoryExtensionData } from '@tests/fakes/azure-devops'
+import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { memoryFiles } from '@tests/fakes/memory-files'
+import { memoryExtensionData } from './extension-data'
 
 // 2.000 Dateien im Speicher brauchen unter Last mehr als die Vorgabe.
 vi.setConfig({ testTimeout: 30_000 })
@@ -285,6 +286,25 @@ describe('Nur ein Abruf je Ordner und nur mit der bestätigten Verbindung', () =
     expect(await running).toEqual({ reason: 'changed' })
     expect(setting.contents().size).toBe(0)
   })
+
+  it.each([
+    ['getrennt', 'changed', ({ connections }: Setting) => connections.disconnect(root, nord)],
+    ['abgebrochen', 'cancelled', ({ backlog }: Setting) => void backlog.cancel(root)]
+  ] as const)(
+    'wird während des Schreibens %s, bleibt Geschriebenes ganz und es folgt nichts mehr',
+    async (_, reason, stop) => {
+      const setting = await setUp()
+      const update = setting.files.update.bind(setting.files)
+      vi.spyOn(setting.files, 'update').mockImplementationOnce(async (...args) => {
+        const written = await update(...args)
+        await stop(setting)
+        return written
+      })
+      expect(await setting.fetch()).toEqual({ reason })
+      expect([...setting.contents().keys()]).toEqual([pathOf(1)])
+      expect(await setting.backlog.state(root)).not.toHaveProperty('fetched')
+    }
+  )
 
   it('getrennt zwischen zwei Paketen geht kein weiterer Aufruf an den Dienst', async () => {
     const setting = await setUp(range(250).map((id) => itemOf(id)))
