@@ -20,6 +20,7 @@ import { deferredOf, queued, without, type Deferred } from './deferred'
 import { valuesBefore, valuesOf } from './event-inputs'
 import { opensPull } from './own-pull'
 import { createQueue } from './queue'
+import { createSignals } from './signals'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
@@ -61,8 +62,7 @@ export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, accept } = parts
   const storage = createActivations(data, environment, parts.events)
   const verifier = createVerifier(parts, storage)
-  /** Die Ereignisse zu wartenden Vorkommnissen, solange die App läuft; ihre Nutzlast kommt in keine Ablage. */
-  const signals = new Map<string, CoreEvent>()
+  const signals = createSignals()
 
   function status() {
     const state = storage.identify()
@@ -181,7 +181,7 @@ export function createTriggers(parts: Parts) {
     // Cursor und wartende Vorkommnisse in einem Zug: Danach ist jedes entweder hier oder gestartet.
     const reserved = storage.replace(row, fresh.length ? { ...update.patch, deferred } : update.patch)
     if (!reserved) return 'late'
-    for (const { key, signal } of update.events) if (signal) signals.set(key, signal)
+    signals.keep(reserved, update.events)
     parts.changed('')
     return drain(reserved, page)
   }
@@ -260,8 +260,8 @@ export function createTriggers(parts: Parts) {
   }
 
   /** Ob die Erweiterung des Ereignisses inzwischen aus ist. Nach einem Neustart fehlt es; dann zählt nur der Anspruch. */
-  function revoked({ key }: Deferred) {
-    const signal = signals.get(key)
+  function revoked({ id }: Activation, { key }: Deferred) {
+    const signal = signals.of(id, key)
     return !!signal && source.accepts?.(signal) === false
   }
 
@@ -289,7 +289,7 @@ export function createTriggers(parts: Parts) {
     if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
     // Ab hier ohne Unterbrechung: noch einmal zulassen, streichen, starten. So startet nichts doppelt.
-    const late = refused(row, item, revoked(item) ? 'drop' : admitted(row, item, definition, idle, page))
+    const late = refused(row, item, revoked(row, item) ? 'drop' : admitted(row, item, definition, idle, page))
     if (late) return late
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }
@@ -311,7 +311,6 @@ export function createTriggers(parts: Parts) {
       page
     )
     if ('reason' in result) return restored(struck, row, result.reason)
-    signals.delete(item.key)
     return { row: struck }
   }
 
@@ -336,6 +335,7 @@ export function createTriggers(parts: Parts) {
   /** Was wartet, bekommt bei jedem Takt und beim Öffnen eine neue Chance. */
   async function drainAll(page?: WindowConnection) {
     for (const entry of active(page) ?? []) if (entry.deferred?.length) await drain(entry, page)
+    signals.prune(storage.read()?.entries ?? [])
   }
 
   /** Ereignisse und das Öffnen (`open`), die noch nicht jede Aktivierung übernehmen konnte, in ihrer Reihenfolge. */

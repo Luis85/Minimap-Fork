@@ -101,7 +101,9 @@ export async function setUp(options: Setup = {}) {
     head: commitOf('a') as string | undefined,
     branches: () => ['main', ...world.pulls.map(({ branch }) => branch)],
     extra: undefined as string[] | undefined,
-    checking: false
+    checking: false,
+    /** Die Erweiterung, von der die Ereignisse kommen, ist an. */
+    accepting: true
   }
   const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
   const machinery = computer(root, world, workflows, page)
@@ -165,7 +167,13 @@ export async function setUp(options: Setup = {}) {
       events: sink,
       authority: actors.authority,
       changed: vi.fn(),
-      triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id, since },
+      triggers: {
+        now: Date.now,
+        read: async () => undefined,
+        latest: () => events.events.at(-1)?.id,
+        since,
+        accepts: () => world.accepting
+      },
       facts: () => contributions.pullRequestFacts(),
       owns: (sender) => sender === page && !world.gone,
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
