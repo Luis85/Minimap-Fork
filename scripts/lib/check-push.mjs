@@ -1,0 +1,83 @@
+// Was `npm run check:push` für die geänderten Dateien startet (infrastructure/31): die Prüfungen, die sonst erst die CI meldet,
+// ohne Unit-Tests (die fährt `check:fast`). Befehle stehen in package.json; hier steht nur, was wann läuft.
+import { join } from 'node:path'
+
+const LINTED = /\.(ts|vue|mjs|js)$/
+
+/**
+ * Was den gebauten Einstieg oder sein Budget ändert: die Quellen der Oberfläche, die Pakete darin (samt der Liste
+ * toolingDependencies, die `npm run budget` liest), die Konfiguration des Builds und das Budget selbst.
+ */
+const ENTRY = [
+  /^src\/(renderer|shared)\//,
+  /^(package|package-lock)\.json$/,
+  /^electron\.vite\.config\.ts$/,
+  /^\.fallowrc\.jsonc$/,
+  /^scripts\/quality\/entry-/,
+  /^scripts\/lib\/(entry-budget|bundled-packages)\.mjs$/
+]
+
+/** Die Regeltests, die ein Zweig oft bricht und die keine andere Prüfung hier abdeckt; sie starten kein ESLint. */
+const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list'].map((name) => `tests/lint/${name}.test.ts`)
+
+/** Zeichen je ESLint-Aufruf: Windows nimmt höchstens 32.767 je Befehlszeile, samt Programm und Schaltern. */
+const MAX_CHARS = 24_000
+
+/** `files` in Gruppen, deren Namen (mit Trenner und Anführungszeichen) je höchstens `maxChars` Zeichen brauchen. */
+export function batches(files, maxChars = MAX_CHARS) {
+  const groups = []
+  let left = 0
+  for (const file of files) {
+    const size = file.length + 3
+    if (size > left || groups.length === 0) {
+      groups.push([])
+      left = maxChars
+    }
+    groups.at(-1).push(file)
+    left -= size
+  }
+  return groups
+}
+
+/** Die Dateien aus Ausgaben von `git … -z`, jede einmal. */
+export function changedFiles(...outputs) {
+  return [...new Set(outputs.flatMap((output) => output.split('\0')).filter(Boolean))]
+}
+
+/**
+ * Die Bahnen von `check:push` (`runLanes` in parallel-steps.mjs): Bahnen laufen nebeneinander, ihre Glieder
+ * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
+ * Dateien, auch gelöschte; `exists` sagt, ob es eine noch gibt.
+ */
+export function checkPushLanes(node, root, npmCli, changed, exists) {
+  const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
+  const groups = batches(changed.filter((file) => LINTED.test(file) && exists(file)))
+  const eslint = groups.map((files, index) => [
+    {
+      name: `ESLint (geänderte Dateien${groups.length > 1 ? `, Teil ${index + 1} von ${groups.length}` : ''})`,
+      file: node,
+      // Heap wie in `lint:eslint`. Geänderte Dateien, die ESLint auslässt (`ignores`), sind kein Befund.
+      args: [
+        '--max-old-space-size=6144',
+        join(root, 'node_modules', 'eslint', 'bin', 'eslint.js'),
+        '--no-warn-ignored',
+        ...files
+      ]
+    }
+  ])
+  const ruleTests = {
+    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen)',
+    file: node,
+    args: [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...RULE_TESTS]
+  }
+  const entry = changed.some((file) => ENTRY.some((pattern) => pattern.test(file)))
+  return [
+    [[npm('typecheck')], ...(entry ? [[npm('build'), npm('budget')]] : [])],
+    [...eslint, [ruleTests]],
+    [
+      [npm('format:check')],
+      [{ name: 'oxlint', file: node, args: [join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')] }],
+      [npm('quality:static')]
+    ]
+  ]
+}
