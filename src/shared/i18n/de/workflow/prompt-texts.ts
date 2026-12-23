@@ -42,6 +42,7 @@ export const promptTexts = {
     assistant: 'Workflow-Assistent',
     commit: 'Commit-Vorschlag',
     'document-review': 'Dokument-Prüfung',
+    workflow: 'Workflow-Auftrag',
     mail: 'Mail',
     ollama: 'Ollama',
     'ollama-result': 'Ollama: Werkzeugergebnisse',

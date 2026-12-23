@@ -177,7 +177,7 @@ describe('Lokales Laufjournal', () => {
 })
 
 it.each(['accept', 'reject', 'revise'] as const)(
-  'merkt nur die geprüfte Wahl %s, ohne Antworttext oder Nachweis',
+  'merkt die geprüfte Wahl %s mit ihrem Grund und weist ein Geheimnis darin ab (workflows/65)',
   (choice) => {
     const api = fresh()
     const doc: WorkflowDefinition = {
@@ -195,12 +195,17 @@ it.each(['accept', 'reject', 'revise'] as const)(
     if (!review) throw new Error('Prüfung fehlt')
     const questionId = JSON.stringify({ runId: 'r', nodeId: 'review', revision: 0, invocationId: review.invocationId })
     value(api.apply({ ...review, kind: 'ask', questionId }, 2))
-    const answer = JSON.stringify({ choice, questionId, targetId: 'job', evidence: 'privat', values: {} })
-    value(api.apply({ ...review, kind: 'answer', questionId, answer }, 3))
+    const answer = (evidence: string) => JSON.stringify({ choice, questionId, targetId: 'job', evidence, values: {} })
+    const reply = { ...review, kind: 'answer', questionId } as const
+    for (const secret of ['Zugang secret-value', 'Authorization: Bearer abcdefghijklmnop1234567890'])
+      expect(api.apply({ ...reply, answer: answer(secret) }, 3)).toEqual({ reason: 'sensitive' })
+    expect(value(fresh().get('r')).run.checkpoints).toHaveLength(3)
+    value(api.apply({ ...reply, answer: answer('Protokoll geprüft') }, 3))
     const point = value(fresh().get('r')).run.checkpoints[3]
     expect(point?.decision).toBe(choice)
     expect(point?.targetId).toBe(choice === 'revise' ? 'job' : undefined)
-    expect(readFileSync(file(), 'utf8')).not.toContain('privat')
+    expect(point).toMatchObject({ evidence: 'Protokoll geprüft', at: 1000 })
+    expect(readFileSync(file(), 'utf8')).not.toContain('secret-value')
   }
 )
 
