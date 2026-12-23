@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 78: Agent schlägt einen Autopiloten vor
 
 **What to build:** Ein Agent liest den Ereigniskatalog und legt einen vollständigen Autopiloten als Vorschlag an.
@@ -22,3 +25,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+24.12.2026 · Gebaut: vier Operationen `autopilots.*`, Vorschlag in der Ansicht mit „Prüfen“ und „Verwerfen“, eingeschaltet wird nur im Dialog. Offen: CI, Blick in der echten App und mit einem echten Agenten, Review.

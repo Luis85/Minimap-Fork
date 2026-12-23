@@ -120,6 +120,23 @@ Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter
 - **Gleichzeitig:** So viele Läufe dieses Autopiloten arbeiten höchstens zugleich, 1 bis 10, ohne Angabe einer. Die Zahl steht in der Aktivierung, nicht in der Fassung. Ein Lauf, der jemanden braucht, zählt mit; das gilt für jeden Auslöser, auch für Zeitpläne.
 - **GitHub:** Solange ein eingeschalteter Autopilot auf Pull Requests hört, steht oben, wann Minimap GitHub zuletzt las oder warum es scheiterte (`pull-requests.watch-changed`), mit einem Knopf zum Abgleichen.
 
+### Vorschläge von Agenten
+
+Ein Agent kann einen Autopiloten über die [Agenten-API](howto/neue-operation-der-agenten-api.md) vorschlagen (`src/shared/agent-api/operations/propose-an-autopilot.ts`). Einschalten kann ihn nur ein Mensch; eine Operation dafür gibt es nicht.
+
+| Operation | Stufe | Was sie tut |
+| --- | --- | --- |
+| `autopilots.events` | Ansicht | Ereignisse der laufenden Erweiterungen mit Satz, Feldern und möglichen Werten |
+| `autopilots.list` | Ansicht | Autopiloten, Vorlagen, veröffentlichte Workflows und offene Vorschläge der Umgebung |
+| `autopilots.propose` | Steuern | legt einen Vorschlag aus Vorlage oder Workflow an; mit `proposal` ersetzt sie einen eigenen |
+| `autopilots.withdraw` | Steuern | zieht einen eigenen zurück |
+
+- **Ansicht:** Der Vorschlag steht oben in der Liste als „Vorschlag von …“ mit dem Namen, unter dem Minimap den Agenten kennt. **Prüfen** öffnet denselben Dialog wie beim Einrichten von Hand, mit den echten Rechten. **Einschalten** richtet genau das Gezeigte ein, **Verwerfen** entfernt den Vorschlag.
+- **Änderung bei offenem Dialog:** Ändert der Agent den Vorschlag oder zieht ihn zurück, sagt der Dialog es und schaltet nicht mehr ein, bis man ihn neu öffnet.
+- **Ablage:** `userData/workflow-proposals.json`, nicht `.minimap/workflows/`: Im Projekt stünde er in Git und bei jedem im Team und ließe sich unter fremdem Namen von Hand hineinschreiben. Er nennt nur Quelle, Auslöser, Name und „Gleichzeitig“, nie Schritte oder Rechte.
+- **Prüfung:** dieselben Regeln wie im Dialog und beim Einschalten (`src/main/workflows/proposals/check.ts`). Jeder Grund steht in der Beschreibung der Operation. Vorgeschlagen werden nur Auslöser auf Ereignisse des Kerns und seiner Erweiterungen, keine Zeitpläne und keine `ext.*`.
+- **Grenzen:** höchstens 10 offene je Umgebung, je 8.000 Zeichen. Ändern und zurückziehen kann nur derselbe Agent; alle Sessions von Minimap gelten dabei als einer.
+
 ### Vorlagen für Pull Requests
 
 Die Erweiterung Pull Requests bringt drei Vorlagen mit (`src/shared/plugins/pull-requests/autopilots.ts`, Slot `autopilotTemplates`); ist sie aus, fehlen sie. Jede ist ein Agentenschritt mit neuer Session und höchstens dem Profil `workspace`:
