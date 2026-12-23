@@ -62,6 +62,10 @@ Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-hos
 | `git.status-changed` | A working copy changed between clean, changes, conflict and a running merge or rebase. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `clean`, `changes`, `conflict`, `operation` | `{"environment":"/projects/demo","checkout":"","state":"changes"}` | `src/main/ipc/plugins/git/events.ts` |
 | `git.upstream-changed` | The branch of a working copy is now in sync, ahead, behind or diverged against its upstream, or has none. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `none`, `in-sync`, `ahead`, `behind`, `diverged` | `{"environment":"/projects/demo","checkout":"","state":"ahead"}` | `src/main/ipc/plugins/git/events.ts` |
 
+### `git-control-center`
+
+Keine Ereignisse.
+
 ### `design-studio`
 
 Keine Ereignisse.
@@ -75,6 +79,10 @@ Keine Ereignisse.
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |
 | --- | --- | --- | --- | --- |
 | `system-monitor.pressure-changed` | The memory pressure of the system changed to normal, high or critical. | `level`: `normal`, `high`, `critical` | `{"level":"high"}` | `src/main/ipc/plugins/system-monitor/index.ts` |
+
+### `harness-details`
+
+Keine Ereignisse.
 
 ### `inbox`
 
@@ -116,6 +124,10 @@ Keine Ereignisse.
 | `pull-requests.checks-finished` | All checks on the head commit of a pull request finished. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`result`: `passed`, `failed` | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","result":"passed"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
 | `pull-requests.review-submitted` | Someone submitted a review that approves a pull request or requests changes. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`verdict`: `approved`, `changes` | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c","verdict":"approved"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
 | `pull-requests.merged` | A pull request was merged. | `environment`: Kennung<br>`number`: Kennung (`^[1-9][0-9]*$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`base`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`commit`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`) | `{"environment":"/projects/demo","number":"42","branch":"feature/login","base":"main","commit":"8e2b4d6f803f9a1c0e5b7d2a4f6c8e0b1d3a5f7c"}` | `src/main/ipc/plugins/pull-requests/events.ts` |
+
+### `github-control-center`
+
+Keine Ereignisse.
 
 ### `extension-development`
 

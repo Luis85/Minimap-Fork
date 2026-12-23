@@ -1,4 +1,5 @@
-import { pullRequestMessages } from '../../i18n/pull-requests'
+import { pullRequestsLink as de } from '../../i18n/de/pull-requests-link'
+import { pullRequestsLink as en } from '../../i18n/en/pull-requests-link'
 import { definePlugin } from '../define'
 import { pullRequestEvents } from './events'
 
@@ -7,7 +8,8 @@ export const pullRequestsPlugin = definePlugin({
   title: (m) => m.pullRequests.title,
   // Aus dem Vergleich beim regelmäßigen Lesen (workflows/71).
   events: pullRequestEvents,
-  messages: pullRequestMessages,
+  // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
+  messages: { de: { pullRequests: de }, en: { pullRequests: en } },
   settings: {},
   menuCommands: {
     'new-pr-work-context': {

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { currentLocale } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PluginPageLink from '../frame/PluginPageLink.vue'
 defineProps<{ listing: boolean }>()
 const emit = defineEmits<{ refresh: [] }>()
 const store = usePullRequestsStore()
@@ -12,8 +13,11 @@ const busy = computed(() => store.saving || store.loading)
 </script>
 <template>
   <header class="pr-row">
-    <h1 v-if="listing" tabindex="-1">{{ m.title }}</h1>
-    <button v-else class="button quiet" @click="store.showList()">{{ m.back }}</button>
+    <slot>
+      <h1 v-if="listing" tabindex="-1">{{ m.title }}</h1>
+      <button v-else class="button quiet" @click="store.showList()">{{ m.back }}</button>
+      <PluginPageLink page="githubControlCenter" />
+    </slot>
     <span v-if="store.snapshot?.syncedAt" class="pr-muted"
       >{{ m.synced }} · {{ new Date(store.snapshot.syncedAt).toLocaleString(currentLocale()) }}</span
     >

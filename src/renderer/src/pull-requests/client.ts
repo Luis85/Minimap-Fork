@@ -5,6 +5,7 @@ import type { MinimapApi } from '../../../shared/contract'
 type Requests = ApiOf<typeof pullRequests>
 const unavailable = async () => ({ reason: 'unavailable' }) as const
 const absent: Requests = {
+  workflows: unavailable,
   personal: unavailable,
   list: unavailable,
   watchState: unavailable,

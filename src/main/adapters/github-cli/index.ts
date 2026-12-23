@@ -1,3 +1,4 @@
+import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { askGh, systemGh, type GitHubCall } from './command'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
@@ -19,6 +20,7 @@ export function createGitHubClient(
   ask: GitHubAsk = gh === systemGh ? askGh : askVia(gh)
 ): GitHubClient {
   return {
+    workflows: (repository, input) => workflows(gh, repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),
     nativeAction: (status, input, baseHash, allowed) => githubAction(gh, status, input, baseHash, allowed),

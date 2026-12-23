@@ -1,3 +1,4 @@
+import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import { independentReview } from './independent-review'
@@ -29,7 +30,7 @@ import { createNativeConversation, type NativeConversation } from './native-conv
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import { newEntry, restored, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, restored, retainTimings, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -72,9 +73,12 @@ export function createNativeSessions(
   let disposed = false
 
   const { save, discard, unsaved, ...history } = nativeCheckpoints(write, (root) => overview.changed(root))
+  const logs = createRunLogs(find, save, relations)
+  observers.observe(logs.observe)
   function write(): NativeReply<true> {
     if (!loaded || 'reason' in loaded || disposed) return { reason: 'storage' }
-    return store.replace(Array.from(loaded.value.values(), (item) => item.entry))
+    const keep = logs.enabled()
+    return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
   }
 
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
@@ -360,7 +364,7 @@ export function createNativeSessions(
     await Promise.allSettled(active(root).map((item) => item.stop()))
   }
   function shutdown() {
-    if (runningCount()) return stop()
+    return runningCount() ? stop().then(logs.flush) : logs.flush()
   }
   function dispose() {
     history.flushHistory()
@@ -402,6 +406,8 @@ export function createNativeSessions(
     claimFolder: folders.claim,
     claimWriter: folders.claimWriter,
     relations,
+    retainRunLogs: logs.retainRunLogs,
+    logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
     saveLinks: () => save(),

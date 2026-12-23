@@ -1,3 +1,4 @@
+import type { WorkflowRequest, WorkflowReport } from '../../shared/pr-actions'
 import type { PrRemote } from '../../shared/pr-remote'
 import type { PrInspection, PullRequest } from '../../shared/pull-requests'
 import type { GitPublishRequest, GitPublishStatus, GitPublishOutcome } from '../../shared/sessions/native-git'
@@ -10,6 +11,7 @@ import type { NativeReply } from './native-agent-provider'
  * weder Programmaufrufe noch Rohantworten. Lokale Git-Prüfungen bleiben beim Git-Adapter.
  */
 export interface GitHubClient {
+  workflows?(repository: string, input: WorkflowRequest): Promise<PrReply<WorkflowReport>>
   login(): Promise<string | undefined>
   remotePulls(url: string, base: string): Promise<Map<string, string>>
   nativeAction(

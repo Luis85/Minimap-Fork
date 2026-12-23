@@ -92,11 +92,11 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     }
   }
   function open(next: string) {
+    creating.value = false
     if (id.value === next) {
       tab.value = 'overview'
       return
     }
-    creating.value = false
     tab.value = 'overview'
     id.value = next
     clearInspection()

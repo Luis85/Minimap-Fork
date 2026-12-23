@@ -46,6 +46,7 @@ export const tool = v.strictObject({
   durationMs: v.optional(sequence),
   exploration: v.optional(v.picklist(['read', 'search'])),
   previewPath: v.optional(subject),
+  previous: v.optional(subject),
   action: v.picklist(['command', 'file', 'read', 'other']),
   target: v.optional(subject),
   cwd: v.optional(cwd),
