@@ -17,6 +17,7 @@ import {
 } from '../workflows'
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
+import { sessionActivity } from './workflow-session-activity'
 import { workflowAgents, type WorkflowAgents } from './workflow-agents'
 import { lendWriter } from '../sessions'
 
@@ -179,7 +180,8 @@ export function withWorkflowActors(
       executors: actors.map((actor) => guarded(actor, parts, agents)),
       prepareWorkspace: git.prepareWorkspace,
       authority: localAuthority(parts, agents),
-      agents: agents.list
+      agents: agents.list,
+      sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }
   }
 }

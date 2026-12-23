@@ -1,7 +1,7 @@
 import type { BoardConfig } from '../../ports/board-config'
 import { poll } from '../../../shared/util/follow'
 import { asObject } from '../../../shared/util/as-object'
-import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { AbsolutePath, EventId, SessionId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection, WindowConnection } from '../../ports/connection'
@@ -10,6 +10,7 @@ import type { EventSink } from '../../ports/event-sink'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
+import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import { publish } from '../../page/publish'
 import {
   projectEvents,
@@ -18,7 +19,8 @@ import {
   type Interceptors,
   type WorkflowExecutor,
   type WorkflowAuthority,
-  type PrepareWorkspace
+  type PrepareWorkspace,
+  type SessionActivity
 } from '../../workflows'
 import type { AppRouter } from '../sender'
 import { environmentPathIn, windowStillIn } from './window'
@@ -37,6 +39,8 @@ export interface RunActors {
   authority: WorkflowAuthority
   /** Womit ein Auftrag gerade starten kann, für die Wahl im Editor (workflows/82). */
   agents?: ((environment: AbsolutePath) => ProviderTarget[]) | undefined
+  /** Ob die Session eines geprüften Schritts noch arbeitet (workflows/73). */
+  sessionActivity?: ((environment: AbsolutePath, session: SessionId) => Promise<SessionActivity>) | undefined
 }
 interface Options {
   trackActivity?: import('../../../shared/registration').TrackActivity
@@ -52,9 +56,12 @@ interface Options {
   workflowActors?: RunActors | undefined
   /**
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
-   * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt.
+   * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
+   * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt.
    */
-  contributions?: { workflowDecisions(): WorkflowDecisions | undefined } | undefined
+  contributions?:
+    | { workflowDecisions(): WorkflowDecisions | undefined; pullRequestFacts?(): PullRequestFacts | undefined }
+    | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
   /** Der Strom im Hauptprozess und das Journal: Auslöser und Warteknoten hören darauf (architecture/129). */
@@ -146,6 +153,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
         accepts: parts.feed?.accepts
       },
       decisions: () => parts.contributions?.workflowDecisions(),
+      facts: () => parts.contributions?.pullRequestFacts?.(),
+      sessionActivity: parts.workflowActors?.sessionActivity,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),
       data: parts.workflows,
       library: createWorkflowLibrary(parts.files, environment),

@@ -4,6 +4,7 @@ import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
+import { createFactsWait, type FactSources } from '../triggers/facts-wait'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
@@ -32,7 +33,7 @@ import type { Interceptors } from '../intercept/registry'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
 type Library = ReturnType<typeof createWorkflowLibrary>
-interface Parts {
+interface Parts extends FactSources {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
   /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
@@ -60,7 +61,8 @@ export function createRunMonitor(parts: Parts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
   const decisions: DecisionSource = () => parts.decisions?.()
-  const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors]
+  const facts = createFactsWait(parts, () => source.now())
+  const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors.map(facts.guard)]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
   const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains, events: parts.events })
@@ -365,6 +367,7 @@ export function createRunMonitor(parts: Parts) {
     ...parts,
     source,
     decisions,
+    resumeFacts: facts.resume,
     runs,
     preview,
     policy,

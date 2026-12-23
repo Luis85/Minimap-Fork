@@ -1,5 +1,6 @@
 import { caller, inheritedEnd, openCalls } from './family'
 import { testGraph } from './service-test'
+import { humanQuestion, readFactsMarker } from '../../../shared/workflows/facts'
 import { decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
@@ -339,7 +340,9 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     const node = last.run.definition.nodes.find((n) => n.id === pending.nodeId)
     if (source?.questionId && !node?.settings?.['wait']) {
       pending.status = 'waiting'
-      pending.questionId = source.questionId
+      // Geprüfte Bedingungen (workflows/73) brauchen dann einen Menschen: Der Takt fragte sonst alle paar Sekunden neu.
+      const facts = readFactsMarker(source.questionId)
+      pending.questionId = facts ? humanQuestion({ ...facts, invocationId }) : source.questionId
     } else pending.status = 'failed'
     state.status = 'blocked'
     const step: Step = { kind: 'blocked', invocationId, blockedBy }

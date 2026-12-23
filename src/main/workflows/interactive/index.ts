@@ -2,7 +2,8 @@ import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { fillReferences } from '../../../shared/workflows/bindings'
 import { readDecision, readDecisionId } from '../../../shared/workflows/decision'
-import { confirmedPrompt } from '../../../shared/workflows/settings'
+import { factsOf, readFactsMarker, type FactsCompletion } from '../../../shared/workflows/facts'
+import { promptCompletion } from '../../../shared/workflows/settings'
 import { withOutputRequest } from '../../../shared/workflows/proposal'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { taskEffect, permitsSessionReuse, type TaskEffect } from '../../../shared/workflows/effects'
@@ -12,6 +13,7 @@ import { promptAgent } from '../../../shared/workflows/prompt-agent'
 import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowExecution, WorkflowExecutor, WorkflowOutcome } from '../executor'
+import { factTargets } from '../triggers/facts'
 
 const options = v.object({
   skill: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9._-]+$/u)))
@@ -38,16 +40,21 @@ interface Port {
   agentFor(environment: AbsolutePath, definition: WorkflowDefinition, node: WorkflowNode): ProviderTarget | undefined
   /** Die Prompttexte in der Sprache der App (ADR 0046). */
   text: PromptTextOf
+  /** Die Uhr für Beginn und Frist geprüfter Bedingungen, im Test ersetzt. */
+  now?: () => number
   send(request: PromptRequest): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }>
 }
 
-/** Nur bestätigte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist keine Vorgabe. */
+/**
+ * Nur bestätigte oder durch geprüfte Fakten erfüllte Promptaufgaben desselben Laufs zählen. Ein verworfener Zweig ist
+ * keine Vorgabe.
+ */
 function previous(run: WorkflowRun) {
   const completed = new Set(run.checkpoints.at(-1)?.state.completed)
   for (const point of run.checkpoints.toReversed()) {
-    if (point.kind !== 'answer' || point.decision !== 'accept' || !point.questionId) continue
-    const id = readDecisionId(point.questionId)
-    if (!id?.sessionId || id.runId !== run.runId || !completed.has(id.nodeId)) continue
+    if (point.kind !== 'answer' || !point.questionId) continue
+    const id = readFactsMarker(point.questionId) ?? (point.decision === 'accept' && readDecisionId(point.questionId))
+    if (!id || !id.sessionId || id.runId !== run.runId || !completed.has(id.nodeId)) continue
     if (id.revision !== run.checkpoints.at(-1)?.state.revision) continue
     const waiting = run.checkpoints[point.sequence - 2]?.state.pending.find(
       (p) => p.invocationId === point.invocationId
@@ -70,6 +77,13 @@ function promptOf(input: WorkflowExecution, text: PromptTextOf) {
 function ask(input: WorkflowExecution, sessionId?: SessionId): WorkflowOutcome {
   const { runId, revision, invocationId, nodeId } = input.command
   return { kind: 'ask', questionId: JSON.stringify({ runId, revision, invocationId, nodeId, sessionId }) }
+}
+/** Die Frage an Minimap selbst: Sie prüft die Bedingungen (`triggers/facts-wait.ts`), kein Mensch und kein Agent. */
+function check(input: WorkflowExecution, facts: FactsCompletion, since: number, sessionId: SessionId): WorkflowOutcome {
+  const { runId, revision, invocationId, nodeId } = input.command
+  const due = since + facts.minutes * 60_000
+  const marker = { facts: true, runId, revision, invocationId, nodeId, sessionId, since, due }
+  return { kind: 'ask', questionId: JSON.stringify(marker) }
 }
 function answer(input: WorkflowExecution): WorkflowOutcome {
   const { questionId, run, node, command } = input
@@ -126,16 +140,20 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
 
 async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
   const { node, run } = input
-  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return { kind: 'reject' }
+  if (node.kind === 'prompt' && !promptCompletion(node.settings?.['completion'])) return { kind: 'reject' }
   if (input.command.kind === 'resume') return answer(input)
   const effect = taskEffect(run.definition, node)
   if ('reason' in effect) return { kind: 'fail' }
   if (effect.right === 'human') return ask(input)
+  const facts = factsOf(node.settings?.['completion'])
+  // Ohne Pull Request, an dem sich etwas prüfen lässt, geht der Auftrag nicht raus.
+  if (facts && !factTargets(facts, run.checkpoints.at(-1)?.state.values ?? {})) return { kind: 'fail' }
   const request = preparedPrompt(port, input, effect)
   if (!request) return { kind: 'fail' }
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
+  const since = (port.now ?? Date.now)()
   const result = await port.send(request)
-  if ('sessionId' in result) return ask(input, result.sessionId)
+  if ('sessionId' in result) return facts ? check(input, facts, since, result.sessionId) : ask(input, result.sessionId)
   return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
 }
 

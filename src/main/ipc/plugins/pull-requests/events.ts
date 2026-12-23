@@ -1,6 +1,7 @@
 /**
  * `pull-requests.*` (workflows/71, ADR 0050): Die Erweiterung liest GitHub regelmäßig, solange in der Umgebung ein
- * Autopilot oder ein wartender Lauf auf sie hört (`createPullRequestWatch`), und meldet, was der Vergleich findet. Ob
+ * Autopilot oder ein wartender Lauf auf sie hört oder ein Schritt seine Bedingungen prüft (`createPullRequestWatch`), und
+ * meldet, was der Vergleich findet. Ob
  * etwas zuhört, prüft sie nach jeder Änderung an Aktivierungen und Läufen.
  */
 import type { AbsolutePath } from '../../../../shared/brands'
@@ -51,7 +52,7 @@ export function createPullRequestEvents(core: EventParts, scope: PluginScope<typ
   const watch = createPullRequestWatch({
     read: (root, known) => core.ports.pullRequestGit.watched(root, known),
     store: core.prProfile.watch,
-    needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.'),
+    needed: (root) => awaitsEvent(core.workflows, root, 'pull-requests.', { facts: true }),
     publish,
     changed: (root, state) => {
       for (const { page, environment } of core.registry.environmentPages())
