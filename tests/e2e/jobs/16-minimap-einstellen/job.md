@@ -305,7 +305,7 @@ Datei: `konto-hinzufuegen.e2e.mjs` (mehrere-konten/06)
 
 ### Journey: Ein Konto mit neuem Ordner steht in der Liste und lässt sich als Standardkonto wählen; Entfernen lässt den Ordner stehen
 
-1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Konten“ → das erste Konto steht da, ohne Standardkonto.
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Konten“ → das erste Konto und das von Codex stehen da, ohne Standardkonto.
 2. „Konto hinzufügen …“, Name „E2E Arbeit“ → als Ordner ist „~/.claude-e2e-arbeit“ vorgeschlagen.
 3. Einen Ordner eintragen, den es nicht gibt, „Hinzufügen“ → Minimap fragt, ob es ihn leer anlegt.
 4. „Anlegen“ → das Konto steht in der Liste, der Ordner ist da und leer.
@@ -320,7 +320,7 @@ Datei: `konto-anmelden.e2e.mjs` (mehrere-konten/07)
 - **Ergebnis:** Die CLI fragt in einem Terminal unter der Zeile und bekommt, was man dort tippt; mit ihrem Ende schließt es sich, und die Zeile zeigt ohne Neustart den neuen Zustand als Wort.
 - **Grenzen:** Hilfe und Befehl der CLI über den Hauptprozess, die PTY im Ordner des Kontos, der danach neu gelesene Kontozustand.
 
-Was darunter liegt: Hilfe der CLI und Gründe (`tests/unit/shared/claude/auth-help.test.ts`, `tests/unit/main/providers/account-login.test.ts`), laufende Sessions, neue Kontokennung, „doppelt“, Neuladen und dass keine Ausgabe ins Protokoll kommt (`tests/unit/main/app/account-login.test.ts`), Knöpfe, Wahl und Fokus (`tests/unit/renderer/src/components/settings/AccountLogin.test.ts`).
+Was darunter liegt: Hilfe der CLI und Gründe (`tests/unit/shared/claude/auth-help.test.ts`, `tests/unit/main/providers/account-login.test.ts`), laufende Sessions, neue Kontokennung, „doppelt“, Neuladen und dass keine Ausgabe ins Protokoll kommt (`tests/unit/main/app/account-login.test.ts`), Knöpfe, Wahl und Fokus (`tests/unit/renderer/src/components/settings/AccountLogin.test.ts`). Das eine Konto von Codex (mehrere-konten/11) geht denselben Weg mit `codex login`; Stand und Befehl der CLI prüft `tests/unit/main/adapters/codex/account.test.ts`, den ganzen Ablauf `tests/unit/main/app/codex-account.test.ts`.
 
 ### Journey: Ein abgemeldetes Konto meldet sich im Terminal an und wieder ab
 

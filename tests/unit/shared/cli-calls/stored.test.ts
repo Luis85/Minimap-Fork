@@ -172,7 +172,14 @@ describe('paths schreiben (cli-aufrufe/08)', () => {
   })
 
   it('kennt die Wege je Anbieter', () => {
-    expect(pathsOf('codex')).toEqual(['codex.chat', 'codex.probe', 'codex.terminal', 'codex.quota'])
+    expect(pathsOf('codex')).toEqual([
+      'codex.chat',
+      'codex.probe',
+      'codex.terminal',
+      'codex.quota',
+      'codex.account',
+      'codex.sign-in'
+    ])
     expect(pathsOf('claude')).toContain('claude.turn')
   })
 })

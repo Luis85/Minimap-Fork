@@ -25,7 +25,8 @@ function known(native: Session[], cli: Session[], unavailable = false) {
         list: () => ({ revision: 1, sessions: native, ...(unavailable && { unavailable: true as const }) }),
         loginChanged: vi.fn()
       }
-    }
+    },
+    terminals: { shellsOf: () => [] }
   }
 }
 
@@ -94,12 +95,12 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const { accounts } = composeAccounts({ ...parts, log, providers }, store, () => sessions)
   const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
   if ('reason' in added) throw new Error(added.reason)
-  expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
+  expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false, false])
   // Der Zustand kommt aus der CLI des Kontos und dem gelesenen Kontingent; gemeldet wird nur, was sich ändert.
   const heard: unknown[] = []
   accounts.onChanged((list) => heard.push(list.map(({ state }) => state?.kind)))
   await accounts.check()
-  expect(heard.at(-1)).toEqual(['signed-in', 'signed-in'])
+  expect(heard.at(-1)).toEqual(['signed-in', 'signed-in', 'unreachable'])
   const before = heard.length
   quotaRead()
   expect(heard).toHaveLength(before)

@@ -2,7 +2,9 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
-import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { CODEX_ACCOUNT, FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { join } from 'node:path'
+import { codexAccount } from '../adapters/codex/account'
 import { claudeLoginCommands } from '../adapters/claude-account/login-command'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
@@ -15,10 +17,11 @@ import type { AccountView } from '../../shared/accounts/account'
 import type { Accounts } from '../ipc/routes/accounts'
 import { createAccountLogins, createAccounts, createAccountStates, type ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
+import type { Terminals } from '../terminal'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
-type RunningParts = Omit<SessionParts, 'nativeSessions'> & {
+type RunningParts = Omit<SessionParts, 'nativeSessions' | 'terminals'> & {
   nativeSessions: { overview: Pick<NativeSessions['overview'], 'list'> }
 }
 
@@ -26,6 +29,8 @@ interface SessionParts {
   registry: Pick<WindowRegistry, 'environmentPages'>
   sessions: Pick<Sessions, 'environmentSessions'>
   nativeSessions: { overview: Pick<NativeSessions['overview'], 'list' | 'loginChanged'> }
+  /** Die Codex-Terminals der Fenster: Sie stehen in keiner Sessionliste (mehrere-konten/11). */
+  terminals: Pick<Terminals, 'shellsOf'>
   /** Wie die App eine Session des Kontos nennt (mehrere-konten/03): So zählt keine doppelt. */
   localId?: AgentSessions['localId']
 }
@@ -55,6 +60,14 @@ export async function runningSessions(
   return found.size
 }
 
+/** Chats und offene Terminals von Codex; `undefined`: nicht festzustellen. */
+async function codexSessions(parts: SessionParts): Promise<number | undefined> {
+  const chats = await runningSessions(CODEX_ACCOUNT.id, parts)
+  if (chats === undefined) return undefined
+  const shells = parts.registry.environmentPages().flatMap(({ page }) => parts.terminals.shellsOf(page))
+  return chats + shells.filter(({ agent, ended }) => agent === CODEX_ACCOUNT.id && !ended).length
+}
+
 type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
@@ -79,14 +92,24 @@ export function composeAccounts(
   }
   /** Meldet die Liste nur, wenn sich ein Zustand geändert hat. */
   function refresh() {
-    const list = register.list()
+    const list = listed()
     if (JSON.stringify(list) !== last) show(list)
   }
+  const codex = codexAccount(calls)
+  const isCodex = (id: string) => id === CODEX_ACCOUNT.id
+  /** Die Konten des Registers, danach das eine von Codex (mehrere-konten/11). */
+  function listed(): AccountView[] {
+    const state = states.of(CODEX_ACCOUNT.id)
+    const folder = register.shown(codex.home() ?? join(accountFolders.home(), '.codex'))
+    const startable = providers.targets().some(({ instanceId }) => instanceId === CODEX_ACCOUNT.id)
+    const own: AccountView = { ...CODEX_ACCOUNT, folder, first: true, fixed: true, startable, ...(state && { state }) }
+    return [...register.list(), own]
+  }
   const states = createAccountStates({
-    ids: () => register.list().map(({ id }) => id),
-    accessOf: (id) => register.accessOf(id),
+    ids: () => listed().map(({ id }) => id),
+    accessOf: (id) => (isCodex(id) ? {} : register.accessOf(id)),
     folders: accountFolders,
-    signIn: (id) => accounts.signIn(calls, id),
+    signIn: (id) => (isCodex(id) ? codex.signIn() : accounts.signIn(calls, id)),
     limitOf: providers.quota.limitOf,
     changed: refresh
   })
@@ -103,7 +126,7 @@ export function composeAccounts(
     // Erst die Instanzen, dann melden: `startable` fragt sie.
     changed: () => {
       providers.accounts.sync(register.further())
-      show(register.list())
+      show(listed())
     },
     loginChanged(id) {
       providers.quota.forget(id)
@@ -114,9 +137,9 @@ export function composeAccounts(
   /** Die Hilfe der CLI ist für jedes Konto dieselbe; das erste fragt sie, damit keine in einem fremden Ordner läuft. */
   const claudeLogin = claudeLoginCommands(accounts.calls(calls, FIRST_ACCOUNT.id), (id) => accounts.calls(calls, id))
   const logins = createAccountLogins({
-    // Bisher ist jedes Konto eines von Claude; ein weiterer Anbieter gibt hier seinen Befehl (mehrere-konten/11).
-    commandsOf: (id) => (register.accessOf(id) ? claudeLogin : undefined),
+    commandsOf: (id) => (isCodex(id) ? codex.commands : register.accessOf(id) ? claudeLogin : undefined),
     async running(id) {
+      if (isCodex(id)) return codexSessions(late())
       const counts = await Promise.all(register.sharing(id).map(running))
       // Dieselbe Session kann in zwei Konten eines Ordners stehen: nicht zusammenzählen.
       return counts.reduce(
@@ -124,14 +147,18 @@ export function composeAccounts(
         0
       )
     },
-    check: states.check,
-    stateOf: (id) => register.list().find((account) => account.id === id)?.state
+    async check(id) {
+      // Codex nennt keine Kontokennung: Nach jedem An- oder Abmelden gelten die alten Fenster nicht mehr.
+      if (isCodex(id)) providers.quota.forget(id)
+      await states.check(id)
+    },
+    stateOf: (id) => listed().find((account) => account.id === id)?.state
   })
   accounts.bind(register)
   providers.accounts.sync(register.further())
   providers.quota.onRead(refresh)
   return {
-    accounts: { ...register, ...logins, check: states.check, onChanged: changes.on },
+    accounts: { ...register, list: listed, ...logins, check: states.check, onChanged: changes.on },
     // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.
     claudeCalls: accounts.calls(calls, FIRST_ACCOUNT.id)
   }

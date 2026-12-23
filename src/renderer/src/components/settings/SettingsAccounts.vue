@@ -2,12 +2,13 @@
 /**
  * Abschnitt „Anbieter › Konten“ (mehrere-konten/06, Q7, Q13, Q15; Entwurf aus mehrere-konten/05): die Konten von Claude
  * Code in fester Reihenfolge, ohne Summe und ohne Hervorhebung nach Kontingent (Q5, Q16, Q19), „Konto hinzufügen …“ und
- * darunter bei mehr als einem Konto das Standardkonto für alle Ordner und für diesen (C2). Den Zustand jedes Kontos
+ * darunter bei mehr als einem Konto das Standardkonto für alle Ordner und für diesen (C2). Darunter steht Codex mit
+ * seinem einen Konto, der Anmeldung der CLI (mehrere-konten/11). Den Zustand jedes Kontos
  * liest der Abschnitt beim Öffnen und nach „Hinzufügen“. Offen ist immer nur ein Formular.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
-import { FIRST_ACCOUNT } from '../../../../shared/accounts/account'
+import { CODEX_ACCOUNT, FIRST_ACCOUNT } from '../../../../shared/accounts/account'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
 import { quotaText } from '../../settings/accounts'
@@ -25,6 +26,7 @@ const { accounts, data } = useProviderQuota()
 const open = ref<Open>()
 const addButton = useTemplateRef<HTMLButtonElement>('add-button')
 const claude = computed(() => accounts.value.filter(({ provider }) => provider === FIRST_ACCOUNT.provider))
+const codex = computed(() => accounts.value.filter(({ provider }) => provider === CODEX_ACCOUNT.provider))
 
 const formOf = (id: AccountView['id']) =>
   open.value && 'id' in open.value && open.value.id === id ? open.value.form : undefined
@@ -78,6 +80,21 @@ onMounted(() => store.check())
     </ul>
     <AccountAdd v-if="open?.form === 'add'" :accounts="claude" @added="added" @cancel="closeToAdd" />
     <AccountDefaults v-if="claude.length > 1" :accounts="claude" />
+    <template v-if="codex.length">
+      <h2>{{ providerName(CODEX_ACCOUNT.id, t.providerSettings) }}</h2>
+      <ul class="switch-list accounts-list">
+        <AccountRow
+          v-for="account in codex"
+          :key="account.id"
+          :account="account"
+          :accounts="codex"
+          :quota="quotaOf(account.id)"
+          :form="formOf(account.id)"
+          @open="(form) => (open = { form, id: account.id })"
+          @close="open = undefined"
+        />
+      </ul>
+    </template>
   </div>
 </template>
 

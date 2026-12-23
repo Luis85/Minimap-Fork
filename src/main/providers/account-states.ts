@@ -15,10 +15,11 @@ type Known = 'signed-in' | 'signed-out' | 'unreachable'
 
 interface StateParts {
   ids(): string[]
-  accessOf(id: string): { folder: string } | undefined
+  /** Ohne `folder` prüft die CLI ihren Ordner selbst (Codex, mehrere-konten/11). */
+  accessOf(id: string): { folder?: string } | undefined
   folders: Pick<AccountFolders, 'kind'>
   /** `undefined`: Die CLI antwortete nicht lesbar. */
-  signIn(id: string): Promise<'signed-in' | 'signed-out' | undefined>
+  signIn(id: string): Promise<Known | undefined>
   limitOf(id: ProviderQuota['instanceId']): AccountLimit | undefined
   /** Nach jedem gelesenen Konto. */
   changed(): void
@@ -29,12 +30,15 @@ export function createAccountStates({ ids, accessOf, folders, signIn, limitOf, c
   const waiting = new Map<string, Promise<void>>()
   const serially = createSerially()
 
+  /** Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. */
+  async function reachable(id: string, folder: string): Promise<boolean> {
+    const kind = await folders.kind(folder)
+    return kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+  }
   async function read(id: string): Promise<Known | undefined> {
     const access = accessOf(id)
     if (!access) return undefined
-    const kind = await folders.kind(access.folder)
-    // Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet.
-    if (kind !== 'folder' && !(kind === 'missing' && id === FIRST_ACCOUNT.id)) return 'unreachable'
+    if (access.folder !== undefined && !(await reachable(id, access.folder))) return 'unreachable'
     return signIn(id).catch(() => undefined)
   }
   async function checkNow(id: string): Promise<void> {

@@ -56,6 +56,8 @@ export const cliCalls: CliCallMessages = {
     all: 'Stopped ones too',
     auth: 'Sign-in',
     console: 'Via the Console',
+    login: 'Sign in',
+    logout: 'Sign out',
     help: 'Help',
     version: 'Version',
     stop: 'Stop',
@@ -134,7 +136,9 @@ export const cliCalls: CliCallMessages = {
         chat: 'Chat',
         probe: 'Probes',
         terminal: 'Terminal',
-        quota: 'Quota'
+        quota: 'Quota',
+        account: 'Sign-in status',
+        'sign-in': 'Sign in and out'
       },
       antigravity: {
         turn: 'Agent turn',

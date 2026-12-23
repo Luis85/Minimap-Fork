@@ -1,6 +1,7 @@
 /**
  * Port „Anmeldebefehl eines Anbieters“ (mehrere-konten/07): was seine CLI anbietet und der Befehl für die PTY im Ordner
- * des Kontos. Umgesetzt für Claude in `adapters/claude-account/login-command.ts`.
+ * des Kontos. Umgesetzt für Claude in `adapters/claude-account/login-command.ts` und für Codex
+ * in `adapters/codex/account.ts`.
  */
 import type { LoginAction, LoginMethod, LoginOptions } from '../../shared/accounts/login'
 import type { StartRefusal } from '../../shared/cli-calls/types'

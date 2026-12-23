@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Aktionen einer Zeile der Kontenliste (mehrere-konten/06, 07): An- oder Abmelden, Umbenennen und, außer beim
- * ersten Konto, Entfernen. `blocked`: Das An- oder Abmelden ist gesperrt; den Grund zeigt die Zeile unter `noteId`.
+ * ersten Konto, Entfernen. Das Konto von Codex (`fixed`) hat nur An- und Abmelden. `blocked`: Das An- oder Abmelden ist gesperrt; den Grund zeigt die Zeile unter `noteId`.
  */
 import { computed, useTemplateRef } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
@@ -48,6 +48,7 @@ defineExpose({ focus: (form: AccountForm) => buttons[form].value?.focus() })
     {{ loginWords.text }}
   </button>
   <button
+    v-if="!account.fixed"
     ref="rename-button"
     class="button quiet"
     type="button"

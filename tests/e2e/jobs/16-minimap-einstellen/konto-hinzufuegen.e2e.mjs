@@ -29,7 +29,7 @@ nordlicht(({ openProject }) => {
     useStartState()
     useAccountState()
 
-    // 1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Konten“ → das erste Konto steht da, ohne Standardkonto.
+    // 1. Umgebung Nordlicht öffnen, „Einstellungen“, „Anbieter“ › „Konten“ → das erste Konto und das von Codex stehen da, ohne Standardkonto.
     // 2. „Konto hinzufügen …“, Name „E2E Arbeit“ → als Ordner ist „~/.claude-e2e-arbeit“ vorgeschlagen.
     // 3. Einen Ordner eintragen, den es nicht gibt, „Hinzufügen“ → Minimap fragt, ob es ihn leer anlegt.
     // 4. „Anlegen“ → das Konto steht in der Liste, der Ordner ist da und leer.
@@ -37,6 +37,7 @@ nordlicht(({ openProject }) => {
     // 6. „Entfernen“, bestätigen → die Zeile und das Standardkonto sind weg, der Ordner bleibt.
     test('Ein Konto mit neuem Ordner steht in der Liste und lässt sich als Standardkonto wählen; Entfernen lässt den Ordner stehen', async () => {
       const accounts = () => group('Anbieter / Konten')
+      // Die letzte Zeile ist immer das eine Konto von Codex (mehrere-konten/11).
       const rows = () => accounts().getByRole('listitem')
       const button = (name) => byRole('button', name, accounts())
       const field = (name) => byRole('textbox', name, accounts())
@@ -47,7 +48,7 @@ nordlicht(({ openProject }) => {
         await outlineEntry('Anbieter').click()
         await outlineEntry('Konten').click()
         await expect(pageHeading('Anbieter / Konten')).toBeFocused()
-        await expect(rows()).toHaveCount(1)
+        await expect(rows()).toHaveCount(2)
         await expect(selectNamed('Standardkonto', accounts())).not.toBeAttached()
       })
 
@@ -66,7 +67,7 @@ nordlicht(({ openProject }) => {
 
       await test.step('„Anlegen“ trägt das Konto ein und legt den Ordner leer an', async () => {
         await button('Anlegen').click()
-        await expect(rows()).toHaveCount(2)
+        await expect(rows()).toHaveCount(3)
         await expect(rows().nth(1)).toContainText('E2E Arbeit')
         expect(await readdir(accountFolder)).toEqual([])
       })
@@ -79,7 +80,7 @@ nordlicht(({ openProject }) => {
       await test.step('Entfernen nimmt es nur aus Minimap', async () => {
         await button('„E2E Arbeit“ entfernen').click()
         await button('Entfernen').click()
-        await expect(rows()).toHaveCount(1)
+        await expect(rows()).toHaveCount(2)
         await expect(page().getByText('Standardkonto', { exact: true })).not.toBeAttached()
         expect(await storedFolderAccount()).toBeUndefined()
         expect(await readdir(accountFolder)).toEqual([])
