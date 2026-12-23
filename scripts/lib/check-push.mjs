@@ -18,7 +18,9 @@ const ENTRY = [
 ]
 
 /** Die Regeltests, die ein Zweig oft bricht und die keine andere Prüfung hier abdeckt; sie starten kein ESLint. */
-const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list'].map((name) => `tests/lint/${name}.test.ts`)
+const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list', 'adr-nummern'].map(
+  (name) => `tests/lint/${name}.test.ts`
+)
 
 /** Zeichen je ESLint-Aufruf: Windows nimmt höchstens 32.767 je Befehlszeile, samt Programm und Schaltern. */
 const MAX_CHARS = 24_000
@@ -69,7 +71,7 @@ export function checkPushLanes(node, root, npmCli, changed, exists) {
     }
   ])
   const ruleTests = {
-    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen)',
+    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
     file: node,
     args: [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...RULE_TESTS]
   }

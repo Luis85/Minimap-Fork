@@ -15,7 +15,7 @@ describe('checkPushLanes', () => {
   it('prüft ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
     expect(steps([]).map(({ name }) => name)).toEqual([
       'npm run typecheck',
-      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen)',
+      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
       'npm run format:check',
       'oxlint',
       'npm run quality:static'

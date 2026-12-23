@@ -41,25 +41,23 @@ const knownDuplicates = [
   '0029-freigaben-und-herkunft.md',
   '0029-ollama-als-eigener-anbieter.md',
   '0030-markdown-abgleich.md',
-  '0030-minimap-ohne-fenster.md'
+  '0030-minimap-ohne-fenster.md',
+  '0045-ein-modul-fuer-alle-cli-aufrufe.md',
+  '0045-kontrollzentrum-git.md'
 ]
 
 /** Verweise, die auf eine fehlende Datei zeigen dürfen, als `Datei:Ziel` mit Grund (Beispieldaten). */
 const knownDeadReferences: Record<string, string> = {
   '.claude/skills/continuous-product-intelligence/references/evidence-policy.md:0016-no-git-ui.md':
-    'Beispielpfad der Regel für Herkunftsschlüssel, keine echte ADR',
-  'tests/unit/main/interaction-frame/document-adoption-kinds.test.ts:0031-pilot.md': 'Beispieldaten eines Tests',
-  'tests/unit/renderer/src/frame/tab-bar.node.test.ts:0040-tabs.md': 'Beispieldaten eines Tests',
-  'tests/unit/scripts/ci-umfang.test.ts:0023-e2e.md': 'Beispieldaten eines Tests',
-  'tests/unit/shared/interactions/document-target.test.ts:0031-pilot.md': 'Beispieldaten eines Tests',
-  'tests/unit/shared/interactions/quick/adr.test.ts:0001-x.md': 'Beispieldaten eines Tests'
+    'Beispielpfad der Regel für Herkunftsschlüssel, keine echte ADR'
 }
 
 const adrNames = readdirSync('docs/adr')
 const existing = new Set(adrNames)
 const numbers = new Set(adrNames.flatMap((name) => parseAdrName(name)?.number ?? []))
 
-const scanned = /^(docs\/|\.scratch\/|\.claude\/skills\/|src\/|tests\/|scripts\/|[^/]+\.md$)/
+/** Ohne `tests/unit/`: Dort sind Pfade und Nummern oft erfundene Beispieldaten. */
+const scanned = /^(docs\/|\.scratch\/|\.claude\/skills\/|src\/|tests\/(?!unit\/)|scripts\/|[^/]+\.md$)/
 const textFile = /\.(md|ts|vue|mjs|json|css|txt)$/
 const thisFiles = new Set(['tests/lint/adr-nummern.test.ts', 'tests/lint/adr-nummern.ts'])
 

@@ -27,4 +27,4 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 - Von Hand: eine echte zweite Datei mit Nummer 0049 und ein Verweis auf eine nicht vorhandene ADR-Datei in einem Ticket machten den Test rot (beide Meldungen mit Datei und Zeile); beides wieder entfernt, Test grün.
 - Tote Verweise gefunden: einer echt (Ticket dateien/19 nannte 0009 statt 0018, korrigiert), fünf Beispieldaten in Tests und ein Beispielpfad im Skill `continuous-product-intelligence` stehen als Ausnahmen mit Grund. Erwähnungen „ADR NNNN“ ohne Datei: keine unbekannte Nummer.
 - Lokal: lint-Test (11 grün), oxlint, eslint, `format:check` sauber; Typecheck siehe Commit.
-
+- 2026-12-23: Der erste CI-Lauf im PR war rot (Unit-Tests Linux 3/3): „Nummer 0045 ist doppelt vergeben“. Beide Dateien kamen mit `main`, bevor es die Prüfung gab, und stehen jetzt als bekannte Dopplung in der Liste. `check:push` fährt diesen Test seitdem mit. Unit-Tests prüft er nicht mehr auf Verweise: Alle sechs Treffer dort waren Beispieldaten.
