@@ -372,6 +372,7 @@ export const platform: HostPlatform = {
   async shellVariables() {
     return {}
   },
+  agentEnvironment: async () => ({ ...process.env }),
   readsLocalSettingsAtRepositoryRoot: !isWindows,
   claudeDir: () => join(fixtureRoot, 'claude'),
   managedSettingsDir: () => join(fixtureRoot, 'managed-settings'),

@@ -1,5 +1,4 @@
-import { failureOf } from '../../../shared/failure'
-import { attachCommand } from '../claude-cli'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import { fromSession, sessionReadSupport } from '../session-read'
 import type { AgentProvider, AgentSessions } from '../../ports/agent-provider'
 import type { ClaudeCli } from '../../ports/claude-cli'
@@ -36,12 +35,11 @@ export function claudeProvider(
       listAgents: (options) => fromSession(() => cli.listAgents(options)),
       startInBackground: (...args) => cli.startInBackground(...args),
       resumeInBackground: (...args) => cli.resumeInBackground(...args),
-      attach(attachId, cwd, ready) {
-        try {
-          return { ok: true, value: attachCommand(calls, attachId, cwd, ready) }
-        } catch (error) {
-          return { ok: false, failure: failureOf(error) }
-        }
+      attach(prepared) {
+        const command = calls.terminal(prepared)
+        return 'reason' in command
+          ? { ok: false, failure: refusalFailure(command.reason) }
+          : { ok: true, value: command }
       },
       stop: (attachId) => fromSession(() => cli.stop(attachId)),
       remove: (attachId) => fromSession(() => cli.remove(attachId)),

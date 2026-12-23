@@ -1,20 +1,17 @@
 /**
  * CLI-Runner für Antigravity (`agy`).
  * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen. Die Argumente der
- * Proben kommen aus dem Weg `antigravity.probe` des Katalogs (cli-aufrufe/05); das Programm aus der einen
- * Programmsuche (`findBinary`, cli-aufrufe/07), Version und Hilfe ebenso (`CallPrograms`, cli-aufrufe/49).
+ * Aufrufe des Wegs `antigravity.probe` bereitet der Startdienst vor (cli-aufrufe/52), mit Programm und Umgebung.
  */
 import { execFile, type ExecFileException } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
-import { AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
-import { launchEnvironment } from '../../../shared/cli-calls/environment'
-import { composeProbe } from '../../../shared/cli-calls/probe'
-import type { StoredOverrides } from '../../../shared/cli-calls/types'
+import { type AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import type { CliCalls } from '../../ports/agent-cli'
 import { programLaunch } from '../agent-programs/batch-launch'
 
 interface GeminiModel {
@@ -27,20 +24,10 @@ export type GeminiCliRunOutput =
   | { ok: false; code?: string; message: string }
 
 export interface GeminiCliDeps {
-  /** Das Programm aus der Programmsuche (`LocateProgram`, cli-aufrufe/07); `undefined`: nicht gefunden. */
-  findBinary: () => Promise<string | undefined>
-  run?: (binary: string, args: readonly string[], options?: GeminiCliRunOptions) => Promise<GeminiCliRunOutput>
-  dataDir?: () => string
-  homeDir?: () => string
-  /**
-   * Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), je Start gefragt: die Proben nehmen die von
-   * `antigravity.probe`, Turns und Terminal die ihres Wegs.
-   */
-  stored?: StoredOverrides | undefined
+  run?: (binary: string, args: readonly string[], options: GeminiCliRunOptions) => Promise<GeminiCliRunOutput>
 }
 
 interface GeminiCli {
-  resolveBinary(): Promise<string | undefined>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
   listConversationsRaw(): Promise<string | undefined>
@@ -103,17 +90,16 @@ function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr:
 }
 
 interface GeminiCliRunOptions {
-  timeoutMs?: number
-  /** Die Umgebung mit den Zusatzvariablen von `antigravity.probe`; ohne sie erbt `agy` die der App. */
-  env?: Record<string, string | undefined>
+  timeoutMs: number
+  /** Die ganze Umgebung des Prozesses aus dem vorbereiteten Aufruf. */
+  env: Readonly<Record<string, string>>
 }
 
 function runAgyCommand(
   binary: string,
   args: readonly string[],
-  options: GeminiCliRunOptions = {}
+  { timeoutMs, env }: GeminiCliRunOptions
 ): Promise<GeminiCliRunOutput> {
-  const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
   const launch = programLaunch(binary, args)
   if (!launch) return Promise.resolve({ ok: false, code: 'EINVAL', message: 'agy call could not be started' })
@@ -121,7 +107,7 @@ function runAgyCommand(
     execFile(
       launch.file,
       launch.args,
-      { timeout, windowsHide: true, maxBuffer: 4 * 1024 * 1024, ...(options.env && { env: options.env }) },
+      { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024, env },
       (error, stdout, stderr) => {
         resolve(toCliRunOutput(error, stdout, stderr))
       }
@@ -129,23 +115,22 @@ function runAgyCommand(
   })
 }
 
-export function createGeminiCli(deps: GeminiCliDeps): GeminiCli {
-  const resolveBinary = deps.findBinary
-  const run = deps.run ?? runAgyCommand
-
+export function createGeminiCli(
+  { prepare }: Pick<CliCalls, 'prepare'>,
+  { run = runAgyCommand }: GeminiCliDeps = {}
+): GeminiCli {
   async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
-    const binary = await resolveBinary().catch(() => undefined)
-    const plan = composeProbe('antigravity', agyProbeValues(probe), deps.stored?.('antigravity.probe'))
-    if (!binary || 'reason' in plan) return undefined
-    const env = Object.keys(plan.env).length ? { env: launchEnvironment(plan, process.env) } : {}
-    return run(binary, plan.args, { timeoutMs, ...env }).catch((error: unknown): GeminiCliRunOutput => ({
-      ok: false,
-      message: error instanceof Error ? error.message : String(error)
-    }))
+    const plan = await prepare('antigravity.probe', { values: agyProbeValues(probe) })
+    if ('reason' in plan || plan.program === undefined) return undefined
+    return run(plan.program, plan.args, { timeoutMs, env: plan.environment }).catch(
+      (error: unknown): GeminiCliRunOutput => ({
+        ok: false,
+        message: error instanceof Error ? error.message : String(error)
+      })
+    )
   }
 
   return {
-    resolveBinary: () => resolveBinary().catch(() => undefined),
     async authStatus(): Promise<ProviderAuthStatus> {
       const result = await exec('auth', DEFAULT_TIMEOUT_MS)
       if (!result) return 'unavailable'

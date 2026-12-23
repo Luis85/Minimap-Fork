@@ -114,7 +114,7 @@ import { createWindows } from '../windows'
 import { ollamaMcpServers } from '../settings'
 import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
-import { programFile, promptsOf } from './call-host-parts'
+import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -136,7 +136,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const branches: ReadBranches = (cwd) => readBranchAndBase(gitCliOn(platform), cwd)
   return {
     platform,
-    claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs),
+    claudeCalls: (stored, programs) => createCliCalls(claudeAgentCli(platform), stored, branches, programs, platform),
     github,
     autopilotLocks,
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
@@ -227,18 +227,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         claudeAgentCli(withAgentEnvironment(platform, environment)),
         stored,
         branches,
-        programs
+        programs,
+        platform
       )
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
-      const findBinary = programFile(programs?.locate, 'antigravity')
       const gemini = geminiProvider(platform, watcher, {
         environment,
         promptText,
-        launch: (cli) => createCliCalls(cli, undefined, branches),
-        findBinary,
-        programs,
-        stored,
-        branches
+        launch: (cli) => createCliCalls(cli, stored, branches, programs, platform)
       })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])

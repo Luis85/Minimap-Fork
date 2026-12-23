@@ -189,6 +189,8 @@ export interface PerCall {
   readonly input?: ComposedInput
   /** Werte der Protokollvariablen, die der Weg nennt; sie kommen zuletzt. */
   readonly env?: Readonly<Record<string, string>>
+  /** Die Variablen des Worktrees (`worktreeEnvironment`), unter den Zusatzvariablen (cli-aufrufe/52). */
+  readonly worktree?: Readonly<Record<string, string>>
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
   readonly help?: string
   /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */

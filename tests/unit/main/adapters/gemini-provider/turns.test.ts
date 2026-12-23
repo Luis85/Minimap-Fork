@@ -3,7 +3,7 @@ import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@s
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { agyCalls } from '@tests/fakes/agy-calls'
 
 const cwd = absolutePath('/Users/dev/Projekte/App')
 const requestedSession = sid('11111111-1111-4111-8111-111111111111')
@@ -71,11 +71,11 @@ function createHarness(
   }
 
   const turns = geminiTurns({
-    platform: 'darwin',
-    launch: launchCliCalls,
-    findBinary: async () => ('binary' in options ? options.binary : '/opt/homebrew/bin/agy'),
+    calls: agyCalls(
+      { file: 'binary' in options ? (options.binary ?? null) : '/opt/homebrew/bin/agy' },
+      options.print ?? defaultPrint
+    ),
     authStatus: async () => options.authStatus ?? 'signed-in',
-    print: options.print ?? defaultPrint,
     now: options.now
   })
   return { turns, captured }

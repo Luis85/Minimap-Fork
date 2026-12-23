@@ -100,6 +100,15 @@ it('gibt ein Zusatzargument, das --help nicht nennt, als flag-unknown zurück', 
   expect(plan({ extra: ['--erfunden'] }, { help: '--add-dir <dirs>' })).toEqual({ reason: 'flag-unknown' })
 })
 
+it('legt Zusatzvariablen über die des Worktrees und Protokollvariablen über beide (cli-aufrufe/52)', () => {
+  const worktree = { ORT: 'worktree', MINIMAP_AGENT_TOKEN: 'worktree', MINIMAP_PORT_BASE: '4100' }
+  const overrides = { env: [{ name: 'ORT', value: 'nutzer' }] }
+  expect(plan(overrides, { worktree, env: { MINIMAP_AGENT_TOKEN: 'mma_x' } })).toMatchObject({
+    env: { ORT: 'nutzer', MINIMAP_AGENT_TOKEN: 'mma_x', MINIMAP_PORT_BASE: '4100' }
+  })
+  expect(plan({}, { worktree: { ORT: 'x\0' } })).toEqual({ reason: 'value-invalid' })
+})
+
 it('setzt Zusatzvariablen vor die Protokollvariablen, die zuletzt gewinnen', () => {
   const result = plan(
     { env: [{ name: 'HTTPS_PROXY', value: 'http://127.0.0.1:3128' }] },

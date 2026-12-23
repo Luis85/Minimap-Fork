@@ -11,6 +11,9 @@ import { codexCall, codexProbe } from '@src/main/adapters/codex/call'
 import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
 import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
 import type { AgentCli } from '@src/main/ports/agent-cli'
+import { agyCalls } from '@tests/fakes/agy-calls'
+import { terminalCommand } from '@tests/fakes/cli-calls'
+import { programsOver } from '@tests/fakes/programs'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { inheritance } from '@src/shared/cli-calls/environment'
@@ -61,13 +64,18 @@ function capturing(plans: CallPlan[]): AgentCli {
 /** Über den Startdienst, je Art des Wegs; die Wege der PTY mit dem Kontext des Starts. */
 async function viaService(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   const plans: CallPlan[] = []
-  const calls = createCliCalls(capturing(plans), () => ({}), branches)
+  const calls = createCliCalls(
+    capturing(plans),
+    () => ({}),
+    branches,
+    programsOver({ find: async () => ({ file: '/bin/cli' }) })
+  )
   const request = requestOf(path, overrides)
   const options = { cwd, deadline: Date.now() + 1000, signal: new AbortController().signal }
   const viaRun = path.mode === 'run' && typeof inheritance(path.id) !== 'object'
   const result =
     path.mode === 'terminal'
-      ? calls.terminal(path.id, { ...request, template: startContext })
+      ? await terminalCommand(calls, { ...request, template: startContext })
       : viaRun
         ? await calls.run(path.id, request, { cwd })
         : await calls.start(path.id, request, options, () => {})
@@ -84,12 +92,7 @@ async function viaCodex(path: CallPath, overrides: PathOverrides): Promise<Compo
 }
 
 async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promise<Composed> {
-  const terminal = createGeminiDirectTerminal(
-    async () => '/bin/agy',
-    () => '/daten',
-    'linux',
-    { overrides: () => overrides, branches }
-  )
+  const terminal = createGeminiDirectTerminal(agyCalls({ stored: () => overrides, branches }), () => '/daten', 'linux')
   const input = { prompt: '<prompt>', model: '<model>', template: startContext } as unknown as StartInput
   const started = await terminal.startCommand(input, cwd as AbsolutePath)
   if (!started.ok) return { reason: 'value-invalid' }
@@ -113,13 +116,9 @@ async function viaCodexProbe(path: CallPath, overrides: PathOverrides): Promise<
 /** Eine Probe von `agy` über den echten Runner bis zum Prozess, den der Test festhält. */
 async function viaAgyProbe(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   let started: Composed = { reason: 'value-invalid' }
-  const cli = createGeminiCli({
-    findBinary: async () => '/bin/agy',
-    stored: () => overrides,
+  const cli = createGeminiCli(agyCalls({ stored: () => overrides }), {
     run: async (_binary, args, options) => {
-      const env = Object.entries(options?.env ?? {}).filter((pair): pair is [string, string] => pair[1] !== undefined)
-      const variables = Object.fromEntries(env)
-      started = { path: path.id, provider: path.provider, mode: path.mode, args, env: variables, stdin: '' }
+      started = { path: path.id, provider: path.provider, mode: path.mode, args, env: { ...options.env }, stdin: '' }
       return { ok: true, stdout: '', stderr: '', exitCode: 0 }
     }
   })

@@ -1,7 +1,7 @@
 import { Failed } from '../../shared/failure'
 import type { AgentSessions, SessionResult } from '../ports/agent-provider'
-import type { TerminalReady } from '../ports/agent-cli'
-import type { AttachId, ClaudeCli, TerminalCommand } from '../ports/claude-cli'
+import type { PreparedCall } from '../ports/agent-cli'
+import type { ClaudeCli, TerminalCommand } from '../ports/claude-cli'
 import type { ClaudeData, SessionPreferences } from '../ports/claude-data'
 
 /** Nur die älteren Aufrufe erwarten noch Ausnahmen. Start und Fortsetzen reichen das Ergebnis unverändert weiter. */
@@ -16,7 +16,7 @@ export function sessionParts(
 ): {
   cli: ClaudeCli
   data: ClaudeData
-  attach(id: AttachId, cwd?: string, ready?: TerminalReady): TerminalCommand
+  attach(prepared: PreparedCall): TerminalCommand
 } {
   return {
     cli: {
@@ -39,6 +39,6 @@ export function sessionParts(
         return { ...index, historyOf: (...args) => sessions.historyOf(index, ...args).then(previousValue) }
       }
     },
-    attach: (id, cwd, ready) => previousValue(sessions.attach(id, cwd, ready))
+    attach: (prepared) => previousValue(sessions.attach(prepared))
   }
 }

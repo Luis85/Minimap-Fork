@@ -6,7 +6,7 @@ import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { AgentCli, CallPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import type { StoredOverrides } from '@src/shared/cli-calls/types'
+import type { CallRequest, StoredOverrides } from '@src/shared/cli-calls/types'
 import type { TerminalCall } from '@src/shared/claude/claude-cli'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { claudePrograms } from './programs'
@@ -28,6 +28,16 @@ export const cliCallsOver = (
     undefined,
     claudePrograms({ printClaude }, undefined, identity && (async () => identity()))
   )
+
+/** Der Befehl der PTY für einen Aufruf, wie Start und Anhängen ihn bekommen: vorbereitet, dann als Befehl (cli-aufrufe/52). */
+export async function terminalCommand(
+  calls: Pick<CliCalls, 'prepare' | 'terminal'>,
+  call: CallRequest,
+  cwd?: string
+): Promise<ReturnType<CliCalls['terminal']>> {
+  const prepared = await calls.prepare('claude.terminal', call, cwd)
+  return 'reason' in prepared ? prepared : calls.terminal(prepared)
+}
 
 /** Ein Port, der nur über Pipes startet; `run` und `terminal` gibt es hier nicht. */
 export const pipeOnly = (spawn: AgentCli['spawn']): AgentCli => ({ spawn })

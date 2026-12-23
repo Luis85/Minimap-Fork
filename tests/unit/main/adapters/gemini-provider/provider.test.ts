@@ -7,8 +7,7 @@ import { geminiProvider } from '@src/main/adapters/gemini-provider'
 import type { HostPlatform } from '@src/main/ports/host-platform'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { sid } from '@tests/fakes/session-id'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
-import { programsOver } from '@tests/fakes/programs'
+import { agyLaunch } from '@tests/fakes/agy-calls'
 
 function fakePlatform(): Pick<HostPlatform, 'id' | 'shellVariables'> {
   return {
@@ -55,13 +54,8 @@ describe('geminiProvider', () => {
 
     const watcher = fakeFileWatcher()
     const provider = geminiProvider(fakePlatform(), watcher, {
-      launch: launchCliCalls,
+      launch: agyLaunch(),
       dataDir: () => dir,
-      findBinary: async () => '/opt/homebrew/bin/agy',
-      programs: programsOver({
-        find: async () => ({ file: '/opt/homebrew/bin/agy' }),
-        version: async () => '1.5.30\n'
-      }),
       run: async (_bin, args) => {
         if (args[0] === 'login') return { ok: true, stdout: 'Signed in\n', stderr: '', exitCode: 0 }
         if (args[0] === 'models')
@@ -122,8 +116,7 @@ describe('geminiProvider', () => {
   it('gibt dem Turn die Prompttexte des Zusammenbaus weiter (cli-aufrufe/17)', async () => {
     const calls: (readonly string[])[] = []
     const provider = geminiProvider(fakePlatform(), fakeFileWatcher(), {
-      launch: launchCliCalls,
-      findBinary: async () => '/opt/agy',
+      launch: agyLaunch(),
       run: async () => ({ ok: true, stdout: 'Signed in\n', stderr: '', exitCode: 0 }),
       print: async (_binary, args) => {
         calls.push(args)

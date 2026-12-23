@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createGeminiCli, type GeminiCliDeps } from '@src/main/adapters/gemini-provider/cli'
 import { codexProbe } from '@src/main/adapters/codex/call'
 import { createProgramLookup } from '@src/main/cli-calls'
+import { agyCalls } from '@tests/fakes/agy-calls'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 
@@ -44,7 +45,7 @@ describe('Proben mit Abweichungen', () => {
   it('agy-Proben nehmen die Abweichungen von antigravity.probe', async () => {
     const run = vi.fn(async () => ({ ok: true as const, stdout: '1.0.0', stderr: '', exitCode: 0 }))
     const stored = (path: string): PathOverrides => (path === 'antigravity.probe' ? { extra: ['--quiet'] } : {})
-    const cli = createGeminiCli({ findBinary: async () => '/opt/agy', run, stored })
+    const cli = createGeminiCli(agyCalls({ stored, environment: { PATH: '/usr/bin' } }), { run })
     await cli.listModels()
     expect(run).toHaveBeenCalledWith('/opt/agy', expect.arrayContaining(['--quiet']), expect.anything())
   })
@@ -52,16 +53,16 @@ describe('Proben mit Abweichungen', () => {
   it('Zusatzvariablen von antigravity.probe gelten bei Anmeldung und Modellen (cli-aufrufe/46)', async () => {
     const envs: Record<string, unknown> = {}
     const run: NonNullable<GeminiCliDeps['run']> = async (_binary, args, options) => {
-      envs[args.at(-1)!] = options?.env
+      envs[args.at(-1)!] = options.env
       return { ok: true, stdout: 'Usage: agy --model', stderr: '', exitCode: 0 }
     }
     const probe: PathOverrides = { env: [{ name: 'HTTPS_PROXY', value: 'http://proxy' }] }
     const stored = (path: string): PathOverrides => (path === 'antigravity.probe' ? probe : {})
-    const cli = createGeminiCli({ findBinary: async () => '/opt/agy', run, stored })
+    const cli = createGeminiCli(agyCalls({ stored, environment: { PATH: '/usr/bin' } }), { run })
     await cli.authStatus()
     await cli.listModels()
     expect(Object.keys(envs)).toHaveLength(2)
     // Über der geerbten Umgebung, wie die Vorschau es zeigt.
-    for (const env of Object.values(envs)) expect(env).toEqual({ ...process.env, HTTPS_PROXY: 'http://proxy' })
+    for (const env of Object.values(envs)) expect(env).toEqual({ PATH: '/usr/bin', HTTPS_PROXY: 'http://proxy' })
   })
 })

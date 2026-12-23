@@ -4,7 +4,7 @@ import type { Failure } from '../../shared/failure'
 import type { Refused } from '../../shared/file-problem'
 import type { HistoryEntry } from '../../shared/session'
 import type { AttachId, ListedAgent, ShellResult, StartInput } from '../../shared/sessions/provider-io'
-import type { TerminalReady } from './agent-cli'
+import type { PreparedCall } from './agent-cli'
 import type { LocatedSession, SessionMetadata, TranscriptIndex } from './agent-session-data'
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; failure: Failure }
@@ -81,9 +81,8 @@ export interface AgentSessions {
     cwd: string,
     env?: SessionEnv
   ): Promise<SessionResult<Backgrounded & { copy: boolean }>>
-  /** `cwd`: der Ordner, in dem die PTY anhängt; Umgebung für Vorlagenvariablen in den Zusätzen (cli-aufrufe/35, Q26). */
-  /** `ready`: was der Startdienst vor dem Befehl geklärt hat (`CliCalls.terminalReady`, cli-aufrufe/45). */
-  attach(attachId: AttachId, cwd?: string, ready?: TerminalReady): SessionResult<TerminalCommand>
+  /** Der Befehl der PTY zum Anhängen, aus dem Aufruf, den die Route vorbereitet hat (`CliCalls.prepare`, `attachCall`). */
+  attach(prepared: PreparedCall): SessionResult<TerminalCommand>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>
   remove(attachId: AttachId): Promise<SessionResult<ShellResult>>
   listSessions(): Promise<SessionResult<LocatedSession[]>>

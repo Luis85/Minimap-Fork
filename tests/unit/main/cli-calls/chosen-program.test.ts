@@ -6,7 +6,7 @@ import { accountQuotas } from '@src/main/adapters/quota'
 import { noPrograms } from '@src/main/cli-calls'
 import type { CallPrograms, ProgramReason } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
-import { cliCallsOn } from '@tests/fakes/cli-calls'
+import { cliCallsOn, terminalCommand } from '@tests/fakes/cli-calls'
 
 const CHOSEN = '/opt/claude/claude'
 const options = () => ({ deadline: Date.now() + 1000, signal: new AbortController().signal })
@@ -40,10 +40,7 @@ it('jeder Weg startet das gewählte Programm: Chat, Befehl der Sessions und Term
   expect(process.printClaude.mock.lastCall?.[1]).toMatchObject({ program: CHOSEN })
   await calls.run('claude.sessions', { values: { agents: 'present' } }, { cwd: '/repo' })
   expect(process.runClaude).toHaveBeenLastCalledWith(['agents'], { cwd: '/repo', program: CHOSEN })
-  const ready = await calls.terminalReady('claude.terminal')
-  expect(calls.terminal('claude.terminal', { values: {}, input }, ready)).toMatchObject({ file: CHOSEN })
-  // Ohne Vorbereitung gilt der gewählte Pfad trotzdem, nie das gefundene Programm.
-  expect(calls.terminal('claude.terminal', { values: {}, input })).toMatchObject({ file: CHOSEN })
+  expect(await terminalCommand(calls, { values: {}, input })).toMatchObject({ file: CHOSEN })
 })
 
 it.each(['program-missing', 'program-incompatible'] as const)(
@@ -56,8 +53,7 @@ it.each(['program-missing', 'program-incompatible'] as const)(
     expect(await calls.start('claude.turn', turn, options(), () => {})).toEqual({ reason })
     expect(await calls.start('claude.quota', chat, options(), () => {})).toEqual({ reason })
     expect(await calls.run('claude.sessions', { values: { agents: 'present' } })).toEqual({ reason })
-    const ready = await calls.terminalReady('claude.terminal')
-    expect(calls.terminal('claude.terminal', { values: {}, input }, ready)).toEqual({ reason })
+    expect(await terminalCommand(calls, { values: {}, input })).toEqual({ reason })
     startedNothing()
   }
 )
@@ -78,6 +74,6 @@ it('ohne Wahl nennt der Dienst der Plattform kein Programm und fragt die Suche n
   const calls = cliCallsOn(process, undefined, programs)
   await calls.run('claude.sessions', { values: { agents: 'present' } })
   expect(process.runClaude).toHaveBeenLastCalledWith(['agents'])
-  expect(calls.terminalReady('claude.terminal')).toBeUndefined()
+  expect(await terminalCommand(calls, { values: {}, input })).toMatchObject({ file: '/usr/bin/claude' })
   expect(programs.locate).not.toHaveBeenCalled()
 })

@@ -96,12 +96,12 @@ it('ein unbekanntes Zusatzargument des Terminals ist vor dem Start flag-unknown,
   expect(helps(printClaude)).toEqual([['--safe-mode', '--setting-sources', '', '--help']])
 })
 
-it('ohne Zusatzargumente startet das Terminal ohne Warten und ohne --help', async () => {
+it('ohne Zusatzargumente startet das Terminal ohne --help', async () => {
   const { calls, printClaude } = composed()
   await vi.waitFor(() => expect(calls()).toBeDefined())
   const { result, spawn } = start(calls())
-  expect(spawn).toHaveBeenCalledOnce()
   await result
+  expect(spawn).toHaveBeenCalledOnce()
   expect(helps(printClaude)).toEqual([])
 })
 

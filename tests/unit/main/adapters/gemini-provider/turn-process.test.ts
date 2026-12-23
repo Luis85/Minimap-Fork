@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { geminiTurns } from '@src/main/adapters/gemini-provider/turns'
 import type { TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { launchCliCalls } from '@tests/fakes/cli-calls'
+import { agyCalls } from '@tests/fakes/agy-calls'
 import { sid } from '@tests/fakes/session-id'
 
 // Ein echtes Ersatz-`agy` mit eigenem Kindprozess (cli-aufrufe/47). Unter Windows startet es wie eine Installation über
@@ -98,9 +98,7 @@ function installAgy(kind: Kind) {
 async function runTurn(kind: Kind, deadlineMs: number, bound?: () => void, signal = new AbortController().signal) {
   const { folder, binary } = installAgy(kind)
   const turns = geminiTurns({
-    platform: windows ? 'win32' : 'linux',
-    launch: launchCliCalls,
-    findBinary: async () => binary,
+    calls: agyCalls({ file: binary, environment: process.env, id: windows ? 'win32' : 'linux' }),
     authStatus: async () => 'signed-in'
   })
   const input = {

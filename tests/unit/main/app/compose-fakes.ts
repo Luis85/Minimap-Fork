@@ -249,6 +249,7 @@ function platformFor(id: PlatformId): HostPlatform {
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
     shellVariables: async () => ({}),
+    agentEnvironment: async () => ({}),
     managedSettingsDir: () => run.folder,
     claudeDir: () => run.folder,
     desktopSessionsDirs: () => [],

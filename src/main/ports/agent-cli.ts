@@ -113,30 +113,36 @@ export type AgentCliResult =
 export interface AgentRunOptions {
   cwd?: string
   timing?: string
-  /** Das gewählte Programm; ohne es startet die Plattform das gefundene (cli-aufrufe/48). */
-  program?: string
+}
+
+/**
+ * Ein vorbereiteter Aufruf (`CliCalls.prepare`, cli-aufrufe/52): Wer startet, nimmt Programm, Argumente, Umgebung und
+ * Eingabe von hier und setzt nichts selbst zusammen.
+ */
+export interface PreparedCall extends CallPlan {
+  /** Das Programm aus der Programmsuche. Fehlt es, startet die Plattform das gefundene (nur Claude, ADR 0007). */
+  readonly program?: string
+  /**
+   * Die ganze Umgebung des Prozesses. Bei Claude ohne die Grundumgebung: Die legt die Plattform beim Start darunter,
+   * weil sie sie zusammen mit dem Programm auflöst (ADR 0007).
+   */
+  readonly environment: Readonly<Record<string, string>>
 }
 
 export interface AgentCli {
   /** Ob der Port über Pipes starten kann (bei Claude `printClaude`); fehlt es, kann er es. */
   readonly pipes?: boolean
   /** Startet `plan` mit stdin und stdout; ein Exit-Code ungleich 0 ist ein Ergebnis. */
-  spawn(plan: CallPlan, options: AgentCliOptions, stdout: (text: string) => void): Promise<AgentCliResult>
+  spawn(
+    plan: PreparedCall,
+    options: AgentCliOptions,
+    stdout: (text: string) => void
+  ): Promise<AgentCliResult | Refused<ProgramReason>>
   /** Führt `plan` einmal mit der Umgebung der Plattform aus; scheitert der Start, wirft es wie `runClaude`. */
-  run?(plan: CallPlan, options?: AgentRunOptions): Promise<ShellResult>
+  run?(plan: PreparedCall, options?: AgentRunOptions): Promise<ShellResult>
   /** Der Befehl für die PTY; die PTY bleibt beim Terminal-Vertrag (ADR 0026). */
-  terminal?(plan: CallPlan, program?: string): TerminalCommand
+  terminal?(plan: PreparedCall): TerminalCommand
 }
-
-/** Was `terminalReady` für den nächsten Befehl der PTY geklärt hat; ein Grund, wenn das gewählte Programm nicht passt. */
-export type TerminalReady =
-  | {
-      /** Die Hilfe der CLI, gegen die `terminal` die Zusatzargumente prüft. */
-      help?: string
-      /** Das gewählte und geprüfte Programm. */
-      program?: string
-    }
-  | Refused<ProgramReason>
 
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
 export interface CliCalls {
@@ -152,7 +158,13 @@ export interface CliCalls {
   /** Die gespeicherten Abweichungen eines Wegs, wie der nächste Start sie nimmt; für die Pflichtliste von `--help`. */
   overrides(path: string): PathOverrides
   /**
-   * Setzt den Aufruf zusammen und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
+   * Bereitet den Aufruf eines Wegs vor (cli-aufrufe/52): Abweichungen, Vorlagenvariablen aus dem Startordner `cwd`,
+   * Prüfung gegen die Hilfe, Zusammensetzen, Programm und Umgebung; oder der Grund, aus dem nichts startet. Für die
+   * Adapter, die selbst starten; `start` und `run` gehen über dieselbe Vorbereitung.
+   */
+  prepare(path: string, request: CallRequest, cwd?: string): Promise<PreparedCall | Refused<CliCallReason>>
+  /**
+   * Bereitet den Aufruf vor und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
    * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
    */
   start(
@@ -163,12 +175,6 @@ export interface CliCalls {
   ): Promise<AgentCliResult | Refused<CliCallReason>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
   run(path: string, request: CallRequest, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
-  /**
-   * Klärt vor einem Befehl für die PTY, was er nicht abwarten kann: das gewählte Programm (cli-aufrufe/48) und die
-   * Hilfe der CLI, wenn der Weg Zusatzargumente hat. Der Aufrufer gibt das Ergebnis an `terminal`; ohne lesbare Hilfe bleibt es „nicht prüfbar“. `undefined`:
-   * nichts zu klären, der Befehl entsteht ohne Warten.
-   */
-  terminalReady(path: string): Promise<TerminalReady> | undefined
-  /** Der Befehl für die PTY eines Wegs `terminal`; mit `ready` gegen die Hilfe geprüft (`flag-unknown`). */
-  terminal(path: string, request: CallRequest, ready?: TerminalReady): TerminalCommand | Refused<CliCallReason>
+  /** Der Befehl für die PTY aus einem vorbereiteten Aufruf eines Wegs `terminal`; ohne Warten. */
+  terminal(plan: PreparedCall): TerminalCommand | Refused<CliCallReason>
 }

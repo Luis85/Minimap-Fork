@@ -28,7 +28,10 @@ const page = () => ({ ...fakePage(1), isClosed: () => false, send: vi.fn() })
 it('ein unbekanntes Zusatzargument hängt nicht an und nennt flag-unknown', async () => {
   const app = world(undefined, calls(['--erfunden']))
   app.sessions.listedNow.mockResolvedValue({ attachId: aid('kurz') })
-  await expect(app.attach(sid('s'), page())).rejects.toMatchObject({ failure: { kind: 'flag-unknown' } })
+  expect(await app.attach(sid('s'), page())).toEqual({
+    ok: false,
+    failure: { kind: 'flag-unknown', message: 'Flag unbekannt' }
+  })
   expect(app.ptys.spawned).toEqual([])
 })
 
