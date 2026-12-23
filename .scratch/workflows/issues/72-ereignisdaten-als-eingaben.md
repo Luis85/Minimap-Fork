@@ -1,0 +1,24 @@
+# 72: Daten des Ereignisses als Eingaben des Laufs
+
+**What to build:** Ein Lauf kennt den Gegenstand, der ihn ausgelöst hat, etwa Nummer und Branch des Pull Requests.
+
+**Type:** task
+
+**Blocked by:** 71
+
+**Status:** needs-triage
+
+Plan: [Autopiloten](../specs/autopiloten.md)
+
+## Abnahmekriterien
+
+- [ ] Eine Pflichteingabe, die der Auslöser liefert, verhindert die Aktivierung nicht mehr; jede andere weiterhin.
+  - Prüfung: standard · Unit-Test · manual
+- [ ] Eine Eingabe nimmt nur ein Feld mit passendem Typ; „Prüfen“ meldet andere.
+  - Prüfung: standard · Unit-Test · manual
+- [ ] Nachgeholte Ereignisse liefern dieselben Eingaben wie sofort empfangene.
+  - Prüfung: standard · Unit-Test · manual
+
+## Comments
+
+23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
