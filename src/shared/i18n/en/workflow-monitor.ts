@@ -38,6 +38,7 @@ export const workflowMonitor = {
     event: 'Event',
     where: 'Filter',
     unwatchedPath: 'Paused – path outside the watcher',
+    ticketHeld: 'Active – run not started, ticket already in progress',
     schedule: 'Schedule',
     skip: 'Skip',
     latest: 'Run once',

@@ -6,7 +6,8 @@
  * Board. Reine Funktionen.
  */
 import { failedResult, type AutopilotView, type RunOutcome } from '../../../shared/autopilot/runs'
-import { ticketClaim } from '../../../shared/autopilot/queue'
+import type { HoldReason } from '../../../shared/autopilot/queue'
+import { ticketClaim } from '../../../shared/workflow/ticket-claim'
 import { startCause } from '../../../shared/autopilot/unattended-start'
 import {
   PAUSE_AFTER_FAILURES,
@@ -83,7 +84,7 @@ export function resultTone(result: RunOutcome): string | undefined {
 type RetryReason = Extract<RetryOutcome, { reason: unknown }>['reason']
 
 /** Warum „Erneut starten“ keinen Start versuchte, die Wörter in `autopilot.tickets.refused`. */
-export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing'
+export type RefusalWord = 'starting' | 'no-window' | 'working' | 'unknown' | 'worktree-missing' | 'workflow'
 
 /**
  * Je Grund das Wort oder keins. Fehlstarts brauchen keins: Ursache, Zeit und
@@ -95,6 +96,7 @@ const REFUSALS: Record<RetryReason, RefusalWord | undefined> = {
   'no-window': 'no-window',
   working: 'working',
   unknown: 'unknown',
+  workflow: 'workflow',
   'worktree-missing': 'worktree-missing',
   'ticket-unreadable': undefined,
   'wrong-type': undefined,
@@ -181,13 +183,15 @@ export interface RecentRow {
  * Die Abschnitte des Reiters „Tickets“, was dich braucht, zuerst (Q33).
  * `missing`: in der Auslöserspalte, aber ihr Worktree fehlt (`worktree-missing`);
  * sie stehen unter „Hängengeblieben“ ohne „Erneut starten“, frei werden sie im
- * Reiter „Worktrees“ (Q37).
+ * Reiter „Worktrees“ (Q37). `heldByWorkflow`: abholbar, aber ein Workflow hält
+ * das Ticket (workflows/28); sie stehen mit diesem Wort unter „Als Nächstes“.
  */
 interface TicketSections {
   stuck: StuckRow[]
   missing: TicketLabel[]
   working: WorkingRow[]
   next: TicketLabel[]
+  heldByWorkflow: TicketLabel[]
   blocked: BlockedRow[]
   recent: RecentRow[]
 }
@@ -332,9 +336,9 @@ export function ticketSections(
 ): TicketSections {
   const stuck = stuckRows(view, tickets)
   const stuckPaths = new Set(stuck.map(({ label }) => label.path))
-  const missing = view.held
-    .filter(({ ticket, reason }) => reason === 'worktree-missing' && !stuckPaths.has(ticket))
-    .map(({ ticket }) => ticketLabel(ticket, tickets))
+  const heldFor = (wanted: HoldReason) =>
+    view.held.filter(({ reason }) => reason === wanted).map(({ ticket }) => ticketLabel(ticket, tickets))
+  const missing = heldFor('worktree-missing').filter(({ path }) => !stuckPaths.has(path))
   const above = new Set([...stuckPaths, ...missing.map(({ path }) => path)])
   const working = workingRows(view, tickets, sessions, { skip: above, now })
   const shown = new Set([...above, ...working.map(({ label }) => label.path)])
@@ -354,12 +358,8 @@ export function ticketSections(
     missing,
     working,
     next: view.pickable.map(({ ticket }) => ticketLabel(ticket, tickets)),
-    blocked: view.held
-      .filter(({ reason }) => reason === 'blocked')
-      .map(({ ticket }) => ({
-        label: ticketLabel(ticket, tickets),
-        blockers: blockersOf(ticket, tickets, doneInMain)
-      })),
+    heldByWorkflow: heldFor('workflow'),
+    blocked: heldFor('blocked').map((label) => ({ label, blockers: blockersOf(label.path, tickets, doneInMain) })),
     recent
   }
 }

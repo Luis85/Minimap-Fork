@@ -67,6 +67,7 @@ import { startHeadless, type HeadlessRun } from './headless'
 import { workContextStorage } from './work-context-parts'
 import { routeRequests } from './request-routes'
 import { createRemovalProtection } from './pr-removal'
+import { createTicketClaims } from './ticket-claims'
 import type { AppParts } from './app-parts'
 
 export const { compose, composeHeadless } = appEntry(build)
@@ -307,6 +308,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
+  // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
+  const ticketClaims = createTicketClaims(profile.workflows, pathPlatformFor(platform.id))
   const { autopilot } = own(
     autopilotWiring(
       {
@@ -333,6 +336,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         callOverrides,
         prompts,
         ...mode,
+        ticketClaims,
         changed: tray.refresh
       },
       { board, sessions, nativeSessions, worktrees: git.worktrees },
@@ -414,6 +418,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
+      ticketClaims,
       contributions,
       guests,
       trackActivity: runtimes.trackActivity,

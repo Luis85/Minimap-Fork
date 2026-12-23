@@ -7,7 +7,9 @@ import { triggerOf } from '../../../shared/workflows/triggers'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
+import type { Disposable } from '../../ports/disposable'
 import type { EventSink } from '../../ports/event-sink'
+import type { TicketHeld } from '../../ports/ticket-claims'
 import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
 import { runTrigger, type createWorkflowRuns } from '../runs'
@@ -38,6 +40,8 @@ interface Parts {
   decisions: DecisionSource
   changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Reserviert das Ticket für einen Auslöser auf `ready-for-agent` (workflows/28); ohne ihn fragt niemand. */
+  claimTicket?: ((ticket: string) => Promise<Disposable | TicketHeld>) | undefined
   /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
   beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
@@ -54,12 +58,13 @@ export function createTriggers(parts: Parts) {
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, reason, next, missed }) => ({
+    const entries = state.entries.map(({ file, id, version, status, reason, notStarted, next, missed }) => ({
       file,
       id,
       version,
       status,
       ...(reason ? { reason } : {}),
+      ...(notStarted ? { notStarted } : {}),
       next,
       missed
     }))
@@ -166,14 +171,37 @@ export function createTriggers(parts: Parts) {
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
     // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
     // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
-    const reserved = storage.replace(row, update.patch)
+    const patch = update.events.length ? { ...update.patch, notStarted: undefined } : update.patch
+    const reserved = storage.replace(row, patch)
     if (!reserved) return { reason: 'conflict' }
     parts.changed('')
     for (const event of update.events) {
-      const stop = await startOne(reserved, page, event)
+      const stop = await startClaimed(reserved, page, event)
       if (stop) return stop
     }
     return { ok: true }
+  }
+
+  /**
+   * Reserviert vor dem Start das Ticket, auf das die Aktivierung wartet. Hält es schon jemand, startet nichts, und die
+   * Aktivierung nennt es; das Ereignis ist verbraucht. Danach hält der Lauf im Journal das Ticket (`ticketInJournal`).
+   */
+  async function startClaimed(
+    reserved: Activation,
+    page: WindowConnection | undefined,
+    event: Update['events'][number]
+  ): Promise<Outcome | undefined> {
+    if (reserved.trigger.kind !== 'ticket') return startOne(reserved, page, event)
+    const claim = await parts.claimTicket?.(reserved.trigger.path)
+    if (claim && 'reason' in claim) {
+      if (storage.replace(reserved, { notStarted: claim.reason })) parts.changed('')
+      return { reason: 'conflict' }
+    }
+    try {
+      return await startOne(reserved, page, event)
+    } finally {
+      claim?.dispose()
+    }
   }
 
   /** Startet einen Lauf für ein reserviertes Ereignis; ein Ergebnis heißt: hier aufhören. */

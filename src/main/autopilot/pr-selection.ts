@@ -2,7 +2,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { PrBatch, PrBinding, PrOutcome, PrPreview, PrRefusal } from '../../shared/autopilot/pull-request'
 import { occupyingSessions, reservedSlots, occupiedSlots } from '../../shared/autopilot/slots'
 import { ticketsToStart, type WatchFacts } from '../../shared/autopilot/watch'
-import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import type { LaunchOutcome } from './folder-starts'
 import type { guardStore } from './guard-store'
 import type { AutopilotProfile } from '../ports/autopilot-profile'
 import { queueFor, type Look, selectedSettings } from './start-selection'
@@ -63,7 +63,7 @@ interface Parts {
     env: AbsolutePath,
     path: string,
     options: { manual: boolean; settings: TicketStartSettings }
-  ): Promise<UnattendedStartOutcome>
+  ): Promise<LaunchOutcome>
 }
 
 function current(parts: Parts, env: AbsolutePath, found: Look): WatchFacts {
@@ -86,11 +86,7 @@ async function verified(scope: Scope, batch: PrBatch) {
   return true
 }
 
-async function report(
-  scope: Scope,
-  batch: PrBatch,
-  results: (UnattendedStartOutcome | undefined)[]
-): Promise<PrOutcome> {
+async function report(scope: Scope, batch: PrBatch, results: (LaunchOutcome | undefined)[]): Promise<PrOutcome> {
   const started: string[] = [],
     failed: string[] = [],
     unlinked: string[] = []

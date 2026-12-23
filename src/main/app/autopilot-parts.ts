@@ -25,7 +25,7 @@ import {
   type UnattendedStart
 } from '../autopilot'
 import type { NativeSessions, Sessions } from '../sessions'
-import { ticketClaim } from '../../shared/autopilot/queue'
+import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'
@@ -37,6 +37,7 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
+import type { TicketClaims } from '../ports/ticket-claims'
 import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
@@ -50,6 +51,8 @@ export function incrementsOf(
 }
 
 interface AutopilotParts {
+  /** Dieselbe Instanz wie für die Workflow-Auslöser (workflows/28). */
+  ticketClaims: TicketClaims
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
@@ -73,6 +76,7 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  ticketClaims,
   github,
   increments,
   terminals,
@@ -133,6 +137,7 @@ function autopilotOf({
     // Ohne Fenster hält prepareProcess die Sperre bereits bis zum Prozessende.
     locks: headless ? undefined : locks,
     start: start.start,
+    claimTicket: ticketClaims.claim,
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,
     workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),

@@ -83,3 +83,26 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
   expect(wrapper.get('button.primary').attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })
+
+it('nennt am aktiven Auslöser, dass der letzte Lauf am belegten Ticket nicht startete', async () => {
+  const api = createFakeApi()
+  const entry = { id: 'demo', version: '1', file: 'original', status: 'active' as const, next: 0, missed: 0 }
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  api.answer(workflowRuns.triggers, () => ({ actor: 'human:here', entries: [{ ...entry, notStarted: 'held' }] }))
+  const trigger = { kind: 'ticket', path: '.scratch/f/issues/01-t.md' }
+  const definition: WorkflowDefinition = {
+    id: 'demo',
+    name: 'Demo',
+    version: '1',
+    nodes: [{ id: 's', x: 0, y: 0, width: 20, height: 20, kind: 'start', settings: { trigger } }],
+    flows: [],
+    lanes: []
+  }
+  const { wrapper } = mountWithApp(TriggerActivation, {
+    api,
+    props: { definition, file: 'original', disabled: false },
+    language: 'de'
+  })
+  await flushPromises()
+  expect(wrapper.get('[data-action=activate]').text()).toContain('Lauf nicht gestartet, Ticket schon in Arbeit')
+})

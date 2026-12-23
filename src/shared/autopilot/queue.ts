@@ -31,6 +31,7 @@ import {
 } from '../workflow/board'
 import { priorityOrder } from '../workflow/priority'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
+import { ticketClaim } from '../workflow/ticket-claim'
 import { triggerColumn, type AutopilotConfig, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
 
@@ -88,6 +89,7 @@ export interface QueueInput {
  * - `unknown`: Die verknüpfte Session fehlt oder ihr Ende ist ungewiss.
  * - `worktree-missing`: Sein Worktree fehlt, Git führt den Eintrag noch; erst Aufräumen oder Entfernen gibt es frei (Q37).
  * - `blocked`: Ein `Blocked by` ist im Hauptordner nicht `resolved` oder fehlt (Q2, Q50).
+ * - `workflow`: Ein Workflow hält es (workflows/28); das ergänzt erst der Wächter (`watchState`).
  */
 export const HOLD_REASONS = [
   'closed',
@@ -97,7 +99,8 @@ export const HOLD_REASONS = [
   'live',
   'unknown',
   'worktree-missing',
-  'blocked'
+  'blocked',
+  'workflow'
 ] as const
 
 export type HoldReason = (typeof HOLD_REASONS)[number]
@@ -177,23 +180,6 @@ export function isWorkingSession(session: QueueSession): boolean {
 }
 
 type FindSession = (id: string) => QueueSession | undefined
-
-/** Ein abgerissener Chat hat weder Ort noch Status. Nur ein bestätigtes Ende gibt sein Ticket frei. */
-function holdsTicket(session: QueueSession) {
-  if (session.archived) return false
-  return session.status !== 'ended' || session.location !== 'nowhere'
-}
-
-/** Dieselbe Zuordnung für Auswahl, letzte Startprüfung, erneuten Versuch und Einstieg im Dialog. */
-export function ticketClaim<T extends QueueSession>(
-  ticket: Pick<Ticket, 'sessions'>,
-  find: (id: string) => T | undefined
-): { reason: 'live' | 'unknown'; session?: T } | undefined {
-  const session = linkedSessions(ticket, find).find(holdsTicket)
-  if (session) return { reason: isLiveSession(session) && session.status ? 'live' : 'unknown', session }
-  if (ticket.sessions.some((id) => !find(id))) return { reason: 'unknown' }
-  return undefined
-}
 
 type TicketState =
   | { kind: 'pickable'; worktree?: string }

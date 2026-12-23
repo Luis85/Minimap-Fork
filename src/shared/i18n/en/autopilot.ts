@@ -85,6 +85,7 @@ export const autopilot: AutopilotMessages = {
     recent: 'Recent runs',
     span: (start: string, end: string) => `${start}–${end}`,
     none: 'None.',
+    heldByWorkflow: 'held by a workflow',
     starting: 'starting',
     fresh: 'just now',
     worktreeMissing: 'Worktree missing',
@@ -96,7 +97,8 @@ export const autopilot: AutopilotMessages = {
       'no-window': 'no window open',
       working: 'session working',
       unknown: 'status unknown',
-      'worktree-missing': 'Worktree missing'
+      'worktree-missing': 'Worktree missing',
+      workflow: 'held by a workflow'
     },
     causes: {
       'ticket-unreadable': 'ticket unreadable',

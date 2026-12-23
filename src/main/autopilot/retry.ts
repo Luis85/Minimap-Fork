@@ -1,8 +1,8 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { PathPlatform } from '../../shared/path-containment'
 import { retryRefusal, type RetryOutcome, type SettlingStart } from '../../shared/autopilot/watch'
-import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import { ticketClaim } from '../../shared/autopilot/queue'
+import type { LaunchOutcome } from './folder-starts'
+import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
 import { queueFor, retrySettings, type Look } from './start-selection'
 import type { guardStore } from './guard-store'
@@ -17,7 +17,7 @@ interface RetryParts {
     path: AbsolutePath,
     ticket: string,
     options: { manual: boolean; settings: TicketStartSettings }
-  ): Promise<UnattendedStartOutcome>
+  ): Promise<LaunchOutcome>
 }
 
 export function manualRetry({ look, startsOf, launch, store, platform }: RetryParts) {

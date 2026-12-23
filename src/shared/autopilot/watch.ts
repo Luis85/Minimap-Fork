@@ -128,6 +128,8 @@ export interface WatchFacts {
   settling: readonly SettlingStart[]
   /** Fehlstarts, deren Worktree noch nicht gemeldet ist, und Starts ohne Fenster (`WaitingWorktree`). */
   waiting?: readonly WaitingWorktree[] | undefined
+  /** Tickets, die ein Workflow hält (`HeldStart`). */
+  held?: readonly HeldStart[] | undefined
   /** Die Sessions, die einen Platz belegen (`occupyingSessions`). */
   running: ReadonlySet<SessionId>
   /** Plätze, die Fehlstarts mit `launched` freihalten, bis ihre Session auftaucht (`reservedSlots`). */
@@ -137,14 +139,15 @@ export interface WatchFacts {
 const clamp = (concurrency: number): number =>
   Math.min(MAX_CONCURRENCY, Math.max(1, Number.isInteger(concurrency) ? concurrency : 1))
 
-/** Die Tickets, die der Wächter selbst nicht startet: laufende, gerade gelungene und gescheiterte Starts. */
-function excluded({ starting, settling, memory, waiting = [] }: WatchFacts) {
+/** Die Tickets, die der Wächter selbst nicht startet: laufende, gerade gelungene und gescheiterte Starts, von Workflows gehaltene. */
+function excluded({ starting, settling, memory, waiting = [], held = [] }: WatchFacts) {
   return new Set(
     [
       [...starting],
       settling.map(({ ticket }) => ticket),
       memory.failures.map(({ ticket }) => ticket),
-      waiting.map(({ ticket }) => ticket)
+      waiting.map(({ ticket }) => ticket),
+      held.map(({ ticket }) => ticket)
     ].flat()
   )
 }
@@ -293,6 +296,15 @@ export interface WaitingWorktree {
   until: number
 }
 
+/**
+ * Ein Ticket, dessen Start der Wächter nicht versuchte, weil ein Workflow es hält (workflows/28). Es bleibt in der
+ * Warteschlange, zurückgehalten mit Grund; nach `until` fragt der Wächter neu.
+ */
+export interface HeldStart {
+  ticket: string
+  until: number
+}
+
 /** Ob die Warteschlange das Ticket mit Worktree sieht. */
 function withWorktree(queue: AutopilotQueue, ticket: string): boolean {
   return (
@@ -373,13 +385,14 @@ type RetryRefusal = 'starting' | 'unknown' | 'worktree-missing' | 'working'
 
 /**
  * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
- * keine startete (`RetryRefusal` oder der Grund des Starts). Ursache, Zeit
+ * keine startete (`RetryRefusal`, `workflow`, wenn ein Workflow das Ticket
+ * hält, oder der Grund des Starts). Ursache, Zeit
  * und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
  */
-export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | RetryRefusal }
+export type RetryOutcome = { sessionId: SessionId } | { reason: UnattendedStartReason | RetryRefusal | 'workflow' }
 
 /** Die Gründe von `RetryOutcome`, für das Schema im Vertrag; `worktree-missing` ist auch ein Grund des Starts. */
-export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting', 'unknown', 'working'] as const
+export const RETRY_REASONS = [...UNATTENDED_START_REASONS, 'starting', 'unknown', 'working', 'workflow'] as const
 
 /**
  * Ob „Erneut starten“ das Ticket jetzt nicht starten darf, und warum;
@@ -504,6 +517,9 @@ export function watchState(facts: WatchFacts): AutopilotState {
       return [{ ticket: entry.ticket.path, ...(worktree !== undefined && { worktree }), failed }]
     })
   ]
+  const byWorkflow = queue.pickable.filter(
+    ({ ticket: { path } }) => !busy.has(path) && !failedOf(path) && facts.held?.some(({ ticket }) => ticket === path)
+  )
   // Gescheitert und blockiert steht unter „Blockiert“, auch außerhalb der Auswahl (Q61).
   const blockedFailures = queue.unpicked.filter(({ ticket, reason }) => reason === 'blocked' && failedOf(ticket.path))
   return {
@@ -519,10 +535,13 @@ export function watchState(facts: WatchFacts): AutopilotState {
     pickable: queue.pickable
       .filter(({ ticket }) => !skip.has(ticket.path))
       .map(({ ticket, worktree }) => ({ ticket: ticket.path, ...(worktree !== undefined && { worktree }) })),
-    held: [...queue.held, ...blockedFailures].map(({ ticket, reason }) => ({
-      ticket: ticket.path,
-      reason: reason ?? 'blocked'
-    })),
+    held: [
+      ...[...queue.held, ...blockedFailures].map(({ ticket, reason }) => ({
+        ticket: ticket.path,
+        reason: reason ?? 'blocked'
+      })),
+      ...byWorkflow.map(({ ticket }) => ({ ticket: ticket.path, reason: 'workflow' as const }))
+    ],
     claimed: queue.claimed.map(({ ticket, worktree }) => ({ ticket: ticket.path, worktree })),
     stuck
   }

@@ -85,12 +85,15 @@ const toggleOutput = (path: string): void => {
       v-if="column"
       name="next"
       :title="t.autopilot.tickets.next(column)"
-      :count="sections.next.length"
-      :rows="sections.next.length"
+      :count="sections.next.length + sections.heldByWorkflow.length"
+      :rows="sections.next.length + sections.heldByWorkflow.length"
       :empty="t.autopilot.columnEmpty(column)"
       scroll
     >
       <AutopilotTicketRow v-for="label in sections.next" :key="label.path" :label="label" />
+      <AutopilotTicketRow v-for="label in sections.heldByWorkflow" :key="label.path" :label="label">
+        {{ t.autopilot.tickets.heldByWorkflow }}
+      </AutopilotTicketRow>
     </AutopilotTicketGroup>
 
     <AutopilotBlockedGroup v-if="sections.blocked.length" :rows="sections.blocked" />

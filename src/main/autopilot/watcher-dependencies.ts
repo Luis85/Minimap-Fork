@@ -13,12 +13,15 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
 import type { SyncHooks } from './sync'
+import type { TicketClaims } from '../ports/ticket-claims'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies extends SyncHooks {
   increments?: IncrementReader
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  /** Reserviert das Ticket vor jedem Start gegen die Workflow-Auslöser (workflows/28). */
+  claimTicket: TicketClaims['claim']
   merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
   store: AutopilotProfile['store']
@@ -29,8 +32,8 @@ export interface AutopilotDependencies extends SyncHooks {
   boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>
   /** Die Worktrees der Umgebung; `undefined`, solange sie kein Fenster gemeldet hat. */
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
-  /** Die Sessions der Umgebung; `undefined`, solange ihr Status nicht bekannt ist. */
-  sessionsOf(environmentPath: AbsolutePath): Promise<readonly Session[] | undefined>
+  /** Die Sessions der Umgebung, `fresh` neu gelesen; `undefined`, solange ihr Status nicht bekannt ist. */
+  sessionsOf(environmentPath: AbsolutePath, fresh?: boolean): Promise<readonly Session[] | undefined>
   /**
    * Der Worktree des Tickets aus einem frischen `git worktree list`
    * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt
