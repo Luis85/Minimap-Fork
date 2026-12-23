@@ -6,9 +6,10 @@
 import { programLaunch } from '../agent-programs/batch-launch'
 import { runPrint } from '../platform/claude-print-process'
 import * as v from 'valibot'
-import { turnInputSchema, type ProviderAuthStatus } from '../../../shared/agent-provider'
+import { turnInputSchema, type ProviderAuthStatus, type TurnFailureReason } from '../../../shared/agent-provider'
 import { antigravityTurnValues } from '../../../shared/cli-calls/antigravity'
-import { stopReasonOf } from '../../../shared/cli-calls/types'
+import { stopReasonOf, type CliCallReason } from '../../../shared/cli-calls/types'
+import type { Refused } from '../../../shared/file-problem'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCli, CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
@@ -34,7 +35,8 @@ export type GeminiPrintRunner = (
 interface GeminiTurnsDeps {
   /** Der Startdienst über dem Port von `agy` (`agyAgentCli`). */
   calls: Pick<CliCalls, 'start' | 'programs'>
-  authStatus: () => Promise<ProviderAuthStatus>
+  /** Der Stand der Anmeldung oder der Grund, aus dem ihre Probe nicht lief (`access` in `cli.ts`). */
+  access: () => Promise<ProviderAuthStatus | Refused<CliCallReason>>
   now?: (() => number) | undefined
   /** Die Variablen des MCP-Endpunkts, bei jedem Turn neu gefragt (mcp-server/03). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
@@ -64,6 +66,13 @@ export function agyAgentCli(platform: PlatformId, print: GeminiPrintRunner = agy
   }
 }
 
+/** Warum der Stand der Anmeldung keinen Turn erlaubt; `unknown` klärt der Turn selbst. */
+function accessFailure(access: ProviderAuthStatus | Refused<CliCallReason>): TurnFailureReason | undefined {
+  if (typeof access !== 'string') return stopReasonOf(access.reason)
+  if (access === 'unavailable') return 'not-installed'
+  return access === 'signed-out' ? access : undefined
+}
+
 export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
   const { calls } = deps
   const now = deps.now ?? Date.now
@@ -91,13 +100,9 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
         yield { kind: 'failure', reason: stopReasonOf(found.reason) }
         return
       }
-      const auth = await deps.authStatus().catch(() => 'unknown' as const)
-      if (auth === 'unavailable') {
-        yield { kind: 'failure', reason: 'not-installed' }
-        return
-      }
-      if (auth === 'signed-out') {
-        yield { kind: 'failure', reason: 'signed-out' }
+      const refused = accessFailure(await deps.access().catch(() => 'unknown' as const))
+      if (refused) {
+        yield { kind: 'failure', reason: refused }
         return
       }
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')

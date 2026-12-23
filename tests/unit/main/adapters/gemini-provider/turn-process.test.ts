@@ -99,7 +99,7 @@ async function runTurn(kind: Kind, deadlineMs: number, bound?: () => void, signa
   const { folder, binary } = installAgy(kind)
   const turns = geminiTurns({
     calls: agyCalls({ file: binary, environment: process.env, id: windows ? 'win32' : 'linux' }),
-    authStatus: async () => 'signed-in'
+    access: async () => 'signed-in'
   })
   const input = {
     cwd: absolutePath(folder),

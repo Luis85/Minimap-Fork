@@ -26,11 +26,20 @@ export type GeminiCliRunOutput =
   | { ok: true; stdout: string; stderr: string; exitCode: number }
   | { ok: false; code?: string; message: string }
 
+/** Die Ablehnung einer Probe, bevor ein Prozess lief, mit ihrem eigenen Grund (cli-aufrufe/53). */
+type ProbeRefusal = Refused<CliCallReason>
+
 export interface GeminiCliDeps {
-  run?: (binary: string, args: readonly string[], options: GeminiCliRunOptions) => Promise<GeminiCliRunOutput>
+  run?: (
+    binary: string,
+    args: readonly string[],
+    options: GeminiCliRunOptions
+  ) => Promise<GeminiCliRunOutput | ProbeRefusal>
 }
 
 interface GeminiCli {
+  /** Der Stand der Anmeldung oder der Grund, aus dem die Probe gar nicht lief. */
+  access(): Promise<ProviderAuthStatus | ProbeRefusal>
   authStatus(): Promise<ProviderAuthStatus>
   listModels(): Promise<GeminiModel[]>
   listConversationsRaw(): Promise<string | undefined>
@@ -102,11 +111,10 @@ function runAgyCommand(
   binary: string,
   args: readonly string[],
   { timeoutMs, env }: GeminiCliRunOptions
-): Promise<GeminiCliRunOutput> {
+): Promise<GeminiCliRunOutput | ProbeRefusal> {
   // Ein `agy.cmd` startet über sein Ziel (Q30); ohne lesbares Ziel startet nichts.
   const launch = programLaunch(binary, args)
-  if (!launch)
-    return Promise.resolve({ ok: false, code: 'EINVAL', message: refusalFailure('program-incompatible').message })
+  if (!launch) return Promise.resolve({ reason: 'program-incompatible' })
   return new Promise((resolve) => {
     execFile(
       launch.file,
@@ -123,10 +131,7 @@ export function createGeminiCli(
   { prepare }: Pick<CliCalls, 'prepare'>,
   { run = runAgyCommand }: GeminiCliDeps = {}
 ): GeminiCli {
-  async function exec(
-    probe: keyof typeof AGY_PROBES,
-    timeoutMs: number
-  ): Promise<GeminiCliRunOutput | Refused<CliCallReason>> {
+  async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | ProbeRefusal> {
     const plan = await prepare('antigravity.probe', { values: agyProbeValues(probe) })
     if ('reason' in plan) return plan
     if (plan.program === undefined) return { reason: 'program-missing' }
@@ -138,14 +143,20 @@ export function createGeminiCli(
     )
   }
 
+  async function access(): Promise<ProviderAuthStatus | ProbeRefusal> {
+    const result = await exec('auth', DEFAULT_TIMEOUT_MS)
+    if ('reason' in result) return result
+    if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
+    if (result.exitCode === 0) return 'signed-in'
+    return result.exitCode === 1 ? 'signed-out' : 'unknown'
+  }
+
   return {
+    access,
+
     async authStatus(): Promise<ProviderAuthStatus> {
-      const result = await exec('auth', DEFAULT_TIMEOUT_MS)
-      if ('reason' in result) return 'unavailable'
-      if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
-      if (result.exitCode === 0) return 'signed-in'
-      if (result.exitCode === 1) return 'signed-out'
-      return 'unknown'
+      const state = await access()
+      return typeof state === 'string' ? state : 'unavailable'
     },
 
     async listModels(): Promise<GeminiModel[]> {

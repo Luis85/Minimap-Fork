@@ -126,6 +126,41 @@ describe('geminiProvider', () => {
     expect(await launched({ file: 'C:\\fehlt\\agy.cmd', id: 'win32' })).toEqual({ reason: 'program-incompatible' })
   })
 
+  describe('Ablehnung der Probe der Anmeldung (cli-aufrufe/53)', () => {
+    /** Nur der Weg der Proben trägt eine gesperrte Variable; `run` und `print` liefen also nie. */
+    const refused = () =>
+      geminiProvider(fakePlatform(), fakeFileWatcher(), {
+        launch: agyLaunch({
+          stored: (path) =>
+            path === 'antigravity.probe' ? { env: [{ name: 'MINIMAP_AGENT_TOKEN', value: 'mma_x' }] } : {}
+        }),
+        run: async () => ({ ok: true, stdout: '', stderr: '', exitCode: 0 })
+      })
+
+    it('nennt im Terminal den Grund des Startdiensts statt unavailable', async () => {
+      await expect(refused().terminal.availability()).resolves.toEqual({ reason: 'flag-locked' })
+      await expect(refused().authStatus()).resolves.toBe('unavailable')
+    })
+
+    it('nennt im Turn den Grund des Startdiensts statt eines fehlenden Programms', async () => {
+      const id = sid('4b8bd2e2-ffdc-450c-b141-053dd203c54b')
+      const input = {
+        cwd: absolutePath('/work'),
+        threadId: 't',
+        agentId: 'a',
+        deliveryId: 'd',
+        runId: 'r',
+        session: { kind: 'new', id },
+        prompt: 'Frage',
+        capabilityProfile: 'read-only',
+        deadline: Date.now() + 60_000
+      } as const
+      const events: unknown[] = []
+      for await (const event of refused().turns.startTurn(input, new AbortController().signal)) events.push(event)
+      expect(events).toEqual([{ kind: 'failure', reason: 'flag-locked' }])
+    })
+  })
+
   it('gibt dem Turn die Prompttexte des Zusammenbaus weiter (cli-aufrufe/17)', async () => {
     const calls: (readonly string[])[] = []
     const provider = geminiProvider(fakePlatform(), fakeFileWatcher(), {

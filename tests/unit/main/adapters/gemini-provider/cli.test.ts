@@ -74,6 +74,12 @@ describe('gemini-provider CLI', () => {
     await expect(enoent.authStatus()).resolves.toBe('unavailable')
   })
 
+  it('nennt ein nicht startbares agy.cmd beim Stand der Anmeldung als unpassendes Programm (cli-aufrufe/53)', async () => {
+    const cli = createGeminiCli(agyCalls({ file: 'C:\\fehlt\\agy.cmd' }))
+    await expect(cli.access()).resolves.toEqual({ reason: 'program-incompatible' })
+    await expect(cli.authStatus()).resolves.toBe('unavailable')
+  })
+
   it('meldet authStatus als unknown bei unerwartetem Exit-Code oder Timeout', async () => {
     const unexpectedExit = createGeminiCli(agyCalls({ file: '/opt/homebrew/bin/agy' }), {
       run: async () => ({ ok: true, stdout: '', stderr: 'boom', exitCode: 2 })

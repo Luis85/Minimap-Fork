@@ -51,7 +51,7 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
   }
   const turns = geminiTurns({
     calls,
-    authStatus: () => cli.authStatus(),
+    access: cli.access,
     environment: deps.environment,
     promptText: deps.promptText
   })
@@ -85,9 +85,10 @@ export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: File
       async availability() {
         const found = await calls.programs.locate('antigravity')
         if ('reason' in found) return { reason: stopReasonOf(found.reason) }
-        const status = await cli.authStatus()
-        if (status !== 'signed-in')
-          return { reason: status === 'signed-out' ? ('permission-required' as const) : ('unavailable' as const) }
+        const access = await cli.access()
+        if (typeof access !== 'string') return { reason: stopReasonOf(access.reason) }
+        if (access === 'signed-out') return { reason: 'permission-required' as const }
+        if (access !== 'signed-in') return { reason: 'unavailable' as const }
         const models = await cli.listModels()
         return { value: { models: models.map(({ id }) => ({ id, efforts: [...efforts], defaultEffort: null })) } }
       },

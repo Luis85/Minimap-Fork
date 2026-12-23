@@ -27,7 +27,7 @@ async function turnWith(extra: readonly string[] | undefined, help: string | und
   const askHelp = vi.fn(async () => help)
   const turns = geminiTurns({
     calls: agyCalls({ help: askHelp, ...(extra && { stored: () => ({ extra }) }) }, print),
-    authStatus: async () => 'signed-in'
+    access: async () => 'signed-in'
   })
   const events: TurnEvent[] = []
   for await (const event of turns.startTurn(input, new AbortController().signal)) events.push(event)
