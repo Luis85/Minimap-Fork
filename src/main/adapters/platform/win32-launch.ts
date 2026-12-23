@@ -10,6 +10,7 @@
  */
 import { lstatSync, readFileSync, statSync } from 'node:fs'
 import { delimiter, sep } from 'node:path'
+import { FOREIGN_SESSION } from './foreign-session'
 
 export interface ClaudeLaunch {
   /** Was im PATH gefunden wurde, für die Prüfung beim Start. */
@@ -180,8 +181,8 @@ export function chosenProgramLaunch(
  * `WT_SESSION`, `VSCODE_*` und andere), fällt ebenso weg: Claude Code schaltet
  * danach Tastatur, Fortschritt und Links, Minimap ist aber das Terminal. Ein
  * unbekanntes `TERM_PROGRAM` kostete in einem Bericht 3 s beim Start
- * (claude-code #98832). `CLAUDECODE` und `CLAUDE_CODE_ENTRYPOINT` beschreiben
- * eine umgebende Session von Claude Code, nicht Minimap. `FORCE_HYPERLINK`:
+ * (claude-code #98832). Die Namen aus `FOREIGN_SESSION` beschreiben eine
+ * umgebende Session von Claude Code, nicht Minimap. `FORCE_HYPERLINK`:
  * xterm.js kann OSC 8, die Oberfläche öffnet Links selbst.
  */
 export function claudeEnvironment(base: NodeJS.ProcessEnv = process.env): Record<string, string | undefined> {
@@ -222,8 +223,7 @@ const FOREIGN_TERMINAL = new Set([
   'MSYSTEM',
   'CONEMUANSI',
   'ANSICON',
-  'CLAUDECODE',
-  'CLAUDE_CODE_ENTRYPOINT',
+  ...FOREIGN_SESSION,
   // Kennung der Terminals von JetBrains.
   'TERMINAL_EMULATOR'
 ])
