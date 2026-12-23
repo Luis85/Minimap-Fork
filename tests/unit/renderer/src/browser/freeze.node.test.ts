@@ -84,6 +84,27 @@ describe('Einfrieren unter einer Fläche der App', () => {
   })
 })
 
+describe('Neu einfrieren', () => {
+  it('schließt die Fläche, während neu eingefroren wird, bleibt die Seite aufgetaut und ohne Bild', async () => {
+    const { fx, log } = effects()
+    const freezer = createFreezer(fx)
+    await freezer.cover('t1')
+    const renewing = freezer.renew('t1')
+    await freezer.uncover()
+    await renewing
+    expect(log.slice(4)).toEqual(['thaw t1', 'frame', 'frame', 'bild weg'])
+    expect(freezer.covered).toBe(false)
+  })
+
+  it('liegt die Fläche noch, kommt ein neues Bild', async () => {
+    const { fx, log } = effects()
+    const freezer = createFreezer(fx)
+    await freezer.cover('t1')
+    await freezer.renew('t1')
+    expect(log.slice(4)).toEqual(['thaw t1', 'frame', 'frame', 'freeze t1', 'bild', 'frame', 'hide t1 f1'])
+  })
+})
+
 /** Jede Aufnahme wartet, bis der Test sie mit einer Antwort freigibt. */
 function heldEffects() {
   const log: string[] = []

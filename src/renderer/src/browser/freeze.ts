@@ -44,6 +44,8 @@ export function createFreezer(effects: FreezeEffects): Freezer {
   let state: State = { kind: 'idle' }
   /** Je Tab höchstens eine Aufnahme unterwegs; ein Tab, der vorher wieder vorne ist, übernimmt sie. */
   const pending = new Map<string, Freezing>()
+  /** Der Tab, über dem gerade eine Fläche liegen soll; `renew` wartet dazwischen und fragt danach noch einmal. */
+  let wanted: string | undefined
   /** Ein Bild liegt über der Gastfläche. */
   let painted = false
 
@@ -84,6 +86,7 @@ export function createFreezer(effects: FreezeEffects): Freezer {
   }
 
   async function uncover(): Promise<void> {
+    wanted = undefined
     const current = state
     if (current.kind === 'freezing') {
       current.cancelled = true
@@ -99,6 +102,7 @@ export function createFreezer(effects: FreezeEffects): Freezer {
   }
 
   async function cover(tabId: string): Promise<void> {
+    wanted = tabId
     const current = state
     if (current.kind !== 'idle' && current.tabId === tabId) {
       // Wieder bedeckt, bevor die Aufnahme kam: Sie gilt doch.
@@ -136,7 +140,9 @@ export function createFreezer(effects: FreezeEffects): Freezer {
       else effects.thaw(tabId)
       await effects.frame()
       await effects.frame()
-      if (state.kind === 'idle') await cover(tabId)
+      if (state.kind !== 'idle') return
+      if (wanted === tabId) await cover(tabId)
+      else if (painted) paint(undefined)
     }
   }
 }
