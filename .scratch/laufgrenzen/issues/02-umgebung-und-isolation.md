@@ -6,7 +6,7 @@
 
 **Blocked by:** always-on-agents/29
 
-**Status:** needs-triage — schließt nach always-on-agents/29
+**Status:** needs-triage — Filterfrage umgezogen nach cli-aufrufe/12, schließen kann der Nutzer
 
 [Spec](../spec.md) · [security](../../security/spec.md) · [terminal](../../terminal/spec.md) · [worktree-management](../../worktree-management/spec.md)
 
@@ -46,6 +46,9 @@
   - **Sonst nichts aus `process.env`:** kein `MINIMAP_MCP_TOKEN`, keine Anmeldevariablen wie `ANTHROPIC_API_KEY` oder `GH_TOKEN`, keine Kennungen anderer Sessions. Ein Geheimnis erreicht den Server nur, wenn der Nutzer es selbst als `env`-Zeile einträgt. HTTP-Server bekommen keine Umgebung, Minimap sendet keine Kopfzeilen.
   - Die Werkzeug-Freigabe hängt am Eintrag samt Umgebung (G35, `src/shared/sessions/native-grants.ts:9`). Arbeitsordner ist `cwd` der Session (`client.ts:50`); begrenzt auf ihn ist der Server nicht (G38).
 - 2026-12-20, Triage: Entschieden: Keine Denylist der Umgebung für Autopilot und Always-on, jetzt nicht; der Vorschlag aus der Answer ist zurückgestellt. [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md) schließt die konkreten Lecks. Kriterium 3 (Probelauf je Plattform) entfällt damit. Blockiert von [always-on-agents/29](../../always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md): Offen ist nur noch Kriterium 4, und das hakt die Behebung von 18 ab. Hier ist nichts mehr zu bauen, darum bleibt der Status `needs-triage` (nicht `ready-for-agent`) mit dem Vermerk „schließt nach 18“; zu schließen, sobald 18 behoben ist.
+- 2026-12-23, abgeleitet aus dem Stand auf `main`: Hier ist nichts mehr zu tun.
+  - **Filter für geerbte Umgebungen:** Die Frage gehört jetzt zu [cli-aufrufe/12](../../cli-aufrufe/issues/12-grilling-wege-angleichen.md). Dort entscheidet der Nutzer je Weg, ob die Umgebung angeglichen wird.
+  - **Kriterium 4 (Geheimnisschutz):** gebaut mit [always-on-agents/29](../../always-on-agents/issues/29-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md) (`maskCredentials` in `src/shared/autopilot/unattended-start.ts`, beim Schreiben und beim Lesen). Der Haken folgt, sobald 29 geprüft ist.
 
 ## Answer
 
