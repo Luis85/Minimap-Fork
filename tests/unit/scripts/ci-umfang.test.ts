@@ -29,6 +29,11 @@ describe('ciScope', () => {
     expect(ciScope(['.scratch/hotkeys-anzeigen/prototype/uebersicht/clickdummy.html']).code).toBe(false)
   })
 
+  it('zählt Skripte und JSON der Skills als Code: oxlint und die Typprüfung lesen sie (testarchitektur/100)', () => {
+    expect(ciScope(['.claude/skills/claim-pr/pr-record.mjs']).code).toBe(true)
+    expect(ciScope(['.claude/settings.json']).code).toBe(true)
+  })
+
   it('zählt Workflows als Code: Unit-Tests lesen .github/workflows/', () => {
     expect(ciScope(['.github/workflows/checks.yml']).code).toBe(true)
   })
@@ -88,7 +93,11 @@ describe('platformScope: Windows und macOS im bereiten Pull Request (testarchite
       'src/main/adapters/node-pty/terminals.ts',
       'src/main/adapters/platform/paths.ts',
       'tests/unit/main/adapters/pipe-lines.platform.test.ts',
-      'tests/unit/main/adapters/node-pty/unix.pty.test.ts'
+      'tests/unit/main/adapters/node-pty/unix.pty.test.ts',
+      'tests/pty/windows-main.ts',
+      'vitest.pty.config.ts',
+      '.github/workflows/checks.yml',
+      '.github/actions/setup/action.yml'
     ])
       expect(platformScope(['docs/a.md', file]), file).toBe(true)
   })
@@ -100,7 +109,7 @@ describe('platformScope: Windows und macOS im bereiten Pull Request (testarchite
         'src/shared/a.ts',
         'tests/unit/a.test.ts',
         'docs/a.md',
-        '.github/workflows/checks.yml'
+        '.github/workflows/pakete.yml'
       ])
     ).toBe(false)
   })

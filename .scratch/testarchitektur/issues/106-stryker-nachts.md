@@ -20,7 +20,7 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 
 - [x] `npm run test:mutation -- --mutate <datei>` läuft auf dem aktuellen `main` durch
   - Prüfung: standard · Ausgabe unter Comments · manual
-  - Beleg: befehl · `src/shared/terminal/shell-quote.ts`: 94 Mutanten, 88,3 %, 1 min 28 s unter Windows · testarchitektur/106
+  - Beleg: befehl · `npm run test:mutation -- --mutate src/shared/terminal/shell-quote.ts`: 94 Mutanten, 88,3 %, 1 min 19 s unter Windows · testarchitektur/106
 - [ ] Der Lauf endet spätestens an seiner Zeitgrenze und behält bis dahin geprüfte Dateien
   - Prüfung: standard · zwei Nächte hintereinander, die zweite prüft weiter · manual
 - [x] Zuletzt geänderte Dateien kommen zuerst
@@ -38,3 +38,4 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 - 2026-12-23, Ursache der langen Läufe: `related: true` wählt jeden Test, der die Datei mittelbar importiert. Jetzt laufen je Datei nur ihre eigenen Tests (`tests/unit/<pfad>/<name>*.test.ts`). Preis: Ein Mutant, den nur ein fremder Test bemerkt, gilt als überlebend, und Dateien ohne eigene Tests fehlen.
 - 2026-12-23, Umfang: 420 Dateien haben eigene Tests. Bei gut einer Minute je Datei braucht der erste Durchgang etwa eine Woche mit 90 Minuten je Nacht.
 - 2026-12-23, ein Absturz macht die Nacht rot, in der er auftritt, und steht im Stand; die Datei kommt erst wieder dran, wenn sie oder ihre Tests sich ändern.
+- 2026-12-23, Grenze: Stryker läuft nur in Nächten mit neuem Stand von `main`. GitHub löscht einen Cache nach sieben Tagen ohne Zugriff; danach beginnt die Prüfung von vorn.

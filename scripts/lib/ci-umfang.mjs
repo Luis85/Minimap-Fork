@@ -1,20 +1,20 @@
 // Umfang eines Pull Requests für die CI (infrastructure/23). Reine Doku braucht nur die Suite Doku (testarchitektur/100,
 // scripts/quality/doku.mjs); geänderte Abhängigkeiten brauchen zusätzlich Node 26. Im Zweifel gilt alles als Code.
 //
-// Doku: docs/, .scratch/, .claude/, Markdown im Wurzelordner und die Akten der Pull Requests. Nicht Doku: .github/ (ci-workflows.test.ts liest die
-// Workflows), Markdown unter fixtures/ oder src/ (Testdaten) und die Quellen eines Vue-Clickdummys unter
-// .scratch/<bereich>/prototype/ (.ts, .vue): Die CI baut den Piloten der Clickdummy-Werkbank (user-interface/17). scripts/lib/eslint-e2e.mjs liest nur die Namen der
-// Bereiche unter .scratch/; ein neuer Bereich ändert keine Regel, bis ein E2E-Test ihn nennt, und das ist Code.
+// Doku: docs/, .scratch/, .claude/, Markdown im Wurzelordner und die Akten der Pull Requests. Nicht Doku:
+// .github/ (ci-workflows.test.ts liest die Workflows), Markdown unter fixtures/ oder src/ (Testdaten) und Quelltext und JSON in
+// den Doku-Ordnern: Skripte der Skills prüfen oxlint und die Typprüfung, und die CI baut den Piloten der
+// Clickdummy-Werkbank aus .scratch/<bereich>/prototype/ (user-interface/17).
 
 const DOCS = [/^docs\//, /^\.scratch\//, /^\.claude\//, /^[^/]+\.md$/, /^\.minimap\/pull-requests\/[^/]+\.md$/]
-const CLICKDUMMY_SOURCES = /^\.scratch\/[^/]+\/prototype\/.+\.(ts|vue)$/
+const SOURCES = /\.([cm]?[jt]s|vue|json)$/
 const DEPENDENCIES = new Set(['package.json', 'package-lock.json', '.nvmrc'])
 
 /** Was ein Pull Request mit diesen Dateien prüfen muss. Eine leere Liste prüft alles. */
 export function ciScope(files) {
   if (files.length === 0) return { code: true, dependencies: true }
   return {
-    code: files.some((file) => CLICKDUMMY_SOURCES.test(file) || !DOCS.some((pattern) => pattern.test(file))),
+    code: files.some((file) => SOURCES.test(file) || !DOCS.some((pattern) => pattern.test(file))),
     dependencies: files.some((file) => DEPENDENCIES.has(file))
   }
 }
@@ -31,7 +31,7 @@ export function scopeOutput(text) {
 
 /**
  * Was Windows und macOS im bereiten Pull Request startet (testarchitektur/104): Abhängigkeiten, Paketbau, nativer Code, die
- * Adapter für Terminal und System und die Tests der Plattform-Suite. Alles andere prüft der Nachtlauf, im Pull Request das
+ * Adapter für Terminal und System, die Tests der Plattform-Suite und die Beschreibung der Jobs selbst. Alles andere prüft der Nachtlauf, im Pull Request das
  * Label `alle-systeme`.
  */
 const PLATFORM = [
@@ -39,7 +39,10 @@ const PLATFORM = [
   /^native\//,
   /^scripts\/(native|package)\//,
   /^src\/main\/adapters\/(node-pty|platform)\//,
-  /^tests\/.+\.(platform|pty)\.test\.ts$/
+  /^tests\/.+\.(platform|pty)\.test\.ts$/,
+  /^tests\/pty\//,
+  /^vitest\.pty\.config\.ts$/,
+  /^\.github\/(workflows\/checks\.yml|actions\/setup\/)/
 ]
 
 /** Müssen Windows und macOS für diese Dateien laufen? Eine leere Liste: ja. */

@@ -42,10 +42,12 @@ export function docReaders(files, sources) {
   const areas = [...areasOf(files)]
   if (areas.length === 0) return []
   return withImporters(
-    sources.filter(({ text }) => REPO_ROOT.test(text) && areas.some((area) => names(text, area))),
+    sources.filter(({ text }) => readsAreas(text, areas)),
     sources
   )
 }
+
+const readsAreas = (text, areas) => REPO_ROOT.test(text) && areas.some((area) => names(text, area))
 
 /** Woran ein Test eine Datei nennt: am Dateinamen, bei Fixtures auch an jedem Ordner, denn Tests lesen sie ordnerweise. */
 const namesOf = (file) => (file.startsWith('fixtures/') ? file.split('/').slice(1) : [posix.basename(file)])
@@ -66,6 +68,11 @@ export function namedReaders(files, sources) {
 
 /** Die Testdateien unter `readers` und alle, die eine Testhilfe darunter importieren, auch über weitere Hilfen. */
 function withImporters(readers, sources) {
+  return importersOf(readers, sources).filter((path) => TEST.test(path) && !OTHER_RUN.test(path))
+}
+
+/** Die Dateien unter `readers` und alle, die sie mittelbar importieren, sortiert. */
+function importersOf(readers, sources) {
   const found = new Set(readers.map(({ path }) => path))
   const imports = sources.map((source) => ({ path: source.path, targets: importsOf(source) }))
   // Die Menge wächst, während die Schleife läuft; ein Set besucht auch, was dabei hinzukommt.
@@ -73,7 +80,7 @@ function withImporters(readers, sources) {
     const module = reader.replace(/\.ts$/, '')
     for (const { path, targets } of imports) if (targets.includes(module)) found.add(path)
   }
-  return [...found].filter((path) => TEST.test(path) && !OTHER_RUN.test(path)).sort()
+  return [...found].sort()
 }
 
 /**
@@ -98,6 +105,18 @@ export function testSources(git, root) {
 
 /** Die Regeltests, die Doku lesen: Sie laufen in einem eigenen Projekt, darum hier genannt. */
 export const DOC_RULES = ['tests/lint/adr-nummern.test.ts', 'tests/lint/plugin-removal-list.test.ts']
+
+/**
+ * Die Regeltests unter `sources`, die Doku lesen und in `DOC_RULES` fehlen, auch über eine Testhilfe. Workflows zählen
+ * nicht: Sie sind Code.
+ */
+export function missingDocRules(sources) {
+  const areas = [...areasOf(EVERY_AREA)]
+  const readers = sources.filter(({ path, text }) => path.startsWith('tests/lint/') && readsAreas(text, areas))
+  return importersOf(readers, sources).filter(
+    (path) => /^tests\/lint\/.+\.test\.ts$/.test(path) && !DOC_RULES.includes(path)
+  )
+}
 
 /** Je Bereich eine Datei, die es nicht geben muss: Es zählt nur der Ordner; Markdown der Wurzel zählt je Datei. */
 const EVERY_AREA = ['docs/x.md', '.claude/x.md', '.scratch/x.md', '.minimap/x.md']

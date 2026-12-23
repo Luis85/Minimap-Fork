@@ -33,6 +33,6 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 1, 7, 8
 
 ## Comments
 
-**Umgesetzt (23.12.2026):** Dazu Entscheidung 8: Ein Push auf `main` fährt weder Probe noch Node 26. Zu den Pfaden des Plans kam `scripts/native/`.
+**Umgesetzt (23.12.2026):** Dazu Entscheidung 8: Ein Push auf `main` fährt weder Probe noch Node 26. Zu den Pfaden des Plans kamen `scripts/native/`, `tests/pty/`, `vitest.pty.config.ts`, `checks.yml` und die Aktion `setup`.
 
 - Offen: die Kosten an drei bereiten PRs ohne passende Pfade. PR 340 zählt nicht, er ändert `package.json`.
