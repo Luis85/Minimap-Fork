@@ -32,7 +32,7 @@ Aus der Architekturprüfung vom 2026-12-23 (Befund durch Lesen, vor der Änderun
   - Beleg: test · prepare.test.ts, platform/darwin.test.ts (Login-Shell als Attrappe) · 8937986f4
   - Prüfung: standard · Unit-Test je Anbieter · manual
 - [x] Vorrang an einer Stelle, für jeden Anbieter gleich: Plattform, dann Worktree, dann Zusatzvariablen des Nutzers.
-  - Beleg: test · prepare.test.ts, windows-environment.test.ts · 8937986f4
+  - Beleg: test · prepare.test.ts, windows-environment.platform.test.ts · 8937986f4
   - Prüfung: standard · Unit-Test für Claude und `agy` im Terminal · manual
 - [x] `docs/howto/agent-provider.md` und `docs/architecture.md` beschreiben den Weg.
   - Beleg: commit · docs/howto/agent-provider.md, docs/architecture.md · 8937986f4
