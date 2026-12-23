@@ -1,37 +1,51 @@
 /**
- * Wo in den Dateien der App ein Ordner steht (ADR 0048), damit seine Daten mit ihm verschwinden. Jede Datei aus
- * `APP_FILES` hat hier eine Zeile: Eine neue ohne Zeile ist ein Typfehler. Nennt sie keinen Ordner, oder bleibt sie mit
- * Absicht, steht unter `kept` der Grund.
+ * Wo in den Dateien der App ein Ordner steht (ADR 0048) und was mit seinen Einträgen geschieht, wenn er verschwindet
+ * oder umzieht. Jede Datei aus `APP_FILES` hat hier eine Zeile: Eine neue ohne Zeile ist ein Typfehler.
  */
-import type { APP_FILES } from '../../ports/app-data'
+import { APP_FILES, type AppFile } from '../../ports/app-data'
+import type { Place } from './folder-match'
+import {
+  anyContent,
+  evidenceTexts,
+  lengthOf,
+  one,
+  openAnswers,
+  openInterviews,
+  openNotes,
+  personaAssessment,
+  previewComment,
+  rows,
+  texts,
+  type Count
+} from './folder-texts'
 
-/** Ein Behälter in der Datei, Objekt oder Liste, aus dem die Einträge des Ordners fallen. */
-export interface Place {
-  /** Der Weg zum Behälter; leer für die Datei selbst. */
-  at: readonly string[]
-  /**
-   * Die Felder eines Eintrags, die seinen Ordner nennen. Bei einem Objekt zählt immer auch der Schlüssel: der Pfad
-   * (auch als `folder:<Pfad>` und `last:<Pfad>`), sein SHA-256 oder eine Liste als JSON mit dem Pfad darin.
-   */
-  owner?: readonly string[]
-  /** Der Eintrag selbst ist ein Pfad. */
-  isPath?: true
-  /** Der Eintrag wird `null` statt zu verschwinden. */
-  empties?: true
-  /** Felder in jeder Tiefe eines Eintrags, die den Ordner noch einmal nennen; beim Behalten ziehen sie mit um. */
-  nested?: readonly string[]
-}
-
-export type Rule = readonly Place[] | { kept: string }
+/**
+ * Beim Löschen geht jeder Eintrag, außer bei `kept`. Was `count` zählt, ist eine Änderung der Sandbox: Ohne Frage
+ * verschwindet es nicht mit ihr. Beim Behalten:
+ * - `text`: Was zählt, zieht mit um, der Rest geht.
+ * - `whole`: Jeder Eintrag zieht mit um, auch einer, der nicht zählt.
+ * - `left`: Der Eintrag zählt, bleibt aber unter dem alten Pfad stehen.
+ * - `dropped`: Er geht. `setting`: Einstellung, Ansicht oder zuletzt Benutztes; `trace`: schreibt die App selbst mit,
+ *   etwa Kennungen, Stände und Verlauf; `agent-made`: Definitionen, die ein Agent speichert.
+ */
+export type Rule =
+  | { fate: 'text' | 'left'; places: readonly Place[]; count: Count }
+  | { fate: 'whole'; places: readonly Place[]; count?: Count }
+  | { fate: 'dropped'; places: readonly Place[]; because: 'setting' | 'trace' | 'agent-made' }
+  | { fate: 'kept'; because: string }
 
 /** Die Schlüssel ganz oben in der Datei. */
-const TOP: Rule = [{ at: [] }]
-const listOf = (at: string, ...owner: string[]): Rule => [{ at: [at], owner }]
+const TOP: readonly Place[] = [{ at: [] }]
+const listOf = (at: string, ...owner: string[]): readonly Place[] => [{ at: [at], owner }]
 
-const GLOBAL = { kept: 'gilt für die ganze App, nennt keinen Ordner' }
-const BY_SESSION = { kept: 'nur Kennungen von Sessions oder Fragen, kein Ordner' }
+const text = (count: Count, places = TOP): Rule => ({ fate: 'text', places, count })
+const setting = (places = TOP): Rule => ({ fate: 'dropped', places, because: 'setting' })
+const trace = (places = TOP): Rule => ({ fate: 'dropped', places, because: 'trace' })
 
-export const FOLDER_RULES = {
+const GLOBAL: Rule = { fate: 'kept', because: 'gilt für die ganze App, nennt keinen Ordner' }
+const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions oder Fragen, kein Ordner' }
+
+export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
@@ -43,63 +57,95 @@ export const FOLDER_RULES = {
   directAliases: BY_SESSION,
   interactionLinks: BY_SESSION,
   interactionPins: BY_SESSION,
-  inboxBackground: { kept: 'nach Kennung der Inbox; `folder-data.ts` entfernt sie mit der Inbox' },
-  nativeSessions: { kept: 'das Register im Speicher schreibt sie neu; es vergisst sie selbst (`inFolders.forget`)' },
-  windowState: TOP,
-  newSession: TOP,
-  workflow: TOP,
-  layouts: TOP,
-  rightSidebar: TOP,
-  workspaceLibrary: TOP,
-  providerPolicy: TOP,
-  providerSettings: TOP,
-  browserTabs: TOP,
-  recentItems: TOP,
-  studio: TOP,
-  studioHandoffs: TOP,
-  studioRules: TOP,
-  extensionTrust: TOP,
-  inboxView: TOP,
-  inboxDeferrals: TOP,
-  inboxDrafts: TOP,
-  reviewHistory: TOP,
-  reviewHistoryOff: TOP,
-  reviewTimes: TOP,
-  assignments: TOP,
-  independentReviews: TOP,
-  reviewChatLinks: TOP,
-  pointEvidence: TOP,
-  reviewNotes: TOP,
-  reviewCompletions: TOP,
-  extraChoices: TOP,
-  fileReviews: TOP,
-  markdownDrafts: TOP,
-  epicSessions: TOP,
-  worktrees: TOP,
-  worktreeSetup: TOP,
-  autopilot: TOP,
-  autopilotRuns: TOP,
-  autopilotDecisions: TOP,
-  interactionSettings: TOP,
-  environments: listOf('entries', 'path'),
-  workflowTriggers: listOf('entries', 'environment'),
-  workflowPolicy: listOf('projects', 'environment'),
-  workflowRuns: listOf('runs', 'environment'),
-  workflowWorkspaces: [{ at: ['slots'], owner: ['path'], empties: true }],
-  nativeAutomations: listOf('jobs', 'root', 'cwd'),
-  personaEvidence: listOf('entries', 'path'),
-  personaDrafts: listOf('entries', 'path'),
-  interviews: listOf('folders', 'path'),
-  researchPool: listOf('environments', 'path'),
-  studioTool: [{ at: [], owner: ['environment', 'root'] }],
-  interactionSessions: [{ at: [], owner: ['cwd'] }],
-  interactions: [{ at: ['environments'], nested: ['environmentId', 'workdir'] }],
-  interactionTemplates: listOf('projects'),
-  interactionComponents: listOf('environments'),
-  extensionTools: listOf('grants', 'environment'),
-  /** Der Entwicklungsordner einer Erweiterung kann in einer Sandbox liegen. */
-  extensionDevelopment: [{ at: [], isPath: true }]
-} satisfies Record<keyof typeof APP_FILES, Rule>
+  inboxBackground: {
+    fate: 'kept',
+    because: 'nach Kennung der Inbox; `folder-data.ts` entfernt sie mit der Inbox'
+  },
+  nativeSessions: {
+    fate: 'kept',
+    because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
+  },
 
-/** Einstellungen und Daten der Erweiterungen, mit und ohne Hülle. */
-export const EXTENSION_RULE: Rule = [{ at: [] }, { at: ['data'] }, { at: ['settings'] }]
+  markdownDrafts: text(one),
+  inboxDrafts: text(texts('title', 'body')),
+  browserTabs: text(previewComment),
+  reviewNotes: text(openNotes),
+  pointEvidence: text(evidenceTexts),
+  personaDrafts: text(one, listOf('entries', 'path')),
+  personaEvidence: text(personaAssessment, listOf('entries', 'path')),
+  interviews: text(openInterviews, listOf('folders', 'path')),
+  researchPool: text(rows('notes', 'insights'), listOf('environments', 'path')),
+  interactions: text(openAnswers, [{ at: ['environments'], nested: ['environmentId', 'workdir'] }]),
+  interactionTemplates: text(lengthOf, listOf('projects')),
+  /** Ein Auftrag gilt nur mit seiner Session und der Kennung ihres Ordners. */
+  nativeAutomations: { fate: 'left', places: listOf('jobs', 'root', 'cwd'), count: one },
+
+  windowState: setting(),
+  newSession: setting(),
+  workflow: setting(),
+  layouts: setting(),
+  rightSidebar: setting(),
+  workspaceLibrary: setting(),
+  providerPolicy: setting(),
+  providerSettings: setting(),
+  recentItems: setting(),
+  studioRules: setting(),
+  extensionTrust: setting(),
+  inboxView: setting(),
+  inboxDeferrals: setting(),
+  reviewHistoryOff: setting(),
+  worktreeSetup: setting(),
+  interactionSettings: setting(),
+  environments: setting(listOf('entries', 'path')),
+  workflowTriggers: setting(listOf('entries', 'environment')),
+  workflowPolicy: setting(listOf('projects', 'environment')),
+  extensionTools: setting(listOf('grants', 'environment')),
+  /** Der Entwicklungsordner einer Erweiterung kann in einer Sandbox liegen. */
+  extensionDevelopment: setting([{ at: [], isPath: true }]),
+
+  studio: trace(),
+  studioHandoffs: trace(),
+  reviewHistory: trace(),
+  reviewTimes: trace(),
+  assignments: trace(),
+  independentReviews: trace(),
+  reviewChatLinks: trace(),
+  reviewCompletions: trace(),
+  extraChoices: trace(),
+  fileReviews: trace(),
+  epicSessions: trace(),
+  worktrees: trace(),
+  autopilot: trace(),
+  autopilotRuns: trace(),
+  autopilotDecisions: trace(),
+  studioTool: trace([{ at: [], owner: ['environment', 'root'] }]),
+  interactionSessions: trace([{ at: [], owner: ['cwd'] }]),
+  workflowRuns: trace(listOf('runs', 'environment')),
+  workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),
+  interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' }
+}
+
+/** Eine Datei mit ihrer Zeile. */
+export type Row = readonly [AppFile, Rule]
+export const APP_ROWS: readonly Row[] = (Object.keys(FOLDER_RULES) as (keyof typeof APP_FILES)[]).map((key) => [
+  APP_FILES[key],
+  FOLDER_RULES[key]
+])
+
+/**
+ * Erweiterungen von Minimap, die in ihre Daten ohne Zutun des Nutzers schreiben: Sie zählen nicht. Jede andere zählt.
+ * - `pull-requests`: Stände, Reihenfolge und Abgleich mit GitHub. Ihr Schlüssel ist die Kennung des Projekts, kein
+ *   Ordner; auch Befunde des Nutzers darin gehen darum nicht mit der Sandbox.
+ */
+const AUTOMATIC_DATA: ReadonlySet<string> = new Set(['pull-requests'])
+
+/** Einstellungen und Daten einer Erweiterung, mit und ohne Hülle. Was darin steht, bestimmt sie. */
+const EXTENSION_PLACES: readonly Place[] = [...TOP, { at: ['data'], loose: true }, { at: ['settings'], loose: true }]
+
+export const extensionRows = (id: string): Row[] => [
+  [
+    `extension-data/${id}/data.json`,
+    { fate: 'whole', places: EXTENSION_PLACES, ...(!AUTOMATIC_DATA.has(id) && { count: anyContent }) }
+  ],
+  [`extension-data/${id}/settings.json`, { fate: 'whole', places: EXTENSION_PLACES }]
+]

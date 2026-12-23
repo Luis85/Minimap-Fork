@@ -1,13 +1,22 @@
-/** Texte des Nutzers an den neuen Ort eines Ordners mitnehmen (ADR 0048): Schlüssel und Felder nennen danach ihn. */
+/**
+ * Die Einträge eines Ordners entfernen oder an seinen neuen Ort mitnehmen (ADR 0048): Schlüssel und Felder nennen
+ * danach ihn.
+ */
 import { isRecord } from '../../../shared/util/as-object'
-import { isOwned, ownKeyPath, tupleOf, type Matcher } from './folder-match'
-import type { Place } from './folder-rules'
-import type { Count } from './folder-texts'
+import { entriesIn, ownEntries, ownKeyPath, tupleOf, type Matcher, type Place } from './folder-match'
 
 /** Der neue Ort eines Pfads und der neue Hash eines alten; `undefined`, wenn er nicht dazugehört. */
 export interface Carrier {
   path(text: string): string | undefined
   hash(key: string): string | undefined
+}
+
+export interface Carrying {
+  carrier: Carrier
+  /** Ob der Eintrag mitzieht; sonst fällt er weg. */
+  isWorth(entry: unknown, key: string): boolean
+  /** Am neuen Ort steht schon etwas: Der Eintrag bleibt unter dem alten. */
+  blocked(): void
 }
 
 function movedKey(key: string, carrier: Carrier): string {
@@ -38,41 +47,30 @@ function movedEntry(entry: unknown, { owner = [], nested }: Place, carrier: Carr
   return nested ? movedFields(own, nested, carrier, true) : own
 }
 
-/**
- * Der Behälter danach: Was zählt, steht am neuen Ort, der Rest der Ordner fällt weg. Steht dort schon etwas, bleibt der
- * Eintrag unter dem alten, und `blocked` hört davon.
- */
-export function carried(
-  container: unknown,
-  place: Place,
-  { matcher, carrier, count, blocked }: { matcher: Matcher; carrier: Carrier; count: Count; blocked: () => void }
-): unknown {
-  if (Array.isArray(container)) {
-    const others = container.filter((entry) => !isOwned(entry, place, matcher))
-    const isTaken = (moved: unknown) =>
-      others.some(
-        (other) =>
-          isRecord(other) && isRecord(moved) && (place.owner ?? []).every((field) => other[field] === moved[field])
-      )
-    return container.flatMap((entry) => {
-      if (!isOwned(entry, place, matcher)) return [entry]
-      if (count(entry, '') === 0) return []
-      const moved = movedEntry(entry, place, carrier)
-      if (!isTaken(moved)) return [moved]
-      blocked()
-      return [entry]
-    })
+/** Der Behälter ohne die Einträge der Ordner, mit `carrying` samt denen, die umziehen; derselbe, wenn keiner dabei war. */
+export function rewritten(container: unknown, place: Place, matcher: Matcher, carrying?: Carrying): unknown {
+  const all = entriesIn(container) ?? []
+  const own = new Set(ownEntries(container, place, matcher)?.map(([key]) => key))
+  if (own.size === 0) return container
+  const isList = Array.isArray(container)
+  const isSame = (other: unknown, moved: unknown): boolean =>
+    isRecord(other) && isRecord(moved) && (place.owner ?? []).every((field) => other[field] === moved[field])
+
+  function moved(key: string, entry: unknown, { carrier, blocked }: Carrying): [string, unknown] {
+    const nextKey = isList ? key : movedKey(key, carrier)
+    const next = movedEntry(entry, place, carrier)
+    const isTaken = isList
+      ? all.some(([other, value]) => !own.has(other) && isSame(value, next))
+      : nextKey !== key && all.some(([other]) => other === nextKey)
+    if (!isTaken) return [nextKey, next]
+    blocked()
+    return [key, entry]
   }
-  if (!isRecord(container)) return container
-  const next: [string, unknown][] = []
-  for (const [key, entry] of Object.entries(container)) {
-    if (!matcher.isKey(key) && !isOwned(entry, place, matcher)) next.push([key, entry])
-    else if (count(entry, key) > 0) {
-      const moved = movedKey(key, carrier)
-      const isFree = moved === key || !Object.hasOwn(container, moved)
-      if (!isFree) blocked()
-      next.push(isFree ? [moved, movedEntry(entry, place, carrier)] : [key, entry])
-    }
-  }
-  return Object.fromEntries(next)
+
+  const entries = all.flatMap(([key, entry]): [string, unknown][] => {
+    if (!own.has(key)) return [[key, entry]]
+    if (carrying?.isWorth(entry, key)) return [moved(key, entry, carrying)]
+    return place.empties ? [[key, null]] : []
+  })
+  return isList ? entries.map(([, entry]) => entry) : Object.fromEntries(entries)
 }

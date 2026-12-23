@@ -240,10 +240,10 @@ describe('Daten zu verschwindenden Ordnern', () => {
     all.profile.extensions.saveDevelopment({ folder: absolutePath(temp) })
     all.profile.workflows.workspaces.change(() => ({ slots: { a: null } }))
     const filled = new Set(await readdir(userData))
-    const ruled = Object.entries(FOLDER_RULES).filter(([, rule]) => !('kept' in rule))
+    const ruled = Object.entries(FOLDER_RULES).filter(([, rule]) => rule.fate !== 'kept')
     const missing = ruled.map(([name]) => APP_FILES[name as keyof typeof APP_FILES]).filter((name) => !filled.has(name))
     expect(missing).toEqual([])
-    for (const [, rule] of Object.entries(FOLDER_RULES)) if ('kept' in rule) expect(rule.kept).not.toBe('')
+    for (const [, rule] of Object.entries(FOLDER_RULES)) if ('because' in rule) expect(rule.because).not.toBe('')
   })
 
   it('geht nach einem gescheiterten Speicher weiter und lässt ihn unverändert', async () => {
