@@ -25,7 +25,7 @@ Entscheidung des Nutzers am 2026-12-19: je Empfehlung ein Folgeticket im zustän
 
 ## Zuordnung der Fassungen
 
-Das gemeinsame Schema ist `confirmationSchema` in `src/shared/workflows/confirmation.ts`: `target`, `revision`, `checksum`, `rights`, `expiresAt`. Nur das Ziel ist Pflicht. Ein Teil, den nur eine Seite nennt, gilt in `stillValid` als Abweichung. Gelesen am 2026-12-23: #111, #75 und #100 sind gemergt und am Code geprüft, #79 ist offen und nur aus Recherche und Spec seines Branches übernommen.
+`confirmationSchema` in `src/shared/workflows/confirmation.ts` ist die Bestätigung der Workflows; nur sie nutzen es. Die Tabelle vergleicht die anderen Fassungen damit: `target`, `revision`, `checksum`, `rights`, `expiresAt`. Nur das Ziel ist Pflicht. Ein Teil, den nur eine Seite nennt, gilt in `stillValid` als Abweichung. Gelesen am 2026-12-23: #111, #75 und #100 sind gemergt und am Code geprüft, #79 ist offen und nur aus Recherche und Spec seines Branches übernommen.
 
 | Fassung | `target` | `revision` | `checksum` | `rights` | `expiresAt` | Gründe → gemeinsamer Grund | Bleibt beim Besitzer |
 |---|---|---|---|---|---|---|---|
@@ -39,6 +39,8 @@ Das gemeinsame Schema ist `confirmationSchema` in `src/shared/workflows/confirma
 | #100, Quellen (`sources.ts` `preparedSchema`) | Quelle | `revision` | `digest` | `sections` und `grant` | keiner | nicht einzeln geprüft | Freigabe je Session und Quelle, Widerruf |
 | #100, Bestand (`model.ts` `WORK_CONTEXT_REASONS`) | Kennung des Stands | Ausgangsrevision | keine | keine | keiner | `stale` → `stale` | `operation-reused` gehört zur Zustellung genau einmal ([agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)) |
 | #79 (offen: Spec 34 im Branch gelesen; Tickets C05, C06, C29 nur aus der Recherche) | Bezugsobjekte des Vorschlags | „Stand“, ohne Feldname → `revision` | nicht spezifiziert | Rechte, bei der Übernahme erneut geprüft | nicht spezifiziert | ungenannt → `stale` („Neu prüfen“ führt zur Kontextwahl), `denied` | Übernahme je Bezugsobjekt |
+| #280, Zugriffsregister der Agenten-API (`src/shared/agent-api/access.ts`), bewusst getrennt | Agent oder Client in einer Umgebung | keiner | keine | Stufe Aus, Ansicht, Sehen oder Steuern | 15 Minuten, 1 Stunde oder bis die App endet | `access-expired` → `expired`; `no-access`, `access-pending`, `access-revoked`, `outside-scope` → `denied` | Stufen, Widerruf, Vorrang der Person (`user-active`) |
+| #100, Freigabe zwischen Sessions (`grantSchema` in `src/shared/work-contexts/access.ts`), bewusst getrennt | Session, Anbieterinstanz, Agent und Konto des Empfängers | keiner | keine | Nutzung als Ziel oder Quelle | keiner: je Session oder dauerhaft, bis Widerruf | nicht einzeln zugeordnet | Herkunft, Widerruf |
 
 - Die Abbildung gilt nur in dieser Richtung. `conflict` in #75 heißt auch „schon beantwortet“ und „anderer Inhalt zum selben Schlüssel“, `permission-required` in #111 auch „nicht mehr der Besitzer“.
 - `target`, `budget` und `duplicate` bleiben Gründe der Workflows: eine ungültige oder abweichende Zielangabe der Aufgabe, die Grenze des Laufs und die schon gebuchte Wirkung. Ein anderes Ziel in `stillValid` ist `denied`, weil dafür keine Bestätigung vorliegt.
@@ -49,3 +51,4 @@ Das gemeinsame Schema ist `confirmationSchema` in `src/shared/workflows/confirma
 
 - 2026-12-20, Triage: `ready-for-agent`, später (nach [agent-inbox/59](../../agent-inbox/issues/59-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)). Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Workflows und Delegation (#111) sind gebaut.
 - 2026-12-23: Gebaut in Welle 2, Prüfung am Ende. Commits 521425807, 6743b1863. `confirmationSchema` und `stillValid` in `src/shared/workflows/confirmation.ts`. Die gespeicherte Form der Freigaben ändert sich nicht. Eine abgelaufene Freigabe melden die Workflows weiter als `denied`, weil ihr Vertrag `expired` nicht kennt.
+- 2026-12-23, Klarstellung (abgeleitet): Gebaut ist die Bestätigung der Workflows, kein gemeinsames Schema für alle Bereiche. `confirmationSchema` und `stillValid` nutzt nur der Bereich Workflows. Das Zugriffsregister aus #280 und `grantSchema` aus M15 stehen jetzt in der Tabelle und bleiben getrennt: Sie erlauben einem Empfänger den Zugriff über Zeit, sie bestätigen keine einzelne Wirkung an einem Stand.
