@@ -49,6 +49,9 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 const ioSuites = [
   'adapters/app-data/interaction-store-recovery',
   'adapters/event-journal/journal',
+  'adapters/agent-api-door/door',
+  'adapters/agent-api-door/pipe-access',
+  'adapters/pipe-lines',
   'adapters/node-files/export-file',
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',

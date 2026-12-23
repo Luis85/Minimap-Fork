@@ -11,6 +11,8 @@ import type { Shutdown } from '@src/main/app/lifecycle'
 import { mcpEndpoint as contract } from '@src/shared/contract/mcp-endpoint'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import * as v from 'valibot'
+import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { recordingEvents } from '@tests/fakes/event-sink'
 
 function setup(values: Partial<SettingValues> = {}) {
@@ -98,12 +100,18 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     const stored = { ...settingDefaults(), mcpEndpointAutoStart: true, mcpEndpointPort: 50002 }
     const log = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() } satisfies Logger
     const { mcpEndpoint, pty } = composeMcpEndpoint(
-      { pty: () => rawPty, mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile('mm_' + 'Z'.repeat(43)) }) },
+      {
+        platform: { id: 'linux' },
+        pty: () => rawPty,
+        mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile('mm_' + 'Z'.repeat(43)) })
+      },
       { appFiles: {} as AppFiles, log, own: () => undefined },
       () => ({
         settings: { get: <K extends SettingKey>(key: K) => stored[key] },
         broadcast: vi.fn(),
-        events: recordingEvents()
+        events: recordingEvents(),
+        openEnvironments: () => [],
+        doorVariables: () => ({})
       })
     )
     expect(http.listens).toEqual([])
@@ -114,5 +122,46 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       MINIMAP_MCP_TOKEN: 'mm_' + 'Z'.repeat(43),
       MINIMAP_MCP_PORT: '50002'
     })
+  })
+
+  it('eine Session in der PTY bekommt ihr Token je Session, solange sie läuft, und die Adresse der Tür; eine Shell keins (agenten-zugriff/15, 16)', () => {
+    const spawned: PtySpawnRequest[] = []
+    const exits: (() => void)[] = []
+    const rawPty = {
+      spawn: (request: PtySpawnRequest) => {
+        spawned.push(request)
+        return { onExit: (done: () => void) => void exits.push(done) }
+      },
+      shutdown: () => {}
+    } as unknown as PtyPort
+    const log = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() } satisfies Logger
+    const { pty, sessionTokens } = composeMcpEndpoint(
+      {
+        platform: { id: 'linux' },
+        pty: () => rawPty,
+        mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() })
+      },
+      { appFiles: {} as AppFiles, log, own: () => undefined },
+      () => ({
+        settings: { get: <K extends SettingKey>(key: K) => settingDefaults()[key] },
+        broadcast: vi.fn(),
+        events: recordingEvents(),
+        openEnvironments: () => [absolutePath('/u')],
+        doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' })
+      })
+    )
+    const request = { file: 'claude', args: [], env: {}, cols: 80, rows: 24, tree: 'descendants' } as const
+    pty.spawn({ ...request, cwd: '/u/src', agentSession: v.parse(sessionIdSchema, 's1') })
+    pty.spawn({ ...request, cwd: '/u' })
+    pty.spawn({ ...request, cwd: '/anderswo', agentSession: v.parse(sessionIdSchema, 's2') })
+    const token = spawned[0]?.env['MINIMAP_AGENT_TOKEN']
+    expect(token).toBeDefined()
+    expect(sessionTokens.recognize(token!)).toEqual({ agentId: 'minimap', environment: '/u', sessionId: 's1' })
+    expect(spawned[0]?.env).toHaveProperty('MINIMAP_AGENT_DOOR', 'tuer-1')
+    expect(spawned[1]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')
+    expect(spawned[2]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')
+    expect(spawned.every((one) => !('agentSession' in one))).toBe(true)
+    exits[0]?.()
+    expect(sessionTokens.recognize(token!)).toBeUndefined()
   })
 })

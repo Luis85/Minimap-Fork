@@ -2,13 +2,17 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSessions } from '../../sessions'
 import { withoutContext, type ContextGate } from '../../work-contexts'
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
+/** Der Blick des eigenen Fensters für den Turn (agenten-zugriff/11), wie `item.start` ihn nimmt. */
+type GlanceSource = NonNullable<Parameters<Item['start']>[5]>
 
 export async function startNative(
   item: Item,
   input: NativeDraft,
   gate: ContextGate | undefined,
   current: () => boolean,
-  permission?: () => boolean
+  permission?: () => boolean,
+  /** Der Blick des eigenen Fensters für einen Verweis „Bild“ im vorbereiteten Auftrag (agenten-zugriff/11). */
+  glanceOf?: (draft: NativeDraft) => GlanceSource | undefined
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
@@ -25,9 +29,10 @@ export async function startNative(
   // Ein Speicherfehler vor `provider.start` ist eine Ablehnung, danach ungewiss (D22).
   let handedOver = false
   try {
-    reply = await item.start(prepared.draft, alive, !input.after, permission, () => {
+    const handover = () => {
       handedOver = true
-    })
+    }
+    reply = await item.start(prepared.draft, alive, !input.after, permission, handover, glanceOf?.(prepared.draft))
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply
   } finally {

@@ -12,6 +12,7 @@
  * (`main/ipc/plugins/plugin-events.ts`).
  */
 import * as v from 'valibot'
+import { accessEvents } from './access'
 import { corePlugins } from '../../plugins'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
@@ -32,7 +33,8 @@ export const kernelEvents = [
   ...fileEvents,
   ...extensionSwitchEvents,
   ...workflowEvents,
-  ...mcpEndpointEvents
+  ...mcpEndpointEvents,
+  ...accessEvents
 ] as const
 
 /** Ein Ereignis irgendeiner Kern-Erweiterung: die Vereinigung ihrer Listen (bei mehreren schließt `flatMap` sie nicht selbst). */

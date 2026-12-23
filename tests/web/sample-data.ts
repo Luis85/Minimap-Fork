@@ -288,6 +288,11 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   const fake = createFakeTransport({ host, language })
   // Der Kern abonniert jeden Namen des Katalogs (architecture/123).
   fake.answer(contract.events.subscribe, () => ({ refused: [] }))
+  // Wie im leeren App-Profil gibt es beim Start keine aktiven oder ausstehenden Zugriffe.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
+  fake.answer(contract.agentAccess.preGrants, () => [])
+  fake.answer(contract.clientTokens.list, () => [])
   sampleProviders(fake, environment.path)
   // Die Beispieldaten der Kern-Erweiterungen, je eine Datei unter `plugins/` (erweiterungen/05).
   samplePlugins(fake)
@@ -344,7 +349,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
   const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
   answer(contract.mcpEndpoint.state, same({ state: 'off' }))
-  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle, minimap: idle } }))
   answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
   answer(contract.mcpEndpoint.startupHint, same(null))
   // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).
