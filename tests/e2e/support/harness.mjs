@@ -43,8 +43,8 @@ const defaultTimeout = 10_000
 // App und Fenster
 
 /** Zustand der laufenden App dieses Workers. `launchedAt`: wann das Gerüst sie gestartet hat. */
-/** @type {{ app: import('@playwright/test').ElectronApplication | undefined, current: import('@playwright/test').Page | undefined, launchedAt: number | undefined }} */
-const session = { app: undefined, current: undefined, launchedAt: undefined }
+/** @type {{ app: import('@playwright/test').ElectronApplication | undefined, current: import('@playwright/test').Page | undefined, launchedAt: number | undefined, stopLogs: () => void }} */
+const session = { app: undefined, current: undefined, launchedAt: undefined, stopLogs: () => {} }
 
 /**
  * Was ein zweiter Start höchstens kostet: das Ende des ersten, die Fristen für Prozess und Fenster und etwas Luft.
@@ -86,7 +86,7 @@ const hardEnd = (appOf) => ({
     session.app = undefined
     session.current = undefined
     if (!app) return
-    app.removeAllListeners('console')
+    session.stopLogs()
     await killHard(app.process())
   },
   holders: () => profileOwners(profile),
@@ -121,7 +121,7 @@ async function startOnce(env, args) {
     Promise.reject(await explainLaunchFailure(error, profile))
   )
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
-  forwardLogs(app)
+  session.stopLogs = forwardLogs(app)
   if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
     app.windows().forEach(emulateFocus)
     app.on('window', emulateFocus)
@@ -171,7 +171,8 @@ async function shutdown() {
   )
   const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
   if (inTime || hasEnded(process)) return
-  reportIntervention('Die App endete nicht binnen 15 s und wurde hart beendet.')
+  // Nur im Protokoll: Mit Tray und laufender Shell geschieht das auch im gewollten Ablauf (Journey „Fenster schließen“).
+  console.warn('[harness] Die App endete nicht binnen 15 s und wird hart beendet.')
   await freeProfile(hardEnd(() => app))
 }
 
