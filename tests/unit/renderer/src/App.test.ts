@@ -335,8 +335,8 @@ describe('App', () => {
     await flushPromises()
     const dialog = wrapper.get('dialog.sandbox-moving')
     expect(dialog.findAll('li').map((one) => one.text())).toEqual([
-      'Sandbox · AWird verschoben',
-      'Sandbox · BWird verschoben'
+      'Sandbox · AWird verschoben …',
+      'Sandbox · BWird verschoben …'
     ])
     expect(dialog.get('[role="status"]').element.tagName).toBe('DIV')
     const cancel = dialog.get('button')

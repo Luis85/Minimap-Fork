@@ -1,5 +1,6 @@
 /** Einstieg von src/main/workflow: nur, was andere Ordner brauchen (architecture/108). */
 export { readProjectIdeas } from './read'
+export { readFeaturePlans } from './feature-plans'
 export { quickAcceptance } from './quick-accept'
 export { verifiedQuick } from './quick-check'
 export { adoptReview } from './adopt-review'

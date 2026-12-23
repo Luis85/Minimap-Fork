@@ -90,7 +90,8 @@ const access = { in: providerId, out: nativeConnection }
 const skillCatalog = v.union([
   v.strictObject({
     value: v.array(skillId),
-    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
+    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier }))),
+    unreadable: v.optional(v.array(skillId))
   }),
   v.strictObject({ reason: nativeReason })
 ])

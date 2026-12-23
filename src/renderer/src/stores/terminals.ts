@@ -225,18 +225,19 @@ export const useTerminalsStore = defineStore('terminals', () => {
   function show(sessionId: SessionId): void {
     // Jede Session ist höchstens einmal offen: Ist sie schon in einem Feld, wird dieses aktiv, auch in einem Tab dahinter (app-rahmen/92).
     const pane = paneIn(sessionId)
+    // Eine native Session hat kein Terminal, das Feld zeigt ihren Chat (workflows/82).
+    const native = known(sessionId)?.kind === 'native'
+    if (!native) add(sessionId)
     if (pane !== undefined) {
-      add(sessionId)
       const asTerminal: NavigationStep[] =
-        pane.content?.kind === 'session' && pane.content.reading
+        !native && pane.content?.kind === 'session' && pane.content.reading
           ? [{ type: 'replace', pane: pane.id, content: { kind: 'session', id: sessionId, reading: false } }]
           : []
       void view.navigate([...asTerminal, { type: 'activate', pane: pane.id }])
       return
     }
     // Sonst bekommt sie ein neues Feld; das aktive bleibt (terminal/35).
-    add(sessionId)
-    showBeside({ kind: 'session', id: sessionId, reading: false })
+    showBeside({ kind: 'session', id: sessionId, reading: native })
   }
 
   /**

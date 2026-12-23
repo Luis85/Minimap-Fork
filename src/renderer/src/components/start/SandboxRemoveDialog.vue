@@ -9,22 +9,29 @@ import ConfirmDialog from '../dialogs/ConfirmDialog.vue'
 
 /**
  * Die Rückfrage vor dem Löschen einer Sandbox (sandbox-projekt/06, 08): ihr Name, was mit ihr verloren geht und was
- * darin läuft. In einer verwaisten läuft nichts Eigenes.
+ * darin läuft. Was fehlt, sieht Minimap noch nach (sandbox-projekt/12): Bis alles da ist, geht nur „Abbrechen“.
  */
 const props = defineProps<{
   name: string
-  changes: SandboxChangesReply | undefined
+  changes?: SandboxChangesReply | undefined
   work?: SandboxWorkReply | undefined
 }>()
 const emit = defineEmits<{ cancel: []; remove: [] }>()
 const t = useMessages()
 const running = computed(() => workTexts(t.value, props.work))
-const details = computed(() => [...lossTexts(t.value, props.changes ?? { reason: 'unknown' }), ...running.value])
+const pending = computed(() => !props.changes || !props.work)
+const details = computed(() => [
+  ...(props.changes ? lossTexts(t.value, props.changes) : []),
+  ...running.value,
+  ...(pending.value ? [t.value.sandbox.removal.checking] : [])
+])
 const question = computed((): ConfirmQuestion => ({
   name: 'sandbox-remove',
   title: t.value.sandbox.orphan.removeTitle(props.name),
   body: details.value.join(' · '),
   action: running.value.length ? t.value.sandbox.quit.stopAndRemove : t.value.sandbox.orphan.remove,
+  actionRoom: t.value.sandbox.quit.stopAndRemove,
+  pending: pending.value,
   cancel: t.value.sandbox.orphan.cancel,
   destructive: true
 }))

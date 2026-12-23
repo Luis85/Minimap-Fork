@@ -1,6 +1,7 @@
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../../../shared/brands'
 import { appendComment } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
+import { appendRow, decisionRow, rowAction } from '../../../shared/workflows/decision-row'
 import type { ServiceAction } from '../../../shared/workflows/service'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { SetupRun, SetupShell } from '../../ports/setup-shell'
@@ -47,7 +48,11 @@ export async function writeLocal(
   action: FileAction
 ): Promise<Performed> {
   const entry = relativePath(action.target)
-  const expected = action.kind === 'file' ? 'missing' : 'file'
+  const row = rowAction(input.node)
+  const line = row && decisionRow(input.run, row)
+  if (row && !line) return { kind: 'fail' }
+  const creates = action.kind === 'file' && !row
+  const expected = creates ? 'missing' : 'file'
   if (!entry || !(await direct(files, input, entry, expected))) return { kind: 'fail' }
   if (input.signal?.aborted) return { kind: 'timeout' }
   if (!(await allowed(input))) return { kind: 'reject' }
@@ -57,13 +62,16 @@ export async function writeLocal(
       denied = true
       return undefined
     }
-    if (action.kind === 'file') return action.text
-    return markdown === undefined ? undefined : appendComment(markdown, action.text)
+    if (creates) return action.text
+    if (markdown === undefined) return undefined
+    return row && line ? appendRow(markdown, row.decision.heading, line) : appendComment(markdown, action.text)
   }
-  const options = action.kind === 'file' ? { expect: 'absent' as const } : {}
+  const options = creates ? { expect: 'absent' as const } : {}
   const result = await files.update(input.environment, entry, change, options)
   if (denied) return { kind: 'reject' }
   if ('reason' in result) return { kind: 'fail' }
+  // Ohne passende Tabelle steht die Entscheidung nirgends; das ist kein Erfolg.
+  if (row && !result.written) return { kind: 'fail' }
   return { data: { path: entry } }
 }
 

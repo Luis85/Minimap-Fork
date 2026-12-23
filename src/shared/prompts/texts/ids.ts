@@ -77,6 +77,8 @@ export const PROMPT_TEXT_SPECS = {
     templateVariables: ['datei', 'file'],
     locked: [marker('- Korrektur: <ID>@<')]
   },
+  /** Bitte um die Ausgaben eines Workflow-Auftrags; den Block liest `shared/workflows/proposal.ts` (workflows/63). */
+  'workflow.outputs': { placeholders: ['fields'], locked: [marker('```minimap-values')] },
   /** Zusammenfassung der Antworten eines Rats (Mail). */
   'mail.summary': { placeholders: [] },
   // Studio (cli-aufrufe/22): Zeilen der Prompts für Clickdummy, Recherche und Interview; Kopfzeile und Daten setzt der Code.

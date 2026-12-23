@@ -74,6 +74,27 @@ describe('ConfirmDialog (app-rahmen/52)', () => {
     expect(answers()).toEqual([[true]])
   })
 
+  it('sperrt Ja, solange die Erklärung noch fehlt; Nein geht, und vorgelesen wird erst die fertige', async () => {
+    const { wrapper, answers } = mountQuestion({
+      ...stop,
+      destructive: false,
+      pending: true,
+      actionRoom: 'Alles beenden'
+    })
+    const confirm = wrapper.get('button.confirm')
+    expect(confirm.attributes()).toMatchObject({ disabled: '', 'data-room': 'Alles beenden' })
+    expect(confirm.text()).toBe('Beenden')
+    expect((wrapper.get('button.cancel').element as HTMLButtonElement).autofocus).toBe(true)
+    expect(wrapper.get('.detail').attributes()).toMatchObject({ 'aria-live': 'polite', 'aria-busy': 'true' })
+    await confirm.trigger('click')
+    expect(answers()).toEqual([])
+    await wrapper.setProps({ question: { ...stop, pending: false } })
+    expect(wrapper.get('.detail').attributes('aria-busy')).toBe('false')
+    await confirm.trigger('click')
+    expect(answers()).toEqual([[true]])
+    wrapper.unmount()
+  })
+
   it('antwortet mit „Abbrechen“ und dem ✕ Nein', async () => {
     for (const selector of ['button.cancel', 'button.close']) {
       const { wrapper, answers } = mountQuestion()

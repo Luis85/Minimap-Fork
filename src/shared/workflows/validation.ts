@@ -2,8 +2,13 @@ import { observedWaitSchema, triggerSchema, waitSchema } from './triggers'
 import { unwatchedPath } from './trigger-events'
 import * as v from 'valibot'
 import { parseCondition, templateReferences } from './bindings'
+import { decisionFields } from './decision'
+import { rowAction, rowFields } from './decision-row'
+import { grantablePrompt, taskEffect } from './effects'
+import { blockedJoins } from './joins'
 import { readWorkflow, type WorkflowDefinition, type WorkflowNode, type WorkflowProblem } from './model'
 import {
+  commandPrompt,
   confirmedPrompt,
   definitionSettingsSchema,
   taskSettingsSchema,
@@ -26,6 +31,9 @@ type FindingCode =
   | 'invalidCondition'
   | 'typeMismatch'
   | 'unwatchedPath'
+  | 'commandPrompt'
+  | 'sessionRights'
+  | 'blockedJoin'
 interface WorkflowFinding {
   elementId: string
   code: FindingCode
@@ -159,6 +167,23 @@ function checkTaskRules(node: WorkflowNode, settings: TaskSettings, sources: Map
   }
 }
 
+/** Aufträge, die die App sicher nicht sendet (workflows/67). */
+function checkPrompt(def: WorkflowDefinition, node: WorkflowNode, settings: TaskSettings, report: Report) {
+  if (node.kind !== 'prompt') return
+  if (commandPrompt(settings.prompt ?? '')) report(node.id, 'commandPrompt')
+  const effect = taskEffect(def, node)
+  if ('right' in effect && !grantablePrompt(node, effect)) report(node.id, 'sessionRights')
+}
+
+/** Die Zeile einer Entscheidung braucht ein Gate dieses Ablaufs und nur Werte, die es liefert (workflows/65). */
+function checkRow(def: WorkflowDefinition, node: WorkflowNode, report: Report) {
+  const row = rowAction(node)
+  if (!row) return
+  const gate = def.nodes.find((n) => n.id === row.decision.nodeId && n.kind === 'human')
+  const known = new Set(['date', 'evidence', ...((gate && decisionFields(gate)) ?? []).map((field) => field.name)])
+  if (!gate || rowFields(row.text).some((name) => !known.has(name))) report(node.id, 'invalidReference')
+}
+
 function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
   const tasks = new Map<string, TaskSettings>()
   const sources = new Map(def.flows.map((flow) => [flow.id, flow.sourceId]))
@@ -172,6 +197,8 @@ function readTasks(def: WorkflowDefinition, fields: Fields, report: Report) {
     tasks.set(node.id, settings)
     checkTask(node, settings, report)
     checkTaskRules(node, settings, sources, report)
+    checkPrompt(def, node, settings, report)
+    checkRow(def, node, report)
     if (settings.outputs.length && ['start', 'vars'].includes(node.id)) report(node.id, 'invalidReference')
     else addFields(fields, node.id, settings.outputs)
   }
@@ -236,6 +263,7 @@ export function validateWorkflow(definition: WorkflowDefinition) {
     if (!definition.name.trim()) report(definition.id, 'missingName')
     checkPaths(read.definition, report)
     checkSettings(read.definition, report)
+    for (const id of blockedJoins(read.definition)) report(id, 'blockedJoin')
   }
   const allowed = !findings.some((f) => f.severity === 'error')
   return { findings, canPublish: allowed, canStart: allowed }

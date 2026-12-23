@@ -1,5 +1,5 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
-import type { NotStarted, RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
+import type { NotStarted, RunStart, CatchUp, CalledWorkflow } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
@@ -14,6 +14,7 @@ import type { createWorkflowLibrary } from '../library'
 import { runTrigger, type createWorkflowRuns } from '../runs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createWorkflowPolicy } from '../policy'
+import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
 import { inputs } from '../monitor/inputs'
 import type { TriggerSources } from './sources'
@@ -23,7 +24,6 @@ import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { circular } from './cycles'
 import { baseline, catchUp as caughtUp, observe, scheduled, type Update } from './events'
 
-type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
 interface Parts {
   environment: AbsolutePath
@@ -34,7 +34,12 @@ interface Parts {
   policy: ReturnType<typeof createWorkflowPolicy>
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
-  preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
+  preview: (target: {
+    id: string
+    version: string
+    file: string
+  }) => Promise<{ plan: EffectPlan; calls: CalledWorkflow[] } | Failure>
+  approve: ReturnType<typeof createConsent>['approve']
   source: TriggerSources
   decisions: DecisionSource
   changed: (runId: string) => void
@@ -103,7 +108,7 @@ export function createTriggers(parts: Parts) {
     if (!live.plan.permissions.length) return { reason: 'denied' }
     if (!live.plan.permissions.every((p) => input.keys.includes(p.key))) return { reason: 'denied' }
 
-    return policy.approve(live.plan, input.keys)
+    return parts.approve(live.plan, live.calls, input)
   }
 
   async function activate(input: RunStart): Promise<Outcome> {
@@ -162,7 +167,7 @@ export function createTriggers(parts: Parts) {
     const result = await parts.preview({ ...target, file: row.file })
     if ('reason' in result || result.plan.file !== row.file) return undefined
     const { plan } = result
-    if (!plan.permissions.length) return undefined
+    if (!plan.permissions.length || result.calls.some((item) => !item.granted)) return undefined
     if (!plan.permissions.every((p) => row.keys.includes(p.key)) || !policy.granted(plan)) return undefined
     const fields = inputs(doc.definition, {})
     return fields ? { fields, definition: doc.definition, plan } : undefined
