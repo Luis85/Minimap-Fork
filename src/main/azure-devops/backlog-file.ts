@@ -64,17 +64,23 @@ export function backlogText(
   return `---\n${head}checksum: ${sum}\n---\n${body}`
 }
 
+/** Nummern sind beim Dienst 32 Bit breit; eine größere in einer Datei ließe jede Abfrage nach ihr scheitern. */
+const MAX_ID = 2 ** 31 - 1
+
 const headSchema = v.object({
   source: v.literal('azure-devops'),
   organization: v.string(),
   project: v.string(),
-  id: v.number(),
+  id: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_ID)),
+  title: v.fallback(v.optional(v.string()), undefined),
   schema_version: v.literal(SCHEMA_VERSION)
 })
 
 /** Eine Datei, die ein Abruf angelegt hat: woher sie stammt und ob sie seither jemand geändert hat. */
 export interface BacklogFile {
   id: number
+  /** Wie er in der Datei steht; er kann von Hand geändert sein. */
+  title: string | undefined
   connection: AzureConnection
   edited: boolean
 }
@@ -100,5 +106,6 @@ export function readBacklogFile(raw: string, sha256: Sha256OfText): BacklogFile 
   const edited = CHECKSUM.exec(text)?.[1] !== sha256(text.replace(CHECKSUM, ''))
   // Code in einem Work Item darf so aussehen; ein Konflikt ändert dagegen immer die Prüfsumme.
   if (edited && CONFLICT.test(text)) return undefined
-  return { id: head.id, connection: { organization: head.organization, project: head.project }, edited }
+  const { id, title, organization, project } = head
+  return { id, title, connection: { organization, project }, edited }
 }

@@ -11,10 +11,11 @@ export const fetchReasons = [...azureReasons, 'changed', 'fetching', 'not-writte
 export type FetchReason = (typeof fetchReasons)[number]
 
 /**
- * Warum der Abruf eine Datei stehen ließ. `edited`: von Hand geändert. `foreign`: nicht zuzuordnen. `changed`: zwischen
- * Lesen und Schreiben geändert. `not-written`: Schreiben ging nicht.
+ * Warum der Abruf eine Datei stehen ließ. `edited`: von Hand geändert, der Nutzer behält sie. `foreign`: nicht
+ * zuzuordnen. `unseen`: Azure DevOps nennt das Work Item nicht mehr, meldet es aber auch nicht als erledigt. `changed`:
+ * Datei oder Work Item änderte sich während des Abrufs. `not-written`, `not-removed`: Schreiben oder Entfernen ging nicht.
  */
-const keptReasons = ['edited', 'foreign', 'changed', 'not-written'] as const
+const keptReasons = ['edited', 'foreign', 'unseen', 'changed', 'not-written', 'not-removed'] as const
 
 const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 
@@ -23,7 +24,10 @@ const fetchProgressSchema = v.object({ done: count, total: v.optional(count) })
 export type FetchProgress = v.InferOutput<typeof fetchProgressSchema>
 
 export const fetchReportSchema = v.object({
-  /** Nicht jedes offene Work Item liegt mit seinem neuen Stand vor; von Hand geänderte Dateien allein zählen nicht. */
+  /**
+   * Die Dateien haben nicht den Stand aus Azure DevOps. Was der Nutzer behält (`edited`) und was er nicht mehr sieht
+   * (`unseen`), zählt nicht: Ein neuer Abruf änderte daran nichts.
+   */
   incomplete: v.boolean(),
   /** Die Dateien, die der Abruf nicht angefasst hat, nach Nummer. */
   kept: v.array(v.object({ file: v.string(), why: v.picklist(keptReasons) }))
@@ -31,12 +35,30 @@ export const fetchReportSchema = v.object({
 export type FetchReport = v.InferOutput<typeof fetchReportSchema>
 export type KeptFile = FetchReport['kept'][number]
 
+/** Was „Überschreiben“ mit einer von Hand geänderten Datei macht. */
+const editedFileSchema = v.object({
+  file: v.string(),
+  title: v.optional(v.string()),
+  change: v.picklist(['update', 'remove'])
+})
+export type EditedFile = v.InferOutput<typeof editedFileSchema>
+
+/** Eine Antwort für alle genannten Dateien (Entscheidung 16 im Plan). */
+export const overwriteAnswers = ['keep', 'overwrite'] as const
+export type OverwriteAnswer = (typeof overwriteAnswers)[number]
+
+/** Der Abruf wartet: Was wird aus den von Hand geänderten Dateien? */
+const overwriteQuestionSchema = v.object({ id: v.string(), files: v.array(editedFileSchema) })
+export type OverwriteQuestion = v.InferOutput<typeof overwriteQuestionSchema>
+
 export const backlogStateSchema = v.object({
   /** Der letzte Abruf auf diesem Rechner, der bis zum Ende lief (Millisekunden seit 1970). */
   fetched: v.optional(v.object({ at: v.number(), incomplete: v.boolean() })),
   /** Dateien der Verbindung im Ordner, und wie viele davon von Hand geändert sind. */
   items: count,
   edited: count,
-  running: v.optional(fetchProgressSchema)
+  running: v.optional(fetchProgressSchema),
+  /** Nur im Fenster, das abruft. */
+  question: v.optional(overwriteQuestionSchema)
 })
 export type BacklogState = v.InferOutput<typeof backlogStateSchema>

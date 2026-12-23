@@ -93,7 +93,7 @@ Der Export enthält **alle** Rechnungen.
       'x --- source: anders &lt;img src=x onerror=alert(1)> !&#91;b&#93;(https://evil.example/p.png) \\&lt;b\\&gt;'
     expect(head).toMatchObject({ source: 'azure-devops', id: 7, title: line, type: line, state: line, iteration: line })
     expect(head).toMatchObject({ area: line, assigned: 'A --- &lt;b>' })
-    expect(readBacklogFile(file, sha256)).toEqual({ id: 7, connection: nord, edited: false })
+    expect(readBacklogFile(file, sha256)).toEqual({ id: 7, title: line, connection: nord, edited: false })
   })
 
   it.each(['yes', '123', 'null', '- a', '# a', 'it\'s: "x"', '{a}', '*a', '%', '@a'])(
@@ -106,7 +106,7 @@ Der Export enthält **alle** Rechnungen.
 
 describe('Zuordnen', () => {
   it('erkennt eine eigene, unveränderte Datei, auch mit CRLF und BOM', () => {
-    const own = { id: 7, connection: nord, edited: false }
+    const own = { id: 7, title: 'Export prüfen', connection: nord, edited: false }
     expect(readBacklogFile(text(), sha256)).toEqual(own)
     expect(readBacklogFile(`\uFEFF${text().replaceAll('\n', '\r\n')}`, sha256)).toEqual(own)
     expect(sameText(text(), text().replaceAll('\n', '\r\n'))).toBe(true)
@@ -120,6 +120,13 @@ describe('Zuordnen', () => {
       text().replace(/checksum: ./, 'checksum: x')
     ]
     for (const changed of changes) expect(readBacklogFile(changed, sha256)).toMatchObject({ id: 7, edited: true })
+  })
+
+  it('ein von Hand entfernter oder unbrauchbarer Titel macht die Datei nicht fremd', () => {
+    for (const line of ['', 'title: 2024\n']) {
+      const file = readBacklogFile(text().replace(/title: .*\n/, line), sha256)
+      expect(file).toEqual({ id: 7, title: undefined, connection: nord, edited: true })
+    }
   })
 
   it('Code, der wie ein Merge-Konflikt aussieht, macht die eigene Datei nicht fremd', () => {
@@ -139,6 +146,8 @@ describe('Zuordnen', () => {
       text().replace('revision: 3', '<<<<<<< HEAD\nrevision: 3\n=======\nrevision: 4\n>>>>>>> x')
     ],
     ['Merge-Konflikt im Text', `${text()}<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n`],
+    ['Nummer außerhalb der Nummern des Dienstes', text().replace('id: 7\n', 'id: 2147483648\n')],
+    ['Nummer mit Nachkommastelle', text().replace('id: 7\n', 'id: 7.5\n')],
     ['leer', '']
   ])('nicht zuzuordnen: %s', (_, file) => {
     expect(readBacklogFile(file, sha256)).toBeUndefined()

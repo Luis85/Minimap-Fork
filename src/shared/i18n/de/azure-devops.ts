@@ -1,4 +1,4 @@
-/** Die Seite „Azure DevOps“ (azure-devops/02, 03): Verbinden, Bestätigen, Trennen, Abrufen und die Gründe als Wort. */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03, 04): Verbinden, Bestätigen, Trennen, Abrufen und die Gründe als Wort. */
 export const azureDevOps = {
   title: 'Azure DevOps',
   organization: 'Organisation',
@@ -32,12 +32,21 @@ export const azureDevOps = {
   asOf: 'Stand',
   open: 'offen',
   incomplete: 'Abruf unvollständig',
-  notOverwritten: 'Nicht überschrieben',
+  left: 'Stehen gelassen',
+  editedTitle: 'Von Hand geänderte Dateien überschreiben?',
+  changes: {
+    update: 'Neuer Stand',
+    remove: 'Nicht mehr offen'
+  },
+  keep: 'Behalten',
+  overwrite: 'Überschreiben',
   keptReasons: {
     edited: 'von Hand geändert',
     foreign: 'nicht zuzuordnen',
+    unseen: 'nicht mehr sichtbar',
     changed: 'inzwischen geändert',
-    'not-written': 'nicht geschrieben'
+    'not-written': 'nicht geschrieben',
+    'not-removed': 'nicht entfernt'
   },
   reasons: {
     'program-missing': 'az CLI nicht gefunden',

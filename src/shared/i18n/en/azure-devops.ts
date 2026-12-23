@@ -1,6 +1,6 @@
 import type { azureDevOps as de } from '../de/azure-devops'
 
-/** Die Seite „Azure DevOps“ (azure-devops/02, 03). */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03, 04). */
 export const azureDevOps: typeof de = {
   title: 'Azure DevOps',
   organization: 'Organization',
@@ -34,12 +34,21 @@ export const azureDevOps: typeof de = {
   asOf: 'As of',
   open: 'open',
   incomplete: 'Fetch incomplete',
-  notOverwritten: 'Not overwritten',
+  left: 'Left in place',
+  editedTitle: 'Overwrite files edited by hand?',
+  changes: {
+    update: 'New version',
+    remove: 'No longer open'
+  },
+  keep: 'Keep',
+  overwrite: 'Overwrite',
   keptReasons: {
     edited: 'edited by hand',
     foreign: 'not recognized',
+    unseen: 'no longer visible',
     changed: 'changed meanwhile',
-    'not-written': 'not written'
+    'not-written': 'not written',
+    'not-removed': 'not removed'
   },
   reasons: {
     'program-missing': 'az CLI not found',

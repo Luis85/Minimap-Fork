@@ -1,4 +1,4 @@
-/** Der Haupt-Teil von Azure DevOps (azure-devops/02, 03) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
+/** Der Haupt-Teil von Azure DevOps (azure-devops/02, 03, 04) am echten Router, mit Schalter der Liste und API v1 des Kerns. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { azureDevOpsMain } from '@src/main/ipc/plugins/azure-devops'
@@ -9,7 +9,8 @@ import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { AzureDevOps } from '@src/main/ports/azure-devops'
 import { createSettings } from '@src/main/settings'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
+import type { BacklogState } from '@src/shared/azure-devops/backlog'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
@@ -214,6 +215,56 @@ describe('Abruf über die Route (azure-devops/03)', () => {
     await vi.waitFor(() => expect(azure.workItems).toHaveBeenCalledTimes(2))
     settings.set('pluginSwitches', { 'azure-devops': 'off' })
     expect(await switched).toEqual({ reason: 'cancelled' })
+  })
+
+  /** Ein Abruf, der wegen einer von Hand geänderten Datei wartet. */
+  async function asking() {
+    const setting = await connected()
+    const { route, files, azure, first } = setting
+    await route.call(azureDevOps.fetch, undefined, first)
+    const file = entryPath('.minimap/azure-devops/backlog/1.md')
+    const root = absolutePath('/repo')
+    await files.update(root, file, (text) => `${text}Notiz\n`)
+    const text = async () => {
+      const read = await files.readText(root, file)
+      return 'reason' in read ? undefined : read.text
+    }
+    const edited = await text()
+    azure.workItems.mockResolvedValue({ value: [{ ...item, title: 'Zwei' }] })
+    const running = route.call(azureDevOps.fetch, undefined, first)
+    const question = () => (fetching(first).at(-1) as BacklogState).question
+    await vi.waitFor(() => expect(question()).toBeDefined())
+    return { ...setting, running, text, edited, question: question() }
+  }
+  const overwrite = (id = '') => ({ question: id, answer: 'overwrite' as const })
+
+  it('fragt nur das Fenster, das abruft; auch wer später liest, sieht die Frage', async () => {
+    const { route, first, second, question, running, text } = await asking()
+    expect(question?.files).toEqual([{ file: '1.md', title: 'Eins', change: 'update' }])
+    expect(await route.call(azureDevOps.backlog, undefined, first)).toMatchObject({ question })
+    expect(await route.call(azureDevOps.backlog, undefined, second)).not.toHaveProperty('question')
+    expect(fetching(second).filter((state) => (state as BacklogState).question)).toEqual([])
+    await route.call(azureDevOps.answerOverwrite, overwrite(question?.id), first)
+    expect(await running).toEqual({ value: { incomplete: false, kept: [] } })
+    expect(await text()).toContain('# Zwei')
+    expect(await route.call(azureDevOps.backlog, undefined, first)).not.toHaveProperty('question')
+  })
+
+  it('eine Antwort aus einem anderen Fenster oder mit falscher Kennung zählt nicht; Abbrechen lässt alles stehen', async () => {
+    const { route, first, second, question, running, text, edited } = await asking()
+    await route.call(azureDevOps.answerOverwrite, overwrite(question?.id), second)
+    await route.call(azureDevOps.answerOverwrite, overwrite('geraten'), first)
+    expect(await route.call(azureDevOps.backlog, undefined, first)).toMatchObject({ question })
+    await route.call(azureDevOps.cancelFetch, undefined, first)
+    expect(await running).toEqual({ reason: 'cancelled' })
+    expect(await text()).toBe(edited)
+  })
+
+  it('schließt das Fenster während der Frage, wird nichts überschrieben', async () => {
+    const { first, running, text, edited } = await asking()
+    scopes.endScopeOf(first)
+    expect(await running).toEqual({ reason: 'cancelled' })
+    expect(await text()).toBe(edited)
   })
 
   it('ohne offenen Ordner gibt es weder Stand noch Abruf', async () => {

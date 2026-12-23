@@ -1,6 +1,7 @@
 /**
- * Der Ordner `.minimap/azure-devops/backlog/` (azure-devops/03). Geschrieben wird nur über den Stand, der vorher gelesen
- * wurde, und nur über Dateien, die ein Abruf angelegt hat und die seither niemand geändert hat. Entfernt wird hier nichts.
+ * Der Ordner `.minimap/azure-devops/backlog/` (azure-devops/03, 04). Geschrieben und entfernt wird nur über den Stand,
+ * der vorher gelesen wurde, und nur an Dateien, die ein Abruf angelegt hat. Was von Hand geändert ist, sagt der Plan;
+ * ob es trotzdem geschieht, entscheidet der Nutzer (`backlog.ts`).
  */
 import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import type { KeptFile } from '../../shared/azure-devops/backlog'
@@ -11,18 +12,22 @@ import { readBacklogFile, sameText, type BacklogFile } from './backlog-file'
 const FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'azure-devops', 'backlog')
 
 type FileName = `${number}.md`
-const nameOf = (id: number): FileName => `${id}.md`
+export const nameOf = (id: number): FileName => `${id}.md`
 /** Beschreibungen können groß sein; darüber gilt eine Datei als nicht zuzuordnen. */
 const FILE_BYTES = 16_000_000
 
-export type BacklogFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'list' | 'hash'>
+export type BacklogFiles = Pick<EnvironmentFiles, 'readText' | 'update' | 'remove' | 'makeFolder' | 'list' | 'hash'>
 
-/** Was an einer Datei zu tun ist: schreiben über den Stand `version` (ohne: anlegen), oder warum nicht. */
-export interface FilePlan {
+/** Schreiben über den Stand `version` (ohne: anlegen) oder genau diesen Stand entfernen. */
+type Change = { kind: 'write'; text: string; version: string | undefined } | { kind: 'remove'; version: string }
+
+/** Was an einer Datei zu tun ist; mit `edited` nur, wenn der Nutzer zustimmt. */
+export interface FileChange {
   file: FileName
-  write?: { text: string; version: string | undefined }
-  kept?: KeptFile['why']
+  change: Change
+  edited?: { title: string | undefined }
 }
+export type FilePlan = FileChange | { file: FileName; kept: KeptFile['why'] }
 
 /** Eine gelesene Datei; `file` fehlt, wenn sie nicht zuzuordnen ist. */
 interface Known {
@@ -37,28 +42,49 @@ export function createBacklogFolder(files: BacklogFiles) {
 
   const entry = (file: FileName): EntryPath => childEntry(FOLDER, file)
 
-  async function plan(
+  /** Eine eigene Datei mit ihrem Stand; `foreign`, wenn dort etwas anderes liegt. */
+  async function readOwn(root: AbsolutePath, connection: AzureConnection, id: number) {
+    const read = await files.readText(root, entry(nameOf(id)), { maxBytes: FILE_BYTES })
+    if ('reason' in read) return read.reason === 'missing' ? 'missing' : 'foreign'
+    const own = readBacklogFile(read.text, sha256)
+    if (!own || own.id !== id || !sameConnection(connection, own.connection)) return 'foreign'
+    return { ...read, edited: own.edited ? { edited: { title: own.title } } : {} }
+  }
+
+  async function planWrite(
     root: AbsolutePath,
     connection: AzureConnection,
     id: number,
     text: string
   ): Promise<FilePlan | undefined> {
     const file = nameOf(id)
-    const read = await files.readText(root, entry(file), { maxBytes: FILE_BYTES })
-    if ('reason' in read) {
-      return read.reason === 'missing' ? { file, write: { text, version: undefined } } : { file, kept: 'foreign' }
-    }
-    const own = readBacklogFile(read.text, sha256)
-    if (!own || own.id !== id || !sameConnection(connection, own.connection)) return { file, kept: 'foreign' }
-    if (own.edited) return { file, kept: 'edited' }
-    return sameText(read.text, text) ? undefined : { file, write: { text, version: read.version } }
+    const own = await readOwn(root, connection, id)
+    if (own === 'missing') return { file, change: { kind: 'write', text, version: undefined } }
+    if (own === 'foreign') return { file, kept: 'foreign' }
+    if (sameText(own.text, text)) return undefined
+    return { file, change: { kind: 'write', text, version: own.version }, ...own.edited }
   }
 
-  async function write(
+  async function planRemoval(
     root: AbsolutePath,
-    file: FileName,
-    { text, version }: NonNullable<FilePlan['write']>
-  ): Promise<KeptFile['why'] | undefined> {
+    connection: AzureConnection,
+    id: number
+  ): Promise<FilePlan | undefined> {
+    const file = nameOf(id)
+    const own = await readOwn(root, connection, id)
+    if (own === 'missing') return undefined
+    // Eben war sie noch zuzuordnen.
+    if (own === 'foreign') return { file, kept: 'changed' }
+    return { file, change: { kind: 'remove', version: own.version }, ...own.edited }
+  }
+
+  async function apply(root: AbsolutePath, { file, change }: FileChange): Promise<KeptFile['why'] | undefined> {
+    if (change.kind === 'remove') {
+      const removed = await files.remove(root, entry(file), { expect: { version: change.version } })
+      if (removed === 'removed' || removed.reason === 'missing') return undefined
+      return removed.reason === 'changed' ? 'changed' : 'not-removed'
+    }
+    const { text, version } = change
     const expect = version === undefined ? 'absent' : { version }
     const written = await files.update(root, entry(file), () => text, { expect, maxBytes: FILE_BYTES })
     if (!('reason' in written)) return undefined
@@ -73,9 +99,11 @@ export function createBacklogFolder(files: BacklogFiles) {
 
   return {
     /** `undefined`: Die Datei steht schon so da. */
-    plan,
-    /** `undefined`: geschrieben. */
-    write,
+    planWrite,
+    /** `undefined`: Die Datei gibt es nicht mehr. */
+    planRemoval,
+    /** `undefined`: getan. Sonst steht die Datei noch da, wie sie war. */
+    apply,
     /** `false`: Es gibt den Ordner nicht, und er ließ sich nicht anlegen. */
     async make(root: AbsolutePath): Promise<boolean> {
       const made = await files.makeFolder(root, FOLDER, { parents: true })

@@ -1,9 +1,9 @@
 /**
  * Azure DevOps in einem Ordner: die Verbindung (azure-devops/02) mit Stand, Verbinden, Abbrechen und Trennen, und das
- * Backlog (azure-devops/03) mit Stand, Abruf und Abbrechen.
+ * Backlog (azure-devops/03, 04) mit Stand, Abruf, Rückfrage und Abbrechen.
  */
 import * as v from 'valibot'
-import { backlogStateSchema, fetchReasons, fetchReportSchema } from '../azure-devops/backlog'
+import { backlogStateSchema, fetchReasons, fetchReportSchema, overwriteAnswers } from '../azure-devops/backlog'
 import { connectionReasons } from '../azure-devops/reasons'
 import { connectionStateSchema } from '../azure-devops/state'
 import { event, none, nothing, request } from './define'
@@ -27,10 +27,18 @@ export const azureDevOps = {
   disconnect: request('azure-devops.disconnect', { in: target, out: outcome }),
   /** Was im Ordner liegt und wann es geholt wurde; ohne Netz, ohne `az` und ohne Bestätigung. */
   backlog: request('azure-devops.backlog', { in: none, out: backlogStateSchema, reads: true }),
-  /** Holt alle offenen Work Items und schreibt sie als Dateien; antwortet, wenn der Abruf zu Ende ist. */
+  /**
+   * Holt alle offenen Work Items, schreibt sie als Dateien und entfernt erledigte; antwortet, wenn der Abruf zu Ende ist.
+   * Vor von Hand geänderten Dateien wartet er: Die Frage steht dann im Stand dieses Fensters (`question`).
+   */
   fetch: request('azure-devops.fetch', {
     in: none,
     out: v.union([v.object({ value: fetchReportSchema }), v.object({ reason: v.picklist(fetchReasons) })])
+  }),
+  /** Die Antwort auf `question`, nur mit deren Kennung und nur aus dem Fenster, das abruft. */
+  answerOverwrite: request('azure-devops.answer-overwrite', {
+    in: v.object({ question: v.pipe(v.string(), v.maxLength(100)), answer: v.picklist(overwriteAnswers) }),
+    out: nothing
   }),
   /** Bricht den Abruf des Ordners ab, gleich welches Fenster ihn begann. */
   cancelFetch: request('azure-devops.cancel-fetch', { in: none, out: nothing }),

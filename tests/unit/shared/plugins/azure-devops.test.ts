@@ -19,6 +19,7 @@ describe('Daten der Kern-Erweiterung Azure DevOps (azure-devops/02)', () => {
       'azure-devops.disconnect',
       'azure-devops.backlog',
       'azure-devops.fetch',
+      'azure-devops.answer-overwrite',
       'azure-devops.cancel-fetch',
       'azure-devops.backlog-changed'
     ])

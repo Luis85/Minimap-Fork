@@ -1,6 +1,7 @@
 /**
- * Alle offenen Work Items eines Projekts (azure-devops/03): Zustände je Art, dann Nummern, dann Pakete. Es kommt alles
- * oder ein Grund, nie ein Teil.
+ * Was ein Abruf aus Azure DevOps liest: alle offenen Work Items eines Projekts (azure-devops/03), Zustände je Art, dann
+ * Nummern, dann Pakete; danach einzeln, was aus den Dateien in der Abfrage fehlt (azure-devops/04). Es kommt alles oder
+ * ein Grund, nie ein Teil.
  */
 import type { AzureConnection } from '../../shared/azure-devops/connection'
 import type { FetchProgress, FetchReason } from '../../shared/azure-devops/backlog'
@@ -10,6 +11,7 @@ import {
   type AzureAnswer,
   type AzureDevOps,
   type WorkItem,
+  type WorkItemStanding,
   type WorkItemType
 } from '../ports/azure-devops'
 
@@ -21,27 +23,72 @@ export interface OpenItem {
   category: string | undefined
 }
 
+/**
+ * Wo ein Work Item steht, das in der Abfrage fehlt. Nur `closed` hat der Dienst ausdrücklich als erledigt gemeldet.
+ * `unseen`: Er nennt es nicht oder mit einem Zustand, den Minimap nicht einordnen kann. Rechte gelten je Bereich, also
+ * kann es für diesen Nutzer nur unsichtbar sein.
+ */
+type Standing = 'closed' | 'open' | 'unseen'
+
+interface WorkItemsRead {
+  open: OpenItem[]
+  missing: { id: number; standing: Standing }[]
+}
+
 /** Die Kategorie des Zustands: Derselbe Name kann je Art etwas anderes heißen. */
 function categories(types: readonly WorkItemType[]) {
   const byType = new Map(
     types.map(({ name, states }) => [name, new Map(states.map((state) => [state.name, state.category]))])
   )
-  return ({ type, state }: WorkItem): string | undefined => byType.get(type)?.get(state)
+  return ({ type = '', state = '' }: Pick<WorkItemStanding, 'type' | 'state'>): string | undefined =>
+    byType.get(type)?.get(state)
 }
 
-interface Reading {
+const OPEN_CATEGORIES: ReadonlySet<string | undefined> = new Set(['Proposed', 'InProgress', 'Resolved'])
+
+function standingOf(category: string | undefined): Standing {
+  if (isClosedCategory(category)) return 'closed'
+  return OPEN_CATEGORIES.has(category) ? 'open' : 'unseen'
+}
+
+export interface Reading {
   azure: AzureDevOps
   connection: AzureConnection
   signal: AbortSignal
   /** Ob die Verbindung noch bestätigt ist: Sonst geht kein weiterer Aufruf an den Dienst. */
   allowed(): Promise<boolean>
   progress(now: FetchProgress): void
+  /** Die Nummern der Work Items, zu denen eine eigene Datei liegt. */
+  known(): Promise<number[]>
 }
 
-export async function readOpenItems(reading: Reading): Promise<{ value: OpenItem[] } | { reason: FetchReason }> {
-  const { azure, connection, signal, allowed, progress } = reading
-  const asked = async <T>(call: () => Promise<AzureAnswer<T>>): Promise<{ value: T } | { reason: FetchReason }> =>
-    (await allowed()) ? call() : { reason: 'changed' }
+type Read<T> = { value: T } | { reason: FetchReason }
+type Ask = <T>(call: () => Promise<AzureAnswer<T>>) => Promise<Read<T>>
+
+/** Liest `ids` einzeln nach: Dass eines in der Abfrage fehlt, heißt noch nicht, dass es erledigt ist. */
+async function readMissing(
+  { azure, connection, signal }: Reading,
+  asked: Ask,
+  ids: readonly number[],
+  categoryOf: ReturnType<typeof categories>
+): Promise<Read<WorkItemsRead['missing']>> {
+  const missing: WorkItemsRead['missing'] = []
+  const project = connection.project.toLowerCase()
+  while (missing.length < ids.length) {
+    const batch = ids.slice(missing.length, missing.length + WORK_ITEMS_AT_ONCE)
+    const read = await asked(() => azure.workItemStandings(connection, batch, signal))
+    if ('reason' in read) return read
+    // Die Kategorien gelten nur für Work Items dieses Projekts.
+    const own = read.value.filter((item) => item.project?.toLowerCase() === project)
+    const byId = new Map(own.map((item) => [item.id, standingOf(categoryOf(item))]))
+    missing.push(...batch.map((id) => ({ id, standing: byId.get(id) ?? ('unseen' as const) })))
+  }
+  return { value: missing }
+}
+
+export async function readWorkItems(reading: Reading): Promise<Read<WorkItemsRead>> {
+  const { azure, connection, signal, allowed, progress, known } = reading
+  const asked: Ask = async (call) => ((await allowed()) ? call() : { reason: 'changed' })
 
   const types = await asked(() => azure.workItemTypes(connection, signal))
   if ('reason' in types) return types
@@ -65,5 +112,9 @@ export async function readOpenItems(reading: Reading): Promise<{ value: OpenItem
   const categoryOf = categories(types.value)
   // Seit der Abfrage kann eines erledigt worden sein.
   const open = items.map((item) => ({ item, category: categoryOf(item) }))
-  return { value: open.filter(({ category }) => !isClosedCategory(category)) }
+  const queried = new Set(ids.value)
+  const absent = (await known()).filter((id) => !queried.has(id))
+  const missing = await readMissing(reading, asked, absent, categoryOf)
+  if ('reason' in missing) return missing
+  return { value: { open: open.filter(({ category }) => !isClosedCategory(category)), missing: missing.value } }
 }

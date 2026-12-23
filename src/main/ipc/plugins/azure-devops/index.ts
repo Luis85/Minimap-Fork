@@ -1,10 +1,11 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Azure DevOps: baut beim ersten Gebrauch die Dienste der Verbindungen (azure-devops/02)
- * und des Backlogs (azure-devops/03) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
+ * und des Backlogs (azure-devops/03, 04) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
  * Abrufs liegen in den Daten der Erweiterung (`api.data`). Prüfung und Abruf enden mit dem Fenster, das sie begann, und
- * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners.
+ * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners, eine Rückfrage nur an das, das abruft.
  */
-import type { AbsolutePath } from '../../../../shared/brands'
+import type { AbsolutePath, ConnectionId } from '../../../../shared/brands'
+import type { BacklogState } from '../../../../shared/azure-devops/backlog'
 import { azureDevOps } from '../../../../shared/contract/azure-devops'
 import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops/contract'
 import {
@@ -13,8 +14,10 @@ import {
   createConfirmations,
   createFetchLog,
   createFolderRecords,
+  createOverwriteQuestions,
   type AzureConnectionsParts,
-  type BacklogFiles
+  type BacklogFiles,
+  type FetchWindow
 } from '../../../azure-devops'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -58,6 +61,12 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         confirmations: createConfirmations(records)
       })
     )
+    const questions = createOverwriteQuestions<ConnectionId>()
+    /** Der Stand, wie ihn dieses Fenster zeigt. */
+    const viewed = (state: BacklogState, { id }: Pick<Connection, 'id'>): BacklogState => {
+      const question = questions.of(id)
+      return question ? { ...state, question } : state
+    }
     const backlog = own(
       createAzureBacklog({
         azure,
@@ -67,13 +76,13 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         now: () => Date.now(),
         announce(root, state) {
           for (const { environment, page } of core.registry.environmentPages())
-            if (environment.path === root) publish(page, azureDevOps.backlogChanged, state)
+            if (environment.path === root) publish(page, azureDevOps.backlogChanged, viewed(state, page))
         }
       })
     )
-    return { connections, backlog }
+    return { connections, backlog, questions, viewed }
   },
-  routes(router, { core }, { provided: { connections, backlog } }) {
+  routes(router, { core }, { provided: { connections, backlog, questions, viewed } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
     /** Ein Signal, das mit dem Fenster endet, solange `run` läuft. */
     async function whileOpen<T>(sender: Connection, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -107,13 +116,21 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         },
         backlog: async (_, sender) => {
           const path = root(sender)
-          return path ? backlog.state(path) : { items: 0, edited: 0 }
+          return path ? viewed(await backlog.state(path), sender) : { items: 0, edited: 0 }
         },
         fetch: async (_, sender) => {
           const path = root(sender)
           if (!path) return { reason: 'unavailable' }
-          return whileOpen(sender, (signal) => backlog.fetch(path, signal))
+          const ask: FetchWindow['ask'] = async (files, signal) => {
+            const answered = questions.ask(sender.id, files, signal)
+            const state = await backlog.state(path)
+            // Die Antwort oder ein Abbruch kann schneller sein als das Lesen des Stands.
+            if (questions.of(sender.id)) publish(sender, azureDevOps.backlogChanged, viewed(state, sender))
+            return answered
+          }
+          return whileOpen(sender, (signal) => backlog.fetch(path, { signal, ask }))
         },
+        answerOverwrite: ({ question, answer }, sender) => questions.answer(sender.id, question, answer),
         cancelFetch: async (_, sender) => {
           const path = root(sender)
           if (path) await backlog.cancel(path)
