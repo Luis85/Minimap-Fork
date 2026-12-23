@@ -21,11 +21,11 @@ export function useInboxSidebar() {
     async openInboxAction(item: InboxAttentionItem): Promise<void> {
       if (await actions.openPage('inbox')) attention.target = item
     },
-    /** Eine übrige Unterhaltung aus der Seitenleiste: die Inbox mit ihr. */
-    async openInboxChat(threadId: string): Promise<void> {
+    /** Eine übrige Unterhaltung aus der Seitenleiste oder „Zur Frage“: die Inbox mit ihr, wahlweise an einer Nachricht. */
+    async openInboxChat(threadId: string, messageId?: string): Promise<void> {
       drawer.close()
       drag.closePicker()
-      await chatOpen.openChat(threadId)
+      await chatOpen.openChat(threadId, messageId)
     }
   }
 }

@@ -260,6 +260,30 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(wrapper.find('.working li .cause').exists()).toBe(false)
   })
 
+  it('In Arbeit: „Zur Frage“ nur am Lauf, der auf eine Rückfrage wartet (agent-inbox/13)', async () => {
+    const question = { threadId: 'chat-1', messageId: 'frage-1' }
+    const runs = [
+      { ticket: path('02'), sessionId: sid('a'), start: 1, result: 'deciding' as const, question },
+      { ticket: path('03'), sessionId: sid('b'), start: 2, result: 'deciding' as const }
+    ]
+    const { wrapper } = await mountTickets(view({ runs }))
+    const rows = wrapper.get('.working').findAll('li')
+    expect(rows.map((one) => one.get('.status-word').text())).toEqual([
+      'wartet auf Entscheidung',
+      'wartet auf Entscheidung'
+    ])
+    expect(rows.map((one) => one.find('.to-question').exists())).toEqual([true, false])
+    expect(rows[0]!.get('.to-question').text()).toBe('Zur Frage')
+    await rows[0]!.get('.to-question').trigger('click')
+    expect(wrapper.emitted('question')).toEqual([[question]])
+  })
+
+  it('Hängengeblieben: Ein Lauf mit geschlossener Frage braucht dich (agent-inbox/13)', async () => {
+    const run = { ticket: path('02'), sessionId: sid('a'), start: 1, result: 'needs-you' as const }
+    const { wrapper } = await mountTickets(view({ runs: [run], stuck: [{ ticket: path('02'), worktree: '/wt/02' }] }))
+    expect(stuckOf(wrapper).get('.status-word').text()).toBe('braucht dich')
+  })
+
   it('In Arbeit ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket (Q45)', async () => {
     const { wrapper } = await mountTickets(
       view({

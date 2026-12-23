@@ -11,10 +11,12 @@
  * Dialog und öffnet die Seite dort.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import type { RunQuestion } from '../../../../shared/autopilot/run-waits'
 import type { Session } from '../../../../shared/session'
 import { footerOf } from '../../autopilot/autopilot-dialog'
 import { autopilotSummary } from '../../autopilot/autopilot-view'
 import { useMessages } from '../../composables/use-i18n'
+import { useInboxSidebar } from '../../composables/use-inbox-sidebar'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useAutopilotStore, type AutopilotOutcome } from '../../stores/autopilot'
 import { useTerminalsStore } from '../../stores/terminals'
@@ -30,6 +32,7 @@ const emit = defineEmits<{ close: [] }>()
 const autopilot = useAutopilotStore()
 const board = useWorkflowStateStore()
 const sidebar = useSidebarActions()
+const inbox = useInboxSidebar()
 const t = useMessages()
 
 const busy = ref(false)
@@ -63,6 +66,12 @@ const toggleActions = { switchOn, switchOff, resume }
 function openSession(session: Session): void {
   emit('close')
   void useTerminalsStore().openSession(session)
+}
+
+/** „Zur Frage“ am wartenden Ticket: erst schließen, dann die Inbox an der Frage (agent-inbox/13). */
+function openQuestion({ threadId, messageId }: RunQuestion): void {
+  emit('close')
+  void inbox.openInboxChat(threadId, messageId)
 }
 
 /** Das Zahnrad: schließt und öffnet die Seite Einstellungen beim Abschnitt Autopilot (app-rahmen/89). */
@@ -104,7 +113,7 @@ function openSettings(): void {
     </header>
 
     <div class="dialog-body">
-      <AutopilotTickets @open="openSession" />
+      <AutopilotTickets @open="openSession" @question="openQuestion" />
     </div>
 
     <div class="actions">

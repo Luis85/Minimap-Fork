@@ -92,6 +92,7 @@ export const autopilot: AutopilotMessages = {
     starting: 'starting',
     fresh: 'just now',
     worktreeMissing: 'Worktree missing',
+    toQuestion: 'Go to question',
     output: 'Output',
     retry: 'Start again',
     retrying: 'Starting …',

@@ -110,6 +110,8 @@ export const autopilot = {
     fresh: 'gerade',
     /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
     worktreeMissing: 'Worktree fehlt',
+    /** Am Ticket, dessen Lauf auf eine Rückfrage wartet (agent-inbox/13). */
+    toQuestion: 'Zur Frage',
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
