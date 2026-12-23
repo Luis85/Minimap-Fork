@@ -13,7 +13,7 @@ branch: "retro/pr-278"
 base: "main"
 worktree: ".claude/worktrees/retro-pr-278"
 created_at: "2026-12-23T07:13:35.035Z"
-updated_at: "2026-12-23T07:14:28.310Z"
+updated_at: "2026-12-23T10:21:23.500Z"
 github:
   number: 332
   url: "https://github.com/MichaelKayos/Minimap/pull/332"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "68c3200846836117b32dc9d3ab6c5d0168c02447"
+  head_sha: "3eb503120687853ef3ba8d0e80619cb8dd3f79ed"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 11
     failing: 0
-    pending: 2
-    skipped: 22
+    pending: 0
+    skipped: 14
     failing_names: []
-  additions: 337
+  additions: 391
   deletions: 0
   changed_files: 13
-  commits: 2
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T07:14:21Z"
-  updated_at: "2026-12-23T07:14:23Z"
+  updated_at: "2026-12-23T10:21:22Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T07:14:28.310Z"
+  synced_at: "2026-12-23T10:21:23.500Z"
 ---
 
 # Retro zu PR #278: Verbesserungen an Werkzeug, Prozess und Sandbox-Projekt
@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbox-Projekt) und elf Tickets für später, zu Werkzeug, Prozess und App. Dieser PR ändert keinen Code. Zuerst lohnen sich sandbox-projekt/10 (nach einem Absturz beim Löschen kann zuletzt Gespeichertes verloren gehen) und infrastructure/31 bis 34 (fünf von sieben roten CI-Läufen wären lokal aufgefallen).
+Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbox-Projekt) und elf Tickets für später, zu Werkzeug, Prozess und App. Stand nach dem Merge von #278; was dort schon erledigt wurde, ist aus den Tickets heraus. Dieser PR ändert keinen Code. Zuerst lohnen sich sandbox-projekt/10 (nach einem Absturz beim Löschen kann zuletzt Gespeichertes verloren gehen) und infrastructure/31 bis 34 (fünf von acht roten CI-Läufen wären lokal aufgefallen).
 
 ## Tickets
 
@@ -74,10 +74,10 @@ Die Retro zu [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) (Sandbo
 - `.scratch/infrastructure/issues/35-grosse-tickets-schneiden.md`: offen (`needs-triage`), Große Tickets vor dem Bau schneiden
 - `.scratch/sandbox-projekt/issues/10-absturz-beim-loeschen.md`: offen (`needs-triage`), Nach einem Absturz beim Löschen noch einmal zählen
 - `.scratch/sandbox-projekt/issues/11-grund-an-der-karte.md`: offen (`needs-triage`), Grund an der Karte „Nicht gelöscht“
-- `.scratch/sandbox-projekt/issues/12-schneller-nachsehen.md`: offen (`needs-triage`), Schneller bis zur Rückfrage beim Löschen
+- `.scratch/sandbox-projekt/issues/12-schneller-nachsehen.md`: offen (`needs-triage`), Schneller bis zur Rückfrage beim Löschen; mehrfache Abfragen sind mit #278 schon weg, offen ist die Dauer der einen
 - `.scratch/sandbox-projekt/issues/13-handproben.md`: offen (`needs-triage`), Handproben für Sandbox-Projekte
 - `.scratch/sandbox-projekt/issues/14-politur.md`: offen (`needs-triage`), Politur: Karte, Löschdialog und Rückfrage beim Beenden
-- `.scratch/testarchitektur/issues/96-app-start-einmal-wiederholen.md`: offen (`needs-triage`), E2E: App-Start nach Zeitüberschreitung einmal wiederholen
+- `.scratch/testarchitektur/issues/96-app-start-einmal-wiederholen.md`: offen (`needs-triage`), E2E: App-Start wiederholen und Folgefehler vermeiden
 
 ## Änderungen
 
@@ -96,7 +96,6 @@ Nur Markdown, darum lokal keine Tests.
 
 ## Offen
 
-- Die Tickets unter `sandbox-projekt` setzen den Merge von [PR #278](https://github.com/MichaelKayos/Minimap/pull/278) voraus. Bis dahin fehlt dem Bereich auf diesem Zweig seine `spec.md`.
 - Die Befragung aus `pr-retro` steht aus; die Gewichtung ist die Sicht der Sitzung.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
