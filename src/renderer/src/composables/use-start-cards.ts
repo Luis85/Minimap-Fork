@@ -83,6 +83,9 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     return cards.value?.some(({ environment }) => environment.path === value?.path) ? value : undefined
   })
 
+  let stopWaiting = (): void => {}
+  onUnmounted(() => stopWaiting())
+
   /** Danach steht die Tastatur an derselben Stelle der Liste. */
   async function settle(path: string, act: (path: string) => Promise<ActionFailure | undefined>): Promise<void> {
     const index = cards.value?.findIndex(({ environment }) => environment.path === path) ?? 0
@@ -90,6 +93,17 @@ export function useStartCards({ environments, overviews, failure, focusEntry }: 
     failure.value = await act(path)
     await nextTick()
     focusEntry(index)
+    stopWaiting()
+    // Ihr Eintrag in „Zuletzt geöffnet“ geht erst mit der nächsten Liste und nähme den Fokus mit.
+    stopWaiting = watch(
+      cards,
+      () => {
+        if (cards.value?.some(({ environment }) => environment.path === path)) return
+        stopWaiting()
+        if (document.activeElement === document.body) focusEntry(index)
+      },
+      { flush: 'post' }
+    )
   }
 
   return {

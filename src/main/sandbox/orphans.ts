@@ -5,7 +5,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { PathPlatform } from '../../shared/path-containment'
-import type { DeletionRefusal, DeletionResult } from '../../shared/sandbox/deletion'
+import type { DeletionResult } from '../../shared/sandbox/deletion'
 import type { KeepRefusal, KeepResult } from '../../shared/sandbox/keeping'
 import { sandboxName } from '../../shared/sandbox/name'
 import type { OrphanedSandbox } from '../../shared/sandbox/orphan'

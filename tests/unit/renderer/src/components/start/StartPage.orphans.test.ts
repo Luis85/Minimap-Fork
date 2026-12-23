@@ -156,6 +156,28 @@ describe('Löschen', () => {
     wrapper.unmount()
   })
 
+  it('behält den Fokus in der Liste, wenn ihr Eintrag erst danach aus „Zuletzt geöffnet“ verschwindet', async () => {
+    const listed: RecentEnvironment = { ...project, name: 'Sandbox a', path: '/sandboxes/sandbox-a', sandbox: true }
+    let finish!: (reply: OrphanRemoveReply) => void
+    const { wrapper, api, cards, button, inDialog } = await mountPage(
+      [orphan('a')],
+      { removeOrphan: () => new Promise((resolve) => (finish = resolve)) },
+      [listed, project]
+    )
+    await button(0, words.remove).trigger('click')
+    await flushPromises()
+    inDialog(words.remove).click()
+    await flushPromises()
+    api.emit('sandbox.orphansChanged', [])
+    finish({ deleted: true })
+    await flushPromises()
+    expect(cards()).toHaveLength(2)
+    api.emit('environments.recentChanged', [project])
+    await flushPromises()
+    expect(document.activeElement).toBe(cards()[0]!.element)
+    wrapper.unmount()
+  })
+
   it('schließt die Frage, wenn es die Sandbox inzwischen nicht mehr gibt', async () => {
     const { wrapper, api, button } = await mountPage([orphan('a')])
     await button(0, words.remove).trigger('click')
