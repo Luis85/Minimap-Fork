@@ -5,6 +5,7 @@
  */
 import type { SessionId } from '../../shared/brands'
 import type { LocalEvents } from '../page/local-events'
+import { createStateSource } from '../page/state-source'
 import type { Disposable } from '../ports/disposable'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderRegistry } from '../providers'
@@ -45,4 +46,11 @@ export function quotaAfterRun(quota: NotedQuota, observer?: RuntimeObserver): Ru
       quota.turnEnded(owner)
     }
   }
+}
+
+/** Dasselbe Kontingent für mehrere Zuhörer: die Liste der Konten und den Autopiloten (mehrere-konten/10). */
+export function sharedQuota<Quota extends Pick<ProviderRegistry['quota'], 'onRead'>>(quota: Quota): Quota {
+  const reads = createStateSource<[]>()
+  quota.onRead(reads.emit)
+  return { ...quota, onRead: reads.on }
 }

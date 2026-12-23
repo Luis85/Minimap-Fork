@@ -5,7 +5,7 @@ import { instanceId } from '../../shared/sessions/provider-target'
 import type { AccountLimit, LimitReport, ProviderQuota, QuotaAge, QuotaWindow } from '../../shared/provider-quota'
 import { createSerially, type Serially } from '../../shared/util/serially'
 import type { AccountQuota } from '../ports/account-quota'
-import { createStateSource } from '../page/state-source'
+import type { Disposable } from '../ports/disposable'
 
 type Id = ProviderQuota['instanceId']
 type Entry = { at: number; windows: QuotaWindow[] }
@@ -94,7 +94,7 @@ export function createQuotaService(
   /** Was ein Turn ohne eigene Session über das Limit meldete, die jüngste Meldung je Instanz (mehrere-konten/10). */
   const reports = new Map<Id, LimitReport>()
   let started = false
-  const news = createStateSource<[]>()
+  let afterRead = () => {}
 
   function add(source: AccountQuota) {
     const id = v.parse(instanceId, source.id)
@@ -124,7 +124,7 @@ export function createQuotaService(
     known.delete(id)
     reports.delete(id)
     since.set(id, Date.now())
-    news.emit()
+    afterRead()
   }
   for (const source of sources) add(source)
 
@@ -167,7 +167,7 @@ export function createQuotaService(
     const id = v.safeParse(instanceId, instance)
     if (!id.success) return
     reports.set(id.output, report)
-    news.emit()
+    afterRead()
   }
 
   const open = (id: Id) => !lifetimeController.signal.aborted && active(id)
@@ -184,7 +184,7 @@ export function createQuotaService(
     if (!targets().includes(id) && !(await optional.get(id))) return empty
     const reader = readers.get(id)
     const account = await reader?.read(wanted)
-    news.emit()
+    afterRead()
     return open(id) && readers.get(id) === reader ? reply(id, account) : empty
   }
   async function start() {
@@ -206,8 +206,14 @@ export function createQuotaService(
     limitOf,
     limitsOf,
     note,
-    /** Nach jedem Lesen und jeder Meldung: Ein Limit kann dazugekommen oder abgelaufen sein (mehrere-konten/06). */
-    onRead: news.on,
+    /**
+     * Der eine Zuhörer nach jedem Lesen und jeder Meldung: Ein Limit kann dazugekommen oder abgelaufen sein
+     * (mehrere-konten/06). Für mehrere verteilt ihn `sharedQuota` in `src/main/app/quota-turns.ts`.
+     */
+    onRead(listener: () => void): Disposable {
+      afterRead = listener
+      return { dispose: () => void (afterRead = () => {}) }
+    },
     start,
     turnEnded,
     dispose: () => lifetimeController.abort()

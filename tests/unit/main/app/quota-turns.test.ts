@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { quotaAfterRun, quotaAfterTurns } from '@src/main/app/quota-turns'
+import { quotaAfterRun, quotaAfterTurns, sharedQuota } from '@src/main/app/quota-turns'
 import { localEvents } from '@src/main/page/local-events'
 import { sid } from '@tests/fakes/session-id'
 
@@ -59,4 +59,22 @@ it('merkt das Limit, das ein Turn meldete, an seinem Konto (mehrere-konten/10)',
   const limit = { limited: true, until: 5000, at: 1000 }
   quotaAfterRun(quota)('lauf', undefined, work)('ended', limit)
   expect(calls).toEqual([[work, limit], work])
+})
+
+it('meldet jedes Lesen den Konten und dem Autopiloten, bis sie sich abmelden (mehrere-konten/10)', () => {
+  let read = () => {}
+  const quota = sharedQuota({
+    onRead(listener) {
+      read = listener
+      return { dispose: vi.fn() }
+    }
+  })
+  const accounts = vi.fn()
+  const autopilot = vi.fn()
+  quota.onRead(accounts)
+  const listening = quota.onRead(autopilot)
+  read()
+  listening.dispose()
+  read()
+  expect([accounts.mock.calls.length, autopilot.mock.calls.length]).toEqual([2, 1])
 })
