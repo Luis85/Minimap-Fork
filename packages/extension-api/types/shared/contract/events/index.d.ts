@@ -85,7 +85,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
 }>, CoreEventEntry<"workflow.run-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    outcome: "failed" | "unknown" | "stopped" | "rejected" | "cancelled" | "completed";
+    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;
@@ -248,7 +248,7 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
 }> | CoreEventEntry<"workflow.run-ended", {
     by?: (string & v.Brand<"InterceptorId">) | undefined;
     reason?: (string & v.Brand<"RejectReason">) | undefined;
-    outcome: "failed" | "unknown" | "stopped" | "rejected" | "cancelled" | "completed";
+    outcome: "failed" | "cancelled" | "unknown" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
     run: string & v.Brand<"RunId">;

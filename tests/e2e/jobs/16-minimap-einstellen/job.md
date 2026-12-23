@@ -320,7 +320,7 @@ Datei: `konto-anmelden.e2e.mjs` (mehrere-konten/07)
 - **Ergebnis:** Die CLI fragt in einem Terminal unter der Zeile und bekommt, was man dort tippt; mit ihrem Ende schließt es sich, und die Zeile zeigt ohne Neustart den neuen Zustand als Wort.
 - **Grenzen:** Hilfe und Befehl der CLI über den Hauptprozess, die PTY im Ordner des Kontos, der danach neu gelesene Kontozustand.
 
-Was darunter liegt: Hilfe der CLI und Gründe (`tests/unit/shared/claude/auth-help.test.ts`, `tests/unit/main/providers/account-login.test.ts`), laufende Sessions, neue Kontokennung, „doppelt“, Neuladen und dass keine Ausgabe ins Protokoll kommt (`tests/unit/main/ipc/routes/account-login.test.ts`), Knöpfe, Wahl und Fokus (`tests/unit/renderer/src/components/settings/AccountLogin.test.ts`).
+Was darunter liegt: Hilfe der CLI und Gründe (`tests/unit/shared/claude/auth-help.test.ts`, `tests/unit/main/providers/account-login.test.ts`), laufende Sessions, neue Kontokennung, „doppelt“, Neuladen und dass keine Ausgabe ins Protokoll kommt (`tests/unit/main/app/account-login.test.ts`), Knöpfe, Wahl und Fokus (`tests/unit/renderer/src/components/settings/AccountLogin.test.ts`).
 
 ### Journey: Ein abgemeldetes Konto meldet sich im Terminal an und wieder ab
 

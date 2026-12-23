@@ -6,14 +6,11 @@
 import { defineStore } from 'pinia'
 import type { AccountReason, AccountView } from '../../../shared/accounts/account'
 import type { LoginOptions, LoginReason } from '../../../shared/accounts/login'
-import type { accounts as contract } from '../../../shared/contract/accounts'
-import type { OutputOf } from '../../../shared/contract/define'
 import { api } from '../app/api'
+import type { LoginOutcome } from '../settings/accounts'
 import { reportError } from '../errors/report-error'
 
 type Id = AccountView['id']
-/** Wie das An- oder Abmelden endete, oder warum kein Befehl startete. */
-export type LoginOutcome = OutputOf<typeof contract.login>
 
 const unsaved: { reason: AccountReason; running?: number } = { reason: 'unsaved' }
 

@@ -13,6 +13,7 @@ import { nameTaken } from '../../../../shared/accounts/register'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { loginActionOf, loginBlocked, stateWord } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
+import AccountActions from './AccountActions.vue'
 import AccountLogin from './AccountLogin.vue'
 import AccountRemove from './AccountRemove.vue'
 
@@ -33,17 +34,17 @@ const name = ref('')
 const busy = ref(false)
 const problem = ref<string>()
 const field = useTemplateRef<HTMLInputElement>('field')
-const renameButton = useTemplateRef<HTMLButtonElement>('rename-button')
-const removeButton = useTemplateRef<HTMLButtonElement>('remove-button')
-
-const loginButton = useTemplateRef<HTMLButtonElement>('login-button')
-const loginNoteId = useId()
+const actions = useTemplateRef<InstanceType<typeof AccountActions>>('actions')
+const noteId = useId()
 
 const action = computed(() => loginActionOf(props.account.state))
 /** Was gerade im Terminal läuft; der Zustand der Zeile kann sich währenddessen ändern. */
 const running = ref<LoginAction>()
 const options = ref<Awaited<ReturnType<typeof store.loginOptions>>>()
 const blocked = computed(() => loginBlocked(words.value, action.value, options.value))
+/** Gesperrt auch, bis die Hilfe der CLI gelesen ist; einen Grund gibt es dann noch nicht. */
+const locked = computed(() => !options.value || !!blocked.value)
+const blockedNote = computed(() => (blocked.value ? noteId : undefined))
 const methods = computed(() => (options.value && 'methods' in options.value ? options.value.methods : []))
 const state = computed(() =>
   props.form === 'login' && running.value
@@ -70,15 +71,14 @@ watch(
     if (form === 'remove') return
     // Nur ein Formular, das den Fokus mitnahm, gibt ihn seinem Knopf zurück.
     if (document.activeElement && document.activeElement !== document.body) return
-    const buttons = { rename: renameButton, remove: removeButton, login: loginButton }
-    if (before) buttons[before].value?.focus()
+    if (before) actions.value?.focus(before)
   }
 )
 onMounted(async () => (options.value = await store.loginOptions(props.account.id)))
 
-function login(): void {
-  running.value = action.value
-  emit('open', 'login')
+function open(form: AccountForm): void {
+  if (form === 'login') running.value = action.value
+  emit('open', form)
 }
 
 async function rename(): Promise<void> {
@@ -114,7 +114,7 @@ async function rename(): Promise<void> {
           nameProblem
         }}</small>
         <small v-else class="account-detail">{{ detail }}</small>
-        <small v-if="blocked && !form" :id="loginNoteId">{{ blocked }}</small>
+        <small v-if="blocked && !form" :id="noteId">{{ blocked }}</small>
       </span>
       <span class="account-state">{{ state }}</span>
       <span class="account-actions">
@@ -124,40 +124,15 @@ async function rename(): Promise<void> {
             {{ words.save }}
           </button>
         </template>
-        <template v-else-if="form !== 'login'">
-          <button
-            v-if="action"
-            ref="login-button"
-            class="button"
-            :class="{ quiet: action === 'sign-out' }"
-            type="button"
-            :disabled="!options || !!blocked"
-            :aria-label="(action === 'sign-in' ? words.signInOf : words.signOutOf)(account.name)"
-            :aria-describedby="blocked ? loginNoteId : undefined"
-            @click="login()"
-          >
-            {{ action === 'sign-in' ? words.signIn : words.signOut }}
-          </button>
-          <button
-            ref="rename-button"
-            class="button quiet"
-            type="button"
-            :aria-label="words.renameOf(account.name)"
-            @click="emit('open', 'rename')"
-          >
-            {{ words.rename }}
-          </button>
-          <button
-            v-if="!account.first"
-            ref="remove-button"
-            class="button quiet"
-            type="button"
-            :aria-label="words.removeOf(account.name)"
-            @click="emit('open', 'remove')"
-          >
-            {{ words.remove }}
-          </button>
-        </template>
+        <AccountActions
+          v-else-if="form !== 'login'"
+          ref="actions"
+          :account="account"
+          :login="action"
+          :blocked="locked"
+          :note-id="blockedNote"
+          @open="open"
+        />
       </span>
     </div>
     <AccountLogin

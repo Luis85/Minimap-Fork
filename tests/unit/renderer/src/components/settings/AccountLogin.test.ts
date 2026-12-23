@@ -6,7 +6,7 @@ import type { LoginOptions, LoginReason } from '@src/shared/accounts/login'
 import { contract } from '@src/shared/contract'
 import { instanceId } from '@src/shared/sessions/provider-target'
 import SettingsAccounts from '@src/renderer/src/components/settings/SettingsAccounts.vue'
-import type { LoginOutcome } from '@src/renderer/src/stores/accounts'
+import type { LoginOutcome } from '@src/renderer/src/settings/accounts'
 import { openTerminal } from '@tests/fakes/terminal-id'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -15,7 +15,7 @@ import { xterm } from '../terminal/xterm.testutil'
 vi.mock('@xterm/xterm', async () => ({ Terminal: (await import('../terminal/xterm.testutil')).FakeTerminal }))
 vi.mock('@xterm/addon-fit', () => ({
   FitAddon: class {
-    fit(): void {}
+    fit = vi.fn()
   }
 }))
 vi.mock('@xterm/xterm/css/xterm.css', () => ({}))

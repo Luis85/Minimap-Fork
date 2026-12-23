@@ -11,7 +11,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { AccountLoginCommands } from '../ports/account-login'
 import type { TerminalCommand } from '../ports/agent-provider'
 
-export interface LoginRequest {
+interface LoginRequest {
   id: string
   action: LoginAction
   /** Ohne Angabe die erste Art, die die CLI anbietet. */
@@ -27,7 +27,7 @@ export interface LoginTerminal {
 }
 
 /** `done`: Der Befehl endete ohne Fehler. `state`: der danach gelesene Kontozustand. */
-export type LoginResult = { done: boolean; state?: AccountState } | (Refused<LoginReason> & { running?: number })
+type LoginResult = { done: boolean; state?: AccountState } | (Refused<LoginReason> & { running?: number })
 
 interface LoginParts {
   /** Der Anmeldebefehl des Anbieters der Instanz; `undefined`: kein eingetragenes Konto. */

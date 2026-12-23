@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useLoginTerminal, type LoginTerminalProps } from '../../composables/use-login-terminal'
-import type { LoginOutcome } from '../../stores/accounts'
+import type { LoginOutcome } from '../../settings/accounts'
 import TerminalView from './TerminalView.vue'
 
 /**

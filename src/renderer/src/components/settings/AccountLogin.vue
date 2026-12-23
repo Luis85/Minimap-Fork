@@ -8,8 +8,7 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
 import type { LoginAction, LoginMethod } from '../../../../shared/accounts/login'
 import { useMessages } from '../../composables/use-i18n'
-import { loginProblem } from '../../settings/accounts'
-import type { LoginOutcome } from '../../stores/accounts'
+import { loginProblem, type LoginOutcome } from '../../settings/accounts'
 import LoginTerminal from '../terminal/LoginTerminal.vue'
 
 const props = defineProps<{ account: AccountView; action: LoginAction; methods: readonly LoginMethod[] }>()

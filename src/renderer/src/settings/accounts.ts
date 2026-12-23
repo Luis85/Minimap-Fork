@@ -6,7 +6,8 @@ import type { AccountReason, AccountState } from '../../../shared/accounts/accou
 import type { LoginAction, LoginOptions } from '../../../shared/accounts/login'
 import type { Messages } from '../../../shared/i18n'
 import type { QuotaWindow } from '../../../shared/provider-quota'
-import type { LoginOutcome } from '../stores/accounts'
+import type { accounts as contract } from '../../../shared/contract/accounts'
+import type { OutputOf } from '../../../shared/contract/define'
 
 type Words = Messages['accounts']
 type QuotaWords = Messages['providerSettings']['quotaPanel']
@@ -76,6 +77,9 @@ const FIELDS: Partial<Record<AccountReason, 'name' | 'folder'>> = {
 
 /** Das Feld, an dem der Grund steht; die übrigen gelten für das ganze Formular. */
 export const fieldOf = (reason: AccountReason): 'name' | 'folder' | 'form' => FIELDS[reason] ?? 'form'
+
+/** Wie das An- oder Abmelden endete, oder warum kein Befehl startete. */
+export type LoginOutcome = OutputOf<typeof contract.login>
 
 /**
  * Was die Zeile eines Kontos anbietet (mehrere-konten/07): abgemeldet das Anmelden, sonst das Abmelden, auch für ein
