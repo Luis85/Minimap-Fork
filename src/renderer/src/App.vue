@@ -55,7 +55,14 @@ const AppSearch = defineAsyncComponent(() => import('./components/search/AppSear
 // Die Übersicht der Tastenkürzel ebenso (hotkeys-anzeigen/03).
 const KeyOverviewDialog = defineAsyncComponent(() => import('./components/dialogs/KeyOverviewDialog.vue'))
 // Das Whiteboard ebenso (app-whiteboards/02).
-const WhiteboardHost = defineAsyncComponent(() => import('./components/whiteboard/WhiteboardHost.vue'))
+const WhiteboardHost = defineAsyncComponent({
+  loader: () => import('./components/whiteboard/WhiteboardHost.vue'),
+  // Ohne die Fläche käme niemand mehr aus der gesperrten App heraus.
+  onError(_error, _retry, fail) {
+    whiteboard.close()
+    fail()
+  }
+})
 const ClaudeTroubleshootDialog = defineAsyncComponent(() => import('./components/dialogs/ClaudeTroubleshootDialog.vue'))
 
 // `null`: Dieses Fenster zeigt die Startseite. `undefined`: noch nicht bekannt.

@@ -61,9 +61,12 @@ describe('Whiteboard im Fenster (app-whiteboards/02)', () => {
     const surface = wrapper.get('section[aria-label="Auf der App zeichnen"]')
     expect(toggle.attributes('aria-pressed')).toBe('true')
     expect(app.element.inert).toBe(false)
+    const search = wrapper.get<HTMLButtonElement>('button[aria-label="Suchen"]')
+    expect(search.element.disabled).toBe(false)
     await wrapper.get('button[aria-label="Stift"]').trigger('click')
     await flushPromises()
     expect(app.element.inert).toBe(true)
+    expect(search.element.disabled).toBe(true)
     expect(document.activeElement).toBe(surface.element)
     expect(wrapper.get('input.inside').element).toBe(field)
 

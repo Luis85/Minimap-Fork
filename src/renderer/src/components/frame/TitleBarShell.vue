@@ -121,7 +121,7 @@ if (!mac) {
       @mousedown.prevent
       @click="whiteboard.openBlank()"
     >
-      <AppIcon name="create" />
+      <AppIcon name="newWhiteboard" />
     </button>
     <!-- Die Suche (suche/02): direkt vor der rechten Seitenleiste, auch auf der Startseite. -->
     <button
@@ -132,6 +132,7 @@ if (!mac) {
       :title="searchTitle"
       aria-haspopup="dialog"
       :aria-expanded="searching"
+      :disabled="whiteboard.blocking"
       :inert="drawerOpen"
       @click="dialogs.openAppSearch()"
     >
