@@ -51,3 +51,15 @@ export function matchesFilter(p: PullRequest, filter: Filter, login: string | nu
 export function nameOf(pr: PullRequest) {
   return (pr.github ? '#' + pr.github.number + ' ' : '') + pr.title
 }
+/** Einheitliche Zustandswörter auf der PR-Seite und in beiden Kontrollzentren. */
+export function prState(pr: PullRequest) {
+  if (pr.merged) return 'merged'
+  if (pr.closed) return 'closed'
+  if (!pr.github) return 'unpublished'
+  return pr.github.draft ? 'draft' : 'open'
+}
+
+export function matchesRequest(pr: PullRequest, query: string, context = '') {
+  const text = [nameOf(pr), ...pr.assignees, context, pr.branch, pr.github?.repository, pr.github?.author].join(' ')
+  return text.toLowerCase().includes(query.trim().toLowerCase())
+}

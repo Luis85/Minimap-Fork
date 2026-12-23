@@ -12,8 +12,7 @@ import { composeCall } from '../../../shared/cli-calls/compose'
 import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
 import { isCliCallRefusal, stopReasonOf, type CallRequest, type CliCallStop } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
-import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
-import type { ClaudePrintResult } from '../../ports/claude-cli'
+import type { AgentCliOptions, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 
 const models = ['default', 'sonnet', 'opus', 'haiku']
 
@@ -125,7 +124,7 @@ export function printCall(
 }
 
 /** Ein Lauf über den Startdienst: das Ergebnis des Prozesses oder der Grund, aus dem er nicht startete (cli-aufrufe/08). */
-export type NativePrintResult = ClaudePrintResult | Refused<CliCallStop | 'not-installed'>
+export type NativePrintResult = AgentCliResult | Refused<CliCallStop | 'not-installed'>
 
 /**
  * Startet einen Turn über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet nicht und behält

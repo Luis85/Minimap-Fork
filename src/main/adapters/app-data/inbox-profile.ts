@@ -12,6 +12,8 @@ const draftKey = (root: string, id: string) => JSON.stringify([root, id])
 const roles = (id: string): AppFile => `inbox-roles-${id}.json`
 const setup = (id: string): AppFile => `inbox-setup-${id}.json`
 const access = (id: string): AppFile => `inbox-access-${id}.json`
+/** Alle Dateien, die nur die Kennung der Inbox nennt. */
+export const inboxProfileFiles = (id: string): AppFile[] => [roles(id), setup(id), access(id)]
 
 export function jsonInbox(data: AppData): InboxProfile {
   function put(file: AppFile, key: string, value: unknown) {

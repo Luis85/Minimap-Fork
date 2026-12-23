@@ -5,6 +5,7 @@ import type { WindowNotice } from '../../../../shared/contract/app'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useStartActions } from '../../composables/use-start-actions'
+import { useStartCards } from '../../composables/use-start-cards'
 import { useStartEnvironments } from '../../composables/use-start-environments'
 import { useStartOverviews } from '../../composables/use-start-overviews'
 import { focusNextEntry } from '../../menus/roving-focus'
@@ -14,10 +15,10 @@ import {
   indexAfterForget,
   needYouCount,
   noEnvironments as listIsEmpty,
-  overviewFailed as numbersMissing,
-  startCards
+  overviewFailed as numbersMissing
 } from '../../start/start-page'
 import { useEnvironmentStore } from '../../stores/environment'
+import { useSandboxStore } from '../../stores/sandbox'
 import { useStartReportStore } from '../../stores/start-report'
 import { useStartupStore } from '../../stores/startup'
 import AppIcon from '../ui/AppIcon.vue'
@@ -27,6 +28,7 @@ import LoadingNotice from '../ui/LoadingNotice.vue'
 import StartupChecklist from '../frame/StartupChecklist.vue'
 import { loadPlan, type LoadRow } from '../../composables/use-load-plan'
 import RecentCard from './RecentCard.vue'
+import SandboxRemoveDialog from './SandboxRemoveDialog.vue'
 import StartNotices from './StartNotices.vue'
 
 defineProps<{ initialSteps?: LoadRow[] }>()
@@ -58,29 +60,24 @@ const {
 watch([environments, failure], ([list, error]) => {
   if (recent.current.value?.state === 'running' && (list || error)) recent.end('recent', error ? 'failed' : 'done')
 })
-/** Jede Umgebung mit ihrer Übersicht, soweit es schon eine gibt. */
-const cards = computed(() => startCards(environments.value, overviews.value))
-/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
-const needYou = computed(() => needYouCount(cards.value))
-/** Die Liste ist geladen und leer. */
-const noEnvironments = computed(() => listIsEmpty(environments.value))
-/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
-const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 const unsubscribe: (() => void)[] = []
 const t = useMessages()
 const shortcut = shortcutsFor(api.host)
 /** Eine Meldung des Hauptprozesses für dieses Fenster, etwa ein Ordner, der sich nicht öffnen ließ (U8). */
 const notice = ref<WindowNotice>()
 const list = useTemplateRef<HTMLUListElement>('list')
+const createButton = useTemplateRef<HTMLButtonElement>('createButton')
 const notices = useTemplateRef<InstanceType<typeof StartNotices>>('notices')
 /** Öffnen, Entfernen und Rückgängig; scheitert etwas, steht ein Hinweis über der Liste, die Karten bleiben. */
 const {
   actionFailure,
   opening,
   choosing,
+  creatingSandbox,
   busy,
   forgotten,
   chooseEnvironment,
+  createSandbox,
   openRecent,
   forget,
   undoForget,
@@ -88,6 +85,7 @@ const {
   dispose
 } = useStartActions({
   choose: () => api.environments.choose(),
+  createSandbox: () => useSandboxStore().create(),
   open: (path) => api.environments.open(path),
   forget: (path) => useEnvironmentStore().forget(path),
   restore: (path) => useEnvironmentStore().restore({ path }),
@@ -97,6 +95,19 @@ const {
   },
   listHasFocus: () => list.value?.contains(document.activeElement) ?? false
 })
+/** Jede Umgebung mit ihren Zahlen, verwaiste Sandboxes zuerst; `asked` fragt gerade vor dem Löschen. */
+const { cards, foreign, working, asked, doing, doingNow, ask, cancel, keep, remove } = useStartCards({
+  environments,
+  overviews,
+  failure: actionFailure,
+  focusEntry
+})
+/** Wie viele Ordner eine Session haben, die dich braucht: Das steht zuerst da. */
+const needYou = computed(() => needYouCount(cards.value))
+/** Die Liste ist geladen und leer. */
+const noEnvironments = computed(() => listIsEmpty(cards.value))
+/** Die Zahlen fehlen, obwohl es Karten gibt, die sie zeigen würden. */
+const overviewFailed = computed(() => numbersMissing(overviewUnavailable.value, cards.value))
 
 onMounted(() => {
   unsubscribe.push(
@@ -128,6 +139,15 @@ async function restoreFocus(): Promise<void> {
   target?.focus()
 }
 
+/** Nach „Behalten …“ und „Löschen“ einer verwaisten, außer der Nutzer ist inzwischen woanders. */
+function focusEntry(index: number): void {
+  const active = document.activeElement
+  if (active && active !== document.body && !list.value?.contains(active)) return
+  const items = entries()
+  const target = items[indexAfterForget(index, items.length)] ?? createButton.value
+  target?.focus()
+}
+
 /** Pfeil hoch und runter, Pos1 und Ende gehen durch die Liste; Tab bleibt beim Wechsel zwischen Karte und ✕. */
 function moveFocus(event: KeyboardEvent): void {
   focusNextEntry(event, entries(), document.activeElement as HTMLElement)
@@ -139,19 +159,34 @@ function moveFocus(event: KeyboardEvent): void {
     <header>
       <BrandLogo class="logo" />
       <h1 class="page-title">{{ t.start.title }}</h1>
-      <button
-        type="button"
-        class="button primary open"
-        :title="shortcut.titled(t.start.openFolder, 'open-folder')"
-        :aria-keyshortcuts="ariaShortcut(shortcut.command('open-folder'))"
-        :disabled="choosing"
-        :aria-busy="choosing || undefined"
-        @click="chooseEnvironment()"
-      >
-        <!-- Solange der Ordner aufgeht, dreht sich der Kreis an der Stelle des Plus. -->
-        <span class="open-icon" :class="{ spinner: choosing }" aria-hidden="true"><AppIcon name="plus" /></span>
-        {{ t.start.openFolder }}
-      </button>
+      <span class="buttons">
+        <button
+          ref="createButton"
+          type="button"
+          class="button"
+          :disabled="creatingSandbox"
+          :aria-busy="creatingSandbox || undefined"
+          @click="createSandbox()"
+        >
+          <span class="open-icon" :class="{ spinner: creatingSandbox }" aria-hidden="true">
+            <AppIcon name="spark" />
+          </span>
+          {{ t.sandbox.create }}
+        </button>
+        <button
+          type="button"
+          class="button primary open"
+          :title="shortcut.titled(t.start.openFolder, 'open-folder')"
+          :aria-keyshortcuts="ariaShortcut(shortcut.command('open-folder'))"
+          :disabled="choosing"
+          :aria-busy="choosing || undefined"
+          @click="chooseEnvironment()"
+        >
+          <!-- Solange der Ordner aufgeht, dreht sich der Kreis an der Stelle des Plus. -->
+          <span class="open-icon" :class="{ spinner: choosing }" aria-hidden="true"><AppIcon name="plus" /></span>
+          {{ t.start.openFolder }}
+        </button>
+      </span>
       <!-- Zwei Sätze für den ersten Start: was Minimap tut und der nächste Schritt (L8, U4). -->
       <p class="intro">{{ t.start.intro }}</p>
     </header>
@@ -164,11 +199,15 @@ function moveFocus(event: KeyboardEvent): void {
       :forgotten="forgotten"
       :overview-failed="overviewFailed"
       :busy="busy"
+      :creating-sandbox="creatingSandbox"
       @close-notice="notice = undefined"
       @close-failure="actionFailure = undefined"
       @undo="undoForget"
       @retry="loadOverviews()"
     />
+
+    <!-- Immer da, außerhalb der Karten: In einem Knopf und frisch eingefügt läse ihn nicht jeder Vorleser vor. -->
+    <p class="visually-hidden" role="status">{{ doingNow }}</p>
 
     <div class="section-head">
       <h2 id="recent-heading">{{ t.start.recent }}</h2>
@@ -197,15 +236,30 @@ function moveFocus(event: KeyboardEvent): void {
     <LoadingNotice v-else-if="!environments" :label="t.start.loadingEnvironments" />
     <ul v-else ref="list" class="cards" aria-labelledby="recent-heading" @keydown="moveFocus">
       <RecentCard
-        v-for="({ environment, overview }, index) in cards"
-        :key="environment.path"
-        :environment="environment"
-        :overview="overview"
+        v-for="(card, index) in cards"
+        :key="card.environment.path"
+        :environment="card.environment"
+        :overview="card.overview"
+        :changes="card.changes"
         :opening="opening"
-        @open="openRecent(environment.path)"
-        @forget="forget(environment, index)"
+        :orphan="card.orphan"
+        :foreign="foreign.has(card.environment.path)"
+        :working="working"
+        :doing="doing(card.environment.path)"
+        @open="openRecent(card.environment.path)"
+        @forget="forget(card.environment, index)"
+        @keep="keep(card.environment.path)"
+        @remove="ask(card)"
       />
     </ul>
+    <SandboxRemoveDialog
+      v-if="asked"
+      :name="asked.name"
+      :changes="asked.changes"
+      :work="asked.work"
+      @cancel="cancel()"
+      @remove="remove(asked.path)"
+    />
   </main>
 </template>
 
@@ -215,7 +269,7 @@ function moveFocus(event: KeyboardEvent): void {
   margin: clamp(24px, 8vh, 85px) auto;
 }
 
-/* Kopf: Zeichen, Titel und der eine Knopf in einer Zeile, auf die Mitte des
+/* Kopf: Zeichen, Titel und die beiden Knöpfe in einer Zeile, auf die Mitte des
    Titels ausgerichtet. Satz, Überschrift und Karten darunter teilen die linke
    Kante mit dem Zeichen. */
 header {
@@ -239,8 +293,11 @@ h1 {
   grid-area: title;
 }
 
-.open {
+.buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
   grid-area: action;
+  gap: 8px;
 }
 
 /* Der Kreis selbst: `.spinner` in styles/utilities.css. */
@@ -261,8 +318,8 @@ h1 {
   line-height: 1.5;
 }
 
-/* Schmal: der Knopf unter den Satz. */
-@media (max-width: 520px) {
+/* Schmal: die Knöpfe unter den Satz. */
+@media (max-width: 560px) {
   header {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
@@ -271,7 +328,7 @@ h1 {
       'action action';
   }
 
-  .open {
+  .buttons {
     justify-self: start;
   }
 }

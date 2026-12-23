@@ -42,6 +42,15 @@ export const BASH_RESOLVE_SCRIPT = [
 /** Gehören der Shell selbst und nicht zu `claude`. */
 const SHELL_OWN = new Set(['PWD', 'OLDPWD', 'SHLVL', '_'])
 
+/**
+ * Ob die Shell ausdrücklich sagt, dass sie `claude` nicht kennt. `parseClaudeRuntime` nimmt das auch ohne Antwort an;
+ * hier zählt nur eine vollständige: die Art `none`, kein Pfad und danach die Variablen mit dem PATH.
+ */
+export function saysClaudeMissing(output: string): boolean {
+  const [kindLine = '', pathLine = '', ...entries] = output.split('\0')
+  return /(?:^|\s)claude: none\s*$/.test(kindLine) && !pathLine.trim() && entries.some((entry) => /^PATH=./.test(entry))
+}
+
 export function parseClaudeRuntime(output: string): ClaudeRuntime {
   const [kindLine = '', pathLine = '', ...entries] = output.split('\0')
   const env: Record<string, string> = {}
