@@ -20,10 +20,13 @@ Entscheidung: Die Rückfrage erscheint sofort und füllt sich, sobald die Antwor
 
 - [x] Die Zeit je Anbieter ist vorher und nachher gemessen und steht im Ticket
   - Prüfung: standard · Werte aus der laufenden App · manual
+  - Beleg: manuell · in der Dev-App gemessen, Tabelle unter Comments
 - [x] Jede Antwort stammt weiter aus einer Abfrage, die nach der Frage begann
   - Prüfung: critical · `tests/unit/main/sandbox/gathered.test.ts` bleibt gültig · manual
+  - Beleg: test · `gathered.test.ts` unverändert und grün · a33917061
 - [x] Vor dem Löschen selbst wird weiter frisch nachgesehen
   - Prüfung: critical · Test mit einer Session, die nach der Rückfrage beginnt · manual
+  - Beleg: test · `remove-open.test.ts`, „beginnt nach der Rückfrage eine fremde Session, sieht das Löschen sie“, grün · a33917061
 
 ## Comments
 

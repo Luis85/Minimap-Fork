@@ -16,12 +16,16 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Nur eine Zeitüberschreitung beim Start wird wiederholt, kein anderer Fehler
   - Prüfung: standard · Test mit beiden Fällen · manual
+  - Beleg: test · `tests/unit/scripts/e2e-start.test.ts` · e486202ec
 - [x] Vor dem zweiten Versuch ist der erste Prozess beendet und das Profil frei
   - Prüfung: standard · kein Prozess bleibt übrig · manual
+  - Beleg: test · `tests/unit/scripts/e2e-start.test.ts` und `e2e-profile.test.ts` · e486202ec
 - [x] Endet der abgestürzte Prozess nicht in der Frist, beendet ihn das Gerüst, und der nächste Fall beginnt ohne Reste
   - Prüfung: standard · Fall mit hängendem Prozess, danach ein Sandbox-Fall · manual
+  - Beleg: befehl · `node tests/e2e/run.mjs` mit Absturz- und Sandbox-Fall: 4 von 4 grün, der hängende Prozess wurde beendet · e859dc0d0
 - [x] Der Bericht nennt jede Wiederholung
   - Prüfung: standard · Zeile im Ergebnis · manual
+  - Beleg: befehl · derselbe Lauf nennt den Eingriff; im Nachtlauf `nachtlauf-eingriffe.test.ts` · e486202ec
 
 ## Comments
 

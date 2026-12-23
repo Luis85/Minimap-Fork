@@ -18,10 +18,13 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Gleiche Handlungen und Zustände heißen in allen drei Ansichten gleich, deutsch und englisch
   - Prüfung: review · Texte nebeneinander · studio
+  - Beleg: manuell · Tabelle „Texte nebeneinander“ unter Comments
 - [x] Nach jedem Schließen und Löschen steht der Tastaturfokus an einer sinnvollen Stelle
   - Prüfung: standard · nur mit der Tastatur bedient · studio
+  - Beleg: manuell · Tabelle „Fokus“ unter Comments, mit dem, was nur Komponententests belegen
 - [x] Bilder bei 560, 700, 1030 und 1280 px liegen im Ticket
   - Prüfung: review · gegen Clickdummy und `DESIGN.md` · studio
+  - Beleg: screenshot · zwölf Bilder unter Comments · a33917061
 
 ## Comments
 

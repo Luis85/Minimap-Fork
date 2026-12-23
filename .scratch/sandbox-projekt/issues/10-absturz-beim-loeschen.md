@@ -18,10 +18,13 @@ Entscheidung: Die Markierung hält fest, dass das Löschen feststeht (Zustimmung
 
 - [x] Endet die App zwischen dem Umbenennen und dem letzten Zählen, bleibt danach Gespeichertes erhalten
   - Prüfung: critical · Test bricht genau dort ab und startet neu · manual
+  - Beleg: test · `tests/unit/main/sandbox/crash.test.ts`, Abbruch zwischen Umbenennen und letztem Zählen, grün · a33917061
 - [x] Ein Rest, dessen Löschen der Nutzer bestätigt hatte, geht beim nächsten Start weiter ohne Rückfrage
   - Prüfung: standard · beide Wege im Test unterschieden · manual
+  - Beleg: test · `crash.test.ts` und `remainders.test.ts`, mit und ohne `deletionSettledAt`, grün · a33917061
 - [x] Der Abschnitt „Löschen ohne Rückfrage“ in `docs/sandbox-loeschen.md` nennt die Lücke nicht mehr
   - Prüfung: review · Text gegen Code · manual
+  - Beleg: manuell · Abschnitte „Löschen ohne Rückfrage“ und „Aufräumen beim Start“ gegen den Code gelesen
 
 ## Comments
 

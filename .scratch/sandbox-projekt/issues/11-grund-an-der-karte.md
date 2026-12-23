@@ -16,10 +16,13 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Jeder Grund, den die Markierung kennt, steht kurz an der Karte, deutsch und englisch
   - Prüfung: standard · Komponententest je Grund · studio
+  - Beleg: test · `StartPage.orphans.test.ts`, ein Fall je Grund, grün · a33917061
 - [x] Der Grund kommt als Wert aus einer geschlossenen Menge zur Oberfläche, nicht als Text
   - Prüfung: review · Vertrag und Katalog gelesen · manual
+  - Beleg: manuell · `OrphanedSandbox.notDeleted` und `sandbox.orphan.notDeletedReason` gelesen
 - [x] Bei schmaler Karte bleibt der Text lesbar
   - Prüfung: standard · Ansicht bei 560 und 700 px · studio
+  - Beleg: screenshot · [560 px](../bilder/14/karte-560.png), [700 px](../bilder/14/karte-700.png) · a33917061
 
 ## Comments
 
