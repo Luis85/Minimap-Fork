@@ -2,7 +2,9 @@
  * Der Zustand des Dialogs „Autopilot einrichten“ (workflows/76). Er zeigt die Rechte, bevor jemand einschaltet; braucht
  * die veröffentlichte Fassung andere, zeigt er sie und wartet auf den nächsten Klick.
  */
+import * as v from 'valibot'
 import { computed, ref, shallowRef } from 'vue'
+import { parallelRuns } from '../../../shared/contract/workflow-runs'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { newestPublished } from '../../../shared/workflows/newest-version'
 import type { Trigger } from '../../../shared/workflows/triggers'
@@ -34,6 +36,8 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
   const name = ref(autopilot?.entry.name ?? template?.name ?? '')
   const trigger = shallowRef<Trigger>(autopilot?.trigger ?? (template && triggerOf(template.definition)) ?? FIRST)
   const chosen = ref('')
+  /** Ein leeres Zahlenfeld gibt `''`. */
+  const parallel = ref<number | ''>(autopilot?.activation?.parallel ?? 1)
   const source = shallowRef<WorkflowDefinition>()
   const rights = shallowRef<readonly ShownRight[]>([])
   const problem = shallowRef<SetupProblem>()
@@ -47,7 +51,14 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     return template ? [{ value: TEMPLATE, label: template.name }, ...workflows] : workflows
   })
   const missing = computed(() => (source.value ? missingFields({ trigger: trigger.value, source: source.value }) : []))
-  const ready = computed(() => !store.busy && !!name.value.trim() && !!source.value && !missing.value.length)
+  const ready = computed(
+    () =>
+      !store.busy &&
+      !!name.value.trim() &&
+      !!source.value &&
+      !missing.value.length &&
+      v.is(parallelRuns, parallel.value)
+  )
 
   function use(definition: WorkflowDefinition, shown: readonly ShownRight[]) {
     source.value = definition
@@ -100,7 +111,12 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
   async function submit(): Promise<boolean> {
     if (!ready.value || !source.value) return false
     problem.value = undefined
-    const form = { name: name.value, trigger: trigger.value, source: source.value }
+    const form = {
+      name: name.value,
+      trigger: trigger.value,
+      source: source.value,
+      parallel: Number(parallel.value)
+    }
     const current = existing.value
     return take(current ? await store.change(current, form, rights.value) : await store.create(form, rights.value))
   }
@@ -117,6 +133,7 @@ export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
     name,
     trigger,
     chosen,
+    parallel,
     source,
     rights,
     problem,

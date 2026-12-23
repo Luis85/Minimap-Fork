@@ -14,7 +14,11 @@ const PAUSED = {
   'unwatched-path': 'unwatchedPath',
   'event-inputs': 'eventInputs',
   version: 'newVersion',
-  rights: 'otherRights'
+  rights: 'otherRights',
+  sensitive: 'sensitiveValue',
+  loop: 'tooOften',
+  backlog: 'tooMany',
+  unattended: 'notUnattended'
 } as const
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
 const store = useWorkflowRunsStore()

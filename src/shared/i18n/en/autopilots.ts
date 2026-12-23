@@ -18,6 +18,7 @@ export const autopilots: AutopilotTexts = {
   enable: 'Switch on',
   save: 'Save',
   remove: 'Remove',
+  parallel: 'At the same time',
   cancel: 'Cancel',
   tickets: 'Ticket autopilot',
   states: { waiting: 'waiting', running: 'running', 'needs-you': 'needs you', paused: 'paused', off: 'off' },
@@ -26,6 +27,10 @@ export const autopilots: AutopilotTexts = {
     rights: 'different rights',
     'event-inputs': 'input missing',
     'unwatched-path': 'path not watched',
+    sensitive: 'confidential value in the event',
+    loop: 'started too often',
+    backlog: 'too many events',
+    unattended: 'agent cannot start unattended',
     check: 'cannot start'
   },
   started: (when) => `started ${when}`,

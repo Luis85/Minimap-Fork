@@ -87,10 +87,11 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
 it.each([
   ['event-inputs', 'Eingabe aus dem Ereignis fehlt oder passt nicht'],
   ['version', 'Ausgesetzt – neue Fassung'],
-  ['rights', 'Ausgesetzt – andere Rechte']
+  ['rights', 'Ausgesetzt – andere Rechte'],
+  ['loop', 'Ausgesetzt – zu oft gestartet']
 ] as const)('nennt den Grund %s als Wort (workflows/72, workflows/76)', async (reason, word) => {
   const api = createFakeApi()
-  const entry = { id: 'demo', version: '1', file: 'published', next: 0, missed: 0 }
+  const entry = { id: 'demo', version: '1', file: 'published', parallel: 1, next: 0, missed: 0 }
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.triggers, () => ({
     actor: 'human:here',

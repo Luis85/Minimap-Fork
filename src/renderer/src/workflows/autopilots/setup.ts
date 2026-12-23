@@ -38,7 +38,8 @@ const inLibrary = (problem: LibraryProblem): SetupProblem => ({ kind: 'library',
 async function enable(
   { workflowRuns }: SetupPorts,
   { file, definition }: WorkflowDocument,
-  shown: readonly ShownRight[]
+  shown: readonly ShownRight[],
+  parallel?: number
 ): Promise<SetupOutcome> {
   const { id, version = '' } = definition
   const target: Target = { id, version, file }
@@ -49,7 +50,13 @@ async function enable(
   if (!agreed(live, shown)) return refused({ kind: 'rights', rights: liveRights(live) }, id)
   const keysOf = ({ permissions }: EffectPlan) => permissions.map(({ key }) => key)
   const open = calls.filter(({ granted }) => !granted).map((call) => ({ plan: call.plan, keys: keysOf(call.plan) }))
-  const done = await workflowRuns.activate({ plan, keys: keysOf(plan), calls: open, values: {} })
+  const done = await workflowRuns.activate({
+    plan,
+    keys: keysOf(plan),
+    calls: open,
+    values: {},
+    ...(parallel && { parallel })
+  })
   if (!('reason' in done)) return { ok: true, id }
   // Veröffentlicht ist nur, was gültig ist: Dann sagt dieser Grund, dass er sich selbst auslösen könnte.
   return refused(done.reason === 'invalidDefinition' ? { kind: 'loop' } : { kind: 'run', reason: done.reason }, id)
@@ -73,7 +80,7 @@ export async function createAutopilot(
     await ports.workflows.remove(baseOf(draft))
     return refused(inLibrary(published))
   }
-  return enable(ports, published, shown)
+  return enable(ports, published, shown, form.parallel)
 }
 
 /** Der Entwurf in dem Stand, aus dem die nächste Fassung entsteht; `undo` stellt den vorigen wieder her. */
@@ -142,7 +149,7 @@ export async function changeAutopilot(
   const current = await ports.workflows.open({ file: entry.file })
   if ('reason' in current) return refused(inLibrary(current), id)
   const next = buildDefinition(form, id)
-  if (sameContent(next, current.definition)) return enable(ports, current, shown)
+  if (sameContent(next, current.definition)) return enable(ports, current, shown, form.parallel)
   if (!validateWorkflow(next).canPublish) return refused(inLibrary({ reason: 'invalid', entry: entry.file }), id)
   const prepared = await prepareDraft(ports.workflows, draft, current.definition, next)
   if ('kind' in prepared) return refused(prepared, id)
@@ -151,7 +158,7 @@ export async function changeAutopilot(
     await prepared.undo()
     return refused(inLibrary(published), id)
   }
-  return enable(ports, published, shown)
+  return enable(ports, published, shown, form.parallel)
 }
 
 export async function disableAutopilot(

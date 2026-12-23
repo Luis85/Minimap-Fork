@@ -1,3 +1,5 @@
+import * as v from 'valibot'
+import { pullOriginSchema } from '@src/shared/workflows/pull-origin'
 import { describe, expect, it } from 'vitest'
 import type { MonitoredRun, TriggerStatus } from '@src/shared/contract/workflow-runs'
 import type { EngineState } from '@src/shared/workflows/engine'
@@ -24,6 +26,7 @@ const active = (id: string, version = 'v1', more: Partial<Activation> = {}): Act
   version,
   file: id + version,
   status: 'active',
+  parallel: 1,
   next: 0,
   missed: 0,
   ...more
@@ -131,4 +134,21 @@ it('sagt, wann Minimap GitHub las und warum es scheiterte', () => {
     'GitHub · nicht angemeldet · gelesen vor 5 Min.'
   )
   expect(githubLine({ on: true, at: null, reason: 'offline' }, 0)).toBe('GitHub · offline')
+})
+
+it('ein Lauf, der nur auf das Fenster wartet, läuft; sein Pull Request steht am Lauf (workflows/74)', () => {
+  const rejected = pending('').map(({ questionId: _, ...entry }) => ({ ...entry, status: 'rejected' as const }))
+  const item = run('a', 'blocked', 1, { pending: rejected })
+  const { checkpoints } = item.run
+  const held = (blockedBy: 'window' | 'worktree-changed') => {
+    const last = checkpoints.map((point) => ({ ...point, blockedBy }))
+    const pull = v.parse(pullOriginSchema, { number: '7', branch: 'feature/7' })
+    return listAutopilots(
+      [entry('a', 'v1')],
+      [active('a')],
+      [{ ...item, run: { ...item.run, pull, checkpoints: last } }]
+    )
+  }
+  expect(held('window')[0]).toMatchObject({ state: 'running', run: { pull: 7 } })
+  expect(held('worktree-changed')[0]).toMatchObject({ state: 'needs-you' })
 })

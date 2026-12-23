@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { MOST_PARALLEL } from '../../../../../shared/contract/workflow-runs'
 import { useAutopilotForm, type AutopilotSubject } from '../../../composables/use-autopilot-form'
 import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
@@ -17,7 +18,7 @@ const props = defineProps<{ subject: AutopilotSubject }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useWorkflowAutopilotsStore()
 const form = useAutopilotForm(props.subject)
-const { existing, name, trigger, chosen, source, rights, problem, options, missing, ready } = form
+const { existing, name, trigger, chosen, parallel, source, rights, problem, options, missing, ready } = form
 const t = useMessages()
 const l = computed(texts)
 const done = computed(() => factWords(source.value, t.value.workflows.canvas.fields.facts))
@@ -56,6 +57,10 @@ async function finish(step: () => Promise<boolean>) {
           <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
         </select></label
       >
+      <label class="field"
+        ><span class="caption">{{ l.parallel }}</span
+        ><input v-model.number="parallel" type="number" required min="1" :max="MOST_PARALLEL" data-field="parallel"
+      /></label>
       <section v-if="rights.length" aria-labelledby="autopilot-rights">
         <h2 id="autopilot-rights">{{ l.rights }}</h2>
         <ul>

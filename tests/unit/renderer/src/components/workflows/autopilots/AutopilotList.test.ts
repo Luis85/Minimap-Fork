@@ -125,3 +125,20 @@ it('nennt „Fertig, wenn“ mit kurzen Worten, nur wenn der Workflow Bedingunge
   await vi.waitFor(() => expect(wrapper.get('dialog').text()).toContain('Dich um eine Entscheidung bitten'))
   expect(wrapper.find(done).exists()).toBe(false)
 })
+
+it('„Gleichzeitig“ ist 1, lässt sich einstellen und bleibt beim nächsten Öffnen (workflows/74)', async () => {
+  const { wrapper, row, click, primary, state } = await setup([workflow('A', event('ticket.moved'))])
+  await click(row('a').get('[role=switch]'))
+  const field = () => wrapper.get<HTMLInputElement>('[data-field=parallel]')
+  expect(field().element.value).toBe('1')
+  for (const wrong of ['0', '11', '1.5', '']) {
+    await field().setValue(wrong)
+    expect(primary().attributes('disabled')).toBeDefined()
+  }
+  await field().setValue('3')
+  await click(primary())
+  await vi.waitFor(() => expect(state.entries).toMatchObject([{ status: 'active', parallel: 3 }]))
+  await vi.waitFor(() => expect(wrapper.find('dialog').exists()).toBe(false))
+  await click(row('a').get('button'))
+  expect(field().element.value).toBe('3')
+})

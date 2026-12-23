@@ -13,6 +13,8 @@ export interface AutopilotForm {
   readonly trigger: Trigger
   /** Woher die Schritte kommen: eine veröffentlichte Fassung oder eine Vorlage. */
   readonly source: WorkflowDefinition
+  /** So viele Läufe arbeiten höchstens zugleich (workflows/74); er steht in der Aktivierung, nicht in der Fassung. */
+  readonly parallel?: number
 }
 
 function startFields({ settings }: Pick<WorkflowDefinition, 'settings'>): WorkflowField[] {

@@ -46,17 +46,21 @@ export function pullField(definition: WorkflowDefinition): string | undefined {
   return Object.entries(trigger.inputs ?? {}).find(([, source]) => source === 'number')?.[0]
 }
 
-/** Die Nummer steht nur in den Eingaben, die der Auslöser aus dem Ereignis füllt. */
-function pullOf({ definition, checkpoints }: Run): number | undefined {
+/** Ältere Läufe kennen die Nummer nur aus den Eingaben, die der Auslöser aus dem Ereignis füllt. */
+function pullOf({ definition, checkpoints, pull }: Run): number | undefined {
+  if (pull) return Number(pull.number)
   const field = pullField(definition)
   return Number(field && checkpoints[0]?.state.initial['start.' + field]) || undefined
 }
 
 function phaseOf({ checkpoints }: Run): AutopilotRun['phase'] {
-  const state = checkpoints.at(-1)?.state
+  const last = checkpoints.at(-1)
+  const state = last?.state
   if (state?.status === 'running') return 'running'
   if (state?.status === 'completed') return 'finished'
   if (!state || state.status === 'stopped' || state.status === 'cancelled') return 'stopped'
+  // Der Takt setzt ihn fort, sobald das Fenster wieder da ist (workflows/74).
+  if (last?.blockedBy === 'window') return 'running'
   // Ein Warteknoten auf Zeit oder ein Ereignis braucht niemanden.
   const observed = state.pending.every(({ questionId }) => questionId && automaticQuestion(questionId))
   return state.status === 'waiting' && observed ? 'running' : 'needs-you'

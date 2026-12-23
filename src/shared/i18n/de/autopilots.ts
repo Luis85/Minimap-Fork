@@ -1,4 +1,5 @@
 import type { WorkflowRight } from '../../workflows/effects'
+import type { PAUSE_REASONS } from '../../contract/workflow-runs'
 import type { PrWatchReason } from '../../pull-request-watch'
 
 /** Was ein Lauf ohne Rückfrage darf, mit dem Ziel, wo es zählt. */
@@ -23,10 +24,11 @@ export interface AutopilotTexts {
   readonly enable: string
   readonly save: string
   readonly remove: string
+  readonly parallel: string
   readonly cancel: string
   readonly tickets: string
   readonly states: Readonly<Record<'waiting' | 'running' | 'needs-you' | 'paused' | 'off', string>>
-  readonly paused: Readonly<Record<'version' | 'rights' | 'event-inputs' | 'unwatched-path' | 'check', string>>
+  readonly paused: Readonly<Record<(typeof PAUSE_REASONS)[number] | 'check', string>>
   readonly started: (when: string) => string
   readonly finished: (when: string) => string
   readonly stopped: (when: string) => string
@@ -65,6 +67,7 @@ export const autopilots: AutopilotTexts = {
   enable: 'Einschalten',
   save: 'Speichern',
   remove: 'Entfernen',
+  parallel: 'Gleichzeitig',
   cancel: 'Abbrechen',
   tickets: 'Ticket-Autopilot',
   states: { waiting: 'wartet', running: 'läuft', 'needs-you': 'braucht dich', paused: 'ausgesetzt', off: 'aus' },
@@ -73,6 +76,10 @@ export const autopilots: AutopilotTexts = {
     rights: 'andere Rechte',
     'event-inputs': 'Eingabe fehlt',
     'unwatched-path': 'Pfad nicht beobachtet',
+    sensitive: 'vertraulicher Wert im Ereignis',
+    loop: 'zu oft gestartet',
+    backlog: 'zu viele Ereignisse',
+    unattended: 'Agent startet nicht unbeaufsichtigt',
     check: 'nicht startbar'
   },
   started: (when) => `gestartet ${when}`,
