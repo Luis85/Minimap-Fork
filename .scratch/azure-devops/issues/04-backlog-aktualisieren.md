@@ -18,7 +18,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 3, 
   - Prüfung: standard · `git status` bleibt leer · manual
 - [ ] Dateien nicht mehr offener Work Items werden erst nach vollständigem Lesen entfernt.
   - Prüfung: critical · Kein Entfernen nach einem Fehler · manual
-- [ ] Vor dem Überschreiben oder Entfernen von Hand geänderter Dateien nennt Minimap sie und fragt; „Behalten“ lässt sie stehen.
+- [ ] Vor dem Überschreiben oder Entfernen von Hand geänderter Dateien nennt Minimap sie und fragt; „Behalten“ lässt alle genannten stehen.
   - Prüfung: critical · Inhalt bleibt nach „Behalten“ gleich · manual
 - [ ] Andere Zeilenenden allein gelten nicht als Änderung.
   - Prüfung: standard · Test mit CRLF · manual

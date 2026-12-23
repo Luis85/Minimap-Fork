@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** needs-triage
+**Status:** resolved
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 6, 7, 8, 12, 13
 
@@ -20,9 +20,11 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 6, 
   - Prüfung: review · Keine schreibende Aktion sichtbar · manual
 - [x] Alles ist per Tastatur bedienbar, in schmalen Feldern lesbar und auf Deutsch und Englisch vorhanden.
   - Prüfung: standard · Bedienung ohne Maus gelingt · manual
-- [ ] Der Nutzer hat den Clickdummy abgenommen.
+- [x] Der Nutzer hat den Clickdummy abgenommen.
   - Prüfung: critical · Abnahme steht unter Comments · manual
 
 ## Comments
 
 2026-12-23 · Der [Clickdummy](../prototype/azure-devops-lesen/README.md) steht zur Abnahme durch den Nutzer bereit. Geprüft im statischen Build: 20 der 28 Zustände bei 1030 und 480 px als Bild, dazu Last, lange Namen und Englisch; Verbinden, Abrufen, Abbrechen, Überschreiben, Öffnen und Zurück mit Tastatur und Maus. Keine Konsolenfehler, kein Überlauf in der Breite.
+
+2026-12-23 · Vom Nutzer abgenommen (Stand `1b95746b9`).

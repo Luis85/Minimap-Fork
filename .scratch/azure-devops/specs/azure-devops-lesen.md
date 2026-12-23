@@ -101,6 +101,8 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 13. PRs anderer Repositories desselben Projekts werden gezeigt, zählen aber nicht bei Branch-Regeln · Nutzer, 23.12.2026, nach dem Review · betrifft A5
 14. Der Clickdummy entsteht, obwohl der Nutzen noch nicht belegt ist · er kostet wenig und braucht kein Azure-Projekt · Nutzer, 23.12.2026 · betrifft G1, G2
 15. Grenze 2000 Work Items je Abruf, Filter „Meine“ nur für GitHub · Nutzer, 23.12.2026 · betrifft A4, A5
+16. Oberfläche nach dem abgenommenen [Clickdummy](../prototype/azure-devops-lesen/README.md): Azure-PRs stehen mit `!Nummer` in derselben Liste wie GitHub-PRs, und „Behalten“ oder „Überschreiben“ gilt für alle von Hand geänderten Dateien zusammen · Nutzer, 23.12.2026 · betrifft A2, A4, A5, A6
+17. Offen bis vor Ticket 06: was Entwicklung, Diskussion, Review und Historie bei einem Azure-PR zeigen · hängt vom Stand nach #324 ab · Vorschlag, dem Nutzer am 23.12.2026 genannt · betrifft A5
 
 ## Gates
 
@@ -109,7 +111,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 | G1 | 2026-12-23 | nicht erfüllt | Review | Problem ist Annahme, kein betroffener Nutzer genannt |
 | G2 | 2026-12-23 | nicht erfüllt | Review | Hypothese danach beobachtbar gefasst; Nutzer und Termin fehlen |
 | G3 | 2026-12-23 | nicht erfüllt | Review | Befunde 3 bis 11 danach eingearbeitet, nicht erneut geprüft |
-| G4 | 2026-12-23 | nicht erfüllt | Review | Clickdummy fehlt, Ticket 01 |
+| G4 | 2026-12-23 | nicht erfüllt | Review | Clickdummy fehlte; am 23.12.2026 vom Nutzer abgenommen (Ticket 01), nicht erneut geprüft |
 | G5 | 2026-12-23 | nicht erfüllt | Review | Befund 2 (Anmeldung umlenkbar) danach mit A11 behoben, nicht erneut geprüft |
 
 Einstieg: Phase Lösung (Nutzer, 23.12.2026). Review durch einen Agenten ohne Vorwissen am Stand `fae51894e`: 2 Befunde P0, 10 P1, 6 P2.
