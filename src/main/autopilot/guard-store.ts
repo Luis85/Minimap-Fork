@@ -67,7 +67,9 @@ export function guardStore(
     const timer = setInterval(() => {
       if (held.has(keyOf(path))) return
       const next = busy(path)
-      if (next === last) return
+      // Nach dem Neuladen des Fensters hielt noch ein Vorgang des alten Wächters die Sperre und gab sie danach ab.
+      const regained = !next && store.config(path).on && take(path)
+      if (next === last && !regained) return
       last = note(path, next)
       update()
       changed()
