@@ -27,7 +27,7 @@ import type {
 import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
 import type { Disposable } from '../ports/disposable'
 import type { WorkflowDecisions } from '../ports/workflow-decisions'
-import type { AutopilotQuestionSessions } from './autopilot-questions'
+import { afterResume, type AutopilotQuestionSessions } from './autopilot-questions'
 
 type Released = NonNullable<AutopilotDecisionRun['released']>
 
@@ -103,8 +103,9 @@ export function createAutopilotDecisions(deps: Dependencies) {
       const sending = asQuestion(resuming, deps.body(run, released))
       const observed = await sessions.inspect(root, sending)
       const ready = live() && confirmedStop(run, observed)
-      const continued = ready && (await sessions.resume(root, sending, live).catch(() => false))
-      await runs.update(root, resuming, { phase: continued ? 'resumed' : 'uncertain' })
+      const unclear = { reason: 'unclear' } as const
+      const sent = ready ? await sessions.resume(root, sending, live).catch(() => unclear) : unclear
+      await runs.update(root, resuming, afterResume(sent))
     } finally {
       resumingHere.delete(key)
     }

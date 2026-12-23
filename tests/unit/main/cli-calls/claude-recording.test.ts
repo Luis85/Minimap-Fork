@@ -9,11 +9,13 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
-import { printArgs, printCall } from '@src/main/adapters/claude-native/request'
+import { printCall } from '@src/main/adapters/claude-native/request'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { CallPlan } from '@src/shared/cli-calls/types'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { pipeOnly } from '@tests/fakes/cli-calls'
+import { printArgs } from '@tests/fakes/print-args'
+import { safeStored } from '@tests/fakes/safe-mode'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 const sessionId = '8205d849-41ed-46ae-b51c-d64d21359215'
@@ -65,8 +67,7 @@ const interactions = {
 function serversOf(item: Case) {
   return {
     ...(item.interactions && { interactions: { servers: interactions } }),
-    ...(item.server && { server }),
-    ...(item.safeMode !== undefined && { safeMode: item.safeMode })
+    ...(item.server && { server })
   }
 }
 
@@ -87,7 +88,8 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
     pipeOnly(async (plan) => {
       plans.push(plan)
       return { exitCode: 0, stderr: '' }
-    })
+    }),
+    item.safeMode ? safeStored : undefined
   )
   const { path, request } = printCall(start, item.resume ?? false, item.sealed, serversOf(item), {
     kind: 'stream-json',
@@ -111,5 +113,5 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item)
   expect(path).toBe(item.sealed ? 'claude.sealed-review' : 'claude.chat')
   expect(env).toEqual({})
   expectRecorded(path.replace('.', '-') + '/' + name, { path, args, stdin })
-  expect(printArgs(start, item.resume ?? false, item.sealed, serversOf(item))).toEqual(args)
+  if (!item.safeMode) expect(printArgs(start, item.resume ?? false, item.sealed, serversOf(item))).toEqual(args)
 })

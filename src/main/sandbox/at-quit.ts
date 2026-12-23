@@ -14,7 +14,7 @@ import type { createSandboxDeletion } from './delete'
 import { insideByPath } from './inside'
 import type { createSandboxKeeping } from './keep'
 import type { createSandboxListing } from './listing'
-import { untilAborted } from './until-aborted'
+import { untilAborted } from '../../shared/util/until-aborted'
 import type { SandboxWorkOf } from './work'
 import type { Inside } from './workers'
 

@@ -20,7 +20,8 @@ afterEach(() => {
 const platform = {
   id: 'win32' as const,
   shellVariables: async <Name extends string>() => ({}) as Partial<Record<Name, string>>,
-  locateClaude: vi.fn(async () => undefined)
+  locateClaude: vi.fn(async () => undefined),
+  agentEnvironment: async () => ({ ...process.env })
 }
 
 /** Ein Shim wie von npm: ruft `node` mit dem Skript daneben und `%*`. */
