@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { referenceSchema, templateReferences } from './bindings'
 import { relativePath } from '../workflow/paths'
 
-export const fieldName = v.pipe(v.string(), v.regex(/^[a-zA-Z_][\w-]*$/u))
+export const fieldName = v.pipe(v.string(), v.regex(/^[a-zA-Z_][\w-]*$/))
 const valueTypes = {
   string: v.string(),
   number: v.pipe(v.number(), v.finite()),

@@ -14,7 +14,7 @@ import type { Autopilot } from './list'
 import { agreed, type ShownRight } from './rights'
 
 type Library = Pick<MinimapApi['workflows'], 'archive' | 'create' | 'open' | 'publish' | 'remove' | 'rename' | 'save'>
-export interface SetupPorts {
+interface SetupPorts {
   readonly workflows: Library
   readonly workflowRuns: Pick<MinimapApi['workflowRuns'], 'activate' | 'deactivate' | 'preview'>
 }

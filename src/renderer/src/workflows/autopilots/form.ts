@@ -15,7 +15,7 @@ export interface AutopilotForm {
   readonly source: WorkflowDefinition
 }
 
-export function startFields({ settings }: Pick<WorkflowDefinition, 'settings'>): WorkflowField[] {
+function startFields({ settings }: Pick<WorkflowDefinition, 'settings'>): WorkflowField[] {
   const parsed = v.safeParse(definitionSettingsSchema, settings ?? {})
   return parsed.success ? parsed.output.startFields : []
 }

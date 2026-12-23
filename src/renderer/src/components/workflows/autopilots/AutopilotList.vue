@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<{ templates?: readonly AutopilotTemplate[
 const store = useWorkflowAutopilotsStore()
 const requests = usePullRequestsStore()
 const runs = useWorkflowRunsStore()
-useFollowers([store])
+useFollowers([{ follow: () => store.follow() }])
 onMounted(() => void runs.loadTriggers())
 const t = useMessages()
 const l = computed(texts)
