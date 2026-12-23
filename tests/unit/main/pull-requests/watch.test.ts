@@ -46,7 +46,19 @@ function setUp(memory = memoryAppData()) {
     timer.run()
     await settled()
   }
-  return { memory, world, read, changes, states, store, watch, timers, tick, settled, kinds: () => changes.map((c) => c.kind) }
+  return {
+    memory,
+    world,
+    read,
+    changes,
+    states,
+    store,
+    watch,
+    timers,
+    tick,
+    settled,
+    kinds: () => changes.map((c) => c.kind)
+  }
 }
 
 describe('Regelmäßiges Lesen der Pull Requests', () => {

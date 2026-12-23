@@ -1,25 +1,40 @@
-import { computed, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
+import { projectLabels } from '../../../shared/pr-labels'
 import { filterFields } from '../../../shared/workflows/trigger-events'
 import type { ProjectChoices } from '../workflows/event-names'
+import { api } from '../app/api'
+import { useEnvironmentStore } from '../stores/environment'
 import { usePullRequestsStore } from '../stores/pull-requests'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 
 /**
  * Die Werte, die das Projekt für den Filter eines Ereignisses kennt (workflows/75): die Spalten des Boards und die Labels
- * seiner Pull Requests. Pull Requests liest es erst, wenn das Ereignis nach einem Label filtert.
+ * seiner Pull Requests und seiner Datei `.minimap/pr-labels.json` (workflows/76). Beides liest es erst, wenn das Ereignis
+ * nach einem Label filtert.
  */
 export function useProjectChoices(event: () => string) {
   const board = useWorkflowStateStore()
   const requests = usePullRequestsStore()
+  const environment = useEnvironmentStore()
+  const defined = shallowRef<readonly string[]>([])
+  /** Ohne Datei oder mit einer ungültigen gibt es keine weiteren Labels. */
+  async function readLabels() {
+    const root = (await environment.load())?.path
+    if (!root) return
+    const read = await api.extensionApi.readFile({ environment: root, entry: '.minimap/pr-labels.json' })
+    defined.value = 'text' in read ? projectLabels(read.text) : []
+  }
   watch(
     () => filterFields(event()).some(({ project }) => project === 'labels'),
     (needed) => {
-      if (needed && !requests.snapshot && !requests.loading) void requests.load()
+      if (!needed) return
+      if (!requests.snapshot && !requests.loading) void requests.load()
+      void readLabels().catch(() => (defined.value = []))
     },
     { immediate: true }
   )
   return computed((): ProjectChoices => {
-    const labels = new Set(requests.items.flatMap((item) => item.github?.labels ?? []))
+    const labels = new Set([...defined.value, ...requests.items.flatMap((item) => item.github?.labels ?? [])])
     return {
       columns: (board.config?.columns ?? []).map(({ id, title }) => ({ value: id, label: title })),
       labels: [...labels].sort((a, b) => a.localeCompare(b)).map((value) => ({ value, label: value }))
