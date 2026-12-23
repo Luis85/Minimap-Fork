@@ -24,7 +24,7 @@ stage: verify
   - Prüfung: standard · Komponententest: Klick ruft die jeweilige Aktion · studio
 - [x] Abschnitt **Dateien**: was die Session angelegt, geändert oder gelöscht hat, aus derselben Abfrage wie der Umfang „Session“ der Änderungsprüfung (`use-native-changes.ts`), mit Name, Ordner, Statuswort (`nativeChanges.state`) und +/−-Zeilen, unter 420 px Breite ohne Zeilenzahlen. Ein Klick öffnet die Datei (gelöschte nicht), **Änderungen prüfen** wechselt zum Reiter Änderungen. Ohne Dateien kein Abschnitt.
   - Prüfung: standard · Komponententests: Liste, gelöschte Datei, leer, Wechsel zu Änderungen · studio
-- [ ] Beide Listen zeigen höchstens vier Einträge, den Rest hinter „n weitere anzeigen“. Lange Namen kürzen mit Auslassung; unter 820 px liegt die Begleitfläche über dem Chat.
+- [x] Beide Listen zeigen höchstens vier Einträge, den Rest hinter „n weitere anzeigen“. Lange Namen kürzen mit Auslassung; unter 820 px liegt die Begleitfläche über dem Chat.
   - Prüfung: standard · Reine Logik als `*.node.test.ts` (Kürzung, Sortierung), Breiten mit `npm run live` · studio
 - [x] Texte im Katalog (de, en) unter `nativeEnvironment`; keine erklärenden Sätze.
   - Prüfung: standard · Lint-Test „feste Texte“ grün · studio
@@ -52,3 +52,5 @@ Offen: Kriterium 6 nicht abgehakt, die Breiten (420 px ohne Zeilenzahlen, Kürzu
 Bekannte Restpunkte (P2, offen): Zwei Felder mit derselben neuen Datei, schließt eines, endet der Neu-Modus auch im anderen. Die Zeile Branch öffnet nur die Git-Leiste, ohne den Branch hervorzuheben. Das Gedächtnis kennt Claude Codes Kürzung sehr langer Projektpfade nicht.
 
 2026-12-23: Main zusammengeführt (bb7d9a707; Konflikte in `host-parts.ts`, `GLOSSARY.md`, Test-Harness). Versuch, Kriterium 6 mit `npm run live` zu prüfen: Eine im Terminal gestartete, beendete Session öffnet nur die Leseansicht ohne Begleitfläche; der Reiter erscheint erst in einer in Minimap gestarteten Session. Kriterium 6 bleibt offen. Restpunkte als Tickets 94, 95 und 96.
+
+2026-12-23: Kriterium 6 mit `npm run live` geprüft, in einer in Minimap gestarteten Claude-Code-Session (haiku) in einem Probeordner mit Git, einem Worktree und einer Datei mit langem Namen. Begleitfläche 520 px: Statuswort und +/−; 419 und 320 px: ohne Zeilenzahlen; lange Datei- und Ordnernamen mit Auslassung. Arbeitsbereich 1100 px: Begleitfläche neben dem Chat; 819 und 700 px: über dem Chat. Höchstens vier Einträge belegen die Unit-Tests von `limited`. Alle Kriterien abgehakt.
