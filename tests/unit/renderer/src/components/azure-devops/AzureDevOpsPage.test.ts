@@ -1,7 +1,8 @@
-/** Die Seite „Azure DevOps“ (azure-devops/02) je Zustand des Clickdummys, bis zu den Aufrufen der Fake-API. */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03) je Zustand des Clickdummys, bis zu den Aufrufen der Fake-API. */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import AzureDevOpsPage from '@src/renderer/src/components/azure-devops/AzureDevOpsPage.vue'
+import type { BacklogState, FetchReason, FetchResult } from '@src/shared/azure-devops/backlog'
 import type { ConnectionReason } from '@src/shared/azure-devops/reasons'
 import type { ConnectionState } from '@src/shared/azure-devops/state'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
@@ -15,14 +16,19 @@ type Outcome = { value: ConnectionState } | { reason: ConnectionReason }
 
 async function page(
   states: ConnectionState | (() => ConnectionState),
-  options: Pick<MountOptions<typeof AzureDevOpsPage>, 'language'> = {},
+  options: Pick<MountOptions<typeof AzureDevOpsPage>, 'language'> & { backlog?: () => BacklogState } = {},
   connect: () => Outcome | Promise<Outcome> = () => ({ value: { kind: 'connected', connection: nord } })
 ) {
   const api = createFakeApi()
   api.answer(azureDevOps.state, typeof states === 'function' ? states : () => states)
   api.answer(azureDevOps.connect, connect)
   api.answer(azureDevOps.disconnect, () => ({ value: none }))
-  const { wrapper } = mountWithApp(AzureDevOpsPage, { api, attach: true, ...options })
+  api.answer(azureDevOps.backlog, options.backlog ?? (() => ({ items: 0, edited: 0 })))
+  const { wrapper } = mountWithApp(AzureDevOpsPage, {
+    api,
+    attach: true,
+    ...(options.language && { language: options.language })
+  })
   await flushPromises()
   const button = (name: string) => {
     const found = wrapper.findAll('button').find((one) => one.text().startsWith(name))
@@ -76,7 +82,10 @@ describe('Verbinden', () => {
     await answer('Verbinden')
     expect(api.azureDevOps.connect).toHaveBeenCalledWith(nord)
     expect(dialog().exists()).toBe(false)
-    expect(wrapper.find('.stand').text()).toBe('nordlicht / Nordlicht App')
+    expect(wrapper.findAll('.stand span').map((one) => one.text())).toEqual([
+      'nordlicht / Nordlicht App',
+      'Noch nicht abgerufen'
+    ])
     expect(button('Trennen').exists()).toBe(true)
   })
 
@@ -197,17 +206,119 @@ describe('Trennen', () => {
     expect(wrapper.find('form').exists()).toBe(true)
   })
 
-  it('verbunden gibt es keinen Knopf, der noch nichts tut', async () => {
-    const { names } = await page({ kind: 'connected', connection: nord })
-    expect(names()).toEqual(['Trennen'])
-  })
-
   it('misslingt es, steht der Grund im Kopf', async () => {
     const { wrapper, api, button, answer } = await page({ kind: 'connected', connection: nord })
     api.answer(azureDevOps.disconnect, () => ({ reason: 'not-saved' }))
     await button('Trennen').trigger('click')
     await answer('Trennen')
     expect(wrapper.get('header .reason').text()).toBe('Verbindung nicht gespeichert')
+  })
+})
+
+describe('Abrufen (azure-devops/03)', () => {
+  const connected: ConnectionState = { kind: 'connected', connection: nord }
+  const at = new Date(2026, 11, 23, 9, 5).getTime()
+  const stand = (wrapper: Awaited<ReturnType<typeof page>>['wrapper']) =>
+    wrapper.findAll('.stand span').map((one) => one.text())
+
+  type FetchOutcome = { value: FetchResult } | { reason: FetchReason }
+  /** Eine Seite, deren Abruf erst mit `end` antwortet. */
+  async function fetching(state: BacklogState = { items: 0, edited: 0 }) {
+    const setting = await page(connected, { backlog: () => state })
+    let end!: (outcome: FetchOutcome) => void
+    setting.api.answer(azureDevOps.fetch, () => new Promise((done) => (end = done)))
+    await setting.button('Abrufen').trigger('click')
+    await flushPromises()
+    const finish = async (outcome: FetchOutcome) => {
+      end(outcome)
+      await flushPromises()
+    }
+    return { ...setting, finish }
+  }
+
+  it.each([
+    [{ items: 0, edited: 0 }, ['Noch nicht abgerufen']],
+    [{ items: 1204, edited: 0 }, ['Auf diesem Rechner noch nicht abgerufen', '1.204 offen']],
+    [{ items: 0, edited: 0, fetched: { at, incomplete: false } }, ['Stand 23.12.26, 09:05', '0 offen']],
+    [
+      { items: 3, edited: 2, fetched: { at, incomplete: true } },
+      ['Stand 23.12.26, 09:05', 'Abruf unvollständig', '3 offen', '2 von Hand geändert']
+    ]
+  ])('nennt den Stand als Wort: %o', async (state, texts) => {
+    const { wrapper, names } = await page(connected, { backlog: () => state })
+    expect(stand(wrapper)).toEqual(['nordlicht / Nordlicht App', ...texts])
+    expect(names()).toEqual(['Trennen', 'Abrufen'])
+  })
+
+  it('zeigt den Fortschritt; „Abbrechen“ beendet den Abruf mit „Abruf abgebrochen“', async () => {
+    const { wrapper, api, button, names, finish } = await fetching()
+    expect(names()).toEqual(['Trennen', 'Abbrechen'])
+    expect(button('Trennen').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[role="status"]').text()).toBe('Work Items abrufen')
+    api.emit('azureDevOps.backlogChanged', { items: 0, edited: 0, running: { done: 200, total: 1450 } })
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toBe('Work Items abrufen · 200 von 1.450')
+    // Der Knopf, der den Fokus hatte, ist weg: Er liegt an der Überschrift, nicht am Dokument.
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+    await button('Abbrechen').trigger('click')
+    expect(api.azureDevOps.cancelFetch).toHaveBeenCalledOnce()
+    await finish({ reason: 'cancelled' })
+    expect(wrapper.get('.reason').text()).toBe('Abruf abgebrochen')
+    expect(names()).toEqual(['Trennen', 'Abrufen'])
+  })
+
+  it('nennt jede Datei, die der Abruf stehen ließ, mit dem Grund', async () => {
+    const { wrapper, finish } = await fetching()
+    await finish({
+      value: {
+        incomplete: true,
+        kept: [
+          { file: '1.md', why: 'edited' },
+          { file: '2.md', why: 'foreign' },
+          { file: '3.md', why: 'changed' },
+          { file: '4.md', why: 'not-written' }
+        ]
+      }
+    })
+    expect(wrapper.get('.kept p').text()).toBe('Nicht überschrieben · 4')
+    expect(wrapper.findAll('.kept li').map((one) => one.text())).toEqual([
+      '1.md von Hand geändert',
+      '2.md nicht zuzuordnen',
+      '3.md inzwischen geändert',
+      '4.md nicht geschrieben'
+    ])
+  })
+
+  it.each([
+    ['too-many', 'Zu viele offene Work Items · höchstens 2.000'],
+    ['signed-out', 'Nicht angemeldetaz login'],
+    ['not-written', 'Backlog nicht geschrieben']
+  ] as const)('nennt den Grund %s im Kopf', async (reason, text) => {
+    const { wrapper, finish } = await fetching()
+    await finish({ reason })
+    expect(wrapper.get('header .reason').text()).toBe(text)
+  })
+
+  it('zeigt den Abruf eines anderen Fensters und bietet „Abbrechen“', async () => {
+    const { wrapper, api, names } = await page(connected)
+    api.emit('azureDevOps.backlogChanged', { items: 0, edited: 0, running: { done: 0, total: 5 } })
+    await flushPromises()
+    expect(names()).toEqual(['Trennen', 'Abbrechen'])
+    api.emit('azureDevOps.backlogChanged', { items: 5, edited: 0, fetched: { at, incomplete: false } })
+    await flushPromises()
+    expect(names()).toEqual(['Trennen', 'Abrufen'])
+    expect(stand(wrapper)).toContain('5 offen')
+  })
+
+  it('hat sich die Verbindung geändert, führt die Seite zur neuen', async () => {
+    let state: ConnectionState = connected
+    const { wrapper, api, button } = await page(() => state)
+    state = { kind: 'unconfirmed', connection: { ...nord, organization: 'suedwind' }, before: nord }
+    api.answer(azureDevOps.fetch, () => ({ reason: 'changed' }))
+    await button('Abrufen').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.attention').text()).toBe('Verbindung geändert · nicht bestätigt')
+    expect(wrapper.find('.reason').exists()).toBe(false)
   })
 })
 

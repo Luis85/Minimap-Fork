@@ -1,6 +1,6 @@
 import type { azureDevOps as de } from '../de/azure-devops'
 
-/** Die Seite „Azure DevOps“ (azure-devops/02). */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03). */
 export const azureDevOps: typeof de = {
   title: 'Azure DevOps',
   organization: 'Organization',
@@ -26,6 +26,21 @@ export const azureDevOps: typeof de = {
   invalidName: 'Letters, digits and hyphens only',
   invalidProject: 'Project name not allowed',
   retry: 'Try again',
+  fetch: 'Fetch',
+  fetching: 'Fetching work items',
+  of: 'of',
+  never: 'Not fetched yet',
+  neverHere: 'Not fetched on this computer yet',
+  asOf: 'As of',
+  open: 'open',
+  incomplete: 'Fetch incomplete',
+  notOverwritten: 'Not overwritten',
+  keptReasons: {
+    edited: 'edited by hand',
+    foreign: 'not recognized',
+    changed: 'changed meanwhile',
+    'not-written': 'not written'
+  },
   reasons: {
     'program-missing': 'az CLI not found',
     'extension-missing': 'az extension azure-devops is missing',
@@ -38,6 +53,7 @@ export const azureDevOps: typeof de = {
     invalid: 'Connection not allowed',
     changed: 'Connection has changed meanwhile',
     'not-saved': 'Connection not saved',
-    busy: 'Connection is already being checked'
+    busy: 'Connection is already being checked',
+    'not-written': 'Backlog not written'
   }
 }

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /** Warum ein Zugriff nicht ging, als Wort; dazu der Befehl, wenn ihn der Nutzer selbst ausführen kann. */
 import { computed } from 'vue'
+import type { FetchReason } from '../../../../shared/azure-devops/backlog'
 import type { ConnectionReason } from '../../../../shared/azure-devops/reasons'
 import { useMessages } from '../../composables/use-i18n'
 
-const props = defineProps<{ reason: ConnectionReason }>()
+type Reason = ConnectionReason | Exclude<FetchReason, 'fetching'>
+const props = defineProps<{ reason: Reason }>()
 const t = useMessages()
-const COMMANDS: Partial<Record<ConnectionReason, string>> = {
+const COMMANDS: Partial<Record<Reason, string>> = {
   'extension-missing': 'az extension add --name azure-devops',
   'signed-out': 'az login'
 }

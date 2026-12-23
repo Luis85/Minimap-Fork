@@ -1,4 +1,4 @@
-/** Die Seite „Azure DevOps“ (azure-devops/02): Verbinden, Prüfen, Bestätigen, Trennen und die Gründe als Wort. */
+/** Die Seite „Azure DevOps“ (azure-devops/02, 03): Verbinden, Bestätigen, Trennen, Abrufen und die Gründe als Wort. */
 export const azureDevOps = {
   title: 'Azure DevOps',
   organization: 'Organisation',
@@ -24,6 +24,21 @@ export const azureDevOps = {
   invalidName: 'Nur Buchstaben, Ziffern und Bindestrich',
   invalidProject: 'Projektname nicht zulässig',
   retry: 'Erneut versuchen',
+  fetch: 'Abrufen',
+  fetching: 'Work Items abrufen',
+  of: 'von',
+  never: 'Noch nicht abgerufen',
+  neverHere: 'Auf diesem Rechner noch nicht abgerufen',
+  asOf: 'Stand',
+  open: 'offen',
+  incomplete: 'Abruf unvollständig',
+  notOverwritten: 'Nicht überschrieben',
+  keptReasons: {
+    edited: 'von Hand geändert',
+    foreign: 'nicht zuzuordnen',
+    changed: 'inzwischen geändert',
+    'not-written': 'nicht geschrieben'
+  },
   reasons: {
     'program-missing': 'az CLI nicht gefunden',
     'extension-missing': 'az-Erweiterung azure-devops fehlt',
@@ -36,6 +51,7 @@ export const azureDevOps = {
     invalid: 'Verbindung nicht zulässig',
     changed: 'Verbindung inzwischen geändert',
     'not-saved': 'Verbindung nicht gespeichert',
-    busy: 'Verbindung wird schon geprüft'
+    busy: 'Verbindung wird schon geprüft',
+    'not-written': 'Backlog nicht geschrieben'
   }
 }
