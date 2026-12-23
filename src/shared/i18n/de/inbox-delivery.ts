@@ -22,7 +22,7 @@ export const delivery = {
     ...callRefusals,
     'signed-out': 'Abgemeldet',
     offline: 'Offline',
-    'rate-limited': 'Rate limit',
+    'rate-limited': 'Limit erreicht',
     'session-not-found': 'Session nicht gefunden',
     'permission-required': 'Freigabe nötig',
     'permission-contact-unavailable': 'Freigabe nötig',

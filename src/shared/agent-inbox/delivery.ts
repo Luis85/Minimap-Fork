@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { providerAuthStatusSchema, turnFailureReasonSchema } from '../agent-provider'
 import { sessionIdSchema } from '../brands'
+import { isAccountStop, type AccountStop } from '../cli-calls/types'
 import { schemaOf } from '../contract/define'
 import type { Refused } from '../file-problem'
 import { inboxIdSchema } from './model'
@@ -155,9 +156,14 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
   return reason === 'activation-limit' || reason === 'delegation-limit' || reason === 'chain-timeout'
 }
 
+/** Das Konto selbst hält die Zustellung an (mehrere-konten/08): Erst der Nutzer oder das Ende des Limits löst es. */
+export type AccountHoldReason = AccountStop | 'signed-out' | 'rate-limited'
+export const isAccountHold = (reason: DeliveryReason | undefined): reason is AccountHoldReason =>
+  reason === 'signed-out' || reason === 'rate-limited' || isAccountStop(reason)
+
 /** Der Anbieter hält die Zustellung an; sie geht weiter, sobald er bereit oder wieder angemeldet ist. */
 export function isProviderStop(reason: DeliveryReason | undefined): boolean {
-  return reason === 'provider-unavailable' || reason === 'signed-out'
+  return reason === 'provider-unavailable' || isAccountHold(reason)
 }
 
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>

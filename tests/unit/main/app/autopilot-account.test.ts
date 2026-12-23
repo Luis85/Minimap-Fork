@@ -30,7 +30,7 @@ function setup(settings: Record<string, unknown>, folders = ['/konten/arbeit', '
   })
   // Nur „Arbeit“ ist abgemeldet; das erste Konto wäre bereit.
   const run = vi.fn<NonNullable<AgentCli['run']>>(async ({ env }) => ({
-    stdout: JSON.stringify(env.CLAUDE_CONFIG_DIR === '/konten/arbeit' ? { loggedIn: false } : {}),
+    stdout: JSON.stringify(env['CLAUDE_CONFIG_DIR'] === '/konten/arbeit' ? { loggedIn: false } : {}),
     stderr: '',
     exitCode: 0
   }))
@@ -52,7 +52,7 @@ function setup(settings: Record<string, unknown>, folders = ['/konten/arbeit', '
     root,
     { info: vi.fn(), warn: vi.fn() } as never
   )
-  const asked = () => run.mock.calls.map(([{ env }]) => env.CLAUDE_CONFIG_DIR)
+  const asked = () => run.mock.calls.map(([{ env }]) => env['CLAUDE_CONFIG_DIR'])
   return { account, asked, dispose, check: () => account.check(logged, start) }
 }
 

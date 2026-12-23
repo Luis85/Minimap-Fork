@@ -200,7 +200,9 @@ export function controlledDelivery(
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
     return transition({ ...row, approved: true }, 'queued', now)
-  if (action === 'retry' && canRetry(row)) return transition(row, 'queued', now)
+  // Am Limit ohne Zeitpunkt entscheidet der Nutzer mit dem erneuten Ausführen (mehrere-konten/08).
+  const limited = row.reason === 'rate-limited' && { approved: true }
+  if (action === 'retry' && canRetry(row)) return transition({ ...row, ...limited }, 'queued', now)
   return undefined
 }
 

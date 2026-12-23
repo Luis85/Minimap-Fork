@@ -57,7 +57,7 @@ export function incrementsOf(
 interface AutopilotParts {
   accountLimits: Pick<ProviderRegistry['quota'], 'limitsOf' | 'onRead'>
   /** Dasselbe Standardkonto wie beim Start (`unattended-start-parts.ts`): Sein Limit hält den Autopiloten an. */
-  accountOf: UnattendedStartParts['accountOf']
+  accountOf(root: string): ReturnType<UnattendedStartParts['accountOf']>
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>

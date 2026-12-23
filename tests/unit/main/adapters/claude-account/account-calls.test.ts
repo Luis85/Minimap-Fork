@@ -263,7 +263,12 @@ it('vor dem Register gibt es nur das erste Konto', () => {
   const plain = launchCliCalls({ spawn: vi.fn() })
   expect(accounts.calls(plain, 'claude').admit?.({})).toBeUndefined()
   expect(accounts.calls(plain, 'claude:arbeit').admit?.({})).toBe('account-missing')
-  accounts.bind({ accessOf: () => first, admit: () => 'account-duplicate', readable: () => true, reachable: async () => true })
+  accounts.bind({
+    accessOf: () => first,
+    admit: () => 'account-duplicate',
+    readable: () => true,
+    reachable: async () => true
+  })
   expect(accounts.calls(plain, 'claude').admit?.({})).toBe('account-duplicate')
 })
 

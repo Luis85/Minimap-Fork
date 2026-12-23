@@ -144,8 +144,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
   const live = () => ({ registry, sessions, nativeSessions, localId: agentProvider.sessions.localId })
-  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers }
-  const { accounts, claudeCalls } = composeAccounts(accountParts, profile, live)
+  const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences }
+  const { accounts, claudeCalls, unattendedAccount } = composeAccounts(accountParts, profile, live)
   const { cli, data: claudeData, attach, directTerminalFor } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
@@ -324,7 +324,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),
-        accountOf: preferences.defaultAccount,
+        accountOf: unattendedAccount.of,
         data: claudeData,
         files,
         terminals,
@@ -391,7 +391,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   function handleRequests(): void {
     const calls = { claudeCalls, callOverrides, programs, cli, directTerminalFor }
-    const direct = { ...calls, platform, claudeStatus, providersStatus, pty }
+    const direct = { ...calls, platform, claudeStatus, providersStatus, pty, unattendedAccount }
     const held = { terminals, nativeSessions, preview, providers, preferences, policy, ownership, gitFiles, git }
     const core = { files, watcher, board, leave, quit, registry, scopes, liveEvents, eventJournal, ownEvents, images }
     const app = {

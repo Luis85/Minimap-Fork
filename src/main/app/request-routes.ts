@@ -41,6 +41,7 @@ type DirectRoutes = Pick<
   | 'preview'
   | 'providers'
   | 'preferences'
+  | 'unattendedAccount'
   | 'policy'
   | 'ownership'
   | 'ollama'

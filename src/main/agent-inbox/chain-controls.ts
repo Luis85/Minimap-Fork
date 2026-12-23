@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto'
 import type { ChainRule, DeliveryReason, DeliverySettings, ManageChain } from '../../shared/agent-inbox/delivery'
-import { chainIncrements as increments, chainMaximum as maximum, isChainLimit } from '../../shared/agent-inbox/delivery'
+import {
+  chainIncrements as increments,
+  chainMaximum as maximum,
+  isChainLimit,
+  isProviderStop
+} from '../../shared/agent-inbox/delivery'
 import type { InboxMessage } from '../../shared/agent-inbox/model'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 
@@ -48,18 +53,12 @@ export function controlChanges(journal: DeliveryJournal, command: ManageChain, u
     .map((r) => ({ ...r, status: 'blocked' as const, reason: 'chain-ended' as const, updatedAt }))
   return { chain, deliveries }
 }
-const temporary: readonly DeliveryReason[] = [
-  'provider-unavailable',
-  'signed-out',
-  'hour-limit',
-  'agent-limit',
-  'queue-limit',
-  'active-limit'
-]
+const temporary: readonly DeliveryReason[] = ['hour-limit', 'agent-limit', 'queue-limit', 'active-limit']
 export function waiting(row: DeliveryRecord) {
   if (row.status === 'queued') return true
   if (row.status !== 'blocked' || !row.reason) return false
-  return temporary.includes(row.reason) || (row.attempt === 0 && isChainLimit(row.reason))
+  if (isProviderStop(row.reason) || temporary.includes(row.reason)) return true
+  return row.attempt === 0 && isChainLimit(row.reason)
 }
 export function held(journal: DeliveryJournal, row: DeliveryRecord) {
   const rule = journal.chains.get(row.correlationId)

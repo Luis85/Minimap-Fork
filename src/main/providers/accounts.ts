@@ -248,6 +248,12 @@ export function createAccounts({
     return { ...rest, ...(accountId && { accountId }) }
   }
 
+  /** Ob der Ordner des Kontos zugänglich ist (mehrere-konten/08); ein unbekanntes meldet `accessOf`. */
+  async function reachable(id: string): Promise<boolean> {
+    const account = current().find((item) => item.id === id)
+    return !account || isReachable(id, await folders.kind(account.folder))
+  }
+
   return {
     list,
     /** Ein Ordner, wie das Fenster ihn zeigt. */
@@ -286,10 +292,13 @@ export function createAccounts({
       const { folder, accountId } = account
       return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
     },
-    /** Ob der Ordner des Kontos zugänglich ist (mehrere-konten/08); ein unbekanntes meldet `accessOf`. */
-    async reachable(id: string): Promise<boolean> {
-      const account = current().find((item) => item.id === id)
-      return !account || isReachable(id, await folders.kind(account.folder))
+    reachable,
+    /** Warum in dem Konto nichts beginnen darf, nach dem, was das Register weiß (mehrere-konten/08); fragt keine CLI. */
+    async stopOf(id: string): Promise<AccountStop | undefined> {
+      const accounts = current()
+      if (!accounts.some((account) => account.id === id)) return 'account-missing'
+      if (duplicateOf(accounts, id, platform)) return 'account-duplicate'
+      return (await reachable(id)) ? undefined : 'account-unreachable'
     },
     /**
      * Ob das Kontingent des Kontos gelesen werden darf (mehrere-konten/09): ein doppeltes nie, damit dieselbe

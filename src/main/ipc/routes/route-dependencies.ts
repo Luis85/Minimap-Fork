@@ -39,7 +39,7 @@ import type { SessionToolsRegister } from '../../sessions'
 import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
-import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort, UnattendedAccount } from '../../providers'
 import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
 import type { UserExtensions } from '../plugins/user-extensions'
@@ -154,6 +154,8 @@ export interface RouteDependencies
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
+  /** Das Konto für Starts ohne Wahl im Dialog (mehrere-konten/08): das Standardkonto des Ordners. */
+  unattendedAccount: UnattendedAccount
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort

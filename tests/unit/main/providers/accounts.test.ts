@@ -318,6 +318,33 @@ describe('Zugang vor dem Start (mehrere-konten/04)', () => {
   })
 })
 
+it('nennt ohne die CLI, warum ein Konto nichts beginnen darf (mehrere-konten/08)', async () => {
+  const { accounts, added } = setup()
+  const a = await added('Arbeit', work)
+  const b = await added('Kunde', '/home/a/.claude-kunde')
+  expect(await accounts.stopOf(b.id)).toBeUndefined()
+  accounts.setAccountId(a.id, hash('a'))
+  accounts.setAccountId(b.id, hash('a'))
+  expect(await accounts.stopOf(a.id)).toBeUndefined()
+  expect(await accounts.stopOf(b.id)).toBe('account-duplicate')
+  expect(await accounts.stopOf('claude:fehlt')).toBe('account-missing')
+  const gone = setup({ folders: { ...memoryAccountFolders([work]).folders } })
+  const c = await gone.added('Arbeit', work)
+  const away = createAccounts({
+    store: { read: () => ({ ok: true, value: gone.stored() }), update: vi.fn() } as never,
+    folders: memoryAccountFolders([]).folders,
+    firstFolder: () => home,
+    platform: 'posix',
+    running: async () => 0,
+    hasTarget: () => true,
+    changed: vi.fn(),
+    log: gone.log
+  })
+  expect(await away.stopOf(c.id)).toBe('account-unreachable')
+  // Den Ordner des ersten Kontos legt die CLI bei der Anmeldung an: Ohne ihn ist es nur abgemeldet.
+  expect(await away.stopOf('claude')).toBeUndefined()
+})
+
 describe('Kontingent lesen (mehrere-konten/09)', () => {
   const check = (accounts: ReturnType<typeof setup>['accounts'], id: string, login: string) => {
     const allowed = accounts.readable(id)

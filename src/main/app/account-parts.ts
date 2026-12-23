@@ -13,7 +13,14 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { createStateSource } from '../page/state-source'
 import type { AccountView } from '../../shared/accounts/account'
 import type { Accounts } from '../ipc/routes/accounts'
-import { createAccountLogins, createAccounts, createAccountStates, type ProviderRegistry } from '../providers'
+import {
+  createAccountLogins,
+  createAccounts,
+  createAccountStates,
+  createUnattendedAccount,
+  type ProviderRegistry,
+  type UnattendedAccount
+} from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
@@ -64,13 +71,14 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
     }
     /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */
     claudeCalls: CliCalls
+    preferences: { defaultAccount: UnattendedAccount['of'] }
   }
 
 export function composeAccounts(
-  { platform, accountFolders, claudeCalls: calls, accounts, log, providers }: Needs,
+  { platform, accountFolders, claudeCalls: calls, accounts, log, providers, preferences }: Needs,
   profile: Pick<Profile, 'accounts'>,
   late: () => SessionParts
-): { accounts: Accounts; claudeCalls: CliCalls } {
+): { accounts: Accounts; claudeCalls: CliCalls; unattendedAccount: UnattendedAccount } {
   const changes = createStateSource<[accounts: AccountView[]]>()
   let last = ''
   function show(list: AccountView[]) {
@@ -132,7 +140,13 @@ export function composeAccounts(
   providers.quota.onRead(refresh)
   return {
     accounts: { ...register, ...logins, check: states.check, onChanged: changes.on },
-    // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.
-    claudeCalls: accounts.calls(calls, FIRST_ACCOUNT.id)
+    // Aufrufe ohne Konto, etwa die Version, laufen im ersten; `forAccount` gibt die eines bestimmten.
+    claudeCalls: accounts.calls(calls, FIRST_ACCOUNT.id),
+    // Jeder Start ohne Wahl im Dialog nimmt das Standardkonto des Ordners und weicht nie aus (mehrere-konten/08).
+    unattendedAccount: createUnattendedAccount({
+      defaultAccount: preferences.defaultAccount,
+      stopOf: register.stopOf,
+      limitOf: providers.quota.limitOf
+    })
   }
 }

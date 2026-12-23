@@ -194,7 +194,7 @@ export function accountSessions(
       return { ...(account && { account }), attachId: ids.remoteAttach(attachId) }
     },
     async checkStart(start, sessionId) {
-      const sessions = sessionId ? holding(sessionId) : first
+      const sessions = sessionId ? holding(sessionId) : of(start.account)
       return sessions ? sessions.checkStart?.(start) : refusalFailure('account-missing')
     },
     stop: async (attachId) => holding(attachId)?.stop(ids.remoteAttach(attachId)) ?? missing(),
