@@ -38,6 +38,7 @@ export function claudePrograms(
     id: 'linux',
     shellVariables: async () => ({}),
     locateClaude: async () => undefined,
+    agentEnvironment: async () => ({}),
     ...(printClaude && { printClaude })
   })
   const find: AgentPrograms['find'] = async (provider) => (provider === 'claude' ? { file: '/bin/claude' } : undefined)

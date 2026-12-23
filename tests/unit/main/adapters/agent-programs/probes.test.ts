@@ -23,6 +23,7 @@ const platform = {
   id: 'linux' as const,
   shellVariables: async () => ({}),
   locateClaude: async () => undefined,
+  agentEnvironment: async () => ({ ...process.env }),
   printClaude: print
 }
 

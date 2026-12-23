@@ -2,23 +2,23 @@
  * Vorschau und Start stimmen in den Zusätzen überein (cli-aufrufe/35, Nachtrag Q26): Für jeden Weg des Katalogs
  * (außer Minimaps eigenen) sind die gefüllten Zusatzargumente und Zusatzvariablen der Vorschau, wie die Einstellungen
  * sie zeigen (`previewCall` mit `previewTemplate`), dieselben wie im Aufruf, den der echte Einstieg des Wegs
- * zusammensetzt (Startdienst, `codexCall`, Terminal von `agy`, Kontingent). Kennt ein Weg eine Variable nicht, nennt
+ * zusammensetzt (Startdienst, vorbereiteter Aufruf für Codex, Terminal und Proben von `agy`). Kennt ein Weg eine Variable nicht, nennt
  * die Vorschau sie, und der Start lehnt ab. Die Werte, die erst der Start kennt, haben hier die Form der Platzhalter.
  */
 import { describe, expect, it } from 'vitest'
 import { createCliCalls, type ReadBranches } from '@src/main/cli-calls'
-import { codexCall, codexProbe } from '@src/main/adapters/codex/call'
 import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
 import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
+import type { PlatformId } from '@src/main/ports/host-platform'
 import type { AgentCli } from '@src/main/ports/agent-cli'
 import { agyCalls } from '@tests/fakes/agy-calls'
+import { codexCalls } from '@tests/fakes/codex-calls'
 import { terminalCommand } from '@tests/fakes/cli-calls'
 import { programsOver } from '@tests/fakes/programs'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
-import { composeCall } from '@src/shared/cli-calls/compose'
 import { inheritance } from '@src/shared/cli-calls/environment'
 import { previewCall } from '@src/shared/cli-calls/preview'
-import { callTemplate, previewTemplate } from '@src/shared/cli-calls/template'
+import { previewTemplate } from '@src/shared/cli-calls/template'
 import type { CallEntry, CallPath, CallPlan, CallRequest, CallValues, PathOverrides } from '@src/shared/cli-calls/types'
 import { processLanguage } from '@src/shared/i18n/current'
 import { isoDay } from '@src/shared/template-variables/app'
@@ -83,12 +83,11 @@ async function viaService(path: CallPath, overrides: PathOverrides): Promise<Com
   return 'reason' in result ? result : plans.at(-1)!
 }
 
+/** Codex startet selbst und nimmt den vorbereiteten Aufruf (cli-aufrufe/52). */
 async function viaCodex(path: CallPath, overrides: PathOverrides): Promise<Composed> {
-  const [platform] = (path.systems?.[0] ?? 'linux-x64').split('-')
-  const system = { ...requestOf(path, overrides) }
-  const id = path.id as Parameters<typeof codexCall>[0]
-  // Ohne Programmsuche keine Hilfe: Dann gilt „nicht prüfbar“.
-  return codexCall(id, system, platform!, { cwd, branches })
+  const [id = 'linux'] = (path.systems?.[0] ?? 'linux-x64').split('-') as [PlatformId]
+  // Ohne lesbare Hilfe gilt „nicht prüfbar“.
+  return codexCalls({ id, branches }).prepare(path.id, requestOf(path, overrides), cwd)
 }
 
 async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promise<Composed> {
@@ -108,11 +107,6 @@ async function viaAgyTerminal(_path: CallPath, overrides: PathOverrides): Promis
   }
 }
 
-/** Eine Probe von Codex, wie App Server und Protokollprobe sie zusammensetzen. */
-async function viaCodexProbe(path: CallPath, overrides: PathOverrides): Promise<Composed> {
-  return codexProbe(requestOf(path, {}).values, undefined, overrides)
-}
-
 /** Eine Probe von `agy` über den echten Runner bis zum Prozess, den der Test festhält. */
 async function viaAgyProbe(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   let started: Composed = { reason: 'value-invalid' }
@@ -126,19 +120,12 @@ async function viaAgyProbe(path: CallPath, overrides: PathOverrides): Promise<Co
   return started
 }
 
-/** Kontingent ohne Startdienst: wie `quota/index.ts`, mit Datum und Sprache der App. */
-async function viaApp(path: CallPath, overrides: PathOverrides): Promise<Composed> {
-  const { overrides: given = {}, ...perCall } = requestOf(path, overrides)
-  return composeCall(path.id, given, { ...perCall, template: callTemplate(undefined) })
-}
-
 const ENTRY: Record<string, (path: CallPath, overrides: PathOverrides) => Promise<Composed>> = {
   'codex.chat': viaCodex,
   'codex.terminal': viaCodex,
   'codex.quota': viaCodex,
-  'codex.probe': viaCodexProbe,
+  'codex.probe': viaCodex,
   'antigravity.terminal': viaAgyTerminal,
-  'antigravity.quota': viaApp,
   'antigravity.probe': viaAgyProbe
 }
 

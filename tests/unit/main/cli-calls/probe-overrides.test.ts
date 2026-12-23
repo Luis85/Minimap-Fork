@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createGeminiCli, type GeminiCliDeps } from '@src/main/adapters/gemini-provider/cli'
-import { codexProbe } from '@src/main/adapters/codex/call'
+import { codexCalls } from '@tests/fakes/codex-calls'
 import { createProgramLookup } from '@src/main/cli-calls'
 import { agyCalls } from '@tests/fakes/agy-calls'
 import type { AgentPrograms } from '@src/main/ports/agent-cli'
@@ -37,8 +37,9 @@ describe('Proben mit Abweichungen', () => {
     expect(version).toHaveBeenCalledWith('codex', '/opt/codex', probe)
   })
 
-  it('Codex-Proben nehmen die Abweichungen von codex.probe', () => {
-    const plan = codexProbe({ version: 'present' }, undefined, { extra: ['--verbose'] })
+  it('Codex-Proben nehmen die Abweichungen von codex.probe', async () => {
+    const stored = (path: string): PathOverrides => (path === 'codex.probe' ? { extra: ['--verbose'] } : {})
+    const plan = await codexCalls({ stored }).prepare('codex.probe', { values: { version: 'present' } })
     expect('reason' in plan ? [] : plan.args).toContain('--verbose')
   })
 

@@ -5,6 +5,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { accountQuotas } from '@src/main/adapters/quota'
+import { cliCallsOn } from '@tests/fakes/cli-calls'
 import { programsOver } from '@tests/fakes/programs'
 import type { PathOverrides } from '@src/shared/cli-calls/types'
 
@@ -21,10 +22,15 @@ it('die Hilfe vor dem Kontingent fragt mit den Abweichungen von codex.probe', as
     'codex.probe': { env: [{ name: 'HTTPS_PROXY', value: 'http://proxy' }] }
   }
   const stored = (path: string) => paths[path] ?? {}
-  const platform = { id: 'linux' as const, shellVariables: async () => ({}), locateClaude: async () => undefined }
+  const platform = {
+    id: 'linux' as const,
+    shellVariables: async () => ({}),
+    locateClaude: async () => undefined,
+    agentEnvironment: async () => ({ ...process.env })
+  }
   const { version, help } = agentPrograms(platform)
   const programs = programsOver({ find: async () => ({ file: process.execPath }), version, help }, stored)
-  const sources = accountQuotas(programs, 'linux', undefined, stored)
+  const sources = accountQuotas(cliCallsOn({}, stored, programs))
   const codex = sources.find((source) => source.id === 'codex')
   expect(await codex?.read(new AbortController().signal)).toEqual([])
   expect(spawn).not.toHaveBeenCalled()

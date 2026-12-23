@@ -2,6 +2,7 @@
  * Der Kontext der Vorlagenvariablen je Aufruf (cli-aufrufe/35, Nachtrag Q26): Der Startdienst gibt jedem Weg Datum,
  * Sprache, die Umgebung aus dem Startordner und, wenn die Zusätze sie nennen, Branch und Basis über Git.
  */
+import { codexCalls } from '@tests/fakes/codex-calls'
 import { agyCalls } from '@tests/fakes/agy-calls'
 import { describe, expect, it, vi } from 'vitest'
 import { createCliCalls, type ReadBranches } from '@src/main/cli-calls'
@@ -116,20 +117,14 @@ describe('Anbieter, die selbst zusammensetzen (Q26)', () => {
   })
 
   it('Codex füllt Datum im Kontingent und Umgebung im Terminal', async () => {
-    const { codexCall } = await import('@src/main/adapters/codex/call')
-    const env = [{ name: 'TAG', value: '{{datum}}' }]
-    const quota = await codexCall(
-      'codex.quota',
-      { values: {}, input: { kind: 'rpc-items', value: '' }, overrides: { env } },
-      'linux'
-    )
-    if ('reason' in quota) throw new Error(quota.reason)
-    expect(quota.env).toMatchObject({ TAG: today })
+    const stored = (path: string) => ({
+      env: [path === 'codex.quota' ? { name: 'TAG', value: '{{datum}}' } : { name: 'ORT', value: '{{umgebung}}' }]
+    })
+    const { prepare } = codexCalls({ stored })
+    const quota = await prepare('codex.quota', { values: {}, input: { kind: 'rpc-items', value: '' } })
+    expect(quota).toMatchObject({ environment: { TAG: today } })
     const input = { kind: 'argument', value: 'x' } as const
-    const overrides = { env: [{ name: 'ORT', value: '{{umgebung}}' }] }
-    const started = await codexCall('codex.terminal', { values: {}, input, overrides }, 'win32', { cwd })
-    if ('reason' in started) throw new Error(started.reason)
-    expect(started.env).toMatchObject({ ORT: cwd })
+    expect(await prepare('codex.terminal', { values: {}, input }, cwd)).toMatchObject({ environment: { ORT: cwd } })
   })
 })
 

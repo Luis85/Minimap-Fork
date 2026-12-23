@@ -340,7 +340,7 @@ export function createWindowsPlatform(
       }
       return found
     },
-    agentEnvironment: async () => claudeEnvironment(),
+    agentEnvironment: async (terminal) => (terminal ? claudeEnvironment() : { ...process.env }),
     managedSettingsDir: () =>
       join(process.env['ProgramW6432'] || process.env['ProgramFiles'] || 'C:\\Program Files', 'ClaudeCode'),
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),

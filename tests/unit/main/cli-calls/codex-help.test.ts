@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
-import { codexCall } from '@src/main/adapters/codex/call'
+import { codexCalls } from '@tests/fakes/codex-calls'
 import { programsOver } from '@tests/fakes/programs'
 
 const { execFile } = vi.hoisted(() => ({ execFile: vi.fn() }))
@@ -13,10 +13,15 @@ vi.mock('node:child_process', () => ({ execFile }))
 
 const help = 'Usage: codex app-server [OPTIONS]\n  -c, --config <key=value>\n      --enable <FEATURE>\n'
 const rpcItems = { kind: 'rpc-items', value: '' } as const
-const platform = { id: 'win32' as const, shellVariables: async () => ({}), locateClaude: async () => undefined }
-const search = (found = true) =>
+const platform = {
+  id: 'win32' as const,
+  shellVariables: async () => ({}),
+  locateClaude: async () => undefined,
+  agentEnvironment: async () => ({ ...process.env })
+}
+const search = () =>
   programsOver({
-    find: async () => (found ? { file: 'C:/codex.exe' } : undefined),
+    find: async () => ({ file: 'C:/codex.exe' }),
     help: agentPrograms(platform).help
   })
 let programs = search()
@@ -30,12 +35,12 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-const quota = (extra: string[]) =>
-  codexCall('codex.quota', { values: {}, input: rpcItems, overrides: { extra } }, 'win32', { help: programs.help })
+const calls = (path: string, extra: string[]) =>
+  codexCalls({ programs, stored: (id) => (id === path ? { extra } : {}) })
+const quota = (extra: string[]) => calls('codex.quota', extra).prepare('codex.quota', { values: {}, input: rpcItems })
 
-it('fragt ohne Zusatzargumente keine Hilfe und setzt sofort zusammen', () => {
-  const plan = codexCall('codex.quota', { values: {}, input: rpcItems }, 'linux')
-  expect(plan).toMatchObject({ args: ['app-server', '--listen', 'stdio://'] })
+it('fragt ohne Zusatzargumente keine Hilfe', async () => {
+  expect(await quota([])).toMatchObject({ args: ['app-server', '--listen', 'stdio://'] })
   expect(execFile).not.toHaveBeenCalled()
 })
 
@@ -54,18 +59,20 @@ it('weist ein Flag, das die Hilfe nicht nennt, vor dem Start ab', async () => {
 
 it('fragt für das Terminal die Hilfe von codex selbst', async () => {
   const input = { kind: 'argument', value: 'Hallo' } as const
-  const plan = await codexCall('codex.terminal', { values: {}, input, overrides: { extra: ['-c', 'a=1'] } }, 'win32', {
-    help: programs.help
-  })
+  const plan = await calls('codex.terminal', ['-c', 'a=1']).prepare('codex.terminal', { values: {}, input })
   expect(plan).toMatchObject({ args: ['-c', 'a=1', '--', 'Hallo'] })
   expect(execFile.mock.calls[0]?.[1]).toEqual(['--help'])
 })
 
 it.each([
   ['Start scheitert', () => execFile.mockImplementation((_f, _a, _o, done) => done(new Error('verweigert')))],
-  ['leere Ausgabe', () => execFile.mockImplementation((_f, _a, _o, done) => done(null, { stdout: '' }))],
-  ['Programm fehlt', () => (programs = search(false))]
+  ['leere Ausgabe', () => execFile.mockImplementation((_f, _a, _o, done) => done(null, { stdout: '' }))]
 ])('gilt ohne lesbare Hilfe als nicht prüfbar, ohne flag-unknown: %s', async (_name, broken) => {
   broken()
   expect(await quota(['--unbekannt'])).toMatchObject({ args: expect.arrayContaining(['--unbekannt']) })
+})
+
+it('ohne Programm heißt es program-missing, auch mit unbekanntem Zusatzargument', async () => {
+  programs = programsOver({})
+  expect(await quota(['--unbekannt'])).toEqual({ reason: 'program-missing' })
 })

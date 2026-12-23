@@ -6,7 +6,7 @@ import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
-import { noPrograms, type CliCallOverrides, type ProgramLookup } from '../cli-calls'
+import { callPreparation, noPrograms, type CliCallOverrides, type ProgramLookup } from '../cli-calls'
 import type { CliCalls, LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
@@ -168,7 +168,7 @@ export function composeProviders(
     environment?: EndpointVariables
     interactions?: InteractionLaunch
     endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
-    /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für das Kontingent. */
+    /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
     claudeCalls?: CliCalls | undefined
     /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
     programs?: ProgramLookup | undefined
@@ -194,14 +194,15 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(profile, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
-  const search = programs ?? noPrograms
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, search, stored))
+  // Codex und das Kontingent nehmen den vorbereiteten Aufruf desselben Startdiensts (cli-aufrufe/52).
+  const calls = claudeCalls ?? callPreparation({ programs: programs ?? noPrograms })
+  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis?.codex))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, search, stored),
+    parts.directTerminal?.(preferences.codexTerminal, calls),
     parts.native.claude &&
       own(
         parts.native.claude(owners, environment, {
@@ -214,7 +215,7 @@ export function composeProviders(
           programs
         })
       ),
-    claudeCalls && parts.accountQuotas?.(search, claudeCalls, stored)
+    claudeCalls && parts.accountQuotas?.(claudeCalls)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)

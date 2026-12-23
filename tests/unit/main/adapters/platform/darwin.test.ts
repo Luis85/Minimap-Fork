@@ -142,6 +142,27 @@ describe('macOS: claude einmal auflösen, dann direkt starten', () => {
   })
 })
 
+describe('Grundumgebung für Codex und agy (cli-aufrufe/52)', () => {
+  it('ist die der Login-Shell, auch wenn claude ein Alias ist oder fehlt; das Terminal ergänzt seine Kennung', async () => {
+    for (const kind of ['command', 'alias', 'none']) {
+      const platform = createMacPlatform(loginShell(kind), vi.fn())
+      const login = { PATH: '/opt/homebrew/bin:/usr/bin', HOME: '/Users/alice', ANTHROPIC_MODEL: 'opus' }
+      expect(await platform.agentEnvironment(false)).toEqual(login)
+      expect(await platform.agentEnvironment(true)).toEqual({ ...login, COLORTERM: 'truecolor', LC_CTYPE: 'UTF-8' })
+    }
+  })
+
+  it('ist die der App, wenn die Login-Shell scheitert', async () => {
+    const platform = createMacPlatform(
+      vi.fn<LoginShell>(() => Promise.reject(new Error('Zeit'))),
+      vi.fn()
+    )
+    vi.stubEnv('MINIMAP_TEST_GRUND', 'app')
+    expect(await platform.agentEnvironment(false)).toMatchObject({ MINIMAP_TEST_GRUND: 'app' })
+    vi.unstubAllEnvs()
+  })
+})
+
 describe('Variablen des Worktrees für claude (worktree-management/07)', () => {
   const worktree = { MINIMAP_WORKTREE: '07-x', MINIMAP_PORT_BASE: '41020' }
 

@@ -60,7 +60,7 @@ it.each(['program-missing', 'program-incompatible'] as const)(
 
 it('die Anbieter zeigen dafür kein Kontingent, keine Anmeldung und keine Sessions eines anderen Programms', async () => {
   const calls = service('program-missing')
-  const quota = accountQuotas(search('program-missing'), 'linux', calls)
+  const quota = accountQuotas(calls)
   for (const { read } of quota) expect(await read(new AbortController().signal)).toEqual([])
   expect(await checkAccess(calls, async () => true, new AbortController().signal)).toMatchObject({
     subscription: false
