@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import type { WorkflowNode } from './model'
 import type { WorkflowRun } from './journal'
-import { confirmedPrompt, taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
+import { promptCompletion, taskSettingsSchema, validFieldValue, type WorkflowField } from './settings'
 
 /** So lang darf ein Grund sein, der im Journal bleibt. */
 export const MAX_EVIDENCE = 8192
@@ -75,7 +75,8 @@ export function readDecision(run: WorkflowRun, node: WorkflowNode, questionId: s
     const target = revisionChoices(run, node).find((n) => n.id === response.targetId)
     return target ? ({ kind: 'revise', targetId: target.id, safeToRepeat: true } as const) : undefined
   }
-  if (node.kind === 'prompt' && !confirmedPrompt(node.settings?.['completion'])) return undefined
+  // Auch ein Schritt mit geprüften Bedingungen: Ein Mensch schließt ihn ab, wenn er ihn braucht (workflows/73).
+  if (node.kind === 'prompt' && !promptCompletion(node.settings?.['completion'])) return undefined
   const fields = decisionFields(node)
   if (!fields) return undefined
   const names = new Set(fields.map((f) => f.name))

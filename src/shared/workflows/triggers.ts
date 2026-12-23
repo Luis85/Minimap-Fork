@@ -6,6 +6,7 @@ import { extEventNameSchema } from '../contract/events/extension'
 import { fitsWhere } from '../contract/events/fits-where'
 import { whereSchema } from '../contract/events/where'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY } from '../contract/events/define'
+import { readFactsMarker } from './facts'
 import { fieldName } from './settings'
 import type { WorkflowDefinition } from './model'
 
@@ -106,8 +107,9 @@ export const waitMarker = v.pipe(
   v.parseJson(),
   v.strictObject({ wait: v.literal(true), stamp: v.string(), due: v.number() })
 )
+/** Eine Frage, die Minimap selbst beantwortet, auch die nach geprüften Bedingungen (workflows/73). */
 export function automaticQuestion(text: string) {
-  return v.is(waitMarker, text)
+  return v.is(waitMarker, text) || readFactsMarker(text) !== undefined
 }
 
 export function triggerOf(definition: WorkflowDefinition) {
