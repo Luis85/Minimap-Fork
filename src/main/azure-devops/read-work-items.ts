@@ -18,7 +18,7 @@ import {
 /** Höchstens so viele Work Items je Abruf (Entscheidung 15 im Plan). */
 const WORK_ITEM_LIMIT = 2000
 
-export interface OpenItem {
+interface OpenItem {
   item: WorkItem
   category: string | undefined
 }
@@ -51,7 +51,7 @@ function standingOf(category: string | undefined): Standing {
   return OPEN_CATEGORIES.includes(category) ? 'open' : 'unseen'
 }
 
-export interface Reading {
+interface Reading {
   azure: AzureDevOps
   connection: AzureConnection
   signal: AbortSignal
