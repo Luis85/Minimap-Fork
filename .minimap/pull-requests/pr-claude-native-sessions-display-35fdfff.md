@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-native-sessions-display-35fdfff"
 title: "native-agent-sessions: Reiter Umgebung in der Begleitfläche (Ticket 57)"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-22T13:18:26.178Z"
@@ -13,7 +13,7 @@ branch: "claude/native-sessions-display-aaa928"
 base: "main"
 worktree: ".claude/worktrees/claude-native-sessions-display-aaa928"
 created_at: "2026-12-19T11:34:25Z"
-updated_at: "2026-12-23T06:03:42.213Z"
+updated_at: "2026-12-23T06:25:11.804Z"
 github:
   number: 165
   url: "https://github.com/MichaelKayos/Minimap/pull/165"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "2050acf803d96089de4868edc120c87d3cc28699"
+  head_sha: "f159884364eab927db6cbe796e3b553b34c73b9d"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -43,23 +43,23 @@ github:
     pending: 2
     skipped: 6
     failing_names: []
-  additions: 2857
-  deletions: 74
+  additions: 2902
+  deletions: 84
   changed_files: 61
-  commits: 38
+  commits: 40
   comments: 0
   closing_issues: []
   created_at: "2026-12-19T11:34:25Z"
-  updated_at: "2026-12-23T06:03:41Z"
+  updated_at: "2026-12-23T06:25:10Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T06:03:42.213Z"
+  synced_at: "2026-12-23T06:25:11.804Z"
 ---
 
 # native-agent-sessions: Reiter Umgebung in der Begleitfläche (Ticket 57)
 
-`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: in-development
+`pr-claude-native-sessions-display-35fdfff` · [#165](https://github.com/MichaelKayos/Minimap/pull/165) · Stufe: in-review
 
 ## Worum es geht
 
@@ -67,7 +67,7 @@ Agenten-Sessions bekommen in der Begleitfläche einen Reiter **Umgebung**, nach 
 
 ## Tickets
 
-- `.scratch/native-agent-sessions/issues/57-umgebung-im-begleitbereich.md`: gebaut, in der Prüfspalte (`verify`). 6 von 7 Kriterien abgehakt; Kriterium 6 (Breiten) wartet auf die Prüfung von Hand.
+- `.scratch/native-agent-sessions/issues/57-umgebung-im-begleitbereich.md`: gebaut, in der Prüfspalte (`verify`), alle 7 Kriterien abgehakt; die Breiten (Kriterium 6) live geprüft.
 - `.scratch/native-agent-sessions/issues/58-hintergrundaufgaben-im-begleitbereich.md`: offen (`needs-info`), wartet auf 59.
 - `.scratch/native-agent-sessions/issues/59-hintergrundaufgaben-erkunden.md`: offen, Erkundung bei einer Person (`ready-for-human`).
 - `.scratch/native-agent-sessions/issues/94-neue-datei-in-zwei-feldern.md`: neu, Restpunkt aus 57 (`needs-triage`).
@@ -89,22 +89,21 @@ Agenten-Sessions bekommen in der Begleitfläche einen Reiter **Umgebung**, nach 
 - [ ] `npm run check:fast`: lokal nicht gelaufen, der Speicher reicht nicht (Typprüfung bricht mit Heap-Überlauf ab). Gelaufen: berührte Unit-Tests, oxlint, eslint, Lint-Tests; nach dem Merge von main die Routen- und App-Tests (491 grün).
 - [ ] `node tests/e2e/run.mjs --affected`: lokal nicht gelaufen (Speicher); die Linux-E2E der betroffenen Specs laufen in der CI.
 - [x] `npm run quality:change`: kein neuer Befund (auf b9a47bbfd).
-- [ ] `CI grün` auf dem letzten Commit: läuft. Zuletzt grün auf b9a47bbfd (Lauf 51170585233).
+- [ ] `CI grün` auf dem letzten Commit: grün als Draft auf a068289c2 (Lauf 51262039049); der volle Lauf als bereiter PR läuft.
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
 
-Braucht eine in Minimap gestartete Agenten-Session. Eine im Terminal gestartete, beendete Session zeigt nur die Leseansicht ohne Begleitfläche.
+Mit `npm run live` geprüft (in Minimap gestartete Claude-Code-Session in einem Probeordner): Reiter Umgebung mit Ordner, Branch, Worktree, Anweisungen und Dateien; Begleitfläche bei 520, 419 und 320 px (ohne Zeilenzahlen unter 420 px, lange Namen gekürzt); Arbeitsbereich bei 1100, 819 und 700 px (unter 820 px über dem Chat).
 
-- Reiter Umgebung gegen den Clickdummy bei 1280 und 1030 px.
-- Breiten: unter 420 px keine Zeilenzahlen, lange Namen gekürzt, unter 820 px liegt die Begleitfläche über dem Chat (Kriterium 6 von 57).
+Noch von Hand:
+
 - Hinzufügen, AGENTS.md tippen und speichern; die Zeile zeigt danach die Datei.
 - Gedächtnis bei Claude Code öffnet `MEMORY.md` im Standardprogramm, bei Codex fehlt die Zeile.
-- Repository öffnet die https-Adresse.
+- Repository öffnet die https-Adresse (der Probeordner hatte kein Remote).
 
 ## Offen
 
-- Kriterium 6 von 57 (Breiten) ist nicht abgehakt, siehe oben.
 - Restpunkte aus der Prüfung als Tickets 94 bis 96.
 - 58 und 59 bleiben für ein späteres Inkrement.
 
