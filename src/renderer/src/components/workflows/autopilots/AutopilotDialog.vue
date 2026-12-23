@@ -5,6 +5,7 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
 import { isOn } from '../../../workflows/autopilots/list'
 import { problemText } from '../../../workflows/autopilots/lines'
+import { factWords } from '../../../workflows/facts'
 import { rightTexts } from '../../../workflows/autopilots/rights'
 import { texts } from '../../../workflows/autopilots/texts'
 import ModalDialog from '../../ui/ModalDialog.vue'
@@ -19,6 +20,7 @@ const form = useAutopilotForm(props.subject)
 const { existing, name, trigger, chosen, source, rights, problem, options, missing, ready } = form
 const t = useMessages()
 const l = computed(texts)
+const done = computed(() => factWords(source.value, t.value.workflows.canvas.fields.facts))
 const waiting = computed(() =>
   existing.value?.activation?.status === 'waiting' ? existing.value.activation : undefined
 )
@@ -58,6 +60,12 @@ async function finish(step: () => Promise<boolean>) {
         <h2 id="autopilot-rights">{{ l.rights }}</h2>
         <ul>
           <li v-for="right in rightTexts(rights, t.providerSettings)" :key="right">{{ right }}</li>
+        </ul>
+      </section>
+      <section v-if="done.length" aria-labelledby="autopilot-done">
+        <h2 id="autopilot-done">{{ l.doneWhen }}</h2>
+        <ul>
+          <li v-for="fact in done" :key="fact">{{ fact }}</li>
         </ul>
       </section>
       <p v-if="alert" role="alert">{{ alert }}</p>

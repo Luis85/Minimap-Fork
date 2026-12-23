@@ -7,6 +7,7 @@ import type { WorkflowDefinition, WorkflowNode } from '../../../../../shared/wor
 import { setting, completions, completionRules } from '../../../workflows/forms'
 import { useMessages } from '../../../composables/use-i18n'
 import { useAgentProfiles } from '../../../composables/use-agent-defaults'
+import WorkflowFacts from './WorkflowFacts.vue'
 import WorkflowAgent from './WorkflowAgent.vue'
 import WorkflowRoutes from './WorkflowRoutes.vue'
 import WorkflowSession from './WorkflowSession.vue'
@@ -113,6 +114,7 @@ function toggle(rule: (typeof completions)[number]) {
             labels.rules[rule]
           }}
         </label>
+        <WorkflowFacts :doc="doc" :node="node" @change="emit('patch', { completion: $event })" />
       </template>
     </div>
   </details>

@@ -106,3 +106,22 @@ it('zeigt eine neue Fassung als ausgesetzt; der Dialog zeigt die Rechte wieder, 
   await vi.waitFor(() => expect(wrapper.find('[data-autopilot=a]').exists()).toBe(false))
   expect(state.entries).toEqual([])
 })
+
+it('nennt „Fertig, wenn“ mit kurzen Worten, nur wenn der Workflow Bedingungen hat (workflows/73)', async () => {
+  const conditions = [{ kind: 'checks-passed' }, { kind: 'label', label: 'done' }]
+  const completion = { kind: 'facts', pull: '{{start.pr}}', minutes: 60, conditions }
+  const checked = {
+    ...workflow('Pflege', {}, { kind: 'prompt', settings: { prompt: 'Prüfe', completion } }),
+    settings: { startFields: [{ name: 'pr', type: 'string' }] }
+  }
+  const { wrapper, click } = await setup([checked, workflow('Freigabe')])
+  await click(wrapper.get('[data-action=own-autopilot]'))
+  await wrapper.get('[data-field=workflow]').setValue('pflege')
+  const done = '[aria-labelledby=autopilot-done]'
+  await vi.waitFor(() => expect(wrapper.find(done).exists()).toBe(true))
+  expect(wrapper.get(done).get('h2').text()).toBe('Fertig, wenn')
+  expect(wrapper.findAll(done + ' li').map((item) => item.text())).toEqual(['CI grün', 'Label ‚done‘'])
+  await wrapper.get('[data-field=workflow]').setValue('freigabe')
+  await vi.waitFor(() => expect(wrapper.get('dialog').text()).toContain('Dich um eine Entscheidung bitten'))
+  expect(wrapper.find(done).exists()).toBe(false)
+})

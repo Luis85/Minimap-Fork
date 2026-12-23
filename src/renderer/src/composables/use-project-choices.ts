@@ -9,10 +9,10 @@ import { useWorkflowStateStore } from '../stores/workflow-state'
 
 /**
  * Die Werte, die das Projekt für den Filter eines Ereignisses kennt (workflows/75): die Spalten des Boards und die Labels
- * seiner Pull Requests und seiner Datei `.minimap/pr-labels.json` (workflows/76). Beides liest es erst, wenn das Ereignis
- * nach einem Label filtert.
+ * seiner Pull Requests und seiner Datei `.minimap/pr-labels.json` (workflows/76). Die Labels liest es erst, wenn das
+ * Ereignis nach einem filtert oder `labels` sie braucht (workflows/73).
  */
-export function useProjectChoices(event: () => string) {
+export function useProjectChoices(event: () => string, labels: () => boolean = () => false) {
   const board = useWorkflowStateStore()
   const requests = usePullRequestsStore()
   const environment = useEnvironmentStore()
@@ -25,7 +25,7 @@ export function useProjectChoices(event: () => string) {
     defined.value = 'text' in read ? projectLabels(read.text) : []
   }
   watch(
-    () => filterFields(event()).some(({ project }) => project === 'labels'),
+    () => labels() || filterFields(event()).some(({ project }) => project === 'labels'),
     (needed) => {
       if (!needed) return
       if (!requests.snapshot && !requests.loading) void requests.load()

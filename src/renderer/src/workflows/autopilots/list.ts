@@ -3,6 +3,7 @@
  * Aktivierung sagt an oder ausgesetzt, die Läufe sagen, was gerade geschieht. Ein eigenes Modell gibt es nicht.
  */
 import type { MonitoredRun, TriggerStatus } from '../../../../shared/contract/workflow-runs'
+import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { newestPublished } from '../../../../shared/workflows/newest-version'
 import { automaticQuestion, triggerOf, type Trigger } from '../../../../shared/workflows/triggers'
 import type { Entry } from '../library'
@@ -38,11 +39,16 @@ export const isOn = ({ state }: Pick<Autopilot, 'state'>): boolean => state !== 
 export const listensToPulls = (trigger: Trigger): boolean =>
   trigger.kind === 'event' && trigger.event.startsWith('pull-requests.')
 
-/** Die Nummer steht nur in den Eingaben, die der Auslöser aus dem Ereignis füllt. */
-function pullOf({ definition, checkpoints }: Run): number | undefined {
+/** Das Startfeld, das der Auslöser mit der Nummer des Pull Requests füllt. */
+export function pullField(definition: WorkflowDefinition): string | undefined {
   const trigger = triggerOf(definition)
   if (trigger?.kind !== 'event' || !listensToPulls(trigger)) return undefined
-  const field = Object.entries(trigger.inputs ?? {}).find(([, source]) => source === 'number')?.[0]
+  return Object.entries(trigger.inputs ?? {}).find(([, source]) => source === 'number')?.[0]
+}
+
+/** Die Nummer steht nur in den Eingaben, die der Auslöser aus dem Ereignis füllt. */
+function pullOf({ definition, checkpoints }: Run): number | undefined {
+  const field = pullField(definition)
   return Number(field && checkpoints[0]?.state.initial['start.' + field]) || undefined
 }
 

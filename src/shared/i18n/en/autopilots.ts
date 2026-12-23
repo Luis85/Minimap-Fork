@@ -12,6 +12,7 @@ export const autopilots: AutopilotTexts = {
   workflow: 'Workflow',
   choose: 'Choose',
   rights: 'May do without asking',
+  doneWhen: 'Done when',
   on: 'On',
   off: 'Off',
   enable: 'Switch on',

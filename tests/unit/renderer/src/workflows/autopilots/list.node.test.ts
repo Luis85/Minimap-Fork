@@ -94,6 +94,10 @@ describe('Autopiloten der Umgebung', () => {
     const watching = JSON.stringify({ wait: true, stamp: '', due: 0 })
     expect(state(run('a', 'running', 1), run('b', 'failed', 2))?.state).toBe('running')
     expect(state(run('a', 'waiting', 1, { pending: pending(watching) }))?.state).toBe('running')
+    const own = { runId: 'r', revision: 1, invocationId: 1, nodeId: 'step', sessionId: 'abc' }
+    const checking = JSON.stringify({ facts: true, ...own, since: 1, due: 2 })
+    expect(state(run('a', 'waiting', 1, { pending: pending(checking) }))?.state).toBe('running')
+    expect(state(run('a', 'waiting', 1, { pending: pending(JSON.stringify(own)) }))?.state).toBe('needs-you')
     expect(state(run('a', 'running', 2), run('a', 'waiting', 1, { pending: pending('Gut so?') }))?.state).toBe(
       'needs-you'
     )

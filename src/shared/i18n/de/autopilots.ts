@@ -17,6 +17,7 @@ export interface AutopilotTexts {
   readonly workflow: string
   readonly choose: string
   readonly rights: string
+  readonly doneWhen: string
   readonly on: string
   readonly off: string
   readonly enable: string
@@ -58,6 +59,7 @@ export const autopilots: AutopilotTexts = {
   workflow: 'Workflow',
   choose: 'Wählen',
   rights: 'Darf ohne Rückfrage',
+  doneWhen: 'Fertig, wenn',
   on: 'An',
   off: 'Aus',
   enable: 'Einschalten',
