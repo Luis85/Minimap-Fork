@@ -1,5 +1,152 @@
 # Architektur im Überblick
 
+## Zielarchitektur
+
+<!-- zielarchitektur: stand=914837243 datum=2026-12-23 -->
+
+Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap bleibt eine Desktop-App mit einem Kern im Hauptprozess. Fenster, Erweiterungen und Agenten sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Der Abschnitt gehört dem Skill `target-architecture`.
+
+**Treiber**, wichtigste zuerst (Rangfolge: Nutzer, 23.12.2026):
+
+1. Datensicherheit: nie zwei Schreiber in einer Session, keine verlorenen Daten.
+2. Erweiterbarkeit: neue Anbieter und Erweiterungen ohne Umbau des Kerns.
+3. Parallele Arbeit: viele Änderungen zugleich, die sich nicht in denselben Dateien treffen.
+
+### Ebene 1: Umfeld
+
+```mermaid
+flowchart LR
+  E["Entwickler"] --> M["Minimap"]
+  H["Handy"] --> M
+  A["Agenten in Sessions"] -->|"Agenten-API"| M
+  M --> P["Agentenprogramme: Claude Code, Codex, Antigravity, Ollama"]
+  M --> O["Projektordner: Dateien, Tickets, Doku"]
+  M --> G["Git und GitHub"]
+  M --> D["Profil: Einstellungen, Verläufe, Freigaben"]
+```
+
+- Anbieter sind austauschbar; keiner gibt das Modell der Sessions vor ([ADR 0020](adr/0020-agent-provider.md); prüft: Vertragstests).
+- Der Projektordner gehört dem Nutzer: Tickets und Doku bleiben lesbares Markdown ([ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md); prüft: niemand).
+- Agenten steuern Minimap nur über den Katalog der Agenten-API, mit Zugriff je Aufrufer ([ADR 0034](adr/0034-agenten-api-nach-anwendungsfaellen.md); prüft: Tor der Agenten-API).
+
+### Ebene 2: Prozesse
+
+```mermaid
+flowchart LR
+  F["Fenster mit Preload"] <-->|"Vertrag"| K["Kern im Hauptprozess"]
+  X["Erweiterungs-Host (im Bau)"] <-->|"Vertrag"| K
+  L["Lokale Clients: CLI und MCP-Server (im Bau)"] <-->|"Agenten-API"| K
+  K --> W["Helfer: SQLite-Worker, PTY-Helfer"]
+  K --> P["Agentenprogramme"]
+```
+
+- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
+- Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
+- Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
+- Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
+- Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
+
+### Ebene 3: Schichten im Kern und im Fenster
+
+```mermaid
+flowchart TB
+  subgraph F["Fenster"]
+    KO["Komponenten"] --> CO["Composables"] --> ST["Stores (im Bau)"] --> AZ["API-Zugang"]
+  end
+  AZ <--> V["Vertrag"]
+  V <--> R
+  subgraph H["Hauptprozess"]
+    R["Router und Routen (im Bau)"] --> FU["Funktionen"] --> PO["Ports"]
+    AD["Adapter"] --> PO
+    Z["Zusammenbau (im Bau)"] --> R
+    Z --> FU
+    Z --> AD
+  end
+  FU --> DO["Domäne (im Bau)"]
+  V --> DO
+```
+
+- Entscheidungen liegen als reine Funktionen in der Domäne `src/shared`; der Hauptprozess liest, schreibt, beobachtet und startet ([ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md); prüft: niemand).
+- Funktionen kennen Ports, nie Adapter; Adapter kennen keine Funktionen (ADR 0015; prüft: fallow und ESLint, vier Ausnahmen).
+- Eine Funktion erreicht die andere nur über deren `index.ts`, ohne Kreis (prüft: `.fallowrc.main.jsonc`).
+- Routen reichen nur weiter (ADR 0015; prüft: niemand).
+- Der Zusammenbau verbindet Teile und entscheidet nichts Fachliches (ADR 0015; prüft: niemand).
+- Der Vertrag baut auf der Domäne auf, nicht umgekehrt (geteilte-domaene/04, Vorschlag; prüft: niemand).
+- Komponenten ändern Daten nur über Stores (prüft: ESLint).
+
+### Ebene 4: Querschnitte
+
+**Erweiterungen und Ereignisse**
+
+```mermaid
+flowchart LR
+  KE["Kern-Erweiterungen"] --> API["Erweiterungs-API v1 (im Bau)"]
+  NE["Nutzer-Erweiterungen"] --> API
+  API --> K["Dienste des Kerns"]
+  K --> EK["Ereigniskatalog und Journal"]
+  KE --> EK
+  EK -->|"gefilterte Lesesicht"| API
+  EK --> WF["Workflows"]
+```
+
+- Kern und Nutzer nutzen dieselbe API; `core` bleibt eine benannte, begründete Ausnahme für Kern-Erweiterungen ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`).
+- Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
+- Ereignisse gehören ihrer Erweiterung, sind nur zum Lesen und entstehen an genau einer Stelle ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md); prüft: Typen des Katalogs).
+- Reine Anzeigen bekommen nur eine gefilterte Sicht ([ADR 0040](adr/0040-gefilterte-ereignissicht.md); prüft: Host).
+
+**Daten**
+
+```mermaid
+flowchart LR
+  FU["Funktion"] --> PO["Fachlicher Port je Bestand (im Bau)"]
+  JS["JSON-Adapter"] --> PO
+  SQ["SQLite-Adapter"] --> PO
+  JS --> D["Dateien im Profil"]
+  SQ --> R["Register im Profil"]
+```
+
+- Je Bestand gibt es genau eine schreibende Umsetzung, gewählt im Zusammenbau ([Plan Persistenz](../.scratch/architecture/specs/persistenz.md); prüft: niemand).
+- Sessions bleiben in JSON. Nach der Abnahme von architecture/166 wechseln nur die Verläufe zu SQLite ([ADR 0020](adr/0020-agent-provider.md), Nachtrag; prüft: niemand).
+- Nur Adapter kennen Dateinamen, Formate und Fassungen (Plan Persistenz; prüft: niemand).
+- Fehlt, unlesbar, kaputt und neuer sind vier verschiedene Antworten (Plan Persistenz; prüft: Vertragstests).
+
+**Aufrufe an Modelle**
+
+```mermaid
+flowchart LR
+  AU["Auslöser: Chat, Workflow, Autopilot"] --> PR["Prompt-Modul"] --> CA["Aufrufkatalog"] --> SD["Startdienst und Port AgentCli"] --> P["Agentenprogramme"]
+```
+
+- Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
+- Jeder Prompttext kommt aus einem Modul mit einem Schutzsatz ([ADR 0046](adr/0046-ein-modul-fuer-alle-prompts.md)).
+
+### Weg dorthin
+
+| Ziel | Heute | Stand | Ticket |
+| --- | --- | --- | --- |
+| Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` hat 398 von 400 Codezeilen; `aggregate-sessions.ts` entscheidet selbst | im Bau | prozesse-und-zusammenbau/02 bis 04 |
+| Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
+| Je Aufgabe ein Store | `stores/view.ts` hat rund 73 Glieder und 140 Importeure | im Bau | oberflaechen-architektur/02, 03 |
+| Domäne kennt den Vertrag nicht | 26 Dateien importieren in Gegenrichtung | im Bau | geteilte-domaene/04, 06 |
+| Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; `json-file.ts` schreibt ohne `flush` | im Bau | architecture/166, daten-und-persistenz/02, 03 |
+| Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
+| API v1 trägt auch die Kern-Erweiterungen | 120 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
+| Ein Server `minimap` | `minimap-interactions` besteht daneben | im Bau | agenten-zugriff/28 |
+| Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
+| `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
+
+### Offen
+
+| Frage | Empfehlung | Entscheidet |
+| --- | --- | --- |
+| Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
+| Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
+
+### Verlauf
+
+- 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
+- 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
+
 ## Kernteile im laufenden System
 
 Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.
