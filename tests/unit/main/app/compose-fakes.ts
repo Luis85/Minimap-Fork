@@ -1,10 +1,11 @@
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
+import { jsonFolderData } from '@src/main/adapters/app-data/folder-data'
 /**
  * Ersatzteile für die Tests des Zusammenbaus unter `tests/unit/main/app/compose*.test.ts`
  * (architecture/64): Hülle, Fenster, Menüs, Aufzeichnung, PTY und Plattform als Attrappen.
  */
 import { memoryAgentDoor } from '../../../fakes/agent-door'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
@@ -22,6 +23,8 @@ import { fakeClaudeData } from '@tests/fakes/claude-data'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '@src/main/ports/git-files'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
+import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
@@ -69,6 +72,7 @@ function fakeWindows(windowParts: WindowParts): AppWindows {
     showEnvironmentWindow: vi.fn(),
     updateStartWindow: vi.fn(),
     zoomPage: vi.fn(),
+    closeWindow: vi.fn(),
     registry: {
       pages: () => started.pages,
       focusedPage: () => null,
@@ -224,7 +228,13 @@ export function fakeShell({
     const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
     ;(listeners.get(channel) as (event: unknown, ...given: unknown[]) => void)({ sender, senderFrame: frame }, ...args)
   }
-  return { shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
+  /** Ruft eine Anfrage aus dem Hauptrahmen der Seite `page`. */
+  const invoke = (channel: string, page: object, ...args: unknown[]): unknown => {
+    const frame = { url: 'app://index.html' }
+    const sender = { kind: 'window', isClosed: () => false, ...page, mainFrame: frame }
+    return (handlers.get(channel) as (...given: unknown[]) => unknown)({ sender, senderFrame: frame }, ...args)
+  }
+  return { invoke, shell: shell as AppShell<AppIpcEvent>, spy: shell, emit, registered, permissions, send }
 }
 
 function platformFor(id: PlatformId): HostPlatform {
@@ -234,12 +244,14 @@ function platformFor(id: PlatformId): HostPlatform {
       started.order.push('claude.prüfen')
       return { file: '/bin/claude' }
     },
+    claudeMissing: async () => false,
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
     shellVariables: async () => ({}),
     managedSettingsDir: () => run.folder,
     claudeDir: () => run.folder,
     desktopSessionsDirs: () => [],
+    defaultProfileDirs: () => ({ userData: run.folder, sandboxes: join(run.folder, 'Sandboxes') }),
     claudeInstallCommand: 'npm i -g claude'
   } as unknown as HostPlatform
 }
@@ -279,6 +291,12 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
+    sandbox: {
+      folders: sandboxFolders(),
+      git: fakeSandboxGit(),
+      data: (file, log, paths) => jsonFolderData(createAppData(file, log), file, log, paths),
+      lock: () => ({ acquire: () => true, dispose: vi.fn() })
+    },
     profile: (file, log, paths) => jsonProfile(createAppData(file, log), log, paths),
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),
@@ -334,7 +352,8 @@ export const run = { folder: '' }
 /** Legt vor jedem Fall den Ordner an, setzt den Zähler zurück und räumt danach auf. */
 export function useComposeFolder(): void {
   beforeEach(() => {
-    run.folder = mkdtempSync(join(tmpdir(), 'minimap-compose-'))
+    // Aufgelöst: Unter Windows kann TEMP ein Kurzname sein, und Sandboxes gelten nur unter ihrem echten Pfad.
+    run.folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-compose-')))
     started.order.length = 0
     started.pages = []
     started.visible = true

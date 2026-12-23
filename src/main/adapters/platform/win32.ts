@@ -1,4 +1,5 @@
 import { messages } from '../../../shared/i18n/current'
+import { absolutePath } from '../../../shared/brands'
 import { Failed } from '../../../shared/failure'
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ import type { GitRun } from '../../ports/git-cli'
 import { findInFolders, gitEnvironment, gitRunner, gitTerminalCommand, hasGitOverrides, isFile } from './git-launch'
 import {
   chosenProgramLaunch,
+  claudeAbsent,
   claudeEnvironment,
   findClaudeLaunch,
   searchFoldersOf,
@@ -28,6 +30,9 @@ import {
 } from './claude-print-process'
 import { systemShellHost } from './shell-host'
 import { shellEnvironment, windowsShellCommand, type ShellHost } from './shell-launch'
+
+const roamingFolder = (): string => process.env['APPDATA'] || join(homedir(), 'AppData', 'Roaming')
+const localFolder = (): string => process.env['LOCALAPPDATA'] || join(homedir(), 'AppData', 'Local')
 
 function findLaunch(): ClaudeLaunch | undefined {
   return findClaudeLaunch(process.env['PATH'] ?? '', homedir())
@@ -292,6 +297,7 @@ export function createWindowsPlatform(
       const found = findAfresh()
       return found && { file: found.found }
     },
+    claudeMissing: async () => claudeAbsent(process.env['PATH'] ?? '', homedir()),
     async runClaude(args, { cwd, timing, env } = {}) {
       const used = launch()
       // Nur mit Variablen ein fünftes Argument: Sonst bleibt der Aufruf, wie er war.
@@ -340,11 +346,13 @@ export function createWindowsPlatform(
       join(process.env['ProgramW6432'] || process.env['ProgramFiles'] || 'C:\\Program Files', 'ClaudeCode'),
     claudeDir: () => process.env['CLAUDE_CONFIG_DIR'] || join(homedir(), '.claude'),
     desktopSessionsDirs() {
-      const roaming = process.env['APPDATA'] || join(homedir(), 'AppData', 'Roaming')
-      const local = process.env['LOCALAPPDATA'] || join(homedir(), 'AppData', 'Local')
-      const packaged = join(local, 'Packages', 'Claude_pzs8sxrjxfjjc', 'LocalCache', 'Roaming')
-      return [roaming, packaged].map((root) => join(root, 'Claude', 'claude-code-sessions'))
+      const packaged = join(localFolder(), 'Packages', 'Claude_pzs8sxrjxfjjc', 'LocalCache', 'Roaming')
+      return [roamingFolder(), packaged].map((root) => join(root, 'Claude', 'claude-code-sessions'))
     },
+    defaultProfileDirs: () => ({
+      userData: absolutePath(join(roamingFolder(), 'Minimap')),
+      sandboxes: absolutePath(join(localFolder(), 'Minimap', 'Sandboxes'))
+    }),
     machineName: () => hostname(),
     claudeInstallCommand: 'irm https://claude.ai/install.ps1 | iex',
     shellTerminal: () => windowsShellCommand(shellHost),

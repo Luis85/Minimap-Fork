@@ -89,6 +89,8 @@ Die vier Inbox-Familien verwaltet der [inbox-profile](../../../src/main/adapters
 | `inbox-setup-<ID>.json` | [project-setup](../../../src/main/agent-inbox/project-setup.ts) verwaltet die Einrichtung | 162 |
 | `inbox-history-<Token>.json` | [exchange](../../../src/main/agent-inbox/exchange.ts) prüft vor und nach dem Anlegen der Importsicherung | 162 |
 
+Was davon mit einer gelöschten Sandbox verschwindet, als Änderung zählt und beim Behalten mitzieht, steht je Datei in [folder-rules](../../../src/main/adapters/app-data/folder-rules.ts), die Ausnahmen in [sandbox-loeschen](../../../docs/sandbox-loeschen.md) (sandbox-projekt/04).
+
 ## Zugriffswege und Risiken
 
 [host-parts](../../../src/main/app/host-parts.ts) erstellt die [JSON-Umsetzungen](../../../src/main/adapters/app-data/profile.ts) über [AppParts.profile](../../../src/main/app/app-parts.ts). [compose](../../../src/main/app/compose.ts) verteilt die fachlichen Ports. Der separate Inbox-Einstieg verwendet denselben Adapter. Der folgende Vergleich hält die Zugriffsformen vor der Umstellung fest.

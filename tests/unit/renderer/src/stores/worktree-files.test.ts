@@ -30,7 +30,9 @@ describe('Dateien der Ansicht eines Worktrees (worktree-management/30)', () => {
     const view = useViewStore()
     await view.showOverlay({ kind: 'worktreeDiff', target: diff })
     expect(store.diffOf(inWorktree)).toEqual(diff)
-    await view.navigate({ type: 'unpark' })
+    // Das ✕ des Overlays bringt die Datei im losen Tab zurück (app-rahmen/92).
+    await view.navigate({ type: 'close-pane', pane: view.activePane! })
+    expect(store.diffOf(inWorktree)).toEqual(diff)
     await view.navigate({ type: 'replace', pane: view.activePane!, content: { kind: 'file', path: 'b.ts' } })
     expect(store.diffOf(inWorktree)).toBeUndefined()
   })

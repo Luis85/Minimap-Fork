@@ -29,7 +29,8 @@ export function setup(
   provider: NativeAgentProvider = fakeNativeProvider(mode),
   remote?: import('@src/main/ports/remote-control').RemoteControl,
   glance?: Parameters<typeof routeNative>[9],
-  promptText?: Parameters<typeof routeNative>[10]
+  promptText?: Parameters<typeof routeNative>[10],
+  folderFacts?: import('@src/main/ports/native-folder-facts').FolderFactsReader
 ) {
   const a = page(1),
     b = page(2),
@@ -52,7 +53,8 @@ export function setup(
     [claude],
     {
       index,
-      readInventory: inventory
+      readInventory: inventory,
+      readFolderFacts: folderFacts
     }
   )
   const windows = [a, b, other]
@@ -102,4 +104,22 @@ export function setup(
     }
   }
   return { windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
+}
+
+/** Wie `setup('complete')`, mit einem Leser für Repository und Gedächtnis (native-agent-sessions/57). */
+export function setupWithFacts(reads: import('@src/main/ports/native-folder-facts').FolderFactsReader) {
+  return setup(
+    'complete',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    reads
+  )
 }

@@ -22,7 +22,7 @@ export const pullRequestsPlugin = definePlugin({
       overview: { area: 'general', before: 'app-search' }
     }
   },
-  pages: { pullRequests: {} },
+  pages: { pullRequests: { title: (m) => m.pullRequests.title } },
   ribbonAreas: {
     'pull-requests': {
       title: (m) => m.pullRequests.title,

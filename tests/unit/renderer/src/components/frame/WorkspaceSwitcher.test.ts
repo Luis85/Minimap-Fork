@@ -89,6 +89,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
   it('übernimmt mehr Inhalte, als die Vorlage Plätze hat, in zusätzliche Felder', async () => {
     const { wrapper } = await setup()
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'file', path: 'a.md' })
     await main.open({ kind: 'file', path: 'b.md' })
     const choice = wrapper.findAll('.workspace-row-choice').find((row) => row.text().includes(preset.name))
@@ -122,6 +123,7 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
   it('übernimmt das belegte Feld in eine Vorlage und behält es beim Abbruch ihres Ersetzens', async () => {
     const { wrapper, api, library } = await setup()
     const main = useViewStore()
+    await main.showWorkspace()
     await main.open({ kind: 'file', path: 'arbeit.md' })
     const pane = main.activePane
 
@@ -212,11 +214,12 @@ describe('Workspace-Umschalter (app-rahmen/60)', () => {
 
   it('speichert den Workspace mit Datei und Ordnerbezug als Ansicht', async () => {
     const { wrapper, api, library } = await setup()
+    await useViewStore().showWorkspace()
     await useViewStore().open({ kind: 'file', path: 'prüfung.md' })
     await wrapper.findAll('.workspace-picker-actions button').at(-1)!.trigger('click')
 
     const preview = wrapper.get('.workspace-name-preview')
-    expect(preview.text()).toContain('Aktuelle Anordnung')
+    expect(preview.text()).toContain('Workspace')
     expect(preview.text()).toContain('Ordner Nordlicht')
     expect(preview.text()).toContain('1 von 1 belegt')
     await submitName(wrapper, 'Prüfung')

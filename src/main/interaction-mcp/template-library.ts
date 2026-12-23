@@ -12,7 +12,7 @@
  * ohne Agentenverbindung; die MCP-Werkzeuge des Katalogs fragen dieselbe Bibliothek.
  */
 import * as v from 'valibot'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { absolutePathSchema, childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionTemplate, UserTemplateScope } from '../../shared/interactions/templates'
 import { checkTemplate, latestOf, MAX_USER_TEMPLATES } from '../../shared/interactions/templates/library'
@@ -24,9 +24,8 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 const TEAM_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'templates')
 
 /** Die Umgebung des Aufrufers als Wurzel der Dateien; ihr Pfad kommt aus dem Grant oder der Fensterumgebung. */
-const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 const rootOf = (environment: string): AbsolutePath | undefined => {
-  const read = v.safeParse(rootSchema, environment)
+  const read = v.safeParse(absolutePathSchema, environment)
   return read.success ? read.output : undefined
 }
 

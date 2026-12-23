@@ -71,11 +71,20 @@ const { clicked, pointed, dragStarted } = explorerPointer(
   {
     focusTree: () => tree.value?.focus({ preventScroll: true }),
     toggle: (path) => store.toggle(path),
-    showFile: (path) => mainView.showDetail({ kind: 'file', path }),
+    showFile: (path) => mainView.showAlone({ kind: 'file', path }),
     opened: (path) => emit('open-file', path),
     fileDragStarted: (path) => drag.fileDragStarted(path)
   }
 )
+/**
+ * Ein Mittelklick auf eine Datei öffnet sie in einem neuen Tab (app-rahmen/92). Mod+Klick bleibt hier Auswahl
+ * (`explorerPointer`), darum nur der Mittelklick und „In neuem Tab öffnen“ im Menü.
+ */
+function middleClicked(event: MouseEvent, row: { path: string; kind: 'file' | 'folder' }): void {
+  if (event.button !== 1 || row.kind !== 'file') return
+  event.preventDefault()
+  void mainView.openInNewTab({ content: { kind: 'file', path: row.path } })
+}
 const { navigate, showMenu } = useExplorerKeys(viewport, choice, {
   rows: () => store.rows,
   entryPaths: () => entryPaths.value,
@@ -207,6 +216,7 @@ defineExpose({ focusTree: () => tree.value?.focus() })
             @dragstart="dragStarted($event, row)"
             @dragend="drag.fileDragEnded"
             @click="pointed($event, row)"
+            @auxclick="middleClicked($event, row)"
             @contextmenu.prevent="showMenu(row)"
           />
         </template>

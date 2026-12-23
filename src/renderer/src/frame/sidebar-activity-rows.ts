@@ -29,6 +29,18 @@ export function sideListTarget(key: string): SideListTarget | undefined {
   return undefined
 }
 
+/**
+ * Was eine Zeile der Liste unter Workflows auf der Seite Workflows wählt: den Workflow
+ * oder den Lauf; ein anderer Schlüssel nichts. Gemeinsam für Klick und neuen Tab
+ * (app-rahmen/92).
+ */
+export function workflowListTarget(key: string): { definition: string } | { run: string } | undefined {
+  const target = sideListTarget(key)
+  if (target?.kind === 'workflow') return { definition: target.file }
+  if (target?.kind === 'run') return { run: target.id }
+  return undefined
+}
+
 /** Ein Workflow der Bibliothek, so weit die Liste ihn braucht. */
 interface WorkflowEntry {
   file: string
