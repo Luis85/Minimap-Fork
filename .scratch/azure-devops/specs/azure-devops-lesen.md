@@ -53,7 +53,7 @@ Vorschlag, noch nicht unabhängig geprüft.
 
 **Kollision.** [#324](https://github.com/MichaelKayos/Minimap/pull/324) ändert unter anderem `pr-git.ts`, `github-client.ts`, `pull-request-git.ts`, `src/shared/pull-requests.ts` und die PR-Komponenten. Wer zuerst nach `main` kommt, bestimmt, wer die Schnittstelle nachzieht.
 
-**Risiken, noch zu prüfen** (brauchen ein Testprojekt in Azure DevOps):
+**Risiken** (am echten Dienst ungeprüft, siehe Entscheidung 9):
 
 - Liefert `az boards query` alle nötigen Felder und mehr als eine Seite, auch die Hierarchie? Der Befehl kann nur flache Abfragen.
 - Welche Rohwerte liefern Policies und Läufe, und wie bilden sie sich auf die Wörter der PR-Ansicht ab?
@@ -65,15 +65,12 @@ Vorschlag, noch nicht unabhängig geprüft.
 1. Das erste Inkrement liest das Backlog nur · keine Konfliktregeln nötig, Schreiben folgt eigens · Nutzer, 23.12.2026 · betrifft A4, A7
 2. Pull Requests lesen, dazu CI und Status; Veröffentlichen und Abschließen folgen später · Nutzer, 23.12.2026 · betrifft A5, A6, A7
 3. Das Backlog liegt versioniert unter `.minimap/azure-devops/` · getrennt vom Board, im Team geteilt · Nutzer, 23.12.2026 · betrifft A4. Folge: Inhalte der Work Items landen im Git-Repository, bei einem öffentlichen Repository öffentlich.
-4. Start von `main`, nicht auf #324 · Vorschlag, dem Nutzer am 23.12.2026 genannt · betrifft A5
-
-## Offene Fragen
-
-- **F1** Umfang des Abrufs: alle offenen Work Items, ein Team-Backlog oder eine gespeicherte Abfrage?
-- **F2** Warnt Minimap vor dem ersten Abruf, dass Work Items ins Repository kommen?
-- **F3** Wo sieht der Nutzer das Backlog: eigene Seite im Ribbon oder nur als Dateien?
-- **F4** Kann ein Ordner, dessen `origin` auf GitHub zeigt, trotzdem ein Azure-DevOps-Backlog haben (gemischter Betrieb)?
-- **F5** Welches Azure-DevOps-Projekt dient als Testprojekt?
+4. Start von `main`, nicht auf #324 · unabhängig vom Ausgang dort · Nutzer, 23.12.2026 · betrifft A5
+5. Der Abruf holt zuerst alle offenen Work Items des Projekts; Team-Backlogs und gespeicherte Abfragen folgen später · kleinster nützlicher Umfang · Nutzer, 23.12.2026 (F1) · betrifft A4
+6. Vor dem ersten Abruf fragt Minimap nach und nennt die Folge: Work Items kommen als Dateien ins Repository · Inhalte können vertraulich sein · Nutzer, 23.12.2026 (F2) · betrifft A4
+7. Das Backlog bekommt eine einfache Listenseite mit Hierarchie und Status · in Dateien allein schlecht zu sehen · Nutzer, 23.12.2026 (F3) · betrifft A4
+8. Ein Ordner darf ein GitHub-Repository und zugleich ein Azure-DevOps-Projekt haben · Nutzer, 23.12.2026 (F4) · betrifft A2, A5
+9. Es gibt vorerst kein Testprojekt. Gebaut wird gegen Fixtures nach der Dokumentation von Microsoft; die Prüfung am echten Projekt ist ein eigenes Ticket für einen Menschen, und bis dahin gilt die Anbindung als nicht am echten Dienst geprüft · Nutzer, 23.12.2026 (F5: kein Testprojekt), Vorgehen: Vorschlag · betrifft A3 bis A6, A9
 
 ## Gates
 
