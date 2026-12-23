@@ -174,3 +174,8 @@ describe('Bösartige Beispiele bleiben Text', () => {
     expect(html(text).length).toBeLessThan(text.length * 20)
   })
 })
+
+it.each(['pre', 'code'])('sehr viele Zeichen „`“ in <%s> brechen nicht ab', (tag) => {
+  const code = 'a` '.repeat(300_000).trimEnd()
+  expect(html(`<${tag}>${code}</${tag}>`)).toContain(code)
+})

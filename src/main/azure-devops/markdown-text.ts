@@ -6,7 +6,7 @@
 import MarkdownIt from 'markdown-it'
 import type { WorkItemText } from '../ports/azure-devops'
 import { attribute, htmlTokens, type HtmlToken } from './html-tokens'
-import { inlineMarkdown, type InlineRun, type RunLink } from './inline-markdown'
+import { fenceFor, inlineMarkdown, type InlineRun, type RunLink } from './inline-markdown'
 import { cleaned, safeLineStart, webAddress } from './outside-text'
 
 /** Überschriften eines Felds stehen unter der seines Abschnitts (`##`). */
@@ -80,8 +80,7 @@ function createBlocks() {
 }
 
 function fenced(code: string): string[] {
-  const longest = Math.max(2, ...Array.from(code.matchAll(/`+/g), ([ticks]) => ticks.length))
-  const fence = '`'.repeat(longest + 1)
+  const fence = fenceFor(code, 3)
   return [fence, ...code.replace(/^\n/, '').trimEnd().split('\n'), fence]
 }
 

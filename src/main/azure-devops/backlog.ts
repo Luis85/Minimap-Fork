@@ -51,6 +51,7 @@ export interface FetchWindow {
 }
 
 type WorkItems = Extract<Awaited<ReturnType<typeof readWorkItems>>, { value: unknown }>['value']
+type OpenItem = WorkItems['open'][number]
 
 /** Was mit einer Datei zu tun ist und zu welcher Revision in Azure DevOps. */
 type Plan = FilePlan & { id: number; revision?: number | undefined }
@@ -84,6 +85,15 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
   const folder = createBacklogFolder(files)
   const tools = { sha256: files.hash.sha256OfText, markdown: createFieldMarkdown() }
 
+  /** `undefined`: Aus dem Work Item wurde kein Text. Das trifft nur seine Datei, nicht den ganzen Abruf. */
+  function textOf({ item, category }: OpenItem, connection: AzureConnection): string | undefined {
+    try {
+      return backlogText(item, category, connection, tools)
+    } catch {
+      return undefined
+    }
+  }
+
   /**
    * Was mit jeder Datei zu tun ist, erst das Schreiben, dann das Entfernen; noch geschieht nichts. Entfernt wird nur,
    * was Azure DevOps ausdrücklich als erledigt meldet.
@@ -100,8 +110,12 @@ export function createAzureBacklog(parts: BacklogParts): AzureBacklog {
     }
     for (const { item, category } of open) {
       if (signal.aborted) return []
-      const text = backlogText(item, category, connection, tools)
-      add(item.id, item.revision, await folder.planWrite(root, connection, item.id, text))
+      const text = textOf({ item, category }, connection)
+      const plan: FilePlan | undefined =
+        text === undefined
+          ? { file: nameOf(item.id), kept: 'not-written' }
+          : await folder.planWrite(root, connection, item.id, text)
+      add(item.id, item.revision, plan)
     }
     for (const { id, standing, revision } of missing) {
       if (signal.aborted) return []

@@ -11,7 +11,7 @@ import {
 } from '@src/main/azure-devops'
 import type { WorkItem, WorkItemType } from '@src/main/ports/azure-devops'
 import type { BacklogState } from '@src/shared/azure-devops/backlog'
-import { absolutePath, entryPath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
 import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { memoryExtensionData } from './extension-data'
@@ -92,15 +92,16 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
   })
   const announce = vi.fn<(path: string, state: BacklogState) => void>()
   const clock = { now: 1_000 }
-  const backlog = createAzureBacklog({
+  const parts = {
     azure,
     files,
-    confirmed: (path) => connections.confirmed(path),
+    confirmed: (path: AbsolutePath) => connections.confirmed(path),
     log: createFetchLog(records),
     answers: createKeptAnswers(records),
     now: () => clock.now,
     announce
-  })
+  }
+  const backlog = createAzureBacklog(parts)
   await connections.connect(root, nord, open())
   const contents = () => new Map(Array.from(files.contents()).filter(([path]) => path.startsWith(FOLDER)))
   const text = (id: number) => new TextDecoder().decode(files.contents().get(pathOf(id)))
@@ -111,7 +112,7 @@ export async function setUp(project: WorkItem[] = [itemOf(1), itemOf(2)], types 
   /** Ohne eigene Antwort behält der Nutzer seine Dateien. */
   const ask = vi.fn<FetchWindow['ask']>(async () => 'keep')
   const fetch = (signal = open()) => backlog.fetch(root, { signal, ask })
-  return { files, data, azure, service, connections, backlog, announce, clock, contents, text, put, fetch, ask }
+  return { files, data, azure, service, connections, backlog, announce, clock, contents, text, put, fetch, ask, parts }
 }
 export type Setting = Awaited<ReturnType<typeof setUp>>
 

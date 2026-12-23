@@ -15,9 +15,15 @@ interface TextRun {
 }
 export type InlineRun = TextRun | 'break'
 
+/** Ein Zaun, den der Code darin nicht beendet. Als Schleife: Ein Feld kann mehr Zeichen „`“ haben als Argumente erlaubt sind. */
+export function fenceFor(code: string, atLeast: number): string {
+  let length = atLeast
+  for (const [ticks] of code.matchAll(/`+/g)) length = Math.max(length, ticks.length + 1)
+  return '`'.repeat(length)
+}
+
 function codeSpan(text: string): string {
-  const longest = Math.max(0, ...Array.from(text.matchAll(/`+/g), ([ticks]) => ticks.length))
-  const fence = '`'.repeat(longest + 1)
+  const fence = fenceFor(text, 1)
   const space = /^`|`$/.test(text) ? ' ' : ''
   return fence + space + text + space + fence
 }
