@@ -108,7 +108,7 @@ describe('Ein Ereignis, das noch nicht starten kann', () => {
     await label(2)
     await label(2)
     expect(runs()).toHaveLength(1)
-    cancel()
+    await cancel()
     await tick()
     await tick()
     expect(runs()).toHaveLength(2)
@@ -169,7 +169,7 @@ describe('Aussetzen', () => {
       await label(2)
       expect(runs()).toHaveLength(round + 1)
       const open = runs().findIndex((run) => last(run)?.state.status !== 'cancelled')
-      cancel(open)
+      await cancel(open)
     }
     await label(2)
     expect(runs()).toHaveLength(3)
