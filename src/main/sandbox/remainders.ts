@@ -97,14 +97,27 @@ export function createRemainders(parts: RemainderParts) {
       if (movedTo) return { settled: true, movedTo }
       return marker.deletionSettledAt === undefined ? { settled: false, marker } : { settled: true }
     }
+    return (await isEmptyShell(folder)) && !(await hasOwnWorktrees(folder, id)) ? { settled: true } : undefined
+  }
+
+  async function isEmptyShell(folder: AbsolutePath): Promise<boolean> {
     const isEmpty = async (path: AbsolutePath, except?: string) => {
       const names = await folders.names(path)
       return !('reason' in names) && names.every((name) => name === except)
     }
     const markerFolder = dirname(SANDBOX_MARKER_PATH)
     return (await isEmpty(folder, markerFolder)) && (await isEmpty(folderIn(folder, markerFolder)))
-      ? { settled: true }
-      : undefined
+  }
+
+  /**
+   * Ob neben der leeren Hülle noch Worktrees liegen, die zu ihr gehören können. Ein Löschen entfernt sie vor der
+   * Sandbox: Dann hat jemand anderes die Hülle geleert, und niemand hat die Worktrees gezählt.
+   */
+  async function hasOwnWorktrees(folder: AbsolutePath, id: string): Promise<boolean> {
+    if ((await folders.kind(folderIn(worktreesFolderName(folder)))) !== 'missing') return true
+    const former = folderIn(dirname(folder), sandboxFolderName(id))
+    // Neben einer neuen Sandbox gehören sie ihr, und `worktreesLeft` lässt sie.
+    return (await folders.kind(folderIn(worktreesFolderName(former)))) !== 'missing' && !(await folders.has(former))
   }
 
   /** Den Ordner der Worktrees, der beim Umbenennen stehen blieb, wenn dort niemand mehr arbeitet. */

@@ -3,8 +3,10 @@ import { chmod, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/prom
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
+import { environmentFiles } from '@src/main/adapters/node-files/text-files'
+import type { UpdateChange, UpdateResult } from '@src/main/ports/environment-files'
 import type { SandboxFolders } from '@src/main/ports/sandbox-folders'
-import type { AbsolutePath } from '@src/shared/brands'
+import type { AbsolutePath, EntryPath } from '@src/shared/brands'
 import { parseSandboxMarker } from '@src/shared/sandbox/marker'
 import { FAKE_COMMIT } from '@tests/fakes/sandbox-git'
 import { changed, deletionIn, marked, never, NOW, tempPlace } from './deletion.testutil'
@@ -112,6 +114,18 @@ describe('ohne Zustimmung, vor dem letzten Zählen', () => {
     expect(await next.tidy()).toMatchObject({ restored: [{ path }] })
     expect(next.count).not.toHaveBeenCalled()
     expect((await readdir(root)).sort()).toEqual(both(own))
+  })
+
+  it('kommt auch zurück, wenn nach dem Umbenennen Sandbox und Worktrees getrennt gehalten werden', async () => {
+    const move: SandboxFolders['move'] = async (folder, ...rest) =>
+      basename(folder) === own ? real.move(folder, ...rest) : { reason: 'locked' }
+    const target = deletionIn(root, { folders: { move } })
+    const path = await target.sandbox()
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'changed' })
+    expect((await readdir(root)).sort()).toEqual([aside, `${own}.worktrees`])
+    expect(await nextStart(0).tidy()).toMatchObject({ finished: [], remaining: [], restored: [{ path }] })
+    expect((await readdir(root)).sort()).toEqual(both(own))
+    expect(await readFile(join(`${path}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
   })
 
   it('kommt auch zurück, wenn die App beim Zurücklegen noch einmal endet', async () => {
@@ -243,6 +257,52 @@ describe('lässt sich der Vermerk nicht schreiben', () => {
     expect(await readFile(join(path, 'inhalt.txt'), 'utf8')).toBe('x')
     expect(target.forget).not.toHaveBeenCalled()
     await chmod(markerFile(path), 0o644)
+  })
+
+  /** Nach dem letzten Zählen scheitert der Vermerk, und ein Programm hält den Ordner: Zurück geht es nicht. */
+  async function stuck(written: (write: () => Promise<UpdateResult>) => Promise<UpdateResult>) {
+    const update = (folder: AbsolutePath, entry: EntryPath, change: UpdateChange<string>) =>
+      written(() => environmentFiles.update(folder, entry, change))
+    const move: SandboxFolders['move'] = async (folder, ...rest) =>
+      basename(folder).startsWith(aside) ? { reason: 'locked' } : real.move(folder, ...rest)
+    const target = deletionIn(root, { folders: { move }, files: { update } })
+    const path = await target.sandbox()
+    expect(await target.removeUnchanged(path, never())).toEqual({ reason: 'failed' })
+    expect((await readdir(root)).sort()).toEqual(both(aside))
+    expect(target.forget).not.toHaveBeenCalled()
+    return path
+  }
+
+  it('und geht es nicht zurück, behält der Rest seine Markierung, und der nächste Start zählt', async () => {
+    const path = await stuck(async () => ({ reason: 'denied' }))
+    expect(await markerOf(box(aside))).not.toHaveProperty('deletionSettledAt')
+    const next = nextStart(1)
+    expect(await next.tidy()).toMatchObject({ finished: [], remaining: [], restored: [{ path }] })
+    expect(next.count).toHaveBeenCalledOnce()
+    expect((await readdir(root)).sort()).toEqual(both(own))
+  })
+
+  it('nimmt einen Vermerk wieder weg, der trotz Fehler geschrieben wurde', async () => {
+    let calls = 0
+    const path = await stuck(async (write) => {
+      const written = await write()
+      return calls++ === 0 ? { reason: 'failed' } : written
+    })
+    expect(await markerOf(box(aside))).not.toHaveProperty('deletionSettledAt')
+    expect(await nextStart(1).tidy()).toMatchObject({ restored: [{ path }] })
+  })
+
+  it('verliert der Rest seine Markierung nur, wenn der Vermerk auch nicht wieder weggeht', async () => {
+    let calls = 0
+    await stuck(async (write) => {
+      if (calls++ === 0) await write()
+      return { reason: 'failed' }
+    })
+    expect(await readdir(box(aside, '.minimap'))).toEqual([])
+    const next = nextStart(0)
+    expect(await next.tidy()).toEqual({ finished: [], remaining: [aside], restored: [] })
+    expect(await readFile(box(aside, 'inhalt.txt'), 'utf8')).toBe('x')
+    expect(await readFile(box(`${aside}.worktrees`, 'ast', 'w.txt'), 'utf8')).toBe('w')
   })
 
   it('kommt auch ein Rest zurück, statt ohne ihn zu verschwinden', async () => {
