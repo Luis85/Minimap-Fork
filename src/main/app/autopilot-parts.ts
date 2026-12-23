@@ -37,9 +37,11 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
+import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { TicketClaims } from '../ports/ticket-claims'
 import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
+import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 export function incrementsOf(
@@ -187,11 +189,11 @@ function autopilotOf({
 }
 
 /** Was Start ohne Klick und Wächter gemeinsam brauchen; die Teile, die beide anders lesen, stehen in `AutopilotOwners`. */
-type SharedParts = { nativeFolders: NativeFolders } & Omit<
+type SharedParts = { nativeFolders: NativeFolders; workflows: WorkflowProfile } & Omit<
   UnattendedStartParts,
   'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'
 > &
-  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity'>
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity' | 'ticketClaims'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
 export async function reserveAutomaticFolder(
@@ -263,13 +265,15 @@ export function autopilotWiring(
   { board, sessions, nativeSessions, worktrees }: AutopilotOwners,
   expose?: (start: UnattendedStart) => void
 ) {
-  const { nativeFolders, ...shared } = parts
+  const { nativeFolders, workflows, ...shared } = parts
+  const pathPlatform = pathPlatformFor(parts.platform.id)
+  // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
+  const ticketClaims = createTicketClaims(workflows, pathPlatform)
   const activity = autopilotSessions(sessions, nativeSessions.overview)
   const start = unattendedStartOf({
     ...shared,
     ticketAvailable: activity.ticketAvailable,
-    claimAutomationFolder: (root, cwd) =>
-      reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatformFor(parts.platform.id)),
+    claimAutomationFolder: (root, cwd) => reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatform),
     board: board.state,
     worktrees,
     sessionIdOf: sessions.sessionIdOfAttachId,
@@ -277,5 +281,5 @@ export function autopilotWiring(
     markAutomatic: sessions.markAutomatic
   })
   expose?.(start)
-  return autopilotOf({ ...parts, start, board, worktrees, sessions, activity })
+  return { ...autopilotOf({ ...shared, start, board, worktrees, sessions, activity, ticketClaims }), ticketClaims }
 }
