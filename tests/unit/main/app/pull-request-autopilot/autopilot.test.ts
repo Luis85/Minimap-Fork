@@ -42,7 +42,7 @@ describe('Start durch ein Label', () => {
 
   it('lässt sich nicht einschalten, wenn der Anbieter nicht unbeaufsichtigt startet', async () => {
     const { activated, row } = await setUp({ unattended: false })
-    expect(activated).toEqual({ reason: 'unattended' })
+    expect(activated).toEqual([{ reason: 'unattended' }])
     expect(row()).toBeUndefined()
   })
 })

@@ -10,6 +10,7 @@ import { createPromptPort } from '@src/main/app/workflow-session-delivery'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { pullRequestsMain } from '@src/main/ipc/plugins/pull-requests'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
+import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
 import type { StartInput } from '@src/main/sessions'
@@ -20,7 +21,7 @@ import {
   type PrepareWorkspace,
   type SessionActivity
 } from '@src/main/workflows'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
@@ -32,7 +33,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGit } from '@tests/fakes/git'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
-import { labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
+import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { routeHarness } from '@tests/support/route-harness'
 
 const root = absolutePath('/projects/demo')
@@ -48,7 +49,16 @@ const trigger = {
 }
 const job = { prompt: 'Setze PR {{start.pr}} um', rights: 'workspace', completion: 'confirmation' }
 
+/** Was einen Neustart der App übersteht: ihre Ablage und das Journal der Ereignisse. */
+export const machine = () => ({ ...memoryAppData(), journal: [] as CoreEvent[], boots: 0 })
+
 interface Setup {
+  /** Die eingeschalteten Workflows; ohne Angabe der eine von `workflow`. */
+  readonly definitions?: readonly WorkflowDefinition[]
+  /** Derselbe Rechner nach einem Neustart: Was schon eingeschaltet ist, bleibt es. */
+  readonly machine?: ReturnType<typeof machine>
+  /** Was das erste Lesen auf GitHub findet. */
+  readonly pulls?: WatchedPull[]
   /** Einstellungen des Agentenschritts, die von `job` abweichen. */
   readonly step?: Record<string, unknown>
   readonly on?: Record<string, unknown>
@@ -78,29 +88,33 @@ const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
 })
 
 export async function setUp(options: Setup = {}) {
-  const definition = workflow(options)
-  const { appData } = memoryAppData()
+  const definitions = options.definitions ?? [workflow(options)]
+  const known = options.machine ?? machine()
+  const { appData, journal } = known
   const log = { error: vi.fn(), info: vi.fn() }
-  const events = recordingEvents()
+  const events = recordingEvents('boot' + ++known.boots)
   const local = localEvents(vi.fn())
   const workflows = jsonWorkflows(appData)
   const world = {
-    pulls: [pull(2), pull(3)],
+    pulls: options.pulls ?? [pull(2), pull(3)],
     login: 'kim' as string | null,
     loading: false,
     /** Das Fenster ist zu; dem Monitor gehört die Umgebung dann nicht. */
     gone: false,
-    session: 'working' as SessionActivity
+    session: 'working' as SessionActivity,
+    /** Der Commit im Worktree des Laufs. */
+    head: commitOf('a') as string | undefined
   }
   const page = Object.assign(fakePage(1), { isLoading: () => world.loading })
   const pages = [{ page, environment: { path: root, name: 'demo' } }]
+  const watched = vi.fn<PullRequestGit['watched']>(async () => pullsRead(world.pulls, undefined, world.login))
   const parts = {
     git: fakeGit(),
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
-    ports: { pullRequestGit: { watched: async () => pullsRead(world.pulls, undefined, world.login) } },
+    ports: { pullRequestGit: { watched } },
     autopilot: { touch: vi.fn() },
     registry: { environmentOf: () => pages[0]?.environment, environmentPages: () => pages }
   }
@@ -117,7 +131,9 @@ export async function setUp(options: Setup = {}) {
   }
   function relay() {
     const last = events.events.at(-1)
-    if (last) local.deliver(last)
+    if (!last || journal.includes(last)) return
+    journal.push(last)
+    local.deliver(last)
   }
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const contributions = createPluginContributions(log)
@@ -150,31 +166,53 @@ export async function setUp(options: Setup = {}) {
       data: workflows,
       environment: root,
       library: {
-        version: async () => ({ definition, file: 'umsetzen.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } })
+        async version({ id }) {
+          const definition = definitions.find((one) => one.id === id)
+          if (!definition) return { reason: 'missing', entry: id }
+          return { definition, file: id + '.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } }
+        }
       },
       executors: [
-        createInteractiveExecutor({ ...port, text: catalogueTexts('de'), agentFor: () => targets.background })
+        createInteractiveExecutor({
+          ...port,
+          text: catalogueTexts('de'),
+          agentFor: () => targets.background,
+          head: async () => world.head
+        })
       ],
       prepareWorkspace,
       events: sink,
       authority: () => ({ allowed: true, level: 'full', connected: true }),
       changed: vi.fn(),
-      triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id },
+      triggers: { now: Date.now, read: async () => undefined, latest: () => events.events.at(-1)?.id, since },
       facts: () => contributions.pullRequestFacts(),
       owns: (sender) => sender === page && !world.gone,
       unattended: () => options.unattended ?? true,
       sessionActivity: async () => world.session
     })
+  /** Wie das Journal: alles nach dem Cursor, auch über einen Neustart. */
+  async function since(cursor: EventId) {
+    const at = journal.findIndex(({ id }) => id === cursor)
+    return at < 0 ? ({ reason: 'expired' } as const) : { events: journal.slice(at + 1), more: false }
+  }
   const app = { monitor: open() }
   const woken: Promise<void>[] = []
   local.every((event: CoreEvent) => void woken.push(app.monitor.wake(event, page)))
-  contributions.environmentOpened(root)
-  const { plan } = await app.monitor.preview({ id: 'umsetzen', version: 'v1' }).then((live) => {
+  const opened = contributions.environmentOpened(root)
+  // Wie in der App: Vor jeder Aktivierung gab es schon ein Ereignis, ihr Cursor steht darauf.
+  sink.publish('environment.opened', { environment: root })
+  async function inputOf(id: string) {
+    const live = await app.monitor.preview({ id, version: 'v1' })
     if ('reason' in live) throw new Error(live.reason)
-    return live
-  })
-  const input = { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
-  const activated = await app.monitor.triggers.activate({ ...input, parallel: options.parallel })
+    const { plan } = live
+    return { plan, keys: plan.permissions.map(({ key }) => key), values: {} }
+  }
+  const active = app.monitor.triggers.status()
+  const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
+  const activated = []
+  for (const { id } of definitions)
+    if (!on.includes(id))
+      activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel: options.parallel }))
   await settled()
   /** Der nächste Durchgang liest diese Pull Requests; danach ist jedes Ereignis verarbeitet. */
   async function read(...pulls: WatchedPull[]) {
@@ -208,12 +246,19 @@ export async function setUp(options: Setup = {}) {
     const status = app.monitor.triggers.status()
     return 'reason' in status ? undefined : status.entries[0]
   }
+  /** Die App endet: Kein Takt liest mehr, und dem alten Monitor gehört nichts mehr. */
+  function quit() {
+    opened.dispose()
+    world.gone = true
+  }
   return {
     world,
     app,
     page,
+    watched,
+    quit,
     activated,
-    input,
+    input: await inputOf(definitions[0]?.id ?? ''),
     read,
     label,
     tick,
