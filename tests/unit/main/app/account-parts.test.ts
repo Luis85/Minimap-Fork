@@ -47,7 +47,10 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
     claudeCalls: cliCallsOn({}),
     accounts: claudeAccounts()
   }
-  const providers = { targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never }
+  const providers = {
+    targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never,
+    accounts: { sync: vi.fn() }
+  }
   const live: Session[] = []
   const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
   const log = { info: vi.fn(), warn: vi.fn() }

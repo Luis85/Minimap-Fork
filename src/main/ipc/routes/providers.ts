@@ -1,3 +1,4 @@
+import { isFurtherAccount } from '../../../shared/accounts/instance'
 import { providers } from '../../../shared/contract/providers'
 import type { ScopeOf } from '../../page/connection-scope'
 import type { Connection } from '../../ports/connection'
@@ -51,7 +52,9 @@ export function routeProviders(
     },
     targets: (which, page) => {
       if (!rootOf(page)) return []
-      return which === 'all' && preferences ? preferences.registered() : registry.targets()
+      const targets = which === 'all' && preferences ? preferences.registered() : registry.targets()
+      // Weitere Konten bietet erst die Kontowahl an (mehrere-konten/08); bis dahin kennt sie kein Startdialog.
+      return targets.filter(({ instanceId }) => !isFurtherAccount(instanceId))
     },
     offer: async (input, page) => {
       const root = rootOf(page)

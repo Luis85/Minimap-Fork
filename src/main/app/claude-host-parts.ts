@@ -1,0 +1,42 @@
+/**
+ * Claude über die CLI auf dem echten System, je Konto (mehrere-konten/04): Sessions, Turns und Einstellungen aus dem
+ * Ordner des Kontos, jeder Aufruf über seinen Startdienst. Ohne Konto entsteht der Anbieter des ersten.
+ */
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import type { StoredOverrides } from '../../shared/cli-calls/types'
+import type { PromptText } from '../../shared/prompts/compose'
+import { accountPlatform } from '../adapters/claude-account'
+import { claudeCli } from '../adapters/claude-cli'
+import { claudeData } from '../adapters/claude-data'
+import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
+import { claudeAgentCli } from '../adapters/platform/agent-cli'
+import { createCliCalls, type ReadBranches } from '../cli-calls'
+import { withAgentEnvironment, type EndpointVariables } from '../mcp-endpoint'
+import type { AccountPlace, ClaudeAccounts } from '../ports/agent-cli'
+import type { FileWatcher } from '../ports/file-watcher'
+import type { HostPlatform } from '../ports/host-platform'
+import type { Logger } from '../ports/logger'
+import type { AccountAgent } from './app-parts'
+
+interface Shared {
+  log: Logger
+  watcher: FileWatcher
+  environment: EndpointVariables
+  stored: StoredOverrides | undefined
+  branches: ReadBranches
+  promptText: PromptText | undefined
+  accounts: ClaudeAccounts
+}
+
+export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account?: AccountPlace) => AccountAgent {
+  const { log, watcher, environment, stored, branches, promptText, accounts } = shared
+  return (account) => {
+    const id = account?.id ?? FIRST_ACCOUNT.id
+    const place = account ? accountPlatform(platform, account.folder) : platform
+    const preferences = claudeData(place, log, watcher)
+    const plain = createCliCalls(claudeAgentCli(withAgentEnvironment(place, environment)), stored, branches)
+    const calls = accounts.calls(plain, id)
+    const agent = claudeProvider(calls, claudeCli(calls), preferences, claudeTurnSettings(place), promptText, id)
+    return { ...agent, preferences }
+  }
+}

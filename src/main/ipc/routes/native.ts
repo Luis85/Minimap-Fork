@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { startNative } from './start-native'
 import { remoteShares, type RemoteSources } from './remote-control'
 import { verifyPreview } from '../../sessions'
@@ -106,7 +107,7 @@ export function routeNative(
     })
   }
 
-  const managesLogin = (id: string) => id !== targets.background.instanceId
+  const managesLogin = (id: string) => !isClaudeInstance(id)
   let owner: ReturnType<ScopeOf> | undefined
   function access(
     page: Connection,

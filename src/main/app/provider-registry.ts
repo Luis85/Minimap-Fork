@@ -7,8 +7,10 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
 import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
 import type { CliCallOverrides, ProgramLookup } from '../cli-calls'
-import type { LocateProgram } from '../ports/agent-cli'
-import { efforts, models } from '../../shared/new-session'
+import { isFurtherAccount } from '../../shared/accounts/instance'
+import { createAccountInstances } from './account-instances'
+import { backgroundInstance } from './background-instance'
+import type { AccountPlace, LocateProgram } from '../ports/agent-cli'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
 import type { ClaudeStatus } from '../../shared/claude-check'
@@ -41,14 +43,16 @@ export function registeredChat(registry: ProviderRegistry, id: string, permitted
   if (!provider) throw new Error(messages().failures.providerRegistry.chat)
   const modules = new Map<string, NativeAgentProvider>()
   for (const target of registry.targets('all')) {
-    if (target.kind !== 'native') continue
+    if (target.kind !== 'native' || isFurtherAccount(target.instanceId)) continue
     const native = registry.resolve(target.instanceId, 'existing')?.native
     if (native) modules.set(target.instanceId, native)
   }
+  /** Die weiteren Konten kommen und gehen zur Laufzeit (mehrere-konten/04). */
+  const later = (key: string) => (isFurtherAccount(key) ? registry.resolve(key, 'existing')?.native : undefined)
   const allows: ProviderPolicy['allows'] = (root, use, cwd) => {
     if (use.kind === 'terminal')
       return !!use.handoff && !!registry.resolve(use.instanceId)?.terminal && permitted(root, use, cwd)
-    const bound = modules.get(use.instanceId)
+    const bound = modules.get(use.instanceId) ?? later(use.instanceId)
     return (
       use.kind === 'native' &&
       !!bound &&
@@ -57,7 +61,7 @@ export function registeredChat(registry: ProviderRegistry, id: string, permitted
     )
   }
   const others = [...modules.values()].filter((item) => item !== provider)
-  return { provider, others, allows }
+  return { provider, others, later, allows }
 }
 
 /** Die bisherigen Session- und Inbox-Dienste nutzen dasselbe registrierte Modul.
@@ -88,22 +92,7 @@ export function appProviders(
 ) {
   if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
   const providers = createProviderRegistry(active, sources)
-  const background = providers.register({
-    instanceId: agent.id,
-    ...(backgroundChat && { native: backgroundChat }),
-    authStatus: () => agent.authStatus(),
-    turns: agent.turns,
-    terminal: {
-      strategy: 'background',
-      jobs: agent.sessions,
-      async availability() {
-        const { state } = status()
-        if (state === 'checking') return { reason: 'checking' }
-        if (state === 'failed') return { reason: 'unavailable' }
-        return { value: { models: models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null })) } }
-      }
-    }
-  })
+  const background = providers.register(backgroundInstance(agent, status, backgroundChat))
   const chat = providers.register({ instanceId: native.id, native, ...(direct ? { terminal: direct } : {}) })
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
   if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
@@ -145,7 +134,8 @@ export function composeProviders(
     additionalProviders: configuredProviders,
     localServers,
     promptText,
-    accounts
+    accounts,
+    accountAgent
   }: ReturnType<AppParts['logged']>,
   profile: ProviderProfile,
   bindings: DirectBindings,
@@ -194,29 +184,26 @@ export function composeProviders(
   const owners = parts.native.owners?.(appFiles)
   const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
   const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate, stored))
+  const claudeChat = parts.native.claude
+  const turnParts = {
+    ...{ interactions, sessionTokens, promptText, stored, accounts },
+    agentApi: agentApis?.claude,
+    safeMode: claudeSafeMode
+  }
+  const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal, locate, stored),
-    parts.native.claude &&
-      own(
-        parts.native.claude(owners, environment, {
-          interactions,
-          sessionTokens,
-          agentApi: agentApis?.claude,
-          safeMode: claudeSafeMode,
-          promptText,
-          stored,
-          accounts
-        })
-      ),
+    chatOf && own(chatOf()),
     parts.accountQuotas?.(locate, stored)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)
+  const instances = own(createAccountInstances(providers, status, accountAgent, chatOf))
   // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
   const ownership = createSessionOwnership()
@@ -232,7 +219,8 @@ export function composeProviders(
   )
   return {
     preferences,
-    providers,
+    /** `accounts`: hält die Instanzen der weiteren Konten auf dem Stand ihres Registers (mehrere-konten/04). */
+    providers: { ...providers, accounts: instances },
     agentProvider,
     nativeProvider,
     previousWriter: owners?.occupied,
@@ -282,7 +270,8 @@ export function composeStartupStatus(parts: {
     (error) => log.error('Claude Code prüfen', error)
   )
   const providersStatus = providerStatusKeeper({
-    providers: providers.agents(),
+    // Der Zustand weiterer Konten steht bei den Konten (mehrere-konten/09), nicht bei den Anbietern.
+    providers: providers.agents().filter(({ id }) => !isFurtherAccount(id)),
     checkClaude: () => claudeStatus.recheck(),
     changed: (status) => {
       anyProviderReady = status.anyReady

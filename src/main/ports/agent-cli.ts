@@ -16,6 +16,7 @@ import type {
   CliCallReason,
   PathOverrides
 } from '../../shared/cli-calls/types'
+import type { Account } from '../../shared/accounts/account'
 import type { Failure } from '../../shared/failure'
 import type { SessionId } from '../../shared/brands'
 import type { ShellResult } from '../../shared/claude/claude-cli'
@@ -110,7 +111,12 @@ export interface ClaudeAccounts {
   /** Verbindet das Register der Konten, sobald es steht. */
   bind(gate: AccountGate): void
   calls(calls: CliCalls, id: string): CliCalls
+  /** Der Konfigurationsordner eines weiteren Kontos; `undefined`: das erste (D12) oder keins. */
+  folderOf(id: string): string | undefined
 }
+
+/** Ein weiteres Konto, wie seine Bausteine es brauchen. */
+export type AccountPlace = Pick<Account, 'id' | 'folder'>
 
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
 export interface CliCalls {

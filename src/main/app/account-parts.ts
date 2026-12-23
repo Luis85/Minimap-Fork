@@ -14,6 +14,7 @@ import type { AccountView } from '../../shared/accounts/account'
 import type { Accounts } from '../ipc/routes/accounts'
 import { createAccounts, type ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
+import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
 interface SessionParts {
@@ -42,7 +43,7 @@ export async function runningSessions(id: string, { registry, sessions, nativeSe
 type Needs = Pick<AppParts, 'platform' | 'accountFolders' | 'claudeCalls'> &
   Pick<ReturnType<AppParts['logged']>, 'accounts'> & {
     log: Pick<Logger, 'info' | 'warn'>
-    providers: Pick<ProviderRegistry, 'targets'>
+    providers: Pick<ProviderRegistry, 'targets'> & { accounts: Pick<AccountInstances, 'sync'> }
     stored: StoredOverrides
   }
 
@@ -59,10 +60,15 @@ export function composeAccounts(
     platform: pathPlatformFor(platform.id),
     running: (id) => runningSessions(id, late()),
     hasTarget: (id) => providers.targets().some(({ instanceId }) => instanceId === id),
-    changed: changes.emit,
+    // Erst die Instanzen, dann melden: `startable` fragt sie.
+    changed: () => {
+      providers.accounts.sync(register.further())
+      changes.emit(register.list())
+    },
     log
   })
   accounts.bind(register)
+  providers.accounts.sync(register.further())
   return {
     accounts: { ...register, onChanged: changes.on },
     // Terminal, Commit-Vorschlag und Version laufen im ersten Konto.

@@ -3,9 +3,8 @@
  * Kontokennung setzen. Regeln und Form der Datei: `shared/accounts/register.ts`. In einen Konfigurationsordner schreibt
  * Minimap nichts; „Eintragen“ legt höchstens den leeren Ordner an, und das nur mit `create`.
  *
- * Ein weiteres Konto ist hier eingetragen, aber noch keine Instanz im Register der Anbieter: Ohne sein
- * `CLAUDE_CONFIG_DIR` liefe ein Start still im ersten Konto. Den Ordner je Kennung gibt `accessOf`;
- * mehrere-konten/04 setzt ihn beim Start und meldet erst dann die Instanz an.
+ * Jedes weitere Konto ist zugleich eine Instanz im Register der Anbieter (`app/account-instances.ts`). Den Ordner je
+ * Kennung gibt `accessOf`; der Startdienst des Kontos legt ihn jedem Aufruf bei (`adapters/claude-account/`).
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -25,6 +24,7 @@ import { instanceId } from '../../shared/sessions/provider-target'
 import { createSerially } from '../../shared/util/serially'
 import { parsedOr } from '../../shared/util/lenient'
 import type { AccountFolders } from '../ports/account-folders'
+import type { AccountPlace } from '../ports/agent-cli'
 import type { StoredFile } from '../ports/call-files'
 import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
@@ -209,6 +209,11 @@ export function createAccounts({
 
   return {
     list,
+    /** Die weiteren Konten für ihre Instanzen; fragt anders als `list` nicht nach Startzielen. */
+    further: (): AccountPlace[] =>
+      current()
+        .filter(({ id }) => id !== FIRST_ACCOUNT.id)
+        .map(({ id, folder }) => ({ id, folder })),
     add: (input: NewAccount) => serially('add', () => addNow(input)),
     rename(id: string, typed: string) {
       const name = parsedOr(accountName, typed)

@@ -74,6 +74,11 @@ export function createProviderRegistry(
     instances.set(parsed.output, { ...instance })
     return { value: true } as const
   }
+  /** Nimmt die Instanz eines entfernten Kontos heraus (mehrere-konten/04); die festen Instanzen bleiben immer. */
+  function unregister(id: string) {
+    const parsed = v.safeParse(instanceId, id)
+    return parsed.success && instances.delete(parsed.output)
+  }
   /** Nur intern im Hauptprozess. Bereits laufende Arbeit bleibt auch nach Deaktivierung steuerbar. */
   function resolve(id: string, purpose: 'start' | 'existing' = 'start') {
     const parsed = v.safeParse(instanceId, id)
@@ -114,7 +119,7 @@ export function createProviderRegistry(
     () => targets().map((t) => t.instanceId),
     (id) => resolve(id)?.native?.quota?.() ?? []
   )
-  return { register, targets, offer, resolve, agent, agents, quota }
+  return { register, unregister, targets, offer, resolve, agent, agents, quota }
 }
 export type ProviderRegistry = ReturnType<typeof createProviderRegistry>
 export { readOnlyReply, type ReplyPorts } from './read-only-reply'

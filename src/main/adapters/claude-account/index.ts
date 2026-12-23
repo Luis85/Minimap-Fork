@@ -18,6 +18,7 @@ import { messages } from '../../../shared/i18n/current'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { AccountGate, ClaudeAccounts, CliCalls } from '../../ports/agent-cli'
 import { claudeAccountId } from './account-id'
+export { accountPlatform } from './platform'
 
 /** So lange wartet ein Start auf `claude auth status`; danach startet er nicht. */
 const ACCESS_LIMIT = 15_000
@@ -96,6 +97,10 @@ export function claudeAccounts(): ClaudeAccounts {
     bind(register) {
       bound = register
     },
-    calls: (calls, id) => accountCalls(calls, gate, id)
+    calls: (calls, id) => accountCalls(calls, gate, id),
+    folderOf(id) {
+      const account = gate.accessOf(id)
+      return account?.inherited ? undefined : account?.folder
+    }
   }
 }
