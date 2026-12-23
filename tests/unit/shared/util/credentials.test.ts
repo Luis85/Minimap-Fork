@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hasCredentials, maskCredentials } from '@src/shared/util/credentials'
+import { maskText } from '@src/shared/util/mask-secrets'
 
 const KEY_BODY = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASC\nAbCdEf0123456789+/abcdefghijk==\n'
 const BEGIN = '-----BEGIN RSA PRIVATE KEY-----'
@@ -123,7 +124,12 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
     '-----BEGIN ',
     `${BEGIN} `,
     '-----END ',
-    'A\n'
+    'A\n',
+    'eyJ-',
+    'eyJaaaaaaaaaa.',
+    'xoxb-',
+    'AIza-',
+    'AKIA '
   ])('bleibt bei langer Ausgabe schnell: %j', (piece) => {
     const long = piece.repeat(Math.ceil(300_000 / piece.length))
     for (const text of [long, `KEY=${long}`, `KEY="${long}`, `Bearer ${long}`, `://a:${long}`, `${BEGIN}${long}`]) {
@@ -131,5 +137,42 @@ describe('maskCredentials ersetzt nur den geheimen Teil (always-on-agents/29)', 
       maskCredentials(text)
       expect(performance.now() - before).toBeLessThan(1_000)
     }
+  })
+})
+
+/** Zusammengesetzt, damit kein Geheimnis-Scanner die Testwerte für echt hält. */
+const AWS = 'AKIA' + 'IOSFODNN7EXAMPLE'
+const SLACK = 'xoxb-' + '123456789012-abcDEF'
+const GOOGLE = 'AIza' + 'Sy0123456789_abcdefghijklmnopqrstuv'
+const JWT = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'dozjgNryP4J3jVmNHl0w5N_XgL0n3I9P'].join('.')
+
+describe('Schlüssel von AWS, Slack und Google und JWT', () => {
+  it.each([
+    ['AWS', `key ${AWS} ungültig`, 'key *** ungültig'],
+    ['AWS, befristet', `(${AWS.replace('AKIA', 'ASIA')})`, '(***)'],
+    ['Slack', `invalid_auth ${SLACK}, Kanal`, 'invalid_auth ***, Kanal'],
+    ['Google', `mit ${GOOGLE} gefragt`, 'mit *** gefragt'],
+    ['JWT', `jwt "${JWT}" abgelaufen`, 'jwt "***" abgelaufen'],
+    ['JWT, abgeschnitten', JWT.slice(0, 40), '***']
+  ])('%s', (_form, text, masked) => {
+    expect(maskCredentials(text)).toBe(masked)
+    expect(maskCredentials(masked)).toBe(masked)
+    expect(maskText(text)).toBe(masked.replaceAll('***', '•••'))
+    // Aufrufer von `hasCredentials` verweigern weiter nur, was sie bisher verweigerten.
+    expect(hasCredentials(text)).toBe(false)
+  })
+
+  it.each([
+    'commit 4c015db17f0e9a8b7c6d5e4f3a2b1c0d9e8f7a6b',
+    'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=',
+    'session 4b8bd2e2-ffdc-450c-b141-053dd203c54b beendet',
+    '/tmp/YWJjZGVmZ2hpamtsbW5vcA/dist/assets/index-DfG7hJ2k.js',
+    'electron 39.2.7-beta.12+build.20261223.eyJ',
+    'eyJhbGciOiJIUzI1NiJ9 allein ist nur ein Anfang',
+    'AKIAnlage, xoxb- und AIza ohne Schlüssel',
+    'com.example.service.internal.VeryLongClassName.methodName'
+  ])('bleibt lesbar: %s', (text) => {
+    expect(maskCredentials(text)).toBe(text)
+    expect(maskText(text)).toBe(text)
   })
 })

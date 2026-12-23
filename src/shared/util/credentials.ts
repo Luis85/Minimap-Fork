@@ -1,8 +1,9 @@
 /**
  * Zugangsdaten in freiem Text, ein Satz Muster für drei Zwecke. `hasCredentials` erkennt sie, damit ein Aufrufer
  * verweigert. `maskCredentials` ersetzt sie in Diagnosen durch `***` (always-on-agents/29), `maskText`
- * (`mask-secrets.ts`) vor der Anzeige von Chats und Diffs durch `•••`. Zuweisungen wie `API_KEY=…` und Felder wie
- * `"password": "…"` kennen nur die Masken: Sonst verweigerten Aufrufer von `hasCredentials` mehr als bisher.
+ * (`mask-secrets.ts`) vor der Anzeige von Chats und Diffs durch `•••`. Zuweisungen wie `API_KEY=…`, Felder wie
+ * `"password": "…"`, die Schlüssel von AWS, Slack und Google und JWT kennen nur die Masken: Sonst verweigerten
+ * Aufrufer von `hasCredentials` mehr als bisher.
  */
 const authorization = String.raw`\b(?:Bearer|Basic)\s+\S+`
 const keyBegin = '-----BEGIN [\\w ]*PRIVATE KEY-----'
@@ -11,6 +12,21 @@ const urlLogin = String.raw`:\/\/[^/\s:]+:[^/\s]+@`
 /** Bekannte Tokens nach ihrem Anfang; die Masken nehmen schon kürzere, etwa abgeschnittene, als die Erkennung. */
 const knownToken = (openai: number, github: number) =>
   String.raw`\b(?:sk-[\w-]{${openai},}|(?:gh[pousr]|github_pat)_\w{${github},})`
+
+/**
+ * Schlüssel mit festem Anfang, Groß und Klein zählt: AWS, Slack, Google. Auch die Prüfung vor dem Markdown-Export
+ * nutzt sie (`work-contexts/sensitive-text.ts`). `hasCredentials` kennt sie nicht, sonst verweigerten seine Aufrufer mehr.
+ */
+export const PROVIDER_KEYS = [
+  String.raw`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`,
+  String.raw`\bxox[abposr]-[A-Za-z0-9-]{10,}`,
+  String.raw`\bAIza[0-9A-Za-z_-]{35}`
+] as const
+/**
+ * Ein JWT, auch ohne oder mit abgeschnittener Signatur; der Export verlangt dort eine ganze. Der Kopf hat eine Grenze,
+ * sonst liefe das Muster auf langen Ausgaben quadratisch.
+ */
+const jwt = String.raw`\beyJ[\w-]{10,1000}\.eyJ[\w-]{10,}(?:\.[\w-]*)?`
 
 const credentials = new RegExp([authorization, keyBegin, urlLogin, knownToken(16, 20)].join('|'), 'i')
 
@@ -26,6 +42,7 @@ const keyBlocks = new RegExp(`${keyBegin}(?:[\\s\\S]*?${keyEnd}|[\\s\\S]*)|^[A-Z
 const authorizations = new RegExp(authorization, 'gi')
 const urlLogins = new RegExp(urlLogin, 'gi')
 const knownTokens = new RegExp(knownToken(10, 10), 'gi')
+const providerKeys = new RegExp([...PROVIDER_KEYS, jwt].join('|'), 'g')
 
 /** Lesbare Wörter hinter `sk-`, etwa im Namen einer Datei (`sk-learn-pipeline-einbauen`); so sieht kein Schlüssel aus. */
 const slug = /^sk(?:[-_](?:[a-z]{1,15}|\d{1,4})){2,}$/
@@ -75,6 +92,7 @@ export function masked(text: string, { sign, secretKey, secretField }: Masking):
     })
     .replace(urlLogins, `://${sign}@`)
     .replace(knownTokens, (found) => (slug.test(found) ? found : sign))
+    .replace(providerKeys, sign)
     .replace(assignments, (found, name: string, double = '', single = '', at: number, all: string) => {
       if (/^key/i.test(name) && !secretKey(all.slice(Math.max(0, at - 16), at))) return found
       return `${name}${double}${single}${sign}`
