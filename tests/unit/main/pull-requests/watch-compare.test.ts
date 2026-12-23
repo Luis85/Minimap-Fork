@@ -41,16 +41,16 @@ describe('Vergleich der Pull Requests', () => {
     ],
     [
       'eine Freigabe',
-      { reviews: [{ id: 'r1', verdict: 'changes' }] },
+      { reviews: [{ id: 'r1', verdict: 'changes', commit: null }] },
       {
         reviews: [
-          { id: 'r1', verdict: 'changes' },
-          { id: 'r2', verdict: 'approved' }
+          { id: 'r1', verdict: 'changes', commit: null },
+          { id: 'r2', verdict: 'approved', commit: null }
         ]
       },
       [{ kind: 'review-submitted', verdict: 'approved' }]
     ],
-    ['eine verworfene Review nicht', {}, { reviews: [{ id: 'r1', verdict: null }] }, []],
+    ['eine verworfene Review nicht', {}, { reviews: [{ id: 'r1', verdict: null, commit: null }] }, []],
     ['den Merge', {}, { open: false, merged: true }, [{ kind: 'merged' }]],
     ['das Schließen ohne Merge nicht', {}, { open: false }, []]
   ])('meldet %s, und beim nächsten Lesen nichts mehr', (_name, before, after, changes) => {

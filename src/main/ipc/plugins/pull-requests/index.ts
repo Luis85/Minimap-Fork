@@ -102,6 +102,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   },
   // Ein offener Ordner startet sie: Seine Autopiloten hören auf Pull Requests, ohne dass jemand die Seite öffnet.
   contributes: {
-    environmentOpened: ({ provided }, root) => provided.watch.open(root)
+    environmentOpened: ({ provided }, root) => provided.watch.open(root),
+    // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
+    pullRequestFacts: ({ provided }) => provided.watch.facts
   }
 })

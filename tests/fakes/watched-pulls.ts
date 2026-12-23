@@ -22,6 +22,7 @@ export function pull(number: number, changes: Partial<WatchedPull> = {}): Watche
     labels: [],
     checks: null,
     reviews: [],
+    createdAt: 0,
     ...changes
   }
 }

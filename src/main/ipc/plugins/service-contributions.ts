@@ -2,14 +2,14 @@
  * Die Beiträge der Interaktionsseiten und der Inbox an den Kern (agent-driven-interactions), vor und nach dem Start
  * ihrer Erweiterung (erweiterungen/19, Regel in `./core-activation.ts`): Was nur fragt (`switchOffWork`, `isGuest`),
  * liest nur eine gestartete Erweiterung und bleibt sonst neutral; ohne Start gibt es weder Arbeit noch Gäste. Wer einen
- * Dienst braucht (`interactionLaunch`, `interactionSessions`, `workflowDecisions`, `handoverInbox`) oder ein Warten
- * meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf), startet sie; startet sie nicht
+ * Dienst braucht (`interactionLaunch`, `interactionSessions`, `workflowDecisions`, `pullRequestFacts`,
+ * `handoverInbox`) oder ein Warten meldet (`decisionWaits`: die Inbox merkt es für ihren Autopilot-Lauf), startet sie; startet sie nicht
  * (abgeschaltet), fehlt der Dienst wie ohne die Erweiterung.
  */
 import type { Contributes } from './core-activation'
 import type { MainContributions } from './contributions'
 
-type ServiceKey = 'handoverInbox' | 'workflowDecisions' | 'interactionSessions'
+const SERVICES = ['handoverInbox', 'workflowDecisions', 'pullRequestFacts', 'interactionSessions'] as const
 
 export function serviceContributions<O>(
   contributes: Contributes<O>,
@@ -24,7 +24,7 @@ export function serviceContributions<O>(
   if (interactionLaunch)
     facade.interactionLaunch = (run) =>
       withOwn(activate(), (own) => interactionLaunch(own, run), Promise.resolve(undefined))
-  for (const key of ['handoverInbox', 'workflowDecisions', 'interactionSessions'] as const satisfies ServiceKey[]) {
+  for (const key of SERVICES) {
     const service = contributes[key] as ((own: O) => MainContributions[typeof key]) | undefined
     if (!service) continue
     // Gelesen erst, wenn der Kern den Dienst braucht: Der Behälter fragt `one.<key>` und startet so die Erweiterung.

@@ -21,8 +21,10 @@ export interface WatchedPull {
   labels: v.InferOutput<typeof labelName>[]
   /** Der Stand der Prüfungen auf `commit`; `null` ohne Prüfungen. */
   checks: 'running' | (typeof CHECK_RESULTS)[number] | null
-  /** Abgegebene Reviews; eine verworfene hat kein Urteil mehr. */
-  reviews: { id: string; verdict: Verdict | null }[]
+  /** Abgegebene Reviews mit ihrem Commit, die älteste zuerst; eine verworfene hat kein Urteil mehr. */
+  reviews: { id: string; verdict: Verdict | null; commit: string | null }[]
+  /** Wann er angelegt wurde, in Millisekunden seit 1970. */
+  createdAt: number
 }
 
 /** Was das vorige Lesen schon kennt. */

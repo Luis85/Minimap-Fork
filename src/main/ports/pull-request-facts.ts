@@ -1,0 +1,18 @@
+import type { AbsolutePath } from '../../shared/brands'
+import type { PrWatchReason } from '../../shared/pull-request-watch'
+import type { WatchedPull } from './pull-request-watch'
+
+/** Ein Lesen der Pull Requests, begonnen um `at`: ihr Stand, oder warum er fehlt. */
+export type FactsReading = { at: number; pulls: readonly WatchedPull[] } | { at: number; reason: PrWatchReason }
+
+/**
+ * Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (workflows/73). Eine Erweiterung
+ * bietet ihn an; ohne sie ist nichts lesbar, und keine Bedingung gilt als erfüllt. Den Takt hat allein sie: Ein Lauf mit
+ * offenen Bedingungen ist ihr Bedarf (`awaitsEvent`).
+ */
+export interface PullRequestFacts {
+  /** Das letzte Lesen dieser Umgebung seit dem Start der App. */
+  latest(environment: AbsolutePath): FactsReading | undefined
+  /** Liest jetzt und danach steht es in `latest`; falsch, wenn die Umgebung gerade nicht offen ist. */
+  read(environment: AbsolutePath): Promise<boolean>
+}

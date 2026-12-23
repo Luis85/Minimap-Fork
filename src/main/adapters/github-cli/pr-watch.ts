@@ -16,9 +16,9 @@ const PAGES = 20
 const MISSING = 50
 
 const PULL =
-  'fragment pull on PullRequest{number state isDraft isCrossRepository headRefName baseRefName headRefOid ' +
+  'fragment pull on PullRequest{number state createdAt isDraft isCrossRepository headRefName baseRefName headRefOid ' +
   'headRepository{nameWithOwner}labels(first:100){nodes{name}}' +
-  'reviews(last:30,states:[APPROVED,CHANGES_REQUESTED,DISMISSED]){nodes{id state}}' +
+  'reviews(last:30,states:[APPROVED,CHANGES_REQUESTED,DISMISSED]){nodes{id state commit{oid}}}' +
   'commits(last:1){nodes{commit{oid statusCheckRollup{state contexts(first:1){' +
   'checkRunCountsByState{state count}statusContextCountsByState{state count}}}}}}}'
 const LIST =
@@ -35,9 +35,11 @@ const rollup = v.object({
   state: v.string(),
   contexts: v.object({ checkRunCountsByState: counts, statusContextCountsByState: counts })
 })
+const review = v.object({ id: v.string(), state: v.string(), commit: v.nullish(v.object({ oid: v.string() })) })
 const row = v.object({
   number: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
   state: v.picklist(['OPEN', 'CLOSED', 'MERGED']),
+  createdAt: v.pipe(v.string(), v.isoTimestamp()),
   isDraft: v.boolean(),
   isCrossRepository: v.nullish(v.boolean()),
   headRefName: v.string(),
@@ -45,7 +47,7 @@ const row = v.object({
   headRefOid: v.string(),
   headRepository: v.nullish(v.object({ nameWithOwner: v.string() })),
   labels: v.nullable(v.object({ nodes: v.array(v.object({ name: v.string() })) })),
-  reviews: v.nullable(v.object({ nodes: v.array(v.object({ id: v.string(), state: v.string() })) })),
+  reviews: v.nullable(v.object({ nodes: v.array(review) })),
   commits: v.object({
     nodes: v.array(v.object({ commit: v.object({ oid: v.string(), statusCheckRollup: v.nullable(rollup) }) }))
   })
@@ -113,7 +115,12 @@ function pullOf(entry: Row, repository: string): WatchedPull | undefined {
       return label.success ? [label.output] : []
     }),
     checks: checksOf(entry),
-    reviews: (entry.reviews?.nodes ?? []).map(({ id, state }) => ({ id, verdict: verdictOf(state) }))
+    reviews: (entry.reviews?.nodes ?? []).map(({ id, state, commit }) => ({
+      id,
+      verdict: verdictOf(state),
+      commit: commit?.oid ?? null
+    })),
+    createdAt: Date.parse(entry.createdAt)
   }
 }
 

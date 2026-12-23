@@ -98,6 +98,16 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     expect(watched).toHaveBeenCalledTimes(1)
   })
 
+  it('bietet dem Kern den gelesenen Stand für die Bedingungen eines Schritts (workflows/73)', async () => {
+    const { contributions, activate } = setUp()
+    contributions.environmentOpened(root)
+    activate()
+    await settled()
+    const facts = contributions.pullRequestFacts()
+    expect(facts?.latest(root)).toMatchObject({ pulls: [{ number: 1 }] })
+    expect(await facts?.read(absolutePath('/projects/other'))).toBe(false)
+  })
+
   it('sagt den Fenstern der Umgebung jeden neuen Stand des Lesens, anderen nicht (workflows/76)', async () => {
     const { contributions, world, activate, route, page, other } = setUp()
     contributions.environmentOpened(root)
@@ -119,7 +129,7 @@ describe('Ereignisse der Pull Requests (workflows/71)', () => {
     contributions.environmentOpened(root)
     activate()
     await settled()
-    const reviews = [{ id: 'r1', verdict: 'changes' as const }]
+    const reviews = [{ id: 'r1', verdict: 'changes' as const, commit: null }]
     const ready = { draft: false, labels: labels('ready-for-dev'), checks: 'passed' as const, reviews }
     world.reply = pullsRead([pull(1, { open: false, merged: true }), pull(2, ready), pull(3, { ...ready, fork: true })])
     await route.call(pullRequests.readNow, undefined, fakePage(1))

@@ -7,6 +7,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrWatchReason, PrWatchState } from '../../shared/pull-request-watch'
 import type { Disposable } from '../ports/disposable'
+import type { FactsReading, PullRequestFacts } from '../ports/pull-request-facts'
 import type { KnownPulls, PullRequestWatchStore, PullsReply } from '../ports/pull-request-watch'
 import { comparePulls, readWatchedState, type PullChange, type WatchedState } from './watch-compare'
 
@@ -37,6 +38,8 @@ interface Watched {
   fresh: boolean
   failures: number
   reason?: PrWatchReason | undefined
+  /** Das letzte Lesen im Wortlaut, nur im Speicher (workflows/73); ohne Zuhörer keins. */
+  latest?: FactsReading | undefined
   /** Der zuletzt gesagte Stand. */
   told: PrWatchState
   cancel?: (() => void) | undefined
@@ -71,6 +74,7 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     entry.cancel?.()
     entry.cancel = undefined
     entry.generation++
+    entry.latest = undefined
     entry.on = false
   }
 
@@ -103,11 +107,16 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
   /** Erst speichern, dann melden: Lieber fehlt nach einem Absturz ein Ereignis, als dass ein Lauf zweimal startet. */
   async function pass(entry: Watched): Promise<PrWatchReason | undefined> {
     const { root, generation } = entry
+    const at = now()
     const stored = store.read(root)
-    if ('reason' in stored) return stored.reason
+    if ('reason' in stored) {
+      entry.latest = { at, reason: stored.reason }
+      return stored.reason
+    }
     const previous = entry.fresh ? undefined : readWatchedState(stored.value)
     const reply = await parts.read(root, knownOf(previous))
     if (entry.generation !== generation) return entry.reason
+    entry.latest = 'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls }
     if ('reason' in reply) return reply.reason
     const { state, changes } = comparePulls(previous, reply.value, now())
     if (!store.write(root, state)) return 'unavailable'
@@ -194,6 +203,15 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     /** Eine Aktivierung oder ein wartender Lauf der Umgebung hat sich geändert. */
     wake,
     state,
+    /** Der gelesene Stand für die Bedingungen eines Workflowschritts (`PullRequestFacts`, workflows/73). */
+    facts: {
+      latest: (root: AbsolutePath) => watched.get(root)?.latest,
+      async read(root: AbsolutePath) {
+        const entry = watched.get(root)
+        if (entry) await request(entry)
+        return !!entry
+      }
+    } satisfies PullRequestFacts,
     /** Liest jetzt, auch in der Pause nach einem Fehler; hört nichts zu, liest es nicht. */
     async readNow(root: AbsolutePath): Promise<PrWatchState> {
       const entry = watched.get(root)

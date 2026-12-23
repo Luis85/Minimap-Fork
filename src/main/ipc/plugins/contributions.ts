@@ -26,6 +26,7 @@ import type {
   PreparedInteractions
 } from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
+import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
@@ -57,6 +58,8 @@ export interface MainContributions {
   handoverInbox?: HandoverInbox
   /** Der Stand benannter Entscheidungen für wartende Workflow-Zweige (Interaktionsseiten, agent-driven-interactions/22). */
   workflowDecisions?: WorkflowDecisions
+  /** Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (Pull Requests, workflows/73). */
+  pullRequestFacts?: PullRequestFacts
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
   decisionWaits?(wait: InteractionWait): void
   /**
@@ -164,6 +167,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
     /** Die Entscheidungen der ersten Erweiterung, die sie bietet; ohne eine `undefined`: Kein Zweig rückt vor. */
     workflowDecisions: (): WorkflowDecisions | undefined =>
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
+    /** Der Stand der Pull Requests der ersten Erweiterung, die ihn liest; ohne eine gilt keine Bedingung als erfüllt. */
+    pullRequestFacts: (): PullRequestFacts | undefined => each().find((one) => one.pullRequestFacts)?.pullRequestFacts,
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
     /**
@@ -203,6 +208,7 @@ export type CoreContributions = Pick<
   | 'ownSessions'
   | 'handoverInbox'
   | 'workflowDecisions'
+  | 'pullRequestFacts'
   | 'decisionWaits'
   | 'interactionSessions'
 >

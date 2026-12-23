@@ -90,6 +90,21 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1] })
   })
 
+  it('gibt das letzte Lesen für Bedingungen heraus, auch das gescheiterte, und vergisst es ohne Zuhörer', async () => {
+    const { watch, world, settled } = setUp()
+    expect(await watch.facts.read(root)).toBe(false)
+    watch.open(root)
+    await settled()
+    expect(watch.facts.latest(root)).toEqual({ at: 100, pulls: [pull(1)] })
+    world.time = 200
+    world.reply = { reason: 'offline' }
+    expect(await watch.facts.read(root)).toBe(true)
+    expect(watch.facts.latest(root)).toEqual({ at: 200, reason: 'offline' })
+    world.needed = false
+    watch.wake(root)
+    expect(watch.facts.latest(root)).toBeUndefined()
+  })
+
   it('meldet nach einem Neustart, was geschah, während die App zu war', async () => {
     const first = setUp()
     const opened = first.watch.open(root)

@@ -19,6 +19,7 @@ function row(number: number, changes: object = {}, checks: ReturnType<typeof rol
   return {
     number,
     state: 'OPEN',
+    createdAt: '2026-12-20T10:00:00Z',
     isDraft: false,
     isCrossRepository: false,
     headRefName: 'feature/' + number,
@@ -122,6 +123,17 @@ describe('Stand der Pull Requests von GitHub', () => {
     const nodes = ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].map((state, index) => ({ id: 'r' + index, state }))
     const verdicts = (await only(row(1, { reviews: { nodes } })))?.reviews.map(({ verdict }) => verdict)
     expect(verdicts).toEqual(['approved', 'changes', null])
+  })
+
+  it('nennt je Review ihren Commit und je Pull Request, wann er entstand (workflows/73)', async () => {
+    const nodes = [
+      { id: 'r1', state: 'APPROVED', commit: { oid: 'b'.repeat(40) } },
+      { id: 'r2', state: 'APPROVED', commit: null }
+    ]
+    expect(await only(row(1, { reviews: { nodes } }))).toMatchObject({
+      createdAt: Date.parse('2026-12-20T10:00:00Z'),
+      reviews: [{ commit: 'b'.repeat(40) }, { commit: null }]
+    })
   })
 
   it('lässt aus, was als Branch oder Label nicht gilt', async () => {
