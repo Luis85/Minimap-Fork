@@ -37,9 +37,10 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       { id: 'studio', before: 'projectMap' },
       { id: 'monitor', before: undefined },
       { id: 'inbox', before: 'workflows' },
-      { id: 'pull-requests', before: 'studio' }
+      { id: 'pull-requests', before: 'studio' },
+      { id: 'azure-devops', before: 'studio' }
     ])
-    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'studio', 'projectMap', 'monitor'])
+    expect(RIBBON_AREAS).toEqual([...core, 'pull-requests', 'azure-devops', 'studio', 'projectMap', 'monitor'])
   })
 
   it('ohne Studio bleibt der PR-Bereich vor der Projektkarte', () => {
@@ -47,6 +48,7 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(inRibbonOrder([...core.filter((id) => id !== 'inbox'), 'projectMap'], withoutStudio)).toEqual([
       ...core,
       'pull-requests',
+      'azure-devops',
       'projectMap',
       'monitor'
     ])
@@ -131,6 +133,7 @@ describe('Ribbon-Bereiche von Nutzer-Erweiterungen (erweiterungen/29)', () => {
       'explorer',
       'workContexts',
       'pull-requests',
+      'azure-devops',
       'studio',
       'projectMap',
       'monitor',

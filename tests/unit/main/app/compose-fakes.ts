@@ -259,6 +259,8 @@ export function parts(id: PlatformId = 'linux') {
       sync: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
+    azureDevOps: { project: async () => ({ reason: 'program-missing' as const }) },
+    azureOrigin: async () => undefined,
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),

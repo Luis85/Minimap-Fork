@@ -38,9 +38,12 @@ describe('Reihenfolge des Ribbons (app-rahmen/77)', () => {
       'explorer',
       'workContexts',
       'pull-requests',
+      'azure-devops',
       'projectMap',
       'monitor'
     ])
+    // Auch die ganze Vorgabe vor Azure DevOps (azure-devops/02).
+    expect(orderedAreas(RIBBON_AREAS.filter((area: string) => area !== 'azure-devops'))).toEqual(RIBBON_AREAS)
     expect(isCustomised(orderedAreas(before), [])).toBe(false)
     expect(orderedAreas([registeredArea('studio').id, 'worktrees', 'workContexts'])).toEqual([
       'studio',

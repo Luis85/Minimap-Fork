@@ -590,6 +590,24 @@
       "tests/web/plugins/pull-requests.ts"
     ]
   },
+  "azure-devops": {
+    "files": [
+      "src/shared/plugins/azure-devops/**",
+      "src/shared/contract/azure-devops.ts",
+      "src/shared/i18n/*/azure-devops.ts",
+      "src/main/ipc/plugins/azure-devops/**",
+      "src/main/azure-devops/**",
+      "src/renderer/src/plugins/azure-devops/**",
+      "src/renderer/src/stores/azure-devops.ts",
+      "src/renderer/src/components/azure-devops/**",
+      "tests/unit/shared/plugins/azure-devops.test.ts",
+      "tests/unit/main/ipc/plugins/azure-devops.test.ts",
+      "tests/unit/main/azure-devops/**",
+      "tests/unit/renderer/src/components/azure-devops/**",
+      "tests/unit/renderer/src/stores/azure-devops.test.ts",
+      "tests/web/plugins/azure-devops.ts"
+    ]
+  },
   "extension-development": {
     "files": [
       "src/shared/plugins/extension-development/**",

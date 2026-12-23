@@ -329,5 +329,22 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Weckt den Autopiloten nach einer Änderung am PR (`touch`); Innenleben des Workflows.'
     },
     { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' }
+  ],
+  // Azure DevOps (azure-devops/02): Verbindung eines Ordners mit einem Projekt, gelesen über `az`.
+  'azure-devops': [
+    {
+      member: 'ports.azureDevOps',
+      reason: 'Lesende Vorgänge über `az` (ADR 0050); Programme startet die API v1 nicht.'
+    },
+    {
+      member: 'ports.azureOrigin',
+      reason: 'Die Adresse von `origin` für den Vorschlag; `api.git` nennt keine Remotes.'
+    },
+    {
+      member: 'files',
+      reason: '`.minimap/azure-devops/connection.json` mit `expect`, Anlegen und Löschen; `api.files` liest nur Text.'
+    },
+    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Die Prüfung endet mit dem Fenster, das sie begann; die API v1 kennt keine Fenster.' }
   ]
 }

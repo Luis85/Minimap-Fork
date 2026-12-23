@@ -232,6 +232,7 @@ describe('Einstellungen › Allgemein › Ribbon: Arbeitsstände (M15, 74)', () 
       'workflows',
       'explorer',
       'pull-requests',
+      'azure-devops',
       'projectMap',
       'monitor'
     ])

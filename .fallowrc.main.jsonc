@@ -133,6 +133,12 @@
         "patterns": ["src/main/system-monitor/**"],
         "publicFiles": ["src/main/system-monitor/index.ts"]
       },
+      // Die Verbindung zu Azure DevOps (azure-devops/02): nur Ports und shared.
+      {
+        "name": "azure-devops",
+        "patterns": ["src/main/azure-devops/**"],
+        "publicFiles": ["src/main/azure-devops/index.ts"]
+      },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
@@ -193,6 +199,7 @@
       // Anwendungsfall 1 lesen den Stand der Ansicht je Fenster (agenten-zugriff/08).
       { "from": "agent-api", "allow": ["view"] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
+      { "from": "azure-devops", "allow": [] },
       { "from": "claude-check", "allow": [] },
       // Der Startdienst der CLI-Aufrufe (cli-aufrufe/02): nur Ports und shared; der Zusammenbau gibt ihn den Anbietern.
       { "from": "cli-calls", "allow": [] },
@@ -368,6 +375,7 @@
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
+          "azure-devops",
           "autopilot",
           "claude-check",
           "cli-calls",

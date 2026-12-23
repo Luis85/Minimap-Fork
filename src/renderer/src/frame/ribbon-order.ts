@@ -23,9 +23,10 @@ export function orderedAreas(
   const known = ribbonOrderWith(users)
   const areas = storedRibbonAreas(stored).filter((area) => known.includes(area))
   // Frühere vollständige Vorgaben übernehmen den neuen Platz. Eigene Reihenfolgen bleiben unverändert.
-  const previous = known.filter((id) => id !== 'projectMap')
+  const beforeAzure = known.filter((id: string) => id !== 'azure-devops')
+  const previous = beforeAzure.filter((id) => id !== 'projectMap')
   const legacy = previous.filter((id: string) => id !== 'pull-requests')
-  const defaults = [previous, legacy, legacy.slice(0, -1)]
+  const defaults = [beforeAzure, previous, legacy, legacy.slice(0, -1)]
   if (defaults.some((order) => areas.length === order.length && areas.every((id, i) => order[i] === id)))
     return [...known]
   return [...new Set([...areas, ...known])]

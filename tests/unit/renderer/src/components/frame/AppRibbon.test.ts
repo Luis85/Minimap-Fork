@@ -48,6 +48,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
       'Dateien',
       'Arbeitsstände',
       'Pull Requests',
+      'Azure DevOps',
       'Studio',
       'Projektkarte',
       'Systemmonitor',
@@ -67,7 +68,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Das gemerkte „sessions“ wählt den Workspace.
     expect(all.map((button) => button.attributes('aria-current'))).toEqual([
       'true',
-      ...Array<undefined>(12).fill(undefined)
+      ...Array<undefined>(13).fill(undefined)
     ])
     // Strg+Umschalt+S bleibt unter „Gehe zu“, gehört aber zu keinem Knopf mehr.
     expect(wrapper.find('#ribbon-sessions').exists()).toBe(false)
@@ -102,7 +103,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Neustart mit dem gemerkten Wert.
     const restarted = await ribbon({ ribbonExpanded: true })
     expect(restarted.wrapper.get('nav').classes()).toContain('open')
-    expect(restarted.wrapper.findAll('.label')).toHaveLength(13)
+    expect(restarted.wrapper.findAll('.label')).toHaveLength(14)
   })
 
   it('ein Klick auf einen Bereich geht an die Umgebung; der Fokus bleibt am Knopf', async () => {
