@@ -26,8 +26,8 @@ export const strokeSchema = v.pipe(
       v.check((points) => points.length % 2 === 0),
       v.readonly()
     ),
-    // Die Farbe kommt aus einer fremden Datei ins SVG: nur Hexwerte, nie `url(…)`.
-    color: v.pipe(v.string(), v.regex(/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i))
+    // Die Farbe kommt aus einer fremden Datei ins SVG: nur Hexwerte, nie `url(…)`. Ohne `i`: Das Manifest kennt keine Schalter.
+    color: v.pipe(v.string(), v.regex(/^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/))
   }),
   v.readonly()
 )
