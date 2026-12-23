@@ -1,3 +1,7 @@
+/**
+ * Vertrag der Erweiterung `harness-details`: die Turns der Sessions lesen und durchsuchen (`turns`, `search`) und
+ * den Platz ihres Protokolls ansehen und freigeben (`storage`).
+ */
 import { storageReply, storageRequest } from '../harness/storage'
 import { turnQuery, searchPage } from '../harness/search'
 import * as v from 'valibot'
