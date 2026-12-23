@@ -16,10 +16,13 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Schritt 4 und Schritt 5 nennen den Zeitpunkt und was bei Konflikten geschieht
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Schritt 4, Punkt 5, und Anfang von Schritt 5 gelesen
 - [x] Vor dem Merge steht, was nach einem neuen Stand von `main` noch einmal laufen muss und was nicht
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Tabelle in Schritt 8 gelesen
 - [x] Der Abschlussbericht nennt den Rückstand zu `main`
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Abschlussbericht in Schritt 8 nennt den Rückstand
 
 ## Comments
 

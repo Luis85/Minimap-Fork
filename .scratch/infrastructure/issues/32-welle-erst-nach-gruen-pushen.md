@@ -18,8 +18,10 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Schritt 4 nennt beide Bedingungen, auch für kleine Nacharbeiten nach einem Merge
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Punkt 3 und 6 in Schritt 4 von `implement-feature` gelesen
 - [x] Ein roter Lauf wird behoben, bevor die nächste Welle dazukommt
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Punkt 3 steht vor dem Merge der Welle (nach dem Review umgestellt)
 
 ## Comments
 

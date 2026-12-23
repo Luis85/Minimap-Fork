@@ -16,10 +16,13 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Eine neue doppelte Nummer unter `docs/adr/` macht die Prüfung rot; die heute doppelten (0018, 0020 bis 0030) stehen als Ausnahmen
   - Prüfung: standard · Test mit neuer und mit bekannter Dopplung · manual
+  - Beleg: test · `tests/lint/adr-nummern.test.ts`, 11 grün; läuft auch in `schnellpruefung.yml` · d496e375f
 - [x] `docs/agents/domain.md` sagt, wann die Nummer vergeben wird, etwa kurz vor dem Merge
   - Prüfung: review · Regel gelesen · manual
+  - Beleg: manuell · Abschnitt „ADR numbers“ in `docs/agents/domain.md` gelesen
 - [x] Verweise auf eine umbenannte ADR werden mitgezogen oder gemeldet
   - Prüfung: standard · Umbenennung mit Verweis in Code und Ticket · manual
+  - Beleg: test · tote Dateiverweise, auch zwischen ADRs, werden gemeldet; bloße Erwähnungen der alten Nummer nicht, dafür nennt die Regel den Suchbefehl · d496e375f
 
 ## Comments
 

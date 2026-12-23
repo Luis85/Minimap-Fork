@@ -16,8 +16,10 @@ Anlass: [Retro zu PR #278](../../../docs/retros/pr-claude-sandbox-projekt-9ca4c4
 
 - [x] Schritt 1 nennt Anzeichen für ein zu großes Ticket und was dann geschieht
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Schritt 1 gelesen
 - [x] Nacharbeiten aus dem Review gehen in Teilen an Schreiber statt als eine Liste an einen
   - Prüfung: review · Skill gelesen · manual
+  - Beleg: manuell · Schritt 6 gelesen
 
 ## Comments
 
