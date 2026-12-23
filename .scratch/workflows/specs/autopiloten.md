@@ -62,6 +62,7 @@ Damit die Tickets nebeneinander entstehen können:
 - **Was ein Autopilot ist (76, folgt aus Entscheidung 5):** Die Liste zeigt jeden Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat. An, wartend und ausgesetzt kommen aus der Aktivierung; ohne Aktivierung ist er aus. Name ist der Name des Workflows. Einrichten legt aus Vorlage oder gewähltem Workflow einen eigenen Workflow mit dem gewählten Auslöser an, veröffentlicht und aktiviert ihn. Ändern veröffentlicht eine neue Fassung und aktiviert sie mit den gezeigten Rechten. „Einschalten“ und „Speichern“ sind dabei der Klick des Menschen. „Entfernen“ schaltet aus und archiviert.
 - **Felder im Dialog:** „Fertig, wenn“ kommt mit 73, „Gleichzeitig“ mit 74. Ein Feld ohne Wirkung zeigt die Ansicht nicht.
 - **Labels (76):** Die Auswahl liest `.minimap/pr-labels.json`, dazu die Labels gelesener Pull Requests; andere bleiben als Text möglich.
+- **Vorlagen (77):** Die Erweiterung Pull Requests trägt sie bei. Ein Lauf nach `merged` arbeitet auf einem neuen Branch vom geholten Zielbranch. Ein Autopilot startet nie an einem Pull Request, den er selbst öffnet. `done` zählt nur frisch: seit dem Beginn des Schritts und auf dem geprüften Commit.
 - **Geheimnisse (74):** Ein Start durch ein Ereignis prüft die Werte wie ein Start von Hand.
 
 Reihenfolge, ein Schreiber zur Zeit: 71, 72, 75, 76, 73, 74, 77, 78. 73 und 74 warten auf PR 335, der dieselben Dateien ändert.

@@ -93,11 +93,12 @@ Ein Promptschritt endet mit deiner Bestätigung oder mit **Geprüfte Bedingungen
 | --- | --- |
 | `checks-passed` | die CI auf dem aktuellen Commit des Pull Requests grün ist; ohne CI gilt sie nicht |
 | `draft` | er ein Entwurf ist (`true`) oder keiner (`false`) |
-| `label` | er das Label trägt |
+| `label` | er das Label trägt; mit `"fresh": true` nur, wenn es seit dem Beginn des Schritts gesetzt wurde und sein Kopf der Commit ist, der beim Senden im Worktree lag |
 | `review` | das jüngste Review mit Urteil auf seinem aktuellen Commit `approved` oder `changes` ist |
-| `opened` | nach dem Beginn des Schritts ein Pull Request von `branch` entstand |
+| `opened` | nach dem Beginn des Schritts ein Pull Request von `branch` entstand; mit `"draft": true` nur als Entwurf |
 
 - **Welcher Pull Request:** `pull` ist genau ein Verweis auf einen Wert des Laufs mit der Nummer. `opened` braucht keinen; `branch` nennt den Branch, auch mit Verweisen. Ein geschlossener Pull Request oder einer aus einem Fork erfüllt nichts. Ohne gültige Nummer oder gültigen Branch sendet Minimap den Auftrag nicht.
+- **Ein frisches Label** (`fresh`) schließt ein altes Ergebnis aus: Den Zeitpunkt nennt GitHub. Ist der Commit im Worktree nicht lesbar, sendet Minimap den Auftrag nicht. `fresh` und `draft` bei `opened` stehen in der Definition; das Formular zeigt sie, stellt sie aber nicht ein.
 - **Solange die Session arbeitet,** wartet der Schritt, auch wenn die Bedingungen schon gelten: Ein weiterer Commit kann sie noch ändern.
 - **Ruht oder endet sie** zwei Minuten lang, liest Minimap einmal frisch. Gilt alles, ist der Schritt fertig. Fehlt nur das Ende der CI auf dem aktuellen Commit, wartet er weiter bis zur Frist. Sonst, auch wenn GitHub nicht lesbar ist, steht der Lauf auf „braucht dich“.
 - **Lässt sich nicht sagen, ob sie arbeitet,** endet der Schritt nur mit erfüllten Bedingungen oder mit der Frist.
@@ -110,7 +111,7 @@ Ein Promptschritt endet mit deiner Bestätigung oder mit **Geprüfte Bedingungen
 
 Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter; die Zeile öffnet seine Einstellungen. Darunter steht jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat: Auslöser, Zustand, laufender oder letzter Lauf, Schalter. Der Zustand kommt aus der lokalen Aktivierung und den Läufen, einen eigenen Bestand gibt es nicht.
 
-- **Einrichten:** **Eigener Workflow** nimmt die Schritte eines veröffentlichten Workflows, dazu Name, Ereignis mit Filter und Eingaben. **Einschalten** legt daraus einen eigenen Workflow an, veröffentlicht und aktiviert ihn. Mitgelieferte Vorlagen (`src/renderer/src/workflows/autopilots/templates.ts`) sind mit „Einrichten“ und „Einschalten“ an.
+- **Einrichten:** **Eigener Workflow** nimmt die Schritte eines veröffentlichten Workflows, dazu Name, Ereignis mit Filter und Eingaben. **Einschalten** legt daraus einen eigenen Workflow an, veröffentlicht und aktiviert ihn. Mitgelieferte [Vorlagen](#vorlagen-für-pull-requests) sind mit „Einrichten“ und „Einschalten“ an.
 - **Rechte:** Der Dialog zeigt vor dem Klick, was der Autopilot ohne Rückfrage darf. Braucht die veröffentlichte Fassung etwas anderes, schaltet er nicht ein, sondern zeigt die neuen Rechte. Auch der Schalter einer Zeile führt beim Einschalten über den Dialog; Ausschalten wirkt sofort.
 - **Fertig, wenn:** Hat der Workflow geprüfte Bedingungen, nennt der Dialog sie.
 - **Ändern:** **Speichern** veröffentlicht die nächste Fassung und schaltet sie ein. Enthält der Entwurf unveröffentlichte Änderungen, ändert der Dialog nichts. Andere Auslöser als Ereignisse ändert der Editor.
@@ -118,6 +119,21 @@ Der Reiter **Autopiloten** zeigt oben den Ticket-Autopiloten mit seinem Schalter
 - **Entfernen** schaltet aus und archiviert den Entwurf. Die Fassungen und ihre Läufe bleiben.
 - **Gleichzeitig:** So viele Läufe dieses Autopiloten arbeiten höchstens zugleich, 1 bis 10, ohne Angabe einer. Die Zahl steht in der Aktivierung, nicht in der Fassung. Ein Lauf, der jemanden braucht, zählt mit; das gilt für jeden Auslöser, auch für Zeitpläne.
 - **GitHub:** Solange ein eingeschalteter Autopilot auf Pull Requests hört, steht oben, wann Minimap GitHub zuletzt las oder warum es scheiterte (`pull-requests.watch-changed`), mit einem Knopf zum Abgleichen.
+
+### Vorlagen für Pull Requests
+
+Die Erweiterung Pull Requests bringt drei Vorlagen mit (`src/shared/plugins/pull-requests/autopilots.ts`, Slot `autopilotTemplates`); ist sie aus, fehlen sie. Jede ist ein Agentenschritt mit neuer Session und höchstens dem Profil `workspace`:
+
+| Vorlage | Startet bei | Fertig, wenn | Frist |
+| --- | --- | --- | --- |
+| **Umsetzen** | Label `ready-for-dev` | CI grün, kein Entwurf | 8 Stunden |
+| **Review** | bereit zum Review | Label `done` frisch gesetzt, kein Entwurf, CI grün | 4 Stunden |
+| **Retro** | gemergt | neuer Entwurf von `retro/pr-<Nummer>` | 2 Stunden |
+
+- **Kette:** Die drei hängen nur über GitHub zusammen. „Umsetzen“ nimmt den Entwurfsstatus weg, „Review“ wartet, bis dessen Lauf fertig ist. Nach einem Befund kommentiert „Review“, setzt den Pull Request auf Entwurf zurück und „braucht dich“. Den Merge macht ein Mensch.
+- **Auftrag:** Er steht vollständig im Prompt (Einstellungen, Prompttexte, „Autopiloten“) und bekommt nur Nummer und Branch, nie Text aus dem Pull Request. Ein geänderter Prompttext gilt für Autopiloten, die danach eingerichtet werden.
+- **Anbieter:** Die Vorlage nimmt den ersten Anbieter, der ohne Klick starten kann, und zeigt ihn unter den Rechten. Gibt es keinen, nennt der Dialog den Grund.
+- **Voraussetzungen im Projekt:** eine CI und das Label `done`. Fehlt eines, „braucht dich“ der Lauf.
 
 ### Unbeaufsichtigter Lauf an einem Pull Request
 
@@ -143,12 +159,16 @@ Vor dem ersten Schritt holt Minimap den Branch des Pull Requests von `origin`, n
 | nur im Haupt-Checkout ausgecheckt | ebenso |
 | Ordner nicht lesbar | ebenso |
 
+**Nach dem Merge** (`pull-requests.merged`) gilt ein anderer Weg (`merged-workspace.ts`), denn der Branch ist oft schon gelöscht: Minimap holt nur den Zielbranch von `origin` und legt für den Lauf einen neuen Branch und Worktree von dessen geholtem Stand an. Der lokale Zielbranch bleibt, wie er ist. Gibt es den neuen Branch schon, lokal oder auf `origin`, „braucht dich“ der Lauf (`branch-exists`); lässt sich nichts holen, ebenso (`fetch-failed`).
+
 Ab dem ersten Schritt gehört der Ordner zum Lauf: Was seine Session dort liegen lässt, hält weder den nächsten Schritt noch das Fortsetzen auf. Minimap holt dann nichts mehr. Kein Lauf räumt diesen Worktree weg.
 
 **Wann ein Ereignis startet** (`triggers/admission.ts`):
 
 - **Es wartet**, solange die erlaubte Zahl von Läufen arbeitet, am selben Pull Request noch ein Lauf schreibt (auch der eines anderen Autopiloten), das Fenster des Projekts fehlt oder lädt oder sich Zuweisung und eigener Login nicht lesen lassen (auch ein Stand, der älter als 10 Minuten ist). Es steht mit dem Cursor in der Aktivierung, übersteht einen Neustart und startet höchstens einmal. Je Pull Request wartet nur das jüngste. Warten mehr als 100, setzt der Autopilot aus (`backlog`). Ausschalten verwirft, was wartet.
-- **Es verfällt**, wenn der Pull Request jemand anderem zugewiesen ist, auch neben dir, aus einem Fork kommt oder inzwischen geschlossen ist. Das gilt auch für einen Autopiloten, der nur liest. Nimmt der andere seine Zuweisung zurück, startet erst das nächste Ereignis.
+- **Es verfällt**, wenn der Pull Request jemand anderem zugewiesen ist, auch neben dir, aus einem Fork kommt oder inzwischen geschlossen ist. Nach `merged` zählt „geschlossen“ nicht. Das gilt auch für einen Autopiloten, der nur liest. Nimmt der andere seine Zuweisung zurück, startet erst das nächste Ereignis.
+- **Ein eigener Pull Request startet nichts** (`own-pull.ts`): Passt sein Branch auf eine Bedingung `opened` desselben Workflows, löst er diesen Autopiloten nie aus, bei keinem Ereignis, gleich wer ihn wann mergt.
+- **Ein Merge geht nicht verloren:** Lässt sich die Zuweisung eines gemergten Pull Requests noch nicht lesen, wartet das Ereignis, und Minimap liest genau diesen Pull Request weiter mit ([ADR 0050](adr/0050-github-regelmaessig-lesen-nur-fuer-autopiloten.md)).
 - **Der Autopilot setzt aus**, wenn ein Wert des Ereignisses wie ein Geheimnis aussieht (`sensitive`, dieselbe Prüfung wie beim Start von Hand) oder er zu oft lief (`loop`): am selben Pull Request dreimal oder insgesamt zwanzigmal in 24 Stunden.
 
 Ein Lauf, der nur liest, zählt nicht als Schreiber. Verschwindet das Fenster erst nach dem Start des Laufs, aber vor dem Senden, hält der Schritt an und geht weiter, wenn es wieder da ist.

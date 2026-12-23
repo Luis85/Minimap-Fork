@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 77: Vorlagen „Umsetzen“, „Review“ und „Retro“
 
 **What to build:** Drei mitgelieferte Workflows bilden zusammen die Kette von `ready-for-dev` bis zum Entwurf mit Verbesserungen.
@@ -24,3 +27,5 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
+
+24.12.2026 · Gebaut. Vorlagen aus der Erweiterung Pull Requests, mit zwei Klicks an; Lauf nach dem Merge auf neuem Branch vom geholten Zielbranch; `done` zählt nur frisch und auf dem geprüften Commit; kein Start am selbst geöffneten Pull Request; ein `merged` bei geschlossener App startet nach dem Öffnen. Die Kette läuft im Test mit gestelltem GitHub. Offen: der eine echte Lauf gegen GitHub mit dem Nutzer.
