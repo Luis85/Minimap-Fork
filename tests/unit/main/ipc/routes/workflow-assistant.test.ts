@@ -20,6 +20,7 @@ it('bindet die einmalige Freigabe und Lesesession an das Projekt des Absenders',
     routeWorkflowAssistant(router, {
       provider: {
         id: 'local',
+        authStatus: async () => 'signed-in',
         turns: {
           async *startTurn(input: TurnInput): AsyncGenerator<TurnEvent> {
             started()
