@@ -12,7 +12,7 @@ import { TurnOutputBase } from '../turn-stream'
 
 export type GeminiPrintOutput =
   | { exitCode: number; stderr: string }
-  | { reason: 'not-installed' | 'timeout' | 'canceled' | 'failed' }
+  | { reason: 'not-installed' | 'timeout' | 'canceled' | 'failed' | 'unclear' }
 
 const counter = v.pipe(v.number(), v.integer(), v.minValue(0))
 const usageSchema = v.object({ input_tokens: counter, output_tokens: counter })

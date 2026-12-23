@@ -74,6 +74,7 @@ async function agyPrintArgument(language: Language) {
   }
   const prompts = promptsIn(language)
   const turns = geminiTurns({
+    platform: 'darwin',
     launch: createCliCalls,
     findBinary: async () => '/opt/agy',
     authStatus: async () => 'signed-in',

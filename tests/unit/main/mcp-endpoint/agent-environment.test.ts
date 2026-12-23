@@ -79,6 +79,7 @@ describe('Variablen des Endpunkts für Agenten ohne Terminal', () => {
     const seen: GeminiPrintOptions['env'][] = []
     let token = 'mm_eins'
     const turns = geminiTurns({
+      platform: 'darwin',
       launch: createCliCalls,
       findBinary: async () => '/usr/bin/agy',
       authStatus: async () => 'signed-in',
