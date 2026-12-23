@@ -10,10 +10,7 @@ import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import type { SessionAgentApi } from '@src/shared/agent-api/session-server'
-import { createCliCallOverrides, createCliCallStore } from '@src/main/cli-calls'
-import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
-import { memoryAppData } from '@tests/fakes/app-data'
-import { cliCallsOver } from '@tests/fakes/cli-calls'
+import { cliCallsOver, storedCallOverrides } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const auth = {
@@ -35,9 +32,7 @@ const server = { command: '/opt/Minimap/minimap', args: ['--minimap-mcp-server=m
 
 /** Wie der Zusammenbau: Abweichungen aus `cli-calls.json`, der Schalter liest dieselben. */
 function setup(safeMode: boolean, text = help) {
-  const appData = memoryAppData().appData
-  const store = createCliCallStore(jsonCallFiles(appData).cliCalls, { info: vi.fn(), warn: vi.fn() })
-  const overrides = createCliCallOverrides({ store })
+  const overrides = storedCallOverrides()
   overrides.setSafeMode(safeMode)
   const turns: string[][] = []
   const print = vi.fn<Print>(async (args, _options, stdout) => {

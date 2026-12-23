@@ -3,7 +3,9 @@
  * sehen die Argumente, die der Zusammenbau starten würde, am Ersatz von `printClaude`, `runClaude` und `claudeTerminal`.
  */
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
-import { createCliCalls } from '@src/main/cli-calls'
+import { createCliCallOverrides, createCliCalls, createCliCallStore } from '@src/main/cli-calls'
+import { jsonCallFiles } from '@src/main/adapters/app-data/call-files'
+import { memoryAppData } from './app-data'
 import type { AgentCli, CallPrograms, CliCalls } from '@src/main/ports/agent-cli'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import type { PerCall, StoredOverrides } from '@src/shared/cli-calls/types'
@@ -52,3 +54,9 @@ export const byArgs =
     const plan = composeCall('claude.terminal', {}, call)
     return run('reason' in plan ? [] : plan.args, cwd, stop, env)
   }
+
+/** Der Dienst der Abweichungen über einem leeren `cli-calls.json` im Speicher. */
+export const storedCallOverrides = () =>
+  createCliCallOverrides({
+    store: createCliCallStore(jsonCallFiles(memoryAppData().appData).cliCalls, { info: () => {}, warn: () => {} })
+  })
