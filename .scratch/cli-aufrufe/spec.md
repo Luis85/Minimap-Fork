@@ -445,6 +445,19 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **Q48 Folgen als Wörter:** Die Folge einer Lockerung (`cliCalls.view.consequences`, `cliCalls.loosens` aus `profile-loosening.ts`) steht als kurzes Wort, keine Sätze: eine Wortgruppe je Folge, etwa „liest Hooks“, „mehr Werkzeuge“, „ohne Rückfrage“. (Entscheidung des Nutzers, 2026-12-22.)
 - **Q49 Unbeaufsichtigte Wege im Pro-Modus:** Autopilot und `claude.background` nehmen Zusätze und Abweichungen des Modus wie die übrigen Wege: ein Zusatz wie `--dangerously-skip-permissions` oder ein lockererer Modus ist erlaubt, das Risiko trägt der Nutzer. Es bleibt nur die Sperre von Q45 gegen das Profil `full` und `bypassPermissions` als Vorgabe. Die Vorschau des Autopiloten zeigt den Modus wie der Start (`unattendedMode`: `bypassPermissions` wird `auto`). (Entscheidung des Nutzers, 2026-12-22.)
 
+### Nutzerentscheidungen zu den Abweichungen (2026-12-23)
+
+Nach der Übergabe zur Prüfung (PR #315, gemergt in `main`): wie die gebauten Abweichungen von Spec und Tickets gelten.
+
+- Nutzerentscheidung 2026-12-23: **16 #1** angenommen: die Grenze von 50 Verweisen prüft das Schema von `nativeStart` (`nativeMessage.references`, `src/shared/sessions/native-provider.ts`), bevor der Prompt entsteht, nicht der Schutzsatz (P4).
+- Nutzerentscheidung 2026-12-23: **18 #1/#2** in Folgeticket 43 verschoben: Rolle und Vorlage über Platzhalter des Katalogs, Verlauf als `PromptInput`, damit die Texte der Inbox im Katalog bearbeitbar werden; bis dahin hängt `src/shared/prompts/inbox.ts` sie hinter die Abschnittsnamen.
+- Nutzerentscheidung 2026-12-23: **34 #1** in Folgeticket 44 verschoben: die Erwähnung `@pfad` der Variable `datei` baut der Resolver im Variablenverzeichnis, nicht der Renderer.
+- Nutzerentscheidung 2026-12-23: **35 #2** angenommen: Prompttexte füllen ihre Platzhalter mit Absicht über `fillPlaceholders` (`replaceOnce`, nur ihre eigenen Namen), nicht über das Verzeichnis (`substitute`): eingesetzte Werte werden nicht noch einmal gelesen, so löst vom Nutzer getippter Text keine Ersetzung aus.
+- Nutzerentscheidung 2026-12-23: **26** angenommen: keine Tafel, welche Regel des Schutzsatzes auf welchem Weg gilt; die Regeln stehen im Kodierer je Anbieter (`GuardRules`), die Doku verweist dorthin (`docs/howto/prompttext.md`, Schritt 7).
+- Nutzerentscheidung 2026-12-23: **32** die Doku folgt dem Code: Profile sind Zeilen `ProfileEntry` am Weg (`CallPath.profiles`), die Folge einer Lockerung ist `profileLoosening` (`cliCalls.loosens`). Das überholt `profile` und `consequence` am `CallEntry` in den Abschnitten „Katalog“ und „Abbildung im Aufrufkatalog“ dieser Spec.
+- Nutzerentscheidung 2026-12-23: **13 #2, 17 #2, 19 #2** nach P5 und P6 umformuliert und abgehakt: ein zu langer Prompt wird mit `too-large` abgelehnt, nicht gekürzt (P6); Steuerzeichen im Nutzertext werden entfernt, nicht abgelehnt (P5).
+- Nutzerentscheidung 2026-12-23: Tickets mit offenen Handprüfungen (etwa 07, 10, 11, 25, 31, 38, 40, 41) bleiben in der Prüfspalte (`stage: verify`), auch wenn nicht alle Kriterien abgehakt sind.
+
 ## Offene Fragen
 
 Keine. Die kleineren Fragen sind nach dem Vorschlag entschieden (Q14), die übrigen in Q15–Q17:
