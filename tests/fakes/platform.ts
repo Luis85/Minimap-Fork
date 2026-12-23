@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { fakeAccountBackground } from './account-background'
 import { fakeClaudeLogin } from './claude-login'
 import { startMcpAgent, stopMcpAgent } from './mcp-agent'
 import { absolutePath } from '../../src/shared/brands'
@@ -152,6 +153,8 @@ function waitForPrintStop(signal: AbortSignal) {
 }
 
 const agentsFile = join(fixtureRoot, 'agents.json')
+/** Sessions in der Liste ihres Kontos (mehrere-konten/08). */
+const accountBackground = fakeAccountBackground(agentsFile)
 
 /**
  * Der Text von agents.json, ganz gelesen. Die Ersatz-CLI, das Terminal (`fake-claude-bg.cjs`) und die Tests schreiben
@@ -321,10 +324,15 @@ export const platform: HostPlatform = {
   async runClaude(args, options) {
     // Ohne `claude` scheitert jeder Aufruf wie beim echten Fehlen (app-rahmen/32).
     if (await claudeMissing()) throw new Error('spawn claude ENOENT')
-    if (args[0] === '--bg') return startFakeBackground(args.slice(1), options?.cwd)
+    if (args[0] === '--bg')
+      return (
+        (await accountBackground.start(args, options?.cwd, options?.env)) ??
+        startFakeBackground(args.slice(1), options?.cwd)
+      )
     if (args[0] === 'stop') return stopFakeBackground(args[1])
-    // Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat hier keine (mehrere-konten/06).
-    if (args[0] === 'agents' && options?.env?.['CLAUDE_CONFIG_DIR']) return { stdout: '[]', stderr: '', exitCode: 0 }
+    // Die Sessions in agents.json gehören dem ersten Konto; ein weiteres hat seine eigene Liste (mehrere-konten/06).
+    const further = args[0] === 'agents' ? await accountBackground.list(options?.env) : undefined
+    if (further) return further
     return claudeLogin.help(args) ?? queryFakeClaude(args)
   },
   async printClaude(args, { stdin, signal, env }, stdout) {

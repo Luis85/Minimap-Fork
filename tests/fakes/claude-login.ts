@@ -9,7 +9,7 @@ import type { TerminalCommand } from '../../src/main/ports/agent-provider'
 import type { ShellResult } from '../../src/main/ports/claude-cli'
 import { authHelp, loginHelp } from './claude-auth-help'
 
-const SIGNED_OUT = 'e2e-abgemeldet'
+export const SIGNED_OUT = 'e2e-abgemeldet'
 const script = resolve(import.meta.dirname, '../../tests/e2e/fixtures/fake-claude-login.cjs')
 
 const status = (folder: string): string =>
