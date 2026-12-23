@@ -59,11 +59,6 @@
       "description": "watching agents, managing worktrees, session live scrolling"
     },
     {
-      "id": "agent-harness",
-      "title": "Agent Harness",
-      "description": "Minimap als Entwicklungsumgebung, die den Harness der Agenten trägt: möglichst leicht und rund um die Schleifen der Anbieter. Je Anliegen ein zuständiger Bereich; zuerst Grenzen für unbeaufsichtigte Läufe und ein Filter für geerbte Zugangsdaten, Werkzeuge von Agenten nur deklarativ. Gemeinsame Laufereignisse und ein Prüfstand kommen später."
-    },
-    {
       "id": "autopilot",
       "title": "Autopilot",
       "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."

@@ -1,7 +1,7 @@
 ---
 title: "Laufgrenzen und Isolation"
 description: "Grenzen für Agentenläufe festlegen, die ohne Aufsicht laufen: Zeit, Turns, Kosten, Umgebungsvariablen und auf Wunsch eine abgeschottete Ausführung."
-epic: "agent-harness"
+epic: "autopilot"
 ---
 
 # Laufgrenzen und Isolation
