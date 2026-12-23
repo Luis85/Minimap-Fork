@@ -18,9 +18,9 @@ import {
   createAccounts,
   createAccountStates,
   createUnattendedAccount,
-  type ProviderRegistry,
-  type UnattendedAccount
+  type ProviderRegistry
 } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 import type { NativeSessions, Sessions } from '../sessions'
 import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
