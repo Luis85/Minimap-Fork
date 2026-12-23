@@ -28,6 +28,7 @@
     "dev:web": "vite --config vite.config.web.ts",
     "clickdummy": "node scripts/clickdummy/serve.mjs",
     "clickdummy:build": "node scripts/clickdummy/build.mjs",
+    "diagrams:build": "node scripts/package/diagrams-bundle.mjs",
     "code-doku": "node --max-old-space-size=8192 scripts/code-doku/build.mjs",
     "code-doku:suche": "node scripts/code-doku/suche.mjs",
     "test:web": "npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app && playwright test --config tests/web/playwright.config.mjs",

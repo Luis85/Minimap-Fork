@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-diagramme-ohne-app-a6ac384"
 title: "Systemkontext-Diagramm ohne laufende App"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T17:08:22.091Z"
@@ -25,7 +25,7 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
   head_sha: "3a0cf701ead5e5bba3a02c20f28a244d3754365e"
   head_repository: "MichaelKayos/Minimap"
@@ -59,39 +59,46 @@ github:
 
 # Systemkontext-Diagramm ohne laufende App
 
-`pr-feature-diagramme-ohne-app-a6ac384` · [#342](https://github.com/MichaelKayos/Minimap/pull/342) · Stufe: design
+`pr-feature-diagramme-ohne-app-a6ac384` · [#342](https://github.com/MichaelKayos/Minimap/pull/342) · Stufe: in-development
 
 # Systemkontext-Diagramm ohne laufende App
 
-`pr-feature-diagramme-ohne-app-a6ac384` · noch nicht auf GitHub · Stufe: design
+`pr-feature-diagramme-ohne-app-a6ac384` · noch nicht auf GitHub · Stufe: in-development
 
 ## Worum es geht
 
-Wer ein unbekanntes Projekt klont, lässt sich von seinem Agenten ein Systemkontext-Diagramm als Bild zeigen, ohne Minimap zu starten oder das Projekt zu bauen. Der Agent schreibt das C4-Modell; Prüfen, Anordnen und Zeichnen übernimmt der vorhandene Kern aus `src/shared/interactions/c4/`. Zuerst entsteht das neue Layout für den Systemkontext als Clickdummy.
+Wer ein unbekanntes Projekt klont, lässt es sich von seinem Agenten in Bildern erklären, vom Systemkontext bis zum einzelnen Ablauf. Minimap läuft dabei nicht, das Projekt wird weder installiert noch gebaut; nötig ist nur Node. Der Agent schreibt eine Diagrammdatei, Kommandos prüfen und zeichnen sie.
 
 ## Tickets
 
 - agent-driven-interactions/69: Layout des Systemkontexts als Clickdummy
+- agent-driven-interactions/70: Erweiterbare Diagrammtypen und Bilder ohne App
+- agent-driven-interactions/71: Kommandos und Skill für die Story
 
 ## Änderungen
 
-- Clickdummy `agent-driven-interactions/systemkontext` und Plan `specs/diagramme-ohne-app.md`; noch kein Code unter `src/`
+- `src/shared/diagrams/`: Diagrammdatei, Typen `c4` (sieben Sichten auf ein Modell) und `mermaid`, Bild mit Fokus, Story-Seite. Ein neuer Typ ist eine Datei und eine Zeile.
+- `scripts/diagrams/` und Skill `explain-system` mit eingechecktem Bündel: `types`, `docs`, `check`, `render`, `story`
+- Belege im C4-Modell dürfen überall im Projekt liegen, nicht nur unter `src/`; das gilt auch für den Baustein `architecture` in der App.
+- Beispielstory `docs/diagramme/minimap.json`, Rezept `docs/howto/neuer-diagrammtyp.md`
 
 ## Prüfung
 
-- [ ] `npm run check:fast`
+- [x] `npm run check:fast` (Typecheck, oxlint und betroffene Unit-Tests einzeln)
 - [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
+- [x] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
 
--
+- `node .claude/skills/explain-system/diagrams.mjs story docs/diagramme/minimap.json --out dist/diagramme`, dann `dist/diagramme/index.html` öffnen
 
 ## Offen
 
-- Layout annehmen, danach CLI, PNG, Quellenregel und Skill schneiden
+- Skill in andere Projekte bringen (agent-driven-interactions/72)
+- App und Export zeichnen noch im alten Layout (agent-driven-interactions/73)
+- PNG nur unter Windows mit Edge ausprobiert
 
 ## Kommentare
 

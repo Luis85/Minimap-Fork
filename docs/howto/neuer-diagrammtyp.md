@@ -1,0 +1,18 @@
+# Einen Diagrammtyp ergänzen
+
+Die Diagramme ohne laufende App liegen in `src/shared/diagrams/`. Ein Agent schreibt eine Diagrammdatei, die Kommandos in `scripts/diagrams/` prüfen und zeichnen sie. Der Skill `explain-system` ruft sie über ein Bündel auf, das nur Node braucht. Ein Beispiel ist [docs/diagramme/minimap.json](../diagramme/minimap.json).
+
+Zuerst prüfen, ob Mermaid die Schreibweise schon hat: Der Typ `mermaid` nimmt sie dann ohne Änderung. Ein eigener Typ lohnt sich für Belege, Fokus oder mehrere Sichten auf dieselben Daten.
+
+1. **Typ:** `src/shared/diagrams/types/<id>.ts` exportiert einen `DiagramType`: Zweck, Regeln und Beispiel für den Agenten (englisch), dazu `open`, das den Inhalt mit Valibot liest. `draw` gibt eine Szene zurück (`scene.ts`: Kästen, Grenzen, Linien, Lebenslinien). Farben, Fokus, Titel und Legende kommen von den gemeinsamen Teilen.
+2. **Liste:** eine Zeile in `src/shared/diagrams/types/index.ts`.
+3. **Bündel:** `npm run diagrams:build`, die Datei mit einchecken. Ein Test vergleicht sie mit dem Quelltext.
+
+`tests/unit/shared/diagrams/diagrams.test.ts` prüft jeden Typ der Liste an seinem Beispiel: gültig, eigenständiges SVG, zweimal gezeichnet gleich. Eigene Tests braucht nur das Layout.
+
+Ausprobieren:
+
+```sh
+node .claude/skills/explain-system/diagrams.mjs docs <id>
+node .claude/skills/explain-system/diagrams.mjs story docs/diagramme/minimap.json --out dist/diagramme
+```

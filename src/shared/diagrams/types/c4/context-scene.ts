@@ -1,40 +1,15 @@
 /**
- * Entwurf: das Layout des Systemkontexts. Das beschriebene System steht in der Mitte und ist so groß wie seine
- * Nachbarschaft: Personen stehen darüber, Systeme links und rechts. So trifft jede Verbindung das System gerade, keine
- * kreuzt eine andere und jede hat Platz für ihre Beschriftung. Verbindungen der Nachbarn untereinander laufen außen herum.
- *
- * Rein und deterministisch wie `shared/interactions/c4/layout.ts`; das Ergebnis passt in dessen `C4Layout`, damit die
- * Zeichnung in der App und das Bild dieselbe Anordnung zeigen.
+ * Der Systemkontext. Das beschriebene System steht in der Mitte und ist so groß wie seine Nachbarschaft: Personen
+ * stehen darüber, Systeme links und rechts. So trifft jede Verbindung das System gerade, keine kreuzt eine andere und
+ * jede hat Platz für ihre Beschriftung. Verbindungen der Nachbarn untereinander laufen außen herum.
  */
-import type { C4Layout } from '@src/shared/interactions/c4/layout'
-import type { C4Element, C4Relation } from '@src/shared/interactions/c4/model'
-import type { C4ResolvedView } from '@src/shared/interactions/c4/resolve'
-import type { C4Point } from '@src/shared/interactions/c4/route'
-import { wrapText } from './text-umbruch'
-
-type Edge = C4Layout['edges'][number]
-type Box = C4Layout['boxes'][number]
-
-/** Eine Verbindung mit umgebrochener Beschriftung; `upright`: Die Beschriftung steht neben einer senkrechten Linie. */
-export interface ContextEdge extends Edge {
-  upright: boolean
-  action: string[]
-  protocol: string[]
-}
-
-export interface ContextBox extends Box {
-  focus: boolean
-  label: string[]
-  description: string[]
-}
-
-export interface ContextLayout extends Omit<C4Layout, 'boxes' | 'edges'> {
-  boxes: ContextBox[]
-  edges: ContextEdge[]
-}
-
-export const TEXT = { kind: 12, label: 16, body: 13, edge: 13, padX: 14, padY: 12 }
-export const LINE = { kind: 18, label: 21, body: 18, edge: 17 }
+import type { C4Element, C4Relation } from '../../../interactions/c4/model'
+import type { C4ResolvedView } from '../../../interactions/c4/resolve'
+import type { C4Point } from '../../../interactions/c4/route'
+import type { DiagramWords } from '../../diagram-type'
+import { TEXT, type Scene, type SceneBox, type SceneLine } from '../../scene'
+import { wrapText } from '../../wrap-text'
+import { cardHeight, cardOf, type Card } from './card'
 
 const BOX = 230
 const FOCUS = 260
@@ -54,30 +29,19 @@ interface Neighbour {
   element: C4Element
   side: Side
   links: number[]
-  texts: Pick<ContextBox, 'label' | 'description'>
+  card: Card
   width: number
   height: number
 }
 
-function textsOf(element: C4Element, width: number) {
-  const inner = width - 2 * TEXT.padX
-  return {
-    label: wrapText(element.label, inner, TEXT.label, 2, true),
-    description: wrapText(element.description, inner, TEXT.body, 3)
-  }
-}
-
-const textHeight = ({ label, description }: Pick<ContextBox, 'label' | 'description'>) =>
-  2 * TEXT.padY + LINE.kind + label.length * LINE.label + 4 + description.length * LINE.body
-
 /** Personen nach oben, Systeme mit nur eingehender Verbindung nach links, die übrigen gleichmäßig auf beide Seiten. */
-function neighboursOf(shown: C4ResolvedView, scope: string): Neighbour[] {
+function neighboursOf(shown: C4ResolvedView, scope: string, words: DiagramWords): Neighbour[] {
   const linksOf = (id: string) =>
     shown.links.flatMap(({ relation: { from, to } }, index) =>
       (from === scope && to === id) || (from === id && to === scope) ? [index] : []
     )
-  const others = shown.elements.map(({ element }) => element).filter(({ id }) => id !== scope)
-  const systems = others.filter(({ kind }) => kind !== 'person')
+  const others = shown.elements.filter(({ element }) => element.id !== scope)
+  const systems = others.map(({ element }) => element).filter(({ kind }) => kind !== 'person')
   const onlyCalls = (id: string) => {
     const own = linksOf(id)
     return own.length > 0 && own.every((index) => shown.links[index]?.relation.from === id)
@@ -86,13 +50,14 @@ function neighboursOf(shown: C4ResolvedView, scope: string): Neighbour[] {
   const called = systems.filter(({ id }) => !onlyCalls(id))
   const right = new Set(called.slice(0, Math.ceil(systems.length / 2)).map(({ id }) => id))
   const sideOf = ({ id, kind }: C4Element): Side => (kind === 'person' ? 'top' : right.has(id) ? 'right' : 'left')
-  return [...others.filter(({ kind }) => kind === 'person'), ...callers, ...called].map((element) => {
+  const persons = others.map(({ element }) => element).filter(({ kind }) => kind === 'person')
+  return [...persons, ...callers, ...called].map((element) => {
     const side = sideOf(element)
     const links = linksOf(element.id)
     const width = side === 'top' ? Math.max(BOX, links.length * LINK_COLUMN) : BOX
-    const texts = textsOf(element, width)
-    const height = Math.max(textHeight(texts), side === 'top' ? 0 : links.length * LINK_ROW)
-    return { element, side, links, texts, width, height }
+    const card = cardOf({ element }, words, { width: width - 2 * TEXT.padX, label: 2, body: 3 })
+    const height = Math.max(cardHeight(card), side === 'top' ? 0 : links.length * LINK_ROW)
+    return { element, side, links, card, width, height }
   })
 }
 
@@ -100,22 +65,25 @@ const sum = (values: readonly number[], gap: number) =>
   values.reduce((total, value) => total + value, 0) + gap * Math.max(0, values.length - 1)
 
 /** Die Beschriftung über und unter einer waagerechten oder neben einer senkrechten Linie. */
-function labelled(index: number, relation: C4Relation, points: C4Point[], at: C4Point, upright: boolean): ContextEdge {
+function labelled(relation: C4Relation, points: C4Point[], at: C4Point, upright: boolean): SceneLine {
   const [x, y] = at
   return {
-    index,
+    ids: [relation.id],
     from: relation.from,
     to: relation.to,
     points,
-    upright,
-    action: wrapText(relation.label, LABEL.width, TEXT.edge, 2),
-    protocol: wrapText(relation.protocol, LABEL.width - 10, TEXT.edge, 1),
-    label: { x: upright ? x + 8 : x - LABEL.width / 2, y: y - LABEL.height / 2, ...LABEL }
+    label: {
+      area: { x: upright ? x + 8 : x - LABEL.width / 2, y: y - LABEL.height / 2, ...LABEL },
+      action: wrapText(relation.label, LABEL.width, TEXT.body, 2),
+      protocol: wrapText(relation.protocol, LABEL.width - 10, TEXT.body, 1),
+      place: upright ? 'beside' : 'around',
+      backdrop: false
+    }
   }
 }
 
 /** Die Verbindungen zwischen dem System und einem Nachbarn, gerade und mit gleichem Abstand. */
-function straightEdges(shown: C4ResolvedView, near: Neighbour, box: ContextBox, focus: ContextBox): ContextEdge[] {
+function straightEdges(shown: C4ResolvedView, near: Neighbour, box: SceneBox, focus: SceneBox): SceneLine[] {
   return near.links.flatMap((index, slot) => {
     const relation = shown.links[index]?.relation
     if (!relation) return []
@@ -128,7 +96,7 @@ function straightEdges(shown: C4ResolvedView, near: Neighbour, box: ContextBox, 
         [x, focus.y]
       ]
       const middle = (box.y + box.height + focus.y) / 2
-      return [labelled(index, relation, outward ? ends.reverse() : ends, [x, middle], true)]
+      return [labelled(relation, outward ? ends.reverse() : ends, [x, middle], true)]
     }
     const y = Math.round(box.y + box.height * part)
     const [a, b] = near.side === 'left' ? [box.x + box.width, focus.x] : [box.x, focus.x + focus.width]
@@ -136,7 +104,7 @@ function straightEdges(shown: C4ResolvedView, near: Neighbour, box: ContextBox, 
       [a, y],
       [b, y]
     ]
-    return [labelled(index, relation, outward ? ends.reverse() : ends, [(a + b) / 2, y], false)]
+    return [labelled(relation, outward ? ends.reverse() : ends, [(a + b) / 2, y], false)]
   })
 }
 
@@ -164,11 +132,10 @@ function takeRow(ring: Ring, side: 'top' | 'bottom'): number {
 
 /** Eine Verbindung zweier Nachbarn außen um alle Kästen herum. */
 function outerEdge(
-  index: number,
   relation: C4Relation,
-  ends: readonly [{ box: ContextBox; side: Side; port: number }, { box: ContextBox; side: Side; port: number }],
+  ends: readonly [{ box: SceneBox; side: Side; port: number }, { box: SceneBox; side: Side; port: number }],
   ring: Ring
-): ContextEdge {
+): SceneLine {
   const portOf = ({ box, side, port }: (typeof ends)[number]): C4Point => {
     const shift = port * 16
     if (side === 'top') return [box.x + box.width / 2 + shift, box.y]
@@ -179,8 +146,10 @@ function outerEdge(
   if (a.side === b.side && a.side !== 'top') {
     const x = takeColumn(ring, a.side, LANE.beside)
     const points: C4Point[] = [start, [x, start[1]], [x, end[1]], end]
-    const edge = labelled(index, relation, points, [x, (start[1] + end[1]) / 2], true)
-    return a.side === 'left' ? { ...edge, label: { ...edge.label, x: x - LABEL.width - 8 } } : edge
+    const edge = labelled(relation, points, [x, (start[1] + end[1]) / 2], true)
+    if (a.side === 'right') return edge
+    const area = { ...edge.label.area, x: x - LABEL.width - 8 }
+    return { ...edge, label: { ...edge.label, area } }
   }
   const overTop = a.side === 'top' || b.side === 'top'
   const y = takeRow(ring, overTop ? 'top' : 'bottom')
@@ -195,13 +164,13 @@ function outerEdge(
   const first = corner(a, start)
   const last = corner(b, end).reverse()
   const middle: C4Point = [(first.at(-1)![0] + last[0]![0]) / 2, y]
-  return labelled(index, relation, [start, ...first, ...last, end], middle, false)
+  return labelled(relation, [start, ...first, ...last, end], middle, false)
 }
 
 /** Verschiebt alles so, dass die Zeichnung bei `MARGIN` beginnt, und misst sie. */
-function framed(boxes: ContextBox[], edges: ContextEdge[]): ContextLayout {
-  const rects = [...boxes, ...edges.map(({ label }) => label)]
-  const points = edges.flatMap((edge) => edge.points)
+function framed(boxes: SceneBox[], lines: SceneLine[]): Scene {
+  const rects = [...boxes, ...lines.map(({ label }) => label.area)]
+  const points = lines.flatMap((line) => line.points)
   const left = Math.min(...rects.map(({ x }) => x), ...points.map(([x]) => x)) - MARGIN
   const top = Math.min(...rects.map(({ y }) => y), ...points.map(([, y]) => y)) - MARGIN
   const right = Math.max(...rects.map(({ x, width }) => x + width), ...points.map(([x]) => x)) + MARGIN
@@ -212,19 +181,18 @@ function framed(boxes: ContextBox[], edges: ContextEdge[]): ContextLayout {
     height: Math.ceil(bottom - top),
     groups: [],
     boxes: boxes.map(moved),
-    edges: edges.map((edge) => ({
-      ...edge,
-      label: moved(edge.label),
-      points: edge.points.map(([x, y]): C4Point => [x - left, y - top])
+    guides: [],
+    lines: lines.map((line) => ({
+      ...line,
+      label: { ...line.label, area: moved(line.label.area) },
+      points: line.points.map(([x, y]): C4Point => [x - left, y - top])
     }))
   }
 }
 
-/** Das Layout des Systemkontexts; `undefined` für jede andere Sicht. */
-export function layoutContext(shown: C4ResolvedView): ContextLayout | undefined {
-  const { scope } = shown
-  if (shown.view.kind !== 'context' || !scope) return undefined
-  const neighbours = neighboursOf(shown, scope.id)
+/** Die Szene des Systemkontexts um `scope`. */
+export function contextScene(shown: C4ResolvedView, scope: C4Element, words: DiagramWords): Scene {
+  const neighbours = neighboursOf(shown, scope.id, words)
   const at = (side: Side) => neighbours.filter((near) => near.side === side)
   const persons = at('top')
   const topWidth = sum(
@@ -237,11 +205,12 @@ export function layoutContext(shown: C4ResolvedView): ContextLayout | undefined 
       ROW_GAP
     )
   const width = Math.max(FOCUS, topWidth)
-  const texts = textsOf(scope, Math.min(width, 2 * FOCUS))
-  const height = Math.max(textHeight(texts) + 24, columnOf('left'), columnOf('right'))
-  const focus: ContextBox = { id: scope.id, x: 0, y: 0, width, height, focus: true, ...texts }
+  const inner = Math.min(width, 2 * FOCUS) - 2 * TEXT.padX
+  const card = cardOf({ element: scope }, words, { width: inner, label: 2, body: 3 })
+  const height = Math.max(cardHeight(card) + 24, columnOf('left'), columnOf('right'))
+  const focus: SceneBox = { ...card, tone: 'focus', centered: true, x: 0, y: 0, width, height }
 
-  const boxes: ContextBox[] = [focus]
+  const boxes: SceneBox[] = [focus]
   let x = (width - topWidth) / 2
   for (const near of persons) {
     boxes.push(boxOf(near, x, -TOP_GAP - near.height))
@@ -271,7 +240,7 @@ export function layoutContext(shown: C4ResolvedView): ContextLayout | undefined 
     // Abwechselnd unter und über der Mitte: 0, 1, -1, 2, -2 …
     return used % 2 ? (used + 1) / 2 : -used / 2
   }
-  for (const [index, { relation }] of shown.links.entries()) {
+  for (const { relation } of shown.links) {
     const [a, b] = [nearById.get(relation.from), nearById.get(relation.to)]
     if (!a || !b || a === b) continue
     const endOf = (near: Neighbour) => ({
@@ -279,17 +248,15 @@ export function layoutContext(shown: C4ResolvedView): ContextLayout | undefined 
       side: near.side,
       port: portOf(near.element.id)
     })
-    edges.push(outerEdge(index, relation, [endOf(a), endOf(b)], ring))
+    edges.push(outerEdge(relation, [endOf(a), endOf(b)], ring))
   }
   return framed(boxes, edges)
 }
 
-const boxOf = (near: Neighbour, x: number, y: number): ContextBox => ({
-  id: near.element.id,
+const boxOf = (near: Neighbour, x: number, y: number): SceneBox => ({
+  ...near.card,
   x,
   y,
   width: near.width,
-  height: near.height,
-  focus: false,
-  ...near.texts
+  height: near.height
 })

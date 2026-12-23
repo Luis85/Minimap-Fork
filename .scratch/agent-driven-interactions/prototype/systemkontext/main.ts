@@ -1,4 +1,4 @@
-// Clickdummy: das neue Layout des Systemkontexts, als Bild für den Agenten und in der Zeichnung der App.
+// Clickdummy: das neue Layout des Systemkontexts als Bild für den Agenten.
 // `npm run clickdummy -- agent-driven-interactions/systemkontext`; Zustände, Randfälle und Hash-Links im README.
 import { mountClickdummy } from '@clickdummy/kit'
 
@@ -8,7 +8,6 @@ await mountClickdummy({
   states: {
     bild: 'Bild, hell',
     'bild-dunkel': 'Bild, dunkel',
-    app: 'Zeichnung in der App',
     bisher: 'Bisheriges Bild'
   },
   edgeCases: {
@@ -17,5 +16,5 @@ await mountClickdummy({
     untereinander: { label: 'Nachbarn untereinander verbunden' }
   },
   language: 'de',
-  hint: 'Der Zustand wechselt zwischen neuem Bild, App und bisherigem Bild. Lastdaten zeigen 18 Nachbarn.'
+  hint: 'Der Zustand wechselt zwischen neuem und bisherigem Bild. Lastdaten zeigen 18 Nachbarn.'
 })
