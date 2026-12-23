@@ -1,8 +1,7 @@
 import * as v from 'valibot'
 import { turnInputSchema, type TurnInput } from '../../../shared/agent-provider'
 import { claudeTurnCall } from '../../../shared/cli-calls/claude-runs'
-import { composeCall } from '../../../shared/cli-calls/compose'
-import { inboxServerValues } from '../../../shared/cli-calls/minimap'
+import { inboxServerEntry } from '../../../shared/mcp/inbox-server'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
 import { ClaudeTurnOutput } from './turn-output'
@@ -22,16 +21,6 @@ function checkedTurn(candidate: TurnInput, promptText: PromptText) {
   return 'reason' in composed ? turnRefusal(composed) : { input: read.output, composed }
 }
 
-/**
- * Der Server der verwalteten Inbox-Werkzeuge: das Programm mit dem Aufruf aus dem Weg `minimap.inbox` des Katalogs
- * (cli-aufrufe/06); ohne Programm oder mit einem Ordner, der sich nicht zusammensetzen lässt, keiner.
- */
-function inboxServer(command: string | undefined, cwd: string) {
-  if (!command) return undefined
-  const call = composeCall('minimap.inbox', {}, { values: inboxServerValues(cwd) })
-  return 'reason' in call ? undefined : { command, args: call.args }
-}
-
 export function claudeTurns(
   calls: Calls,
   policy: ClaudeTurnSettings,
@@ -46,9 +35,8 @@ export function claudeTurns(
       }
       const { input, composed } = checked
       const { cwd, deadline } = input
-      const inbox = input.managedMcp
-        ? inboxServer(await policy.managedMcpCommand?.().catch(() => undefined), cwd)
-        : undefined
+      const program = input.managedMcp ? await policy.managedMcpCommand?.().catch(() => undefined) : undefined
+      const inbox = program ? inboxServerEntry(program, cwd) : undefined
       if (
         input.managedMcp &&
         (!inbox ||
