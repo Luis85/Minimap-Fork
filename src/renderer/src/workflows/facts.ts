@@ -28,7 +28,7 @@ const draft = v.looseObject({
     })
   )
 })
-export type FactsDraft = v.InferOutput<typeof draft>
+type FactsDraft = v.InferOutput<typeof draft>
 export type FactDraft = FactsDraft['conditions'][number]
 
 export function readFacts(completion: unknown): FactsDraft | undefined {

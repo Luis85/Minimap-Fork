@@ -138,16 +138,11 @@ function preparedPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect
   }
 }
 
-async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
-  const { node, run } = input
-  if (node.kind === 'prompt' && !promptCompletion(node.settings?.['completion'])) return { kind: 'reject' }
-  if (input.command.kind === 'resume') return answer(input)
-  const effect = taskEffect(run.definition, node)
-  if ('reason' in effect) return { kind: 'fail' }
-  if (effect.right === 'human') return ask(input)
-  const facts = factsOf(node.settings?.['completion'])
+/** Sendet den Auftrag; danach fragt der Schritt einen Menschen oder, mit Bedingungen, Minimap selbst. */
+async function sendPrompt(port: Port, input: WorkflowExecution, effect: TaskEffect): Promise<WorkflowOutcome> {
+  const facts = factsOf(input.node.settings?.['completion'])
   // Ohne Pull Request, an dem sich etwas prüfen lässt, geht der Auftrag nicht raus.
-  if (facts && !factTargets(facts, run.checkpoints.at(-1)?.state.values ?? {})) return { kind: 'fail' }
+  if (facts && !factTargets(facts, input.run.checkpoints.at(-1)?.state.values ?? {})) return { kind: 'fail' }
   const request = preparedPrompt(port, input, effect)
   if (!request) return { kind: 'fail' }
   if (request.target !== 'new' && !request.reuse) return { kind: 'reject' }
@@ -155,6 +150,16 @@ async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOu
   const result = await port.send(request)
   if ('sessionId' in result) return facts ? check(input, facts, since, result.sessionId) : ask(input, result.sessionId)
   return result.reason === 'checkout-busy' ? { kind: 'reject', blockedBy: result.reason } : { kind: result.reason }
+}
+
+async function execute(port: Port, input: WorkflowExecution): Promise<WorkflowOutcome> {
+  const { node, run } = input
+  if (node.kind === 'prompt' && !promptCompletion(node.settings?.['completion'])) return { kind: 'reject' }
+  if (input.command.kind === 'resume') return answer(input)
+  const effect = taskEffect(run.definition, node)
+  if ('reason' in effect) return { kind: 'fail' }
+  if (effect.right === 'human') return ask(input)
+  return sendPrompt(port, input, effect)
 }
 
 /** Aufruf ausschließlich nach dem dauerhaften Anspruch durch WorkflowPolicy.perform. */

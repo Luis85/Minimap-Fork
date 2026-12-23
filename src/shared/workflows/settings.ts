@@ -73,7 +73,7 @@ export function commandPrompt(prompt: string) {
 }
 
 /** Interaktive Prompts haben keinen unabhängigen Prüfpfad für Artefakte, Befehle oder Tickets. */
-export function confirmedPrompt(completion: unknown): boolean {
+function confirmedPrompt(completion: unknown): boolean {
   return (
     completion === 'confirmation' ||
     (Array.isArray(completion) && completion.length === 1 && completion[0] === 'confirmation')

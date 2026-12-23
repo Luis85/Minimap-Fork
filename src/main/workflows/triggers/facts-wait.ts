@@ -107,6 +107,14 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     return standing(run, marker, reading) === 'met' ? MET : OPEN
   }
 
+  /** Nach dem Ende der Session; ohne bekannten Stand der Session entscheidet nur ein erfülltes Ergebnis. */
+  function atRest(memory: Memory, result: ReturnType<typeof standing>, activity: SessionActivity) {
+    if (result === 'met') return MET
+    if (!activity) return undefined
+    if (result === 'running') memory.awaitingChecks = true
+    return result === 'running' || (result === 'unread' && memory.awaitingChecks) ? undefined : OPEN
+  }
+
   async function verdictOf(
     memory: Memory,
     environment: AbsolutePath,
@@ -122,14 +130,9 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     }
     memory.quietSince ??= at
     const from = memory.quietSince + QUIET
-    if (at < from) return undefined
-    const reading = fresh(memory, environment, from)
+    const reading = at < from ? 'pending' : fresh(memory, environment, from)
     if (reading === 'pending') return undefined
-    const result = standing(run, marker, reading)
-    if (result === 'met') return MET
-    if (!activity) return undefined
-    if (result === 'running') memory.awaitingChecks = true
-    return result === 'running' || (result === 'unread' && memory.awaitingChecks) ? undefined : OPEN
+    return atRest(memory, standing(run, marker, reading), activity)
   }
 
   /** Prüft die offenen Bedingungen eines Laufs und beantwortet höchstens eine Frage je Takt. */
