@@ -12,6 +12,7 @@ import { nativeChat } from './native-chat'
 import { nativeExtensions } from './native-extensions'
 import { nativePreviewControl } from './native-preview-control'
 import { nativeDesk } from './native-desk'
+import { nativeEnvironment } from './native-environment'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
@@ -121,7 +122,9 @@ const coreDe = {
   costs,
   costPrices,
   autopilot,
-  ...workContextsDe
+  ...workContextsDe,
+  // Der Reiter „Umgebung“ der Begleitfläche (native-agent-sessions/57).
+  nativeEnvironment
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */
