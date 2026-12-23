@@ -36,7 +36,6 @@ export const workflowMonitor = {
     git: 'Git HEAD changes',
     completion: 'Workflow completes',
     event: 'Event',
-    where: 'Filter',
     unwatchedPath: 'Paused – path outside the watcher',
     eventInputs: 'Paused – input from the event is missing or does not fit',
     input: 'Input',

@@ -36,7 +36,6 @@ export const workflowMonitor = {
     git: 'Neuer Git-Stand',
     completion: 'Workflow abgeschlossen',
     event: 'Ereignis',
-    where: 'Filter',
     unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
     eventInputs: 'Ausgesetzt – Eingabe aus dem Ereignis fehlt oder passt nicht',
     input: 'Eingabe',

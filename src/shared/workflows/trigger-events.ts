@@ -18,6 +18,7 @@
 import { coreEventEntry, coreEventNames, type CoreEvent, type CoreEventName } from '../contract/events'
 import { matchesWhere, type WhereData } from '../contract/events/where'
 import { watchedEntry } from '../environment/watch-scope'
+import { asObject } from '../util/as-object'
 import type { ObservedWait, Trigger } from './triggers'
 
 /** Ein Ereignis, das weckt, mit seinem Filter. */
@@ -33,10 +34,13 @@ export function isCoreName(name: string): name is CoreEventName {
   return (coreEventNames as readonly string[]).includes(name)
 }
 
-/** Die Felder der Nutzlast des Ereignisses `name`; eigene `ext.<id>.*` kennt nur ihre Erweiterung. */
+/** Die Felder der Nutzlast des Ereignisses `name` mit ihrem Schema; eigene `ext.<id>.*` kennt nur ihre Erweiterung. */
+function payloadEntries(name: string): Record<string, unknown> {
+  return isCoreName(name) ? asObject(asObject(coreEventEntry(name).payload)['entries']) : {}
+}
+
 function payloadFields(name: string): string[] {
-  if (!isCoreName(name)) return []
-  return Object.keys((coreEventEntry(name).payload as unknown as { entries?: Record<string, unknown> }).entries ?? {})
+  return Object.keys(payloadEntries(name))
 }
 
 /** Nur die Ereignisse der Workflow-Läufe bezeichnen mit run einen Eintrag im Laufjournal. */
@@ -49,9 +53,38 @@ function carriesEnvironment(name: string): boolean {
   return payloadFields(name).includes(ENVIRONMENT_FIELD)
 }
 
+/** Woher das Projekt die Werte eines Felds kennt: die Spalten des Boards oder die Labels der Pull Requests. */
+export type ProjectValues = 'columns' | 'labels'
+
+/** Ein Feld, nach dem ein Auslöser filtern kann. */
+export interface FilterField {
+  readonly name: string
+  /** Die festen Wörter einer Auswahl. */
+  readonly words?: readonly string[]
+  readonly project?: ProjectValues
+}
+
+const PROJECT_BRANDS: ReadonlyMap<unknown, ProjectValues> = new Map([
+  ['ColumnId', 'columns'],
+  ['LabelName', 'labels']
+])
+
+/** Ein Feld, das kein Text ist (etwa ein Objekt), nimmt keinen Filter an und fehlt. */
+function filterField(name: string, value: unknown): FilterField[] {
+  const { type, wrapped, options, pipe } = asObject(value)
+  if (type === 'optional' || type === 'exact_optional') return filterField(name, wrapped)
+  if (type === 'picklist' && Array.isArray(options)) return [{ name, words: options.map(String) }]
+  if (type !== 'string') return []
+  const steps: unknown[] = Array.isArray(pipe) ? pipe : []
+  const project = steps.map((step) => PROJECT_BRANDS.get(asObject(step)['name'])).find((source) => source)
+  return [project ? { name, project } : { name }]
+}
+
 /** Die Felder, nach denen ein Auslöser auf `name` filtern kann; die Umgebung setzt er selbst. */
-export function filterFields(name: string): string[] {
-  return payloadFields(name).filter((field) => field !== ENVIRONMENT_FIELD)
+export function filterFields(name: string): FilterField[] {
+  return Object.entries(payloadEntries(name)).flatMap(([field, schema]) =>
+    field === ENVIRONMENT_FIELD ? [] : filterField(field, schema)
+  )
 }
 
 /** Der Ordner eines Eintrags, wie `files.changed` ihn nennt; ein Eintrag der Wurzel liegt in `''`. */
