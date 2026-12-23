@@ -5,8 +5,14 @@ import { afterAll, describe, expect, it } from 'vitest'
 import lines from '@fixtures/claude-data/usage.json'
 import metricLines from '@fixtures/claude-data/metrics.json'
 import forkLines from '@fixtures/claude-data/fork.json'
-import { readUsage, usageTranscripts } from '@src/main/adapters/claude-data/usage-reader'
-import { environmentUsage, projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
+import { usageTranscripts } from '@src/main/adapters/claude-data/usage-reader'
+import type { SessionId } from '@src/shared/brands'
+import {
+  environmentUsage,
+  projectFolderName,
+  type UsageScope,
+  type UsageState
+} from '@src/shared/claude-data/usage-session'
 import { totalsBy } from '@src/shared/claude-data/usage-sums'
 
 type Name = keyof typeof lines
@@ -40,6 +46,10 @@ function setup() {
   }
   return { projects, scope, main, worktree, write }
 }
+
+/** Liest nur das erste Konto, dessen Ordner über `projects/` liegt. */
+const readUsage = (projects: string, scope: UsageScope, previous?: UsageState) =>
+  usageTranscripts(() => join(projects, '..')).read(scope, previous)
 
 const answers = (state: Awaited<ReturnType<typeof readUsage>>, scope: UsageScope, id: string) =>
   totalsBy(environmentUsage(state, scope).find((usage) => usage.sessionId === id)?.buckets ?? {}, () => 'alle')['alle']
@@ -219,6 +229,42 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     const { projects, scope, main, write } = setup()
     write(main, `${ORIGIN}.jsonl`, text('thinking'))
     const state = await usageTranscripts(() => join(projects, '..')).read(scope)
-    expect(await readUsage(join(projects, 'fehlt'), scope, state)).toBe(state)
+    expect(await usageTranscripts(() => join(projects, 'fehlt')).read(scope, state)).toBe(state)
+  })
+
+  it('liest die Ordner weiterer Konten mit und hält gleiche IDs auseinander (mehrere-konten/03)', async () => {
+    const first = setup()
+    const second = setup()
+    first.write(first.main, `${ORIGIN}.jsonl`, text('thinking'))
+    second.write(second.main, `${ORIGIN}.jsonl`, text('thinking', 'nextDay'))
+    second.write(second.worktree, `${WORKTREE}.jsonl`, text('worktreeState', 'worktreeAnswer'))
+    const alias = `0a0b0c0d-${ORIGIN}`
+    const folders = [
+      { folder: join(first.projects, '..'), localId: (id: SessionId) => id },
+      {
+        folder: join(second.projects, '..'),
+        localId: (id: SessionId) => (id === ORIGIN ? (alias as SessionId) : id)
+      }
+    ]
+    const reader = usageTranscripts(
+      () => join(first.projects, '..'),
+      async () => folders
+    )
+    const state = await reader.read(first.scope)
+    expect(
+      environmentUsage(state, first.scope)
+        .map(({ sessionId }) => sessionId)
+        .toSorted()
+    ).toEqual([ORIGIN, WORKTREE, alias].toSorted())
+    expect(answers(state, first.scope, ORIGIN)).toBe(1)
+    // Die kopierte Antwort zählt nur einmal, bei der Session, aus der sie stammt.
+    expect(answers(state, first.scope, alias)).toBe(1)
+
+    // Ein nicht lesbarer Ordner behält seinen Stand, die übrigen lesen weiter.
+    rmSync(second.projects, { recursive: true })
+    first.write(first.main, `${ORIGIN}.jsonl`, text('thinking', 'fallback'))
+    const later = await reader.read(first.scope, state)
+    expect(answers(later, first.scope, ORIGIN)).toBe(2)
+    expect(answers(later, first.scope, alias)).toBe(1)
   })
 })

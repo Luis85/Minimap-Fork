@@ -5,7 +5,14 @@
  * zurück. Ein eigener, schmaler Port statt einer Methode an `ClaudeData`: Das
  * Kostenbuch braucht nur das.
  */
+import type { SessionId } from '../../shared/brands'
 import type { UsageScope, UsageState } from '../../shared/claude-data/usage-session'
+
+/** Der Konfigurationsordner eines Kontos (mehrere-konten/03) und wie seine Sessions in der App heißen. */
+export interface UsageFolder {
+  folder: string
+  localId(id: SessionId): SessionId
+}
 
 export interface UsageTranscripts {
   /**

@@ -266,7 +266,12 @@ export interface AppParts {
 }
 
 /** Claude für ein Konto: Sessions und Turns in seinem Ordner, dazu seine Einstellungen (mehrere-konten/04). */
-export type AccountAgent = AgentProvider & { sessions: AgentSessions; preferences: SessionPreferences }
+export type AccountAgent = AgentProvider & {
+  sessions: AgentSessions
+  preferences: SessionPreferences
+  /** Beendet, was nur diesem Konto dient, etwa seinen Worker (mehrere-konten/03). */
+  dispose?(): void
+}
 
 /** Was `AppParts.logged` mit dem Protokoll baut. */
 interface LoggedParts extends SystemHost {

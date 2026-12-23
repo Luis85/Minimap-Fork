@@ -45,6 +45,7 @@ export const useSessionsStore = defineStore('sessions', () => {
       rows: [] as Session[],
       pending: true,
       error: undefined as ReadableError | undefined,
+      partial: false,
       deleted: new Set<SessionId>()
     }
   }
@@ -61,7 +62,8 @@ export const useSessionsStore = defineStore('sessions', () => {
     }
     if (native.deleted.has(id) || terminal.deleted.has(id)) return 'deleted'
     if (loadingLists.value) return 'checking'
-    return failure.value ? 'unavailable' : 'missing'
+    // Fehlt ein Konto in der Liste, sagt eine fehlende Session nichts (mehrere-konten/03).
+    return failure.value || terminal.partial ? 'unavailable' : 'missing'
   }
   /** Ein fehlendes Statuswort allein ist kein Nachweis für einen Ausfall. */
   function statusFallback(id: SessionId | '' | undefined): string {
@@ -101,6 +103,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     state.pending = false
     state.error = undefined
     state.rows = list.sessions
+    state.partial = !!list.unreadAccounts?.length
     for (const id of list.deleted ?? []) state.deleted.add(id)
     for (const row of state.rows) state.deleted.delete(row.id)
     combine()

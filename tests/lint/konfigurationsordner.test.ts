@@ -21,7 +21,7 @@ const EXCEPTIONS: Record<string, { names: string[]; reason: string }> = {
     names: ['mkdtemp', 'rm'],
     reason: 'Ein eigener leerer Arbeitsordner im temporären Ordner des Systems, danach weggeräumt.'
   },
-  'src/main/adapters/claude-data/index.ts': {
+  'src/main/adapters/claude-data/session-store.ts': {
     names: ['archiveSession', 'renameSession'],
     reason: 'Umbenennen und Archivieren auf Klick: Das Agent SDK des Anbieters schreibt sein eigenes Transkript.'
   }

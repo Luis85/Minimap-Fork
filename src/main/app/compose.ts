@@ -139,7 +139,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       (id, root, owner) => runtimes.turn(id, root, owner)
     )
   // Die Konten (mehrere-konten/02); Sessions und Fenster entstehen weiter unten, erst „Entfernen“ fragt sie.
-  const live = () => ({ registry, sessions, nativeSessions })
+  const live = () => ({ registry, sessions, nativeSessions, localId: agentProvider.sessions.localId })
   const { accounts, claudeCalls } = composeAccounts({ ...parts, ...loggedParts, log, providers, stored }, profile, live)
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
@@ -281,7 +281,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
   const { git } = own(gitService)
-  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log }))
+  const { usageFolders } = providers
+  const costs = own(parts.costs({ costProfile: profile.costs, worktrees: git.worktrees, log, usageFolders }))
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -295,7 +296,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       events,
       recentEnvironments: opener.recentEnvironments,
       pluginSessions: contributions.ownSessions,
-      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      nativeClaudeIds: () => nativeSessions.claudeIds(agentProvider.sessions.localId),
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },

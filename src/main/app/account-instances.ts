@@ -8,19 +8,17 @@ import type { ClaudeStatus } from '../../shared/claude-check'
 import type { AccountPlace } from '../ports/agent-cli'
 import type { AccountQuota } from '../ports/account-quota'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
-import type { AgentSessions } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { ProviderRegistry } from '../providers'
 import type { AccountAgent } from './app-parts'
+import { createStateSource } from '../page/state-source'
+import type { FurtherAccounts } from './account-watchers'
 import { backgroundInstance } from './background-instance'
 
-export interface AccountInstances extends Disposable {
+/** `agentOf`: die Bausteine eines weiteren Kontos; `undefined`: nicht eingetragen. */
+export interface AccountInstances extends Disposable, FurtherAccounts<AccountAgent> {
   /** Meldet neue Konten an und entfernte ab. */
   sync(accounts: readonly AccountPlace[]): void
-  /** Die Bausteine eines weiteren Kontos; `undefined`: nicht eingetragen. */
-  agentOf(id: string): AccountAgent | undefined
-  /** Die Sessions jedes weiteren Kontos, jede Liste für sich: Wer alles Laufende wissen muss, sieht so auch Ausfälle. */
-  sessions(): AgentSessions[]
 }
 
 export function createAccountInstances(
@@ -30,7 +28,9 @@ export function createAccountInstances(
   chatFor?: (account: AccountPlace) => NativeAgentProvider & Disposable,
   quotaFor?: (id: string) => AccountQuota
 ): AccountInstances {
-  const live = new Map<string, { agent: AccountAgent; chat: (NativeAgentProvider & Disposable) | undefined }>()
+  type Live = { agent: AccountAgent; folder: string; chat: (NativeAgentProvider & Disposable) | undefined }
+  const live = new Map<string, Live>()
+  const changes = createStateSource<[]>()
 
   function add(account: AccountPlace): void {
     if (!agentFor) return
@@ -39,24 +39,33 @@ export function createAccountInstances(
     if ('reason' in providers.register(backgroundInstance(agent, status, chat)))
       throw new Error(messages().failures.providerRegistry.invalid)
     if (quotaFor) providers.quota.add(quotaFor(account.id))
-    live.set(account.id, { agent, chat })
+    live.set(account.id, { agent, folder: account.folder, chat })
+  }
+  function end(account: Live | undefined): void {
+    account?.chat?.dispose()
+    account?.agent.dispose?.()
   }
   function drop(id: string): void {
     providers.unregister(id)
     providers.quota.remove(id)
-    live.get(id)?.chat?.dispose()
+    end(live.get(id))
     live.delete(id)
   }
 
   return {
     sync(accounts) {
-      for (const id of [...live.keys()]) if (!accounts.some((account) => account.id === id)) drop(id)
-      for (const account of accounts) if (!live.has(account.id)) add(account)
+      const gone = [...live.keys()].filter((id) => !accounts.some((account) => account.id === id))
+      const fresh = accounts.filter((account) => !live.has(account.id))
+      gone.forEach(drop)
+      fresh.forEach(add)
+      if (gone.length || fresh.length) changes.emit()
     },
+    ids: () => [...live.keys()],
     agentOf: (id) => live.get(id)?.agent,
-    sessions: () => Array.from(live.values(), ({ agent }) => agent.sessions),
+    folderOf: (id) => live.get(id)?.folder,
+    onChanged: changes.on,
     dispose() {
-      for (const { chat } of live.values()) chat?.dispose()
+      for (const account of live.values()) end(account)
       live.clear()
     }
   }

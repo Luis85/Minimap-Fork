@@ -149,7 +149,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
     accountFolders: nodeAccountFolders,
-    costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
+    costs: (needs) => {
+      const usage = usageTranscripts(() => platform.claudeDir(), needs.usageFolders)
+      return costParts({ usageTranscripts: usage, platform }, needs)
+    },
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({

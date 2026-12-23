@@ -22,6 +22,7 @@ export function sessionParts(
       ...sessions.probes,
       listAgents: (...args) => sessions.listAgents(...args).then(previousValue),
       ...(sessions.checkStart && { checkStart: sessions.checkStart }),
+      ...(sessions.accountOf && { accountOf: sessions.accountOf }),
       ...(sessions.noteStarted && { noteStarted: sessions.noteStarted }),
       startInBackground: (...args) => sessions.startInBackground(...args),
       resumeInBackground: (...args) => sessions.resumeInBackground(...args),
@@ -35,6 +36,7 @@ export function sessionParts(
       claudeDefaults: (...args) => preferences.claudeDefaults(...args),
       autoModeHidden: (...args) => preferences.autoModeHidden(...args),
       listSessions: () => sessions.listSessions().then(previousValue),
+      ...(sessions.unreadAccounts && { unreadAccounts: sessions.unreadAccounts }),
       async watchTranscripts(changed) {
         const index = await sessions.metadata.watchTranscripts(changed)
         return { ...index, historyOf: (...args) => sessions.historyOf(index, ...args).then(previousValue) }

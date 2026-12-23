@@ -1,12 +1,12 @@
 /** Die Konten im Zusammenbau (mehrere-konten/02): Speicher, Ordner und was über laufende Sessions bekannt ist. */
-import type { AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Session } from '../../shared/session'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 import { withStoredOverrides } from '../cli-calls'
 import type { ListedAgent } from '../../shared/sessions/provider-io'
-import type { SessionResult } from '../ports/agent-provider'
+import type { AgentSessions, SessionResult } from '../ports/agent-provider'
 import type { CliCalls } from '../ports/agent-cli'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
@@ -23,6 +23,8 @@ interface SessionParts {
   registry: Pick<WindowRegistry, 'environmentPages'>
   sessions: Pick<Sessions, 'environmentSessions'>
   nativeSessions: { overview: Pick<NativeSessions['overview'], 'list'> }
+  /** Wie die App eine Session des Kontos nennt (mehrere-konten/03): So zählt keine doppelt. */
+  localId?: AgentSessions['localId']
 }
 
 /**
@@ -32,19 +34,20 @@ interface SessionParts {
  */
 export async function runningSessions(
   id: string,
-  { registry, sessions, nativeSessions }: SessionParts,
+  { registry, sessions, nativeSessions, localId }: SessionParts,
   agents?: () => Promise<SessionResult<Pick<ListedAgent, 'sessionId'>[]>> | undefined
 ) {
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
-  const runs = ({ providerId, location }: Session) => providerId === id && location !== 'nowhere'
+  const runs = ({ providerId, account, location }: Session) => (account ?? providerId) === id && location !== 'nowhere'
   const listed = await agents?.()
   if (listed && !listed.ok) return undefined
-  const found = new Set(listed?.value.map(({ sessionId }) => sessionId))
+  const nameOf = (sessionId: SessionId) => localId?.(id, sessionId) ?? sessionId
+  const found = new Set(listed?.value.map(({ sessionId }) => nameOf(sessionId)))
   for (const root of roots) {
     const native = nativeSessions.overview.list(root)
     if (native.unavailable) return undefined
     for (const session of [...native.sessions, ...(await sessions.environmentSessions(root))])
-      if (runs(session)) found.add(session.id)
+      if (runs(session)) found.add(nameOf(session.id))
   }
   return found.size
 }

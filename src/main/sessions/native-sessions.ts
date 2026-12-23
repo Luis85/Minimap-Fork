@@ -206,12 +206,13 @@ export function createNativeSessions(
     return result
   }
 
-  function claudeIds(): SessionId[] {
+  /** `localId`: der Name einer Session in der App, wenn zwei Konten dieselbe ID haben (mehrere-konten/03). */
+  function claudeIds(localId: (account: string, id: SessionId) => SessionId = (_account, id) => id): SessionId[] {
     const all = registry()
     if ('reason' in all) return []
     return Array.from(all.value.values())
       .filter((item) => isClaudeInstance(item.snapshot.providerId))
-      .map((item) => item.snapshot.sessionId)
+      .map(({ snapshot }) => localId(snapshot.providerId, snapshot.sessionId))
   }
   async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
