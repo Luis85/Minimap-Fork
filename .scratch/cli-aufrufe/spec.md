@@ -66,7 +66,7 @@ Es gibt kein gemeinsames Modul. Jeder Anbieter baut Argumente und Umgebung selbs
 | Port | `src/main/ports/agent-cli.ts` (`AgentCli`) | Programm finden, über Pipes starten, einmal ausführen, Befehl für die PTY |
 | Startdienst | `src/main/cli-calls/` (`createCliCalls`, Einstieg `index.ts`) | löst Programm und Umgebung auf, setzt zusammen, prüft, startet über den Port; liefert die Vorschau |
 | Adapter | `src/main/adapters/platform/` (heutiges `claude-print-process.ts`, `win32-launch.ts`, `unix.ts`) | bleibt die eine Stelle für `spawn`, `.cmd`-Shim und Login-Shell; bekommt fertige Aufrufe |
-| Vertrag | `src/shared/contract/cli-calls.ts` | `preview`, `overrides.set`, `overrides.reset`, `program.choose`, `program.reset`, `changed`; schreibende Einträge nur `clients: ['window']` |
+| Vertrag | `src/shared/contract/cli-calls.ts` | `preview`, `program`, `safeMode`, `setOverride`, `resetOverride`, `changed`; schreibende Einträge nur `clients: ['window']` |
 
 ### Katalog
 
@@ -232,7 +232,7 @@ Anforderung 4. Grundlage: [Prompt-Inventar](research/prompt-inventar.md). Das Mo
 | Zusammensetzung | `src/shared/prompts/compose.ts` | rein: Weg + Teile + Sprache + Abweichungen → `ComposedInput` oder `Refused<PromptReason>` |
 | Kodierer je Anbieter | `src/shared/prompts/encode/{claude,codex,antigravity,ollama,terminal}.ts` | nur, was das Format des Drahts verlangt |
 | Dienst | `src/main/prompts/` (`createPrompts`) | liest Abweichungen und Sprache der App, gibt sie der Zusammensetzung; liefert dem Fenster Texte, Vorgaben und Zustand |
-| Vertrag | `src/shared/contract/prompts.ts` | `texts`, `override.set`, `override.reset`, `changed`; schreibend nur `clients: ['window']` |
+| Vertrag | `src/shared/contract/prompts.ts` | `texts`, `setOverride`, `resetOverride`, `changed`; schreibend nur `clients: ['window']` |
 
 Die Zusammensetzung liegt in `src/shared`, weil auch der Renderer Prompts baut (Dokument-Prüfprompt in `renderer/src/preview/review-prompt.ts`, Vorschau der Sitzungsvorlagen); er bekommt die wirksamen Texte über den Vertrag.
 
