@@ -273,6 +273,11 @@ export function parts(id: PlatformId = 'linux') {
     watcher: fakeFileWatcher(),
     textSearch: fakeTextSearch(),
     workflowPorts: { markdownSource: memoryMarkdownSource({}), importPlanner: memoryImportPlanner() },
+    accountFolders: {
+      real: async (path) => path,
+      kind: async () => 'folder' as const,
+      create: async () => ({ created: true as const })
+    },
     imageNetwork: async () => ({ reason: 'blocked' as const }),
     costs: (needs: CostBookNeeds) =>
       costParts({ usageTranscripts: { read: async () => ({ sessions: {} }) }, platform }, needs),

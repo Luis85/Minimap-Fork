@@ -105,6 +105,8 @@ export interface AppParts {
   ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
+  /** Der Ordner eines Kontos: auflösen, ansehen, leer anlegen, sonst nichts (mehrere-konten/02). */
+  accountFolders: import('../ports/account-folders').AccountFolders
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
    * `cost-parts.ts`); App-Daten und Worktrees gibt der Zusammenbau.

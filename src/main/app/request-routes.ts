@@ -44,6 +44,7 @@ type DirectRoutes = Pick<
   | 'policy'
   | 'ownership'
   | 'ollama'
+  | 'accounts'
   | 'gitFiles'
   | 'git'
   | 'trackActivity'

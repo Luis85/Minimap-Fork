@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from 'vitest'
+import { composeAccounts, runningSessions } from '@src/main/app/account-parts'
+import { storedFile } from '@src/main/adapters/app-data/call-files'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { absolutePath } from '@src/shared/brands'
+import type { Session } from '@src/shared/session'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { memoryAccountFolders } from '@tests/fakes/account-folders'
+import { sid } from '@tests/fakes/session-id'
+
+const root = absolutePath('/repo')
+const session = (id: string, providerId: string, location: Session['location']) =>
+  ({ id: sid(id), providerId, location }) as Session
+
+function known(native: Session[], cli: Session[], unavailable = false) {
+  return {
+    // Dieselbe Umgebung in zwei Fenstern zählt einmal.
+    registry: { environmentPages: () => [1, 2].map(() => ({ environment: { path: root } })) as never },
+    sessions: { environmentSessions: vi.fn(async () => cli) },
+    nativeSessions: {
+      overview: { list: () => ({ revision: 1, sessions: native, ...(unavailable && { unavailable: true as const }) }) }
+    }
+  }
+}
+
+describe('Laufende Sessions eines Kontos', () => {
+  it('zählt native und andere Sessions der Instanz, die laufen oder deren Ort unbekannt ist', async () => {
+    const parts = known(
+      [session('a', 'claude:x', 'app'), session('b', 'claude:x', 'nowhere'), session('c', 'claude', 'app')],
+      [session('d', 'claude:x', 'terminal'), session('e', 'claude:x', undefined)]
+    )
+    expect(await runningSessions('claude:x', parts)).toBe(3)
+    expect(await runningSessions('claude:y', parts)).toBe(0)
+  })
+
+  it('weiß es nicht, wenn der native Verlauf nicht lesbar ist', async () => {
+    expect(await runningSessions('claude:x', known([], [], true))).toBeUndefined()
+  })
+})
+
+it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
+  const parts = {
+    platform: { id: 'linux', claudeDir: () => '/home/a/.claude' } as never,
+    accountFolders: memoryAccountFolders(['/home/a/.claude-x']).folders
+  }
+  const providers = { targets: () => [{ instanceId: 'claude', kind: 'terminal' }] as never }
+  const live: Session[] = []
+  const store = { accounts: storedFile(memoryAppData().appData, APP_FILES.accounts) }
+  const accounts = composeAccounts(parts, store, { info: vi.fn(), warn: vi.fn() }, providers, () => known(live, []))
+  const added = await accounts.add({ provider: 'claude', name: 'X', folder: '/home/a/.claude-x', create: false })
+  if ('reason' in added) throw new Error(added.reason)
+  expect(accounts.list().map(({ startable }) => startable)).toEqual([true, false])
+  live.push(session('a', added.account.id, 'app'))
+  expect(await accounts.remove(added.account.id)).toEqual({ reason: 'sessions-running', running: 1 })
+})

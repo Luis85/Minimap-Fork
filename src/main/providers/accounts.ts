@@ -1,0 +1,230 @@
+/**
+ * Die Konten der Anbieter (mehrere-konten/02, ADR 0037): auflisten, eintragen, umbenennen, entfernen und die gehashte
+ * Kontokennung setzen. Regeln und Form der Datei: `shared/accounts/register.ts`. In einen Konfigurationsordner schreibt
+ * Minimap nichts; „Eintragen“ legt höchstens den leeren Ordner an, und das nur mit `create`.
+ *
+ * Ein weiteres Konto ist hier eingetragen, aber noch keine Instanz im Register der Anbieter: Ohne sein
+ * `CLAUDE_CONFIG_DIR` liefe ein Start still im ersten Konto. Den Ordner je Kennung gibt `accessOf`;
+ * mehrere-konten/04 setzt ihn beim Start und meldet erst dann die Instanz an.
+ */
+import { randomUUID } from 'node:crypto'
+import * as v from 'valibot'
+import {
+  accountFolder,
+  accountHash,
+  accountName,
+  FIRST_ACCOUNT,
+  type Account,
+  type AccountReason,
+  type AccountView
+} from '../../shared/accounts/account'
+import { duplicateOf, isFullPath, nameTaken, readAccounts, withAccounts } from '../../shared/accounts/register'
+import type { Refused } from '../../shared/file-problem'
+import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { instanceId } from '../../shared/sessions/provider-target'
+import { createSerially } from '../../shared/util/serially'
+import { parsedOr } from '../../shared/util/lenient'
+import type { AccountFolders } from '../ports/account-folders'
+import type { StoredFile } from '../ports/call-files'
+import type { Logger } from '../ports/logger'
+
+type Refusal = Refused<AccountReason>
+type Edited = { accounts: Account[]; account: Account }
+type NewAccount = Pick<Account, 'provider' | 'name' | 'folder'> & {
+  /** Der Nutzer hat bestätigt, dass Minimap einen fehlenden Ordner leer anlegt. */
+  create: boolean
+}
+
+interface AccountParts {
+  store: StoredFile
+  folders: AccountFolders
+  /** Der Ordner des ersten Kontos (`claudeDir()`), bei jedem Lesen neu gefragt. */
+  firstFolder(): string
+  platform: PathPlatform
+  /** Wie viele Sessions des Kontos laufen; `undefined`: nicht festzustellen. */
+  running(id: string): Promise<number | undefined>
+  /** Ob das Register der Anbieter für die Instanz ein Startziel hat. */
+  hasTarget(id: string): boolean
+  /** Nach jeder gespeicherten Änderung die ganze Liste. */
+  changed(accounts: AccountView[]): void
+  log: Pick<Logger, 'info' | 'warn'>
+}
+
+const refused = (reason: AccountReason): Refusal => ({ reason })
+
+export function createAccounts({
+  store,
+  folders,
+  firstFolder,
+  platform,
+  running,
+  hasTarget,
+  changed,
+  log
+}: AccountParts) {
+  // Zwei gleichzeitige „Eintragen“ prüften sonst beide gegen den Stand davor.
+  const serially = createSerially()
+  let cached: { content: unknown } | undefined
+
+  const parse = (content: unknown) => readAccounts(content, { firstFolder: firstFolder(), platform })
+
+  /** Der Inhalt der Datei; kaputt oder von einer neueren Fassung gilt wie leer, das Protokoll sagt es einmal. */
+  function load(): unknown {
+    if (cached) return cached.content
+    const stored = store.read()
+    if (!stored.ok && stored.reason === 'io') {
+      log.warn('accounts.read', { reason: stored.reason })
+      return undefined
+    }
+    if (!stored.ok) log.info('accounts.invalid', { reason: stored.reason })
+    cached = { content: stored.ok ? stored.value : undefined }
+    for (const invalid of parse(cached.content).invalid) log.info('accounts.invalid', { ...invalid })
+    return cached.content
+  }
+  const current = () => parse(load()).accounts
+
+  function view(account: Account, accounts: readonly Account[]): AccountView {
+    const { id, provider, name, folder } = account
+    const same = duplicateOf(accounts, id, platform)
+    return {
+      id,
+      provider,
+      name,
+      folder,
+      first: id === FIRST_ACCOUNT.id,
+      startable: !same && hasTarget(id),
+      ...(same && { state: { kind: 'duplicate', name: same.name } })
+    }
+  }
+  function list(): AccountView[] {
+    const accounts = current()
+    return accounts.map((account) => view(account, accounts))
+  }
+
+  /** Rechnet und schreibt in einem Zug auf dem Stand der Datei; ein Grund aus `edit` schreibt nichts. */
+  function change(edit: (accounts: Account[]) => Edited | Refusal): { account: AccountView } | Refusal {
+    const attempt: { result: Edited | Refusal } = { result: refused('unsaved') }
+    try {
+      store.update((content) => {
+        attempt.result = edit(parse(content).accounts)
+        return 'reason' in attempt.result ? undefined : withAccounts(content, attempt.result.accounts)
+      })
+    } catch {
+      attempt.result = refused('unsaved')
+    }
+    const { result } = attempt
+    if ('reason' in result) {
+      if (result.reason === 'unsaved') log.warn('accounts.write', { reason: result.reason })
+      return result
+    }
+    cached = undefined
+    changed(list())
+    return { account: view(result.account, result.accounts) }
+  }
+
+  /** Ändert genau ein Konto an seiner Stelle. */
+  function replace(id: string, edit: (account: Account, accounts: readonly Account[]) => Account | Refusal) {
+    return change((accounts) => {
+      const at = accounts.findIndex((account) => account.id === id)
+      const account = accounts[at]
+      if (!account) return refused('unknown-account')
+      const next = edit(account, accounts)
+      return 'reason' in next ? next : { account: next, accounts: accounts.with(at, next) }
+    })
+  }
+
+  /** Ob der Ordner, nach dem Auflösen aller Verweise, schon einem Konto desselben Anbieters gehört. */
+  async function folderTaken({ provider, folder }: Pick<Account, 'provider' | 'folder'>): Promise<boolean> {
+    const real = async (path: string) => (await folders.real(path)) ?? path
+    const wanted = await real(folder)
+    const taken = await Promise.all(
+      current()
+        .filter((account) => account.provider === provider)
+        .map(async (account) => sameFolder(await real(account.folder), wanted, platform))
+    )
+    return taken.includes(true)
+  }
+
+  async function folderProblem(input: Pick<NewAccount, 'provider' | 'folder' | 'create'>) {
+    if (!v.is(accountFolder, input.folder) || !isFullPath(input.folder, platform)) return 'folder-not-absolute'
+    if (await folderTaken(input)) return 'duplicate-folder'
+    const kind = await folders.kind(input.folder)
+    if (kind === 'other') return 'not-a-folder'
+    if (kind === 'failed') return 'folder-failed'
+    return kind === 'missing' && !input.create ? 'folder-missing' : undefined
+  }
+
+  /** Ob sich die Datei schreiben lässt; sonst bliebe nur ein angelegter Ordner ohne Konto. */
+  function writable(): boolean {
+    const stored = store.read()
+    return stored.ok || stored.reason === 'corrupt'
+  }
+
+  async function addNow({ provider, name: typed, folder, create }: NewAccount) {
+    const name = parsedOr(accountName, typed)
+    if (!name) return refused('invalid-name')
+    if (nameTaken(current(), { provider, name })) return refused('duplicate-name')
+    const problem = await folderProblem({ provider, folder, create })
+    if (problem) return refused(problem)
+    if (!writable()) return refused('unsaved')
+    if ((await folders.kind(folder)) === 'missing' && 'reason' in (await folders.create(folder)))
+      return refused('folder-failed')
+    return change((accounts) => {
+      // Während der Prüfung des Ordners kann ein anderes Konto den Namen bekommen haben.
+      if (nameTaken(accounts, { provider, name })) return refused('duplicate-name')
+      const account: Account = { id: v.parse(instanceId, `${provider}:${randomUUID()}`), provider, name, folder }
+      return { account, accounts: [...accounts, account] }
+    })
+  }
+
+  async function remove(id: string): Promise<{ removed: true } | (Refusal & { running?: number })> {
+    if (id === FIRST_ACCOUNT.id) return refused('first-account')
+    if (!current().some((account) => account.id === id)) return refused('unknown-account')
+    const count = await running(id).catch(() => undefined)
+    if (count === undefined) return refused('sessions-unknown')
+    if (count > 0) return { reason: 'sessions-running', running: count }
+    const result = change((accounts) => {
+      const account = accounts.find((item) => item.id === id)
+      return account ? { account, accounts: accounts.filter((item) => item !== account) } : refused('unknown-account')
+    })
+    return 'reason' in result ? result : { removed: true }
+  }
+
+  return {
+    list,
+    add: (input: NewAccount) => serially('add', () => addNow(input)),
+    rename(id: string, typed: string) {
+      const name = parsedOr(accountName, typed)
+      if (!name) return refused('invalid-name')
+      return replace(id, (account, accounts) =>
+        nameTaken(accounts, { provider: account.provider, name }, id) ? refused('duplicate-name') : { ...account, name }
+      )
+    },
+    remove,
+    /**
+     * Setzt die gehashte Kontokennung aus der Zugangsprüfung; `undefined` nimmt sie weg (abgemeldet). Was kein Hash ist,
+     * lehnt es ab: Eine E-Mail-Adresse darf nie in die Datei. Ohne Änderung schreibt es nichts.
+     */
+    setAccountId(id: string, hash: string | undefined): { saved: true } | Refused<AccountReason | 'invalid-hash'> {
+      const accountId = parsedOr(accountHash, hash)
+      if (accountId !== hash) return { reason: 'invalid-hash' }
+      const known = current().find((account) => account.id === id)
+      if (known && known.accountId === accountId) return { saved: true }
+      const result = replace(id, ({ accountId: _old, ...account }) => ({ ...account, ...(accountId && { accountId }) }))
+      return 'reason' in result ? result : { saved: true }
+    },
+    /**
+     * Womit eine Instanz startet und liest (mehrere-konten/03, 04): ihr Konfigurationsordner und die hinterlegte
+     * Kontokennung. `inherited`: das erste Konto; es bekommt kein `CLAUDE_CONFIG_DIR`, sondern erbt die Umgebung wie
+     * bisher. Mit gesetzter Variable suchte die CLI auch `.claude.json` im Ordner statt im Heimatordner. `undefined`:
+     * kein Konto; dann nie still das erste nehmen.
+     */
+    accessOf(id: string): { folder: string; inherited: boolean; accountId?: string } | undefined {
+      const account = current().find((item) => item.id === id)
+      if (!account) return undefined
+      const { folder, accountId } = account
+      return { folder, inherited: id === FIRST_ACCOUNT.id, ...(accountId && { accountId }) }
+    }
+  }
+}
+export type AccountRegister = ReturnType<typeof createAccounts>
