@@ -1,0 +1,105 @@
+/**
+ * Die Autopiloten eines Projekts aus dem, was es schon gibt (workflows/76): Die Bibliothek nennt die Workflows, die
+ * Aktivierung sagt an oder ausgesetzt, die Läufe sagen, was gerade geschieht. Ein eigenes Modell gibt es nicht.
+ */
+import type { MonitoredRun, TriggerStatus } from '../../../../shared/contract/workflow-runs'
+import { newestPublished } from '../../../../shared/workflows/newest-version'
+import { automaticQuestion, triggerOf, type Trigger } from '../../../../shared/workflows/triggers'
+import type { Entry } from '../library'
+
+type Activation = TriggerStatus['entries'][number]
+type Run = MonitoredRun['run']
+
+/** Der laufende oder letzte Lauf eines Autopiloten. */
+export interface AutopilotRun {
+  readonly phase: 'running' | 'needs-you' | 'finished' | 'stopped'
+  /** Die Nummer des Pull Requests, der ihn auslöste. */
+  readonly pull: number | undefined
+  /** Der Beginn, bei einem beendeten Lauf sein Ende. */
+  readonly at: number
+}
+
+export interface Autopilot {
+  readonly id: string
+  /** Die neueste veröffentlichte Fassung. */
+  readonly entry: Entry
+  readonly trigger: Trigger
+  readonly draft: Entry | undefined
+  readonly activation: Activation | undefined
+  readonly state: 'waiting' | 'running' | 'needs-you' | 'paused' | 'off'
+  /** Warum er ausgesetzt ist; `check`, wenn die Aktivierung keinen Grund nennt. */
+  readonly reason?: Activation['reason'] | 'check'
+  readonly run: AutopilotRun | undefined
+}
+
+/** Ausgesetzt heißt aus, bis ein Mensch zustimmt. */
+export const isOn = ({ state }: Pick<Autopilot, 'state'>): boolean => state !== 'off' && state !== 'paused'
+
+export const listensToPulls = (trigger: Trigger): boolean =>
+  trigger.kind === 'event' && trigger.event.startsWith('pull-requests.')
+
+/** Die Nummer steht nur in den Eingaben, die der Auslöser aus dem Ereignis füllt. */
+function pullOf({ definition, checkpoints }: Run): number | undefined {
+  const trigger = triggerOf(definition)
+  if (trigger?.kind !== 'event' || !listensToPulls(trigger)) return undefined
+  const field = Object.entries(trigger.inputs ?? {}).find(([, source]) => source === 'number')?.[0]
+  return Number(field && checkpoints[0]?.state.initial['start.' + field]) || undefined
+}
+
+function phaseOf({ checkpoints }: Run): AutopilotRun['phase'] {
+  const state = checkpoints.at(-1)?.state
+  if (state?.status === 'running') return 'running'
+  if (state?.status === 'completed') return 'finished'
+  if (!state || state.status === 'stopped' || state.status === 'cancelled') return 'stopped'
+  // Ein Warteknoten auf Zeit oder ein Ereignis braucht niemanden.
+  const observed = state.pending.every(({ questionId }) => questionId && automaticQuestion(questionId))
+  return state.status === 'waiting' && observed ? 'running' : 'needs-you'
+}
+
+function describeRun(run: Run): AutopilotRun {
+  const phase = phaseOf(run)
+  const ended = phase === 'finished' || phase === 'stopped'
+  return { phase, at: (ended ? run.checkpoints.at(-1) : run.checkpoints[0])?.at ?? 0, pull: pullOf(run) }
+}
+
+/** Was dich braucht, geht vor dem, was läuft, und das vor dem letzten beendeten Lauf. */
+function currentRun(id: string, items: readonly MonitoredRun[]): AutopilotRun | undefined {
+  const runs = items
+    .filter(({ run }) => run.occurrence && run.definition.id === id)
+    .map(({ run }) => describeRun(run))
+    .sort((a, b) => b.at - a.at)
+  return runs.find(({ phase }) => phase === 'needs-you') ?? runs.find(({ phase }) => phase === 'running') ?? runs.at(0)
+}
+
+function stateOf(
+  entry: Entry,
+  activation: Activation | undefined,
+  run: AutopilotRun | undefined
+): Pick<Autopilot, 'state' | 'reason'> {
+  if (!activation) return { state: 'off' }
+  if (activation.version !== entry.version) return { state: 'paused', reason: 'version' }
+  if (activation.status === 'paused') return { state: 'paused', reason: activation.reason ?? 'check' }
+  if (activation.status === 'waiting' || run?.phase === 'needs-you') return { state: 'needs-you' }
+  return { state: run?.phase === 'running' ? 'running' : 'waiting' }
+}
+
+/**
+ * Jeder Workflow, dessen neueste veröffentlichte Fassung einen anderen Auslöser als „von Hand“ hat, nach Namen. Ein
+ * archivierter Entwurf nimmt ihn heraus: So entfernt die Ansicht einen.
+ */
+export function listAutopilots(
+  items: readonly Entry[],
+  activations: readonly Activation[],
+  runs: readonly MonitoredRun[]
+): Autopilot[] {
+  const ids = new Set(items.filter(({ version }) => version).map(({ id }) => id))
+  const rows = [...ids].flatMap((id): Autopilot[] => {
+    const entry = newestPublished(items, id)
+    const draft = items.find((item) => item.id === id && !item.version)
+    if (!entry?.trigger || entry.trigger.kind === 'manual' || draft?.archived) return []
+    const activation = activations.find((row) => row.id === id)
+    const run = currentRun(id, runs)
+    return [{ id, entry, trigger: entry.trigger, draft, activation, run, ...stateOf(entry, activation, run) }]
+  })
+  return rows.sort((a, b) => a.entry.name.localeCompare(b.entry.name))
+}

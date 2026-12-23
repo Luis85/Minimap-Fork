@@ -8,6 +8,13 @@ import ModalDialog from '../../ui/ModalDialog.vue'
 import RunPermissions from '../monitor/RunPermissions.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
+/** Warum die Aktivierung ausgesetzt ist, als Wort des Katalogs. */
+const PAUSED = {
+  'unwatched-path': 'unwatchedPath',
+  'event-inputs': 'eventInputs',
+  version: 'newVersion',
+  rights: 'otherRights'
+} as const
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
 const store = useWorkflowRunsStore()
 const t = useMessages()
@@ -21,8 +28,7 @@ const activeDialog = computed(() => (visible.value ? automatic.value : undefined
 const status = computed(() => {
   const row = current.value
   if (!row) return l.value.disabled
-  if (row.reason === 'unwatched-path') return l.value.unwatchedPath
-  return row.reason === 'event-inputs' ? l.value.eventInputs : l.value[row.status]
+  return row.reason ? l.value[PAUSED[row.reason]] : l.value[row.status]
 })
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)

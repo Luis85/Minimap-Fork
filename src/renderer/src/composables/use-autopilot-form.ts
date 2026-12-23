@@ -1,0 +1,132 @@
+/**
+ * Der Zustand des Dialogs „Autopilot einrichten“ (workflows/76). Er zeigt die Rechte, bevor jemand einschaltet; braucht
+ * die veröffentlichte Fassung andere, zeigt er sie und wartet auf den nächsten Klick.
+ */
+import { computed, ref, shallowRef } from 'vue'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { newestPublished } from '../../../shared/workflows/newest-version'
+import type { Trigger } from '../../../shared/workflows/triggers'
+import { api } from '../app/api'
+import { useWorkflowAutopilotsStore } from '../stores/workflow-autopilots'
+import { useWorkflowsStore } from '../stores/workflows'
+import { missingFields, patchTrigger, withInputs } from '../workflows/autopilots/form'
+import type { Autopilot } from '../workflows/autopilots/list'
+import { plannedRights, type ShownRight } from '../workflows/autopilots/rights'
+import type { SetupOutcome, SetupProblem } from '../workflows/autopilots/setup'
+import type { AutopilotTemplate } from '../workflows/autopilots/templates'
+import { triggerOf } from '../../../shared/workflows/triggers'
+
+/** Ein vorhandener Autopilot, eine Vorlage oder nichts davon: ein eigener aus einem Workflow. */
+export interface AutopilotSubject {
+  readonly autopilot?: Autopilot
+  readonly template?: AutopilotTemplate
+}
+
+/** Der Wert der Vorlage in der Auswahl des Workflows; keine Kennung enthält Leerzeichen. */
+const TEMPLATE = 'template '
+const FIRST: Trigger = { kind: 'event', event: 'ticket.moved' }
+
+export function useAutopilotForm({ autopilot, template }: AutopilotSubject) {
+  const store = useWorkflowAutopilotsStore()
+  const library = useWorkflowsStore()
+  const id = ref(autopilot?.id)
+  const existing = computed(() => store.rows.find((row) => row.id === id.value))
+  const name = ref(autopilot?.entry.name ?? template?.name ?? '')
+  const trigger = shallowRef<Trigger>(autopilot?.trigger ?? (template && triggerOf(template.definition)) ?? FIRST)
+  const chosen = ref('')
+  const source = shallowRef<WorkflowDefinition>()
+  const rights = shallowRef<readonly ShownRight[]>([])
+  const problem = shallowRef<SetupProblem>()
+
+  const options = computed(() => {
+    const { items } = library.listing
+    const hidden = new Set(items.filter((item) => item.archived && !item.version).map((item) => item.id))
+    const ids = new Set(items.filter((item) => item.version && !hidden.has(item.id)).map((item) => item.id))
+    const entries = [...ids].flatMap((key) => newestPublished(items, key) ?? [])
+    const workflows = entries.map((entry) => ({ value: entry.id, label: entry.name }))
+    return template ? [{ value: TEMPLATE, label: template.name }, ...workflows] : workflows
+  })
+  const missing = computed(() => (source.value ? missingFields({ trigger: trigger.value, source: source.value }) : []))
+  const ready = computed(() => !store.busy && !!name.value.trim() && !!source.value && !missing.value.length)
+
+  function use(definition: WorkflowDefinition, shown: readonly ShownRight[]) {
+    source.value = definition
+    rights.value = shown
+    trigger.value = withInputs(trigger.value, definition)
+  }
+
+  /** Liest die gewählte Fassung und was sie darf; eine spätere Wahl geht vor. */
+  async function read(value: string) {
+    const entry = newestPublished(library.listing.items, value)
+    if (!entry?.version) return
+    const { file, version } = entry
+    const [doc, live] = await Promise.all([
+      api.workflows.open({ file }),
+      api.workflowRuns.preview({ id: value, version, file })
+    ])
+    if (chosen.value !== value) return
+    if ('reason' in doc) problem.value = { kind: 'library', problem: doc }
+    else if ('reason' in live) problem.value = { kind: 'run', reason: live.reason }
+    else use(doc.definition, live.plan.permissions)
+  }
+
+  async function choose(value: string) {
+    chosen.value = value
+    source.value = undefined
+    rights.value = []
+    problem.value = undefined
+    if (template && value === TEMPLATE) use(template.definition, plannedRights(template.definition))
+    else await read(value).catch(() => (problem.value = { kind: 'run', reason: 'unavailable' }))
+  }
+
+  function patch(change: Record<string, unknown>) {
+    trigger.value = withInputs(patchTrigger(trigger.value, change), source.value)
+  }
+  /** Eine Zuordnung von Hand bleibt, auch „Nicht zugeordnet“. */
+  function assign(change: Record<string, unknown>) {
+    trigger.value = patchTrigger(trigger.value, change)
+  }
+
+  function take(outcome: SetupOutcome): boolean {
+    if (outcome.ok) return true
+    // Gibt es ihn schon, ändert der nächste Klick ihn und legt keinen zweiten an.
+    id.value = outcome.id ?? id.value
+    problem.value = outcome.problem
+    if (outcome.problem.kind === 'rights') rights.value = outcome.problem.plan.permissions
+    return false
+  }
+
+  /** Einschalten oder Speichern; `true`, wenn der Autopilot jetzt läuft wie gezeigt. */
+  async function submit(): Promise<boolean> {
+    if (!ready.value || !source.value) return false
+    problem.value = undefined
+    const form = { name: name.value, trigger: trigger.value, source: source.value }
+    const current = existing.value
+    return take(current ? await store.change(current, form, rights.value) : await store.create(form, rights.value))
+  }
+
+  async function remove(): Promise<boolean> {
+    problem.value = undefined
+    return existing.value ? take(await store.remove(existing.value)) : false
+  }
+
+  void choose(autopilot?.id ?? (template ? TEMPLATE : ''))
+
+  return {
+    existing,
+    name,
+    trigger,
+    chosen,
+    source,
+    rights,
+    problem,
+    options,
+    missing,
+    ready,
+    choose,
+    patch,
+    assign,
+    submit,
+    remove
+  }
+}

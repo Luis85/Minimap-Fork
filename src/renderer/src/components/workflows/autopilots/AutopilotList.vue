@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import type { AutopilotSubject } from '../../../composables/use-autopilot-form'
+import { useFollowers } from '../../../composables/use-followers'
+import { useMessages } from '../../../composables/use-i18n'
+import { useNow } from '../../../composables/use-now'
+import { useProjectChoices } from '../../../composables/use-project-choices'
+import { usePullRequestsStore } from '../../../stores/pull-requests'
+import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
+import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
+import { problemText, runLine, triggerLine } from '../../../workflows/autopilots/lines'
+import type { Autopilot } from '../../../workflows/autopilots/list'
+import { autopilotTemplates, type AutopilotTemplate } from '../../../workflows/autopilots/templates'
+import { texts } from '../../../workflows/autopilots/texts'
+import AppIcon from '../../ui/AppIcon.vue'
+import AutopilotDialog from './AutopilotDialog.vue'
+import AutopilotGithub from './AutopilotGithub.vue'
+import AutopilotRow from './AutopilotRow.vue'
+import AutopilotTemplates from './AutopilotTemplates.vue'
+import TicketAutopilotRow from './TicketAutopilotRow.vue'
+
+/** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, je Autopilot eine Zeile, darunter die Vorlagen. */
+const props = withDefaults(defineProps<{ templates?: readonly AutopilotTemplate[] }>(), {
+  templates: () => autopilotTemplates
+})
+const store = useWorkflowAutopilotsStore()
+const requests = usePullRequestsStore()
+const runs = useWorkflowRunsStore()
+useFollowers([store])
+onMounted(() => void runs.loadTriggers())
+const t = useMessages()
+const l = computed(texts)
+const now = useNow()
+const project = useProjectChoices(() => '')
+const editing = shallowRef<AutopilotSubject>()
+const problem = ref<string>()
+// Ein Name gibt es je Projekt einmal: Eine eingerichtete Vorlage steht nicht noch einmal da.
+const open = computed(() => props.templates.filter(({ name }) => !store.rows.some((row) => row.entry.name === name)))
+const lines = computed(() =>
+  store.rows.map((row) => {
+    const title = requests.items.find(({ github }) => github && github.number === row.run?.pull)?.title
+    return {
+      row,
+      trigger: triggerLine(row.trigger, project.value, t.value.workflows.monitor.triggers),
+      run: row.run && runLine(row.run, title, now.value)
+    }
+  })
+)
+/** Ausschalten wirkt sofort. Einschalten zeigt erst, was der Autopilot darf. */
+async function toggle(autopilot: Autopilot, on: boolean) {
+  problem.value = undefined
+  if (on) {
+    editing.value = { autopilot }
+    return
+  }
+  const outcome = await store.disable(autopilot)
+  if (!outcome.ok) problem.value = problemText(outcome.problem, t.value.workflows)
+}
+</script>
+<template>
+  <div class="bar">
+    <AutopilotGithub />
+    <button type="button" class="button" data-action="own-autopilot" @click="editing = {}">
+      <AppIcon name="plus" />{{ l.own }}
+    </button>
+  </div>
+  <p v-if="problem" role="alert">{{ problem }}</p>
+  <div class="autopilots">
+    <ul class="rows" :aria-label="l.title">
+      <TicketAutopilotRow @problem="problem = $event" />
+      <AutopilotRow
+        v-for="{ row, trigger, run } in lines"
+        :key="row.id"
+        :data-autopilot="row.id"
+        :name="row.entry.name"
+        :trigger="trigger"
+        :state="row.state"
+        :reason="row.reason"
+        :run="run"
+        :busy="store.busy"
+        @open="editing = { autopilot: row }"
+        @toggle="toggle(row, $event)"
+      />
+    </ul>
+    <AutopilotTemplates
+      v-if="open.length"
+      :templates="open"
+      :project="project"
+      @choose="editing = { template: $event }"
+    />
+  </div>
+  <AutopilotDialog v-if="editing" :subject="editing" @close="editing = undefined" />
+</template>
+<style scoped>
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 16px 0;
+}
+.autopilots {
+  container-type: inline-size;
+}
+.rows {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+  overflow: hidden;
+}
+</style>

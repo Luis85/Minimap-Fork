@@ -38,6 +38,8 @@ export const workflowMonitor = {
     event: 'Ereignis',
     unwatchedPath: 'Ausgesetzt – Pfad außerhalb des Wächters',
     eventInputs: 'Ausgesetzt – Eingabe aus dem Ereignis fehlt oder passt nicht',
+    newVersion: 'Ausgesetzt – neue Fassung',
+    otherRights: 'Ausgesetzt – andere Rechte',
     input: 'Eingabe',
     unmapped: 'Nicht zugeordnet',
     schedule: 'Zeitplan',

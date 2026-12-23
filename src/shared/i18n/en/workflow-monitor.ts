@@ -38,6 +38,8 @@ export const workflowMonitor = {
     event: 'Event',
     unwatchedPath: 'Paused – path outside the watcher',
     eventInputs: 'Paused – input from the event is missing or does not fit',
+    newVersion: 'Paused – new version',
+    otherRights: 'Paused – different rights',
     input: 'Input',
     unmapped: 'Not mapped',
     schedule: 'Schedule',

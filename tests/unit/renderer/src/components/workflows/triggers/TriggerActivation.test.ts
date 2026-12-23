@@ -84,13 +84,17 @@ it('sperrt eine bereits offene Aktivierung bei nachträglichem Konflikt', async 
   wrapper.unmount()
 })
 
-it('nennt als Wort, dass eine Eingabe aus dem Ereignis fehlte (workflows/72)', async () => {
+it.each([
+  ['event-inputs', 'Eingabe aus dem Ereignis fehlt oder passt nicht'],
+  ['version', 'Ausgesetzt – neue Fassung'],
+  ['rights', 'Ausgesetzt – andere Rechte']
+] as const)('nennt den Grund %s als Wort (workflows/72, workflows/76)', async (reason, word) => {
   const api = createFakeApi()
   const entry = { id: 'demo', version: '1', file: 'published', next: 0, missed: 0 }
   api.answer(workflowRuns.list, () => ({ items: [] }))
   api.answer(workflowRuns.triggers, () => ({
     actor: 'human:here',
-    entries: [{ ...entry, status: 'paused' as const, reason: 'event-inputs' as const }]
+    entries: [{ ...entry, status: 'paused' as const, reason }]
   }))
   const definition: WorkflowDefinition = {
     id: 'demo',
@@ -103,6 +107,6 @@ it('nennt als Wort, dass eine Eingabe aus dem Ereignis fehlte (workflows/72)', a
   const props = { definition, file: 'published', disabled: false }
   const { wrapper } = mountWithApp(TriggerActivation, { api, props, language: 'de' })
   await flushPromises()
-  expect(wrapper.get('[data-action=activate]').text()).toContain('Eingabe aus dem Ereignis fehlt oder passt nicht')
+  expect(wrapper.get('[data-action=activate]').text()).toContain(word)
   wrapper.unmount()
 })

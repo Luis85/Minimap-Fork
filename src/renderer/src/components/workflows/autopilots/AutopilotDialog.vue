@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useAutopilotForm, type AutopilotSubject } from '../../../composables/use-autopilot-form'
+import { useMessages } from '../../../composables/use-i18n'
+import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
+import { isOn } from '../../../workflows/autopilots/list'
+import { problemText } from '../../../workflows/autopilots/lines'
+import { rightTexts } from '../../../workflows/autopilots/rights'
+import { texts } from '../../../workflows/autopilots/texts'
+import ModalDialog from '../../ui/ModalDialog.vue'
+import MissedOccurrences from '../triggers/MissedOccurrences.vue'
+import AutopilotStart from './AutopilotStart.vue'
+
+/** Autopilot einrichten, ändern, einschalten und entfernen (workflows/76); was er darf, steht vor dem Klick da. */
+const props = defineProps<{ subject: AutopilotSubject }>()
+const emit = defineEmits<{ close: [] }>()
+const store = useWorkflowAutopilotsStore()
+const form = useAutopilotForm(props.subject)
+const { existing, name, trigger, chosen, source, rights, problem, options, missing, ready } = form
+const t = useMessages()
+const l = computed(texts)
+const waiting = computed(() =>
+  existing.value?.activation?.status === 'waiting' ? existing.value.activation : undefined
+)
+const title = computed(() => existing.value?.entry.name ?? l.value.setUpTitle)
+const action = computed(() => (existing.value && isOn(existing.value) ? l.value.save : l.value.enable))
+const alert = computed(() => {
+  if (problem.value) return problemText(problem.value, t.value.workflows)
+  return missing.value.length ? l.value.missing(missing.value.join(', ')) : undefined
+})
+async function finish(step: () => Promise<boolean>) {
+  if (await step()) emit('close')
+}
+</script>
+<template>
+  <ModalDialog
+    class="modal-dialog form-dialog autopilot"
+    aria-labelledby="autopilot-title"
+    return-focus
+    :busy="store.busy"
+    @close="emit('close')"
+  >
+    <header class="dialog-heading">
+      <h1 id="autopilot-title">{{ title }}</h1>
+    </header>
+    <div class="content">
+      <label class="field"><span class="caption">{{ l.name }}</span><input v-model="name" data-field="name" /></label>
+      <AutopilotStart :trigger="trigger" :settings="source?.settings" @patch="form.patch" @assign="form.assign" />
+      <MissedOccurrences v-if="waiting" :row="waiting" :trigger="trigger" />
+      <label class="field"
+        ><span class="caption">{{ l.workflow }}</span>
+        <select :value="chosen" data-field="workflow" @change="form.choose(($event.target as HTMLSelectElement).value)">
+          <option v-if="!chosen" value="">{{ l.choose }}</option>
+          <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select></label
+      >
+      <section v-if="rights.length" aria-labelledby="autopilot-rights">
+        <h2 id="autopilot-rights">{{ l.rights }}</h2>
+        <ul>
+          <li v-for="right in rightTexts(rights)" :key="right">{{ right }}</li>
+        </ul>
+      </section>
+      <p v-if="alert" role="alert">{{ alert }}</p>
+    </div>
+    <footer class="dialog-actions">
+      <button
+        v-if="existing"
+        type="button"
+        class="button quiet remove"
+        :disabled="store.busy"
+        @click="finish(form.remove)"
+      >
+        {{ l.remove }}
+      </button>
+      <button type="button" class="button" :disabled="store.busy" @click="emit('close')">{{ l.cancel }}</button>
+      <button type="button" class="button primary" :disabled="!ready" @click="finish(form.submit)">{{ action }}</button>
+    </footer>
+  </ModalDialog>
+</template>
+<style scoped>
+.autopilot {
+  width: min(560px, calc(100vw - 32px));
+}
+.autopilot[open],
+.content {
+  display: flex;
+  flex-direction: column;
+}
+.content {
+  gap: 14px;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.content :deep(.field),
+.content p {
+  margin: 0;
+}
+h2 {
+  margin: 0 0 4px;
+}
+ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.remove {
+  margin-right: auto;
+}
+</style>
