@@ -153,6 +153,68 @@ describe('Ändern und Zurücksetzen (cli-aufrufe/08)', () => {
   })
 })
 
+describe('Gleich der Vorgabe heißt zurücksetzen (cli-aufrufe/55)', () => {
+  it.each([
+    [
+      'einem Wert',
+      { part: 'entry', entry: 'setting-sources', value: { value: 'user' } },
+      { part: 'entry', entry: 'setting-sources', value: { value: '' } }
+    ],
+    [
+      'einem Profil',
+      { part: 'profile', profile: 'workspace', entry: 'permission-mode', value: { value: 'auto' } },
+      { part: 'profile', profile: 'workspace', entry: 'permission-mode', value: { value: 'acceptEdits' } }
+    ]
+  ] as const)('bei %s bleibt keine Abweichung in der Datei', (_name, other, fallback) => {
+    const overrides = service()
+    overrides.set('claude.chat', other)
+    expect(stored()['paths']).toBeDefined()
+    expect(overrides.set('claude.chat', fallback)).toEqual({ saved: true })
+    expect(stored()['paths']).toBeUndefined()
+  })
+})
+
+describe('Abgesicherter Modus auf allen Wegen (cli-aufrufe/55)', () => {
+  const paths = ['claude.chat', 'claude.sealed-review', 'claude.probe', 'claude.quota']
+
+  it('schreibt einmal, meldet einmal alle Wege und lässt die übrigen Werte', () => {
+    const overrides = service()
+    overrides.set('claude.chat', { part: 'entry', entry: 'no-chrome', value: 'absent' })
+    const changed = vi.fn()
+    overrides.onChanged(changed)
+    const update = vi.spyOn(data, 'update')
+    expect(overrides.setSafeMode(true)).toEqual({ saved: true })
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(changed.mock.calls).toEqual([[paths]])
+    expect(overrides.safeModeState()).toBe('on')
+    expect(overrides.of('claude.chat').entries).toEqual({ 'no-chrome': 'absent', 'safe-mode': 'present' })
+    expect(overrides.setSafeMode(false)).toEqual({ saved: true })
+    expect(overrides.safeModeState()).toBe('off')
+    expect(stored()['paths']).toEqual({ 'claude.chat': { entries: { 'no-chrome': 'absent' } } })
+  })
+
+  it('scheitert das Schreiben, gilt er auf keinem Weg, und nichts wird gemeldet', () => {
+    const overrides = service()
+    const changed = vi.fn()
+    overrides.onChanged(changed)
+    vi.spyOn(data, 'update').mockImplementation(() => {
+      throw new Error('voll')
+    })
+    expect(overrides.setSafeMode(true)).toEqual({ reason: 'unsaved' })
+    expect(changed).not.toHaveBeenCalled()
+    expect(paths.map((path) => overrides.of(path))).toEqual([{}, {}, {}, {}])
+    expect(overrides.safeModeState()).toBe('off')
+  })
+
+  it('nennt einen gemischten Stand; der Schalter setzt dann alle', () => {
+    const overrides = service()
+    overrides.set('claude.probe', { part: 'entry', entry: 'safe-mode', value: 'present' })
+    expect(overrides.safeModeState()).toBe('mixed')
+    overrides.setSafeMode(true)
+    expect(overrides.safeModeState()).toBe('on')
+  })
+})
+
 describe('Migration von claudeSafeMode (cli-aufrufe/08)', () => {
   it('Datei mit claudeSafeMode: true ergibt --safe-mode in Chat, Prüfung, Proben und Kontingent; danach gilt nur cli-calls.json', () => {
     fixture('settings-safe-mode-2026-12.json', APP_FILES.settings)

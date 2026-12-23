@@ -10,17 +10,9 @@
 import { computed, reactive } from 'vue'
 import { cliCallPath } from '../../../../shared/cli-calls/catalog'
 import type { CallEntry, CallValue, CallValues } from '../../../../shared/cli-calls/types'
-import { sameValue } from '../../../../shared/cli-calls/values'
+import { callLoosening } from '../../../../shared/cli-calls/values'
 import { useCliCallMessages } from '../../composables/use-cli-call-messages'
-import {
-  editorOf,
-  entryName,
-  entryState,
-  fixedState,
-  looseningOf,
-  settablePath,
-  textOf
-} from '../../settings/call-view'
+import { editorOf, entryName, entryState, fixedState, settablePath, textOf } from '../../settings/call-view'
 import { useCliCallsStore } from '../../stores/cli-calls'
 import ProviderCallEntry, { type EntryRow, type EntryValue } from './ProviderCallEntry.vue'
 import ProviderCallFixed from './ProviderCallFixed.vue'
@@ -43,7 +35,7 @@ const effective = (entry: CallEntry): CallValue => props.overrides[entry.id] ?? 
 
 /** Die Folge einer Lockerung, sonst beim abgesicherten Modus der Satz, den die App schon hat. */
 function noteOf(entry: CallEntry, value: CallValue): string | undefined {
-  const key = looseningOf(entry, props.overrides[entry.id])
+  const key = callLoosening(entry, props.overrides[entry.id])
   if (key) return words.value.consequences[key]
   return entry.label === 'safe-mode' && value === 'present' ? t.value.providerSettings.claudeSafeModeNote : undefined
 }
@@ -94,9 +86,7 @@ function fixedValue(entry: CallEntry): string {
 /** Ein Haken oder ein Text; Listen ändert der Teil nicht. */
 async function save(entry: CallEntry, value: EntryValue): Promise<void> {
   delete refused[entry.id]
-  const reply = sameValue(value, entry.default)
-    ? await store.reset({ scope: 'entry', path: props.pathId, entry: entry.id })
-    : await store.setEntry(props.pathId, entry.id, value)
+  const reply = await store.setEntry(props.pathId, entry.id, value)
   if ('reason' in reply) refused[entry.id] = reply.reason
 }
 

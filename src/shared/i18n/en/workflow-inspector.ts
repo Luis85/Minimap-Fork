@@ -66,14 +66,13 @@ export const workflowInspector = {
   inherit: 'Inherit',
   default: 'Default',
   local: 'Local override',
+  /** Die Rechte: dieselben Kennungen wie die Berechtigungsprofile (cli-aufrufe/51); `workspace` heißt bei der Isolation anders. */
+  rightsLevels: { 'read-only': 'Read only', workspace: 'Edit', full: 'Full access' },
   choices: {
     new: 'New session',
     previous: 'Previous session',
     named: 'Named session',
     selected: 'Selected session',
-    'read-only': 'Read only',
-    edit: 'Edit',
-    full: 'Full access',
     worktree: 'Dedicated worktree',
     workspace: 'Working directory',
     low: 'Low',

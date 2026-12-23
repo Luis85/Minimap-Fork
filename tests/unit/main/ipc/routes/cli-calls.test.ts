@@ -61,6 +61,8 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
           sender
         ),
         harness.call(contract.setOverride, { path: 'claude.chat', change: profileChange }, sender),
+        harness.call(contract.setOverride, { scope: 'safe-mode', on: false }, sender),
+        harness.call(contract.safeMode, undefined, sender),
         harness.call(contract.resetOverride, { scope: 'provider', provider: 'claude' }, sender),
         harness.call(contract.resetOverride, { scope: 'profiles', path: 'claude.chat' }, sender),
         harness.call(
@@ -101,6 +103,17 @@ describe('Vertrag cliCalls.* (cli-aufrufe/08)', () => {
       saved: true
     })
     expect(await harness.call(contract.preview, { path: 'claude.chat' }, page)).toMatchObject({ overrides: {} })
+  })
+
+  it('ein Fenster schaltet den abgesicherten Modus auf allen Wegen; der Stand nennt auch einen gemischten (cli-aufrufe/55)', async () => {
+    const { harness, page } = setup()
+    await expect(harness.call(contract.safeMode, undefined, page)).resolves.toEqual({ state: 'off' })
+    await expect(harness.call(contract.setOverride, { scope: 'safe-mode', on: true }, page)).resolves.toEqual({
+      saved: true
+    })
+    await expect(harness.call(contract.safeMode, undefined, page)).resolves.toEqual({ state: 'on' })
+    await harness.call(contract.resetOverride, { scope: 'entry', path: 'claude.quota', entry: 'safe-mode' }, page)
+    await expect(harness.call(contract.safeMode, undefined, page)).resolves.toEqual({ state: 'mixed' })
   })
 
   it('ein Fenster ändert die Abbildung eines Profils, sieht sie in der Vorschau und setzt sie zurück (cli-aufrufe/29)', async () => {

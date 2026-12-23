@@ -1,6 +1,6 @@
 /**
  * Reine Logik des Teils „Aufruf“ (cli-aufrufe/10): Wege je Anbieter, Name, Zustand und Bedienelement eines Eintrags,
- * Lockerung, Wörter der Vorschau, Eingabe der Zusatzargumente, Zeilen der Zusatzvariablen ohne geheime Werte (Q22),
+ * Wörter der Vorschau, Eingabe der Zusatzargumente, Zeilen der Zusatzvariablen ohne geheime Werte (Q22),
  * nur lesende Wege (Q19) und der feste Modus auf `--bg` (Q28).
  */
 import { describe, expect, it } from 'vitest'
@@ -17,7 +17,6 @@ import {
   joinWords,
   keyParts,
   lockedEntries,
-  looseningOf,
   pathName,
   pathsOf,
   rowsOf,
@@ -89,14 +88,6 @@ describe('Einträge', () => {
     expect(editorOf(entry('claude.chat', 'setting-sources'))).toBe('text')
     expect(textOf({ value: ['a', 'b'] })).toBe('a b')
     expect(textOf('present')).toBe('')
-  })
-
-  it('nennt die Folge nur, wo der Wert die Isolation lockert', () => {
-    const sources = entry('claude.chat', 'setting-sources')
-    expect(looseningOf(sources, undefined)).toBeUndefined()
-    expect(looseningOf(sources, 'absent')).toBe('setting-sources')
-    expect(looseningOf(entry('claude.chat', 'strict-mcp-config'), 'present')).toBeUndefined()
-    expect(looseningOf(entry('claude.chat', 'disable-all-hooks'), { value: 'false' })).toBe('disable-all-hooks')
   })
 
   it('zeigt den Modus auf --bg als fest, auf dem Terminal je Aufruf (Q28)', () => {

@@ -142,7 +142,9 @@ export function routeCliCalls(
       }
     },
     program: ({ provider, action }, sender) => program(programs, provider, action, sender),
-    setOverride: ({ path, change }) => overrides.set(path, change),
+    safeMode: () => ({ state: overrides.safeModeState() }),
+    setOverride: (input) =>
+      'scope' in input ? overrides.setSafeMode(input.on) : overrides.set(input.path, input.change),
     resetOverride: (target) => overrides.reset(target)
   })
   return {

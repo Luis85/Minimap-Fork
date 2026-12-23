@@ -102,6 +102,7 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     if ('reason' in preview) return preview
     return { preview: JSON.parse(JSON.stringify(preview)), overrides: {}, profiles: [], variables: [] }
   })
+  fake.answer(contract.cliCalls.safeMode, () => ({ state: 'off' }))
   fake.answer(contract.cliCalls.program, () => ({ reason: 'program-missing', chosen: false }))
   // Die Prompttexte ohne Abweichungen (cli-aufrufe/22): der Dokument-Prüfprompt holt sie beim Öffnen.
   fake.answer(contract.prompts.texts, () => ({ language: 'de', texts: promptTextViews(PROMPT_CATALOGUE, {}) }))

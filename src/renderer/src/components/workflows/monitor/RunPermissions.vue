@@ -35,7 +35,8 @@ async function remember(name: string) {
       ></label
     >
     <div class="hint">
-      {{ t.workflows.canvas.fields.choices[p.level] }} · {{ (taskId ? [taskId] : p.nodeIds).map(title).join(', ') }}
+      {{ t.workflows.canvas.fields.rightsLevels[p.level] }} ·
+      {{ (taskId ? [taskId] : p.nodeIds).map(title).join(', ') }}
     </div>
     <WorkflowOutgoing
       v-if="p.right === 'http'"

@@ -1,6 +1,6 @@
 import { externalRequest } from '../../../shared/workflows/external'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { CapabilityProfile } from '../../../shared/agent-provider'
+import { coversCapability, type CapabilityProfile } from '../../../shared/agent-provider'
 import { taskEffect, type TaskEffect, type EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition, WorkflowNode } from '../../../shared/workflows/model'
 import { sensitive } from '../runs/storage'
@@ -14,7 +14,6 @@ export type WorkflowAuthority = (input: {
 
 type Permission = EffectPlan['permissions'][number]
 type Refusal = { reason: 'profile' | 'target' | 'sensitive' | 'denied' | 'changed' }
-const rank = { 'read-only': 0, workspace: 1, full: 2 }
 
 function requirements(
   environment: AbsolutePath,
@@ -25,7 +24,7 @@ function requirements(
   const effect = taskEffect(definition, node)
   if ('reason' in effect) return effect
   const current = authority({ environment, definition, node, effect })
-  if (!current?.allowed || !current.connected || !(rank[current.level] >= rank[effect.level]))
+  if (!current?.allowed || !current.connected || !coversCapability(current.level, effect.level))
     return { reason: 'denied' }
   if (effect.right === 'agent' && (!current.managed || !current.fingerprint)) return { reason: 'profile' }
   return { effect, fingerprint: current.fingerprint ?? '' }
