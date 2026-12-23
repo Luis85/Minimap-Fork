@@ -1,6 +1,6 @@
 # Autopiloten
 
-Stand 23.12.2026 · Stufe: Entwurf · [Clickdummy](../prototype/autopiloten/README.md) · Bereich [Workflows](../spec.md)
+Stand 23.12.2026 · Stufe: in Entwicklung · [Clickdummy](../prototype/autopiloten/README.md) · Bereich [Workflows](../spec.md)
 
 ## Ziel
 
@@ -31,7 +31,7 @@ Vom Nutzer am 23.12.2026 bestätigt:
 3. Die Retro startet nach dem Merge.
 4. Der Merge bleibt beim Menschen. Pull Requests aus Forks lösen nichts aus.
 
-Vorschläge dieses Plans, mit dem Entwurf abzunehmen:
+Vom Nutzer am 23.12.2026 mit dem Entwurf angenommen:
 
 5. Ein Autopilot ist eine aktivierte, veröffentlichte Workflow-Fassung mit Auslöser. Es gibt kein zweites Modell daneben.
 6. Minimap liest GitHub nur, solange ein eingeschalteter Autopilot auf Pull Requests hört. Das erste Lesen legt den Stand fest und meldet nichts. Verpasstes ergibt der Vergleich mit dem gespeicherten Stand. Das braucht einen ADR, weil Minimap bisher nur auf Klick liest.
@@ -41,12 +41,9 @@ Vorschläge dieses Plans, mit dem Entwurf abzunehmen:
 10. Findet das Review Fehler, wird der Pull Request wieder Entwurf mit Kommentar und „braucht dich“. Kein automatischer Kreis zwischen Umsetzen und Review.
 11. Ein Pull Request der Retro löst keine weitere Retro aus.
 12. Eine neue Fassung des Workflows oder mehr Rechte schalten den Autopiloten aus, bis ein Mensch zustimmt.
-
-## Offen
-
-1. Der bestehende Ticket-Autopilot heißt auch „Autopilot“. Empfehlung: Er steht als erste Zeile in derselben Liste und öffnet seine heutigen Einstellungen.
-2. `pr-retro` führt ein Interview. Empfehlung: Die Vorlage lässt es aus und schreibt die Fragen in den neuen Pull Request.
-3. Ort der Ansicht. Empfehlung: ein Reiter im Bereich „Workflows“ neben „Definitionen“ und „Vorlagen“.
+13. Der bestehende Ticket-Autopilot steht als erste Zeile in derselben Liste und öffnet seine heutigen Einstellungen.
+14. Die Vorlage „Retro“ läuft ohne Interview und schreibt ihre Fragen in den neuen Pull Request.
+15. „Autopiloten“ ist ein Reiter im Bereich „Workflows“ neben „Definitionen“ und „Vorlagen“.
 
 ## Reihenfolge
 

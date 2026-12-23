@@ -6,7 +6,7 @@
 
 **Blocked by:** 73, 74, 76
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Autopiloten](../specs/autopiloten.md)
 

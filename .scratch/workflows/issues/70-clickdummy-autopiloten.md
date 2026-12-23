@@ -6,17 +6,19 @@
 
 **Blocked by:** –
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Autopiloten](../specs/autopiloten.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer hat den Entwurf und die Entscheidungen 5–12 des Plans abgenommen.
+- [x] Der Nutzer hat den Entwurf und die Entscheidungen 5–12 des Plans abgenommen.
   - Prüfung: review · Durchklicken · manual
-- [ ] Die drei offenen Fragen des Plans sind entschieden.
+- [x] Die drei offenen Fragen des Plans sind entschieden.
   - Prüfung: review · Plan · manual
 
 ## Comments
 
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt. [Entwurf](../prototype/autopiloten/README.md).
+
+23.12.2026 · Entwurf, Entscheidungen 5–12 und die drei offenen Fragen (13–15) hat der Nutzer angenommen.

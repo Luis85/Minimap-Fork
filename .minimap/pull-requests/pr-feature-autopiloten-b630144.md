@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-autopiloten-b630144"
 title: "Mehrere Autopiloten: Pull-Request-Ereignisse starten Workflows"
-stage: "design"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-23T07:29:18.661Z"
@@ -13,7 +13,7 @@ branch: "feature/autopiloten"
 base: "main"
 worktree: ".claude/worktrees/feature-autopiloten"
 created_at: "2026-12-23T07:29:18.661Z"
-updated_at: "2026-12-23T07:31:09.446Z"
+updated_at: "2026-12-23T07:46:37.446Z"
 github:
   number: 333
   url: "https://github.com/MichaelKayos/Minimap/pull/333"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:in-development"
   milestone: null
-  head_sha: "2ecd62f0dfcdfc6e15cbaaf315ec9a6ac2c8cd1d"
+  head_sha: "8a1d0944f84bbedbcf9667f0bc47ad6804d273e4"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,32 +38,32 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 3
     failing: 0
-    pending: 2
-    skipped: 11
+    pending: 15
+    skipped: 15
     failing_names: []
-  additions: 54
-  deletions: 0
-  changed_files: 1
-  commits: 1
+  additions: 1129
+  deletions: 1
+  changed_files: 21
+  commits: 2
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T07:31:03Z"
-  updated_at: "2026-12-23T07:31:06Z"
+  updated_at: "2026-12-23T07:46:36Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-23T07:31:09.446Z"
+  synced_at: "2026-12-23T07:46:37.446Z"
 ---
 
 # Mehrere Autopiloten: Pull-Request-Ereignisse starten Workflows
 
-`pr-feature-autopiloten-b630144` · [#333](https://github.com/MichaelKayos/Minimap/pull/333) · Stufe: design
+`pr-feature-autopiloten-b630144` · [#333](https://github.com/MichaelKayos/Minimap/pull/333) · Stufe: in-development
 
 ## Worum es geht
 
-Ein Projekt soll mehrere Autopiloten nebeneinander einsetzen: Ein Ereignis aus dem Katalog, auch eines eines Pull Requests, startet einen Workflow, der ohne Bestätigung je Schritt arbeitet. Der erste Anwendungsfall ist eine Kette: `ready-for-dev` startet die Umsetzung, ein PR ohne Entwurfsstatus das Review, ein Merge die Retro. Einrichten geht mit wenigen Klicks; ein Agent kann dasselbe vorschlagen, einschalten tut ein Mensch. Diese Stufe liefert Entwurf und Plan, noch keinen Code der App.
+Ein Projekt soll mehrere Autopiloten nebeneinander einsetzen: Ein Ereignis aus dem Katalog, auch eines eines Pull Requests, startet einen Workflow, der ohne Bestätigung je Schritt arbeitet. Der erste Anwendungsfall ist eine Kette: `ready-for-dev` startet die Umsetzung, ein PR ohne Entwurfsstatus das Review, ein Merge die Retro. Einrichten geht mit wenigen Klicks; ein Agent kann dasselbe vorschlagen, einschalten tut ein Mensch.
 
 ## Tickets
 
@@ -96,7 +96,7 @@ Ein Projekt soll mehrere Autopiloten nebeneinander einsetzen: Ein Ereignis aus d
 
 ## Offen
 
-- Abnahme des Entwurfs, der Entscheidungen 5–12 und der drei offenen Fragen im Plan.
+- Umsetzung der Tickets 71 bis 78.
 
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
