@@ -83,6 +83,7 @@ export declare function updateMeta(
   pr: Record<string, unknown> | null,
   options: UpdateOptions
 ): PrMeta
+export declare function newerVersion(text: string): number | null
 export declare function parseRecord(text: string): ParsedRecord | null
 export declare function addLine(sections: string, section: string, line: string): string
 export declare function mirrorOf(
