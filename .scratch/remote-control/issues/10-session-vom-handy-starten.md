@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 10: Native Session vom Handy starten
 
 **What to build:** Mit dem Recht „Sessions starten“ beginnt das Handy eine native Session in einem offenen Projekt, bedient sie und unterbricht sie.

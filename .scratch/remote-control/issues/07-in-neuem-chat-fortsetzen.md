@@ -33,3 +33,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 8
   - Prüfung: standard · Test mit belegtem Ordner und fehlender Anmeldung · manual
 
 ## Comments
+
+- Gebaut in Welle 2 (98947a4d6, 7fcdc90bf, 92b0e5644), Prüfung am Ende. Die Journey `in-neuem-chat-fortsetzen` läuft erstmals in der CI.
