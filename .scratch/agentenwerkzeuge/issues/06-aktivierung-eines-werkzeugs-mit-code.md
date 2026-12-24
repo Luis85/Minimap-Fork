@@ -6,11 +6,13 @@
 
 **Blocked by:** 05, agents-actors-and-personas/77
 
-**Status:** needs-info — wartet auf den angenommenen ADR
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 29, 55, 61, 63, 93
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 29, 55, 61, 63, 93, 156
 
 **Anforderungen:** A21, A23, A27, A28
+
+ADR `0056-werkzeuge-von-agenten-mit-code-aus-dem-projekt`.
 
 ## Abnahmekriterien
 

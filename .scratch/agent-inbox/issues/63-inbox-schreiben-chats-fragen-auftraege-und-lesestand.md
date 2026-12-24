@@ -1,0 +1,36 @@
+# 63: Inbox schreiben: Chats, Fragen, Aufträge und Lesestand
+
+**What to build:** Ein Aufrufer mit `control` legt Chats an, sendet Nachrichten, beantwortet Rückfragen, ändert Aufträge und setzt Lesestand, Anheftung und Labels; als Absender gilt der Aufrufer.
+
+**Type:** task
+
+**Blocked by:** agenten-zugriff/54, workflow-board/68, 62
+
+**Status:** needs-info — als wer schreibt ein Aufrufer der Art `external` in die Inbox, und gelten für einen `minimap-agent` die Zugriffe und Regeln des Inbox-Servers (`/mcp/inbox`)?
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 99, 116, 122, 125, 97, 107
+
+**Anforderungen:** A2, A4, A11
+
+Einträge (12): `inbox.askReview`, `inbox.discardReview`, `inbox.defer`, `inbox.createChat`, `inbox.sendMessage`, `inbox.archiveInactive`, `inbox.changeChat`, `inbox.ignoreChats`, `inbox.answerQuestion`, `inboxArtifacts.copy`, `inboxJobs.change`, `inbox.updateView`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-inbox.md), Gruppe I2. `inboxJobs.change` mit `resolve` behält das Pflichtfeld `confirmed: true` (E116). Nach `askReview`, `createChat`, `sendMessage` und `answerQuestion` kann die Zustellung einen Agenten-Turn ausführen; das ist ein Lauf zum Modell mit eigener Session (A6), kein Teil dieses Tickets. Agenten schreiben heute über den MCP-Server der Inbox (`/mcp/inbox`) mit dessen Zugriffen, nicht über diese Einträge. `inbox.updateView` steht in der Tabelle in I4 als offen; E122 hat es entschieden. `inbox.viewMemory` bleibt fensterprivat; weil `inbox.list` weder Lesestand noch Anheftung, Labels oder gespeicherte Ansichten liefert, gehört das Lesen dieser vier Teile zu diesem Ticket. Die Dienste hinter `changeChat`, `archiveInactive`, `defer` und `inboxJobs.change` hat die Erhebung nicht gelesen.
+
+**Wartet auf:** Pull Request #352 in `main` (E143)
+
+## Abnahmekriterien
+
+- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+  - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
+- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
+- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
+- [ ] Lesende Operationen verlangen die Stufe der Tabelle, schreibende `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
+  - Prüfung: critical · Test je Art von Aufrufer und Stufe; Test mit einem Abbruch mitten im Schreiben · manual
+- [ ] Absender und Autor kommen vom Aufrufer, nie aus einem Argument (E125): `owner` schreibt als `human:owner`, ein `minimap-agent` nur als der Agent aus der Bindung seiner Session. Für `external` gilt die Antwort auf die Frage im Status.
+  - Prüfung: critical · Test je Art von Aufrufer: Absender der geschriebenen Nachricht · manual
+- [ ] `inbox.answerQuestion` hat die Grenze von `sessions.answer` (E99, E125): Wer `sessions.answer` rufen darf, darf auch diese Operation rufen; `external` braucht `control`, und ein `minimap-agent` wird immer abgewiesen, auch für eine Rückfrage der eigenen Session.
+  - Prüfung: critical · Test je Art von Aufrufer, auch mit einer Freigabe (`approval`) als Rückfrage · manual
+- [ ] `inbox.updateView` wird geteilt (E122): Lesestand, Anheftung, Labels und gespeicherte Ansichten (`read`, `pin`, `labels`, `saved`) sind Operationen: schreiben mit `control`, lesen ab `see`, wirksam für alle Fenster und Aufrufer. `preferences` und `position` bleiben beim Fenster; `archiveDays` und `notices` bleiben in diesem Ticket beim Eintrag des Fensters.
+  - Prüfung: standard · Test je Art: Änderung über die CLI erscheint im Fenster und ist über die CLI lesbar; `preferences` ist keine Operation · manual
+
+## Comments

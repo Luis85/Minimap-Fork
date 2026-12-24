@@ -1,0 +1,34 @@
+# 14: Pull Requests lesen: Liste, Einzelheiten und CI-Läufe
+
+**What to build:** Ein Aufrufer liest die Pull Requests einer Umgebung, die Einzelheiten eines Pull Requests und seine CI-Läufe mit Protokollen, ohne Fenster.
+
+**Type:** task
+
+**Blocked by:** agenten-zugriff/54, workflow-board/68, 13
+
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 124, 143, 146, 97, 107
+
+**Anforderungen:** A2, A4, A5
+
+Einträge (3): `pullRequests.list`, `pullRequests.inspect`, `pullRequests.workflows`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-git.md), Gruppe G5. Präfix der Operationen: `pullRequests.*` (E146). Abweichung von der Erhebung: G5 ist in vier Gruppen geteilt, weil `pullRequests.change` nach E124 je Art eine Operation wird und `approve` und `merge` dem Menschen vorbehalten sind. Nicht in der Tabelle: #333 ergänzt im Vertrag `pull-requests.watch-state`, `read-now`, `claim` und `release-claim`, #358 zwei Fähigkeiten zum Lesen von Pull Requests; das zweite Kriterium ordnet sie vor dem Bau ein.
+
+**Wartet auf:** Pull Requests #333 (Autopiloten) und #358 (Remote Control) in `main` (E143)
+
+## Abnahmekriterien
+
+- [ ] Jeder Eintrag der Gruppe ist eine Operation des Katalogs mit Wirkung, Stufe und Antwortform aus der Tabelle, oder er fällt auf die dort genannte Operation. Die Route des Fensters ruft denselben Handler durch das Tor; die CLI liefert gegen einen Kern ohne Fenster dasselbe Ergebnis.
+  - Prüfung: standard · Test je Operation: ein Handler, Fenster und CLI, gleiche Antwort · manual
+- [ ] Vor dem Bau ist je Eintrag am Dienst bestätigt, dass Einordnung und Stufe der Tabelle stimmen. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Prüfung: critical · Kommentar im Ticket; geänderte Zeilen der Tabelle im Diff · manual
+- [ ] Jede Operation nimmt die Umgebung vom Aufrufer oder als Argument (agenten-zugriff/54), läuft ohne Fenster und berührt nur Daten dieses Ordners.
+  - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
+- [ ] Ein Aufrufer unter der Stufe der Tabelle wird mit einem geschlossenen Grund abgewiesen; keine Antwort enthält ein Geheimnis (Schlüssel, Token).
+  - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
+- [ ] `pullRequests.workflows` wird je `op` eine Operation (E116): `list` und `logs` lesen und stehen hier; `rerun` und `failed` stehen in 20.
+  - Prüfung: standard · Test je `op` · manual
+- [ ] Die Operationen trägt die Kern-Erweiterung `pull-requests` bei; abgeschaltet fehlen sie in `catalog.list`. Ohne Netz antworten sie mit `offline`, nicht mit einer leeren Liste.
+  - Prüfung: standard · Test mit dem Schalter der Erweiterung; Test ohne Netz · manual
+
+## Comments

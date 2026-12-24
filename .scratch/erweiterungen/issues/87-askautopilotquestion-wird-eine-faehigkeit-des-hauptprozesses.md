@@ -1,0 +1,30 @@
+# 87: `askAutopilotQuestion` wird eine Fähigkeit des Hauptprozesses
+
+**What to build:** Der Autopilot stellt seine Rückfrage über eine Fähigkeit des Hauptprozesses, die die Inbox anbietet (E139), statt über den Platz `askAutopilotQuestion` in `contributions.ts`.
+
+**Type:** task
+
+**Blocked by:** 56, workflow-board/68
+
+**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97, 139
+
+**Anforderungen:** A10
+
+Kein Eintrag der Erlaubnisliste. Die Einordnung schlägt den Namen `autopilot-questions` vor; ob Fähigkeiten einen eigenen Namensraum bekommen, entscheidet erweiterungen/38.
+
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+
+## Abnahmekriterien
+
+- [ ] Die Fähigkeit hat die Regel „einer“; `ask(question)` antwortet mit dem Wert oder einem Grund aus einer geschlossenen Menge, mindestens `unavailable`.
+  - Prüfung: standard · Test mit und ohne Anbieter · manual
+- [ ] Ist die Inbox aus, antwortet `ask` mit `unavailable`, und der Lauf des Autopiloten verhält sich wie heute ohne Inbox.
+  - Prüfung: critical · Test mit dem Schalter der Inbox · manual
+- [ ] `src/main/ipc/plugins/contributions.ts` nennt `askAutopilotQuestion` nicht mehr.
+  - Prüfung: standard · Typecheck; Suche ohne Treffer · manual
+- [ ] Das Verhalten im Fenster ist unverändert.
+  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+
+## Comments

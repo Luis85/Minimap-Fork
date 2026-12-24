@@ -8,9 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92, 148
 
 **Anforderungen:** A4, A6, A17, A24
+
+Die erwartete Folgenummer braucht Remote Control ([Erhebung](../../architecture/research/einordnung/f-http.md), Teil 6.5); die Regeln der Art `device` baut agenten-zugriff/61.
 
 ## Abnahmekriterien
 
@@ -22,6 +24,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: standard · Test mit Abbruch und Wiederaufnahme · manual
 - [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund.
   - Prüfung: critical · Test je Fall · manual
+- [ ] `sessions.send` nimmt wahlweise eine erwartete Folgenummer, `sessions.steer` eine erwartete Lauf-Kennung; stimmt sie nicht mehr, antwortet die Operation mit einem geschlossenen Grund und stellt nichts zu.
+  - Prüfung: critical · Test: Senden mit veralteter Folgenummer · manual
 - [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
 - [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.

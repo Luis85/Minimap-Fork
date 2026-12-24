@@ -1,0 +1,30 @@
+# 64: Regel: Der Haupt-Teil einer Kern-Erweiterung importiert nichts aus dem Kern, mit Ausnahmeliste
+
+**What to build:** Ein Regeltest hält, dass der Haupt-Teil einer Kern-Erweiterung aus `src/main` nur die Plugin-API, Ports und eigene Ordner importiert. Was heute darüber hinausgeht, steht in einer Ausnahmeliste, die nur schrumpft (E140).
+
+**Type:** task
+
+**Blocked by:** 56, workflow-board/68, 63
+
+**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 97, 140
+
+**Anforderungen:** A10
+
+Kein Eintrag der Erlaubnisliste. Die Erhebung nennt die Fläche in Abschnitt 8: `publish` und `broadcaster`, `WindowPart`, `environmentPathIn`, Funktionen aus `src/main/explorer`, `src/main/studio` und `src/main/workflow`, `windowQuestions`, `startCancels`. Grob gezählt beim Schnitt: rund 190 Importpfade (git 47, inbox 37, interactions 31, design-studio 23, studio-assistants 13, canvas 11, extension-development 11, system-monitor 8, pull-requests 5, harness-details 4, worktrees 3); die Liste dieses Tickets ist die genaue Zahl. Die Liste leeren 88, 89, 90, 91 und 92.
+
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+
+## Abnahmekriterien
+
+- [ ] Der Test liest jede Datei unter `src/main/ipc/plugins/<id>/` und lässt aus `src/main` nur Importe der Plugin-API, aus `src/main/ports` und aus den eigenen Ordnern der Erweiterung (`scripts/quality/plugin-removal.json`) zu.
+  - Prüfung: standard · Regeltest unter `tests/lint/` mit gutem und schlechtem Fall · manual
+- [ ] Jeder heutige Import darüber hinaus steht in einer Ausnahmeliste mit Erweiterung, Modul und Ziel: Host-Dienst aus E137, eigener Port oder Operation. Ein Import ohne Eintrag scheitert, ein Eintrag ohne Import auch.
+  - Prüfung: standard · Lauf des Regeltests; Zahl der Einträge je Erweiterung unter `## Comments` · manual
+- [ ] Ein Import, dessen Ziel keiner der drei Wege ist, steht mit Grund in der Liste und als Frage unter `## Comments`.
+  - Prüfung: review · Kommentar im Ticket · manual
+- [ ] `docs/architecture.md` nennt die Regel in der Tabelle der Prüfer.
+  - Prüfung: standard · Zeile in der Tabelle · manual
+
+## Comments

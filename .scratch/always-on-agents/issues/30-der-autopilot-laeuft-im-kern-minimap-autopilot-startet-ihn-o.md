@@ -8,11 +8,13 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 73, 98, 105
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 73, 98, 105, 143
 
 **Anforderungen:** A1, A9, A25
 
-Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff/32). PR #333 (Autopiloten) bleibt unberührt.
+Im ersten Inkrement bleibt `minimap autopilot`, wie er ist (E14, agenten-zugriff/32). Die Sperre je Ordner wirkt nach Pull Request #333 auch in `src/main/workflows/triggers/`; dieses Ticket baut auf dessen Stand.
+
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143)
 
 ## Abnahmekriterien
 

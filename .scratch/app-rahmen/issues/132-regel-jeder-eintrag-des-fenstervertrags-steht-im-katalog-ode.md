@@ -1,0 +1,32 @@
+# 132: Regel: Jeder Eintrag des Fenstervertrags steht im Katalog oder in einer geschlossenen Liste
+
+**What to build:** Eine Liste im Code nennt jeden aufrufbaren Eintrag des Fenstervertrags, der keine Operation des Katalogs ist, mit seiner Klasse; ein Regeltest lässt jeden Eintrag scheitern, der weder im Katalog noch in der Liste steht.
+
+**Type:** task
+
+**Blocked by:** 127, 131, design-studio/39, design-studio/40, erweiterungen/55, mcp-server/17, systemmonitor/14, app-whiteboards/09, workflow-board/68, workflow-board/87, workflow-board/91, git/21, dateien/94, agent-inbox/65, kosten/25, always-on-agents/34, sessions/91, native-agent-sessions/112
+
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 97, 107, 116, 122, 128, 129
+
+**Anforderungen:** A2
+
+Das Kriterium stand im ersten Schnitt am Ticket „App, Fenster, Layout und Browser lesend im Katalog“. Der Test kann erst bestehen, wenn jeder Bereich seine Einträge eingeordnet hat; die Blocker nennen die letzte Gruppe je Bereich.
+
+## Abnahmekriterien
+
+- [ ] Die Liste nennt je Eintrag die Klasse: fensterprivat mit einer Art aus der geschlossenen Liste von A2 (Menü, Dialog, Fokus, Zwischenablage, Layout und Zustand von Fenstern, Slots und Tabs, Ziehen und Ablegen, Flächen des Browsers, Bildschirm und Byte-Ströme des Terminals, „im System öffnen“ und „im Dateimanager zeigen“, Entwürfe und Ansichtsgedächtnis) oder Transport (E128).
+  - Prüfung: standard · Typtest: Eine Art außerhalb der Liste lässt der Typ nicht zu · manual
+- [ ] Steht ein Eintrag des Fenstervertrags weder im Katalog noch in der Liste, scheitert ein Test und nennt die Kennung; ebenso, wenn ein Eintrag in beiden steht.
+  - Prüfung: standard · Regeltest unter `tests/lint/` mit einem guten und einem schlechten Fall · manual
+- [ ] Einträge, die erst Schritt 10 umhängt, stehen in einer benannten Liste mit dem Ticket, das sie auflöst: die zehn `extensionApi.*`-Einträge (erweiterungen/62) und `extensionApi.loadData`, `saveData`, `log` und `extensionEvents.publish` (erweiterungen/75). Ein Eintrag dieser Liste ohne Ticket lässt den Test scheitern.
+  - Prüfung: standard · Regeltest mit einem Eintrag ohne Verweis · manual
+- [ ] Die Liste deckt sich mit den Tabellen unter `.scratch/architecture/research/einordnung/`: Jeder dort als fensterprivat oder Protokoll geführte Eintrag steht in ihr. Jede Abweichung steht mit Grund unter `## Comments`, und die Tabelle ist nachgeführt.
+  - Prüfung: review · Vergleich je Bereich im Kommentar des Tickets · manual
+- [ ] Einträge, die nach den Entscheidungen entfallen (etwa `interviews.cancel` und `ideation.start`), stehen nicht mehr im Vertrag; die Liste kennt keine Klasse „entfällt“.
+  - Prüfung: standard · Regeltest; Suche im Vertrag · manual
+- [ ] `docs/architecture.md` nennt die Regel in der Tabelle „welches Werkzeug prüft welche Regel“.
+  - Prüfung: standard · Zeile in der Tabelle · manual
+
+## Comments

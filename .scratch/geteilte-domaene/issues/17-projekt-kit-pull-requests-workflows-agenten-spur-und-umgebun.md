@@ -1,0 +1,28 @@
+# 17: Projekt-Kit: Pull Requests, Workflows, Agenten, Spur und Umgebung
+
+**What to build:** Das Projekt-Kit bekommt die übrigen lesenden Befehle aus E141.
+
+**Type:** task
+
+**Blocked by:** 10, 12, 13, 14, 16
+
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 12 · Entscheidungen 68, 141
+
+**Anforderungen:** A13
+
+[Erhebung](../../architecture/research/einordnung/g-projekt-kit.md), Teil 6.
+
+## Abnahmekriterien
+
+- [ ] `prs`, `pr`, `workflows`, `agenten`, `spur` und `umgebung` antworten als Text und mit `--json`; `--json` nennt unlesbare Dateien unter `problems` mit einem Grund aus einer geschlossenen Menge.
+  - Prüfung: standard · Test gegen das Projekt unter `fixtures/` · manual
+- [ ] `spur <plan.md>` gibt für den Plan dieses Repositorys dasselbe aus wie `npm run wertstrom:spur`.
+  - Prüfung: standard · Vergleich im Test · manual
+- [ ] `prs` zeigt den Stand des letzten Abgleichs mit dessen Datum und nennt als Wort, dass der lebende Stand von GitHub fehlt.
+  - Prüfung: standard · Test der Ausgabe · manual
+- [ ] Die lesbare Datei bleibt unter 700 KB.
+  - Prüfung: review · Messung im Vergleichstest · manual
+
+## Comments

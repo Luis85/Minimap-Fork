@@ -8,20 +8,20 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 100
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 75, 100, 148
 
 **Anforderungen:** A2, A4, A9
 
-Den Bildschirm eines Terminals liefert heute ein Fenster (`src/main/terminal/screen-requests.ts`); er bleibt fensterprivat (E100).
+Den Bildschirm eines Terminals liefert heute ein Fenster (`src/main/terminal/screen-requests.ts`); für Fenster, CLI und MCP bleibt er fensterprivat (E100), ein Gerät liest ihn über `remote.screen` (E148, agenten-zugriff/60).
 
 ## Abnahmekriterien
 
-- [ ] `sessions.list` (mit Cursor und Filtern nach Anbieter, Art und Herkunft) und `sessions.get` antworten ab Stufe `see` und nur mit Sessions aus dem Ordner des Aufrufers.
-  - Prüfung: critical · Test mit zwei Ordnern · manual
+- [ ] `sessions.list` (mit Cursor und Filtern nach Anbieter, Art und Herkunft) und `sessions.get` antworten ab Stufe `see` und nur mit Sessions aus den Ordnern des Aufrufers: für `owner`, `external` und `minimap-agent` genau einer, für ein Gerät die Menge seiner Ordner.
+  - Prüfung: critical · Test mit zwei Ordnern und einem Aufrufer mit beiden · manual
 - [ ] `sessions.watch` ist ein Strom: Momentaufnahme, dann Änderungen.
   - Prüfung: standard · Test mit Start und Ende einer Session · manual
-- [ ] `sessions.read` liefert bei einer nativen Session die Zeitleiste, bei einer Terminal-Session den Verlauf aus der Datei des Anbieters, nie den Bildschirm. Gibt es keinen Verlauf, antwortet sie mit einem geschlossenen Grund.
-  - Prüfung: standard · Test je Art · manual
+- [ ] `sessions.read` liefert bei einer nativen Session die Zeitleiste, bei einer Terminal-Session den Verlauf aus der Datei des Anbieters, nie den Bildschirm. Eine Grenze für Zahl und Länge der Beiträge ist Eingabe. Gibt es keinen Verlauf, antwortet sie mit einem geschlossenen Grund.
+  - Prüfung: standard · Test je Art und mit Grenze · manual
 - [ ] Alle vier laufen ohne Fenster.
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 

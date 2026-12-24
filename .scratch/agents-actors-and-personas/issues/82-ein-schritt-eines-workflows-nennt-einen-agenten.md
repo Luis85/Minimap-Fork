@@ -4,13 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 78, workflow-board/73
+**Blocked by:** 78, workflow-board/73, workflow-board/85, workflow-board/90
 
 **Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 40
 
 **Anforderungen:** A20
+
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143)
 
 ## Abnahmekriterien
 

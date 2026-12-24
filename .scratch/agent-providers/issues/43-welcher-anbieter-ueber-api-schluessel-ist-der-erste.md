@@ -4,17 +4,21 @@
 
 **Type:** grilling
 
-**Status:** ready-for-human
+**Status:** resolved
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 4, 25
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 4, 25, 155
 
 **Anforderungen:** A7
 
 ## Abnahmekriterien
 
-- [ ] Die Wahl steht nummeriert im Plan, mit dem Grund.
+- [x] Die Wahl steht nummeriert im Plan, mit dem Grund.
   - Prüfung: review · Entscheidung im Plan · manual
-- [ ] 45 nennt danach den Anbieter und trägt den Status, den die Entscheidung erlaubt.
+  - Beleg: manuell · E155 im Plan, mit dem Grund (ein Adapter deckt mehrere Anbieter und lokale Server)
+- [x] 45 nennt danach den Anbieter und trägt den Status, den die Entscheidung erlaubt.
   - Prüfung: review · Status und Titel am Ticket · manual
+  - Beleg: manuell · 45 nennt den OpenAI-kompatiblen Adapter und steht auf `ready-for-agent`
 
 ## Comments
+
+- 2026-12-24: Entschieden vom Nutzer am 24. Dezember 2026 (E155); geschlossen nach E112.

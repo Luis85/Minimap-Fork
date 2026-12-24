@@ -14,6 +14,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Heute lebt die Reservierung nur im Speicher (`src/main/providers/ownership.ts`), und der Code meldet für einen solchen Lauf schon `unclear` (`src/main/adapters/platform/claude-print-process.ts`).
 
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143). Das Wecken angehaltener Workflow-Läufe aus diesem Pull Request läuft erst nach dem Abgleich; der Abgleich selbst setzt nichts fort.
+
 ## Abnahmekriterien
 
 - [ ] Beim Start gilt jeder Eintrag, der zuletzt lebte, als `unreconciled`, bis sein Backend ihn bestätigt oder als beendet meldet; laufende native Läufe werden `connection-lost`.

@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 43, 63, 87, 89, 102, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 43, 63, 87, 89, 102, 107, 154
 
 **Anforderungen:** A16, A23, A28
 
-Kein Clickdummy (E63). Mit Schritt 7 wird die Ablage eine Einstellung mit dem Merkmal „trägt Rechte“.
+Kein Clickdummy (E63). Mit Schritt 7 wird die Ablage eine Einstellung mit dem Merkmal „trägt Rechte“. Der Hash der Aktivierung läuft über `profile.md`, `tree.json` und die Liste der Werkzeugnamen (E154); jedes Werkzeug hat seine eigene Aktivierung (agentenwerkzeuge/06).
 
 ## Abnahmekriterien
 

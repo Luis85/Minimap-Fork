@@ -12,6 +12,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A6
 
+**Wartet auf:** Pull Request #352 (Inbox im Alltag) in `main` (E143): Er bringt eine weitere Implementierung von `AgentTurns` für Codex.
+
 ## Abnahmekriterien
 
 - [ ] Jeder dieser Läufe hat einen Eintrag im Session-Register mit seiner Herkunft und endet mit einem Ergebniswort.

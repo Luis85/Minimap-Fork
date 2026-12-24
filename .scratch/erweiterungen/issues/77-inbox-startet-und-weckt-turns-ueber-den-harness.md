@@ -1,0 +1,34 @@
+# 77: inbox startet und weckt Turns über den Harness
+
+**What to build:** `inbox` startet die Turns der Zustellung und hält oder weckt Hintergrund-Sessions über Operationen der Sessions statt über `core.agentProvider`. Das Auffrischen der Werkzeugsätze gehört zur Operation zum Fortsetzen.
+
+**Type:** task
+
+**Blocked by:** agenten-zugriff/48, agent-harness/13, agent-harness/11, sessions/73, sessions/85
+
+**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 137
+
+**Anforderungen:** A10
+
+Einträge, die dieses Ticket entfernt (2 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `inbox`: `agentProvider`, `sessionTools`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md).
+
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+
+## Abnahmekriterien
+
+- [ ] Jede Methode, die eine Erweiterung bisher über eines der Glieder aus dem Hinweis rief, ist eine Operation im Katalog (Bereich Sessions mit Harness); die Erweiterung ruft das Tor als Art `plugin`. Fehlt eine Operation, weil kein Eintrag des Fenstervertrags sie trägt, legt dieses Ticket sie an, mit der Stufe, die die Einordnung des Bereichs für gleichartige Einträge nennt.
+  - Prüfung: critical · Test je Operation mit einem Aufrufer der Art `plugin`; neu angelegte Operationen stehen unter `## Comments` · manual
+- [ ] Das Fortsetzen einer gestoppten Session frischt ihre Werkzeugsätze selbst auf; `inbox` ruft dafür nichts mehr.
+  - Prüfung: standard · Test: gestoppte Session fortsetzen, Werkzeugsatz aktuell · manual
+- [ ] Jeder Turn der Zustellung läuft durch den Harness und steht im Register der Läufe.
+  - Prüfung: critical · Test: Zustellung, danach ein Eintrag je Turn im Register · manual
+- [ ] Die 2 Einträge aus dem Hinweis stehen nicht mehr in `tests/lint/core-glieder-erlaubt.ts`; kein neuer kommt dazu.
+  - Prüfung: standard · Regeltest `tests/lint/core-glieder.test.ts` läuft mit der kürzeren Liste · manual
+- [ ] Die Probe „Entfernen“ läuft für `inbox`.
+  - Prüfung: standard · `npm run probe:remove -- <id>` je Erweiterung · manual
+- [ ] Das Verhalten im Fenster ist unverändert.
+  - Prüfung: standard · `node tests/e2e/run.mjs --affected` · manual
+
+## Comments
