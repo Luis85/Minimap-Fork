@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A1, A4, A25, A26
 
-Baut auf PR #351 auf (E12), als Folgearbeit nach dessen Merge. Vorarbeit: Spike [Kern unter reinem Node](../../architecture/research/spikes/kern-unter-node/README.md), Lauf `tuer`. Geteilte Dateien mit 33 und 34: `src/main/app/compose.ts`, `src/main/app/minimap-cli.ts`, `src/main/app/agent-door-parts.ts`; die drei Tickets laufen nacheinander.
+Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/app/minimap-cli.ts`); an der Tür sind `stop` und die Verwaltung der Tokens weitere Rahmen neben Aufruf und `list` (`src/shared/agent-api/door-frames.ts`, Stand Pull Request #351). Baut auf PR #351 auf (E12), als Folgearbeit nach dessen Merge. Vorarbeit: Spike [Kern unter reinem Node](../../architecture/research/spikes/kern-unter-node/README.md), Lauf `tuer`. Geteilte Dateien mit 33 und 34: `src/main/app/compose.ts`, `src/main/app/minimap-cli.ts`, `src/main/app/agent-door-parts.ts`; die drei Tickets laufen nacheinander.
 
 ## Abnahmekriterien
 

@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A4, A11, A23
 
-Baut auf PR #351 auf (E12). Ersetzt für den Kern ohne Fenster die Regel aus [15](15-aufrufer-und-token-je-session.md), Kriterium 4 („nie still aus der CLI“); der ADR aus 31 hält das fest.
+Befehle außerhalb des Katalogs zweigen vor `parseCli` ab wie `ecs` (`src/main/app/minimap-cli.ts`); an der Tür sind `stop` und die Verwaltung der Tokens weitere Rahmen neben Aufruf und `list` (`src/shared/agent-api/door-frames.ts`, Stand Pull Request #351). Baut auf PR #351 auf (E12). Ersetzt für den Kern ohne Fenster die Regel aus [15](15-aufrufer-und-token-je-session.md), Kriterium 4 („nie still aus der CLI“); der ADR aus 31 hält das fest.
 
 Zur Stufe (E22): Sie hängt nicht am Token, sondern an einer Erteilung im Register des Zugriffs mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`), und das Register lebt nur, solange der Kern läuft. Eine dauerhaft am Token gespeicherte Stufe gibt es nicht. Den Namen des Befehls, der eine Stufe neu erteilt, legt der ADR aus 31 fest. Nicht Teil dieses Tickets: wie eine offene Anfrage (`access-pending`) ohne Fenster beantwortet wird (Plan, „Offen“).
 
