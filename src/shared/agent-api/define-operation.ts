@@ -13,7 +13,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.1'
+export const AGENT_API_VERSION = '1.2'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -94,6 +94,16 @@ export interface AgentOperation<
    * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
    */
   readonly image?: boolean
+  /**
+   * So lange darf sie höchstens auf etwas warten, etwa auf die Antwort eines Menschen (agenten-zugriff/30); ohne: sie
+   * wartet nicht. Der Client der Tür wartet immer länger (`doorAnswerWithin`).
+   */
+  readonly longestWaitMs?: number
+  /**
+   * Ein eigenes JSON-Schema der Eingabe für `tools/list`, wenn das abgeleitete zu groß oder zu genau wäre
+   * (agenten-zugriff/30). Geprüft wird immer mit `input`, und auch die Flags der CLI kommen daher.
+   */
+  readonly publishedInput?: Readonly<Record<string, unknown>>
 }
 
 /**

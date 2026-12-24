@@ -23,10 +23,16 @@ import type { AgentDoorClient } from '../../ports/agent-api-door'
 import { agentDoorClient, defaultDoorFile } from '../agent-api-door/client'
 import { platform } from '../platform'
 
+/** Abbruch durch den Client und die längste Wartezeit der Operation; beides geht an die Tür. */
+interface CallOptions {
+  signal: AbortSignal
+  longestWaitMs?: number | undefined
+}
+
 interface AgentApiStdioParts {
   operations: OperationCatalog
   /** Der Aufruf einer Operation des Katalogs; eine unbekannte kommt mit leerer Kennung. */
-  answer(operation: string, input: unknown): Promise<AgentApiAnswer>
+  answer(operation: string, input: unknown, options: CallOptions): Promise<AgentApiAnswer>
 }
 
 /** Ein SDK-Server mit den Werkzeugen des Katalogs; ohne Transport, damit Tests ihn im Speicher verbinden. */
@@ -38,9 +44,10 @@ export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
   }))
   const server = new Server(AGENT_API_SERVER, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }))
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }, { signal }) => {
     const operation = operationOfTool(parts.operations, params.name)
-    const reply = agentApiReply(await parts.answer(operation?.id ?? '', params.arguments ?? {}))
+    const options = { signal, longestWaitMs: operation?.longestWaitMs }
+    const reply = agentApiReply(await parts.answer(operation?.id ?? '', params.arguments ?? {}, options))
     return {
       isError: reply.isError,
       structuredContent: reply.structured,
@@ -68,14 +75,14 @@ export async function runAgentApiStdio(io: AgentApiStdioIo): Promise<void> {
   const tokens = { agent: io.env[AGENT_TOKEN_VARIABLE], client: io.env[CLIENT_TOKEN_VARIABLE] }
   const server = agentApiStdioServer({
     operations: io.operations ?? AGENT_OPERATIONS,
-    async answer(operation, input) {
+    async answer(operation, input, options) {
       const frame = doorRequest({
         operation,
         input,
         tokens,
         folder: io.cwd
       })
-      return answerOfDoorReply(doorReplyOfAsked(await door.ask(frame)))
+      return answerOfDoorReply(doorReplyOfAsked(await door.ask(frame, options)))
     }
   })
   const output = new Writable({

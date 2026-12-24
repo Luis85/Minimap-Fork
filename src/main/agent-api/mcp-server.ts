@@ -30,7 +30,8 @@ export function minimapMcpServer(parts: MinimapServerParts): McpToolServer {
         // Ein unbekannter Name nennt keine Operation; `view.show` statt `view_show` auch nicht.
         operation: operation?.id ?? '',
         caller: parts.callerOf(call),
-        input: call.arguments
+        input: call.arguments,
+        signal: call.signal
       })
       return agentApiReply(answer)
     }

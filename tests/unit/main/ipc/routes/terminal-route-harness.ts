@@ -18,15 +18,11 @@ import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { vi } from 'vitest'
 import { terminal } from '@src/shared/contract/terminal'
 import { aid } from '@tests/fakes/session-id'
+import { deferred } from '@tests/support/deferred'
+
+export { deferred }
 
 export const ENVIRONMENT = absolutePath('/umgebung')
-
-/** Ein Versprechen, das der Test erfüllt. */
-export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => (resolve = done))
-  return { promise, resolve }
-}
 
 const id = aid
 

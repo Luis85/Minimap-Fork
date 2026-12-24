@@ -27,7 +27,9 @@ import {
   type ReasonOf
 } from '../../shared/agent-api/define-operation'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
+import { refusalFields, type RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import type { AbsolutePath } from '../../shared/brands'
+import { inputBreach } from '../../shared/interactions/reasons'
 import type { McpImage } from '../../shared/mcp/tool-content'
 import type { McpToolCall } from '../ports/mcp-endpoint'
 import type { AccessRegister } from './access-register'
@@ -49,9 +51,12 @@ interface AccessScope {
 interface OperationRequest<Op extends AgentOperation> {
   caller: Caller
   input: v.InferOutput<Op['input']>
+  /** Bricht ab, wenn niemand mehr auf die Antwort wartet (agenten-zugriff/30); ein wartender Handler endet dann. */
+  signal: AbortSignal
 }
 
-type Refusal<Op extends AgentOperation> = { reason: ReasonOf<Op> }
+/** Ein Grund, wahlweise mit der Einzelheit, was zu korrigieren ist (agenten-zugriff/30). */
+type Refusal<Op extends AgentOperation> = { reason: ReasonOf<Op>; detail?: RefusalDetail }
 
 /** Der Wert eines Handlers, vor der Prüfung nach dem Ausgabeschema. */
 type HandlerValue<Op extends AgentOperation> = {
@@ -90,6 +95,8 @@ interface GateCall {
   operation: string
   caller: Caller | NoCaller
   input: unknown
+  /** Vom Gesicht: Verbindung zur Tür geschlossen, oder Aufruf im MCP-Client abgebrochen. */
+  signal?: AbortSignal | undefined
 }
 
 const failed = { reason: 'operation-failed' } as const
@@ -97,7 +104,7 @@ const failed = { reason: 'operation-failed' } as const
 /** Was das Tor in der App antwortet: wie `AgentApiAnswer`, aber nur mit Gründen des Katalogs. */
 type GateAnswer<C extends OperationCatalog> =
   | Exclude<AgentApiAnswer, { reason: string }>
-  | { reason: ReasonOf<C[number]> }
+  | { reason: ReasonOf<C[number]>; detail?: RefusalDetail }
 
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   const handlers: Readonly<Record<string, OperationHandler | undefined>> = parts.handlers
@@ -112,20 +119,30 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   /**
    * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
    * (wie für ein Ziel dort, mit Anfrage): Wer die Stufe nicht hat, bekommt denselben Grund wie für ein Fenster, das es
-   * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`.
+   * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`, und erst
+   * dann die Einzelheit dazu.
    */
-  async function unreachable(operation: AgentOperation, caller: Caller, reason: string): Promise<{ reason: string }> {
+  async function unreachable(
+    operation: AgentOperation,
+    caller: Caller,
+    refused: { reason: string; detail?: RefusalDetail }
+  ): Promise<{ reason: string; detail?: RefusalDetail }> {
     const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
-    return { reason: 'reason' in held ? held.reason : reason }
+    return 'reason' in held ? { reason: held.reason } : refusalFields(refused)
   }
 
-  async function run(operation: AgentOperation, handler: OperationHandler, caller: Caller, input: unknown) {
-    const scope = await handler.scope({ caller, input })
-    if ('reason' in scope) return unreachable(operation, caller, scope.reason)
+  async function run(operation: AgentOperation, handler: OperationHandler, request: OperationRequest<AgentOperation>) {
+    const { caller, signal } = request
+    const scope = await handler.scope(request)
+    if ('reason' in scope) return unreachable(operation, caller, scope)
     const verdict = parts.access.check({ caller, required: operation.access, ...scope })
-    if ('reason' in verdict && verdict.reason === 'outside-scope') return unreachable(operation, caller, verdict.reason)
+    if ('reason' in verdict && verdict.reason === 'outside-scope') {
+      return unreachable(operation, caller, { reason: verdict.reason })
+    }
     if ('reason' in verdict) return { reason: verdict.reason }
-    const answer = await handler.run({ caller, input, scope })
+    // Während das Ziel bestimmt wurde, ging der Aufrufer: Der Handler beginnt nicht mehr, niemand liest den Grund.
+    if (signal.aborted) return failed
+    const answer = await handler.run({ ...request, scope })
     if ('reason' in answer) return answer
     const value = v.safeParse(operation.output, answer.value)
     return value.success ? { ...answer, value: value.output } : failed
@@ -138,11 +155,15 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       if (!operation || !handler) return { reason: 'unknown-operation' }
       if ('reason' in call.caller) return { reason: call.caller.reason }
       const input = v.safeParse(operation.input, call.input)
-      if (!input.success) return { reason: 'invalid-input' }
+      if (!input.success) {
+        const { path, rule } = inputBreach(input.issues)
+        return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
+      }
+      const signal = call.signal ?? new AbortController().signal
       try {
-        const answer = await run(operation, handler, call.caller, input.output)
+        const answer = await run(operation, handler, { caller: call.caller, input: input.output, signal })
         if (!('reason' in answer)) return answer
-        return known(operation, answer.reason) ? { reason: answer.reason } : failed
+        return known(operation, answer.reason) ? { ...refusalFields(answer), reason: answer.reason } : failed
       } catch {
         return failed
       }

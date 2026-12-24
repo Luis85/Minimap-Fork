@@ -61,8 +61,8 @@ function doorOf(env: MinimapCliRun['env']): AgentDoorClient {
   return agentDoorClient({ address: env[AGENT_DOOR_VARIABLE], file: defaultDoorFile(platform.id, env) })
 }
 
-async function askDoor(door: AgentDoorClient, frame: object): Promise<DoorReply> {
-  return doorReplyOfAsked(await door.ask(frame))
+async function askDoor(door: AgentDoorClient, frame: object, longestWaitMs?: number): Promise<DoorReply> {
+  return doorReplyOfAsked(await door.ask(frame, { longestWaitMs }))
 }
 
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
@@ -91,7 +91,7 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     tokens: { agent: tokens.agentToken, client: tokens.clientToken },
     folder
   })
-  const reply = await askDoor(run.door ?? doorOf(run.env), frame)
+  const reply = await askDoor(run.door ?? doorOf(run.env), frame, operation.longestWaitMs)
   if (request.out === undefined) return cliOutput(reply, request.json, words)
   const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
   return imageOutput(reply, { out: request.out, cwd: run.cwd, json: request.json, write }, words)

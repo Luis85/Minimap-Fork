@@ -14,6 +14,7 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { doorConnection } from '../../../shared/agent-api/door-connection'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorClosedReason } from '../../../shared/agent-api/door-state'
 import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
@@ -97,7 +98,9 @@ export function agentDoorHost({ file, system, access }: AgentDoorHostOptions): A
         at,
         ...(secure && { secure }),
         maxLine: AGENT_DOOR_MAX_LINE,
-        accept: () => ({ receive: answer })
+        // Die Folge sagt `doorConnection`: Nur so erreicht ein `cancel` die Tür, während ein Aufruf noch läuft.
+        ordered: false,
+        accept: () => doorConnection(answer)
       })
       if (!listening) return { reason: unsecured ? 'access-list-failed' : 'listen-failed' }
       const { address, close } = listening

@@ -133,7 +133,8 @@ function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client
       client: client(),
       folder: header(headers, FOLDER_HEADER),
       agentToken: header(headers, AGENT_HEADER),
-      clientToken: header(headers, CLIENT_HEADER)
+      clientToken: header(headers, CLIENT_HEADER),
+      signal: extra.signal
     })
     return mcpResult(result)
   })

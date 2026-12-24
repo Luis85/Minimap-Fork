@@ -8,12 +8,17 @@ import { describe, expect, it } from 'vitest'
 import { runAgentApiStdio } from '@src/main/adapters/agent-api-stdio/serve'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
-import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
-import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
+import { AGENT_API_VERSION, type OperationCatalog } from '@src/shared/agent-api/define-operation'
+import { echo, EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
+import { deferred } from '@tests/support/deferred'
 
 const TOKEN = 'mma_' + 'A'.repeat(43)
 
-function serve(door: AgentDoorClient, env: Record<string, string> = { [AGENT_TOKEN_VARIABLE]: TOKEN }) {
+function serve(
+  door: AgentDoorClient,
+  env: Record<string, string> = { [AGENT_TOKEN_VARIABLE]: TOKEN },
+  operations: OperationCatalog = EXAMPLE_OPERATIONS
+) {
   const stdin = new PassThrough()
   const lines: unknown[] = []
   const done = runAgentApiStdio({
@@ -23,7 +28,7 @@ function serve(door: AgentDoorClient, env: Record<string, string> = { [AGENT_TOK
     write: (text) => {
       for (const line of text.split('\n').filter(Boolean)) lines.push(JSON.parse(line))
     },
-    operations: EXAMPLE_OPERATIONS,
+    operations,
     door
   })
   const send = (message: object) => stdin.write(`${JSON.stringify(message)}\n`)
@@ -85,6 +90,26 @@ describe('Server minimap über stdio an der Tür', () => {
         ]
       }
     })
+  })
+
+  it('bricht der Client den Aufruf ab, bricht die Frage an die Tür ab; die Wartezeit der Operation geht mit (agenten-zugriff/30)', async () => {
+    const asked = deferred<Parameters<AgentDoorClient['ask']>[1]>()
+    const door: AgentDoorClient = {
+      ask: (_frame, options) => {
+        asked.resolve(options)
+        return new Promise(() => {})
+      }
+    }
+    const { send, stdin, done } = serve(door, undefined, [{ ...echo, longestWaitMs: 30_000 }])
+    send(initialize)
+    send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'demo_echo', arguments: { text: 'a' } } })
+    const options = await asked.promise
+    expect(options?.longestWaitMs).toBe(30_000)
+    expect(options?.signal?.aborted).toBe(false)
+    send({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: 2 } })
+    await expect.poll(() => options?.signal?.aborted).toBe(true)
+    stdin.end()
+    await done
   })
 
   it('ohne laufende App antwortet das Werkzeug app-not-running; ein Grund der Tür bleibt der Grund', async () => {

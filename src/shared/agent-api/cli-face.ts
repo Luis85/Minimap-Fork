@@ -19,6 +19,7 @@ import { systemLanguage, type Language } from '../i18n'
 import { isRecord } from '../util/as-object'
 import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
 import { envelopeOfReply, type DoorReply } from './door-frames'
+import type { RefusalDetail } from './refusal-detail'
 
 /** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
@@ -224,11 +225,20 @@ export interface CliOutput {
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
 const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
 
+/** Die Einzelheit, je Feld eine Zeile mit seinem Namen; der Bericht als JSON. */
+const detailLines = (detail: RefusalDetail = {}): string[] =>
+  Object.entries(detail).map(
+    ([name, value]) => `  ${name}: ${typeof value === 'string' ? value : JSON.stringify(value)}`
+  )
+
 /** Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort. */
 export function cliOutput(reply: DoorReply, json: boolean, words: CliWords): CliOutput {
   const exitCode = exitCodeOf(reply)
   if (json) return { stdout: `${JSON.stringify(envelopeOfReply(reply))}\n`, stderr: '', exitCode }
-  if (!reply.ok) return { stdout: '', stderr: `${reasonWord(words, reply.reason)} (${reply.reason})\n`, exitCode }
+  if (!reply.ok) {
+    const lines = [`${reasonWord(words, reply.reason)} (${reply.reason})`, ...detailLines(reply.detail)]
+    return { stdout: '', stderr: `${lines.join('\n')}\n`, exitCode }
+  }
   return { stdout: `${reply.text ?? JSON.stringify(reply.result)}\n`, stderr: '', exitCode }
 }
 

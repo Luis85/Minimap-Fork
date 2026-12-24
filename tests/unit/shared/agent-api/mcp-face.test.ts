@@ -30,6 +30,14 @@ describe('MCP-Gesicht der Agenten-API (agenten-zugriff/14)', () => {
     expect(JSON.stringify(echoTool?.inputSchema)).not.toContain('$schema')
   })
 
+  it('ein eigenes veröffentlichtes Schema steht in tools/list, das Ausgabeschema bleibt (agenten-zugriff/30)', () => {
+    const publishedInput = { type: 'object', required: ['text'], properties: { text: { description: 'grob' } } }
+    const [own] = agentApiTools([{ ...echo, publishedInput }])
+    const [derived] = agentApiTools([echo])
+    expect(own?.inputSchema).toEqual(publishedInput)
+    expect(own?.outputSchema).toEqual(derived?.outputSchema)
+  })
+
   it('die Hülle nimmt Wert und Grund mit Fassung, sonst nichts', () => {
     const envelope = envelopeOf(peek)
     expect(v.is(envelope, { apiVersion: AGENT_API_VERSION, ok: true, result: { width: 3 } })).toBe(true)

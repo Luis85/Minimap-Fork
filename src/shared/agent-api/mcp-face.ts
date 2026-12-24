@@ -4,8 +4,8 @@
  * (`src/main/adapters/agent-api-stdio/`), wie `toolset.ts` der Erweiterungen.
  *
  * - **Name:** die Kennung, Punkt wird Unterstrich (`view.show` → `view_show`).
- * - **Schemas:** `inputSchema` aus der Eingabe; `outputSchema` ist die Hülle der Antwort, ein Wert oder ein Grund
- *   (`{ apiVersion, ok: true, result }` oder `{ apiVersion, ok: false, reason }`), dieselbe wie auf der CLI. Der
+ * - **Schemas:** `inputSchema` aus der Eingabe, oder das eigene der Operation (`publishedInput`); `outputSchema` ist die Hülle der Antwort, ein Wert oder ein Grund
+ *   (`{ apiVersion, ok: true, result }` oder `{ apiVersion, ok: false, reason, detail? }`), dieselbe wie auf der CLI. Der
  *   Client des SDK prüft `structuredContent` auch bei `isError` gegen das Schema; darum deckt es beide Fälle.
  * - **Annotationen** aus der Wirkung; `openWorldHint` ist immer `false`.
  * - **Antwort:** die Hülle in `structuredContent`, daneben eine kurze Textfassung, Bilder danach. Über
@@ -21,6 +21,7 @@ import {
   type OperationCatalog,
   type OperationEffect
 } from './define-operation'
+import { publishedDetailSchema, refusalFields, type RefusalDetail } from './refusal-detail'
 
 /** Der Werkzeugname einer Kennung: `view.show` → `view_show`. */
 export const toolNameOf = (id: string): string => id.replace('.', '_')
@@ -44,7 +45,8 @@ export function envelopeOf(operation: AgentOperation) {
     v.object({
       apiVersion,
       ok: v.literal(false),
-      reason: v.picklist([...new Set([...operation.reasons, ...AGENT_API_REASONS])])
+      reason: v.picklist([...new Set([...operation.reasons, ...AGENT_API_REASONS])]),
+      detail: v.optional(publishedDetailSchema)
     })
   ])
 }
@@ -68,7 +70,7 @@ export function agentApiTools(catalog: OperationCatalog): AgentApiTool[] {
   return catalog.map((operation) => ({
     name: toolNameOf(operation.id),
     description: operation.description,
-    inputSchema: jsonSchema(operation.input),
+    inputSchema: operation.publishedInput ?? jsonSchema(operation.input),
     outputSchema: { type: 'object', ...jsonSchema(envelopeOf(operation)) },
     annotations: ANNOTATIONS[operation.effect]
   }))
@@ -83,7 +85,7 @@ export function agentApiTools(catalog: OperationCatalog): AgentApiTool[] {
  */
 export type AgentApiAnswer =
   | { ok: true; value: unknown; text?: string; images?: readonly McpImage[] }
-  | { reason: string }
+  | { reason: string; detail?: RefusalDetail }
 
 /** Die Antwort in der Form, die beide Gesichter ausgeben. */
 interface AgentApiReply {
@@ -93,13 +95,18 @@ interface AgentApiReply {
   images?: readonly McpImage[]
 }
 
-function refusal(reason: string): AgentApiReply {
-  return { isError: true, structured: { apiVersion: AGENT_API_VERSION, ok: false, reason }, text: `refused: ${reason}` }
+function refusal(reason: string, detail?: RefusalDetail): AgentApiReply {
+  const reply: AgentApiReply = {
+    isError: true,
+    structured: { apiVersion: AGENT_API_VERSION, ok: false, ...refusalFields({ reason, detail }) },
+    text: detail ? `refused: ${reason} ${JSON.stringify(detail)}` : `refused: ${reason}`
+  }
+  return detail && replyBytes(reply) > MCP_REPLY_MAX_BYTES ? refusal(reason) : reply
 }
 
 /** Die Antwort auf einen Aufruf; über `MCP_REPLY_MAX_BYTES` statt ihrer der Grund `reply-too-large`. */
 export function agentApiReply(answer: AgentApiAnswer): AgentApiReply {
-  if ('reason' in answer) return refusal(answer.reason)
+  if ('reason' in answer) return refusal(answer.reason, answer.detail)
   const reply: AgentApiReply = {
     isError: false,
     structured: { apiVersion: AGENT_API_VERSION, ok: true, result: answer.value },

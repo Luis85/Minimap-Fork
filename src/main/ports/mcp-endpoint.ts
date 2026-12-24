@@ -59,6 +59,8 @@ export interface McpToolCall {
    */
   readonly agentToken?: string | undefined
   readonly clientToken?: string | undefined
+  /** Bricht ab, wenn der Client den Aufruf abbricht oder seine Sitzung endet (agenten-zugriff/30). */
+  readonly signal?: AbortSignal | undefined
 }
 
 /**

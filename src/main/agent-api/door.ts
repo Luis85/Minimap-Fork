@@ -21,13 +21,14 @@ interface DoorParts {
 }
 
 /** Die Antwort der Tür auf eine Zeile. */
-export function createAgentDoor(parts: DoorParts): (frame: unknown) => Promise<DoorReply> {
-  return async (frame) => {
+export function createAgentDoor(parts: DoorParts): (frame: unknown, signal?: AbortSignal) => Promise<DoorReply> {
+  return async (frame, signal) => {
     const request = readDoorRequest(frame)
     if ('reason' in request) return refusedReply(request.reason)
     try {
       const caller = parts.callerOf({ agentToken: request.tokens.agent, clientToken: request.tokens.client })
-      return doorReplyOf(await parts.gate.answer({ operation: request.operation, caller, input: request.input }))
+      const { operation, input } = request
+      return doorReplyOf(await parts.gate.answer({ operation, caller, input, signal }))
     } catch {
       return refusedReply('operation-failed')
     }
