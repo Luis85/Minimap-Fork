@@ -251,6 +251,11 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     if (destination && !(await personal.attach(reply.value.snapshot.sessionId, destination))) return
     return { folder: key, id: reply.value.snapshot.sessionId }
   }
+  /** Ohne Einzelfreigabe gilt ein Profil nur für diesen Auftrag, nie für den nächsten Entwurf. */
+  function nextOptions(): NativeDraft['options'] {
+    const used = options()
+    return isUnattended(used.profile) ? { ...used, profile: 'read-only' } : used
+  }
   async function prepare(name: string, prompt: string) {
     const key = folder.value
     if (opened?.folder !== key) opened = await openFolder(key)
@@ -259,9 +264,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     if (!accepted.value) {
       if (name && 'reason' in (await actions.rename(sessionId, name))) return undefined
       if (prompt && !(await send(opened, prompt))) return undefined
-      // Ohne Einzelfreigabe gilt ein Profil nur für diesen Auftrag, nie für den nächsten Entwurf.
-      const used = options()
-      chat.draftFor(sessionId).options = isUnattended(used.profile) ? { ...used, profile: 'read-only' } : used
+      chat.draftFor(sessionId).options = nextOptions()
       accepted.value = true
     }
     const list = await api.native.overview()

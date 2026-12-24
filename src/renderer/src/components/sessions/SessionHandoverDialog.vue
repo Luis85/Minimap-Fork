@@ -12,7 +12,7 @@ import { useSessionHandover } from '../../composables/use-session-handover'
 import { providerName } from '../../sessions/session-identity'
 import NativeStartAccess from '../dialogs/NativeStartAccess.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
-import FullConfirmation from './FullConfirmation.vue'
+import SessionHandoverActions from './SessionHandoverActions.vue'
 
 const props = defineProps<{ session: Session; provider: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -103,31 +103,26 @@ const setupLabel = computed(() => [setup.value.setup, source.value].filter(Boole
         </label>
       </div>
       <small v-if="accessDetail">{{ accessDetail }}</small>
-      <div v-if="unprepared && approved" class="setup">
+      <div v-if="unprepared && approved">
         <p>{{ setupLabel }}</p>
         <pre>{{ approved.join('\n') }}</pre>
       </div>
       <p v-if="preparing" role="status">{{ setup.creating }}</p>
       <p v-if="alert" role="alert">{{ alert }}</p>
-      <footer>
-        <FullConfirmation
-          v-if="fullPending"
-          autofocus
-          :label="messages.nativeOptions.profiles.full"
-          @confirm="confirmFull"
-          @cancel="cancelFull"
-        />
-        <template v-else>
-          <button v-if="preparing" type="button" class="button quiet" :disabled="stopped" @click="stop">
-            {{ setup.stop }}
-          </button>
-          <button v-else type="button" class="button quiet" :disabled="busy" @click="close">{{ t.cancel }}</button>
-          <button v-if="unprepared && !busy" type="button" class="button" :disabled="!ready" @click="skipSetup">
-            {{ setup.use }}
-          </button>
-          <button class="button primary" :disabled="!ready">{{ startLabel }}</button>
-        </template>
-      </footer>
+      <SessionHandoverActions
+        :busy="busy"
+        :preparing="preparing"
+        :stopped="stopped"
+        :unprepared="unprepared"
+        :ready="ready"
+        :confirming="!!fullPending"
+        :label="startLabel"
+        @cancel="close"
+        @stop="stop"
+        @skip-setup="skipSetup"
+        @confirm-full="confirmFull"
+        @cancel-full="cancelFull"
+      />
     </form>
   </ModalDialog>
 </template>
@@ -216,12 +211,5 @@ pre {
 
 [role='alert'] {
   color: var(--red);
-}
-
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>
