@@ -55,18 +55,21 @@ export function exportViewOf(model: C4Model, viewId?: string): C4ResolvedView | 
 /** Das Modell als JSON-Datei. */
 export const modelExportJson = (model: C4Model): string => `${c4ModelJson(model)}\n`
 
-/** Eine Sicht als eigenständiges SVG mit Legende, vom selben Zeichner wie die Bilder ohne App; hell, für jedes Papier. */
+/**
+ * Eine Sicht als eigenständiges SVG mit Legende, vom selben Zeichner wie die Bilder ohne App; hell, für jedes Papier.
+ * `undefined`: Das Modell lässt sich nicht zeichnen.
+ */
 export async function c4Svg(
   model: C4Model,
   { view }: C4ResolvedView,
   words: ArchitectureExportWords,
   bare = false
-): Promise<string> {
+): Promise<string | undefined> {
   const diagram = openC4Model(model)
-  if (!diagram) return ''
+  if (!diagram) return undefined
   const target = { diagram, view, focus: [] }
   const picture = await drawPicture(target, { words, theme: 'light', revision: model.revision, bare })
-  return 'reason' in picture ? '' : picture.svg
+  return 'reason' in picture ? undefined : picture.svg
 }
 
 const list = (items: readonly string[]) =>
@@ -97,7 +100,9 @@ export async function architectureReportHtml(
   model: C4Model,
   shown: C4ResolvedView,
   words: ArchitectureExportWords
-): Promise<string> {
+): Promise<string | undefined> {
+  const svg = await c4Svg(model, shown, words, true)
+  if (svg === undefined) return undefined
   const evidence = c4Evidence(model, undefined)
   const groups = evidenceGroups(evidence)
   const names = namesOf(model)
@@ -117,7 +122,7 @@ export async function architectureReportHtml(
   return [
     `<section><h2>${escapeXml(words.view)}</h2>`,
     `<p class="meta">${escapeXml(words.revision(model.revision))}</p>`,
-    `<figure>${await c4Svg(model, shown, words, true)}</figure></section>`,
+    `<figure>${svg}</figure></section>`,
     `<section><h2>${escapeXml(words.evidenceHeading)}</h2>${list(evidenceRows)}</section>`,
     `<section><h2>${escapeXml(words.findingsHeading)}</h2>${list(findings)}</section>`
   ].join('')

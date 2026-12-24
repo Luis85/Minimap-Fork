@@ -123,11 +123,9 @@ export function createInteractionExport<Page>(parts: ExportParts<Page>) {
     const shown = exportViewOf(model, viewId)
     if (!shown) return refuse('invalid_input', '/viewId')
     const words = parts.words().architecture
-    return {
-      appendix: await architectureReportHtml(model, shown, words),
-      svg: await c4Svg(model, shown, words),
-      model: modelExportJson(model)
-    }
+    const [appendix, svg] = await Promise.all([architectureReportHtml(model, shown, words), c4Svg(model, shown, words)])
+    if (appendix === undefined || svg === undefined) return refuse('invalid_input', '/viewId')
+    return { appendix, svg, model: modelExportJson(model) }
   }
 
   /** Baut den Stand, stellt ihn dar und schreibt ihn erst nach der Wahl des Ziels. */

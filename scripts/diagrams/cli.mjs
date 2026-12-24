@@ -1,11 +1,12 @@
-// Die Kommandos für Diagramme ohne laufende App: types, docs, check, render, story. Ein Agent ruft sie über das Bündel
-// neben dem Skill `explain-system` auf; sie lesen das Projekt nur und schreiben nur, was `--out` nennt.
+// Die Kommandos für Diagramme ohne laufende App: types, docs, questions, check, render, story. Ein Agent ruft sie über das Bündel
+// neben dem Skill `explain-system` auf, der Skill `eli5` dasselbe; sie lesen das Projekt nur und schreiben nur, was `--out` nennt.
 // Die Ausgabe ist immer ein JSON-Objekt. Exit 0: gut, 1: die Diagrammdatei hat einen Fehler, 2: der Aufruf hat einen, 3 (aus dem Einstieg): unerwartet.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DIAGRAM_FORMAT, readDiagramDocument, targetOf } from '../../src/shared/diagrams/document.ts'
 import { drawPicture } from '../../src/shared/diagrams/picture.ts'
+import { DIAGRAM_QUESTIONS } from '../../src/shared/diagrams/questions/index.ts'
 import { sceneHints } from '../../src/shared/diagrams/scene-hints.ts'
 import { storyPage } from '../../src/shared/diagrams/story-page.ts'
 import { DIAGRAM_THEMES } from '../../src/shared/diagrams/theme.ts'
@@ -17,6 +18,7 @@ import { changedSince, checkSources } from './sources.mjs'
 const USAGE = [
   'types',
   'docs <type>',
+  'questions [<id>]',
   'check <file> [--root <project>]',
   'render <file> --out <picture.png|picture.svg> [--diagram <id>] [--view <id>] [--focus <id,id>] [--theme light|dark]',
   'story <file> --out <folder> [--theme light|dark]'
@@ -45,6 +47,29 @@ function docs(id) {
   const type = DIAGRAM_TYPES.find((each) => each.id === id)
   if (!type) return misuse(`unknown type; known: ${DIAGRAM_TYPES.map((each) => each.id).join(', ')}`)
   return good({ type: type.id, purpose: type.purpose, rules: type.rules, example: exampleOf(type) })
+}
+
+/** Die häufigen Fragen; zu einer das Rezept und eine ganze Datei, die sie beantwortet. */
+function questions(id) {
+  if (id === undefined)
+    return good({ questions: DIAGRAM_QUESTIONS.map(({ id: each, area, question }) => ({ id: each, area, question })) })
+  const found = DIAGRAM_QUESTIONS.find((each) => each.id === id)
+  if (!found) return misuse(`unknown question; known: ${DIAGRAM_QUESTIONS.map((each) => each.id).join(', ')}`)
+  const { question, read, show, example } = found
+  const { diagram, ...step } = example
+  return good({
+    question,
+    read,
+    show,
+    example: {
+      format: DIAGRAM_FORMAT,
+      title: question,
+      revision: 'abc1234',
+      language: 'en',
+      diagrams: { answer: diagram },
+      story: [{ ...step, diagram: 'answer' }]
+    }
+  })
 }
 
 async function readDocument(file) {
@@ -211,6 +236,7 @@ export async function runDiagrams(argv, browser = findBrowser(), changesOf = cha
   const [command, subject] = positionals
   if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
   if (command === 'docs') return docs(subject)
+  if (command === 'questions') return questions(subject)
   if (command === 'check' || command === 'render' || command === 'story')
     return withFile(command, subject, values, { browser, changesOf })
   return misuse('unknown command')

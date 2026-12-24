@@ -64,7 +64,7 @@ export const c4Diagram: DiagramType = {
     'container, component, code, node and infra need technology.',
     'source is "path/in/project:line" and proves the element. Leave it out when nothing in the project proves it; the picture then says "assumption".',
     'Relations: {id, from, to, label, protocol, source?}. source is the line that makes the call; without it the line is dashed as an assumption. label is the action in the words of the domain ("sends the invoice"), not "uses".',
-    'Views: {id, kind, title, scope?, environment?, members, links}. members and links are ids. Every kind but landscape needs scope: a system for context and container, a container for component, a component for code.',
+    'Views: {id, kind, title, scope?, environment?, members, links}. members and links are ids. Every kind but landscape needs scope: a system for context and container, a container for component, a component for code, a system or container for dynamic, the outermost node for deployment, which also needs environment ("production").',
     'What a view shows of its own level lies directly in its scope: in component the components of that container, in code the code of that component. In dynamic, components are only allowed with their container as scope; with a system as scope show containers.',
     'Reuse the same elements and relations across views, so a story can zoom in without changing names.',
     'In a dynamic view links are the steps in order, and focus can name one as "step:3".',
