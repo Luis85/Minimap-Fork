@@ -35,21 +35,23 @@ Aus dem Code, Stand 2026-12-24. „ja“ heißt: wie bei Claude Code.
 
 | Profil und Fähigkeit | Claude Code | Codex | Gemini (`agy`) | Ollama |
 |---|---|---|---|---|
-| „nur lesen“: lesen, finden, suchen, Bilder | ja (Read, Glob, Grep) | ja, Minimaps Ordnerwerkzeuge | Werkzeuge von `agy --mode plan` | kein Anbieter der Inbox ([61](61-ollama-als-anbieter-der-inbox.md)) |
-| „nur lesen“: PDF lesen | ja | fehlt: `read_file` liest nur Text | nicht geprüft | fehlt |
-| „nur lesen“, „bearbeiten“: nur im Ordner, auch hinter Verweisen | ja | ja | nicht belegt ([60](60-gemini-mit-gleichen-rechten.md)) | Werkzeuge vorhanden, nicht angeschlossen |
-| „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja (`apply_patch` in der Sandbox) | `--mode accept-edits`, Grenze nicht belegt | Schreibwerkzeuge mit Rückfrage im Chat |
-| „eigene Einstellungen“: Regeln des Nutzers | ja | ja (`rules/`) | `--mode auto` | fehlt |
-| „eigene Einstellungen“: Lesen außerhalb sperren | nach den Regeln | nein, die Sandbox begrenzt das Lesen nicht | nicht belegt | fehlt |
-| Nicht erlaubt endet als Frage an den Menschen | ja | ja; bei „eigene Einstellungen“ meldet eine Sperre der Sandbox nur dem Modell einen Fehler | nicht belegt | fehlt |
-| Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn gibt sie nicht weiter | fehlt |
-| Session fortsetzen, verlorene neu aufbauen | ja | ja | fortsetzen ja, Vertragstests fehlen | fehlt |
+| „nur lesen“: lesen, finden, suchen, Bilder | ja (Read, Glob, Grep) | ja, Minimaps Ordnerwerkzeuge | Werkzeuge von `agy --mode plan`, nicht gemessen ([60](60-gemini-mit-gleichen-rechten.md)) | ja, Minimaps Ordnerwerkzeuge; Bilder nur mit einem Modell, das sieht |
+| „nur lesen“: PDF lesen | ja | fehlt: `read_file` liest nur Text | nicht gemessen | fehlt wie bei Codex |
+| „nur lesen“, „bearbeiten“: nur im Ordner, auch hinter Verweisen | ja | ja | nicht gemessen | ja |
+| „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja (`apply_patch` in der Sandbox) | `--mode accept-edits`, Grenze nicht gemessen | ja (`edit_file`, `write_file`) |
+| „eigene Einstellungen“: Regeln des Nutzers | ja | ja (`rules/`) | `--mode auto`, nicht gemessen | gibt es nicht: keine Regeln, gegen die sich ein Befehl prüfen ließe ([61](61-ollama-als-anbieter-der-inbox.md)) |
+| „eigene Einstellungen“: Lesen außerhalb sperren | nach den Regeln | nein, die Sandbox begrenzt das Lesen nicht | nicht gemessen | entfällt |
+| Nicht erlaubt endet als Frage an den Menschen | ja | ja; bei „eigene Einstellungen“ meldet eine Sperre der Sandbox nur dem Modell einen Fehler | nein: laut Dokumentation nur ein Hinweis auf stderr, der Turn gilt als gelungen | ja |
+| Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn antwortet, aber ohne sie | ja |
+| Session fortsetzen, verlorene neu aufbauen, Bündel, Abbruch, Fristen, Neustart | ja | ja | ja gegen eine nachgeahmte CLI; ob `agy` `--resume` annimmt, ist nicht gemessen | ja; ab halb vollem Kontextfenster Neuaufbau |
+| Sperre des Kontos hält Aufträge zurück | ja | ja | nein, Minimap kennt das Konto nicht | entfällt, kein Konto |
+| Mit einem echten Modell geprüft | nicht Teil dieser Tickets | offen, braucht ein Konto | offen, `agy` fehlt | nur Ablehnung und feste Form, ein Modell mit Werkzeugen fehlt |
 
 Was bei Codex offen bleibt, und warum:
 
 - „eigene Einstellungen“ liest auch außerhalb des Ordners, und eine Sperre der Sandbox kommt ohne Rückfrage: beides entscheidet Codex selbst. Schließen ließe es sich nur ohne Shell, also mit weniger Fähigkeiten.
 - `apply_patch` lässt sich nicht abschalten. Bei „nur lesen“ lehnt Minimap jede Änderung ab, und der Turn antwortet weiter, wie Claude ohne Edit und Write.
-- PDF: `read_file` müsste Seiten als Text oder Bild liefern.
+- PDF: `read_file` müsste Seiten als Text oder Bild liefern. Die App hat keine PDF-Bibliothek als Abhängigkeit, darum bleibt es offen (geprüft 2026-12-24); das gilt auch für Ollama.
 
 ## Comments
 - 2026-12-24 (Entscheidung, Nutzer): „ich möchte mit codex genauso in der inbox arbeiten können wie mit claude, generell darf es hier keine unterscheidung geben. jeder agent muss damit arbeiten können“. Umgesetzt für Codex; Gemini und Ollama folgen in [60](60-gemini-mit-gleichen-rechten.md) und [61](61-ollama-als-anbieter-der-inbox.md).
