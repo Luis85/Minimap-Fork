@@ -341,6 +341,11 @@ Wer ein Ticket nach dem Start hält: eine verknüpfte Session, die nicht sicher 
 _Avoid_: Reservierung (die gilt nur während des Starts), Sperre
 _English_: Claim
 
+**Anspruch** (Pull Request):
+Welcher Rechner die Autopiloten an einem Pull Request laufen lässt: eine Markierung auf GitHub mit Kennung und Name des Rechners und dem Zeitpunkt (ADR 0052). Er gilt von der ersten Arbeit bis nach der Retro, auch wenn alle Rechner dasselbe Konto nutzen. Nur ein Mensch gibt einen fremden frei (*Freigeben*). Nicht das Label `claimed`: Das sagt, welcher Mensch daran schreibt.
+_Avoid_: Sperre, Reservierung, Zuweisung (die gehört dem Konto)
+_English_: Claim
+
 **Priorität** (Feature Backlog):
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
