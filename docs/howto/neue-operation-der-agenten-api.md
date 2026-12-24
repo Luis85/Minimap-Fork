@@ -12,7 +12,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
      id: 'view.show',                  // <bereich>.<verb>; MCP-Werkzeug `view_show`, CLI `minimap view show`
      useCase: 'see-what-the-human-sees',
      access: 'view',                   // view | see | control
-     effect: 'read',                   // read | navigate | write → Annotationen des Werkzeugs
+     effect: 'read',                   // read | navigate | write → Annotationen des Werkzeugs; `idempotent: false`, wenn ein zweiter Aufruf weiterwirkt
      needsApp: true,
      input: v.object({ window: v.optional(windowIdSchema) }), // immer ein Objekt
      output: viewSnapshotSchema,

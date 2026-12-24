@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 10: Anwendungsfall 2: Dem Menschen etwas zeigen
 
 **What to build:** Die Aktionen `open_view`, `open_file`, `open_session`, `open_ticket`, `go_back` und `highlight` mit der Stufe „Steuern“, über eine Vertragsnachricht vom Hauptprozess in die Oberfläche, wechselnd oder als Vorschlag nach E5.
@@ -10,18 +14,40 @@
 
 ## Abnahmekriterien
 
-- [ ] Eingaben als Valibot-Schemas; `open_file` nimmt nur `EntryPath` der Umgebung, sonst `outside-scope`.
+- [x] Eingaben als Valibot-Schemas; `open_file` nimmt nur `EntryPath` der Umgebung, sonst `outside-scope`.
   - Prüfung: standard · Test mit Pfad außerhalb und `..` · manual
-- [ ] Keine Aktion tippt, sendet, hängt an, setzt fort oder beantwortet eine Freigabe; `open_session` zeigt nur. Ein Lint- oder Vertragstest hält die Menge geschlossen.
+  - Beleg: `tests/unit/main/agent-api/show/show-handlers.test.ts`: absoluter Pfad, `..`, Verweis nach außen → `outside-scope` für `open_file`, `open_ticket`, `open_view` (review) und `view_highlight`, ohne dass das Fenster etwas erfährt; E2E-Journey Schritt 7.
+- [x] Keine Aktion tippt, sendet, hängt an, setzt fort oder beantwortet eine Freigabe; `open_session` zeigt nur. Ein Lint- oder Vertragstest hält die Menge geschlossen.
   - Prüfung: review · Test zählt die Aktionen gegen die Liste der Spec · manual
-- [ ] Wechsel oder Vorschlag nach E5; ein Vorschlag erscheint leise in der Oberfläche mit „Öffnen“, ohne Systemmeldung.
+  - Beleg: `define-operation.test.ts` (Liste der Kern-Operationen), `steering-view.node.test.ts` (Aktionen, Ansichten, jede Seite der App und der Kern-Erweiterungen eingeordnet), `agent-steering.test.ts` („ruft im Hauptprozess nichts auf, was etwas ändert“, „eine Session, die hier nicht läuft, hängt niemand ohne den Nutzer an“).
+- [x] Wechsel oder Vorschlag nach E5; ein Vorschlag erscheint leise in der Oberfläche mit „Öffnen“, ohne Systemmeldung.
   - Prüfung: standard · Komponententest beider Wege · manual
-- [ ] Jede Aktion landet im Verlauf der Oberfläche wie eine des Nutzers, „Zurück“ führt zur Ansicht davor.
+  - Beleg: `tests/unit/renderer/src/stores/agent-steering.test.ts` mit echtem `OperationStack`; live in der Dev-App bei 1280 und 1030 px beide Wege.
+- [x] Jede Aktion landet im Verlauf der Oberfläche wie eine des Nutzers, „Zurück“ führt zur Ansicht davor.
   - Prüfung: standard · E2E-Journey: Agent öffnet Board, Nutzer geht zurück · manual
-- [ ] Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt. Gemessen und festgehalten, ob Codex im Modus `writes` nachfragt.
+  - Beleg: E2E-Journey „Der Agent öffnet das Board, der Nutzer geht zurück; beim Tippen kommt nur ein Vorschlag“ (`sich-vom-agenten-etwas-zeigen-lassen.e2e.mjs`).
+- [ ] *(offen: Prüfung mit echtem Programm)* Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt. Gemessen und festgehalten, ob Codex im Modus `writes` nachfragt.
   - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual
+  - Beleg: `mcp-face.test.ts` und `tools/list` der Dev-App: `destructiveHint: false`, kein `readOnlyHint`. Offen ist nur die Messung mit der echten Codex CLI, Schritte unten.
 
 ## Comments
 
 - 2026-12-20 (Prüfung: Spec-Review): Offen für das Steuern: Die Steuerung durch einen Agenten muss die Oberfläche des Zugriffs (Karte der Anfrage, „Vorab erteilt“) ausnehmen, sonst könnte ein Agent sich selbst Zugriff erteilen.
 - 2026-12-20 (Prüfung: Messung Codex 0.175.0, Orchestrator): Werkzeuge mit `readOnlyHint: false` scheitern unter `approvalPolicy: never` („MCP tool call requires approval, but approval policy is never“). Unter `untrusted` fragt Codex mit `mcpServer/elicitation/request` (`_meta.codex_approval_kind: mcp_tool_call`); der Codex-Adapter beantwortet diese Anfrage heute nicht. Steuern braucht eine Antwort darauf oder eine Freigabe je Werkzeug in der Konfiguration (noch nicht gemessen). Messung: `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`.
+- 2026-12-24 (Umsetzung, API 1.4): Entscheidungen
+  - **Namen:** `open.view`, `open.file`, `open.session`, `open.ticket`, `go.back`, `view.highlight` wie im Ticket, nicht `show.*` wie im Backlog der Spec: `show_view` neben `view_show` wäre verwechselbar. `go.back` trägt `idempotentHint: false` (neues Feld `idempotent` der Operation).
+  - **Oberfläche des Zugriffs (Kommentar vom 2026-12-20):** Die Einstellungen sind kein Ziel, auch nicht über `page` oder Zurück; die Anfrage und „Vorab erteilt“ sind keine Stellen der Markierung. Der Vorschlag steht über der Karte der Anfrage und verschiebt sie nicht. Rückt eine Karte an die Stelle eines Vorschlags, nimmt „Erteilen“ 600 ms lang keinen Klick an.
+  - **Vorschlag statt Wechsel (E5):** bei Fokus in Feld, Terminal oder Gast, offenem Dialog oder Menü, Ziehen, Ungespeichertem, einer startenden Session. Auch wenn der Wechsel mehr täte als zeigen: eine Session anhängen, die in diesem Fenster noch kein Terminal hat, in ein anderes Fenster gehen oder einen Auftrag beim Öffnen des Chats absenden. Der Vorschlag ersetzt den Grund `user-active`; den meldet kein Handler.
+  - **Vorschlag endet:** mit „Öffnen“, „Verwerfen“, einem neueren Vorschlag oder Wechsel, wenn das Ziel schon zu sehen oder weg ist, bei Zurück mit jedem Wechsel der Ansicht, und mit dem Ende des Zugriffs.
+  - **Fenster:** nur das der Umgebung (Regel wie `view_show`). Minimap holt kein Fenster nach vorn.
+  - **Tastatur:** Nach einem Wechsel ohne den Nutzer nimmt 500 ms lang kein Feld und kein Terminal den Fokus, damit kein laufender Anschlag dort landet; ein Klick beendet das.
+  - **Markierung:** Datei im Explorer, Zeile im Code oder Block im gelesenen Markdown, Ticketkarte und -zeile, Session in Kachel und Baum. 4 s, ohne Bewegung, ohne Rollen und Fokus; nicht im Bild → `not-visible`. Die Übersicht der Sessions als Tabelle markiert nicht.
+  - **Codex im eigenen Chat:** `mcpServer/elicitation/request` für ein Werkzeug des Servers `minimap` wird in jedem Profil angenommen, wie bei Claude die Regel `mcp__minimap__*`; ob der Aufruf darf, entscheidet das Tor. Jede andere Rückfrage eines MCP-Servers wird abgelehnt, der Lauf geht weiter (bisher meldete der Adapter eine unbekannte Nachricht und wies die Anfrage mit einem Fehler ab).
+- 2026-12-24 (Live-Prüfung, `npm run live`, eigenes Profil): Wechsel, Vorschlag, „Öffnen“, „Verwerfen“, Zurück und alle Markierungen außer Session und Explorer gesehen. Gefunden und behoben: Der Wächter des Studios ist immer angemeldet, dadurch kam nie ein Wechsel; ein alter Vorschlag blieb nach einem direkten Wechsel stehen. Die App hat nur ein dunkles Aussehen (`nativeTheme.themeSource = 'dark'`); hell gibt es nur als Lesethema des Markdowns, dort ist die Markierung geprüft.
+- 2026-12-24 (offen: Prüfung mit echtem Programm, Codex CLI): Fragt Codex vor `open_view` nach?
+  1. `codex --version` notieren. Eigene `CODEX_HOME` mit eigenem Login nehmen, nie `~/.codex`.
+  2. In `.scratch/agenten-zugriff/research/codex-messung/server.mjs` ein Werkzeug `probe_navigate` ergänzen, mit `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`, ohne `readOnlyHint`; im Prompt von `drive.mjs` aufrufen lassen.
+  3. `CODEX_JS=<codex.js> node drive.mjs <policy> <label> [extra]` für diese sechs Fälle: `never` und `untrusted`, je ohne Zusatz, mit `'mcp_servers.minimap.default_tools_approval_mode="writes"'` und mit `…="approve"` (so setzt es Minimap im eigenen Chat).
+  4. Je Fall aus `runs/<label>`: kam `mcpServer/elicitation/request` (`serverRequests`), Status und Fehler von `probe_navigate` (`mcpCalls`). Erwartet: mit `approve` läuft es in beiden Modi ohne Rückfrage; ohne Zusatz scheitert es unter `never`.
+  5. Danach in Minimap: Codex-Chat, Profil mit Freigaben, Zugriff Steuern erteilt, „Öffne das Board <feature>“ → das Board steht da, keine hängende Rückfrage. Dasselbe in einer Codex-Session im Terminal.
+  6. Tabelle mit Version hier und in `ergebnis.md` eintragen, Kriterium 5 abhaken.

@@ -143,6 +143,12 @@ Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `st
 | `view.windows` | `minimap view windows` | `view_windows` | view | read | ja |
 | `view.show` | `minimap view show [--window <id>]` | `view_show` | view | read | ja |
 | `view.capture` | `minimap view capture [--window <id>] --out <datei>\|-` | `view_capture` | see | read | ja |
+| `open.view` | `minimap open view --view <ansicht> …` | `open_view` | control | navigate | ja |
+| `open.file` | `minimap open file --file <pfad> [--line <n>]` | `open_file` | control | navigate | ja |
+| `open.session` | `minimap open session --session <id>` | `open_session` | control | navigate | ja |
+| `open.ticket` | `minimap open ticket --ticket <pfad>` | `open_ticket` | control | navigate | ja |
+| `go.back` | `minimap go back` | `go_back` | control | navigate | ja |
+| `view.highlight` | `minimap view highlight --file <pfad> [--line <n>] \| --ticket <pfad> \| --session <id>` | `view_highlight` | control | navigate | ja |
 | `view.watch` (später) | `minimap view watch` (Zeilen, bis Abbruch) | Benachrichtigung `notifications/resources/updated` an einer Ressource `minimap://view` | view | read | ja |
 
 ### Daten
@@ -203,7 +209,7 @@ $ echo $?
 
 | Nr. | Anwendungsfall | Bereich der Kennungen | Bemerkung |
 | --- | --- | --- | --- |
-| 2 | Dem Menschen etwas zeigen | `show.*` (öffnen, markieren, zurück) | Bisher Ticket 10 „Steuern“, Entscheidungen E1, E5 |
+| 2 | Dem Menschen etwas zeigen | `open.*`, `go.back`, `view.highlight` | Gebaut mit Ticket 10 „Steuern“, Entscheidungen E1, E5 |
 | 3 | Überblick über die Arbeit | `sessions.list`, `sessions.show`, `board.show` | nur lesen |
 | 4 | Tickets pflegen | `tickets.*` | Wirkung, eigene Stufe; nutzt `files.update` |
 | 5 | Mit Agenten sprechen | `agents.*`, `chats.*` | geht in der Inbox auf (12 Werkzeuge heute) |
