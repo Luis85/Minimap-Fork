@@ -6,45 +6,55 @@ import { readFile, type FileHandle } from 'node:fs/promises'
 import type { HistoryEntry } from '../../../shared/session'
 import { asTyped, MARKERS, messageLine, textOf, type Json } from '../../../shared/claude-data/transcript-lines'
 import { isRecord } from '../../../shared/util/as-object'
+import { toolTarget } from './tool-target'
 
 /** Namen der Werkzeuge, die einen Subagent starten. */
 const SUBAGENT_TOOLS = new Set(['Agent', 'Task'])
 
-function toolEntry(block: Json): HistoryEntry | undefined {
+function toolEntry(block: Json, cwd: string | undefined): HistoryEntry | undefined {
   if (block['type'] !== 'tool_use' || typeof block['name'] !== 'string' || !block['name']) return undefined
   const input = isRecord(block['input']) ? block['input'] : {}
   const kind = typeof input['subagent_type'] === 'string' ? input['subagent_type'] : undefined
   // Auch ein Werkzeug mit anderem Namen, das einen Subagent-Typ angibt.
   const subagent = SUBAGENT_TOOLS.has(block['name']) || kind !== undefined
   const label = [input['description'], kind].find((value): value is string => typeof value === 'string' && value !== '')
-  return { kind: 'tool', name: subagent && label ? label : block['name'], subagent }
+  if (subagent) return { kind: 'tool', name: label ?? block['name'], subagent }
+  const target = toolTarget(input, cwd)
+  return { kind: 'tool', name: block['name'], subagent, ...(target ? { target } : {}) }
 }
 
 /** Der ganze Verlauf. Gedanken und Ergebnisse von Werkzeugen fehlen. */
 export function readHistory(text: string): HistoryEntry[] {
   const history: HistoryEntry[] = []
+  // Der Ordner der ersten Zeile: Die Session kann später in einen anderen wechseln, die Pfade sollen vergleichbar bleiben.
+  let cwd: string | undefined
   for (const line of text.split('\n')) {
     const found = messageLine(line)
-    if (found) history.push(...entriesOf(found))
+    if (!found) continue
+    if (typeof found.cwd === 'string') cwd ??= found.cwd
+    history.push(...entriesOf(found, cwd))
   }
   return history
 }
 
 /** Die Zeilen eines Beitrags: das Getippte, bei einer Antwort jeder Block. */
-function entriesOf({ role, message }: NonNullable<ReturnType<typeof messageLine>>): HistoryEntry[] {
+function entriesOf(
+  { role, message }: NonNullable<ReturnType<typeof messageLine>>,
+  cwd: string | undefined
+): HistoryEntry[] {
   if (role === 'user') {
     const typed = asTyped(textOf(message['content'])).trim()
     return typed && !MARKERS.test(typed) ? [{ kind: 'message', role, text: typed }] : []
   }
   const blocks: unknown[] = Array.isArray(message['content']) ? message['content'] : [message['content']]
-  return blocks.flatMap((block) => assistantEntry(block) ?? [])
+  return blocks.flatMap((block) => assistantEntry(block, cwd) ?? [])
 }
 
 /** Ein Block einer Antwort: Text, sonst ein Werkzeug-Aufruf. */
-function assistantEntry(block: unknown): HistoryEntry | undefined {
+function assistantEntry(block: unknown, cwd: string | undefined): HistoryEntry | undefined {
   const blockText = textOf(isRecord(block) ? [block] : block).trim()
   if (blockText && !MARKERS.test(blockText)) return { kind: 'message', role: 'assistant', text: blockText }
-  return isRecord(block) ? toolEntry(block) : undefined
+  return isRecord(block) ? toolEntry(block, cwd) : undefined
 }
 
 /** Liest den Verlauf aus einer Datei. Ist sie nicht lesbar, ist er leer. */

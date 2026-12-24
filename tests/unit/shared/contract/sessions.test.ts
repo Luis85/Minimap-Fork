@@ -24,6 +24,11 @@ describe('Vertrag Sessions', () => {
     expect(accepts(sessions.resume.input, row.id)).toBe(true)
     expect(accepts(sessions.list.output, { ...list, unreadAccounts: [''] })).toBe(false)
   })
+  it('lässt das Ziel eines Werkzeugs durch und nimmt Verläufe ohne Ziel (remote-control/05)', () => {
+    const tool = { kind: 'tool', name: 'Read', subagent: false }
+    const history = [tool, { ...tool, target: 'src/a.ts' }]
+    expect(v.parse(sessions.history.output, history)).toEqual(history)
+  })
   it('verlangt eine Session-ID', () => {
     expect(accepts(sessions.history.input, 'abc')).toBe(true)
     expect(accepts(sessions.history.input, '')).toBe(false)
