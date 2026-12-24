@@ -18,7 +18,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · E2E in der CI unter Linux; nach `docs/e2e-teststrategie.md` und `docs/howto/e2e-journey.md` · manual
 - [ ] Der Abschnitt „Ziel“ des Plans nennt danach für den ersten Wert das Ergebnis mit Datum und Commit, und ob ein Gesicht eigenen Code brauchte.
   - Prüfung: review · Zeile im Plan · manual
-- [ ] Ist die Hypothese widerlegt, meldet das Ticket das dem Nutzer unter `## Comments` und im Plan; es ändert keine anderen Tickets (Stopp-Regel).
+- [ ] Ist die Hypothese widerlegt, meldet das Ticket das dem Nutzer in seinen Kommentaren und im Plan; es ändert keine anderen Tickets (Stopp-Regel).
   - Prüfung: review · Kommentar und Zeile im Plan · manual
 
 ## Comments
