@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '@src/shared/accounts/account'
-import { duplicateOf, isFullPath, nameTaken, readAccounts, withAccounts } from '@src/shared/accounts/register'
+import {
+  duplicateOf,
+  isFullPath,
+  nameTaken,
+  readAccounts,
+  removedAccounts,
+  withAccounts
+} from '@src/shared/accounts/register'
 
 const host = { firstFolder: '/home/a/.claude', platform: 'posix' } as const
 const hash = (digit: string) => digit.repeat(64)
@@ -64,6 +71,24 @@ describe('Kontenregister lesen', () => {
     const content = withAccounts({ fremd: 1 }, accounts)
     expect(content['fremd']).toBe(1)
     expect(readAccounts(content, host).accounts).toEqual(accounts)
+  })
+})
+
+describe('Entfernte Konten', () => {
+  const gone = (id: string, folder: string) => ({ id, provider: 'claude', folder })
+  it('liest nur gültige Einträge ohne ein eingetragenes Konto', () => {
+    const content = {
+      accounts: [entry('claude:da', 'Arbeit')],
+      removed: [gone('claude:weg', '/a'), gone('claude:da', '/b'), gone('claude', '/c'), gone('codex:x', '/d'), null, 7]
+    }
+    expect(removedAccounts(content, host)).toEqual([gone('claude:weg', '/a')])
+    for (const removed of [undefined, 'kaputt', {}]) expect(removedAccounts({ removed }, host)).toEqual([])
+  })
+
+  it('bleiben beim Schreiben der Konten stehen', () => {
+    const content = { removed: [gone('claude:weg', '/a')] }
+    expect(withAccounts(content, [])).toEqual({ accounts: [], ...content })
+    expect(withAccounts(content, [], [])).toEqual({ accounts: [], removed: [] })
   })
 })
 

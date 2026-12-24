@@ -1,6 +1,7 @@
 /**
  * Das Kontenregister, rein (mehrere-konten/02): `userData/accounts.json` lesen und schreiben, Namen, Ordner und doppelte
- * Konten. Form: `accounts`, eine Liste in der Reihenfolge des Eintragens.
+ * Konten. Form: `accounts`, eine Liste in der Reihenfolge des Eintragens, daneben `removed`: die Kennungen entfernter
+ * Konten je Ordner, damit ein wieder eingetragenes seine Chats und Vorgaben behält (Q13).
  *
  * Das erste Konto steht immer vorn, auch ohne Eintrag. Sein Ordner kommt bei jedem Lesen frisch von der Plattform
  * (`claudeDir()`); der gespeicherte Pfad sagt nur, zu welchem Ordner die gespeicherte Kontokennung gehört. Zeigt
@@ -9,7 +10,7 @@
 import * as v from 'valibot'
 import { sameFolder, type PathPlatform } from '../path-containment'
 import { asObject } from '../util/as-object'
-import { orUndefined } from '../util/lenient'
+import { orUndefined, parsedOr } from '../util/lenient'
 import { accountHash, accountSchema, FIRST_ACCOUNT, type Account, type AccountView } from './account'
 
 interface Host {
@@ -77,10 +78,34 @@ export function readAccounts(content: unknown, host: Host): { accounts: Account[
   return { accounts: [firstOf(read.find(isFirst), host), ...read.filter((account) => !isFirst(account))], invalid }
 }
 
-/** Der neue Inhalt; unbekannte Schlüssel daneben bleiben. */
-export const withAccounts = (content: unknown, accounts: readonly Account[]): Record<string, unknown> => ({
+const removedAccount = v.object({
+  id: accountSchema.entries.id,
+  provider: accountSchema.entries.provider,
+  folder: accountSchema.entries.folder
+})
+/** Ein entferntes Konto; über seine Anmeldung ist nichts gemerkt. */
+export type RemovedAccount = v.InferOutput<typeof removedAccount>
+
+/** Die entfernten Konten der Datei; was nicht gilt oder wieder eingetragen ist, fällt weg. */
+export function removedAccounts(content: unknown, host: Host): RemovedAccount[] {
+  const stored = asObject(content)['removed']
+  if (!Array.isArray(stored)) return []
+  const { accounts } = readAccounts(content, host)
+  return stored
+    .map((entry) => parsedOr(removedAccount, entry))
+    .filter((entry) => entry !== undefined)
+    .filter(({ id, provider }) => id.startsWith(`${provider}:`) && !accounts.some((account) => account.id === id))
+}
+
+/** Der neue Inhalt; unbekannte Schlüssel daneben bleiben, ohne `removed` auch die entfernten Konten. */
+export const withAccounts = (
+  content: unknown,
+  accounts: readonly Account[],
+  removed?: readonly RemovedAccount[]
+): Record<string, unknown> => ({
   ...asObject(content),
-  accounts
+  accounts,
+  ...(removed && { removed })
 })
 
 const folded = (name: string) => name.normalize('NFC').toLocaleLowerCase()
