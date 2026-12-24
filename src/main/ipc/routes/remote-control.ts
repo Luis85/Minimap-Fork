@@ -5,6 +5,7 @@ import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import type { WindowRegistry } from '../../ports/window-registry'
+import type { PathPlatform } from '../../../shared/path-containment'
 import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
@@ -16,6 +17,7 @@ type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['val
 export interface RemoteSources {
   host?: RemoteControl | undefined
   profile: string
+  pathPlatform: PathPlatform
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly Environment[]

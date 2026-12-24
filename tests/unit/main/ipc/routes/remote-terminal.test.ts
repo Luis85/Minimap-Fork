@@ -24,6 +24,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
   const listed = async () => ({ location: 'background' as const, status: 'free' as const })
   const terminal = terminalAccess({
     profile: 'test',
+    pathPlatform: 'posix',
     registry: { environmentPages: () => [{ page: owner, environment }] },
     permitted: () => true,
     recentEnvironments: () => [],

@@ -208,6 +208,7 @@ export function routeAll(
         parts.extensions,
         {
           profile: appFiles.file('remote-control'),
+          pathPlatform: pathPlatformFor(platform.id),
           registry,
           recentEnvironments: parts.opener.recentEnvironments,
           list,

@@ -61,6 +61,7 @@ export function setup(
   const windows = [a, b, other]
   const sources: Omit<RemoteSources, 'host'> = {
     profile: 'test',
+    pathPlatform: 'posix',
     recentEnvironments: () => [],
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,

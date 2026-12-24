@@ -7,7 +7,6 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { containsPath } from '../../../shared/path-containment'
 import type { RemoteRow } from '../../../shared/remote'
 import type { Session } from '../../../shared/session'
-import { pathPlatform } from '../../adapters/platform'
 import type { OpenEnvironment } from '../../ports/window-registry'
 import type { NativeSessions } from '../../sessions'
 import type { RemoteSources } from './remote-control'
@@ -73,7 +72,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     const attached = pages().find(({ page }) => page.id === owner?.id)?.environment.path
     if (attached === before.environment.path) return false
     if (attached === next.environment.path) return true
-    return containsPath(before.environment.path, next.environment.path, pathPlatform)
+    return containsPath(before.environment.path, next.environment.path, sources.pathPlatform)
   }
 
   /** Alle Sessions, die das Handy jetzt zeigt, nach einer Kennung, die beim Öffnen und Schließen von Projekten bleibt. */
