@@ -52,14 +52,14 @@ Das kleinste Inkrement, das die Hypothese prüft, ist der Kern ohne Fenster (Sch
 - **A1** · muss · Der Kern startet ohne Fenster und bietet dabei den ganzen Katalog an · Quelle: Nutzer 24.12. (L1)
 - **A2** · muss · Jede fachliche Fähigkeit der Oberfläche ist eine Operation des Katalogs; privat bleibt nur, was ein Fenster braucht (Menü, Dialog, Fokus, Zwischenablage) · Quelle: Nutzer 24.12. (L2)
 - **A3** · muss · HTTP, CLI, MCP und Fenster rufen dieselben Handler hinter demselben Tor · Quelle: Nutzer 24.12. (L4)
-- **A4** · muss · Die CLI kann, was die Electron-App kann; die App bringt die CLI mit · Quelle: Nutzer 24.12.
+- **A4** · muss · Die CLI kann, was die Electron-App kann; die App bringt die CLI mit · Quelle: Nutzer 24.12. · Präzisiert am 24.12. (E87, E92): ohne das, was nur der Mensch auslöst (A23), ohne Wirkung auf das ganze Profil und ohne Schreiben in Terminal-Sessions
 - **A5** · muss · Ein Agent findet die Operationen selbst (Katalog abfragbar, JSON Schema, Wirkung `read`/`navigate`/`write`, Stufe, Gründe) und bekommt strukturierte Ergebnisse · Quelle: Nutzer 24.12. (L3)
 - **A6** · muss · Jede native Session läuft über die Harness-Laufzeit, gleich welcher Anbieter · Quelle: Nutzer 24.12. (L6)
 - **A7** · muss · Die Harness-Laufzeit nimmt als Backend `claude -p`, `codex app-server` und Modelle über API-Schlüssel · Quelle: Nutzer 24.12.
 - **A8** · muss · Terminal-Sessions bleiben uneingeschränkt; die Harness-Laufzeit greift nicht in sie ein · Quelle: Nutzer 24.12. (L7)
 - **A9** · muss · Eine zentrale Session-Verwaltung führt jede Session jeder Art mit Identität, Zustand und Besitz · Quelle: Nutzer 24.12.
 - **A10** · muss · Ein Kern-Plugin braucht keine `core`-Sonderrechte: Fachliches kommt über Operationen, Technisches über Host-Dienste · Quelle: Nutzer 24.12. (L5), ADR `0021-eine-plugin-api-fuer-kern-und-nutzer`
-- **A11** · muss · Prompts senden, Sessions starten und Schreiben verlangen die Stufe `control`; ohne Kopplung ist der Kern nur über Loopback erreichbar · Quelle: Nutzer 24.12.
+- **A11** · muss · Prompts senden, Sessions starten und Schreiben verlangen die Stufe `control`; ohne Kopplung ist der Kern nur über Loopback erreichbar · Quelle: Nutzer 24.12. · Die Stufen sind ein Gurt, keine Sicherheitsgrenze (E84)
 - **A12** · soll · Ein Nutzer kann vor dem Prompt, bei einer Freigabe und nach einem Turn eingreifen, ohne Hooks in den Werkzeugen · Quelle: Nutzer 24.12. („volle Kontrolle über seine Workflows“)
 - **A13** · muss · Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt Werkzeuge mit, die die Datei-Operationen des Katalogs ausführen · Quelle: Nutzer 24.12. · Präzisiert am 24.12. (E68): nur lesend, ein Skript für Node im Projekt, ohne Kern und ohne Tor
 - **A14** · muss · Eine Schicht im Kern führt alle Einstellungen: ein Format, ein Schreiber, Prüfung bei jedem Schreiben, ein Ereignis je Änderung · Quelle: Nutzer 24.12.
@@ -69,13 +69,14 @@ Das kleinste Inkrement, das die Hypothese prüft, ist der Kern ohne Fenster (Sch
 - **A18** · soll · Ein Agent hat mehrere Sessions, ein eigenes Backlog, eine eigene Inbox und einen eigenen Ordner im Projekt, in dem er arbeitet · Quelle: Nutzer 24.12. (Leitbild; Einzelheiten offen, E32)
 - **A19** · soll · Ein Agent schreibt Nachrichten an die Inbox des Nutzers, des Teams und anderer Agenten, startet eine direkte Session mit einem anderen Agenten und eigene Sub-Sessions · Quelle: Nutzer 24.12. (Leitbild; E30)
 - **A20** · soll · Ein Agent arbeitet in mehreren Workflows und lässt sich auf Autopilot stellen · Quelle: Nutzer 24.12. (Leitbild; Einzelheiten offen, E32)
-- **A21** · soll · Ein Agent schreibt eigene Werkzeuge für seine Arbeit; sie wirken erst nach Aktivierung durch den Nutzer · Quelle: Nutzer 24.12. (Leitbild; E29)
+- **A21** · soll · Ein Agent schreibt eigene Werkzeuge für seine Arbeit; sie wirken erst nach Aktivierung durch den Nutzer · Quelle: Nutzer 24.12. (Leitbild; E29) · Der Teil zur Sicherheit ist seit dem 24.12. A27 (muss)
 - **A22** · muss · Ein Agent kennt seine Umgebung und den Zustand von Minimap und steuert Minimap, nur über Katalog, Ereignisse und Tor · Quelle: Nutzer 24.12. (Leitbild; E31)
 
-- **A23** · muss · Was nur der Mensch auslöst, kann kein Agent und kein fremder Aufrufer über den Katalog auslösen, gleich mit welcher Stufe; das Tor weist es mit einem geschlossenen Grund ab. Abschließend: Zugriff erteilen oder eine Stufe heben, Client-Tokens anlegen und widerrufen, Agenten und Werkzeuge aktivieren, Geräte koppeln, die Vertrauensfrage für Erweiterungen, und die Einstellungen, die Rechte tragen (`agentApiAccess`, die Schalter der MCP-Server) · Quelle: Nutzer 24.12. (Q60); Prüfung des Plans, Befund 4 der Anforderungen
+- **A23** · muss · Was nur der Mensch auslöst, kann kein Agent und kein fremder Aufrufer über den Katalog auslösen, gleich mit welcher Stufe; das Tor weist es mit einem geschlossenen Grund ab. Abschließend: Zugriff erteilen oder eine Stufe heben, Client-Tokens anlegen und widerrufen, Agenten und Werkzeuge aktivieren, Geräte koppeln, die Vertrauensfrage für Erweiterungen, und die Einstellungen, die Rechte tragen (`agentApiAccess`, die Schalter der MCP-Server) · Quelle: Nutzer 24.12. (Q60); Prüfung des Plans, Befund 4 der Anforderungen · Mit E88 gilt die Liste der Einstellungen über das Merkmal „trägt Rechte“ an der Definition, nicht mehr über die zwei Namen; ohne Fenster nimmt der Kern davon nur die Befehle am Terminal von `minimap serve` an (E87). Ein Gurt, keine Sicherheitsgrenze (E84)
 - **A24** · muss · In eine Session schreibt nie mehr als ein Prozess und nie mehr als ein Besitzer zugleich, über alle Gesichter und alle Prozesse von Minimap hinweg · Quelle: L8; Prüfung des Plans, Befund 5 der Anforderungen. Verhalten je Fall (E74): Derselbe Besitzer in einer nativen Session wird vorgemerkt und nach dem Turn zugestellt; ein anderer Aufrufer und jede Terminal-Session wird mit einem geschlossenen Grund abgewiesen (`session-busy`, `not-owner`); nichts wird still verworfen
 - **A25** · muss · Bei Ausfall und Unterbrechung bleibt der Zustand eindeutig und nichts geschieht von selbst: Strg+C bei `minimap serve` wirkt wie `minimap stop` (E23), ein zweites Mal binnen fünf Sekunden beendet den Kern; nach einem Absturz des Kerns sind laufende native Läufe `connection-lost` und werden nie von selbst fortgesetzt, Terminal-Sessions im Hintergrund laufen weiter; bricht das Backend im Turn ab, endet der Lauf mit `failed` und Grund; eine Freigabe ohne antwortenden Client bleibt offen und wird nie von selbst erteilt · Quelle: Nutzer 24.12. (Q69); Prüfung des Plans, Befund 11 der Anforderungen
 - **A26** · soll · Grenzen als Startwerte, bis Messungen sie berichtigen: Aufschlag des Tors höchstens 5 ms je Aufruf im Median; `minimap serve` bereit binnen 5 s; acht Agenten in Ruhe unter 1 % CPU; eine direkte Session zwischen zwei Agenten höchstens sechs Züge; gespeicherte Daten wandern nur vorwärts und mit Sicherung der alten Datei; jedes Ticket mit Prozess, Pipe oder Socket nennt Kriterien für Windows, macOS und Linux · Quelle: Nutzer 24.12. (Q70); Prüfung des Plans, Befund 12 der Anforderungen
+- **A27** · muss · Ein Werkzeug mit Code läuft erst nach Aktivierung durch den Nutzer für genau den Inhalt seines Ordners (Hash über jede Datei darin); der Nutzer kann die Aktivierung widerrufen; jeder Aufruf endet nach einer Zeitgrenze (Startwert 60 Sekunden) und einer Grenze der Ausgabe (Startwert 1 MB) · Quelle: Nutzer 24.12. (Q84); Prüfung des Plans, Befund 10 der Anforderungen
 
 ## Entscheidungen
 
@@ -171,6 +172,17 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E81 | Harness und Agent-Runtime werden geschnitten, bevor die Bedingungen der Hersteller geklärt sind: mit `claude -p` und `codex app-server` wie die heutigen Adapter, kein Agent SDK mit Abo. Ein Ticket `ready-for-human` klärt die Bedingungen vor der Veröffentlichung; der Weg über API-Schlüssel ist der Ausweg. | Nutzer, 24.12. (Q72) | – |
 | E82 | Einstellungen: (1) jede Definition nennt genau eine Geltung, `app` oder `folder`; ein Ordnerwert überschreibt die Vorgabe für alle Ordner, beide in derselben Datei. (2) Keine dritte Geltung „mit dem Team geteilt“; das gehört in `ENVIRONMENT.md` (ADR `0038`). (3) Einstellung ist, was der Nutzer wählt und zurücksetzen kann; Bestand und Zustand bleiben draußen; das erste Ticket listet die Dateien mit Einordnung für den Nutzer. (4) Bedingungen als Daten nur für Sichtbarkeit und Sperre; `settingsSection` bleibt als Ausweg für eigene Bedienelemente, die Werte sind trotzdem Definitionen. (5) Schlüssel bekommen den Namensraum der Erweiterung; alte Schlüssel wandern einmal vorwärts, mit Sicherung. | Nutzer, 24.12. (Q73) | die Fragen unter „Offen“ im Abschnitt „Einstellungen“ |
 | E83 | ACP und das ECS-Weltbild bleiben im Schnitt nur als ihre Spikes (native-agent-sessions/14 und der Spike aus E44). Tickets für den Bau entstehen erst, wenn der jeweilige Spike hält. | Nutzer, 24.12. (Q74) | – |
+| E84 | Die Stufen und das Tor sind ein Gurt, keine Sicherheitsgrenze: Sie schützen vor kooperativen und irrenden Agenten, nicht vor einem Prozess, der das Benutzerkonto bewusst nutzt (jede Terminal-Session ist ein solcher Prozess). Der Satz gilt für A11, A23, E31, E51, E56 und E61. Der Kern schreibt jede Erteilung einer Stufe in ein Journal, damit eine erschlichene Stufe sichtbar wird. | Nutzer, 24.12. (Q75) | – |
+| E85 | `minimap token create` erteilt höchstens `see`. `control` erteilt das Fenster, oder ohne Fenster eine Rückfrage im Terminal, in dem `minimap serve` im Vordergrund läuft. Dieselbe Rückfrage beantwortet offene Anfragen (`access-pending`) ohne Fenster. | Nutzer, 24.12. (Q76) | `--level control` in E13 und E22; E70, soweit es E13 unverändert lässt |
+| E86 | `owner` ist das Fenster samt der Erweiterungen, denen der Nutzer vertraut hat: Einer Erweiterung vertrauen heißt, ihr die Rechte des Besitzers geben (ADR `0021`). Die Art `plugin` gilt nur für den Haupt-Teil einer Erweiterung über die API v1. | Nutzer, 24.12. (Q77) | – |
+| E87 | Ohne Fenster gilt A4 ohne A23 und ohne Wirkung auf das ganze Profil. Dann gehen nur die Befehle am Terminal von `minimap serve`: Tokens, die Rückfrage zur Stufe, `stop`. Agenten und Werkzeuge aktivieren, Geräte koppeln, Erweiterungen vertrauen und Einstellungen mit Rechten brauchen ein Fenster. | Nutzer, 24.12. (Q78) | – |
+| E88 | Jede Definition einer Einstellung trägt ein Merkmal „trägt Rechte“. Mit Merkmal schreibt nur der Besitzer, der Wert liegt nie im Projektordner und wird auch beim Lesen geprüft. Es gilt mindestens für `agentApiAccess`, die Schalter der MCP-Server, `ollamaMcpServers`, `pluginSwitches`, den Entwicklungsmodus und den Fernzugriff. Werte aus `.minimap/extension-settings/` prüft der Kern beim Lesen gegen das Manifest. | Nutzer, 24.12. (Q79) | – |
+| E89 | Sessions ohne Agenten bleiben `minimap` und bekommen ihre Stufe wie heute aus Register und `agentApiAccess`. Der mitgelieferte Agent bekommt die eigene Kennung `assistant` (Anzeigename „Minimap“) und erbt nichts. Die Aktivierung eines Agenten deckt Profil, Baum und Werkzeugliste, nicht Gedächtnis und Journal. Ändert sich das Gedeckte, ruht die Stufe bis zur neuen Aktivierung, auch nach `git pull`. Es gilt die kleinere Stufe aus Wunsch des Profils und Freigabe des Nutzers. | Nutzer, 24.12. (Q80) | E34, soweit es Sessions ohne Agenten dem mitgelieferten Agenten gleichsetzt |
+| E90 | Für einen Auftrag von einem anderen Agenten gilt die kleinste Stufe der Kette. Je Agent höchstens drei Sub-Sessions zugleich und als Startwert 50 Läufe am Tag, lokal änderbar. Sub-Agenten im Programm des Herstellers zählt Minimap nicht; das ist eine benannte Grenze. | Nutzer, 24.12. (Q81) | – |
+| E91 | Ein gekoppeltes Gerät ruft eine feste Liste von Operationen (Sessions lesen, Prompt, Freigabe, Antwort, Tasten im Terminal), gebunden an die Ordner, die das Fenster freigibt. Zu `/prompt`: Q82 nannte es einen Fehler, dass ein gekoppeltes Gerät ohne die Freigabe je Gerät Prompts sendet. Das war falsch gerahmt: `docs/remote-control.md` sagt ausdrücklich, dass ein gekoppeltes Gerät Aufträge senden kann; der Schalter je Gerät erlaubt zusätzlich Freigaben und Terminaleingaben. Es gibt deshalb kein Bug-Ticket. Ob die Kopplung weiter als Erteilung für Prompts gilt oder der Schalter auch Prompts deckt, ist offen. | Nutzer, 24.12. (Q82); der Teil zu `/prompt` nach Lektüre der Dokumentation zurückgestellt | – |
+| E92 | In eine Terminal-Session schreiben nur das Fenster und ein Gerät mit `control`, wie heute. Für `minimap-agent` und `external` bleibt ADR `0034`: Keine Operation schreibt in ein Terminal. Ein Agent startet eigene Sub-Sessions als native Sessions. Das ist eine benannte Ausnahme von A4. | Nutzer, 24.12. (Q83) | `send`, `interrupt` und `end` „für alle Gesichter“ im Abschnitt „Session-Kern“, soweit sie Terminals meinen |
+| E93 | Werkzeuge mit Code: Die Aktivierung deckt den ganzen Ordner des Werkzeugs (A27). E56 gilt als Gurt (E84). Den Entwurf testet der Agent nur in der Shell seiner eigenen Session, was er ohnehin kann; die Laufzeit führt nichts Unaktiviertes aus. | Nutzer, 24.12. (Q84) | „Rechte wie eine Nutzer-Erweiterung“ in E29; E59, soweit es einen Lauf des Entwurfs durch die Laufzeit meint |
+| E94 | Minimap führt ein Projekt-Kit aus dem Projekt nie aus; es schreibt und aktualisiert die Datei nur auf Klick mit Diff. Das Kit ist nur das lesende Skript, kein MCP-Server ohne App. Die Datei in einem fremden Klon ist fremder Code, und die Dokumentation sagt das. | Nutzer, 24.12. (Q85) | die Zeile „MCP ohne App“ im Abschnitt „Projekt-Kit“ |
 
 ## Schichten
 
@@ -266,24 +278,25 @@ flowchart TB
   - *Wie unterscheidet das Tor die CLI des Besitzers von der CLI eines Agenten?* In einer Terminal-Session läuft der Agent unter demselben Konto und kann die Variable mit seinem Token weglassen. Herdr Core vertraut jedem Prozess desselben Kontos; Minimap hat bisher Tokens je Aufrufer.
 - Remote Control wird ein Gesicht des Katalogs statt eigener Pfade (`/sessions`, `/chat`, `/prompt`, `/action`).
 
-### Aufrufermodell je Gesicht (Entwurf, E71; nicht entschieden)
+### Aufrufermodell je Gesicht (E71, entschieden mit E84 bis E92)
 
-Heute kennt `Caller` (`src/shared/agent-api/caller.ts`) zwei Arten, `minimap-agent` und `external`, je an einen Ordner gebunden. Der Entwurf nennt für jedes Gesicht Art, Ausweis, Bindung und woher die Stufe kommt:
+Heute kennt `Caller` (`src/shared/agent-api/caller.ts`) zwei Arten, `minimap-agent` und `external`, je an einen Ordner gebunden. Das Modell nennt für jedes Gesicht Art, Ausweis, Bindung und woher die Stufe kommt. Es ist ein Gurt, keine Sicherheitsgrenze (E84): Jeder Prozess im Benutzerkonto, auch ein Agent in einer Terminal-Session, erreicht die lokale Tür und die Dateien des Profils.
 
 | Gesicht | Art | Ausweis | Bindung | Stufe |
 | --- | --- | --- | --- | --- |
-| Fenster der App | `owner` | die Verbindung des Fensters, kein Token | die Umgebung des Fensters, dazu das Profil | keine Prüfung im Register; darf als einzige Art, was A23 dem Menschen vorbehält |
-| Session, die Minimap gestartet hat (jedes Gesicht) | `minimap-agent` | Token je Session (`MINIMAP_AGENT_TOKEN`), trägt die Kennung des Agenten | der Ordner der Session | Aktivierung des Agenten (E43), sonst das Register |
-| CLI, MCP über stdio, MCP und HTTP auf Loopback | `external` | Client-Token, auch für den Besitzer | der Ordner des Tokens | Register (Erteilung mit Frist) oder `agentApiAccess` |
-| Gekoppeltes Gerät (Remote Control) | `device` | Gerätetoken nach der Kopplung | das Profil; die Ordner, die das Fenster dem Gerät freigibt | je Gerät, Vorgabe `see`; `control` erteilt nur das Fenster |
-| Erweiterung | `plugin` | der Kanal des Erweiterungs-Hosts mit der Kennung der Erweiterung | die Umgebung, in der sie eingeschaltet ist | die Rechte ihres Manifests nach der Vertrauensfrage |
+| Fenster der App, samt der Erweiterungen, denen der Nutzer vertraut hat (E86) | `owner` | die Verbindung des Fensters, kein Token | die Umgebung des Fensters, dazu das Profil | keine Prüfung im Register; darf als einzige Art, was A23 dem Menschen vorbehält |
+| Session, die Minimap gestartet hat (jedes Gesicht) | `minimap-agent` | Token je Session (`MINIMAP_AGENT_TOKEN`), trägt die Kennung des Agenten | der Ordner der Session | mit Agent: die kleinere Stufe aus Wunsch des Profils und Freigabe bei der Aktivierung (E43, E89); ohne Agent (`minimap`): Register und `agentApiAccess` wie heute |
+| CLI, MCP über stdio, MCP und HTTP auf Loopback | `external` | Client-Token, auch für den Besitzer | der Ordner des Tokens | Register (Erteilung mit Frist) oder `agentApiAccess`; die CLI erteilt höchstens `see` (E85) |
+| Gekoppeltes Gerät (Remote Control) | `device` | Gerätetoken nach der Kopplung | die Ordner, die das Fenster dem Gerät freigibt | je Gerät, Vorgabe `see`; `control` erteilt nur das Fenster; eine feste Liste von Operationen (E91) |
+| Haupt-Teil einer Erweiterung über die API v1 | `plugin` | der Kanal des Erweiterungs-Hosts mit der Kennung der Erweiterung | die Umgebung, in der sie eingeschaltet ist | die Rechte ihres Manifests nach der Vertrauensfrage |
 
-- **Was nur der Mensch auslöst (A23),** nimmt das Tor nur von `owner` an. Die Befehle `minimap token …` und `minimap stop` an der lokalen Tür sind die eine Ausnahme: Sie gehen nicht durch das Tor, laufen nur an einem interaktiven Terminal und gelten als Handlung des Menschen, mit der Grenze aus E13 und E70 (kein Schutz gegen einen Prozess im selben Benutzerkonto).
+- **Was nur der Mensch auslöst (A23),** nimmt das Tor nur von `owner` an. Die Befehle `minimap token …` und `minimap stop` an der lokalen Tür sind die eine Ausnahme: Sie gehen nicht durch das Tor, laufen nur an einem interaktiven Terminal und gelten als Handlung des Menschen, mit der Grenze aus E13 und E84 (kein Schutz gegen einen Prozess im selben Benutzerkonto). `token create` erteilt höchstens `see`; `control` und die Antwort auf eine offene Anfrage gibt ohne Fenster nur die Rückfrage im Terminal von `minimap serve` (E85). Ohne Fenster geht sonst nichts aus A23 (E87).
 - **Operationen für das ganze Profil** (`core.status`, Liste der Umgebungen): lesend für jeden gültigen Aufrufer, der in mindestens einem Ordner `view` hat, und nur mit dem, was diese Ordner betrifft; mit Wirkung nur für `owner`.
 - **Eine Erteilung gilt je Ordner.** Keine Erteilung in einem Ordner wirkt in einem anderen oder auf das Profil.
-- **`/prompt` von Remote Control verlangt `control`** wie `/action`; heute reicht ein gekoppeltes Gerät.
-- **Eine Nachricht trägt keine Stufe.** Schreibt ein Agent einem anderen, handelt der Empfänger mit seiner eigenen Stufe; ob dabei die kleinere der beiden gilt, ist offen.
-- **Offen bleibt:** wie eine Anfrage (`access-pending`) ohne Fenster beantwortet wird, und ob die Einstellungsschicht (Schritt 6) `agentApiAccess` und die Schalter der Server aus `settings.set` für alle Arten außer `owner` ausnimmt (A23 verlangt es).
+- **`/prompt` von Remote Control:** Heute reicht ein gekoppeltes Gerät, und die Dokumentation sagt das so; der Schalter je Gerät deckt Freigaben und Terminaleingaben. Ob die Kopplung als Erteilung für Prompts gilt, ist offen (E91).
+- **Eine Nachricht trägt keine Stufe.** Schreibt ein Agent einem anderen, handelt der Empfänger mit seiner eigenen Stufe; für einen Auftrag von einem anderen Agenten gilt die kleinste Stufe der Kette (E90).
+- **In Terminal-Sessions schreiben** nur `owner` und ein Gerät mit `control` (E92).
+- **Einstellungen mit dem Merkmal „trägt Rechte“** schreibt nur `owner`; `settings.set` weist sie für jede andere Art ab (E88).
 - Die Operationen der MCP-Server `extensions`, `inbox`, `interactions`, `studio`, `work-contexts` gehen im Server `minimap` auf (ADR `0047`, erweitert).
 
 ## Plugin-Modell
@@ -345,7 +358,7 @@ Eine Schicht im Kern führt alle Einstellungen: was es gibt, was gilt, wer ände
 |---|---|
 | Plugin, Kern wie Nutzer | Host-Dienst `settings` mit `get`, `set`, `watch` für die eigenen Schlüssel; ersetzt das Sonderrecht `core.settings` |
 | Fenster | zeichnet die Seite aus `settings.list` und schreibt über `settings.set` |
-| CLI, MCP, HTTP | Operationen `settings.list`, `settings.describe`, `settings.get`, `settings.set`, `settings.watch`; Lesen ab Stufe `see`, Schreiben mit `control` |
+| CLI, MCP, HTTP | Operationen `settings.list`, `settings.describe`, `settings.get`, `settings.set`, `settings.watch`; Lesen ab Stufe `see`, Schreiben mit `control`, außer bei Definitionen mit dem Merkmal „trägt Rechte“: Die schreibt nur der Besitzer (E88) |
 | Projekt-Kit | liest die Werte mit Geltung `environment`, soweit sie im Projektordner liegen |
 
 **Entschieden am 24. Dezember 2026 (E82):** eine Geltung je Definition (`app` oder `folder`), der Ordnerwert überschreibt die Vorgabe in derselben Datei; keine dritte Geltung, Geteiltes gehört in `ENVIRONMENT.md`; Einstellung ist, was der Nutzer wählt und zurücksetzen kann, das erste Ticket ordnet die Dateien ein; Bedingungen als Daten nur für Sichtbarkeit und Sperre, `settingsSection` bleibt als Ausweg; Schlüssel mit Namensraum, alte wandern einmal vorwärts mit Sicherung.
@@ -383,12 +396,16 @@ SessionRecord {
 - **Ereignisse:** Momentaufnahme mit `seq`, danach Änderungen; wer zu weit zurückliegt, bekommt `missed` und eine neue Momentaufnahme (passt zu ADR `0027-ereignisse-als-typisierter-strom-mit-journal`).
 - **Programmatisches Senden weicht dem Menschen:** `send` in ein Terminal wartet, solange dort ein ungesendeter Entwurf steht (Muster herdr-core; heute prüft `deliver-prompt.ts` den Bildschirm).
 
-**Operationen**, als Einträge des Katalogs:
+**Operationen**, als Einträge des Katalogs (E75, E92):
 
-| Für alle Gesichter | Nur das Fenster, bis ein ADR es ändert |
-|---|---|
-| `sessions.list` (mit Cursor und Filtern), `get`, `watch`, `start`, `send`, `interrupt`, `end`, `rename`, `read` (Text des Bildschirms oder der Zeitleiste) | `attach`, `observe` (Byteströme eines Terminals; ADR `0024`, Q5) |
-| Nur native Sessions: `sessions.timeline` (Strom mit Wiedergabe), `answer` (Freigaben), `steer`; je Backend nach Fähigkeit `fork`, `archive`, `compact`, `revert` | |
+| Wem sie gehört | Operationen | Für wen |
+|---|---|---|
+| Session-Kern | `sessions.list` (mit Cursor und Filtern), `get`, `watch`, `start`, `end`, `rename`, `read` (Text des Bildschirms oder der Zeitleiste) | alle Gesichter; `start` und `end` verlangen `control` |
+| Harness, nur native Sessions | `sessions.send`, `answer` (Freigaben), `steer`, `interrupt`, `timeline` (Strom mit Wiedergabe) | alle Gesichter mit `control`; kommt mit Harness, Teil 1 |
+| Fenster und Gerät mit `control` | Schreiben in eine Terminal-Session (Tasten, Text) | nie `minimap-agent` oder `external` (ADR `0034`, E92) |
+| Nur das Fenster | `attach`, `observe` (Byte-Ströme eines Terminals; ADR `0024`, Q5) | fensterprivat (E76) |
+
+`fork`, `archive`, `compact` und `revert` gehören nicht zum Session-Kern dieses Plans (E75). Zweiter Schreiber: A24 und E74. Der Autopilot läuft im Kern und nutzt dasselbe Register (E73); ein eigener Prozess mit eigenem Register bleibt damit nicht.
 
 **Naht für den Umbau:** `src/main/providers/ownership.ts` und `src/main/sessions/session-events.ts` werden das Register. `createTerminals` und die nativen Sessions werden Backends, die an es melden. Aliasindex, automatische Sessions und „gestartet aus“ werden Felder des Eintrags.
 
@@ -663,11 +680,11 @@ Wer ein von Minimap verwaltetes Projekt klont und Minimap nicht installiert hat,
 |---|---|---|
 | Daten als Dateien | Tickets, Features und Epics unter `.scratch/`, Pull Requests, Workflows, Routinen und Agenten unter `.minimap/`, `ENVIRONMENT.md`; jedes Format dokumentiert und ohne Minimap lesbar | vorhanden |
 | Anweisungen für Agenten | Skill-Ordner und der Abschnitt in `AGENTS.md`, anbieterneutral | vorhanden (ADR `0035-eigene-skill-ordner-fuer-workflows`), Agenten nach außen in PR #279 |
-| Projekt-Werkzeug | ein Programm im Ordner, das die **Datei-Operationen** des Katalogs ohne Kern ausführt: Board und Tickets abfragen, Blocker, Pull Requests und ihre Stufe, Workflows, Spur von Anforderung zu Ticket | neu |
-| MCP ohne App | dasselbe Werkzeug als MCP-Server über stdio | neu; heute braucht stdio das Programm der App |
+| Projekt-Werkzeug | ein Skript für Node im Ordner, das nur liest (E68): Board und Tickets abfragen, Blocker, Pull Requests und ihre Stufe, Workflows, Agenten, Spur von Anforderung zu Ticket | neu |
 
 - **Ein Katalog, zwei Ausführungsorte.** Jede Operation nennt, ob sie den Kern braucht (`needsCore`) oder nur den Ordner. Die Handler der Datei-Operationen sind reine Funktionen aus `src/shared` über einem Datei-Port; der Kern und das Projekt-Werkzeug nutzen dieselben. So antwortet `minimap tickets list` mit und ohne installiertes Minimap gleich.
-- **Was das Kit nicht kann:** Sessions, Terminals, Harness, Autopilot, alles mit Zustand außerhalb des Ordners. Diese Operationen antworten mit dem Grund `needs-core`.
+- **Minimap führt ein Kit aus dem Projekt nie aus** (E94). Es schreibt und aktualisiert die Datei; ausführen tut sie, wer das Projekt geklont hat. Die Datei in einem fremden Klon ist fremder Code.
+- **Was das Kit nicht kann:** schreiben, und Sessions, Terminals, Harness, Autopilot, alles mit Zustand außerhalb des Ordners. Diese Operationen antworten mit dem Grund `needs-core`.
 - **Minimap schreibt das Kit nur auf Klick und nach einem Diff** (L8, wie die eigenen MCP-Einträge, ADR `0028`). Das Kit trägt seine Fassung; ein neueres Minimap bietet die Aktualisierung an.
 - **Ohne Abhängigkeiten im Projekt:** eine Datei, kein `npm install`.
 
@@ -740,7 +757,7 @@ Elf Schritte nach E77, mit dem, woran jeder hängt. Die Teile 1 bis 6 von Harnes
 | 7 | Harness, Teile 3 bis 6 | Inbox-Adressen und Backlog, Autopilot je Agent, Sub-Sessions, Modell-Backend mit Schlüssel | 3 (Board), 5, 6 (Schlüsselbund für Teil 6) |
 | 8 | Übrige Bereiche in den Katalog | Git, Dateien, Inbox, Arbeitsstände, Anbieter und Kosten, Studio, Autopilot (E76); darin `ecs.*` über studio-ecs/33 und 35 | 1, 2 |
 | 9 | `core`-Sonderrechte abbauen | Host-Dienste, dann erweiterungen/38 | 8 für das Fachliche |
-| 10 | HTTP als Gesicht | Remote Control auf den Katalog, `control` für `/prompt` | 4, 5, das Aufrufermodell (E71) |
+| 10 | HTTP als Gesicht | Remote Control auf den Katalog mit fester Liste von Operationen je Gerät (E91) | 4, 5, das Aufrufermodell (E71) |
 | 11 | Projekt-Kit | ein Skript für Node im Projekt, das nur liest (A13, E68) | –; kann jederzeit früher beginnen |
 
 Noch keine Tickets außer denen des ersten Inkrements (E64).
@@ -759,7 +776,7 @@ Noch keine Tickets außer denen des ersten Inkrements (E64).
 | [agenten-zugriff/36](../../agenten-zugriff/issues/36-linux-ohne-anzeige.md) | Befund: `minimap serve` unter Linux ohne Anzeige | 34 |
 | [agenten-zugriff/37](../../agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md) | Regel „`electron` nur in `adapters/electron`“, Lauf `kern` in der CI | – |
 
-Zu 35: Eine Stufe hängt nicht am Token, sondern an einer Erteilung im Register mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`), und das Register lebt nur, solange der Kern läuft. `--level` legt deshalb eine Erteilung bis zum Ende des Kerns an (E22).
+Zu 35 (Stand vor E85, das Ticket ist angepasst: `token create` erteilt höchstens `see`): Eine Stufe hängt nicht am Token, sondern an einer Erteilung im Register mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`), und das Register lebt nur, solange der Kern läuft. `--level` legt deshalb eine Erteilung bis zum Ende des Kerns an (E22).
 
 Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, der sie trägt:
 
@@ -794,18 +811,17 @@ Offene Befunde, die ein Gate blockieren (P0, ohne Doppelte):
 - A2 und A4: Die Ausnahmen sind nicht abschließend, die 682 Einträge sind nicht nach fachlich und fensterprivat gezählt. *Gezählt (548, 72, 67); die 67 unklaren ordnet je Bereich ein Ticket ein (E76).*
 - Keine Anforderung nennt, was nur ein Mensch auslösen darf (Zugriff, Token, Aktivierung, Kopplung). *Seit E69: A23.*
 - „Nie zwei Schreiber“ (L8) hat keine Anforderungskennung. *Jetzt A24 mit E74.*
-- Das Aufrufermodell kennt nur `minimap-agent` und `external` je Ordner; Fenster, CLI des Besitzers, Plugin und Gerät haben weder Art noch Stufe. *Entwurf im Abschnitt „Ein Tor, ein Rechtemodell“ (E71), in Prüfung, nicht entschieden.*
-- Die Tokenverwaltung läuft am Tor vorbei (E13, E22, agenten-zugriff/35): Jeder Prozess des Kontos, der die Tür erreicht, kann sich `control` erteilen. E22 widerspricht außerdem dem Bestand: `agentApiAccess` in `src/shared/settings.ts` hält Erteilungen ohne Frist (am Code nachgeprüft). Das berührt das erste Inkrement. *E70 hält die Grenze fest und berichtigt E22; die Prüfung des Rechtemodells läuft.*
+- Das Aufrufermodell kennt nur `minimap-agent` und `external` je Ordner; Fenster, CLI des Besitzers, Plugin und Gerät haben weder Art noch Stufe. *Entschieden mit E84 bis E92 nach der Prüfung des Rechtemodells.*
+- Die Tokenverwaltung läuft am Tor vorbei (E13, E22, agenten-zugriff/35): Jeder Prozess des Kontos, der die Tür erreicht, kann sich `control` erteilen. E22 widerspricht außerdem dem Bestand: `agentApiAccess` in `src/shared/settings.ts` hält Erteilungen ohne Frist (am Code nachgeprüft). Das berührt das erste Inkrement. *E84 nennt die Stufen einen Gurt, E85 nimmt `control` von der CLI.*
 
 ## Offen
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt. Geklärt wird vor der Veröffentlichung von Harness und Agent-Runtime, über ein Ticket für den Nutzer (E81).
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
-- Zugriff ohne Fenster: Den Befehl an der CLI und was `--level` erteilt, haben E13 und E22 entschieden. Offen bleibt, wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, und wie eine offene Anfrage (`access-pending`) ohne Fenster beantwortet wird.
+- Zugriff ohne Fenster: E13, E22 und E85 haben den Befehl an der CLI, die Stufe und die Rückfrage entschieden. Offen bleibt, wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt.
 - Ob die CLI den Kern beim ersten Aufruf selbst startet und nach Leerlauf beendet (E17 sagt für das erste Inkrement nein).
 - Wann der Kern unter Node gebaut wird (E15: später); ob Electron unter Linux ohne Anzeige läuft (agenten-zugriff/36).
 - PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.
-- Ob Terminals über andere Gesichter als das Fenster geschrieben werden dürfen (ADR `0024`, Q5 und ADR `0034` sagen nein; Remote Control tut es heute am Tor vorbei). Die Byte-Ströme bleiben fensterprivat (E76). Wartet auf die Prüfung des Rechtemodells.
 - Ob native Läufe, direkte PTYs von Codex und Gemini und Shells das Beenden der App überdauern sollen. Heute überdauern nur die Terminal-Sessions von Claude. Ja hieße: ein Halterprozess für die PTYs (Muster herdr-core) und ein Emulator im Kern (`@xterm/headless`), mit eigenem ADR.
 - Ob der Status über OSC 7501 neu bewertet wird (sessions/57 entschied am 10. Dezember dagegen). Seitdem gibt es eine öffentliche Spezifikation; herdr-core verlässt sich allein darauf. Die Antwort auf die Probe ändert, was Claude zeichnet.
 - Ob ein zweiter Client eine Session übernehmen darf oder wie heute abgelehnt wird, und ob außerhalb von Minimap gestartete Sessions Einträge mit `holder: 'external'` werden.
@@ -817,4 +833,5 @@ Offene Befunde, die ein Gate blockieren (P0, ohne Doppelte):
 - Ob Minimap das Agent SDK mit einem Abo nutzen darf; bis dahin `claude -p` (E25).
 - Ob ein Agent, der taktet, `minimap stop` hält wie eine laufende Session (E23).
 - Die Einträge „Agenten-Laufzeit“ und „Harness-Laufzeit“ im Glossar (E54) schreibt das Ticket, das den Bau beginnt.
-- Rechte, nach der Prüfung des Rechtemodells zu entscheiden: das Aufrufermodell (E71), was die Aktivierung eines Agenten deckt und unter welcher Kennung Sessions ohne Agenten laufen (E34, E43), was die Aktivierung eines Werkzeugs mit Code deckt (E55), welche Stufe gilt, wenn ein Agent einen anderen beauftragt, und Grenzen für Sub-Agenten im Programm des Herstellers.
+- Rechte: wo die Aktivierung eines Agenten und eines Werkzeugs liegt und wie ihre Ablage aussieht (E43, E55, E89); wie das Journal der Erteilungen aussieht (E84); die Rückfrage im Terminal von `minimap serve` im Einzelnen (E85).
+- Remote Control: ob die Kopplung eines Geräts weiter als Erteilung für Prompts gilt (heute so, und so dokumentiert) oder ob Prompts die Freigabe je Gerät brauchen (A11, E91).
