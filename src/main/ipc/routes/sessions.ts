@@ -10,6 +10,7 @@ import {
   type ResumeDependencies,
   type Sessions,
   historyInEnvironment,
+  sessionHandover,
   type NativeSessions
 } from '../../sessions'
 import { renameSession, type RenameDependencies } from '../../rename'
@@ -25,11 +26,14 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
 import type { SessionId } from '../../../shared/brands'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 export interface SessionsDependencies {
   checkout?: ManualCheckout
   nativeSessions?: Pick<NativeSessions, 'find'> | undefined
+  /** Die Prompttexte aus dem einen Dienst, für die erste Nachricht aus einer fremden Session. */
+  promptText: PromptTextOf
   resume: ResumeDependencies
   stop: StopFromWindowDependencies
   /** Beenden aus einem Fenster, mit dem Zustand aus dem Zusammenbau (architecture/94). */
@@ -101,6 +105,11 @@ async function resumeFrom(
 export function routeSessions(router: AppRouter, dependencies: SessionsDependencies): Disposable {
   const { list, registry, log } = dependencies
   const environmentPathOf = environmentPathIn(registry)
+  const historyParts = () => ({
+    cwdInEnvironment: list.cwdInEnvironment,
+    historyOf: list.sessionHistory,
+    native: dependencies.nativeSessions
+  })
   return router.area(sessions, {
     list: async (_input, sender) => {
       const environment = registry.environmentOf(sender)
@@ -116,15 +125,13 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
     // Nur aus der Umgebung dieses Fensters (A17).
     history: (sessionId, sender) =>
       timeOperation('sessions:history', () =>
-        historyInEnvironment(
-          {
-            cwdInEnvironment: list.cwdInEnvironment,
-            historyOf: list.sessionHistory,
-            native: dependencies.nativeSessions
-          },
-          environmentPathOf(sender),
-          sessionId
-        )
+        historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
+      ),
+    handover: (input, sender) =>
+      sessionHandover(
+        { ...historyParts(), promptText: dependencies.promptText },
+        environmentPathOf(sender),
+        input
       ),
     overviews: () => list.sessionOverviews(),
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),

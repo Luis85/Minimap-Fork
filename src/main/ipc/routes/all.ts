@@ -318,6 +318,7 @@ export function routeAll(
         ...sessions,
         checkout,
         nativeSessions: parts.nativeSessions,
+        promptText,
         resume: { ...sessions?.resume, terminalAllowed: parts.policy?.terminal, holdBackground: list?.holdBackground },
         quit: parts.quit,
         list,

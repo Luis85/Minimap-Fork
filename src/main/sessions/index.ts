@@ -12,6 +12,7 @@ export {
 export { sessionToolsWaker, wakeSessionTools, type SessionToolsRegister } from './start-tools'
 export { resumeSession, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
+export { sessionHandover } from './session-handover'
 export { createSessions, type Sessions } from './sessions'
 export type { SessionEventSource } from './session-events'
 export { createHandoffs, type LaunchHandoff } from './native-handoff'
