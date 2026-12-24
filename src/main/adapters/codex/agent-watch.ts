@@ -8,7 +8,7 @@ import type { LimitReport } from '../../../shared/provider-quota'
 import { asObject } from '../../../shared/util/as-object'
 import { failure, type TurnEvents } from '../turn-events'
 import { turnReason } from './agent-thread'
-import { readableText, readDecision } from './decision-text'
+import { readableText, readDecision } from '../decision-text'
 import { classify, connectionError, type Message, type Rpc } from './rpc'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))

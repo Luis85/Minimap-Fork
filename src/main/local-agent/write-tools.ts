@@ -4,10 +4,13 @@
  * Datei-Ports (temporäre Datei und Umbenennen, nie halb) und gegen den Stand der Vorschau. Hat sich die Datei
  * dazwischen geändert, kommt `changed` (bei `write_file` `exists`), und nichts wird geschrieben.
  */
+import * as v from 'valibot'
+import { folderWriteDescriptions, ownToolInputs } from '../../shared/local-agent/tools'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { EDIT_MAX_BYTES, ownTool, readEntry, said } from './own-tool'
 import { entryOf, parentEntry } from './paths'
-import { refusedStep, type LocalTool } from './registry'
+import { isProtectedEntry } from './protected-entries'
+import { refusedStep, resultStep, type LocalTool } from './registry'
 import { approvalDiff, replaceOnce } from './text'
 
 export const editFileTool = (files: EnvironmentFiles): LocalTool =>
@@ -50,3 +53,32 @@ export const writeFileTool = (files: EnvironmentFiles): LocalTool =>
       }
     }
   })
+
+/**
+ * Die schreibenden Werkzeuge eines Agenten-Turns (agent-inbox/61): dieselben, aber ohne Rückfrage, denn das Profil hat
+ * das Schreiben im Ordner schon erlaubt. Geschützte Einträge (`isProtectedEntry`) bleiben zu (`denied`).
+ */
+export function folderWriteTools(files: EnvironmentFiles): LocalTool[] {
+  const straight = (name: 'edit_file' | 'write_file', tool: LocalTool): LocalTool => ({
+    ...tool,
+    source: 'own',
+    approval: 'none',
+    description: folderWriteDescriptions[name],
+    async call(input, context) {
+      const read = v.safeParse(ownToolInputs[name], input)
+      const { folder } = context
+      const entry = read.success ? entryOf(folder, read.output.path, false) : undefined
+      if (typeof entry === 'string' && (await isProtectedEntry(files, folder, entry))) return refusedStep('denied')
+      if (context.signal?.aborted) return refusedStep('aborted')
+      if (name === 'write_file' && typeof entry === 'string' && entry.includes('/')) {
+        // Wie bei anderen Agenten entsteht ein fehlender Ordner mit; der Port legt ihn nur drinnen an.
+        const made = await files.makeFolder(folder, parentEntry(entry), { parents: true })
+        if (typeof made !== 'string') return refusedStep(made.reason)
+      }
+      const step = await tool.call(input, context)
+      if (step.kind === 'result') return step
+      return context.signal?.aborted ? refusedStep('aborted') : resultStep(await step.apply())
+    }
+  })
+  return [straight('edit_file', editFileTool(files)), straight('write_file', writeFileTool(files))]
+}

@@ -25,6 +25,9 @@ interface TurnPlace {
 /** Codex hat ein Konto; `account` bleibt am Auftrag leer, damit ein späterer Wechsel zu Claude es nicht übernimmt. */
 const accountOf = ({ kind, account }: TurnPlace) => (kind === 'codex' ? targets.chat.instanceId : account)
 
+/** Diese Anbieter haben kein Konto, das Minimap kennt; eine Sperre des Kontos von Claude hält sie nicht auf. */
+const withoutAccount = (kind: Kind) => kind === 'gemini' || kind === 'ollama'
+
 /** Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Auftrag selbst noch einmal ausführt. */
 const holds = (hold: AccountHold, limitLifted: boolean) => hold.reason !== 'rate-limited' || !hold.open || !limitLifted
 
@@ -70,7 +73,7 @@ export function deliveryProviders(
 
   /** Warum der Auftrag dort nicht beginnt; er wartet dann und nimmt kein anderes Konto. */
   async function stop(place: TurnPlace, limitLifted: boolean): Promise<DeliveryReason | undefined> {
-    const hold = place.kind === 'gemini' ? undefined : await runtime.accounts?.hold(accountOf(place), root)
+    const hold = withoutAccount(place.kind) ? undefined : await runtime.accounts?.hold(accountOf(place), root)
     if (hold && holds(hold, limitLifted)) return hold.reason
     const status = await statusOf(place)
     return providerOf(place)?.turns ? providerStop(place.kind, status) : 'provider-unavailable'

@@ -1,11 +1,11 @@
 /**
- * Die Antwort eines Agenten-Turns von Codex (agent-inbox/17). Mit `outputSchema` schreibt das Modell die Entscheidung als
- * JSON; der laufende Text zeigt daraus nur `body`, damit im Gespräch kein JSON erscheint.
+ * Die Antwort eines Agenten-Turns, den Minimap selbst liest (Codex, agent-inbox/17, und Ollama, agent-inbox/61). Das
+ * Modell schreibt die Entscheidung als JSON; der laufende Text zeigt daraus nur `body`, damit im Gespräch kein JSON erscheint.
  */
 import * as v from 'valibot'
-import { turnDecisionSchema, type TurnDecision } from '../../../shared/agent-provider'
-import { asObject } from '../../../shared/util/as-object'
-import { parsedJson } from '../../../shared/workflow/repo-config'
+import { turnDecisionSchema, type TurnDecision } from '../../shared/agent-provider'
+import { asObject } from '../../shared/util/as-object'
+import { parsedJson } from '../../shared/workflow/repo-config'
 
 const START = /"body"\s*:\s*"/
 /** Vollständige Zeichen einer JSON-Zeichenkette; ein angefangenes `\u` wartet auf den Rest. */

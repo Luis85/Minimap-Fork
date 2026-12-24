@@ -5,7 +5,7 @@
  * temporäre Datei und Umbenennen, nie halb. Das Modell ist je Gespräch fest (G22).
  */
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
@@ -88,3 +88,29 @@ export function contextStore(folder: string) {
 }
 
 export type ContextStore = ReturnType<typeof contextStore>
+
+/** So lange bleibt der Verlauf eines Agenten-Turns liegen; danach baut die Inbox die Session bei Bedarf neu auf. */
+const TURN_KEEP_MS = 30 * 24 * 60 * 60 * 1000
+
+/** Der Speicher der Agenten-Turns (agent-inbox/61): wie der des Chats, räumt aber beim ersten Schreiben Altes weg. */
+export function turnStore(folder: string, now: () => number = Date.now): ContextStore {
+  const store = contextStore(folder)
+  let tidied: Promise<void> | undefined
+
+  async function tidy(): Promise<void> {
+    const names = await readdir(folder).catch(() => [])
+    for (const name of names) {
+      const file = join(folder, name)
+      const info = await stat(file).catch(() => undefined)
+      if (info?.isFile() && now() - info.mtimeMs > TURN_KEEP_MS) await rm(file, { force: true }).catch(() => undefined)
+    }
+  }
+
+  return {
+    ...store,
+    async write(thread, context) {
+      await (tidied ??= tidy())
+      return store.write(thread, context)
+    }
+  }
+}

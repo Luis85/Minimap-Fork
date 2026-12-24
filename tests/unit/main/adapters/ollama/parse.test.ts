@@ -23,7 +23,7 @@ describe('Antworten von Ollama', () => {
   it('lässt unbekannte Fähigkeiten weg und ungültige Einträge fallen', () => {
     const body = {
       models: [
-        { name: 'neu:1b', size: 1, capabilities: ['completion', 'vision', 'tools', 7, 'tools'] },
+        { name: 'neu:1b', size: 1, capabilities: ['completion', 'vision', 'tools', 'audio', 7, 'tools'] },
         { name: '--gefährlich', size: 1 },
         { name: 'alt:1b' },
         { size: 3 },
@@ -31,7 +31,7 @@ describe('Antworten von Ollama', () => {
       ]
     }
     expect(parseTags(body)).toEqual([
-      { name: 'neu:1b', size: 1, capabilities: ['completion', 'tools'] },
+      { name: 'neu:1b', size: 1, capabilities: ['completion', 'vision', 'tools'] },
       { name: 'alt:1b', size: 0 }
     ])
     expect(parseTags({ modelle: [] })).toBeUndefined()

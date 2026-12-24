@@ -72,6 +72,9 @@ export const turnFailureReasonSchema = v.picklist([
   'permission-required',
   'invalid-result',
   'invalid-input',
+  // Ein lokales Modell (agent-inbox/61): nicht gewählt oder nicht mehr da, oder es kann keine Werkzeuge aufrufen.
+  'model-missing',
+  'model-without-tools',
   // Der Prompt ist mit der Entscheidung über der Grenze des Agenten-Turns; er wird nicht gekürzt (Entscheidung P6).
   'too-large',
   // Gründe des Startdiensts (cli-aufrufe/08): Der Aufruf ließ sich mit den Abweichungen des Nutzers nicht zusammensetzen.
@@ -119,7 +122,7 @@ export const turnInputSchema = v.strictObject({
   session: turnSessionSchema,
   prompt: v.pipe(v.string(), v.nonEmpty()),
   capabilityProfile: capabilityProfileSchema,
-  model: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/))),
+  model: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,199}$/))),
   effort: v.optional(v.picklist(efforts)),
   // Die Datei für `--mcp-config` mit dem Studio-Werkzeug (design-studio/24); ohne bleiben alle MCP-Werkzeuge gesperrt.
   studioMcpConfig: v.optional(

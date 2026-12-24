@@ -12,23 +12,21 @@ import { writeInboxAnswer } from '@src/main/agent-inbox/write-answer'
 import { absolutePath } from '@src/shared/brands'
 import type { ChatDraft } from '@src/shared/agent-inbox/chat-writes'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
-import { decides, fakeCodexTurnServer } from '@tests/fakes/codex-turn-server'
+import { inboxProviders } from '@tests/fakes/provider-turns'
 
 const writer = createInboxThreadWriter(environmentFiles)
 
-export type CrashProvider = 'claude-code' | 'codex'
+export type CrashProvider = 'claude-code' | 'codex' | 'ollama' | 'gemini'
 
-/** Der echte Adapter von Codex über seinem simulierten App Server (agent-inbox/17), mit demselben Modell wie der Ersatz. */
-function codexTurnsOf(act: (agentId: string) => TurnEvent) {
+/** Der echte Adapter des Anbieters über seiner simulierten Gegenseite, mit demselben Modell wie der Ersatz. */
+function turnsOf(provider: CrashProvider, act: (agentId: string) => TurnEvent) {
   let current = ''
-  const server = fakeCodexTurnServer({
-    async model(turn) {
+  const { turns } = inboxProviders
+    .find((entry) => entry.provider === provider)!
+    .bench(() => {
       const event = act(current)
-      if (event.kind === 'failure') await turn.ask('item/fileChange/requestApproval')
-      decides(event.kind === 'result' ? { ...event.decision } : { kind: 'no_reply' })(turn)
-    }
-  })
-  const turns = server.turns()
+      return event.kind === 'result' ? { ...event.decision } : 'permission'
+    })
   return (input: TurnInput, signal: AbortSignal) => {
     current = input.agentId
     return turns.startTurn(input, signal)
@@ -77,7 +75,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
     if (agentId === 'relay') return { kind: 'result', decision: { kind: 'no_reply' } }
     return { kind: 'result', decision: { kind: 'reply', body: 'Gespeicherte Antwort' } }
   }
-  const codex = provider === 'codex' ? codexTurnsOf(act) : undefined
+  const turns = provider === 'claude-code' ? undefined : turnsOf(provider, act)
   const runtime: DeliveryRuntime = {
     now: Date.now,
     uuid: randomUUID,
@@ -88,7 +86,7 @@ export async function crashFixture(directory: string, boundary?: string, provide
       turns: {
         async *startTurn(input, signal) {
           starts.push(input.deliveryId)
-          if (codex) yield* codex(input, signal)
+          if (turns) yield* turns(input, signal)
           else yield act(input.agentId)
         }
       }

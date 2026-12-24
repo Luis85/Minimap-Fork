@@ -136,7 +136,12 @@ const ownSession: typeof boundaries = ['before-session', 'torn-session', 'after-
 }))
 const kills: ({ provider: CrashProvider } & (typeof boundaries)[number])[] = [
   ...boundaries.map((entry) => ({ provider: 'claude-code' as const, ...entry })),
-  ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'codex' as const, ...entry }))
+  ...[...boundaries, ...ownSession].map((entry) => ({ provider: 'codex' as const, ...entry })),
+  ...boundaries.map((entry) => ({ provider: 'ollama' as const, ...entry })),
+  // Was `agy` bei einer abgelehnten Berechtigung meldet, ist nicht gemessen (agent-inbox/60).
+  ...[...boundaries, ...ownSession]
+    .filter(({ boundary }) => !boundary.startsWith('permission:'))
+    .map((entry) => ({ provider: 'gemini' as const, ...entry }))
 ]
 
 it.each(kills)(

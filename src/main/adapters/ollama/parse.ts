@@ -5,7 +5,7 @@
 import * as v from 'valibot'
 import type { OllamaCapability, OllamaShow, OllamaTag } from '../../ports/ollama-api'
 
-const known = v.picklist(['completion', 'tools', 'thinking'])
+const known = v.picklist(['completion', 'tools', 'thinking', 'vision'])
 const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const length = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 // Namen wie `qwen3:1.7b` oder `hf.co/nutzer/modell:q4`; nichts, was als Option oder Pfad gelesen werden könnte.

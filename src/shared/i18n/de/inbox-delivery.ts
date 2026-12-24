@@ -28,6 +28,8 @@ export const delivery = {
     'session-busy': 'Session belegt',
     'permission-required': 'Freigabe nötig',
     'permission-contact-unavailable': 'Freigabe nötig',
+    'model-missing': 'Modell fehlt',
+    'model-without-tools': 'Modell ohne Werkzeuge',
     'invalid-result': 'Ungültiges Ergebnis',
     'invalid-input': 'Ungültige Eingabe',
     timeout: 'Zeitgrenze erreicht',

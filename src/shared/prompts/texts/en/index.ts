@@ -98,6 +98,8 @@ export const en: Record<PromptTextId, string> = {
     'Tools: {{names}}. Paths are relative to the working folder; nothing outside it is reachable.',
   'ollama.tools.approval':
     'Every file change waits for the user to approve it. If a change is declined, do not repeat it unasked.',
+  'ollama.tools.workspace':
+    'You can change files in the working folder without asking. Nobody answers questions during this run.',
   'ollama.tools.read-only': 'You can only read in this session; you cannot change files.',
   'ollama.tools.excerpts': 'Read only what you need: prefer search and short excerpts over whole files.',
   'ollama.agents': 'Project instructions (AGENTS.md):\n{{agents}}',

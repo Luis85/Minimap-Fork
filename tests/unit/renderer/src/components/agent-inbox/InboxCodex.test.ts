@@ -55,7 +55,8 @@ it('bietet Codex mit den Modellen der CLI an; vorbelegt bleibt Claude Code', asy
 it.each([
   ['codex', 'Codex'],
   ['claude-code', 'Claude Code'],
-  ['gemini', 'Gemini']
+  ['gemini', 'Gemini · Schutz nicht geprüft'],
+  ['ollama', 'Ollama']
 ] as const)('nennt in den Zustelldetails %s als „%s“', async (provider, label) => {
   const sent = message(1)
   const row: Delivery = {

@@ -15,6 +15,7 @@ import { editFileTool, writeFileTool } from './write-tools'
 export { createToolRegistry, defineTool, type ToolResult, type ToolStep } from './registry'
 export { folderTools } from './folder-tools'
 export { minimapTools } from './minimap-tools'
+export { turnTools } from './turn-tools'
 export { foreignServers, type ForeignServers } from './foreign-tools'
 
 /** Die eigenen Werkzeuge in der Folge von G14: erst die lesenden ohne Freigabe, dann die schreibenden mit. */

@@ -268,6 +268,15 @@ export const OLLAMA_PROFILES: readonly ProfileEntry[] = fixed([
   ...rows('approval', { tools: { value: ['none', 'required'] } })
 ])
 
+/**
+ * Agenten-Turn über Ollama (agent-inbox/61): die Ordnerwerkzeuge, in `workspace` auch schreibend, nie eine Shell. `full`
+ * folgt bei den anderen den Regeln des Nutzers in deren Programm; Ollama hat keine, darum gibt es das Profil nicht.
+ */
+export const OLLAMA_TURN_PROFILES: readonly ProfileEntry[] = fixed([
+  ...rows('read-only', { tools: { value: ['read'] } }),
+  ...rows('workspace', { tools: { value: ['read', 'write'] } })
+])
+
 /** Die Profile, die eine Abbildung anbietet, in ihrer Folge. */
 export const offeredProfiles = (table: readonly ProfileEntry[]): ProfileId[] => [
   ...new Set(table.map((row) => row.profile))

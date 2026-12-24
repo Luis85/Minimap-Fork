@@ -1,6 +1,6 @@
 /**
  * Dieselben Rechte bei jedem Anbieter (agent-inbox/17): jedes Profil, in V1 und mit den Werkzeugen der Inbox in V2,
- * ergibt mit dem echten Adapter von Claude Code und von Codex denselben Ausgang.
+ * ergibt mit dem echten Adapter jedes Anbieters denselben Ausgang.
  */
 import { describe, expect, it } from 'vitest'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
@@ -23,9 +23,15 @@ const versions = [
   ['V2', { managedMcp: { handle: 'a'.repeat(64) } }]
 ] as const
 const profiles = ['read-only', 'workspace', 'full'] as const
-const cases = versions.flatMap(([version, managed]) => profiles.map((profile) => ({ version, managed, profile })))
+const casesOf = (offered: readonly string[]) =>
+  versions.flatMap(([version, managed]) =>
+    profiles.filter((profile) => offered.includes(profile)).map((profile) => ({ version, managed, profile }))
+  )
 
-describe.each(inboxProviders)('Rechte über $provider', ({ bench }) => {
+describe.each(inboxProviders)('Rechte über $provider', ({ bench, profiles: offered, denies }) => {
+  const cases = casesOf(offered)
+  const without = profiles.filter((profile) => !cases.some((item) => item.profile === profile))
+
   async function last(step: ModelStep, change: Partial<TurnInput>) {
     const { turns, alive } = bench(() => step)
     const events: TurnEvent[] = []
@@ -40,9 +46,19 @@ describe.each(inboxProviders)('Rechte über $provider', ({ bench }) => {
     expect(events.at(-1)).toMatchObject({ kind: 'result', decision: { kind: 'reply', body: 'Fertig' } })
   })
 
-  it.each(cases)('$version, $profile: was nicht erlaubt ist, fragt den Menschen', async ({ managed, profile }) => {
-    const events = await last('permission', { ...managed, capabilityProfile: profile })
-    expect(events).toContainEqual({ kind: 'permission-required' })
-    expect(events.at(-1)).toMatchObject({ kind: 'failure', reason: 'permission-required' })
+  it.runIf(denies).each(cases)(
+    '$version, $profile: was nicht erlaubt ist, fragt den Menschen',
+    async ({ managed, profile }) => {
+      const events = await last('permission', { ...managed, capabilityProfile: profile })
+      expect(events).toContainEqual({ kind: 'permission-required' })
+      expect(events.at(-1)).toMatchObject({ kind: 'failure', reason: 'permission-required' })
+    }
+  )
+
+  it.runIf(without.length)('startet mit einem Profil, das es dort nicht gibt, keinen Turn', async () => {
+    for (const capabilityProfile of without)
+      expect(await last({ kind: 'no_reply' }, { capabilityProfile })).toEqual([
+        { kind: 'failure', reason: 'value-invalid' }
+      ])
   })
 })

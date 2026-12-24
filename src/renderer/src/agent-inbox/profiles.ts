@@ -5,6 +5,7 @@ import { profileIdSchema, type AgentProfile, type ProfileProvider } from '../../
 import type { InboxGrant } from '../../../shared/agent-inbox/access'
 import { presetRights, profilePresets, type ProfilePreset } from '../../../shared/agent-inbox/profile-presets'
 import {
+  inboxCapabilities,
   inboxProfileEfforts,
   inboxProfileId,
   inboxProfileModels,
@@ -36,7 +37,7 @@ function modelChoice(value: string | undefined): (typeof inboxProfileModels)[num
 /** Der Name des Anbieters, wie ihn Profil, Verzeichnis und Zustelldetails zeigen. */
 export function providerName(provider: ProfileProvider | undefined, t: Messages): string {
   if (provider === 'mailbox') return t.inboxProfile.external
-  if (provider === 'codex' || provider === 'gemini') return t.providerSettings[provider]
+  if (provider === 'codex' || provider === 'gemini' || provider === 'ollama') return t.providerSettings[provider]
   return t.inboxProfile.claude
 }
 
@@ -45,14 +46,25 @@ export function providerLimits(
   { provider, capabilityProfile }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'>,
   t: Messages
 ): string[] {
+  // Was `agy` je Modus wirklich begrenzt, ist nicht gemessen (agent-inbox/60).
+  if (provider === 'gemini') return [t.inboxProfile.unmeasured]
   if (provider !== 'codex' || capabilityProfile !== 'full') return []
   const { readsOutside, silentSandbox } = t.inboxProfile.codexLimits
   return [readsOutside, silentSandbox]
 }
 
-const ownModels = (provider: ProfileProvider | undefined) => provider === 'codex' || provider === 'gemini'
+/** Die Rechte, die der Anbieter hat: Ollama kennt keine eigenen Regeln, darum kein `full` (agent-inbox/61). */
+export const offeredCapabilities = (provider: ProfileProvider | undefined) =>
+  inboxCapabilities.filter((capability) => provider !== 'ollama' || capability !== 'full')
 
-/** Das Modell als Wort; Codex und Gemini nennen ihre Modelle selbst. */
+/** Der Aufwand zur Wahl; ein lokales Modell denkt oder denkt nicht. */
+export const offeredEfforts = (provider: ProfileProvider | undefined) =>
+  inboxProfileEfforts.filter((effort) => provider !== 'ollama' || effort === 'default' || effort === 'high')
+
+const ownModels = (provider: ProfileProvider | undefined) =>
+  provider === 'codex' || provider === 'gemini' || provider === 'ollama'
+
+/** Das Modell als Wort; die übrigen Anbieter nennen ihre Modelle selbst. */
 export function modelName({ provider, model }: Pick<AgentProfile, 'provider' | 'model'>, t: ProfileMessages): string {
   return ownModels(provider) && model && model !== 'default' ? model : t.inboxProfile.models[modelChoice(model)]
 }

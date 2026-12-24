@@ -9,7 +9,8 @@ import type { OllamaAvailability, OllamaModel } from '../../shared/sessions/olla
 
 /**
  * Warum ein Aufruf nicht ging. `server-unreachable`: Verbindung abgelehnt (läuft nicht); `server-gone`: Verbindung
- * brach nach dem Aufbau ab (etwa Speichermangel, Befund §4); `rejected`: ein anderer HTTP-Fehler. Entschieden wird
+ * brach nach dem Aufbau ab (etwa Speichermangel, Befund §4); `signed-out` und `rate-limited`:
+ * Ein Modell der Ollama-Cloud braucht eine Anmeldung (401) oder ist am Limit (429); `rejected`: ein anderer HTTP-Fehler. Entschieden wird
  * nach Status und Fähigkeiten, nie nach dem frei formulierten Fehlertext des Servers.
  */
 export type OllamaReason =
@@ -18,13 +19,15 @@ export type OllamaReason =
   | 'timeout'
   | 'canceled'
   | 'model-missing'
+  | 'signed-out'
+  | 'rate-limited'
   | 'rejected'
   | 'invalid-reply'
 
 export type OllamaReply<T> = { value: T } | Refused<OllamaReason>
 
 /** Nur bekannte Fähigkeiten; unbekannte Werte fallen beim Lesen weg und bleiben damit gesperrt. */
-export type OllamaCapability = 'completion' | 'tools' | 'thinking'
+export type OllamaCapability = 'completion' | 'tools' | 'thinking' | 'vision'
 
 /** Ein Eintrag aus `GET /api/tags`. Ältere Server melden dort keine Fähigkeiten. */
 export interface OllamaTag {
@@ -55,6 +58,8 @@ export interface OllamaMessage {
   toolCalls?: OllamaToolCall[] | undefined
   toolCallId?: string | undefined
   toolName?: string | undefined
+  /** Bilder in base64, aus `view_image`; nur an ein Modell mit `vision`. */
+  images?: string[] | undefined
 }
 
 /** Ein Werkzeug für das Modell, als `{type: 'function', function}` gesendet. */
@@ -70,6 +75,8 @@ export interface OllamaChatRequest {
   messages: OllamaMessage[]
   tools?: OllamaTool[]
   think?: boolean
+  /** Das JSON Schema der Antwort (`format`); nur ohne `tools`. */
+  format?: object
   /** Als `options.num_ctx`: Ohne lädt Ollama oft nur 4096 (Befund §2, G7). */
   contextLength: number
 }

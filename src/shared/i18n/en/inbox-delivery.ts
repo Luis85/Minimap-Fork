@@ -29,6 +29,8 @@ export const delivery: typeof German = {
     'session-busy': 'Session in use',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',
+    'model-missing': 'Model missing',
+    'model-without-tools': 'Model without tools',
     'invalid-result': 'Invalid result',
     'invalid-input': 'Invalid input',
     timeout: 'Time limit reached',

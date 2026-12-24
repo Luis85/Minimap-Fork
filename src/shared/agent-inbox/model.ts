@@ -84,11 +84,10 @@ export const messageSchema = v.object({
   body: reviewBody
 })
 
-/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry; Codex steht dort neben den geprüften Anbietern. */
-export function inboxProviderId(provider: ProfileProvider): AgentProviderId | 'codex' | undefined {
+/** Übersetzt den Profil-Anbieter der Agent-Inbox auf die Provider-ID der Registry; Codex und Ollama stehen dort neben den geprüften Anbietern. */
+export function inboxProviderId(provider: ProfileProvider): AgentProviderId | 'codex' | 'ollama' | undefined {
   if (provider === 'claude-code') return 'claude'
-  if (provider === 'gemini' || provider === 'codex') return provider
-  return undefined
+  return provider === 'mailbox' ? undefined : provider
 }
 
 const reason = v.picklist([

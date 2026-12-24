@@ -1,12 +1,14 @@
 /**
- * Ollama im Zusammenbau (ollama-integration/05, 09, 10, 11): nur als Chat, mit Minimaps eigenen Werkzeugen und den
+ * Ollama im Zusammenbau (ollama-integration/05, 09, 10, 11, agent-inbox/61): als Chat und für Aufträge der Inbox, mit Minimaps eigenen Werkzeugen und den
  * selbst eingetragenen MCP-Servern. Aus `host-parts.ts` gelöst, damit dort nur die Wahl der Adapter steht.
  */
 import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { inboxProgram } from '../adapters/inbox-program'
+import { ripgrepFolderSearch } from '../adapters/ripgrep/folder-search'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
-import { createToolRegistry, minimapTools, ownTools, type ForeignServers } from '../local-agent'
+import { createToolRegistry, minimapTools, ownTools, turnTools, type ForeignServers } from '../local-agent'
 import type { Disposable } from '../ports/disposable'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
@@ -34,7 +36,7 @@ export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables
   return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
 }
 
-/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
+/** Ollama als Chat (G1, ADR 0029) und für die Inbox (agent-inbox/61); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
 export function ollamaParts(
   system: PlatformId,
   appFiles: { file(...parts: string[]): string } | undefined,
@@ -47,6 +49,7 @@ export function ollamaParts(
   const stored = settings && ollamaSettings(settings)
   const chat = appFiles && {
     ...ollamaChatParts(appFiles, localTools, foreign),
+    turns: ollamaTurnParts(system, appFiles),
     contextLength: stored?.contextLength,
     promptText
   }
@@ -68,4 +71,15 @@ function ollamaChatParts(
     createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
   const ended = (sessionId: SessionId) => void foreign.end(sessionId)
   return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
+}
+
+/** Die Agenten-Turns: nur Ordner und Inbox, nie die selbst eingetragenen MCP-Server, denn die fragen bei jedem Aufruf. */
+function ollamaTurnParts(system: PlatformId, appFiles: { file(...parts: string[]): string }) {
+  const tools = turnTools({
+    files: environmentFiles,
+    search: ripgrepFolderSearch,
+    clients: mcpClients({}),
+    inboxProgram: () => inboxProgram(system)
+  })
+  return { folder: appFiles.file('ollama-turns'), tools }
 }

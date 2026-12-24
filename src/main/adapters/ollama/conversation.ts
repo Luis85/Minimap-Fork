@@ -141,7 +141,7 @@ export function ollamaConversation(
     const offered = registry ? offeredTools(registry.list(), readOnly) : []
     const system = await systemPrompt(
       deps.files,
-      { cwd: input.config.cwd, tools: offered.map((tool) => tool.name), writes: !readOnly },
+      { cwd: input.config.cwd, tools: offered.map((tool) => tool.name), writes: readOnly ? 'none' : 'asked' },
       deps.promptText ?? catalogueTexts('en')
     )
     if (closed) return false

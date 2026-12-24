@@ -168,6 +168,8 @@ export const PROMPT_TEXT_SPECS = {
   /** `{{names}}`: die angebotenen Werkzeuge, mit Komma getrennt. */
   'ollama.tools.offered': { placeholders: ['names'] },
   'ollama.tools.approval': { placeholders: [] },
+  /** Nur im Agenten-Turn der Inbox (agent-inbox/61). */
+  'ollama.tools.workspace': { placeholders: [] },
   'ollama.tools.read-only': { placeholders: [] },
   'ollama.tools.excerpts': { placeholders: [] },
   'ollama.agents': { placeholders: ['agents'] },

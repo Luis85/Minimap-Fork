@@ -1,6 +1,6 @@
 /**
- * Der Vertrag der Zustellung gegen beide Anbieter (agent-inbox/17): derselbe Ablauf mit dem echten Adapter von Claude
- * Code und von Codex. Was hier steht, gilt für jeden Anbieter; was nur eine CLI kann, prüft ihr Adaptertest.
+ * Der Vertrag der Zustellung gegen jeden Anbieter (agent-inbox/17): derselbe Ablauf mit dem echten Adapter von Claude
+ * Code, Codex, Ollama und Gemini. Was hier steht, gilt für jeden Anbieter; was nur eine CLI kann, prüft ihr Adaptertest.
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentTurns } from '@src/main/ports/agent-provider'
@@ -10,6 +10,7 @@ import { inboxProviders, type ModelStep } from '@tests/fakes/provider-turns'
 import { deliveryBench, wait } from './delivery-bench.testutil'
 import { names } from './delivery-fixture'
 
+const locked: AccountHold = { reason: 'rate-limited', open: false }
 const reply = (body: string) => ({ kind: 'reply', body })
 
 describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
@@ -94,13 +95,16 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
     expect(answers.map(({ decision }) => decision)).toEqual([question, handover])
   })
 
-  it('fragt nach einer abgelehnten Berechtigung den Menschen und wiederholt nichts von selbst', async () => {
-    const { cli, answers, observe, reaches } = await build(['permission'])
-    await observe([1])
-    await reaches({ status: 'awaiting_approval', reason: 'permission-required' })
-    expect(answers.map(({ decision }) => decision.kind)).toEqual(['request_human'])
-    expect(cli.seen).toHaveLength(1)
-  })
+  it.runIf(provider.denies)(
+    'fragt nach einer abgelehnten Berechtigung den Menschen und wiederholt nichts von selbst',
+    async () => {
+      const { cli, answers, observe, reaches } = await build(['permission'])
+      await observe([1])
+      await reaches({ status: 'awaiting_approval', reason: 'permission-required' })
+      expect(answers.map(({ decision }) => decision.kind)).toEqual(['request_human'])
+      expect(cli.seen).toHaveLength(1)
+    }
+  )
 
   it.each<[ModelStep, string, DeliveryReason]>([
     ['rate-limited', 'failed', 'rate-limited'],
@@ -116,8 +120,15 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
     expect(cli.alive()).toBe(0)
   })
 
-  it('hält eine Sperre des Kontos ein und startet, wenn sie endet', async () => {
-    let hold: AccountHold | undefined = { reason: 'rate-limited', open: false }
+  it.runIf(!provider.account)('hält die Sperre eines fremden Kontos nicht für die eigene', async () => {
+    const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => locked }
+    const { observe, reaches } = await build([], { accounts })
+    await observe([1])
+    await reaches({ status: 'completed' })
+  })
+
+  it.runIf(provider.account)('hält eine Sperre des Kontos ein und startet, wenn sie endet', async () => {
+    let hold: AccountHold | undefined = locked
     const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => hold }
     const { cli, engine, observe, reaches } = await build([], { accounts })
     await observe([1])

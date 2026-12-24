@@ -101,3 +101,19 @@ export interface LocalToolSources {
   extensions?: ExtensionToolCalls | undefined
   studio?: StudioToolCalls | undefined
 }
+
+/** Was ein Agenten-Turn der eigenen Schleife an Werkzeugen braucht (agent-inbox/61); `handle`: der Beleg der Inbox in V2. */
+interface TurnToolRun {
+  folder: AbsolutePath
+  writes: boolean
+  handle?: string | undefined
+}
+
+/** Die Werkzeuge eines Turns; `close` beendet, was dafür läuft. Ohne Rückfrage: Ein Werkzeug wirkt gleich oder gar nicht. */
+interface TurnTools {
+  registry: ToolRegistry
+  close(): Promise<void>
+}
+
+/** Baut die Werkzeuge je Turn; `invalid-input` ohne das Programm der Inbox, `failed`, wenn es nicht antwortet. */
+export type TurnToolSource = (run: TurnToolRun) => Promise<TurnTools | Refused<'invalid-input' | 'failed'>>

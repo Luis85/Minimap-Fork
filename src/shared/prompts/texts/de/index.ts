@@ -101,6 +101,8 @@ export const de: Record<PromptTextId, string> = {
     'Werkzeuge: {{names}}. Pfade sind relativ zum Arbeitsordner; außerhalb davon ist nichts erreichbar.',
   'ollama.tools.approval':
     'Jede Dateiänderung wartet auf die Freigabe des Nutzers. Wird eine Änderung abgelehnt, wiederhole sie nicht ungefragt.',
+  'ollama.tools.workspace':
+    'Dateien im Arbeitsordner kannst du ohne Rückfrage ändern. Während dieses Laufs beantwortet niemand Fragen.',
   'ollama.tools.read-only': 'In dieser Session kannst du nur lesen; Dateien ändern kannst du nicht.',
   'ollama.tools.excerpts': 'Lies nur, was du brauchst: lieber Suche und kurze Ausschnitte als ganze Dateien.',
   'ollama.agents': 'Anweisungen des Projekts (AGENTS.md):\n{{agents}}',

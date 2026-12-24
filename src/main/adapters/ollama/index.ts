@@ -2,13 +2,22 @@
 import { OLLAMA_DEFAULT_CONTEXT, OLLAMA_DEFAULT_PORT } from '../../../shared/sessions/ollama'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { PlatformId } from '../../ports/host-platform'
+import type { OllamaTurnsDeps } from './agent-turns'
 import type { ConversationDeps } from './conversation'
-import { contextStore } from './context-store'
+import { contextStore, turnStore } from './context-store'
 import { ollamaHttp } from './http'
 import { ollamaInstalled } from './install'
 import { ollamaProvider } from './provider'
 
+/** Die Teile der Agenten-Turns (agent-inbox/61); Dateien, `num_ctx` und Texte teilen sie mit dem Chat. */
+interface OllamaTurnParts {
+  /** Der Ordner der Verläufe unter den App-Daten (`ollama-turns/`). */
+  folder: string
+  tools: OllamaTurnsDeps['tools']
+}
+
 interface OllamaChatParts {
+  turns?: OllamaTurnParts | undefined
   /** Der Ordner der Kontextdateien unter den App-Daten (`ollama/`, G10). */
   folder: string
   files: Pick<EnvironmentFiles, 'readText'>
@@ -23,6 +32,7 @@ interface OllamaChatParts {
 }
 
 export function ollamaOn(system: PlatformId, port: () => number = () => OLLAMA_DEFAULT_PORT, chat?: OllamaChatParts) {
+  const contextLength = chat?.contextLength ?? (() => OLLAMA_DEFAULT_CONTEXT)
   return ollamaProvider({
     api: ollamaHttp(port),
     installed: () => ollamaInstalled(system),
@@ -30,8 +40,15 @@ export function ollamaOn(system: PlatformId, port: () => number = () => OLLAMA_D
       store: contextStore(chat.folder),
       files: chat.files,
       tools: chat.tools,
-      contextLength: chat.contextLength ?? (() => OLLAMA_DEFAULT_CONTEXT),
+      contextLength,
       ended: chat.ended,
+      promptText: chat.promptText
+    },
+    turns: chat?.turns && {
+      store: turnStore(chat.turns.folder),
+      files: chat.files,
+      tools: chat.turns.tools,
+      contextLength,
       promptText: chat.promptText
     }
   })

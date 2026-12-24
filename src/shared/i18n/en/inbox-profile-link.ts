@@ -2,6 +2,7 @@ export const inboxProfileLink = {
   roles: 'Role approvals',
   external: 'External · MCP',
   claude: 'Claude Code',
+  unmeasured: 'protection not verified',
   codexLimits: {
     readsOutside: 'reads outside too',
     silentSandbox: 'blocks without asking'

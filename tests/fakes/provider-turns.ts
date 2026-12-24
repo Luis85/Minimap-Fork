@@ -1,13 +1,18 @@
 /**
- * Beide Anbieter der Inbox mit ihrem echten Adapter über einer simulierten CLI (agent-inbox/17): Claude Code über
- * `claude -p`, Codex über seinen App Server. Ein Test sagt nur, was das Modell tut; Format, Fehler und Prozessende
- * kommen von der jeweiligen CLI. So laufen Zustellung und Wiederanlauf im selben Test gegen beide.
+ * Die Anbieter der Inbox mit ihrem echten Adapter über einer simulierten Gegenseite (agent-inbox/17): Claude Code über
+ * `claude -p`, Codex über seinen App Server, Ollama über `/api/chat` (agent-inbox/61), Gemini über `agy --print`
+ * (agent-inbox/60). Ein Test sagt nur, was das Modell tut; Format, Fehler und Prozessende kommen von der jeweiligen CLI.
+ * So laufen Zustellung und Wiederanlauf im selben Test gegen jeden.
  */
+import { randomUUID } from 'node:crypto'
 import { claudeTurns } from '@src/main/adapters/claude-provider/turns'
+import { geminiTurns } from '@src/main/adapters/gemini-provider/turns'
 import type { AgentTurns } from '@src/main/ports/agent-provider'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { cliCallsOver } from './cli-calls'
 import { decides, fakeCodexTurnServer } from './codex-turn-server'
+import { agyCalls } from './agy-calls'
+import { fakeOllamaTurns, type OllamaStep } from './ollama-turns'
 
 /** Was das Modell in einem Turn tut; `hang`: Es antwortet nicht mehr. */
 export type ModelStep = Record<string, unknown> | 'hang' | 'permission' | 'rate-limited' | 'signed-out' | 'crash'
@@ -108,7 +113,99 @@ function codexBench(model: Model): ProviderBench {
   }
 }
 
+function ollamaBench(model: Model): ProviderBench {
+  const seen: SeenTurn[] = []
+  /** Der laufende Turn und was sein Modell tut; jede weitere Anfrage desselben Turns antwortet gleich. */
+  let turn: SeenTurn | undefined
+  let step: ModelStep = 'crash'
+  const ollama = fakeOllamaTurns({
+    model({ messages }): OllamaStep {
+      const last = messages.at(-1)!
+      if (turn && !seen.includes(turn)) {
+        turn.text = last.content
+        seen.push(turn)
+        step = model(turn)
+        if (step === 'permission') return { calls: [{ name: 'read_file', arguments: { path: '../geheim.txt' } }] }
+      }
+      if (step === 'permission') return { text: '{"kind":"no_reply"}' }
+      if (step === 'crash') return 'server-gone'
+      return typeof step === 'string' ? step : { text: JSON.stringify(step) }
+    }
+  })
+  return {
+    turns: {
+      startTurn(input, signal) {
+        turn = { text: '', sessionId: input.session.id, resumed: input.session.kind === 'resume' }
+        // Ollama hat kein Standardmodell; das Profil nennt eines.
+        return ollama.turns.startTurn({ ...input, model: 'qwen3:1.7b' }, signal)
+      }
+    },
+    seen,
+    forget: () => ollama.contexts.clear(),
+    alive: ollama.alive
+  }
+}
+
+/**
+ * `agy`, wie Adapter und Dokumentation es kennen; `agy` selbst lief hier nie. Was es bei einer abgelehnten Berechtigung
+ * meldet, ist nicht gemessen, darum gibt es den Schritt `permission` nicht.
+ */
+function geminiBench(model: Model): ProviderBench {
+  const seen: SeenTurn[] = []
+  const conversations = new Set<string>()
+  let alive = 0
+  const calls = agyCalls({}, async (_program, args, { signal }, stdout) => {
+    const write = (value: object) => stdout(JSON.stringify(value) + '\n')
+    const ended = (exitCode: number, stderr = '') => ({ exitCode, stderr })
+    const at = args.indexOf('--resume')
+    const resumed = at >= 0
+    const sessionId = resumed ? args[at + 1]! : randomUUID()
+    if (resumed && !conversations.has(sessionId)) return ended(1, 'conversation not found')
+    conversations.add(sessionId)
+    const text = args.find((arg) => arg.startsWith('--print='))!.slice('--print='.length)
+    const turn = { text, sessionId, resumed }
+    seen.push(turn)
+    write({ event: 'init', conversation_id: sessionId })
+    const step = model(turn)
+    if (step === 'permission') throw new Error('Bei agy nicht gemessen')
+    if (step === 'hang') {
+      alive++
+      await new Promise<void>((resolve) => {
+        if (signal.aborted) resolve()
+        signal.addEventListener('abort', () => resolve(), { once: true })
+      })
+      alive--
+      return { reason: 'canceled' }
+    }
+    if (step === 'crash') return ended(1)
+    if (step === 'rate-limited') return ended(1, 'Error 429: RESOURCE_EXHAUSTED')
+    if (step === 'signed-out') return ended(1, 'Error 401: not signed in, please run agy login')
+    write({ event: 'result', result: { conversation_id: sessionId, status: 'SUCCESS', structured_output: step } })
+    return ended(0)
+  })
+  const turns = geminiTurns({ calls, access: async () => 'signed-in' })
+  return { turns, seen, forget: () => conversations.clear(), alive: () => alive }
+}
+
+/**
+ * `profiles`: die Rechte, die der Anbieter hat. `account`: Minimap kennt sein Konto, und dessen Sperre hält ihn auf.
+ * `denies`: Eine abgelehnte Berechtigung ist belegt; bei `agy` fehlt die Messung (agent-inbox/60).
+ */
 export const inboxProviders = [
-  { provider: 'claude-code', bench: claudeBench },
-  { provider: 'codex', bench: codexBench }
+  {
+    provider: 'claude-code',
+    bench: claudeBench,
+    profiles: ['read-only', 'workspace', 'full'],
+    account: true,
+    denies: true
+  },
+  { provider: 'codex', bench: codexBench, profiles: ['read-only', 'workspace', 'full'], account: true, denies: true },
+  { provider: 'ollama', bench: ollamaBench, profiles: ['read-only', 'workspace'], account: false, denies: true },
+  {
+    provider: 'gemini',
+    bench: geminiBench,
+    profiles: ['read-only', 'workspace', 'full'],
+    account: false,
+    denies: false
+  }
 ] as const

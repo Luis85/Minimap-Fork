@@ -20,7 +20,7 @@ export interface ComposedInput {
 }
 
 /** Das Schema der Entscheidung eines Agenten-Turns; gesperrt, in jeder Sprache gleich. */
-const DECISION_JSON = JSON.stringify({
+export const DECISION_SCHEMA = {
   type: 'object',
   properties: {
     kind: { enum: ['reply', 'no_reply', 'delegate', 'request_human'] },
@@ -35,7 +35,8 @@ const DECISION_JSON = JSON.stringify({
   },
   required: ['kind'],
   additionalProperties: false
-})
+} as const
+const DECISION_JSON = JSON.stringify(DECISION_SCHEMA)
 
 const nullable = (type: object) => ({ anyOf: [type, { type: 'null' }] })
 const actorName = { type: 'string', pattern: '^agent:[a-z0-9]+(?:-[a-z0-9]+)*$' }
@@ -60,7 +61,7 @@ export const CODEX_DECISION_SCHEMA = {
 export const TURN_LIMIT_BYTES = 64 * 1024
 
 /**
- * Der Agenten-Turn (Claude auf stdin, Codex als Textelement von `turn/start`, Antigravity als `--print=`): Überlänge lehnt er mit `too-large` ab, statt zu
+ * Der Agenten-Turn (Claude auf stdin, Codex als Textelement von `turn/start`, Ollama als Nachricht an `/api/chat`, Antigravity als `--print=`): Überlänge lehnt er mit `too-large` ab, statt zu
  * kürzen, wie jeder andere Anbieter (Entscheidung P6); kürzen darf nur ein Aufrufer, der weiß, was wegfallen kann (die
  * Inbox je Abschnitt). Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt (`USER_TEXT`, P5): Als
  * Argument von `agy` wäre ein NUL ein Fehler beim Start.
@@ -71,7 +72,7 @@ const TURN_RULES: GuardRules = { limit: TURN_LIMIT_BYTES, unit: 'bytes', overflo
 export function composeTurnPrompt(
   prompt: string,
   decision: string,
-  kind: Extract<ComposedKind, 'stdin-text' | 'argument' | 'rpc-items'>
+  kind: Extract<ComposedKind, 'stdin-text' | 'argument' | 'rpc-items' | 'http-messages'>
 ): (ComposedInput & { schema: string }) | Refused<PromptReason> {
   const guarded = guardText(decision + '\n\n' + prompt, TURN_RULES)
   if ('reason' in guarded) return guarded

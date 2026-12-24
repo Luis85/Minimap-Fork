@@ -15,9 +15,9 @@ import { MCP_REASONS } from './mcp-servers'
 /**
  * Woher ein Werkzeug kommt (G8, G12): `own` die eigenen Werkzeuge der Schleife; Minimaps eigene MCP-Werkzeuge direkt
  * im Prozess (ollama-integration/10): `extensions` (Werkzeugsatz „extensions“), `studio` (`report_result`) und
- * `mail` (Inbox-Mail über `bindMail`); `foreign-mcp` die eines fremden MCP-Servers (ollama-integration/11, G13).
+ * `mail` (Inbox-Mail über `bindMail`); `inbox` die Werkzeuge der Inbox in einem Agenten-Turn (agent-inbox/61); `foreign-mcp` die eines fremden MCP-Servers (ollama-integration/11, G13).
  */
-export type ToolSource = 'own' | 'extensions' | 'studio' | 'mail' | 'foreign-mcp'
+export type ToolSource = 'own' | 'extensions' | 'studio' | 'mail' | 'inbox' | 'foreign-mcp'
 
 /** Ob ein Aufruf vor dem Ausführen eine Freigabe braucht. Ein fremdes MCP-Werkzeug fragt immer (G13). */
 export type ToolApproval = 'none' | 'required'
@@ -172,7 +172,7 @@ export const ownToolDescriptions: Readonly<Record<OwnToolName, string>> = {
   edit_file:
     'Replace text in an existing file. old must occur exactly once; include enough surrounding lines to make it unique. The user approves the change first.',
   write_file:
-    'Create a new file with the given content. Fails if the file exists; use edit_file to change it. The user approves the file first.',
+    'Create a new file with the given content, along with missing folders. Fails if the file exists; use edit_file to change it. The user approves the file first.',
   find_files: `Find files by name with a glob pattern. Returns at most ${FOLDER_TOOL_LIMITS.files} paths. Leaves out .git and node_modules unless path names them.`,
   grep: `Find lines with a regular expression in the files of the working folder. Returns at most ${FOLDER_TOOL_LIMITS.matches} matches as path:line: text. Leaves out what .gitignore excludes unless path names it.`,
   view_image: 'Look at an image file of the working folder.'
@@ -196,3 +196,10 @@ export const toolResultText = (
   result: { text: string } | { reason: ToolReason },
   text: PromptTextOf = catalogueTexts('en')
 ): string => ('reason' in result ? toolReasonMessage(result.reason, text) : result.text)
+
+/** Die Schreibwerkzeuge eines Agenten-Turns, ohne den Satz von der Freigabe (agent-inbox/61). */
+export const folderWriteDescriptions = {
+  edit_file:
+    'Replace text in an existing file. old must occur exactly once; include enough surrounding lines to make it unique.',
+  write_file: 'Create a new file with the given content. Fails if the file exists; use edit_file to change it.'
+} as const

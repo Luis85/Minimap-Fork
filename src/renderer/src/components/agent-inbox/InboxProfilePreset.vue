@@ -26,6 +26,7 @@ const preset = defineModel<ProfilePreset | ''>('preset', { required: true })
         <option value="claude-code">{{ t.inboxProfile.claude }}</option>
         <option value="codex">{{ t.providerSettings.codex }}</option>
         <option value="gemini">{{ t.providerSettings.gemini }}</option>
+        <option value="ollama">{{ t.providerSettings.ollama }}</option>
         <option value="mailbox">{{ t.inboxProfile.external }}</option>
       </select></label
     >

@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  inboxProfileEfforts,
-  inboxProfileModels,
-  type InboxProfileFields
-} from '../../../../shared/agent-inbox/profile-edit'
+import { inboxProfileModels, type InboxProfileFields } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 defineProps<{ templates: SessionTemplate[] }>()
 const fields = defineModel<InboxProfileFields>({ required: true })
+import { offeredEfforts } from '../../agent-inbox/profiles'
 import { useOfferedModels } from '../../composables/use-offered-models'
 const offered = useOfferedModels(() => fields.value.provider)
 /** Ein gespeichertes Modell bleibt wählbar, auch wenn die CLI es gerade nicht nennt. */
@@ -25,7 +22,7 @@ function selectTemplate(event: Event): void {
   <details>
     <summary>{{ t.inboxProfile.advanced }}</summary>
     <div class="triple">
-      <label class="field">
+      <label v-if="fields.provider !== 'ollama'" class="field">
         <span class="caption">{{ t.inboxProfile.model }}</span>
         <select v-if="fields.provider === 'gemini' || fields.provider === 'codex'" v-model="fields.model">
           <option value="default">{{ t.inboxProfile.models.default }}</option>
@@ -40,7 +37,7 @@ function selectTemplate(event: Event): void {
       <label class="field">
         <span class="caption">{{ t.inboxProfile.effort }}</span>
         <select v-model="fields.effort">
-          <option v-for="effort in inboxProfileEfforts" :key="effort" :value="effort">
+          <option v-for="effort in offeredEfforts(fields.provider)" :key="effort" :value="effort">
             {{ t.inboxProfile.efforts[effort] }}
           </option>
         </select>
