@@ -6,9 +6,8 @@
  */
 import { AGENT_OPERATIONS } from '../agent-api/catalog'
 import { AGENT_API_REASONS } from '../agent-api/define-operation'
-import { INBOX_TOOL_REASONS } from '../agent-inbox/reasons'
-import { EXTENSION_TOOL_REASONS } from '../extension-tools/tools'
 import type { McpServerName } from './endpoint'
+import { SERVER_REASONS } from './server-reasons'
 
 /** So viele Aufrufe hält der Ringpuffer je Server; der älteste fällt zuerst weg. */
 export const MCP_CALL_LOG_SIZE = 200
@@ -17,26 +16,9 @@ export const MCP_CALL_LOG_SIZE = 200
 export const MCP_MONITOR_NAME_LIMIT = 100
 
 /**
- * Warum ein Aufruf scheiterte. Die Werkzeuggründe der Spec (`folder-missing`, `folder-unexpanded`, `folder-not-open`,
- * Q18) stehen hier; jeder
- * andere Fehler eines Werkzeugs ist `tool-failed`, ein Wurf `call-failed`. Dazu die Gründe der Server: „extensions“
- * (mcp-server/04) mit `EXTENSION_TOOL_REASONS`, darunter `unknown-tool`, und die Inbox (mcp-server/05) mit
- * `INBOX_TOOL_REASONS`, dieselben wie über stdio (`unauthorized` heißt dort: Verbindung nicht freigegeben), und
- * `minimap` (agenten-zugriff/14): `MCP_CALL_REASONS` nimmt die Gründe der Agenten-API aus ihrem Katalog.
+ * Die Gründe der Server (`./server-reasons.ts`), dazu die allgemeinen Gründe der Agenten-API und die jeder Operation,
+ * auch die der Kern-Erweiterungen.
  */
-const SERVER_REASONS = [
-  'folder-missing',
-  'folder-unexpanded',
-  'folder-not-open',
-  'tool-failed',
-  'call-failed',
-  ...EXTENSION_TOOL_REASONS,
-  ...INBOX_TOOL_REASONS
-] as const
-/** Ausgang eines Aufrufs an „extensions“ oder „inbox“. */
-export type McpServerOutcome = 'ok' | (typeof SERVER_REASONS)[number]
-
-/** Dazu die allgemeinen Gründe der Agenten-API und die jeder Operation, auch die der Kern-Erweiterungen. */
 export const MCP_CALL_REASONS: readonly string[] = [
   ...new Set([
     ...SERVER_REASONS,

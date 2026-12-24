@@ -79,13 +79,13 @@ export function tokensWithServer(tokens: SessionVariables, api: Pick<SessionAgen
 /** Was der Zusammenbau dazu von Endpunkt und Tor weiß. */
 export type SessionServerEndpoint = Omit<SessionServerParts, 'server' | 'on'>
 
-/** Die Server für den Zusammenbau: ohne Befehl (etwa im E2E-Ersatz der Teile) keine. */
+/** Die Server für den Zusammenbau: ohne Endpunkt oder Befehl (etwa im E2E-Ersatz der Teile) keine. */
 export function sessionServersOf(
   server: SessionServerCommand | undefined,
-  endpoint: SessionServerEndpoint,
+  endpoint: SessionServerEndpoint | undefined,
   on: () => boolean
-) {
-  return server && sessionServers({ server, on, ...endpoint })
+): Partial<ReturnType<typeof sessionServers>> {
+  return server && endpoint ? sessionServers({ server, on, ...endpoint }) : {}
 }
 
 /** Was der Zusammenbau für die eigenen Sessions zusammensteckt. */

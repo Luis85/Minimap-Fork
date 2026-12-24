@@ -1,6 +1,6 @@
 import type { AgentDoorClosedReason, AgentDoorStateName } from '../../agent-api/door-state'
 import type { McpEndpointStateName, McpServerName } from '../../mcp/endpoint'
-import type { McpServerOutcome } from '../../mcp/monitor'
+import type { McpServerOutcome } from '../../mcp/server-reasons'
 import type { agentReasons } from './agent-reasons'
 import type { ProjectAgentFile, ProjectEntryState } from '../../mcp/project-setup'
 

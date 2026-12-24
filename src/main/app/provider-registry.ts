@@ -173,8 +173,8 @@ export function composeProviders(
 ) {
   const sessionTokens = endpoint?.tokenOfSession
   const stored = overrides && ((path: string) => overrides.of(path))
-  const agentApis =
-    endpoint && sessionServersOf(parts.agentApiServer?.(appFiles), endpoint, () => settings().get('mcpServerMinimap'))
+  const serversOn = () => settings().get('mcpServerMinimap')
+  const agentApis = sessionServersOf(parts.agentApiServer?.(appFiles), endpoint, serversOn)
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
@@ -183,11 +183,11 @@ export function composeProviders(
   const owners = parts.native.owners?.(appFiles)
   // Codex und das Kontingent nehmen den vorbereiteten Aufruf desselben Startdiensts (cli-aufrufe/52).
   const calls = claudeCalls ?? callPreparation({ programs: programs ?? noPrograms })
-  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis?.codex))
+  const nativeProvider = own(parts.native.codex(appFiles, calls, owners, environment, agentApis.codex))
   const claudeChat = parts.native.claude
   const turnParts = {
     ...{ sessionTokens, promptText, stored, programs, accounts },
-    agentApi: agentApis?.claude
+    agentApi: agentApis.claude
   }
   const chatOf = claudeChat && ((account?: AccountPlace) => claudeChat(owners, environment, { ...turnParts, account }))
   // Die Instanzen entstehen gleich danach; gefragt wird erst bei einem Start (mehrere-konten/04).
@@ -208,7 +208,7 @@ export function composeProviders(
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal, calls, agentApis?.terminal),
+    parts.directTerminal?.(preferences.codexTerminal, calls, agentApis.terminal),
     chatOf && own(chatOf()),
     claudeCalls && parts.accountQuotas?.(claudeCalls)
   )
