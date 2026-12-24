@@ -94,7 +94,8 @@ const bestand: Bestand = {
       tag: '2026-12-20',
       bereiche: ['paket', 'suche'],
       worum: 'Es gibt ein Paket.',
-      vorhaben: 'release'
+      vorhaben: 'release',
+      nurDoku: false
     },
     {
       pr: 2,
