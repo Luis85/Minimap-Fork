@@ -1,6 +1,6 @@
 # Remote Control ausbauen
 
-Stand 24.12.2026 · Entwurf, noch nicht angenommen
+Stand 24.12.2026 · Handyseite angenommen, Leseansicht am Rechner im Entwurf
 
 ## Problem
 
@@ -11,9 +11,11 @@ Das Handy zeigt heute laufende Sessions der offenen Projekte und lässt native C
 - **A1** · muss · Das Handy zeigt alle laufenden Sessions. · Quelle: Auftrag
 - **A2** · muss · Das Handy zeigt alle Pull Requests und ihre Details. · Quelle: Auftrag
 - **A3** · muss · Vom Handy lässt sich eine neue native Session starten und bedienen. · Quelle: Auftrag
-- **A4** · muss · Eine Session, in die man nicht schreiben kann (etwa ein externes Terminal), hat eine bessere Ansicht. · Quelle: Auftrag
+- **A4** · muss · Eine Session, in die man nicht schreiben kann (etwa ein externes Terminal), hat eine bessere Ansicht, auf dem Handy und am Rechner. · Quelle: Auftrag, Rückmeldung vom 24.12.2026
 
-## Vorschläge im Clickdummy, noch zu entscheiden
+## Entscheidungen zur Handyseite
+
+Vom Nutzer am 24.12.2026 mit dem [Clickdummy](../prototype/ausbau/README.md) angenommen.
 
 1. **Umfang der Liste:** Auch Sessions aus Projekten, die in keinem Fenster offen sind, stehen darin, nur lesbar. Heute fehlen sie.
 2. **Nur lesen:** Voller Verlauf statt letzter Nachrichten, die offene Frage mit ihren Antworten, kein gesperrtes Feld. Am unteren Rand stehen Grund und Ausweg „In neuem Chat fortsetzen“. Die externe Session läuft unberührt weiter; läuft sie gerade, arbeitet der neue Chat in einem eigenen Worktree.
@@ -22,6 +24,20 @@ Das Handy zeigt heute laufende Sessions der offenen Projekte und lässt native C
 5. **Pull Requests:** lesen und eine Session dazu starten. Kein Merge, keine Freigabe, kein Kommentar vom Handy.
 6. **Gestaltung:** Die Handyseite nutzt Tokens, Texte und Komponenten der App statt eigener Farben. Technisch heißt das: ein gebautes Vue-Bündel statt der Zeichenkette in `src/main/adapters/remote-control/page.ts`. Der Zuschnitt des Bündels ist offen.
 
+## Vorschläge zur Leseansicht am Rechner, noch zu entscheiden
+
+[Clickdummy](../prototype/leseansicht/README.md), mit dem heutigen Stand zum Vergleich.
+
+7. **Ein Ort für die Wege:** Unten, wo sonst das Eingabefeld steht, stehen „Nur lesen“, der Ort und die Knöpfe. Die Zeile über dem Verlauf und „Übernehmen“ im Kopf entfallen.
+8. **Zwei Wege:** „In neuem Chat fortsetzen“ öffnet einen getrennten Chat daneben. „Übernehmen“ kopiert wie heute `/bg` und holt dieselbe Session hierher; es bleibt auf Claude im Terminal beschränkt. Bei beendeten Sessions ist „Fortsetzen“ der Hauptknopf.
+9. **Offene Frage:** Sie steht mit ihren Antworten im Verlauf, beantwortet wird sie dort, wo die Session läuft.
+10. **Werkzeuge:** Eine Zeile lässt sich aufklappen und nennt Datei oder Befehl je Aufruf.
+11. **Verlauf:** Deine Nachrichten haben eine eigene Fläche. Die Statuszeile am Ende entfällt, der Status steht im Kopf.
+
+Offen für den Bau: Zu 9 und 10 fehlen Angaben im Vertrag. `HistoryEntry` nennt von einem Werkzeug nur den Namen. Ob das Transkript eine offene Frage oder Freigabe rechtzeitig enthält, ist zu prüfen.
+
+Befund: In `ReadingRow.vue` greifen die Stile für `.message-body` nicht, sobald das Markdown gerendert ist. Darum fehlt deinen Nachrichten heute die Fläche.
+
 ## Nicht enthalten
 
-Zugriff über das Internet, Push-Nachrichten bei geschlossener Seite. Die Leseansicht am Rechner bleibt unverändert.
+Zugriff über das Internet, Push-Nachrichten bei geschlossener Seite.

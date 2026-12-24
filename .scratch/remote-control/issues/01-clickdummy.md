@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** ready-for-human
+**Status:** resolved
 
 **Anforderungen:** A1, A2, A3, A4
 
@@ -12,8 +12,10 @@ Plan: [Ausbau](../specs/ausbau.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer hat den Entwurf angenommen.
-- [ ] Die Vorschläge 1 bis 6 des Plans sind entschieden und stehen dort.
+- [x] Der Nutzer hat den Entwurf angenommen.
+  - Beleg: manuell · Nutzer, 24.12.2026 („Rest passt so“)
+- [x] Die Vorschläge 1 bis 6 des Plans sind entschieden und stehen dort.
+  - Beleg: manuell · Entscheidungen 1 bis 6 im Plan
 
 ## Comments
 

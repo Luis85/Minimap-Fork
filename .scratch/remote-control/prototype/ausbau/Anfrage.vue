@@ -43,6 +43,8 @@ const view = computed(() => (props.request.patch ? diffLinesOf(props.request.pat
 
 .request h2 {
   margin: 0;
+  font-size: var(--text-base);
+  font-weight: 650;
 }
 
 .subject {

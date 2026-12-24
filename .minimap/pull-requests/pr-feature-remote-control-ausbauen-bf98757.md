@@ -63,32 +63,34 @@ github:
 
 ## Worum es geht
 
-Remote Control zeigt auf dem Handy künftig alle laufenden Sessions und Pull Requests mit Details und startet native Sessions. Sessions, die nur lesbar sind, bekommen eine eigene Ansicht. Dieser Stand enthält den Clickdummy und den Plan, noch keinen App-Code.
+Remote Control zeigt auf dem Handy künftig alle laufenden Sessions und Pull Requests mit Details und startet native Sessions. Sessions, die nur lesbar sind, bekommen eine eigene Ansicht. Auch die Leseansicht am Rechner wird überarbeitet. Dieser Stand enthält zwei Clickdummies und den Plan, noch keinen App-Code.
 
 ## Tickets
 
-- `.scratch/remote-control/issues/01-clickdummy.md` (wartet auf Annahme)
+- `.scratch/remote-control/issues/01-clickdummy.md` (angenommen)
+- `.scratch/remote-control/issues/02-clickdummy-leseansicht.md` (wartet auf Annahme)
 
 ## Änderungen
 
-- `.scratch/remote-control/specs/ausbau.md`: Anforderungen A1 bis A4 und sechs offene Vorschläge
-- `.scratch/remote-control/prototype/ausbau/`: Clickdummy aus echten Komponenten der App
+- `.scratch/remote-control/specs/ausbau.md`: Anforderungen A1 bis A4, Entscheidungen 1 bis 6, Vorschläge 7 bis 11
+- `.scratch/remote-control/prototype/ausbau/`: Clickdummy der Handyseite
+- `.scratch/remote-control/prototype/leseansicht/`: Clickdummy der Leseansicht am Rechner, mit heutigem Stand
 
 ## Prüfung
 
-- [x] Statischer Build, 2,5 MB von 4 MB
+- [x] Statische Builds, 2,5 und 2,7 MB von 4 MB
 - [x] Typprüfung nur der Entwürfe. Die volle Prüfung mit `tsconfig.web.json` brach lokal am Speicher ab.
-- [x] Sechs Abläufe automatisch durchgeklickt, Bilder bei 320, 390 und 1280 px
+- [x] Zehn Abläufe automatisch durchgeklickt, Bilder bei 320 bis 1280 px
 - [ ] `npm run check:fast`
 - [ ] `CI grün` auf dem letzten Commit
 
 ## Von Hand prüfen
 
-`npm run clickdummy -- remote-control/ausbau`
+`npm run clickdummy -- remote-control/ausbau` und `npm run clickdummy -- remote-control/leseansicht`
 
 ## Offen
 
-Die Vorschläge 1 bis 6 im Plan warten auf eine Entscheidung.
+Die Vorschläge 7 bis 11 im Plan warten auf eine Entscheidung.
 
 <!-- minimap-pr: pr-feature-remote-control-ausbauen-bf98757 -->
 
