@@ -7,8 +7,17 @@ const tool = (name: string, target?: string): HistoryEntry => ({ kind: 'tool', n
 
 describe('Was sich aus einem Verlauf übernehmen lässt', () => {
   it('nimmt die letzte Nachricht mit Text und die letzte Antwort mit Text', () => {
-    const history = [said('user', 'alt'), said('assistant', 'erste'), said('user', ' neu '), said('assistant', 'zweite')]
-    expect(handoverMaterial([...history, said('assistant', ' \n')])).toEqual({ ask: 'neu', latest: 'zweite', files: [] })
+    const history = [
+      said('user', 'alt'),
+      said('assistant', 'erste'),
+      said('user', ' neu '),
+      said('assistant', 'zweite')
+    ]
+    expect(handoverMaterial([...history, said('assistant', ' \n')])).toEqual({
+      ask: 'neu',
+      latest: 'zweite',
+      files: []
+    })
   })
 
   it('nennt nur geänderte Dateien, jede einmal', () => {

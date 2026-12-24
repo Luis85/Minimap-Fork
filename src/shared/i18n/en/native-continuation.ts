@@ -21,6 +21,20 @@ export const nativeContinuation: Messages['nativeContinuation'] = {
     bind: 'Handoff not attached',
     changed: 'Work context changed · check again'
   },
+  fromSession: {
+    parts: 'Take over from session',
+    part: { ask: 'Last message', latest: 'Last reply', files: 'Changed files' },
+    prompt: 'Task',
+    placeholder: 'Message to the agent',
+    mainFolder: 'Main folder',
+    start: 'Start session',
+    starting: 'Starting …',
+    reasons: {
+      empty: 'Task missing',
+      'too-large': 'Task too long',
+      'no-history': 'History not readable'
+    }
+  },
   label: 'Handoff',
   states: {
     ready: 'Ready',

@@ -21,9 +21,20 @@ const RULES: GuardRules = { limit: MAX_PROMPT, unit: 'chars', overflow: 'refuse'
 /** Alles, was ein Modell oder eine Anzeige als Zeilenende liest; sonst begänne dahinter eine Zeile ohne `> `. */
 const LINE_END = /\r\n|[\n\r\v\f\u0085\u2028\u2029]/
 
+/** Fremder Text mit `\n` je Zeile, ohne Steuerzeichen: Mitten in einem Schlüssel verdeckten sie ihn vor der Maske. */
+function plain(text: string): string {
+  const guarded = guardText(text.split(LINE_END).join('\n'), {
+    limit: Infinity,
+    unit: 'chars',
+    overflow: 'refuse',
+    ...USER_TEXT
+  })
+  return 'text' in guarded ? guarded.text : ''
+}
+
 const quote = (text: string): string =>
   text
-    .split(LINE_END)
+    .split('\n')
     .map((line) => `> ${line}`)
     .join('\n')
 
@@ -56,7 +67,7 @@ export function composeHandover(
     const room = Math.min(PART_LIMIT, Math.floor((MAX_PROMPT - fixed) / chosen.length))
     if (room < PART_MINIMUM) return { reason: 'too-large' }
     // Erst maskieren, dann kürzen: Einen abgeschnittenen Schlüssel erkennt kein Muster mehr.
-    sections.push(frame, ...chosen.map(({ heading, body }) => `${heading}\n${quoted(maskText(body), room)}`))
+    sections.push(frame, ...chosen.map(({ heading, body }) => `${heading}\n${quoted(maskText(plain(body)), room)}`))
   }
   const guarded = guardText(sections.join('\n\n'), RULES)
   if ('text' in guarded) return { value: guarded.text }

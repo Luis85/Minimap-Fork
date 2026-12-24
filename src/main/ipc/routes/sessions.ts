@@ -128,11 +128,7 @@ export function routeSessions(router: AppRouter, dependencies: SessionsDependenc
         historyInEnvironment(historyParts(), environmentPathOf(sender), sessionId)
       ),
     handover: (input, sender) =>
-      sessionHandover(
-        { ...historyParts(), promptText: dependencies.promptText },
-        environmentPathOf(sender),
-        input
-      ),
+      sessionHandover({ ...historyParts(), promptText: dependencies.promptText }, environmentPathOf(sender), input),
     overviews: () => list.sessionOverviews(),
     resume: (sessionId, sender) => resumeFrom(dependencies.resume, dependencies, sessionId, sender),
     answerStop: ({ requestId, confirmed }, sender) =>

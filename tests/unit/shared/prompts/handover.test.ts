@@ -54,6 +54,12 @@ describe('composeHandover', () => {
     expect(value).not.toContain('sk-ant-api03-a1')
   })
 
+  it('maskiert ein Geheimnis auch, wenn Steuerzeichen es zerteilen', () => {
+    const latest = 'Schlüssel sk-ant-\u0000api03-' + 'a1B2'.repeat(12)
+    const value = valueOf(composeHandover('Los', { ...none, latest: true }, { ...material, latest }, text))
+    expect(value).not.toContain('a1B2a1B2')
+  })
+
   it('bleibt unter der Grenze eines Prompts, auch mit lauter kurzen Zeilen, und kürzt sichtbar im Zitat', () => {
     const long = { ask: 'a\n'.repeat(80_000), latest: 'b'.repeat(200_000), files: ['c'.repeat(150_000)] }
     const prompt = 'p'.repeat(60_000)
