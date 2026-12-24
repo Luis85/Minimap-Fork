@@ -23,13 +23,6 @@ const items = computed(() => props.files?.items ?? [])
 </template>
 
 <style scoped>
-.quiet {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-m);
-  font-variant-numeric: tabular-nums;
-}
-
 .sum {
   margin: 14px 0 6px;
 }

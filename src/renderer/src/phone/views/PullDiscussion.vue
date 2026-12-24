@@ -24,9 +24,4 @@ const t = useRemoteText()
 .rows {
   margin-top: 6px;
 }
-
-.quiet {
-  color: var(--muted);
-  font-size: var(--text-m);
-}
 </style>

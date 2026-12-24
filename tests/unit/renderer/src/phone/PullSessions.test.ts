@@ -96,6 +96,17 @@ describe('Laufende Sessions', () => {
     expect(page.get('.master h1').text()).toBe('Pull Requests')
   })
 
+  it('sehen aus wie in der Liste, mit Grund des Wartens und Schloss, dazu der Status', async () => {
+    Object.assign(computer.rows[0]!, { waitingFor: 'permission prompt', quietMs: 5 * 60_000 })
+    const page = await openPull()
+    const [item] = view(page).findAll('.row-button')
+    expect(item!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(item!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
+    expect(item!.get('.row-meta').text()).toMatch(/^braucht dich.*minimap.*Im Terminal.*vor 5 Min/)
+    await page.get('nav button').trigger('click')
+    expect(page.get('.row-button').find('.status-label').exists()).toBe(false)
+  })
+
   it('kommen dazu, sobald die Liste sie kennt, ohne die Einzelheiten neu zu lesen', async () => {
     const page = await openPull({ sessions: [] })
     expect(page.text()).not.toContain('Laufende Sessions')

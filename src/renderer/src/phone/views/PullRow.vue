@@ -26,13 +26,3 @@ const messages = usePrMessages()
     </span>
   </button>
 </template>
-
-<style scoped>
-.bad {
-  color: var(--red);
-}
-
-.age {
-  margin-left: auto;
-}
-</style>

@@ -37,13 +37,6 @@ const gap = computed(() => {
 </template>
 
 <style scoped>
-.quiet {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-m);
-  font-variant-numeric: tabular-nums;
-}
-
 .file {
   border-top: 1px solid var(--line);
 }

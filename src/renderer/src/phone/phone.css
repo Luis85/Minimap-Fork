@@ -152,6 +152,22 @@
   overflow-wrap: anywhere;
 }
 
+.remote .row-meta .age {
+  margin-left: auto;
+}
+
+/* Eine leise Angabe neben oder unter dem Eigentlichen. */
+.remote .quiet {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.remote .bad {
+  color: var(--red);
+}
+
 /* Ein Zeichen mit seinem Wort. */
 .remote .word {
   display: inline-flex;

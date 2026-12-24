@@ -109,10 +109,6 @@ const problem = computed(() => {
   overflow-wrap: anywhere;
 }
 
-.bad {
-  color: var(--red);
-}
-
 .pull-tabs {
   display: flex;
   flex: none;
