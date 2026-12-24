@@ -34,7 +34,7 @@ if (args[0] === 'ecs') {
     )
 } else if (asksForMcpServer(process.argv)) {
   // Ein alter Eintrag mit einer Art, die es nicht mehr gibt: Der Client sieht einen Server, der nicht startet.
-  process.stderr.write('Minimap-MCP-Server: Diese Art gibt es nicht.\n', () => hostShell.exit(1))
+  process.stderr.write('minimap-mcp-server: unknown-kind\n', () => hostShell.exit(1))
 } else if (process.argv.includes('--test-remote-control')) {
   void import('./app/test-remote-control')
     .then(({ testRemoteControl }) => testRemoteControl())

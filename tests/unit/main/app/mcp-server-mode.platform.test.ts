@@ -193,6 +193,6 @@ describe('Hauptbündel mit einer Art, die es nicht mehr gibt (agenten-zugriff/28
     const { child, errors } = started(project, 'interactions')
     const [code] = await once(child, 'close')
     expect(code, errors()).toBe(1)
-    expect(errors()).toContain('Diese Art gibt es nicht')
+    expect(errors()).toContain('minimap-mcp-server: unknown-kind')
   }, 60_000)
 })
