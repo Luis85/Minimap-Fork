@@ -180,6 +180,8 @@ export const pullRequests: PullRequestsMessages = {
     'not-connected': 'Azure DevOps is not connected for this folder.',
     'other-project': 'origin belongs to a different project than the connection.',
     'switched-off': 'The Azure DevOps extension is off.',
+    'too-long': 'Description exceeds 4000 characters.',
+    'maybe-written': 'Outcome unknown. Sending again checks first.',
     'no-diff': 'Diff unavailable.'
   },
   actions: 'Actions',

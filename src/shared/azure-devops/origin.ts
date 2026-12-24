@@ -4,7 +4,7 @@
  * es verbindet nichts.
  */
 import * as v from 'valibot'
-import { checkedConnection, type AzureConnection } from './connection'
+import { checkedConnection, organizationUrl, type AzureConnection } from './connection'
 
 /** Der Name geht als Argument an `az`: kein `@` am Anfang, kein Trenner und nichts Unsichtbares. */
 const repositorySchema = v.pipe(
@@ -12,6 +12,8 @@ const repositorySchema = v.pipe(
   v.maxLength(64),
   v.regex(/^[^/\\:*?"<>|#{}[\]\p{C}\p{Zl}\p{Zp}]+$/u),
   v.regex(/^[^@\s]/),
+  // Als Teil einer Adresse stünden `.` und `..` für einen anderen Pfad.
+  v.regex(/[^.]/),
   v.regex(/\S$/)
 )
 
@@ -73,3 +75,17 @@ export function azureOrigin(url: string | undefined): AzureOrigin | undefined {
 /** So heißt ein Repository von Azure DevOps bei Pull Requests: `organisation/projekt/repository`. */
 export const azureRepository = ({ organization, project, repository }: AzureOrigin): string =>
   [organization, project, repository].join('/')
+
+/** Die Umkehrung von `azureRepository`, mit geprüften Namen; `undefined`, wenn einer die Regeln verletzt. */
+export function azureOriginOf(name: string): AzureOrigin | undefined {
+  const parts = name.split('/')
+  const [organization = '', project = '', repository = ''] = parts
+  return parts.length === 3 ? checked(organization, project, repository) : undefined
+}
+
+/** Die Seite eines Pull Requests, nur aus geprüften Namen. */
+export const azurePullRequestUrl = ({ organization, project, repository }: AzureOrigin, number: number): string =>
+  [
+    organizationUrl(organization),
+    ...[project, '_git', repository, 'pullrequest', String(number)].map(encodeURIComponent)
+  ].join('/')

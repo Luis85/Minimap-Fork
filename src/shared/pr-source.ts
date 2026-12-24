@@ -14,3 +14,19 @@ export const prSourceReasons = [
   /** `origin` gehört zu einem anderen Projekt als die Verbindung. */
   'other-project'
 ] as const
+
+/**
+ * Warum Koppeln, Kommentieren oder das Übertragen der Beschreibung nicht ging (azure-devops/10). Bei jedem Grund außer
+ * `maybe-written` ist sicher nichts geschrieben; dort blieb eine verwertbare Antwort aus, und erneutes Senden liest nach.
+ */
+export const prInteractionReasons = [
+  ...prSourceReasons,
+  'stale',
+  'conflict',
+  'missing',
+  'invalid',
+  'forbidden',
+  /** Die Beschreibung ist länger, als die Plattform annimmt. */
+  'too-long',
+  'maybe-written'
+] as const

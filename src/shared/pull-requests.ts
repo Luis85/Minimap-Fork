@@ -23,6 +23,8 @@ export const prReasons = [
   'unsupported',
   ...prSourceReasons,
   'switched-off',
+  'too-long',
+  'maybe-written',
   'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]

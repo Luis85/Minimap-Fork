@@ -178,6 +178,8 @@ export const pullRequests = {
     'not-connected': 'Azure DevOps ist für diesen Ordner nicht verbunden.',
     'other-project': 'origin gehört zu einem anderen Projekt als die Verbindung.',
     'switched-off': 'Erweiterung Azure DevOps ist aus.',
+    'too-long': 'Beschreibung hat mehr als 4000 Zeichen.',
+    'maybe-written': 'Ausgang unbekannt. Erneut senden prüft zuerst nach.',
     'no-diff': 'Diff nicht verfügbar.'
   },
   actions: 'Aktionen',
