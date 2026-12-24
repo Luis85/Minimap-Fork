@@ -48,7 +48,7 @@ function setup() {
         accounts: { sync: vi.fn(), agentOf: () => undefined },
         quota: { forget, limitOf: () => undefined, onRead: vi.fn() }
       },
-      policy: { accountOn: () => true },
+      policy: { accountStop: () => undefined },
       preferences: { defaultAccount: () => undefined }
     },
     { accounts: storedFile(data.appData, APP_FILES.accounts) },

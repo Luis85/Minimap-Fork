@@ -12,7 +12,7 @@ import type { ClaudeCli, StartInput } from '../ports/claude-cli'
 
 interface Gate {
   terminalAllowed?: ((root: string, cwd: string, model?: string, providerId?: string) => boolean) | undefined
-  cli: Pick<ClaudeCli, 'accountOn'>
+  cli: Pick<ClaudeCli, 'accountStop'>
 }
 
 /** Warum der Start nicht darf, sonst nichts. Ohne Konto zählt das erste seines Anbieters. */
@@ -24,7 +24,6 @@ export function startRefusal(
 ): { failure: Failure } | undefined {
   if (terminalAllowed && !terminalAllowed(root, cwd, model, providerId))
     return { failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
-  if (cli.accountOn?.(root, account ?? providerId ?? DEFAULT_PROVIDER_ID, cwd) === false)
-    return { failure: refusalFailure('account-off') }
-  return undefined
+  const off = cli.accountStop?.(root, account ?? providerId ?? DEFAULT_PROVIDER_ID, cwd)
+  return off && { failure: refusalFailure(off) }
 }
