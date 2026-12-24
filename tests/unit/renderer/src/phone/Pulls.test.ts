@@ -146,6 +146,7 @@ describe('Pull Request', () => {
     const files = page.findAll('.file').map((file) => file.text())
     expect(files[0]).toContain('neu')
     expect(files[1]).toContain('Ohne Diff')
+    expect(files.map((file) => /[+−]\d/.test(file))).toEqual([true, false, true, false])
     expect(files[2]).toContain('Diff gekürzt')
     expect(files[2]).not.toContain('viel')
     expect(files[3]).toContain('Ohne geänderte Zeilen')

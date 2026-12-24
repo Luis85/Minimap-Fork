@@ -27,7 +27,8 @@ const gap = computed(() => {
     >
       <AppIcon v-if="file.patch" :name="opened ? 'down' : 'right'" />
       <span class="path">{{ file.path }}<small v-if="gap">{{ gap }}</small></span>
-      <span class="quiet">+{{ file.added }} −{{ file.removed }}</span>
+      <!-- Zu einem Bild kennt der Rechner keine Zahlen; ohne geänderte Zeilen sagt es das Wort daneben. -->
+      <span v-if="file.added || file.removed" class="quiet">+{{ file.added }} −{{ file.removed }}</span>
     </component>
     <div v-if="lines" class="patch">
       <DiffTable :view="lines" :sides="['new']" wrap />
