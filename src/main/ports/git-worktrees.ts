@@ -69,6 +69,8 @@ interface PrepareAgainReport {
 /** „Vorbereiten“ an einem Worktree, dessen Vorbereitung nicht bis zum Ende lief (worktree-management/20). */
 export interface PrepareAgain {
   isPreparing(path: string): boolean
+  /** Hält eine Session, auch eine freie, ein Start oder ein Terminal den Worktree? Frisch gelesen. */
+  held(environmentPath: string, path: string, activity: WorktreeActivity): Promise<boolean>
   run(
     environmentPath: string,
     path: string,
@@ -166,5 +168,7 @@ export interface GitWorktrees {
     report: PrepareReport
   ): Promise<PrepareResult>
   expectsSetup(environmentPath: string): Promise<boolean>
+  /** Fehlt einem neuen Worktree sicher die Zustimmung zu seinen Befehlen? Nur für einen Hauptordner ohne offene Änderungen. */
+  needsApproval(environmentPath: string): Promise<boolean>
   prepareAgain: PrepareAgain
 }

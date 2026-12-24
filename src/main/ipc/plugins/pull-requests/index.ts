@@ -13,6 +13,8 @@ import { createPullRequests, ensurePersonal, type PrParts } from '../../../pull-
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
+import { pullRequestSessions } from './sessions'
+import { pullRequestViews } from './view'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface PullRequestsCore {
@@ -43,9 +45,19 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     autopilot: { touch: true },
     registry: { environmentOf: true }
   } satisfies CoreFields<PullRequestsCore>,
-  provides: ({ core }: Context) =>
-    createPullRequests({ ...core, packageTickets: (root, target, id) => packageTickets(core, root, target, id) }),
-  routes(router, { core }, { provided: service }) {
+  provides({ core }: Context) {
+    const service = createPullRequests({
+      ...core,
+      packageTickets: (root, target, id) => packageTickets(core, root, target, id)
+    })
+    return { service, view: pullRequestViews(core, service), sessions: pullRequestSessions(service) }
+  },
+  // Für die Fernsteuerung (remote-control/12, 13); der Kern reicht es weiter, ohne diese Erweiterung zu kennen.
+  capabilities: {
+    'pull-request-view': ({ provided }) => provided.view,
+    'pull-request-sessions': ({ provided }) => provided.sessions
+  },
+  routes(router, { core }, { provided: { service } }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     return {

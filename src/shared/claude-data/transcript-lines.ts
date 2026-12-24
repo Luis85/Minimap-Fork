@@ -113,6 +113,8 @@ interface MessageLine {
   message: Json
   /** Der Wert des Feldes `entrypoint`, ungeprüft. */
   entrypoint: unknown
+  /** Der Ordner, in dem Claude Code gerade arbeitet, ungeprüft. */
+  cwd: unknown
   /** Die Zeile stammt aus einer Session im Hintergrund (`claude --bg`). */
   background: boolean
 }
@@ -139,6 +141,7 @@ export function messageLine(line: string): MessageLine | undefined {
     role: entry['type'],
     message: isRecord(entry['message']) ? entry['message'] : {},
     entrypoint: entry['entrypoint'],
+    cwd: entry['cwd'],
     background: entry['sessionKind'] === 'bg'
   }
 }

@@ -2,6 +2,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
+import { nativeName } from '../../shared/sessions/native-name'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 import { createStateSource } from '../page/state-source'
@@ -67,7 +68,7 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
     origin: 'app',
     model,
     lastActivity: entry.lastActivity ?? 0,
-    title: entry.title || history[0]?.prompt.slice(0, 100),
+    title: nativeName(entry.title, history[0]?.prompt),
     lastMessage,
     recentMessages: snapshot.phase === 'active' ? [] : recentText(turn?.events)
   }
@@ -130,6 +131,11 @@ export function nativeOverview(
         .map(summarize)
         .sort((a, b) => b.lastActivity - a.lastActivity)
     }
+  }
+  /** Die Umgebungen mit nativen Sessions, auch solche ohne Fenster (remote-control/08). */
+  function roots(): AbsolutePath[] {
+    const read = entries()
+    return 'reason' in read ? [] : [...new Set(read.value.map(({ environment }) => environment))]
   }
   /** Die Chats einer Instanz, die gerade arbeiten, aus allen Umgebungen; `undefined`: Verlauf nicht lesbar. */
   function active(instance: string): SessionId[] | undefined {
@@ -197,5 +203,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, active, follow, onChanged, changed, rename, tracked, loginChanged }
+  return { list, roots, active, follow, onChanged, changed, rename, tracked, loginChanged }
 }
