@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 06: Erstes Release 0.1.0 aus `release/spec.md`
 
 **What to build:** Der Umfang aus der Tabelle „Freigabekriterien und wo sie stehen“ in [release/spec.md](../../release/spec.md) wird das erste Release `.scratch/releases/plan/0.1.0.md`; der Bereich `release` bleibt für seine Freigabekriterien und verweist auf die Release-Datei.
@@ -34,3 +37,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D7, D23; Festlegung 10.
 - 2026-12-20 · Übergabe an den Autopilot.
 
 - 2026-12-24 · Dazu die Freigabekriterien als `criteria` (D23).
+
+- 2026-12-24 · gebaut in Welle 2 (Commits fe9d3732c, fe24119cc), Prüfung am Ende. Abgleich mit der Tabelle: 47 Einträge im Umfang, 11 Kriterien; kein genanntes Ticket fehlt. „u. a.“ in R06 ist mit den sieben genannten Tickets aufgelöst, R09 ausgeschrieben. `sessions/46` ist schon `resolved` und bleibt im Umfang, weil die Tabelle es nennt. `infrastructure/07` steht nur unter „Offene Entscheidungen“, nicht in der Tabelle, und ist nicht im Umfang. Abweichung vom fünften Kriterium: außerhalb von `.scratch/releases/` liegt neben der einen Zeile in `release/spec.md` auch der Test `tests/unit/shared/releases/plan-files.test.ts`; er wird rot, wenn ein eingeplantes Ticket umbenannt oder gelöscht wird.
