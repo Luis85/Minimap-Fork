@@ -1,4 +1,4 @@
-import type { RemoteAction } from '../../../shared/remote'
+import type { RemoteAction, RemoteView } from '../../../shared/remote'
 import type { TerminalScreen } from '../../../shared/terminal'
 import type { Session } from '../../../shared/session'
 import type { OpenEnvironment } from '../../ports/window-registry'
@@ -6,7 +6,6 @@ import { deliverPrompt } from '../../terminal'
 import { bracketedPaste } from '../../../shared/prompts/encode/terminal'
 import { showsEmptyPrompt } from '../../../shared/rename/prompt-screen'
 import type { RemoteSources } from './remote-control'
-import type { RemoteView } from '../../ports/remote-control'
 
 const keys = {
   up: '\x1b[A',

@@ -23,6 +23,7 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       },
       keys,
       devices,
+      { page: new Map([['/', { data: '<html></html>', kind: 'text/html' }]]) },
       0
     )
     if ('reason' in server) throw Error()
@@ -72,7 +73,7 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       const token = result.data
       const message = { id: crypto.randomUUID(), sequence: 1, prompt: 'Weiter' }
       const key = { id: message.id, sequence: 1, decision: 'key', key: 'up' }
-      for (const path of ['/', '/phone.js', '/manifest.webmanifest', '/worker.js', '/chat/' + message.id])
+      for (const path of ['/', '/manifest.webmanifest', '/worker.js', '/chat/' + message.id])
         expect((await call(path, token)).status).toBe(200)
       expect((await call('/prompt', token, serverUrl, JSON.stringify(message))).status).toBe(204)
       expect((await call('/prompt', token, serverUrl, '{')).status).toBe(400)
@@ -88,9 +89,11 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
           serverUrl + '/events/',
           { ca: keys?.cert, headers: { Authorization: 'Bearer ' + token } },
           (res) => {
+            // Das Handy zeigt daran, welche Rechte es hat.
+            const control = res.headers['x-minimap-control']
             res.once('data', (chunk) => {
               res.destroy()
-              if (String(chunk).includes('changed')) resolve()
+              if (control === 'true' && String(chunk).includes('changed')) resolve()
               else reject(Error('Keine Aktualisierung'))
             })
           }

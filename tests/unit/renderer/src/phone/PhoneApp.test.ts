@@ -1,0 +1,312 @@
+// Jeder Ablauf der Handyseite gegen einen nachgestellten Rechner (remote-control/03).
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import PhoneApp from '@src/renderer/src/phone/PhoneApp.vue'
+import { connectionKey, createConnection } from '@src/renderer/src/phone/composables/use-connection'
+import { createNotifications, notificationsKey } from '@src/renderer/src/phone/composables/use-notifications'
+import { fakeComputer } from './fake-computer'
+
+const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
+const request = { requestId: 'q', actionId: 'a', runId: 'r' }
+
+let computer: ReturnType<typeof fakeComputer>
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  computer = fakeComputer()
+  vi.stubGlobal('fetch', computer.fetch)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+/** Alles, was unterwegs ist, samt der gelesenen Ströme. */
+async function settle(ms = 0): Promise<void> {
+  for (let round = 0; round < 6; round++) await flushPromises()
+  await vi.advanceTimersByTimeAsync(ms)
+  for (let round = 0; round < 6; round++) await flushPromises()
+}
+
+async function openPage(invitation = ''): Promise<VueWrapper> {
+  const connection = createConnection('profil')
+  const notifications = createNotifications(() => 'Meldung')
+  void connection.start(invitation)
+  const wrapper = mount(PhoneApp, {
+    attachTo: document.body,
+    global: { provide: { [connectionKey as symbol]: connection, [notificationsKey as symbol]: notifications } }
+  })
+  await settle()
+  return wrapper
+}
+function pairedPage(): Promise<VueWrapper> {
+  localStorage.setItem('minimap-profil', computer.state.token)
+  return openPage()
+}
+const button = (page: VueWrapper, text: string) => {
+  const found = page.findAll('button').find((item) => item.text() === text)
+  if (!found) throw new Error(`Kein Knopf „${text}“: ${page.text()}`)
+  return found
+}
+async function click(page: VueWrapper, text: string): Promise<void> {
+  await button(page, text).trigger('click')
+  await settle()
+}
+async function open(page: VueWrapper): Promise<void> {
+  await page.get('.row-button').trigger('click')
+  await settle()
+}
+
+describe('Koppeln', () => {
+  it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
+    computer.add({ id: ID, title: 'Suchindex' })
+    const page = await openPage('einmal')
+    expect(page.text()).toContain('Suchindex')
+    expect(localStorage.getItem('minimap-profil')).toBe('zugang')
+  })
+
+  it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
+    const page = await openPage()
+    await page.get('input').setValue('falsch')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
+    await page.get('input').setValue(' EINMAL ')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.find('form').exists()).toBe(false)
+    expect(page.text()).toContain('Keine laufenden Sessions')
+  })
+
+  it('bleibt mit dem gemerkten Zugang gekoppelt, auch wenn der Code verbraucht ist', async () => {
+    localStorage.setItem('minimap-profil', 'zugang')
+    const page = await openPage('verbraucht')
+    expect(page.find('nav').exists()).toBe(true)
+  })
+
+  it('verlangt neu zu koppeln, wenn der Rechner das Gerät entfernt, und zeigt keine Session mehr', async () => {
+    computer.add({ id: ID, title: 'Suchindex' })
+    const page = await pairedPage()
+    computer.state.token = 'anderer'
+    computer.changed()
+    await settle()
+    expect(page.find('input#code').exists()).toBe(true)
+    expect(page.text()).not.toContain('Suchindex')
+  })
+})
+
+describe('Sessionliste', () => {
+  it('gruppiert nach Status und zählt am Reiter, wer dich braucht', async () => {
+    computer.add({ id: 'a', title: 'Frei' })
+    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
+    const page = await pairedPage()
+    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
+    expect(page.findAll('h2').map((row) => row.text())).toEqual(['1 braucht dich', '1 frei'])
+    expect(page.get('nav').text()).toContain('1 braucht dich')
+    expect(page.get('.row-meta').text()).toContain('shop')
+  })
+
+  it('folgt Änderungen am Rechner', async () => {
+    const page = await pairedPage()
+    computer.add({ id: 'a', title: 'Neu dazu' })
+    computer.changed()
+    await settle()
+    expect(page.text()).toContain('Neu dazu')
+  })
+})
+
+describe('Chat', () => {
+  it('zeigt die Nachrichten und schickt einen Auftrag an den gezeigten Stand', async () => {
+    computer.add({ id: ID }, { writable: true, sequence: 7, turns: [{ prompt: 'Lies', answer: '**Fertig**' }] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('strong').text()).toBe('Fertig')
+    await page.get('textarea').setValue('Weiter')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 7, prompt: 'Weiter' } }])
+    expect(page.get('textarea').element.value).toBe('')
+  })
+
+  it('behält den Text, wenn der Rechner ablehnt, und beim Wechsel zur Liste', async () => {
+    computer.add({ id: ID }, { writable: true })
+    computer.state.refuse = true
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
+    await page.get('.back').trigger('click')
+    await open(page)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it('schickt nichts, solange der Anbieter im Lauf nichts annimmt', async () => {
+    computer.add({ id: ID, status: 'running' }, { status: 'running' })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await page.get('form').trigger('submit')
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+    expect(computer.sent).toEqual([])
+  })
+
+  it('kehrt zur Liste zurück, wenn die Session weg ist', async () => {
+    computer.add({ id: ID })
+    const page = await pairedPage()
+    computer.views.clear()
+    await open(page)
+    expect(page.get('[role="status"]').text()).toBe('Diese Session ist nicht mehr verfügbar.')
+    expect(page.find('article').exists()).toBe(false)
+  })
+})
+
+describe('Freigaben und Rückfragen', () => {
+  const change = { operation: 'edit', preview: '- alt\n+ neu' } as const
+  const file = { ...request, kind: 'file', subject: '/p/quota.ts', canApprove: true, change } as const
+
+  it('erteilt eine Freigabe erst nach der Rückfrage', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'needs-you' }, { sequence: 3, requests: [file] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.get('.request').text()).toContain('/p/quota.ts')
+    expect(page.get('.removed').text()).toContain('alt')
+    await click(page, 'Einmal erlauben')
+    expect(computer.sent).toEqual([])
+    expect(page.text()).toContain('Diese Aktion am Rechner erlauben?')
+    await click(page, 'Einmal erlauben')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 3, ...request, decision: 'approve' }])
+  })
+
+  it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.text()).not.toContain('Einmal erlauben')
+    await click(page, 'Ablehnen')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])
+  })
+
+  it.each([
+    ['mit Auswahl', ['Relativ', 'Absolut']],
+    ['mit eigenem Text', undefined]
+  ])('beantwortet eine Frage %s', async (_name, choices) => {
+    computer.state.control = true
+    const question = { ...request, kind: 'question', subject: 'Wie?', canApprove: false } as const
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...question, ...(choices && { choices }) }] })
+    const page = await pairedPage()
+    await open(page)
+    expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
+    if (choices) await page.get('input[value="Absolut"]').setValue()
+    else await page.get('.request textarea').setValue('Absolut')
+    await click(page, 'Antworten')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'reply', text: 'Absolut' }])
+  })
+
+  it('zeigt ohne das Recht keine Anfrage, sondern den Weg zu den Rechten', async () => {
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [file] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.find('.request').exists()).toBe(false)
+    await click(page, 'Rechte ansehen')
+    expect(page.get('.scroll').text()).toMatch(/Freigaben und Terminaleingaben\s*Aus/)
+  })
+})
+
+describe('Terminal', () => {
+  const terminal = { lines: ['$ '], row: 0, column: 2, interactive: true }
+
+  it('sendet Tasten; Enter und Strg+C erst nach der Rückfrage', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, kind: 'terminal', status: 'running' }, { status: 'running', terminal })
+    const page = await pairedPage()
+    await open(page)
+    await click(page, '↑')
+    for (const key of ['Enter', 'Strg+C']) {
+      await click(page, key)
+      await click(page, 'Abbrechen')
+    }
+    expect(computer.actions()).toMatchObject([{ decision: 'key', key: 'up' }])
+    await click(page, 'Strg+C')
+    await click(page, 'Strg+C')
+    expect(computer.actions()[1]).toEqual({ id: ID, sequence: 1, decision: 'key', key: 'interrupt' })
+  })
+
+  it('fügt Text ein, ohne ihn abzuschicken', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, kind: 'terminal' }, { terminal })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('git status')
+    await click(page, 'Text einfügen')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'type', text: 'git status' }])
+  })
+
+  it('schickt ohne das Recht nur ganze Aufträge an eine freie Eingabe', async () => {
+    computer.add({ id: ID, kind: 'terminal' }, { terminal, writable: true })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.find('.keys').exists()).toBe(false)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, 'Senden')
+    expect(computer.sent).toEqual([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
+  })
+
+  it('liest ein fremdes Terminal nur', async () => {
+    computer.add({ id: ID, kind: 'terminal' }, { turns: [{ prompt: '', answer: 'Zuletzt' }] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.text()).toContain('Zuletzt')
+    expect(page.get('footer').text()).toContain('Nur lesen')
+    expect(page.find('textarea').exists()).toBe(false)
+  })
+})
+
+describe('Verbindung', () => {
+  it('sagt, wenn der Rechner nicht antwortet, sperrt das Senden und erholt sich von selbst', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    computer.state.online = false
+    computer.changed()
+    await settle()
+    expect(page.get('.offline').text()).toMatch(/^Verbindung verloren · Stand \d/)
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+    computer.state.online = true
+    await settle(15_000)
+    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it('nennt Rechner, Kennung und Rechte des Geräts', async () => {
+    computer.state.control = true
+    const page = await pairedPage()
+    await click(page, 'Gerät')
+    expect(page.get('dl').text()).toContain('Verbunden')
+    expect(page.get('dl').text()).toContain('a7f31c')
+    expect(page.findAll('li').map((row) => row.text())).toEqual([
+      'Sessions lesenErlaubt',
+      'Aufträge sendenErlaubt',
+      'Freigaben und TerminaleingabenErlaubt'
+    ])
+  })
+
+  it('hilft beim Installieren, wenn der Browser keinen Dialog anbietet, und nutzt ihn sonst', async () => {
+    const page = await pairedPage()
+    await click(page, 'Gerät')
+    await click(page, 'Installieren')
+    expect(page.text()).toContain('Im Browsermenü Installieren')
+    const prompt = vi.fn(async () => undefined)
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }))
+    await click(page, 'Installieren')
+    expect(prompt).toHaveBeenCalledOnce()
+    window.dispatchEvent(new Event('appinstalled'))
+    await settle()
+    expect(page.text()).not.toContain('Installieren')
+  })
+})

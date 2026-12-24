@@ -1,0 +1,39 @@
+/** Sessions lesen und bedienen. Jede Antwort geht durch ein Schema; was nicht passt, gilt als nicht gelesen. */
+import * as v from 'valibot'
+import { remoteRows, remoteView, type RemoteAction, type RemoteRow, type RemoteView } from '../../../../shared/remote'
+import type { Answer } from './client'
+
+type Send = (path: string, body?: unknown) => Promise<Answer>
+type Unread = { reason: 'offline' | 'gone' | 'failed' }
+/** `stale`: Die Session hat sich geändert oder das Recht fehlt. `unconfirmed`: Ob es ankam, ist offen. */
+export type Delivery = 'done' | 'stale' | 'unconfirmed' | 'offline'
+
+function read<T>(schema: v.GenericSchema<unknown, T>, answer: Answer): T | Unread {
+  if ('reason' in answer) return answer
+  if (answer.status !== 200) return { reason: answer.status === 404 ? 'gone' : 'failed' }
+  const parsed = v.safeParse(v.pipe(v.string(), v.parseJson(), schema), answer.text)
+  return parsed.success ? parsed.output : { reason: 'failed' }
+}
+
+export async function listSessions(send: Send): Promise<RemoteRow[] | Unread> {
+  return read(remoteRows, await send('/sessions'))
+}
+
+export async function readSession(send: Send, id: string): Promise<RemoteView | Unread> {
+  return read(remoteView, await send('/chat/' + id))
+}
+
+function delivered(answer: Answer): Delivery {
+  if ('reason' in answer) return 'offline'
+  if (answer.status === 204) return 'done'
+  return answer.status === 409 || answer.status === 403 ? 'stale' : 'unconfirmed'
+}
+
+/** `sequence` bindet an den gezeigten Stand: Hat sich die Session seither geändert, nimmt der Rechner nichts an. */
+export async function sendPrompt(send: Send, target: { id: string; sequence: number }, prompt: string) {
+  return delivered(await send('/prompt', { ...target, prompt }))
+}
+
+export async function sendAction(send: Send, action: RemoteAction): Promise<Delivery> {
+  return delivered(await send('/action', action))
+}

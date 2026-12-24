@@ -1,0 +1,169 @@
+<script setup lang="ts">
+/**
+ * Eine Session auf dem Handy: oben Name und Status, darunter Chat oder Bildschirm des Terminals. Der untere Rand sagt,
+ * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
+ */
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import type { RemoteRow } from '../../../../shared/remote'
+import AppIcon from '../../components/ui/AppIcon.vue'
+import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
+import { useMessages } from '../../composables/use-i18n'
+import { isAtEnd } from '../../sessions/reading'
+import { sessionStatusWord, statusClass } from '../../sessions/status'
+import { useConnection } from '../composables/use-connection'
+import { useRemoteText } from '../composables/use-remote-text'
+import { useSession } from '../composables/use-session'
+import ComposeDock from '../docks/ComposeDock.vue'
+import DecisionDock from '../docks/DecisionDock.vue'
+import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
+import TerminalDock from '../docks/TerminalDock.vue'
+import { dockOf } from '../session-dock'
+import { providerOf } from '../session-groups'
+import ChatHistory from './ChatHistory.vue'
+import RequestCard from './RequestCard.vue'
+import TerminalScreen from './TerminalScreen.vue'
+
+const props = defineProps<{ session: RemoteRow }>()
+const emit = defineEmits<{ back: []; gone: []; device: [] }>()
+/** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
+const draft = defineModel<string>('draft', { required: true })
+const t = useRemoteText()
+const messages = useMessages()
+const { online } = useConnection()
+const { view, busy, refused, prompt, decide, reply, press, type } = useSession(props.session.id, () => emit('gone'))
+
+const status = computed(() => view.value?.status ?? props.session.status)
+const provider = computed(() => providerOf(props.session))
+const dock = computed(() => view.value && dockOf(props.session.kind, view.value))
+const locked = computed(() => busy.value || !online.value)
+/** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
+const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
+const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
+const answer = ref('')
+const problem = computed(() => {
+  if (!refused.value || refused.value === 'offline') return undefined
+  return refused.value === 'stale' ? t.value.stale : t.value.refused
+})
+
+const scroller = useTemplateRef<HTMLElement>('scroller')
+const card = useTemplateRef<{ $el: HTMLElement }>('card')
+const atEnd = ref(true)
+function onScroll(): void {
+  if (scroller.value) atEnd.value = isAtEnd(scroller.value)
+}
+function toEnd(): void {
+  if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+// Wer unten liest, folgt dem Ende. Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will.
+watch(view, async (now, before) => {
+  const follows = !before || atEnd.value
+  await nextTick()
+  if (!now?.terminal && follows) toEnd()
+})
+watch(requestKey, async () => {
+  answer.value = ''
+  await nextTick()
+  const box = scroller.value
+  const element = card.value?.$el
+  if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
+})
+
+async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
+  const text = draft.value
+  if (await send(text)) draft.value = ''
+}
+</script>
+
+<template>
+  <article>
+    <header class="top sub">
+      <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
+        <AppIcon name="back" />
+      </button>
+      <h1>{{ session.title }}</h1>
+    </header>
+    <div class="line">
+      <span class="status-label" :class="statusClass(status)" role="status"
+        ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(status) }}</span></span
+      >
+      <span class="word project"><NativeProviderMark :provider="provider" />{{ session.project }}</span>
+    </div>
+    <div class="body">
+      <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
+        <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
+        <ChatHistory v-else-if="view" :turns="view.turns" :provider="provider" />
+        <RequestCard v-if="request" ref="card" :key="requestKey" v-model="answer" :request="request" />
+      </div>
+      <button v-if="!atEnd" type="button" class="button to-end" @click="toEnd">
+        <AppIcon name="down" />{{ messages.files.reading.toEnd }}
+      </button>
+    </div>
+    <p v-if="problem" class="notice" role="alert">{{ problem }}</p>
+    <DecisionDock
+      v-if="dock === 'decision' && request"
+      :key="requestKey"
+      :request="request"
+      :answer="answer"
+      :locked="locked"
+      @decide="decide(request, $event)"
+      @reply="reply(request, answer)"
+    />
+    <TerminalDock
+      v-else-if="dock === 'terminal' && view"
+      v-model="draft"
+      :view="view"
+      :locked="locked"
+      @press="press"
+      @type="sendDraft(type)"
+      @send="sendDraft(prompt)"
+    />
+    <ComposeDock
+      v-else-if="dock === 'compose' && view"
+      v-model="draft"
+      :writable="view.writable"
+      :running="view.status === 'running'"
+      :locked="locked"
+      @send="sendDraft(prompt)"
+    />
+    <ReadOnlyDock v-else-if="dock === 'right' || dock === 'place'" :reason="dock" @device="$emit('device')" />
+  </article>
+</template>
+
+<style scoped>
+.line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: var(--text-m);
+  border-bottom: 1px solid var(--line);
+}
+
+.line > :first-child {
+  flex: none;
+}
+
+.project {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scroll {
+  overflow-anchor: none;
+}
+
+.to-end {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+}
+</style>

@@ -205,9 +205,15 @@ export const allowedModules = {
   vue: {
     paths: ['vue', 'pinia'],
     in: ['src/renderer/src/**/*.ts'],
-    allowed: ['stores/**', 'composables/**', 'components/**/*.vue', 'main.ts'].map(
-      (glob) => `src/renderer/src/${glob}`
-    ),
+    // Die Handyseite (remote-control/03) hat ihren eigenen Einstieg und ihre eigenen Composables.
+    allowed: [
+      'stores/**',
+      'composables/**',
+      'components/**/*.vue',
+      'main.ts',
+      'phone/composables/**',
+      'phone/main.ts'
+    ].map((glob) => `src/renderer/src/${glob}`),
     message:
       'Reine Module der Oberfläche importieren weder vue noch pinia: Was reaktiv ist, gehört in einen Store (stores/) oder ein Composable (composables/). Unter components/ liegen nur .vue-Dateien.'
   },
@@ -521,6 +527,8 @@ const allowedCalls = {
   webviewStorage: {
     globals: ['localStorage', 'sessionStorage', 'indexedDB'],
     in: ['src/renderer/**'],
+    // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort nur ihren Zugang (remote-control/03).
+    allowed: ['src/renderer/src/phone/token-store.ts'],
     message: (name) =>
       `${name} ist der Speicher des Webview: Er hängt am Ursprung der Seite und unterscheidet sich je Engine. Gemerkt wird über api.* (App-Daten im Hauptprozess).`
   },
@@ -539,7 +547,7 @@ const allowedCalls = {
   },
   // `v-html` nur für HTML, das maskiert ist, bevor es ins DOM geht (security/10, geprüft in
   // tests/unit/renderer/src/preview/untrusted-html.test.ts): Code aus `preview/highlight.ts` (Shiki maskiert den Text),
-  // Markdown aus `preview/markdown.ts` (markdown-it mit `html: false`, Links nur ins Netz, keine Bilder, Diagramme von Pele).
+  // Markdown aus `preview/markdown.ts` und `preview/markdown-message.ts` (markdown-it mit `html: false`, Links nur ins Netz, keine Bilder, Diagramme von Pele).
   vHtml: {
     rules: { 'vue/no-v-html': 'error' },
     // Wie die übrigen Zeilen der Oberfläche; .vue-Dateien gibt es nur unter src/renderer/src. Die Ausnahme gilt je Datei;
@@ -547,7 +555,9 @@ const allowedCalls = {
     in: ['src/renderer/**'],
     allowed: [
       'src/renderer/src/components/preview/FilePreviewCode.vue',
-      'src/renderer/src/components/preview/MarkdownView.vue'
+      'src/renderer/src/components/preview/MarkdownView.vue',
+      // Nachrichten der Handyseite aus `preview/markdown-message.ts`, dazu ohne Ziele (`inertHtml`).
+      'src/renderer/src/phone/views/ChatMessage.vue'
     ]
   }
 }

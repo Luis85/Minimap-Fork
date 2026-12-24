@@ -1,25 +1,5 @@
-import type { RemoteDetails, RemoteAction } from '../../shared/remote'
-import type { NativeSnapshot } from '../../shared/sessions/native-session'
-import type { SessionStatus } from '../../shared/session'
-export interface RemoteRow {
-  id: string
-  title: string
-  project: string
-  provider: string
-  status: SessionStatus
-  kind: 'native' | 'terminal'
-}
-export interface RemoteView {
-  sequence: number
-  status: SessionStatus
-  turns: { prompt: string; answer: string }[]
-  writable: boolean
-  terminal?: { lines: string[]; row: number; column: number; interactive: boolean }
-  requests?: Array<
-    Extract<NativeSnapshot, { phase: 'active' }>['pending'][number] & { runId: string; canApprove: boolean }
-  >
-  control?: boolean
-}
+import type { RemoteAction, RemoteDetails, RemoteRow, RemoteView } from '../../shared/remote'
+
 export interface RemoteChat {
   id: string
   current(): boolean

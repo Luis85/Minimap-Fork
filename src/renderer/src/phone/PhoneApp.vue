@@ -1,0 +1,83 @@
+<script setup lang="ts">
+/** Remote Control auf dem Handy: links bzw. zuerst der gewählte Reiter, daneben oder darüber eine geöffnete Session. */
+import { computed, reactive, ref, watch } from 'vue'
+import { useConnection } from './composables/use-connection'
+import { useInstall } from './composables/use-install'
+import { useRemoteText } from './composables/use-remote-text'
+import { useSessions } from './composables/use-sessions'
+import { useWide } from './composables/use-wide'
+import type { Route } from './route'
+import DisconnectedBanner from './views/DisconnectedBanner.vue'
+import DeviceView from './views/DeviceView.vue'
+import PairingView from './views/PairingView.vue'
+import SessionList from './views/SessionList.vue'
+import SessionView from './views/SessionView.vue'
+import TabBar from './views/TabBar.vue'
+
+const t = useRemoteText()
+const { paired, pairing, online, seenAt, unsaved } = useConnection()
+const route = ref<Route>({ tab: 'sessions' })
+const wide = useWide()
+// Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
+const { installed, needsHelp, install } = useInstall()
+const { rows, waiting } = useSessions(() => wide.value || !route.value.session)
+const session = computed(() => {
+  const open = route.value.session
+  return open && (rows.value?.find((row) => row.id === open.id) ?? open)
+})
+const ended = ref(false)
+/** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
+const drafts = reactive(new Map<string, string>())
+const notice = computed(() => {
+  if (ended.value) return t.value.gone
+  return unsaved.value ? t.value.unsaved : undefined
+})
+
+function go(next: Route): void {
+  route.value = next
+  ended.value = false
+}
+function leave(): void {
+  go({ tab: 'sessions' })
+  ended.value = true
+}
+watch(paired, (now) => {
+  if (now) return
+  go({ tab: 'sessions' })
+  rows.value = undefined
+  drafts.clear()
+})
+</script>
+
+<template>
+  <div class="remote">
+    <PairingView v-if="!paired || pairing" />
+    <template v-else>
+      <DisconnectedBanner v-if="!online" :seen-at="seenAt" />
+      <div class="panes" :class="{ detail: session }">
+        <div class="master">
+          <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+          <SessionList
+            v-if="route.tab === 'sessions'"
+            :rows="rows"
+            :selected="session?.id"
+            @open="go({ tab: 'sessions', session: $event })"
+          />
+          <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="install" />
+          <TabBar :tab="route.tab" :waiting="waiting.length" @select="go({ tab: $event })" />
+        </div>
+        <SessionView
+          v-if="session"
+          :key="session.id"
+          class="view"
+          :session="session"
+          :draft="drafts.get(session.id) ?? ''"
+          @update:draft="drafts.set(session.id, $event)"
+          @back="go({ tab: 'sessions' })"
+          @device="go({ tab: 'device' })"
+          @gone="leave"
+        />
+      </div>
+    </template>
+  </div>
+</template>

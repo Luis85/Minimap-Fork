@@ -1,0 +1,21 @@
+/** Was am unteren Rand einer Session steht: Es sagt, was dieses Handy hier darf. */
+import type { RemoteRow, RemoteView } from '../../../shared/remote'
+
+/**
+ * `right`: Das Recht für Freigaben und Terminaleingaben fehlt. `place`: Die Session nimmt hier nichts an, etwa weil sie
+ * in einem fremden Terminal läuft.
+ */
+type SessionDock = 'compose' | 'decision' | 'terminal' | 'right' | 'place'
+
+export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
+  if (view.control && view.requests?.length) return 'decision'
+  if (view.terminal) return view.writable || (view.control && view.terminal.interactive) ? 'terminal' : 'right'
+  if (view.writable) return 'compose'
+  if (kind === 'terminal') return 'place'
+  if (view.status === 'needs-you' && !view.control) return 'right'
+  // Der Anbieter nimmt im Lauf nichts an: Das Feld bleibt für den nächsten Auftrag, senden geht danach.
+  return view.status === 'running' ? 'compose' : 'place'
+}
+
+/** Text zum Einfügen ins Terminal: eine Zeile ohne Steuerzeichen, wie der Rechner sie annimmt (`remoteAction`). */
+export const canType = (text: string): boolean => text.length > 0 && text.length <= 1000 && !/\p{Cc}/u.test(text)
