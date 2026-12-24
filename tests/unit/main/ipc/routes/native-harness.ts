@@ -65,6 +65,10 @@ export function setup(
     recentEnvironments: () => [],
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
+    start: {
+      account: () => 'claude',
+      worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }
+    },
     list: {
       environmentList: async () => ({ revision: 1, sessions: [] }),
       runningElsewhere: async () => [],

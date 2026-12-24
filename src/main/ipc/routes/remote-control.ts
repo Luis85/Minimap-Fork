@@ -1,17 +1,19 @@
 import { startNative } from './start-native'
 import type { ContextGate } from '../../work-contexts'
-import type { RemoteAction, RemoteSettings, RemoteView } from '../../../shared/remote'
+import type { RemoteAction, RemoteRow, RemoteSettings, RemoteView } from '../../../shared/remote'
 import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-control'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
-import type { WindowRegistry } from '../../ports/window-registry'
+import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
+import type { SessionId } from '../../../shared/brands'
 import type { PathPlatform } from '../../../shared/path-containment'
 import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { isUnattended } from '../../../shared/sessions/native-values'
 import { recentTurns, terminalAccess } from './remote-terminal'
-import { remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
+import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
+import { remoteStarts, type RemoteStartSources } from './remote-starts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 export interface RemoteSources {
@@ -22,6 +24,8 @@ export interface RemoteSources {
   /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
   recentEnvironments(): readonly Environment[]
   permitted(root: string, cwd: string, model?: string): boolean
+  /** Was ein Start vom Handy braucht (remote-control/10). */
+  start: RemoteStartSources
   list: Partial<Pick<Sessions, 'onListed'>> &
     Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'environmentList' | 'runningElsewhere' | 'listedAfresh'>
   terminals: Partial<Pick<Terminals, 'observeOutput'>> &
@@ -94,6 +98,12 @@ function pendingRequests(state: Extract<Item['snapshot'], { phase: 'active' }>) 
   }))
 }
 
+/** Nur ein Lauf, dessen Ende nicht schon verlangt ist. */
+function runningId(item: Item) {
+  const state = item.snapshot
+  return state.phase === 'active' && !state.control ? { runId: state.runId } : {}
+}
+
 function nativeAccess(sessions: NativeSessions, item: Item, current: () => boolean, gate?: ContextGate) {
   const status = () => nativeStatus(item.snapshot)
   const writable = () =>
@@ -110,6 +120,7 @@ function nativeAccess(sessions: NativeSessions, item: Item, current: () => boole
       return {
         sequence: before,
         ...(item.snapshot.phase === 'active' && !item.snapshot.control && { requests: pendingRequests(item.snapshot) }),
+        ...runningId(item),
         status: status(),
         turns: history(item),
         writable: !!options && writable() && before === messageVersion(item)
@@ -117,6 +128,11 @@ function nativeAccess(sessions: NativeSessions, item: Item, current: () => boole
     },
     async act(input: RemoteAction) {
       const state = item.snapshot
+      if (input.decision === 'interrupt') {
+        // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
+        if (!current() || state.phase !== 'active' || state.runId !== input.runId) return false
+        return 'value' in (await item.interrupt({ sessionId: state.sessionId, runId: state.runId }))
+      }
       if (
         !('runId' in input) ||
         !current() ||
@@ -177,6 +193,19 @@ function directory(
   const keys = new Map<string, string>()
   const remote = remoteSessions(sessions, sources)
   const terminal = terminalAccess(sources)
+  function idOf(target: RemoteTarget): string {
+    const identity = identityOf(target.session)
+    const id = keys.get(identity) ?? crypto.randomUUID()
+    keys.set(identity, id)
+    targets.set(id, target)
+    return id
+  }
+  /** Die Zeile einer eben begonnenen Session, damit das Handy sie öffnet, ohne auf die Liste zu warten. */
+  function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
+    const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
+    const target = session && { environment, open: true, session }
+    return target && rowOf(idOf(target), target)
+  }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
     return open && current() && remote.isOpen(environment.path)
@@ -191,12 +220,7 @@ function directory(
         keys.delete(identity)
         targets.delete(id)
       }
-    const shown = [...found].map(([identity, target]) => {
-      const id = keys.get(identity) ?? crypto.randomUUID()
-      keys.set(identity, id)
-      targets.set(id, target)
-      return { id, target }
-    })
+    const shown = [...found.values()].map((target) => ({ id: idOf(target), target }))
     return shown
       .sort((a, b) => b.target.session.lastActivity - a.target.session.lastActivity)
       .map(({ id, target }) => rowOf(id, target))
@@ -255,6 +279,7 @@ function directory(
     current,
     list,
     read,
+    starts: remoteStarts({ sessions, sources, remote, current, gate, begun }),
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {
@@ -307,16 +332,23 @@ export function remoteShares(
         }
       : ({ reason: 'off' } as const)
   }
-  async function manage({ device, invite, control }: Pick<RemoteSettings, 'device' | 'invite' | 'control'>) {
+  async function manage({ device, invite, control, start: starts }: RemoteSettings) {
     const share = slot?.share
     if (!share) return { reason: 'off' } as const
-    if (device) await share.manage?.(device, control)
+    if (device) {
+      const rights = {
+        ...(control !== undefined && { control }),
+        ...(starts !== undefined && { start: starts })
+      }
+      await share.manage?.(device, Object.keys(rights).length ? rights : undefined)
+    }
     if (invite) share.invite?.()
     return inspect()
   }
-  async function change({ enabled, forget, inspect: query, invite, device, control }: RemoteSettings) {
+  async function change(settings: RemoteSettings) {
+    const { enabled, forget, inspect: query, invite, device } = settings
     if (query) return inspect()
-    if (device || invite) return manage({ device, invite, control })
+    if (device || invite) return manage(settings)
     if (!enabled) {
       const old = slot?.share
       stop()

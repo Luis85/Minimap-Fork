@@ -31,6 +31,7 @@ export async function request(token: string, path: string, body?: unknown): Prom
 interface DeviceInfo {
   label: string
   control: boolean
+  start: boolean
 }
 
 /**
@@ -51,7 +52,11 @@ export async function follow(
     })
     if (!response.ok || !response.body) return
     const { headers } = response
-    on.open({ label: headers.get('X-Minimap-Device') ?? '', control: headers.get('X-Minimap-Control') === 'true' })
+    on.open({
+      label: headers.get('X-Minimap-Device') ?? '',
+      control: headers.get('X-Minimap-Control') === 'true',
+      start: headers.get('X-Minimap-Start') === 'true'
+    })
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
     let rest = ''
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
