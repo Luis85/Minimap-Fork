@@ -15,8 +15,6 @@ import type {
   PrSnapshot,
   PullRequest
 } from '../../shared/pull-requests'
-import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
 import type { PrWrite } from '../ports/pull-request-git'
 import { createCreation } from './create'
