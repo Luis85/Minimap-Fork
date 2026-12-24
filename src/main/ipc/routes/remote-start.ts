@@ -2,7 +2,7 @@
  * Beginnt eine native Session für das Handy (remote-control/10), ohne dass ein Fenster sie anfragt. Der Hauptprozess
  * prüft jede Regel selbst und nach jedem Warten erneut: Recht des Geräts, offenes Projekt, Anbieter, Modell, Aufwand,
  * Berechtigung, Vertrauen des Ordners und wer dort schreibt. Fortsetzen (11) und Pull Requests (13) rufen denselben
- * Weg `begin` mit ihrem Übergabetext und dem Ordner auf.
+ * Weg `begin` mit ihrem Übergabetext bzw. Ordner auf.
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
@@ -16,8 +16,14 @@ import type { ChatWorktrees } from './chat-worktree'
 import { offers, type remoteProviders, type RemoteChoice } from './remote-offer'
 import { startNative } from './start-native'
 
-/** Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. */
-type StartPlace = { kind: 'main' } | { kind: 'new-worktree' } | { kind: 'existing'; path: string }
+/**
+ * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar
+ * vor dem Öffnen.
+ */
+type StartPlace =
+  | { kind: 'main' }
+  | { kind: 'new-worktree' }
+  | { kind: 'existing'; find: () => Promise<{ value: string } | RemoteStartRefusal> }
 
 interface SessionStart extends RemoteChoice {
   /** Die Kennung des Aufrufs. Dieselbe beginnt nie eine zweite Session, auch nicht nach einem Neustart der App. */
@@ -27,9 +33,11 @@ interface SessionStart extends RemoteChoice {
   place: StartPlace
   /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
   prompt: () => Promise<{ value: string } | RemoteStartRefusal>
+  /** Verknüpft die begonnene Session. Scheitert es, läuft sie weiter und das Ergebnis sagt es. */
+  link?: ((session: SessionId) => Promise<boolean>) | undefined
 }
 
-type Started = { value: SessionId } | RemoteStartRefusal
+type Started = { value: SessionId; unlinked?: true } | RemoteStartRefusal
 type Opened = { key: string | undefined; branch?: string }
 
 interface StartParts {
@@ -75,7 +83,9 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   ): Promise<Opened | RemoteStartRefusal> {
     if (place.kind === 'main') return { key: undefined }
     if (place.kind === 'existing') {
-      const key = await keyOf(root, place.path)
+      const found = await place.find()
+      if ('reason' in found) return found
+      const key = await keyOf(root, found.value)
       return key ? { key } : { reason: 'worktree' }
     }
     const created = await worktrees.create(root, start)
@@ -149,12 +159,19 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
   }
 
+  async function linked({ link }: SessionStart, started: Started): Promise<Started> {
+    if ('reason' in started || !link || (await link(started.value).catch(() => false))) return started
+    return { ...started, unlinked: true }
+  }
+
   return {
     /** Beginnt die Session oder sagt, warum nicht. `authorized`: ob das Gerät noch starten darf. */
     begin(input: SessionStart, authorized: () => boolean): Promise<Started> {
       const running = requests.get(input.request)
       if (running) return running
-      const started = run(input, authorized).catch((): Started => ({ reason: 'failed' }))
+      const started = run(input, authorized)
+        .catch((): Started => ({ reason: 'failed' }))
+        .then((result) => linked(input, result))
       requests.set(input.request, started)
       const [oldest] = requests.keys()
       if (requests.size > REMEMBERED && oldest !== undefined) requests.delete(oldest)

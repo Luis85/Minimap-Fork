@@ -8,7 +8,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '@src/shared/remote'
-import type { RemotePull, RemotePullAnswer, RemotePullList } from '@src/shared/remote-pulls'
+import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote-pulls'
 
 export interface Sent {
   path: string
@@ -38,6 +38,8 @@ export function fakeComputer() {
   const pulls: RemotePullList = { rows: [], projects: [] }
   /** Einzelheiten je Pull Request; `pending`: Der Rechner liest noch. */
   const pullViews = new Map<string, RemotePullAnswer | 'pending'>()
+  /** Sessions je Pull Request; ohne Eintrag kennt der Rechner ihn nicht. */
+  const pullSessions = new Map<string, RemotePullSessions>()
   /** Jede gelesene Adresse. */
   const reads: string[] = []
   /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
@@ -79,7 +81,12 @@ export function fakeComputer() {
     }
     return new Response(null, { status: state.refuse ? 409 : 204 })
   }
+  function readPullSessions(id: string): Response {
+    const { startIn, ...rest } = pullSessions.get(id) ?? { sessions: [] }
+    return Response.json({ ...rest, ...(state.start && startIn && { startIn }) })
+  }
   function readPulls(path: string): Response {
+    if (state.pulls && path.startsWith('/pull-sessions/')) return readPullSessions(path.slice('/pull-sessions/'.length))
     if (state.pulls && path === '/pulls') return Response.json(pulls)
     const view = state.pulls && pullViews.get(path.slice('/pull/'.length))
     if (view === 'pending') return new Response('', { status: 202 })
@@ -149,6 +156,7 @@ export function fakeComputer() {
     projects,
     pulls,
     pullViews,
+    pullSessions,
     reads,
     offers,
     starts,

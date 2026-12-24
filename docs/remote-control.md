@@ -37,13 +37,22 @@ Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs 
 
 ## Pull Requests auf dem Handy
 
-Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekte, die jüngste Änderung zuerst, mit Stufe, Entwurf, CI und Blockern. Filtern lässt sich nach **Meine**, **Review**, **Blockiert** und Projekt. Die Liste kommt aus dem Stand auf dem Rechner und fragt GitHub nicht; darüber steht, wie alt der letzte Abgleich je Projekt ist. Abgleichen geht nur am Rechner. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht.
+Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekte, die jüngste Änderung zuerst, mit Stufe, Entwurf, CI und Blockern. Filtern lässt sich nach **Meine**, **Review**, **Blockiert** und Projekt. Die Liste kommt aus dem Stand auf dem Rechner und fragt GitHub nicht; darüber steht, wie alt der letzte Abgleich je Projekt ist. Abgleichen geht nur am Rechner. Nach dem Öffnen eines Pull Requests zeigt seine Zeile die CI aus den Einzelheiten, bis der Rechner wieder abgleicht. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht.
 
 - Erst das Öffnen eines Pull Requests liest seine Einzelheiten über das am Rechner angemeldete `gh`: Beschreibung, Tickets mit Spalte, Dateien mit Diff, Prüfungen mit Dauer und Kommentare. Der Rechner merkt sie sich 30 Sekunden.
 - Ohne Verbindung, ohne Anmeldung oder bei veraltetem Stand nennt die Seite den Grund und zeigt weiter, was der Rechner selbst weiß.
 - Das Handy kann an Pull Requests nichts ändern, egal welche Rechte es hat: Der Server hat dafür keine Adresse.
 - Texte aus GitHub gelten als fremd: Die Beschreibung steht als formatierter Text ohne wirksame Verweise und Bilder da, alles andere als reiner Text.
 - Große Pull Requests sind gekürzt, und es steht dabei: höchstens 300 Dateien, je Datei 400 Zeilen oder 20.000 Zeichen, zusammen 300.000 Zeichen Diff, die jüngsten 100 Kommentare mit je 4.000 Zeichen. Eine Datei, zu der GitHub keinen Diff liefert, etwa ein Bild, steht mit **Ohne Diff** da.
+
+### Session zu einem Pull Request
+
+Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** öffnet **Session zu diesem PR** das Startformular; Projekt und Arbeitsordner stehen fest.
+
+- Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und der Knopf fehlt; das Handy legt keinen an. Das gilt auch für Pull Requests, die der Rechner nur aus GitHub kennt und für die er keinen eigenen Datensatz hat.
+- Das Handy nennt nur die Kennung des Pull Requests und erfährt keinen Pfad. Beim Start prüft der Rechner zusätzlich zu den Regeln oben, dass der Pull Request offen ist und zum Projekt gehört und dass sein Branch gerade in einem Worktree dieses Projekts liegt.
+- Schreibt dort schon jemand, beginnt mit **Mit Freigabe** nichts. Auftrag und Auswahl bleiben stehen, mit dem Grund darunter.
+- Gelingt nur die Verknüpfung nicht, läuft die Session weiter, und das Handy sagt es. Solange sie im Worktree arbeitet, steht sie trotzdem beim Pull Request.
 
 ## Fremde Session in neuem Chat fortsetzen
 

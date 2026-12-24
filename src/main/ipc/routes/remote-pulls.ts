@@ -22,7 +22,7 @@ interface PullsParts {
   current: () => boolean
 }
 
-interface Target {
+export interface PullTarget {
   root: AbsolutePath
   project: string
   /** Die Kennung des Pull Requests auf dem Rechner. */
@@ -38,7 +38,7 @@ const VIEW_FRESH_MS = 30_000
 const PROBLEM_FRESH_MS = 3_000
 
 /** Merkt sich eine Antwort kurz; wer währenddessen fragt, wartet auf dieselbe. */
-function shortMemory<T>(freshMs: (value: T) => number) {
+export function shortMemory<T>(freshMs: (value: T) => number) {
   const entries = new Map<string, { work: Promise<T>; until: number }>()
   return (key: string, load: () => Promise<T>): Promise<T> => {
     for (const [old, { until }] of entries) if (Date.now() >= until) entries.delete(old)
@@ -60,7 +60,7 @@ function rowOf(id: string, project: string, { updatedAt, ...glance }: PrGlance):
   return { ...glance, id, project, ...(updatedAt !== undefined && { quietMs: ago(updatedAt) }) }
 }
 
-function shown(id: string, { project }: Target, { glance, view }: Extract<Read, { value: unknown }>['value']) {
+function shown(id: string, { project }: PullTarget, { glance, view }: Extract<Read, { value: unknown }>['value']) {
   const { comments, ...rest } = view
   const items = comments?.items.map(({ at, ...comment }) => ({
     ...comment,
@@ -72,25 +72,32 @@ function shown(id: string, { project }: Target, { glance, view }: Extract<Read, 
   } satisfies RemotePullView
 }
 
-export function remotePulls({ source, remote, current }: PullsParts): RemotePulls {
+export function remotePulls({ source, remote, current }: PullsParts) {
   const ids = new Map<string, string>()
-  const targets = new Map<string, Target>()
+  const targets = new Map<string, PullTarget>()
   const lists = shortMemory<Listed>(() => LIST_FRESH_MS)
   const views = shortMemory<Read>((read) => {
     const problem = 'value' in read ? read.value.view.problem : read.reason
     return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
   })
 
-  function idOf(identity: string, target: Target): string {
+  function idOf(identity: string, target: PullTarget): string {
     const id = ids.get(identity) ?? crypto.randomUUID()
     ids.set(identity, id)
     targets.set(id, target)
     return id
   }
 
+  /** Was das Handy unter dieser Kennung sah, solange die Freigabe läuft und das Projekt offen ist. */
+  function targetOf(id: string): PullTarget | undefined {
+    const target = targets.get(id)
+    return target && current() && remote.isOpen(target.root) ? target : undefined
+  }
+
   return {
+    targetOf,
     available: () => current() && !!source(),
-    async list() {
+    async list(): ReturnType<RemotePulls['list']> {
       const offer = source()
       if (!offer || !current()) return { rows: [], projects: [] }
       const read = await Promise.all(
@@ -117,16 +124,15 @@ export function remotePulls({ source, remote, current }: PullsParts): RemotePull
       }
       return { rows: [...rows.values()], projects: [...projects.values()] }
     },
-    async read(id) {
-      const target = targets.get(id)
-      const allowed = () => current() && !!target && remote.isOpen(target.root)
+    async read(id: string): ReturnType<RemotePulls['read']> {
+      const target = targetOf(id)
       const offer = source()
-      if (!target || !offer || !allowed()) return
+      if (!target || !offer) return
       const { root, pull } = target
       const answer = await views(JSON.stringify([root, pull]), () =>
         offer.read({ root, id: pull }).catch(() => unavailable)
       )
-      if (!allowed()) return
+      if (!targetOf(id)) return
       if ('value' in answer) return shown(id, target, answer.value)
       const { reason } = answer
       return reason === 'missing' ? undefined : { reason }

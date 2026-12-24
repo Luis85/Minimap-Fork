@@ -156,7 +156,7 @@ describe('über den Server', () => {
       list: async () => [],
       read: async () => undefined,
       send: async () => false,
-      pulls: parts.pulls,
+      pulls: { ...parts.pulls, sessions: async () => undefined },
       watch: (_id, listener) => {
         changed = listener
         return { dispose: () => {} }

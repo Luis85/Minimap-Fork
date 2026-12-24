@@ -1,7 +1,8 @@
 <script setup lang="ts">
-/** Eine native Session vom Handy starten, frei oder als Fortsetzung einer Session, die man nur liest. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut. */
+/** Eine native Session vom Handy starten: frei, zu einem Pull Request oder als Fortsetzung einer Session, die man nur liest. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut. */
 import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
+import type { RemotePull } from '../../../../shared/remote-pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -14,19 +15,24 @@ import type { Continuation } from '../route'
 import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
 import HandoverFields from './HandoverFields.vue'
 import OfferFields from './OfferFields.vue'
+import StartTarget from './StartTarget.vue'
 
 const props = defineProps<{
   starting: boolean
   problem: StartProblem | undefined
   /** Die Session, die der neue Chat fortsetzt. */
   source?: (RemoteRow & Continuation) | undefined
+  /** Der Pull Request, in dessen Worktree sie beginnt. */
+  pull?: (Pick<RemotePull, 'id' | 'number' | 'title'> & { projectId: string }) | undefined
 }>()
 const emit = defineEmits<{ start: [order: Omit<RemoteStart, 'request'>]; back: []; device: [] }>()
 const prompt = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { allowed, projects, project, closed, offer, failed, load, choose } = useOffer(props.source?.projectId)
+const { allowed, projects, project, closed, offer, failed, load, choose } = useOffer(
+  props.source?.projectId ?? props.pull?.projectId
+)
 
 const wanted = ref(startingWith(props.source))
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
@@ -49,9 +55,9 @@ function pick(part: Partial<StartChoice>): void {
 function submit(): void {
   if (!ready.value || !choice.value) return
   const source = props.source && { source: { session: props.source.id, parts: parts.value } }
-  emit('start', { ...choice.value, project: project.value, prompt: prompt.value.trim(), ...source })
+  const folder = props.pull ? { pull: props.pull.id } : choice.value.folder
+  emit('start', { ...choice.value, folder, project: project.value, prompt: prompt.value.trim(), ...source })
 }
-const valueOf = (event: Event): string => (event.target instanceof HTMLSelectElement ? event.target.value : '')
 </script>
 
 <template>
@@ -69,13 +75,8 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
           ><span>{{ t.prompt }}</span
           ><textarea v-model="prompt" rows="4" maxlength="4000" :placeholder="t.placeholder" />
         </label>
-        <label v-if="choices.length" class="field"
-          ><span>{{ t.project }}</span
-          ><select :value="project" :disabled="!!source" @change="choose(valueOf($event))">
-            <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select>
-        </label>
-        <OfferFields v-if="offer" :offer="offer" :choice="choice" @pick="pick" />
+        <StartTarget :projects="choices" :project="project" :fixed="!!(source || pull)" :pull="pull" @choose="choose" />
+        <OfferFields v-if="offer" :offer="offer" :choice="choice" :in-pull="!!pull" @pick="pick" />
         <p v-if="hint" class="state" role="status">{{ hint }}</p>
         <button v-if="failed" type="button" class="button" :disabled="!online" @click="load">{{ t.retry }}</button>
       </fieldset>

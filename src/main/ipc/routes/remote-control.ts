@@ -18,6 +18,7 @@ import { remoteReading } from './remote-reading'
 import { terminalAccess } from './remote-terminal'
 import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
 import { remotePulls, type PullSource } from './remote-pulls'
+import { pullSessionAccess, type PullSessionSource } from './remote-pull-sessions'
 import { remoteStarts, type RemoteStartSources } from './remote-starts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -33,6 +34,8 @@ export interface RemoteSources {
   start: RemoteStartSources
   /** Wer die Pull Requests anbietet (remote-control/12), bei jeder Frage neu gelesen; ohne Anbieter nichts. */
   pulls: PullSource
+  /** Wer ihre Worktrees und Sessions kennt (remote-control/13), ebenso. */
+  pullSessions: PullSessionSource
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   list: Partial<Pick<Sessions, 'onListed'>> &
@@ -276,6 +279,9 @@ function directory(
       gate
     )
   }
+  const pulls = remotePulls({ source: sources.pulls, remote, current })
+  const projectOf = (root: RemoteTarget['environment']['path']) => starts.idOf(root)
+  const pullSessions = pullSessionAccess({ sources, sessions, remote, targetOf: pulls.targetOf, idOf, projectOf })
   const starts = remoteStarts({
     sessions,
     sources,
@@ -283,7 +289,8 @@ function directory(
     current,
     gate,
     begun,
-    continued: remoteContinuation(sources, remote, (id) => targets.get(id))
+    continued: remoteContinuation(sources, remote, (id) => targets.get(id)),
+    inPull: pullSessions.startIn
   })
   async function readNow(id: string): Promise<RemoteView | undefined> {
     const target = targets.get(id)
@@ -312,7 +319,7 @@ function directory(
       return current() && targets.has(id) ? page : undefined
     },
     starts,
-    pulls: remotePulls({ source: sources.pulls, remote, current }),
+    pulls: { available: pulls.available, list: pulls.list, read: pulls.read, sessions: pullSessions.list },
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {

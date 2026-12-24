@@ -1,3 +1,4 @@
+/** Der Dienst der Pull Requests eines Projekts: lesen, ändern, anlegen und mit GitHub abgleichen. */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
@@ -24,6 +25,7 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { placeOf } from './place'
 import { newRecord } from './records'
 import {
   pruneSelection,
@@ -37,7 +39,9 @@ import {
   type ProjectState
 } from './state'
 
+export { projectPullRequests } from './files'
 export { ensurePersonal } from './personal'
+export { linkSession } from './place'
 export { glanceOf, MAX_TICKETS, prTickets, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
@@ -405,14 +409,9 @@ export function createPullRequests(parts: PrParts) {
         const workflows = await prChecks(parts, root, pr, result.value.head)
         return { value: { ...result.value, workflows } }
       }),
+    place: (root: AbsolutePath, id: string) => using(root, false, async (w) => placeOf(w.view.items, w.catalog, id)),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
-}
-
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: EnvironmentFiles, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
-  return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

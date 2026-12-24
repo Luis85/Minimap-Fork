@@ -33,6 +33,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     recentEnvironments: () => [],
     promptText: catalogueTexts('de'),
     pulls: () => undefined,
+    pullSessions: () => undefined,
     list: {
       environmentList: async () => ({ sessions: [], revision: 0 }),
       runningElsewhere: async () => [],
