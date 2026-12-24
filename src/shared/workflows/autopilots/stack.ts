@@ -1,6 +1,7 @@
 /**
- * Die Reihenfolge im Stapel eines Rechners (workflows/86): Fastlane, dann Priorität, dann wer am längsten wartet. Rein, damit
- * der Start eines Laufs, die Grenze des Rechners und die Ansicht dieselbe Ordnung haben.
+ * Die Reihenfolge im Stapel eines Rechners (workflows/86): Fastlane, dann Priorität, dann wer am längsten wartet. Unter zwei
+ * Fastlanes zählt nur, wer länger wartet (workflows/88). Rein, damit der Start eines Laufs, die Grenze des Rechners und die
+ * Ansicht dieselbe Ordnung haben.
  */
 import { isFastlane, priorityOf } from '../../pr-labels'
 
@@ -21,4 +22,4 @@ export const stackRank = (labels: readonly string[], since: number): StackRank =
 
 /** Negativ: `a` ist vor `b` dran. Gleiche behalten ihre Folge. */
 export const byRank = (a: StackRank, b: StackRank): number =>
-  Number(b.fastlane) - Number(a.fastlane) || a.priority - b.priority || a.since - b.since
+  Number(b.fastlane) - Number(a.fastlane) || (a.fastlane ? 0 : a.priority - b.priority) || a.since - b.since

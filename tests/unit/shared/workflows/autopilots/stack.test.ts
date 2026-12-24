@@ -1,4 +1,4 @@
-/** Die Reihenfolge im Stapel (workflows/86): Fastlane, Priorität, Alter, unabhängig davon, wie die Liste vorher lag. */
+/** Die Reihenfolge im Stapel (workflows/86): Fastlane, Priorität, Alter, unabhängig davon, wie die Liste vorher lag. Zwei Fastlanes: die ältere (88). */
 import { expect, it } from 'vitest'
 import { byRank, stackRank } from '@src/shared/workflows/autopilots/stack'
 
@@ -13,8 +13,8 @@ const waiting = [
   { name: 'zwei Prioritäten', rank: stackRank(['P2', 'Priority:p1'], 3) }
 ]
 const order = [
-  'Fastlane P1',
   'Fastlane ohne Priorität',
+  'Fastlane P1',
   'P0 alt',
   'P0 jung',
   'zwei Prioritäten',
