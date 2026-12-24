@@ -106,19 +106,19 @@ export function fakeComputer() {
     const from = Math.max(0, end - PAGE)
     return { from, entries: all.slice(from, end) }
   }
+  /** Was das Handy nur mit dem passenden Recht erfährt. */
+  function withRights({ requests, runId, continueIn }: RemoteView) {
+    return {
+      requests: state.control ? requests : undefined,
+      runId: state.control || state.start ? runId : undefined,
+      continueIn: state.start ? continueIn : undefined
+    }
+  }
   function readChat(id: string): Response {
     const view = views.get(id)
     if (!view) return new Response('', { status: 404 })
-    const { requests, runId, continueIn, ...rest } = view
-    const history = page(id)
-    return Response.json({
-      ...rest,
-      ...(history && { history }),
-      control: state.control,
-      ...(state.control && requests && { requests }),
-      ...((state.control || state.start) && runId && { runId }),
-      ...(state.start && continueIn && { continueIn })
-    })
+    // Was `undefined` ist, fehlt in der Antwort.
+    return Response.json({ ...view, history: page(id), control: state.control, ...withRights(view) })
   }
   function read(path: string): Response {
     reads.push(path)
