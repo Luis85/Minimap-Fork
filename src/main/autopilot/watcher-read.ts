@@ -15,7 +15,7 @@ interface FolderSync {
 async function readPlan(deps: AutopilotDependencies, root: AbsolutePath, tickets: Look['snapshot']['tickets']) {
   if (!deps.increments || !deps.store.config(root).on) return {}
   const increments = await deps.increments(root, tickets)
-  if (increments) return { increments }
+  return increments ? { increments } : { planMissing: true as const }
 }
 
 /** Wer wartet, was nicht hinausging und welche Rückfragen gestellt sind (Q94, cli-aufrufe/53, agent-inbox/13). */
@@ -45,14 +45,18 @@ export const printOf = (
     resumed.map(({ sessionId, until }) => `${sessionId}:${until}`).join(',')
   ].join('|')
 
-/** Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. */
+/**
+ * Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. Ohne lesbaren
+ * Inkrementplan startet nichts, es gibt keine Lesung; nur mit `without-plan` kommt sie mit `planMissing`, denn die
+ * Zeitgrenze braucht ihn nicht.
+ */
 export function watcherRead(
   deps: AutopilotDependencies,
   remember: (root: string, print: string | undefined) => void,
   folder: (root: string) => FolderSync | undefined
 ) {
   const askQuestions = questionAsks(deps)
-  return async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
+  return async function look(environmentPath: AbsolutePath, without?: 'without-plan'): Promise<Look | undefined> {
     const seenSince = deps.now()
     const sessions = await deps.sessionsOf(environmentPath)
     const before = await waitsOf(deps, environmentPath)
@@ -70,7 +74,7 @@ export function watcherRead(
     const waits = any ? await waitsOf(deps, environmentPath) : before
     if (waits !== before) remember(environmentPath, printOf(sessions, waits))
     const plan = await readPlan(deps, environmentPath, snapshot.tickets)
-    if (!plan) return
+    if ('planMissing' in plan && !without) return
     return {
       ...plan,
       owned: await pendingReviews(

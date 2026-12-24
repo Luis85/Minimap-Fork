@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import type { ShellResult } from '../../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 import { parseClaudeRuntime, saysClaudeMissing, type ClaudeRuntime } from './darwin-runtime'
+import { withoutForeignSession } from '../../../shared/cli-calls/foreign-session'
 import { findPosixGit, gitRunner, gitTerminalCommand, isFile, spawnGit } from './git-launch'
 import { runClaudePrint } from './claude-print-process'
 import { afterStartupFiles } from './login-shell-env'
@@ -95,10 +96,12 @@ function terminalEnvironment(
   return env
 }
 
-/** Die Variablen der App, falls die Login-Shell keine nennt. */
+/** Die Variablen der App ohne die Kennungen einer fremden Session (security/12), falls die Login-Shell keine nennt. */
 const inheritedVariables = (): Record<string, string> =>
   Object.fromEntries(
-    Object.entries(process.env).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]]))
+    Object.entries(withoutForeignSession(process.env)).flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, value]]
+    )
   )
 
 /** Was eine POSIX-Plattform von der anderen unterscheidet. */
@@ -218,7 +221,7 @@ export function createUnixPlatform(
         return {
           file,
           args: [...args],
-          env: terminalEnvironment(resolved?.env ?? process.env, flavor.fallbackLocale),
+          env: terminalEnvironment(resolved?.env ?? inheritedVariables(), flavor.fallbackLocale),
           // Ohne Shell beginnt die Ausgabe direkt bei Claude Code.
           startMarker: null
         }
@@ -228,7 +231,7 @@ export function createUnixPlatform(
       return {
         file: flavor.shell,
         args: shellArgs(`${own.script}printf %s ${startMarker}\n${claudeTerminalCommand(args)}`),
-        env: { ...terminalEnvironment(process.env, flavor.fallbackLocale), ...own.env },
+        env: { ...terminalEnvironment(inheritedVariables(), flavor.fallbackLocale), ...own.env },
         startMarker
       }
     },
@@ -347,8 +350,8 @@ function runInLoginShell(
   const own = afterStartupFiles(options.env)
   const child = spawnCommand(shell, shellArgs(wrapInMarkers(own.script + command, marker)), {
     cwd: options.cwd,
-    // Mit eigenen Variablen (worktree-management/07) zu denen der App dazu; ohne erbt die Shell sie.
-    ...(options.env && { env: { ...process.env, ...own.env } }),
+    // Die Variablen der App ohne die Kennungen einer fremden Session (security/12), eigene (worktree-management/07) dazu.
+    env: { ...inheritedVariables(), ...own.env },
     // Eigene Sitzung ohne Terminal: Die interaktive Shell kann so bei
     // `npm run dev` nicht das Terminal an sich ziehen.
     detached: true

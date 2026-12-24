@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -86,6 +87,7 @@ function setup(
     }
   })
   const monitor = createRunMonitor({
+    claimTicket: freeTickets,
     data: jsonWorkflows(createAppData((name) => join(directory, name))),
     environment: absolutePath('/a'),
     library: {
