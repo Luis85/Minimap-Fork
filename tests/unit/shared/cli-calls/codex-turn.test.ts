@@ -85,7 +85,7 @@ it('bietet drei Profile, alle mit Sandbox und ohne Netz; full schreibt nur im Or
     expect(JSON.stringify(previewCall('codex.turn', {}, { id: profile }))).not.toContain('danger')
 })
 
-const own = { enabled: true, required: true, startup_timeout_sec: 15, default_tools_approval_mode: 'approve' }
+const own = { enabled: true, required: true, startup_timeout_sec: 60, default_tools_approval_mode: 'approve' }
 const inboxEntry = {
   ...own,
   command: '/inbox',

@@ -12,6 +12,7 @@ import type { CodexThreadPolicy } from '../../../shared/cli-calls/codex'
 import {
   CODEX_TURN_PROVIDER,
   codexInboxPolicy,
+  CODEX_SERVER_START_SECONDS,
   codexTurnServers,
   type CodexTurnServers
 } from '../../../shared/cli-calls/codex-turn'
@@ -104,6 +105,9 @@ async function effortStop(rpc: Rpc, model: string, effort: TurnInput['effort']):
   return { reason: 'value-invalid' }
 }
 
+/** Das Öffnen wartet auf Minimaps MCP-Server; über deren Frist, damit Codex den Grund selbst nennt. */
+const OPEN_MS = (CODEX_SERVER_START_SECONDS + 15) * 1000
+
 export async function openThread(
   rpc: Rpc,
   input: TurnInput,
@@ -132,8 +136,8 @@ export async function openThread(
     ...(model && { model })
   }
   const opened = await (session.kind === 'new'
-    ? rpc.call('thread/start', params)
-    : rpc.call('thread/resume', { ...params, threadId: session.id, excludeTurns: true }))
+    ? rpc.call('thread/start', params, false, OPEN_MS)
+    : rpc.call('thread/resume', { ...params, threadId: session.id, excludeTurns: true }, false, OPEN_MS))
   if ('reason' in opened) return { reason: turnReason(opened.reason) }
   const reply = v.safeParse(threadReply(policy), opened.value)
   if (!reply.success) return incompatible

@@ -50,6 +50,8 @@ export interface FakeTurnServerOptions {
   /** Schichten aus `config/read`; ohne Angabe die des Nutzers und des Projekts nach Codex' eigener Vertrauensregel. */
   layers?: Params[]
   servers?: Record<string, Params>
+  /** Ein verlangter MCP-Server startet nicht; so antwortet Codex dann (gemessen mit 0.175.0). */
+  brokenServer?: boolean
   /** `CODEX_HOME`, wie `initialize` es nennt. */
   codexHome?: string
   /** Der Prozess beendet sich nicht. */
@@ -148,6 +150,8 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
         ]
       }),
       'thread/start'(params) {
+        if (options.brokenServer && JSON.stringify(params).includes('"required":true'))
+          throw { code: -32603, message: 'required MCP servers failed to initialize' }
         const id = `01a2a7f4-0000-7000-8000-${String(++count).padStart(12, '0')}`
         threads.add(id)
         return openThread(params, id)

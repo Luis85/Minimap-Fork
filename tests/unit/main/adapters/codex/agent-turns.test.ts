@@ -207,6 +207,13 @@ it.each(['read-only', 'workspace'] as const)(
   }
 )
 
+it('startet der Server der Ordnerwerkzeuge nicht, beginnt kein Turn ohne sie', async () => {
+  const { server, last } = await run({ brokenServer: true })
+  expect(last).toEqual({ kind: 'failure', reason: 'failed' })
+  expect(server.paramsOf('turn/start')).toEqual([])
+  expect(server.alive()).toBe(0)
+})
+
 it('full hat die Shell und die Regeln des Nutzers statt der Ordnerwerkzeuge', async () => {
   const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile: 'full' })
   expect(server.paramsOf('thread/start')[0]).toMatchObject({ config: { mcp_servers: {} } })

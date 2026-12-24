@@ -20,11 +20,12 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
   - Beleg: test · `agent-turns.test.ts`: Thread, Entscheidung, Rechte, Abbruch, Fristen, Fehler; ein API-Schlüssel oder Bedrock gilt als abgemeldet, dann beginnt kein Thread · a5ad7c205
   - Beleg: test · `codex-recording.test.ts`: Programm, Argumente und Umgebung je Profil, ohne geerbten API-Schlüssel · a5ad7c205
 - [x] Dieselben Routing- und Recovery-Vertragstests laufen mit Codex (MI-16).
-  - Beleg: test · `provider-contract.test.ts`: zwölf Abläufe je Anbieter über die echten Adapter, darunter Fortsetzen, verlorene Session, Bündel, beschäftigter Empfänger, Abbruch, Rückfrage, Kontosperre und Neustart · 541946898
-  - Beleg: test · `delivery-crash.test.ts`: Prozess-Kill an 29 Grenzen je Anbieter (Profile in Version 1) · 541946898
+  - Beleg: test · `provider-contract.test.ts`: dreizehn Abläufe je Anbieter über die echten Adapter, darunter Fortsetzen, verlorene Session, Bündel, beschäftigter Empfänger, Abbruch, Rückfrage, Kontosperre, Fehler vor dem Start und Neustart · 9d07884dc
+  - Beleg: test · `delivery-crash.test.ts`: Prozess-Kill an 29 Grenzen je Anbieter, bei Codex dazu an drei rund um das Festhalten der Session (Profile in Version 1) · 9d07884dc
+  - Beleg: test · `provider-profiles.test.ts`: jedes Profil in Version 1 und 2 je Anbieter, Entscheidung und fehlende Berechtigung · 81bf76d30
   - Beleg: test · `dispatch-bundles.test.ts`: Anspruch, Antwort und Neustart im gemeinsamen Protokoll (Version 2) je Anbieter · 9931df2c1
 - [x] Anmeldung nur über Codex selbst; Unterschiede in Fähigkeiten und Fehlern sind im Profil und in den Zustelldetails sichtbar.
-  - Beleg: test · `InboxCodex.test.ts`: „Liest auch außerhalb“ und „Sperren ohne Rückfrage“ bei „eigene Einstellungen“ im Profil und in den Zustelldetails, sonst kein Unterschied, dazu der Grund „Session belegt“ · 1cdfcd1ff
+  - Beleg: test · `InboxCodex.test.ts`: „Liest auch außerhalb“ und „Sperren ohne Rückfrage“ bei „eigene Einstellungen“ im Profil und in den Zustelldetails, sonst kein Unterschied, dazu der Grund „Session belegt“ · 81bf76d30
 - [x] Vor der Nutzerprobe gebaut; Claude Code bleibt die Vorgabe (ersetzt „Erst nach der Nutzerprobe“, Entscheidung vom 2026-12-24, Q6).
   - Beleg: test · `InboxCodex.test.ts`: Ein neues Profil ist mit Claude Code vorbelegt · 1cdfcd1ff
 
@@ -56,6 +57,9 @@ Was bei Codex offen bleibt, und warum:
   - „nur lesen“ und „bearbeiten“ ohne Shell: lesen, finden und suchen gingen im Ordner (Name mit Umlaut), neu und fortgesetzt. `../` und eine Junction nach draußen wurden abgewiesen und endeten als `permission-required`. `apply_patch` schrieb nur bei „bearbeiten“ und nur im Ordner. „eigene Einstellungen“ führte einen Befehl aus. Danach lief kein Prozess weiter, und `config.toml` nannte nichts vertraut.
   - Der Thread öffnet immer nur lesend, Schreiben erlaubt erst der Turn: So trägt Codex den Ordner nie als vertraut ein. Pfade legt Codex nur mit klein geschriebenen A bis Z ab, Umlaute unverändert.
   - `environments.toml` im `CODEX_HOME` startet beim Öffnen eines Threads ihr Programm. Es gibt nur über die experimentelle Schnittstelle eine Wahl der Umgebung; darum beginnt kein Turn (`program-incompatible`). `.env` und `AGENTS.md` im `CODEX_HOME` gelten weiter.
+  - Das Modell ruft Werkzeuge über einen Skriptlauf von Codex auf. Darin gibt es kein `require`, `import`, `process` und `fetch`; auch in den Temp-Ordner schrieb `apply_patch` nicht. Ein Arbeitsordner unter `.claude/worktrees/` ging. Ein abgebrochener Turn mit laufendem Befehl hinterließ keinen Prozess.
+  - `features.unified_exec=false` ändert bei „eigene Einstellungen“ die Werkzeugliste nicht: `exec_command` und `write_stdin` bleiben. Der Schalter steht wie im Chat, eine Wirkung ist nicht belegt.
+  - Unter Last brauchte der Server der Ordnerwerkzeuge einmal länger als 15 s, und der Turn endete als „fehlgeschlagen“. Er hat jetzt 60 s; startet er nicht, beginnt kein Turn.
   - Eine archivierte Session wird wie eine verlorene neu aufgebaut.
   - Heißt ein MCP-Server des Nutzers wie einer von Minimap, bekommt Minimaps den nächsten freien Namen (`minimap_folder_2`), damit eine fortgesetzte Session ihn wiederfindet.
   - Endet Codex nach dem Turn nicht, gilt auch eine Antwort als unklar.

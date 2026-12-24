@@ -172,6 +172,9 @@ function freeName(name: string, taken: readonly string[]): string {
   return free
 }
 
+/** So lange darf ein eigener Server starten: Unter Last braucht das Programm der App über 15 s (gemessen). */
+export const CODEX_SERVER_START_SECONDS = 60
+
 /** `required`: Startet der Server nicht, öffnet Codex den Thread nicht, statt ohne die Werkzeuge zu laufen. */
 const ownServer = ({ command, args, env }: CodexTurnServer) => ({
   command,
@@ -179,7 +182,7 @@ const ownServer = ({ command, args, env }: CodexTurnServer) => ({
   ...(env && { env: { ...env } }),
   enabled: true,
   required: true,
-  startup_timeout_sec: 15,
+  startup_timeout_sec: CODEX_SERVER_START_SECONDS,
   default_tools_approval_mode: 'approve'
 })
 

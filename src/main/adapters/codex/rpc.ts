@@ -51,6 +51,9 @@ export function classify(error: unknown): NativeReason {
   return 'failed'
 }
 
+/** So lange wartet Minimap auf eine Antwort, wenn der Aufrufer nichts anderes sagt. */
+const ANSWER_MS = 18_000
+
 export function createRpc(pipe: Pipe, observe: Observer) {
   let counter = 0
   let closed = false
@@ -74,7 +77,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
     }
   }
   /** `thread/resume` ergibt ohne Verlauf `missing`, auch archiviert, bei belegtem Thread `busy`, sonst den Grund aus `classify`. */
-  function call(method: string, params: unknown, reading = false): Promise<Response> {
+  function call(method: string, params: unknown, reading = false, limitMs = ANSWER_MS): Promise<Response> {
     if (closed) return Promise.resolve(lost)
     return new Promise((resolve) => {
       const id = ++counter
@@ -82,7 +85,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
         pending.delete(id)
         resolve({ reason: 'timeout' })
         if (!reading) close()
-      }, 18000)
+      }, limitMs)
       pending.set(id, (result, error) => {
         clearTimeout(timer)
         pending.delete(id)
