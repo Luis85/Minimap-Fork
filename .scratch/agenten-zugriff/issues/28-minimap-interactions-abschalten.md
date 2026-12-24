@@ -16,9 +16,10 @@ Offene Frage 6 der ADR (Name von `interaction-sessions.json`) vor dem Bau kläre
 
 ## Abnahmekriterien
 
-- [ ] *(offen: Prüfung mit echtem Programm)* Eine Session aus `claude --bg`, gestartet vor dem Update mit Datei für `minimap-interactions`, behält Pfad und Präfix ihrer Datei; das nächste Wecken schreibt `minimap` hinein (oder keinen Server, wenn aus), die Session läuft weiter und erreicht die Interaktionen.
+- [x] Eine Session aus `claude --bg`, gestartet vor dem Update mit Datei für `minimap-interactions`, behält Pfad und Präfix ihrer Datei; das nächste Wecken schreibt `minimap` hinein (oder keinen Server, wenn aus), die Session läuft weiter und erreicht die Interaktionen.
   - Prüfung: critical · Wiederherstellung: Profil mit alter Datei und `interaction-sessions.json`, Wecken, Aufruf gelingt · manual
   - Beleg (ohne echtes `claude`): `tests/unit/main/ipc/plugins/interactions/update.test.ts`, `tests/unit/main/agent-api/session-server-files.test.ts` („Sessions mit einer Datei von minimap-interactions“)
+  - Beleg: manuell 2026-12-24, Claude Code 2.1.355 (Haiku 5.5), Windows 11: Session unter `a708aa129` (`origin/main`) gestartet, unter `55827835a` mit demselben Profil geweckt; dieselbe Datei, jetzt mit `minimap`, und die Session las die Antwort über `interactions_responses`. Mit `minimap` aus: Datei ohne Server, die Session antwortete weiter.
 - [x] Gespeicherte Fragen in `interactions.json` bleiben ihrer Session zugeordnet; ein Neustart der App verliert keine.
   - Prüfung: critical · Wiederherstellung mit Profil aus der alten Fassung · manual
   - Beleg: `update.test.ts` mit `fixtures/agent-driven-interactions/speicher/format-1.json`: Frage nach dem Update und nach einem weiteren Neustart bei ihrer Session, eine andere liest sie nicht. Der Besitzer `claude` samt Session-ID ist der, den die alte Vorbereitung für `claude --bg` schrieb (`principal: 'claude'` in `parts.ts` vor 27)
@@ -52,3 +53,17 @@ Prüfung mit echtem Programm (Kriterium 1), im Entwicklungs-Profil, nie in Sessi
 4. Einstellungen › Agenten-API: `minimap` aus, Session erneut wecken. Erwartet: Datei ohne Server, die Session läuft weiter.
 5. App neu starten: Die Frage ist noch da.
 6. `npm run build`, dann `npx electron out/main/index.js --minimap-mcp-server=interactions`: Es öffnet kein Fenster und endet mit Exit 1.
+
+2026-12-24 (Prüfung mit echten Programmen, Claude): Claude Code 2.1.355 mit Haiku 5.5, Windows 11, alt `a708aa129` (`origin/main`), neu `55827835a`, ein gemeinsames Profil.
+
+- **1:** `create_interaction` lief; `session-ac2df467-….json` nannte nur `minimap-interactions`, dazu der Eintrag in `interaction-sessions.json`. Gestartet über den Vertrag des Fensters statt über den Dialog (Fehler A in Ticket 27).
+- **2:** bestanden. Die Frage stand unter „Entscheidungen“.
+- **3:** bestanden. Nach `claude stop` stand in der alten Datei kein Server, nach „Fortsetzen“ am selben Pfad nur `minimap`. Die Session nannte „Rot“.
+- **4:** bestanden. `minimap` aus, geweckt: `"mcpServers": {}`, die Session antwortete, `interactions_responses` war weg.
+- **5:** bestanden. Nach dem Neustart stand die Frage mit ihrer Session noch da.
+- **6:** bestanden: `minimap-mcp-server: unknown-kind`, Exit 1. Geprüft mit der Ausgabe von `electron-vite dev`, nicht mit `npm run build`.
+- **Eigene Session gestoppt:** Die Datei hatte 16 s nach `claude stop` keinen Server mehr.
+
+**Beobachtung:** Endet eine Session, während Minimap zu ist (hier: App gleich nach `claude stop` beendet), behält ihre Datei Token und Tür, auch nach mehreren Neustarts. `endGone` (`src/main/agent-api/session-server-files.ts`) sieht nur Sessions mit einem Token aus diesem Prozess. Der Kopf der Datei verspricht das Gegenteil. Ob das alte Token noch gilt, ist nicht geprüft; die Tür wechselt je Start der App. Vorschlag: beim Start die gemerkten Einträge beendeter Sessions leeren.
+
+Eine Session, die einen Neustart der App überlebt, bekommt bis zum Wecken `app-not-running`, auch wenn Minimap wieder läuft. Das ist die bekannte Grenze; das Wort führt den Agenten aber in die Irre („Minimap läuft gerade nicht“).
