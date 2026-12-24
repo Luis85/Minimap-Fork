@@ -106,6 +106,7 @@ function choose() {
   padding-left: 34px;
   border: 0;
   border-radius: 0;
+  outline-offset: -2px;
 }
 .list {
   max-height: 232px;
