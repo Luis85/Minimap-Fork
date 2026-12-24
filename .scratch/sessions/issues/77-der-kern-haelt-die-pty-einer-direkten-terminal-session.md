@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Heute gilt „ein Terminal endet mit dem Bereich seines Fensters, kein PTY ohne Besitzer“ (`src/main/terminal/CLAUDE.md`); eine Shell und ein direktes Terminal überstehen nur das Neuladen (`away`, `hold`, `replay`, `heldDirect` in `src/main/terminal/terminals.ts`, nur für dasselbe Fenster). Dieses Ticket verlängert diesen Weg: Besitzer der PTY wird die Umgebung im Kern. Eine Terminal-Session von Claude Code hält schon der Hintergrunddienst des Anbieters; die PTY des Fensters ist dort nur `claude attach` und bleibt fensterprivat. Die PTY lebt im Prozess des Kerns, es gibt keinen abgelösten Terminal-Dienst (E2). Betroffene Stellen: `src/shared/terminal/terminal-lifecycle*.ts`, `src/shared/sessions/session-access.ts`, beide Fixtures, `src/main/terminal/terminals.ts`, `terminal-runtime.ts`, `terminal-replay.ts`, `src/main/ipc/routes/terminal.ts`. Die Seite des Fensters (Liste, Anhängen im Renderer, Rückfragen beim Schließen) baut 78, den Start ohne Fenster 79.
 
-**Wartet auf:** Pull Request #358 (Remote Control) in `main` (E143); #358 baut den Blick eines Geräts auf den Bildschirm eines Terminals neu (`src/main/remote-control/terminal.ts`).
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`; #358 baut den Blick eines Geräts auf den Bildschirm eines Terminals neu (`src/main/remote-control/terminal.ts`).
 
 ## Abnahmekriterien
 

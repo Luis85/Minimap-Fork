@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (3): `pullRequests.list`, `pullRequests.inspect`, `pullRequests.workflows`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-git.md), Gruppe G5. Präfix der Operationen: `pullRequests.*` (E146). Abweichung von der Erhebung: G5 ist in vier Gruppen geteilt, weil `pullRequests.change` nach E124 je Art eine Operation wird und `approve` und `merge` dem Menschen vorbehalten sind. Nicht in der Tabelle: #333 ergänzt im Vertrag `pull-requests.watch-state`, `read-now`, `claim` und `release-claim`, #358 zwei Fähigkeiten zum Lesen von Pull Requests; das zweite Kriterium ordnet sie vor dem Bau ein.
 
-**Wartet auf:** Pull Requests #333 (Autopiloten) und #358 (Remote Control) in `main` (E143)
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143; #358 ist seit dem 24. Dezember in `main`)
 
 ## Abnahmekriterien
 

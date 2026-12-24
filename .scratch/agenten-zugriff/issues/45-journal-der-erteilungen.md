@@ -18,7 +18,7 @@ Das Journal macht eine erschlichene Stufe sichtbar; es verhindert sie nicht (E84
 
 - [ ] Jeder Weg schreibt einen Eintrag mit Zeit, Halter, Ordner, Stufe und Weg: die Karte im Fenster, die Einstellungen (`agentApiAccess`), `minimap token create --level see` und die Rückfrage am Terminal.
   - Prüfung: critical · Test je Weg · manual
-- [ ] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt.
+- [ ] Beim Start gleicht der Kern `agentApiAccess` mit dem Journal ab: Eine Erteilung in der Datei ohne Zeile im Journal wird als „außerhalb von Minimap geändert“ eingetragen und im Fenster als Wort gezeigt. Der Abgleich liest auch die gedrehten Dateien des Journals; sonst gälte eine ehrliche Erteilung nach dem Drehen als fremd.
   - Prüfung: review · Test mit einer von Hand geänderten Datei · manual
 - [ ] Das Journal wird nur angehängt, hat eine Grenze für seine Größe und wandert nur vorwärts (A28).
   - Prüfung: standard · Test: Drehen der Datei bei der Grenze, alte Datei bleibt · manual

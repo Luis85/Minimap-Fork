@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (8): `sessions.list`, `sessions.history`, `sessions.overviews`, `native.overview`, `native.list`, `native.snapshot`, `native.replay`, `native.unsubscribe`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe SL1. Die Operationen `sessions.list`, `get`, `watch` und `read` baut 72, `sessions.timeline` baut agent-harness/11. Dieses Ticket baut nur den Rest: die Routen des Fensters auf diesen Handlern (`sessions.history` und der lesende Teil von `native.snapshot` fallen auf `sessions.read`; die Anmeldung in `native.snapshot`, `native.replay` und `native.unsubscribe` fallen auf den Strom `sessions.timeline`, das Abbestellen ist sein Ende) und `sessions.overviews` über mehrere Ordner.
 
-**Wartet auf:** Pull Request #358 (Remote Control) in `main` (E143); #358 legt mit `sessions-elsewhere.ts` und `status-watchers.ts` eine zweite Liste an, die im Register aufgeht.
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`; #358 legt mit `sessions-elsewhere.ts` und `status-watchers.ts` eine zweite Liste an, die im Register aufgeht.
 
 ## Abnahmekriterien
 

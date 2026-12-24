@@ -6,7 +6,7 @@
 
 **Blocked by:** 49, 40, sessions/71
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 92, 100, 117, 148, 149, 167, 168
 
@@ -14,9 +14,11 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Heute: `src/main/ipc/routes/remote-terminal.ts`, in #358 `src/main/remote-control/terminal.ts`. Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` nennt die zwei Einträge. Der Kern erkennt heute nur die Eingabe von Claude Code (`src/shared/rename/prompt-screen.ts`). Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden: die Erkennung als Daten je Anbieter in Kriterium 4. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
 
-**Wartet auf:** Pull Request #358 (Remote Control ausbauen) in `main` (E143)
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
+
+**Offene Frage aus der zweiten Prüfung:** Was gilt, wenn Fenster und Gerät oder zwei Geräte in derselben Session schreiben (vormerken, lenken oder `session-busy`)?
 
 ## Abnahmekriterien
 

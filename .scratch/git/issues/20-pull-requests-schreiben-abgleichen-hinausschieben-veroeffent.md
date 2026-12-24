@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (2): `pullRequests.change`, `pullRequests.workflows`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-git.md), Gruppe G5. Präfix der Operationen: `pullRequests.*` (E146). Nach E124 gehen `push`, `publish` und die übrigen Arten mit `control`; ein Feld `confirmed` nennt der Plan für sie nicht.
 
-**Wartet auf:** Pull Requests #333 (Autopiloten) und #358 (Remote Control) in `main` (E143)
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143; #358 ist seit dem 24. Dezember in `main`)
 
 ## Abnahmekriterien
 

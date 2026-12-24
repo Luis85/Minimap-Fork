@@ -6,7 +6,7 @@
 
 **Blocked by:** 51, 49, sessions/72, agent-harness/11, 45, git/14
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 91, 92, 95, 148, 149, 167
 
@@ -14,9 +14,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Abbildung der Routen: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 6.2 und, für die Adressen aus #358, Teil 13. Lesende Aufrufe stehen in keinem Protokoll; ob Handlungen mit Wirkung protokolliert werden, ist eine eigene Frage (P2-2; Erhebung, Teil 16). Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
 
-**Wartet auf:** Pull Request #358 (Remote Control ausbauen) in `main` (E143)
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
 
 ## Abnahmekriterien
 

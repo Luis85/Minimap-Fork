@@ -6,7 +6,7 @@
 
 **Blocked by:** 45, app-rahmen/119, workflow-board/68
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 132, 136, 148, 149, 169, 187
 
@@ -14,9 +14,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Abgleich, Frist und Umzug gegen den Code von heute und von #358: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 14. Zertifikat und Schlüssel bleiben unter `~/.minimap-remote/` (Teil 15). Ein Gerät ist an keinen Ordner gebunden (E148). Aus E169 und E149 abgeleitet, vom Nutzer nicht eigens entschieden: „ein Recht ohne Zeile gilt als aus“ (Kriterium 3) und die Verwaltung ohne laufenden Server (Kriterium 7). Das neue Koppeln nach dem Umzug (Kriterium 5) hat der Nutzer mit E187 entschieden. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
 
-**Wartet auf:** Pull Request #358 (Remote Control ausbauen) in `main` (E143)
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
 
 ## Abnahmekriterien
 

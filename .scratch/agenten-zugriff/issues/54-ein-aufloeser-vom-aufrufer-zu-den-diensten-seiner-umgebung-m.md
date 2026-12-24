@@ -14,6 +14,8 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Die Erhebungen unter `.scratch/architecture/research/einordnung/` zeigen: Kein Eintrag des Fenstervertrags nimmt die Umgebung als Argument, alle lesen sie aus dem rufenden Fenster. Stand nach Pull Request #351: Die Handler der Kern-Erweiterungen findet das Tor schon je Umgebung (`handlerFor(operation, environment)` in `src/main/agent-api/contributed-operations.ts`); die Handler des Kerns bekommen ihre Teile einmal aus der Fabrik (`AgentApiHandlerParts` in `src/main/agent-api/handlers.ts`), ohne Umgebung. Das Rezept `docs/howto/neue-operation-der-agenten-api.md` hat #351 um die Operationen der Kern-Erweiterungen ergänzt; dieses Ticket schreibt es fort.
 
+Die Art `device` kommt erst mit agenten-zugriff/49 dazu. Woher der Aufruf eines Geräts seine Umgebung nimmt, legt jenes Ticket fest.
+
 ## Abnahmekriterien
 
 - [ ] Ein Auflöser liefert zu einem Aufrufer (`owner`, `external`, `minimap-agent`) die Dienste seiner Umgebung oder einen geschlossenen Grund; die drei Operationen aus workflow-board/67 nutzen ihn.

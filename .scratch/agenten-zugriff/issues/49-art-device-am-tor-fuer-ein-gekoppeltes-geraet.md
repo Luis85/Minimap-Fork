@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 43, 51, 59
+**Blocked by:** 43, 51, 59, 54
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 91, 95, 107, 148, 167, 168, 169
 
@@ -14,9 +14,11 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Tabelle Operation → Recht, mit der heutigen Adresse der Handyseite: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 13. Die Schreibreservierung für Geräte (E168) prüfen 60 und 61, weil sie das Register aus sessions/71 brauchen. Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden: Das Lesen vor einem Start steht in Kriterium 2 unter „Sessions starten“; E148 nennt es nicht. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18. Stand nach Pull Request #351: `no-window` ist ein eigener Grund von `view.show` und `view.capture` (`src/shared/agent-api/operations/see-what-the-human-sees.ts`), kein allgemeiner Grund des Tors. Antwortet das Tor damit, kommt er nach `AGENT_API_REASONS`.
 
-**Wartet auf:** Pull Request #358 (Remote Control ausbauen) in `main` (E143)
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
+
+**Offene Frage aus der zweiten Prüfung:** Woher nimmt der Aufruf eines Geräts seine Umgebung, und was gilt für einen Ordner ohne Fenster? Die feste Liste braucht Kennungen statt Verweise auf git/14 und sessions/81.
 
 ## Abnahmekriterien
 

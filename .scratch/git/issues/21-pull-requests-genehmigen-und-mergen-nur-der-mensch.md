@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (1): `pullRequests.change`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/a-git.md), Gruppe G5. Präfix der Operationen: `pullRequests.*` (E146). Abweichung von der Erhebung: `pullRequests.change` steht dort als ein schreibender Eintrag mit `control`; E124 behält `approve` und `merge` dem Menschen vor.
 
-**Wartet auf:** Pull Requests #333 (Autopiloten) und #358 (Remote Control) in `main` (E143)
+**Wartet auf:** Pull Request #333 (Autopiloten) in `main` (E143; #358 ist seit dem 24. Dezember in `main`)
 
 ## Abnahmekriterien
 

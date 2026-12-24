@@ -6,7 +6,7 @@
 
 **Blocked by:** 52, 43, app-rahmen/119
 
-**Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
+**Status:** needs-info — der Entwurf hat die zweite Prüfung nicht bestanden
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 4, 71, 150, 170, 171
 
@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Der Port `McpHttpHost` wird ein Host mit Familien; der MCP-Teil bleibt dahinter unverändert. Regeln, Zustände und Grenzwerte: ADR `0054`. Stand der Prüfungen heute: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 5.7; Fundstelle jeder Zahl: Teil 17. Ströme baut 56. Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden: der Exitcode in Kriterium 6, der Grund `connection-reset` und die Wörter des Zustands in Kriterium 7 (ADR `0054`, „Offen“). Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
+**Zweite Prüfung nicht bestanden (24. Dezember 2026):** Fünf neue Befunde der Stufe P1, und zwei der ersten Prüfung sind nur zum Teil behoben (erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md)). Die Kriterien können sich noch ändern; gebaut wird erst, wenn die Befunde geklärt und erneut geprüft sind oder der Nutzer das Gate überspringt.
 
 ## Abnahmekriterien
 

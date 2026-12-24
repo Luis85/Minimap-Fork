@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 E117: „Solange die PTY an der Seite des Fensters hängt, antwortet `sessions.start` für Terminal-Sessions ohne Fenster mit `no-window`.“ Mit 77 hängt sie nicht mehr dort. System-Shells bleiben beim Fenster (Nebenfrage T1 der [Einordnung](../../architecture/research/einordnung/b-terminal-shell.md)); wer ohne Fenster die Sperre des PTY-Helfers aufhebt, ist nicht entschieden (Nebenfrage T2), darum antwortet der Start dann nur mit einem Grund.
 
-**Wartet auf:** Pull Request #358 (Remote Control) in `main` (E143)
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`
 
 ## Abnahmekriterien
 

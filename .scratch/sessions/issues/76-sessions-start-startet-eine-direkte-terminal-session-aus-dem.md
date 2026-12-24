@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Rest der Gruppe SS1 der [Einordnung der Sessions](../../architecture/research/einordnung/b-sessions.md) und Empfehlung R3 der [Einordnung von Terminal und Shell](../../architecture/research/einordnung/b-terminal-shell.md): Von `shell.startAgent` wandert der fachliche Teil in `sessions.start`, der Eintrag selbst bleibt beim Fenster. Eine Terminal-Session eines Anbieters mit Hintergrunddienst (Claude Code, `strategy: 'background'`) hält der Dienst des Anbieters, nicht eine PTY des Fensters: Der Start ohne Aufsicht (`src/main/autopilot/start-ticket.ts`) bindet heute nur die Startsperre (`terminals.beginStart`) an eine Verbindung, im Lauf ohne Fenster an die lokale. Für sie gilt `no-window` hier nicht. Bei direktem Start ist die PTY der Agent selbst und hängt an der Seite: Codex startet als Shell mit `agent` (`parts.terminals.openShell(page, …)`), Gemini über einen `directCommand`, den der Kern für das rufende Fenster aufhebt, bis es anhängt. Nur für diesen Start gilt `no-window`. Der Zweig `handoff` von `startDirect` (Übergabe an einen direkten Anbieter) wandert mit; ihn ruft 86.
 
-**Wartet auf:** Pull Request #358 (Remote Control) in `main` (E143); #358 ändert `src/main/sessions/` und die Wege des Starts.
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`; #358 ändert `src/main/sessions/` und die Wege des Starts.
 
 ## Abnahmekriterien
 

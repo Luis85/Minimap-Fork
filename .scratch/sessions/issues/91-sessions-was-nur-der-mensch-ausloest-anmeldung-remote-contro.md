@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (6): `native.remote`, `native.signIn`, `native.cancelSignIn`, `native.signOut`, `native.acceptLogin`, `outsideImport.select`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe keine (dort „nur Mensch“). Die sechs Einträge gehen heute schon nur aus dem Fenster; neu sind das Merkmal am Katalogeintrag und der Weg durch das Tor. `native.remote` gehört fachlich zu Remote Control und gilt für die App, nicht für einen Ordner; die vier Einträge zur Anmeldung gehören zu den Anbietern (E119), `outsideImport.select` zu Dateien (Hinweis H3 der Erhebung). Die Einträge mit geteilten Teilen stehen in 86, 87 und 89.
 
-**Wartet auf:** Pull Request #358 (Remote Control) in `main` (E143); `native.remote` nimmt dort auch `start` und den Grund `unbuilt`.
+**Baut auf:** Pull Request #358 (Remote Control), seit dem 24. Dezember in `main`; `native.remote` nimmt dort auch `start` und den Grund `unbuilt`.
 
 ## Abnahmekriterien
 

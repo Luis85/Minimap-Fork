@@ -8,9 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 74, 168
 
 **Anforderungen:** A24
+
+Ein Gerät kommt erst mit Schritt 11 ans Tor und zählt bei der Reservierung wie der Besitzer (E168). Was bei Fenster und Gerät in derselben Session gilt, legen agenten-zugriff/60 und agenten-zugriff/61 fest; dieses Ticket baut das Register für die Aufrufer, die es heute gibt.
 
 ## Abnahmekriterien
 
