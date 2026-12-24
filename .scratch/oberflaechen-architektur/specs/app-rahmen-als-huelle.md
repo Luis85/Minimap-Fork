@@ -23,14 +23,17 @@ Was schon trägt und bleibt: Anzeige und Logik sind getrennt und geprüft (reine
 
 ## Hypothese
 
-Wir glauben, dass ein Rahmen, der nur Regionen und Register kennt, zusammen mit Kernbereichen, die sich wie Erweiterungen anmelden, dazu führt, dass eine neue Ansicht, ein neuer Bereich oder ein ersetzter Bereich ohne Änderung am Rahmen und an der Host-API entsteht.
+Wir glauben, dass ein Rahmen, der nur Regionen und Register kennt, zusammen mit Kernbereichen, die sich wie Erweiterungen anmelden, dazu führt, dass eine neue Ansicht, ein neuer Bereich oder eine ersetzte Ansicht ohne Änderung am Rahmen und an der Host-API entsteht.
 
 Widerlegt ist sie, wenn der Umzug der ersten Kernbereiche neue Behälter nach Maß im Rahmen braucht, oder wenn sich Fokus, Verlauf, Tabs und die Lebensdauer einer Ansicht nicht über einen Ansichts-Vertrag führen lassen. Explorer und Kosten allein prüfen das nicht: Sie haben keinen Zustand, der einen Wechsel überstehen muss. Der harte Fall ist die Lebensdauer. Ein Terminal bleibt montiert und wird zwischen Kachel, Feld und rechter Leiste umgehängt (`EnvironmentTerminals.vue`, `tileSlots`, `paneStages`); Board und Anordnung bleiben hinter einer Seite montiert (`hidden`, `MainPages.vue`). Darum gehört eine Ansicht mit Zustand in das erste Inkrement.
+
+Die Probe ist festgelegt (Entscheidung 10): das Terminal über Kachel, Feld und rechte Leiste. Braucht es dafür einen Behälter nach Maß im Rahmen, ist die Hypothese widerlegt; eine Bühne, die der Bereich über den Ansichts-Vertrag anmeldet, zählt nicht als solcher. Dazu ersetzt eine Test-Erweiterung in Stufe 2 eine eingebaute Ansicht, noch ohne Oberfläche für die Wahl.
 
 ## Ziel
 
 | Messgröße | Heute | Ziel | Quelle |
 | --- | --- | --- | --- |
+| Dateien des Rahmens und der Host-API, die eine Probe-Erweiterung mit einer Ansicht und einem Ribbon-Bereich ändert | nicht messbar: Der Weg fehlt | 0 | Test in der CI (A14, Entscheidung 11) |
 | Importe des Rahmens in Fachbereiche (Komponenten) | 46 | 0 | fallow-Zone `renderer-frame` |
 | Stores von Fachbereichen im Rahmen | unbekannt (37 Stores gesamt; welcher dem Rahmen gehört, sagt heute keine Datei, siehe A13) | 0 | fallow, nach der Zuordnung aus A13 |
 | Feste Listen für Bereiche, Seiten und Feldinhalte im Rahmen | 3 (`CORE_RIBBON_AREAS`, `simplePages`/`PageKind`, `Content`) | 0 | Code |
@@ -38,11 +41,11 @@ Widerlegt ist sie, wenn der Umzug der ersten Kernbereiche neue Behälter nach Ma
 | Beiträge nach Maß einer Funktion in der Host-API | 11 | 0 | `plugins/define.ts` |
 | Dateien des Rahmens, die eine neue Seite ändert | 2 (`pages.ts`, `MainPages.vue`) | 0 | Rezept `ansicht-im-hauptbereich.md` |
 
-Gemessen nach jeder Stufe. Für den Nutzer soll sich bis Stufe 6 nichts Sichtbares ändern. Das hält so nicht: Feste Kern-Erweiterungen bekommen eine Zeile in Einstellungen › Erweiterungen (siehe „Offene Fragen“, Punkt 1).
+Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 11). Gemessen nach jeder Stufe. Für den Nutzer ändert sich bis Stufe 6 nichts Sichtbares, mit einer Ausnahme: Feste Kern-Erweiterungen stehen ab Stufe 2 als Zeile in Einstellungen › Erweiterungen (Entscheidung 8).
 
 ## Umfang
 
-Das kleinste Inkrement, das die Hypothese prüft, sind die Stufen 0 bis 2: die Grenze messen und einfrieren, das Ansichtsregister mit dem Ansichts-Vertrag bauen, dann Explorer und Kosten umziehen und eine Ansicht mit Zustand als Probe durch den Vertrag führen (das Terminal im Feld oder das Board). Die Probe darf scheitern; dann ändert sich der Vertrag, bevor Stufe 3 beginnt.
+Das kleinste Inkrement, das die Hypothese prüft, sind die Stufen 0 bis 2: die Grenze messen und einfrieren, das Ansichtsregister mit dem Ansichts-Vertrag bauen, dann Explorer und Kosten umziehen und eine Ansicht mit Zustand als Probe durch den Vertrag führen (das Terminal über Kachel, Feld und rechte Leiste). Dazu kommt eine Probe-Erweiterung, die eine Ansicht und einen Ribbon-Bereich anmeldet und eine eingebaute Ansicht ersetzt. Scheitert die Probe an einem Behälter nach Maß im Rahmen, ist die Hypothese widerlegt, und der Plan geht zurück nach G2 (Entscheidung 10).
 
 Nicht enthalten:
 
@@ -50,16 +53,16 @@ Nicht enthalten:
 - Ein Umzug der Dateien nach `features/` (architecture/76 und ADR 0021 gelten).
 - DOM-Zugriff einer Erweiterung außerhalb der Behälter des Hosts (ADR 0021 gilt).
 - Änderungen am Hauptprozess, außer was `definePlugin` an Daten braucht.
-- Neue Gestaltung. Bis auf die Wahl des Anbieters in Stufe 6 ändert sich kein Bildschirm.
+- Neue Gestaltung. Bis auf die Zeilen der festen Kern-Erweiterungen in Einstellungen › Erweiterungen (Entscheidung 8) und die Wahl des Anbieters in Stufe 6 ändert sich kein Bildschirm.
 
 ## Anforderungen
 
-- **A1** · muss · Der Rahmen (`components/frame/`, `frame/`, `App.vue`) importiert keine Komponente, keinen Store, kein Composable und kein reines Modul eines Fachbereichs. Eine fallow-Regel prüft es; ein Verstoß lässt `npm run check` scheitern. Für Komponenten und reine Module reicht der Ordner; für Stores und Composables braucht die Regel die Zuordnung aus A13. · Quelle: Entscheidung 1, Befund „Problem“
+- **A1** · muss · Der Rahmen (`components/frame/`, `frame/`, `App.vue` und was nach Entscheidung 9 dazuzählt, siehe „Einteilung“) importiert keine Komponente, keinen Store, kein Composable und kein reines Modul eines Fachbereichs. Eine fallow-Regel prüft es; ein Verstoß lässt `npm run check` scheitern. Für Komponenten und reine Module reicht der Ordner; für Stores und Composables braucht die Regel die Zuordnung aus A13. · Quelle: Entscheidung 1, Befund „Problem“
 - **A2** · muss · Die Regionen des Rahmens sind eine geschlossene, beschriebene Menge: Titelzeile, Ribbon, linke Leiste, Hauptbereich (Tabs, Seite, Felder), rechte Leiste, Statusleiste, Überlagerungen (Dialoge, Rückfragen, Hinweise). · Quelle: Anliegen vom 24.12.2026
 - **A3** · muss · Jede Ansicht hat eine Typ-ID und steht in einem Ansichtsregister. Eine Region zeigt eine Ansicht nur über ihre ID und ihre Angaben, nie über einen Import. · Quelle: Entscheidung 2
 - **A4** · muss · Sessions und Workspace, Terminal, Board, Workflows, Explorer, Vorschau, Arbeitsstände, Projektkarte, Einstellungen und Kosten melden Ribbon-Bereiche, Seiten, Feldinhalte, Listen der Seitenleiste und Statuswörter über `definePlugin` und `defineRendererPlugin` an, als feste Kern-Erweiterungen (`switch: 'fixed'`, wie Git). · Quelle: Entscheidung 1
 - **A5** · muss · Eine Erweiterung kann eine Ansicht gleichen Typs ersetzen, auch eine eingebaute. Je Typ gilt genau eine. Einstellungen › Erweiterungen zeigt, wer gilt, als Wort, und lässt wählen. Fällt der Ersatz aus oder wird er abgeschaltet, gilt die eingebaute ohne Neustart. · Quelle: Entscheidung 2
-- **A6** · muss · Kein sichtbarer Unterschied bis Stufe 6. Gemerkte Werte lesen sich weiter: `sidebarTabs`, `ribbonOrder`, Tabs, Anordnungen der Felder, Verlauf. Die IDs der Bereiche und Seiten bleiben. · Quelle: `src/shared/ribbon-areas.ts` („nie umbenennen“)
+- **A6** · muss · Kein sichtbarer Unterschied bis Stufe 6, außer den Zeilen der festen Kern-Erweiterungen in Einstellungen › Erweiterungen (Entscheidung 8). Gemerkte Werte lesen sich weiter: `sidebarTabs`, `ribbonOrder`, Tabs, Anordnungen der Felder, Verlauf. Die IDs der Bereiche und Seiten bleiben. · Quelle: `src/shared/ribbon-areas.ts` („nie umbenennen“)
 - **A7** · muss · Behälter nach Maß einer Funktion gehören dem Bereich, der sie zeigt, als Fähigkeit im Namensraum seiner Erweiterung (Muster `design-studio.tabs`). `frame/plugin-slots.ts` importiert keinen Typ eines Fachbereichs. · Quelle: Review vom 18.12.2026, Punkt 4 (`.scratch/erweiterungen/spec.md`)
 - **A8** · muss · Fokus, Esc, Verlauf, Tabs, Ansagen und die Rückfrage beim Verlassen bleiben beim Rahmen. Eine Ansicht bekommt und meldet sie über einen Ansichts-Vertrag (Props, Ereignisse, `expose`), nicht über Stores des Rahmens. Der Vertrag regelt auch die Lebensdauer: Eine Ansicht erklärt, ob sie verdeckt montiert bleibt, ob sie ohne Neuaufbau in eine andere Region umzieht und was sie beim Abhängen behält. Die Regeln aus ADR 0049 gelten unverändert: ein Zuhause je Inhalt, nie zwei Ansichten, die in dieselbe Session schreiben, höchstens der vordere Tab und der zuletzt gezeigte Workspace-Tab montiert. · Quelle: Q13 (`.scratch/erweiterungen/spec.md`), ADR 0049
 - **A9** · muss · Das Budget des Einstiegs hält. Eine Ansicht lädt erst, wenn eine Region sie zeigt, außer sie ist ausdrücklich gleich geladen. · Quelle: `npm run budget`, Q17
@@ -67,10 +70,22 @@ Nicht enthalten:
 - **A11** · soll · Eine Ansicht spricht eine andere nie direkt an. Sie löst einen Befehl aus oder gibt dem Rahmen einen Wunsch (`navigate`), und sie folgt Ereignissen. · Quelle: Anliegen vom 24.12.2026
 - **A12** · soll · Die Rezepte unter `docs/howto/` für Seite, Feld, Ribbon-Bereich und Statuswort beschreiben nur noch den Weg über die Erweiterung. · Quelle: `docs/howto/ansicht-im-hauptbereich.md`
 - **A13** · muss · Jede Datei unter `stores/` und `composables/` gehört prüfbar genau einem Bereich oder dem Rahmen. Beide Ordner sind heute flach (201 und 370 Einträge); ohne Zuordnung kann keine Zone einen Store des Rahmens von dem eines Bereichs unterscheiden. Der Weg ist eine gepflegte Liste (Entscheidung 6). · Quelle: Karte, „Offene Fragen“; `.fallowrc.jsonc`
+- **A14** · muss · Eine Probe-Erweiterung unter den Tests meldet eine Ansicht und einen Ribbon-Bereich an und ersetzt eine eingebaute Ansicht. Sie besteht nur aus eigenen Dateien und ihrem Eintrag in den Listen der Erweiterungen. Ein Test in der CI zeigt Ansicht und Bereich und scheitert, wenn die Probe eine Datei des Rahmens oder der Host-API (`plugins/define.ts`, `src/shared/plugins/define.ts`, Katalog der Fähigkeiten) braucht. · Quelle: Entscheidungen 10 und 11
 
 ## Entwurf
 
 Vorschlag für G5. Namen und Formen sind offen, bis der Architektur-Review sie bestätigt.
+
+### Einteilung: Rahmen oder Erweiterung
+
+Die Regel (Entscheidung 9): Zum Rahmen zählt, was ohne geöffnete Umgebung läuft. Alles andere meldet sich als Erweiterung an; A4 gilt für jede Zeile „Erweiterung“. Die Tabelle nennt jeden Ordner unter `components/` (37, Stand `b5010dc47`). Die Zuordnung einzelner Ordner ist ein Vorschlag nach der Regel und wird im Grilling bestätigt.
+
+| Einteilung | Ordner unter `components/` | Anmerkung |
+| --- | --- | --- |
+| Rahmen | `frame`, `ui`, `start`, `setup`, `dialogs` | `dialogs` nur, soweit app-weit (Beenden, Tastenübersicht); ein Dialog eines Fachs zieht zu seinem Bereich. Fachdateien in `frame` ziehen ebenfalls um, etwa `SidebarFeatureList.vue`, `SidebarWorkflowList.vue`, `SidebarReviewList.vue`, `ProviderQuota.vue`, `StartingSessionPane.vue` |
+| Feste Kern-Erweiterung, neu | `sessions`, `terminal`, `workflow` (Board), `workflows`, `explorer`, `environment-file`, `preview`, `work-contexts`, `project-map`, `settings`, `costs`, `autopilot` | Entscheidung 1 und Q11; Vorschau, Arbeitsstände und Projektkarte nennt Entscheidung 1 nicht, „fest“ ist dort noch zu begründen |
+| Erweiterung, fest oder schaltbar offen | `search`, `whiteboard`, `agent-access`, `outside-import`, `extensions`, `mcp-server`, `browser` | `extensions` hält die Liste der Erweiterungen und damit den Weg zurück; das spricht für „fest“ |
+| Schon Kern-Erweiterung | `agent-inbox`, `canvas`, `diagrams`, `git-bar`, `git-review`, `github-center`, `harness-details`, `interactions`, `pull-requests`, `studio`, `studio-assistants`, `system-monitor`, `worktrees` | bleiben, wie sie sind |
 
 ### Schichten
 
@@ -158,7 +173,11 @@ Eine Erweiterung nennt in `replaces` die Typ-ID. Das Register wählt je Typ eine
 4. **Kein Umzug nach `features/`.** architecture/76 gilt weiter. Die Grenze entsteht über Zonen, nicht über Ordner. · betrifft A1
 5. **Erweiterungen schreiben nur in Behälter des Hosts.** ADR 0021 gilt weiter. · betrifft A8
 6. **Die Zuordnung von Stores und Composables ist eine gepflegte Liste** (Luis, 24.12.2026): Datei → Bereich oder Rahmen, von fallow gelesen. Keine Unterordner in `stores/` und `composables/`: Ein Umzug von rund 570 Dateien träfe jeden offenen Pull Request, aus demselben Grund wie in architecture/76. · betrifft A1, A13
-7. ~~**Kein Clickdummy für die Stufen 0 bis 5** (Luis, 24.12.2026), weil sich dort kein Bildschirm ändert.~~ · zurückgenommen am 24.12.2026: Die Begründung stammte vom Autor des Plans und war falsch. Feste Kern-Erweiterungen bekommen eine Zeile in Einstellungen › Erweiterungen, ab Stufe 2 ändert sich also ein Bildschirm. G4 ist wieder offen, bis Punkt 1 der „Offenen Fragen“ entschieden ist. · betrifft A6
+7. ~~**Kein Clickdummy für die Stufen 0 bis 5** (Luis, 24.12.2026), weil sich dort kein Bildschirm ändert.~~ · zurückgenommen am 24.12.2026: Die Begründung stammte vom Autor des Plans und war falsch. Feste Kern-Erweiterungen bekommen eine Zeile in Einstellungen › Erweiterungen, ab Stufe 2 ändert sich also ein Bildschirm. G4 ist wieder offen (Entscheidung 8). · betrifft A6
+8. **Feste Kern-Erweiterungen stehen in Einstellungen › Erweiterungen** (Luis, 24.12.2026), mit dem Wort „fest“ und ohne Schalter, wie Git heute. Das ist die eine sichtbare Änderung vor Stufe 6: Ausnahme in A6, Eintrag in `docs/breaking-changes.md`, und G4 prüft diesen Bildschirm vor Stufe 2. · betrifft A4, A5, A6
+9. **Rahmen ist, was ohne geöffnete Umgebung läuft** (Luis, 24.12.2026): Startseite, Einrichtung, app-weite Dialoge und `ui/`. Alles andere meldet sich als Erweiterung an, siehe „Einteilung“. · betrifft A1, A4
+10. **Die Probe ist das Terminal, dazu eine kleine Ersetz-Probe** (Luis, 24.12.2026). Das Terminal geht über Kachel, Feld und rechte Leiste durch den Ansichts-Vertrag. Braucht es dafür einen Behälter nach Maß im Rahmen, ist die Hypothese widerlegt. Eine Test-Erweiterung ersetzt in Stufe 2 eine eingebaute Ansicht, ohne Oberfläche für die Wahl. · betrifft Hypothese, A5, A8, A14
+11. **Das Ergebnis misst eine Probe-Erweiterung in der CI** (Luis, 24.12.2026). Sie bringt eine Ansicht und einen Ribbon-Bereich mit; ein Test prüft, dass dafür keine Datei des Rahmens und der Host-API geändert wird. Die sechs Zählungen bleiben Hilfsgrößen. · betrifft Ziel, A14
 
 ## Stufen
 
@@ -168,10 +187,10 @@ Vorschlag für den Schnitt. Tickets entstehen erst nach G5.
 | --- | --- | --- | --- |
 | 0 | Grenze messen und einfrieren: Zuordnung von Stores und Composables zu Bereich oder Rahmen; Zone für den Rahmen mit Erlaubnisliste der heutigen Importe; die Liste darf nur schrumpfen | A1, A13 | – |
 | 1 | Ansichtsregister, `ViewHost` und Ansichts-Vertrag; `MainPages.vue` liest nur noch das Register | A3, A8, A9 | oberflaechen-architektur/02, /04 |
-| 2 | Linke Leiste und Ribbon aus dem Register; Explorer und Kosten als feste Kern-Erweiterungen; Probe mit einer Ansicht mit Zustand (Terminal im Feld oder Board) gegen den Ansichts-Vertrag | A4, A6, A8 | Stufe 1 |
+| 2 | Linke Leiste und Ribbon aus dem Register; Explorer und Kosten als feste Kern-Erweiterungen; Probe mit dem Terminal über Kachel, Feld und rechte Leiste gegen den Ansichts-Vertrag; Probe-Erweiterung mit Ansicht, Ribbon-Bereich und kleinster Ersetzung | A4, A6, A8, A14 | Stufe 1 |
 | 3 | Inhalte der Felder aus dem Register; `Content` wird offen | A10, A6 | Stufe 1, oberflaechen-architektur/03 |
 | 4 | Statusleiste, Titelzeile und Überlagerungen als Beiträge je Region | A2 | Stufe 1 |
-| 5 | Übrige Kernbereiche umziehen: Sessions und Workspace, Terminal, Board, Workflows, Arbeitsstände, Projektkarte, Einstellungen | A4, A11 | Stufen 2 bis 4 |
+| 5 | Übrige Kernbereiche umziehen: Sessions und Workspace, Terminal, Board, Workflows, Arbeitsstände, Projektkarte, Einstellungen und die übrigen Erweiterungen der „Einteilung“ | A4, A11 | Stufen 2 bis 4 |
 | 6 | Behälter nach Maß in Fähigkeiten der Bereiche; Ersetzen je Typ mit Anzeige und Wahl | A5, A7 | Stufe 5, #305 |
 | 7 | Rezepte und `docs/architecture.md` nachführen; Erlaubnisliste aus Stufe 0 ist leer | A1, A12 | Stufe 6 |
 
@@ -184,9 +203,9 @@ Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
 | G1 | 2026-12-24 | offen | – | `review-plan problem`: Der Befund ist nachgezählt und trägt ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); die Entscheidung des Nutzers steht aus |
-| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 (das Ziel misst Orte statt eines Ergebnisses; die Probe kann die Hypothese nicht widerlegen), [Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md) |
-| G3 | 2026-12-24 | offen | – | `review-plan anforderungen`: nicht erfüllt, zwei P0 (Rahmen und Fachbereich nicht abgegrenzt; A4 widerspricht A6), [Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md) |
-| G4 | 2026-12-24 | offen | – | Wieder geöffnet: Die Begründung für das Überspringen trug nicht (Entscheidung 7 zurückgenommen) |
+| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beide entschieden mit den Entscheidungen 10 und 11; die zweite Prüfung steht aus |
+| G3 | 2026-12-24 | offen | – | `review-plan anforderungen`: nicht erfüllt, zwei P0 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beide entschieden mit den Entscheidungen 8 und 9; die P1 und die zweite Prüfung stehen aus |
+| G4 | 2026-12-24 | offen | – | Vor Stufe 2 zu prüfen: die Zeilen der festen Kern-Erweiterungen in Einstellungen › Erweiterungen (Entscheidung 8); vor Stufe 6: die Wahl des Anbieters |
 | G5 | 2026-12-24 | offen | – | Abschnitt „Entwurf“; `review-quality-attributes plan` und ein ADR stehen aus |
 
 ## Offene Fragen
@@ -195,15 +214,9 @@ Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt 
 
 Der [Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md) nennt 4 Befunde P0, 10 P1 und 4 P2. In den Plan eingearbeitet sind nur Tatsachen: die Zählungen im Abschnitt „Problem“, der Stand von #277, #305 und #289 und das wieder geöffnete G4. Alles Weitere ist eine Entscheidung und steht hier.
 
-Blockiert G2 und G3, entscheidet der Nutzer:
+Die vier P0 sind entschieden (Entscheidungen 8 bis 11). Offen für das Grilling (P1):
 
-1. **Zeilen in Einstellungen › Erweiterungen** (A4 gegen A6): Eine feste Kern-Erweiterung bekommt dort eine Zeile mit dem Wort „fest“ (`extensions/core-entries.ts`). Ab Stufe 2 entstehen also sichtbare Zeilen. Entweder sie erscheinen (Ausnahme in A6, Eintrag in `docs/breaking-changes.md`, G4 neu bewerten) oder nicht (dann stimmt „wie Git“ in A4 nicht, und A5 braucht einen anderen Ort für „wer gilt“).
-2. **Was zum Rahmen zählt** (A1, A4): `dialogs/`, `start/`, `setup/`, `search/`, `whiteboard/`, `agent-access/`, `outside-import/` und `extensions/` nennt A4 nicht, der Rahmen importiert sie aber. Dazu die Fachdateien, die schon in `components/frame/` und `frame/` liegen. Nötig ist eine Tabelle: jeder Ordner unter `components/` → Rahmen, feste Kern-Erweiterung, schaltbare Erweiterung oder gemeinsam.
-3. **Probe, die widerlegen kann** (Hypothese): Die Probe darf heute den leichten Fall wählen (Board), und ihr Scheitern ändert nur den Vertrag. Festzulegen: das Terminal über Kachel, Feld und rechte Leiste; ob eine Bühne des Bereichs als Behälter nach Maß zählt; ob „ersetzter Bereich“ in der Hypothese bleibt und dann eine kleinste Ersetz-Probe in Stufe 2 bekommt.
-4. **Ergebnis statt Ort** (Ziel): Alle sechs Messgrößen zählen Importe und Listen und lassen sich durch Verschieben auf 0 bringen. Nötig ist ein Ergebnis, etwa eine Probe-Erweiterung mit einer Ansicht und einem Bereich, deren Diff keine Datei des Rahmens und der Host-API berührt.
-
-Für das Grilling (P1):
-
+- Einteilung im Einzelnen: Welche Dialoge unter `dialogs/` sind app-weit? Sind Suche, Whiteboard, Agentenzugriff, Import, Erweiterungen, MCP-Server und Browser fest oder schaltbar? Was begründet „fest“ für Vorschau, Arbeitsstände und Projektkarte?
 - Welche Ansichtstypen dürfen ersetzt werden (Session, Terminal, Einstellungen › Erweiterungen), und was heißt „fällt aus“?
 - Gilt die Wahl des Anbieters je App, Ordner oder Fenster? Was geschieht im zweiten Fenster, das die Ansicht gerade zeigt?
 - A8 bündelt mehrere Pflichten: in einzelne IDs teilen, den Vorrang von ADR 0049 vor der Erklärung der Ansicht klären und sagen, was „nicht über Stores des Rahmens“ verbietet.

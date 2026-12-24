@@ -91,8 +91,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 ## Offen
 
 - Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
-- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; G4 ist wieder offen, weil feste Kern-Erweiterungen eine Zeile in Einstellungen › Erweiterungen bekommen
-- Nächster Schritt: vier Entscheidungen des Nutzers (Plan, „Offene Fragen“), dann das Grilling der P1 und eine zweite Prüfung
+- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; alle vier am selben Tag entschieden (Entscheidungen 8 bis 11 im Plan)
+- G4 offen: Feste Kern-Erweiterungen stehen ab Stufe 2 in Einstellungen › Erweiterungen; dieser Bildschirm ist vorher zu prüfen
+- Nächster Schritt: das Grilling der zehn P1 (Plan, „Offene Fragen“), dann eine zweite Prüfung für G2 und G3
 - G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 
