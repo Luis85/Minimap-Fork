@@ -24,6 +24,9 @@ export interface LoginTerminalProps {
 export function useLoginTerminal(props: LoginTerminalProps, ended: (outcome: LoginOutcome) => void): TerminalViewModel {
   const store = useAccountsStore()
   const overlays = useOverlaysStore()
+  /** Im Startdialog liegt dieser schon offen; das Terminal steht darin, nicht darunter. */
+  const around = overlays.top?.id
+  const covered = () => overlays.covered && overlays.top?.id !== around
   let running = true
 
   const { view, intent } = useCommandTerminal(
@@ -35,7 +38,7 @@ export function useLoginTerminal(props: LoginTerminalProps, ended: (outcome: Log
           alive: () => running,
           menuAllowed: () => true,
           clipboard: {
-            allowed: () => running && !overlays.covered,
+            allowed: () => running && !covered(),
             intent: () => intent(true, view.terminal.element),
             insert: (text) => view.terminal.paste(text)
           }
@@ -51,7 +54,8 @@ export function useLoginTerminal(props: LoginTerminalProps, ended: (outcome: Log
       running = false
       api.accounts.closeLogin({ connection })
     },
-    { openLink: (_event, url) => void api.app.openExternal({ url }) }
+    { openLink: (_event, url) => void api.app.openExternal({ url }) },
+    covered
   )
   return view
 }

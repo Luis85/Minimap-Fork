@@ -30,8 +30,10 @@ const codex = computed(() => accounts.value.filter(({ provider }) => provider ==
 
 const formOf = (id: AccountView['id']) =>
   open.value && 'id' in open.value && open.value.id === id ? open.value.form : undefined
+/** Der Codex-Chat hat eine eigene Anmeldung (D18): Seine Fenster gehören nicht zum Konto der CLI. */
 function quotaOf(id: AccountView['id']): string {
-  const windows = data.value.find(({ instanceId }) => instanceId === id)?.windows ?? []
+  const quota = data.value.find(({ instanceId }) => instanceId === id)
+  const windows = quota && !(id === CODEX_ACCOUNT.id && quota.source === 'chat') ? quota.windows : []
   return quotaText(t.value.providerSettings.quotaPanel, windows, currentLocale())
 }
 

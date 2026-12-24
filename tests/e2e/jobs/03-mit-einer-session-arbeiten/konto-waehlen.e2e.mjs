@@ -37,7 +37,11 @@ async function startTerminal(name) {
 const namesIn = async (file) => JSON.parse(await readFile(file, 'utf8')).map(({ name }) => name)
 
 test.describe('Mit einer Session arbeiten › In einem gewählten Konto starten', () => {
-  test.beforeEach(() => Promise.all([work, customer].map(dropFolder)))
+  test.beforeEach(async () => {
+    // Lief der Fall „Erster Start ohne claude“ nicht, fehlt `claude` noch; der Fall startet die App danach neu.
+    await rm(join(e2eRoot, 'claude-fehlt'), { force: true })
+    await Promise.all([work, customer].map(dropFolder))
+  })
   test.afterEach(async () => {
     await restartApp({
       whileClosed: async () => {
@@ -114,8 +118,8 @@ test.describe('Mit einer Session arbeiten › In einem gewählten Konto starten'
       await keys('e2e-code')
       await keys(Key.Enter)
       await expect(dialog()).not.toBeAttached()
-      await expect(page().getByText('Bitte prüfen').first()).toBeVisible()
-      await expect(page().getByText('Antwort aus claude-e2e-kunde').first()).toBeVisible()
+      await expect(page().getByRole('article', { name: 'Du' })).toContainText('Bitte prüfen')
+      await expect(page().getByRole('article', { name: 'Claude Code' })).toContainText('Antwort aus claude-e2e-kunde')
       const { entries } = JSON.parse(await readFile(journal, 'utf8'))
       expect(entries.map(({ conversation }) => conversation.snapshot.providerId)).toEqual([customerId])
     })

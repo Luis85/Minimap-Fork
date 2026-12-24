@@ -88,6 +88,28 @@ async function setup(list: AccountView[] = [first, work], folder = true) {
 }
 
 describe('Anbieter › Konten (mehrere-konten/06)', () => {
+  it.each([
+    ['account', '5 Stunden 42\u00a0%'],
+    ['chat', undefined]
+  ] as const)('zeigt am Konto von Codex nur Fenster der CLI, nicht des Chats (%s, D18)', async (source, shown) => {
+    const codex: AccountView = { ...view('codex', 'Codex', '~/.codex'), provider: 'codex', first: true, fixed: true }
+    const api = createFakeApi()
+    api.answer(contract.accounts.list, () => [codex])
+    api.answer(contract.accounts.check, () => {})
+    api.answer(contract.providers.quotaIds, () => [codex.id])
+    api.answer(contract.providers.quota, () => ({
+      instanceId: codex.id,
+      source,
+      windows: [{ minutes: 300, used: 42, resetsAt: 1, reportedAt: 1 }]
+    }))
+    const { wrapper } = mountWithApp(SettingsAccounts, { api })
+    useAccountsStore().follow()
+    mounted = wrapper
+    await flushPromises()
+    const detail = wrapper.get('[data-account="codex"] .account-detail').text()
+    expect(detail).toBe(['~/.codex', shown].filter(Boolean).join(' · '))
+  })
+
   it('zeigt Name, Ordner, Kontingent und Zustand jedes Kontos und liest den Zustand beim Öffnen', async () => {
     const { wrapper, check, api, button } = await setup()
     const rows = wrapper.findAll('.account-row').map((row) => row.text().replaceAll('\u00a0', ' '))

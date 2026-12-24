@@ -16,13 +16,15 @@ interface CommandTerminal {
  * Das Terminal, das genau einen Befehl zeigt, ohne Session (Start-Terminal des Kerns): der Start einer neuen Session
  * (`use-start-terminal.ts`) und das An- und Abmelden (`use-login-terminal.ts`). Es zeichnet, tippt und meldet mit
  * `ready` seine Größe und Verbindung; geöffnet wird der Befehl vom Aufrufer. Verschwindet es, ruft es `closed`.
- * `sources`: Ein Wechsel darin nimmt dem verspäteten Terminal den Fokuswunsch.
+ * `sources`: Ein Wechsel darin nimmt dem verspäteten Terminal den Fokuswunsch. `covered`: ob etwas darüber liegt; ein
+ * Terminal, das selbst in einem Dialog steht, zählt diesen nicht.
  */
 export function useCommandTerminal(
   sources: WatchSource<unknown>[],
   ready: (screen: StartScreen & { connection: string }) => void,
   closed: (connection: string) => void,
-  setup: Parameters<typeof useTerminalView>[0] = {}
+  setup: Parameters<typeof useTerminalView>[0] = {},
+  covered: () => boolean = () => useOverlaysStore().covered
 ): CommandTerminal {
   const view = useTerminalView(setup)
   const { terminal } = view
@@ -48,7 +50,7 @@ export function useCommandTerminal(
       () => input.dispose(),
       () => resize.dispose()
     )
-    if (stillWanted() && !overlays.covered) terminal.focus()
+    if (stillWanted() && !covered()) terminal.focus()
     ready({ size: { cols: terminal.cols, rows: terminal.rows }, connection: view.connection })
   })
 
