@@ -13,7 +13,7 @@ branch: "feature/cli-aufrufe-offene-punkte"
 base: "main"
 worktree: ".claude/worktrees/feature-cli-aufrufe-offene-punkte"
 created_at: "2026-12-23T21:04:58.275Z"
-updated_at: "2026-12-24T01:13:30.685Z"
+updated_at: "2026-12-24T02:10:14.926Z"
 github:
   number: 348
   url: "https://github.com/MichaelKayos/Minimap/pull/348"
@@ -27,34 +27,34 @@ github:
     - "claimed"
     - "stage:in-review"
   milestone: null
-  head_sha: "d5f80666dc00d17d84b8a05579cde194b1f1caa6"
+  head_sha: "eb92cfe404ee3ed94247d81d812ab82949e90b89"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "unknown"
-  merge_state: "unknown"
+  mergeable: "mergeable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 33
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 8
     failing_names: []
-  additions: 5619
+  additions: 5630
   deletions: 1025
   changed_files: 168
-  commits: 38
+  commits: 39
   comments: 0
   closing_issues: []
   created_at: "2026-12-23T21:05:04Z"
-  updated_at: "2026-12-24T01:13:29Z"
+  updated_at: "2026-12-24T02:10:13Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T01:13:30.685Z"
+  synced_at: "2026-12-24T02:10:14.926Z"
 ---
 
 # cli-aufrufe: Offene Fragen, Entscheidungen und Fehler nach #334
@@ -91,7 +91,7 @@ Nacharbeit zu #334: offene Fragen entschieden, vermutete Fehler nachgestellt und
 - [x] `CI grün` auf `08114607d`, danach nur Tickets und PR-Akte
 - [x] Echter Codex App Server 0.175.0: 7 von 7
 - [x] Unabhängige Prüfung der Rückfrage: 12 Befunde, alle behoben
-- [ ] Unit-Tests unter macOS mit zsh (Ticket 61), laufen mit dem fertigen PR
+- [x] Voller Lauf mit macOS und Windows auf `eb92cfe40`; Ticket 61 dort mit echter zsh geprüft
 
 ## Von Hand prüfen
 

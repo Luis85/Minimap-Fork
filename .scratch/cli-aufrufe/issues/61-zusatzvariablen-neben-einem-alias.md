@@ -1,5 +1,5 @@
 ---
-stage: ready
+stage: verify
 ---
 
 # 61: Zusatzvariablen neben einem Alias der Login-Shell
@@ -19,11 +19,17 @@ Aus der Prüfung von 52, Kriterium 4 (Befund durch Lesen, nicht nachgestellt). N
 
 ## Abnahmekriterien
 
-- [ ] Auf macOS nachgestellt: Alias `claude` und `export X=shell` in `.zshrc`, Zusatzvariable `X=nutzer`; das Ergebnis steht unter `## Comments`.
+- [x] Auf macOS nachgestellt: Alias `claude` und `export X=shell` in `.zshrc`, Zusatzvariable `X=nutzer`; das Ergebnis steht unter `## Comments`.
   - Prüfung: standard · Lauf von Hand · manual
-- [ ] Tritt der Fehler auf, sieht `claude` den Wert des Nutzers; Werte stehen dabei nicht im Klartext in der Prozessliste.
+  - Beleg: test · `login-shell-env.test.ts` mit echter zsh und bash auf dem macOS-Runner der CI: 8 von 8, keiner übersprungen · eb92cfe40
+- [x] Tritt der Fehler auf, sieht `claude` den Wert des Nutzers; Werte stehen dabei nicht im Klartext in der Prozessliste.
   - Prüfung: standard · Unit-Test des Aufrufs, dazu der Lauf von Hand · manual
+  - Beleg: test · `login-shell-env.test.ts`: Der Wert des Nutzers gilt nach der Startdatei, die Prozessliste nennt nur den Namen; grün unter macOS und Linux · eb92cfe40
 
 ## Comments
 
 - 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.
+
+- 2026-12-24 (PR #348, `eb92cfe40`): voller CI-Lauf mit macOS und Windows grün (https://github.com/MichaelKayos/Minimap/actions/runs/51480385112); der macOS-Job brauchte einen Neustart, weil GitHub keinen Rechner frei hatte.
+
+  Abweichung: Statt von Hand läuft der Nachweis als Test. Er legt Alias oder Funktion `claude` und `export` derselben Variablen in `.zshrc` an und startet ein Ersatz-`claude`. Mit dem echten Claude und in der App ist es unter macOS nicht geprüft.
