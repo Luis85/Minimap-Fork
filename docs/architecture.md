@@ -182,7 +182,7 @@ flowchart LR
 | Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` in vier Stores geteilt, höchstens 29 Glieder je Store | im Bau | oberflaechen-architektur/03 |
 | Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
-| Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; `json-file.ts` schreibt ohne `flush` | im Bau | architecture/166, daten-und-persistenz/02, 03 |
+| Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; der Port `AppData` meldet Ergebnisse, `json-file.ts` schreibt mit `flush` | im Bau | architecture/166 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
 | API v1 trägt auch die Kern-Erweiterungen | 120 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
 | Ein Server `minimap` | `minimap-interactions` besteht daneben | im Bau | agenten-zugriff/28 |
