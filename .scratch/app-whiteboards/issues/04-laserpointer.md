@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 04: Laserpointer
@@ -18,14 +18,21 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 5
 
 ## Abnahmekriterien
 
-- [ ] Der Punkt folgt der Maus mit einer Spur, die nach kurzer Zeit verschwindet; bei reduzierter Bewegung ohne Spur.
+- [x] Der Punkt folgt der Maus mit einer Spur, die nach kurzer Zeit verschwindet; bei reduzierter Bewegung ohne Spur.
   - Prüfung: standard · Nach einer Sekunde ist nichts mehr da · manual
-- [ ] Über der App gehen Klicks, Doppelklicks, Scrollen und Tasten an die App; Tasten des Whiteboards gelten nur mit dem Fokus darin.
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardLaser.test.ts` bestanden · 78d65901f
+  - Beleg: test · `tests/unit/renderer/src/whiteboard/trail.node.test.ts` bestanden · 78d65901f
+- [x] Über der App gehen Klicks, Doppelklicks, Scrollen und Tasten an die App; Tasten des Whiteboards gelten nur mit dem Fokus darin.
   - Prüfung: standard · Seite wechseln und in ein Terminal tippen, ohne das Werkzeug zu wechseln · manual
-- [ ] Wechselt man dabei die Seite, wechselt die Zeichnung mit.
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardSurface.laser.test.ts` bestanden · 78d65901f
+  - Beleg: test · `tests/e2e/jobs/03-mit-einer-session-arbeiten/auf-der-app-zeichnen.e2e.mjs` bestanden · 78d65901f
+- [x] Wechselt man dabei die Seite, wechselt die Zeichnung mit.
   - Prüfung: standard · Zeichnung der neuen Seite · manual
-- [ ] Über dem eingebauten Browser sind Punkt und Zeichnung zu sehen.
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardSurface.laser.test.ts` „wechselt die Seite, wechselt die Zeichnung mit“ bestanden · 78d65901f
+- [x] Über dem eingebauten Browser sind Punkt und Zeichnung zu sehen.
   - Prüfung: standard · Live-Prüfung in Electron mit offener Gastseite; die Seite steht als Bild · manual
+  - Beleg: test · `tests/unit/renderer/src/components/browser/GuestSurface.test.ts` bestanden · 78d65901f
+  - Beleg: manuell · `npm run live` unter Windows: Eine Studio-Seite steht als Bild unter dem Whiteboard, Zeichnung und Punkt sind darüber zu sehen
 
 ## Hinweise
 
@@ -37,4 +44,8 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 5
 
 - 2026-12-23: gebaut in Welle 1 (ef2980c14), Prüfung am Ende.
 - Live geprüft: Der eingebaute Browser steht unter dem Whiteboard als Bild, Punkt und Zeichnung sind zu sehen.
-- Grenze: `InteractionFrame.vue` zeigt ebenfalls eine native View, friert aber nicht ein; dort liegt das Whiteboard darunter (aus dem Code gelesen).
+- Grenze: `InteractionFrame.vue` zeigt ebenfalls eine native View, friert aber nicht ein; dort liegt das Whiteboard darunter (aus dem Code gelesen). Behoben in 25e66e039: Die Seite ist ausgeblendet.
+- 2026-12-24: geprüft auf 78d65901f: [CI grün](https://github.com/MichaelKayos/Minimap/actions/runs/51439384136), `check:push` und `quality:change` ohne neuen Befund. Drei Reviews, Befunde behoben. Nicht geprüft: macOS, Vorleser.
+- Über eingebetteten Seiten (iframe, etwa HTML-Vorschau) steht kein Punkt.
+- Alle Tabs des eingebauten Browsers im Studio teilen sich eine Zeichnung.
+- Bei einer frisch geladenen Studio-Seite kann die echte Seite kurz über dem Whiteboard aufblitzen, bis ihr Bild steht.

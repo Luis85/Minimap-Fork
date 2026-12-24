@@ -76,10 +76,10 @@ Wer mit Minimap präsentiert, soll schnell etwas aufmalen und festhalten können
 
 ## Prüfung
 
-- [ ] `npm run check:fast`
-- [ ] `node tests/e2e/run.mjs --affected`
-- [ ] `npm run quality:change`
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `npm run check:fast` (auf `dea804714`; danach die betroffenen Unit-Tests, alle in der CI)
+- [x] Betroffene E2E: lokal die drei Whiteboard-Journeys, die übrigen in der CI (Linux)
+- [x] `npm run quality:change`
+- [x] [`CI grün`](https://github.com/MichaelKayos/Minimap/actions/runs/51439384136) auf `78d65901f`, dem letzten Commit mit Code
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen

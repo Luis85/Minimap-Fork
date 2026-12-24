@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 02: Auf der App zeichnen
@@ -16,16 +16,24 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 4
 
 ## Abnahmekriterien
 
-- [ ] Der Umschalter in der Titelzeile legt das Whiteboard über die gezeigte Ansicht und nimmt es wieder weg; Esc schließt es auch.
+- [x] Der Umschalter in der Titelzeile legt das Whiteboard über die gezeigte Ansicht und nimmt es wieder weg; Esc schließt es auch.
   - Prüfung: standard · Ansicht darunter unverändert, Fokus kehrt zurück · manual
-- [ ] Stift und Pfeil zeichnen in vier Farben; „Rückgängig“ und „Alles löschen“ wirken.
+  - Beleg: test · `tests/unit/renderer/src/App.whiteboard.test.ts` „legt das Whiteboard darüber …“ bestanden · 78d65901f
+  - Beleg: test · `tests/e2e/jobs/03-mit-einer-session-arbeiten/auf-der-app-zeichnen.e2e.mjs` bestanden · 78d65901f
+- [x] Stift und Pfeil zeichnen in vier Farben; „Rückgängig“ und „Alles löschen“ wirken.
   - Prüfung: standard · Striche und Pfeile stehen, wo gezogen wurde; ein Klick hinterlässt nichts · manual
-- [ ] Solange Stift oder Pfeil gewählt ist, nimmt die App unter der Titelzeile keine Klicks und Tasten an.
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardSurface.test.ts` bestanden · 78d65901f
+- [x] Solange Stift oder Pfeil gewählt ist, nimmt die App unter der Titelzeile keine Klicks und Tasten an.
   - Prüfung: standard · App ist `inert`, danach wieder bedienbar · manual
-- [ ] Jede Seite zeigt ihre eigene Zeichnung, auch nach Aus- und Einschalten und nach einem Seitenwechsel.
+  - Beleg: test · `tests/unit/renderer/src/App.whiteboard.test.ts` „legt das Whiteboard darüber …“ bestanden · 78d65901f
+  - Beleg: test · `tests/e2e/jobs/03-mit-einer-session-arbeiten/auf-der-app-zeichnen.e2e.mjs` bestanden · 78d65901f
+  - Beleg: test · `tests/unit/renderer/src/components/interactions/InteractionFrame.whiteboard.test.ts` bestanden · 78d65901f
+- [x] Jede Seite zeigt ihre eigene Zeichnung, auch nach Aus- und Einschalten und nach einem Seitenwechsel.
   - Prüfung: standard · Zwei Seiten, zwei Zeichnungen · manual
-- [ ] Alle Knöpfe haben Namen für Vorleser, die Texte stehen deutsch und englisch im Katalog.
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardSurface.test.ts` „jede Seite zeigt ihre eigene Zeichnung“ bestanden · 78d65901f
+- [x] Alle Knöpfe haben Namen für Vorleser, die Texte stehen deutsch und englisch im Katalog.
   - Prüfung: standard · Rollen und Namen im Komponententest · manual
+  - Beleg: test · `tests/unit/renderer/src/components/whiteboard/WhiteboardSurface.test.ts` „Fläche, Leiste und alle Knöpfe haben Namen“ bestanden · 78d65901f
 
 ## Hinweise
 
@@ -36,3 +44,5 @@ Plan: [Präsentations-Whiteboard](../specs/praesentation.md) · Entscheidungen 4
 ## Comments
 
 - 2026-12-23: gebaut in Welle 1 (312e64ca4, 0d06add81), Prüfung am Ende.
+- 2026-12-24: geprüft auf 78d65901f: [CI grün](https://github.com/MichaelKayos/Minimap/actions/runs/51439384136), `check:push` und `quality:change` ohne neuen Befund. Drei Reviews, Befunde behoben. Nicht geprüft: macOS, Vorleser.
+- Seiten von Agenten (Entscheidungen, Interaktionen) sind ausgeblendet, solange das Whiteboard an ist; ihre Fläche bleibt leer. Nur im Komponententest und an der Aufnahme der App geprüft, nicht im Bild.
