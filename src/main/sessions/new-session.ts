@@ -9,7 +9,6 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { DirectTerminalSessions } from '../ports/agent-provider'
 import type { BranchReads } from '../ports/git-reads'
 import type { PathOverrides } from '../../shared/cli-calls/types'
-import { refusalFailure } from '../../shared/cli-calls/refusal'
 import { Failed, failureOf, type Failure } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
 import type { StartSessionResult } from '../../shared/session'
@@ -30,6 +29,7 @@ import { launch } from './launch-background'
 import type { TerminalCall } from '../../shared/claude/claude-cli'
 import { startTools, type StartToolParts, type StartTools } from './start-tools'
 import { launchDirect, type DirectStartOutcome } from './direct-start'
+import { startRefusal } from './start-gate'
 import { fillStartInput } from './start-context'
 import { backgroundWriter, type ManualWriter } from './background-writer'
 import { resolveFolder } from '../environment'
@@ -364,14 +364,9 @@ async function start(
   if (!cwd) {
     return { failure: { kind: 'invalid-input', message: messages().failures.newSession.notAFolder(input.folder) } }
   }
-  const allowed = () =>
-    !dependencies.terminalAllowed || dependencies.terminalAllowed(environmentPath, cwd, input.model, input.providerId)
-  const denied = () => ({
-    failure: { kind: 'invalid-input' as const, message: messages().failures.common.executionDenied }
-  })
-  if (!allowed()) return denied()
-  // Beim Anlegen des Worktrees kann der Nutzer das Konto ausgeschaltet haben.
-  if (!accountOn(dependencies, environmentPath, input, cwd)) return { failure: refusalFailure('account-off') }
+  const refusal = () => startRefusal(dependencies, environmentPath, input, cwd)
+  const refused = refusal()
+  if (refused) return refused
   // Was der Agent über seinen Worktree erfährt: die Variablen des Starts (cli-aufrufe/36) und die Umgebungsvariablen.
   const env = worktree && worktreeEnvironment(worktree)
   const filled = await fillStartInput(dependencies, input, { environmentPath, cwd, worktree })
@@ -385,8 +380,8 @@ async function start(
       const lease = await dependencies.reserveManual(cwd)
       if (!lease) return { failure: { kind: 'busy', message: messages().nativeChat.writer.busy } }
       reservation = backgroundWriter(dependencies, cwd, lease)
-      if (!allowed()) return denied()
-      if (!accountOn(dependencies, environmentPath, input, cwd)) return { failure: refusalFailure('account-off') }
+      const late = refusal()
+      if (late) return late
     }
     const started = await launchPrepared(dependencies, filled, cwd, env, {
       configs: tools.configs,
@@ -402,16 +397,6 @@ async function start(
     reservation?.dispose()
     if (!bound) tools.cancel()
   }
-}
-
-/** Ob das Konto des Starts in diesem Projekt an ist (mehrere-konten/18); ohne Konto das erste seines Anbieters. */
-function accountOn(
-  { cli }: Pick<NewSessionDependencies, 'cli'>,
-  root: AbsolutePath,
-  { account, providerId = DEFAULT_PROVIDER_ID }: StartInput,
-  cwd?: string
-): boolean {
-  return cli.accountOn?.(root, account ?? providerId, cwd) ?? true
 }
 
 /**
@@ -453,22 +438,9 @@ export function startNewSession(
   signal?: AbortSignal,
   copyNote: (note: CopyNote) => void = () => {}
 ): Promise<StartSessionResult> {
-  const allowed = dependencies.terminalAllowed
-  if (
-    allowed &&
-    !allowed(
-      environmentPath,
-      worktree?.kind === 'existing' ? worktree.path : environmentPath,
-      input.model,
-      input.providerId
-    )
-  )
-    return Promise.resolve({
-      ok: false,
-      failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied }
-    })
-  if (!accountOn(dependencies, environmentPath, input))
-    return Promise.resolve({ ok: false, failure: refusalFailure('account-off') })
+  const target = worktree?.kind === 'existing' ? worktree.path : environmentPath
+  const refused = startRefusal(dependencies, environmentPath, input, target)
+  if (refused) return Promise.resolve({ ok: false, ...refused })
   // Vor dem ersten `await`: Anhängen in der Umgebung und am Ort des Worktrees wartet ab jetzt.
   const done = dependencies.terminals.beginStart(
     owner,

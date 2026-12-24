@@ -3,7 +3,6 @@ import { computed, useTemplateRef } from 'vue'
 import { isSettled, type TileSession } from '../../sessions/raster-tiles'
 import { tileWorktree } from '../../sessions/worktree-facts'
 import { useMessages } from '../../composables/use-i18n'
-import { useAccountOff } from '../../composables/use-account-off'
 import { shortModel } from '../../sessions/model-name'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useNow } from '../../composables/use-now'
@@ -39,6 +38,7 @@ import TileSurface from './TileSurface.vue'
 import SessionReconnect from './SessionReconnect.vue'
 import TileSummary from './TileSummary.vue'
 import TileFacts from './TileFacts.vue'
+import AccountOff from './AccountOff.vue'
 import ProviderBadge from './ProviderBadge.vue'
 
 const props = defineProps<{
@@ -58,7 +58,6 @@ const emit = defineEmits<{
 const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
 const accounts = useAccountsStore()
-const accountOff = useAccountOff()
 
 const newSessions = useNewSessionStore()
 
@@ -207,7 +206,7 @@ function retry(): void {
     <TileSummary v-else :summary="summary" />
     <footer class="tile-meta">
       <ProviderBadge v-if="!provisional" :provider-id="providerOf(session)" :account="accounts.nameOf(session)" />
-      <p v-if="accountOff(session)" class="account-off">{{ t.failures.refusals['account-off'] }}</p>
+      <AccountOff :session="session" />
       <p v-if="origin" class="location" :title="origin.title">
         <AppIcon v-if="origin.icon" :name="origin.icon" />
         {{ origin.text }}
@@ -402,14 +401,6 @@ function retry(): void {
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-/* Das Wort zum ausgeschalteten Konto kürzt nie: Es sagt, warum die Session nicht weitergeht. */
-.account-off {
-  flex-shrink: 0;
-  margin: 0;
   color: var(--muted);
   font-size: var(--text-s);
 }

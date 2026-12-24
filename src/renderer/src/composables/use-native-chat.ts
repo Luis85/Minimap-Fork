@@ -10,11 +10,12 @@ import { nextOptions } from '../sessions/native-options'
 import * as messages from '../sessions/native-queue'
 import { beginPlan, rejectPlan } from '../sessions/native-plan'
 import { api } from '../app/api'
+import { choiceAllows } from '../../../shared/accounts/instance'
+import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useNativeContinuationStore } from '../stores/native-continuation'
-import { useAccountOff } from './use-account-off'
 import { queueActions } from './use-native-draft'
 import { useConversation } from './use-native-conversation'
 import { useNativeText } from './use-native-text'
@@ -292,10 +293,10 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     await loadOptions()
   }
   // Ist das Konto wieder an, geht es ohne weiteren Klick weiter (mehrere-konten/19).
-  const accountOff = useAccountOff()
+  const settings = useProviderSettingsStore()
   watch(
-    () => !!snapshot.value && accountOff({ kind: 'native', providerId: snapshot.value.providerId }),
-    (off) => void (!off && reason.value === 'account-off' && retry())
+    () => !!snapshot.value && choiceAllows(settings.current?.folderAccounts, snapshot.value.providerId),
+    (on) => void (on && reason.value === 'account-off' && retry())
   )
   return {
     snapshot,

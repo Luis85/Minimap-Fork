@@ -20,25 +20,14 @@ import { nativeEvents } from './native-events'
 import { nativeFirstMessage } from './native-first-message'
 import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, reattached, resumeThread, sameThread } from './native-recovery'
+import { heldEvents } from './native-held-events'
 import { nativeAnswers } from './native-answers'
 import { observeGitActions, type NativeObserver } from './native-observer'
+import { acceptChangedLogin, conversationAccess, type NativeAccess } from './native-access'
 import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
-
-/** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
-const recoveryBufferSize = 128
-
-/** Ob die Regeln eine Handlung des Gesprächs erlauben, und warum nicht. */
-interface NativeAccess {
-  allows: (
-    root: string,
-    cwd: string,
-    options?: Partial<Pick<NativeDraft['options'], 'model' | 'profile'>> & { existing?: boolean }
-  ) => boolean
-  refusal: (root: string, cwd: string) => { reason: 'account-off' | 'permission-required' }
-}
 
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
@@ -54,9 +43,7 @@ export function createNativeConversation(
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
-  const allowed = (options?: Parameters<NativeAccess['allows']>[2]) =>
-    !access || access.allows(entry.environment, entry.cwd, options)
-  const denied = () => access?.refusal(entry.environment, entry.cwd) ?? ({ reason: 'permission-required' } as const)
+  const { allowed, denied } = conversationAccess(entry, access)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
@@ -83,7 +70,7 @@ export function createNativeConversation(
     current,
     attached: () => attached,
     resume,
-    idle: () => !running() && !binding && !closing && !changes.modifying,
+    idle: () => idling(),
     refusal: () => (allowed() ? undefined : denied()),
     save: () => save()
   })
@@ -141,21 +128,13 @@ export function createNativeConversation(
   async function reconnect(before: Extract<NativeSnapshot, { phase: 'active' }>) {
     const version = ++generation
     refresh({ ...before, control: 'reconnecting', pending: [] })
-    // Der Anbieter kann schon vor dem Nachweis das Ende des Laufs melden.
-    const queued: NativeEvent[] = []
-    let confirmed = false
-    const restored = await recoverActive(provider, before, (event) => {
-      if (version !== generation) return
-      if (confirmed) receive(event, version)
-      else if (queued.length < recoveryBufferSize) queued.push(event)
-      else lost()
-    })
+    const events = heldEvents(version, () => generation, receive, lost)
+    const restored = await recoverActive(provider, before, events.emit)
     if (version !== generation || !attached) return
     if (!restored) return lost()
     answers.reset()
-    confirmed = true
     refresh(restored)
-    for (const event of queued.splice(0)) receive(event, version)
+    events.release()
     changed(entry.environment)
   }
 
@@ -247,27 +226,8 @@ export function createNativeConversation(
       binding = false
     }
   }
-  /**
-   * Der Nutzer setzt mit der Anmeldung fort, die das Konto jetzt hat (mehrere-konten/20, D22). Die neue Kennung gilt
-   * erst, wenn der Anbieter den Thread mit ihr fortsetzt; sonst fragt der Chat wieder.
-   */
-  async function acceptLogin(): Promise<NativeReply<Conversation>> {
-    if (!allowed()) return denied()
-    const access = await provider.connection()
-    if (access.state !== 'ready') return { reason: access.reason }
-    const { accountId } = current()
-    if (access.accountId === accountId) return attached ? { value: entry.conversation } : resume()
-    if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
-    // Der Prozess der alten Anmeldung endet zuerst; seine Belegung gilt der alten Kennung.
-    if (attached) {
-      const closed = await close()
-      if ('reason' in closed) return closed
-    }
-    refresh({ ...current(), accountId: access.accountId })
-    const resumed = await resume()
-    if ('reason' in resumed) refresh({ ...current(), accountId })
-    return resumed
-  }
+  const idling = () => !running() && !binding && !closing && !changes.modifying
+  const login = { provider, current, attached: () => attached, idling, allowed, denied, close, resume, refresh }
   async function bindThread(): Promise<NativeReply<Conversation>> {
     const checked = await claim(false)
     try {
@@ -435,7 +395,7 @@ export function createNativeConversation(
     ...reads,
     start,
     resume,
-    acceptLogin,
+    acceptLogin: () => acceptChangedLogin(login),
     answer: answers.answer,
     grants: answers.grants,
     steer: async (input: NativeSteer): Promise<NativeReply<true>> =>

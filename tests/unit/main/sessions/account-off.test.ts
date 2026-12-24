@@ -23,7 +23,7 @@ it.each([
   const input = { folder: '.', ...chosen } as never
   const result = await startNewSession({ ...deps, cli: { ...deps.cli, accountOn } }, folder, input, page())
   expect(result).toEqual({ ok: false, failure: off })
-  expect(accountOn).toHaveBeenCalledWith(folder, account, undefined)
+  expect(accountOn).toHaveBeenCalledWith(folder, account, folder)
   expect(run).not.toHaveBeenCalled()
 })
 

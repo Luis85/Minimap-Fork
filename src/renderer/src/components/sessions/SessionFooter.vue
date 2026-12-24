@@ -7,11 +7,11 @@ import { footerOrigin, sessionOf, subagentCount, subagentTooltip } from '../../s
 import { originTitle } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
 import { knownWorktreePath, sessionWorktree } from '../../sessions/worktree-facts'
-import { useAccountOff } from '../../composables/use-account-off'
 import { useAccountsStore } from '../../stores/accounts'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorktreesStore } from '../../stores/worktrees'
 import TicketLink from '../workflow/TicketLink.vue'
+import AccountOff from './AccountOff.vue'
 import ProviderBadge from './ProviderBadge.vue'
 import SessionWorktree from './SessionWorktree.vue'
 
@@ -37,7 +37,6 @@ const accounts = useAccountsStore()
 const t = useMessages()
 const session = computed(() => sessionOf(props.sessions, props.sessionId))
 /** Der Kontoname, nur bei mehr als einem Konto des Anbieters (mehrere-konten/14). */
-const accountOff = useAccountOff()
 const account = computed(() => session.value && accounts.nameOf(session.value))
 /** Der Worktree der Session: Name, Zustand als Wort und Branch (worktree-management/08). */
 const worktree = computed(() => sessionWorktree(session.value, worktrees.worktrees, workflow.ticketProgressOf))
@@ -63,9 +62,7 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
       <span v-if="account" class="item account" :title="`${t.providerSettings.account}: ${account}`"
         ><span class="visually-hidden">{{ t.providerSettings.account }}: </span>{{ account }}</span
       >
-      <span v-if="accountOff(session)" class="item account-off" :title="t.failures.refusals['account-off']">{{
-        t.failures.refusals['account-off']
-      }}</span>
+      <AccountOff class="item" :session="session" />
       <SessionWorktree v-if="worktree" class="item" :worktree="worktree" :path="worktreePath" />
       <span v-if="session.model" class="item model" :title="t.environment.sessionFooter.model">{{
         session.model
@@ -171,7 +168,6 @@ const agentList = computed(() => subagentTooltip(session.value?.subagents))
 }
 
 .account,
-.account-off,
 .model,
 .origin,
 .subagent-count {

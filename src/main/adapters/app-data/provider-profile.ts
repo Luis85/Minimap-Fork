@@ -1,6 +1,11 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
-import { accountChoice, globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
+import {
+  projectAccounts,
+  globalPreferences,
+  preferences,
+  type AccountDefaults
+} from '../../../shared/provider-settings'
 import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
 import { asObject } from '../../../shared/util/as-object'
 import { parsedOr } from '../../../shared/util/lenient'
@@ -36,7 +41,7 @@ function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) 
 }
 
 /** Eine defekte Auswahl lässt kein Konto zu, statt alle (D19). */
-const choiceOf = (value: unknown) => parsedOr(accountChoice, value) ?? []
+const choiceOf = (value: unknown) => parsedOr(projectAccounts, value) ?? []
 
 /** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
 function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {

@@ -183,7 +183,7 @@ async function continueSession(
   found: Whereabouts,
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
-  const { deps, environmentPath, sessionId, cwd } = context
+  const { deps, sessionId } = context
   const { direct } = context
   if (found.running) return claimRunning(found, !!direct)
   // Läuft sie unter einer neuen ID, entstünde aus der alten eine zweite. Die

@@ -13,7 +13,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
-import type { NativeCapabilities } from '../../shared/sessions/native-provider'
+import { nativeAccess } from './native-access'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -61,22 +61,7 @@ export function createNativeSessions(
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  function accessFor(instanceId: NativeSnapshot['providerId']) {
-    return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model' | 'existing'>) =>
-      !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options?.model, ...options }, cwd))
-  }
-  /** Warum `accessFor` ablehnt: Das Konto ist im Projekt aus (mehrere-konten/19), sonst das Recht. */
-  const refusalFor = (instanceId: NativeSnapshot['providerId']) => (root: string, cwd: string) =>
-    ({ reason: accountOn?.(root, instanceId, cwd) === false ? 'account-off' : 'permission-required' }) as const
-  const accessOf = (id: NativeSnapshot['providerId']) => ({ allows: accessFor(id), refusal: refusalFor(id) })
-  function permittedOptions(root: AbsolutePath, id: NativeSnapshot['providerId'], data: NativeCapabilities) {
-    const permitted = accessFor(id)
-    const models = data.models.filter(({ id: model }) => permitted(root, root, { model, profile: 'read-only' }))
-    const profiles = data.profiles.filter((profile) =>
-      models.some(({ id: model }) => permitted(root, root, { model, profile }))
-    )
-    return { ...data, models, profiles }
-  }
+  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountOn, () => disposed)
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
