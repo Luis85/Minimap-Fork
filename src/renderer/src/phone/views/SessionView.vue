@@ -17,7 +17,7 @@ import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
-import { dockOf } from '../session-dock'
+import { dockOf, readOnlyReason } from '../session-dock'
 import { providerOf } from '../session-groups'
 import ChatHistory from './ChatHistory.vue'
 import RequestCard from './RequestCard.vue'
@@ -41,6 +41,10 @@ const { view, history, loading, loadEarlier, busy, refused, prompt, decide, repl
 const status = computed(() => view.value?.status ?? props.session.status)
 const provider = computed(() => providerOf(props.session))
 const dock = computed(() => view.value && dockOf(props.session.kind, view.value))
+const readOnly = computed(() => readOnlyReason(dock.value))
+const place = computed(() => view.value?.place ?? props.session.place)
+/** Ein Chat, den der Rechner bedient. Alles andere liest das Handy nur, als Verlauf. */
+const writes = computed(() => props.session.kind === 'native' && !view.value?.closed)
 const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
@@ -104,11 +108,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <div class="body">
       <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
         <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
-        <ChatHistory
-          v-else-if="view && session.kind === 'native' && !view.closed"
-          :turns="view.turns"
-          :provider="provider"
-        />
+        <ChatHistory v-else-if="view && writes" :turns="view.turns" :provider="provider" />
         <SessionHistory
           v-else-if="view"
           :view="view"
@@ -150,12 +150,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       :locked="locked"
       @send="sendDraft(prompt)"
     />
-    <ReadOnlyDock
-      v-else-if="dock === 'right' || dock === 'place' || dock === 'closed'"
-      :reason="dock"
-      :place="view?.place ?? session.place"
-      @device="$emit('device')"
-    />
+    <ReadOnlyDock v-else-if="readOnly" :reason="readOnly" :place="place" @device="$emit('device')" />
   </article>
 </template>
 

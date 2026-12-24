@@ -19,5 +19,9 @@ export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
   return view.status === 'running' ? 'compose' : 'place'
 }
 
+/** Der Grund, wenn der untere Rand nur sagt, dass man hier liest. */
+export const readOnlyReason = (dock: SessionDock | undefined): ReadOnlyReason | undefined =>
+  dock === 'right' || dock === 'place' || dock === 'closed' ? dock : undefined
+
 /** Text zum Einfügen ins Terminal: eine Zeile ohne Steuerzeichen, wie der Rechner sie annimmt (`remoteAction`). */
 export const canType = (text: string): boolean => text.length > 0 && text.length <= 1000 && !/\p{Cc}/u.test(text)
