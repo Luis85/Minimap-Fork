@@ -37,15 +37,18 @@ export function storedPlace(): Place {
   }
 }
 
-/** Behält der Browser nichts, beginnt die Seite nach dem Neuladen von vorn. */
 export function storePlace(value: Place): void {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(value))
-  } catch {}
+  } catch {
+    // Behält der Browser nichts, beginnt die Seite nach dem Neuladen von vorn.
+  }
 }
 
 export function forgetPlace(): void {
   try {
     sessionStorage.removeItem(KEY)
-  } catch {}
+  } catch {
+    // Ohne Speicher gibt es auch nichts zu vergessen.
+  }
 }
