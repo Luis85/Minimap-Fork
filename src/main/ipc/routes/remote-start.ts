@@ -10,6 +10,7 @@ import type { RemoteStartRefusal } from '../../../shared/remote'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { WindowConnection } from '../../ports/connection'
+import type { Logger } from '../../ports/logger'
 import type { NativeSessions } from '../../sessions'
 import type { ContextGate } from '../../work-contexts'
 import type { ChatWorktrees } from './chat-worktree'
@@ -48,6 +49,7 @@ interface StartParts {
   /** Das Fenster des Projekts; ohne ist es nicht offen. */
   pageOf(root: AbsolutePath): WindowConnection | undefined
   gate?: ContextGate | undefined
+  log: Pick<Logger, 'error'>
 }
 
 /** So viele Aufrufe behält der Rechner mit ihrem Ergebnis; ältere erkennt er an der Session selbst. */
@@ -61,8 +63,27 @@ function refusalOf(reason: NativeReason): RemoteStartRefusal['reason'] {
   return reason === 'permission-required' || reason === 'account-off' ? 'changed' : 'failed'
 }
 
-export function sessionStarter({ sessions, providers, worktrees, platform, pageOf, gate }: StartParts) {
+/** Die Ursache fürs Protokoll. Eine Meldung, die aus dem Auftrag zitiert, etwa ein gescheiterter Aufruf, fällt weg. */
+function causeOf(error: unknown, prompt = ''): Error {
+  const { name, message, stack = '' } = error instanceof Error ? error : new Error(String(error))
+  const lines = prompt.split('\n').flatMap((line) => (line.trim() ? [line.trim()] : []))
+  const quotes = lines.some((line) => [line, JSON.stringify(line).slice(1, -1)].some((text) => message.includes(text)))
+  const cause = new Error(quotes ? 'Meldung enthält den Auftrag' : message)
+  cause.name = name
+  // Ohne den Kopf: Er wiederholt die Meldung.
+  const frames = stack.split('\n').filter((line) => /^\s+at /.test(line) && !lines.some((text) => line.includes(text)))
+  cause.stack = [`${name}: ${cause.message}`, ...frames].join('\n')
+  return cause
+}
+
+export function sessionStarter({ sessions, providers, worktrees, platform, pageOf, gate, log }: StartParts) {
   const requests = new Map<string, Promise<Started>>()
+
+  /** Protokolliert, warum ein Start misslang. */
+  function failed(error: unknown, prompt?: string): { reason: 'failed' } {
+    log.error('Session vom Handy starten', causeOf(error, prompt))
+    return { reason: 'failed' }
+  }
 
   /** Der Auftrag trägt die Kennung des Aufrufs: So steht im Verlauf, was dieser schon begann. */
   function alreadyStarted(root: AbsolutePath, request: string): SessionId | undefined {
@@ -119,12 +140,16 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       references: []
     }
     // Vom Handy sieht niemand, wer im Ordner arbeitet: Der Start teilt ihn nie mit einem anderen Schreiber.
-    const sent = await startNative(item, draft, gate, valid, valid, undefined, false)
+    const sent = await startNative(item, draft, gate, valid, valid, undefined, false).catch((error: unknown) => {
+      const refusal = failed(error, prompt)
+      // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
+      return item.entry.conversation.history.some((turn) => turn.commandId === request) ? undefined : refusal
+    })
     // Ungewiss: Der Auftrag kann angekommen sein. Der Chat bleibt und zeigt es selbst.
-    if ('value' in sent || sent.reason === 'unclear') return { value: sessionId }
+    if (!sent || 'value' in sent || sent.reason === 'unclear') return { value: sessionId }
     await item.close()
     sessions.deleteHistory(root, sessionId)
-    return { reason: refusalOf(sent.reason) }
+    return { reason: sent.reason === 'failed' ? sent.reason : refusalOf(sent.reason) }
   }
 
   async function run(input: SessionStart, authorized: () => boolean): Promise<Started> {
@@ -152,15 +177,20 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     const result =
       stopped() ??
       // Auch nach einem Fehler nennt das Ergebnis den Worktree, der schon steht.
-      (await launch(input, text.value, provider.instance, place.key, valid).catch((): Started => ({
-        reason: 'failed'
-      })))
+      (await launch(input, text.value, provider.instance, place.key, valid).catch((error: unknown): Started =>
+        failed(error, text.value)
+      ))
     if ('value' in result) return result
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
   }
 
   async function linked({ link }: SessionStart, started: Started): Promise<Started> {
-    if ('reason' in started || !link || (await link(started.value).catch(() => false))) return started
+    if ('reason' in started || !link) return started
+    const done = await link(started.value).catch((error: unknown) => {
+      log.error('Session vom Handy verknüpfen', causeOf(error))
+      return false
+    })
+    if (done) return started
     return { ...started, unlinked: true }
   }
 
@@ -170,7 +200,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       const running = requests.get(input.request)
       if (running) return running
       const started = run(input, authorized)
-        .catch((): Started => ({ reason: 'failed' }))
+        .catch((error: unknown): Started => failed(error))
         .then((result) => linked(input, result))
       requests.set(input.request, started)
       const [oldest] = requests.keys()

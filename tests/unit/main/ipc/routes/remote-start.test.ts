@@ -210,6 +210,54 @@ describe('Start', () => {
   })
 })
 
+describe('Ausnahmen beim Start', () => {
+  const prompt = 'Baue "Projekt Falke"\nund sag es keinem'
+
+  it('lässt nach der Übergabe den Chat stehen: Der Auftrag kann angekommen sein', async () => {
+    const provider = fakeNativeProvider('wait')
+    const { begin, chats, sources } = await share(undefined, provider)
+    provider.start = async (input) => {
+      throw Error('Abbruch bei ' + JSON.stringify(input.prompt))
+    }
+    expect(await begin({ prompt })).toMatchObject({ row: { title: 'Baue "Projekt Falke"' } })
+    expect(chats()).toHaveLength(1)
+    const [operation, cause] = vi.mocked(sources.log.error).mock.calls[0]!
+    expect(operation).toBe('Session vom Handy starten')
+    expect(cause).toBeInstanceOf(Error)
+    expect(`${String(cause)} ${(cause as Error).stack}`).not.toMatch(/Falke|keinem/)
+  })
+
+  it('räumt vor der Übergabe den leeren Chat weg und protokolliert die Ursache', async () => {
+    const folders = fakeNativeFolders()
+    const claim = folders.claim.bind(folders)
+    folders.claim = async (path, key, writer, owner) => {
+      if (writer) throw Error('Platte voll')
+      return claim(path, key, writer, owner)
+    }
+    const { begin, chats, sources } = await share(undefined, undefined, folders)
+    expect(await begin({ prompt })).toEqual({ reason: 'failed' })
+    expect(chats()).toEqual([])
+    expect(sources.log.error).toHaveBeenCalledExactlyOnceWith(
+      'Session vom Handy starten',
+      expect.objectContaining({ message: 'Platte voll' })
+    )
+  })
+
+  it('protokolliert auch, was vor dem Öffnen misslingt', async () => {
+    const { begin, sources, provider } = await share()
+    provider.open = async () => {
+      throw Error('weg')
+    }
+    expect(await begin()).toEqual({ reason: 'failed' })
+    sources.start.worktrees.create = async () => {
+      throw Error('auch weg')
+    }
+    expect(await begin({ folder: 'worktree' })).toEqual({ reason: 'failed' })
+    const causes = vi.mocked(sources.log.error).mock.calls.map(([, cause]) => (cause as Error).message)
+    expect(causes).toEqual(['weg', 'auch weg'])
+  })
+})
+
 describe('Neuer Worktree', () => {
   function withTree() {
     const folders = fakeNativeFolders()

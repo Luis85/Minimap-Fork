@@ -1,6 +1,7 @@
 import { startNative } from './start-native'
 import type { ContextGate } from '../../work-contexts'
 import type { RemoteAction, RemoteRow, RemoteSettings, RemoteView } from '../../../shared/remote'
+import type { Logger } from '../../ports/logger'
 import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-control'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
@@ -38,6 +39,7 @@ export interface RemoteSources {
   pullSessions: PullSessionSource
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
+  log: Pick<Logger, 'error'>
   list: Partial<Pick<Sessions, 'onListed'>> &
     Pick<
       Sessions,

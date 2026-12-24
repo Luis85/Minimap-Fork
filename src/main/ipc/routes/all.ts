@@ -219,6 +219,7 @@ export function routeAll(
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
+          log,
           host: parts.remote
         },
         parts.agentAccess?.glance,
