@@ -1,16 +1,38 @@
 # Zielarchitektur: ein Kern, ein Operationskatalog, viele Gesichter
 
-Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das erste Inkrement gilt E16. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
+Stand: 24. Dezember 2026, Entwurf; die unabhängige Prüfung vom 24. Dezember empfiehlt für G1 bis G4 „nicht erfüllt“ (siehe „Gates“), der Plan wird danach berichtigt (E64); G5 ist für den ganzen Plan offen, für das erste Inkrement gilt E16. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
 **Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q17, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E24 und der Abschnitt „Erstes Inkrement“. Eine vierte Runde (Q18 bis Q26, alle Empfehlungen angenommen) hat Harness und Agent-Runtime geklärt: E25 bis E33 und der Abschnitt „Agent-Runtime und Harness“. Eine fünfte Runde (Q27 bis Q38, alle Empfehlungen angenommen) hat die Einzelheiten der Agent-Runtime geklärt: E34 bis E45; eine sechste (Q39 bis Q47; Q45 vom Nutzer geändert) Reihenfolge, Grenzen und Wörter: E46 bis E54; eine siebte (Q48 bis Q54) Werkzeuge mit Code: E55 bis E61. Für E25 bis E61 gilt E16 nicht; sie haben kein Gate.
 
 ## Problem
+
+Wer: der Nutzer und die Agenten, mit denen er arbeitet. Situation: Minimap soll ohne Fenster laufen und sich über CLI, MCP und HTTP so bedienen lassen wie über das Fenster. Was hakt, steht in den fünf Punkten unten. Sie sind am Code erhoben; ein beobachteter Störfall (Ticket, Störung, Rückmeldung eines zweiten Nutzers) liegt keinem zugrunde. Quelle ist der Wunsch des Nutzers vom 24. Dezember 2026, und in diesem Sinn sind die Punkte Annahmen. Zwei beschreiben Zustände, die vor wenigen Tagen so entschieden wurden: drei Operationen im Katalog (ADR `0034`) und keine Verbindung ohne Fenster (ADR `0030`).
 
 - **Fünf Türen nach außen, vier Auth-Modelle, getrennte Kataloge.** MCP über HTTP, lokale Tür mit CLI, MCP über stdio, Erweiterungs-Host, Remote Control. Nur der Erweiterungs-Host teilt Handler und Prüfung mit dem Fenster. Der öffentliche Katalog hat 3 Operationen, der Vertrag des Fensters 682 aufrufbare Einträge (gezählt auf `9abe6c218`, 371 Commits vor `origin/main`).
 - **Ohne Fenster läuft nur der Autopilot,** und er bietet dabei keine API an.
 - **Die Plugin-API ist nicht eine.** Kein Haupt-Teil einer Kern-Erweiterung nutzt die API v1; sie halten 122 einzeln begründete `core`-Sonderrechte (`tests/lint/core-glieder-erlaubt.ts`).
 - **Der Weg zum Modell hat drei Laufzeiten.** `claude -p`, `codex app-server` und die eigene Schleife für Ollama. `NativeAgentProvider` abstrahiert eine ganze Agenten-Laufzeit, einen Port für ein Modell gibt es nicht. Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` an den nativen Sessions vorbei.
 - **Sessions stehen in mehreren Registern:** Terminals, native Gespräche, die Listen der Anbieter, Aliasindex, automatische Sessions, Schreibreservierungen.
+
+## Hypothese
+
+Wir glauben, dass ein Kern, der jede fachliche Operation über einen Katalog und ein Tor anbietet, dazu führt, dass ein Agent oder Nutzer Minimap ohne Fenster so bedient wie mit Fenster, und dass eine neue Fähigkeit nur einmal gebaut wird. Widerlegt ist sie, wenn nach dem ersten Bereich im Katalog (Board) ein Agent die Folge „Ticket anlegen, Session starten, Status lesen“ nicht allein über die CLI schafft, oder wenn eine neue Operation weiter eigenen Code je Gesicht braucht (E65).
+
+## Ziel
+
+Drei Werte, gemessen nach jedem Schritt (E66):
+
+| Wert | Ausgang (24.12.2026) | Ziel | Quelle |
+| --- | --- | --- | --- |
+| Die Folge aus der Hypothese läuft als E2E ohne Fenster | nein | ja | E2E-Lauf |
+| Operationen im Katalog gegen die fachlichen Einträge des Fenstervertrags | 3 (16 mit PR #351) von 548 | alle fachlichen, abzüglich derer, die nur der Mensch auslöst (A23) | Zählung im Abschnitt „Zählung des Fenstervertrags je Bereich“ |
+| `core`-Sonderrechte | 122 | 0 oder eine begründete Restliste | `tests/lint/core-glieder-erlaubt.ts` |
+
+Eine Veränderung beim Nutzer, die über diese Werte hinausgeht (etwa: Wie oft arbeitet er ohne Fenster?), ist unbekannt und wird nicht gemessen.
+
+## Umfang
+
+Das kleinste Inkrement, das die Hypothese prüft, ist der Kern ohne Fenster (Schritt 2) mit dem Board im Katalog (erster Bereich von Schritt 5). Geschnitten wird der ganze Umbau (E62); die Schritte danach gelten als Folge, die das Ergebnis dieses Inkrements stoppen oder umordnen kann (E67). Nicht enthalten: der Kern unter reinem Node (E15), Adressen für Teams, ACP und das ECS-Weltbild über ihre Spikes hinaus.
 
 ## Leitsätze
 
@@ -39,7 +61,7 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 - **A10** · muss · Ein Kern-Plugin braucht keine `core`-Sonderrechte: Fachliches kommt über Operationen, Technisches über Host-Dienste · Quelle: Nutzer 24.12. (L5), ADR `0021-eine-plugin-api-fuer-kern-und-nutzer`
 - **A11** · muss · Prompts senden, Sessions starten und Schreiben verlangen die Stufe `control`; ohne Kopplung ist der Kern nur über Loopback erreichbar · Quelle: Nutzer 24.12.
 - **A12** · soll · Ein Nutzer kann vor dem Prompt, bei einer Freigabe und nach einem Turn eingreifen, ohne Hooks in den Werkzeugen · Quelle: Nutzer 24.12. („volle Kontrolle über seine Workflows“)
-- **A13** · muss · Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt Werkzeuge mit, die die Datei-Operationen des Katalogs ausführen · Quelle: Nutzer 24.12.
+- **A13** · muss · Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt Werkzeuge mit, die die Datei-Operationen des Katalogs ausführen · Quelle: Nutzer 24.12. · Präzisiert am 24.12. (E68): nur lesend, ein Skript für Node im Projekt, ohne Kern und ohne Tor
 - **A14** · muss · Eine Schicht im Kern führt alle Einstellungen: ein Format, ein Schreiber, Prüfung bei jedem Schreiben, ein Ereignis je Änderung · Quelle: Nutzer 24.12.
 - **A15** · muss · Jedes Plugin, Kern wie Nutzer, übergibt seine Einstellungen als Definitionen; Seite, Suche, Prüfung und Speichern entstehen daraus · Quelle: Nutzer 24.12. (Vorbild Obsidian)
 - **A16** · muss · Die Agent-Runtime führt mehrere Agenten. Ein Agent hat Identität, Profil und ein Mini-Brain (Behavior Tree); ein Big-Brain (LLM) ist anschließbar, ein Agent kann auch nur ein Mini-Brain haben · Quelle: Nutzer 24.12. (Leitbild; M2, M3, M6 der Minimap-Agenten)
@@ -49,6 +71,9 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 - **A20** · soll · Ein Agent arbeitet in mehreren Workflows und lässt sich auf Autopilot stellen · Quelle: Nutzer 24.12. (Leitbild; Einzelheiten offen, E32)
 - **A21** · soll · Ein Agent schreibt eigene Werkzeuge für seine Arbeit; sie wirken erst nach Aktivierung durch den Nutzer · Quelle: Nutzer 24.12. (Leitbild; E29)
 - **A22** · muss · Ein Agent kennt seine Umgebung und den Zustand von Minimap und steuert Minimap, nur über Katalog, Ereignisse und Tor · Quelle: Nutzer 24.12. (Leitbild; E31)
+
+- **A23** · muss · Was nur der Mensch auslöst, kann kein Agent und kein fremder Aufrufer über den Katalog auslösen, gleich mit welcher Stufe; das Tor weist es mit einem geschlossenen Grund ab. Abschließend: Zugriff erteilen oder eine Stufe heben, Client-Tokens anlegen und widerrufen, Agenten und Werkzeuge aktivieren, Geräte koppeln, die Vertrauensfrage für Erweiterungen, und die Einstellungen, die Rechte tragen (`agentApiAccess`, die Schalter der MCP-Server) · Quelle: Nutzer 24.12. (Q60); Prüfung des Plans, Befund 4 der Anforderungen
+- **A24** · muss · In eine Session schreibt nie mehr als ein Prozess und nie mehr als ein Besitzer zugleich, über alle Gesichter und alle Prozesse von Minimap hinweg · Quelle: L8; Prüfung des Plans, Befund 5 der Anforderungen. Das Verhalten je Fall (abweisen oder vormerken) ist offen
 
 ## Entscheidungen
 
@@ -124,6 +149,14 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E61 | Ein Agent auf Autopilot darf ein Werkzeug schreiben und vorschlagen; der Vorschlag landet in der Inbox des Nutzers, und der Agent arbeitet ohne das Werkzeug weiter. In Betrieb nimmt er es nie selbst. | Nutzer, 24.12. (Q54) | – |
 | E62 | Der ganze Umbau (alle acht Schritte) wird in Tickets geschnitten und in einem eigenen Draft-PR als `ready-for-dev` bereitgestellt; der PR startet vom Kopf von PR 344, das Dokumentation bleibt. Vorher prüft `review-plan` den ganzen Plan; die Tickets entstehen danach. | Nutzer, 24.12. | – |
 | E63 | Kein Clickdummy: Tickets mit eigener Oberfläche aus diesem Plan (Einstellungsseite, Agent im Composer, Aktivierung, Agent am Board) brauchen keinen abgenommenen Clickdummy. | Nutzer, 24.12. | – |
+| E64 | Nach der Prüfung des Plans vom 24.12. (G1 bis G4 „nicht erfüllt“): Der Plan wird berichtigt (Hypothese, Ziel, Umfang, fehlende Anforderungen, Reihenfolge mit Abhängigkeiten), der Nutzer entscheidet in zwei Runden, dann laufen `review-plan` und `review-quality-attributes plan` erneut. Erst danach werden alle acht Schritte geschnitten. Tickets auf einem offenen Spike (ACP, ECS, Linux ohne Anzeige) bekommen `needs-info`. | Nutzer, 24.12. (Q55) | die Reihenfolge in E62 (Tickets gleich nach `review-plan`) |
+| E65 | Die Hypothese im Abschnitt „Hypothese“. | Nutzer, 24.12. (Q56) | – |
+| E66 | Das Ziel sind die drei Werte im Abschnitt „Ziel“, gemessen nach jedem Schritt. | Nutzer, 24.12. (Q57) | – |
+| E67 | Das kleinste Inkrement, das die Hypothese prüft, ist „Kern ohne Fenster plus Board im Katalog“; die übrigen Schritte sind Folge und können nach seinem Ergebnis gestoppt oder umgeordnet werden. | Nutzer, 24.12. (Q58) | – |
+| E68 | Das Projekt-Kit bleibt ein Muss (A13) und wird Schritt 9: ein einzelnes Skript für Node im Projekt, das nur liest (Tickets, Board, Pläne, Agenten) und weder Kern noch Tor braucht. Schreiben bleibt Minimap vorbehalten. | Nutzer, 24.12. (Q59) | die Form „führt die Datei-Operationen des Katalogs aus“ im Abschnitt „Projekt-Kit“, soweit sie Schreiben einschließt |
+| E69 | Neue Muss-Anforderung A23: was nur der Mensch auslöst. | Nutzer, 24.12. (Q60) | – |
+| E70 | E13 bleibt mit seiner Grenze: Ein Prozess im selben Benutzerkonto kann heute schon `settings.json` und damit `agentApiAccess` ändern; die CLI öffnet keine neue Lücke. Der ADR aus agenten-zugriff/31 nennt das als Grenze des Bedrohungsmodells. Berichtigung zu E22: Eine dauerhaft gespeicherte Stufe gibt es doch, `agentApiAccess` in den Einstellungen hält Erteilungen ohne Frist. `--level` legt eine Erteilung mit Frist bis zum Ende des Kerns an und schreibt nie `agentApiAccess`. | Nutzer, 24.12. (Q61) | den Satz „eine dauerhaft am Token gespeicherte Stufe gibt es nicht“ in E22 |
+| E71 | Das Aufrufermodell je Gesicht wird als Entwurf geschrieben und mit Bedrohungsmodell unabhängig geprüft (`review-quality-attributes`), bevor der Nutzer darüber entscheidet. Der Entwurf steht im Abschnitt „Ein Tor, ein Rechtemodell“. | Nutzer, 24.12. (Q62) | – |
 
 ## Schichten
 
@@ -218,6 +251,25 @@ flowchart TB
   - *Wer erteilt `control`, wenn kein Fenster offen ist?* Heute beantwortet der Nutzer eine Anfrage auf einer Karte im Fenster (`src/main/agent-api/access-register.ts`); vorab erteilt wird nur in den Einstellungen (`agentApiAccess`).
   - *Wie unterscheidet das Tor die CLI des Besitzers von der CLI eines Agenten?* In einer Terminal-Session läuft der Agent unter demselben Konto und kann die Variable mit seinem Token weglassen. Herdr Core vertraut jedem Prozess desselben Kontos; Minimap hat bisher Tokens je Aufrufer.
 - Remote Control wird ein Gesicht des Katalogs statt eigener Pfade (`/sessions`, `/chat`, `/prompt`, `/action`).
+
+### Aufrufermodell je Gesicht (Entwurf, E71; nicht entschieden)
+
+Heute kennt `Caller` (`src/shared/agent-api/caller.ts`) zwei Arten, `minimap-agent` und `external`, je an einen Ordner gebunden. Der Entwurf nennt für jedes Gesicht Art, Ausweis, Bindung und woher die Stufe kommt:
+
+| Gesicht | Art | Ausweis | Bindung | Stufe |
+| --- | --- | --- | --- | --- |
+| Fenster der App | `owner` | die Verbindung des Fensters, kein Token | die Umgebung des Fensters, dazu das Profil | keine Prüfung im Register; darf als einzige Art, was A23 dem Menschen vorbehält |
+| Session, die Minimap gestartet hat (jedes Gesicht) | `minimap-agent` | Token je Session (`MINIMAP_AGENT_TOKEN`), trägt die Kennung des Agenten | der Ordner der Session | Aktivierung des Agenten (E43), sonst das Register |
+| CLI, MCP über stdio, MCP und HTTP auf Loopback | `external` | Client-Token, auch für den Besitzer | der Ordner des Tokens | Register (Erteilung mit Frist) oder `agentApiAccess` |
+| Gekoppeltes Gerät (Remote Control) | `device` | Gerätetoken nach der Kopplung | das Profil; die Ordner, die das Fenster dem Gerät freigibt | je Gerät, Vorgabe `see`; `control` erteilt nur das Fenster |
+| Erweiterung | `plugin` | der Kanal des Erweiterungs-Hosts mit der Kennung der Erweiterung | die Umgebung, in der sie eingeschaltet ist | die Rechte ihres Manifests nach der Vertrauensfrage |
+
+- **Was nur der Mensch auslöst (A23),** nimmt das Tor nur von `owner` an. Die Befehle `minimap token …` und `minimap stop` an der lokalen Tür sind die eine Ausnahme: Sie gehen nicht durch das Tor, laufen nur an einem interaktiven Terminal und gelten als Handlung des Menschen, mit der Grenze aus E13 und E70 (kein Schutz gegen einen Prozess im selben Benutzerkonto).
+- **Operationen für das ganze Profil** (`core.status`, Liste der Umgebungen): lesend für jeden gültigen Aufrufer, der in mindestens einem Ordner `view` hat, und nur mit dem, was diese Ordner betrifft; mit Wirkung nur für `owner`.
+- **Eine Erteilung gilt je Ordner.** Keine Erteilung in einem Ordner wirkt in einem anderen oder auf das Profil.
+- **`/prompt` von Remote Control verlangt `control`** wie `/action`; heute reicht ein gekoppeltes Gerät.
+- **Eine Nachricht trägt keine Stufe.** Schreibt ein Agent einem anderen, handelt der Empfänger mit seiner eigenen Stufe; ob dabei die kleinere der beiden gilt, ist offen.
+- **Offen bleibt:** wie eine Anfrage (`access-pending`) ohne Fenster beantwortet wird, und ob die Einstellungsschicht (Schritt 6) `agentApiAccess` und die Schalter der Server aus `settings.set` für alle Arten außer `owner` ausnimmt (A23 verlangt es).
 - Die Operationen der MCP-Server `extensions`, `inbox`, `interactions`, `studio`, `work-contexts` gehen im Server `minimap` auf (ADR `0047`, erweitert).
 
 ## Plugin-Modell
@@ -669,6 +721,9 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 6. **Einstellungen als Schicht:** ein Format für Kern und Plugins, Prüfung und Ereignis im Kern, dann die Seite und die Suche aus den Definitionen. Hängt an keinem der Schritte davor und kann früher beginnen.
 7. **`core`-Sonderrechte abbauen:** Host-Dienste, dann erweiterungen/38.
 8. **HTTP als Gesicht:** Remote Control auf den Katalog.
+9. **Projekt-Kit:** ein Skript für Node im Projekt, das nur liest, ohne Kern und ohne Tor (A13, E68). Hängt an keinem der Schritte davor.
+
+Die Prüfung des Plans verlangt, die Reihenfolge mit ihren Abhängigkeiten neu zu fassen (Befund 7 der Lösung): Teile 3 und 4 von Schritt 4 brauchen Operationen des Boards aus Schritt 5, Teil 6 braucht den Schlüsselbund aus Schritt 6, `ecs.*` hat keinen Schritt, und Schritt 5 nennt drei Bereiche für 548 fachliche Einträge. Das ist offen bis zur nächsten Runde.
 
 ## Erstes Inkrement
 
