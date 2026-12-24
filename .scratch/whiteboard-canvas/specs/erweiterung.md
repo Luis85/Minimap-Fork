@@ -4,10 +4,12 @@ Stand von [03 · Zeichnen und strukturieren](../issues/03-zeichnen.md), nach [En
 
 ## Aufbau
 
-- `metadata.minimap` gehört Minimap. Darin stehen `version` (zurzeit `1`) und je Eintrag eine Liste des Boards, bisher `strokes` für Freihandstriche.
-- Ein Strich hat `id` und `points` (abwechselnd x und y in Canvas-Koordinaten). `tool`, `color`, `width` (1 bis 32), `opacity` (10 bis 100) und `tip` (`round`, `flat`, `taper`, `chisel`) sind optional. Ohne diese Angaben zeichnet Minimap einen dünnen, runden Strich in der gedämpften Schriftfarbe.
+- `metadata.minimap` gehört Minimap. Darin stehen `version` (zurzeit `1`), `strokes` für die Striche des Boards und `page`, wenn das Board zu einer Seite der App gehört: ihr Titel (`title`) und, wo sie bekannt ist, die Ansicht (`view`).
+- Ein Strich hat `id` und `points` (abwechselnd x und y in Canvas-Koordinaten). `tool` (`pen`, `arrow`, `brush`, `marker`), `color`, `width` (1 bis 32), `opacity` (10 bis 100) und `tip` (`round`, `flat`, `taper`, `chisel`) sind optional. Ohne diese Angaben zeichnet Minimap einen dünnen, runden Strich in der gedämpften Schriftfarbe.
 - `minimap` an einem Knoten oder an einer Kante trägt Einträge des Elements: `ref` für verknüpfte Quellen (04) und `kind: "sticky"` für eine Haftnotiz.
-- Das Modul ist `src/shared/canvas/minimap-extension.ts`. Spätere Tickets (09, 11, 26, 33) ergänzen dort ihren Eintrag in `BOARD_ENTRIES` oder `ITEM_ENTRIES`.
+- Ein Pfeil (`arrow`) ist ein gerader Strich mit Spitze; ihn zieht das schnelle Zeichnen, der Editor zeigt, verschiebt und entfernt ihn.
+- Modell und Prüfung teilen sich schnelles Zeichnen und Editor in `src/shared/whiteboard/`: `stroke.ts` (Strich und Grenzen), `schema.ts` (Lesen eines Eintrags), `stroke-shape.ts` (Aussehen), `file.ts` (ganze Datei samt `page`).
+- Version, Schutz und Schreiben eines Eintrags liegen in `src/shared/canvas/minimap-extension.ts`. Spätere Tickets (09, 11, 26, 33) ergänzen dort ihren Eintrag in `BOARD_ENTRIES` oder `ITEM_ENTRIES`.
 
 ## Darstellung außerhalb von Minimap
 

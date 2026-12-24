@@ -57,19 +57,21 @@ Gegenüber der reinen Blockerfolge verschoben, um Merge-Konflikte zu vermeiden: 
 |---|---|
 | 1 | B02, B06 gemergt; Bereichstyp aus B06 vereinheitlicht. MainPages-Ladetest schlägt schon ohne den Lauf fehl. |
 | 2 | C01 gemergt: gemeinsamer Dokumentspeicher `stores/canvas-documents.ts`, `WhiteboardEditor.vue`, Store `whiteboard-library`. |
-| 3 | C07, B03 gemergt (Konflikt in `WhiteboardsPanel` von C07 gelöst). Kein Zurück-Knopf mehr: `stores/whiteboard-editor.ts` fragt das offene Board. Menügruppe `shared/whiteboard-menu-commands.ts`. |
+| 3 | C07, B03 gemergt (Konflikt in `WhiteboardsPanel` von C07 gelöst). Kein Zurück-Knopf mehr: `stores/whiteboard-editor.ts` fragt das offene Board. Menügruppe `src/shared/whiteboards/menu-commands.ts`. |
 | 4 | C04, B04, C02 gemergt. Bezüge unter `minimap.ref` (`shared/canvas/source-ref.ts`), Gruppen über `index-store.ts`/`index-groups.ts`, Erstellen-Dialog `WhiteboardCreateDialog.vue` (schreibt keinen Indexeintrag). check:fast: Lastausfälle (Inbox, Studio, `preview-watch`, `recent-items`), einzeln grün. |
 | 5 | B05, V01 gemergt. Pins und Reihenfolge je Ansicht in `whiteboard-views.json` (`views.ts`, `priority.ts`), Schlüssel ist die Bibliotheks-ID. Vorlagen unter `.minimap/whiteboards/templates/` bzw. `templates/` im Profil, Übertragungsregeln in `shared/whiteboards/references.ts`. „Als Vorlage sichern“ nur im Kachelmenü. |
-| 6 | C03, V02, B08, B07 gemergt (B07 mit Konflikt in `library.ts` und den i18n-Indizes, beide Seiten behalten). Erweiterung `metadata.minimap` versioniert in `shared/canvas/minimap-extension.ts`, Striche in `strokes.ts`. Vorlage verwenden über `library-template-use.ts`. Seitenleiste mit `use-whiteboard-sidebar.ts`/`use-whiteboard-navigation.ts`, Zeilen `board:<id>`. Übertragen über `library-transfer.ts`/`transfer-policy.ts`. Offen fürs Review: Board-Vorschau zeichnet keine Striche (C03), Ziel-Zeile im Erstellen-Dialog (V02), Live-Prüfung der Pin-Höhe (B08), Lint-Regel `ergebnisformen` nennt `WhiteboardCreateResult`/`WhiteboardGroupResult`/`WhiteboardMetaResult`. |
+| 6 | C03, V02, B08, B07 gemergt (B07 mit Konflikt in `library.ts` und den i18n-Indizes, beide Seiten behalten). Die Board-Vorschau zeichnet auch Striche. Erweiterung `metadata.minimap` versioniert in `shared/canvas/minimap-extension.ts`, Striche in `strokes.ts`. Vorlage verwenden über `library-template-use.ts`. Seitenleiste mit `use-whiteboard-sidebar.ts`/`use-whiteboard-navigation.ts`, Zeilen `board:<id>`. Übertragen über `library-transfer.ts`/`transfer-policy.ts`. Offen fürs Review: Ziel-Zeile im Erstellen-Dialog (V02), Live-Prüfung der Pin-Höhe (B08), Lint-Regel `ergebnisformen` nennt `WhiteboardCreateResult`/`WhiteboardGroupResult`/`WhiteboardMetaResult`. |
 
 ## Pause (18. Dezember 2026)
 
-Auf Wunsch des Nutzers angehalten; der Stand ist nach `codex/whiteboards` gepusht (PR 79 bleibt Entwurf, bis alles gebaut und geprüft ist).
+Auf Wunsch des Nutzers angehalten; der Stand ist nach `codex/whiteboards` gepusht (PR 79 bleibt Entwurf, bis sein Umfang gebaut und geprüft ist).
 
-- Gebaut und gemergt: Wellen 1–6 (15 von 45 Tickets, `stage: build`).
+Seit [Entscheidung 7](gemeinsames-system.md) liefert PR 79 zuerst die 14 gebauten Tickets; Canvas 18, Vorlagen 05 und alle übrigen folgen in eigenen PRs.
+
+- Gebaut und gemergt: Wellen 1–6 (14 von 45 Tickets, `stage: build`).
 - Begonnen, nicht gemergt: C18 (Welle 7) in `.claude/worktrees/wb-C18` (Branch `feature/whiteboards-C18`) und V05 (Welle 7) in `.claude/worktrees/wb-V05` (Branch `feature/whiteboards-V05`); Zwischenstand dort als WIP-Commit.
-- Weiter so: Writer für C18 und V05 auf ihrem WIP-Stand fortsetzen (vorher `feature/whiteboards` in ihren Branch mergen), dann B10, danach Wellen 8–16 laut Tabelle oben.
-- Ablauf nach Wunsch des Nutzers: zwischen den Wellen nur mergen, keine Reviews und kein `check:fast` je Welle. Erst wenn alle 45 Tickets gemergt sind: `npm run check`, `npm run quality:change -- --base 1f1494f2b`, `npm run build:e2e`, fake-E2E, dann ein Review über das Gesamtergebnis und Iteration darüber, Politur, Haken setzen und `stage: verify`.
+- Weiter in eigenen PRs: C18 und V05 auf ihrem WIP-Stand (vorher den Stand von PR 79 in ihren Branch mergen), dann B10, danach Wellen 8–16 laut Tabelle oben.
+- Ablauf für PR 79: Review über die 14 Tickets, Befunde beheben, lokale Schnellprüfung, Haken setzen, `stage: verify`. Die übrigen Tickets durchlaufen dieselbe Prüfung in ihrem PR.
 - Danach: `feature/whiteboards` nach `codex/whiteboards`, `main` einmergen (kein Rebase, kein Force-Push), pushen, Entwurf aufheben, CI grün. Nach `main` nur auf Ansage des Nutzers.
 - Bekannte Lastausfälle in `check:fast` (Inbox, Studio, Git-Panel, `preview-watch`, `workflow/templates`): einzeln grün; am Ende gegen den Branch-Start `1f1494f2b` abgleichen.
 - C18 offen (Stand `281be4d21`): (1) Zwei-Klick-Verbinden bricht bei 1 px Bewegung ab, `connectionDragThreshold: 4` und Abbruch nur bei echter Zieh-Verbindung; (2) Escape beim Ziehen setzt Knotenpositionen zurück; (3) Auswahlrechteck nur auf Boards, Workflow-Fläche ohne die neuen Vue-Flow-Einstellungen (Test in `CanvasSurface.test.ts`); (4) Ansage „Verbunden“ nutzen oder streichen, Schnellleiste beim Aufziehen ausblenden; WIP-Commit danach sauber benennen. Bekannt aus C03: `use-canvas-ink.ts:274` verletzt die Lint-Regel `ownWindowKeys`.
