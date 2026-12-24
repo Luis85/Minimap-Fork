@@ -53,3 +53,5 @@ Neu gesehen, Lauf 51435464039, Versuch 6, „macOS / Electron (3/3)“ (80 von 8
 Ursache, nachgestellt: Nach dem Neustart steht kurz ein vorläufiger Tab „Sessions“ vorn, mit offener Seitenleiste. Holt die App dann das Studio zurück, klappt es sie unter 1440 px ein. `restartAndOpenProject` (`tests/e2e/support/nordlicht.mjs`) hielt schon den vorläufigen Tab für bereit; `sidebarTab` sah die Leiste offen und klickte nicht. Behoben: Der Helfer wartet, bis wieder der Tab vorn steht, der vor dem Neustart vorn stand. Beleg: Mit um 3 Sekunden verzögertem `app.layout` scheiterten ohne die Änderung beide Fälle mit derselben Meldung, mit ihr bestanden beide.
 
 Zweite Stelle, Lauf 51519455307, Versuch 3, „macOS / Weitere Electron-Stufen“: `real/studio-entwurf.e2e.mjs` öffnet das Projekt selbst wieder und lief in dieselbe Lücke. Behoben und ebenso nachgestellt. Mit der ersten Änderung waren in diesem Lauf alle drei Teile der macOS-E2E grün.
+
+Danach war der volle Nachtlauf von Hand (Lauf 51531420682, `2d3850994`) auf allen drei Systemen grün, zwei macOS-Jobs erst im zweiten Versuch, vorher ohne Runner. Er zählt nicht zu den drei geplanten Nachtläufen.

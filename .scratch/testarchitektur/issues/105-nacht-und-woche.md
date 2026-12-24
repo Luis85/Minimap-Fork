@@ -45,3 +45,5 @@ Plan: [Teststufen](../specs/teststufen.md) · Entscheidungen 2, 3, 7, 8
 - Offen, erst nach dem Merge zu belegen: ein geplanter Lauf mit Issues, eine Woche mit Ende vor 6 Uhr UTC, Screenshots, Zeiten und Caches.
 
 **2026-12-23.** Ins Nachprüfen: Der Nachtlauf lief einmal von Hand auf dem Branch (Lauf 51435464039). macOS-Jobs brachen in fünf Versuchen nach 15 bis 21 Minuten ohne Runner ab; erst im sechsten liefen alle drei Teile der E2E, der dritte mit zwei roten Fällen (Ticket 98). Paket, weitere Stufen und README-Screenshots unter macOS liefen darum nie. „Nachtlauf melden“ mit `--dry-run` machte aus den zwei Fällen zwei Issues, ohne sie anzulegen. Offen ist, was erst geplante Läufe auf `main` zeigen.
+
+**2026-12-24.** Lauf 51531420682 (`2d3850994`, von Hand mit `systeme: alle`) war ganz grün, auch Paket und weitere Stufen unter macOS. Screenshots und E2E-Zeiten gehören nicht zu einem Lauf von Hand.
