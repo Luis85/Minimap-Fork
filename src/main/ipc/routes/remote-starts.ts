@@ -10,6 +10,7 @@ import type { OpenEnvironment } from '../../ports/window-registry'
 import type { NativeSessions } from '../../sessions'
 import type { ContextGate } from '../../work-contexts'
 import type { ChatWorktrees } from './chat-worktree'
+import type { ContinuationSource, remoteContinuation } from './remote-continuation'
 import type { RemoteSources } from './remote-control'
 import { remoteProviders } from './remote-offer'
 import type { remoteSessions } from './remote-sessions'
@@ -29,12 +30,15 @@ interface StartsParts {
   current: () => boolean
   gate?: ContextGate | undefined
   begun(environment: OpenEnvironment, id: SessionId): RemoteRow | undefined
+  /** Die erste Nachricht aus der Session, die der neue Chat fortsetzt. */
+  continued: ReturnType<typeof remoteContinuation>
 }
 
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
 const FRESH_MS = 5000
 
-export function remoteStarts({ sessions, sources, remote, current, gate, begun }: StartsParts): RemoteStarts {
+export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: AbsolutePath): string | undefined } {
+  const { sessions, sources, remote, current, gate, begun, continued } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
   const starter = sessionStarter({
@@ -73,12 +77,16 @@ export function remoteStarts({ sessions, sources, remote, current, gate, begun }
     return entry.offer
   }
 
+  const messageOf = (root: AbsolutePath, prompt: string, source: ContinuationSource | undefined) => async () =>
+    source ? continued(source, root, prompt) : { value: prompt }
+
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
     const environment = projectOf(input.project)
     if (!environment) return { reason: 'closed' }
-    const { request, provider, model, effort, profile, prompt, folder } = input
+    const { request, provider, model, effort, profile, folder } = input
     const place = { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
     const root = environment.path
+    const prompt = messageOf(root, input.prompt, input.source)
     const started = await starter.begin({ request, root, provider, model, effort, profile, place, prompt }, authorized)
     if ('reason' in started) return started
     const row = begun(environment, started.value)
@@ -86,6 +94,8 @@ export function remoteStarts({ sessions, sources, remote, current, gate, begun }
   }
 
   return {
+    /** Die Kennung eines offenen Projekts. */
+    idOf: (root) => projects().find(({ environment }) => environment.path === root)?.id,
     projects: () => projects().map(({ id, name }) => ({ id, name })),
     async offer(id) {
       const environment = projectOf(id)

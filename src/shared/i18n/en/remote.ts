@@ -137,6 +137,9 @@ export const remote = {
     setup: 'Setup commands need approval on the PC.',
     worktree: 'Worktree could not be prepared.',
     failed: 'Session could not be started.',
+    empty: 'Prompt missing.',
+    'too-large': 'Prompt too long.',
+    'no-history': 'History could not be read.',
     unconfirmed: 'Start unconfirmed.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`

@@ -2,15 +2,20 @@
  * Der Start einer Session. Er lebt so lange wie die Seite, nicht wie das Formular: Wer es verlässt, während der Rechner
  * noch einen Worktree einrichtet, erfährt das Ergebnis trotzdem.
  */
-import { ref, shallowRef } from 'vue'
+import { reactive, ref, shallowRef } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import { startSession, type StartProblem } from '../api/starts'
 import { useConnection } from './use-connection'
 
+/** Zu welchem Formular ein Start gehört: der fortgesetzten Session oder, leer, „Neue Session“. */
+const formOf = ({ source }: Pick<RemoteStart, 'source'>): string => source?.session ?? ''
+
 export function useNewSession(done: (row: RemoteRow) => void) {
   const { send } = useConnection()
-  /** Der nicht abgeschickte Auftrag. */
-  const prompt = ref('')
+  /** Die nicht abgeschickten Aufträge je Formular. */
+  const drafts = reactive(new Map<string, string>())
+  /** Das Formular des letzten Starts. */
+  const form = ref('')
   const starting = ref(false)
   const problem = shallowRef<StartProblem>()
   /** Ein Aufruf mit offenem Ausgang: Dieselbe Eingabe fragt mit derselben Kennung nach, statt neu zu beginnen. */
@@ -22,6 +27,7 @@ export function useNewSession(done: (row: RemoteRow) => void) {
     const own = ++run
     starting.value = true
     problem.value = undefined
+    form.value = formOf(order)
     const key = JSON.stringify(order)
     if (open?.order !== key) open = { order: key, request: crypto.randomUUID() }
     const result = await startSession(send, { ...order, request: open.request })
@@ -29,7 +35,7 @@ export function useNewSession(done: (row: RemoteRow) => void) {
     starting.value = false
     if ('row' in result) {
       open = undefined
-      prompt.value = ''
+      drafts.delete(formOf(order))
       done(result.row)
       return
     }
@@ -43,7 +49,7 @@ export function useNewSession(done: (row: RemoteRow) => void) {
     open = undefined
     starting.value = false
     problem.value = undefined
-    prompt.value = ''
+    drafts.clear()
   }
-  return { prompt, starting, problem, start, reset }
+  return { drafts, form, starting, problem, start, reset }
 }

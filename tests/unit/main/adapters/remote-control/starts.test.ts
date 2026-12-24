@@ -34,7 +34,7 @@ function computer(part: Partial<RemoteStarts> = {}) {
   }
   let changed = () => {}
   const act = vi.fn<NonNullable<RemoteChat['act']>>(async (_action, authorized) => authorized())
-  const view = { sequence: 1, status: 'running' as const, writable: true, turns: [], runId: 'r' }
+  const view = { sequence: 1, status: 'running' as const, writable: true, turns: [], runId: 'r', continueIn: project }
   const chat: RemoteChat = {
     id: 'profil',
     current: () => true,
@@ -86,7 +86,10 @@ it('lehnt ohne das Recht Projekte, Angebot und Start ab, auch mit allen anderen 
   expect((await phone.call('/offer/' + project)).status).toBe(200)
   expect((await phone.call('/offer/fremd')).status).toBe(404)
   expect(await phone.call('/start', order())).toEqual({ status: 200, data: '{"reason":"busy"}' })
+  const seen = async () => JSON.parse((await phone.call('/chat/' + crypto.randomUUID())).data)
+  expect(await seen()).toMatchObject({ continueIn: project })
   await phone.grant({ start: false })
+  expect(await seen()).not.toHaveProperty('continueIn')
   expect((await phone.call('/start', order())).status).toBe(403)
   expect(starts.start).toHaveBeenCalledOnce()
 })
@@ -98,6 +101,7 @@ it.each([
   ['einen Pfad als Ordner', { folder: '/etc' }],
   ['einen leeren Auftrag', { prompt: '  ' }],
   ['einen zu langen Auftrag', { prompt: 'a'.repeat(4001) }],
+  ['einen Verlaufstext vom Handy', { source: { session: project, parts: {}, text: 'a' } }],
   ['einen Aufruf ohne Kennung', { request: undefined }]
 ])('nimmt %s nicht an', async (_name, part) => {
   const { chat, starts } = computer()

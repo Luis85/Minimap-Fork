@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { sid } from '@tests/fakes/session-id'
 import { terminalAccess } from '@src/main/ipc/routes/remote-terminal'
 import { page } from './native-harness'
@@ -30,6 +31,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     permitted: () => true,
     start: { account: () => undefined, worktrees: { available: async () => false, create: vi.fn() } },
     recentEnvironments: () => [],
+    promptText: catalogueTexts('de'),
     list: {
       environmentList: async () => ({ sessions: [], revision: 0 }),
       runningElsewhere: async () => [],

@@ -25,7 +25,8 @@ interface SessionStart extends RemoteChoice {
   root: AbsolutePath
   provider: string
   place: StartPlace
-  prompt: string
+  /** Die erste Nachricht. Erst gefragt, wenn alles andere stimmt, und bevor ein Worktree entsteht. */
+  prompt: () => Promise<{ value: string } | RemoteStartRefusal>
 }
 
 type Started = { value: SessionId } | RemoteStartRefusal
@@ -87,11 +88,12 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
   /** Öffnet den Chat und schickt den Auftrag. Nimmt ihn niemand an, bleibt auch kein leerer Chat. */
   async function launch(
     input: SessionStart,
+    prompt: string,
     instance: NativeSnapshot['providerId'],
     key: string | undefined,
     valid: () => boolean
   ) {
-    const { root, request, prompt, model, effort, profile } = input
+    const { root, request, model, effort, profile } = input
     const opened = await sessions.open(root, key, instance)
     if ('reason' in opened) return { reason: refusalOf(opened.reason) }
     const { sessionId, sequence } = opened.value.snapshot
@@ -131,12 +133,18 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
     if (!provider) return { reason: 'changed' }
     if (provider.state !== 'ready') return { reason: provider.state }
     if (!offers(provider, input)) return { reason: 'changed' }
+    const text = await input.prompt()
+    const halted = stopped()
+    if (halted) return halted
+    if ('reason' in text) return text
     const place = await placeFor(input, { providerId: provider.instance, page, current: valid })
     if ('reason' in place) return stopped() ? { ...place, ...stopped() } : place
     const result =
       stopped() ??
       // Auch nach einem Fehler nennt das Ergebnis den Worktree, der schon steht.
-      (await launch(input, provider.instance, place.key, valid).catch((): Started => ({ reason: 'failed' })))
+      (await launch(input, text.value, provider.instance, place.key, valid).catch((): Started => ({
+        reason: 'failed'
+      })))
     if ('value' in result) return result
     return { ...result, ...stopped(), ...(place.branch !== undefined && { worktree: place.branch }) }
   }

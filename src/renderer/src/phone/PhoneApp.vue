@@ -32,21 +32,39 @@ const detail = computed(() => !!session.value || !!route.value.form)
 const ended = ref(false)
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
+/** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt. */
+const form = computed(() => (route.value.form ? ((route.value.from && session.value?.id) ?? '') : undefined))
 const start = useNewSession((row) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
-  if (route.value.form) go({ tab: 'sessions', session: row })
+  if (form.value === start.form.value) go({ tab: 'sessions', session: row })
+})
+/** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
+const problemHere = computed(() => (form.value === start.form.value ? start.problem.value : undefined))
+const source = computed(() => {
+  const { from } = route.value
+  return from && session.value && { ...session.value, ...from }
+})
+/** Der Auftrag des offenen Formulars. */
+const order = computed({
+  get: () => start.drafts.get(form.value ?? '') ?? '',
+  set: (text) => start.drafts.set(form.value ?? '', text)
 })
 const notice = computed(() => {
   if (ended.value) return t.value.gone
-  if (start.problem.value && !route.value.form) return startProblemText(start.problem.value, t.value)
+  if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
   return unsaved.value ? t.value.unsaved : undefined
 })
 
 function go(next: Route): void {
   // Im Formular steht der Grund schon; endet der Start erst danach, sagt ihn die Liste.
-  if (route.value.form) start.problem.value = undefined
+  if (problemHere.value) start.problem.value = undefined
   route.value = next
   ended.value = false
+}
+/** Zurück zur Session, die das Formular fortsetzt, sonst zur Liste. */
+function closeForm(): void {
+  const { session: continued } = route.value
+  go({ tab: 'sessions', ...(continued && { session: continued }) })
 }
 function leave(): void {
   go({ tab: 'sessions' })
@@ -73,7 +91,7 @@ watch(paired, (now) => {
             v-if="route.tab === 'sessions'"
             :rows="rows"
             :selected="session?.id"
-            :creating="!!route.form"
+            :creating="form === ''"
             @open="go({ tab: 'sessions', session: $event })"
             @create="go({ tab: 'sessions', form: true })"
           />
@@ -81,13 +99,15 @@ watch(paired, (now) => {
           <TabBar :tab="route.tab" :waiting="waiting.length" @select="go({ tab: $event })" />
         </div>
         <NewSession
-          v-if="route.form"
-          v-model="start.prompt.value"
+          v-if="form !== undefined"
+          :key="form"
+          v-model="order"
           class="view"
+          :source="source"
           :starting="start.starting.value"
-          :problem="start.problem.value"
+          :problem="problemHere"
           @start="start.start"
-          @back="go({ tab: 'sessions' })"
+          @back="closeForm"
           @device="go({ tab: 'device' })"
         />
         <SessionView
@@ -99,6 +119,7 @@ watch(paired, (now) => {
           @update:draft="drafts.set(session.id, $event)"
           @back="go({ tab: 'sessions' })"
           @device="go({ tab: 'device' })"
+          @continue="go({ tab: 'sessions', session, form: true, from: $event })"
           @gone="leave"
         />
       </div>

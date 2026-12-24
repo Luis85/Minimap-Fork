@@ -82,14 +82,15 @@ export function fakeComputer() {
     }
     const view = views.get(path.slice('/chat/'.length))
     if (!view) return new Response('', { status: 404 })
-    const { requests, runId, ...rest } = view
+    const { requests, runId, continueIn, ...rest } = view
     const history = page(path.slice('/chat/'.length))
     return Response.json({
       ...rest,
       ...(history && { history }),
       control: state.control,
       ...(state.control && requests && { requests }),
-      ...((state.control || state.start) && runId && { runId })
+      ...((state.control || state.start) && runId && { runId }),
+      ...(state.start && continueIn && { continueIn })
     })
   }
 

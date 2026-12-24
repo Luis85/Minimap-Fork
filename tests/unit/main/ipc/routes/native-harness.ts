@@ -1,6 +1,7 @@
 import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
 import { vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { native } from '@src/shared/contract/native'
 import { routeNative } from '@src/main/ipc/routes/native'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -65,6 +66,7 @@ export function setup(
     recentEnvironments: () => [],
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
+    promptText: catalogueTexts('de'),
     start: {
       account: () => 'claude',
       worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }

@@ -136,6 +136,7 @@ function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
   const shown: RemoteView = { ...view, control }
   if (!control) delete shown.requests
   if (!mayInterrupt(scope)) delete shown.runId
+  if (!devices.starts(token)) delete shown.continueIn
   return shown
 }
 

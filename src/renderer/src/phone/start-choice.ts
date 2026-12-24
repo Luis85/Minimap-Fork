@@ -2,8 +2,14 @@
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { RemoteOffer, RemoteProvider, RemoteStart } from '../../../shared/remote'
 import type { StartProblem } from './api/starts'
+import type { Continuation } from './route'
+import { providerOf } from './session-groups'
 
 export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile' | 'folder'>
+
+/** Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und, solange sie lebt, getrennt von ihr. */
+export const startingWith = (source: (Continuation & { provider: string }) | undefined): Partial<StartChoice> =>
+  source ? { provider: providerOf(source), folder: source.live ? 'worktree' : 'main' } : {}
 
 /** Der gewählte Anbieter, solange er bereit ist, sonst der erste bereite. */
 function providerFor({ providers }: RemoteOffer, wanted: string | undefined): RemoteProvider | undefined {

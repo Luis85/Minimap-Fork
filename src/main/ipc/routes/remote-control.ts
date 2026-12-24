@@ -7,10 +7,13 @@ import type { Terminals } from '../../terminal'
 import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
 import type { SessionId } from '../../../shared/brands'
 import type { PathPlatform } from '../../../shared/path-containment'
+import { handoverTask } from '../../../shared/prompts/handover'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { isUnattended } from '../../../shared/sessions/native-values'
+import { continuable, remoteContinuation } from './remote-continuation'
 import { remoteReading } from './remote-reading'
 import { terminalAccess } from './remote-terminal'
 import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
@@ -27,6 +30,8 @@ export interface RemoteSources {
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
+  /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
+  promptText: PromptTextOf
   list: Partial<Pick<Sessions, 'onListed'>> &
     Pick<
       Sessions,
@@ -67,10 +72,11 @@ async function initialOptions(item: Item, sessions: NativeSessions) {
   return { model: model.id, effort: null, profile: 'read-only' as const }
 }
 
-function history(item: Item) {
+/** Die letzten Beiträge. Was ein Chat aus einer anderen Session übernahm, bleibt am Rechner; hier steht der Auftrag. */
+function history(item: Item, promptText: PromptTextOf) {
   const turns: RemoteView['turns'] = []
   for (const turn of item.entry.conversation.history.slice(-12)) {
-    let row = { prompt: turn.prompt.slice(-4000), answer: '' }
+    let row = { prompt: handoverTask(turn.prompt, promptText).slice(-4000), answer: '' }
     turns.push(row)
     for (const event of turn.events) {
       if (event.kind === 'text-delta') row.answer = (row.answer + event.text).slice(-16000)
@@ -114,7 +120,13 @@ function runningId(item: Item) {
   return state.phase === 'active' && !state.control ? { runId: state.runId } : {}
 }
 
-function nativeAccess(sessions: NativeSessions, item: Item, current: () => boolean, gate?: ContextGate) {
+function nativeAccess(
+  sessions: NativeSessions,
+  item: Item,
+  current: () => boolean,
+  promptText: PromptTextOf,
+  gate?: ContextGate
+) {
   const status = () => nativeStatus(item.snapshot)
   const writable = () =>
     status() === 'free' ||
@@ -132,7 +144,7 @@ function nativeAccess(sessions: NativeSessions, item: Item, current: () => boole
         ...(item.snapshot.phase === 'active' && !item.snapshot.control && { requests: pendingRequests(item.snapshot) }),
         ...runningId(item),
         status: status(),
-        turns: history(item),
+        turns: history(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
@@ -257,12 +269,25 @@ function directory(
         const latest = find()
         return 'value' in latest && latest.value === found.value && latest.value.snapshot.phase !== 'ended'
       },
+      sources.promptText,
       gate
     )
   }
-  function readNow(id: string) {
+  const starts = remoteStarts({
+    sessions,
+    sources,
+    remote,
+    current,
+    gate,
+    begun,
+    continued: remoteContinuation(sources, remote, (id) => targets.get(id))
+  })
+  async function readNow(id: string): Promise<RemoteView | undefined> {
     const target = targets.get(id)
-    return target?.open === false ? reading.read(target) : select(id)?.read()
+    const view = await (target?.open === false ? reading.read(target) : select(id)?.read())
+    if (!target || !view || !continuable(target, view)) return view
+    const project = starts.idOf(target.environment.path)
+    return project === undefined ? view : { ...view, continueIn: project }
   }
   async function read(id: string) {
     if (!current()) return
@@ -283,7 +308,7 @@ function directory(
       // Trennen oder Ausblenden gilt auch, während gelesen wird.
       return current() && targets.has(id) ? page : undefined
     },
-    starts: remoteStarts({ sessions, sources, remote, current, gate, begun }),
+    starts,
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {
