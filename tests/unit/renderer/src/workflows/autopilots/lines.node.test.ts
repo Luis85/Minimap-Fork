@@ -41,6 +41,16 @@ describe('Was hinter dem Zustand steht', () => {
     ])
   })
 
+  it.each([
+    [{ pull: 12, reason: 'claimed', machine: 'Büro' }, 'PR 12 · beansprucht von Büro'],
+    [{ pull: 12, reason: 'claimed', machine: null }, 'PR 12 · beansprucht von unbekanntem Rechner'],
+    [{ pull: 12, reason: 'offline' }, 'PR 12 · offline'],
+    [{ pull: 12, reason: 'forbidden' }, 'PR 12 · kein Schreibrecht']
+  ] as const)('nennt, worauf ein Pull Request wartet: %j (workflows/85)', (claim, line) => {
+    const activation = active('a', 'v1', { queued: 1, claim })
+    expect(detailsOf({ run: undefined, activation }, undefined, now, monitor)).toEqual([line, '1 in der Warteschlange'])
+  })
+
   it('nennt verpasste Termine, die auf eine Entscheidung warten, sonst nichts', () => {
     const waiting = active('a', 'v1', { status: 'waiting', missed: 2 })
     expect(detailsOf({ run: undefined, activation: waiting }, undefined, now, monitor)).toEqual([

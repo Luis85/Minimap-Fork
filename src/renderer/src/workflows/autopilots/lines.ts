@@ -1,7 +1,10 @@
 /** Was eine Zeile und der Dialog der Autopiloten in Worten sagen (workflows/76). */
+import type { ClaimWait } from '../../../../shared/pull-request-claim'
+import { pullRequestClaimTexts } from '../../../../shared/i18n/pull-request-claims'
 import type { PrWatchState } from '../../../../shared/pull-request-watch'
 import type { Messages } from '../../../../shared/i18n'
 import type { Trigger } from '../../../../shared/workflows/triggers'
+import { currentLanguage } from '../../composables/use-i18n'
 import { formatWhen } from '../../util/format'
 import { describeEvent, type ProjectChoices } from '../event-names'
 import { libraryError } from '../library'
@@ -32,7 +35,14 @@ function runLine({ phase, pull, at }: AutopilotRun, title: string | undefined, n
   return [pull && `PR ${pull}`, title, words[phase](when)].filter(Boolean).join(' · ')
 }
 
-/** Was hinter dem Zustandswort steht: der Lauf, was dich braucht und wie viele Starts warten. */
+/** Worauf ein Start an einem Pull Request wartet (workflows/85): „PR 341 · beansprucht von Büro“. */
+function claimLine({ pull, reason, machine }: ClaimWait): string {
+  const t = pullRequestClaimTexts[currentLanguage()]
+  const held = machine ? t.claimedBy(machine) : t.claimedByUnknown
+  return `PR ${pull} · ${reason === 'claimed' ? held : t.reasons[reason]}`
+}
+
+/** Was hinter dem Zustandswort steht: der Lauf, was dich braucht, warum ein Pull Request wartet und wie viele Starts warten. */
 export function detailsOf(
   row: Pick<Autopilot, 'run' | 'activation'>,
   title: string | undefined,
@@ -45,6 +55,7 @@ export function detailsOf(
     run && runLine(run, title, now),
     run?.blockedBy && monitor.errors[run.blockedBy],
     missed,
+    activation?.claim && claimLine(activation.claim),
     activation?.queued && texts().queued(activation.queued)
   ].filter((line) => typeof line === 'string')
 }

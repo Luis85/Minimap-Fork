@@ -1,6 +1,7 @@
 import type { WorkflowRight } from '../../workflows/effects'
 import type { PAUSE_REASONS } from '../../contract/workflow-runs'
 import type { PrWatchReason } from '../../pull-request-watch'
+import { pullRequestClaims } from './pull-request-claims'
 
 /** Was ein Lauf ohne Rückfrage darf, mit dem Ziel, wo es zählt. */
 type RightText = (target: string) => string
@@ -155,12 +156,6 @@ export const autopilots: AutopilotTexts = {
     refresh: 'GitHub abgleichen',
     now: 'eben gelesen',
     at: (when) => `gelesen ${when}`,
-    reasons: {
-      offline: 'offline',
-      'signed-out': 'nicht angemeldet',
-      'rate-limit': 'Anfragegrenze erreicht',
-      'no-repository': 'kein Repository',
-      unavailable: 'nicht erreichbar'
-    }
+    reasons: pullRequestClaims.reasons
   }
 }

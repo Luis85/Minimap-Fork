@@ -1,4 +1,5 @@
 import type { AutopilotTexts } from '../de/autopilots'
+import { pullRequestClaims } from './pull-request-claims'
 
 export const autopilots: AutopilotTexts = {
   title: 'Autopilots',
@@ -87,12 +88,6 @@ export const autopilots: AutopilotTexts = {
     refresh: 'Sync with GitHub',
     now: 'just read',
     at: (when) => `read ${when}`,
-    reasons: {
-      offline: 'offline',
-      'signed-out': 'not signed in',
-      'rate-limit': 'rate limit reached',
-      'no-repository': 'no repository',
-      unavailable: 'unreachable'
-    }
+    reasons: pullRequestClaims.reasons
   }
 }
