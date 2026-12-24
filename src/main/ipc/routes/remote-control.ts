@@ -281,7 +281,15 @@ function directory(
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current })
   const projectOf = (root: RemoteTarget['environment']['path']) => starts.idOf(root)
-  const pullSessions = pullSessionAccess({ sources, sessions, remote, targetOf: pulls.targetOf, idOf, projectOf })
+  const pullSessions = pullSessionAccess({
+    sources,
+    sessions,
+    remote,
+    targetOf: pulls.targetOf,
+    at: pulls.at,
+    idOf,
+    projectOf
+  })
   const starts = remoteStarts({
     sessions,
     sources,

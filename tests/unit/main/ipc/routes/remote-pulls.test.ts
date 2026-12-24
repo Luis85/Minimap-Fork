@@ -99,6 +99,18 @@ describe('im Hauptprozess', () => {
     ])
   })
 
+  it('findet einen geöffneten Pull Request in der Arbeitskopie, die noch offen ist', async () => {
+    const { pulls, open, read } = computer()
+    const id = (await pulls.list()).rows[0]!.id
+    await pulls.read(id)
+    open.shift()
+    expect(await pulls.read(id)).toMatchObject({ row: { id, project: 'shop-kopie' } })
+    expect(read).toHaveBeenLastCalledWith({ root: '/shop-kopie', id: 'github-org-shop' })
+    expect(pulls.targetOf(id)).toMatchObject({ root: '/shop-kopie' })
+    open.shift()
+    expect(await pulls.read(id)).toBeUndefined()
+  })
+
   it('merkt sich Einzelheiten kurz und fragt nach einem Fehlschlag bald neu', async () => {
     const { pulls, read } = computer()
     const id = (await pulls.list()).rows[0]!.id

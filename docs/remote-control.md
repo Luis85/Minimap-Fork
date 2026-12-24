@@ -40,6 +40,7 @@ Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs 
 Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekte, die jüngste Änderung zuerst, mit Stufe, Entwurf, CI und Blockern. Filtern lässt sich nach **Meine**, **Review**, **Blockiert** und Projekt. Die Liste kommt aus dem Stand auf dem Rechner und fragt GitHub nicht; darüber steht, wie alt der letzte Abgleich je Projekt ist. Abgleichen geht nur am Rechner. Nach dem Öffnen eines Pull Requests zeigt seine Zeile die CI aus den Einzelheiten, bis der Rechner wieder abgleicht. Ohne die Erweiterung Pull Requests gibt es den Reiter nicht.
 
 - Erst das Öffnen eines Pull Requests liest seine Einzelheiten über das am Rechner angemeldete `gh`: Beschreibung, Tickets mit Spalte, Dateien mit Diff, Prüfungen mit Dauer und Kommentare. Der Rechner merkt sie sich 30 Sekunden.
+- Sind mehrere Arbeitskopien eines Projekts offen und schließt eine, liest das Handy den geöffneten Pull Request aus einer anderen weiter.
 - Ohne Verbindung, ohne Anmeldung oder bei veraltetem Stand nennt die Seite den Grund und zeigt weiter, was der Rechner selbst weiß.
 - Das Handy kann an Pull Requests nichts ändern, egal welche Rechte es hat: Der Server hat dafür keine Adresse.
 - Texte aus GitHub gelten als fremd: Die Beschreibung steht als formatierter Text ohne wirksame Verweise und Bilder da, alles andere als reiner Text.
