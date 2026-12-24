@@ -107,6 +107,13 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
     entry.cancel = entry.on ? later(pause, () => void request(entry)) : undefined
   }
 
+  /** Ob das Aufräumen dran ist, und der Zeitpunkt, der danach gespeichert steht. */
+  function tidying(previous: WatchedState | undefined) {
+    const { tidied = 0 } = previous ?? {}
+    const due = !!parts.tidy && now() - tidied >= TIDY_INTERVAL
+    return { due, tidied: due ? now() : tidied }
+  }
+
   /** Erst speichern, dann melden: Lieber fehlt nach einem Absturz ein Ereignis, als dass ein Lauf zweimal startet. */
   async function pass(entry: Watched): Promise<PrWatchReason | undefined> {
     const { root, generation } = entry
@@ -123,9 +130,8 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls, login: reply.value.login }
     if ('reason' in reply) return reply.reason
     const { state, changes } = comparePulls(previous, reply.value, now())
-    const { tidied = 0 } = previous ?? {}
-    const due = !!parts.tidy && now() - tidied >= TIDY_INTERVAL
-    if (!store.write(root, { ...state, tidied: due ? now() : tidied })) return 'unavailable'
+    const { due, tidied } = tidying(previous)
+    if (!store.write(root, { ...state, tidied })) return 'unavailable'
     entry.fresh = false
     for (const change of changes) parts.publish(root, change)
     if (due) await parts.tidy?.(root, () => entry.generation === generation)

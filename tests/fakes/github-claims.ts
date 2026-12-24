@@ -54,8 +54,10 @@ export function fakeGitHubClaims() {
   }
   const nextSha = () => (++made).toString(16).padStart(40, '0')
 
-  function answer({ method, path, fields }: Call): unknown {
-    if (method === 'GET' && path.startsWith('git/matching-refs/')) {
+  const unknownCall = (method: string, path: string) => new Error(`Unerwartet: ${method} ${path}`)
+
+  function got(path: string): unknown {
+    if (path.startsWith('git/matching-refs/')) {
       const url = new URL('https://github.invalid/' + path)
       const [size, page] = [Number(url.searchParams.get('per_page')), Number(url.searchParams.get('page'))]
       const prefix = 'refs/' + url.pathname.replace('/git/matching-refs/', '')
@@ -63,32 +65,40 @@ export function fakeGitHubClaims() {
       return rows.slice((page - 1) * size, page * size).map(([ref, object]) => ({ ref, object }))
     }
     const tag = /^git\/tags\/(\w+)$/.exec(path)?.[1]
-    if (method === 'GET' && tag) {
+    if (tag) {
       const message = tags.get(tag)
       if (message === undefined) throw GH_FAILURES.hidden
       return { sha: tag, message }
     }
     const pull = /^pulls\/(\d+)$/.exec(path)?.[1]
-    if (method === 'GET' && pull) {
+    if (pull) {
       const number = Number(pull)
       return { number, closed_at: closed.get(number) ?? null, head: { sha: commitOf('a') } }
     }
-    if (method === 'POST' && path === 'git/tags') {
+    throw unknownCall('GET', path)
+  }
+
+  function posted(path: string, fields: Call['fields']): unknown {
+    if (path === 'git/tags') {
       const sha = nextSha()
       tags.set(sha, fields['message'] ?? '')
       return { sha }
     }
-    if (method === 'POST' && path === 'git/refs') {
+    if (path === 'git/refs') {
       const { ref = '', sha = '' } = fields
       if (refs.has(ref)) throw refused('gh: Reference already exists (HTTP 422)')
       refs.set(ref, { sha, type: 'tag' })
       return { ref, object: { sha, type: 'tag' } }
     }
-    if (method === 'DELETE' && path.startsWith('git/refs/')) {
-      if (!refs.delete(path.replace('git/', ''))) throw refused('gh: Reference does not exist (HTTP 422)')
-      return undefined
-    }
-    throw new Error(`Unerwartet: ${method} ${path}`)
+    throw unknownCall('POST', path)
+  }
+
+  function answer({ method, path, fields }: Call): unknown {
+    if (method === 'GET') return got(path)
+    if (method === 'POST') return posted(path, fields)
+    if (method !== 'DELETE' || !path.startsWith('git/refs/')) throw unknownCall(method, path)
+    if (!refs.delete(path.replace('git/', ''))) throw refused('gh: Reference does not exist (HTTP 422)')
+    return undefined
   }
 
   async function run(args: string[]): Promise<string> {
