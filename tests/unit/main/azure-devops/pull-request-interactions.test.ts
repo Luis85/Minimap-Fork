@@ -34,7 +34,13 @@ const push = { ...version, op: 'push', previous: 'Alt', local: 'Neu' } as const
 const pull = { ...push, op: 'pull' } as const
 const pair: PrPairing = { op: 'pair', repository: version.repository, number: 12, head, base }
 const said = (id: number, author: string, text: string) => ({ id, author: { id: author, name: 'Kim' }, text })
-const thread = (id: number, ...comments: AzureThread['comments']): AzureThread => ({ id, open: true, comments })
+/** Der erste Kommentar ist der Anfang. */
+const thread = (id: number, ...comments: AzureThread['comments']): AzureThread => ({
+  id,
+  open: true,
+  root: comments[0]!.id,
+  comments
+})
 
 function setup(more: Partial<AzurePullRequest> = {}, threads: AzureThread[] = [thread(5, said(3, 'andere', 'Frage'))]) {
   const azure = fakeAzureDevOps()
@@ -117,6 +123,23 @@ describe('Kommentar, Antwort und Beschreibung', () => {
     expect(await send(push)).toEqual({ reason: 'conflict' })
     expect(await send(pull)).toEqual({ reason: 'conflict' })
     expect(written()).toEqual([])
+  })
+  it('hält einen neuen Kommentar nur am Anfang eines allgemeinen Threads für zugestellt', async () => {
+    const own = said(4, 'ich', 'Bitte prüfen')
+    const rootless = { ...thread(6, own), root: 1 }
+    const onFile = { ...thread(7, own), place: 'src/a.ts:3' }
+    const { send, written } = setup({}, [rootless, onFile])
+    expect(await send(comment)).toEqual(done)
+    expect(written()).toEqual(['comment'])
+  })
+  it('erkennt die eigene Antwort und antwortet auf den Anfang, auch wenn er gelöscht ist', async () => {
+    const rootless = (...comments: AzureThread['comments']) => [{ ...thread(5, ...comments), root: 1 }]
+    const there = setup({}, rootless(said(2, 'ich', 'Bitte prüfen')))
+    expect(await there.send(reply)).toEqual(done)
+    expect(there.written()).toEqual([])
+    const { writes, send } = setup({}, rootless(said(2, 'andere', 'Bitte prüfen')))
+    expect(await send(reply)).toEqual(done)
+    expect(writes.reply.mock.calls[0]?.[1]).toEqual({ thread: 5, parent: 1 })
   })
   it('vergleicht die Beschreibung so, wie sie gezeigt wurde', async () => {
     const { source, send, written } = setup({ description: 'Zeile\r\nzwei\u200B' })

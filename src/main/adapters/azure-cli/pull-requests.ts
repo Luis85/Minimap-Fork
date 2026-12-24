@@ -66,6 +66,20 @@ export const pullRequestAnswer = v.pipe(
 )
 export const pullRequestsAnswer = v.array(pullRequestAnswer)
 
+const line = v.nullish(v.object({ line: v.nullish(v.number()) }))
+const threadContext = v.nullish(
+  v.object({ filePath: v.nullish(v.string()), rightFileStart: line, leftFileStart: line })
+)
+function placeOf(context: v.InferOutput<typeof threadContext>): string | undefined {
+  if (!context?.filePath) return
+  const at = context.rightFileStart?.line ?? context.leftFileStart?.line
+  return context.filePath.replace(/^\//, '') + (at ? ':' + at : '')
+}
+/** Der Anfang hat keinen, auf den er antwortet; nennt der Dienst ihn nicht mehr, verweisen die Antworten auf ihn. */
+const rootOf = (comments: readonly { id: number; parentCommentId: number }[]): number =>
+  comments.find(({ parentCommentId }) => parentCommentId === 0)?.id ??
+  Math.min(...comments.map(({ parentCommentId }) => parentCommentId))
+
 export const threadsAnswer = v.pipe(
   v.object({
     value: v.array(
@@ -73,10 +87,12 @@ export const threadsAnswer = v.pipe(
         id: v.pipe(v.number(), v.safeInteger()),
         status: v.nullish(v.string()),
         isDeleted: v.nullish(v.boolean(), false),
+        threadContext,
         comments: v.nullish(
           v.array(
             v.object({
               id: v.pipe(v.number(), v.safeInteger()),
+              parentCommentId: v.nullish(v.number(), 0),
               commentType: v.nullish(v.string()),
               isDeleted: v.nullish(v.boolean(), false),
               content: text,
@@ -98,7 +114,8 @@ export const threadsAnswer = v.pipe(
           text: content
         }))
       if (thread.isDeleted || comments.length === 0) return []
-      return [{ id: thread.id, open: thread.status === 'active' || thread.status === 'pending', comments }]
+      const open = thread.status === 'active' || thread.status === 'pending'
+      return [{ id: thread.id, open, root: rootOf(thread.comments), place: placeOf(thread.threadContext), comments }]
     })
   )
 )

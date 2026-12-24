@@ -32,13 +32,14 @@ function refusalOf(origin: AzureOrigin, request: PrInteraction): Reason | undefi
   return request.op === 'push' && request.local.length > DESCRIPTION_LIMIT ? 'too-long' : undefined
 }
 
-/** Ob derselbe Text vom selben Konto schon dasteht: als eigener Thread oder als Antwort in diesem. */
+/** Ob derselbe Text vom selben Konto schon dasteht: am Anfang eines allgemeinen Threads oder als Antwort in diesem. */
 function delivered(threads: readonly AzureThread[], { account, body, reply }: Comment): boolean {
-  const candidates =
-    reply === null
-      ? threads.flatMap(({ comments }) => comments.slice(0, 1))
-      : threads.filter(({ id }) => id === reply).flatMap(({ comments }) => comments.slice(1))
-  return candidates.some(({ author, text }) => author.id === account && sameText(text, body))
+  const fresh = reply === null
+  return threads
+    .filter(({ id, place }) => (fresh ? place === undefined : id === reply))
+    .some(({ root, comments }) =>
+      comments.some(({ id, author, text }) => (id === root) === fresh && author.id === account && sameText(text, body))
+    )
 }
 
 /** Der Aufruf, der schreibt: Wirft er, ist der Ausgang unbekannt, ebenso bei einer Antwort mit anderem Inhalt. */
@@ -72,16 +73,16 @@ export function createInteractions(azure: AzureDevOps, writes: AzurePullRequestW
     const { number, reply, body, account } = request
     const threads = await azure.pullRequestThreads(origin, origin.repository, number, signal)
     if ('reason' in threads) return refused(threads.reason)
-    const first = threads.value.find(({ id }) => id === reply)?.comments[0]
-    if (reply !== null && !first) return { reason: 'missing' }
+    const answered = threads.value.find(({ id }) => id === reply)
+    if (reply !== null && !answered) return { reason: 'missing' }
     const problem = await accountProblem(origin, account, signal)
     if (problem) return problem
     if (delivered(threads.value, request)) return { value: null }
     const at = { connection: origin, repository: origin.repository, number }
     return written(
       () =>
-        reply !== null && first
-          ? writes.reply(at, { thread: reply, parent: first.id }, body, signal)
+        answered
+          ? writes.reply(at, { thread: answered.id, parent: answered.root }, body, signal)
           : writes.comment(at, body, signal),
       ({ author, text }) => author === account && sameText(text, body)
     )

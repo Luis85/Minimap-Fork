@@ -99,16 +99,33 @@ it('liest Threads ohne Meldungen des Systems und ohne Gelöschtes', async () => 
     ...more
   })
   const value = [
-    { id: 3, status: 'active', comments: [text('weg', { isDeleted: true }), text('Bitte prüfen', { id: 2 })] },
-    { id: 4, status: 'fixed', comments: [text('Fertig')] },
+    {
+      id: 3,
+      status: 'active',
+      threadContext: null,
+      comments: [
+        text('weg', { isDeleted: true, parentCommentId: 0 }),
+        text('Bitte prüfen', { id: 2, parentCommentId: 1 })
+      ]
+    },
+    {
+      id: 4,
+      status: 'fixed',
+      threadContext: { filePath: '/src/a.ts', rightFileStart: { line: 7, offset: 1 } },
+      comments: [text('Fertig', { parentCommentId: 0 })]
+    },
+    // Der Dienst nennt den gelöschten Anfang nicht mehr.
+    { id: 7, threadContext: { filePath: '/b.ts' }, comments: [text('Antwort', { id: 9, parentCommentId: 8 })] },
     { id: 5, comments: [text('Kim hat abgestimmt', { commentType: 'system' })] },
     { id: 6, status: 'active', isDeleted: true, comments: [text('gelöscht')] }
   ]
   const azure = client({ pullRequestThreads: { value } })
+  const author = { id: 'k', name: 'Kim' }
   expect(await azure.pullRequestThreads(connection, 'app', 12, signal)).toEqual({
     value: [
-      { id: 3, open: true, comments: [{ id: 2, author: { id: 'k', name: 'Kim' }, text: 'Bitte prüfen' }] },
-      { id: 4, open: false, comments: [{ id: 1, author: { id: 'k', name: 'Kim' }, text: 'Fertig' }] }
+      { id: 3, open: true, root: 1, comments: [{ id: 2, author, text: 'Bitte prüfen' }] },
+      { id: 4, open: false, root: 1, place: 'src/a.ts:7', comments: [{ id: 1, author, text: 'Fertig' }] },
+      { id: 7, open: false, root: 8, place: 'b.ts', comments: [{ id: 9, author, text: 'Antwort' }] }
     ]
   })
   expect(calls()[0]).toEqual([

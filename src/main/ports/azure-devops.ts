@@ -124,7 +124,11 @@ export interface AzureThread {
   id: number
   /** Ein offener Thread; ohne Zustand vom Dienst `false`. */
   open: boolean
-  /** Ohne die Meldungen des Systems und ohne Gelöschtes; auf den ersten antwortet, wer im Thread antwortet. */
+  /** Der Kommentar am Anfang, auf den eine Antwort sich bezieht. Ist er gelöscht, fehlt er in `comments`. */
+  root: number
+  /** `Datei:Zeile` oder nur die Datei; fehlt bei einem allgemeinen Thread. */
+  place?: string | undefined
+  /** Ohne die Meldungen des Systems und ohne Gelöschtes. */
   comments: { id: number; author: AzurePerson; text: string }[]
 }
 

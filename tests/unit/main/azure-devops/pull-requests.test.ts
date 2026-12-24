@@ -60,6 +60,7 @@ function setup(rows: AzurePullRequest[] = [], origin: string | undefined = URL, 
 const said = (open: boolean, name: string, text: string) => ({
   id: 1,
   open,
+  root: 1,
   comments: [{ id: 1, author: { id: name, name }, text }]
 })
 const called = (azure: AzureDevOps) =>
@@ -131,6 +132,12 @@ describe('Pull Requests aus Azure DevOps', () => {
       { author: 'Jo [Contoso]', body: 'Hallo' },
       { author: '–', body: 'Hallo' }
     ])
+  })
+
+  it('nennt zu einem Kommentar an einer Datei die Stelle', async () => {
+    const { azure, inspect } = setup([row(1)])
+    azure.pullRequestThreads.mockResolvedValue({ value: [{ ...said(true, 'Kim', 'Hier'), place: 'src/a.ts:7' }] })
+    expect((await inspect(1)).messages).toEqual([{ author: 'Kim', body: 'Hier', place: 'src/a.ts:7' }])
   })
 
   it('übersetzt Zustand, Labels, Stimmen und Threads nach der Tabelle „Felder“', async () => {
