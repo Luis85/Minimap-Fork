@@ -16,8 +16,10 @@ defineEmits<{ open: [] }>()
 <style scoped>
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  gap: 0 12px;
   padding-right: 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -25,7 +27,7 @@ defineEmits<{ open: [] }>()
   border-bottom: 0;
 }
 .open {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -37,6 +39,10 @@ defineEmits<{ open: [] }>()
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+/* In einer schmalen Spalte rutscht die Bedienung unter den Text. */
+.row > :slotted(*) {
+  margin-block: 8px;
 }
 .open:hover {
   background: var(--hover);

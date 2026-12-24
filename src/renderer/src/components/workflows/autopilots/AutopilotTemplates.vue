@@ -53,6 +53,7 @@ ul {
   list-style: none;
 }
 li {
+  align-content: start;
   min-width: 0;
   overflow-wrap: anywhere;
   display: grid;
