@@ -204,7 +204,9 @@ export function controlledDelivery(
   action: DeliveryControl['action'],
   now: number
 ): DeliveryRecord | undefined {
-  if (row.managed && action !== 'run') return undefined
+  // Koordiniert lässt sich nur wiederholen, was am Limit noch gar nicht begann; ein beendeter Anspruch startet nie erneut.
+  const limited = row.status === 'blocked' && row.reason === 'rate-limited'
+  if (row.managed && action !== 'run' && !(action === 'retry' && limited)) return undefined
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
     return transition({ ...row, approved: true, limitLifted: undefined, bundle: undefined }, 'queued', now)

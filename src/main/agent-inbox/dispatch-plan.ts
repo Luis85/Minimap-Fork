@@ -270,6 +270,7 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     correlationId: message.correlationId,
     responseId: claim.resultId ?? old?.responseId ?? uuid(),
     approved: current?.approved ?? false,
+    limitLifted: current?.limitLifted,
     checkout,
     delegated: message.from.startsWith('agent:'),
     round: message.round === true || thread.mode === 'round',
