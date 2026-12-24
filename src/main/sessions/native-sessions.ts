@@ -1,4 +1,5 @@
 import { isClaudeInstance } from '../../shared/accounts/instance'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
@@ -44,8 +45,8 @@ interface NativeExtras {
   promptText?: PromptTextOf | undefined
   /** Anbieter, die zur Laufzeit kommen und gehen: die weiteren Konten (mehrere-konten/04). */
   laterProvider?: ((id: string) => NativeAgentProvider | undefined) | undefined
-  /** Ob das Konto im Projekt an ist; nur für den Grund einer Ablehnung (mehrere-konten/19). */
-  accountOn?: ((root: string, instanceId: string, cwd?: string) => boolean) | undefined
+  /** Warum das Konto im Projekt nicht gilt; nur für den Grund einer Ablehnung (mehrere-konten/19). */
+  accountStop?: ((root: string, instanceId: string, cwd?: string) => ProjectStop | undefined) | undefined
 }
 
 export function createNativeSessions(
@@ -56,12 +57,12 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider, accountOn }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider, accountStop }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
-  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountOn, () => disposed)
+  const { accessFor, refusalFor, accessOf, permittedOptions } = nativeAccess(allows, accountStop, () => disposed)
   let loaded: NativeReply<Registry> | undefined
   let disposed = false
 
@@ -385,7 +386,7 @@ export function createNativeSessions(
     stop,
     runningCount,
     ...history,
-    refusal: (root: AbsolutePath, id: NativeSnapshot['providerId']) => refusalFor(id)(root, root),
+    refusal: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd = root) => refusalFor(id)(root, cwd),
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId'], options?: Pick<ProviderUse, 'existing'>) =>
       !!providerFor(id) && accessFor(id)(root, root, options),
     ...nativeFolderCatalog(providerFor, () => [...providers.values()], accessFor, files),
@@ -413,6 +414,9 @@ export function createNativeSessions(
     logBusy: logs.busy,
     permits: (root: AbsolutePath, use: ProviderUse, cwd: AbsolutePath) =>
       !disposed && (!allows || allows(root, use, cwd)),
+    /** Warum das Konto im Projekt nicht gilt, sonst nichts (mehrere-konten/23). */
+    accountStop: (root: AbsolutePath, id: NativeSnapshot['providerId'], cwd: AbsolutePath) =>
+      accountStop?.(root, id, cwd),
     saveLinks: () => save(),
     dispose,
     folders: folders.list

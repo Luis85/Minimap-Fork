@@ -99,7 +99,7 @@ async function setup() {
     schedulePush: vi.fn()
   }
   const shared = {
-    accountOn: () => true,
+    accountStop: () => undefined,
     files: { folderAt: async () => true },
     platform: 'linux',
     terminals,

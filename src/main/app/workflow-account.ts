@@ -20,7 +20,7 @@ export function workflowAccounts(accounts: UnattendedAccount, cli: Pick<ClaudeCl
     id?: SessionId
   ): Promise<AccountHoldReason | undefined> {
     // Ein anderer Anbieter prüft sein Konto selbst; nur die Auswahl des Projekts gilt auch für ihn (mehrere-konten/18).
-    if (account && !isClaudeInstance(account)) return accounts.isOn(environment, account) ? undefined : 'account-off'
+    if (account && !isClaudeInstance(account)) return accounts.stopIn(environment, account)
     const hold = await accounts.hold(account, environment)
     // Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Schritt wiederholt.
     if (hold && !(hold.reason === 'rate-limited' && hold.open && pastLimit)) return hold.reason

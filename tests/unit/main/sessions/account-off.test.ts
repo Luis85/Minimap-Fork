@@ -19,20 +19,20 @@ it.each([
 ])('startet mit %j nichts, wenn %s aus ist', async (chosen, account) => {
   const run = vi.fn()
   const deps = dependencies(run)
-  const accountOn = vi.fn((_root: string, id: string) => id !== account)
+  const accountStop = vi.fn((_root: string, id: string) => (id === account ? ('account-off' as const) : undefined))
   const input = { folder: '.', ...chosen } as never
-  const result = await startNewSession({ ...deps, cli: { ...deps.cli, accountOn } }, folder, input, page())
+  const result = await startNewSession({ ...deps, cli: { ...deps.cli, accountStop } }, folder, input, page())
   expect(result).toEqual({ ok: false, failure: off })
-  expect(accountOn).toHaveBeenCalledWith(folder, account, folder)
+  expect(accountStop).toHaveBeenCalledWith(folder, account, folder)
   expect(run).not.toHaveBeenCalled()
 })
 
 it('startet nichts, wenn das Konto beim Anlegen des Ordners ausgeht', async () => {
   const run = vi.fn()
   const deps = dependencies(run)
-  const accountOn = vi.fn().mockReturnValueOnce(true).mockReturnValue(false)
+  const accountStop = vi.fn().mockReturnValueOnce(undefined).mockReturnValue('account-off')
   const input = { folder: '.' } as never
-  const result = await startNewSession({ ...deps, cli: { ...deps.cli, accountOn } }, folder, input, page())
+  const result = await startNewSession({ ...deps, cli: { ...deps.cli, accountStop } }, folder, input, page())
   expect(result).toMatchObject({ ok: false, failure: off })
   expect(run).not.toHaveBeenCalled()
 })
@@ -41,7 +41,7 @@ function resuming(found: { running: boolean; location?: string; stoppedAttachId?
   const cli = {
     resumeInBackground: vi.fn(async () => ({ ok: true, value: { attachId: aid('neu') } })),
     accountOf: () => work,
-    accountOn: vi.fn((_root: string, id: string) => id !== work)
+    accountStop: vi.fn((_root: string, id: string) => (id === work ? ('account-off' as const) : undefined))
   }
   const holdStarting = vi.fn()
   const deps = {
@@ -57,7 +57,7 @@ function resuming(found: { running: boolean; location?: string; stoppedAttachId?
 it('setzt eine beendete Session des ausgeschalteten Kontos nicht fort und weckt keine gestoppte', async () => {
   const ended = resuming({ running: false })
   expect(await ended.run('beendet')).toEqual({ outcome: 'failed', failure: off })
-  expect(ended.cli.accountOn).toHaveBeenCalledWith(folder, work, folder)
+  expect(ended.cli.accountStop).toHaveBeenCalledWith(folder, work, folder)
   expect(ended.cli.resumeInBackground).not.toHaveBeenCalled()
   const stopped = resuming({ running: false, stoppedAttachId: aid('halt') })
   expect(await stopped.run('gestoppt')).toEqual({ outcome: 'failed', failure: off })
@@ -67,5 +67,5 @@ it('setzt eine beendete Session des ausgeschalteten Kontos nicht fort und weckt 
 it('hängt eine laufende des ausgeschalteten Kontos weiter an (D20)', async () => {
   const live = resuming({ running: true, location: 'background' })
   expect(await live.run('laufend')).not.toHaveProperty('failure')
-  expect(live.cli.accountOn).not.toHaveBeenCalled()
+  expect(live.cli.accountStop).not.toHaveBeenCalled()
 })

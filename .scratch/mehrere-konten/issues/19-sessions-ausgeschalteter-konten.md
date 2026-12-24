@@ -31,3 +31,5 @@ description: "Sessions eines ausgeschalteten Kontos bleiben sichtbar, lassen sic
 
 - Belege: `account-off`, `native-account`, `ipc/plugins/inbox/resume`, `account-turns`, `SessionTile`, `SessionFooter`, `NativeChatIdentity`, `NativeChat.account`.
 - Grenze: Eine Session im Hintergrund oder Terminal, die `claude` noch als laufend führt, lässt sich weiter anhängen; dort Eingetipptes geht an ihr Konto. Führt `claude` sie ohne Prozess, kann das Anhängen sie wecken (aus dem Code gelesen, nicht beobachtet).
+
+2026-12-24: Die Grenze zum Anhängen schließt [22](22-laufende-sessions-ausgeschalteter-konten.md).

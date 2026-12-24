@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import type { MailJob, MailSummary } from '../../shared/sessions/native-mail'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeSessions } from './native-sessions'
@@ -165,6 +166,8 @@ export function mailQueue(
   }
   function ready(source: NativeConversation, job: MailJob, part: Part) {
     if (!valid(source, part, job.sessionId)) {
+      // Der Entzug der Freigabe hat den Auftrag schon beendet und gespeichert.
+      if (part.status !== 'waiting') return false
       part.status = grants.has(part) ? 'cancelled' : 'paused'
       persist(source, job)
       return false
@@ -227,13 +230,15 @@ export function mailQueue(
         if ('value' in item) refresh(item.value, job)
       }
   }
-  function revoke(grant: Grant) {
+  /** `off`: Das Konto gilt im Projekt nicht mehr. Dann nennt der Auftrag das und wartet auf „Erneut“ (D26). */
+  function revoke(grant: Grant, off?: ProjectStop) {
     const { source } = grant
     for (const job of source.entry.mail ?? []) {
       let changed = false
       for (const part of parts(job)) {
         if (grants.get(part) !== grant || part.status !== 'waiting') continue
-        part.status = 'cancelled'
+        if (off) fail(part, off)
+        else part.status = 'cancelled'
         changed = true
       }
       if (changed) persist(source, job)

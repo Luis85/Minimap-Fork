@@ -57,7 +57,7 @@ export interface NewSessionDependencies extends ManualWriter, StartToolParts {
   /** Erzeugt eine eindeutige Session-ID für direkte PTY-Starts (Standard: UUID). */
   createSessionId?: (() => SessionId) | undefined
   platform: Pick<HostPlatform, 'id'>
-  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted' | 'accountOn'>
+  cli: Pick<ClaudeCli, 'startInBackground' | 'noteStarted' | 'accountStop'>
   data: Pick<ClaudeData, 'startedSessionId' | 'bypassDisclaimerAccepted'>
   /** Prüft den Startordner. */
   files: EnvironmentFiles

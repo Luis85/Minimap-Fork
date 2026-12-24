@@ -9,6 +9,7 @@ import type { WindowConnection } from '../../ports/connection'
 import type { PtyPort } from '../../ports/pty'
 import type { CliCalls } from '../../ports/agent-cli'
 import { attachCall } from '../../../shared/claude/claude-cli'
+import type { ProjectStop } from '../../../shared/cli-calls/types'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import { messages } from '../../../shared/i18n/current'
 import { timeOperation } from '../../../shared/util/timing'
@@ -20,6 +21,7 @@ import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import type { AttachId } from '../../../shared/sessions/provider-io'
+import { DEFAULT_PROVIDER_ID } from '../../../shared/agent-provider'
 import type { ListedNow } from '../../../shared/sessions/listed-activity'
 import { terminalWindowFocus } from './terminal-focus'
 
@@ -135,6 +137,8 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
+  const off = await wakesOff(dependencies, { sessionId, attachId, root, cwd: jobCwd, live })
+  if (off) return refusalFailure(off)
   // Alles, worauf der Befehl warten muss, vor der PTY (cli-aufrufe/45, 52); ein Grund hängt nicht an.
   const prepared = await prepareAttach(dependencies, attachId, root)
   if ('reason' in prepared) return refusalFailure(prepared.reason)
@@ -142,6 +146,22 @@ async function checkBackgroundAttach(
     attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
   return permission() ?? { id: sessionId, attachId, cwd: root, permission, prepared }
+}
+
+/**
+ * Warum dieses Anhängen eine Session wecken würde, deren Konto im Projekt nicht gilt (mehrere-konten/22, D25): Eine
+ * laufende hängt sich weiter an und endet normal, eine ohne Prozess startete sonst neu.
+ */
+async function wakesOff(
+  { accountStop, attachPlace, sessions }: TerminalDependencies,
+  at: { sessionId: SessionId; attachId: AttachId; root: string; cwd: string | undefined; live: ListedNow | undefined }
+): Promise<ProjectStop | undefined> {
+  const account = attachPlace?.(at.attachId).account ?? DEFAULT_PROVIDER_ID
+  const off = accountStop?.(at.root, account, at.cwd)
+  if (!off) return undefined
+  // Nach einem eigenen Start oder Fortsetzen hat noch niemand nachgesehen.
+  const live = at.live ?? (await sessions.listedNow(at.sessionId))
+  return live?.hasProcess ? undefined : off
 }
 
 /** Der Aufruf im Ordner des Kontos, dem die Session gehört, mit der ID, die dessen CLI kennt (mehrere-konten/04). */
@@ -170,6 +190,7 @@ export interface TerminalDependencies {
   /** Der Startdienst von Claude, bereitet das Anhängen vor (cli-aufrufe/45, 52). */
   claudeCalls: Pick<CliCalls, 'prepare' | 'forAccount'>
   attachPlace?: ClaudeCli['attachPlace']
+  accountStop?: ClaudeCli['accountStop']
   data: Pick<ClaudeData, 'liveJobAttachId'>
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh' | 'sessionInEnvironment' | 'attachCwd'> &
     Partial<Pick<Sessions, 'isHiddenSession'>>

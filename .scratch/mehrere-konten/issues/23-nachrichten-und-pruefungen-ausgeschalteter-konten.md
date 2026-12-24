@@ -1,0 +1,32 @@
+---
+stage: build
+description: "Nachrichten, Team und geplante Prüfungen nennen das ausgeschaltete Konto und warten."
+---
+# 23: Nachrichten, Team und geplante Prüfungen bei ausgeschaltetem Konto
+
+**What to build:** Nachrichten und Team nennen das ausgeschaltete Konto statt eines fehlenden Rechts; geplante Prüfungen warten und laufen danach einmal nach.
+
+**Type:** task
+
+**Blocked by:** 19
+
+**Status:** ready-for-agent
+
+**Plan:** [Entwurf](../specs/konten.md) D26 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+
+## Abnahmekriterien
+
+- [ ] Nachrichten und Team nennen den Grund. Eine wartende Nachricht geht erst nach „Erneut“ hinaus, auch die eines Agenten.
+  - Prüfung: critical · Test · manual
+- [ ] Eine geplante Prüfung bleibt an, nennt den Grund und läuft einmal, sobald das Konto wieder an ist, egal wie viele Termine sie verpasst hat.
+  - Prüfung: critical · Test, Komponententest · manual
+- [ ] Fehlende Rechte und eine falsche Anmeldung schalten die Prüfung weiter aus.
+  - Prüfung: standard · Test · studio
+
+## Comments
+
+2026-12-24: Angelegt nach dem Grilling zu den Restpunkten (D23 bis D30).
+
+2026-12-24: Gebaut in `mail-delivery.ts`, `mail-grants.ts`, `mail-queue.ts`, `native-team.ts` und `native-automations.ts`.
+
+- Belege: `mail-account`, `native-automations`, `NativeAutomations`.
