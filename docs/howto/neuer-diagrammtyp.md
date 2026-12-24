@@ -12,7 +12,7 @@ Zuerst prüfen, ob Mermaid die Schreibweise schon hat: Der Typ `mermaid` nimmt s
 
 ## Eine häufige Frage ergänzen
 
-`questions` nennt Fragen, die Menschen zu einem Projekt stellen, je mit fertigem Bild; der Skill `eli5` antwortet damit. Eine neue Frage ist ein Eintrag in `src/shared/diagrams/questions/software.ts` oder `product.ts`: die Frage in den Worten des Nutzers, wo die Antwort steht (`read`), was das Bild zeigt und weglässt (`show`), und ein Beispiel mit höchstens sieben Kästen. Danach `npm run diagrams:build`. `tests/unit/shared/diagrams/questions.test.ts` zeichnet jedes Beispiel.
+`questions` nennt Fragen, die Menschen zu einem Projekt stellen, je mit fertigem Bild; der Skill `eli5` antwortet damit. Eine neue Frage ist ein Eintrag in `src/shared/diagrams/questions/software.ts` oder `product.ts`: die Frage in den Worten des Nutzers, wo die Antwort steht (`read`), was das Bild zeigt und weglässt (`show`), und ein Beispiel mit höchstens sieben Kästen. Danach `npm run diagrams:build`. `tests/unit/scripts/diagrams-questions.test.ts` zeichnet jedes Beispiel.
 
 Ausprobieren:
 

@@ -1,6 +1,6 @@
 // Die häufigen Fragen (agent-driven-interactions/81): Jede Beispielantwort muss sich so abschreiben und zeichnen lassen.
 import { describe, expect, it } from 'vitest'
-import { runDiagrams } from '../../../../scripts/diagrams/cli.mjs'
+import { runDiagrams } from '../../../scripts/diagrams/cli.mjs'
 import { readDiagramDocument } from '@src/shared/diagrams/document'
 import { drawPicture } from '@src/shared/diagrams/picture'
 import { DIAGRAM_QUESTIONS } from '@src/shared/diagrams/questions'
