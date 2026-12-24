@@ -48,3 +48,26 @@ it('zählt den Lauf wieder, wenn seine Session weiterarbeitet', async () => {
     expect(runs()).toHaveLength(2)
   })
 })
+
+it('zählt den Lauf, solange der Stand der Sessions nicht lesbar ist, und erst danach nicht mehr', async () => {
+  const { world, read, tick, runs, sent } = await found()
+  world.session = 'working'
+  world.blind = true
+  vi.setSystemTime(Date.now() + 60 * 60_000)
+  await read(pull(2, { checks: 'passed' }), ready(3), pull(4))
+  await tick()
+  expect(runs()).toHaveLength(1)
+  world.blind = false
+  await tick()
+  expect(runs()).toHaveLength(1)
+  world.session = 'resting'
+  await sent('review', 2)
+})
+
+it('zählt einen Lauf nicht, dessen Session nicht mehr in der Liste steht', async () => {
+  const { sessions, read, sent } = await found()
+  sessions.forget()
+  vi.setSystemTime(Date.now() + 60 * 60_000)
+  await read(pull(2, { checks: 'passed' }), ready(3), pull(4))
+  await sent('review', 2)
+})

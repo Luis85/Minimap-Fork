@@ -12,7 +12,6 @@ import type { GitWorkflow } from '@src/main/ports/git'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { WorkflowProfile } from '@src/main/ports/workflow-profile'
 import { pendingBackground } from '@src/main/sessions/background-writer'
-import type { SessionActivity } from '@src/main/workflows'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { targets } from '@src/shared/provider-settings'
@@ -36,6 +35,8 @@ export interface World {
   extra?: string[] | undefined
   /** Ob der Anbieter bereit ist; ohne Angabe ja. */
   checking?: boolean | undefined
+  /** Der Stand der Sessions ist nicht lesbar: kurz nach dem Start der App, oder `claude agents` scheitert. */
+  blind?: boolean | undefined
   /** Das Fenster der Umgebung ist zu oder zeigt eine andere. */
   gone: boolean
 }
@@ -73,11 +74,12 @@ function sessionsOf() {
       await background.begin()(live, async () => [])
       return rows
     },
-    /** Was die jüngste Session gerade tut. */
-    /** Ohne Stelle die jüngste. */
-    set(activity: SessionActivity, index = -1) {
+    /** Die Session steht nicht mehr in der Liste. */
+    forget: () => void rows.pop(),
+    /** Was die Session gerade tut; ohne Stelle die jüngste. */
+    set(activity: keyof typeof STATUS, index = -1) {
       const last = rows.at(index)
-      if (last) Object.assign(last, { status: activity && STATUS[activity], lastActivity: Date.now() })
+      if (last) Object.assign(last, { status: STATUS[activity], lastActivity: Date.now() })
     }
   }
 }
@@ -117,7 +119,7 @@ export function computer(
   const terminals = { ...start.terminals, isStartingIn: () => false, isResuming: () => false, isStopping: () => false }
   const list = {
     environmentSessions: sessions.list,
-    statusKnown: () => true,
+    statusKnown: () => !world.blind,
     holdBackground: sessions.hold,
     schedulePush: vi.fn(),
     isHiddenSession: async () => false

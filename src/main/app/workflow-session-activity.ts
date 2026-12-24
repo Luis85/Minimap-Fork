@@ -6,15 +6,14 @@ import { autopilotSessions } from './autopilot-parts'
 
 type Lists = Parameters<typeof autopilotSessions>
 
-/**
- * Ein Chat ohne Stand ist beendet, sein Ergebnis nur nicht bekannt.
- * Ohne Wert: Die Liste ist nicht lesbar, oder die Session steht nicht darin.
- */
+/** Ein Chat ohne Stand ist beendet, sein Ergebnis nur nicht bekannt. */
 export function sessionActivity(terminal: Lists[0], native: Lists[1]) {
   const { sessionsOf } = autopilotSessions(terminal, native)
   return async (environment: AbsolutePath, id: SessionId): Promise<SessionActivity> => {
-    const session = sessionByAnyId((await sessionsOf(environment)) ?? [], id)
-    if (!session) return undefined
+    const sessions = await sessionsOf(environment)
+    if (!sessions) return undefined
+    const session = sessionByAnyId(sessions, id)
+    if (!session) return 'unlisted'
     if (session.status === 'needs-you') return 'asking'
     if (session.status === 'running') return 'working'
     return session.status || session.kind === 'native' ? 'resting' : undefined

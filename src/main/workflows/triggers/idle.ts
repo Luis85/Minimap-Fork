@@ -17,7 +17,10 @@ const LISTED = 2 * 60_000
 
 type Activity = FactSources['sessionActivity']
 
-/** Ob die Session einer Frage noch arbeitet; ohne Session arbeitet keine. */
+/**
+ * Ob die Session einer Frage noch arbeitet; ohne Session arbeitet keine. Solange ihr Stand unbekannt ist, etwa nach dem
+ * Start der App, zählt sie als arbeitend: Lieber wartet das nächste Ereignis, als dass zu viele zugleich laufen.
+ */
 async function works(
   session: ReturnType<typeof questionSession>,
   environment: AbsolutePath,
@@ -26,7 +29,7 @@ async function works(
 ) {
   if (!session) return false
   const doing = await activity?.(environment, session).catch(() => undefined)
-  return doing === 'working' || (!doing && since < LISTED)
+  return !doing || doing === 'working' || (doing === 'unlisted' && since < LISTED)
 }
 
 async function idle(run: WorkflowRun, environment: AbsolutePath, now: number, activity: Activity): Promise<boolean> {

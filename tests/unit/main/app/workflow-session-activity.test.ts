@@ -32,7 +32,8 @@ it.each([
   expect(await activityOf(changes)).toBe(expected)
 })
 
-it('sagt nichts, wenn die Liste nicht lesbar ist oder die Session fehlt', async () => {
+it('unterscheidet eine Liste, die nicht lesbar ist, von einer ohne die Session', async () => {
   expect(await activityOf({ status: 'free' }, { known: false })).toBeUndefined()
-  expect(await activityOf({ status: 'free' }, { id: 'andere' })).toBeUndefined()
+  expect(await activityOf({ status: 'free' }, { known: false, id: 'andere' })).toBeUndefined()
+  expect(await activityOf({ status: 'free' }, { id: 'andere' })).toBe('unlisted')
 })

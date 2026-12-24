@@ -39,8 +39,11 @@ const MET = 'met'
 const OPEN = 'open'
 type Verdict = typeof MET | typeof OPEN
 
-/** `asking`, wenn sie auf einen Menschen wartet; ohne Wert lässt es sich nicht sagen. */
-export type SessionActivity = 'working' | 'asking' | 'resting' | undefined
+/**
+ * `asking`, wenn sie auf einen Menschen wartet; `unlisted`, wenn die Liste gelesen ist und sie nicht darin steht. Ohne
+ * Wert lässt es sich nicht sagen: Die Liste ist noch nicht gelesen oder nicht lesbar.
+ */
+export type SessionActivity = 'working' | 'asking' | 'resting' | 'unlisted' | undefined
 
 export interface FactSources {
   /** Der Stand der Pull Requests; ohne die Erweiterung, die ihn liest, keiner. */
@@ -114,7 +117,7 @@ export function createFactsWait(sources: FactSources, now: () => number) {
   /** Nach dem Ende der Session; ohne bekannten Stand der Session entscheidet nur ein erfülltes Ergebnis. */
   function atRest(memory: Memory, result: ReturnType<typeof standing>, activity: SessionActivity) {
     if (result === 'met') return MET
-    if (!activity) return undefined
+    if (!activity || activity === 'unlisted') return undefined
     if (result === 'running') memory.awaitingChecks = true
     return result === 'running' || (result === 'unread' && memory.awaitingChecks) ? undefined : OPEN
   }

@@ -13,7 +13,7 @@ import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import type { WatchedPull } from '@src/main/ports/pull-request-watch'
 import { localEvents } from '@src/main/page/local-events'
 import { createSettings } from '@src/main/settings'
-import { createRunMonitor, type SessionActivity } from '@src/main/workflows'
+import { createRunMonitor } from '@src/main/workflows'
 import { absolutePath, type AbsolutePath, type EventId } from '@src/shared/brands'
 import type { CoreEvent } from '@src/shared/contract/events'
 import { pullRequests } from '@src/shared/contract/pull-requests'
@@ -101,7 +101,7 @@ export async function setUp(options: Setup = {}) {
     /** Vor jedem Lesen der Definitionen, etwa um dabei das Fenster zu schließen. */
     reading: (): void => undefined,
     /** Was die jüngste Session tut; jede frühere bleibt, wie sie war. */
-    set session(activity: SessionActivity) {
+    set session(activity: 'working' | 'asking' | 'resting') {
       machinery.sessions.set(activity)
     },
     /** Der Commit im Worktree des Laufs. */
@@ -109,6 +109,7 @@ export async function setUp(options: Setup = {}) {
     branches: () => ['main', ...world.pulls.map(({ branch }) => branch)],
     extra: undefined as string[] | undefined,
     checking: false,
+    blind: false,
     /** Die Erweiterung, von der die Ereignisse kommen, ist an. */
     accepting: true
   }
