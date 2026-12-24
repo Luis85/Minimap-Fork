@@ -146,6 +146,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     autopilotTemplates: computed(() => slots.value.autopilotTemplates ?? []),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */
     overviewButtons: computed(() => slots.value.overviewButtons),
+    openQuestion: computed(() => slots.value.openQuestion),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
      * `undefined`, das Feld zeigt sie als Text. Belegen zwei dieselbe Endung, gilt die frühere unter den laufenden

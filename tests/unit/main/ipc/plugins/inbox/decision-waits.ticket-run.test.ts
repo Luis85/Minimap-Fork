@@ -82,6 +82,8 @@ function decisionWorld() {
   const store = createAutopilotDecisionStore(memoryAppData().appData, { error: vi.fn() }, 'posix')
   const sessions: AutopilotQuestionSessions = {
     lease: async (_id, work) => work(),
+    takeOver: async (_id, stop) => stop(),
+    isTyping: () => false,
     inspect: vi.fn(async () => ({ state: 'busy' as const })),
     stop: vi.fn(async () => true),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))

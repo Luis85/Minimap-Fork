@@ -7,6 +7,7 @@ import type { AutopilotQuestionRun } from '../../../ports/autopilot-questions'
 import type { Sessions } from '../../../sessions'
 
 const unclear = { reason: 'unclear' } as const
+const notSent = { reason: 'not-sent' } as const
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined
   sessions(): Pick<Sessions, 'sessionIdOfAttachId'>
@@ -60,7 +61,10 @@ async function confirmResume(
   return false
 }
 
-/** Der Auftrag bleibt nur freigegeben, solange die Regel auch nach der letzten Statusabfrage gilt. */
+/**
+ * Der Auftrag bleibt nur freigegeben, solange die Regel auch nach der letzten Statusabfrage gilt. Erst wenn sie
+ * zustimmt, startet ein Prozess: Ohne ihr Ja ging sicher nichts hinaus (`not-sent`).
+ */
 export function resumeQuestion({
   automation,
   background,
@@ -69,17 +73,20 @@ export function resumeQuestion({
 }: ResumeParts): AutopilotQuestionSessions['resume'] {
   return async (root, run, live) => {
     const allowed = () => !automation || automation(root, run.cwd)
-    if (!allowed()) return unclear
+    if (!allowed()) return notSent
     const { stoppedId, answer } = run
     if (!answer || !stoppedId) return unclear
-    const result = await background.resume(run.sessionId, stoppedId, run.cwd, answer.body, () =>
-      stillStopped(
-        () => inspect(root, run),
-        stoppedId,
-        () => live() && allowed()
-      )
-    )
-    if ('reason' in result) return isCallRefusal(result.reason) ? { reason: result.reason } : unclear
+    let released = false
+    const guard = async () => {
+      const read = () => inspect(root, run)
+      released = await stillStopped(read, stoppedId, () => live() && allowed()).catch(() => false)
+      return released
+    }
+    const result = await background.resume(run.sessionId, stoppedId, run.cwd, answer.body, guard)
+    if ('reason' in result) {
+      if (isCallRefusal(result.reason)) return { reason: result.reason }
+      return released ? unclear : notSent
+    }
     return (await confirmResume(sessions, background, run, result.value)) ? { value: true } : unclear
   }
 }

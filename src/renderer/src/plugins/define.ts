@@ -11,6 +11,7 @@ import {
   mergeSlots,
   type AutopilotTemplatesLoader,
   type NativeChatParts,
+  type OpenQuestion,
   type PaneLoader,
   type PaneKindView,
   type PluginSlots,
@@ -82,6 +83,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * „Entscheidungen“).
    */
   readonly overviewButtons?: readonly object[]
+  /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
+  readonly openQuestion?: OpenQuestion
   /**
    * Je Inhaltsart der Felder aus den Daten (`paneKinds`, erweiterungen/08) ihre Ansicht: Das Feld einer passenden
    * Datei zeigt sie statt des Textes (`FilePreview.vue`).
@@ -182,6 +185,7 @@ type SlotPart = Pick<
   | 'ribbonCount'
   | 'sessionOverviewItems'
   | 'overviewButtons'
+  | 'openQuestion'
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
@@ -218,6 +222,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),
   overviewButtons: orEmpty(one.overviewButtons),
+  openQuestion: one.openQuestion,
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),

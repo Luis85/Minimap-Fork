@@ -260,6 +260,12 @@ describe('Reiter „Tickets“: die übrigen Abschnitte', () => {
     expect(wrapper.find('.working li .cause').exists()).toBe(false)
   })
 
+  it('Hängengeblieben: Ein Lauf mit geschlossener Frage braucht dich (agent-inbox/13)', async () => {
+    const run = { ticket: path('02'), sessionId: sid('a'), start: 1, result: 'needs-you' as const }
+    const { wrapper } = await mountTickets(view({ runs: [run], stuck: [{ ticket: path('02'), worktree: '/wt/02' }] }))
+    expect(stuckOf(wrapper).get('.status-word').text()).toBe('braucht dich')
+  })
+
   it('In Arbeit ohne Zeit, nur „gerade“ für ein frisch abgeholtes Ticket (Q45)', async () => {
     const { wrapper } = await mountTickets(
       view({

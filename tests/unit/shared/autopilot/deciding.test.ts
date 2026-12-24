@@ -89,7 +89,7 @@ describe('Autopilot-Lauf, der auf eine Entscheidung wartet (Q94)', () => {
   })
 
   it('eine nicht gesendete Entscheidung nennt ihren Grund, bis die Session wieder arbeitet (cli-aufrufe/53)', () => {
-    const unsent = [{ sessionId: 's-01', failure: 'flag-unknown' as const }]
+    const unsent = [{ id: 'release-1', sessionId: 's-01', failure: 'flag-unknown' as const }]
     const waiting = observedRuns([run], look({ deciding: ['s-01'], unsent }))
     expect(waiting[0]?.failure).toBeUndefined()
     const seen = observedRuns(waiting, look({ unsent }))
