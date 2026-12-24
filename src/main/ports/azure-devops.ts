@@ -74,9 +74,41 @@ export interface AzurePullRequest {
   author: AzurePerson
   reviewers: { id: string; vote: number }[]
   labels: string[]
+  /** Der probeweise Merge aus Quelle und Ziel; darauf laufen die Pipelines des PRs. */
+  mergeCommit?: string | undefined
   repository: string
+  repositoryId?: string | undefined
   project?: string | undefined
 }
+
+/** Unbekannte Werte des Dienstes in `status`, `result` und `state` bleiben, wie sie sind. */
+export interface AzurePolicy {
+  name: string
+  status: string
+  required: boolean
+  /** Der Lauf, auf den sich die Policy bezieht; der Dienst nennt ihn nicht immer. */
+  runId?: number | undefined
+}
+
+export interface AzureRun {
+  id: number
+  pipeline: { id: number; name: string }
+  status: string
+  result?: string | undefined
+  commit?: string | undefined
+  repositoryId?: string | undefined
+}
+
+export interface AzureStatus {
+  id: number
+  name: string
+  state: string
+  /** Der Push, für den er gilt; ohne Angabe gilt er für den ganzen PR. */
+  iteration?: number | undefined
+}
+
+/** So viele Policies und Läufe eines PRs liest ein Aufruf höchstens; bei voller Zahl kann etwas fehlen. */
+export const CHECKS_AT_ONCE = 100
 
 /** `name` kann eine Mailadresse sein. */
 export interface AzurePerson {
@@ -148,6 +180,27 @@ export interface AzureDevOps {
     number: number,
     signal: AbortSignal
   ): Promise<AzureAnswer<AzureThread[]>>
+  pullRequestPolicies(
+    connection: AzureConnection,
+    number: number,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<AzurePolicy[]>>
+  /** Läufe zu den Merge-Commits des PRs, der neueste zuerst. */
+  pullRequestRuns(connection: AzureConnection, number: number, signal: AbortSignal): Promise<AzureAnswer<AzureRun[]>>
+  /** Externe Status. */
+  pullRequestStatuses(
+    connection: AzureConnection,
+    repository: string,
+    number: number,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<AzureStatus[]>>
+  /** Die Nummer des letzten Pushs; `null` ohne einen. */
+  pullRequestIteration(
+    connection: AzureConnection,
+    repository: string,
+    number: number,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<number | null>>
   /** Spitze eines Branches; `null`, wenn es ihn nicht gibt. */
   branchTip(
     connection: AzureConnection,

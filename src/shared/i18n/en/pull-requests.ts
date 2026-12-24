@@ -4,6 +4,8 @@ import type { PullRequestsMessages } from '../de/pull-requests'
 export const pullRequests: PullRequestsMessages = {
   ...pullRequestsLink,
   result: 'Review result',
+  ciNone: 'No checks',
+  ciUnknown: 'Checks unknown',
   ciReady: 'Checks passed',
   ciOpen: 'Checks pending or failed',
   recheck: 'Earlier findings refer to a different commit. Reassess the review scope.',

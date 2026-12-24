@@ -186,6 +186,26 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
       expect(wrapper.get('[role="alert"]').text()).not.toBe('')
     }
   )
+  it('nennen Checks mit Name und Zustand, und nur bestandene erlauben die Freigabe', async () => {
+    const running = { name: 'Lint', state: 'running', required: true } as const
+    const none = 'Keine Prüfungen vorhanden'
+    for (const [more, word] of [
+      [{ checks: [{ name: 'Build', state: 'passed' }], checksPassed: true }, 'Prüfungen bestanden'],
+      [{ checks: [running], checksPassed: false }, 'Prüfungen offen oder fehlgeschlagen'],
+      [{ checks: [], checksPassed: false }, none],
+      [{ checks: [running] }, 'Prüfungen unbekannt']
+    ] as [Partial<PrInspection>, string][]) {
+      const { wrapper, button, press, open, answer } = await page(kind)
+      await open()
+      const { checksPassed: _passed, ...rest } = inspected
+      await answer({ value: { ...rest, ...more } })
+      await press('Review')
+      expect(wrapper.text()).toContain(word)
+      if (more.checks?.includes(running)) expect(wrapper.text()).toContain('LintPflicht · Läuft')
+      expect(button('PR freigeben')?.attributes('disabled') === undefined).toBe(more.checksPassed === true)
+      wrapper.unmount()
+    }
+  })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })
     await open()

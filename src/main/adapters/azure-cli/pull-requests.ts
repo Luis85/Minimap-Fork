@@ -3,7 +3,14 @@
  * echten Dienst nicht geprüft (ADR 0050).
  */
 import * as v from 'valibot'
-import type { AzurePerson, AzurePullRequest, AzureThread } from '../../ports/azure-devops'
+import type {
+  AzurePerson,
+  AzurePolicy,
+  AzurePullRequest,
+  AzureRun,
+  AzureStatus,
+  AzureThread
+} from '../../ports/azure-devops'
 
 const commit = v.optional(v.nullable(v.object({ commitId: v.optional(v.string()) })))
 const text = v.nullish(v.string(), '')
@@ -23,11 +30,16 @@ export const pullRequestAnswer = v.pipe(
     targetRefName: v.string(),
     lastMergeSourceCommit: commit,
     lastMergeTargetCommit: commit,
+    lastMergeCommit: commit,
     closedDate: v.nullish(v.string()),
     createdBy: person,
     reviewers: v.nullish(v.array(v.object({ id: v.string(), vote: v.nullish(v.number(), 0) })), []),
     labels: v.nullish(v.array(v.object({ name: v.string(), active: v.nullish(v.boolean(), true) })), []),
-    repository: v.object({ name: v.string(), project: v.nullish(v.object({ name: v.optional(v.string()) })) })
+    repository: v.object({
+      id: v.optional(v.string()),
+      name: v.string(),
+      project: v.nullish(v.object({ name: v.optional(v.string()) }))
+    })
   }),
   v.transform((row): AzurePullRequest => ({
     number: row.pullRequestId,
@@ -39,11 +51,13 @@ export const pullRequestAnswer = v.pipe(
     target: row.targetRefName,
     head: row.lastMergeSourceCommit?.commitId,
     mergedInto: row.lastMergeTargetCommit?.commitId,
+    mergeCommit: row.lastMergeCommit?.commitId,
     closedAt: row.closedDate ?? undefined,
     author: row.createdBy,
     reviewers: row.reviewers,
     labels: row.labels.filter(({ active }) => active).map(({ name }) => name),
     repository: row.repository.name,
+    repositoryId: row.repository.id,
     project: row.repository.project?.name
   }))
 )
@@ -99,4 +113,75 @@ export const accountAnswer = v.pipe(
     id,
     name: customDisplayName || providerDisplayName || ''
   }))
+)
+
+const id = v.pipe(v.number(), v.safeInteger())
+const word = v.nullish(v.string(), '')
+
+/** `context` nennt der Dienst intern; darum zählt es nur, wenn es passt. */
+export const policiesAnswer = v.array(
+  v.pipe(
+    v.object({
+      status: word,
+      configuration: v.object({
+        isBlocking: v.nullish(v.boolean(), false),
+        type: v.nullish(v.object({ displayName: word })),
+        settings: v.fallback(v.nullish(v.object({ displayName: word })), null)
+      }),
+      context: v.fallback(v.nullish(v.object({ buildId: v.nullish(id) })), null)
+    }),
+    v.transform(({ status, configuration: { isBlocking, type, settings }, context }): AzurePolicy => ({
+      name: settings?.displayName || type?.displayName || '',
+      status,
+      required: isBlocking,
+      runId: context?.buildId ?? undefined
+    }))
+  )
+)
+
+export const runsAnswer = v.array(
+  v.pipe(
+    v.object({
+      id,
+      definition: v.object({ id, name: word }),
+      status: word,
+      result: v.nullish(v.string()),
+      sourceVersion: v.nullish(v.string()),
+      repository: v.nullish(v.object({ id: v.nullish(v.string()) }))
+    }),
+    v.transform((row): AzureRun => ({
+      id: row.id,
+      pipeline: row.definition,
+      status: row.status,
+      result: row.result ?? undefined,
+      commit: row.sourceVersion ?? undefined,
+      repositoryId: row.repository?.id ?? undefined
+    }))
+  )
+)
+
+export const statusesAnswer = v.pipe(
+  v.object({
+    value: v.array(
+      v.object({
+        id,
+        state: word,
+        context: v.nullish(v.object({ name: word, genre: word })),
+        iterationId: v.nullish(id)
+      })
+    )
+  }),
+  v.transform(({ value }) =>
+    value.map((row): AzureStatus => ({
+      id: row.id,
+      name: [row.context?.genre, row.context?.name].filter(Boolean).join('/'),
+      state: row.state,
+      iteration: row.iterationId ?? undefined
+    }))
+  )
+)
+
+export const iterationAnswer = v.pipe(
+  v.object({ value: v.array(v.object({ id })) }),
+  v.transform(({ value }) => (value.length > 0 ? Math.max(...value.map((one) => one.id)) : null))
 )

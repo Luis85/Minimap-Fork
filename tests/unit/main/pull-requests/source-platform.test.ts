@@ -32,10 +32,15 @@ const pr: PullRequest = {
 }
 const local: PrInspection = { head, base, dirty: true, diff: '+a', commits: ['a'], checks: [], comments: [] }
 
+const passed = { name: 'Build', state: 'passed', required: true } as const
+const checks = { items: [passed], complete: true }
+
 function setup() {
   const provider = {
     list: vi.fn<Source['list']>(async () => ({ value: { items: [pr], login: null } })),
-    inspect: vi.fn<Source['inspect']>(async () => ({ value: { pr, base, comments: ['Alex · Gut'], login: 'Kim' } })),
+    inspect: vi.fn<Source['inspect']>(async () => ({
+      value: { pr, base, comments: ['Alex · Gut'], login: 'Kim', checks }
+    })),
     cancel: vi.fn<Source['cancel']>(async () => ({ value: undefined }))
   }
   const current: { source: Source | undefined } = { source: provider }
@@ -81,6 +86,17 @@ it('ergänzt den lokalen Vergleich nur beim selben Stand', async () => {
   expect(same).not.toHaveProperty('value.diffMissing')
   const moved = { ...local, head: 'c'.repeat(40) }
   expect(await platform.inspect(repository, pr, moved)).toEqual({ value: moved })
+})
+it('nennt Checks und ob sie bestanden sind; unvollständig gelesen ist das unbekannt', async () => {
+  const { provider, platform } = setup()
+  expect(await platform.inspect(repository, pr)).toMatchObject({ value: { checks: [passed], checksPassed: true } })
+  const answer = { pr, base, comments: [], login: null }
+  provider.inspect.mockResolvedValueOnce({ value: { ...answer, checks: { items: [passed], complete: false } } })
+  const partial = await platform.inspect(repository, pr)
+  expect(partial).toMatchObject({ value: { checks: [passed] } })
+  expect(partial).not.toHaveProperty('value.checksPassed')
+  provider.inspect.mockResolvedValueOnce({ value: { ...answer, checks: { items: [], complete: true } } })
+  expect(await platform.inspect(repository, pr)).toMatchObject({ value: { checks: [], checksPassed: false } })
 })
 it('schreibt noch nichts', async () => {
   const { platform } = setup()

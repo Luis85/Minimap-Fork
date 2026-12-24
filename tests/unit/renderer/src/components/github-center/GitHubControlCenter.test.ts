@@ -66,7 +66,7 @@ async function page(
       dirty: false,
       diff: 'diff demo',
       checksPassed: true,
-      checks: ['Linux ✓'],
+      checks: [{ name: 'Linux', state: 'passed' as const }],
       comments: ['Question'],
       commits: ['Map'],
       repository: 'org/demo',
@@ -150,7 +150,7 @@ describe('GitHub-Kontrollzentrum', () => {
     await wrapper.get('.request').trigger('click')
     await flushPromises()
     expect(store.selected?.id).toBe('remote')
-    expect(wrapper.text()).toContain('Linux ✓')
+    expect(wrapper.text()).toContain('LinuxPassed')
     await button('Changes').trigger('click')
     expect(wrapper.text()).toContain('diff demo')
     await button('Discussion').trigger('click')

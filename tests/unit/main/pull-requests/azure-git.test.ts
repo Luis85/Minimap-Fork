@@ -70,7 +70,7 @@ function setup(head: string, base: string, provided = true) {
   const gh = vi.fn(async () => undefined)
   const source = {
     list: async () => ({ value: { items: [pr], login: 'Kim' } }),
-    inspect: async () => ({ value: { pr, base, comments: [], login: 'Kim' } }),
+    inspect: async () => ({ value: { pr, base, comments: [], login: 'Kim', checks: { items: [], complete: true } } }),
     cancel: async () => ({ value: undefined })
   }
   const port = createPullRequestGit(

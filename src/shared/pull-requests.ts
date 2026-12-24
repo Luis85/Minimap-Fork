@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
-import { prCheckSchema } from './pr-checks'
+import { platformCheckSchema, prCheckSchema } from './pr-checks'
 import { prPlatformSchema } from './pr-platform'
 import { prSourceReasons } from './pr-source'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
@@ -99,9 +99,10 @@ export const prInspectionSchema = v.object({
   dirty: v.boolean(),
   integrated: v.exactOptional(v.boolean()),
   login: v.exactOptional(v.string()),
+  /** Fehlt, wenn die Checks nicht oder nicht vollständig zu lesen waren. */
   checksPassed: v.exactOptional(v.boolean()),
   commits: v.array(v.string()),
-  checks: v.array(v.string()),
+  checks: v.array(platformCheckSchema),
   workflows: v.exactOptional(v.array(prCheckSchema)),
   discussion: v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),

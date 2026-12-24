@@ -77,6 +77,10 @@ describe('Port AzureDevOps über az (azure-devops/02)', () => {
       'pullRequests',
       'pullRequest',
       'pullRequestThreads',
+      'pullRequestPolicies',
+      'pullRequestRuns',
+      'pullRequestStatuses',
+      'pullRequestIteration',
       'branchTip',
       'account'
     ])

@@ -15,6 +15,10 @@ export function fakeAzureDevOps() {
     pullRequests: vi.fn<AzureDevOps['pullRequests']>(missing),
     pullRequest: vi.fn<AzureDevOps['pullRequest']>(missing),
     pullRequestThreads: vi.fn<AzureDevOps['pullRequestThreads']>(missing),
+    pullRequestPolicies: vi.fn<AzureDevOps['pullRequestPolicies']>(missing),
+    pullRequestRuns: vi.fn<AzureDevOps['pullRequestRuns']>(missing),
+    pullRequestStatuses: vi.fn<AzureDevOps['pullRequestStatuses']>(missing),
+    pullRequestIteration: vi.fn<AzureDevOps['pullRequestIteration']>(missing),
     branchTip: vi.fn<AzureDevOps['branchTip']>(missing),
     account: vi.fn<AzureDevOps['account']>(missing)
   } satisfies AzureDevOps

@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
+import { allPassed } from '../../shared/pr-checks'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import type { PrInspection } from '../../shared/pull-requests'
@@ -17,7 +18,7 @@ type Source = ImplOf<'pull-request-source', 'main'>
 const unsupported = async () => ({ reason: 'unsupported' }) as const
 
 /** Den Diff kennt nur Git; bis der Git-Adapter ihn ergänzt, fehlt er. */
-function inspectionOf({ pr, base, comments, login }: PrSourceDetails, repository: string): PrInspection {
+function inspectionOf({ pr, base, comments, login, checks }: PrSourceDetails, repository: string): PrInspection {
   return {
     head: pr.platform?.head ?? '',
     base,
@@ -28,7 +29,8 @@ function inspectionOf({ pr, base, comments, login }: PrSourceDetails, repository
     diff: '',
     diffMissing: true,
     commits: [],
-    checks: [],
+    checks: checks.items,
+    ...(checks.complete && { checksPassed: allPassed(checks.items) }),
     dirty: false
   }
 }

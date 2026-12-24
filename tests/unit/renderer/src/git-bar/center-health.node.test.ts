@@ -91,4 +91,24 @@ describe('Zuordnung und Repository-Zustand', () => {
     expect(health.reviews).toEqual([pr])
     expect(attention(pr, null)).toEqual(['requested', 'failed', 'unresolved'])
   })
+  it('zählt einen Azure-PR ohne geladenen CI-Stand als unbekannt, nicht als grün oder rot', () => {
+    const azure = (ci: 'unknown' | 'passed'): PullRequest => ({
+      ...pr,
+      id: ci,
+      platform: {
+        ...pr.platform!,
+        kind: 'azure-devops',
+        signals: { ci, requested: false, changesRequested: false, partial: true, unresolved: 0 }
+      }
+    })
+    const items = [azure('unknown'), azure('passed')]
+    const health = repositoryHealth(
+      { head: hash, branch: 'a', upstream: 'origin/a', changes: [] },
+      { local: [], remote: [], defaultRemote: null },
+      [],
+      { items, login: 'Kim', revision: 1, invalid: 0, syncedAt: 1 }
+    )
+    expect(health.unknown).toEqual([items[0]])
+    expect(health.failed).toEqual([])
+  })
 })

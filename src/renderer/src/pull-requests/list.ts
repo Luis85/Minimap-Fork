@@ -1,5 +1,5 @@
 import { prReference } from '../../../shared/pr-platform'
-import type { PullRequest } from '../../../shared/pull-requests'
+import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 
 export function shift(ids: readonly string[], id: string, to: number): string[] | undefined {
   const from = ids.indexOf(id)
@@ -67,4 +67,12 @@ export function prState(pr: PullRequest) {
 export function matchesRequest(pr: PullRequest, query: string, context = '') {
   const text = [nameOf(pr), ...pr.assignees, context, pr.branch, pr.platform?.repository, pr.platform?.author].join(' ')
   return text.toLowerCase().includes(query.trim().toLowerCase())
+}
+
+/** Das Ergebnis der Checks als Wort im Katalog; `undefined`, solange nur der lokale Vergleich da ist. */
+export function checksResult({ checks, checksPassed, onlyLocal }: PrInspection) {
+  if (onlyLocal) return undefined
+  if (checksPassed === undefined) return 'ciUnknown'
+  if (checksPassed) return 'ciReady'
+  return checks.length > 0 ? 'ciOpen' : 'ciNone'
 }

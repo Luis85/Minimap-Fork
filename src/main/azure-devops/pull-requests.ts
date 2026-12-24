@@ -22,6 +22,7 @@ import {
 } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
 import { cleaned, oneLine, personName } from './outside-text'
+import { readChecks } from './pull-request-checks'
 
 type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
 type Answer<T> = { value: T } | { reason: SourceReason }
@@ -190,10 +191,11 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     const row = await azure.pullRequest(origin, number, signal)
     if ('reason' in row) return refused(row.reason)
     if (!belongs(row.value, origin)) return { reason: 'not-found-or-denied' as const }
-    const [base, threads, account] = await Promise.all([
+    const [base, threads, account, checks] = await Promise.all([
       baseOf(origin, row.value, signal),
       azure.pullRequestThreads(origin, origin.repository, number, signal),
-      azure.account(origin, signal)
+      azure.account(origin, signal),
+      readChecks(azure, origin, origin.repository, row.value, signal)
     ])
     if ('reason' in base) return base
     if ('reason' in threads) return refused(threads.reason)
@@ -202,7 +204,7 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
       thread.comments.map(({ author, text }) => `${personName(author) ?? '–'} · ${cleaned(text)}`)
     )
     const pr = shownPullRequest(row.value, origin, me, threads.value)
-    return { value: { pr, base: base.value, comments, login: loginOf(me) } }
+    return { value: { pr, base: base.value, comments, login: loginOf(me), checks } }
   }
 
   return {

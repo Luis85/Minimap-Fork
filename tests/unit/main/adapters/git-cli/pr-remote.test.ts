@@ -114,7 +114,7 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
         diff: 'file\n' + file.patch,
         login: 'Luis',
         checksPassed: true,
-        checks: ['CI · success'],
+        checks: [{ name: 'CI', state: 'passed' }],
         dirty: false
       }
     })

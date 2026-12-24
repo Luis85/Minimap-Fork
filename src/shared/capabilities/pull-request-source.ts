@@ -10,6 +10,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
+import { platformCheckSchema } from '../pr-checks'
 import { prSourceReasons } from '../pr-source'
 import type { PullRequest } from '../pull-requests'
 import { isRecord } from '../util/as-object'
@@ -27,7 +28,9 @@ const details = v.object({
   /** Spitze des Ziel-Branches beim Dienst; bei einem abgeschlossenen PR die beim Abschluss. */
   base: v.string(),
   comments: v.array(v.string()),
-  login: v.nullable(v.string())
+  login: v.nullable(v.string()),
+  /** `complete`: Alle Antworten kamen vollständig; sonst ist unbekannt, ob die Checks bestanden sind. */
+  checks: v.object({ items: v.array(platformCheckSchema), complete: v.boolean() })
 })
 export type PrSourceDetails = v.InferOutput<typeof details>
 

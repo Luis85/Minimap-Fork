@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePullRequestsStore } from '../../stores/pull-requests'
+import PrPlatformChecks from './PrPlatformChecks.vue'
 import PrChecks from './PrChecks.vue'
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -18,6 +19,6 @@ defineProps<{ mode: string }>()
   <details open>
     <summary>{{ m.checks }}</summary>
     <p v-if="!inspection?.checks.length">{{ m.emptyChecks }}</p>
-    <p v-for="(check, i) in inspection?.checks" :key="i">{{ check }}</p>
+    <PrPlatformChecks v-else :checks="inspection.checks" />
   </details>
 </template>

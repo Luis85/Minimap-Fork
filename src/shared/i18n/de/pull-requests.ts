@@ -2,6 +2,8 @@ import { pullRequestsLink } from './pull-requests-link'
 export const pullRequests = {
   ...pullRequestsLink,
   result: 'Prüfergebnis',
+  ciNone: 'Keine Prüfungen vorhanden',
+  ciUnknown: 'Prüfungen unbekannt',
   ciReady: 'Prüfungen bestanden',
   ciOpen: 'Prüfungen offen oder fehlgeschlagen',
   recheck: 'Ältere Befunde beziehen sich auf einen anderen Commit. Prüfumfang erneut bewerten.',

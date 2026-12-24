@@ -41,13 +41,14 @@ const answer = {
   targetRefName: 'refs/heads/main',
   lastMergeSourceCommit: { commitId: 'a', url: '…' },
   lastMergeTargetCommit: { commitId: 'b' },
+  lastMergeCommit: { commitId: 'm' },
   createdBy: { id: 'k', displayName: 'Kim', uniqueName: 'kim@example.invalid' },
   reviewers: [{ id: 'r', vote: -5, displayName: 'Rae' }],
   labels: [
     { name: 'stage:design', active: true },
     { name: 'alt', active: false }
   ],
-  repository: { name: 'app', project: { name: 'Übersicht Süd' } }
+  repository: { id: 'r1', name: 'app', project: { name: 'Übersicht Süd' } }
 }
 const shown = {
   number: 12,
@@ -59,10 +60,12 @@ const shown = {
   target: 'refs/heads/main',
   head: 'a',
   mergedInto: 'b',
+  mergeCommit: 'm',
   author: { id: 'k', name: 'Kim' },
   reviewers: [{ id: 'r', vote: -5 }],
   labels: ['stage:design'],
   repository: 'app',
+  repositoryId: 'r1',
   project: 'Übersicht Süd'
 }
 const end = ['--detect', 'false', '--output', 'json']
@@ -103,6 +106,48 @@ it('liest Threads ohne Meldungen des Systems und ohne Gelöschtes', async () => 
     ...['devops', 'invoke', '--org=https://dev.azure.com/nordlicht', '--area=git', '--resource=pullRequestThreads'],
     ...['--route-parameters', 'project=Übersicht Süd', 'repositoryId=app', 'pullRequestId=12', '--api-version=7.1'],
     ...end
+  ])
+})
+it('liest Policies, Läufe, externe Status und den letzten Push', async () => {
+  const configuration = { isBlocking: true, type: { displayName: 'Build' }, settings: { displayName: 'Pflicht-Build' } }
+  const minimum = { isBlocking: false, type: { displayName: 'Minimum number of reviewers' }, settings: { count: 1 } }
+  const policies = [
+    { status: 'approved', configuration, context: { buildId: 7 } },
+    { status: 'queued', configuration: minimum, context: 'anders' }
+  ]
+  expect(await client({ repos: policies }).pullRequestPolicies(connection, 12, signal)).toEqual({
+    value: [
+      { name: 'Pflicht-Build', status: 'approved', required: true, runId: 7 },
+      { name: 'Minimum number of reviewers', status: 'queued', required: false }
+    ]
+  })
+  const definition = { id: 3, name: 'CI' }
+  const build = {
+    id: 7,
+    definition,
+    status: 'completed',
+    result: 'succeeded',
+    sourceVersion: 'm',
+    repository: { id: 'r1' }
+  }
+  expect(await client({ pipelines: [build] }).pullRequestRuns(connection, 12, signal)).toEqual({
+    value: [{ id: 7, pipeline: definition, status: 'completed', result: 'succeeded', commit: 'm', repositoryId: 'r1' }]
+  })
+  const statuses = [{ id: 1, state: 'succeeded', context: { name: 'gate', genre: 'sonar' }, iterationId: 2 }]
+  const azure = client({
+    pullRequestStatuses: { value: statuses },
+    pullRequestIterations: { value: [{ id: 1 }, { id: 2 }] }
+  })
+  expect(await azure.pullRequestStatuses(connection, 'app', 12, signal)).toEqual({
+    value: [{ id: 1, name: 'sonar/gate', state: 'succeeded', iteration: 2 }]
+  })
+  expect(await azure.pullRequestIteration(connection, 'app', 12, signal)).toEqual({ value: 2 })
+  expect(calls().slice(0, 2)).toEqual([
+    ['repos', 'pr', 'policy', 'list', '--org=https://dev.azure.com/nordlicht', '--id=12', '--top=100', ...end],
+    [
+      ...['pipelines', 'runs', 'list', '--org=https://dev.azure.com/nordlicht', '--project=Übersicht Süd'],
+      ...['--branch=refs/pull/12/merge', '--top=100', '--query-order=QueueTimeDesc', ...end]
+    ]
   ])
 })
 it('nimmt die Spitze genau des genannten Branches', async () => {

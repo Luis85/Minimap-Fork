@@ -8,11 +8,11 @@ import * as v from 'valibot'
 import { checkedConnection, organizationUrl, type AzureConnection } from '../../../shared/azure-devops/connection'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { isRepository } from '../../../shared/azure-devops/origin'
-import { PULL_REQUESTS_AT_ONCE, type AzureAnswer, type AzureDevOps } from '../../ports/azure-devops'
+import { CHECKS_AT_ONCE, PULL_REQUESTS_AT_ONCE, type AzureAnswer, type AzureDevOps } from '../../ports/azure-devops'
 import type { PlatformId } from '../../ports/host-platform'
 import { createBodyFiles } from './body-file'
 import { azEnvironment, azProgram, type AzProgram } from './program'
-import { accountAnswer, pullRequestAnswer, pullRequestsAnswer, threadsAnswer, tipAnswer } from './pull-requests'
+import * as answers from './pull-requests'
 import { refusalOf } from './refusal'
 import { runAz } from './run'
 import { createSlots } from './slots'
@@ -123,13 +123,28 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
   function invoke<S extends v.GenericSchema>(
     org: string,
     area: 'git' | 'Location',
-    resource: 'pullRequestThreads' | 'ConnectionData',
+    resource: 'pullRequestThreads' | 'pullRequestStatuses' | 'pullRequestIterations' | 'ConnectionData',
     route: readonly string[],
     answer: S,
     signal: AbortSignal
   ) {
     const args = ['devops', 'invoke', org, `--area=${area}`, `--resource=${resource}`, ...route]
     return read([...args, `--api-version=${API_VERSION}`, ...NO_DETECT], answer, signal)
+  }
+
+  /** Was zu einem PR gehört, über `invoke`. */
+  async function ofPullRequest<S extends v.GenericSchema>(
+    connection: AzureConnection,
+    repository: string,
+    number: number,
+    resource: 'pullRequestThreads' | 'pullRequestStatuses' | 'pullRequestIterations',
+    answer: S,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<v.InferOutput<S>>> {
+    const at = target(connection)
+    if (!at || !isRepository(repository)) return { reason: 'unavailable' }
+    const route = [`project=${at.project}`, `repositoryId=${repository}`, `pullRequestId=${number}`]
+    return invoke(at.org, 'git', resource, ['--route-parameters', ...route], answer, signal)
   }
 
   /** `az repos …` in einem Repository; `undefined`, wenn dessen Name die Regeln verletzt. */
@@ -163,28 +178,41 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
       const at = repositoryArgs(connection, repository)
       if (!at) return { reason: 'unavailable' }
       const page = [`--status=${status}`, `--top=${PULL_REQUESTS_AT_ONCE}`, `--skip=${skip}`]
-      return read(['repos', 'pr', 'list', ...at, ...page], pullRequestsAnswer, signal)
+      return read(['repos', 'pr', 'list', ...at, ...page], answers.pullRequestsAnswer, signal)
     },
     async pullRequest(connection, number, signal) {
       const at = target(connection)
       if (!at) return { reason: 'unavailable' }
-      return read(['repos', 'pr', 'show', at.org, `--id=${number}`, ...NO_DETECT], pullRequestAnswer, signal)
+      return read(['repos', 'pr', 'show', at.org, `--id=${number}`, ...NO_DETECT], answers.pullRequestAnswer, signal)
     },
-    async pullRequestThreads(connection, repository, number, signal) {
+    pullRequestThreads: (connection, repository, number, signal) =>
+      ofPullRequest(connection, repository, number, 'pullRequestThreads', answers.threadsAnswer, signal),
+    async pullRequestPolicies(connection, number, signal) {
       const at = target(connection)
-      if (!at || !isRepository(repository)) return { reason: 'unavailable' }
-      const route = [`project=${at.project}`, `repositoryId=${repository}`, `pullRequestId=${number}`]
-      return invoke(at.org, 'git', 'pullRequestThreads', ['--route-parameters', ...route], threadsAnswer, signal)
+      if (!at) return { reason: 'unavailable' }
+      const args = ['repos', 'pr', 'policy', 'list', at.org, `--id=${number}`, `--top=${CHECKS_AT_ONCE}`]
+      return read([...args, ...NO_DETECT], answers.policiesAnswer, signal)
     },
+    async pullRequestRuns(connection, number, signal) {
+      const at = target(connection)
+      if (!at) return { reason: 'unavailable' }
+      const which = [`--branch=refs/pull/${number}/merge`, `--top=${CHECKS_AT_ONCE}`, '--query-order=QueueTimeDesc']
+      const args = ['pipelines', 'runs', 'list', at.org, `--project=${at.project}`, ...which]
+      return read([...args, ...NO_DETECT], answers.runsAnswer, signal)
+    },
+    pullRequestStatuses: (connection, repository, number, signal) =>
+      ofPullRequest(connection, repository, number, 'pullRequestStatuses', answers.statusesAnswer, signal),
+    pullRequestIteration: (connection, repository, number, signal) =>
+      ofPullRequest(connection, repository, number, 'pullRequestIterations', answers.iterationAnswer, signal),
     async branchTip(connection, repository, branch, signal) {
       const at = repositoryArgs(connection, repository)
       if (!at || !isSafeRefName(branch)) return { reason: 'unavailable' }
-      return read(['repos', 'ref', 'list', ...at, `--filter=heads/${branch}`], tipAnswer(branch), signal)
+      return read(['repos', 'ref', 'list', ...at, `--filter=heads/${branch}`], answers.tipAnswer(branch), signal)
     },
     async account(connection, signal) {
       const at = target(connection)
       if (!at) return { reason: 'unavailable' }
-      return invoke(at.org, 'Location', 'ConnectionData', [], accountAnswer, signal)
+      return invoke(at.org, 'Location', 'ConnectionData', [], answers.accountAnswer, signal)
     }
   }
 }
