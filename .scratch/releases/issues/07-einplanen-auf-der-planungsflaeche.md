@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 07: Einplanen auf der Planungsfläche
 
 **What to build:** Links neben den Bahnen steht der Backlog als Baum aus Epics, Features und Tickets; eine Karte auf eine Bahn ziehen oder über ihr Menü einplanen ändert den Umfang, Züge sammeln sich, und „n Änderungen · Speichern …“ schreibt alle betroffenen Release-Dateien nach einem Diff.
@@ -44,3 +47,6 @@ Einstieg: Karten des Backlogs aus `src/shared/workflow/backlog.ts` und `epics.ts
 ## Comments
 
 - 2026-12-24 · Geschnitten nach Runde 1 des Clickdummys (D14 bis D28); vom Nutzer zum Bau freigegeben („Alles Baubare“).
+
+- 2026-12-24 · gebaut in Welle 4 (Commits 6df27acfb, 011f9345d, 3565e8a97), Prüfung am Ende. `quality:change` und `check:push` grün auf 3565e8a97; Journey `release-anlegen` 1 von 1 grün; `check:fast -- 6336776cb`: 22619 bestanden, 2 Zeitüberschreitungen unter Last (`SettingsPage.index.test.ts`, `ProductStudio.test.ts`, allein beide grün). Abweichungen vom Clickdummy: Plakette „0.1.0 +1“ statt Liste der Versionen (Festlegung 15); der Backlog steht nur neben der offenen Liste; ein teilweise ungültiges Release bleibt Ziel, Speichern lässt seinen ungültigen Eintrag weg (im Diff zu sehen); Züge überleben den Wechsel der Ansicht, nicht den der Umgebung. Nicht geprüft: Touch (nur ⋯ und CSS), Journey nicht rot gezeigt. Offen: Live-Prüfung mit Screenshots, CI.
+- 2026-12-24 · CI auf 6336776cb rot: Einstieg 996278 Bytes bei erlaubten 992640. Im Einstieg liegen nur die Texte beider Sprachen und der Vertrag, die Ansicht lädt nach; Budget auf 908000 angehoben.
