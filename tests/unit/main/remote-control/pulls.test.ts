@@ -2,7 +2,7 @@
  * Pull Requests auf dem Handy (remote-control/12): was der Hauptprozess selbst prüft und was über den lokalen Server mit
  * gültigem Zugang geht. Der Anbieter ist nachgestellt; nichts hier fragt GitHub.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import type { PrGlance, PrView } from '@src/shared/pull-request-view'
@@ -10,12 +10,12 @@ import { remotePullAnswer, remotePullList } from '@src/shared/remote/pulls'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { remotePulls } from '@src/main/remote-control/pulls'
 import * as v from 'valibot'
+import { fakeClock } from '@tests/fakes/clock'
 import { pairedDevice } from '../adapters/remote-control/paired-device'
 
 type Views = ImplOf<'pull-request-view', 'main'>
 const cleanups: (() => unknown)[] = []
 afterEach(async () => {
-  vi.useRealTimers()
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
 })
 
@@ -45,6 +45,7 @@ const view: PrView = {
 function computer() {
   const open = ['/shop', '/shop-kopie', '/blog'].map((path) => ({ name: path.slice(1), path: absolutePath(path) }))
   const state = { on: true, current: true }
+  const clock = fakeClock(1_000_000)
   const list = vi.fn<Views['list']>(async ({ root }) => {
     const project = root === '/blog' ? 'blog' : 'shop'
     return { value: { project, items: [glance('github-org-' + project)], syncedAt: 400_000 } }
@@ -53,14 +54,13 @@ function computer() {
   const pulls = remotePulls({
     source: () => (state.on ? { list, read } : undefined),
     current: () => state.current,
+    now: clock.now,
     remote: { openProjects: () => [...open], isOpen: (path) => open.some((project) => project.path === path) }
   })
-  return { pulls, open, state, list, read }
+  return { pulls, open, state, clock, list, read }
 }
 
 describe('im Hauptprozess', () => {
-  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: 1_000_000 }))
-
   it('nennt die Pull Requests der offenen Projekte einmal, mit Alter statt Zeitpunkt und ohne Pfade', async () => {
     const { pulls } = computer()
     const { rows, projects } = await pulls.list()
@@ -84,7 +84,7 @@ describe('im Hauptprozess', () => {
   })
 
   it('nennt ein Projekt, dessen Stand sich nicht lesen ließ, und zeigt die übrigen', async () => {
-    const { pulls, list, open } = computer()
+    const { pulls, list, open, clock } = computer()
     open.splice(1, 1)
     list.mockResolvedValueOnce({ reason: 'busy' })
     expect(await pulls.list()).toMatchObject({
@@ -92,7 +92,7 @@ describe('im Hauptprozess', () => {
       projects: [{ name: 'shop', problem: 'busy' }, { name: 'blog' }]
     })
     list.mockRejectedValue(new Error('kaputt'))
-    vi.setSystemTime(1_100_000)
+    clock.advance(100_000)
     expect((await pulls.list()).projects).toEqual([
       { name: 'shop', problem: 'unavailable' },
       { name: 'blog', problem: 'unavailable' }
@@ -112,18 +112,18 @@ describe('im Hauptprozess', () => {
   })
 
   it('merkt sich Einzelheiten kurz und fragt nach einem Fehlschlag bald neu', async () => {
-    const { pulls, read } = computer()
+    const { pulls, read, clock } = computer()
     const id = (await pulls.list()).rows[0]!.id
     const [first] = await Promise.all([pulls.read(id), pulls.read(id)])
     expect(first).toMatchObject({ row: { id, project: 'shop' }, view: { comments: { items: [{ agoMs: 10_000 }] } } })
     expect(read).toHaveBeenCalledExactlyOnceWith({ root: '/shop', id: 'github-org-shop' })
-    vi.setSystemTime(1_020_000)
+    clock.advance(20_000)
     await pulls.read(id)
     expect(read).toHaveBeenCalledTimes(1)
-    vi.setSystemTime(1_031_000)
+    clock.advance(11_000)
     read.mockResolvedValueOnce({ value: { glance: glance('x'), view: { ...view, problem: 'offline' } } })
     expect(await pulls.read(id)).toMatchObject({ view: { problem: 'offline', description: 'Export' } })
-    vi.setSystemTime(1_035_000)
+    clock.advance(4_000)
     expect(await pulls.read(id)).not.toHaveProperty('view.problem')
     expect(read).toHaveBeenCalledTimes(3)
   })

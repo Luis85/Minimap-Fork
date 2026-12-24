@@ -111,11 +111,11 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
 
 describe('die Liste', () => {
   it('nennt Projekt, Ort, Grund und Alter, was wartet zuerst und dann die jüngste Aktivität, ohne Pfade', async () => {
-    const { chat, windows, other, sources, rows } = await computer()
+    const { chat, windows, other, sources, rows, clock } = await computer()
     sources.recentEnvironments = () => [{ path: '/other', name: 'Laden' }]
     rows.push(
       inTerminal('alt', { status: 'running', location: 'background' }),
-      inTerminal('neu', { status: 'running', location: 'terminal', lastActivity: Date.now() - 60_000 }),
+      inTerminal('neu', { status: 'running', location: 'terminal', lastActivity: clock.now() - 60_000 }),
       inTerminal('wartet', {
         status: 'needs-you',
         location: 'terminal',
@@ -132,7 +132,7 @@ describe('die Liste', () => {
       { title: 'neu', place: 'external', closed: true },
       { title: 'alt', place: 'background', closed: true }
     ])
-    expect(list.find((row) => row.title === 'neu')?.quietMs).toBeGreaterThanOrEqual(60_000)
+    expect(list.find((row) => row.title === 'neu')?.quietMs).toBe(60_000)
     expect(list.find((row) => row.kind === 'native')).toMatchObject({ place: 'chat', project: 'A' })
     expect(JSON.stringify(list)).not.toContain('/other')
   })

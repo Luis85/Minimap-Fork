@@ -37,6 +37,7 @@ import { routePreview } from './preview'
 import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
+import { setTimeout as delay } from 'node:timers/promises'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
 import { routeSessions } from './sessions'
@@ -208,6 +209,7 @@ export function routeAll(
         parts.preview,
         parts.extensions,
         {
+          clock: { now: Date.now, wait: (ms) => delay(ms) },
           profile: appFiles.file('remote-control'),
           pathPlatform: pathPlatformFor(platform.id),
           registry,

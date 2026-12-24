@@ -3,7 +3,6 @@
  * Jedes Lesen prüft neu, ob das Handy die Session noch sehen darf. Zum Schreiben gibt es hier keinen Weg. Die Regeln für
  * Anbieter (`permitted`) sperren nur Start und Eingabe, nicht den Verlauf, wie in der App (`providers/policy.ts`).
  */
-import { setTimeout as delay } from 'node:timers/promises'
 import type { RemoteHistory, RemoteView } from '../../shared/remote'
 import { Failed } from '../../shared/failure'
 import { messages } from '../../shared/i18n/current'
@@ -13,7 +12,8 @@ import { historyInEnvironment, type NativeSessions } from '../sessions'
 import { chatHistory } from '../../shared/remote/chat-history'
 import { historyPage } from '../../shared/remote/history-page'
 import type { NativeItem, RemoteSources } from './sources'
-import { stateOf, type remoteSessions, type RemoteTarget } from './visible-sessions'
+import { stateOf } from '../../shared/remote/rows'
+import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 /**
  * Abstand zwischen zwei Lesungen derselben Session: ein Vielfaches ihrer Dauer, in diesen Grenzen. Eine Session, die
@@ -24,7 +24,7 @@ const REST_MS = { least: 1_000, most: 3_000 }
 
 export function remoteReading(
   sessions: NativeSessions,
-  { list, promptText }: RemoteSources,
+  { list, promptText, clock }: RemoteSources,
   remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen' | 'latest'>
 ) {
   const rests = new Map<string, number>()
@@ -33,11 +33,11 @@ export function remoteReading(
 
   /** Wartet, bis die Session wieder gelesen werden darf. Vor jeder Prüfung, damit danach nichts veraltet. */
   async function rest(id: string): Promise<void> {
-    const wait = (rests.get(id) ?? 0) - Date.now()
-    if (wait > 0) await delay(wait)
+    const wait = (rests.get(id) ?? 0) - clock.now()
+    if (wait > 0) await clock.wait(wait)
   }
   function tire(id: string, began: number): void {
-    const now = Date.now()
+    const now = clock.now()
     for (const [known, until] of rests) if (until < now) rests.delete(known)
     rests.set(id, now + Math.min(REST_MS.most, Math.max(REST_MS.least, REST_FACTOR * (now - began))))
   }
@@ -103,7 +103,7 @@ export function remoteReading(
     if (target.session.kind === 'native') return chatView(target)
     const { id } = target.session
     await rest(id)
-    const began = Date.now()
+    const began = clock.now()
     const latest = await remote.latest(target)
     if (!latest) return
     const history = await known(target, latest)

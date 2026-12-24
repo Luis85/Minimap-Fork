@@ -81,7 +81,7 @@ describe('Laufende Sessions', () => {
     parts.rows.push(...rows)
     parts.place.mockResolvedValue({ value: { worktree: one, sessions: linked } })
     // Der Ort gilt ein paar Sekunden.
-    vi.setSystemTime(Date.now() + 10_000)
+    parts.clock.advance(10_000)
     const { sessions } = (await parts.chat.pulls!.sessions(parts.pull))!
     const list = await parts.chat.list()
     return sessions.map((id) => list.find((row) => row.id === id)?.title)
@@ -90,7 +90,6 @@ describe('Laufende Sessions', () => {
     inTerminal(id, { cwd, location: 'terminal', ...part })
 
   it('sind die verknüpften, auch unter einer früheren ID, und die im Worktree, sonst keine', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
     const rows = [
       at('verknüpft', '/root'),
       at('fortgeführt', '/root', { replaces: [sid('früher')] }),
@@ -99,30 +98,22 @@ describe('Laufende Sessions', () => {
       at('nachbar', ten),
       at('hauptordner', '/root')
     ]
-    try {
-      expect((await shown(rows, [sid('verknüpft'), sid('früher')])).sort()).toEqual([
-        'darin',
-        'fortgeführt',
-        'tiefer',
-        'verknüpft'
-      ])
-    } finally {
-      vi.useRealTimers()
-    }
+    expect((await shown(rows, [sid('verknüpft'), sid('früher')])).sort()).toEqual([
+      'darin',
+      'fortgeführt',
+      'tiefer',
+      'verknüpft'
+    ])
   })
 
   it('zählen im Hauptordner nicht mit, was in einem Worktree darunter läuft', async () => {
-    const { rows, place, chat, pull } = await computer()
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
-    try {
-      rows.push(at('haupt', '/root/src'), at('eins', one), at('zehn', ten, { worktree: ten }))
-      place.mockResolvedValue({ value: { worktree: root, sessions: [] } })
-      const { sessions } = (await chat.pulls!.sessions(pull))!
-      const list = await chat.list()
-      expect(sessions.map((id) => list.find((row) => row.id === id)?.title)).toEqual(['haupt'])
-    } finally {
-      vi.useRealTimers()
-    }
+    const { rows, place, chat, pull, clock } = await computer()
+    clock.advance(10_000)
+    rows.push(at('haupt', '/root/src'), at('eins', one), at('zehn', ten, { worktree: ten }))
+    place.mockResolvedValue({ value: { worktree: root, sessions: [] } })
+    const { sessions } = (await chat.pulls!.sessions(pull))!
+    const list = await chat.list()
+    expect(sessions.map((id) => list.find((row) => row.id === id)?.title)).toEqual(['haupt'])
   })
 
   it('zeigen nichts, was in der Liste der Sessions fehlt', async () => {
@@ -131,64 +122,46 @@ describe('Laufende Sessions', () => {
       at('beendet', one, { status: 'ended' }),
       at('weg', one, { worktreeRemoved: true })
     ]
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      expect(await shown(rows, [sid('archiviert'), sid('beendet')])).toEqual([])
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(await shown(rows, [sid('archiviert'), sid('beendet')])).toEqual([])
   })
 
   it('nennen keinen Pfad und ohne Worktree kein Projekt für einen Start', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      const { chat, pull, place, startIn } = await computer()
-      const answer = await chat.pulls!.sessions(pull)
-      expect(answer).toEqual({ sessions: [], worktree: true, startIn })
-      expect(JSON.stringify(answer)).not.toContain('/')
-      vi.setSystemTime(Date.now() + 10_000)
-      place.mockResolvedValue({ value: { worktree: null, sessions: [] } })
-      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
-      // Ein Ordner, den der Rechner nicht als Worktree dieses Projekts kennt, zählt nicht.
-      vi.setSystemTime(Date.now() + 10_000)
-      place.mockResolvedValue({ value: { worktree: '/fremd', sessions: [] } })
-      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
-      vi.setSystemTime(Date.now() + 10_000)
-      place.mockRejectedValue(new Error('kaputt'))
-      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [] })
-    } finally {
-      vi.useRealTimers()
-    }
+    const { chat, pull, place, startIn, clock } = await computer()
+    const answer = await chat.pulls!.sessions(pull)
+    expect(answer).toEqual({ sessions: [], worktree: true, startIn })
+    expect(JSON.stringify(answer)).not.toContain('/')
+    clock.advance(10_000)
+    place.mockResolvedValue({ value: { worktree: null, sessions: [] } })
+    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+    // Ein Ordner, den der Rechner nicht als Worktree dieses Projekts kennt, zählt nicht.
+    clock.advance(10_000)
+    place.mockResolvedValue({ value: { worktree: '/fremd', sessions: [] } })
+    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+    clock.advance(10_000)
+    place.mockRejectedValue(new Error('kaputt'))
+    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [] })
   })
 
   it('erkennen den Worktree wie der Start, auch bei anderer Schreibweise des Ordners', async () => {
-    const { chat, pull, place, startIn } = await computer()
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
-    try {
-      place.mockResolvedValue({ value: { worktree: one + '/', sessions: [] } })
-      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: true, startIn })
-    } finally {
-      vi.useRealTimers()
-    }
+    const { chat, pull, place, startIn, clock } = await computer()
+    clock.advance(10_000)
+    place.mockResolvedValue({ value: { worktree: one + '/', sessions: [] } })
+    expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: true, startIn })
   })
 
   it('lesen die Ordner des Projekts bei dichten Abrufen einmal; der Start liest sie frisch', async () => {
-    const { chat, pull, sessions, begin } = await computer()
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
-    try {
-      const list = vi.spyOn(sessions, 'folders')
-      for (let round = 0; round < 4; round++) await chat.pulls!.sessions(pull)
-      expect(list).toHaveBeenCalledTimes(1)
-      expect(await begin()).toHaveProperty('row')
-      expect(list).toHaveBeenCalledTimes(2)
-      // Ein Fehlschlag gilt nicht weiter: Sonst hieße es eine Weile „Kein Worktree“.
-      vi.setSystemTime(Date.now() + 10_000)
-      list.mockResolvedValueOnce({ reason: 'missing-folder' })
-      await chat.pulls!.sessions(pull)
-      expect(await chat.pulls!.sessions(pull)).toMatchObject({ worktree: true })
-    } finally {
-      vi.useRealTimers()
-    }
+    const { chat, pull, sessions, begin, clock } = await computer()
+    clock.advance(10_000)
+    const list = vi.spyOn(sessions, 'folders')
+    for (let round = 0; round < 4; round++) await chat.pulls!.sessions(pull)
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(await begin()).toHaveProperty('row')
+    expect(list).toHaveBeenCalledTimes(2)
+    // Ein Fehlschlag gilt nicht weiter: Sonst hieße es eine Weile „Kein Worktree“.
+    clock.advance(10_000)
+    list.mockResolvedValueOnce({ reason: 'missing-folder' })
+    await chat.pulls!.sessions(pull)
+    expect(await chat.pulls!.sessions(pull)).toMatchObject({ worktree: true })
   })
 
   it('gibt es ohne Projekt, ohne Erweiterung und zu einer erfundenen Kennung nicht', async () => {

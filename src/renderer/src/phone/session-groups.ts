@@ -18,6 +18,5 @@ export const projectsOf = (rows: readonly RemoteRow[]): string[] =>
 export const isReadOnly = ({ closed, place }: Pick<RemoteRow, 'closed' | 'place'>): boolean =>
   closed === true || (place !== undefined && place !== 'chat' && place !== 'terminal')
 
-/** Sessions aus einem Terminal nennt der Rechner ohne ID „Claude“; Zeichen und Name hängen an der ID. */
-export const providerOf = ({ provider }: Pick<RemoteRow, 'provider'>): string =>
-  provider === 'Claude' ? 'claude' : provider
+/** Die ID des Anbieters; Zeichen und Name hängen an ihr. */
+export const providerOf = ({ provider }: Pick<RemoteRow, 'provider'>): string => provider

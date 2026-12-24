@@ -4,12 +4,12 @@
  */
 import type { SessionId } from '../../shared/brands'
 import type { RemoteRow, RemoteView } from '../../shared/remote'
-import { sessionRank } from '../../shared/session'
+import { continuable, inOrder, rowOf } from '../../shared/remote/rows'
 import type { RemoteChat } from '../ports/remote-control'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
-import { continuable, remoteContinuation } from './continuation'
+import { remoteContinuation } from './continuation'
 import { nativeAccess } from './native-chat'
 import { openProjectIds, sessionIds } from './phone-ids'
 import { pullSessionAccess } from './pull-sessions'
@@ -18,7 +18,7 @@ import { remoteReading } from './reading'
 import type { RemoteSources } from './sources'
 import { remoteStarts } from './starts'
 import { terminalAccess } from './terminal'
-import { remoteSessions, rowOf, type RemoteTarget } from './visible-sessions'
+import { remoteSessions, type RemoteTarget } from './visible-sessions'
 
 export function directory(
   sessions: NativeSessions,
@@ -26,6 +26,7 @@ export function directory(
   current: () => boolean,
   gate?: ContextGate
 ): RemoteChat {
+  const { now } = sources.clock
   const remote = remoteSessions(sessions, sources)
   const reading = remoteReading(sessions, sources, remote)
   const terminal = terminalAccess(sources, (session, environment) => reading.read({ session, environment, open: true }))
@@ -35,7 +36,7 @@ export function directory(
   function begun(environment: OpenEnvironment, sessionId: SessionId): RemoteRow | undefined {
     const session = sessions.overview.list(environment.path).sessions.find(({ id }) => id === sessionId)
     const target = session && { environment, open: true, session }
-    return target && rowOf(idOf(target), target)
+    return target && rowOf(idOf(target), target, now())
   }
   /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
   function writable({ open, environment }: RemoteTarget) {
@@ -46,11 +47,7 @@ export function directory(
     const found = await remote.collect()
     if (!current()) return []
     forgetMissing(found)
-    const shown = [...found.values()].map((target) => ({ id: idOf(target), target }))
-    return shown
-      .sort((a, b) => b.target.session.lastActivity - a.target.session.lastActivity)
-      .map(({ id, target }) => rowOf(id, target))
-      .sort((a, b) => sessionRank[a.status] - sessionRank[b.status])
+    return inOrder([...found.values()]).map((target) => rowOf(idOf(target), target, now()))
   }
   function select(id: string, authorized = () => true) {
     const target = targetOf(id)
@@ -76,7 +73,7 @@ export function directory(
       gate
     )
   }
-  const pulls = remotePulls({ source: sources.pulls, remote, current })
+  const pulls = remotePulls({ source: sources.pulls, remote, current, now })
   const pullSessions = pullSessionAccess({
     sources,
     sessions,

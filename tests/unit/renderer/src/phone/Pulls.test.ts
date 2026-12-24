@@ -248,7 +248,7 @@ describe('Pull Request', () => {
 })
 
 describe('Navigation über alle Bereiche', () => {
-  const foreign = { provider: 'Claude', place: 'external', kind: 'terminal' } as const
+  const foreign = { provider: 'claude', place: 'external', kind: 'terminal' } as const
   function shared() {
     computer.state.start = true
     computer.projects.push({ id: 'p', name: 'minimap' })

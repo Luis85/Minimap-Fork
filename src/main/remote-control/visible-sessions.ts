@@ -5,7 +5,7 @@
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath } from '../../shared/path-containment'
-import type { RemoteRow } from '../../shared/remote'
+import { identityOf, visible } from '../../shared/remote/rows'
 import type { Session } from '../../shared/session'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
@@ -17,56 +17,6 @@ export interface RemoteTarget {
   /** Das Projekt hat ein Fenster. Nur dann nimmt der Rechner für die Session etwas an. */
   open: boolean
   session: Session
-}
-
-function visible(session: Session): boolean {
-  return (
-    !session.archived &&
-    session.status !== 'ended' &&
-    session.location !== 'nowhere' &&
-    !session.worktreeRemoved &&
-    !!(session.status || session.location)
-  )
-}
-
-/** Was eine Session über das Öffnen und Schließen von Projekten hinweg erkennt. */
-export const identityOf = ({ kind, id }: Session): string => JSON.stringify([kind ?? 'terminal', id])
-
-/** Wo die Session läuft, in den Wörtern der Handyseite; ohne festgestellten Ort nichts. */
-function placeOf({ kind, location, hostApp }: Session): RemoteRow['place'] {
-  if (kind === 'native') return 'chat'
-  if (location === 'app') return 'terminal'
-  if (location === 'terminal') return hostApp ?? 'external'
-  return location === 'background' ? 'background' : undefined
-}
-
-/** Wo sie läuft und worauf sie wartet, für die Zeile und die geöffnete Session. */
-export function stateOf(session: Session): Pick<RemoteRow, 'place' | 'waitingFor' | 'limitUntil'> {
-  const { waitingFor, limitUntil } = session
-  const place = placeOf(session)
-  return {
-    ...(place && { place }),
-    ...(waitingFor && { waitingFor: waitingFor.slice(0, 200) }),
-    ...(limitUntil !== undefined && { limitUntil })
-  }
-}
-
-/** Die Zeile der Session, ohne Pfade des Rechners. */
-export function rowOf(id: string, { session, environment, open }: RemoteTarget): RemoteRow {
-  const { status, lastActivity } = session
-  return {
-    id,
-    kind: session.kind ?? 'terminal',
-    project: environment.name,
-    provider: session.providerId ?? 'Claude',
-    status: status ?? 'running',
-    // Eine Übergabe steht im Auftrag unter seiner ersten Zeile; als Titel genügt diese.
-    title: session.title?.trim().split('\n', 1)[0] || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8),
-    ...stateOf(session),
-    ...(!open && { closed: true }),
-    // Als Dauer statt als Zeitpunkt: Die Uhr des Handys kann anders gehen.
-    ...(lastActivity > 0 && { quietMs: Math.max(0, Date.now() - lastActivity) })
-  }
 }
 
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {

@@ -4,16 +4,12 @@
  * Vorlage wird gelesen, sonst nichts: Hier gibt es keinen Weg, sie anzuschreiben, zu beenden oder fortzusetzen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { RemoteStart, RemoteStartRefusal, RemoteView } from '../../shared/remote'
+import type { RemoteStart, RemoteStartRefusal } from '../../shared/remote'
 import { sessionHandover } from '../sessions'
 import type { RemoteSources } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 export type ContinuationSource = NonNullable<RemoteStart['source']>
-
-/** Ob sich aus diesem Stand fortsetzen lässt: eine fremde Session eines offenen Projekts, die das Handy nur liest. */
-export const continuable = ({ open, session }: RemoteTarget, { closed, terminal }: RemoteView): boolean =>
-  open && !closed && !terminal && session.kind !== 'native'
 
 export function remoteContinuation(
   { list, promptText }: Pick<RemoteSources, 'list' | 'promptText'>,

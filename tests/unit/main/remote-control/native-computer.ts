@@ -10,6 +10,7 @@ import type { RemoteSources } from '@src/main/remote-control'
 import { createNativeSessions } from '@src/main/sessions'
 import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
+import { fakeClock } from '@tests/fakes/clock'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -46,6 +47,7 @@ export function nativeComputer({
         ? null
         : { name: 'A', path: absolutePath(id === windowConnectionId(3) ? '/other' : '/root') }
   }
+  const clock = fakeClock()
   const claude = fakeNativeProvider(mode, 'claude')
   const sessions = createNativeSessions(
     jsonNativeHistory(data),
@@ -59,6 +61,7 @@ export function nativeComputer({
   )
   const windows = [a, b, other]
   const sources: RemoteSources = {
+    clock,
     profile: 'test',
     pathPlatform: 'posix',
     recentEnvironments: () => [],
@@ -92,5 +95,5 @@ export function nativeComputer({
       isChanging: () => false
     }
   }
-  return { a, b, other, windows, registry, sessions, sources, provider, claude, data }
+  return { clock, a, b, other, windows, registry, sessions, sources, provider, claude, data }
 }

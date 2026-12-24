@@ -105,13 +105,12 @@ describe.each([
 })
 
 it('liest das Transkript nur für die geöffnete Session und bei dichten Meldungen nicht jedes Mal', async () => {
-  const { chat, id, sessionHistory } = await outside(said('Eins'))
+  const { chat, id, sessionHistory, clock } = await outside(said('Eins'))
   for (let round = 0; round < 5; round++) await chat.list()
   expect(sessionHistory).not.toHaveBeenCalled()
   await chat.read(id)
-  const began = Date.now()
   await chat.read(id)
-  expect(Date.now() - began).toBeGreaterThan(900)
+  expect(clock.waits).toEqual([1_000])
   expect(sessionHistory).toHaveBeenCalledTimes(2)
 })
 

@@ -3,7 +3,8 @@
  * Kennung gilt, solange die Freigabe läuft; aus ihr findet nur der Rechner zurück.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { identityOf, type remoteSessions, type RemoteTarget } from './visible-sessions'
+import { identityOf } from '../../shared/remote/rows'
+import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 export function sessionIds() {
   const ids = new Map<string, string>()

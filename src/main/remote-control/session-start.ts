@@ -7,6 +7,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote'
+import { offers, type RemoteChoice } from '../../shared/remote/offer'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { WindowConnection } from '../ports/connection'
@@ -14,7 +15,7 @@ import type { Logger } from '../ports/logger'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
 import type { ChatWorktrees } from './sources'
-import { offers, type remoteProviders, type RemoteChoice } from './offer'
+import type { remoteProviders } from './offer'
 
 /**
  * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar

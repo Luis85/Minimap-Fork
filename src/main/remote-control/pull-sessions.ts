@@ -4,20 +4,22 @@
  * und kein Pfad geht hinaus. Der Kern kennt keinen Anbieter, nur die Fähigkeit `pull-request-sessions`.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { cwdMatches, sameFolder } from '../../shared/path-containment'
+import { sameFolder } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote'
 import type { RemotePullSessions } from '../../shared/remote/pulls'
+import { shortMemory } from '../../shared/util/short-memory'
+import { worksIn } from '../../shared/remote/pull-rows'
 import type { Session } from '../../shared/session'
 import type { NativeSessions } from '../sessions'
 import type { PullSessions, RemoteSources } from './sources'
-import { shortMemory, type PullTarget, type remotePulls } from './pulls'
+import type { PullTarget, remotePulls } from './pulls'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 type Place = Awaited<ReturnType<PullSessions['place']>>
 type Folders = Awaited<ReturnType<NativeSessions['folders']>> | typeof unavailable
 
 interface PullSessionsParts {
-  sources: Pick<RemoteSources, 'pullSessions' | 'pathPlatform'>
+  sources: Pick<RemoteSources, 'pullSessions' | 'pathPlatform' | 'clock'>
   sessions: Pick<NativeSessions, 'folders'>
   remote: Pick<ReturnType<typeof remoteSessions>, 'collect'>
   /** Der Pull Request, den der Rechner unter dieser Kennung zeigte; nur solange sein Projekt offen ist. */
@@ -44,24 +46,15 @@ const PLACE_FRESH_MS = 5_000
 export function pullSessionAccess(parts: PullSessionsParts) {
   const { sources, sessions, remote, targetOf, at, idOf, projectOf } = parts
   const platform = sources.pathPlatform
+  const { now } = sources.clock
   const source = () => sources.pullSessions()
-  const places = shortMemory<Place>(() => PLACE_FRESH_MS)
+  const places = shortMemory<Place>(() => PLACE_FRESH_MS, now)
   /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
-  const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0))
+  const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0), now)
   const placeOf = async ({ root, pull }: PullTarget): Promise<Place> =>
     (await source()
       ?.place({ root, id: pull })
       .catch(() => unavailable)) ?? unavailable
-
-  /**
-   * Ob die Session im Worktree arbeitet. Worktrees liegen oft im Hauptordner: Es zählt der innerste, der sie enthält.
-   */
-  function worksIn({ cwd, worktree }: Session, tree: string, folders: readonly { path: string }[]): boolean {
-    if (worktree !== undefined) return sameFolder(worktree, tree, platform)
-    const around = folders.filter(({ path }) => cwdMatches(path, cwd, platform))
-    const [inner] = around.sort((a, b) => b.path.length - a.path.length)
-    return !!inner && sameFolder(inner.path, tree, platform)
-  }
 
   async function listAt(id: string, target: PullTarget): Promise<RemotePullSessions | undefined> {
     const [place, listed, found] = await Promise.all([
@@ -78,7 +71,7 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     const linked = new Set(place.value.sessions)
     const belongs = (session: Session) =>
       [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
-      (tree !== undefined && worksIn(session, tree, known))
+      (tree !== undefined && worksIn(session, tree, known, platform))
     const startIn = tree === undefined ? undefined : projectOf(target.root)
     return {
       sessions: [...found.values()].filter(({ session }) => belongs(session)).map(idOf),

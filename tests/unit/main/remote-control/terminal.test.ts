@@ -4,6 +4,7 @@ import { absolutePath } from '@src/shared/brands'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { sid } from '@tests/fakes/session-id'
 import { terminalAccess } from '@src/main/remote-control/terminal'
+import { fakeClock } from '@tests/fakes/clock'
 import { page } from './native-computer'
 
 /** Ein verbundenes Terminal, dessen Eingabe, Lauf und Verbindung der Test ändert. */
@@ -26,6 +27,7 @@ function connected(first: SessionStatus = 'free') {
   const listed = async () => ({ location: 'background' as const, status: state.status })
   const readOnly = { sequence: 0, status: 'free' as const, writable: false, turns: [] }
   const sources = {
+    clock: fakeClock(),
     profile: 'test',
     pathPlatform: 'posix' as const,
     registry: { environmentPages: () => [{ page: owner, environment }] },

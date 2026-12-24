@@ -5,18 +5,11 @@
 import { safeParse } from 'valibot'
 import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { AbsolutePath } from '../../shared/brands'
-import { remoteProfiles, type RemoteProvider } from '../../shared/remote'
-import { permittedNativeProfiles } from '../../shared/sessions/native-provider'
+import type { RemoteProvider } from '../../shared/remote'
+import { notOffered, offerOf } from '../../shared/remote/offer'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { providerId } from '../../shared/sessions/native-values'
 import type { NativeSessions } from '../sessions'
-
-/** Was ein Start wählt; geprüft gegen das Angebot. */
-export interface RemoteChoice {
-  model: string
-  effort: string | null
-  profile: RemoteProvider['profiles'][number]
-}
 
 type ProviderId = NativeSnapshot['providerId']
 
@@ -32,42 +25,22 @@ export function remoteProviders(
     return [...(claude.success ? [claude.output] : []), ...others].filter((id) => sessions.canProbe(root, id))
   }
   async function offered(root: AbsolutePath, id: ProviderId): Promise<RemoteProvider> {
-    const none = (state: 'signed-out' | 'unavailable'): RemoteProvider => ({ id, state, models: [], profiles: [] })
     const provider = sessions.providerFor(id)
-    if (!provider) return none('unavailable')
+    if (!provider) return notOffered(id, 'unavailable')
     const access = await provider.connection()
-    if (access.state === 'sign-in-required' || access.state === 'signing-in') return none('signed-out')
-    if (access.state !== 'ready') return none('unavailable')
+    if (access.state === 'sign-in-required' || access.state === 'signing-in') return notOffered(id, 'signed-out')
+    if (access.state !== 'ready') return notOffered(id, 'unavailable')
     const reply = await provider.capabilities()
-    if ('reason' in reply || !sessions.canProbe(root, id)) return none('unavailable')
-    const permitted = sessions.permittedOptions(root, id, reply.value)
-    const possible = permittedNativeProfiles(permitted)
-    const profiles = remoteProfiles.filter((profile) => possible.includes(profile))
-    if (!profiles.length || !permitted.models.length) return none('unavailable')
-    const models = permitted.models.map(({ id: model, efforts, defaultEffort }) => ({
-      id: model,
-      efforts: [...efforts],
-      defaultEffort
-    }))
-    return { id, state: 'ready', models, profiles }
+    if ('reason' in reply || !sessions.canProbe(root, id)) return notOffered(id, 'unavailable')
+    return offerOf(id, sessions.permittedOptions(root, id, reply.value))
   }
   return {
     list: (root: AbsolutePath) =>
-      Promise.all(
-        allowed(root).map((id) =>
-          offered(root, id).catch((): RemoteProvider => ({ id, state: 'unavailable', models: [], profiles: [] }))
-        )
-      ),
+      Promise.all(allowed(root).map((id) => offered(root, id).catch(() => notOffered(id, 'unavailable')))),
     /** Der eine Anbieter, wie er jetzt ist; nichts, wenn er im Projekt nicht (mehr) zur Wahl steht. */
     async find(root: AbsolutePath, id: string): Promise<(RemoteProvider & { instance: ProviderId }) | undefined> {
       const instance = allowed(root).find((item) => item === id)
       return instance && { ...(await offered(root, instance)), instance }
     }
   }
-}
-
-/** Ob die Wahl im Angebot steht. Ohne Aufwand gilt der des Anbieters. */
-export function offers({ models, profiles }: RemoteProvider, { model, effort, profile }: RemoteChoice): boolean {
-  const chosen = models.find(({ id }) => id === model)
-  return !!chosen && profiles.includes(profile) && (effort === null || chosen.efforts.includes(effort))
 }

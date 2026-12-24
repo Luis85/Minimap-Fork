@@ -5,6 +5,7 @@
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { RemoteAction, RemoteView } from '../../shared/remote'
 import { recentTurns } from '../../shared/remote/chat-history'
+import { messageVersion, runningState } from '../../shared/remote/native-state'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
@@ -37,37 +38,6 @@ async function initialOptions(item: NativeItem, sessions: NativeSessions) {
   return { model: model.id, effort: null, profile: 'read-only' as const }
 }
 
-/** Laufende Textausgabe entwertet eine Nachricht nicht. Ein neuer Lauf oder eine Rückfrage schon. */
-function messageVersion(item: NativeItem) {
-  const state = item.snapshot
-  if (state.phase !== 'active') return state.sequence
-  const turn = item.entry.conversation.history.at(-1)
-  return (
-    turn?.events.findLast(
-      (event) =>
-        event.kind === 'started' || event.kind === 'steered' || event.kind === 'resolved' || event.kind === 'requested'
-    )?.sequence ?? state.sequence
-  )
-}
-
-function pendingRequests(state: Extract<NativeItem['snapshot'], { phase: 'active' }>) {
-  return state.pending.map((request) => ({
-    ...request,
-    runId: state.runId,
-    canApprove:
-      state.config.profile === 'approval' &&
-      (request.kind === 'file' ||
-        request.kind === 'tool' ||
-        (request.kind === 'command' && state.config.shell === true))
-  }))
-}
-
-/** Nur ein Lauf, dessen Ende nicht schon verlangt ist. */
-function runningId(item: NativeItem) {
-  const state = item.snapshot
-  return state.phase === 'active' && !state.control ? { runId: state.runId } : {}
-}
-
 export function nativeAccess(
   sessions: NativeSessions,
   item: NativeItem,
@@ -89,8 +59,7 @@ export function nativeAccess(
       if (!current()) return
       return {
         sequence: before,
-        ...(item.snapshot.phase === 'active' && !item.snapshot.control && { requests: pendingRequests(item.snapshot) }),
-        ...runningId(item),
+        ...runningState(item.snapshot),
         status: status(),
         turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)

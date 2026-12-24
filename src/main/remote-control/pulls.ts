@@ -4,8 +4,9 @@
  * Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { PrGlance } from '../../shared/pull-request-view'
-import type { RemotePull, RemotePullView } from '../../shared/remote/pulls'
+import { pullDetails, pullRow } from '../../shared/remote/pull-rows'
+import type { RemotePull } from '../../shared/remote/pulls'
+import { shortMemory } from '../../shared/util/short-memory'
 import type { RemotePulls } from '../ports/remote-control'
 import type { PullViews } from './sources'
 import type { remoteSessions } from './visible-sessions'
@@ -18,6 +19,7 @@ interface PullsParts {
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
+  now: () => number
 }
 
 export interface PullTarget {
@@ -35,49 +37,14 @@ const VIEW_FRESH_MS = 30_000
 /** Kurz, damit ein neuer Versuch wirklich neu fragt, und lang genug, dass ein wartendes Handy die Antwort noch abholt. */
 const PROBLEM_FRESH_MS = 3_000
 
-/** Merkt sich eine Antwort kurz; wer währenddessen fragt, wartet auf dieselbe. */
-export function shortMemory<T>(freshMs: (value: T) => number) {
-  const entries = new Map<string, { work: Promise<T>; until: number }>()
-  return (key: string, load: () => Promise<T>): Promise<T> => {
-    for (const [old, { until }] of entries) if (Date.now() >= until) entries.delete(old)
-    const known = entries.get(key)
-    if (known) return known.work
-    const entry = { work: load(), until: Infinity }
-    entries.set(key, entry)
-    void entry.work.then(
-      (value) => (entry.until = Date.now() + freshMs(value)),
-      () => entries.delete(key)
-    )
-    return entry.work
-  }
-}
-
-const ago = (at: number): number => Math.max(0, Date.now() - at)
-
-function rowOf(id: string, project: string, { updatedAt, ...glance }: PrGlance): RemotePull {
-  return { ...glance, id, project, ...(updatedAt !== undefined && { quietMs: ago(updatedAt) }) }
-}
-
-function shown(id: string, { project }: PullTarget, { glance, view }: Extract<Read, { value: unknown }>['value']) {
-  const { comments, ...rest } = view
-  const items = comments?.items.map(({ at, ...comment }) => ({
-    ...comment,
-    ...(at !== undefined && { agoMs: ago(at) })
-  }))
-  return {
-    row: rowOf(id, project, glance),
-    view: { ...rest, ...(comments && items && { comments: { items, total: comments.total } }) }
-  } satisfies RemotePullView
-}
-
-export function remotePulls({ source, remote, current }: PullsParts) {
+export function remotePulls({ source, remote, current, now }: PullsParts) {
   const ids = new Map<string, string>()
   const targets = new Map<string, PullTarget>()
-  const lists = shortMemory<Listed>(() => LIST_FRESH_MS)
+  const lists = shortMemory<Listed>(() => LIST_FRESH_MS, now)
   const views = shortMemory<Read>((read) => {
     const problem = 'value' in read ? read.value.view.problem : read.reason
     return !problem || problem === 'differs' ? VIEW_FRESH_MS : PROBLEM_FRESH_MS
-  })
+  }, now)
 
   function idOf(identity: string, target: PullTarget): string {
     const id = ids.get(identity) ?? crypto.randomUUID()
@@ -111,10 +78,10 @@ export function remotePulls({ source, remote, current }: PullsParts) {
       }
       const { project, items, syncedAt } = listed.value
       if (projects.has(project)) continue
-      projects.set(project, { name, ...(syncedAt !== null && { syncedMs: ago(syncedAt) }) })
+      projects.set(project, { name, ...(syncedAt !== null && { syncedMs: Math.max(0, now() - syncedAt) }) })
       for (const glance of items) {
         const id = idOf(JSON.stringify([project, glance.id]), { root: path, project: name, pull: glance.id })
-        rows.set(id, rowOf(id, name, glance))
+        rows.set(id, pullRow(id, name, glance, now()))
       }
     }
     return { rows: [...rows.values()], projects: [...projects.values()] }
@@ -141,7 +108,10 @@ export function remotePulls({ source, remote, current }: PullsParts) {
       offer.read({ root, id: pull }).catch(() => unavailable)
     )
     if (!targetOf(id)) return
-    if ('value' in answer) return shown(id, target, answer.value)
+    if ('value' in answer) {
+      const { glance, view } = answer.value
+      return pullDetails(pullRow(id, target.project, glance, now()), view, now())
+    }
     const { reason } = answer
     return reason === 'missing' ? undefined : { reason }
   }

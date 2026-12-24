@@ -34,7 +34,7 @@ it('erkennt, wo sich nur lesen lässt', () => {
   expect(isReadOnly({ place: 'chat', closed: true })).toBe(true)
 })
 
-it('kennt Sessions aus einem Terminal als Claude', () => {
-  expect(providerOf({ provider: 'Claude' })).toBe('claude')
+it('nimmt den Anbieter als Kennung, wie der Rechner ihn nennt', () => {
+  expect(providerOf({ provider: 'claude' })).toBe('claude')
   expect(providerOf({ provider: 'codex' })).toBe('codex')
 })

@@ -38,7 +38,14 @@ interface RemoteStartSources {
   worktrees: ChatWorktrees
 }
 
+/** Die Uhr des Rechners; Tests geben eine eigene, statt zu warten. */
+interface Clock {
+  now(): number
+  wait(ms: number): Promise<void>
+}
+
 export interface RemoteSources {
+  clock: Clock
   /** Der lokale Server; fehlt er, lässt sich nichts freigeben. */
   host?: RemoteControl | undefined
   profile: string
