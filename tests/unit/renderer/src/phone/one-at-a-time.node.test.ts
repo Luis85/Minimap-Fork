@@ -12,7 +12,7 @@ function slowLoad() {
     },
     async finish(): Promise<void> {
       open.shift()!()
-      await new Promise((resolve) => setImmediate(resolve))
+      await new Promise((resolve) => setTimeout(resolve))
     }
   }
 }
