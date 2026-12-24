@@ -51,6 +51,12 @@ describe('Dateivertrag der Inbox', () => {
     expect(readThread(source(thread + '\na: &anchor [eins]\nb: *anchor'))).toEqual({ reason: 'invalid-frontmatter' })
   })
 
+  // Der erste Teil lief schon grün, bevor `priority` im Modell stand: Eine ältere Version liest die Nachricht weiter.
+  it('liest eine dringende Nachricht und eine mit unbekannter Priorität', () => {
+    expect(readMessage(source(message + '\npriority: urgent'))).toMatchObject({ id: messageId })
+    expect(readMessage(source(message + '\npriority: sofort'))).toMatchObject({ id: messageId })
+  })
+
   it('liest einen explizit adressierten Empfänger und weist Systemabsender zurück', () => {
     expect(readMessage(source(message))).toMatchObject({
       id: messageId,
