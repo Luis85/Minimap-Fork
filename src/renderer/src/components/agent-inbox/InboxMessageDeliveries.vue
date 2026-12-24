@@ -69,7 +69,7 @@ function closeTranscript(): void {
     <li v-for="row in rows" :key="row.id">
       <button type="button" class="delivery-button" @click="draft = true">
         {{ t.inbox.recipients(recipient(row.recipient)) }}
-        <InboxDeliveryStatus :status="row.status" />
+        <InboxDeliveryStatus :status="row.status" :stuck="row.stuck" />
         <span v-if="row.reason">{{ t.inbox.delivery.reasons[row.reason] }}</span>
       </button>
       <InboxSnooze

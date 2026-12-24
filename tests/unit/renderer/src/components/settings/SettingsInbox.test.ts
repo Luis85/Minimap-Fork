@@ -66,6 +66,7 @@ const HOMES: Record<(typeof SETTINGS_GROUPS.inbox)[number], string[]> = {
     'limit-delegations',
     'limit-turnminutes',
     'limit-chainminutes',
+    'limit-stuckminutes',
     'limit-hourly',
     'limit-peragent',
     'limit-activechains',

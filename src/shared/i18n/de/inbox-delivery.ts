@@ -11,6 +11,7 @@ export const delivery = {
     blocked: 'angehalten',
     canceled: 'abgebrochen'
   },
+  stuck: 'hängt',
   reasons: {
     'file-approval': 'Lokale Datei · Bestätigung erforderlich',
     claimed: 'Übernommen',
@@ -80,7 +81,8 @@ export const delivery = {
       activations: 'Aktivierungen je Kette',
       delegations: 'Weitergaben je Kette',
       turnMinutes: 'Minuten je Turn',
-      chainMinutes: 'Minuten je Kette'
+      chainMinutes: 'Minuten je Kette',
+      stuckMinutes: 'Hängt nach Minuten'
     }
   },
   chain: {

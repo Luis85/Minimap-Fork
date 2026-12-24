@@ -1,5 +1,5 @@
 import * as v from 'valibot'
-import { isChainLimit, type Delivery, type DeliverySnapshot } from './delivery'
+import { isChainLimit, type Delivery, type DeliveryReason, type DeliverySnapshot } from './delivery'
 import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
 import { openQuestions, REVIEW_OWNER } from '../workflow/review-thread'
 
@@ -31,11 +31,21 @@ export interface InboxAttentionItem {
   id: string
   threadId: string
   messageId: string
-  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
+  kind:
+    | 'question'
+    | 'decision_request'
+    | 'permission-required'
+    | 'failed'
+    | 'uncertain'
+    | 'approval'
+    | 'limit'
+    | 'stuck'
   priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
   /** Seit wann der Eintrag wartet: bei einer Frage ihr Absenden, bei einer Zustellung ihr heutiger Zustand. */
   since: number
+  /** Der Grund, wenn der Auftrag hängt; auch eine überfällige Freigabe trägt ihn. */
+  stuck?: DeliveryReason | undefined
   /** Nur bei Einträgen aus einer Zustellung. */
   deliveryId?: string | undefined
 }
@@ -84,13 +94,15 @@ function deliveryAttentionKind({
   status,
   reason,
   attempt,
-  coordinated
+  coordinated,
+  stuck
 }: Delivery): InboxAttentionItem['kind'] | undefined {
   if (status === 'awaiting_approval') {
     if (reason === 'permission-contact-unavailable') return 'permission-required'
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
+  if (status === 'blocked' && stuck) return 'stuck'
   if ((attempt > 0 || coordinated) && needsIntervention(status, reason)) return status
   return undefined
 }
@@ -124,7 +136,8 @@ export function inboxAttention(
     const thread = sources.get(messageId)
     if (thread?.id !== threadId) continue
     const { title } = thread
-    items.push({ id: 'delivery:' + id, deliveryId: id, threadId, messageId, kind, title, since: row.updatedAt })
+    const stuck = row.stuck ? row.reason : undefined
+    items.push({ id: 'delivery:' + id, deliveryId: id, threadId, messageId, kind, title, since: row.updatedAt, stuck })
   }
   return items.sort(compareAttention)
 }

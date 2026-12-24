@@ -124,6 +124,20 @@ describe('Zustellungen in der Inbox', () => {
     await flushPromises()
     expect(wrapper.get('.job-dialog').text()).toContain('Erneut beauftragen')
   })
+  it('nennt einen hängenden Auftrag beim Wort mit Grund und bietet eine lösende Aktion (agent-inbox/53)', async () => {
+    const { wrapper, pinia } = mountWithApp(InboxMessageDeliveries, { props: { message } })
+    mounted = wrapper
+    const store = useInboxDelivery(pinia)
+    const stuck = { ...row, status: 'blocked', reason: 'mailbox', stuck: true, coordinated: true } as const
+    store.snapshot = { ...snapshot, deliveries: [stuck] }
+    await flushPromises()
+    expect(wrapper.get('.delivery-button').text()).toMatch(/hängt.*Nur Postfach/s)
+    await wrapper.get('.delivery-button').trigger('click')
+    expect(wrapper.findAll('tbody button').map((button) => button.text())).toEqual(['Klären'])
+    store.snapshot = { ...snapshot, deliveries: [{ ...stuck, reason: 'cycle', coordinated: false }] }
+    await flushPromises()
+    expect(wrapper.findAll('tbody button').map((button) => button.text())).toEqual(['Abbrechen'])
+  })
   it('vertagt eine gescheiterte Zustellung für sich und holt sie zurück (agent-inbox/57)', async () => {
     const defer = vi.fn().mockResolvedValue(true)
     const deferrals = vi.fn().mockResolvedValue({ revision: 0, entries: {} })
@@ -187,6 +201,9 @@ describe('Zustellungen in der Inbox', () => {
         { ...row, id: 'manual', status: 'awaiting_approval', reason: 'manual' },
         { ...row, id: 'blocked', status: 'blocked', reason: 'activation-limit' },
         { ...row, id: 'failed' },
+        { ...row, id: 'overdue', status: 'awaiting_approval', reason: 'manual', stuck: true },
+        { ...row, id: 'waiting', status: 'blocked', reason: 'mailbox' },
+        { ...row, id: 'stuck', status: 'blocked', reason: 'mailbox', stuck: true },
         { ...row, id: 'uncertain', status: 'uncertain', reason: 'unclear' }
       ]
     }
@@ -197,6 +214,8 @@ describe('Zustellungen in der Inbox', () => {
       'wartet auf Freigabe',
       'angehalten',
       'gescheitert',
+      'hängt · Agent startet manuell',
+      'hängt · Nur Postfach',
       'unklar'
     ])
     await wrapper.findAll('button').at(-1)!.trigger('click')

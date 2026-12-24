@@ -115,7 +115,7 @@ async function act(row: Delivery, action: DeliveryControl['action']): Promise<vo
               }}</code>
             </th>
             <td>
-              <InboxDeliveryStatus :status="row.status" />
+              <InboxDeliveryStatus :status="row.status" :stuck="row.stuck" />
               <div v-if="row.reason" class="reason">{{ t.inbox.delivery.reasons[row.reason] }}</div>
             </td>
             <td class="numeric">{{ row.attempt || '–' }}</td>

@@ -1,6 +1,6 @@
 import { createDeliveryControls } from './delivery-controls'
 import { additionalLimit, effectiveLimits, reservedTask } from './chain-controls'
-import type { ProviderAuthStatus, TurnInput } from '../../shared/agent-provider'
+import type { TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import {
   type DeliveryCommandResult,
@@ -12,6 +12,7 @@ import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { AgentTurns } from '../ports/agent-provider'
 import { previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 import { createMigration } from './migration'
+import { createProviderStatus } from './provider-status'
 import { DeliveryInput } from './delivery-input'
 import {
   chainDeadline,
@@ -19,6 +20,7 @@ import {
   deliverySnapshot,
   interruptedDeliveries,
   nextCandidate,
+  stuckIds,
   transition,
   turnDeadline
 } from './delivery-policy'
@@ -26,8 +28,6 @@ import {
   runInboxTurn,
   completeTurn,
   prepareTurnInput,
-  readProviderStatus,
-  resolveDeliveryProvider,
   sourceIsCurrent,
   sameTurnProfile,
   turnTemplate,
@@ -44,11 +44,11 @@ export class DeliveryEngine {
   private active = new Map<string, ActiveTurn>()
   private input = emptyInput
   private revision = 0
-  private authStatus: ProviderAuthStatus = 'unknown'
-  private authByProvider = new Map<AgentProfile['provider'], ProviderAuthStatus>()
+  private readonly providers: ReturnType<typeof createProviderStatus>
   private enabled = false
   private lastThread: string | undefined
   private wallClock = 0
+  private reportedStuck = ''
 
   private readonly root: AbsolutePath
   private readonly journal: DeliveryJournal
@@ -70,6 +70,7 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.providers = createProviderStatus(runtime, () => this.changed())
     this.controls = createDeliveryControls({
       journal,
       active: this.active,
@@ -104,13 +105,14 @@ export class DeliveryEngine {
   }
 
   snapshot(): DeliverySnapshot {
-    return deliverySnapshot(this.journal, this.active, this.revision, this.authStatus, this.now())
+    return deliverySnapshot(this.journal, this.active, this.revision, this.providers.shown(), this.now())
   }
 
   readonly runningCount = () => this.active.size
 
   private changed(): void {
     this.revision++
+    this.reportedStuck = stuckIds(this.journal, this.now())
     this.publish(this.snapshot())
   }
 
@@ -138,7 +140,11 @@ export class DeliveryEngine {
 
   refresh(): Promise<void> {
     if (this.runtime.dispatch && this.input.hasCoordinated) return this.observe(this.input.snapshot)
-    return this.serial(() => this.pump())
+    return this.serial(async () => {
+      await this.pump()
+      // Eine abgelaufene Frist ändert kein Journal, wohl aber die Ansicht.
+      if (this.enabled && stuckIds(this.journal, this.now()) !== this.reportedStuck) this.changed()
+    })
   }
 
   resume(): void {
@@ -190,7 +196,7 @@ export class DeliveryEngine {
       const kind = this.input.profile(row.recipient)?.provider ?? 'claude-code'
       if (!authChecked.has(kind)) {
         authChecked.add(kind)
-        await this.refreshAuthStatus(kind)
+        await this.providers.refresh(kind)
       }
       await this.tryStart(row)
     }
@@ -213,22 +219,6 @@ export class DeliveryEngine {
       chainLimit(row, this.journal.deliveries.values(), effectiveLimits(this.journal, row.correlationId), now) ??
       additionalLimit(this.journal, row, this.input.source(row)?.message, now)
     )
-  }
-
-  private async refreshAuthStatus(kind: AgentProfile['provider']): Promise<void> {
-    const current = await readProviderStatus(resolveDeliveryProvider(this.runtime, kind))
-    this.authByProvider.set(kind, current)
-    if (this.authStatus === current) return
-    if (
-      kind === 'claude-code' ||
-      !this.runtime.providerFor ||
-      this.authStatus === 'unknown' ||
-      current === 'signed-in' ||
-      !this.authByProvider.has('claude-code')
-    ) {
-      this.authStatus = current
-      this.changed()
-    }
   }
 
   private async tryStart(original: DeliveryRecord): Promise<void> {
@@ -260,20 +250,13 @@ export class DeliveryEngine {
     return this.isCurrent(row, profile)
   }
 
-  private async readyProvider(
-    original: DeliveryRecord,
-    kind: AgentProfile['provider']
-  ): Promise<AgentTurns | undefined> {
-    const turns = resolveDeliveryProvider(this.runtime, kind)?.turns
-    if (turns && this.authByProvider.get(kind) === 'signed-in') return turns
-    if (original.status !== 'blocked') await this.set(original, 'blocked', 'provider-unavailable')
-    return undefined
-  }
-
   private async startable(original: DeliveryRecord) {
     const kind = this.input.profile(original.recipient)?.provider ?? 'claude-code'
-    const turns = await this.readyProvider(original, kind)
-    if (!turns) return undefined
+    const turns = this.providers.ready(kind)
+    if (!turns) {
+      if (original.status !== 'blocked') await this.set(original, 'blocked', 'provider-unavailable')
+      return undefined
+    }
     const row = original.status === 'blocked' ? await this.set(original, 'queued') : original
     if (!row) return undefined
     const profile = this.input.profile(row.recipient)

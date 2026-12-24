@@ -10,6 +10,7 @@ import type {
   DeliverySettings,
   DeliveryStatus
 } from '../../shared/agent-inbox/delivery'
+import { isStuck } from '../../shared/agent-inbox/stuck'
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import { deliveryView, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
@@ -213,6 +214,12 @@ export function interruptedDeliveries(rows: Iterable<DeliveryRecord>, now: numbe
   })
 }
 
+/** Woran die Zustellung merkt, dass eine Frist ablief: dieselbe Folge heißt derselbe Stand. */
+export function stuckIds({ deliveries, settings }: DeliveryJournal, now: number): string {
+  const rows = [...deliveries.values()].filter((row) => isStuck(row, settings, now))
+  return rows.map(({ id }) => id).join()
+}
+
 export function deliverySnapshot(
   journal: DeliveryJournal,
   active: ReadonlyMap<string, { prefix: string }>,
@@ -222,9 +229,10 @@ export function deliverySnapshot(
 ): DeliverySnapshot {
   return {
     revision,
-    deliveries: Array.from(journal.deliveries.values(), (row) =>
-      deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix)
-    ),
+    deliveries: Array.from(journal.deliveries.values(), (row) => ({
+      ...deliveryView(row, row.managed ? undefined : active.get(row.id)?.prefix),
+      ...(isStuck(row, journal.settings, now) ? { stuck: true } : {})
+    })),
     settings: journal.settings,
     pausedThreads: journal.pausedThreads,
     authStatus,

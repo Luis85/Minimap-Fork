@@ -16,7 +16,7 @@ const failed = (number: number, minute: number): Delivery => ({
   messageId: uid(number),
   recipient: 'tester',
   status: 'failed',
-  reason: 'crashed',
+  reason: 'failed',
   attempt: 1,
   updatedAt: Date.UTC(2026, 11, 24, 8, minute)
 })

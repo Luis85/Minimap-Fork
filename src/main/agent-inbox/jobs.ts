@@ -28,8 +28,8 @@ function source(scan: InboxScan, row: InboxClaimRow): Origin | undefined {
   if (!thread || thread.lifecycle !== 'open' || !thread.participants.includes(INBOX_OWNER)) return
   const message = thread.messages.find((m) => m.id === row.messageId)
   if (!message || message.fingerprint !== row.fingerprint || !message.to.includes(row.recipient)) return
-  // Nach einem Anspruch zählt die Zustellung. Auch eine einfache Nachricht kann als Auftrag scheitern.
-  if (!row.claimId && !['assignment', 'handoff', 'question'].includes(message.kind)) return
+  // Auch eine einfache Nachricht kann als Auftrag scheitern oder hängen, sobald sie eine Antwort erwartet.
+  if (!row.claimId && !message.expectsResponse && !['assignment', 'handoff', 'question'].includes(message.kind)) return
   return { thread, message }
 }
 
