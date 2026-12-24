@@ -1,11 +1,11 @@
 /** Koppeln mit Azure DevOps durch alle Schichten (azure-devops/10): Dienst, echtes Git, Datensatz; `az` ist gefälscht. */
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createAzurePullRequests } from '@src/main/azure-devops'
 import { createPullRequests, sourcePlatform } from '@src/main/pull-requests'
-import type { AbsolutePath } from '@src/shared/brands'
+import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import type { PrRemote } from '@src/shared/pr-remote'
 import type { PrAction } from '@src/shared/pull-requests'
 import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
@@ -18,7 +18,13 @@ const REPOSITORY = 'nordlicht/App/app'
 let folder: string
 beforeEach(async () => {
   folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-az-pair-')))
+  // Eigene Einstellungen (etwa `filter.lfs`) verböten jeden lokalen Merge und verdeckten, was hier zu prüfen ist.
+  const config = join(folder, 'gitconfig')
+  await writeFile(config, '')
+  vi.stubEnv('GIT_CONFIG_GLOBAL', config)
+  vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
 })
+afterEach(() => vi.unstubAllEnvs())
 afterEach(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }))
 
 async function setup() {
@@ -101,7 +107,8 @@ async function setup() {
     pair,
     version,
     merge,
-    id
+    id,
+    worktree: dirname(dirname(dirname(file)))
   }
 }
 
@@ -207,6 +214,29 @@ it('hält einen Datensatz mit bösartigen Angaben für ungültig: kein Aufruf, k
   expect(await git('rev-parse', 'main')).toBe(main)
   expect(calls()).toBe(asked)
 })
+it.each(['älteren', 'unlesbaren'] as const)(
+  'hält eine ältere Kopie neben einem unlesbaren Datensatz für einen Konflikt, geöffnet mit dem %s',
+  async (opened) => {
+    const { parts, git, service, remote, record, commit, pair, file, worktree, id } = await setup()
+    const old = absolutePath(join(folder, 'alt'))
+    await git('worktree', 'add', '-q', '-b', 'alt', old, 'feature/csv')
+    const list = parts.git.nativeFolders.list
+    parts.git.nativeFolders.list = async (env) => {
+      const known = await list(env)
+      return 'value' in known ? { value: [...known.value, { key: old, path: old, busy: false }] } : known
+    }
+    ok(await remote(pair))
+    await writeFile(file, (await record()).replace('schema_version: 4', 'schema_version: 5'))
+    const version = { id, head: await commit(), base: pair.base }
+    const main = await git('rev-parse', 'main')
+    const at = opened === 'älteren' ? old : absolutePath(worktree)
+    for (const kind of ['approve', 'merge', 'publish'] as const) {
+      const { revision } = ok(await service.list(at))
+      expect(await service.change(at, revision, { ...version, kind }), kind).toEqual({ reason: 'conflict' })
+    }
+    expect(await git('rev-parse', 'main')).toBe(main)
+  }
+)
 it('mergt einen gekoppelten PR auch nach der Freigabe nicht lokal', async () => {
   const { git, change, remote, item, pair, id, azure, commit } = await setup()
   ok(await remote(pair))
