@@ -35,7 +35,7 @@ Die Probe ist festgelegt (Entscheidungen 10 und 37): das Terminal über Kachel, 
 
 | Messgröße | Heute | Ziel | Quelle |
 | --- | --- | --- | --- |
-| Dateien des Rahmens und der Host-API, die der Commit der Probe-Erweiterung ändert (eine Ansicht in einem Feld mit eigener Art und in der rechten Leiste, ein Ribbon-Bereich) | Seite, Liste und Ribbon-Bereich: 0; Feld mit eigener Art und rechte Leiste: wird nachgezählt | 0 | Diff des Commits gegen die Pfadliste des Rahmens (A14, Entscheidungen 11 und 38) |
+| Dateien des Rahmens und der Host-API, die der Commit der Probe-Erweiterung ändert (eine Ansicht in einem Feld mit eigener Art und in der rechten Leiste, ein Ribbon-Bereich) | 11: 9 des Rahmens und 2 der Host-API, gelesen, nicht versucht (siehe „Ausgangswert“) | 0 | Diff des Commits gegen die Pfadliste des Rahmens (A14, Entscheidungen 11 und 38) |
 | Importe des Rahmens in Fachbereiche (Komponenten; nur `components/frame/`, mit der Grenze aus Entscheidung 9 sind es 61 und 3 in `App.vue`) | 46 | 0 | fallow-Zone `renderer-frame` |
 | Stores von Fachbereichen im Rahmen | unbekannt (37 Stores gesamt; welcher dem Rahmen gehört, sagt heute keine Datei, siehe A13) | 0 | fallow, nach der Zuordnung aus A13 |
 | Feste Listen für Bereiche, Seiten und Feldinhalte im Rahmen | 3 (`CORE_RIBBON_AREAS`, `simplePages`/`PageKind`, `Content`) | 0 | Code |
@@ -43,7 +43,21 @@ Die Probe ist festgelegt (Entscheidungen 10 und 37): das Terminal über Kachel, 
 | Beiträge nach Maß einer Funktion in der Host-API | 11 | 0 | `plugins/define.ts` |
 | Dateien des Rahmens, die eine neue Seite ändert | 2 (`pages.ts`, `MainPages.vue`) | 0 | Rezept `ansicht-im-hauptbereich.md` |
 
-Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 11). Gemessen nach jeder Stufe. Für den Nutzer ändert sich bis Stufe 6 nichts Sichtbares, mit einer Ausnahme: Feste Kern-Erweiterungen stehen ab Stufe 2 in der Gruppe „Immer an“ in Einstellungen › Erweiterungen (Entscheidungen 8 und 32).
+Die erste Zeile ist das Ergebnis, die übrigen sind Hilfsgrößen (Entscheidung 11).
+
+Ausgangswert der ersten Zeile (Entscheidung 38), nachgezählt am 24.12.2026 auf `d092cd228` durch Lesen der Quellen, ohne Versuch im Code:
+
+| Was die Probe anmeldet | Dateien des Rahmens | Dateien der Host-API |
+| --- | --- | --- |
+| Seite und Ribbon-Bereich | 0 | 1: `src/shared/core-ribbon-areas.ts` (`CORE_PLUGIN_RIBBON_AREAS`, von `ribbon-areas.test.ts` erzwungen) |
+| Liste in der linken Leiste unter eigenem Bereich | 0 | wie oben |
+| Feld mit eigener Art, gemerkt | 7: `frame/layout.ts` (`Content`, 9 Arten), `LayoutPane.vue`, `frame/plugin-slots.ts`, `frame/tab-bar.ts`, `MovePaneDialog.vue`, `frame/pane-showing.ts`, `frame/layout-memory.ts` | 1: `src/shared/contract/stored-layout.ts` |
+| Gewählter, gemerkter Inhalt der rechten Leiste | 2: `stores/right-sidebar.ts`, `RightSidebarContent.vue` | 1: `stored-layout.ts` (dieselbe Datei) |
+| Wort in der Statusleiste | 0 | 0 |
+| Seite Kosten ersetzen | geht nicht: `MainPages.vue` importiert `CostsPage.vue`, `'costs'` steht fest in `frame/pages.ts`, `frame/view-history.ts`, `frame/view-reducer.ts` | kein Feld zum Ersetzen in beiden `define.ts` |
+| Dieselbe Instanz in Feld und rechter Leiste | geht nur für das Terminal: `EnvironmentTerminals.vue` und Stellen in `EnvironmentView.vue`, `LayoutArea.vue`, `LayoutPane.vue`, `RightSidebarContent.vue` | kein Behälter für eine Bühne |
+
+Die Probe aus A14 (Ribbon-Bereich, Ansicht in Feld und rechter Leiste) ändert heute also 9 Dateien des Rahmens und 2 der Host-API (`stored-layout.ts`, `core-ribbon-areas.ts`); das Ersetzen der Seite Kosten kommt dazu und hat heute keinen Weg. Außerhalb beider Listen liegen `stores/page-context.ts`, `src/shared/search-icon.ts` (`RIBBON_ICONS`) und `stores/drawer.ts`; ob sie zur Pfadliste des Rahmens zählen, sagt die Liste aus A13. Gemessen nach jeder Stufe. Für den Nutzer ändert sich bis Stufe 6 nichts Sichtbares, mit einer Ausnahme: Feste Kern-Erweiterungen stehen ab Stufe 2 in der Gruppe „Immer an“ in Einstellungen › Erweiterungen (Entscheidungen 8 und 32).
 
 ## Umfang
 
@@ -296,7 +310,7 @@ Offen: ob die Bibliothek ein eigener Plan wird, ob Nuxt UI Vorbild oder Abhängi
 
 Die zweite Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md)) nennt 5 Befunde P0, 15 P1 und 2 P2 und wertet alle 14 Befunde der ersten als „teilweise“ beantwortet. Die fünf P0 sind mit den Entscheidungen 34 bis 39 beantwortet, `problem` 5 und `anforderungen` 8 mit Entscheidung 33. Offen aus dieser Prüfung:
 
-- Der Ausgangswert für A14 und die Liste aus A13 (Nachzählungen laufen).
+- Die Liste aus A13 (die Nachzählung läuft). Der Ausgangswert für A14 steht unter „Ziel“.
 - `problem` 3, 4, 6 und 7: ab welcher Stufe die Hypothese je Art von Beitrag gilt, eine Zählung nach der „Einteilung“, der Grund für die vier Seiten in `MainPages.vue`, die Größe je Stufe.
 - `anforderungen` 4 bis 7 und 9 bis 13: Ausnahmen vom Ordner, „montiert“ und Einmaligkeit in A15, `sidebarTabs` und `ribbonOrder` in `src/shared/settings.ts` (A10), der geschriebene Name einer Ansicht, der Weg zur Liste ohne die Erweiterung `settings`, die Sperre vor der schmalen API (A17), die Prüfung für A20, Stufen gegen Importe, der Wortlaut von A21.
 - Aus Entscheidung 36: `OperationStack.vue` zeigt `agent-access/AccessRequests.vue`; dafür fehlt die Art des Beitrags.
