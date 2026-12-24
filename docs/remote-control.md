@@ -31,7 +31,7 @@ Beides steht auf dem Handy unter **Gerät**. **Installieren** öffnet den Instal
 
 - Der Rechner prüft jede Wahl beim Start erneut: Recht, offenes Projekt, Anbieter, Modell, Aufwand, Berechtigung und Vertrauen des Ordners. Schreibt im Ordner schon jemand, beginnt mit **Mit Freigabe** nichts; dann einen neuen Worktree wählen.
 - Ein neuer Worktree entsteht vom ausgecheckten Branch. Brauchen seine Einrichtungsbefehle eine Zustimmung, führt Minimap sie nicht aus und startet keine Session. Zustimmen geht nur am Rechner. Das Handy nennt den Branch des Worktrees, der dabei entstand und bleibt.
-- Bei unbestätigtem Start erneut **Session starten** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten.
+- Bei unbestätigtem Start erneut **Session starten** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten. Nach einem Verbindungsabriss geht es von selbst weiter; Auftrag und Auswahl bleiben stehen.
 
 Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht bei leerem Eingabefeld **Unterbrechen** statt **Senden**.
 

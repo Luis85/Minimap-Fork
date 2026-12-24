@@ -12,6 +12,11 @@ export async function settle(ms = 0): Promise<void> {
   for (let round = 0; round < 6; round++) await flushPromises()
 }
 
+/** Ein schmaler Bildschirm: Das Geöffnete verdeckt die Liste. */
+export function narrow(): void {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+}
+
 export async function openPage(invitation = ''): Promise<VueWrapper> {
   const connection = createConnection('profil')
   const notifications = createNotifications(() => 'Meldung')

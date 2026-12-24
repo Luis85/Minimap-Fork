@@ -3,7 +3,7 @@ import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemotePullView } from '@src/shared/remote-pulls'
 import { fakeComputer } from './fake-computer'
-import { click, open, pairedPage, settle } from './phone-page'
+import { click, narrow, open, pairedPage, settle } from './phone-page'
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
@@ -223,6 +223,20 @@ describe('Pull Request', () => {
     const page = await openPull()
     expect(page.find('.pull-tabs').exists()).toBe(false)
     expect(page.text()).toContain('Dieser Pull Request ist nicht mehr verfügbar.')
+  })
+
+  it('lädt nach einem Verbindungsabriss auf schmalem Schirm von selbst weiter', async () => {
+    narrow()
+    csv()
+    const page = await pairedPage()
+    await click(page, 'Pull Requests')
+    computer.state.online = false
+    await open(page)
+    expect(page.find('.offline').exists()).toBe(true)
+    computer.state.online = true
+    await settle(15_000)
+    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.get('.view').text()).toContain('exportieren')
   })
 
   it('schickt dem Rechner beim Lesen nichts', async () => {

@@ -28,7 +28,8 @@ const route = ref<Route>({ tab: 'sessions' })
 const wide = useWide()
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
-const { rows, waiting } = useSessions(() => wide.value || !route.value.session)
+// Über einer Session fragt nur das Formular nichts von selbst: Dann merkt die Liste, dass der Rechner wieder antwortet.
+const { rows, waiting } = useSessions(() => wide.value || !route.value.session || !!route.value.form)
 const session = computed(() => {
   const open = route.value.session
   return open && (rows.value?.find((row) => row.id === open.id) ?? open)
@@ -40,7 +41,7 @@ const pull = computed(() => {
 })
 /** Was in der Liste markiert ist. */
 const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
-const detail = computed(() => !!(session.value ?? pull.value) || !!route.value.form)
+const detail = computed(() => !!(session.value ?? pull.value))
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()

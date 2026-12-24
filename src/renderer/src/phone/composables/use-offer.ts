@@ -12,7 +12,7 @@ function projectIn(listed: RemoteProject[], chosen: string, fixed: string | unde
 
 /** `fixed`: nur dieses Projekt, sonst wählt der Nutzer. */
 export function useOffer(fixed?: string) {
-  const { send, device } = useConnection()
+  const { send, device, online } = useConnection()
   /** `undefined`, bis der Rechner geantwortet hat. */
   const projects = shallowRef<RemoteProject[]>()
   const project = ref('')
@@ -48,6 +48,10 @@ export function useOffer(fixed?: string) {
     },
     { immediate: true }
   )
+  // Der Rechner antwortet wieder: Was beim Abriss fehlte, kommt von selbst nach.
+  watch(online, (back) => {
+    if (back && failed.value) void load()
+  })
   /** Ein anderes Projekt: Anbieter und Ordner gelten je Projekt. */
   function choose(id: string): void {
     project.value = id
