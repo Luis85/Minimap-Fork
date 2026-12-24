@@ -8,13 +8,11 @@
 
 **Status:** needs-triage
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 14, 17, 18
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 14, 17, 18, 23
 
 **Anforderungen:** A1
 
 Geteilte Dateien mit 32 und 34: `src/main/app/compose.ts`, `src/main/adapters/electron/app-shell.ts`, `src/main/app/minimap-cli.ts`.
-
-Offen vor dem Bau: was `minimap stop` tut, wenn eine Session läuft oder ein Fenster offen ist. Der Plan entscheidet es nicht. Vorschlag: Der Befehl beendet dann nichts und nennt den Grund.
 
 ## Abnahmekriterien
 
@@ -26,6 +24,8 @@ Offen vor dem Bau: was `minimap stop` tut, wenn eine Session läuft oder ein Fen
   - Prüfung: standard · E2E beider Wege; die bestehenden Tests zum Beenden laufen durch · manual
 - [ ] `minimap stop` beendet einen mit `serve` gestarteten Kern ohne Fenster und ohne laufende Session geordnet (Datei der Tür weg, `serve` endet mit Exitcode 0); ohne laufenden Kern antwortet er `app-not-running`. `minimap --help` nennt `stop`.
   - Prüfung: standard · E2E: `stop` aus einem zweiten Terminal, danach `app-not-running` · manual
+- [ ] Läuft eine Session oder ist ein Fenster offen, beendet `minimap stop` nichts: Der Befehl antwortet mit einem geschlossenen Grund, der sagt, was ihn hält, und der Kern läuft weiter (E23).
+  - Prüfung: review · Test beider Fälle: Kern und Session laufen nach dem Befehl weiter, Grund und Exitcode geprüft · manual
 - [ ] Zwei gleichzeitige Starts (`serve` und App, oder zweimal `serve`) ergeben genau einen Kern und eine Datei der Tür.
   - Prüfung: review · Test mit zwei gleichzeitigen Starts, mehrfach wiederholt · manual
 

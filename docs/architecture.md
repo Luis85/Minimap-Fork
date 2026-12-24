@@ -203,7 +203,7 @@ flowchart LR
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
-| Was erteilt `minimap token create --level` im Register des Zugriffs, überdauert es einen Neustart des Kerns, und wie kommt ein Aufrufer ohne interaktives Terminal zu einem Token? | Vor dem Bau von agenten-zugriff/35 klären; den Befehl an der CLI selbst hat der Nutzer entschieden | Nutzer |
+| Wie kommt ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token, und wer beantwortet eine offene Anfrage, wenn kein Fenster offen ist? | Nicht im ersten Inkrement; am Terminal erteilt `minimap token create` Token und Stufe (Nutzer, 24.12.2026) | Nutzer |
 | Wann wird der Kern unter reinem Node gebaut? | Später, als zweiter Schritt (Nutzer, 24.12.2026); bis dahin sichern ihn eine Regel und ein Lauf der CI (agenten-zugriff/37): Der [Spike](../.scratch/architecture/research/spikes/kern-unter-node/README.md) zeigt, dass der Kern ohne Fenster unter Node läuft; zuerst Türen im Programm der App | Nutzer |
 | Läuft das Programm der App unter Linux ohne Anzeige? | Prüfen, bevor ein Server-Einsatz zugesagt wird; der Schalter steht, kein Test nutzt ihn | agenten-zugriff/36 |
 | Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
@@ -214,7 +214,7 @@ flowchart LR
 
 ### Verlauf
 
-- 2026-12-24: Grilling zum ersten Inkrement (Nutzer, Q1 bis Q13): „Kern ohne Fenster mit lokaler Tür“. Start nur mit `minimap serve`, ein Kern je Profil, Client-Tokens an der CLI, eine Operation `core.status`; der Kern unter Node folgt später. Entscheidungen E11 bis E21 im Plan Zielarchitektur, Tickets agenten-zugriff/31 bis 37; der ADR dazu ist Ticket 31.
+- 2026-12-24: Grilling zum ersten Inkrement (Nutzer, Q1 bis Q17): „Kern ohne Fenster mit lokaler Tür“. Start nur mit `minimap serve`, ein Kern je Profil, Client-Tokens an der CLI, eine Operation `core.status`; der Kern unter Node folgt später. Entscheidungen E11 bis E24 im Plan Zielarchitektur, Tickets agenten-zugriff/31 bis 37; der ADR dazu ist Ticket 31.
 - 2026-12-24: Bestätigt (Nutzer): ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend unter der Harness-Laufzeit. Spike „Kern unter reinem Node“ gelaufen: Der Kern ohne Fenster läuft unter Node, samt lokaler Tür.
 - 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über seine API für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Einstellungen als eigene Schicht mit deklarativen Definitionen je Erweiterung; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.

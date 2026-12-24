@@ -2,7 +2,7 @@
 
 Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das erste Inkrement gilt E16. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
-**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q13, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E21 und der Abschnitt „Erstes Inkrement“.
+**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q17, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E24 und der Abschnitt „Erstes Inkrement“.
 
 ## Problem
 
@@ -59,7 +59,7 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 | E10 | Einstellungen sind eine eigene Schicht des Kerns. Jedes Plugin übergibt seine Einstellungen deklarativ, nach dem Vorbild von Obsidian ab 1.13. | Nutzer, 24.12., auch: Definitionen als reine Daten; der übrige Schnitt im Abschnitt „Einstellungen“ ist Vorschlag | – |
 | E11 | Das erste Inkrement ist „Kern ohne Fenster mit lokaler Tür“: Die CLI `minimap` erreicht einen Kern, der im Programm der App ohne Fenster läuft, und bekommt auf mindestens eine Operation `ok: true`. Nicht dabei: Session-Kern, Harness-Laufzeit, Einstellungen, HTTP, Node-Kern. | Nutzer, 24.12. (Grilling Q1) | – |
 | E12 | Das Inkrement bekommt einen eigenen Pull Request; seine Tickets liegen im Bereich `agenten-zugriff`. Es baut auf PR #351 auf: Der PR startet von `main`, sobald #351 gemergt ist. PR 344 bleibt Dokumentation. | Nutzer, 24.12. (Q2, Q7) | – |
-| E13 | Ohne Fenster lässt ein Befehl der CLI einen fremden Aufrufer zu: `minimap token create --folder <Ordner> [--level see\|control]` (Vorgabe `see`), dazu `minimap token list` und `minimap token revoke`, auf demselben Bestand wie das Fenster. Die Befehle laufen nur an einem interaktiven Terminal und verweigern, wenn in der Umgebung ein Token je Session liegt. Einen Weg ohne Terminal (Container, CI) gibt es im ersten Inkrement nicht. Grenze: kein Schutz gegen einen Prozess im selben Benutzerkonto. | Nutzer, 24.12. (Q3, Q11) | agenten-zugriff/15, Kriterium 4 („nie still aus der CLI“); der Name `minimap auth` aus Q3 der Spec `agenten-zugriff` |
+| E13 | Ohne Fenster lässt ein Befehl der CLI einen fremden Aufrufer zu: `minimap token create --folder <Ordner> [--level see\|control]` (Vorgabe `see`), dazu `minimap token list` und `minimap token revoke`, auf demselben Bestand wie das Fenster. Die Befehle laufen nur an einem interaktiven Terminal und verweigern, wenn in der Umgebung ein Token je Session liegt. Einen Weg ohne Terminal (Container, CI) gibt es im ersten Inkrement nicht. Grenze: kein Schutz gegen einen Prozess im selben Benutzerkonto. | Nutzer, 24.12. (Q3, Q11; mit Q14 in Kenntnis der Regel aus agenten-zugriff/15 bestätigt) | agenten-zugriff/15, Kriterium 4 („nie still aus der CLI“); der Name `minimap auth` aus Q3 der Spec `agenten-zugriff` |
 | E14 | Ein Kern je Profil über die Einzelinstanz-Sperre der App. Läuft die App, verbindet sich die CLI mit ihr; läuft der Kern ohne Fenster und die App startet, öffnet derselbe Prozess das Fenster. `minimap autopilot` bleibt im ersten Inkrement, wie er ist (eigener Prozess, Sperre je Ordner, keine Tür). | Nutzer, 24.12. (Q4) | – |
 | E15 | Der Kern unter Node wird später gebaut. Ins erste Inkrement kommen nur zwei Sicherungen: die Regel „`electron` nur in `adapters/electron`“ mit den heutigen Ausnahmen als Liste und der Lauf `kern` des Spikes als Prüfung in der CI. | Nutzer, 24.12. (Q5) | – |
 | E16 | Die Antworten des Grillings gelten als G5 für den Umfang des ersten Inkrements. Die Prüfung des ganzen Plans (`review-plan`) läuft getrennt und hält die Tickets nicht auf. | Nutzer, 24.12. (Q6) | – |
@@ -68,6 +68,9 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 | E19 | Das Inkrement bringt genau eine neue Operation, `core.status` (Version, API-Version, Fenster ja oder nein, Stufe des Aufrufers), Stufe `see`. Die `view.*`-Operationen antworten ohne Fenster mit einem geschlossenen Grund: mit dem bestehenden `no-window` für einen Aufrufer mit der Stufe, sonst wie heute mit `unreachable` (im Grilling hieß `no-window` irrtümlich „neu“; `src/shared/agent-api/operations/see-what-the-human-sees.ts` in PR #351 kennt ihn schon). Ohne Token bleibt es bei `no-caller`. Operationen auf Inhalte eines Ordners kommen in Schritt 5 der Reihenfolge. | Nutzer, 24.12. (Q10) | – |
 | E20 | Das Inkrement prüft `minimap serve` in der CI unter Linux ohne Anzeige (ohne `xvfb`). Scheitert es an Electron, wird es ein benannter offener Punkt mit Befund und hält das Inkrement nicht auf. | Nutzer, 24.12. (Q12) | – |
 | E21 | Ein neuer ADR „Kern ohne Fenster mit lokaler Tür“ ist das erste Ticket des Inkrements. Er ergänzt `0030-minimap-ohne-fenster` und `0034-agenten-api-nach-anwendungsfaellen` und hält fest, dass `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` („kein Daemon“) weiter gilt. Die übrigen ADRs der Zielarchitektur entstehen mit ihrem Inkrement. | Nutzer, 24.12. (Q13) | – |
+| E22 | `--level` bei `minimap token create` legt neben dem Token eine Erteilung der Stufe im Register des Zugriffs an, die bis zum Ende des Kerns gilt. Nach einem Neustart des Kerns gilt das Token weiter, die Erteilung nicht; der Nutzer erteilt sie am Terminal neu. Das Rechtemodell (Stufe als Erteilung mit Frist) bleibt, wie es ist; eine dauerhaft am Token gespeicherte Stufe gibt es nicht. | Nutzer, 24.12. (Q15) | – |
+| E23 | `minimap stop` beendet nichts, wenn eine Session läuft oder ein Fenster offen ist, und nennt den Grund. | Nutzer, 24.12. (Q16) | – |
+| E24 | `minimap token create` verlangt ein interaktives Terminal nur für die Eingabe (stdin); die Ausgabe darf umgeleitet sein, `$(minimap token create …)` geht. | Nutzer, 24.12. (Q17) | – |
 
 ## Schichten
 
@@ -456,7 +459,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 
 ## Erstes Inkrement
 
-„Kern ohne Fenster mit lokaler Tür“ (E11 bis E21, Schritt 2 der Reihenfolge). Die Tickets liegen im Bereich `agenten-zugriff`, weil dort Tür, Tokens und Katalog entstanden sind, und bauen auf PR #351 auf (E12).
+„Kern ohne Fenster mit lokaler Tür“ (E11 bis E24, Schritt 2 der Reihenfolge). Die Tickets liegen im Bereich `agenten-zugriff`, weil dort Tür, Tokens und Katalog entstanden sind, und bauen auf PR #351 auf (E12).
 
 | Ticket | Was es liefert | Hängt an |
 |---|---|---|
@@ -468,7 +471,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 | [agenten-zugriff/36](../../agenten-zugriff/issues/36-linux-ohne-anzeige.md) | Befund: `minimap serve` unter Linux ohne Anzeige | 34 |
 | [agenten-zugriff/37](../../agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md) | Regel „`electron` nur in `adapters/electron`“, Lauf `kern` in der CI | – |
 
-Vor dem Bau von 35 zu klären (Ticket steht auf `needs-info`): Eine Stufe hängt heute nicht am Token, sondern an einer Erteilung im Register mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`), und das Register lebt nur, solange der Kern läuft. Was `--level` erteilt und ob es einen Neustart des Kerns überdauert, ist nicht entschieden.
+Zu 35: Eine Stufe hängt nicht am Token, sondern an einer Erteilung im Register mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`), und das Register lebt nur, solange der Kern läuft. `--level` legt deshalb eine Erteilung bis zum Ende des Kerns an (E22).
 
 Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, der sie trägt:
 
@@ -484,15 +487,14 @@ Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, 
 
 ## Gates
 
-G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-plan`) steht aus. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf) und im Grilling entschieden, dass seine Antworten als G5 für den Umfang des ersten Inkrements gelten (E16). Eine Zeile für G5 folgt mit der Prüfung des ganzen Plans; ein Urteil „teilweise“ kennt nur G11.
+G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-plan`) steht aus. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf) und im Grilling entschieden, dass seine Antworten als G5 für den Umfang des ersten Inkrements (E11 bis E24) gelten (E16). Eine Zeile für G5 folgt mit der Prüfung des ganzen Plans; ein Urteil „teilweise“ kennt nur G11.
 
 ## Offen
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
 - Einstellungen (E10): die Fragen am Ende des Abschnitts „Einstellungen“.
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
-- Zugriff ohne Fenster: Den Befehl an der CLI hat E13 entschieden. Offen bleibt, was `--level` im Register erteilt und ob es einen Neustart des Kerns überdauert (agenten-zugriff/35), wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, und wie eine offene Anfrage (`access-pending`) ohne Fenster beantwortet wird.
-- Was `minimap stop` tut, wenn eine Session läuft oder ein Fenster offen ist (agenten-zugriff/33), und ob `minimap token create` auch für stdout ein Terminal verlangt (agenten-zugriff/35).
+- Zugriff ohne Fenster: Den Befehl an der CLI und was `--level` erteilt, haben E13 und E22 entschieden. Offen bleibt, wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, und wie eine offene Anfrage (`access-pending`) ohne Fenster beantwortet wird.
 - Ob die CLI den Kern beim ersten Aufruf selbst startet und nach Leerlauf beendet (E17 sagt für das erste Inkrement nein).
 - Wann der Kern unter Node gebaut wird (E15: später); ob Electron unter Linux ohne Anzeige läuft (agenten-zugriff/36); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
 - PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.
