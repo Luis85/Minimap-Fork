@@ -70,7 +70,7 @@ Nicht enthalten:
 - DOM-Zugriff einer Erweiterung außerhalb der Behälter des Hosts (ADR 0021 gilt).
 - Änderungen am Hauptprozess, außer was `definePlugin` an Daten braucht und dem offenen Schema in `src/shared/contract/stored-layout.ts` (Entscheidung 18).
 - Anzeige und Wahl des Anbieters einer ersetzten Ansicht und der Tausch bei offener Arbeit. Sie haben ohne Nutzer-Erweiterungen keinen erreichbaren Fall und gehören in deren Plan (Entscheidung 33). In diesem Plan bleibt die Mechanik des Ersetzens mit ihrer Probe (A5, A14).
-- Die Komponenten-Bibliothek selbst: Basis-Komponenten, ihre Konsolidierung und die Frage, ob Nuxt UI Abhängigkeit wird. Sie bekommt einen eigenen Plan im selben Bereich (Entscheidungen 42 bis 44); hier steht nur die Naht (A22).
+- Die Komponenten-Bibliothek selbst: Basis-Komponenten, ihre Konsolidierung und die Frage, ob Nuxt UI Abhängigkeit wird. Sie hat einen eigenen Plan im selben Bereich ([Komponenten-Bibliothek des Rahmens](komponenten-bibliothek.md), Entscheidungen 42 bis 44); hier steht nur die Naht (A22).
 - Neue Gestaltung. Bis auf die Gruppe „Immer an“ mit den festen Kern-Erweiterungen in Einstellungen › Erweiterungen (Entscheidungen 8 und 32) ändert sich kein Bildschirm.
 
 ## Anforderungen
@@ -325,7 +325,7 @@ Nuxt UI nach seiner Dokumentation (ui.nuxt.com, gelesen am 24.12.2026):
 - Muster: `UApp` als ein Wirt für Toasts, Tooltips und programmatische Überlagerungen; `useOverlay().create(Komponente).open(props)` gibt ein Promise mit dem Ergebnis; `useToast().add({ title, color, actions })`; Komponenten mit den Props `color`, `variant`, `size` und benannten Slots; semantische Farben (`primary`, `success`, `warning`, `error`, `neutral`).
 - Nicht belegt: Zahlen zur Größe des Bündels. Ohne `experimental.componentDetection` erzeugt das Plugin das Theme-CSS für jede Komponente.
 
-Beantwortet mit den Entscheidungen 42 bis 45 und A22: eigener Plan, Nuxt UI zuerst als Vorbild, Umstellung je Bereich in Stufe 5, Herausgabe über `@minimap/extension-api`. Der Plan der Bibliothek steht noch aus.
+Beantwortet mit den Entscheidungen 42 bis 45 und A22: eigener Plan, Nuxt UI zuerst als Vorbild, Umstellung je Bereich in Stufe 5, Herausgabe über `@minimap/extension-api`. Der Plan der Bibliothek ist angelegt: [Komponenten-Bibliothek des Rahmens](komponenten-bibliothek.md).
 
 Die zweite Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md)) nennt 5 Befunde P0, 15 P1 und 2 P2 und wertet alle 14 Befunde der ersten als „teilweise“ beantwortet. Die fünf P0 sind mit den Entscheidungen 34 bis 39 beantwortet, `problem` 5 und `anforderungen` 8 mit Entscheidung 33. Offen aus dieser Prüfung:
 
