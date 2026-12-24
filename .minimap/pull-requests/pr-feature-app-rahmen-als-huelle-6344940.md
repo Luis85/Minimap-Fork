@@ -71,10 +71,11 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Änderungen
 
-- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A14, Entwurf mit Einteilung je Ordner, Entscheidungen, Stufen, Gates
+- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 31, Entscheidungen, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: Plan gelistet
 - `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
 - `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md`: unabhängige Prüfung des Plans für G1 bis G3, unverändert
+- `GLOSSARY.md`: „Ansicht (Oberfläche)“ und „Region“
 
 ## Prüfung
 
@@ -91,9 +92,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 ## Offen
 
 - Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
-- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; alle vier am selben Tag entschieden (Entscheidungen 8 bis 12 im Plan); G1 erfüllt
-- G4 offen und in dieser Phase fällig: der Bildschirm Einstellungen › Erweiterungen mit den Zeilen der festen Kern-Erweiterungen
-- Nächster Schritt: das Grilling der zehn P1 (Plan, „Offene Fragen“), dann eine zweite Prüfung für G2 und G3
+- Prüfung des Plans (24.12.2026): G1 erfüllt; G2 und G3 nicht erfüllt, 4 P0 und 10 P1. Alle im Grilling am selben Tag beantwortet (Entscheidungen 8 bis 31, Anforderungen A15 bis A21)
+- G4 offen und in dieser Phase fällig: ein Clickdummy von Einstellungen › Erweiterungen mit den festen Zeilen
+- Nächster Schritt: zweite Prüfung für G2 und G3, dann der Clickdummy für G4
 - G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 

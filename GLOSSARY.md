@@ -744,6 +744,16 @@ Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Ein
 _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
 _English_: Extension. _Not_: Plugin, Add-on
 
+**Ansicht** (Oberfläche):
+Ein Inhalt, den eine Erweiterung anmeldet und den der Rahmen in einer Region zeigt: in der linken Leiste, im Hauptbereich (als Seite oder Feld) oder in der rechten Leiste. Jede Ansicht hat eine Typ-ID `<erweiterung>.<name>` und steht im Ansichtsregister; Statuswörter und Dialoge sind keine Ansichten. Geplant im Plan „App-Rahmen als reine Hülle“ (`.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`), noch nicht gebaut.
+_Avoid_: Seite (die ist eine Ansicht im Hauptbereich), Panel, Widget
+_English_: view
+
+**Region**:
+Ein fester Platz des Rahmens, an dem Erweiterungen beitragen: Ribbon, linke Leiste, Hauptbereich, rechte Leiste, Statusleiste, Überlagerungen. Die Titelzeile gehört allein dem Rahmen; das Raster mit seinen Kacheln ist keine Region, sondern eine Ansicht der Sessions. Die Menge ist geschlossen. Geplant im selben Plan, noch nicht gebaut.
+_Avoid_: Bereich (der ist ein Ordner unter `.scratch/` oder ein Ribbon-Bereich), Slot, Zone
+_English_: region
+
 **Kern-Erweiterung**:
 Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox oder das Design-Studio (`design-studio`). Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); ihr Haupt-Teil läuft im Hauptprozess, nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`, eine benannte Ausnahme von Q8 mit Erlaubnisliste, `tests/lint/core-glieder.test.ts`) und startet beim ersten Gebrauch; ihr Renderer-Teil hat keine Fabriken mehr, ein Befehl nennt mit `opens`, was er öffnet (erweiterungen/19). Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
 _Avoid_: Core-Plugin, eingebautes Plugin
