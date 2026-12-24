@@ -145,6 +145,11 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('Die Session arbeitet wieder (agents.json)', async () => {
         expect((await agents()).find((entry) => entry.sessionId === sessionId)?.status).toBe('busy')
       })
+
+      if (archived) return
+      await test.step('Das Raster hängt das Terminal wieder an die fortgesetzte Session (attach)', async () => {
+        await expect.poll(attachStarts, { timeout: 20_000 }).toBe(2)
+      })
     }
 
     test('Die Antwort aus der Inbox setzt den angehaltenen Autopilot-Lauf mit genau diesem Text fort', () =>
