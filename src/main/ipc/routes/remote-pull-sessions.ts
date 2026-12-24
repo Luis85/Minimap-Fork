@@ -17,6 +17,7 @@ import type { remoteSessions, RemoteTarget } from './remote-sessions'
 type Source = ImplOf<'pull-request-sessions', 'main'>
 export type PullSessionSource = () => Source | undefined
 type Place = Awaited<ReturnType<Source['place']>>
+type Folders = Awaited<ReturnType<NativeSessions['folders']>> | typeof unavailable
 
 interface PullSessionsParts {
   sources: Pick<RemoteSources, 'pullSessions' | 'pathPlatform'>
@@ -40,7 +41,7 @@ export interface PullStart {
 }
 
 const unavailable = { reason: 'unavailable' } as const
-/** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests ändert sich selten. */
+/** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests und die Worktrees ändern sich selten. */
 const PLACE_FRESH_MS = 5_000
 
 export function pullSessionAccess(parts: PullSessionsParts) {
@@ -48,6 +49,8 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   const platform = sources.pathPlatform
   const source = () => sources.pullSessions()
   const places = shortMemory<Place>(() => PLACE_FRESH_MS)
+  /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
+  const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0))
   const placeOf = async ({ root, pull }: PullTarget): Promise<Place> =>
     (await source()
       ?.place({ root, id: pull })
@@ -64,14 +67,14 @@ export function pullSessionAccess(parts: PullSessionsParts) {
   }
 
   async function listAt(id: string, target: PullTarget): Promise<RemotePullSessions | undefined> {
-    const [place, folders, found] = await Promise.all([
+    const [place, listed, found] = await Promise.all([
       places(JSON.stringify([target.root, target.pull]), () => placeOf(target)),
-      sessions.folders(target.root).catch(() => unavailable),
+      folders(target.root, () => sessions.folders(target.root).catch(() => unavailable)),
       remote.collect()
     ])
     if (!targetOf(id) || !source()) return
     if ('reason' in place) return place.reason === 'missing' ? undefined : { sessions: [] }
-    const known = 'value' in folders ? folders.value : []
+    const known = 'value' in listed ? listed.value : []
     // Nur ein Ordner, den der Rechner selbst als Worktree dieses Projekts kennt.
     const tree = known.find(({ path }) => path === place.value.worktree)?.path
     const linked = new Set(place.value.sessions)

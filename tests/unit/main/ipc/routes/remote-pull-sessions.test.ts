@@ -184,6 +184,36 @@ describe('Laufende Sessions', () => {
     }
   })
 
+  it('erkennen den Worktree wie der Start, auch bei anderer Schreibweise des Ordners', async () => {
+    const { chat, pull, place, startIn } = await computer()
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
+    try {
+      place.mockResolvedValue({ value: { worktree: one + '/', sessions: [] } })
+      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: true, startIn })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('lesen die Ordner des Projekts bei dichten Abrufen einmal; der Start liest sie frisch', async () => {
+    const { chat, pull, sessions, begin } = await computer()
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
+    try {
+      const list = vi.spyOn(sessions, 'folders')
+      for (let round = 0; round < 4; round++) await chat.pulls!.sessions(pull)
+      expect(list).toHaveBeenCalledTimes(1)
+      expect(await begin()).toHaveProperty('row')
+      expect(list).toHaveBeenCalledTimes(2)
+      // Ein Fehlschlag gilt nicht weiter: Sonst hieße es eine Weile „Kein Worktree“.
+      vi.setSystemTime(Date.now() + 10_000)
+      list.mockResolvedValueOnce({ reason: 'missing-folder' })
+      await chat.pulls!.sessions(pull)
+      expect(await chat.pulls!.sessions(pull)).toMatchObject({ worktree: true })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('gibt es ohne Projekt, ohne Erweiterung und zu einer erfundenen Kennung nicht', async () => {
     const { chat, pull, state, windows } = await computer()
     expect(await chat.pulls!.sessions(crypto.randomUUID())).toBeUndefined()
