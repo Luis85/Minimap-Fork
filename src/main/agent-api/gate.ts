@@ -5,6 +5,8 @@
  * 1. Operation im Katalog finden (`unknown-operation`),
  * 2. Aufrufer erkannt (`no-caller`, für ein beendetes Token je Session `access-revoked`; erkannt wird er vor dem Tor,
  *    `CallerOf`, Ticket 15),
+ *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): ein Aufruf aus einem fremden Ordner ist
+ *    `outside-scope`, und ein Token aus `claude --bg` wartet hier auf seine Session,
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
  * 3. Eingabe nach dem Schema (`invalid-input`),
@@ -16,6 +18,8 @@
  *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt,
  * 6. erst dann der Handler (`run`), und sein Wert nach dem Ausgabeschema (`operation-failed`).
  *
+ * Endet das Token während des Aufrufs, bricht dessen Signal ab, und die Antwort ist `access-revoked`.
+ *
  * Kein Handler prüft den Zugriff selbst, und keiner läuft ohne ihn. Das Tor wirft nie; ein Wurf des Handlers wird
  * `operation-failed`.
  */
@@ -24,6 +28,7 @@ import type { Caller } from '../../shared/agent-api/caller'
 import {
   AGENT_API_REASONS,
   findOperation,
+  type AgentApiReason,
   type AgentOperation,
   type OperationCatalog,
   type OperationIdOf,
@@ -39,12 +44,16 @@ import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { Disposable } from '../ports/disposable'
 import type { AccessRegister } from './access-register'
 import type { ContributedOperations } from './contributed-operations'
+import type { TokenHold } from './token-hold'
 
 /** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
 export type NoCaller = { reason: 'no-caller' | 'access-revoked' }
 
+/** Ein erkannter Aufrufer mit dem Halt seines Tokens (`./token-hold.ts`), wenn es einen Bereich hat. */
+export type RecognizedCaller = Caller & { readonly hold?: TokenHold }
+
 /** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
-export type CallerOf = (asker: McpToolAsker) => Caller | NoCaller
+export type CallerOf = (asker: McpToolAsker) => RecognizedCaller | NoCaller
 
 /** Worauf eine Operation zielt, so wie `accessFor` es braucht. */
 interface AccessScope {
@@ -101,14 +110,31 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall {
   operation: string
-  caller: Caller | NoCaller
+  caller: RecognizedCaller | NoCaller
   input: unknown
+  /** Der Ordner des Aufrufs (Arbeitsordner von CLI oder MCP-Prozess), roh; nur ein Token mit Lauf fragt ihn. */
+  folder?: string | undefined
   /** Vom Gesicht: Verbindung zur Tür geschlossen, oder Aufruf im MCP-Client abgebrochen. */
   signal?: AbortSignal | undefined
 }
 
 const failed = { reason: 'operation-failed' } as const
+const revoked = { reason: 'access-revoked' } as const
+const foreign = { reason: 'outside-scope' } as const
 const off = { reason: 'extension-off' } as const
+
+/** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
+async function admitted(
+  { hold, ...caller }: RecognizedCaller,
+  folder: string | undefined,
+  signal: AbortSignal
+): Promise<Caller | { reason: AgentApiReason }> {
+  if (!hold || caller.kind !== 'minimap-agent') return caller
+  if (!(await hold.inside(folder))) return hold.ended.aborted ? revoked : foreign
+  const session = await hold.session(signal)
+  if (hold.ended.aborted) return revoked
+  return session ? { ...caller, ...session } : failed
+}
 
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   // Je Kennung der Handler ihrer Operation (`OperationHandlers`); hier zählt nur die Kennung.
@@ -180,15 +206,20 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const operation = findOperation(operations, call.operation)
       if (!operation) return { reason: 'unknown-operation' }
       if ('reason' in call.caller) return { reason: call.caller.reason }
-      if (!handlerFor(operation.id, call.caller.environment)) return off
-      const input = v.safeParse(operation.input, call.input)
-      if (!input.success) {
-        const { path, rule } = inputBreach(input.issues)
-        return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
-      }
-      const signal = call.signal ?? new AbortController().signal
+      const ended = call.caller.hold?.ended
+      const asked = call.signal ?? new AbortController().signal
+      const signal = ended ? AbortSignal.any([asked, ended]) : asked
       try {
-        const answer = await run(operation, { caller: call.caller, input: input.output, signal })
+        const caller = await admitted(call.caller, call.folder, signal)
+        if ('reason' in caller) return caller
+        if (!handlerFor(operation.id, caller.environment)) return off
+        const input = v.safeParse(operation.input, call.input)
+        if (!input.success) {
+          const { path, rule } = inputBreach(input.issues)
+          return { reason: 'invalid-input', detail: { ...(path && { path }), ...(rule && { rule }) } }
+        }
+        const answer = await run(operation, { caller, input: input.output, signal })
+        if (ended?.aborted) return revoked
         if (!('reason' in answer)) return answer
         return known(operation, answer.reason) ? { ...refusalFields(answer), reason: answer.reason } : failed
       } catch {

@@ -122,7 +122,10 @@ describe('Token je Session für Turns von claude -p (Claude nativ)', () => {
     const { seen, print } = printing(issue, (options) => (during = callerFor(options.env?.[AGENT_TOKEN_VARIABLE])))
     await print({ agentSession: sid('s1') })
     expect(seen.at(-1)).not.toHaveProperty('agentSession')
-    expect(during).toEqual({ kind: 'minimap-agent', agentId: 'minimap', sessionId: 's1', environment: U })
+    expect(during).toMatchObject({
+      ...{ kind: 'minimap-agent', agentId: 'minimap', sessionId: 's1', environment: U },
+      run: { provider: 'claude', workdir: '/u' }
+    })
     expect(callerFor(seen.at(-1)?.env?.[AGENT_TOKEN_VARIABLE])).toEqual({ reason: 'access-revoked' })
   })
 

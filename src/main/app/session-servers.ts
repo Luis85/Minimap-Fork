@@ -34,7 +34,7 @@ export function sessionServers(parts: SessionServerParts): { claude: SessionAgen
     },
     codex(session) {
       if (!enabled(session.cwd)) return undefined
-      const issued = parts.tokenOfSession(session)
+      const issued = parts.tokenOfSession({ ...session, provider: 'codex' })
       return issued && { server: parts.server, variables: issued.variables, end: () => issued.end() }
     }
   }

@@ -32,6 +32,7 @@ export function minimapMcpServer(parts: MinimapServerParts): McpToolServer {
         operation: operation?.id ?? '',
         caller: parts.callerOf(call),
         input: call.arguments,
+        folder: call.folder,
         signal: call.signal
       })
       return agentApiReply(answer)

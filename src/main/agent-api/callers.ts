@@ -10,7 +10,7 @@
  * Die Umgebung kommt aus dem Token: beim Token je Session aus dem Start der Session, beim Client-Token aus dem
  * Anlegen. `X-Minimap-Folder` ändert sie nicht. Der Grund ist `no-caller`, oder `access-revoked` für ein Token je
  * Session, dessen Session endete oder wechselte (agenten-zugriff/11); kein Token und kein Hash erscheint in dem, was
- * hier herauskommt.
+ * hier herauskommt. Der Halt eines Tokens mit Bereich (`hold`, agenten-zugriff/25) kommt mit; das Tor prüft ihn.
  */
 import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE, presentedToken } from '../../shared/agent-api/caller-tokens'
 import type { AgentId, Caller } from '../../shared/agent-api/caller'
@@ -19,7 +19,7 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
-import type { CallerOf, NoCaller } from './gate'
+import type { CallerOf, NoCaller, RecognizedCaller } from './gate'
 
 /** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
 export interface PresentedTokens {
@@ -44,7 +44,11 @@ const noCaller = { reason: 'no-caller' } as const
 const revoked = { reason: 'access-revoked' } as const
 
 /** Der Aufrufer zu den vorgelegten Tokens; `connection` nennt den Weg (`cli`, `mcp:<Sitzung>`), nie ein Geheimnis. */
-export function callerOfTokens(parts: CallerParts, presented: PresentedTokens, connection: string): Caller | NoCaller {
+export function callerOfTokens(
+  parts: CallerParts,
+  presented: PresentedTokens,
+  connection: string
+): RecognizedCaller | NoCaller {
   const agentToken = presentedToken(presented.agentToken)
   if (agentToken !== undefined) {
     const session = parts.sessions.recognize(agentToken)
@@ -53,7 +57,9 @@ export function callerOfTokens(parts: CallerParts, presented: PresentedTokens, c
       kind: 'minimap-agent',
       agentId: session.agentId,
       ...(session.sessionId !== undefined && { sessionId: session.sessionId }),
-      environment: session.environment
+      environment: session.environment,
+      ...(session.run && { run: session.run }),
+      ...(session.hold && { hold: session.hold })
     }
   }
   const clientToken = presentedToken(presented.clientToken)

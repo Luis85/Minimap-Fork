@@ -85,6 +85,8 @@ export const mcpTokenPath = (appFiles: Pick<AppFiles, 'file'>) => appFiles.file(
 interface EndpointAppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
+  /** Die kanonische Form eines Ordners: Das Token eines Laufs gilt nur aus seinem (agenten-zugriff/25). */
+  pluginPorts: { canonicalPath(path: string): Promise<string | undefined> }
 }
 
 /**
@@ -129,9 +131,11 @@ export function composeMcpEndpoint(
   own({ dispose: () => pty.shutdown() })
   if (!headless) queueMicrotask(() => void mcpEndpoint.startWithApp())
   // Die Tokens je Session gelten nur im Speicher und enden mit der App (agenten-zugriff/15).
-  const sessionTokens = createSessionTokens()
+  const platform = pathPlatformFor(parts.platform.id)
+  const canonical = (path: string) => parts.pluginPorts.canonicalPath(path)
+  const sessionTokens = createSessionTokens(undefined, { canonical, platform })
   own({ dispose: () => sessionTokens.dispose() })
-  const environmentOf = innermostEnvironment(() => later().openEnvironments(), pathPlatformFor(parts.platform.id))
+  const environmentOf = innermostEnvironment(() => later().openEnvironments(), platform)
   const tokens = sessionVariables(sessionTokens, environmentOf)
   const tokenOfSession: SessionVariables = (session) => {
     const issued = tokens(session)

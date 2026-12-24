@@ -5,6 +5,7 @@
  * Projekteintrag liest daraus `${MINIMAP_MCP_TOKEN}` und `${MINIMAP_MCP_PORT}`. Programm und Argumente bleiben, wie sie
  * sind: Eigene Sessions behalten `--mcp-config` und `--strict-mcp-config` über stdio (Q6).
  */
+import type { RunProvider } from '../../shared/agent-api/caller'
 import type { SessionId } from '../../shared/brands'
 import type { ClaudeProcess } from '../ports/claude-cli'
 import type { PtyPort } from '../ports/pty'
@@ -41,6 +42,11 @@ export function withAgentEnvironment<P extends Pick<ClaudeProcess, 'runClaude' |
 interface SpawnedSession {
   readonly cwd: string
   readonly sessionId?: SessionId
+  /**
+   * Nur für einen Lauf, den Minimap selbst führt (Claude nativ, Codex): Sein Token gilt nur aus diesem Ordner
+   * (agenten-zugriff/25). Eine Session im Terminal nennt keinen und bleibt uneingeschränkt.
+   */
+  readonly provider?: RunProvider
 }
 
 /**
@@ -92,7 +98,7 @@ export function withPrintSessionTokens<P extends Pick<ClaudeProcess, 'printClaud
       const issued =
         options.cwd === undefined || agentSession === undefined
           ? undefined
-          : issue({ cwd: options.cwd, sessionId: agentSession })
+          : issue({ cwd: options.cwd, sessionId: agentSession, provider: 'claude' })
       if (!issued) return printClaude.call(platform, args, options, stdout)
       try {
         return await printClaude.call(

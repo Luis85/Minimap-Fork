@@ -102,6 +102,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     const { mcpEndpoint, pty } = composeMcpEndpoint(
       {
         platform: { id: 'linux' },
+        pluginPorts: { canonicalPath: async (path) => path },
         pty: () => rawPty,
         mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile('mm_' + 'Z'.repeat(43)) })
       },
@@ -138,6 +139,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     const { pty, sessionTokens } = composeMcpEndpoint(
       {
         platform: { id: 'linux' },
+        pluginPorts: { canonicalPath: async (path) => path },
         pty: () => rawPty,
         mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() })
       },

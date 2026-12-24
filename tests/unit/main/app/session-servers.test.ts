@@ -31,7 +31,7 @@ describe('Server minimap für eigene Sessions', () => {
   it('Codex: Befehl, Variablen und Ende des Tokens je Session; aus ohne Schalter oder Umgebung', () => {
     const { servers, tokenOfSession, end } = setup()
     const issued = servers.codex({ cwd: '/u/work', sessionId: sid('s1') })
-    expect(tokenOfSession).toHaveBeenCalledWith({ cwd: '/u/work', sessionId: 's1' })
+    expect(tokenOfSession).toHaveBeenCalledWith({ cwd: '/u/work', sessionId: 's1', provider: 'codex' })
     expect(issued).toMatchObject({ server, variables: { MINIMAP_AGENT_TOKEN: 'mma_x' } })
     issued?.end()
     expect(end).toHaveBeenCalledOnce()
