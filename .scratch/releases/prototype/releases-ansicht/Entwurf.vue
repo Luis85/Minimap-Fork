@@ -52,8 +52,9 @@ watch(
       await nextTick()
       dialogs.value?.fillRelease('0.4.0', 'Integrationen', '2027-05-03')
     }
-    if (['release', 'freigabe', 'pipeline', 'notes', 'veroeffentlichen'].includes(name)) view.page = first.value
+    if (['release', 'freigabe', 'pipeline-start', 'pipeline', 'notes', 'veroeffentlichen'].includes(name)) view.page = first.value
     if (name === 'freigabe') view.tab = 'readiness'
+    if (name === 'pipeline-start') view.tab = 'pipeline'
     if (name === 'pipeline') {
       view.tab = 'pipeline'
       const release = first.value ? planning.releaseOf(first.value) : undefined

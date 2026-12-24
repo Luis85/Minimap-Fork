@@ -258,6 +258,13 @@ function menu(event: MouseEvent): void {
   opacity: 1;
 }
 
+/* Ohne Zeiger (Touch) gibt es kein Hover: das Menü bleibt sichtbar. */
+@media (hover: none) {
+  .more {
+    opacity: 1;
+  }
+}
+
 .stand {
   display: flex;
   flex-direction: column;

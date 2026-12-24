@@ -399,6 +399,13 @@ h3 {
   opacity: 1;
 }
 
+/* Ohne Zeiger (Touch) gibt es kein Hover: das Menü bleibt sichtbar. */
+@media (hover: none) {
+  .more {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backlog,
   .twist .ui-icon {

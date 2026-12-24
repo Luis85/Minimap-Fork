@@ -39,6 +39,7 @@ npm run clickdummy:build -- releases/releases-ansicht   # dist/clickdummy.html, 
 | `#neues-release` | „Neues Release …“ |
 | `#release` | Seite 0.1.0: Umfang und Risiken |
 | `#freigabe` | Seite 0.1.0: Freigabe |
+| `#pipeline-start` | Seite 0.1.0: Pipeline vor dem Start, „Release-Entwurf starten …“ |
 | `#pipeline` | Seite 0.1.0: Pipeline läuft |
 | `#notes` | Seite 0.1.0: Release Notes |
 | `#veroeffentlichen` | „Veröffentlichen …“ mit offenen Tickets |
