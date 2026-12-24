@@ -121,3 +121,25 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
     await rm(folder, { recursive: true, force: true })
   }
 })
+
+it('gibt einen kurzen Code aus und beendet ihn nach fünf falschen, bis ein neuer kommt', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'minimap-pairing-'))
+  try {
+    const devices = await pairing(folder, 'chat')
+    const first = devices.invitation()
+    expect(first).toMatch(/^\d{6}$/)
+    const wrong = first === '000000' ? '000001' : '000000'
+    for (let i = 0; i < 4; i++) expect(await devices.exchange(wrong)).toBeUndefined()
+    expect(devices.invitation()).toBe(first)
+    await devices.exchange(wrong)
+    expect(devices.invitation()).toBe('')
+    expect(await devices.exchange(first)).toBeUndefined()
+    devices.invite()
+    // Eine neue Einladung zählt wieder von vorn.
+    const second = devices.invitation()
+    await devices.exchange(second === '000000' ? '000001' : '000000')
+    expect(await devices.exchange(second)).toMatch(/^[0-9a-f]{64}$/)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})

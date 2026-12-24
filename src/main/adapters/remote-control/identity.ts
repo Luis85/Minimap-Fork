@@ -1,4 +1,4 @@
-import { createHash, randomUUID, randomBytes, X509Certificate } from 'node:crypto'
+import { createHash, randomInt, randomUUID, randomBytes, X509Certificate } from 'node:crypto'
 import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
@@ -57,6 +57,9 @@ export async function identity(folder: string, ips: string[]) {
   return { address, cert: pair.cert, key: pair.private, custom: false }
 }
 
+/** Nach so vielen falschen Codes endet die Einladung: Sechs Ziffern ließen sich sonst durchprobieren. */
+const MAX_WRONG_CODES = 5
+
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 
 const legacy = v.strictObject({ hash: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)), until: v.number() })
@@ -80,12 +83,15 @@ export async function pairing(folder: string, id: string) {
       ? stored.output
       : [{ ...stored.output, id: randomUUID(), name: '', control: false, start: false }]
   let code = '',
-    expiry = 0
+    expiry = 0,
+    wrong = 0
   const active = () => phones.filter((phone) => Date.now() < phone.until)
   const find = (token: string) => active().find((phone) => phone.hash === digest(token))
   const invitation = () => (Date.now() < expiry ? code : '')
   function invite() {
-    code = randomBytes(16).toString('hex')
+    // Kurz genug zum Abtippen; der Zugang, den es dafür gibt, ist lang.
+    code = String(randomInt(1_000_000)).padStart(6, '0')
+    wrong = 0
     expiry = Date.now() + 30 * 60_000
   }
   if (!active().length) invite()
@@ -125,7 +131,11 @@ export async function pairing(folder: string, id: string) {
     },
     devices: () => active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
     async exchange(input: string, name = '') {
-      if (!input || input !== invitation() || active().length >= 16) return
+      if (!input || !invitation() || active().length >= 16) return
+      if (input !== code) {
+        if (++wrong >= MAX_WRONG_CODES) code = ''
+        return
+      }
       code = ''
       const token = randomBytes(32).toString('hex')
       const entry = {

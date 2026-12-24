@@ -34,6 +34,15 @@ Vom Nutzer am 24.12.2026 mit dem [Clickdummy](../prototype/leseansicht/README.md
 10. **Werkzeuge:** Eine Zeile lässt sich aufklappen und nennt Datei oder Befehl je Aufruf.
 11. **Verlauf:** Deine Nachrichten haben eine eigene Fläche. Die Statuszeile am Ende entfällt, der Status steht im Kopf.
 
+## Rückmeldung vom iPhone
+
+Vom Nutzer am 24.12.2026 beim Ausprobieren der gebauten Version.
+
+12. **Neue Session ist ein Chat:** „Neue Session“ öffnet direkt die Chatansicht mit dem Eingabefeld am unteren Rand, kein Formular. Die Auswahl steht in einer Zeile darüber.
+13. **Reiter oben:** Sessions, Pull Requests und Gerät stehen am oberen Rand, auch über einem geöffneten Chat.
+14. **Kurzer Zugangscode:** zum Abtippen ohne QR-Code. Umsetzung: sechs Ziffern, einmal, 30 Minuten, Ende nach fünf falschen.
+15. **iPhone:** Der QR-Code führt in den normalen Browser und meldet dort an. Umsetzung: Die Seite löst den Code auf iPhone und iPad erst nach der Wahl „In Safari öffnen“ oder „Hier verbinden“ ein.
+
 Befund: In `ReadingRow.vue` greifen die Stile für `.message-body` nicht, sobald das Markdown gerendert ist. Darum fehlt deinen Nachrichten heute die Fläche.
 
 ## Nicht enthalten

@@ -25,10 +25,10 @@ nordlicht(({ restartAndOpenProject }) => {
     useStartState()
 
     // 1. Umgebung öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode im Bedienfeld.
-    // 2. Adresse auf dem Handy öffnen, Code eingeben, „Verbinden“ → die laufenden Sessions; am Rechner steht das Gerät.
-    // 3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Session starten“.
-    // 4. „Sessions starten erlauben“ am Rechner → das Formular auf dem Handy, ohne Neuladen.
-    // 5. Auftrag, „Session starten“ → die Antwort auf dem Handy.
+    // 2. Adresse auf dem Handy öffnen, Code eingeben → die laufenden Sessions; am Rechner steht das Gerät.
+    // 3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Senden“.
+    // 4. „Sessions starten erlauben“ am Rechner → das Eingabefeld auf dem Handy, ohne Neuladen.
+    // 5. Auftrag, „Senden“ → die Antwort auf dem Handy.
     // 6. Session am Rechner öffnen → derselbe Auftrag und dieselbe Antwort; die Handyseite meldete keinen Fehler.
     // 7. „Entfernen“ am Rechner → das Handy fragt nach dem Code, die Antwort ist fort, keine Kopplung auf der Platte.
     test('Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr', async () => {
@@ -50,17 +50,17 @@ nordlicht(({ restartAndOpenProject }) => {
       await test.step('„Neue Session“ ohne Recht: „Gerät nicht freigeschaltet“', async () => {
         await byRole('button', 'Neue Session', phone.page).click()
         await expect(phone.page.getByText('Gerät nicht freigeschaltet')).toBeVisible()
-        await expect(byRole('button', 'Session starten', phone.page)).not.toBeAttached()
+        await expect(byRole('button', 'Senden', phone.page)).not.toBeAttached()
       })
 
-      await test.step('„Sessions starten erlauben“ am Rechner: das Formular erscheint auf dem Handy von selbst', async () => {
+      await test.step('„Sessions starten erlauben“ am Rechner: das Eingabefeld erscheint auf dem Handy von selbst', async () => {
         await allowStarts()
         await expect(byRole('textbox', 'Auftrag', phone.page)).toBeVisible()
       })
 
-      await test.step('Auftrag, „Session starten“: die Antwort steht auf dem Handy', async () => {
+      await test.step('Auftrag, „Senden“: die Antwort steht auf dem Handy', async () => {
         await byRole('textbox', 'Auftrag', phone.page).fill(order)
-        await byRole('button', 'Session starten', phone.page).click()
+        await byRole('button', 'Senden', phone.page).click()
         await expect(phone.page.getByText(answer)).toBeVisible()
       })
 

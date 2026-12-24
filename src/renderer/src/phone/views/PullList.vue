@@ -30,9 +30,7 @@ const states = computed(() => props.list?.projects.filter(({ name }) => !project
 </script>
 
 <template>
-  <header class="top">
-    <h1 tabindex="-1">{{ t.tabs.pulls }}</h1>
-  </header>
+  <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.pulls }}</h1>
   <div class="scroll">
     <template v-if="list">
       <PullFilters v-model:filter="filter" v-model:project="project" :projects="names" :empty="!list.rows.length" />

@@ -35,8 +35,7 @@ export async function shareComputer() {
   await byRole('button', 'Remote Control aktivieren', panel()).click()
   const address = panel().getByText(/^https:\/\/[\d.]+:\d+$/)
   await expect(address).toBeVisible()
-  await panel().getByText('Zugangscode', { exact: true }).click()
-  const code = panel().getByText(/^[0-9a-f]{32}$/)
+  const code = panel().getByText(/^\d{3} \d{3}$/)
   await expect(code).toBeVisible()
   return { url: await address.innerText(), code: await code.innerText() }
 }
@@ -48,7 +47,6 @@ export async function shareComputer() {
 export async function pairPhone({ url, code }) {
   const phone = await openPhone(url)
   await phone.page.getByLabel('Zugangscode').fill(code)
-  await byRole('button', 'Verbinden', phone.page).click()
   return phone
 }
 

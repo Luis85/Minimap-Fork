@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Remote Control auf dem Handy: links bzw. zuerst der gewählte Reiter, daneben oder darüber das Geöffnete. */
+/** Remote Control auf dem Handy: oben die Reiter, darunter links bzw. zuerst der gewählte, daneben oder darüber das Geöffnete. */
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useNewSession } from './composables/use-new-session'
@@ -43,7 +43,6 @@ const pull = computed(() => {
 })
 /** Was in der Liste markiert ist. */
 const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
-const detail = computed(() => !!(session.value ?? pull.value))
 const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
 const news = ref<string>()
@@ -61,6 +60,8 @@ const form = computed(() => {
   const { form: open, from, into } = route.value
   return open && ((from && session.value?.id) ?? (into && pull.value?.id) ?? '')
 })
+/** Ob etwas offen ist; auf dem Handy verdeckt es die Liste. */
+const detail = computed(() => form.value !== undefined || !!(session.value ?? pull.value))
 const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
   if (form.value === start.form.value) go({ ...origin(), session: row })
@@ -139,6 +140,7 @@ watch(paired, (now) => {
   <div class="remote">
     <PairingView v-if="locked" />
     <template v-else>
+      <TabBar :tab="route.tab" :waiting="waiting.length" :pulls="device.pulls" @select="go({ tab: $event })" />
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
       <div ref="panes" class="panes" :class="{ detail }">
@@ -163,7 +165,6 @@ watch(paired, (now) => {
             @retry="pulls.refresh"
           />
           <DeviceView v-else :installed="installed" :needs-help="needsHelp" @install="install" />
-          <TabBar :tab="route.tab" :waiting="waiting.length" :pulls="device.pulls" @select="go({ tab: $event })" />
         </div>
         <NewSession
           v-if="form !== undefined"

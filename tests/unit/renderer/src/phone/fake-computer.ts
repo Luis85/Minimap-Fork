@@ -32,7 +32,7 @@ export function fakeComputer() {
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
     online: true,
-    invitation: 'einmal',
+    invitation: '123456',
     token: 'zugang',
     control: false,
     start: false,

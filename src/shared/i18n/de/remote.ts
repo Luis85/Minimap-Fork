@@ -69,6 +69,8 @@ export const remote = {
   unavailable: 'Remote Control ist nicht verfügbar.',
   code: 'Zugangscode',
   connect: 'Verbinden',
+  openInSafari: 'In Safari öffnen',
+  connectHere: 'Hier verbinden',
   send: 'Senden',
   placeholder: sessionStart.placeholder,
   denied: 'Zugangscode prüfen.',
@@ -135,7 +137,6 @@ export const remote = {
   loading: 'Lädt …',
   unread: 'Angebot nicht lesbar',
   retry: 'Erneut versuchen',
-  startSession: sessionStart.start,
   starting: sessionStart.starting,
   /** Warum keine Session begann (`RemoteStartRefusal`); `unconfirmed`: Ob sie begann, ist offen. */
   startProblem: {

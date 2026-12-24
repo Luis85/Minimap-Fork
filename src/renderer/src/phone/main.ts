@@ -6,6 +6,7 @@ import { createApp } from 'vue'
 import { currentLanguage, setLanguage } from '../composables/use-i18n'
 import { remoteText } from '../../../shared/i18n/remote'
 import { connectionKey, createConnection } from './composables/use-connection'
+import { invitationIn } from './invitation'
 import { createNotifications, notificationsKey } from './composables/use-notifications'
 import PhoneApp from './PhoneApp.vue'
 import '../styles.css'
@@ -17,8 +18,9 @@ setLanguage(lang === 'en' ? 'en' : 'de')
 const connection = createConnection(dataset['scope'] ?? '')
 const notifications = createNotifications(() => remoteText(currentLanguage()).notification)
 void notifications.register()
-// Der Einmalcode aus dem QR-Code steht nur im Hash; er bleibt nicht in der Adresse und im Verlauf stehen.
-const invitation = location.hash.slice(1)
-history.replaceState(null, '', '/')
+// Der Einmalcode steht nur im Hash und bleibt nicht in Adresse und Verlauf stehen. Wartet er noch auf ein Ja, bleibt er
+// dort: So nimmt ihn auch der Safari-Knopf der fremden Ansicht mit.
+const invitation = invitationIn(location.hash, navigator)
+if (!invitation.ask) history.replaceState(null, '', '/')
 void connection.start(invitation)
 createApp(PhoneApp).provide(connectionKey, connection).provide(notificationsKey, notifications).mount('#app')

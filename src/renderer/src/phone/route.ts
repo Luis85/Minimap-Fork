@@ -1,7 +1,7 @@
 import type { RemoteRow } from '../../../shared/remote'
 import type { RemotePull } from '../../../shared/remote/pulls'
 
-/** Die Reiter am unteren Rand, in ihrer Reihenfolge. */
+/** Die Reiter am oberen Rand, in ihrer Reihenfolge. */
 export const tabs = ['sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 
@@ -13,9 +13,9 @@ export type PullTab = (typeof pullTabs)[number]
 export interface Route {
   tab: Tab
   session?: RemoteRow
-  /** Das Formular „Neue Session“ steht offen, mit `into` zum Pull Request `pull`. */
+  /** Ein neuer Chat steht offen, noch ohne Session, mit `into` zum Pull Request `pull`. */
   form?: true
-  /** Das Formular setzt `session` in einem neuen Chat fort. */
+  /** Der neue Chat setzt `session` fort. */
   from?: Continuation
   /** Der geöffnete Pull Request. */
   pull?: RemotePull

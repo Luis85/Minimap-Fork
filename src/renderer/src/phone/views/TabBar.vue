@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Reiter am unteren Rand, Pull Requests nur mit der Erweiterung; am Reiter der Sessions steht, wie viele dich brauchen. */
+/** Die Reiter am oberen Rand, immer sichtbar, Pull Requests nur mit der Erweiterung; am Reiter der Sessions steht, wie viele dich brauchen. */
 import { computed } from 'vue'
 import { Smartphone } from '@lucide/vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -38,9 +38,9 @@ const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pul
 .tabs {
   display: flex;
   flex: none;
-  padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+  padding: max(4px, env(safe-area-inset-top)) 8px 4px;
   background: var(--sidebar);
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 button {
@@ -68,6 +68,14 @@ button[aria-current] {
 
 button:focus-visible {
   outline-offset: -2px;
+}
+
+/* Breit genug für Liste und Ansicht: Die Reiter stehen links, statt sich über alles zu ziehen. */
+@media (min-width: 860px) {
+  button {
+    flex: none;
+    padding: 0 16px;
+  }
 }
 
 small {

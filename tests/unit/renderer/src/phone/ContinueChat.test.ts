@@ -53,11 +53,7 @@ async function source(part: Partial<RemoteRow> = {}, view: Partial<RemoteView> =
   await open(page)
   return page
 }
-const field = (page: VueWrapper, name: string) =>
-  page
-    .findAll('label.field')
-    .find((label) => label.get('span').text() === name)!
-    .get('select')
+const field = (page: VueWrapper, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`)
 async function submit(page: VueWrapper, prompt = 'Bau den Filter'): Promise<void> {
   await page.get('textarea').setValue(prompt)
   await page.get('form').trigger('submit')
@@ -100,7 +96,7 @@ describe('Formular', () => {
     const page = await source()
     await click(page, action)
     expect(page.get('.view h1').text()).toBe(action)
-    expect(page.get('fieldset.field').text()).toMatch(
+    expect(page.get('.scroll fieldset').text()).toMatch(
       /Aus dem Verlauf mitgeben\s*Tabelle bauen\s*Letzte Nachricht\s*Letzte Antwort\s*Geänderte Dateien/
     )
     expect(page.findAll<HTMLInputElement>('[type="checkbox"]').map((box) => box.element.checked)).toEqual([
@@ -110,7 +106,7 @@ describe('Formular', () => {
     ])
     expect(field(page, 'Projekt').element.value).toBe(A)
     expect(field(page, 'Projekt').attributes('disabled')).toBeDefined()
-    expect(button(page, 'Codex').attributes('aria-pressed')).toBe('true')
+    expect(field(page, 'Modell').element.value).toBe('codex codex-m')
   })
 
   // Auch eine freie Session belegt ihren Ordner, solange sie lebt.
@@ -126,10 +122,10 @@ describe('Formular', () => {
     const page = await source()
     await click(page, action)
     expect(page.text()).toContain('Codex nicht angemeldet')
-    expect(page.findAll('[aria-pressed="true"]')).toEqual([])
+    expect(field(page, 'Modell').element.value).toBe('')
     await page.get('textarea').setValue('Bau den Filter')
-    expect(button(page, 'Session starten').attributes('disabled')).toBeDefined()
-    await click(page, 'Claude')
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
+    await field(page, 'Modell').setValue('claude claude-m')
     computer.starts.push({ row })
     await submit(page)
     expect(orders()).toMatchObject([{ provider: 'claude', folder: 'worktree' }])
@@ -142,10 +138,10 @@ describe('Formular', () => {
     const page = await source()
     await click(page, action)
     await page.findAll('[type="checkbox"]')[2]!.trigger('change')
-    await click(page, 'Nur lesen')
+    await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
     expect(page.get('.view .notice').text()).toBe('Start unbestätigt.')
-    expect(button(page, 'Session starten').attributes('disabled')).toBeDefined()
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     await settle(15_000)
     expect(page.find('.offline').exists()).toBe(false)
     await page.get('form').trigger('submit')
@@ -166,7 +162,7 @@ describe('Formular', () => {
     expect(page.text()).toContain('Angebot nicht lesbar')
     vi.stubGlobal('fetch', computer.fetch)
     await settle(15_000)
-    expect(button(page, 'Codex').attributes('aria-pressed')).toBe('true')
+    expect(field(page, 'Modell').element.value).toBe('codex codex-m')
   })
 
   it('schickt nur Kennung und Teile und öffnet danach den neuen Chat', async () => {
@@ -202,12 +198,12 @@ describe('Formular', () => {
     const page = await source()
     await click(page, action)
     await page.findAll('[type="checkbox"]')[0]!.trigger('change')
-    await click(page, 'Nur lesen')
+    await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
     expect(page.get('[role="alert"]').text()).toBe(text)
     expect(page.get('textarea').element.value).toBe('Bau den Filter')
     expect(page.find<HTMLInputElement>('[type="checkbox"]').element.checked).toBe(false)
-    expect(button(page, 'Nur lesen').attributes('aria-pressed')).toBe('true')
+    expect(field(page, 'Berechtigungen').element.value).toBe('read-only')
   })
 
   it('führt zurück zur Session und hält Auftrag und Grund von „Neue Session“ getrennt', async () => {
@@ -230,6 +226,6 @@ describe('Formular', () => {
     computer.projects.pop()
     await click(page, action)
     expect(page.get('.state').text()).toBe('Projekt nicht geöffnet')
-    expect(button(page, 'Session starten').attributes('disabled')).toBeDefined()
+    expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
   })
 })

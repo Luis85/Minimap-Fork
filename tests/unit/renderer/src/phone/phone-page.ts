@@ -17,10 +17,11 @@ export function narrow(): void {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
 }
 
-export async function openPage(invitation = ''): Promise<VueWrapper> {
+/** `code`: aus dem QR-Code; mit `ask` fragt die Seite erst, wie auf dem iPhone. */
+export async function openPage(code = '', ask = false): Promise<VueWrapper> {
   const connection = createConnection('profil')
   const notifications = createNotifications(() => 'Meldung')
-  void connection.start(invitation)
+  void connection.start({ code, ask })
   const wrapper = mount(PhoneApp, {
     attachTo: document.body,
     global: { provide: { [connectionKey as symbol]: connection, [notificationsKey as symbol]: notifications } }

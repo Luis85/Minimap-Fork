@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteRow, RemoteStart } from '@src/shared/remote'
 import type { RemotePullSessions } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
-import { button, click, open, pairedPage, settle } from './phone-page'
+import { click, open, pairedPage, settle } from './phone-page'
 
 const PULL = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b20'
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
@@ -67,6 +67,7 @@ async function openPull(part: Partial<RemotePullSessions> = {}): Promise<VueWrap
   await open(page)
   return page
 }
+const field = (page: VueWrapper, name: string) => page.get<HTMLSelectElement>(`select[aria-label="${name}"]`)
 const labels = (page: VueWrapper) => page.findAll('button').map((item) => item.text())
 const view = (page: VueWrapper) => page.get('.view')
 async function back(page: VueWrapper): Promise<void> {
@@ -158,10 +159,9 @@ describe('Neue Session', () => {
     const page = await openPull()
     await click(page, action)
     expect(page.get('form').text()).toContain('#12 CSV-Export')
-    const [project, folder] = page.findAll('form select')
-    expect((project!.element as HTMLSelectElement).value).toBe(PROJECT)
-    expect(folder!.text()).toBe('Worktree des Pull Requests')
-    for (const field of [project!, folder!]) expect(field.attributes('disabled')).toBeDefined()
+    expect(field(page, 'Projekt').element.value).toBe(PROJECT)
+    expect(field(page, 'Arbeitsordner').text()).toBe('Worktree des Pull Requests')
+    for (const name of ['Projekt', 'Arbeitsordner']) expect(field(page, name).attributes('disabled')).toBeDefined()
     await submit(page)
     expect(orders()).toHaveLength(2)
     expect(orders()[1]).toEqual(orders()[0])
@@ -189,11 +189,11 @@ describe('Neue Session', () => {
     computer.starts.push({ reason })
     const page = await openPull()
     await click(page, action)
-    await click(page, 'Nur lesen')
+    await field(page, 'Berechtigungen').setValue('read-only')
     await submit(page)
     expect(page.get('[role="alert"]').text()).toBe(text)
     expect(page.get('textarea').element.value).toBe('Bau den Export')
-    expect(button(page, 'Nur lesen').attributes('aria-pressed')).toBe('true')
+    expect(field(page, 'Berechtigungen').element.value).toBe('read-only')
     await back(page)
     expect(view(page).get('h1').text()).toBe('CSV-Export')
     await click(page, action)

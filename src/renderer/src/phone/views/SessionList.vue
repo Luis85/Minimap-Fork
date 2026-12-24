@@ -25,10 +25,11 @@ const groups = computed(() =>
 
 <template>
   <header class="top">
-    <h1 tabindex="-1">{{ t.tabs.sessions }}</h1>
+    <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.sessions }}</h1>
+    <ProjectFilter v-model="project" :projects="projects" />
     <button
       type="button"
-      class="button"
+      class="button create"
       :class="{ primary: !selected && !creating }"
       :disabled="!online"
       @click="$emit('create')"
@@ -37,7 +38,6 @@ const groups = computed(() =>
     </button>
   </header>
   <div class="scroll">
-    <ProjectFilter v-model="project" :projects="projects" />
     <p v-if="rows && !groups.length" class="empty">{{ t.noSessions }}</p>
     <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
       <h2 class="status-label">
@@ -55,6 +55,11 @@ const groups = computed(() =>
 </template>
 
 <style scoped>
+.create {
+  flex: none;
+  margin-left: auto;
+}
+
 h2 {
   display: flex;
 }

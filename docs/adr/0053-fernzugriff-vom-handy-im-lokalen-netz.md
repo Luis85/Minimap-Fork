@@ -8,7 +8,7 @@
 
 - **Das Handy ist ein weiterer Client des Kerns.** Kein Daemon: Der Server lebt im Hauptprozess, ist ab Werk aus und endet mit der Freigabe oder der App.
 - **Nur im lokalen Netz.** Er bindet an eine private IPv4-Adresse, Port 47831, spricht nur HTTPS und richtet keinen Weg ins Internet ein.
-- **Kopplung statt Konto.** Ein Code gilt einmal und 30 Minuten, die Kopplung 90 Tage, höchstens 16 Geräte. Auf dem Rechner liegt nur ein Prüfwert des Zugangs.
+- **Kopplung statt Konto.** Ein Code aus sechs Ziffern gilt einmal und 30 Minuten und endet nach fünf falschen Eingaben, die Kopplung 90 Tage, höchstens 16 Geräte. Auf dem Rechner liegt nur ein Prüfwert des Zugangs.
 - **Rechte je Gerät, vergeben nur am Rechner.** Lesen und Senden gehören zur Kopplung. „Freigaben und Terminaleingaben“ und „Sessions starten“ sind eigene Rechte, anfangs aus. Ein Entzug wirkt sofort.
 - **Weniger als am Rechner.** Vom Handy starten nur „Nur lesen“ und „Mit Freigabe“. Projekte ohne Fenster sind nur lesbar. An Pull Requests ändert das Handy nichts außer der Verknüpfung einer dort gestarteten Session.
 - **Der Rechner entscheidet.** Jede Regel prüft der Hauptprozess, die Handyseite blendet nur aus. Er nennt Kennungen statt Pfade.
@@ -26,5 +26,5 @@
 
 **Folgen.**
 
-- Wer im selben Netz den Code sieht, solange er gilt, kann koppeln. Ohne eigenes Zertifikat muss der Nutzer den Fingerabdruck selbst vergleichen.
+- Wer im selben Netz den Code sieht, solange er gilt, kann koppeln. Der kurze Code lässt sich abtippen; erraten lässt er sich höchstens mit 5 zu 1 000 000 je Einladung. Dafür kann jemand im Netz eine Einladung mit falschen Codes beenden; am Rechner gibt es dann eine neue. Ohne eigenes Zertifikat muss der Nutzer den Fingerabdruck selbst vergleichen.
 - Eine neue Fähigkeit des Handys braucht ein Recht oder die Aussage, dass Lesen genügt, und einen Test, der sie ohne dieses Recht direkt aufruft.

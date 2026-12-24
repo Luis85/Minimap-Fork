@@ -5,6 +5,7 @@
 import { computed, inject, ref, type InjectionKey } from 'vue'
 import { remotePaths } from '../../../../shared/remote'
 import { follow, request, type Answer } from '../api/client'
+import type { Invitation } from '../invitation'
 import { storedToken, storeToken } from '../token-store'
 
 /** Was beim Koppeln schiefging: Code falsch oder Zugang widerrufen, oder der Rechner antwortet nicht. */
@@ -14,6 +15,8 @@ export function createConnection(scope: string) {
   const token = ref('')
   const problem = ref<PairingProblem>()
   const pairing = ref(false)
+  /** Ein Code aus dem QR-Code, der noch auf ein Ja in diesem Browser wartet. */
+  const offered = ref('')
   /** Der Browser hat den Zugang nicht behalten. */
   const unsaved = ref(false)
   const online = ref(true)
@@ -64,15 +67,20 @@ export function createConnection(scope: string) {
       problem.value = answer.reason
       return
     }
+    offered.value = ''
     const paired = answer.status === 200
     if (paired) unsaved.value = !storeToken(scope, answer.text)
     token.value = paired ? answer.text : storedToken(scope)
     if (!token.value) problem.value = 'denied'
   }
 
-  /** Beim Öffnen: mit dem Code aus dem QR-Code koppeln, sonst mit dem gemerkten Zugang weiter. */
-  function start(invitation: string): Promise<void> | void {
-    if (invitation) return pair(invitation)
+  /**
+   * Beim Öffnen: mit dem Code aus dem QR-Code koppeln, sonst mit dem gemerkten Zugang weiter. `ask`: Den Code nicht
+   * einlösen, sondern anbieten, weil dieser Browser vielleicht nicht der ist, in dem man bleibt.
+   */
+  function start({ code, ask }: Invitation): Promise<void> | void {
+    if (code && !ask) return pair(code)
+    offered.value = code
     token.value = storedToken(scope)
   }
 
@@ -81,6 +89,7 @@ export function createConnection(scope: string) {
     live: computed(() => streams.value > 0),
     problem,
     pairing,
+    offered,
     unsaved,
     online,
     seenAt,

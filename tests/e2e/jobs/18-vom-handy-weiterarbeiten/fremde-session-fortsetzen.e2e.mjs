@@ -17,7 +17,7 @@ nordlicht(({ restartAndOpenProject }) => {
 
     // 1. Umgebung öffnen, freigeben, Handy koppeln, „Sessions starten erlauben“ → die laufenden Sessions auf dem Handy.
     // 2. Wartende Session auf dem Handy öffnen → ihr Verlauf, „Nur lesen“ und „In neuem Chat fortsetzen“.
-    // 3. „In neuem Chat fortsetzen“, Auftrag, „Session starten“ → die Antwort im neuen Chat auf dem Handy.
+    // 3. „In neuem Chat fortsetzen“, Auftrag, „Senden“ → die Antwort im neuen Chat auf dem Handy.
     // 4. Den Chat am Rechner öffnen → Auftrag mit dem Zitat der Vorlage; an die Vorlage ging nichts.
     test('Der neue Chat bekommt am Rechner Auftrag und Zitat, die Vorlage bleibt unberührt', async () => {
       const agents = await readFile(agentsFile, 'utf8')
@@ -37,10 +37,10 @@ nordlicht(({ restartAndOpenProject }) => {
         await expect(byRole('button', 'In neuem Chat fortsetzen', phone)).toBeEnabled()
       })
 
-      await test.step('Auftrag, „Session starten“: der neue Chat antwortet', async () => {
+      await test.step('Auftrag, „Senden“: der neue Chat antwortet', async () => {
         await byRole('button', 'In neuem Chat fortsetzen', phone).click()
         await byRole('textbox', 'Auftrag', phone).fill(order)
-        await byRole('button', 'Session starten', phone).click()
+        await byRole('button', 'Senden', phone).click()
         await expect(phone.getByText('Antwort aus claude')).toBeVisible()
         await expect(phone.getByText(order).last()).toBeVisible()
         expect(errors(), 'Fehler auf der Konsole der Handyseite').toEqual([])

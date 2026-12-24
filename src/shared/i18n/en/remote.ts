@@ -69,6 +69,8 @@ export const remote = {
   unavailable: 'Remote Control is unavailable.',
   code: 'Access code',
   connect: 'Connect',
+  openInSafari: 'Open in Safari',
+  connectHere: 'Connect here',
   send: 'Send',
   placeholder: sessionStart.placeholder,
   denied: 'Check the access code.',
@@ -133,7 +135,6 @@ export const remote = {
   loading: 'Loading …',
   unread: 'Options could not be read',
   retry: 'Try again',
-  startSession: sessionStart.start,
   starting: sessionStart.starting,
   startProblem: {
     right: 'Device not enabled.',

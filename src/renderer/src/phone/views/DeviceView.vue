@@ -21,9 +21,7 @@ const rights = computed(() => ({
 </script>
 
 <template>
-  <header class="top">
-    <h1 tabindex="-1">{{ t.tabs.device }}</h1>
-  </header>
+  <h1 class="visually-hidden" tabindex="-1">{{ t.tabs.device }}</h1>
   <div class="scroll">
     <section>
       <h2>{{ t.connection }}</h2>

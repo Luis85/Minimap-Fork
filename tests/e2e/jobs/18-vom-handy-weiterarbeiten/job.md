@@ -29,10 +29,10 @@ Was darunter liegt: jede Ablehnung des Servers (`tests/unit/main/adapters/remote
 ### Journey: Die Session vom Handy antwortet dort und steht am Rechner; ohne Kopplung zeigt das Handy nichts mehr
 
 1. Umgebung Nordlicht öffnen, „Remote Control aktivieren“ → Adresse und Zugangscode.
-2. Adresse auf dem Handy öffnen, Code eingeben, „Verbinden“ → die laufenden Sessions; am Rechner „Gekoppelte Geräte“.
-3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Session starten“.
-4. „Sessions starten erlauben“ am Rechner → das Formular auf dem Handy, ohne Neuladen.
-5. Auftrag, „Session starten“ → die Antwort auf dem Handy.
+2. Adresse auf dem Handy öffnen, Code eingeben → die laufenden Sessions; am Rechner „Gekoppelte Geräte“.
+3. „Neue Session“ auf dem Handy → „Gerät nicht freigeschaltet“, kein „Senden“.
+4. „Sessions starten erlauben“ am Rechner → das Eingabefeld auf dem Handy, ohne Neuladen.
+5. Auftrag, „Senden“ → die Antwort auf dem Handy.
 6. Dieselbe Session am Rechner öffnen → Auftrag und Antwort; auf der Konsole der Handyseite steht kein Fehler, auch keine Verletzung der Inhaltsrichtlinie.
 7. „Entfernen“ am Rechner → das Handy fragt nach dem Code, die Antwort ist fort, keine Kopplung liegt mehr auf der Platte.
 
@@ -48,5 +48,5 @@ Datei: `fremde-session-fortsetzen.e2e.mjs`
 
 1. Umgebung Nordlicht öffnen, freigeben, Handy koppeln, „Sessions starten erlauben“ → die laufenden Sessions auf dem Handy.
 2. Wartende Session auf dem Handy öffnen → ihr Verlauf, „Nur lesen“ und „In neuem Chat fortsetzen“.
-3. „In neuem Chat fortsetzen“, Auftrag, „Session starten“ → die Antwort im neuen Chat auf dem Handy.
+3. „In neuem Chat fortsetzen“, Auftrag, „Senden“ → die Antwort im neuen Chat auf dem Handy.
 4. Den Chat am Rechner öffnen → Auftrag mit dem Zitat der Vorlage; `agents.json` ist unverändert.

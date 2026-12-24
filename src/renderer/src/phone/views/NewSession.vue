@@ -1,10 +1,14 @@
 <script setup lang="ts">
-/** Eine native Session vom Handy starten: frei, zu einem Pull Request oder als Fortsetzung einer Session, die man nur liest. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut. */
+/**
+ * Ein neuer Chat, noch leer: frei, zu einem Pull Request oder als Fortsetzung einer Session, die man nur liest. Mit der
+ * ersten Nachricht beginnt die Session. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut.
+ */
 import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import { useMessages } from '../../composables/use-i18n'
+import { providerShortName } from '../../sessions/session-identity'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
 import { useOffer } from '../composables/use-offer'
@@ -12,9 +16,9 @@ import { useRemoteText } from '../composables/use-remote-text'
 import StartDock from '../docks/StartDock.vue'
 import type { Continuation } from '../route'
 import { chosen, startingWith, startProblemText, type StartChoice } from '../start-choice'
+import ChatMessage from './ChatMessage.vue'
 import HandoverFields from './HandoverFields.vue'
-import OfferFields from './OfferFields.vue'
-import StartTarget from './StartTarget.vue'
+import StartOptions from './StartOptions.vue'
 import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
@@ -47,6 +51,18 @@ const hint = computed(() => {
   if (!offer.value) return t.value.loading
   return offer.value.providers.length ? undefined : t.value.noProvider
 })
+/** Ohne Wahl steht hier, welche Anbieter gerade nicht gehen, mit ihrem Zustand als Wort. */
+const missing = computed(() =>
+  (choice.value ? [] : (offer.value?.providers ?? [])).flatMap(({ id, state }) =>
+    state === 'ready'
+      ? []
+      : [`${providerShortName(id, messages.value.providerSettings)} ${t.value.providerState[state]}`]
+  )
+)
+const pullName = computed(() => {
+  const { number, title: name } = props.pull ?? {}
+  return number === undefined ? name : `#${number} ${name}`
+})
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
 function pick(part: Partial<StartChoice>): void {
@@ -64,60 +80,46 @@ function submit(): void {
   <form @submit.prevent="submit">
     <ViewHeader :title="title" @back="$emit('back')" />
     <div class="scroll">
-      <fieldset v-if="allowed" class="fields" :disabled="starting">
-        <HandoverFields v-if="source" v-model="parts" :title="source.title" />
-        <label class="field"
-          ><span>{{ t.prompt }}</span
-          ><textarea v-model="prompt" rows="4" maxlength="4000" :placeholder="t.placeholder" />
-        </label>
-        <StartTarget :projects="choices" :project="project" :fixed="!!(source || pull)" :pull="pull" @choose="choose" />
-        <OfferFields v-if="offer" :offer="offer" :choice="choice" :in-pull="!!pull" @pick="pick" />
+      <template v-if="allowed">
+        <p v-if="pull" class="state">{{ t.pulls.one }} {{ pullName }}</p>
+        <HandoverFields v-if="source" v-model="parts" :title="source.title" :disabled="starting" />
         <p v-if="hint" class="state" role="status">{{ hint }}</p>
+        <p v-for="line in missing" :key="line" class="state">{{ line }}</p>
         <button v-if="failed" type="button" class="button" :disabled="!online" @click="load">{{ t.retry }}</button>
-      </fieldset>
+        <template v-if="starting">
+          <ChatMessage :text="prompt.trim()" />
+          <p class="state" role="status">{{ t.starting }}</p>
+        </template>
+      </template>
     </div>
     <p v-if="problem" class="notice" role="alert">{{ startProblemText(problem, t) }}</p>
-    <StartDock :allowed="allowed" :ready="ready" :starting="starting" @device="$emit('device')" />
+    <StartDock
+      v-model="prompt"
+      :allowed="allowed"
+      :ready="ready"
+      :starting="starting"
+      :focused="!source"
+      @device="$emit('device')"
+    >
+      <StartOptions
+        :projects="choices"
+        :project="project"
+        :fixed="!!(source || pull)"
+        :in-pull="!!pull"
+        :offer="offer"
+        :choice="choice"
+        @choose="choose"
+        @pick="pick"
+      />
+    </StartDock>
   </form>
 </template>
 
 <style scoped>
-.fields {
-  max-width: 640px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.fields :deep(.field) {
-  display: block;
-  min-width: 0;
-  margin: 18px 0 0;
-  padding: 0;
-  border: 0;
-}
-
-.fields :deep(.field > :is(span, legend)) {
-  display: block;
-  margin-bottom: 6px;
-  padding: 0;
-  font-weight: 600;
-  font-size: var(--text-m);
-}
-
-.fields :deep(.field > :is(select, textarea)) {
-  box-sizing: border-box;
-  width: 100%;
-}
-
-.fields :deep(.segmented > button) {
-  flex: 1;
-}
-
-.fields :deep(.state) {
-  margin: 8px 0 0;
+.state {
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: var(--text-m);
+  overflow-wrap: anywhere;
 }
 </style>

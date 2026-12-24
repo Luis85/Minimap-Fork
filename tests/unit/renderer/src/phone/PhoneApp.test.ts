@@ -34,27 +34,45 @@ function holdOrders(): { release(): void } {
 describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
-    const page = await openPage('einmal')
+    const page = await openPage('123456')
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
   })
 
   it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
     const page = await openPage()
-    await page.get('input').setValue('falsch')
+    await page.get('input').setValue('65432')
     await page.get('form').trigger('submit')
     await settle()
+    expect(page.find('[role="alert"]').exists()).toBe(false)
+    await page.get('input').setValue('654321')
+    await settle()
     expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
-    await page.get('input').setValue(' EINMAL ')
-    await page.get('form').trigger('submit')
+    await page.get('input').setValue('123 456')
     await settle()
     expect(page.find('form').exists()).toBe(false)
     expect(page.text()).toContain('Keine laufenden Sessions')
   })
 
+  it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
+    const page = await openPage('123456', true)
+    expect(computer.state.invitation).toBe('123456')
+    expect(page.get('a').attributes('href')).toBe(`x-safari-https://${location.host}/#123456-safari`)
+    await click(page, 'Hier verbinden')
+    expect(localStorage.getItem('minimap-profil')).toBe('zugang')
+    expect(page.find('nav').exists()).toBe(true)
+  })
+
+  it('bleibt auf dem iPhone mit dem gemerkten Zugang angemeldet, ohne zu fragen', async () => {
+    localStorage.setItem('minimap-profil', 'zugang')
+    const page = await openPage('123456', true)
+    expect(page.find('nav').exists()).toBe(true)
+    expect(computer.state.invitation).toBe('123456')
+  })
+
   it('bleibt mit dem gemerkten Zugang gekoppelt, auch wenn der Code verbraucht ist', async () => {
     localStorage.setItem('minimap-profil', 'zugang')
-    const page = await openPage('verbraucht')
+    const page = await openPage('654321')
     expect(page.find('nav').exists()).toBe(true)
   })
 

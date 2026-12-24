@@ -294,7 +294,7 @@ async function respond(
   if (!trusted(request, host) || !chat.current()) return finish(403)
   if (method === 'HEAD' && url === remotePaths.health) return finish(204)
   if (method === 'GET' && assets(url, devices, finish, serving) !== false) return
-  const token = headers.authorization?.match(/^Bearer ([0-9a-f]{32,64})$/)?.[1] ?? ''
+  const token = headers.authorization?.match(/^Bearer (\d{6}|[0-9a-f]{64})$/)?.[1] ?? ''
   const { patienceMs = PATIENCE_MS } = serving
   const scope = { token, chat, devices, finish, patienceMs, allowed: () => chat.current() && devices.allows(token) }
   if (method === 'POST' && url === remotePaths.pair) return pair(request, scope)

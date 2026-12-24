@@ -5,7 +5,7 @@ Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Ger
 ## Handy koppeln
 
 1. Handy und Rechner ins gleiche vertrauenswürdige WLAN bringen. In der Titelleiste von Minimap das Smartphone-Symbol neben der Suche öffnen und **Remote Control aktivieren** wählen.
-2. Den QR-Code mit der Handykamera scannen und im normalen Browser öffnen. Wer ihn sieht und Netzzugriff hat, kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und den Sessions der offenen Projekte Aufträge senden. Der Code gilt einmal für 30 Minuten. Bei Bedarf Remote Control aus- und wieder einschalten.
+2. Den QR-Code mit der Handykamera scannen oder die Adresse im Browser öffnen und den sechsstelligen **Zugangscode** eintippen, der unter dem QR-Code steht. Auf dem iPhone fragt die Seite nach dem Scannen erst: **In Safari öffnen** meldet dich in Safari an, **Hier verbinden** in dem Browser, in dem die Seite gerade steht. Der Codescanner des Kontrollzentrums hat einen eigenen Speicher; wer dort koppelt, ist in Safari nicht angemeldet. Wer ihn sieht und Netzzugriff hat, kann alle laufenden Sessions des Rechners und die Pull Requests der offenen Projekte lesen und den Sessions der offenen Projekte Aufträge senden. Der Code gilt einmal für 30 Minuten und endet nach fünf falschen Eingaben; dann am Rechner einen neuen anfordern. Bei Bedarf Remote Control aus- und wieder einschalten.
 3. Sobald das Handy unter **Gekoppelte Geräte** erscheint, die Seite im Browser als Lesezeichen speichern. Beim nächsten Mal genügt das Lesezeichen, sobald Remote Control aktiv ist.
 4. Eine Session aus der Liste wählen. Über den Pfeil oben links zurückkehren. Die Seite hält nicht abgeschickte Texte pro Session getrennt, bis die Seite neu geladen wird.
 5. Über **Weiteres Gerät koppeln** für jedes weitere Handy einen eigenen Code anfordern. Es sind bis zu 16 Geräte möglich. Vergleiche die sechs Zeichen auf dem Handy unter **Gerät → Kennung** mit der Gerätezeile am Rechner, bevor du Rechte vergibst.
@@ -27,11 +27,11 @@ Beides steht auf dem Handy unter **Gerät**. **Installieren** öffnet den Instal
 
 ## Neue Session vom Handy
 
-**Neue Session** über der Liste beginnt einen nativen Chat in einem offenen Projekt. Anbieter, Modelle und Aufwand nennt der Rechner; bei Claude gilt das Standardkonto des Ordners. Ein nicht angemeldeter Anbieter steht mit diesem Wort da und lässt sich nicht wählen. Zur Wahl stehen nur **Nur lesen** und **Mit Freigabe**, ohne Shell-Freigabe; die übrigen Berechtigungen vergibt nur der Rechner. Die gewählte Berechtigung gilt auch für die nächsten Aufträge dieser Session. Freigaben erteilt das Handy nur mit dem Recht dafür.
+**Neue Session** über der Liste öffnet einen leeren Chat in einem offenen Projekt; mit der ersten Nachricht beginnt die Session. Projekt, Berechtigungen, Modell, Aufwand und Arbeitsordner stehen in einer Zeile über dem Eingabefeld, die sich zur Seite schieben lässt. Anbieter, Modelle und Aufwand nennt der Rechner; bei Claude gilt das Standardkonto des Ordners. Ein nicht angemeldeter Anbieter steht mit diesem Wort da und lässt sich nicht wählen. Zur Wahl stehen nur **Nur lesen** und **Mit Freigabe**, ohne Shell-Freigabe; die übrigen Berechtigungen vergibt nur der Rechner. Die gewählte Berechtigung gilt auch für die nächsten Aufträge dieser Session. Freigaben erteilt das Handy nur mit dem Recht dafür.
 
 - Der Rechner prüft jede Wahl beim Start erneut: Recht, offenes Projekt, Anbieter, Modell, Aufwand, Berechtigung und Vertrauen des Ordners. Schreibt im Ordner schon jemand, beginnt mit **Mit Freigabe** nichts; dann einen neuen Worktree wählen.
 - Ein neuer Worktree entsteht vom ausgecheckten Branch. Brauchen seine Einrichtungsbefehle eine Zustimmung, führt Minimap sie nicht aus und startet keine Session. Zustimmen geht nur am Rechner. Steht das schon vorher fest, legt Minimap keinen Worktree an. Sonst nennt das Handy den Branch des Worktrees, der dabei entstand und bleibt; der nächste Versuch nimmt ihn weiter, solange Minimap läuft und er unberührt ist: kein neuer Commit, keine offene Änderung, und nichts anderes benutzt ihn. Sonst entsteht ein neuer.
-- Bei unbestätigtem Start erneut **Session starten** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten. Nach einem Verbindungsabriss geht es von selbst weiter; Auftrag und Auswahl bleiben stehen.
+- Bei unbestätigtem Start erneut **Senden** wählen: Mit unveränderter Eingabe fragt das Handy nach demselben Start und beginnt keinen zweiten. Nach einem Verbindungsabriss geht es von selbst weiter; Auftrag und Auswahl bleiben stehen.
 
 Die Session erscheint am Rechner sofort in der Übersicht. Während eines Laufs steht bei leerem Eingabefeld **Unterbrechen** statt **Senden**.
 
@@ -48,7 +48,7 @@ Der Reiter **Pull Requests** zeigt die offenen Pull Requests der offenen Projekt
 
 ### Session zu einem Pull Request
 
-Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** öffnet **Session zu diesem PR** das Startformular; Projekt und Arbeitsordner stehen fest.
+Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ihm verknüpften und die, die in seinem Worktree arbeiten. Ein Tipp öffnet sie, der Pfeil führt zurück zum Pull Request. Mit dem Recht **Sessions starten** öffnet **Session zu diesem PR** einen neuen Chat; Projekt und Arbeitsordner stehen fest.
 
 - Die neue Session arbeitet im Worktree, in dem der Branch des Pull Requests auf dem Rechner liegt, und ist mit dem Pull Request verknüpft. Ohne einen steht **Kein Worktree** da, und der Knopf fehlt; das Handy legt keinen an. Das gilt auch für Pull Requests, die der Rechner nur aus GitHub kennt und für die er keinen eigenen Datensatz hat.
 - Das Handy nennt nur die Kennung des Pull Requests und erfährt keinen Pfad. Beim Start prüft der Rechner zusätzlich zu den Regeln oben, dass der Pull Request offen ist und zum Projekt gehört und dass sein Branch gerade in einem Worktree dieses Projekts liegt.
@@ -57,7 +57,7 @@ Unter **Übersicht** stehen die laufenden Sessions des Pull Requests: die mit ih
 
 ## Fremde Session in neuem Chat fortsetzen
 
-Wo das Handy eine Session aus einem anderen Terminal oder einer anderen App nur liest, steht neben **Nur lesen** der Knopf **In neuem Chat fortsetzen**. Er öffnet das Startformular mit **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien** zur Auswahl; Projekt und zunächst auch der Anbieter sind die der Session. Ist ihr Anbieter nicht bereit, steht er mit diesem Wort da, und keiner ist vorgewählt: Der Verlauf geht nur an einen anderen, wenn du ihn wählst. Der Knopf fehlt ohne das Recht **Sessions starten**, bei geschlossenem Projekt und in Chats, in die das Handy selbst schreibt.
+Wo das Handy eine Session aus einem anderen Terminal oder einer anderen App nur liest, steht neben **Nur lesen** der Knopf **In neuem Chat fortsetzen**. Er öffnet einen neuen Chat mit **Letzte Nachricht**, **Letzte Antwort** und **Geänderte Dateien** zur Auswahl; Projekt und zunächst auch der Anbieter sind die der Session. Ist ihr Anbieter nicht bereit, steht er mit diesem Wort da, und keiner ist vorgewählt: Der Verlauf geht nur an einen anderen, wenn du ihn wählst. Der Knopf fehlt ohne das Recht **Sessions starten**, bei geschlossenem Projekt und in Chats, in die das Handy selbst schreibt.
 
 - Das Handy schickt nur die Kennung der Session, die gewählten Teile und deinen Auftrag. Den Verlauf liest der Rechner, maskiert bekannte Geheimnisse und setzt daraus die erste Nachricht zusammen. Das Handy zeigt im neuen Chat davon nur deinen Auftrag, solange der Prompttext der Übergabe am Rechner derselbe ist; der ganze Text steht im Chat am Rechner.
 - Die fremde Session läuft unberührt weiter und belegt ihren Ordner, auch wenn sie frei ist. Darum ist **Neuer Worktree** vorgewählt.
