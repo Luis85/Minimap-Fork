@@ -153,6 +153,18 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 Der Chat bekäme also mehr Rechte als heute. Darum bleibt er bei seiner eigenen Anmeldung unter „Verbindungen und Diagnose“, mit verschlüsselt abgelegten Tokens. Die Kontenliste zeigt die Anmeldung der CLI. Den Umzug des Chats hält [Ticket 16](../issues/16-codex-chat-mit-anmeldung-der-cli.md) fest, bis Codex einen Schalter anbietet.
 
+## Konten je Projekt
+
+Entscheidungen des Nutzers vom 24. Dezember 2026, nach dem Merge von Pull Request 267.
+
+**D19 · Auswahl je Projekt:** Für jedes Projekt lässt sich wählen, welche Konten darin gelten, auch das von Codex. Ohne Auswahl gelten alle. Mit Auswahl gelten nur die gewählten; ein später eingetragenes Konto ist dort aus, bis der Nutzer es erlaubt. Die Auswahl liegt wie das Standardkonto (Q15) nur in den App-Daten und gilt auch in Unterordnern und Worktrees des Projekts. Das gilt auch, wenn ein Unterordner oder ein Worktree unter `<Projekt>.worktrees` als eigene Umgebung offen ist; ändern lässt sie sich nur im Projekt selbst. Eine unlesbare Auswahl erlaubt kein Konto.
+
+**D20 · Bestehende Sessions:** Sessions eines ausgeschalteten Kontos bleiben im Raster und lesbar und nennen den Grund „Konto in diesem Projekt aus“. Eine laufende endet normal. Neue Nachrichten und Fortsetzen sind gesperrt, bis das Konto wieder an ist. Ist das Standardkonto aus, starten Dialog, Autopilot, Inbox und Workflows nicht und nennen den Grund; ein anderes Konto nehmen sie nie (Q3).
+
+**D21 · Ordnerregel mit Anbietern:** `instances` in `provider-policy.json` nennt Anbieter: `claude` erlaubt jedes Konto von Claude, wie beim Abschalten eines Anbieters. Einzelne Konten schränkt nur D19 ein.
+
+**D22 · Geänderte Anmeldung:** Meldet ein Konto eine andere Kontokennung als beim Beginn eines Chats, sagt der Chat das und bietet an, mit der neuen Anmeldung fortzusetzen. Ohne diesen Klick sendet Minimap nichts unter der neuen Anmeldung. Läufe ohne Nutzer bestätigen nie selbst.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:
@@ -201,3 +213,6 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D18 ent
 | 15 | Codex-Terminal auf allen Systemen | 11 |
 | 16 | Codex-Chat mit der Anmeldung der CLI | Schalter in der Codex-CLI (D18) |
 | 17 | Limit an Sessions im Terminal und im Hintergrund | echte Transkriptzeile |
+| 18 | Konten je Projekt wählen | – |
+| 19 | Sessions ausgeschalteter Konten | 18 |
+| 20 | Chat nach geänderter Anmeldung | – |

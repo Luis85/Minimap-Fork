@@ -1,4 +1,5 @@
 import type { InferOutput } from 'valibot'
+import type { ProjectChoices } from '../../shared/accounts/project-choice'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ProviderTarget } from '../../shared/sessions/provider-target'
 import type { EnvironmentPolicy } from '../../shared/sessions/provider-policy'
@@ -13,4 +14,6 @@ export interface ProviderProfile {
   remember(root: AbsolutePath, target: ProviderTarget): Saved
   /** Ein nicht lesbarer Bestand sperrt alle Ordner, eine defekte Regel nur ihren Bereich. */
   rules(): [string, EnvironmentPolicy | undefined][] | undefined
+  /** Die Konten je Projekt (mehrere-konten/18); wie `rules`: unlesbar sperrt alles, ein defekter Eintrag sein Projekt. */
+  accountChoices(): ProjectChoices | undefined
 }

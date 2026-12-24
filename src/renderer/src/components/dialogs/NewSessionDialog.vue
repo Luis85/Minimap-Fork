@@ -47,7 +47,7 @@ const emit = defineEmits<{ cancel: []; start: [request: NewSessionRequest, ticke
 const target = useSessionTarget(props.preset)
 const { kind, key, choices, selected, loaded, native, direct, offer } = target
 const accountChoice = useAccountChoice(selected)
-const { accounts, id: accountId, visible: severalAccounts, signingIn } = accountChoice
+const { accounts, missingName, id: accountId, visible: severalAccounts, signingIn } = accountChoice
 const providers = useProviderSettingsStore()
 const sidebar = useSidebarActions()
 const launchDirect = useDirectStart()
@@ -218,6 +218,7 @@ function openProviderSettings() {
         v-model="accountId"
         v-model:signing-in="signingIn"
         :accounts="accounts"
+        :missing="missingName"
         :disabled="busy"
         @signed-in="signedIn"
       />
