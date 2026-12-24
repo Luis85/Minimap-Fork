@@ -29,7 +29,7 @@ const heading = computed(() => {
         </li>
       </ul>
     </template>
-    <p class="there">{{ t.files.reading.answerThere }}</p>
+    <p v-if="request.answerable" class="there">{{ t.files.reading.answerThere }}</p>
   </section>
 </template>
 

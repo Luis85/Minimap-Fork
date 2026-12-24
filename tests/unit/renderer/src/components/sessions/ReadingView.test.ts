@@ -262,6 +262,12 @@ describe('ReadingView', () => {
       expect(wrapper.get('.waiting .there').text()).toBe('Antworte dort, wo sie läuft.')
     })
 
+    it('verlangt bei erreichtem Limit keine Antwort', async () => {
+      const { wrapper } = await open([...history, call()], {}, { ...waits, waitingFor: 'rate-limited' })
+      expect(wrapper.get('.waiting h2').text()).toContain('Limit')
+      expect(wrapper.find('.waiting .there').exists()).toBe(false)
+    })
+
     it('rollt zur Karte, wenn man am Ende steht, und lässt den Leser weiter oben stehen', async () => {
       const { wrapper } = await open(asked, {}, { ...waits, status: 'running' })
       const chat = wrapper.get('.chat').element

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * Bedienung eines verbundenen Terminals: Tasten und Text einfügen mit dem Recht dazu, ein ganzer Auftrag nur, wenn die
- * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach.
+ * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach; die Rückfrage
+ * gilt nur für den Bildschirm, auf dem getippt wurde.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { RemoteView } from '../../../../shared/remote'
 import type { TerminalKey } from '../composables/use-session'
 import { useRemoteText } from '../composables/use-remote-text'
@@ -12,18 +13,23 @@ import ConfirmDock from './ConfirmDock.vue'
 import TerminalKeys from './TerminalKeys.vue'
 
 const props = defineProps<{ view: RemoteView; locked: boolean }>()
-const emit = defineEmits<{ press: [key: TerminalKey]; type: []; send: [] }>()
+const emit = defineEmits<{ press: [key: TerminalKey, sequence: number]; type: []; send: [] }>()
 const draft = defineModel<string>({ required: true })
 const t = useRemoteText()
 const steers = computed(() => !!props.view.control && !!props.view.terminal?.interactive)
-const pending = ref<[TerminalKey, string]>()
+const pending = ref<{ key: TerminalKey; label: string; sequence: number }>()
+watch(
+  () => props.view.sequence,
+  () => (pending.value = undefined)
+)
 
 function tap(key: TerminalKey, label: string): void {
-  if (key === 'enter' || key === 'interrupt') pending.value = [key, label]
-  else emit('press', key)
+  const { sequence } = props.view
+  if (key === 'enter' || key === 'interrupt') pending.value = { key, label, sequence }
+  else emit('press', key, sequence)
 }
 function confirm(): void {
-  if (pending.value) emit('press', pending.value[0])
+  if (pending.value) emit('press', pending.value.key, pending.value.sequence)
   pending.value = undefined
 }
 </script>
@@ -32,7 +38,7 @@ function confirm(): void {
   <ConfirmDock
     v-if="pending"
     :question="t.keyWarning"
-    :action="pending[1]"
+    :action="pending.label"
     :locked="locked"
     @confirm="confirm"
     @cancel="pending = undefined"

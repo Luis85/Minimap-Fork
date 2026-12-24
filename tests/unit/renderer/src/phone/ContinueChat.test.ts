@@ -3,7 +3,7 @@ import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RemoteOffer, RemoteProvider, RemoteRow, RemoteStart, RemoteView } from '@src/shared/remote'
 import { fakeComputer } from './fake-computer'
-import { button, click, open, pairedPage, settle } from './phone-page'
+import { button, click, narrow, open, pairedPage, settle } from './phone-page'
 
 const SOURCE = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b10'
 const A = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
@@ -113,14 +113,60 @@ describe('Formular', () => {
     expect(button(page, 'Codex').attributes('aria-pressed')).toBe('true')
   })
 
-  it.each([
-    ['running', 'worktree'],
-    ['needs-you', 'worktree'],
-    ['free', 'main']
-  ] as const)('wählt bei Status %s den Ordner %s vor', async (status, folder) => {
+  // Auch eine freie Session belegt ihren Ordner, solange sie lebt.
+  it.each(['running', 'needs-you', 'free'] as const)('wählt bei Status %s einen neuen Worktree vor', async (status) => {
     const page = await source({ status })
     await click(page, action)
-    expect(field(page, 'Arbeitsordner').element.value).toBe(folder)
+    expect(field(page, 'Arbeitsordner').element.value).toBe('worktree')
+  })
+
+  it('weicht nicht ungefragt auf einen anderen Anbieter aus', async () => {
+    const out: RemoteProvider = { id: 'codex', state: 'signed-out', models: [], profiles: [] }
+    computer.offers.set(A, { worktree: true, providers: [ready('claude'), out] })
+    const page = await source()
+    await click(page, action)
+    expect(page.text()).toContain('Codex nicht angemeldet')
+    expect(page.findAll('[aria-pressed="true"]')).toEqual([])
+    await page.get('textarea').setValue('Bau den Filter')
+    expect(button(page, 'Session starten').attributes('disabled')).toBeDefined()
+    await click(page, 'Claude')
+    computer.starts.push({ row })
+    await submit(page)
+    expect(orders()).toMatchObject([{ provider: 'claude', folder: 'worktree' }])
+  })
+
+  it('geht nach einem Verbindungsabriss von selbst weiter, mit Auswahl und demselben Aufruf', async () => {
+    narrow()
+    computer.starts.push('lost', { row })
+    computer.views.set('neu', { sequence: 1, status: 'running', turns: [], writable: false })
+    const page = await source()
+    await click(page, action)
+    await page.findAll('[type="checkbox"]')[2]!.trigger('change')
+    await click(page, 'Nur lesen')
+    await submit(page)
+    expect(page.get('.view .notice').text()).toBe('Start unbestätigt.')
+    expect(button(page, 'Session starten').attributes('disabled')).toBeDefined()
+    await settle(15_000)
+    expect(page.find('.offline').exists()).toBe(false)
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(orders()).toHaveLength(2)
+    expect(orders()[1]).toEqual(orders()[0])
+    expect(orders()[1]).toMatchObject({ profile: 'read-only', source: { parts: { files: true } } })
+  })
+
+  it('lädt das Angebot von selbst nach, wenn die Verbindung beim Öffnen fehlte', async () => {
+    narrow()
+    const page = await source()
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (path === '/projects') throw new TypeError('Failed to fetch')
+      return computer.fetch(path, init)
+    })
+    await click(page, action)
+    expect(page.text()).toContain('Angebot nicht lesbar')
+    vi.stubGlobal('fetch', computer.fetch)
+    await settle(15_000)
+    expect(button(page, 'Codex').attributes('aria-pressed')).toBe('true')
   })
 
   it('schickt nur Kennung und Teile und öffnet danach den neuen Chat', async () => {

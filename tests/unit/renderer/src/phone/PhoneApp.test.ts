@@ -20,6 +20,17 @@ afterEach(() => {
   localStorage.clear()
 })
 
+/** Hält Aufträge an, bis `release` sie zum Rechner lässt. */
+function holdOrders(): { release(): void } {
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') await waiting
+    return computer.fetch(path, init)
+  })
+  return { release: () => release() }
+}
+
 describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
@@ -146,6 +157,50 @@ describe('Chat', () => {
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
+  it.each([
+    ['Senden', { writable: true }, {}],
+    [
+      'Text einfügen',
+      { terminal: { lines: ['$ '], row: 0, column: 2, interactive: true } },
+      { kind: 'terminal' as const }
+    ]
+  ])('leert nach „%s“ den Entwurf auch, wenn man vor der Antwort zurückgeht', async (action, view, row) => {
+    computer.state.control = true
+    computer.add({ id: ID, ...row }, view)
+    const answers = holdOrders()
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, action)
+    await page.get('.back').trigger('click')
+    answers.release()
+    await settle()
+    expect(computer.sent).toHaveLength(1)
+    await open(page)
+    expect(page.get('textarea').element.value).toBe('')
+  })
+
+  it('behält nach dem Zurückgehen einen abgelehnten und einen inzwischen geänderten Entwurf', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const answers = holdOrders()
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, 'Senden')
+    await page.get('.back').trigger('click')
+    await open(page)
+    await page.get('textarea').setValue('Weiter und mehr')
+    answers.release()
+    await settle()
+    expect(page.get('textarea').element.value).toBe('Weiter und mehr')
+    computer.state.refuse = true
+    await click(page, 'Senden')
+    await page.get('.back').trigger('click')
+    await settle()
+    await open(page)
+    expect(page.get('textarea').element.value).toBe('Weiter und mehr')
+  })
+
   it('schickt nichts, solange der Anbieter im Lauf nichts annimmt', async () => {
     computer.add({ id: ID, status: 'running' }, { status: 'running' })
     const page = await pairedPage()
@@ -237,6 +292,25 @@ describe('Terminal', () => {
     await click(page, 'Strg+C')
     await click(page, 'Strg+C')
     expect(computer.actions()[1]).toEqual({ id: ID, sequence: 1, decision: 'key', key: 'interrupt' })
+  })
+
+  it.each(['Enter', 'Strg+C'])('schließt die Rückfrage zu %s, sobald sich der Bildschirm ändert', async (key) => {
+    computer.state.control = true
+    computer.add({ id: ID, kind: 'terminal' }, { sequence: 3, terminal })
+    const page = await pairedPage()
+    await open(page)
+    await click(page, key)
+    computer.changed()
+    await settle()
+    expect(page.text()).toContain('Diese Taste an das laufende Terminal')
+    Object.assign(computer.views.get(ID)!, { sequence: 4, terminal: { ...terminal, lines: ['Alles löschen?'] } })
+    computer.changed()
+    await settle()
+    expect(page.text()).not.toContain('Diese Taste an das laufende Terminal')
+    expect(computer.actions()).toEqual([])
+    await click(page, key)
+    await click(page, key)
+    expect(computer.actions()).toMatchObject([{ sequence: 4 }])
   })
 
   it('fügt Text ein, ohne ihn abzuschicken', async () => {

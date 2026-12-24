@@ -1,13 +1,15 @@
 import { startNative } from './start-native'
 import type { ContextGate } from '../../work-contexts'
 import type { RemoteAction, RemoteRow, RemoteSettings, RemoteView } from '../../../shared/remote'
+import type { Disposable } from '../../ports/disposable'
+import type { Logger } from '../../ports/logger'
 import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-control'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
 import type { SessionId } from '../../../shared/brands'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { handoverTask } from '../../../shared/prompts/handover'
+import { recentTurns } from './remote-chat-history'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
@@ -38,7 +40,8 @@ export interface RemoteSources {
   pullSessions: PullSessionSource
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
-  list: Partial<Pick<Sessions, 'onListed'>> &
+  log: Pick<Logger, 'error'>
+  list: Partial<Pick<Sessions, 'onListed' | 'keepWatching'>> &
     Pick<
       Sessions,
       | 'sessionInEnvironment'
@@ -76,23 +79,6 @@ async function initialOptions(item: Item, sessions: NativeSessions) {
   const model = permitted.models[0]
   if (!model || !permitted.profiles.includes('read-only')) return
   return { model: model.id, effort: null, profile: 'read-only' as const }
-}
-
-/** Die letzten Beiträge. Was ein Chat aus einer anderen Session übernahm, bleibt am Rechner; hier steht der Auftrag. */
-function history(item: Item, promptText: PromptTextOf) {
-  const turns: RemoteView['turns'] = []
-  for (const turn of item.entry.conversation.history.slice(-12)) {
-    let row = { prompt: handoverTask(turn.prompt, promptText).slice(-4000), answer: '' }
-    turns.push(row)
-    for (const event of turn.events) {
-      if (event.kind === 'text-delta') row.answer = (row.answer + event.text).slice(-16000)
-      if (event.kind === 'steered') {
-        row = { prompt: event.text.slice(-4000), answer: '' }
-        turns.push(row)
-      }
-    }
-  }
-  return turns.slice(-12)
 }
 
 /** Laufende Textausgabe entwertet eine Nachricht nicht. Ein neuer Lauf oder eine Rückfrage schon. */
@@ -150,7 +136,7 @@ function nativeAccess(
         ...(item.snapshot.phase === 'active' && !item.snapshot.control && { requests: pendingRequests(item.snapshot) }),
         ...runningId(item),
         status: status(),
-        turns: history(item, promptText),
+        turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)
       }
     },
@@ -281,7 +267,15 @@ function directory(
   }
   const pulls = remotePulls({ source: sources.pulls, remote, current })
   const projectOf = (root: RemoteTarget['environment']['path']) => starts.idOf(root)
-  const pullSessions = pullSessionAccess({ sources, sessions, remote, targetOf: pulls.targetOf, idOf, projectOf })
+  const pullSessions = pullSessionAccess({
+    sources,
+    sessions,
+    remote,
+    targetOf: pulls.targetOf,
+    at: pulls.at,
+    idOf,
+    projectOf
+  })
   const starts = remoteStarts({
     sessions,
     sources,
@@ -355,10 +349,13 @@ export function remoteShares(
   sources?: RemoteSources,
   gate?: ContextGate
 ) {
-  let slot: { share?: RemoteShare } | undefined
+  /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
+  type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
+  let slot: Slot | undefined
   function stop() {
     const previous = slot
     slot = undefined
+    previous?.watching?.dispose()
     previous?.share?.dispose()
   }
   function inspect() {
@@ -400,7 +397,7 @@ export function remoteShares(
   async function start() {
     if (slot) return inspect()
     if (!host || !sources) return { reason: 'unavailable' } as const
-    const owner: { share?: RemoteShare } = {}
+    const owner: Slot = { watching: sources.list.keepWatching?.() }
     slot = owner
     const current = () => slot === owner
     const result = await host(directory(sessions, sources, current, gate))

@@ -36,6 +36,8 @@ export interface WaitingRequest {
   questions: OpenQuestion[]
   /** Der Grund laut Anbieter; nur er steht da, wenn es keine Frage gibt. */
   reason: string | undefined
+  /** Ob eine Antwort das Warten beendet; ein erreichtes Limit läuft nur ab. */
+  answerable: boolean
 }
 
 /**
@@ -49,7 +51,8 @@ export function waitingRequest(
   if (session?.status !== 'needs-you') return undefined
   const questions = history.flatMap((entry) => (entry.kind === 'tool' ? (entry.questions ?? []) : []))
   const reason = waitingWord(session)
-  return questions.length || reason ? { questions, reason } : undefined
+  const answerable = questions.length > 0 || session.waitingFor !== 'rate-limited'
+  return questions.length || reason ? { questions, reason, answerable } : undefined
 }
 
 type ScrollBox = { scrollHeight: number; scrollTop: number; clientHeight: number }

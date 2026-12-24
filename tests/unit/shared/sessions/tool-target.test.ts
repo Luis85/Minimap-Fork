@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toolTarget } from '@src/main/adapters/claude-data/tool-target'
+import { toolTarget } from '@src/shared/sessions/tool-target'
 
 const target = (input: Record<string, unknown>, cwd?: string) => toolTarget(input, cwd)
 

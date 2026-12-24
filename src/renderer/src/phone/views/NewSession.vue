@@ -36,7 +36,7 @@ const { allowed, projects, project, closed, offer, failed, load, choose } = useO
 
 const wanted = ref(startingWith(props.source))
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
-const choice = computed(() => offer.value && chosen(offer.value, wanted.value))
+const choice = computed(() => offer.value && chosen(offer.value, wanted.value, !!props.source))
 const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
 /** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
 const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
@@ -50,7 +50,7 @@ const hint = computed(() => {
 const ready = computed(() => online.value && !props.starting && !!choice.value && !!prompt.value.trim())
 
 function pick(part: Partial<StartChoice>): void {
-  wanted.value = { ...choice.value, ...part }
+  wanted.value = { ...wanted.value, ...choice.value, ...part }
 }
 function submit(): void {
   if (!ready.value || !choice.value) return

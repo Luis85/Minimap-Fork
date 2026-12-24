@@ -215,10 +215,17 @@ export function routeAll(
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
-          start: { account: parts.unattendedAccount.of, worktrees: chatWorktrees(newSessionParts) },
+          start: {
+            account: parts.unattendedAccount.of,
+            worktrees: chatWorktrees(newSessionParts, {
+              ...worktreeHolds,
+              needsApproval: parts.worktrees.needsApproval
+            })
+          },
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
+          log,
           host: parts.remote
         },
         parts.agentAccess?.glance,

@@ -31,11 +31,15 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     report([id], read.status === 'needs-you' ? [id] : [])
   })
 
-  async function deliver(order: (target: { id: string; sequence: number }) => Promise<Delivery>): Promise<boolean> {
-    if (busy.value || !view.value) return false
+  /** `shown`: der Stand, auf den sich der Auftrag bezieht, wenn er schon vor dem Absenden feststand. */
+  async function deliver(
+    order: (target: { id: string; sequence: number }) => Promise<Delivery>,
+    shown = view.value?.sequence
+  ): Promise<boolean> {
+    if (busy.value || shown === undefined) return false
     busy.value = true
     refused.value = undefined
-    const result = await order({ id, sequence: view.value.sequence })
+    const result = await order({ id, sequence: shown })
     if (result !== 'done') refused.value = result
     await refresh()
     busy.value = false
@@ -56,7 +60,8 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     reply: (request: RemoteRequest, text: string) =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
     interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),
-    press: (key: TerminalKey) => deliver((target) => sendAction(send, { ...target, decision: 'key', key })),
+    press: (key: TerminalKey, sequence: number) =>
+      deliver((target) => sendAction(send, { ...target, decision: 'key', key }), sequence),
     type: (text: string) => deliver((target) => sendAction(send, { ...target, decision: 'type', text }))
   }
 }

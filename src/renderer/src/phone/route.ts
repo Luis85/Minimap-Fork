@@ -27,6 +27,4 @@ export interface Route {
 export interface Continuation {
   /** Die Kennung des Projekts der Session; nur dort geht es weiter. */
   projectId: string
-  /** Sie läuft oder wartet: Der neue Chat bekommt einen eigenen Ordner. */
-  live: boolean
 }

@@ -45,6 +45,7 @@ function emptyWorktrees(): GitWorktrees {
     isPrepared: () => false,
     prepare: async () => ({ ok: false, reason: 'failed' }) as never,
     expectsSetup: async () => false,
+    needsApproval: async () => false,
     prepareAgain: { isPreparing: () => false, run: async () => ({ ok: false, reason: 'unknown' }) }
   }
 }

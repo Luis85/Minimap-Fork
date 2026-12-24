@@ -32,6 +32,7 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     start: { account: () => undefined, worktrees: { available: async () => false, create: vi.fn() } },
     recentEnvironments: () => [],
     promptText: catalogueTexts('de'),
+    log: { error: vi.fn() },
     pulls: () => undefined,
     pullSessions: () => undefined,
     list: {

@@ -1,9 +1,9 @@
 /**
- * Worauf ein Werkzeug-Aufruf im Transkript zielt: Datei, Befehl, Suchmuster oder Adresse, als eine kurze Zeile für die
+ * Worauf ein Werkzeug-Aufruf zielt: Datei, Befehl, Suchmuster oder Adresse, als eine kurze Zeile für die
  * Leseansicht. Die Eingabe schrieb ein Modell: Nur Text zählt, und bekannte Formen von Geheimnissen sind maskiert.
  */
-import { entryInside } from '../../../shared/path-containment'
-import { maskText } from '../../../shared/util/mask-secrets'
+import { entryInside } from '../path-containment'
+import { maskText } from '../util/mask-secrets'
 
 /** Felder der Eingabe, die das Ziel nennen, das genaueste zuerst: `Grep` hat `pattern` und dazu oft `path`. */
 const TARGET_FIELDS = ['file_path', 'notebook_path', 'command', 'pattern', 'url', 'query', 'path'] as const

@@ -50,7 +50,8 @@ export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: Ab
     worktrees,
     platform: sources.pathPlatform,
     pageOf: (root) => (current() ? remote.pageOf(root) : undefined),
-    gate
+    gate,
+    log: sources.log
   })
   const ids = new Map<AbsolutePath, string>()
   const reading = new Map<AbsolutePath, { offer: Promise<RemoteOffer>; until: number }>()

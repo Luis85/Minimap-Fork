@@ -5,6 +5,7 @@ import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
+import type { NativeFolders } from '@src/main/ports/native-folders'
 import { sid } from '@tests/fakes/session-id'
 import { pairedDevice } from '../../adapters/remote-control/paired-device'
 import { setup } from './native-harness'
@@ -31,7 +32,7 @@ export const said = (...texts: string[]): HistoryEntry[] =>
   texts.map((text) => ({ kind: 'message', role: 'assistant', text }))
 
 /** Ein Rechner mit den Projekten `/root` (Fenster a und b) und `/other` (Fenster other). */
-export async function computer(mode: 'complete' | 'question' = 'complete') {
+export async function computer(mode: 'complete' | 'question' = 'complete', folders?: NativeFolders) {
   const host = vi.fn(async (_chat: RemoteChat) => ({
     url: '',
     code: 'test',
@@ -39,7 +40,7 @@ export async function computer(mode: 'complete' | 'question' = 'complete') {
     forget: async () => {},
     dispose: () => {}
   }))
-  const parts = setup(mode, undefined, undefined, undefined, undefined, undefined, undefined, undefined, host)
+  const parts = setup(mode, undefined, undefined, undefined, undefined, folders, undefined, undefined, host)
   const { windows, other, sources, call, a, open } = parts
   /** Die Sessions der CLI in `/other`: ohne Fenster kommen sie aus dem Stand des Rechners. */
   const rows: Session[] = []

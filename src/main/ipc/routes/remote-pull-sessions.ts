@@ -11,12 +11,13 @@ import type { RemotePullSessions } from '../../../shared/remote-pulls'
 import type { Session } from '../../../shared/session'
 import type { NativeSessions } from '../../sessions'
 import type { RemoteSources } from './remote-control'
-import { shortMemory, type PullTarget } from './remote-pulls'
+import { shortMemory, type PullTarget, type remotePulls } from './remote-pulls'
 import type { remoteSessions, RemoteTarget } from './remote-sessions'
 
 type Source = ImplOf<'pull-request-sessions', 'main'>
 export type PullSessionSource = () => Source | undefined
 type Place = Awaited<ReturnType<Source['place']>>
+type Folders = Awaited<ReturnType<NativeSessions['folders']>> | typeof unavailable
 
 interface PullSessionsParts {
   sources: Pick<RemoteSources, 'pullSessions' | 'pathPlatform'>
@@ -24,6 +25,8 @@ interface PullSessionsParts {
   remote: Pick<ReturnType<typeof remoteSessions>, 'collect'>
   /** Der Pull Request, den der Rechner unter dieser Kennung zeigte; nur solange sein Projekt offen ist. */
   targetOf: (id: string) => PullTarget | undefined
+  /** Fragt mit ihm; ging seine Arbeitskopie zu, in einer anderen offenen. */
+  at: ReturnType<typeof remotePulls>['at']
   /** Die Kennung, unter der das Handy eine Session kennt. */
   idOf: (target: RemoteTarget) => string
   /** Die Kennung des Projekts für einen Start. */
@@ -38,14 +41,16 @@ export interface PullStart {
 }
 
 const unavailable = { reason: 'unavailable' } as const
-/** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests ändert sich selten. */
+/** Die Seite fragt bei jeder Änderung einer Session nach; der Ort eines Pull Requests und die Worktrees ändern sich selten. */
 const PLACE_FRESH_MS = 5_000
 
 export function pullSessionAccess(parts: PullSessionsParts) {
-  const { sources, sessions, remote, targetOf, idOf, projectOf } = parts
+  const { sources, sessions, remote, targetOf, at, idOf, projectOf } = parts
   const platform = sources.pathPlatform
   const source = () => sources.pullSessions()
   const places = shortMemory<Place>(() => PLACE_FRESH_MS)
+  /** Je Projekt: Jedes Lesen der Ordner liest auch alle Sessions neu, wegen der Belegung. Ein Fehlschlag gilt nicht weiter. */
+  const folders = shortMemory<Folders>((read) => ('value' in read ? PLACE_FRESH_MS : 0))
   const placeOf = async ({ root, pull }: PullTarget): Promise<Place> =>
     (await source()
       ?.place({ root, id: pull })
@@ -61,32 +66,33 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     return !!inner && sameFolder(inner.path, tree, platform)
   }
 
+  async function listAt(id: string, target: PullTarget): Promise<RemotePullSessions | undefined> {
+    const [place, listed, found] = await Promise.all([
+      places(JSON.stringify([target.root, target.pull]), () => placeOf(target)),
+      folders(target.root, () => sessions.folders(target.root).catch(() => unavailable)),
+      remote.collect()
+    ])
+    if (!targetOf(id) || !source()) return
+    if ('reason' in place) return place.reason === 'missing' ? undefined : { sessions: [] }
+    const known = 'value' in listed ? listed.value : []
+    // Nur ein Ordner, den der Rechner selbst als Worktree dieses Projekts kennt.
+    const { worktree } = place.value
+    const tree = worktree === null ? undefined : known.find(({ path }) => sameFolder(path, worktree, platform))?.path
+    const linked = new Set(place.value.sessions)
+    const belongs = (session: Session) =>
+      [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
+      (tree !== undefined && worksIn(session, tree, known))
+    const startIn = tree === undefined ? undefined : projectOf(target.root)
+    return {
+      sessions: [...found.values()].filter(({ session }) => belongs(session)).map(idOf),
+      worktree: tree !== undefined,
+      ...(startIn !== undefined && { startIn })
+    }
+  }
+
   return {
     /** Die laufenden Sessions des Pull Requests, von denen, die das Handy ohnehin sieht, und ob dort eine beginnen kann. */
-    async list(id: string): Promise<RemotePullSessions | undefined> {
-      const target = targetOf(id)
-      if (!target) return
-      const [place, folders, found] = await Promise.all([
-        places(JSON.stringify([target.root, target.pull]), () => placeOf(target)),
-        sessions.folders(target.root).catch(() => unavailable),
-        remote.collect()
-      ])
-      if (!targetOf(id) || !source()) return
-      if ('reason' in place) return place.reason === 'missing' ? undefined : { sessions: [] }
-      const known = 'value' in folders ? folders.value : []
-      // Nur ein Ordner, den der Rechner selbst als Worktree dieses Projekts kennt.
-      const tree = known.find(({ path }) => path === place.value.worktree)?.path
-      const linked = new Set(place.value.sessions)
-      const belongs = (session: Session) =>
-        [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
-        (tree !== undefined && worksIn(session, tree, known))
-      const startIn = tree === undefined ? undefined : projectOf(target.root)
-      return {
-        sessions: [...found.values()].filter(({ session }) => belongs(session)).map(idOf),
-        worktree: tree !== undefined,
-        ...(startIn !== undefined && { startIn })
-      }
-    },
+    list: (id: string) => at(id, (target) => listAt(id, target)),
     /** Für einen Start im Projekt `root`; der Ort wird erst gefragt, wenn er gebraucht wird, und dann frisch. */
     startIn(id: string, root: AbsolutePath): PullStart {
       const target = targetOf(id)

@@ -28,6 +28,7 @@ import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type Envir
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
+import { statusWatchers } from './status-watchers'
 import type { OriginStores } from '../ports/session-origins'
 import type { GitFiles } from '../ports/git-files'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -195,9 +196,10 @@ export function createSessions({
     schedulePush()
   }
 
-  const hasSubscribers = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  const { hasSubscribers, keepWatching } = statusWatchers(hasWindows, () => watchedActivity().wake())
 
-  // Ohne Fenster und ohne Autopilot ruht die Abfrage.
+  // Ohne Fenster, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
@@ -435,7 +437,7 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    if (!hasSubscribers()) return undefined
+    if (!hasWindows()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
@@ -532,6 +534,7 @@ export function createSessions({
   return {
     dispose,
     watchStatus,
+    keepWatching,
     listedNow,
     listedAfresh,
     whereabouts,
