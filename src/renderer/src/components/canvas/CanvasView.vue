@@ -11,14 +11,12 @@ import { computed, markRaw, onBeforeUnmount, onMounted, reactive, ref, watch } f
 import { moveNodes } from '../../../../shared/canvas/edit'
 import type { PaneId } from '../../../../shared/pane'
 import { api } from '../../app/api'
-import type { CanvasTheme } from '../../canvas/colors'
 import { useCanvasBoard } from '../../composables/use-canvas-board'
 import { useCanvasContent } from '../../composables/use-canvas-content'
 import { useCanvasEditing } from '../../composables/use-canvas-editing'
 import { useCanvasInk } from '../../composables/use-canvas-ink'
 import { useCanvasSurface } from '../../composables/use-canvas-surface'
 import { useCanvasKeys } from '../../composables/use-canvas-keys'
-import { useCanvasNotice } from '../../composables/use-canvas-notice'
 import { useWhiteboardSync } from '../../composables/use-whiteboard-sync'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-library'
 import { useCanvasDocumentsStore } from '../../stores/canvas-documents'
@@ -34,16 +32,16 @@ import { useMessages } from '../../composables/use-i18n'
 import FileSearch from '../search/FileSearch.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import CanvasBanners from './CanvasBanners.vue'
 import CanvasBoardHead from './CanvasBoardHead.vue'
+import CanvasBoardTools from './CanvasBoardTools.vue'
 import CanvasEdge from './CanvasEdge.vue'
+import CanvasFileBars from './CanvasFileBars.vue'
 import CanvasInk from './CanvasInk.vue'
 import CanvasInspector from './CanvasInspector.vue'
 import CanvasMarkers from './CanvasMarkers.vue'
 import CanvasNode from './CanvasNode.vue'
-import CanvasQuickBar from './CanvasQuickBar.vue'
-import CanvasStyleBar from './CanvasStyleBar.vue'
 import CanvasSurface from './CanvasSurface.vue'
-import CanvasToolbar from './CanvasToolbar.vue'
 
 const props = defineProps<{
   path: string
@@ -62,7 +60,7 @@ const emit = defineEmits<{ mode: [mode: CanvasMode]; close: [] }>()
 
 const t = useMessages()
 /** Die App ist immer dunkel (`nativeTheme.themeSource`). */
-const theme: CanvasTheme = 'dark'
+const theme = 'dark'
 /** Ein Board der Bibliothek: randlose Fläche, Werkzeuge links, Schnellaktionen und Inspektor (whiteboard-canvas/07). */
 const board = props.pane === undefined
 // Dieselbe Datei hat über Explorer und Bibliothek dasselbe Dokument; nur die Datei bestimmt, wohin es schreibt.
@@ -132,6 +130,10 @@ const view = reactive(
   })
 )
 
+const boardName = computed(() => props.name ?? '')
+/** Ein Kontextmenü an Karten und Verbindungen hat nur ein Board. */
+const menus = board ? { nodeContextMenu: view.onNodeMenu, edgeContextMenu: view.onEdgeMenu } : {}
+
 const ink = reactive(useCanvasInk({ canvas, controller, bars, root, active: () => props.active, tools: board }))
 useCanvasKeys({
   undo: canvas.undo,
@@ -148,9 +150,7 @@ useCanvasKeys({
   first: ink.onKeydown
 })
 
-// --- Hinweise und Schließen ---
-const { notice, noticeButtons } = useCanvasNotice(canvas, () => emit('close'))
-
+// --- Schließen ---
 const leave = useCanvasLeave({ path: props.path, usable: () => usable.value, canvas, edit, release: shared.release })
 defineExpose({ confirmLeave: leave.confirmLeave })
 
@@ -167,15 +167,7 @@ onBeforeUnmount(sync.stop)
   <div ref="root" class="canvas-view" role="group" :aria-label="t.canvas.label" :data-active="active">
     <LoadingNotice v-if="canvas.mode.value === 'loading'" class="notice" :label="t.canvas.loading" />
     <template v-else-if="usable && canvas.doc.value">
-      <p v-if="notice" class="canvas-banner notice-banner" :class="`is-${notice.kind}`" role="status">
-        <span>{{ notice.text }}</span>
-        <button v-for="action in noticeButtons" :key="action.label" type="button" class="button" @click="action.run()">
-          {{ action.label }}
-        </button>
-      </p>
-      <p v-if="openBanner" class="canvas-banner notice-banner" :role="openBanner.role" :aria-busy="openBanner.busy">
-        {{ openBanner.text }}
-      </p>
+      <CanvasBanners :canvas="canvas" :open-banner="openBanner" @close="emit('close')" />
       <div class="canvas-stage" :class="{ board, drawing: ink.drawing }">
         <CanvasSurface
           :controller="controller"
@@ -183,77 +175,36 @@ onBeforeUnmount(sync.stop)
           :edge-types="edgeTypes"
           @dblclick="bars.onDoubleClick"
           @node-double-click="bars.onNodeDoubleClick"
-          @node-context-menu="board && view.onNodeMenu($event)"
-          @edge-context-menu="board && view.onEdgeMenu($event)"
+          v-on="menus"
         >
           <template #markers><CanvasMarkers :uid="uid" :colors="colorsOfEdges(canvas.doc.value, theme)" /></template>
           <CanvasBoardHead
             v-if="board"
-            :name="name ?? ''"
+            :name="boardName"
             :heading-id="headingId"
             :disabled="!editable"
             @content="bars.searching = true"
             @more="(x, y) => view.openMenu(x, y, false)"
           />
-          <template v-else>
-            <CanvasToolbar
-              :disabled="!editable"
-              @text="bars.addText()"
-              @file="bars.searching = true"
-              @link="bars.addLink"
-              @group="bars.addGroup"
-            />
-            <CanvasStyleBar
-              v-if="editable && bars.hasSelection"
-              :nodes="bars.selectedNodes"
-              :edges="bars.selectedEdges"
-              @node-fields="bars.onNodeFields"
-              @node-style="bars.onNodeStyle"
-              @edge-fields="bars.onEdgeFields"
-              @edge-style="bars.onEdgeStyle"
-              @flip="bars.onFlip"
-              @remove="bars.remove"
-            />
-          </template>
+          <CanvasFileBars v-else :bars="bars" :editable="editable" @file="bars.searching = true" />
           <template #overlay>
             <CanvasInk :ink="ink" />
-            <CanvasToolbar
+            <CanvasBoardTools
               v-if="board"
-              vertical
-              class="palette"
-              :disabled="!editable"
-              :drawing="ink.drawing"
-              :draw-disabled="!ink.writable"
-              @select="ink.finish()"
-              @sticky="ink.sticky()"
-              @draw="ink.draw()"
-              @text="bars.addText()"
+              :bars="bars"
+              :view="view"
+              :ink="ink"
+              :editable="editable"
               @file="bars.searching = true"
-              @link="bars.addLink"
-              @group="bars.addGroup"
               @undo="canvas.undo()"
               @redo="canvas.redo()"
-            />
-            <CanvasQuickBar
-              v-if="board && editable && bars.hasSelection"
-              :target="view.target"
-              :area="view.area"
-              :nodes="bars.selectedNodes"
-              :edges="bars.selectedEdges"
-              @node-fields="bars.onNodeFields"
-              @node-style="bars.onNodeStyle"
-              @edge-fields="bars.onEdgeFields"
-              @edge-style="bars.onEdgeStyle"
-              @flip="bars.onFlip"
-              @remove="bars.remove"
-              @more="(x, y) => view.openMenu(x, y, true)"
             />
           </template>
         </CanvasSurface>
         <CanvasInspector
           v-if="board && view.inspectorOpen && view.subject"
           :subject="view.subject"
-          :board-name="name ?? ''"
+          :board-name="boardName"
           :editable="editable"
           @close="view.closeInspector"
           @geometry="view.setGeometry"
@@ -329,11 +280,6 @@ onBeforeUnmount(sync.stop)
     bottom: 0;
     z-index: 20;
   }
-}
-
-/* Der Hinweis selbst wie in der Vorschau: `.notice-banner` in styles/components.css. */
-.canvas-banner .button {
-  white-space: normal;
 }
 
 .notice {

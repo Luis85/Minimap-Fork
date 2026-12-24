@@ -12,12 +12,10 @@ import type { CanvasEdge, CanvasNode } from '../../../../shared/canvas/model'
 import { hasEditableText } from '../../../../shared/canvas/source-ref'
 import { geometryOf, type InspectorSubject } from '../../canvas/inspector'
 import { nodeName } from '../../canvas/interaction'
-import { edgeBarState, nodeBarState } from '../../canvas/style-bar'
-import { edgeChoices, edgeLabelField, groupNameField, nodeChoices, type StyleChange } from '../../canvas/style-choices'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import CanvasInspectorGeometry from './CanvasInspectorGeometry.vue'
-import CanvasStyleSection from './CanvasStyleSection.vue'
+import CanvasInspectorLook from './CanvasInspectorLook.vue'
 
 const props = defineProps<{ subject: InspectorSubject; boardName: string; editable: boolean }>()
 const emit = defineEmits<{
@@ -36,7 +34,6 @@ const emit = defineEmits<{
 
 const t = useMessages()
 const texts = computed(() => t.value.whiteboardEditor.inspector)
-const edit = computed(() => t.value.canvas.edit)
 const root = useTemplateRef<HTMLElement>('root')
 
 const name = (node: CanvasNode | undefined): string => (node && nodeName(node)) || texts.value.untitled
@@ -88,12 +85,20 @@ const links = computed(() => {
   return s.links.map(({ edge, other }) => ({ id: edge.id, other: other?.id, name: edge.label || name(other) }))
 })
 
-/** Gibt die Wahl in einem Auswahlfeld als Ereignis weiter. */
-function report(change: StyleChange): void {
-  if (change.kind === 'edgeFields') emit('edgeFields', change.fields)
-  else if (change.kind === 'nodeStyle') emit('nodeStyle', change.key, change.value)
-  else emit('edgeStyle', change.key, change.value)
-}
+/** Was sich mit der Auswahl tun lässt; ohne Bearbeiten bleibt nur das Einpassen. */
+const actions = computed(() => {
+  const s = props.subject
+  const words = texts.value
+  const list: { id: string; icon: InstanceType<typeof AppIcon>['$props']['name']; label: string; run: () => void }[] =
+    []
+  if (s.kind === 'node' && hasEditableText(s.node) && props.editable)
+    list.push({ id: 'editText', icon: 'rename', label: words.editText, run: () => emit('editText', s.node.id) })
+  if (s.kind === 'edge' && props.editable)
+    list.push({ id: 'flip', icon: 'swap', label: words.flip, run: () => emit('flip') })
+  if (s.kind === 'many') list.push({ id: 'fit', icon: 'expand', label: words.fit, run: () => emit('fit') })
+  if (props.editable) list.push({ id: 'remove', icon: 'trash', label: words.remove, run: () => emit('remove') })
+  return list
+})
 
 onMounted(() => root.value?.focus({ preventScroll: true }))
 </script>
@@ -140,46 +145,27 @@ onMounted(() => root.value?.focus({ preventScroll: true }))
 
       <section v-if="editable && (nodes.length || edges.length)" class="look">
         <h3>{{ texts.look }}</h3>
-        <div v-if="nodes.length" class="fields">
-          <CanvasStyleSection
-            :color="nodeBarState(nodes).color"
-            :fields="nodeChoices(nodes, edit)"
-            :text="groupNameField(nodes, edit)"
-            @color="emit('nodeFields', { color: $event })"
-            @change="report"
-            @text="emit('nodeFields', { label: $event })"
-          />
-        </div>
-        <div v-if="edges.length" class="fields">
-          <CanvasStyleSection
-            :color="edgeBarState(edges).color"
-            :fields="edgeChoices(edges, edit)"
-            :text="edgeLabelField(edges, edit)"
-            @color="emit('edgeFields', { color: $event })"
-            @change="report"
-            @text="emit('edgeFields', { label: $event })"
-          />
-        </div>
+        <CanvasInspectorLook
+          :nodes="nodes"
+          :edges="edges"
+          @node-fields="emit('nodeFields', $event)"
+          @node-style="(key, value) => emit('nodeStyle', key, value)"
+          @edge-fields="emit('edgeFields', $event)"
+          @edge-style="(key, value) => emit('edgeStyle', key, value)"
+        />
       </section>
 
       <section v-if="subject.kind !== 'board'">
         <h3>{{ texts.actions }}</h3>
         <button
-          v-if="subject.kind === 'node' && hasEditableText(subject.node) && editable"
+          v-for="action in actions"
+          :key="action.id"
           type="button"
           class="action"
-          @click="emit('editText', subject.node.id)"
+          :class="{ danger: action.id === 'remove' }"
+          @click="action.run()"
         >
-          <AppIcon name="rename" /><span>{{ texts.editText }}</span>
-        </button>
-        <button v-if="subject.kind === 'edge' && editable" type="button" class="action" @click="emit('flip')">
-          <AppIcon name="swap" /><span>{{ texts.flip }}</span>
-        </button>
-        <button v-if="subject.kind === 'many'" type="button" class="action" @click="emit('fit')">
-          <AppIcon name="expand" /><span>{{ texts.fit }}</span>
-        </button>
-        <button v-if="editable" type="button" class="action danger" @click="emit('remove')">
-          <AppIcon name="trash" /><span>{{ texts.remove }}</span>
+          <AppIcon :name="action.icon" /><span>{{ action.label }}</span>
         </button>
       </section>
 
@@ -309,17 +295,6 @@ dt {
 
 dd {
   margin: 0;
-}
-
-.fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-}
-
-.fields + .fields {
-  margin-top: 12px;
 }
 
 .action {

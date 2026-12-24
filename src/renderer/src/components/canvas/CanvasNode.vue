@@ -11,9 +11,10 @@ import { sourceRefOf } from '../../../../shared/canvas/source-ref'
 import { presetColor } from '../../canvas/colors'
 import { useCanvasContext } from '../../composables/use-canvas-context'
 import type { CanvasNodeData } from '../../canvas/flow'
-import { groupBackgroundStyle, nodeColors } from '../../canvas/node-view'
+import { nodeColors } from '../../canvas/node-view'
 import { nodeStyle } from '../../canvas/style'
 import CanvasFileBody from './CanvasFileBody.vue'
+import CanvasGroupBody from './CanvasGroupBody.vue'
 import CanvasLinkBody from './CanvasLinkBody.vue'
 import CanvasSessionBody from './CanvasSessionBody.vue'
 import CanvasShape from './CanvasShape.vue'
@@ -58,12 +59,6 @@ const keepRatio = computed(() => !!node.value.ratio)
 
 /** Vue Flow zeigt einen Knoten erst, wenn er vermessen ist; vorher nimmt er keinen Fokus. */
 const measured = computed(() => !!props.width && !!props.height)
-
-// --- Gruppe ---
-const background = computed(() =>
-  isGroup.value && node.value.background ? context.image(node.value.background) : undefined
-)
-const backgroundStyle = computed(() => groupBackgroundStyle(background.value, node.value.backgroundStyle))
 </script>
 
 <template>
@@ -77,10 +72,7 @@ const backgroundStyle = computed(() => groupBackgroundStyle(background.value, no
       @resize-start="context.resizeStart(node.id)"
       @resize-end="context.resizeEnd(node.id, $event.params)"
     />
-    <template v-if="isGroup">
-      <div v-if="background" class="group-background" :style="backgroundStyle"></div>
-      <div v-if="node.label" class="group-label truncate" :title="node.label">{{ node.label }}</div>
-    </template>
+    <CanvasGroupBody v-if="isGroup" :node="node" />
     <template v-else>
       <CanvasShape :shape="look.shape" :width="node.width" :height="node.height" />
       <CanvasTicketBody v-if="source?.kind === 'ticket'" :node="node" />
@@ -229,20 +221,6 @@ const backgroundStyle = computed(() => groupBackgroundStyle(background.value, no
 
 .type-group.border-invisible {
   border-color: transparent;
-}
-
-.group-background {
-  position: absolute;
-  inset: 0;
-  border-radius: calc(var(--radius-l) - 2px);
-  opacity: 0.55;
-}
-
-.group-label {
-  position: relative;
-  max-width: 100%;
-  padding: 8px 14px;
-  font-weight: 600;
 }
 
 /* Die Anschlüsse sind 1 px groß und messen die Enden der Kanten; der Punkt zum Greifen hängt daran. */
