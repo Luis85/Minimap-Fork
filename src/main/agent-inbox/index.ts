@@ -335,11 +335,8 @@ export { answerInboxQuestion } from './question-actions'
 export { watchInboxAttention } from './attention'
 export { emptyDeliverySnapshot } from './delivery-service'
 
-export {
-  createAutopilotQuestions,
-  type AutopilotQuestions,
-  type AutopilotQuestionSessions
-} from './autopilot-questions'
+export { createAutopilotQuestions, type AutopilotQuestions } from './autopilot-questions'
+export type { AutopilotQuestionSessions } from './session-hold'
 export { createAutopilotDecisions } from './autopilot-decisions'
 export { createInboxAccess, type InboxAccess } from './access'
 

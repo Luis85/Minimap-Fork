@@ -16,9 +16,8 @@ import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
-import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import type { PersonalGit } from '../../../src/main/ports/personal-git'
-import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
+import { platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
 import { exposeInteractionGuests } from './interaction-guests'
@@ -46,7 +45,7 @@ const prPersonalGit: PersonalGit = {
   advance: async () => ({ reason: 'unavailable' })
 }
 // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
-const pluginPorts = { ...parts.pluginPorts, prPersonalGit, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit }
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)

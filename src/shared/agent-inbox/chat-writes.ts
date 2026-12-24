@@ -50,6 +50,8 @@ const chatWriteReasonSchema = v.picklist([
   'unsafe-reference',
   'archived',
   'not-archived',
+  // Der Lauf, der fragte, ist zu Ende: Die Antwort käme bei niemandem an (agent-inbox/13).
+  'run-ended',
   'unavailable'
 ])
 type ChatWriteRefusal = Refused<v.InferOutput<typeof chatWriteReasonSchema>>

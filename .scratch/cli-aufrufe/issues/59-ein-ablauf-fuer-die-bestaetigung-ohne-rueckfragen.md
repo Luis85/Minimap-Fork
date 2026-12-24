@@ -1,5 +1,5 @@
 ---
-stage: inbox
+stage: verify
 ---
 
 # 59: Ein Ablauf für die Bestätigung von „Ohne Rückfragen“
@@ -8,7 +8,7 @@ stage: inbox
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Architekturprüfung vom 2026-12-23. Die Anzeige ist schon gemeinsam (`FullConfirmation.vue`), der wartende Zustand mit Bestätigen und Abbrechen nicht.
 
@@ -21,9 +21,15 @@ Aus der Architekturprüfung vom 2026-12-23. Die Anzeige ist schon gemeinsam (`Fu
 
 ## Abnahmekriterien
 
-- [ ] Ein Composable hält die wartende Wahl, bestätigt und verwirft sie; die vier Stellen geben nur, was danach geschieht.
+- [x] Ein Composable hält die wartende Wahl, bestätigt und verwirft sie; die vier Stellen geben nur, was danach geschieht.
   - Prüfung: standard · Unit-Test des Composables · manual
-- [ ] Wann gefragt wird und was nach „Bestätigen“ und „Abbrechen“ geschieht, bleibt an allen vier Stellen wie heute.
+  - Beleg: test · `use-full-confirmation.node.test.ts`: 3 Fälle grün in der CI · 08114607d
+- [x] Wann gefragt wird und was nach „Bestätigen“ und „Abbrechen“ geschieht, bleibt an allen vier Stellen wie heute.
   - Prüfung: standard · bestehende Tests ohne Änderung der Erwartung grün · manual
+  - Beleg: test · Tests der vier Dialoge ohne geänderte Erwartung grün in der CI · 08114607d
 
 ## Comments
+
+- 2026-12-23 (Nutzerentscheidung): wird in PR #348 gebaut.
+
+- 2026-12-24 (PR #348, `08114607d`): `CI grün` (https://github.com/MichaelKayos/Minimap/actions/runs/51477096964), `npm run check:push` und `npm run quality:change` ohne Befund.
