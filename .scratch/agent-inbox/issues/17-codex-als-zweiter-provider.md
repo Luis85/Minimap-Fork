@@ -24,11 +24,41 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
   - Beleg: test · `delivery-crash.test.ts`: Prozess-Kill an 29 Grenzen je Anbieter (Profile in Version 1) · 541946898
   - Beleg: test · `dispatch-bundles.test.ts`: Anspruch, Antwort und Neustart im gemeinsamen Protokoll (Version 2) je Anbieter · 9931df2c1
 - [x] Anmeldung nur über Codex selbst; Unterschiede in Fähigkeiten und Fehlern sind im Profil und in den Zustelldetails sichtbar.
-  - Beleg: test · `InboxCodex.test.ts`: „Nur im Ordner“, „Codex-Regeln gelten“, „Sperren ohne Rückfrage“ im Profil und in den Zustelldetails, dazu der Grund „Session belegt“ · 1cdfcd1ff
+  - Beleg: test · `InboxCodex.test.ts`: „Liest auch außerhalb“ und „Sperren ohne Rückfrage“ bei „eigene Einstellungen“ im Profil und in den Zustelldetails, sonst kein Unterschied, dazu der Grund „Session belegt“ · 1cdfcd1ff
 - [x] Vor der Nutzerprobe gebaut; Claude Code bleibt die Vorgabe (ersetzt „Erst nach der Nutzerprobe“, Entscheidung vom 2026-12-24, Q6).
   - Beleg: test · `InboxCodex.test.ts`: Ein neues Profil ist mit Claude Code vorbelegt · 1cdfcd1ff
 
+## Gleichstand der Anbieter in der Inbox
+
+Aus dem Code, Stand 2026-12-24. „ja“ heißt: wie bei Claude Code.
+
+| Profil und Fähigkeit | Claude Code | Codex | Gemini (`agy`) | Ollama |
+|---|---|---|---|---|
+| „nur lesen“: lesen, finden, suchen, Bilder | ja (Read, Glob, Grep) | ja, Minimaps Ordnerwerkzeuge | Werkzeuge von `agy --mode plan` | kein Anbieter der Inbox ([61](61-ollama-als-anbieter-der-inbox.md)) |
+| „nur lesen“: PDF lesen | ja | fehlt: `read_file` liest nur Text | nicht geprüft | fehlt |
+| „nur lesen“, „bearbeiten“: nur im Ordner, auch hinter Verweisen | ja | ja | nicht belegt ([60](60-gemini-mit-gleichen-rechten.md)) | Werkzeuge vorhanden, nicht angeschlossen |
+| „bearbeiten“: Dateien ändern, ohne Shell | ja (Edit, Write) | ja (`apply_patch` in der Sandbox) | `--mode accept-edits`, Grenze nicht belegt | Schreibwerkzeuge mit Rückfrage im Chat |
+| „eigene Einstellungen“: Regeln des Nutzers | ja | ja (`rules/`) | `--mode auto` | fehlt |
+| „eigene Einstellungen“: Lesen außerhalb sperren | nach den Regeln | nein, die Sandbox begrenzt das Lesen nicht | nicht belegt | fehlt |
+| Nicht erlaubt endet als Frage an den Menschen | ja | ja; bei „eigene Einstellungen“ meldet eine Sperre der Sandbox nur dem Modell einen Fehler | nicht belegt | fehlt |
+| Werkzeuge der Inbox (Version 2) | ja | ja | fehlt: der Turn gibt sie nicht weiter | fehlt |
+| Session fortsetzen, verlorene neu aufbauen | ja | ja | fortsetzen ja, Vertragstests fehlen | fehlt |
+
+Was bei Codex offen bleibt, und warum:
+
+- „eigene Einstellungen“ liest auch außerhalb des Ordners, und eine Sperre der Sandbox kommt ohne Rückfrage: beides entscheidet Codex selbst. Schließen ließe es sich nur ohne Shell, also mit weniger Fähigkeiten.
+- `apply_patch` lässt sich nicht abschalten. Bei „nur lesen“ lehnt Minimap jede Änderung ab, und der Turn antwortet weiter, wie Claude ohne Edit und Write.
+- PDF: `read_file` müsste Seiten als Text oder Bild liefern.
+
 ## Comments
+- 2026-12-24 (Entscheidung, Nutzer): „ich möchte mit codex genauso in der inbox arbeiten können wie mit claude, generell darf es hier keine unterscheidung geben. jeder agent muss damit arbeiten können“. Umgesetzt für Codex; Gemini und Ollama folgen in [60](60-gemini-mit-gleichen-rechten.md) und [61](61-ollama-als-anbieter-der-inbox.md).
+- 2026-12-24 · Umsetzung und Messung mit `codex` 0.175.0 unter Windows über den echten Adapter und das gebaute Hauptbündel, eigenes `CODEX_HOME`, örtlicher Ersatz für das Modell:
+  - „nur lesen“ und „bearbeiten“ ohne Shell: lesen, finden und suchen gingen im Ordner (Name mit Umlaut), neu und fortgesetzt. `../` und eine Junction nach draußen wurden abgewiesen und endeten als `permission-required`. `apply_patch` schrieb nur bei „bearbeiten“ und nur im Ordner. „eigene Einstellungen“ führte einen Befehl aus. Danach lief kein Prozess weiter, und `config.toml` nannte nichts vertraut.
+  - Der Thread öffnet immer nur lesend, Schreiben erlaubt erst der Turn: So trägt Codex den Ordner nie als vertraut ein. Pfade legt Codex nur mit klein geschriebenen A bis Z ab, Umlaute unverändert.
+  - `environments.toml` im `CODEX_HOME` startet beim Öffnen eines Threads ihr Programm. Es gibt nur über die experimentelle Schnittstelle eine Wahl der Umgebung; darum beginnt kein Turn (`program-incompatible`). `.env` und `AGENTS.md` im `CODEX_HOME` gelten weiter.
+  - Eine archivierte Session wird wie eine verlorene neu aufgebaut.
+  - Heißt ein MCP-Server des Nutzers wie einer von Minimap, bekommt Minimaps den nächsten freien Namen (`minimap_folder_2`), damit eine fortgesetzte Session ihn wiederfindet.
+  - Endet Codex nach dem Turn nicht, gilt auch eine Antwort als unklar.
 - 2026-12-24 (Entscheidung, Nutzer): Codex wird jetzt gebaut, vor der Nutzerprobe; Q6 ist damit geändert. Claude bleibt die Vorgabe. Das Kriterium „Erst nach der Nutzerprobe“ entfällt.
 - 2026-12-24 · Gemessen mit `codex` 0.175.0 unter Windows x64, eigenes leeres `CODEX_HOME`, örtlicher Ersatz für das Modell, kein echtes Konto:
   - **Freigaberegeln heben die Sandbox auf.** Eine `prefix_rule` mit `allow` in `<CODEX_HOME>/rules/` ließ `mkdir` auch in `read-only` schreiben, mit `on-request`, `never` und `untrusted`. Der App Server hat keinen Schalter dagegen (nur `codex exec --ignore-rules`). Dasselbe gilt für `.codex/rules/` im Projekt, sobald der Ordner als vertraut gilt.
@@ -38,10 +68,10 @@ Plan: [spec.md](../spec.md), Q6, D05, MI-16.
   - Ein abgelehnter Schreibversuch in der Sandbox fragt nicht nach. Eine Rückfrage kommt nur, wenn das Modell sie verlangt oder `apply_patch` die Grenze verletzt. Nach `decline` läuft der Turn normal zu Ende.
 - 2026-12-24 · `@tanstack/ai-codex` bleibt draußen: Es startet `codex exec` und wäre neben dem App Server ein zweiter Weg zu Codex, umgeht den Aufrufkatalog (ADR 0045), braucht ein weiteres Sandbox-Paket (rund 2,7 MB) und schreibt Laufdateien in den Arbeitsordner ([Spike 03](../research/agent-inbox/spike-03.md)).
 - 2026-12-24 · Weitere Messungen: Codex sperrt einen Thread selbst; ein zweiter Prozess bekommt „already has an active writer“ (Grund „Session belegt“). `turn/interrupt` beendet einen Turn in rund 0,3 s. Der Adapter gegen das echte Programm: ohne Anmeldung `signed-out`. Mit einer im Test ersetzten Antwort auf `account/read` öffnete `thread/start` mit „bearbeiten“ den Thread, auch mit dem Server der Inbox; Sandbox und Freigaben kamen wie verlangt zurück, `config.toml` blieb unverändert. `turn/start` ging nicht hinaus.
-- 2026-12-24 · Gefunden beim Wiederanlauf mit Codex: Nach einem Absturz zwischen Weitergabe und Abschluss blieb der Auftrag unklar, weil im Journal noch die reservierte Session stand, in der Nachricht aber die von Codex vergebene. Die Session steht jetzt im Journal, sobald der Anbieter sie nennt; das gilt auch für Gemini.
+- 2026-12-24 · Gefunden beim Wiederanlauf mit Codex: Nach einem Absturz zwischen Weitergabe und Abschluss blieb der Auftrag unklar, weil im Journal noch die reservierte Session stand, in der Nachricht aber die von Codex vergebene. Die Session steht jetzt im Journal, sobald der Anbieter sie nennt. Geprüft mit Codex, auch mit Prozess-Kill rund um diese Zeile; für Gemini folgt der Test in [60](60-gemini-mit-gleichen-rechten.md).
 - 2026-12-24 · Entscheidungen ohne Rückfrage, für das Review:
-  - **Offen für den Nutzer:** Die Freigaberegeln aus `~/.codex/rules/` gelten in Turns der Inbox auch bei „nur lesen“: Ein dort erlaubter Befehl läuft ohne Sandbox. Minimap kann sie über den App Server nicht abschalten und zeigt „Codex-Regeln gelten“. Die Alternative wäre, Codex mit eigenem `CODEX_HOME` und eigener Anmeldung zu führen.
-  - „eigene Einstellungen“ (`full`) heißt bei Codex Schreiben im Ordner ohne Netz, wie „bearbeiten“; die Sandbox fällt nie weg.
+  - Überholt durch die Entscheidung des Nutzers unten: Freigaberegeln gelten nur noch bei „eigene Einstellungen“.
+  - „eigene Einstellungen“ (`full`) heißt bei Codex Shell und Schreiben im Ordner ohne Netz, dazu was die Regeln des Nutzers erlauben; sonst fällt die Sandbox nie weg.
   - Hooks, Apps, Plugins, Websuche und eigene MCP-Server des Nutzers bleiben in Turns der Inbox aus.
   - Eine belegte Session endet als „fehlgeschlagen“ und wird nicht von selbst wiederholt.
   - Die Modelle im Profil kommen aus dem Angebot des Codex-Chats, nicht aus der Anmeldung der CLI, mit der die Turns laufen; ohne Antwort bleiben „Standard“ und das gespeicherte Modell. Was das Konto der CLI nicht kennt, lehnt erst der Turn ab.
