@@ -89,9 +89,11 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
           serverUrl + '/events/',
           { ca: keys?.cert, headers: { Authorization: 'Bearer ' + token } },
           (res) => {
+            // Das Handy zeigt daran, welche Rechte es hat.
+            const control = res.headers['x-minimap-control']
             res.once('data', (chunk) => {
               res.destroy()
-              if (String(chunk).includes('changed')) resolve()
+              if (control === 'true' && String(chunk).includes('changed')) resolve()
               else reject(Error('Keine Aktualisierung'))
             })
           }

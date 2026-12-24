@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { sessionStatuses } from './session'
 
 const uuid = v.pipe(v.string(), v.uuid())
 const device = v.strictObject({ id: uuid, name: v.string(), until: v.number(), control: v.boolean() })
@@ -50,3 +51,53 @@ export const remoteAction = v.variant('decision', [
   })
 ])
 export type RemoteAction = v.InferOutput<typeof remoteAction>
+
+// Was der Rechner dem Handy zeigt. Die Handyseite liest es mit diesen Schemas; mehr Felder lässt sie fallen.
+const status = v.picklist(sessionStatuses)
+const remoteRow = v.object({
+  id: v.string(),
+  title: v.string(),
+  project: v.string(),
+  provider: v.string(),
+  status,
+  kind: v.picklist(['native', 'terminal'])
+})
+export type RemoteRow = v.InferOutput<typeof remoteRow>
+export const remoteRows = v.array(remoteRow)
+
+/** Der sichtbare Bildschirm eines verbundenen Terminals mit der Schreibmarke. */
+const remoteFrame = v.object({
+  lines: v.array(v.string()),
+  row: v.number(),
+  column: v.number(),
+  interactive: v.boolean()
+})
+export type RemoteFrame = v.InferOutput<typeof remoteFrame>
+
+/** Eine offene Anfrage des Agenten. `preview`: der neue Inhalt (`write`) oder „- alt“ und „+ neu“ je Zeile. */
+const remoteRequest = v.object({
+  requestId: v.string(),
+  actionId: v.string(),
+  runId: v.string(),
+  kind: v.picklist(['question', 'command', 'file', 'tool']),
+  subject: v.string(),
+  canApprove: v.boolean(),
+  change: v.optional(v.object({ operation: v.picklist(['write', 'edit', 'replaceAll']), preview: v.string() })),
+  choices: v.optional(v.array(v.string()))
+})
+export type RemoteRequest = v.InferOutput<typeof remoteRequest>
+
+const remoteTurn = v.object({ prompt: v.string(), answer: v.string() })
+export type RemoteTurn = v.InferOutput<typeof remoteTurn>
+
+export const remoteView = v.object({
+  sequence: v.number(),
+  status,
+  turns: v.array(remoteTurn),
+  writable: v.boolean(),
+  terminal: v.optional(remoteFrame),
+  requests: v.optional(v.array(remoteRequest)),
+  /** Ob dieses Gerät Freigaben erteilen und Terminals bedienen darf; der Server setzt es je Gerät. */
+  control: v.optional(v.boolean())
+})
+export type RemoteView = v.InferOutput<typeof remoteView>

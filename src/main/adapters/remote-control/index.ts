@@ -91,7 +91,9 @@ async function pair({ headers }: IncomingMessage, { chat, devices, token, finish
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
+  // Das Recht des Geräts für die Anzeige. Ändert es sich, endet der Strom und das Handy verbindet sich neu.
   const control = devices.controls(token)
+  response.setHeader('X-Minimap-Control', String(control))
   return stream(response, chat, id, () => allowed() && devices.controls(token) === control)
 }
 
