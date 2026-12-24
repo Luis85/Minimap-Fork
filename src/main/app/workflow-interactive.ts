@@ -44,7 +44,12 @@ function permits(allows: ProviderPolicy['allows'], root: string, cwd: string, us
   const { instanceId, kind } = target
   const native = kind === 'native' && { profile: readOnly ? ('read-only' as const) : ('approval' as const) }
   // Ohne Modell wählt der native Start eines aus dem erlaubten Angebot und prüft es vor dem Senden.
-  return allows(root, { instanceId, kind, autonomous: true, model, preview: !!native && !model, ...native }, cwd)
+  // Das Konto prüfen `workflowAccounts` und der Start selbst: `claude` heißt hier das Standardkonto des Ordners.
+  return allows(
+    root,
+    { instanceId, kind, existing: true, autonomous: true, model, preview: !!native && !model, ...native },
+    cwd
+  )
 }
 
 export function createWorkflowInteractive(parts: Parts) {

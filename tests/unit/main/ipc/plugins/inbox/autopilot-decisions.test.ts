@@ -44,6 +44,7 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
         inspect,
         stop: async (_run, attachId) => 'value' in (await background.stop(attachId, cwd)),
         resume: resumeQuestion({
+          accountOn: () => true,
           sessions: () => ({ sessionIdOfAttachId: async () => sessionId }),
           background,
           automation: undefined,

@@ -94,6 +94,7 @@ function providerEntries(t: EntryMessages): SettingEntry[] {
     { label: t.settingsPage.sections.accounts, section: 'accounts', setting: 'accounts' },
     { label: t.accounts.add, section: 'accounts', setting: 'accounts' },
     { label: t.accounts.defaultAccount, section: 'accounts', setting: 'default-account' },
+    { label: t.accounts.onlyChosen, section: 'accounts', setting: 'accounts-folder' },
     { label: p.cliOverview, section: 'connections', setting: 'cli' },
     // Aufruf je Anbieter (cli-aufrufe/10)
     { label: t.cliCalls.view.program, section: 'calls', setting: 'call-program' },

@@ -20,7 +20,8 @@ const claude = v.parse(providerId, 'claude')
 /** Die installierte CLI-Version, nur mit Freigabe zum Nachsehen (wie „Laufzeit prüfen“ in den Einstellungen). */
 export function cliVersionOf(sessions: NativeSessions) {
   return async (root: AbsolutePath) => {
-    if (!sessions.canProbe(root, claude)) return undefined
+    // Die Version hängt an keinem Konto, darum zählt die Kontoauswahl des Projekts nicht (mehrere-konten/18).
+    if (!sessions.canProbe(root, claude, { existing: true })) return undefined
     const report = await sessions.providerFor(claude)?.inspectRuntime?.()
     return report?.version ?? undefined
   }
