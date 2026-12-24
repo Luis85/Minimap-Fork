@@ -5,10 +5,12 @@ import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeCli } from '@src/main/adapters/claude-cli'
 import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { jsonProviderProfile } from '@src/main/adapters/app-data/provider-profile'
-import { commandAccount } from '@src/main/app/autopilot-account'
+import { commandAccount, startNeed } from '@src/main/app/autopilot-account'
 import type { AccountPlace, AgentCli } from '@src/main/ports/agent-cli'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'
+import { DEFAULT_AUTOPILOT } from '@src/shared/autopilot/config'
+import { refusalFailure } from '@src/shared/cli-calls/refusal'
 import { accountHash } from '@src/shared/accounts/account'
 import { memoryAccountFolders } from '@tests/fakes/account-folders'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -79,4 +81,14 @@ it.each([
   const { check, asked } = setup(settings, folders)
   expect(await check()).toMatchObject({ kind })
   expect(asked()).not.toContain(undefined)
+})
+
+it('fragt vor einem Start des Wächters genau das Standardkonto des Ordners, ein anderer Anbieter prüft selbst', async () => {
+  const checkStart = vi.fn(async () => refusalFailure('account-unreachable'))
+  const need = startNeed({ accountOf: () => 'claude:arbeit' as never, cli: { checkStart } })
+  expect(await need(root, DEFAULT_AUTOPILOT)).toBe('account-unreachable')
+  expect(checkStart).toHaveBeenCalledExactlyOnceWith({ ...start, account: 'claude:arbeit' })
+  expect(await need(root, { ...DEFAULT_AUTOPILOT, provider: 'gemini' })).toBeUndefined()
+  expect(checkStart).toHaveBeenCalledOnce()
+  expect(await startNeed({ accountOf: () => undefined, cli: {} })(root, DEFAULT_AUTOPILOT)).toBe('account-missing')
 })

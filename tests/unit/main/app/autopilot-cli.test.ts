@@ -56,3 +56,14 @@ it('liest den leeren Stand im eigenen Profil und meldet Eingabefehler ohne Fenst
     { version: 1, event: 'unavailable' }
   ])
 })
+
+it('meldet einmal, was das Konto vom Nutzer braucht (mehrere-konten/04, 08)', () => {
+  const emit = vi.fn()
+  const changed = reportRuns([], emit)
+  const view = { starting: [], runs: [] }
+  changed({ ...view, account: 'signed-out' })
+  changed({ ...view, account: 'signed-out' })
+  changed({ ...view, account: 'account-missing' })
+  changed(view)
+  expect(emit.mock.calls).toEqual([[{ event: 'auth' }], [{ event: 'auth', account: 'account-missing' }]])
+})

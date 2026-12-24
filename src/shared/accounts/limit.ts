@@ -38,25 +38,33 @@ export interface AccountLimits {
   reading: boolean
 }
 
-/** Die Ablehnung eines Turns, solange sie gilt; ohne Zeitpunkt nur, bis das Konto neuer gelesen ist. */
-function rejection({ windows, report }: LimitEvidence): { resetsAt: number | null; reportedAt: number }[] {
+/**
+ * So lange gilt eine Ablehnung ohne Zeitpunkt höchstens. Ein Konto ohne Kontingentfenster, etwa mit API-Schlüssel, liest
+ * nie einen neueren Stand, und der Turn, der es freigäbe, startete sonst nie. Danach darf ein Start es wieder versuchen.
+ */
+export const OPEN_LIMIT_MS = 60 * 60_000
+
+/** Die Ablehnung eines Turns, solange sie gilt; ohne Zeitpunkt nur, bis das Konto neuer gelesen oder sie zu alt ist. */
+function rejection({ windows, report }: LimitEvidence, now: number): { resetsAt: number | null; reportedAt: number }[] {
   if (!report?.limited) return []
   const { until = null, at } = report
-  const replaced = until === null && windows.some(({ group, reportedAt }) => !group && reportedAt > at)
+  const replaced =
+    until === null && (now >= at + OPEN_LIMIT_MS || windows.some(({ group, reportedAt }) => !group && reportedAt > at))
   return replaced ? [] : [{ resetsAt: until, reportedAt: at }]
 }
 
 /**
  * Am Limit ist ein Konto, solange ein Fenster zu 100 % verbraucht und nicht zurückgesetzt ist oder der Anbieter zuletzt
  * einen Turn ablehnte. `until` ist der späteste Zeitpunkt: Vorher sperrt noch ein Fenster. Nennt eins keinen, fehlt
- * `until`, und das Limit endet erst mit einer neueren Meldung. Fenster einer Modellgruppe sperren nicht das ganze
- * Konto. Ließ der Anbieter einen Turn zu, sperrt kein Fenster von davor, auch kein volles.
+ * `until`, und das Limit endet erst mit einer neueren Meldung, eine Ablehnung spätestens nach `OPEN_LIMIT_MS`. Fenster
+ * einer Modellgruppe sperren nicht das ganze Konto. Ließ der Anbieter einen Turn zu, sperrt kein Fenster von davor,
+ * auch kein volles.
  */
 export function reachedLimit(evidence: LimitEvidence, now: number): ReachedLimit | undefined {
   const { windows, report } = evidence
   const allowedAt = report && !report.limited ? report.at : -Infinity
   const full = windows.filter(({ group, used, reportedAt }) => !group && used >= 100 && reportedAt > allowedAt)
-  const reached = [...full, ...rejection(evidence)].filter(({ resetsAt }) => resetsAt === null || resetsAt > now)
+  const reached = [...full, ...rejection(evidence, now)].filter(({ resetsAt }) => resetsAt === null || resetsAt > now)
   if (!reached.length) return undefined
   const known = reached.map(({ resetsAt }) => resetsAt).filter((time) => time !== null)
   return {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { latestWindows, reachedLimit } from '@src/shared/accounts/limit'
+import { latestWindows, OPEN_LIMIT_MS, reachedLimit } from '@src/shared/accounts/limit'
 
 const now = 1000
 const window = (used: number, resetsAt: number | null, more = {}) => ({
@@ -35,6 +35,15 @@ it('hält eine Ablehnung bis zu ihrem Zeitpunkt, ohne Zeitpunkt bis zu einer neu
   expect(refused([window(10, 2000, { reportedAt: 400 })])).toEqual({ limit: {}, at: 500 })
   expect(refused([window(10, 2000, { reportedAt: 600 })])).toBeUndefined()
   expect(refused([window(10, 2000, { reportedAt: 600 })], 2000)).toEqual({ limit: { until: 2000 }, at: 500 })
+})
+
+it('hält eine Ablehnung ohne Zeitpunkt höchstens eine Stunde, sonst höbe sie ohne Fenster kein Turn mehr auf', () => {
+  const report = { limited: true, at: 500 }
+  expect(OPEN_LIMIT_MS).toBe(3_600_000)
+  expect(reachedLimit({ windows: [], report }, 500 + OPEN_LIMIT_MS - 1)).toEqual({ limit: {}, at: 500 })
+  expect(reachedLimit({ windows: [], report }, 500 + OPEN_LIMIT_MS)).toBeUndefined()
+  const until = 500 + 2 * OPEN_LIMIT_MS
+  expect(reachedLimit({ windows: [], report: { ...report, until } }, until - 1)?.limit).toEqual({ until })
 })
 
 it('zählt kein volles Fenster von vor einem zugelassenen Turn, etwa mit gekauftem Kontingent', () => {

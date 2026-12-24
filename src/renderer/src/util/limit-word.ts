@@ -1,7 +1,7 @@
 import { currentLocale, m } from '../composables/use-i18n'
 
 /** Uhrzeit, an einem anderen Tag mit Datum: Ein Wochenlimit endet selten heute. */
-export function timeWord(at: number, now: number, locale: string): string {
+function timeWord(at: number, now: number, locale: string): string {
   const today = new Date(at).toDateString() === new Date(now).toDateString()
   return new Intl.DateTimeFormat(locale, {
     ...(!today && { day: 'numeric', month: 'short' }),
@@ -10,7 +10,7 @@ export function timeWord(at: number, now: number, locale: string): string {
   }).format(at)
 }
 
-/** Das Limit eines Kontos als Grund an Session und Autopilot: „Limit bis 14:00“, ohne Zeitpunkt „Limit erreicht“. */
+/** Das Limit eines Kontos in Kontenliste, Startdialog, Session und Autopilot: „Limit bis 14:00“, ohne Zeitpunkt „Limit erreicht“. */
 export function limitWord({ until }: { until?: number | undefined }, now = Date.now()): string {
   const words = m().status.limit
   return until === undefined ? words.open : words.until(timeWord(until, now, currentLocale()))

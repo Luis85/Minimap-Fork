@@ -7,7 +7,7 @@ const { accounts: words, providerSettings } = messagesFor('de')
 
 describe('Kontozustand als Wort (mehrere-konten/06)', () => {
   const now = new Date(2026, 8, 25, 12).getTime()
-  const word = (state?: AccountState) => stateWord(words, state, 'de-DE', now)
+  const word = (state?: AccountState) => stateWord(words, state, now)
 
   it('steht für jeden Zustand und fehlt, solange ihn niemand gelesen hat', () => {
     expect(word()).toBe('')

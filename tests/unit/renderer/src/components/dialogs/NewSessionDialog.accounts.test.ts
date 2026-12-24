@@ -133,6 +133,12 @@ describe('Kontowahl im Startdialog', () => {
     expect(choice.get('[role=status]').text()).toMatch(/^5 Stunden 42\s%$/)
   })
 
+  it('zeigt die Kontingentfenster auch dem Konto am Limit: Gerade dort zählen sie (mehrere-konten/08)', async () => {
+    const defaults = { folderAccount: 'claude:arbeit' }
+    const { wrapper } = await setup([claude, work({ kind: 'limited' })], { defaults })
+    expect(wrapper.get('.account-choice [role=status]').text()).toMatch(/^5 Stunden 42\s%$/)
+  })
+
   it('lässt das Standardkonto am Limit gewählt und sperrt „Starten“ mit dem Grund (C3)', async () => {
     const defaults = { folderAccount: 'claude:arbeit' }
     const { wrapper, field, started } = await setup([claude, work({ kind: 'limited' })], { defaults })
@@ -234,6 +240,12 @@ describe('Anmelden im Startdialog (Q18, D14)', () => {
     await flushPromises()
     await finish(outcome)
     expect(wrapper.get('.account-sign-in [role=alert]').text()).toBe(text)
+    // Das Terminal bleibt nur stehen, wenn ein Befehl lief; der Fokus geht an „Schließen“ (wie in der Kontenliste).
+    expect(wrapper.find('.login-terminal').exists()).toBe('done' in outcome)
+    expect(document.activeElement?.textContent?.trim()).toBe('Schließen')
+    await wrapper.get('.account-sign-in button').trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('name')).toBe('session-account')
     expect(started()).toBeUndefined()
   })
 

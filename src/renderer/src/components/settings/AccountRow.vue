@@ -10,7 +10,7 @@ import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from
 import type { AccountView } from '../../../../shared/accounts/account'
 import type { LoginAction } from '../../../../shared/accounts/login'
 import { nameTaken } from '../../../../shared/accounts/register'
-import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useMessages } from '../../composables/use-i18n'
 import { loginActionOf, loginBlocked, stateWord } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
 import AccountActions from './AccountActions.vue'
@@ -49,7 +49,7 @@ const methods = computed(() => (options.value && 'methods' in options.value ? op
 const state = computed(() =>
   props.form === 'login' && running.value
     ? words.value.inTerminal[running.value]
-    : stateWord(words.value, props.account.state, currentLocale())
+    : stateWord(words.value, props.account.state)
 )
 const detail = computed(() => [props.account.folder, props.quota].filter(Boolean).join(' · '))
 const taken = computed(() =>

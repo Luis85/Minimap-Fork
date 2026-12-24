@@ -6,7 +6,7 @@
  * weicht nicht aus. Darunter die Kontingentfenster des gewählten Kontos, ohne Vorschlag (Q5, Q16), und beim Anmelden
  * das Terminal dafür (`AccountSignIn.vue`).
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, useTemplateRef, watch } from 'vue'
 import type { AccountState, AccountView } from '../../../../shared/accounts/account'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
@@ -21,14 +21,24 @@ const t = useMessages()
 const { data, refresh } = useProviderQuota()
 onMounted(() => void refresh('recent'))
 
+const field = useTemplateRef<HTMLSelectElement>('field')
+/** Schließt das Anmelden mit seinem Knopf, geht der Fokus zurück ans Feld, nicht verloren. */
+watch(
+  signingIn,
+  (open) => {
+    if (!open && document.activeElement === document.body) field.value?.focus()
+  },
+  { flush: 'post' }
+)
+
 const account = computed(() => props.accounts.find(({ id }) => id === picked.value))
 const label = (item: AccountView): string =>
   accountReadiness(item) === 'ready'
     ? item.name
-    : [item.name, stateWord(t.value.accounts, item.state, currentLocale())].filter(Boolean).join(' · ')
-/** Bereit: die Kontingentfenster; sonst steht der Zustand schon im Feld. */
+    : [item.name, stateWord(t.value.accounts, item.state)].filter(Boolean).join(' · ')
+/** Die Kontingentfenster, auch am Limit; ein Konto ohne gelesene Fenster hat keine Zeile. */
 const detail = computed(() => {
-  if (!account.value || accountReadiness(account.value) !== 'ready') return ''
+  if (!account.value) return ''
   const windows = data.value.find(({ instanceId }) => instanceId === picked.value)?.windows ?? []
   return quotaText(t.value.providerSettings.quotaPanel, windows, currentLocale())
 })
@@ -37,7 +47,7 @@ const detail = computed(() => {
 <template>
   <label class="field account-choice">
     <span class="caption">{{ t.accounts.account }}</span>
-    <select v-model="picked" class="session-account" name="session-account" :disabled="disabled">
+    <select ref="field" v-model="picked" class="session-account" name="session-account" :disabled="disabled">
       <option v-if="picked && !account" :value="picked" disabled>{{ t.accounts.removed }}</option>
       <option
         v-for="item in accounts"

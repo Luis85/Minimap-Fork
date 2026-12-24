@@ -65,6 +65,7 @@ function queueText(view: AutopilotState, columns: Columns): string | undefined {
 /** Warum er nichts holt, sonst, was in der Auslöserspalte wartet. */
 function waitingText(view: AutopilotState, columns: Columns): string | undefined {
   const words = m().autopilot
+  if (view.account) return `${m().status.session['needs-you']} · ${words.tickets.causes[view.account]}`
   if (view.limit) return words.waitingLimit(limitWord(view.limit))
   if (view.syncProblem) return words.syncProblem[view.syncProblem]
   return view.waitingReview ? words.waitingReview(view.waitingReview) : queueText(view, columns)

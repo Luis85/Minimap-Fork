@@ -88,6 +88,15 @@ describe('autopilotSummary', () => {
     expect(autopilotSummary(view({ on: false, limit: {} }), columns)?.queue).toBeUndefined()
   })
 
+  it('nennt, was das Konto vom Nutzer braucht, statt der Spalte (mehrere-konten/04, 08)', () => {
+    const summary = autopilotSummary(view({ account: 'signed-out', pickable: [{ ticket: path('02') }] }), columns)
+    expect(summary).toMatchObject({ tone: 'on', queue: 'braucht dich · Abgemeldet' })
+    expect(summary?.held).toBeUndefined()
+    expect(autopilotSummary(view({ account: 'account-missing', limit: {} }), columns)?.queue).toBe(
+      'braucht dich · Konto fehlt'
+    )
+  })
+
   it('aus geht vor „angehalten“', () => {
     expect(autopilotSummary(view({ on: false, paused: { reason: 'start-failures', at: 1 } }), columns)?.tone).toBe(
       'off'
