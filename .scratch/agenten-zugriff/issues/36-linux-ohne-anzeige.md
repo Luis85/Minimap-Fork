@@ -6,9 +6,9 @@
 
 **Blocked by:** 34
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 20
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 20
 
 **Anforderungen:** A1
 

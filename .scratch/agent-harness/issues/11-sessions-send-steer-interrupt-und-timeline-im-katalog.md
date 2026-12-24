@@ -1,0 +1,28 @@
+# 11: `sessions.send`, `steer`, `interrupt` und `timeline` im Katalog
+
+**What to build:** Vier Operationen des Harness für native Sessions, gerufen von Fenster, CLI und MCP durch dasselbe Tor.
+
+**Type:** task
+
+**Blocked by:** 10, sessions/73, sessions/71, agenten-zugriff/38
+
+**Status:** ready-for-agent
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 75, 92
+
+**Anforderungen:** A4, A6, A17, A24
+
+## Abnahmekriterien
+
+- [ ] `sessions.send` stellt einen Prompt (`PromptInput`) in eine native Session zu; Stufe `control`. Der Composer des Fensters sendet über dieselbe Operation.
+  - Prüfung: standard · Test: ein Handler, zwei Wege, gleiche Zeitleiste · manual
+- [ ] `sessions.steer` und `sessions.interrupt` wirken, soweit das Backend die Fähigkeit nennt; sonst antworten sie mit einem geschlossenen Grund.
+  - Prüfung: standard · Test je Backend · manual
+- [ ] `sessions.timeline` liefert die Zeitleiste als Strom mit Wiedergabe ab einer Folgenummer; Stufe `see`.
+  - Prüfung: standard · Test mit Abbruch und Wiederaufnahme · manual
+- [ ] Schreibt schon ein anderer Aufrufer, antwortet `send` mit `session-busy`; derselbe Aufrufer wird vorgemerkt (A24). Für eine Terminal-Session antworten alle vier mit einem geschlossenen Grund.
+  - Prüfung: critical · Test je Fall · manual
+- [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
+  - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
+
+## Comments

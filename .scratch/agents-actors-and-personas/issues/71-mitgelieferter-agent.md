@@ -26,3 +26,5 @@
   - Prüfung: standard · Lint ohne Befund · manual
 
 ## Comments
+
+**2026-12-24, Plan Zielarchitektur:** Dieses Ticket entstand vor den Entscheidungen E27, E34, E36, E89 und E102 des Plans [Zielarchitektur](../../architecture/specs/zielarchitektur.md) (Schritt 6, Teil 2). Vor dem Bau gilt: Die Kennung des mitgelieferten Agenten ist `assistant` (76), die Aktivierung baut 77, und seine Läufe hängt 78 an Harness und Session-Register. „Ab Werk aktiv“ im zweiten Kriterium bleibt für den mitgelieferten Agenten.

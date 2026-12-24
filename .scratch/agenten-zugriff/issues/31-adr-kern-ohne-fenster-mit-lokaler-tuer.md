@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 13, 14, 17, 18, 19, 21, 22, 23, 24
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 13, 14, 17, 18, 19, 21, 22, 23, 24
 
 **Anforderungen:** A1, A4
 

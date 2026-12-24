@@ -6,11 +6,11 @@
 
 **Blocked by:** 32
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entscheidungen 14, 17, 18, 23
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 2 · Entscheidungen 14, 17, 18, 23
 
-**Anforderungen:** A1
+**Anforderungen:** A1, A25
 
 Geteilte Dateien mit 32 und 34: `src/main/app/compose.ts`, `src/main/adapters/electron/app-shell.ts`, `src/main/app/minimap-cli.ts`.
 
@@ -28,5 +28,9 @@ Geteilte Dateien mit 32 und 34: `src/main/app/compose.ts`, `src/main/adapters/el
   - Prüfung: review · Test beider Fälle: Kern und Session laufen nach dem Befehl weiter, Grund und Exitcode geprüft · manual
 - [ ] Zwei gleichzeitige Starts (`serve` und App, oder zweimal `serve`) ergeben genau einen Kern und eine Datei der Tür.
   - Prüfung: review · Test mit zwei gleichzeitigen Starts, mehrfach wiederholt · manual
+- [ ] Strg+C im Terminal von `minimap serve` wirkt wie `minimap stop`: Hält eine Session oder ein Fenster den Kern, nennt die Ausgabe als Wort, was ihn hält, und der Kern läuft weiter. Ein zweites Strg+C binnen fünf Sekunden beendet den Kern (A25).
+  - Prüfung: critical · E2E je System: Signal bei laufender Session, zweites Signal; Exitcode und Datei der Tür geprüft · manual
+- [ ] Wird das Terminal geschlossen, in dem `minimap serve` läuft, endet der Kern. Das ist ein Vorschlag des Autors in A25; die Abnahme bestätigt oder ändert ihn.
+  - Prüfung: review · E2E je System mit einem Pseudo-Terminal, das geschlossen wird; Entscheidung des Nutzers im Kommentar des Tickets · manual
 
 ## Comments

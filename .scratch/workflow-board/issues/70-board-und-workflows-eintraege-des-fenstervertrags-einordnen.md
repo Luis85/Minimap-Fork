@@ -1,0 +1,26 @@
+# 70: Board und Workflows: Einträge des Fenstervertrags einordnen
+
+**What to build:** Der Nutzer ordnet die Einträge des Fenstervertrags im Bereich Board und Workflows ein: Operation des Katalogs (lesend oder schreibend, mit Stufe), fensterprivat oder entfällt.
+
+**Type:** grilling
+
+**Status:** ready-for-human
+
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 67, 76
+
+**Anforderungen:** A2
+
+Die drei Operationen der Hypothese baut 67 vorab.
+
+## Abnahmekriterien
+
+- [ ] Eine Tabelle im Plan nennt je Eintrag die Einordnung; für jede Operation Wirkung, Stufe und ob nur der Mensch sie auslöst (A23). Zählung vom 24. Dezember 2026: 90 Anfragen, 3 Nachrichten, 7 Ereignisse; 84 fachlich, 2 fensterprivat, 7 unklar.
+  - Prüfung: review · Tabelle im Plan mit Entscheidungsnummer · manual
+- [ ] Für die unklaren Einträge (etwa `workflowImport.choose` und die Einträge der Projektkarte) steht eine Entscheidung.
+  - Prüfung: review · Zeilen in der Tabelle · manual
+- [ ] Für jeden Eintrag, dessen Antwort heute nur als Ereignis kommt, steht fest, ob die Operation mit einem Ergebnis oder als Strom antwortet.
+  - Prüfung: review · Spalte in der Tabelle · manual
+- [ ] Umfasst lesend oder schreibend mehr als etwa 15 Operationen, nennt die Einordnung den Schnitt in mehrere Tickets, und die Folgetickets sind danach geteilt.
+  - Prüfung: review · Tickets im Bereich · manual
+
+## Comments
