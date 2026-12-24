@@ -12,7 +12,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26 
 
 **Anforderungen:** A8, A12
 
-Keine Azure-Teile in diesem Ticket. Es lässt sich allein prüfen und zurücknehmen.
+Reiner Umbau ohne sichtbare Änderung und ohne Azure-Teile. Er beginnt erst, wenn der Nutzer ADR 0052 angenommen hat.
 
 ## Abnahmekriterien
 
@@ -24,12 +24,10 @@ Keine Azure-Teile in diesem Ticket. Es lässt sich allein prüfen und zurückneh
   - Prüfung: critical · Vergleich der Datei vor und nach dem Ticket · manual
 - [ ] Liste, Details, Kommentieren, Koppeln, Beschreibung, Push, Veröffentlichen und Merge mit GitHub verhalten sich wie vorher.
   - Prüfung: critical · Bestehende Tests und Journeys grün; geändert sind nur Namen von Feldern · manual
-- [ ] Ein lesender Abruf sperrt keine andere Aktion, und während eines schreibenden bleibt die Liste lesbar.
-  - Prüfung: standard · Test mit verzögerter Antwort · manual
-- [ ] Ein Wechsel des PRs bricht den laufenden Abruf der Details ab.
-  - Prüfung: standard · Test mit verzögerter Antwort · manual
-- [ ] Jeder veröffentlichte oder gekoppelte PR nennt seine Plattform als Wort, auf Deutsch und Englisch.
-  - Prüfung: review · Liste und Details bei 1280 und 1030 px · manual
+- [ ] Die vorige Fassung liest ein Profil, das diese geschrieben hat.
+  - Prüfung: critical · Mit dem Schema von `main` gelesen · manual
+- [ ] Der Port nennt auch das Konto und die Branch-Spitzen, die Push und Veröffentlichen vorher prüfen.
+  - Prüfung: review · Ticket 11 braucht keine neue Methode · manual
 
 ## Comments
 

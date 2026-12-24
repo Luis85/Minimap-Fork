@@ -20,10 +20,12 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 
   - Prüfung: critical · Unvollständige Antwort ist nie „bestanden“ · manual
 - [ ] Ohne Checks steht das da, und Freigabe und Merge bleiben gesperrt wie bei GitHub.
   - Prüfung: critical · Test beider Plattformen · manual
-- [ ] Ein Lauf zu einem früheren Merge-Commit steht als „veraltet“ da und zählt nicht als bestanden.
-  - Prüfung: critical · Test mit anderem `sourceVersion` · manual
 - [ ] Das Git-Kontrollzentrum zählt einen Azure-PR ohne geladenen CI-Stand als unbekannt, nicht als grün oder rot.
   - Prüfung: standard · Test der Zähler · manual
+- [ ] Je Pipeline zählt nur der neueste Lauf zum aktuellen Merge-Commit; gibt es nur ältere, steht „veraltet“ da und gilt nicht als bestanden.
+  - Prüfung: critical · Fixture mit zweitem Push, Wiederholung und nur altem Lauf · manual
+- [ ] Jeder Zustand von Policy, Lauf und Status folgt der Tabelle im Plan; Policy und Lauf desselben Builds erscheinen einmal.
+  - Prüfung: critical · Fixture je Zeile · manual
 
 ## Comments
 

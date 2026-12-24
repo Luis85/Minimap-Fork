@@ -73,6 +73,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 - `.scratch/azure-devops/issues/04-backlog-aktualisieren.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/05-backlog-seite.md` gebaut, zur Abnahme
 - `.scratch/azure-devops/issues/09-pr-plattform.md` offen, gemeinsamer PR-Teil für GitHub und Azure DevOps
+- `.scratch/azure-devops/issues/12-pr-abgleich-ohne-sperre.md` offen
 - `.scratch/azure-devops/issues/06-pull-requests.md` offen
 - `.scratch/azure-devops/issues/07-checks.md` offen
 - `.scratch/azure-devops/issues/10-koppeln-und-kommentieren.md` offen
@@ -101,6 +102,7 @@ Minimap soll ein Azure-DevOps-Projekt über die az CLI anbinden, als eigene, abs
 ## Offen
 
 - Die Gates G1 bis G5 sind nicht erfüllt. Das zweite unabhängige Review fand keinen P0, aber 9 P1; sie sind im Entwurf bearbeitet, aber nicht erneut geprüft. Ein Nutzer mit Azure-Projekt fehlt.
+- Pull Requests: Das dritte Review fand 1 P0 und 9 P1; sie sind im Entwurf bearbeitet, aber nicht erneut geprüft.
 - Es gibt kein Testprojekt. Bis Ticket 08 gilt die Anbindung als nicht am echten Dienst geprüft.
 - Gemergt wird erst, wenn das Schreiben an einem echten Testprojekt geprüft ist (Ticket 08).
 - ADR 0052 (PRs über eine Plattform) ist vorgeschlagen, nicht angenommen.

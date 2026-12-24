@@ -7,9 +7,10 @@
 **Entscheidung.**
 
 - **Ein PR hat höchstens eine Plattform.** Das Feld `platform` mit `kind` (`github` oder `azure-devops`) ersetzt `github` im Vertrag. Der PR-Dienst und die Oberfläche kennen nur dieses Feld; der Name der Plattform steht als Wort da.
-- **Ein Port für beide.** Er nennt Liste, Details, Koppeln, Kommentieren, Beschreibung holen und senden, Veröffentlichen und Merge. GitHub erfüllt ihn mit `gh` im Kern. Azure DevOps erfüllt ihn mit az in seiner Erweiterung und bietet ihn als Fähigkeit an. Was sich unterscheidet, liegt im Adapter.
-- **Gelesen wird Altes, geschrieben wird vorsichtig.** Profile und Datensätze mit `github` bleiben lesbar. In einem Datensatz bleibt `github` für GitHub; Azure DevOps bekommt einen eigenen Block.
+- **Ein Port für beide.** Er nennt Konto, Branch-Spitzen, Liste, Details, Koppeln, Kommentieren, Beschreibung holen und senden, Veröffentlichen und Merge. GitHub erfüllt ihn mit `gh` im Kern. Azure DevOps erfüllt ihn mit az in seiner Erweiterung und bietet ihn als Fähigkeit an. Was sich unterscheidet, liegt im Adapter.
+- **Gelesen wird Altes, geschrieben wird vorsichtig.** Profile und Datensätze mit `github` bleiben lesbar. In einem Datensatz bleibt `github` für GitHub; Azure DevOps bekommt einen eigenen Block. Damit eine ältere Fassung einen solchen PR nicht für ungekoppelt hält und lokal mergt, steigt nur dort `schema_version` auf 4.
 - **Schreiben nach Azure DevOps nur bei Pull Requests.** Eine feste Liste: PR anlegen, Beschreibung ändern, PR abschließen, Thread anlegen, Antwort anlegen, Branch mit Git pushen. Jeder Vorgang braucht die Rückfrage, die es für GitHub schon gibt, die bestätigte Verbindung und direkt davor eine Prüfung von Konto, Repository und Commit. Der lesende Port `AzureDevOps` bleibt lesend; die schreibenden Vorgänge stehen in einem eigenen Port.
+- **Ein unbekannter Ausgang ist kein Fehlschlag.** Bleibt nach dem Senden die Antwort aus, merkt sich Minimap den Vorgang und liest nach, bevor es noch einmal schreibt.
 - **Freier Text geht nur über eine private Datei an az.** Ein Titel oder Kommentar darf mit `@` beginnen, und az läse sonst eine lokale Datei dieses Namens.
 - **Ein Merge umgeht nichts.** Er nennt den bestätigten Commit, setzt `bypassPolicy`, `deleteSourceBranch` und `transitionWorkItems` ausdrücklich auf `false` und schaltet nie „automatisch abschließen“ ein.
 
@@ -21,6 +22,6 @@
 
 **Folgen.**
 
-- Der Umbau berührt schreibende Wege von GitHub. Er kommt zuerst, allein und ohne sichtbare Änderung, mit den bestehenden Tests als Beleg.
+- Der Umbau berührt schreibende Wege von GitHub. Er kommt zuerst, allein und ohne sichtbare Änderung, mit den bestehenden Tests als Beleg; Abbruch, Sperre und Kennung folgen als eigener Schritt.
 - Wie bei GitHub kann ein nicht gekoppelter lokaler PR lokal gemergt werden, auch wenn es in Azure DevOps einen PR zu seinem Branch gibt.
 - Bis zur Prüfung an einem echten Projekt ist kein Schreibvorgang am Dienst belegt. Der Pull Request wird vorher nicht gemergt.

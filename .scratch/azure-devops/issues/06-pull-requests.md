@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 09
+**Blocked by:** 12
 
 **Status:** needs-triage
 
@@ -26,8 +26,6 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 
   - Prüfung: standard · Fixture mit Beschreibung über 400 Zeichen · manual
 - [ ] Der lokale Vergleich erscheint, ohne auf Azure DevOps zu warten.
   - Prüfung: standard · Test mit verzögerter Antwort · manual
-- [ ] Fehlen Commits lokal, steht dort „Diff nicht verfügbar“ statt eines leeren Diffs.
-  - Prüfung: review · Vertrag unterscheidet beide Fälle · manual
 - [ ] Scheitert ein Abruf, bleibt der letzte Stand mit Uhrzeit stehen und der Grund daneben.
   - Prüfung: standard · Test je Grund · manual
 - [ ] Ein Agenten-Review ohne Arbeitskopie lässt sich wie bei GitHub vorbereiten.
@@ -36,6 +34,16 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 
   - Prüfung: standard · Zähler bleiben gleich · manual
 - [ ] Texte aus Azure DevOps erscheinen als Text oder gefiltertes Markdown, nie als HTML.
   - Prüfung: critical · Bösartige Beispiele bleiben Text · manual
+- [ ] Fehlen Commits lokal, steht „Diff nicht verfügbar“ mit „Commits holen“ da; ohne Diff lehnt der Hauptprozess die Freigabe ab (Vorschlag 32).
+  - Prüfung: critical · Test direkt am Dienst; kein Branch ändert sich · manual
+- [ ] Zustand, Labels, angefragte Reviews, Änderungswünsche und Threads folgen der Tabelle „Felder“ im Plan.
+  - Prüfung: standard · Fixture je Zeile · manual
+- [ ] Ein gekoppelter PR, der in der Liste fehlt, wird einzeln nachgelesen.
+  - Prüfung: standard · Fixture mit über 200 abgeschlossenen · manual
+- [ ] Weder Datensatz noch Meldung enthält eine Mailadresse.
+  - Prüfung: critical · Test mit Mailadresse als Name · manual
+- [ ] Ein ungültiger Name des Repositorys aus `origin` löst keinen Aufruf aus.
+  - Prüfung: critical · Fälle mit `@`, `/` und Steuerzeichen · manual
 
 ## Comments
 
