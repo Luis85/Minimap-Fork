@@ -3,7 +3,7 @@
  * Abschnitt „Anbieter › Konten“ (mehrere-konten/06, Q7, Q13, Q15; Entwurf aus mehrere-konten/05): die Konten von Claude
  * Code in fester Reihenfolge, ohne Summe und ohne Hervorhebung nach Kontingent (Q5, Q16, Q19), „Konto hinzufügen …“ und
  * darunter bei mehr als einem Konto das Standardkonto für alle Ordner und für diesen (C2). Darunter steht Codex mit
- * seinem einen Konto, der Anmeldung der CLI (mehrere-konten/11). Den Zustand jedes Kontos
+ * seinem einen Konto, der Anmeldung der CLI (mehrere-konten/11), und zuletzt, welche davon in diesem Projekt gelten (18). Den Zustand jedes Kontos
  * liest der Abschnitt beim Öffnen und nach „Hinzufügen“. Offen ist immer nur ein Formular.
  */
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
@@ -13,15 +13,18 @@ import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useProviderQuota } from '../../composables/use-provider-quota'
 import { quotaText } from '../../settings/accounts'
 import { useAccountsStore } from '../../stores/accounts'
+import { useEnvironmentStore } from '../../stores/environment'
 import { providerName } from '../../sessions/session-identity'
 import AccountAdd from './AccountAdd.vue'
 import AccountDefaults from './AccountDefaults.vue'
+import AccountProjectChoice from './AccountProjectChoice.vue'
 import AccountRow, { type AccountForm } from './AccountRow.vue'
 
 type Open = { form: 'add' } | { form: AccountForm; id: AccountView['id'] }
 
 const t = useMessages()
 const store = useAccountsStore()
+const environment = useEnvironmentStore()
 const { accounts, data } = useProviderQuota()
 const open = ref<Open>()
 const addButton = useTemplateRef<HTMLButtonElement>('add-button')
@@ -96,6 +99,10 @@ onMounted(() => store.check())
           @close="open = undefined"
         />
       </ul>
+    </template>
+    <template v-if="environment.environment && accounts.length > 1">
+      <h2>{{ t.accounts.chosen }}</h2>
+      <AccountProjectChoice :accounts="accounts" />
     </template>
   </div>
 </template>

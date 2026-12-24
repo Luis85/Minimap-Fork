@@ -1,9 +1,11 @@
 import type { AutopilotRunView } from '../../../../shared/autopilot/runs'
+import type { ProjectStop } from '../../../../shared/cli-calls/types'
 import { resumeQuestion } from './resume'
 import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
+import { targets } from '../../../../shared/provider-settings'
 import { messages } from '../../../../shared/i18n/current'
 import {
   createAutopilotDecisions,
@@ -23,6 +25,8 @@ import type { Terminals } from '../../../terminal'
 
 type Parts = {
   automation?: (root: string, cwd: string) => boolean
+  /** Ob das Konto in diesem Projekt an ist (mehrere-konten/19). */
+  accountStop: (root: string, account: string, cwd?: string) => ProjectStop | undefined
   runs: AutopilotQuestionRuns
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
@@ -109,18 +113,22 @@ function liveBackgroundState(listed: ListedNow): BackgroundState {
     : { state: 'busy' }
 }
 
-type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation'>
+type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation' | 'accountStop'>
 
 function backgroundSessions(
-  { files, platform, sessions, terminals, automation }: SessionParts,
-  provider: Pick<AgentSessions, 'listAgents'>,
+  { files, platform, sessions, terminals, automation, accountStop }: SessionParts,
+  provider: Pick<AgentSessions, 'listAgents' | 'accountOf'>,
   background: BackgroundTurnControl
 ): AutopilotQuestionSessions {
+  const stopOf = (root: AbsolutePath, { sessionId, cwd }: Pick<AutopilotQuestionRun, 'sessionId' | 'cwd'>) =>
+    accountStop(root, provider.accountOf?.(sessionId) ?? targets.background.instanceId, cwd)
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
     if (!(await knownWorktree(current, { files, platform }, root, run))) return { state: 'unknown' }
     if (await current.continuationOf(run.sessionId)) return { state: 'unknown' }
     const listed = await current.listedAfresh(run.sessionId)
+    // Ist ihr Konto aus, ginge die Session nach dem Halt nicht weiter: Sie läuft dann, und die Antwort wartet.
+    if (listed && stopOf(root, run)) return { state: 'busy' }
     return listed ? liveBackgroundState(listed) : confirmedBackgroundStop(current, provider, run)
   }
   return {
@@ -131,7 +139,13 @@ function backgroundSessions(
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
     },
-    resume: resumeQuestion({ sessions, automation, inspect, background })
+    resume: resumeQuestion({
+      sessions,
+      automation,
+      inspect,
+      background,
+      accountStop: stopOf
+    })
   }
 }
 

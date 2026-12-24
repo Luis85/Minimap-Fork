@@ -47,9 +47,11 @@ afterEach(() => {
 
 interface World {
   defaults?: { account?: string; folderAccount?: string }
+  /** Die Konten, die im Projekt gelten (mehrere-konten/18). */
+  only?: string[]
   target?: typeof targets.background | typeof targets.claudeChat
 }
-async function setup(accounts: AccountView[], { defaults = {}, target = targets.background }: World = {}) {
+async function setup(accounts: AccountView[], { defaults = {}, only, target = targets.background }: World = {}) {
   const pinia = createPinia()
   const stored = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, id(value)])) as AccountDefaults
   const quota = vi.fn(async ({ instanceId: key }: { instanceId: string }) => ({
@@ -64,7 +66,7 @@ async function setup(accounts: AccountView[], { defaults = {}, target = targets.
         preferences: async () => ({
           value: {
             ...{ primary: target, folder: null, last: null, remember: false, disabled: [] },
-            ...{ file: null, policy: null, ...stored }
+            ...{ file: null, policy: null, ...stored, ...(only && { folderAccounts: only.map(id) }) }
           }
         }),
         targets: async () => [targets.background, targets.claudeChat, targets.chat],
@@ -111,6 +113,26 @@ describe('Kontowahl im Startdialog', () => {
     await folder.wrapper.get('select.session-provider').setValue('codex')
     expect(folder.field().exists()).toBe(false)
   })
+
+  it('bietet nur die Konten des Projekts an (mehrere-konten/18)', async () => {
+    const { wrapper, field } = await setup([claude, work(signedIn), customer], { only: ['claude', 'claude:kunde'] })
+    expect(options(field)).toEqual([
+      ['Claude', true],
+      ['Kunde', true]
+    ])
+    expect(blocked(wrapper)).toBe(false)
+  })
+  it.each([[['claude:kunde']], [[]]])(
+    'lässt ein im Projekt ausgeschaltetes Standardkonto gewählt und sperrt „Starten“ mit dem Grund (%j)',
+    async (only) => {
+      const { wrapper, field, started } = await setup([claude, work(signedIn), customer], { only })
+      expect(field().element.selectedOptions[0]!.text).toBe('Claude · in diesem Projekt aus')
+      expect(blocked(wrapper)).toBe(true)
+      expect(startButton(wrapper).attributes('title')).toBe('Claude · in diesem Projekt aus')
+      await wrapper.trigger('keydown', { key: 'Enter', ctrlKey: true })
+      expect(started()).toBeUndefined()
+    }
+  )
 
   it('startet im gewählten Konto und nennt ohne Wahl keins', async () => {
     const { wrapper, field, started } = await setup([claude, work(signedIn)])

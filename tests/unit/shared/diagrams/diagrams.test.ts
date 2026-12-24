@@ -131,6 +131,20 @@ describe('Typ c4', () => {
   })
 })
 
+describe('Belege an Verbindungen', () => {
+  it('strichelt eine Verbindung ohne Beleg und nennt sonst die Stelle', async () => {
+    const document = read(fileWith({ type: 'c4', ...DIAGRAM_TYPES[0]?.example }))
+    const { svg, links } = await picture(document, 'containers')
+    const dashed = [...svg.matchAll(/<title>([^<]+) · [^<]*<\/title><polyline[^>]*stroke-dasharray/g)]
+    expect(dashed.map((match) => match[1])).toEqual([
+      'Customer → Storefront: puts goods in the cart · HTTPS',
+      'Order API → Payment provider: charges the card · HTTPS'
+    ])
+    expect(links.find((link) => link.startsWith('Storefront'))).toMatch(/ · web\/main\.ts:1$/)
+    expect(svg).toContain(words.legendAssumedLink)
+  })
+})
+
 describe('Fokus', () => {
   const document = read(fileWith({ type: 'c4', ...DIAGRAM_TYPES[0]?.example }))
   const faint = (svg: string) =>
@@ -146,6 +160,13 @@ describe('Fokus', () => {
       'Customer',
       'Payment provider'
     ])
+  })
+
+  it('lässt den Text der abgeblendeten Teile stehen', async () => {
+    const textsOf = (svg: string) =>
+      [...svg.matchAll(/<text[^>]*>(.*?)<\/text>/g)].map((match) => match[1]?.replace(/<[^>]*>/g, '')).sort()
+    const [plain, focused] = [await picture(document, 'containers'), await picture(document, 'containers', ['orders'])]
+    expect(textsOf(focused.svg)).toEqual(textsOf(plain.svg))
   })
 
   it('nennt im Ablauf einen einzelnen Schritt', async () => {
@@ -183,23 +204,69 @@ describe('Diagrammdatei', () => {
   const step = { title: 'Eins', text: 'Text', diagram: 'main' }
 
   it.each([
-    ['ein fremdes Format', { ...fileWith(content), format: 'x' }, '/format', 'form'],
-    ['einen unbekannten Typ', fileWith({ type: 'archimate' }), '/diagrams/main/type', 'unknown_type'],
+    ['ein fremdes Format', { ...fileWith(content), format: 'x' }, '/format', 'allowed_value', ['minimap-diagrams/1']],
+    [
+      'einen unbekannten Typ',
+      fileWith({ type: 'archimate' }),
+      '/diagrams/main/type',
+      'unknown_type',
+      ['c4', 'mermaid']
+    ],
     [
       'ein unbekanntes Diagramm',
       fileWith(content, { story: [{ ...step, diagram: 'x' }] }),
       '/story/0/diagram',
-      'unknown_diagram'
+      'unknown_diagram',
+      ['main']
     ],
-    ['eine unbekannte Sicht', fileWith(content, { story: [{ ...step, view: 'x' }] }), '/story/0/view', 'unknown_view'],
+    [
+      'eine unbekannte Sicht',
+      fileWith(content, { story: [{ ...step, view: 'x' }] }),
+      '/story/0/view',
+      'unknown_view',
+      ['context', 'containers', 'order']
+    ],
     [
       'ein Teil, das die Sicht nicht zeigt',
       fileWith(content, { story: [{ ...step, focus: ['web'] }] }),
       '/story/0/focus/0',
-      'unknown_part'
+      'unknown_part',
+      ['customer', 'shop', 'payments', 'buys', 'charges']
     ]
-  ])('weist %s mit Stelle und Regel ab', (_name, value, path, rule) => {
-    expect(readDiagramDocument(value)).toEqual({ reason: 'invalid_input', path, rule })
+  ])('weist %s mit Stelle, Regel und gültigen Werten ab', (_name, value, path, rule, allowed) => {
+    expect(readDiagramDocument(value)).toEqual({ reason: 'invalid_input', path, rule, allowed })
+  })
+
+  it('nennt ein unbekanntes Feld mit den erlaubten', () => {
+    expect(readDiagramDocument(fileWith(content, { story: [{ ...step, body: 'x' }] }))).toEqual({
+      reason: 'invalid_input',
+      path: '/story/0/body',
+      rule: 'unknown_field',
+      field: 'body',
+      allowed: ['title', 'text', 'diagram', 'view', 'focus']
+    })
+    const relation = { id: 'r', from: 'web', to: 'api', label: 'ruft', protocol: 'HTTP', technology: 'x' }
+    expect(readDiagramDocument(fileWith({ ...content, relations: [relation] }))).toMatchObject({
+      path: '/diagrams/main/relations/0/technology',
+      rule: 'unknown_field',
+      field: 'technology',
+      allowed: ['id', 'from', 'to', 'label', 'protocol', 'source']
+    })
+  })
+
+  it('nennt zu einem Endpunkt die Elemente und zu einer Grenze beide Seiten', () => {
+    const relation = { id: 'r', from: 'web', to: 'x', label: 'ruft', protocol: 'HTTP' }
+    expect(readDiagramDocument(fileWith({ ...content, relations: [relation] }))).toMatchObject({
+      path: '/diagrams/main/relations/0/to',
+      rule: 'unknown_endpoint',
+      allowed: ['customer', 'shop', 'payments', 'web', 'api']
+    })
+    const view = { id: 'v', kind: 'container', title: 'V', scope: 'payments', members: ['web'], links: [] }
+    expect(readDiagramDocument(fileWith({ ...content, views: [view] }))).toMatchObject({
+      path: '/diagrams/main/views/0/members/0',
+      rule: 'outside_boundary',
+      boundary: { view: 'payments', part: 'shop' }
+    })
   })
 })
 

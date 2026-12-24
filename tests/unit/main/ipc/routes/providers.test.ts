@@ -94,7 +94,7 @@ describe('Angebote am Router', () => {
   it('meldet nur gespeicherte Änderungen und lässt einen veralteten zweiten Entwurf nicht zu', async () => {
     const changed = vi.fn()
     const preferences = createProviderPreferences(
-      jsonProviderProfile(memoryAppData().appData),
+      jsonProviderProfile(memoryAppData().appData, 'posix'),
       () => targets.background,
       () => Object.values(targets)
     )

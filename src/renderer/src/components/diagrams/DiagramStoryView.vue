@@ -14,8 +14,10 @@ import DiagramStepPicture from './DiagramStepPicture.vue'
 import DiagramStoryBar from './DiagramStoryBar.vue'
 import DiagramStorySteps from './DiagramStorySteps.vue'
 
-const props = defineProps<{ path: string; pane: PaneId; active: boolean }>()
-const emit = defineEmits<{ mode: [mode: ViewMode]; close: [] }>()
+// Das Feld gibt jeder Ansicht auch `active` und `close`; zum Lesen braucht sie beides nicht, und es soll nicht am DOM landen.
+defineOptions({ inheritAttrs: false })
+const props = defineProps<{ path: string; pane: PaneId }>()
+const emit = defineEmits<{ mode: [mode: ViewMode] }>()
 
 const t = useMessages()
 const { mode, story, at, stop, picture, failed, sources, go } = useDiagramStory({ path: props.path, pane: props.pane })

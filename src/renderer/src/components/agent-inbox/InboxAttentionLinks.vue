@@ -20,6 +20,8 @@ const status = computed<Record<InboxAttentionItem['kind'], string>>(() => {
     'account-missing': delivery.reasons['account-missing'],
     'account-duplicate': delivery.reasons['account-duplicate'],
     'account-unreachable': delivery.reasons['account-unreachable'],
+    'account-off': delivery.reasons['account-off'],
+    'project-unknown': delivery.reasons['project-unknown'],
     failed: questions.failed,
     uncertain: questions.uncertain
   }

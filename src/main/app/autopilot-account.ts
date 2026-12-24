@@ -3,7 +3,7 @@
  * Wahl wie im Fenster. Die Prüfung vor dem Start läuft, bevor der Zusammenbau steht, und liest darum selbst.
  */
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
-import { defaultAccountOf, isClaudeInstance } from '../../shared/accounts/instance'
+import { accountStopOf, defaultAccountOf, isClaudeInstance } from '../../shared/accounts/instance'
 import { knownNeed } from '../../shared/autopilot/account-wait'
 import { AUTOPILOT_PATH } from '../../shared/autopilot/autopilot-profile'
 import { startSettingsOf } from '../../shared/autopilot/config'
@@ -31,11 +31,13 @@ export function startNeed({
   cli
 }: {
   accountOf(root: AbsolutePath): ReturnType<UnattendedAccount['of']>
-  cli: Pick<ClaudeCli, 'checkStart'>
+  cli: Pick<ClaudeCli, 'checkStart' | 'accountStop'>
 }): AccountNeedOfStart {
   return async (root, config) => {
     const account = startInstance(startSettingsOf(config), accountOf(root))
     if (account === undefined) return 'account-missing'
+    const off = cli.accountStop?.(root, account)
+    if (off) return off
     if (!isClaudeInstance(account)) return undefined
     const failure = await cli.checkStart?.({ path: AUTOPILOT_PATH, cwd: root, unattended: true, account })
     return knownNeed(failure?.kind)
@@ -59,6 +61,8 @@ export function commandAccount(
   const id = settings && defaultAccountOf(settings)
   const missing = { folder: undefined, check: async () => refusalFailure('account-missing') }
   if (!id) return missing
+  const off = accountStopOf(settings, id)
+  if (off) return { folder: undefined, check: async () => refusalFailure(off) }
   if (id === FIRST_ACCOUNT.id)
     return { folder: undefined, check: async ({ agentProvider }, start) => agentProvider.sessions.checkStart?.(start) }
   const register = createAccounts({

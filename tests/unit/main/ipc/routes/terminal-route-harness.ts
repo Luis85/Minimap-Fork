@@ -31,7 +31,8 @@ const id = aid
 export function world(
   terminalAllowed?: TerminalDependencies['terminalAllowed'],
   given?: CliCalls,
-  attachPlace?: TerminalDependencies['attachPlace']
+  attachPlace?: TerminalDependencies['attachPlace'],
+  accountStop?: TerminalDependencies['accountStop']
 ) {
   const scopes = createConnectionScopes(vi.fn())
   const ptys = fakePtyPort()
@@ -76,7 +77,8 @@ export function world(
     pty: ptys.port,
     claudeCalls,
     ...(terminalAllowed && { terminalAllowed }),
-    ...(attachPlace && { attachPlace })
+    ...(attachPlace && { attachPlace }),
+    ...(accountStop && { accountStop })
   }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))
 

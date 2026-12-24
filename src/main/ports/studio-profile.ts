@@ -24,7 +24,11 @@ export interface HandoffJournal {
    * Ändert einen Eintrag am Stand der Datei, nicht an einem gelesenen; ohne
    * Eintrag nichts (design-studio/18). Behält `updatedAt` und damit die Reihenfolge.
    */
-  patch(environment: AbsolutePath, id: string, change: (record: HandoffRecord) => HandoffRecord): void
+  patch(
+    environment: AbsolutePath,
+    id: string,
+    change: (record: HandoffRecord) => HandoffRecord
+  ): { ok: true } | Refused<'failed'>
 }
 
 export const toolSessionSchema = v.object({

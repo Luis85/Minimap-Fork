@@ -60,6 +60,10 @@ _Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
 **Standardkonto** (_English_: default account):
 Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
 
+**Kontoauswahl** (_English_: account choice):
+Welche Konten in einem Projekt gelten. Ohne Auswahl gelten alle; mit Auswahl nur die gewählten, ein später eingetragenes ist aus. Ein Konto, das nicht gilt, heißt „in diesem Projekt aus“: Es startet dort nichts, seine Sessions bleiben lesbar.
+_Avoid_: deaktiviertes Konto (das Konto selbst bleibt eingetragen und angemeldet)
+
 **Kontozustand** (_English_: account state):
 Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit} (ohne Zeitpunkt „Limit erreicht“), nicht erreichbar und gleiches Konto wie „{Name}“. Ob es ein Abo oder API-Zugang nutzt, spielt keine Rolle. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
 
@@ -346,6 +350,11 @@ _English_: Claim
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
 _English_: Priority
+
+**Roadmap**:
+Die Vorhaben, an denen das Projekt als Nächstes arbeitet, in `docs/ueberblick/roadmap.md`: *Jetzt*, *Danach*, *Später* und *Nicht*. Ein **Vorhaben** sagt, warum es sich lohnt und woran man sieht, dass es fertig ist; es gilt, sobald dabeisteht, wann und von wem es entschieden wurde, vorher ist es ein Vorschlag. Ein *Pull Request* nennt sein Vorhaben in seiner Beschreibung oder steht „neben der Roadmap“; daraus und aus den Tickets berechnet `npm run ueberblick` den Fortschritt. Die *Priorität* ordnet dagegen Epics und Features im Feature Backlog.
+_Avoid_: Meilenstein, Epic (für ein Vorhaben)
+_English_: Roadmap
 
 **Prüfbremse**:
 Die Grenze, ab der der *Autopilot* nichts Neues holt: so viele seiner Tickets stehen in der Prüfspalte, ohne dass ihr Branch gemergt ist. Lokal je Rechner, ab Werk 5. In der Oberfläche „wartet auf Prüfung (n)“.

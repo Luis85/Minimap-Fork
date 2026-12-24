@@ -8,6 +8,7 @@
  */
 import type path from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
+import type { ProjectStop } from '../../shared/cli-calls/types'
 import {
   buildCommitSuggestPrompt,
   cleanSuggestedMessage,
@@ -32,7 +33,7 @@ interface CommitSuggestParts {
   cli: Pick<GitBarCli, 'stagedDiff'>
   files: GitFiles
   /** Der Startdienst im Standardkonto des Ordners (mehrere-konten/08); ohne Pipes kein Vorschlag (`claude-missing`). */
-  calls?: ((folder: AbsolutePath) => Calls | undefined) | undefined
+  calls?: ((folder: AbsolutePath) => Calls | { reason: ProjectStop } | undefined) | undefined
   /** Die Texte des Katalogs der Prompts in der Sprache der App (cli-aufrufe/22). */
   promptText: PromptTextOf
   platform: PathPlatform
@@ -101,6 +102,7 @@ export function createCommitSuggest(parts: CommitSuggestParts) {
   /** Schlägt eine Commit-Nachricht für die vorgemerkten Änderungen im Ordner vor. */
   async function suggest(folder: AbsolutePath, page: number, requestId: number): Promise<CommitSuggestOutcome> {
     const calls = parts.calls?.(folder)
+    if (calls && 'reason' in calls) return fail(calls.reason)
     if (!calls?.pipes) return fail('claude-missing')
     const key = folderKey(folder, parts.platform)
     if (busy.has(key)) return fail('busy')

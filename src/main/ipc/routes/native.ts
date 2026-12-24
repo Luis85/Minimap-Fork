@@ -97,10 +97,10 @@ export function routeNative(
     const root = rootOf(page)
     const provider = sessions.providerFor(id)
     if (!root || !provider) return missing
-    if (!sessions.canProbe(root, id)) return { reason: 'permission-required' } as const
+    if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
     return within(page, async () => {
       const result = await provider.capabilities()
-      if (!sessions.canProbe(root, id)) return { reason: 'permission-required' as const }
+      if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
       if ('reason' in result) return result
       return { value: sessions.permittedOptions(root, id, result.value) }
     })
@@ -118,7 +118,7 @@ export function routeNative(
     if (!root || !provider || (method !== 'connection' && !managesLogin(id)))
       return { state: 'unavailable', subscription: false, reason: 'unsupported' }
     if ((method === 'connection' || method === 'signIn') && !sessions.canProbe(root, id))
-      return { state: 'unavailable', subscription: false, reason: 'permission-required' }
+      return { state: 'unavailable', subscription: false, ...sessions.refusal(root, id) }
     if (method === 'connection') return provider.connection()
     return changeLogin(page, id, provider, method)
   }
@@ -269,10 +269,10 @@ export function routeNative(
     cancelSignIn: (id, page) => access(page, id, 'cancelSignIn'),
     runtime: (id, page) =>
       within(page, async (root) => {
-        if (!sessions.canProbe(root, id)) return { reason: 'permission-required' as const }
+        if (!sessions.canProbe(root, id)) return sessions.refusal(root, id)
         const report = await sessions.providerFor(id)?.inspectRuntime?.()
         if (!report) return { reason: 'unsupported' as const }
-        return sessions.canProbe(root, id) ? { value: report } : { reason: 'permission-required' as const }
+        return sessions.canProbe(root, id) ? { value: report } : sessions.refusal(root, id)
       }),
     capabilities: (id, page) => capabilities(page, id),
     overview: (_, page) => {
@@ -297,6 +297,13 @@ export function routeNative(
     resume: (id, page) =>
       write(page, id, async (item) => {
         const resumed = await item.resume()
+        if ('value' in resumed) sessions.revive(item)
+        return resumed
+      }),
+    // Nur dieser Klick bestätigt eine geänderte Anmeldung; kein Lauf ohne Nutzer ruft ihn (mehrere-konten/20, D22).
+    acceptLogin: (id, page) =>
+      write(page, id, async (item) => {
+        const resumed = await item.acceptLogin()
         if ('value' in resumed) sessions.revive(item)
         return resumed
       }),

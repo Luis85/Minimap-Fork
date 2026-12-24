@@ -153,6 +153,38 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 Der Chat bekäme also mehr Rechte als heute. Darum bleibt er bei seiner eigenen Anmeldung unter „Verbindungen und Diagnose“, mit verschlüsselt abgelegten Tokens. Die Kontenliste zeigt die Anmeldung der CLI. Den Umzug des Chats hält [Ticket 16](../issues/16-codex-chat-mit-anmeldung-der-cli.md) fest, bis Codex einen Schalter anbietet.
 
+## Konten je Projekt
+
+Entscheidungen des Nutzers vom 24. Dezember 2026, nach dem Merge von Pull Request 267.
+
+**D19 · Auswahl je Projekt:** Für jedes Projekt lässt sich wählen, welche Konten darin gelten, auch das von Codex. Ohne Auswahl gelten alle. Mit Auswahl gelten nur die gewählten; ein später eingetragenes Konto ist dort aus, bis der Nutzer es erlaubt. Die Auswahl liegt wie das Standardkonto (Q15) nur in den App-Daten und gilt auch in Unterordnern und Worktrees des Projekts. Das gilt auch, wenn ein Unterordner oder ein Worktree unter `<Projekt>.worktrees` als eigene Umgebung offen ist; ändern lässt sie sich nur im Projekt selbst. Eine unlesbare Auswahl erlaubt kein Konto.
+
+**D20 · Bestehende Sessions:** Sessions eines ausgeschalteten Kontos bleiben im Raster und lesbar und nennen den Grund „Konto in diesem Projekt aus“. Eine laufende endet normal. Neue Nachrichten und Fortsetzen sind gesperrt, bis das Konto wieder an ist. Ist das Standardkonto aus, starten Dialog, Autopilot, Inbox und Workflows nicht und nennen den Grund; ein anderes Konto nehmen sie nie (Q3).
+
+**D21 · Ordnerregel mit Anbietern:** `instances` in `provider-policy.json` nennt Anbieter: `claude` erlaubt jedes Konto von Claude, wie beim Abschalten eines Anbieters. Einzelne Konten schränkt nur D19 ein.
+
+**D22 · Geänderte Anmeldung:** Meldet ein Konto eine andere Kontokennung als beim Beginn eines Chats, sagt der Chat das und bietet an, mit der neuen Anmeldung fortzusetzen. Ohne diesen Klick sendet Minimap nichts unter der neuen Anmeldung. Läufe ohne Nutzer bestätigen nie selbst.
+
+## Restpunkte
+
+Im Grilling vom 24. Dezember 2026 nach dem Merge von Pull Request #356 entschieden (D23 bis D30).
+
+**D23 · Worktrees folgen ihrem Projekt:** Ein Worktree nutzt die Kontoauswahl (D19) und das Standardkonto (Q15) seines Projekts, wo immer er liegt. Ein eigenes Standardkonto des Worktrees geht vor. Ein eigener Klon ist ein eigenes Projekt. Ebenso Submodule und Worktrees eines bloßen Repositorys: Sie haben keinen Hauptordner, dem sie folgen könnten.
+
+**D24 · Unbekanntes Projekt:** Lässt sich nicht feststellen, zu welchem Projekt ein Worktree gehört, startet dort kein Konto, und Minimap nennt den Grund. Das gilt nur, wenn mindestens ein Projekt eine Auswahl hat. Lesen und Anhängen an laufende Sessions gehen weiter. Eine eigene Auswahl des Worktrees gilt.
+
+**D25 · Laufende Sessions eines ausgeschalteten Kontos:** Anhängen bleibt erlaubt, mit „Konto in diesem Projekt aus“ daneben. Eine Session ohne Prozess weckt Minimap nicht. Ergänzt D20.
+
+**D26 · Nachrichten, Team und geplante Prüfungen:** Sie nennen das ausgeschaltete Konto statt eines fehlenden Rechts. Nachrichten warten auf „Erneut“, denn ihr Inhalt kann veraltet sein. Eine geplante Prüfung bleibt an und läuft einmal nach, sobald das Konto wieder an ist. Abgelaufene Anmeldungen und fehlende Rechte schalten sie weiter aus.
+
+**D27 · Ein Codex-Konto:** Mehrere Codex-Konten ruhen, bis der Nutzer ein zweites hat oder Ticket 16 möglich wird.
+
+**D28 · Codex-Chat:** Er behält seine Anmeldung (D18). Bei jeder stabilen Fassung von Codex wird geprüft, ob es den Schalter gibt.
+
+**D29 · Abnahme:** Der Nutzer nimmt unter Linux mit seinen echten Konten ab. Windows und macOS sind Ticket 24. Ein echtes Limit gehört zu Ticket 17 und hält die Abnahme nicht auf. Was scheitert, wird ein eigenes Bug-Ticket.
+
+**D30 · Echte Zeile zum Limit:** Der Nutzer startet selbst ein Skript, das nur den Aufbau der Zeile ausgibt, und sieht die Ausgabe vor der Weitergabe durch ([limit-zeile.mjs](../research/konten/limit-zeile.mjs)).
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:
@@ -173,7 +205,7 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 
 ## Beim Anbieter offen
 
-Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D18 entschieden, Frage 4 ist mit R1 entschieden.
+Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3); sie halten nichts auf und bleiben bis zu einer Antwort ungeklärt (24. Dezember 2026). Frage 3 ist mit D18 entschieden, Frage 4 ist mit R1 entschieden.
 
 1. Darf eine Person mehrere private Claude-Abos halten, nur um mehr Kontingent zu haben? Das muss der Nutzer mit Anthropic klären, Minimap bleibt neutral.
 2. Fallen die Anzeige des Abo-Kontingents je Konto und der native Claude-Chat unter die Klausel zum Agent SDK („claude.ai login or rate limits“)? Beides gibt es schon heute. Bei Bedarf fragt der Nutzer bei Anthropic nach.
@@ -201,3 +233,10 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D18 ent
 | 15 | Codex-Terminal auf allen Systemen | 11 |
 | 16 | Codex-Chat mit der Anmeldung der CLI | Schalter in der Codex-CLI (D18) |
 | 17 | Limit an Sessions im Terminal und im Hintergrund | echte Transkriptzeile |
+| 18 | Konten je Projekt wählen | – |
+| 19 | Sessions ausgeschalteter Konten | 18 |
+| 20 | Chat nach geänderter Anmeldung | – |
+| 21 | Worktrees folgen ihrem Projekt | 18 |
+| 22 | Laufende Sessions eines ausgeschalteten Kontos | 19 |
+| 23 | Nachrichten, Team und geplante Prüfungen bei ausgeschaltetem Konto | 19 |
+| 24 | Abnahme unter Windows und macOS | 13 |
