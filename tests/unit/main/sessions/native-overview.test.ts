@@ -63,6 +63,23 @@ it('ordnet nach letzter Aktivität und behält die Kontonummern bei geänderter 
   expect(accounts()).toEqual([1, 2])
 })
 
+it('nennt die arbeitenden Chats einer Instanz aus allen Umgebungen, ruhende nicht (mehrere-konten/07)', () => {
+  const idle = entry(['fertig'])
+  const working = entry([], '93b82a86-6358-44da-a5d3-f189b3a68a45')
+  working.environment = absolutePath('/anders')
+  const { snapshot } = working.conversation
+  working.conversation.snapshot = { ...snapshot, phase: 'active' } as typeof snapshot
+  let read: NativeReply<NativeEntry[]> = { value: [idle, working] }
+  const overview = nativeOverview(
+    () => read,
+    () => ({ value: true })
+  )
+  expect(overview.active('test')).toEqual([snapshot.sessionId])
+  expect(overview.active('anderer')).toEqual([])
+  read = { reason: 'storage' }
+  expect(overview.active('test')).toBeUndefined()
+})
+
 it('unterscheidet fehlende Daten, leere Ordner und verweigerte Titeländerungen', () => {
   const row = entry(['Beispiel'])
   row.title = 'Vorher'

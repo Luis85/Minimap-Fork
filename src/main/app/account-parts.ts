@@ -29,43 +29,46 @@ import type { AccountInstances } from './account-instances'
 import type { AppParts } from './app-parts'
 
 type RunningParts = Omit<SessionParts, 'nativeSessions' | 'terminals'> & {
-  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list'> }
+  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list' | 'active'> }
 }
 
 interface SessionParts {
   registry: Pick<WindowRegistry, 'environmentPages'>
   sessions: Pick<Sessions, 'environmentSessions'>
-  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list' | 'loginChanged'> }
+  nativeSessions: { overview: Pick<NativeSessions['overview'], 'list' | 'active' | 'loginChanged'> }
   /** Die Codex-Terminals der Fenster: Sie stehen in keiner Sessionliste (mehrere-konten/11). */
   terminals: Pick<Terminals, 'shellsOf'>
+  /** Wie viele Läufe ohne eigene Session (`claude -p`: Inbox, Workflows, Studio, Autopilot) gerade arbeiten. */
+  turnsOf(id: string): number
   /** Wie die App eine Session des Kontos nennt (mehrere-konten/03): So zählt keine doppelt. */
   localId?: AgentSessions['localId']
 }
 
 /**
- * Wie viele Sessions einer Instanz in den offenen Umgebungen laufen. Ein unbekannter Ort zählt als laufend, damit
- * „Entfernen“ im Zweifel ablehnt; `agents` nennt, was die CLI des Kontos selbst kennt, auch aus
+ * Wie viele Sessions, arbeitende Chats und Läufe einer Instanz laufen. Ein unbekannter Ort zählt in den offenen
+ * Umgebungen als laufend, damit „Entfernen“ im Zweifel ablehnt; ein ruhender Chat hat keinen Prozess. `agents` nennt, was die CLI des Kontos selbst kennt, auch aus
  * anderen Ordnern und fremden Terminals. Antwortet sie nicht oder ist der native Verlauf nicht lesbar, ist es nicht
  * festzustellen (`undefined`), nie „keine“.
  */
 export async function runningSessions(
   id: string,
-  { registry, sessions, nativeSessions, localId }: RunningParts,
+  { registry, sessions, nativeSessions, turnsOf, localId }: RunningParts,
   agents?: () => Promise<SessionResult<Pick<ListedAgent, 'sessionId'>[]>> | undefined
 ) {
   const roots = new Set<AbsolutePath>(registry.environmentPages().map(({ environment }) => environment.path))
   const runs = ({ providerId, account, location }: Session) => (account ?? providerId) === id && location !== 'nowhere'
   const listed = await agents?.()
-  if (agents && !listed?.ok) return undefined
+  const chats = nativeSessions.overview.active(id)
+  if ((agents && !listed?.ok) || !chats) return undefined
   const nameOf = (sessionId: SessionId) => localId?.(id, sessionId) ?? sessionId
-  const found = new Set((listed?.ok ? listed.value : []).map(({ sessionId }) => nameOf(sessionId)))
+  const found = new Set(chats)
+  if (listed?.ok) for (const { sessionId } of listed.value) found.add(nameOf(sessionId))
   for (const root of roots) {
-    const native = nativeSessions.overview.list(root)
-    if (native.unavailable) return undefined
-    for (const session of [...native.sessions, ...(await sessions.environmentSessions(root))])
+    const uncertain = nativeSessions.overview.list(root).sessions.filter(({ location }) => location === undefined)
+    for (const session of [...uncertain, ...(await sessions.environmentSessions(root))])
       if (runs(session)) found.add(nameOf(session.id))
   }
-  return found.size
+  return found.size + turnsOf(id)
 }
 
 /** Die offenen Terminals von Codex. Der Chat zählt nicht: Er hat seine eigene Anmeldung (D18). */

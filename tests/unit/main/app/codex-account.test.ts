@@ -57,10 +57,12 @@ function setup() {
       nativeSessions: {
         overview: {
           list: () => ({ revision: 1, sessions: chats, ...(!readable.chats && { unavailable: true as const }) }),
+          active: () => [],
           loginChanged() {}
         }
       },
-      terminals: { shellsOf: () => shells as never }
+      terminals: { shellsOf: () => shells as never },
+      turnsOf: () => 0
     })
   )
   const run = vi.fn(async (_command: TerminalCommand) => true)

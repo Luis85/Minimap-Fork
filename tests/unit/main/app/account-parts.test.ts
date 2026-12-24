@@ -15,7 +15,9 @@ const root = absolutePath('/repo')
 const session = (id: string, providerId: string, location: Session['location']) =>
   ({ id: sid(id), providerId, location }) as Session
 
-function known(native: Session[], cli: Session[], unavailable = false) {
+/** `elsewhere`: arbeitende Chats aus Ordnern ohne Fenster; `turns`: Läufe ohne Session, etwa der Inbox. */
+function known(native: Session[], cli: Session[], unavailable = false, elsewhere: SessionId[] = [], turns = 0) {
+  const chats = () => [...native.filter(({ status }) => status === 'running').map(({ id }) => id), ...elsewhere]
   return {
     // Dieselbe Umgebung in zwei Fenstern zählt einmal.
     registry: { environmentPages: () => [1, 2].map(() => ({ environment: { path: root } })) as never },
@@ -23,21 +25,30 @@ function known(native: Session[], cli: Session[], unavailable = false) {
     nativeSessions: {
       overview: {
         list: () => ({ revision: 1, sessions: native, ...(unavailable && { unavailable: true as const }) }),
+        active: () => (unavailable ? undefined : chats()),
         loginChanged: vi.fn()
       }
     },
-    terminals: { shellsOf: () => [] }
+    terminals: { shellsOf: () => [] },
+    turnsOf: () => turns
   }
 }
 
 describe('Laufende Sessions eines Kontos', () => {
   it('zählt native und andere Sessions der Instanz, die laufen oder deren Ort unbekannt ist', async () => {
     const parts = known(
-      [session('a', 'claude:x', 'app'), session('b', 'claude:x', 'nowhere'), session('c', 'claude', 'app')],
+      [session('a', 'claude:x', undefined), session('b', 'claude:x', 'nowhere'), session('c', 'claude', undefined)],
       [session('d', 'claude:x', 'terminal'), session('e', 'claude:x', undefined)]
     )
     expect(await runningSessions('claude:x', parts)).toBe(3)
     expect(await runningSessions('claude:y', parts)).toBe(0)
+  })
+
+  it('zählt arbeitende Chats auch ohne Fenster und Läufe ohne Session, einen ruhenden Chat nicht', async () => {
+    const idle = { ...session('a', 'claude:x', 'app'), status: 'free' } as Session
+    expect(await runningSessions('claude:x', known([idle], []))).toBe(0)
+    const working = { ...idle, status: 'running' } as Session
+    expect(await runningSessions('claude:x', known([working], [], false, [sid('b')], 2))).toBe(4)
   })
 
   it('zählt mit, was die CLI des Kontos in nicht offenen Ordnern und fremden Terminals kennt (mehrere-konten/03)', async () => {
@@ -114,7 +125,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   quotaRead()
   expect(accounts.list()[0]?.state).toEqual({ kind: 'limited', until: 5 })
   expect(heard).toHaveLength(before + 1)
-  live.push(session('a', added.account.id, 'app'))
+  live.push({ ...session('a', added.account.id, 'app'), status: 'running' } as Session)
   expect(await accounts.remove(added.account.id)).toEqual({ reason: 'sessions-running', running: 1 })
   // Der Startdienst je Konto fragt dasselbe Register: ein Wechsel der Anmeldung verwirft das Kontingent.
   const own = parts.accounts.calls(parts.claudeCalls, added.account.id)
