@@ -1,15 +1,19 @@
 /** Claude je Konto auf einer Plattform (mehrere-konten/04): Ordner, Kennung und Anmeldung eines weiteren Kontos. */
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeAgentsOn, quotaParts } from '@src/main/app/claude-host-parts'
 import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import { claudeAgentCli } from '@src/main/adapters/platform/agent-cli'
 import { createCliCalls } from '@src/main/cli-calls'
 import type { HostPlatform } from '@src/main/ports/host-platform'
+import { FOLDER_ANSWER_MS } from '@src/shared/accounts/folder-answer'
 import { absolutePath } from '@src/shared/brands'
 import { turnInputSchema } from '@src/shared/agent-provider'
 import { parse } from 'valibot'
 import { sid } from '@tests/fakes/session-id'
+
+const access = vi.hoisted(() => vi.fn(async (_path: string) => {}))
+vi.mock('node:fs/promises', async (original) => ({ ...(await original<object>()), access }))
 
 const account = { id: 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11', folder: '/konten/arbeit' } as never
 const id = 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11'
@@ -43,6 +47,7 @@ function setup(login: object = {}) {
     shellVariables: async () => ({ CLAUDE_CONFIG_DIR: '/aus/der/shell' })
   } as unknown as HostPlatform
   const accounts = claudeAccounts()
+  const watch = vi.fn(() => ({ close: vi.fn() }))
   const admit = vi.fn(() => undefined)
   accounts.bind({
     accessOf: (key) => (key === id ? { folder: '/konten/arbeit', inherited: false } : { folder: '', inherited: true }),
@@ -54,13 +59,13 @@ function setup(login: object = {}) {
     accounts,
     environment: () => ({}),
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
-    watcher: {} as never,
+    watcher: { watch } as never,
     stored: undefined,
     branches: async () => ({}) as never,
     promptText: undefined,
     programs: undefined
   })
-  return { platform, accounts, runClaude, printClaude, agentOf }
+  return { platform, accounts, runClaude, printClaude, agentOf, watch }
 }
 const input = { folder: '', name: '', prompt: 'Los' }
 
@@ -140,4 +145,26 @@ it('fragt das Kontingent je Konto in dessen Ordner, im ersten ohne die Variable 
   expect(printClaude).toHaveBeenCalledTimes(2)
   for (const [, options] of printClaude.mock.calls)
     expect(options).toMatchObject({ env: { CLAUDE_CONFIG_DIR: '/konten/arbeit' } })
+})
+
+it('fragt die CLI und die Wächter eines weiteren Kontos erst, wenn sein Ordner antwortet', async () => {
+  vi.useFakeTimers()
+  onTestFinished(() => void vi.useRealTimers())
+  let answer = () => {}
+  access.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)))
+  const { agentOf, runClaude, watch } = setup()
+  const { sessions, answers } = agentOf(account)
+  const listing = sessions.listAgents()
+  void sessions.metadata.watchJobs(() => {})
+  await vi.advanceTimersByTimeAsync(FOLDER_ANSWER_MS)
+  expect(await listing).toMatchObject({ ok: false, failure: { kind: 'cli-failed' } })
+  expect(await answers?.()).toBe(false)
+  expect(runClaude).not.toHaveBeenCalled()
+  expect(watch).not.toHaveBeenCalled()
+  answer()
+  vi.useRealTimers()
+  await vi.waitFor(() => expect(watch).toHaveBeenCalledOnce())
+  expect(await answers?.()).toBe(true)
+  await sessions.listAgents()
+  expect(runClaude).toHaveBeenCalledOnce()
 })

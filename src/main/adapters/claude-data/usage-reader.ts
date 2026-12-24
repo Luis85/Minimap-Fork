@@ -61,9 +61,9 @@ async function readUsage(
   previous: UsageState = { sessions: {} }
 ): Promise<UsageState> {
   const places = await Promise.all(
-    accounts.map(async ({ folder, localId }): Promise<AccountProjects> => {
+    accounts.map(async ({ folder, localId, silent }): Promise<AccountProjects> => {
       const projects = join(folder, 'projects')
-      return { projects, localId, folders: await projectFolders(projects, scope) }
+      return { projects, localId, folders: silent ? undefined : await projectFolders(projects, scope) }
     })
   )
   const unread = places.filter(({ folders }) => !folders).map(({ projects }) => projects + sep)

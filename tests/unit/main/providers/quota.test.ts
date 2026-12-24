@@ -219,6 +219,31 @@ describe('Je Konto (mehrere-konten/09)', () => {
     expect(chats.limitOf(claude)).toBeUndefined()
   })
 
+  it('zeigt die Fenster eines Chats mit eigener Anmeldung, rechnet sie aber nicht dem Konto der CLI zu (D18)', async () => {
+    vi.useFakeTimers({ now })
+    const full = at(100, now + 9000)
+    const read = vi.fn(async (): Promise<QuotaWindow[]> => [])
+    const service = createQuotaService(
+      [{ id: codex, read }],
+      () => true,
+      () => [codex],
+      () => [full],
+      () => ({ limited: true, at: now }),
+      (id) => id === codex
+    )
+    // Ohne Anmeldung der CLI zeigt die Statusleiste weiter, was der Chat meldete, aber nicht als Limit des Kontos.
+    expect(await service.read(codex, 'cached')).toEqual({ instanceId: codex, source: 'chat', windows: [full] })
+    expect(service.limitOf(codex)).toBeUndefined()
+    expect(service.lastWindows(codex)).toEqual([])
+    // Ein Wechsel der Anmeldung der CLI sagt nichts über den Chat.
+    vi.setSystemTime(now + 5000)
+    service.forget(codex)
+    expect(await service.read(codex, 'now')).toMatchObject({ source: 'chat', windows: [full] })
+    read.mockResolvedValue([at(20)])
+    vi.setSystemTime(now + 8000)
+    expect(await service.read(codex, 'now')).toEqual({ instanceId: codex, source: 'account', windows: [at(20)] })
+  })
+
   it('verwirft nach einem Wechsel der Anmeldung Fenster, Limit und ältere Chatmeldungen (mehrere-konten/04)', async () => {
     const reports = [{ ...at(100, now + 9000), reportedAt: now }]
     const { service, second } = setup(() => reports)

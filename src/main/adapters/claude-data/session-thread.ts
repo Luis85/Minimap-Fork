@@ -2,13 +2,15 @@
  * Die Sessions eines weiteren Kontos über das Agent SDK (mehrere-konten/03, R1): ein Worker je Konto mit eigener
  * Umgebung, denn das SDK liest `CLAUDE_CONFIG_DIR` aus ihr und nimmt den Ordner nicht als Option. Die Umgebung des
  * Hauptprozesses ändert sich nie. Der Worker startet mit der ersten Anfrage. Stürzt er ab, liest ein
- * neuer einmal nach; antwortet er nicht, scheitern nur seine offenen Anfragen. `dispose` beendet ihn für immer.
+ * neuer einmal nach; antwortet er nicht, scheitern nur seine offenen Anfragen. Schweigt schon der Ordner
+ * (`folder-answer.ts`), beginnt keine. `dispose` beendet ihn für immer.
  */
 import { access, constants, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import workerPath from './session-worker?modulePath'
 import { CONFIG_FOLDER_VARIABLE } from '../../../shared/cli-calls/config-folder'
+import { folderProbe } from '../../../shared/accounts/folder-answer'
 import type { Disposable } from '../../ports/disposable'
 import type { ListedSession, SessionStore } from './session-store'
 import type { StoreReply, StoreRequest } from './session-worker'
@@ -30,7 +32,7 @@ const ANSWER_LIMIT_MS = 30_000
  * Warum der Speicher ohne Antwort des SDK scheitert; steht nur im Protokoll. Nach `worker-ended` (abgestürzt) versucht
  * Lesen es einmal mit einem neuen Worker, damit die Sessions nicht kurz verschwinden.
  */
-type StoreFailure = 'projects-unreadable' | 'worker-disposed' | 'worker-ended' | 'worker-timeout'
+type StoreFailure = 'folder-silent' | 'projects-unreadable' | 'worker-disposed' | 'worker-ended' | 'worker-timeout'
 const failed = (reason: StoreFailure) => new Error(reason)
 const ENDED: StoreFailure = 'worker-ended'
 
@@ -54,10 +56,19 @@ async function readable(folder: string): Promise<void> {
   if (found) await access(projects, constants.R_OK)
 }
 
+interface AccountSessionStore extends SessionStore, Disposable {
+  /** Ob der Ordner rechtzeitig antwortet, auch mit einem Fehler. */
+  answers(): Promise<boolean>
+  /** Erfüllt, sobald er antwortet, gleich wie spät. */
+  answered(): Promise<unknown>
+}
+
 export function accountSessionStore(
   folder: string,
-  start: (folder: string) => StoreThread = startWorker
-): SessionStore & Disposable {
+  start: (folder: string) => StoreThread = startWorker,
+  look: (folder: string) => Promise<void> = readable
+): AccountSessionStore {
+  const probe = folderProbe(() => look(folder))
   let thread: StoreThread | undefined
   let disposed = false
   let nextId = 0
@@ -94,6 +105,7 @@ export function accountSessionStore(
   function ask<Op extends StoreRequest['op']>(op: Op, ...args: Parameters<SessionStore[Op]>): Promise<unknown> {
     return new Promise((resolve, reject) => {
       if (disposed) return reject(failed('worker-disposed'))
+      if (probe.isSilent()) return reject(failed('folder-silent'))
       const id = ++nextId
       const worker = running()
       const timer = setTimeout(() => stop(worker, 'worker-timeout'), ANSWER_LIMIT_MS)
@@ -111,8 +123,12 @@ export function accountSessionStore(
   }
 
   return {
+    answers: async () => (await probe.ask()) !== undefined,
+    answered: probe.answered,
     async listSessions() {
-      await readable(folder)
+      const found = await probe.ask()
+      if (!found) throw failed('folder-silent')
+      if ('error' in found) throw found.error
       return (await read('listSessions')) as ListedSession[]
     },
     getSessionInfo: async (sessionId) => (await read('getSessionInfo', sessionId)) as ListedSession | undefined,

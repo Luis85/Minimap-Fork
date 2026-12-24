@@ -12,6 +12,8 @@ import type { UsageScope, UsageState } from '../../shared/claude-data/usage-sess
 export interface UsageFolder {
   folder: string
   localId(id: SessionId): SessionId
+  /** Der Ordner antwortet gerade nicht: nicht hineinsehen, sein alter Stand bleibt. */
+  silent?: true
 }
 
 export interface UsageTranscripts {

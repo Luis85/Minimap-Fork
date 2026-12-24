@@ -40,7 +40,8 @@ function setup(
     if ('reason' in result) throw new Error(result.reason)
     return result.account
   }
-  const stored = () => memory.files.get(APP_FILES.accounts) as { accounts: Record<string, unknown>[] } | undefined
+  const stored = () =>
+    memory.files.get(APP_FILES.accounts) as { accounts: Record<string, unknown>[]; removed?: unknown } | undefined
   return { accounts, add, added, stored, created: disk.created, changed, log }
 }
 
@@ -182,6 +183,19 @@ describe('Konto umbenennen und entfernen', () => {
     expect(await accounts.remove(id)).toEqual({ reason: 'unknown-account' })
     expect(accounts.accessOf(id)).toBeUndefined()
     expect(await added('Arbeit', work)).toHaveProperty('id')
+  })
+
+  it('gibt demselben Ordner beim erneuten Eintragen seine alte Kennung, jedem anderen eine neue (Q13)', async () => {
+    const { accounts, added, stored } = setup()
+    const { id } = await added('Arbeit', work)
+    accounts.setAccountId(id, hash('a'))
+    await accounts.remove(id)
+    // Gemerkt sind nur Ordner und Kennung, nicht die Anmeldung.
+    expect(stored()?.removed).toEqual([{ id, provider: 'claude', folder: work }])
+    expect((await added('Kunde', '/home/a/.claude-kunde')).id).not.toBe(id)
+    expect(await added('Wieder da', work)).toMatchObject({ id, name: 'Wieder da' })
+    expect(accounts.accessOf(id)).toEqual({ folder: work, inherited: false })
+    expect(stored()?.removed).toEqual([])
   })
 
   it('lehnt ab, solange Sessions laufen oder sich das nicht feststellen lässt', async () => {

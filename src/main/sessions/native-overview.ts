@@ -131,6 +131,15 @@ export function nativeOverview(
         .sort((a, b) => b.lastActivity - a.lastActivity)
     }
   }
+  /** Die Chats einer Instanz, die gerade arbeiten, aus allen Umgebungen; `undefined`: Verlauf nicht lesbar. */
+  function active(instance: string): SessionId[] | undefined {
+    const read = entries()
+    if ('reason' in read) return undefined
+    const snapshots = read.value.map(({ conversation }) => conversation.snapshot)
+    return snapshots
+      .filter(({ phase, providerId }) => phase === 'active' && providerId === instance)
+      .map(({ sessionId }) => sessionId)
+  }
   function follow(root: AbsolutePath, listener: Listener) {
     listeners.set(listener, root)
     return { dispose: () => void listeners.delete(listener) }
@@ -188,5 +197,5 @@ export function nativeOverview(
     else changed(root)
     return result
   }
-  return { list, follow, onChanged, changed, rename, tracked, loginChanged }
+  return { list, active, follow, onChanged, changed, rename, tracked, loginChanged }
 }

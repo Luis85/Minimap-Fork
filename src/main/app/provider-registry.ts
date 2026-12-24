@@ -257,7 +257,8 @@ export function composeProviders(
     providers: {
       ...providers,
       quota: sharedQuota(providers.quota),
-      accounts: instances,
+      // Auch das erste Konto nennt seine laufenden Sessions selbst (D9); ohne es gälte „keine“.
+      accounts: { ...instances, agentOf: (id: string) => (id === firstAgent.id ? firstAgent : agentOf(id)) },
       usageFolders: () => usageFoldersOf(claudeFolder(), further, background.sessions)
     },
     agentProvider,

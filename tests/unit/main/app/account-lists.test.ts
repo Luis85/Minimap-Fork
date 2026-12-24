@@ -1,5 +1,5 @@
 /** Die Sessions zweier Konten in einer Liste (mehrere-konten/03): gleiche IDs, Ausfall, Entfernen und erneutes Hinzufügen. */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { usageFoldersOf } from '@src/main/app/account-watchers'
 import { accountSessions } from '@src/main/app/account-sessions'
 import { jsonAccountBindings } from '@src/main/adapters/app-data/account-bindings'
@@ -7,6 +7,7 @@ import type { LocatedSession, TranscriptChange } from '@src/main/ports/agent-ses
 import type { AgentSessions } from '@src/main/ports/agent-provider'
 import { createSessionOwnership } from '@src/main/providers'
 import type { AttachId, ListedAgent } from '@src/shared/sessions/provider-io'
+import { FOLDER_ANSWER_MS } from '@src/shared/accounts/folder-answer'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeTranscriptIndex } from '@tests/fakes/claude-data'
@@ -16,6 +17,7 @@ const FIRST = '/konten/erstes'
 const WORK = { id: 'claude:8d5f3b8e-6a3c-4f43-9d0b-0f6f8f5a1c11', folder: '/konten/arbeit' }
 /** Derselbe Ordner, nach dem Entfernen neu eingetragen. */
 const AGAIN = { id: 'claude:11111111-6a3c-4f43-9d0b-0f6f8f5a1c11', folder: '/konten/arbeit' }
+const THIRD = { id: 'claude:22222222-6a3c-4f43-9d0b-0f6f8f5a1c11', folder: '/konten/drittes' }
 const both = sid('0c0ffee0-0000-4000-8000-000000000001')
 const attachId = '0c0ffee0' as AttachId
 const onlyWork = sid('feedface-0000-4000-8000-000000000002')
@@ -105,12 +107,13 @@ function setup() {
       return { dispose: () => void heard.delete(listener) }
     }
   }
+  const bindings = jsonAccountBindings(appData)
   const open = () => accountSessions(first.sessions, further, jsonAccountBindings(appData), () => FIRST)
   function register(list: (typeof WORK)[]) {
     accounts = list
     for (const listener of heard) listener()
   }
-  return { calls, first, work, further, open, register, heard }
+  return { calls, first, work, further, open, register, heard, bindings }
 }
 
 async function listed(sessions: AgentSessions) {
@@ -188,6 +191,53 @@ describe('Dieselbe Session-ID in zwei Ordnern (D5)', () => {
     const again = open()
     expect(await secondOf(again)).toBe(second)
     expect(again.accountOf?.(second)).toBe(WORK.id)
+  })
+})
+
+describe('Solange ein Konto nicht lesbar ist, steht keine geteilte ID fest', () => {
+  it('gibt dem ersten Konto seine ID zurück, sobald es wieder antwortet', async () => {
+    const { open, first } = setup()
+    const sessions = open()
+    first.state.broken = true
+    expect(await listed(sessions)).toContainEqual({ sessionId: both, summary: 'arbeit' })
+    first.state.broken = false
+    const all = await listed(sessions)
+    expect(all).toContainEqual({ sessionId: both, summary: 'erstes' })
+    expect(sessions.accountOf?.(both)).toBe('claude')
+    const second = await secondOf(sessions)
+    expect(second).toMatch(/^[\da-f]{8}-0c0ffee0-/)
+    // Fest ist es erst jetzt, und so bleibt es auch nach einem Neustart.
+    expect(await secondOf(open())).toBe(second)
+  })
+
+  it('hält zwei gelesene Konten schon vorher auseinander, bindet aber nichts', async () => {
+    const { open, first, work, register, bindings } = setup()
+    register([WORK, THIRD])
+    const sessions = open()
+    first.state.broken = true
+    const ids = (await listed(sessions)).map(({ sessionId }) => sessionId)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(bindings.load()).toEqual([])
+    const third = ids.find((id) => id.endsWith(both) && id !== both)!
+    expect(sessions.accountOf?.(third)).toBe(THIRD.id)
+    expect(sessions.attachPlace?.(third.slice(0, 8) as AttachId)).toEqual({ account: THIRD.id, attachId })
+    first.state.broken = false
+    await listed(sessions)
+    expect(sessions.accountOf?.(both)).toBe('claude')
+    expect(sessions.accountOf?.(third)).toBe(THIRD.id)
+    expect(bindings.load().map(([, account]) => account)).toContain(THIRD.id)
+    expect(work.state.broken).toBe(false)
+  })
+
+  it('lässt einem Konto, das Minimap dort schon fortgesetzt hat, seine ID', async () => {
+    const { open, first } = setup()
+    const sessions = open()
+    first.state.broken = true
+    await listed(sessions)
+    await sessions.resumeInBackground(both, cwd)
+    first.state.broken = false
+    await listed(sessions)
+    expect(sessions.accountOf?.(both)).toBe(WORK.id)
   })
 })
 
@@ -269,6 +319,13 @@ describe('Konten kommen, gehen und fallen aus', () => {
     register([])
     expect((await usageFoldersOf(FIRST, further, sessions)).map(({ folder: path }) => path)).toEqual([FIRST])
   })
+
+  it('nennt dem Kostenbuch ein schweigendes Konto als nicht lesbar', async () => {
+    const { open, further, work } = setup()
+    const silent = { ...further, agentOf: () => ({ ...work, answers: async () => false }) }
+    const folders = await usageFoldersOf(FIRST, silent, open())
+    expect(folders.map(({ silent: quiet }) => quiet)).toEqual([undefined, true])
+  })
 })
 
 describe('Wächter über alle Konten', () => {
@@ -334,6 +391,27 @@ describe('Wächter über alle Konten', () => {
     watching.close()
     expect(first.index.close).toHaveBeenCalledOnce()
     expect(heard.size).toBe(0)
+  })
+
+  it('wartet nur kurz auf den Wächter eines schweigenden Kontos und nimmt ihn später dazu', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => void vi.useRealTimers())
+    const { open, work } = setup()
+    const sessions = open()
+    await listed(sessions)
+    let answer = () => {}
+    work.sessions.metadata.watchTranscripts = () => new Promise((resolve) => (answer = () => resolve(work.index)))
+    const changed = vi.fn()
+    const opening = sessions.metadata.watchTranscripts(changed)
+    await vi.advanceTimersByTimeAsync(FOLDER_ANSWER_MS)
+    const index = await opening
+    expect(await index.summaryOf(both)).toMatchObject({ lastMessage: `erstes ${both}` })
+    expect(await index.summaryOf(onlyWork)).toEqual({})
+    expect(changed).not.toHaveBeenCalled()
+    answer()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(changed).toHaveBeenCalledExactlyOnceWith()
+    expect(await index.summaryOf(onlyWork)).toMatchObject({ lastMessage: `arbeit ${onlyWork}` })
   })
 
   it('beendet alle, wenn der Wächter des ersten Kontos nicht beginnt', async () => {

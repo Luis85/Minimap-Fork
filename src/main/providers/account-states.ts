@@ -34,7 +34,7 @@ export function createAccountStates({ ids, accessOf, folders, signIn, limitOf, c
   async function read(id: string): Promise<Known | undefined> {
     const access = accessOf(id)
     if (!access) return undefined
-    if (access.folder !== undefined && !isReachable(id, await folders.kind(access.folder))) return 'unreachable'
+    if (access.folder !== undefined && !(await isReachable(id, folders.kind(access.folder)))) return 'unreachable'
     return signIn(id).catch(() => undefined)
   }
   async function checkNow(id: string): Promise<void> {

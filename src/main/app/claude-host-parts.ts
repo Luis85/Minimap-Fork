@@ -4,6 +4,8 @@
  */
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
+import { Failed } from '../../shared/failure'
+import { messages } from '../../shared/i18n/current'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import { accountPlatform } from '../adapters/claude-account'
 import { claudeCli } from '../adapters/claude-cli'
@@ -15,6 +17,8 @@ import { claudeAccountQuota } from '../adapters/quota/claude'
 import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { withAgentEnvironment, type EndpointVariables } from '../mcp-endpoint'
 import type { AccountPlace, CallPrograms, ClaudeAccounts } from '../ports/agent-cli'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { ClaudeData } from '../ports/claude-data'
 import type { FileWatcher } from '../ports/file-watcher'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
@@ -32,6 +36,29 @@ interface Shared {
   programs: CallPrograms | undefined
 }
 
+/** Die Wächter eines weiteren Kontos beginnen erst, wenn sein Ordner antwortet; bis dahin liefen ihre Zugriffe ins Leere. */
+function watchedOnceAnswered(
+  data: Pick<ClaudeData, 'watchTranscripts' | 'watchJobs'>,
+  answered: () => Promise<unknown>
+): typeof data {
+  return {
+    watchTranscripts: (changed) => answered().then(() => data.watchTranscripts(changed)),
+    watchJobs: (changed) => answered().then(() => data.watchJobs(changed))
+  }
+}
+
+/** Fragt `claude agents` nicht, solange der Ordner des Kontos schweigt: Jeder Prozess hinge dort bis zu seiner Frist. */
+function answeringCli(cli: ClaudeCli, answers: (() => Promise<boolean>) | undefined): ClaudeCli {
+  if (!answers) return cli
+  return {
+    ...cli,
+    async listAgents(options) {
+      if (await answers()) return cli.listAgents(options)
+      throw new Failed({ kind: 'cli-failed', message: messages().failures.common.accountUnread })
+    }
+  }
+}
+
 export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account?: AccountPlace) => AccountAgent {
   const { log, watcher, environment, stored, branches, promptText, accounts, programs } = shared
   return (account) => {
@@ -39,12 +66,20 @@ export function claudeAgentsOn(platform: HostPlatform, shared: Shared): (account
     const place = account ? accountPlatform(platform, account.folder) : platform
     // Das Agent SDK liest den Ordner aus der Umgebung: ein weiteres Konto bekommt darum einen eigenen Worker (R1).
     const store = account && accountSessionStore(account.folder)
-    const preferences = claudeData(place, log, watcher, store)
+    const data = claudeData(place, log, watcher, store)
+    const preferences = store ? { ...data, ...watchedOnceAnswered(data, store.answered) } : data
     const cli = claudeAgentCli(withAgentEnvironment(place, environment))
     const plain = createCliCalls(cli, stored, branches, programs, platform)
     const calls = accounts.calls(plain, id)
-    const agent = claudeProvider(calls, claudeCli(calls), preferences, claudeTurnSettings(place), promptText, id)
-    return { ...agent, preferences, ...(store && { dispose: store.dispose }) }
+    const agent = claudeProvider(
+      calls,
+      answeringCli(claudeCli(calls), store?.answers),
+      preferences,
+      claudeTurnSettings(place),
+      promptText,
+      id
+    )
+    return { ...agent, preferences, ...(store && { dispose: store.dispose, answers: store.answers }) }
   }
 }
 

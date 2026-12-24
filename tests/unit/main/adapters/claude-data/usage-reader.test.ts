@@ -260,6 +260,14 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     // Die kopierte Antwort zählt nur einmal, bei der Session, aus der sie stammt.
     expect(answers(state, first.scope, alias)).toBe(1)
 
+    // In einen schweigenden Ordner sieht es nicht hinein; sein Stand bleibt.
+    second.write(second.main, `${ORIGIN}.jsonl`, text('thinking'))
+    const quiet = folders.map((one, at) => (at ? { ...one, silent: true as const } : one))
+    const kept = await usageTranscripts(
+      () => join(first.projects, '..'),
+      async () => quiet
+    ).read(first.scope, state)
+    expect(answers(kept, first.scope, alias)).toBe(answers(state, first.scope, alias))
     // Ein nicht lesbarer Ordner behält seinen Stand, die übrigen lesen weiter.
     rmSync(second.projects, { recursive: true })
     first.write(first.main, `${ORIGIN}.jsonl`, text('thinking', 'fallback'))

@@ -272,6 +272,8 @@ export interface AppParts {
 export type AccountAgent = AgentProvider & {
   sessions: AgentSessions
   preferences: SessionPreferences
+  /** Ob der Ordner eines weiteren Kontos rechtzeitig antwortet (`shared/accounts/folder-answer.ts`). */
+  answers?(): Promise<boolean>
   /** Beendet, was nur diesem Konto dient, etwa seinen Worker (mehrere-konten/03). */
   dispose?(): void
 }

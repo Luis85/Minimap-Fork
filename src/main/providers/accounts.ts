@@ -18,8 +18,17 @@ import {
   type AccountState,
   type AccountView
 } from '../../shared/accounts/account'
+import { inTime } from '../../shared/accounts/folder-answer'
 import { fromHome, shortFolder } from '../../shared/accounts/home'
-import { duplicateOf, isFullPath, nameTaken, readAccounts, withAccounts } from '../../shared/accounts/register'
+import {
+  duplicateOf,
+  isFullPath,
+  nameTaken,
+  readAccounts,
+  removedAccounts,
+  withAccounts,
+  type RemovedAccount
+} from '../../shared/accounts/register'
 import type { Refused } from '../../shared/file-problem'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { instanceId } from '../../shared/sessions/provider-target'
@@ -32,7 +41,8 @@ import type { AccountStop } from '../../shared/cli-calls/types'
 import type { Logger } from '../ports/logger'
 
 type Refusal = Refused<AccountReason>
-type Edited = { accounts: Account[]; account: Account }
+/** `removed`: die entfernten Konten danach; ohne Angabe bleiben sie. */
+type Edited = { accounts: Account[]; account: Account; removed?: RemovedAccount[] }
 type NewAccount = Pick<Account, 'provider' | 'name' | 'folder'> & {
   /** Der Nutzer hat bestätigt, dass Minimap einen fehlenden Ordner leer anlegt. */
   create: boolean
@@ -59,9 +69,14 @@ interface AccountParts {
 
 const refused = (reason: AccountReason): Refusal => ({ reason })
 
-/** Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. */
-export const isReachable = (id: string, kind: Awaited<ReturnType<AccountFolders['kind']>>): boolean =>
-  kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+/**
+ * Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. Ein Ordner, der
+ * nicht rechtzeitig antwortet, ist nicht erreichbar.
+ */
+export async function isReachable(id: string, asked: ReturnType<AccountFolders['kind']>): Promise<boolean> {
+  const kind = await inTime(asked)
+  return kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
+}
 
 export function createAccounts({
   store,
@@ -81,7 +96,8 @@ export function createAccounts({
   /** Womit jeder Ordner zuletzt angemeldet war, aus Starts und Kontingent; nur im Speicher. */
   const seen = new Map<string, string | undefined>()
 
-  const parse = (content: unknown) => readAccounts(content, { firstFolder: firstFolder(), platform })
+  const host = () => ({ firstFolder: firstFolder(), platform })
+  const parse = (content: unknown) => readAccounts(content, host())
 
   /** Der Inhalt der Datei; kaputt oder von einer neueren Fassung gilt wie leer, das Protokoll sagt es einmal. */
   function load(): unknown {
@@ -120,12 +136,15 @@ export function createAccounts({
   }
 
   /** Rechnet und schreibt in einem Zug auf dem Stand der Datei; ein Grund aus `edit` schreibt nichts. */
-  function change(edit: (accounts: Account[]) => Edited | Refusal): { account: AccountView } | Refusal {
+  function change(
+    edit: (accounts: Account[], removed: RemovedAccount[]) => Edited | Refusal
+  ): { account: AccountView } | Refusal {
     const attempt: { result: Edited | Refusal } = { result: refused('unsaved') }
     try {
       store.update((content) => {
-        attempt.result = edit(parse(content).accounts)
-        return 'reason' in attempt.result ? undefined : withAccounts(content, attempt.result.accounts)
+        const result = edit(parse(content).accounts, removedAccounts(content, host()))
+        attempt.result = result
+        return 'reason' in result ? undefined : withAccounts(content, result.accounts, result.removed)
       })
     } catch {
       attempt.result = refused('unsaved')
@@ -151,9 +170,13 @@ export function createAccounts({
     })
   }
 
+  type Place = Pick<Account, 'provider' | 'folder'>
+  const isPlace = (one: Place, other: Place) =>
+    one.provider === other.provider && sameFolder(one.folder, other.folder, platform)
+
   /** Ob der Ordner, nach dem Auflösen aller Verweise, schon einem Konto desselben Anbieters gehört. */
   async function folderTaken({ provider, folder }: Pick<Account, 'provider' | 'folder'>): Promise<boolean> {
-    const real = async (path: string) => (await folders.real(path)) ?? path
+    const real = async (path: string) => (await inTime(folders.real(path))) ?? path
     const wanted = await real(folder)
     const taken = await Promise.all(
       current()
@@ -188,11 +211,14 @@ export function createAccounts({
     if (!writable()) return refused('unsaved')
     if ((await folders.kind(folder)) === 'missing' && 'reason' in (await folders.create(folder)))
       return refused('folder-failed')
-    return change((accounts) => {
+    return change((accounts, removed) => {
       // Während der Prüfung des Ordners kann ein anderes Konto den Namen bekommen haben.
       if (nameTaken(accounts, { provider, name })) return refused('duplicate-name')
-      const account: Account = { id: v.parse(instanceId, `${provider}:${randomUUID()}`), provider, name, folder }
-      return { account, accounts: [...accounts, account] }
+      // Derselbe Ordner bekommt seine alte Kennung: Chats, Inbox und Standardkonto finden ihn wieder (Q13).
+      const back = removed.find((item) => isPlace(item, { provider, folder }))
+      const id = back?.id ?? v.parse(instanceId, `${provider}:${randomUUID()}`)
+      const account: Account = { id, provider, name, folder }
+      return { account, accounts: [...accounts, account], removed: removed.filter((item) => item !== back) }
     })
   }
 
@@ -202,9 +228,15 @@ export function createAccounts({
     const count = await running(id).catch(() => undefined)
     if (count === undefined) return refused('sessions-unknown')
     if (count > 0) return { reason: 'sessions-running', running: count }
-    const result = change((accounts) => {
+    const result = change((accounts, removed) => {
       const account = accounts.find((item) => item.id === id)
-      return account ? { account, accounts: accounts.filter((item) => item !== account) } : refused('unknown-account')
+      if (!account) return refused('unknown-account')
+      const { provider, folder } = account
+      return {
+        account,
+        accounts: accounts.filter((item) => item !== account),
+        removed: [...removed.filter((item) => !isPlace(item, account)), { id: account.id, provider, folder }]
+      }
     })
     return 'reason' in result ? result : { removed: true }
   }
@@ -251,7 +283,7 @@ export function createAccounts({
   /** Ob der Ordner des Kontos zugänglich ist (mehrere-konten/08); ein unbekanntes meldet `accessOf`. */
   async function reachable(id: string): Promise<boolean> {
     const account = current().find((item) => item.id === id)
-    return !account || isReachable(id, await folders.kind(account.folder))
+    return !account || (await isReachable(id, folders.kind(account.folder)))
   }
 
   return {

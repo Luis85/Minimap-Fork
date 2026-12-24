@@ -3,12 +3,14 @@
  * zur Laufzeit dazu, beginnt seiner, ohne die übrigen anzuhalten; mit dem Entfernen endet er.
  */
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
+import { inTime } from '../../shared/accounts/folder-answer'
 import type { SessionId } from '../../shared/brands'
 import type { SessionMetadata, TranscriptChange, TranscriptIndex } from '../ports/agent-session-data'
 import type { AgentSessions } from '../ports/agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { UsageFolder } from '../ports/usage-transcripts'
 import type { AccountIds } from './account-ids'
+import type { AccountAgent } from './app-parts'
 
 /** Die weiteren Konten, wie sie gerade eingetragen sind. */
 export interface FurtherAccounts<Agent> {
@@ -25,7 +27,7 @@ export interface FurtherAccounts<Agent> {
  */
 export async function usageFoldersOf(
   firstFolder: string,
-  accounts: Pick<FurtherAccounts<unknown>, 'ids' | 'folderOf'>,
+  accounts: Pick<FurtherAccounts<Pick<AccountAgent, 'sessions' | 'answers'>>, 'ids' | 'folderOf' | 'agentOf'>,
   { localId, identified }: Pick<AgentSessions, 'localId' | 'identified'>
 ): Promise<UsageFolder[]> {
   await identified?.()
@@ -33,11 +35,13 @@ export async function usageFoldersOf(
     folder,
     localId: (id) => localId?.(account, id) ?? id
   })
-  const further = accounts.ids().flatMap((id) => {
+  const further = accounts.ids().map(async (id) => {
     const folder = accounts.folderOf(id)
-    return folder === undefined ? [] : [named(id, folder)]
+    if (folder === undefined) return []
+    const answers = (await accounts.agentOf(id)?.answers?.()) ?? true
+    return [{ ...named(id, folder), ...(!answers && { silent: true as const }) }]
   })
-  return [named(FIRST_ACCOUNT.id, firstFolder), ...further]
+  return [named(FIRST_ACCOUNT.id, firstFolder), ...(await Promise.all(further)).flat()]
 }
 
 type Metadata = Pick<SessionMetadata, 'watchTranscripts' | 'watchJobs'>
@@ -87,7 +91,11 @@ async function perAccount<Handle extends { close(): void }>(
     close()
     throw error
   })
-  await adding
+  // Ein schweigendes Konto hält die übrigen nicht auf; steht sein Wächter später doch, gilt es wie neu dazugekommen.
+  if (!(await inTime(adding)))
+    void adding.then(() => {
+      if (!closed) changed()
+    })
   handles.set(FIRST_ACCOUNT.id, own)
   return { own, of: (id: string) => handles.get(id), all: () => [...handles], close }
 }
