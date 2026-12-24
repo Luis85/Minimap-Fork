@@ -15,7 +15,7 @@ import { useExtensionList } from '@src/renderer/src/composables/use-extension-li
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 import { sectionTitle } from '@src/renderer/src/settings/settings-sections'
-import { manyUserEntries, plannedFixed, plannedSwitchable, withFailedSessions } from './eintraege'
+import { manyUserEntries, plannedFixed, withFailedSessions } from './eintraege'
 
 const { state, load, isOn } = useClickdummy()
 const { entries: today, origins } = useExtensionList()
@@ -37,17 +37,13 @@ const planned = computed(() => state.value !== 'heute')
 /** Die Variante mit eigener Überschrift für die festen: Sie steht im Abschnitt „Eingebaut“, vor den Orten der Nutzer. */
 const grouped = computed(() => state.value === 'gruppe' || state.value === 'eingeklappt')
 const fixedEntries = computed(() => {
-  const all = [...today.value.filter((entry) => entry.fixed), ...plannedFixed]
+  const all = [...today.value.filter((entry) => entry.fixed), ...(planned.value ? plannedFixed : [])]
   // Dieselbe Ordnung wie in der Liste der App (nach der Kennung), damit die Varianten vergleichbar bleiben.
   const sorted = all.toSorted((a, b) => a.id.localeCompare(b.id))
   return isOn('fehlgeschlagen') ? withFailedSessions(sorted) : sorted
 })
 const switchableEntries = computed(() =>
-  withSwitches([
-    ...today.value.filter((entry) => !entry.fixed),
-    ...(planned.value ? plannedSwitchable : []),
-    ...(load ? manyUserEntries : [])
-  ])
+  withSwitches([...today.value.filter((entry) => !entry.fixed), ...(load ? manyUserEntries : [])])
 )
 /** Was die Liste der App bekommt: heute ihr Stand, in `zeilen` alles, mit eigener Gruppe nur die schaltbaren. */
 const listed = computed(() => {

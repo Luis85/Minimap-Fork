@@ -1,7 +1,7 @@
 /**
- * Die Zeilen, die der Plan „App-Rahmen als reine Hülle“ in Einstellungen › Erweiterungen dazubringt (Entscheidungen 8
- * und 29): zwölf feste und drei schaltbare Kern-Erweiterungen, ein Vorschlag aus der „Einteilung“ des Plans. Die
- * Namen sind erfunden, wo der Katalog heute keinen hat. Die Zeilen der heutigen Kern-Erweiterungen kommen aus der App.
+ * Die Zeilen, die der Plan „App-Rahmen als reine Hülle“ in Einstellungen › Erweiterungen dazubringt (Entscheidungen 8,
+ * 34 und 35): vierzehn feste Kern-Erweiterungen. Die Namen sind erfunden, wo der Katalog heute keinen hat. Die Zeilen
+ * der heutigen Kern-Erweiterungen kommen aus der App.
  */
 import type { ExtensionEntry } from '@src/renderer/src/extensions/extension-view'
 
@@ -18,11 +18,6 @@ const fixed = (id: string, de: string, en: string): ExtensionEntry => ({
   fixed: true
 })
 
-const switchable = (id: string, de: string, en: string): ExtensionEntry => ({
-  ...core(id, de, en),
-  state: { kind: 'on' }
-})
-
 /** Die festen Kernbereiche als Kern-Erweiterungen; die Liste ordnet sie wie die App nach der Kennung. */
 export const plannedFixed: readonly ExtensionEntry[] = [
   fixed('sessions', 'Sessions', 'Sessions'),
@@ -30,20 +25,15 @@ export const plannedFixed: readonly ExtensionEntry[] = [
   fixed('board', 'Feature Backlog', 'Feature backlog'),
   fixed('workflows', 'Workflows', 'Workflows'),
   fixed('explorer', 'Dateien', 'Files'),
-  fixed('environment-file', 'Ordner', 'Folder'),
   fixed('preview', 'Vorschau', 'Preview'),
   fixed('work-contexts', 'Arbeitsstände', 'Work contexts'),
   fixed('settings', 'Einstellungen', 'Settings'),
   fixed('costs', 'Kosten', 'Costs'),
   fixed('autopilot', 'Autopilot', 'Autopilot'),
-  fixed('agent-access', 'Agentenzugriff', 'Agent access')
-]
-
-/** Die neuen schaltbaren Kern-Erweiterungen. */
-export const plannedSwitchable: readonly ExtensionEntry[] = [
-  switchable('project-map', 'Projektkarte', 'Project map'),
-  switchable('outside-import', 'Import', 'Import'),
-  switchable('whiteboard', 'Whiteboard', 'Whiteboard')
+  fixed('agent-access', 'Agentenzugriff', 'Agent access'),
+  fixed('project-map', 'Projektkarte', 'Project map'),
+  fixed('outside-import', 'Import', 'Import'),
+  fixed('whiteboard', 'Whiteboard', 'Whiteboard')
 ]
 
 /** Der Randfall: Die feste Erweiterung „Sessions“ ist beim Start fehlgeschlagen. */
