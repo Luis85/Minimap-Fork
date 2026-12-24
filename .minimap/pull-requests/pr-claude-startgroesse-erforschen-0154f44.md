@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-claude-startgroesse-erforschen-0154f44"
 title: "Einstieg der Oberfläche verkleinern"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T20:56:22.989Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "claude/startgroesse-erforschen-cf143f"
 base: "main"
 worktree: ".claude/worktrees/startgroesse-erforschen-cf143f"
 created_at: "2026-12-24T20:56:22.989Z"
-updated_at: "2026-12-24T20:56:22.989Z"
-github: null
+updated_at: "2026-12-24T21:14:59.471Z"
+github:
+  number: 373
+  url: "https://github.com/MichaelKayos/Minimap/pull/373"
+  node_id: "PR_kwDOWAAyNc8AAAABZ8CQgw"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "eb08398e7ae15d8961f351caec95389859273e13"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 1
+    skipped: 17
+    failing_names: []
+  additions: 633
+  deletions: 0
+  changed_files: 11
+  commits: 4
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T21:14:56Z"
+  updated_at: "2026-12-24T21:14:58Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T21:14:59.471Z"
 ---
 
 # Einstieg der Oberfläche verkleinern
 
-`pr-claude-startgroesse-erforschen-0154f44` · noch nicht auf GitHub · Stufe: refinement
+`pr-claude-startgroesse-erforschen-0154f44` · [#373](https://github.com/MichaelKayos/Minimap/pull/373) · Stufe: refinement
 
 ## Worum es geht
 
@@ -77,9 +115,13 @@ Noch nichts, es gibt nur Recherche und Plan.
 <details>
 <summary>Checks auf dem letzten Commit</summary>
 
-- [ ] `npm run check:push`
+- [x] `npm run check:push`: alles bestanden
 - [ ] `Entwurf grün` auf dem letzten Commit
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-claude-startgroesse-erforschen-0154f44 -->
 
 ## Kommentare
