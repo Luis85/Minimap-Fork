@@ -60,6 +60,7 @@
       "--user-data-dir=/daten/agent-api/server/server",
       "--ozone-platform=headless"
     ],
+    "mcp_servers.minimap.cwd": "/projekt",
     "mcp_servers.minimap.env_vars": [
       "MINIMAP_AGENT_TOKEN"
     ],

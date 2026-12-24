@@ -26,7 +26,8 @@ function isCodex(file: string | undefined, system: PlatformId): file is string {
  * Interaktive CLI: Den Aufruf des Wegs `codex.terminal` bereitet der Startdienst vor (cli-aufrufe/52), mit Programm und
  * der Umgebung des Terminals (unter macOS und Linux die der Login-Shell). Keine Einstellungen des nativen Servers
  * übernehmen: Die CLI nutzt wie von selbst `~/.codex`. `settings`: ob Codex als Anbieter an ist. `serverFor`: der
- * Server `minimap` für den Ordner (agenten-zugriff/27), nur dazu; ein eigener Eintrag mit `url` geht vor.
+ * Server `minimap` für den Ordner (agenten-zugriff/27), nur dazu; ein eigener Eintrag mit `url` geht vor. Mit ihm bekommt
+ * das Terminal ein Token mit Lauf (`agentRun`, agenten-zugriff/29).
  */
 export function codexTerminal(
   settings: Settings,
@@ -39,7 +40,7 @@ export function codexTerminal(
   async function serverValues(cwd: string) {
     const found = serverFor?.(cwd)
     const home = process.env['CODEX_HOME'] || join(homedir(), '.codex')
-    return found && !(await namesMinimapUrl(cwd, home)) ? codexTerminalValues(found.server, found.door) : {}
+    return found && !(await namesMinimapUrl(cwd, home)) ? codexTerminalValues(found.server, found.door, cwd) : undefined
   }
   return {
     strategy: 'direct',
@@ -60,11 +61,12 @@ export function codexTerminal(
       // Der Prompt steht nach `--` (Katalog `codex.terminal`).
       const input = { kind: 'argument', value: argument.value } as const
       const values = await serverValues(cwd)
-      const plan = await prepare('codex.terminal', { values, input, ...(worktree && { worktree }) }, cwd)
+      const plan = await prepare('codex.terminal', { values: values ?? {}, input, ...(worktree && { worktree }) }, cwd)
       if (!settings().enabled) return disabled
       if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
       if (!isCodex(plan.program, system)) return incompatible
-      return { value: { file: plan.program, args: [...plan.args], env: { ...plan.environment }, startMarker: null } }
+      const command = { file: plan.program, args: [...plan.args], env: { ...plan.environment }, startMarker: null }
+      return { value: { ...command, ...(values && { agentRun: 'codex' as const }) } }
     }
   }
 }

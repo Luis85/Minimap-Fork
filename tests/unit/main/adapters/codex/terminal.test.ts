@@ -137,7 +137,7 @@ describe('Server minimap im Terminal (agenten-zugriff/27)', () => {
     mkdirSync(folder, { recursive: true })
     writeFileSync(join(folder, 'config.toml'), text)
   }
-  const args = async (
+  const launched = async (
     serverFor = () => ({ server, door: 'tuer' }) as { server: typeof server; door: string } | undefined
   ) => {
     vi.stubEnv('CODEX_HOME', home)
@@ -145,8 +145,9 @@ describe('Server minimap im Terminal (agenten-zugriff/27)', () => {
     mkdirSync(join(project, '.git'), { recursive: true })
     const reply = await codexTerminal(settings, codexCalls(), 'win32', serverFor).launch(nested, {}, 'Los jetzt')
     if (!('value' in reply)) throw new Error(reply.reason)
-    return reply.value.args
+    return reply.value
   }
+  const args = async (...given: Parameters<typeof launched>) => (await launched(...given)).args
   afterEach(() => {
     vi.unstubAllEnvs()
     rmSync(base, { recursive: true, force: true })
@@ -156,11 +157,19 @@ describe('Server minimap im Terminal (agenten-zugriff/27)', () => {
     expect(await args()).toEqual([
       ...['-c', 'mcp_servers.minimap.command="C:/minimap.exe"'],
       ...['-c', 'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]'],
+      ...['-c', `mcp_servers.minimap.cwd=${JSON.stringify(nested)}`],
       ...['-c', 'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN"]'],
       ...['-c', 'mcp_servers.minimap.env.MINIMAP_AGENT_DOOR="tuer"'],
       ...['-c', 'mcp_servers.minimap.enabled=true'],
       ...['--', 'Los jetzt']
     ])
+  })
+
+  it('nur mit dem Server ist das Terminal ein Lauf, der ein Token bekommt (agenten-zugriff/29)', async () => {
+    expect((await launched()).agentRun).toBe('codex')
+    expect(await launched(() => undefined)).not.toHaveProperty('agentRun')
+    write(home, URL_ENTRY)
+    expect(await launched()).not.toHaveProperty('agentRun')
   })
 
   it('ohne Agenten-API für den Ordner bleibt der Start, wie er war', async () => {

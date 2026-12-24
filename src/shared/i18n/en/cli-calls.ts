@@ -92,6 +92,7 @@ export const cliCalls: CliCallMessages = {
     'shell-tool': 'Shell tool',
     'mcp-command': 'minimap server command',
     'mcp-args': 'minimap server arguments',
+    'mcp-cwd': 'minimap server folder',
     'mcp-env-vars': 'minimap server variables',
     'mcp-enabled': 'minimap server on',
     'thread-sandbox': 'Thread sandbox',

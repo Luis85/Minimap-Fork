@@ -6,6 +6,8 @@
     "-c",
     "mcp_servers.minimap.args=[\"--minimap-mcp-server=minimap\"]",
     "-c",
+    "mcp_servers.minimap.cwd=\"PROJEKT\"",
+    "-c",
     "mcp_servers.minimap.env_vars=[\"MINIMAP_AGENT_TOKEN\"]",
     "-c",
     "mcp_servers.minimap.env.MINIMAP_AGENT_DOOR=\"TUER\"",

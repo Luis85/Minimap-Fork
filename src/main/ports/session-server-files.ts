@@ -17,4 +17,13 @@ export interface SessionServerFiles {
   start(cwd: AbsolutePath): Promise<SessionServerStart | undefined>
   /** Vor jedem Wecken: dieselbe Datei mit neuem Token oder ohne Server; eine Session ohne Datei bleibt. Wirft nie. */
   wake(session: SessionId): Promise<void>
+  /**
+   * Die Session wurde als beendet gesehen (gestoppt, zu Ende, archiviert, gelöscht): Läuft sie wirklich nicht mehr,
+   * gilt ihr Token nicht mehr, und in der Datei steht kein Server. Eine ruhende Session läuft noch. Wirft nie.
+   */
+  end(session: SessionId): Promise<void>
+  /** `end` für jede Session mit Token: nach einer Zeit, in der niemand nach den Sessions sah. */
+  endGone(): Promise<void>
+  /** Die Session läuft nach `/clear` unter `movedTo` weiter, mit derselben Datei und demselben Token. */
+  moved(session: SessionId, movedTo: SessionId): void
 }

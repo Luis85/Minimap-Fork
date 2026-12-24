@@ -8,8 +8,9 @@
  * bleibt `no-caller`.
  *
  * Ein Token kann enger sein als seine Session (agenten-zugriff/25, `./token-hold.ts`): mit Lauf gilt es nur aus dessen
- * Arbeitsordner oder Umgebung, und mit Datei (`file`, Start mit `claude --bg`) ist es dauerhaft: vergeben ohne Session, `bind` nennt
- * sie nach, und erst ein neues Token für dieselbe Datei oder `end` beendet es.
+ * Arbeitsordner oder Umgebung, und mit `lasting` (Session im Terminal) ist es dauerhaft: Es gilt für die
+ * ganze Session, nicht je Turn, und nur sein Halter beendet es (`end`), kein neues Token. Bei `claude --bg` ist es
+ * ohne Session vergeben, `bind` nennt sie nach.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -32,7 +33,7 @@ interface SessionBinding {
   readonly run?: CallerRun
 }
 
-/** Ein erkanntes Token: seine Bindung und, mit Lauf oder Datei, sein Halt. */
+/** Ein erkanntes Token: seine Bindung und, mit Lauf oder dauerhaft, sein Halt. */
 interface HeldBinding extends SessionBinding {
   readonly hold?: TokenHold
 }
@@ -42,7 +43,7 @@ export interface LiveRun {
   readonly environment: AbsolutePath
   readonly sessionId?: SessionId
   readonly run: CallerRun
-  /** Das Token einer Session im Hintergrund: Es gilt auch, wenn sie gerade ruht. */
+  /** Das Token einer Session im Terminal: Es gilt auch, wenn sie gerade ruht. */
   readonly lasting: boolean
   /** Wann der Lauf die Agenten-API zuletzt fragte; ohne hat er es noch nie. */
   readonly usedAt?: number
@@ -64,10 +65,10 @@ const randomBody = (): string => randomBytes(32).toString('base64url')
 /** So viele beendete Tokens erkennt das Tor noch als beendet; die ältesten fallen heraus (je Turn eines). */
 const ENDED_KEPT = 4096
 
-/** Ein Token im Speicher: seine Bindung jetzt, die Datei eines dauerhaften und sein Halt. */
+/** Ein Token im Speicher: seine Bindung jetzt, ob es dauerhaft ist, und sein Halt. */
 interface Entry {
   binding: SessionBinding
-  readonly file: string | undefined
+  readonly lasting: boolean
   readonly hold: ReturnType<typeof createTokenHold> | undefined
   usedAt?: number
 }
@@ -90,21 +91,18 @@ export function createSessionTokens(
   }
 
   /**
-   * Ersetzt das neue Token dieses? Ein dauerhaftes nur das derselben Datei, sonst zählt dieselbe Session (sie
-   * wechselt). Ein Turn beendet so nie das Token einer Session im Hintergrund, und umgekehrt.
+   * Ersetzt das neue Token dieses? Nur je Turn und bei derselben Session (sie wechselt). Ein dauerhaftes beendet sein
+   * Halter: Bei `claude --bg` gilt das alte, bis das neue in der Datei steht.
    */
-  const replaces = (binding: SessionBinding, file: string | undefined, old: Entry): boolean =>
-    file !== undefined || old.file !== undefined
-      ? file === old.file
-      : binding.sessionId !== undefined && binding.sessionId === old.binding.sessionId
+  const replaces = (binding: SessionBinding, old: Entry): boolean =>
+    !old.lasting && binding.sessionId !== undefined && binding.sessionId === old.binding.sessionId
 
-  /** `file`: der Schlüssel der Datei für `--mcp-config` eines dauerhaften Tokens. */
-  function issue(binding: SessionBinding, file?: string): IssuedSessionToken {
-    for (const [hash, old] of byHash) if (replaces(binding, file, old)) retire(hash)
+  function issue(binding: SessionBinding, lasting = false): IssuedSessionToken {
+    if (!lasting) for (const [hash, old] of byHash) if (replaces(binding, old)) retire(hash)
     const token = sessionTokenOf(random())
     const hash = hashOf(token)
-    const hold = binding.run || file !== undefined ? createTokenHold(binding, folders, file !== undefined) : undefined
-    const held: Entry = { binding: { ...binding }, file, hold }
+    const hold = binding.run || lasting ? createTokenHold(binding, folders, lasting) : undefined
+    const held: Entry = { binding: { ...binding }, lasting, hold }
     byHash.set(hash, held)
     return {
       token,
@@ -132,11 +130,11 @@ export function createSessionTokens(
     },
     /** Die Läufe mit gültigem Token, der jüngste zuletzt. */
     runs: (): readonly LiveRun[] =>
-      [...byHash.values()].flatMap(({ binding: { environment, sessionId, run }, file, usedAt }) =>
+      [...byHash.values()].flatMap(({ binding: { environment, sessionId, run }, lasting, usedAt }) =>
         run
           ? [
               {
-                ...{ environment, run, lasting: file !== undefined },
+                ...{ environment, run, lasting },
                 ...(sessionId !== undefined && { sessionId }),
                 ...(usedAt !== undefined && { usedAt })
               }
@@ -162,7 +160,7 @@ export type SessionTokens = ReturnType<typeof createSessionTokens>
  * Was die Starter der Sessions fragen (`withSessionTokens`, `withPrintSessionTokens` in `mcp-endpoint`): zum Ordner
  * des Starts die Umgebung (`environmentOf`, `environmentOfRun`); ohne sie kein Token. Jede Session, die Minimap
  * startet, gilt als der Agent `agentId`, bis es eigene Minimap-Agenten gibt (`SESSION_AGENT_ID`). Mit `provider` ist
- * das Token auf diesen Lauf und seinen Ordner beschränkt, mit `file` dauerhaft (`createSessionTokens`).
+ * das Token auf diesen Lauf und seinen Ordner beschränkt, mit `lasting` dauerhaft (`createSessionTokens`).
  */
 export function sessionVariables(
   tokens: SessionTokens,
@@ -173,7 +171,7 @@ export function sessionVariables(
     readonly cwd: string
     readonly sessionId?: SessionId
     readonly provider?: RunProvider
-    readonly file?: string
+    readonly lasting?: boolean
   }) => {
     const environment = environmentOf(session.cwd)
     if (environment === undefined) return undefined
@@ -185,7 +183,7 @@ export function sessionVariables(
         ...(sessionId !== undefined && { sessionId }),
         ...(provider && { run: { provider, workdir: v.parse(absolutePathSchema, session.cwd), runId: randomUUID() } })
       },
-      session.file
+      session.lasting
     )
     return { variables: { [AGENT_TOKEN_VARIABLE]: issued.token }, end: issued.end, bind: issued.bind }
   }

@@ -93,14 +93,20 @@ export function claudeServersRequest(server: SessionServerCommand): string {
 
 /**
  * Die Schlüssel für `-c` von Codex im Terminal (ADR 0047, Entscheidung 7): Das Token bleibt in der Umgebung der Session
- * und steht nur als Name in `env_vars`; die Tür ist kein Geheimnis. `enabled` gewinnt gegen einen gleichnamigen Eintrag
- * des Projekts, mit dem Codex Schlüssel für Schlüssel mischt.
+ * und steht nur als Name in `env_vars`; die Tür ist kein Geheimnis. `cwd` und `enabled` gewinnen gegen einen
+ * gleichnamigen Eintrag des Projekts, mit dem Codex Schlüssel für Schlüssel mischt; das Token gilt für die
+ * Interaktionsseiten nur aus dem Ordner der Session.
  */
-export function codexTerminalServerConfig(server: SessionServerCommand, door: string): Record<string, unknown> {
+export function codexTerminalServerConfig(
+  server: SessionServerCommand,
+  door: string,
+  cwd: string
+): Record<string, unknown> {
   const key = `mcp_servers.${SERVER}`
   return {
     [`${key}.command`]: server.command,
     [`${key}.args`]: [...server.args],
+    [`${key}.cwd`]: cwd,
     [`${key}.env_vars`]: [AGENT_TOKEN_VARIABLE],
     [`${key}.env.${AGENT_DOOR_VARIABLE}`]: door,
     [`${key}.enabled`]: true

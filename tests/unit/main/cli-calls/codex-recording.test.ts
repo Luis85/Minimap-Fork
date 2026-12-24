@@ -242,9 +242,12 @@ it.each([
     'win32',
     () => (withServer ? { server: minimap, door: 'TUER' } : undefined)
   )
-  const launched = await terminal.launch(resolve('projekt') as never, {}, prompt)
+  const folder = resolve('projekt')
+  const launched = await terminal.launch(folder as never, {}, prompt)
   if ('reason' in launched) throw new Error(launched.reason)
-  const { file, args, env } = launched.value
+  const { file, env } = launched.value
+  // Der Ordner der Session hängt vom Rechner ab.
+  const args = launched.value.args.map((arg) => arg.replace(JSON.stringify(folder), '"PROJEKT"'))
   expectRecorded('codex-terminal/' + name, { file, args, env: sorted(env) })
 })
 

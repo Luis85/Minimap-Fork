@@ -91,6 +91,7 @@ export const cliCalls = {
     'shell-tool': 'Shell-Werkzeug',
     'mcp-command': 'Befehl des Servers minimap',
     'mcp-args': 'Argumente des Servers minimap',
+    'mcp-cwd': 'Ordner des Servers minimap',
     'mcp-env-vars': 'Variablen des Servers minimap',
     'mcp-enabled': 'Server minimap an',
     'thread-sandbox': 'Sandbox des Threads',

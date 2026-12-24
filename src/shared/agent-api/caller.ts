@@ -32,8 +32,9 @@ export type ClientId = v.InferOutput<typeof clientIdSchema>
 export type RunProvider = 'claude' | 'codex'
 
 /**
- * Der Lauf, für den Minimap ein Token je Session vergab (agenten-zugriff/25): ein Turn von Claude nativ oder ein App
- * Server von Codex. Das Token gilt nur aus seinem Arbeitsordner.
+ * Der Lauf, für den Minimap ein Token je Session vergab (agenten-zugriff/25): ein Turn von Claude nativ, ein App
+ * Server von Codex oder eine Session im Terminal (`claude --bg`, Codex). Die Operationen eines Laufs gelten nur aus
+ * seinem Arbeitsordner.
  */
 export interface CallerRun {
   readonly provider: RunProvider

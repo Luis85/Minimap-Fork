@@ -28,7 +28,7 @@ function setup() {
     used = true,
     cwd = '/projekt',
     ...more
-  }: { used?: boolean; cwd?: string; file?: string; provider?: RunProvider } = {}) {
+  }: { used?: boolean; cwd?: string; lasting?: boolean; provider?: RunProvider } = {}) {
     const issued = issue({ cwd, sessionId: A, provider: 'claude', ...more })!
     const ask = () => tokens.recognize(issued.variables[AGENT_TOKEN_VARIABLE]!)
     if (used) ask()
@@ -60,7 +60,7 @@ describe('Aufrufer für Anlagen der App', () => {
 
   it('von mehreren Läufen derselben Session der jüngste', () => {
     const { runs, run } = setup()
-    run({ file: 'session-1', cwd: '/projekt/alt' })
+    run({ lasting: true, cwd: '/projekt/alt' })
     run({ cwd: '/projekt/neu' })
     expect(runs.boundCaller(P, A)?.root).toBe('/projekt/neu')
   })
@@ -79,7 +79,7 @@ describe('Rückfrage vor dem Abschalten', () => {
 
   it('eine Session im Hintergrund zählt nur, solange ihr Server noch fragt', () => {
     const { runs, run, state } = setup()
-    const { ask } = run({ used: false, file: 'session-1' })
+    const { ask } = run({ used: false, lasting: true })
     expect(runs.live()).toBe(0)
     ask()
     expect(runs.live()).toBe(1)

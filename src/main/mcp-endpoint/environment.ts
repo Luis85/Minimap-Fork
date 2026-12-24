@@ -43,12 +43,15 @@ interface SpawnedSession {
   readonly cwd: string
   readonly sessionId?: SessionId
   /**
-   * Nur für einen Lauf, den Minimap selbst führt (Claude nativ, Codex): Sein Token gilt nur aus diesem Ordner
-   * oder seiner Umgebung (agenten-zugriff/25). Eine Session im Terminal nennt keinen und bleibt uneingeschränkt.
+   * Der Anbieter eines Laufs: Sein Token gilt für Operationen nur für eigene Läufe nur aus diesem Ordner, für die
+   * übrigen aus seiner Umgebung (agenten-zugriff/25). Ohne Anbieter fehlen der Session die Interaktionsseiten.
    */
   readonly provider?: RunProvider
-  /** Der Schlüssel der Datei einer Session aus `claude --bg`: Ihr Token ist dauerhaft (agenten-zugriff/27). */
-  readonly file?: string
+  /**
+   * Ein dauerhaftes Token für eine Session im Terminal (`claude --bg`, Codex; agenten-zugriff/27, 29): Nur sein Halter
+   * beendet es, und die übrigen Operationen hat sie damit aus jedem Ordner.
+   */
+  readonly lasting?: boolean
 }
 
 /**
@@ -65,14 +68,16 @@ export type SessionVariables = (session: SpawnedSession) =>
   | undefined
 
 /**
- * Der PTY-Port, der einer Session in der PTY (`agentSession`, direkte Sessions) ihr Token je Session gibt; es endet mit
- * dem Prozess. Shells und andere Terminals ohne `agentSession` bleiben ohne. Das Feld geht nicht an den Port weiter.
+ * Der PTY-Port, der einer Session in der PTY (`agentSession`, direkte Sessions; `agentRun`, Codex im Terminal) ihr
+ * Token je Session gibt; es endet mit dem Prozess. Das eines Laufs ist dauerhaft wie bei `claude --bg` und gleich an
+ * die Session gebunden. Shells und andere Terminals ohne beides bleiben ohne. Die Felder gehen nicht an den Port weiter.
  */
 export function withSessionTokens(pty: PtyPort, issue: SessionVariables): PtyPort {
   return {
     ...pty,
-    spawn: ({ agentSession, ...request }) => {
-      const issued = agentSession === undefined ? undefined : issue({ cwd: request.cwd, sessionId: agentSession })
+    spawn: ({ agentSession, agentRun, ...request }) => {
+      const session = agentRun ? { ...agentRun, lasting: true } : agentSession && { sessionId: agentSession }
+      const issued = session && issue({ cwd: request.cwd, ...session })
       if (!issued) return pty.spawn(request)
       try {
         const handle = pty.spawn({ ...request, env: { ...request.env, ...issued.variables } })

@@ -18,6 +18,9 @@ import type { AppFiles } from '../host'
 import type { Logger } from '../ports/logger'
 import type { ProfileDocument } from '../ports/profile-document'
 import type { SessionServerFiles } from '../ports/session-server-files'
+import type { Disposable } from '../ports/disposable'
+import type { LocalEvents } from '../page/local-events'
+import type { Sessions } from '../sessions'
 import type { ToolConfigFiles } from '../ports/studio-tool'
 
 interface SessionServerParts {
@@ -98,6 +101,8 @@ interface SessionServerWiring {
   endpoint: Omit<SessionServerEndpoint, 'serverMissing'>
   profile: { sessionServerFiles: ProfileDocument }
   log: Pick<Logger, 'error' | 'warn'>
+  /** Erst gefragt, wenn eine Session geendet haben soll; die Sessions entstehen im Zusammenbau später. */
+  sessions(): Pick<Sessions, 'listedNow' | 'listedAfresh'>
 }
 
 /**
@@ -105,7 +110,7 @@ interface SessionServerWiring {
  * Tests, keine) und der Endpunkt für Turns und Threads: Nennt ihr Client `minimap` nicht, steht das im Protokoll.
  */
 export function sessionServerWiring(
-  { parts, appFiles, endpoint, profile, log }: SessionServerWiring,
+  { parts, appFiles, endpoint, profile, log, sessions }: SessionServerWiring,
   on: () => boolean
 ): { sessionServerFiles: SessionServerFiles | undefined; endpoint: SessionServerEndpoint } {
   const files = parts.sessionServerFiles?.(appFiles)
@@ -113,10 +118,28 @@ export function sessionServerWiring(
   const stored = profile.sessionServerFiles
   return {
     sessionServerFiles:
-      files && server && createSessionServerFiles({ server, on, files, stored, log, tokenOf: endpoint.tokenOfSession }),
+      files &&
+      server &&
+      createSessionServerFiles({
+        ...{ server, on, files, stored, log },
+        tokenOf: endpoint.tokenOfSession,
+        // Gelistet ist auch eine ruhende Session; antwortet ihr Konto nicht, wirft die Abfrage.
+        running: async (id, shared) => !!(await sessions()[shared ? 'listedNow' : 'listedAfresh'](id))
+      }),
     endpoint: {
       ...endpoint,
       serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
     }
   }
+}
+
+/** Das gemeldete Ende einer Session beendet ihr Token (`SessionServerFiles.end`); Chats haben ihre eigenen Tokens. */
+export function endWithSessions(
+  files: Pick<SessionServerFiles, 'end'> | undefined,
+  events: Pick<LocalEvents, 'on'>
+): Disposable {
+  const unlisten = events.on('session.ended', ({ payload }) => {
+    if (payload.kind === 'cli') void files?.end(payload.sessionId)
+  })
+  return { dispose: unlisten }
 }

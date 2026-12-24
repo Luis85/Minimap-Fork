@@ -40,7 +40,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   )
   // Jede eigene Session bekommt den Server `minimap`: je Turn oder Thread, `claude --bg` als Datei je Session (27).
   const { sessionServerFiles, endpoint } = sessionServerWiring(
-    { parts, appFiles, endpoint: endpointParts, profile, log },
+    { parts, appFiles, endpoint: endpointParts, profile, log, sessions: () => late.get('sessions') },
     () => settings.get('mcpServerMinimap')
   )
   const { session: ofProvider, ...provided } = composeProviders(

@@ -3,9 +3,9 @@
  * Mit Lauf (`CallerRun`) gilt es für Operationen nur für eigene Läufe (`callers: 'own-runs'`, die Interaktionsseiten)
  * nur aus dem Arbeitsordner des Laufs, für alle übrigen aus der Umgebung samt ihren Worktrees, auch denen neben ihr:
  * So behält ein Agent, der in einem Worktree arbeitet, seinen Zugang. Ordner werden in kanonischer Form (realpath)
- * verglichen; ein Aufruf aus einem fremden Ordner beendet das Token nicht. Ein dauerhaftes Token (Session im Terminal
- * aus `claude --bg`, Pro-Modus) gilt für die übrigen Operationen aus jedem Ordner. Es kennt seine Session erst nach
- * dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Endet das Token, brechen seine offenen Aufrufe über
+ * verglichen; ein Aufruf aus einem fremden Ordner beendet das Token nicht. Ein dauerhaftes Token (Session im Terminal,
+ * `claude --bg` oder Codex, Pro-Modus) gilt für die übrigen Operationen aus jedem Ordner. Bei `claude --bg` kennt es
+ * seine Session erst nach dem Start: `bind` nennt sie nach, bis dahin wartet jeder Aufruf. Endet das Token, brechen seine offenen Aufrufe über
  * `ended` ab.
  *
  * Das Tor (`./gate.ts`) fragt den Halt bei jedem Aufruf. Er hängt am erkannten Aufrufer, damit kein Gesicht ihn

@@ -3,7 +3,8 @@
  * und Ticketläufe des Autopiloten. Eine solche Session behält ihre Startoptionen, und die Umgebung des Starts erreicht
  * sie nicht (der Hintergrunddienst startet sie). Darum bekommt sie eine Datei für `--mcp-config` unter einem festen
  * Pfad in den App-Daten, mit Token und Tür als Klartext, nur für diese Session gültig. Vor jedem Wecken schreibt die App
- * denselben Pfad mit neuem Token; das alte endet damit.
+ * denselben Pfad mit neuem Token; das alte endet, sobald das neue darin steht. Läuft die Session nicht mehr, endet ihr
+ * Token, und in der Datei steht bis zum nächsten Wecken kein Server (`end`).
  *
  * Bekommt der Ordner die Agenten-API nicht (Schalter aus, keine Umgebung, keine Tür), steht in der Datei kein Server.
  * Die Datei einer Session wird nie gelöscht, auch nicht nach einem abgebrochenen Start: Ohne sie endet die Session beim
@@ -13,6 +14,7 @@
  * Keine Konfiguration von Claude Code ändert sich (ADR 0028), und Terminal-Sessions bleiben ohne Einschränkungen.
  */
 import { randomUUID } from 'node:crypto'
+import { setTimeout as pause } from 'node:timers/promises'
 import * as v from 'valibot'
 import { AGENT_DOOR_VARIABLE } from '../../shared/agent-api/server-identity'
 import type { RunProvider } from '../../shared/agent-api/caller'
@@ -44,39 +46,70 @@ interface FileToken {
   end(): void
 }
 
+/** Das Token einer Datei seit dem letzten Start oder Wecken ihrer Session. */
+interface Held {
+  readonly token: FileToken
+  readonly since: number
+}
+
+/** So lange braucht ein Start oder Wecken höchstens, bis die Session als laufend gilt (`STARTING_HOLD_MS`). */
+const STARTING_MS = 60_000
+
 interface SessionServerFilesParts {
   /** Wie der Server startet. */
   server: SessionServerCommand
   /** Der Schalter `mcpServerMinimap`. */
   on(): boolean
-  /** Ein Token für die Datei `file`, ohne Umgebung keins; ein neues beendet das vorige derselben Datei. */
-  tokenOf(session: { cwd: string; provider: RunProvider; file: string; sessionId?: SessionId }): FileToken | undefined
+  /** Ein dauerhaftes Token (`lasting`), ohne Umgebung keins. */
+  tokenOf(session: { cwd: string; provider: RunProvider; lasting: true; sessionId?: SessionId }): FileToken | undefined
   files: ToolConfigFiles
   /** Welche Session welche Datei hat; übersteht einen Neustart der App. */
   stored: ProfileDocument
   log: Pick<Logger, 'error'>
+  /**
+   * Läuft die Session jetzt, auch ruhend? Wirft, wenn das niemand sagen kann. `shared`: Eine schon laufende Abfrage
+   * genügt, damit viele Sessions zusammen nur eine brauchen.
+   */
+  running(session: SessionId, shared: boolean): Promise<boolean>
+  now?(): number
 }
 
 export function createSessionServerFiles(parts: SessionServerFilesParts): SessionServerFiles {
-  const { files, stored, log } = parts
-  /** Das jüngste Token je Datei. */
-  const current = new Map<string, FileToken>()
+  const { files, stored, log, now = Date.now } = parts
+  /** Das gültige Token je Datei und die Session, die es gerade hat. */
+  const current = new Map<string, Held>()
+  const sessions = new Map<string, SessionId>()
+  const lanes = new Map<string, Promise<unknown>>()
   const swept = files.clearConfigs(OLD_RUN_PREFIX)
 
-  const entryOf = (session: SessionId): Entry | undefined => {
+  /** Je Datei nacheinander: Zwei Schreiber teilten sich sonst Zwischendatei und Token. */
+  function inTurn<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const done = (lanes.get(key) ?? swept).then(task)
+    const settled = done.then(
+      () => undefined,
+      () => undefined
+    )
+    lanes.set(key, settled)
+    void settled.then(() => lanes.get(key) === settled && lanes.delete(key))
+    return done
+  }
+
+  function entryOf(session: SessionId): Entry | undefined {
     const read = stored.read()
     if (!read.ok) log.error('Datei des Servers minimap einer Session lesen', read.reason)
     return readSessionConfigs(contentOf(read), entrySchema, MAX_SESSIONS)[session]
   }
 
   function remember(session: SessionId, entry: Entry): void {
-    const failure = writeFailure(stored.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS)))
+    sessions.set(entry.key, session)
+    const failure = writeFailure(stored.update((was) => withSessionConfig(was, session, entry, MAX_SESSIONS)))
     if (failure) log.error('Session mit Server minimap merken', failure)
   }
 
-  function release(key: string): void {
-    current.get(key)?.end()
-    current.delete(key)
+  /** Beendet das Token `held`, nie eines, das inzwischen an seine Stelle trat. */
+  function release(key: string, held: Held | undefined): void {
+    held?.token.end()
+    if (held && current.get(key) === held) current.delete(key)
   }
 
   async function written(key: string, text: string): Promise<AbsolutePath | undefined> {
@@ -87,51 +120,93 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
   }
 
   /** Ein neues Token für die Datei; ohne Schalter, Umgebung oder Tür keins. */
-  function issue({ key, cwd }: Entry, sessionId?: SessionId): FileToken | undefined {
-    release(key)
+  function issue({ cwd }: Entry, sessionId?: SessionId): FileToken | undefined {
     if (!parts.on()) return undefined
-    const issued = parts.tokenOf({ cwd, provider: 'claude', file: key, ...(sessionId && { sessionId }) })
-    if (!issued) return undefined
+    const issued = parts.tokenOf({ cwd, provider: 'claude', lasting: true, ...(sessionId && { sessionId }) })
     // Ohne Tür erreicht der Server die App nicht (`minimap autopilot` ohne Fenster).
-    if (!issued.variables[AGENT_DOOR_VARIABLE]) {
-      issued.end()
-      return undefined
-    }
-    current.set(key, issued)
-    return issued
+    if (!issued || issued.variables[AGENT_DOOR_VARIABLE]) return issued
+    issued.end()
+    return undefined
   }
 
-  async function write(entry: Entry, token: FileToken | undefined): Promise<AbsolutePath | undefined> {
-    await swept
-    const text = token ? claudeSessionServerFile(parts.server, token.variables) : NO_MCP_SERVERS
-    const path = await written(entry.key, text)
-    if (!path) release(entry.key)
-    return path
+  /**
+   * Schreibt die Datei neu und tauscht danach das Token. Scheitert das Schreiben, steht das vorige noch darin und gilt
+   * weiter; ist die Agenten-API aus, endet es auf jeden Fall.
+   */
+  async function renew(entry: Entry, sessionId?: SessionId) {
+    const { key } = entry
+    const before = current.get(key)
+    const token = issue(entry, sessionId)
+    // Der erste Start geht ohne Token auch ohne Datei; geweckt braucht die Session sie immer.
+    if (!token && !sessionId) return undefined
+    const config = await written(key, token ? claudeSessionServerFile(parts.server, token.variables) : NO_MCP_SERVERS)
+    if (token && !config) {
+      token.end()
+      // Die Session startet gleich mit dem vorigen Token: Seine Schonfrist beginnt neu.
+      if (before) current.set(key, { ...before, since: now() })
+      return undefined
+    }
+    release(key, before)
+    if (!token || !config) return undefined
+    const held = { token, since: now() }
+    current.set(key, held)
+    return { config, held }
+  }
+
+  /** Ohne Server, solange `held` noch das Token der Datei ist (ohne: solange sie keines hat). */
+  function close(key: string, held: Held | undefined): Promise<unknown> {
+    return inTurn(key, async () => {
+      if (current.get(key) !== held) return
+      release(key, held)
+      sessions.delete(key)
+      await written(key, NO_MCP_SERVERS)
+    })
+  }
+
+  async function end(session: SessionId, shared = false): Promise<void> {
+    const entry = entryOf(session)
+    if (!entry) return
+    const { key } = entry
+    const held = current.get(key)
+    // Nach `/clear` hat eine andere Session die Datei.
+    if (held && sessions.get(key) !== session) return
+    // Eben erst gestartet oder geweckt: Die Beobachtung kann von davor sein, und der Prozess ist noch nicht zu sehen.
+    const young = held ? held.since + STARTING_MS - now() : 0
+    if (young > 0) await pause(young, undefined, { ref: false })
+    if (current.get(key) !== held) return
+    const running = await parts.running(session, shared).catch(() => true)
+    if (!running) await close(key, held)
   }
 
   return {
     async start(cwd) {
       const entry: Entry = { key: `session-${randomUUID()}`, cwd }
-      const token = issue(entry)
-      if (!token) return undefined
-      const config = await write(entry, token)
-      if (!config) return undefined
+      const renewed = await inTurn(entry.key, () => renew(entry))
+      if (!renewed) return undefined
+      const { config, held } = renewed
       return {
         config,
         bind(session) {
-          token.bind(session)
+          held.token.bind(session)
           remember(session, entry)
         },
         // Ein Start, der als gescheitert gilt, kann trotzdem laufen (unklarer Start): Die Datei bleibt, ohne Server.
-        cancel() {
-          release(entry.key)
-          void written(entry.key, NO_MCP_SERVERS)
-        }
+        cancel: () => void close(entry.key, held)
       }
     },
     async wake(session) {
       const entry = entryOf(session)
-      if (entry) await write(entry, issue(entry, session))
+      if (!entry) return
+      sessions.set(entry.key, session)
+      await inTurn(entry.key, () => renew(entry, session))
+    },
+    end: (session) => end(session),
+    async endGone() {
+      await Promise.all([...sessions].map(([key, session]) => current.has(key) && end(session, true)))
+    },
+    moved(session, movedTo) {
+      const entry = entryOf(session)
+      if (entry) remember(movedTo, entry)
     }
   }
 }

@@ -56,6 +56,6 @@ it('Einträge für Claude (stdin, Datei) und Codex (`config` des Threads, `-c` i
     claudeStdin: JSON.parse(claudeServersRequest(server)) as unknown,
     claudeDatei: JSON.parse(claudeSessionServerFile(server, variables)) as unknown,
     codexThread: codexThreadConfig({ server, variables }, absolutePath('/projekt')),
-    codexTerminal: codexTerminalServerConfig(server, 'TUER')
+    codexTerminal: codexTerminalServerConfig(server, 'TUER', '/projekt')
   })
 })

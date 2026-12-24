@@ -52,7 +52,8 @@ function started({ host, files }: ReturnType<typeof oldProfile>, on = { value: t
     tokenOf: issue,
     files: host,
     stored: succeedingDocument(appData, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions),
-    log: { error: vi.fn() }
+    log: { error: vi.fn() },
+    running: async () => true
   })
   const servers = () => asObject(asObject(JSON.parse(host.configs.get(KEY)!))['mcpServers'])
   /** Ruft eine Operation mit dem Token aus der Datei, wie der MCP-Prozess der geweckten Session. */

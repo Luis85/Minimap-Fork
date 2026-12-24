@@ -40,7 +40,7 @@ type OwnSessionOptions = Omit<
 type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees' | 'wake'> & {
   sessionTools?: SessionToolsRegister | undefined
   /** Danach ein neues Token in der Datei des Servers `minimap` (agenten-zugriff/27). */
-  sessionServerFiles?: Pick<SessionServerFiles, 'wake'> | undefined
+  sessionServerFiles?: Omit<SessionServerFiles, 'start'> | undefined
 }
 
 /**
@@ -53,18 +53,34 @@ export function wireSessions(
   action: OwnActionOptions
 ): { sessions: Sessions; actions: ReturnType<typeof sessionActions> } {
   const { terminals, worktrees, ...common } = shared
-  const sessions = createSessions({
+  const { sessionTools, sessionServerFiles, ...actionParts } = action
+  const watched = createSessions({
     ...common,
     ...own,
     isAttached: terminals.isAttached,
     onAttachmentsChanged: terminals.onAttachmentsChanged,
-    sessionCleared: terminals.clearedTerminal,
+    sessionCleared(sessionId, movedTo) {
+      terminals.clearedTerminal(sessionId, movedTo)
+      sessionServerFiles?.moved(sessionId, movedTo)
+    },
     isStopping: terminals.isStopping,
     worktreeRootsOf: worktrees.rootsOf,
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged
   })
-  const { sessionTools, sessionServerFiles, ...actionParts } = action
+  // Wer eine Session beendet, vergisst ihren Ort; ohne Fenster meldet kein Ereignis ihr Ende (agenten-zugriff/29). Geht
+  // danach wieder ein Fenster auf, zählt, was in der Zwischenzeit endete.
+  const sessions: Sessions = {
+    ...watched,
+    forgetLocation(sessionId) {
+      watched.forgetLocation(sessionId)
+      void sessionServerFiles?.end(sessionId)
+    },
+    watchStatus() {
+      watched.watchStatus()
+      void sessionServerFiles?.endGone()
+    }
+  }
   const tools = sessionToolsWaker(sessionTools)
   const wake = async (sessionId: SessionId): Promise<void> => {
     await tools(sessionId)

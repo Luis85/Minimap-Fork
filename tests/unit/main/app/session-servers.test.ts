@@ -3,8 +3,12 @@
  * `mcpServerMinimap` und in einer Umgebung; Codex bekommt dazu je App Server das Token je Session, Claude nativ je
  * Turn, Codex im Terminal die Adresse der Tür.
  */
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
-import { sessionServerWiring, sessionServers, tokensWithServer } from '@src/main/app/session-servers'
+import { endWithSessions, sessionServerWiring, sessionServers, tokensWithServer } from '@src/main/app/session-servers'
+import { localEvents } from '@src/main/page/local-events'
+import { createEventSink } from '@src/main/page/event-sink'
+import { providerId } from '@src/shared/sessions/native-values'
 import { sid } from '@tests/fakes/session-id'
 
 const server = { command: '/opt/Minimap/minimap', args: ['--minimap-mcp-server=minimap'] }
@@ -91,7 +95,7 @@ describe('Server minimap für eigene Sessions', () => {
     const wired = (parts: Parameters<typeof sessionServerWiring>[0]['parts']) =>
       sessionServerWiring(
         {
-          ...{ parts, appFiles: {} as never, endpoint, log },
+          ...{ parts, appFiles: {} as never, endpoint, log, sessions: () => ({}) as never },
           profile: { sessionServerFiles: { read: () => ({ ok: true, value: undefined }), update: vi.fn() } }
         },
         () => true
@@ -103,5 +107,20 @@ describe('Server minimap für eigene Sessions', () => {
     expect(both.sessionServerFiles).toBeDefined()
     both.endpoint.serverMissing?.()
     expect(log.warn).toHaveBeenCalledWith('agent-api.session-server', { reason: 'agent-api-server-missing' })
+  })
+
+  it('das gemeldete Ende einer Session aus claude --bg beendet ihr Token, das eines Chats nicht', () => {
+    const events = localEvents(vi.fn())
+    const sink = createEventSink({ boot: 'a', now: () => 0, outlets: [events] })
+    const files = { end: vi.fn(async () => undefined) }
+    const watched = endWithSessions(files, events)
+    const provider = v.parse(providerId, 'claude')
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'native', provider })
+    expect(files.end).not.toHaveBeenCalled()
+    sink.publish('session.ended', { sessionId: sid('s2'), kind: 'cli', provider })
+    expect(files.end).toHaveBeenCalledExactlyOnceWith('s2')
+    watched.dispose()
+    sink.publish('session.ended', { sessionId: sid('s3'), kind: 'cli', provider })
+    expect(files.end).toHaveBeenCalledOnce()
   })
 })

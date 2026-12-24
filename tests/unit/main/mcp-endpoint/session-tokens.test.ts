@@ -1,5 +1,5 @@
 /**
- * Das Token je Session beim Start (agenten-zugriff/15): direkte Sessions in der PTY (Terminal, Codex im Terminal) und
+ * Das Token je Session beim Start (agenten-zugriff/15): direkte Sessions in der PTY (Gemini), Codex im Terminal und
  * Turns von `claude -p` (Claude nativ) bekommen `MINIMAP_AGENT_TOKEN`; es endet mit dem Prozess. Shells bleiben ohne.
  */
 import { describe, expect, it } from 'vitest'
@@ -35,7 +35,7 @@ function setup() {
       folder: undefined,
       agentToken: token
     } satisfies McpToolAsker)
-  return { issue, callerFor }
+  return { issue, callerFor, runs: sessions.runs }
 }
 
 const request = (extra: Partial<PtySpawnRequest> = {}): PtySpawnRequest => ({
@@ -61,6 +61,29 @@ describe('Token je Session in der PTY', () => {
     spawned?.exit({ kind: 'exited', code: 0 })
     expect(handle).toBeDefined()
     expect(callerFor(token)).toEqual({ reason: 'access-revoked' })
+  })
+
+  it('Codex im Terminal (agentRun): ein dauerhaftes Token mit Lauf, gleich an das Terminal gebunden, bis zum Ende', () => {
+    const { issue, callerFor, runs } = setup()
+    const port = fakePtyPort()
+    const wrapped = withSessionTokens(port.port, issue)
+    const run = (id: string) => wrapped.spawn(request({ agentRun: { sessionId: sid(id), provider: 'codex' } }))
+    run('t1')
+    run('t2')
+    const [first, second] = port.spawned
+    const token = first?.request.env[AGENT_TOKEN_VARIABLE]
+    expect(first?.request).not.toHaveProperty('agentRun')
+    expect(callerFor(token)).toMatchObject({
+      ...{ sessionId: 't1', environment: U },
+      run: { provider: 'codex', workdir: '/u/work' }
+    })
+    expect(runs()).toMatchObject([
+      { sessionId: 't1', lasting: true },
+      { sessionId: 't2', lasting: true }
+    ])
+    first?.exit({ kind: 'exited', code: 0 })
+    expect(callerFor(token)).toEqual({ reason: 'access-revoked' })
+    expect(callerFor(second?.request.env[AGENT_TOKEN_VARIABLE])).toMatchObject({ sessionId: 't2' })
   })
 
   it('eine Shell (ohne agentSession) und ein Ordner außerhalb bleiben ohne Token', () => {

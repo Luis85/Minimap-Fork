@@ -94,12 +94,19 @@ export function app({
     agentToken === 'fremd'
       ? { ...foreign, environment: P }
       : callerOfTokens({ sessions: tokens, clients: { recognize: () => undefined } }, { agentToken }, 'cli')
-  /** Ein Lauf mit Token; ohne `provider` eine Session im Terminal. */
-  function run(sessionId = A, provider: RunProvider | null = 'claude') {
-    const issued = sessionVariables(tokens, () => P)({ cwd: P, sessionId, ...(provider && { provider }) })!
+  /** Ein Lauf mit Token; ohne `provider` eine Session ohne Lauf (Gemini im Terminal), mit `lasting` eine im Terminal. */
+  function run(sessionId = A, provider: RunProvider | null = 'claude', lasting = false) {
+    const issued = sessionVariables(
+      tokens,
+      () => P
+    )({
+      ...{ cwd: P, sessionId },
+      ...(provider && { provider }),
+      lasting
+    })!
     const agentToken = issued.variables[AGENT_TOKEN_VARIABLE]!
-    const answer = (operation: Id, input: object = {}, signal?: AbortSignal) =>
-      gate.answer({ operation, caller: callerOf({ agentToken }), input, folder: P, signal })
+    const answer = (operation: Id, input: object = {}, signal?: AbortSignal, folder: string = P) =>
+      gate.answer({ operation, caller: callerOf({ agentToken }), input, folder, signal })
     /** Eine gelungene Antwort, geprüft gegen das Schema, das `tools/list` nennt, und die Obergrenze. */
     async function value(operation: Id, input: object = {}): Promise<Record<string, unknown>> {
       const reply = agentApiReply(await answer(operation, input))

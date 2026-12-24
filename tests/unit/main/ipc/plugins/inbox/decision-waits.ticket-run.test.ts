@@ -60,7 +60,8 @@ function serverWorld(on = { value: true }) {
     },
     files: host,
     stored: profileDocument(memoryAppData().appData, APP_FILES.sessionServerFiles),
-    log: { error: vi.fn() }
+    log: { error: vi.fn() },
+    running: async () => true
   })
   /** Der Inhalt der Datei hinter `--mcp-config=<Pfad>`. */
   const fileOf = (path: string) => {

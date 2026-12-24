@@ -156,7 +156,7 @@ describe('Aufrufer und Besitz', () => {
     }
   )
 
-  it('fremde Clients und Sessions im Terminal sehen keine und bekommen no-access, ohne Anfrage', async () => {
+  it('fremde Clients und Sessions ohne Lauf (Gemini im Terminal) sehen keine und bekommen no-access, ohne Anfrage', async () => {
     const { run, gate, callerOf, check } = app()
     const terminal = run(B, null)
     expect(terminal.seen()).toEqual([])
@@ -169,6 +169,37 @@ describe('Aufrufer und Besitz', () => {
       reason: 'no-access'
     })
     expect(check).not.toHaveBeenCalled()
+  })
+})
+
+describe('Codex: Die Werkzeuge stehen am Server, auch wenn der Adapter die Fähigkeit nicht anbietet (agenten-zugriff/29)', () => {
+  const chat = (given: ReturnType<typeof app>) => given.run(A, 'codex')
+  const terminal = (given: ReturnType<typeof app>) => given.run(A, 'codex', true)
+
+  it.each([
+    ['im Chat', chat],
+    ['im Terminal', terminal]
+  ])('%s gelingt ein Aufruf, und das Warten ohne Antwort endet mit seiner Frist', async (_name, start) => {
+    const { value } = start(app())
+    const { interactionId } = await value('interactions.create', { requestKey: 'k1', content })
+    const wait = { interactionId, afterSequence: 0, waitMs: 20 }
+    expect(await value('interactions.wait', wait)).toMatchObject({ interactionId, cursor: 0 })
+  })
+
+  it.each([
+    ['im Chat', chat],
+    ['im Terminal', terminal]
+  ])('%s nennt jede Ablehnung sofort ihren Grund', async (_name, start) => {
+    const given = app()
+    const { answer, seen, end } = start(given)
+    const list = (folder?: string) => answer('interactions.list', {}, undefined, folder)
+    await expect(list('/anders')).resolves.toEqual({ reason: 'outside-scope' })
+    given.profile.settings.update('/projekt', () => ({ enabled: false }))
+    // Codex hält die Liste vom Start: Ein Werkzeug, das es noch nennt, antwortet mit dem Grund.
+    expect(seen()).toEqual([])
+    await expect(list()).resolves.toEqual({ reason: 'extension-off' })
+    end()
+    await expect(list()).resolves.toEqual({ reason: 'access-revoked' })
   })
 })
 

@@ -206,6 +206,7 @@ const chatConfig: CallEntry[] = [
 const terminalServer: CallEntry[] = [
   config('mcp-command', 'mcp_servers.minimap.command', 'call'),
   config('mcp-args', 'mcp_servers.minimap.args', 'call'),
+  config('mcp-cwd', 'mcp_servers.minimap.cwd', 'call'),
   config('mcp-env-vars', 'mcp_servers.minimap.env_vars', 'call'),
   config('agent-door', 'mcp_servers.minimap.env.MINIMAP_AGENT_DOOR', 'call'),
   config('mcp-enabled', 'mcp_servers.minimap.enabled', 'call')
@@ -349,7 +350,7 @@ export const codexServerValues = (shellTool: boolean): CallValues => ({
 })
 
 /** Die Werte des Servers `minimap` für einen Start im Terminal. */
-export const codexTerminalValues = (server: SessionServerCommand, door: string): CallValues =>
+export const codexTerminalValues = (server: SessionServerCommand, door: string, cwd: string): CallValues =>
   Object.fromEntries(
-    Object.entries(codexTerminalServerConfig(server, door)).map(([name, value]) => ['config.' + name, json(value)])
+    Object.entries(codexTerminalServerConfig(server, door, cwd)).map(([name, value]) => ['config.' + name, json(value)])
   )

@@ -156,9 +156,9 @@ describe('Token mit Lauf, übrige Operationen: aus der Umgebung samt Worktrees',
     await expect(ask(token, '/u-worktree/src', 'demo.echo')).resolves.toEqual(said)
   })
 
-  it('eine Session aus claude --bg bleibt dafür ohne Einschränkung (Pro-Modus)', async () => {
+  it('eine Session im Terminal (claude --bg, Codex) bleibt dafür ohne Einschränkung (Pro-Modus)', async () => {
     const { ask, issue } = world()
-    const { token } = issue({ ...session, file: 'session-a' })
+    const { token } = issue({ ...session, lasting: true })
     await expect(ask(token, '/ganz/anders', 'demo.echo')).resolves.toEqual(said)
     await expect(ask(token, '/ganz/anders')).resolves.toEqual(outside)
   })
@@ -189,7 +189,7 @@ describe('Ende des Laufs', () => {
 })
 
 describe('Start mit claude --bg: dauerhaft, die Session kommt nach', () => {
-  const start = { cwd: '/u', provider: 'claude', file: 'session-a' } as const
+  const start = { cwd: '/u', provider: 'claude', lasting: true } as const
 
   it('bis bind wartet jeder Aufruf, danach läuft er unter der Session; nur die erste zählt', async () => {
     const { ask, issue, callers } = world()
@@ -216,14 +216,15 @@ describe('Start mit claude --bg: dauerhaft, die Session kommt nach', () => {
     await expect(open).resolves.toEqual(revoked)
   })
 
-  it('ein neues Token für dieselbe Datei ersetzt das alte, eines für eine andere nicht', async () => {
+  it('ein neues dauerhaftes Token lässt die übrigen gelten; das alte beendet sein Halter', async () => {
     const { ask, issue } = world()
     const old = issue(start)
     old.bind(sid('s1'))
-    const other = issue({ ...start, file: 'session-b', sessionId: sid('s2') })
+    const other = issue({ ...start, lasting: true, sessionId: sid('s2') })
     const next = issue({ ...start, sessionId: sid('s1') })
-    await expect(ask(old.token, '/u')).resolves.toEqual(revoked)
+    await expect(ask(old.token, '/u')).resolves.toEqual(said)
     old.end()
+    await expect(ask(old.token, '/u')).resolves.toEqual(revoked)
     await expect(ask(next.token, '/u')).resolves.toEqual(said)
     await expect(ask(other.token, '/u')).resolves.toEqual(said)
   })

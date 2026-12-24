@@ -15,6 +15,11 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { sid } from '@tests/fakes/session-id'
 
+// Die Fake-Timer von Vitest fassen `node:timers/promises` nicht an; so laufen die Pausen über den Timer, den sie fassen.
+vi.mock('node:timers/promises', () => ({
+  setTimeout: (ms: number) => new Promise((resolve) => void setTimeout(resolve, ms))
+}))
+
 const P = at('/projekt')
 const A = sid('11111111-1111-4111-8111-111111111111')
 const B = sid('22222222-2222-4222-8222-222222222222')
@@ -22,14 +27,17 @@ const NO_SERVER = { mcpServers: {} }
 const server = { command: '/opt/minimap', args: ['--minimap-mcp-server=minimap'] }
 
 function world({ files = {} as Record<string, unknown>, host = fakeLocalToolHost() } = {}) {
-  const state = { on: true, door: 'tuer-1' as string | undefined, environment: P as typeof P | undefined }
+  const state = { on: true, door: 'tuer-1' as string | undefined, environment: P as typeof P | undefined, now: 0 }
+  /** Was `claude agents` gerade nennt. */
+  const listed = new Set<string>()
+  const running = vi.fn(async (session: string) => listed.has(session))
   const memory = memoryAppData(files)
   const tokens = createSessionTokens()
   const issue = sessionVariables(tokens, () => state.environment)
   const log = { error: vi.fn() }
   const made = createSessionServerFiles({
     ...{ server, files: host, log },
-    on: () => state.on,
+    ...{ on: () => state.on, now: () => state.now, running },
     tokenOf(session) {
       const issued = issue(session)
       const door = state.door === undefined ? {} : { [AGENT_DOOR_VARIABLE]: state.door }
@@ -45,7 +53,9 @@ function world({ files = {} as Record<string, unknown>, host = fakeLocalToolHost
     started.bind(session)
     return keyOf()
   }
-  return { state, memory, tokens, log, host, made, contentOf, tokenIn, keyOf, bound }
+  /** Lange nach dem Start: Ein gemeldetes Ende zählt sofort. */
+  const later = () => void (state.now += 60_000)
+  return { state, memory, tokens, log, host, made, contentOf, tokenIn, keyOf, bound, listed, running, later }
 }
 
 describe('Start', () => {
@@ -151,6 +161,144 @@ describe('Wecken', () => {
   })
 })
 
+describe('Wecken, wenn etwas dazwischenkommt', () => {
+  it('scheitert das Schreiben, gilt das Token weiter, das noch in der Datei steht; das neue endet, der Grund im Protokoll', async () => {
+    const { made, bound, host, tokenIn, tokens, log } = world()
+    const key = await bound()
+    const first = tokenIn(key)
+    const writeConfig = vi.spyOn(host, 'writeConfig').mockResolvedValueOnce({ reason: 'failed' })
+    await made.wake(A)
+    expect(tokenIn(key)).toBe(first)
+    expect(tokens.recognize(first)).toMatchObject({ sessionId: A })
+    expect(tokens.runs()).toHaveLength(1)
+    expect(log.error).toHaveBeenCalledExactlyOnceWith('Datei des Servers minimap schreiben', 'failed')
+    writeConfig.mockRestore()
+    await made.wake(A)
+    expect(tokens.ended(first)).toBe(true)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+  })
+
+  it('ist die Agenten-API aus, endet das Token auch, wenn das Schreiben scheitert', async () => {
+    const { made, state, bound, host, tokens } = world()
+    await bound()
+    state.on = false
+    vi.spyOn(host, 'writeConfig').mockResolvedValueOnce({ reason: 'failed' })
+    await made.wake(A)
+    expect(tokens.runs()).toEqual([])
+  })
+
+  it('zwei gleichzeitige Wecken schreiben nacheinander; am Ende gilt genau das Token in der Datei', async () => {
+    const { made, bound, host, tokenIn, tokens } = world()
+    const key = await bound()
+    const write = host.writeConfig.bind(host)
+    let open = 0
+    let most = 0
+    host.writeConfig = async (...args) => {
+      most = Math.max(most, ++open)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      open -= 1
+      return write(...args)
+    }
+    await Promise.all([made.wake(A), made.wake(A)])
+    expect(most).toBe(1)
+    expect(tokens.runs()).toHaveLength(1)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+  })
+})
+
+describe('Ende der Session (agenten-zugriff/29)', () => {
+  it('läuft sie nicht mehr, endet ihr Token, und in der Datei steht kein Server; das nächste Wecken gibt ein neues', async () => {
+    const { made, bound, later, contentOf, tokenIn, tokens } = world()
+    const key = await bound()
+    const first = tokenIn(key)
+    later()
+    await made.end(A)
+    expect(tokens.ended(first)).toBe(true)
+    expect(contentOf(key)).toEqual(NO_SERVER)
+    await made.wake(A)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+  })
+
+  it.each([
+    ['ruht nur (noch gelistet)', async () => true],
+    ['ihr Konto antwortet nicht', () => Promise.reject(new Error('unbekannt'))]
+  ])('%s: Das Token bleibt', async (_name, answer) => {
+    const { made, bound, later, running, tokenIn, tokens } = world()
+    const key = await bound()
+    later()
+    running.mockImplementationOnce(answer)
+    await made.end(A)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+  })
+
+  it('ein Ende von vor dem Wecken trifft das neue Token nicht, auch wenn der Prozess noch nicht gelistet ist', async () => {
+    vi.useFakeTimers()
+    try {
+      const { made, bound, later, running, listed, tokenIn, tokens } = world()
+      const key = await bound()
+      later()
+      await made.wake(A)
+      const ending = made.end(A)
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(running).not.toHaveBeenCalled()
+      listed.add(A)
+      await vi.advanceTimersByTimeAsync(2_000)
+      await ending
+      expect(running).toHaveBeenCalledOnce()
+      expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ein Wecken während der Abfrage gewinnt', async () => {
+    const { made, bound, later, running, tokenIn, tokens } = world()
+    const key = await bound()
+    later()
+    running.mockImplementationOnce(async () => {
+      await made.wake(A)
+      return false
+    })
+    await made.end(A)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: A })
+  })
+
+  it('nach /clear gehört die Datei der neuen Session: Das Ende der alten ändert nichts, ihr eigenes beendet das Token', async () => {
+    const { made, bound, later, tokenIn, tokens, contentOf } = world()
+    const key = await bound()
+    const token = tokenIn(key)
+    later()
+    made.moved(A, B)
+    await made.end(A)
+    expect(tokens.ended(token)).toBe(false)
+    await made.end(B)
+    expect(tokens.ended(token)).toBe(true)
+    expect(contentOf(key)).toEqual(NO_SERVER)
+    await made.wake(B)
+    expect(tokens.recognize(tokenIn(key))).toMatchObject({ sessionId: B })
+  })
+
+  it('endGone prüft jede Session mit Token und beendet nur die, die nicht mehr laufen', async () => {
+    const { made, bound, later, listed, running, tokens } = world()
+    await bound(A)
+    await bound(B)
+    listed.add(B)
+    later()
+    await made.endGone()
+    expect(running.mock.calls).toEqual([
+      [A, true],
+      [B, true]
+    ])
+    expect(tokens.runs()).toMatchObject([{ sessionId: B }])
+  })
+
+  it('eine Session ohne Datei löst keine Abfrage aus', async () => {
+    const { made, running } = world()
+    await made.end(A)
+    expect(running).not.toHaveBeenCalled()
+  })
+})
+
 describe('Sessions mit einer Datei von minimap-interactions (agenten-zugriff/28)', () => {
   const former = { [APP_FILES.interactionSessions]: { [A]: { key: 'session-alt-1', cwd: '/projekt' } } }
   const oldHost = () => {
@@ -183,18 +331,19 @@ describe('Sessions mit einer Datei von minimap-interactions (agenten-zugriff/28)
   })
 })
 
-it('gibt es die neue Datei schon, zählt die frühere nicht mehr', () => {
-  const { appData } = memoryAppData({
-    [APP_FILES.sessionServerFiles]: { neu: 1 },
-    [APP_FILES.interactionSessions]: { alt: 1 }
+it('Einträge nur der früheren Datei zählen weiter (Downgrade und zweites Update), sonst gewinnt die neue', () => {
+  const former = { alt: 1, beide: 'früher' }
+  const { appData, files } = memoryAppData({
+    [APP_FILES.sessionServerFiles]: { neu: 1, beide: 'neu' },
+    [APP_FILES.interactionSessions]: former
   })
   const document = succeedingDocument(appData, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
-  expect(document.read()).toEqual({ ok: true, value: { neu: 1 } })
+  const both = { alt: 1, neu: 1, beide: 'neu' }
+  expect(document.read()).toEqual({ ok: true, value: both })
   document.update((now) => ({ ...(now as object), mehr: 1 }))
-  expect(profileDocument(appData, APP_FILES.sessionServerFiles).read()).toEqual({
-    ok: true,
-    value: { neu: 1, mehr: 1 }
-  })
+  const own = profileDocument(appData, APP_FILES.sessionServerFiles)
+  expect(own.read()).toEqual({ ok: true, value: { ...both, mehr: 1 } })
+  expect(files.get(APP_FILES.interactionSessions)).toEqual(former)
 })
 
 it('eine unlesbare frühere Datei verschwindet nicht hinter der neuen: Das erste Schreiben scheitert mit dem Grund', () => {
@@ -205,4 +354,8 @@ it('eine unlesbare frühere Datei verschwindet nicht hinter der neuen: Das erste
   expect(document.read()).toEqual({ ok: false, reason: 'io' })
   expect(document.update(() => ({ neu: 1 }))).toEqual({ ok: false, reason: 'io' })
   expect(files.has(APP_FILES.sessionServerFiles)).toBe(false)
+  // Mit der neuen Datei hält eine unlesbare frühere nichts auf.
+  files.set(APP_FILES.sessionServerFiles, { neu: 1 })
+  expect(document.read()).toEqual({ ok: true, value: { neu: 1 } })
+  expect(document.update((now) => ({ ...(now as object), mehr: 1 })).ok).toBe(true)
 })
