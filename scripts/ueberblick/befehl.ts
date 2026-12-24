@@ -1,0 +1,171 @@
+// Der Befehl `npm run ueberblick` (projektkarte/10, 11) ohne Prozess und Ausgabe. Liest nur.
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { changedSince } from '../diagrams/sources.mjs'
+import { type Herkunft, befundText, epicText, herkunftZeile, neuText, roadmapText, wartetText } from './ausgabe.ts'
+import {
+  type Befund,
+  ORDNER,
+  type Thema,
+  geaenderteQuellen,
+  leseRoadmap,
+  leseThema,
+  roadmapBefunde,
+  themaBefunde
+} from './dokumente.ts'
+import {
+  commitVor,
+  hauptzweig,
+  leseBereiche,
+  leseConfig,
+  leseDokumente,
+  leseMerges,
+  leseOffene,
+  leseWorum
+} from './lesen.ts'
+import { type Bestand, nachEpic, nachVorhaben, wartet } from './stand.ts'
+import { plusTage, tageDer, wocheVon } from './zeit.ts'
+
+interface Ergebnis {
+  out: string
+  err: string
+  exitCode: 0 | 1 | 2
+}
+
+export const AUFRUF = `Aufruf: npm run ueberblick [-- <befehl>] [--json]
+  (ohne)                       Roadmap und Epics mit ihrem Stand, Merges der letzten 14 Tage
+  neu --seit <Datum|Ref>       jeder Merge seitdem
+  neu --woche <2026-W52>       jeder Merge dieser Woche
+  entscheidungen               was auf den Nutzer wartet
+  pruefen                      Fehler und Veraltetes in docs/ueberblick/ (Exit-Code 1 bei Fehlern)`
+
+const TAGE = 14
+const falsch = (text: string): Ergebnis => ({ out: '', err: `${text}\n\n${AUFRUF}`, exitCode: 2 })
+
+interface Zeitraum {
+  /** Commits für `git log`. */
+  commits: string
+  bis?: string
+  titel: string
+}
+
+type Haupt = NonNullable<Awaited<ReturnType<typeof hauptzweig>>>
+
+async function seitTag(root: string, { ref }: Haupt, tag: string): Promise<string> {
+  const anfang = await commitVor(root, ref, tag)
+  return anfang ? `${anfang}..${ref}` : ref
+}
+
+async function zeitraum(root: string, haupt: Haupt, seit?: string, woche?: string): Promise<Zeitraum | undefined> {
+  if (woche) {
+    const tage = tageDer(woche)
+    return tage && { commits: await seitTag(root, haupt, tage.von), bis: tage.bis, titel: `Neu in ${woche}` }
+  }
+  if (!seit) return undefined
+  const istTag = /^\d{4}-\d{2}-\d{2}$/.test(seit)
+  if (istTag) return { commits: await seitTag(root, haupt, seit), titel: `Neu seit ${seit}` }
+  return seit.startsWith('-') ? undefined : { commits: `${seit}..${haupt.ref}`, titel: `Neu seit ${seit}` }
+}
+
+/** Alles, was die Ansichten brauchen. `undefined`: Den Anfang des Zeitraums kennt Git nicht. */
+async function leseBestand(root: string, { commits, bis }: Zeitraum): Promise<Bestand | undefined> {
+  const config = await leseConfig(root)
+  const [{ bereiche, tickets }, worum, offen, { roadmap }] = await Promise.all([
+    leseBereiche(root, config.root),
+    leseWorum(root),
+    leseOffene(root, config.root),
+    leseDokumente(root)
+  ])
+  const merges = await leseMerges(root, commits, config.root, worum)
+  if (!merges) return undefined
+  return {
+    config,
+    bereiche,
+    tickets,
+    offen,
+    merges: merges.filter(({ tag }) => !bis || tag <= bis),
+    roadmap: leseRoadmap(roadmap ?? '')
+  }
+}
+
+async function veraltet(root: string, thema: Thema): Promise<Befund[]> {
+  if (!thema.revision) return []
+  const seit = await changedSince(root, thema.revision)
+  const befund = (text: string): Befund[] => [{ datei: thema.datei, art: 'veraltet', text }]
+  if (seit.state !== 'known' || !seit.paths) return befund(`Revision ${thema.revision} ist hier unbekannt`)
+  const quellen = geaenderteQuellen(thema, seit.paths)
+  return quellen.length ? befund(`seit ${thema.revision} geändert: ${quellen.join(', ')}`) : []
+}
+
+/** Die letzte abgeschlossene Woche vor dem Stand von main, wenn sie keinen Rückblick hat. */
+function fehlenderRueckblick(tag: string, dateien: readonly string[]): Befund[] {
+  const datei = `${ORDNER}/wochen/${wocheVon(plusTage(tag, -7))}.md`
+  return dateien.includes(datei) ? [] : [{ datei, art: 'veraltet', text: 'Rückblick auf die letzte Woche fehlt' }]
+}
+
+/** Was allein am Arbeitsordner hängt: Der Unit-Test verlangt, dass hier nichts steht. */
+export async function dokumentFehler(root: string): Promise<Befund[]> {
+  const config = await leseConfig(root)
+  const [{ bereiche }, { roadmap, themen }] = await Promise.all([leseBereiche(root, config.root), leseDokumente(root)])
+  const bestand = {
+    epics: new Set(config.epics.map(({ id }) => id)),
+    bereiche: new Set(bereiche.map(({ id }) => id)),
+    gibtEs: (pfad: string) => existsSync(join(root, pfad))
+  }
+  if (roadmap === undefined) return [{ datei: `${ORDNER}/roadmap.md`, art: 'fehler', text: 'fehlt' }]
+  const fehler = themen.flatMap(({ datei, inhalt }) => themaBefunde(leseThema(datei, inhalt), bestand))
+  return [...roadmapBefunde(roadmap, bestand), ...fehler]
+}
+
+async function pruefe(root: string, haupt: Haupt, json: boolean): Promise<Ergebnis> {
+  const [fehler, { themen, wochen }] = await Promise.all([dokumentFehler(root), leseDokumente(root)])
+  const alt = await Promise.all(themen.map(({ datei, inhalt }) => veraltet(root, leseThema(datei, inhalt))))
+  const rueckblick = fehlenderRueckblick(
+    haupt.tag,
+    wochen.map(({ datei }) => datei)
+  )
+  const befunde = [...fehler, ...alt.flat(), ...rueckblick]
+  const out = json ? JSON.stringify(befunde, null, 2) : befundText(befunde).join('\n')
+  return { out, err: '', exitCode: fehler.length ? 1 : 0 }
+}
+
+function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): { daten: unknown; zeilen: string[] } {
+  if (befehl === 'entscheidungen') {
+    const wartendes = wartet(bestand)
+    return { daten: wartendes, zeilen: ['# Das wartet auf dich', ...wartetText(wartendes)] }
+  }
+  const epics = nachEpic(bestand)
+  if (befehl === 'neu') return { daten: epics, zeilen: [`# ${titel}`, ...neuText(epics)] }
+  const vorhaben = nachVorhaben(bestand)
+  return { daten: { vorhaben, epics }, zeilen: ['# Wo stehen wir?', ...roadmapText(vorhaben), ...epicText(epics, von)] }
+}
+
+function lies(args: string[]) {
+  try {
+    const optionen = { seit: { type: 'string' }, woche: { type: 'string' }, json: { type: 'boolean' } } as const
+    return parseArgs({ args, options: optionen, allowPositionals: true })
+  } catch {
+    return undefined
+  }
+}
+
+export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
+  const gelesen = lies(args)
+  const [befehl = 'stand', ...zuViel] = gelesen?.positionals ?? []
+  if (!gelesen || zuViel.length || !['stand', 'neu', 'entscheidungen', 'pruefen'].includes(befehl))
+    return falsch('Das verstehe ich nicht.')
+  const { seit, woche, json = false } = gelesen.values
+  const haupt = await hauptzweig(root)
+  if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }
+  if (befehl === 'pruefen') return pruefe(root, haupt, json)
+  const von = plusTage(haupt.tag, -TAGE)
+  const raum = await zeitraum(root, haupt, befehl === 'neu' ? seit : von, befehl === 'neu' ? woche : undefined)
+  if (!raum) return falsch('`neu` braucht `--seit <Datum|Ref>` oder `--woche <Jahr-Wnn>`.')
+  const bestand = await leseBestand(root, raum)
+  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${seit ?? woche ?? von}`, exitCode: 1 }
+  const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined }
+  const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
+  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, '', herkunftZeile(herkunft)].join('\n')
+  return { out, err: '', exitCode: 0 }
+}

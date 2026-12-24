@@ -1,0 +1,195 @@
+// Liest den Bestand: Dateien des Arbeitsordners, Merges von origin/main, offene Pull Requests von GitHub. Schreibt nichts.
+import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import * as v from 'valibot'
+import { defaultConfig } from '../../src/shared/workflow/config.ts'
+import { featureInfo, readTicket } from '../../src/shared/workflow/markdown.ts'
+import type { Ticket, WorkflowConfig } from '../../src/shared/workflow/model.ts'
+import { parseRepoConfig } from '../../src/shared/workflow/repo-config.ts'
+import { ORDNER } from './dokumente.ts'
+import type { Bereich, Merge, OffenerPr, TicketStand } from './stand.ts'
+
+const run = promisify(execFile)
+
+async function programm(name: string, root: string, args: string[]): Promise<string | undefined> {
+  try {
+    const { stdout } = await run(name, args, {
+      cwd: root,
+      windowsHide: true,
+      timeout: 30_000,
+      maxBuffer: 64 * 1024 * 1024
+    })
+    return stdout
+  } catch {
+    return undefined
+  }
+}
+
+const git = (root: string, ...args: string[]): Promise<string | undefined> => programm('git', root, args)
+
+const text = (pfad: string): Promise<string | undefined> => readFile(pfad, 'utf8').catch(() => undefined)
+
+async function namen(ordner: string): Promise<string[]> {
+  return (await readdir(ordner).catch(() => [])).sort()
+}
+
+export async function leseConfig(root: string): Promise<WorkflowConfig> {
+  const vorgabe = defaultConfig(
+    { inbox: 'Inbox', clarify: 'Clarify', ready: 'Ready', build: 'Build', verify: 'Verify', closed: 'Closed' },
+    '',
+    '',
+    ''
+  )
+  const gelesen = parseRepoConfig((await text(join(root, '.minimap/workflow.json'))) ?? '{}', vorgabe)
+  return gelesen.kind === 'ok' ? gelesen.config : vorgabe
+}
+
+async function leseBereich(
+  root: string,
+  basis: string,
+  id: string
+): Promise<{ bereich: Bereich; tickets: TicketStand[] }> {
+  const { title, epic } = featureInfo(id, await text(join(root, basis, id, 'spec.md')))
+  const dateien = (await namen(join(root, basis, id, 'issues'))).filter((name) => name.endsWith('.md'))
+  const tickets = await Promise.all(
+    dateien.map(async (name) => {
+      const pfad = `${basis}/${id}/issues/${name}`
+      return readTicket(pfad as Ticket['path'], (await text(join(root, pfad))) ?? '', '')
+    })
+  )
+  return { bereich: { id, title, epic }, tickets: tickets.filter((ticket) => ticket !== undefined) }
+}
+
+/** Jeder Ordner mit `spec.md` ist ein Bereich, wie im Feature Backlog. */
+export async function leseBereiche(root: string, basis: string) {
+  const ids = (await namen(join(root, basis))).filter((id) => existsSync(join(root, basis, id, 'spec.md')))
+  const alle = await Promise.all(ids.map((id) => leseBereich(root, basis, id)))
+  return { bereiche: alle.map(({ bereich }) => bereich), tickets: alle.flatMap(({ tickets }) => tickets) }
+}
+
+/** Der erste Absatz unter „Worum es geht“. */
+export function worumAus(beschreibung: string): string {
+  const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(beschreibung)?.[1] ?? ''
+  return (abschnitt.trim().split(/\n\s*\n/, 1)[0] ?? '').replace(/\s+/g, ' ')
+}
+
+/** „Worum es geht“ je Pull Request, aus den Datensätzen. */
+export async function leseWorum(root: string): Promise<Map<number, string>> {
+  const ordner = join(root, '.minimap/pull-requests')
+  const eintraege = await Promise.all(
+    (await namen(ordner)).map(async (name) => {
+      const inhalt = (await text(join(ordner, name))) ?? ''
+      return [Number(/^ {2}number: (\d+)$/m.exec(inhalt)?.[1] ?? 0), worumAus(inhalt)] as const
+    })
+  )
+  return new Map(eintraege.filter(([nummer]) => nummer))
+}
+
+/** Der Branch, auf dem gemergt wird: von GitHub geholt, sonst lokal. */
+export async function hauptzweig(root: string): Promise<{ ref: string; commit: string; tag: string } | undefined> {
+  for (const ref of ['origin/main', 'main', 'HEAD']) {
+    const zeile = await git(root, 'log', '-1', '--format=%h %cs', ref, '--')
+    const [commit, tag] = (zeile ?? '').trim().split(' ')
+    if (commit && tag) return { ref, commit, tag }
+  }
+  return undefined
+}
+
+/** Bereiche nach der Zahl ihrer geänderten Dateien, bei Gleichstand nach Namen. */
+export function bereicheAus(pfade: readonly string[], basis: string): string[] {
+  const anzahl = new Map<string, number>()
+  for (const pfad of pfade) {
+    if (!pfad.startsWith(`${basis}/`)) continue
+    const [bereich, rest] = pfad.slice(basis.length + 1).split('/')
+    if (bereich && rest) anzahl.set(bereich, (anzahl.get(bereich) ?? 0) + 1)
+  }
+  return [...anzahl].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).map(([bereich]) => bereich)
+}
+
+/** Ein Eintrag aus `git log`: Tag, Betreff und Text, dahinter die geänderten Pfade. Ohne Nummer ist er kein Merge. */
+export function mergeAus(eintrag: string, basis: string, worum: ReadonlyMap<number, string>): Merge | undefined {
+  const [kopf = '', pfade = ''] = eintrag.split('\x1f')
+  const [tag = '', betreff = '', ...beschreibung] = kopf.split('\n')
+  const zusammen = /^Merge pull request #(\d+) /.exec(betreff)
+  const gequetscht = /^(.*) \(#(\d+)\)$/.exec(betreff)
+  const pr = Number(zusammen?.[1] ?? gequetscht?.[2] ?? 0)
+  if (!pr) return undefined
+  const titel = gequetscht?.[1] ?? beschreibung.find((zeile) => zeile.trim())?.trim() ?? betreff
+  return { pr, titel, tag, bereiche: bereicheAus(pfade.split('\n').filter(Boolean), basis), worum: worum.get(pr) ?? '' }
+}
+
+/** Die Merges nach `ref`, der neueste zuerst. `bereich`: ein Bereich von Commits wie `v1..origin/main`. */
+export async function leseMerges(
+  root: string,
+  bereich: string,
+  basis: string,
+  worum: ReadonlyMap<number, string>
+): Promise<Merge[] | undefined> {
+  const format = '--format=%x1e%cs%n%s%n%b%x1f'
+  const args = ['log', '--first-parent', '-m', '--name-only', '--no-renames', format, bereich, '--']
+  const ausgabe = await git(root, '-c', 'core.quotePath=false', ...args)
+  return ausgabe
+    ?.split('\x1e')
+    .slice(1)
+    .flatMap((eintrag) => mergeAus(eintrag, basis, worum) ?? [])
+}
+
+/** Der jüngste Commit vor einem Tag, als Anfang für `leseMerges`; `undefined`, wenn es keinen gibt. */
+export async function commitVor(root: string, ref: string, tag: string): Promise<string | undefined> {
+  const zeilen = (await git(root, 'log', '--first-parent', '--format=%H %cs', ref, '--'))?.trim().split('\n') ?? []
+  return zeilen.find((zeile) => zeile.slice(41) < tag)?.slice(0, 40)
+}
+
+const antwort = v.array(
+  v.object({
+    number: v.number(),
+    title: v.string(),
+    body: v.nullish(v.string(), ''),
+    isDraft: v.boolean(),
+    labels: v.array(v.object({ name: v.string() }))
+  })
+)
+
+/** Die offenen Pull Requests, die neuesten zuerst; `undefined` ohne `gh`, Anmeldung oder Netz. */
+export async function leseOffene(root: string, basis: string): Promise<OffenerPr[] | undefined> {
+  const args = ['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,body,isDraft,labels']
+  const ausgabe = await programm('gh', root, args)
+  if (ausgabe === undefined) return undefined
+  const gelesen = v.safeParse(v.pipe(v.string(), v.parseJson(), antwort), ausgabe)
+  if (!gelesen.success) return undefined
+  return gelesen.output
+    .map(({ number, title, body, isDraft, labels }) => {
+      const worte = labels.map(({ name }) => name).sort()
+      const pfade = [...body.matchAll(/[\w./-]+/g)].map(([pfad]) => pfad)
+      return {
+        pr: number,
+        titel: title,
+        stufe: worte.find((name) => name.startsWith('stage:'))?.slice(6) ?? '',
+        entwurf: isDraft,
+        labels: worte,
+        bereiche: bereicheAus(pfade, basis)
+      }
+    })
+    .sort((a, b) => b.pr - a.pr)
+}
+
+export async function leseDokumente(root: string) {
+  const lies = async (ordner: string) =>
+    Promise.all(
+      (await namen(join(root, ORDNER, ordner)))
+        .filter((name) => name.endsWith('.md'))
+        .map(async (name) => ({
+          datei: `${ORDNER}/${ordner}/${name}`,
+          inhalt: (await text(join(root, ORDNER, ordner, name))) ?? ''
+        }))
+    )
+  const [roadmap, themen, wochen] = await Promise.all([
+    text(join(root, ORDNER, 'roadmap.md')),
+    lies('themen'),
+    lies('wochen')
+  ])
+  return { roadmap, themen, wochen }
+}
