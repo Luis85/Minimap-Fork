@@ -1,6 +1,7 @@
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { PullOrigin } from '../../../shared/workflows/pull-origin'
+import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
@@ -38,6 +39,13 @@ type Outcome = { ok: true } | Failure
 type Next = { row: Activation } | { wait: true } | Failure
 /** `late`: Gerade war etwas nicht lesbar; das Vorkommnis ist nicht verloren, der nächste Takt versucht es wieder. */
 type Settled = Outcome | 'late'
+/** Ein geprüfter Start: die Fassung mit ihren Rechten und Eingaben; `admit` fragt noch einmal, ob er jetzt darf. */
+interface Ready {
+  definition: WorkflowDefinition
+  plan: EffectPlan
+  fields: EngineValues
+  admit: () => ReturnType<typeof admission>
+}
 /** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist. */
 const MOST_LATE = 500
 interface Parts extends Checks, FactSources {
@@ -281,6 +289,21 @@ export function createTriggers(parts: Parts) {
     if (parts.secret(fields)) return pause(row, 'sensitive')
     const stopped = refused(row, item, admitted(row, item, definition, idle, page))
     if (stopped) return stopped
+    return launch(row, page, item, {
+      definition,
+      plan,
+      fields,
+      admit: () => admitted(row, item, definition, idle, page)
+    })
+  }
+
+  /** Das letzte Stück eines Starts: Eingreifer fragen, dann noch einmal zulassen, streichen und starten. */
+  async function launch(
+    row: Activation,
+    page: WindowConnection | undefined,
+    item: Deferred,
+    { definition, plan, fields, admit }: Ready
+  ): Promise<Next> {
     const runId = crypto.randomUUID()
     const occurrence = { key: item.key, lineage: item.lineage }
     const trigger = runTrigger({ definition, occurrence })
@@ -289,8 +312,8 @@ export function createTriggers(parts: Parts) {
     const verdict = await parts.beforeRun?.(subject)
     if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
       return { reason: 'conflict' }
-    // Ab hier ohne Unterbrechung: noch einmal zulassen, streichen, starten. So startet nichts doppelt.
-    const late = refused(row, item, revoked(row, item) ? 'drop' : admitted(row, item, definition, idle, page))
+    // Ab hier ohne Unterbrechung, so startet nichts doppelt.
+    const late = refused(row, item, revoked(row, item) ? 'drop' : admit())
     if (late) return late
     const struck = strike(row, item)
     if (!struck) return { reason: 'conflict' }

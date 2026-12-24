@@ -55,27 +55,23 @@ export const allOf = (own: WorkflowDefinition, calls: readonly CalledWorkflow[])
   ...calls.map((call) => call.definition)
 ]
 
+/** Was ein Grund bedeutet; bei jedem anderen stimmen die Rechte nicht. */
+const DOUBTS: Partial<Record<RunReason, Doubt>> = {
+  unavailable: WAIT,
+  corrupt: WAIT,
+  conflict: WAIT,
+  denied: { paused: 'provider' },
+  sensitive: { paused: 'sensitive' },
+  unattended: { paused: 'unattended' },
+  inputs: { paused: 'event-inputs' },
+  changed: { paused: 'missing' },
+  missing: { paused: 'missing' },
+  invalidDefinition: { paused: 'missing' }
+}
+
 /** Womit eine Aktivierung aussetzt, wenn ihr Start aus `reason` scheitert. */
 export function doubtOf(reason: RunReason): Doubt {
-  switch (reason) {
-    case 'unavailable':
-    case 'corrupt':
-    case 'conflict':
-      return WAIT
-    case 'denied':
-      return { paused: 'provider' }
-    case 'sensitive':
-    case 'unattended':
-      return { paused: reason }
-    case 'inputs':
-      return { paused: 'event-inputs' }
-    case 'changed':
-    case 'missing':
-    case 'invalidDefinition':
-      return { paused: 'missing' }
-    default:
-      return { paused: 'rights' }
-  }
+  return DOUBTS[reason] ?? { paused: 'rights' }
 }
 
 export function createVerifier(checks: Checks, storage: Pick<ReturnType<typeof createActivations>, 'read'>) {

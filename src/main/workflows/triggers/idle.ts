@@ -17,21 +17,29 @@ const LISTED = 2 * 60_000
 
 type Activity = FactSources['sessionActivity']
 
+/** Ob die Session einer Frage noch arbeitet; ohne Session arbeitet keine. */
+async function works(
+  session: ReturnType<typeof questionSession>,
+  environment: AbsolutePath,
+  since: number,
+  activity: Activity
+) {
+  if (!session) return false
+  const doing = await activity?.(environment, session).catch(() => undefined)
+  return doing === 'working' || (!doing && since < LISTED)
+}
+
 async function idle(run: WorkflowRun, environment: AbsolutePath, now: number, activity: Activity): Promise<boolean> {
   const last = run.checkpoints.at(-1)
   if (!last) return true
   const { state, at } = last
   // Fehlt nur das Fenster, geht der Lauf von selbst weiter.
   if (state.status === 'running' || awaitingWindow(run).length) return false
-  for (const { status, questionId = '' } of state.pending) {
-    if (status === 'running') return false
-    if (status !== 'waiting') continue
-    if (automaticQuestion(questionId) && state.status !== 'paused') return false
-    const session = questionSession(questionId)
-    if (!session) continue
-    const doing = await activity?.(environment, session).catch(() => undefined)
-    if (doing === 'working' || (!doing && now - at < LISTED)) return false
-  }
+  if (state.pending.some(({ status }) => status === 'running')) return false
+  const asked = state.pending.flatMap(({ status, questionId = '' }) => (status === 'waiting' ? [questionId] : []))
+  if (state.status !== 'paused' && asked.some(automaticQuestion)) return false
+  for (const question of asked)
+    if (await works(questionSession(question), environment, now - at, activity)) return false
   return true
 }
 
