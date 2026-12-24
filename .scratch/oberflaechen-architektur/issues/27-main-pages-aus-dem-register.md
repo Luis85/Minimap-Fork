@@ -1,0 +1,34 @@
+# 27: `MainPages.vue` liest nur noch das Register
+
+**What to build:** Jede Seite des Hauptbereichs ist eine Ansicht ihrer Erweiterung; `MainPages.vue` importiert keine Seite mehr.
+
+**Type:** task
+
+**Blocked by:** 04, 22, 24, 26
+
+**Status:** ready-for-agent
+
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 22, 51, 58
+
+**Anforderungen:** A3, A4, A6, A21
+
+Heute 10 Importe von Seiten aus 8 Bereichen. Kosten (`scope`) und Arbeitsstand (`id`) sind Seiten mit Angaben; dafür hat der Behälter `pages` keine Form, das Schema der Ansicht trägt sie.
+
+**Geteilte Dateien:** `components/frame/MainPages.vue`, `frame/pages.ts`.
+
+## Abnahmekriterien
+
+- [ ] Jede der Seiten, die `MainPages.vue` heute direkt importiert, meldet ihre Erweiterung als Ansicht an; die Dateien der Seiten bleiben in ihrem Ordner.
+  - Prüfung: standard · Importe von `MainPages.vue` in Bereiche: 0 · manual
+- [ ] Seiten mit Angaben (Kosten mit Umfang, Arbeitsstand mit Kennung) öffnen mit ihren Angaben, auch aus „Gehe zu“, dem Verlauf und einem gemerkten Tab.
+  - Prüfung: standard · Bestehende Tests der Navigation bleiben grün; ein neuer Test je Seite mit Angaben · test
+- [ ] Die App schreibt weiter die heutigen Namen der Seiten; ein gemerkter Tab von vor der Änderung öffnet dieselbe Seite.
+  - Prüfung: critical · Unit-Test liest einen gespeicherten Stand von vor der Änderung · test
+- [ ] Fehlt die Erweiterung einer Seite, steht dort „nicht verfügbar“ (Ticket 24); der gemerkte Tab bleibt erhalten.
+  - Prüfung: standard · Komponententest · test
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+
+## Comments
+
+- 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.

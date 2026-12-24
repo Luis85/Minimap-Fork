@@ -1,0 +1,32 @@
+# 35: Inhalte der Felder aus dem Register
+
+**What to build:** Ein Feld zeigt seinen Inhalt über `ViewHost`; `LayoutPane.vue` importiert keinen Inhalt eines Bereichs mehr.
+
+**Type:** task
+
+**Blocked by:** 23, 34
+
+**Status:** ready-for-agent
+
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 19, 22, 36, 51, 58
+
+**Anforderungen:** A2, A3, A6, A21
+
+**Geteilte Dateien:** `components/frame/LayoutPane.vue`, `PaneActions.vue`, `MovePaneDialog.vue`, `frame/plugin-slots.ts`, `frame/tab-bar.ts`, `frame/pane-showing.ts`.
+
+## Abnahmekriterien
+
+- [ ] Jede Art von Feldinhalt ist eine Ansicht ihrer Erweiterung; `LayoutPane.vue` hat keinen der heute 8 Importe in Bereiche mehr. `StartingSessionPane.vue` liegt bei den Sessions.
+  - Prüfung: standard · Importe von `LayoutPane.vue` in Bereiche: 0 · manual
+- [ ] Was im Kopf eines Feldes zu einer Ansicht gehört, bringt die Ansicht mit: `PaneActions.vue` importiert `sessions/SplitSessionButton.vue` nicht mehr.
+  - Prüfung: standard · Import entfällt; bestehende Tests des Teilens grün · test
+- [ ] Das Raster ist eine Ansicht der Sessions, keine Region.
+  - Prüfung: standard · Der Rahmen importiert keine Datei des Rasters · manual
+- [ ] Die App schreibt weiter die heutigen Namen der Feldarten; teilen, verschieben, schließen und ein gemerkter Stand verhalten sich wie vorher.
+  - Prüfung: critical · Bestehende Tests der Anordnung grün; E2E `--affected` · test
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+
+## Comments
+
+- 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.

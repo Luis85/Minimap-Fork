@@ -1,0 +1,32 @@
+# 21: Ansichtsregister und `views` in den Daten einer Erweiterung
+
+**What to build:** Eine Erweiterung meldet Ansichten mit der Typ-ID `<erweiterung>.<name>` an; ein Register im Renderer hält sie, und dieselben Daten lassen sich aus einem Manifest übersetzen.
+
+**Type:** task
+
+**Blocked by:** 15
+
+**Status:** ready-for-agent
+
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54
+
+**Anforderungen:** A3, A20, A21
+
+**Geteilte Dateien:** `src/shared/plugins/define.ts`, `src/shared/plugins/registry.ts`, `src/shared/plugins/manifest-to-plugin.ts`, `src/renderer/src/plugins/define.ts`, `packages/extension-api` (erzeugte Typen).
+
+## Abnahmekriterien
+
+- [ ] `definePlugin` und `defineRendererPlugin` nehmen `views`: Typ-ID, Lader, Schema der Angaben, den Namen, unter dem die App die Ansicht heute speichert. Das Register gibt zu einer Typ-ID die Ansicht.
+  - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen · test
+- [ ] Zwei gleiche Typ-IDs lassen den Start der zweiten Erweiterung scheitern, mit einem Grund aus der geschlossenen Menge; die erste läuft weiter.
+  - Prüfung: standard · Unit-Test mit zwei Erweiterungen derselben ID · test
+- [ ] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form.
+  - Prüfung: standard · Unit-Test vergleicht beide Formen · test
+- [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.
+  - Prüfung: standard · Lint-Test der erzeugten Typen · test
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+
+## Comments
+
+- 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.

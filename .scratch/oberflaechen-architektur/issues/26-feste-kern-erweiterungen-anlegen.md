@@ -1,0 +1,36 @@
+# 26: Die 15 festen Kern-Erweiterungen anlegen und die Gruppe „Immer an“
+
+**What to build:** Die 15 neuen festen Kern-Erweiterungen stehen als Hülle in den Listen, und Einstellungen › Erweiterungen zeigt alle festen in der eingeklappten Gruppe „Immer an“.
+
+**Type:** task
+
+**Blocked by:** 15
+
+**Status:** ready-for-agent
+
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 8, 32, 34, 35, 46, 47, 56, 58
+
+**Anforderungen:** A4, A6, A21
+
+Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/README.md). Kennungen und Namen stehen im Plan, Abschnitt „Die neuen Kern-Erweiterungen“.
+
+**Geteilte Dateien:** die vier Listen der Erweiterungen (`src/shared/plugins/index.ts`, `src/shared/plugins/contracts.ts`, `src/main/ipc/plugins/index.ts`, `src/renderer/src/plugins/index.ts`) und `scripts/quality/plugin-removal.json`; kein anderes Ticket ändert sie zur selben Zeit.
+
+## Abnahmekriterien
+
+- [ ] `sessions`, `terminal`, `board`, `workflows`, `explorer`, `preview`, `work-contexts`, `settings`, `costs`, `autopilot`, `agent-access`, `project-map`, `outside-import`, `whiteboard` und `accounts` sind als Kern-Erweiterung mit `switch: 'fixed'` angemeldet, mit Namen in beiden Sprachen aus dem Katalog und noch ohne Beiträge.
+  - Prüfung: standard · Unit-Test über die Liste der Kern-Erweiterungen · test
+- [ ] Einstellungen › Erweiterungen zeigt die festen in der Gruppe „Immer an“ mit ihrer Zahl (16 mit Git), eingeklappt, unter den schaltbaren; „Fenster“ und „Einrichtung“ stehen nicht mehr in der Liste.
+  - Prüfung: standard · Komponententest; Bild aus `npm run live` gegen den Clickdummy `#eingeklappt` · test
+- [ ] Ist eine feste Erweiterung fehlgeschlagen, klappt die Gruppe auf, ihre Überschrift nennt die Zahl („Immer an 16 · 1 fehlgeschlagen“), und die Zeile bleibt in der Gruppe mit Wort und Grund.
+  - Prüfung: standard · Komponententest gegen den Clickdummy `#eingeklappt&fehlgeschlagen` · test
+- [ ] Die Gruppe ist mit der Tastatur bedienbar (Tab zur Überschrift, Enter öffnet), und der Zustand steht als Wort da.
+  - Prüfung: standard · Komponententest oder E2E der Tasten · test
+- [ ] `npm run probe:remove -- --list` nennt die neuen Erweiterungen nicht als entfernbar, oder der Kommentar sagt, wie die Probe mit festen umgeht.
+  - Prüfung: review · Ausgabe im Kommentar · manual
+- [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen.
+  - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
+
+## Comments
+
+- 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.

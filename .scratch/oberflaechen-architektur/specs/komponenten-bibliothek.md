@@ -145,6 +145,7 @@ Nuxt UI nach seiner Dokumentation (ui.nuxt.com, gelesen am 24.12.2026), als Vorb
 2. **Nuxt UI ist zuerst Vorbild für die Schnittstelle** (Luis, 24.12.2026): ein Wirt wie `UApp`, `useOverlay` und `useToast`, Props `color`, `variant`, `size`, benannte Slots. Ob es Abhängigkeit wird, entscheidet ein Versuch in diesem Plan mit gemessener Größe des Bündels (dort Entscheidung 43).
 3. **Erst die Bibliothek, dann je Bereich umstellen** (Luis, 24.12.2026): Ein Bereich stellt um, wenn er in Stufe 5 des Schwesterplans umzieht, bei gleichem Aussehen (dort Entscheidung 44).
 4. **Erweiterungen bekommen die Komponenten über `@minimap/extension-api`** (Luis, 24.12.2026), als `unstable` markiert; zuerst die Kern-Erweiterungen (dort Entscheidung 45).
+5. **Erst Wegfindung, dann Bau** (Luis, 24.12.2026). Geschnitten sind nur die Tickets bis zu den Anforderungen: der Befund in der laufenden App (67), der Versuch mit Nuxt UI (68), das Nachschärfen von Problem und Ziel nach der Prüfung (69), das Urteil zu G1 und G2 (70) und die Anforderungen (71). Bau-Tickets folgen danach. Der Wirt des Rahmens (dort Ticket 43) und die Umstellung der Bereiche in Stufe 5 des Schwesterplans hängen an Ticket 71.
 
 ## Gates
 
@@ -152,10 +153,19 @@ Profil `komplex` (neuer Vertrag in der Erweiterungs-API, mehr als zwei Bereiche,
 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
-| G1 | 2026-12-24 | offen | – | Problem nach `frame-problem` mit der Bestandsaufnahme der Muster; `review-plan problem` steht aus; ob ein Nutzer die Abweichungen merkt, ist eine Annahme |
-| G2 | 2026-12-24 | offen | – | Hypothese, Ziel und kleinstes Inkrement als Entwurf; der erste Bereich (`git-bar`) ist ein Vorschlag |
+| G1 | 2026-12-24 | offen | – | Problem nach `frame-problem` mit der Bestandsaufnahme der Muster. `review-plan problem` auf `c263e0234`: nicht erfüllt, ein P0 und drei P1 ([Bericht](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md)): Die Streuung im Code ist gezählt und hält der Nachzählung stand, aber dass sie jemanden hindert, ist nirgends beobachtet. Nicht eingearbeitet; die Antwort sind die Tickets 67 und 69, das Urteil Ticket 70 |
+| G2 | 2026-12-24 | offen | – | Hypothese, Ziel und kleinstes Inkrement als Entwurf; der erste Bereich (`git-bar`) ist ein Vorschlag. `review-plan problem` auf `c263e0234`: nicht erfüllt, zwei P0 und sechs P1 ([Bericht](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md)): Keine der drei Zeilen des Ziels kann anders ausgehen als geplant, und das kleinste Inkrement enthält mehr, als die Hypothese braucht. Nicht eingearbeitet; die Antwort sind die Tickets 68 und 69, das Urteil Ticket 70 |
 
 ## Offene Fragen
+
+Die Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md)) nennt 3 Befunde P0, 8 P1 und 3 P2 und empfiehlt G1 und G2 als nicht erfüllt. Sie widerspricht der „Einschätzung“ oben in zwei Punkten: Ein Schaden ist nicht beobachtet, und für die Komponente gegen die billigeren Wege (gemeinsame Klasse mit Prüfung, Vorgabe und Rezept, Zustand als Daten) nennt der Plan keinen Grund. Nichts davon ist in Problem, Hypothese, Ziel und Umfang eingearbeitet; das ist Ticket 69. Aus der Prüfung offen:
+
+- Welche Ansage gehört dem Rahmen (A8 des Schwesterplans) und welche der Komponente in der Ansicht?
+- Welche der 12 Dateien in `components/ui/` sind Basis-Komponenten im Sinn von A22, und wo liegen die neuen?
+- `DESIGN.md` sagt „Don't add notifications“; das Vorbild `useToast` steht dagegen.
+- Vorhandene Wege, die der Plan nicht nennt: `use-announcer`, die Regel in `stores/notices.ts`, die Regel in `.impeccable/design-full.md`, `PaneViewMode` mit `notice`.
+
+Aus dem Entwurf offen:
 
 - Der erste Bereich: `git-bar` (Vorschlag) oder Kosten?
 - Was heißt „Enterprise-Software“ als Maß: welche Eigenschaften soll die Bibliothek sichern (Barrierefreiheit, Tastatur, Formulare, Tabellen, Rechte)?

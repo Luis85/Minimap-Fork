@@ -67,7 +67,22 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Tickets
 
-- noch keine; der Schnitt folgt nach G5 (Stufen 0 bis 7 im Plan)
+Geschnitten am 24.12.2026 unter `.scratch/oberflaechen-architektur/issues/`, bei offenen Gates G2, G3 und G5 (Entscheidung 59). **Erster Schritt:** Ticket 12 (Terminal-Versuch) und daneben Stufe 0 ab Ticket 16; beide warten auf nichts.
+
+| Abschnitt | Tickets | Was |
+| --- | --- | --- |
+| Vorarbeit | 12 bis 15 | Terminal-Versuch, Entwurf je Art von Beitrag, ADR, dritte Prüfung und Urteil zu G2, G3, G5; 15 blockiert alles ab Stufe 1 |
+| Stufe 0 | 16 bis 20 | Liste Rahmen und gemeinsam, Zone mit Erlaubnisliste, Importeure der Rahmen-Stores, Module und Fachdateien an ihren Ort |
+| Stufe 1 | 21 bis 27 | Ansichtsregister, `ViewHost` und Vertrag, Lebensdauer, Ausfall, schmale API, die 15 festen Kern-Erweiterungen mit der Gruppe „Immer an“, `MainPages.vue` |
+| Stufe 2 | 28 bis 33 | Linke Leiste und Ribbon, gemerkte Bereiche, `replaces`, Explorer, Kosten, Probe Teil 1 |
+| Stufe 3 | 34 bis 39 | Gespeicherte Felder offen, Felder und rechte Leiste aus dem Register, Titel und Statuswort, Probe Teil 2; 39 ist „weiter oder parken“ und blockiert die Stufen 4 bis 7 |
+| Stufe 4 | 40 bis 43 | Statusleiste, Titelzeile, Quellen der Suche, ein Wirt für Dialoge und Hinweise |
+| Stufe 5 | 44 bis 61 | Invarianten der Sessions, dann je Bereich ein Umzug (Sessions in drei Teilen), Folger der Umgebung |
+| Stufen 6 und 7 | 62, 63 | Behälter nach Maß als Fähigkeiten; Rezepte, Erlaubnisliste leer |
+| Importe ohne Stufe | 64 bis 66 | Einrichtung und Start, Suche und `ui/`, Importe ohne Art von Beitrag |
+| Bibliothek | 67 bis 71 | nur Wegfindung: Befund in der laufenden App, Versuch mit Nuxt UI, Problem und Ziel nachschärfen, Urteil zu G1 und G2, Anforderungen |
+
+Status: 50 `ready-for-agent`, 4 `ready-for-human` (15, 39, 70, 71), 6 `needs-info` (37, 43, 62, 64, 65, 66; sie warten auf den Entwurf aus 13 oder auf die Bibliothek). Blocker aus früheren Plänen im selben Bereich: 02 und 04 (Stufe 1), 03 (Stufe 3), 07 (Stufe 0), alle `needs-triage`.
 
 ## Änderungen
 
@@ -79,6 +94,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - `.scratch/oberflaechen-architektur/prototype/feste-erweiterungen/`: Clickdummy für G4, Einstellungen › Erweiterungen mit den festen Zeilen in vier Fassungen
 - `GLOSSARY.md`: „Ansicht (Oberfläche)“ und „Region“
 - `.scratch/oberflaechen-architektur/research/zuordnung-stores-composables.md`: Entwurf der Zuordnung für A13
+- `.scratch/oberflaechen-architektur/issues/12` bis `71`: 60 Tickets, 55 zum Rahmen und 5 zur Bibliothek
+- `docs/review/plan-komponenten-bibliothek-2026-12-24.md`: unabhängige Prüfung des Plans der Bibliothek für G1 und G2, unverändert
+- Beide Pläne: Entscheidungen 58 bis 61 (Rahmen) und 5 (Bibliothek) zum Schnitt
 
 ## Prüfung
 
@@ -107,10 +125,12 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Bestandsaufnahme der UI-Muster liegt unter `research/` und steht als Tabelle im Plan der Bibliothek (Knopf, Dialog und Feld haben ein genutztes Vokabular; für Hinweis, Fehler mit Ausweg und Leer gibt es keinen Baustein: 702 Ansagen direkt in der Ansicht). Die erste Fassung nannte „584 Klassensätze“ an Knöpfen; das zählte Zeichenketten, gemeinsam sind es 19 Kombinationen
 - Entscheidungen 48 bis 57 (24.12.2026) zu den P1 der zweiten Prüfung: Geltung der Hypothese je Art von Beitrag, A15, `settings.ts` im Umfang, alte Namen, Ausfall der Einstellungen, Sperre ab Stufe 1, Prüfung für A20, Testregel, Konten als Erweiterung, Zuordnung der zwölf unklaren Stores und Composables
 - Nachzählung liegt unter `research/`: 205 Importe der Rahmenseite in Bereiche; für 25 von 89 Importen von Komponenten und Modulen ist keine Stufe zuständig, und 34 der 36 Importe der Stufen 1 bis 4 zeigen in Bereiche, die erst in Stufe 5 Erweiterung werden
-- Auftrag vom 24.12.2026: den ganzen Umbau als Tickets schneiden und den Pull Request `ready-for-dev` setzen; vier Entscheidungen dazu stehen aus (Gates, Anmeldung vor dem Umzug, Tickets der Bibliothek, Clickdummy)
-- Nächster Schritt: `review-plan problem` für die Bibliothek
+- Auftrag vom 24.12.2026: den ganzen Umbau als Tickets schneiden und den Pull Request `ready-for-dev` setzen. Geschnitten in die Tickets 12 bis 71 (Entscheidungen 58 bis 61, Bibliothek 5); `npm run wertstrom:spur`: 21 von 21 Anforderungen des Rahmens mit Ticket
+- Prüfung des Plans der Bibliothek (24.12.2026, auf `c263e0234`): G1 und G2 nicht erfüllt, 3 P0, 8 P1, 3 P2. Nicht eingearbeitet; die Tickets 67 bis 70 antworten darauf
+- Definition of Ready: 6 Tickets tragen `needs-info`, und die Blocker 02, 03, 04, 07 tragen `needs-triage`; ob das Label `ready-for-dev` trotzdem gesetzt wird, entscheidet der Nutzer
+- Nächster Schritt: Ticket 12 (Terminal-Versuch) und Stufe 0 ab Ticket 16
 - Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
-- G1 und G4 erfüllt, G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
+- G1 und G4 erfüllt, G2, G3 und G5 offen; Entwurf, ADR und Urteil sind die Tickets 13 bis 15
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
