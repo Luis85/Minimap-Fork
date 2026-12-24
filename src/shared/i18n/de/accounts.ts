@@ -38,7 +38,12 @@ export const accounts = {
     cancelled: 'Abgebrochen',
     failed: 'Befehl nicht gestartet'
   } satisfies Record<LoginReason, string>,
+  /** Feld im Startdialog (mehrere-konten/08). */
+  account: 'Konto',
+  cancelSignIn: 'Anmeldung abbrechen',
   defaultAccount: 'Standardkonto',
+  /** Das Standardkonto, das nicht mehr eingetragen ist (mehrere-konten/08). */
+  removed: 'Entferntes Konto',
   states: {
     'signed-in': 'angemeldet',
     'signed-out': 'abgemeldet',

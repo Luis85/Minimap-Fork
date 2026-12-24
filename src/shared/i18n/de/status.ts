@@ -86,6 +86,7 @@ export const status = {
     /** Das Konto hielt den Start an (mehrere-konten/04). */
     'account-missing': 'Konto ist nicht mehr eingetragen',
     'account-duplicate': 'Konto ist doppelt eingetragen',
+    'account-unreachable': 'Ordner des Kontos ist nicht erreichbar',
     /** Ein Grund, den Minimap nicht kennt, in den Worten der CLI. */
     other: (reason: string): string => `wartet auf: ${reason}`
   },

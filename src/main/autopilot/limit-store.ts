@@ -8,8 +8,11 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import type { AutopilotMemory } from '../../shared/autopilot/watch'
 import type { guardStore } from './guard-store'
 
-/** Welches Konto der Autopilot mit dieser Konfiguration nimmt und was über dessen Limit bekannt ist. */
-export type LimitOfStart = (config: AutopilotConfig) => { instance: string } & AccountLimits
+/**
+ * Welches Konto der Autopilot in diesem Ordner mit dieser Konfiguration nimmt und was über dessen Limit bekannt ist.
+ * `undefined`: Das Standardkonto ist nicht lesbar; das gespeicherte Warten bleibt dann, wie es ist.
+ */
+export type LimitOfStart = (root: string, config: AutopilotConfig) => ({ instance: string } & AccountLimits) | undefined
 
 /** So oft vergleicht der Wecker die Uhr: Ein Timer steht im Ruhezustand des Rechners still, die Uhr nicht. */
 const CHECK_MS = 60_000
@@ -25,8 +28,9 @@ export function limitStore(
 
   function memory(root: string): AutopilotMemory {
     const stored = store.memory(root)
-    if (!limitOf) return stored
-    const { instance, ...limits } = limitOf(store.config(root))
+    const known = limitOf?.(root, store.config(root))
+    if (!known) return stored
+    const { instance, ...limits } = known
     const { limit: before, ...rest } = stored
     const limit = limitWait(stored, instance, limits, now())
     if (JSON.stringify(limit) === JSON.stringify(before)) return stored
@@ -40,10 +44,10 @@ export function limitStore(
     ...store,
     memory,
     /** Liest Minimap das Kontingent gerade, wartet der nächste Start auf die Antwort. */
-    reading: (root: string) => limitOf?.(store.config(root)).reading ?? false,
+    reading: (root: string) => limitOf?.(root, store.config(root))?.reading ?? false,
     /** Ein Turn des Autopiloten endete am Limit. Meldete der Anbieter dazu eine Zeit, ergänzt sie `memory`. */
     reached(root: string) {
-      const instance = limitOf?.(store.config(root)).instance
+      const instance = limitOf?.(root, store.config(root))?.instance
       if (instance) store.saveMemory(root, { ...memory(root), limit: { instance, at: now() } })
     },
     /** Ob das Limit den vorbereiteten Start noch anhält; `wasRefused` nennt es danach einmal. */

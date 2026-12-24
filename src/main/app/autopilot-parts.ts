@@ -56,6 +56,8 @@ export function incrementsOf(
 
 interface AutopilotParts {
   accountLimits: Pick<ProviderRegistry['quota'], 'limitsOf' | 'onRead'>
+  /** Dasselbe Standardkonto wie beim Start (`unattended-start-parts.ts`): Sein Limit hält den Autopiloten an. */
+  accountOf(root: string): ReturnType<UnattendedStartParts['accountOf']>
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
@@ -80,6 +82,7 @@ interface AutopilotParts {
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
   accountLimits,
+  accountOf,
   github,
   increments,
   terminals,
@@ -108,9 +111,9 @@ function autopilotOf({
   }
   const autopilot = createAutopilot({
     increments,
-    limitOf(config) {
-      const instance = startInstance(startSettingsOf(config))
-      return { instance, ...accountLimits.limitsOf(instance) }
+    limitOf(root, config) {
+      const instance = startInstance(startSettingsOf(config), accountOf(root))
+      return instance === undefined ? undefined : { instance, ...accountLimits.limitsOf(instance) }
     },
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {

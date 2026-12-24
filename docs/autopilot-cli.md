@@ -21,7 +21,7 @@ Ist das Konto am Limit, meldet der Befehl `limited`, mit `until` (Millisekunden 
 | 2 | Ungültige Argumente |
 | 3 | Git fehlt oder ist zu alt |
 | 4 | Claude Code nicht gefunden |
-| 5 | Claude Code nicht angemeldet |
+| 5 | Claude Code nicht angemeldet, oder das Standardkonto des Ordners fehlt, ist doppelt eingetragen oder nicht erreichbar (mit `--json` steht der Grund unter `account`) |
 | 6 | Vertrauen nicht bestätigt |
 | 7 | Upstream nicht erreichbar |
 | 8 | Ordner gesperrt |

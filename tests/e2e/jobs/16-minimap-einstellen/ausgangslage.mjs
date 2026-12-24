@@ -2,7 +2,8 @@
 // was die Journeys einstellen: Automatisch speichern, den gemerkten Bereich der Seitenleiste, Reihenfolge und
 // Auswahl der Bereiche im Ribbon, die abgeschalteten Erweiterungen und die Vorgabe des Anbieters, jeweils auf den Stand aus der Quelle (`seedFixtures`, `settingDefaults`).
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { accountFolderOf, dropFolder } from '../../support/accounts.mjs'
 import { byRole, inPage, page, test } from '../../support/harness.mjs'
 import { chatRoot, inboxMarkdown, owner } from '../../support/inbox-fixture.mjs'
 import { project } from '../../support/shared.mjs'
@@ -71,11 +72,11 @@ function resetPrimary() {
 }
 
 /** Der Konfigurationsordner des Kontos, das die Journey einträgt; er fehlt vor dem Fall. */
-export const accountFolder = join(dirname(project), 'claude-e2e-konto')
+export const accountFolder = accountFolderOf('konto')
 
 /** Für das Kontenregister (mehrere-konten/06): entfernt danach jedes weitere Konto und den angelegten Ordner, das erste heißt wieder „Claude“. */
 export function useAccountState() {
-  const drop = () => rm(accountFolder, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
+  const drop = () => dropFolder(accountFolder)
   test.beforeEach(drop)
   test.afterEach(async () => {
     try {

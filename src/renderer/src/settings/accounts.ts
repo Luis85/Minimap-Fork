@@ -2,7 +2,7 @@
  * Reine Logik der Kontenliste (mehrere-konten/06, Entwurf aus mehrere-konten/05): das Wort des Kontozustands, die
  * Kontingentfenster als Text, der vorgeschlagene Ordner und an welches Feld ein Grund gehört.
  */
-import type { AccountReason, AccountState } from '../../../shared/accounts/account'
+import type { AccountReason, AccountState, AccountView } from '../../../shared/accounts/account'
 import type { LoginAction, LoginOptions } from '../../../shared/accounts/login'
 import type { Messages } from '../../../shared/i18n'
 import type { QuotaWindow } from '../../../shared/provider-quota'
@@ -28,6 +28,16 @@ export function stateWord(words: Words, state: AccountState | undefined, locale:
     case 'unreachable':
       return states[state.kind]
   }
+}
+
+/**
+ * Ob ein Start das Konto nehmen kann (mehrere-konten/08, Q18): `sign-in` erst nach dem Anmelden. Ohne gelesenen Zustand
+ * ist es bereit, denn eine ausbleibende Antwort der CLI hält keinen Start auf (D14).
+ */
+export function accountReadiness({ startable, state }: AccountView): 'ready' | 'sign-in' | 'blocked' {
+  if (!startable) return 'blocked'
+  if (!state || state.kind === 'signed-in') return 'ready'
+  return state.kind === 'signed-out' ? 'sign-in' : 'blocked'
 }
 
 /** „Wöchentlich“, „5 Stunden“ oder „90 min“. */

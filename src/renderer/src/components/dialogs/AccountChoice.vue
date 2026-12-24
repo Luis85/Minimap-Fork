@@ -1,0 +1,69 @@
+<script setup lang="ts">
+/**
+ * Die Kontowahl im Startdialog (mehrere-konten/08, Q3, Q18, C3): unter der Statuszeile von Anbieter und Art, nur wenn
+ * der Anbieter mehr als ein Konto hat. Ein abgemeldetes Konto ist wählbar, der Start meldet es zuerst an; die übrigen
+ * nicht bereiten stehen mit ihrem Zustand da. Das vorbelegte bleibt gewählt, auch wenn es nicht starten kann: Minimap
+ * weicht nicht aus. Darunter die Kontingentfenster des gewählten Kontos, ohne Vorschlag (Q5, Q16), und beim Anmelden
+ * das Terminal dafür (`AccountSignIn.vue`).
+ */
+import { computed, onMounted } from 'vue'
+import type { AccountState, AccountView } from '../../../../shared/accounts/account'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useProviderQuota } from '../../composables/use-provider-quota'
+import { accountReadiness, quotaText, stateWord } from '../../settings/accounts'
+import AccountSignIn from './AccountSignIn.vue'
+
+const props = defineProps<{ accounts: readonly AccountView[]; disabled: boolean }>()
+const picked = defineModel<AccountView['id'] | undefined>({ required: true })
+const signingIn = defineModel<boolean>('signingIn', { required: true })
+const emit = defineEmits<{ signedIn: [state: AccountState | undefined] }>()
+const t = useMessages()
+const { data, refresh } = useProviderQuota()
+onMounted(() => void refresh('recent'))
+
+const account = computed(() => props.accounts.find(({ id }) => id === picked.value))
+const label = (item: AccountView): string =>
+  accountReadiness(item) === 'ready'
+    ? item.name
+    : [item.name, stateWord(t.value.accounts, item.state, currentLocale())].filter(Boolean).join(' · ')
+/** Bereit: die Kontingentfenster; sonst steht der Zustand schon im Feld. */
+const detail = computed(() => {
+  if (!account.value || accountReadiness(account.value) !== 'ready') return ''
+  const windows = data.value.find(({ instanceId }) => instanceId === picked.value)?.windows ?? []
+  return quotaText(t.value.providerSettings.quotaPanel, windows, currentLocale())
+})
+</script>
+
+<template>
+  <label class="field account-choice">
+    <span class="caption">{{ t.accounts.account }}</span>
+    <select v-model="picked" class="session-account" name="session-account" :disabled="disabled">
+      <option v-if="picked && !account" :value="picked" disabled>{{ t.accounts.removed }}</option>
+      <option
+        v-for="item in accounts"
+        :key="item.id"
+        :value="item.id"
+        :disabled="accountReadiness(item) === 'blocked' && item.id !== picked"
+      >
+        {{ label(item) }}
+      </option>
+    </select>
+    <small v-if="detail" role="status">{{ detail }}</small>
+  </label>
+  <AccountSignIn
+    v-if="signingIn && account"
+    :account="account"
+    @done="(state) => emit('signedIn', state)"
+    @cancel="signingIn = false"
+  />
+</template>
+
+<style scoped>
+.account-choice select {
+  width: 100%;
+}
+small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+</style>

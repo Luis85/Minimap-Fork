@@ -75,6 +75,7 @@ export const status: StatusMessages = {
     /** Das Konto hielt den Start an (mehrere-konten/04). */
     'account-missing': 'account is no longer registered',
     'account-duplicate': 'account is registered twice',
+    'account-unreachable': 'account folder is unreachable',
     other: (reason) => `waiting for: ${reason}`
   },
   originHint: {

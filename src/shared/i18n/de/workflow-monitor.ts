@@ -169,6 +169,13 @@ export const workflowMonitor = {
     interceptor: 'Prüfung ausgefallen',
     'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
     'signed-out': 'Braucht dich: Claude Code ist abgemeldet. Melde dich an und wiederhole den Schritt.',
+    'rate-limited': 'Braucht dich: Das Standardkonto des Ordners ist am Limit. Wiederhole den Schritt danach.',
+    'account-missing':
+      'Braucht dich: Das Standardkonto des Ordners ist entfernt. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-duplicate':
+      'Braucht dich: Das Standardkonto des Ordners ist doppelt eingetragen. Wähle ein anderes in den Einstellungen und wiederhole den Schritt.',
+    'account-unreachable':
+      'Braucht dich: Der Ordner des Kontos ist nicht erreichbar. Mach ihn zugänglich und wiederhole den Schritt.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',
     sensitive: 'Vertraulicher Inhalt wurde blockiert.',

@@ -109,7 +109,7 @@ export interface AgentSessions {
   accountOf?(sessionId: SessionId): string | undefined
   /**
    * Ob das Konto gegen einen Start spricht (mehrere-konten/04, `CliCalls.checkStart`): das Konto von `sessionId`, sonst
-   * das erste.
+   * das genannte (`account`), ohne Angabe das erste.
    */
   checkStart?(start: StartCheck, sessionId?: SessionId): Promise<Failure | undefined>
   stop(attachId: AttachId): Promise<SessionResult<ShellResult>>

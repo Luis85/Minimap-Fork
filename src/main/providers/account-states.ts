@@ -4,12 +4,13 @@
  * Anmeldung, ein Konto nach dem anderen. Das Limit kommt aus dem zuletzt gelesenen Kontingent und fragt nichts ab. Was
  * niemand gelesen hat, hat keinen Zustand; „gleiches Konto wie …“ weiß das Register selbst.
  */
-import { FIRST_ACCOUNT, type AccountState } from '../../shared/accounts/account'
+import type { AccountState } from '../../shared/accounts/account'
 import type { AccountLimit, ProviderQuota } from '../../shared/provider-quota'
 import { instanceId } from '../../shared/sessions/provider-target'
 import { parsedOr } from '../../shared/util/lenient'
 import { createSerially } from '../../shared/util/serially'
 import type { AccountFolders } from '../ports/account-folders'
+import { isReachable } from './accounts'
 
 type Known = 'signed-in' | 'signed-out' | 'unreachable'
 
@@ -30,15 +31,10 @@ export function createAccountStates({ ids, accessOf, folders, signIn, limitOf, c
   const waiting = new Map<string, Promise<void>>()
   const serially = createSerially()
 
-  /** Den Ordner des ersten Kontos legt die CLI bei der Anmeldung selbst an; ohne ihn ist es nur abgemeldet. */
-  async function reachable(id: string, folder: string): Promise<boolean> {
-    const kind = await folders.kind(folder)
-    return kind === 'folder' || (kind === 'missing' && id === FIRST_ACCOUNT.id)
-  }
   async function read(id: string): Promise<Known | undefined> {
     const access = accessOf(id)
     if (!access) return undefined
-    if (access.folder !== undefined && !(await reachable(id, access.folder))) return 'unreachable'
+    if (access.folder !== undefined && !isReachable(id, await folders.kind(access.folder))) return 'unreachable'
     return signIn(id).catch(() => undefined)
   }
   async function checkNow(id: string): Promise<void> {

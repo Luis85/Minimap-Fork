@@ -3,7 +3,8 @@
  * jedes weitere `claude:<uuid>`. Was am Anbieter hängt (Name, Zeichen, Dateien, Regeln), fragt hier; nur wer genau das
  * erste Konto meint, vergleicht mit `targets.background.instanceId`.
  */
-import { targets } from '../provider-settings'
+import { targets, type AccountDefaults } from '../provider-settings'
+import type { InstanceId } from '../sessions/provider-target'
 
 const CLAUDE: string = targets.background.instanceId
 const FURTHER = `${CLAUDE}:`
@@ -17,3 +18,7 @@ export const providerOfInstance = (id: string): string => (isFurtherAccount(id) 
 /** Ob die Instanz ein Konto von Claude ist, das erste oder ein weiteres. */
 export const isClaudeInstance = (id: string | undefined): boolean =>
   id !== undefined && providerOfInstance(id) === CLAUDE
+
+/** Das Standardkonto eines Ordners (Q3): seins, sonst das für alle Ordner, sonst das erste; auch ein entferntes. */
+export const defaultAccountOf = ({ account, folderAccount }: AccountDefaults): InstanceId =>
+  folderAccount ?? account ?? targets.background.instanceId

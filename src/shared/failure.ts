@@ -45,6 +45,7 @@ const FAILURE_KINDS = [
   /** Das Konto des Starts ist nicht mehr oder schon früher eingetragen (mehrere-konten/04): Es lief nichts. */
   'account-missing',
   'account-duplicate',
+  'account-unreachable',
   /** Ein Start ohne Nutzer in einem abgemeldeten Konto (D14). */
   'signed-out',
   /** Der Turn endete am Limit des Kontos (mehrere-konten/10). */

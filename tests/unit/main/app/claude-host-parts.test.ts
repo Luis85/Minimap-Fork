@@ -47,6 +47,7 @@ function setup(login: object = {}) {
   accounts.bind({
     accessOf: (key) => (key === id ? { folder: '/konten/arbeit', inherited: false } : { folder: '', inherited: true }),
     admit,
+    reachable: async () => true,
     readable: () => () => true
   })
   const agentOf = claudeAgentsOn(platform, {

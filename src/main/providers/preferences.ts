@@ -1,7 +1,6 @@
 import * as v from 'valibot'
 import { isDeepStrictEqual } from 'node:util'
-import { FIRST_ACCOUNT } from '../../shared/accounts/account'
-import { isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
+import { defaultAccountOf, isClaudeInstance, providerOfInstance } from '../../shared/accounts/instance'
 import type { ProviderProfile } from '../ports/provider-profile'
 import {
   executableFile,
@@ -45,27 +44,26 @@ export function createProviderPreferences(
   function get(root: AbsolutePath): Reply {
     const loaded = data.load(root, fallback)
     if (!loaded) return storage
-    const { account, folderAccount, ...rest } = loaded
-    // Ein entferntes Konto ist kein Standardkonto mehr; das nächste Speichern nimmt es auch aus der Datei.
-    const accounts = {
-      ...(account && isAccount(account) && { account }),
-      ...(folderAccount && isAccount(folderAccount) && { folderAccount })
-    }
     // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07), nicht mehr in `provider-settings.json`.
-    return { value: { ...rest, ...accounts, file: program?.chosen() ?? null } }
+    return { value: { ...loaded, file: program?.chosen() ?? null } }
   }
   /**
    * Das Standardkonto eines Ordners (mehrere-konten/06, Q3): seins, sonst das für alle Ordner, sonst das erste. Dialog,
-   * Autopilot, Inbox und Workflows fragen hier. `undefined`: Die Vorgaben sind nicht lesbar; dann nie eins raten.
+   * Autopilot, Inbox und Workflows fragen hier. Ein entferntes oder unbekanntes Konto bleibt es (mehrere-konten/08): Der
+   * Start lehnt dann ab (`account-missing`), statt auf ein anderes auszuweichen. `undefined`: Die Vorgaben sind nicht
+   * lesbar; dann nie eins raten.
    */
   function defaultAccount(root: AbsolutePath): ProviderTarget['instanceId'] | undefined {
     const settings = get(root)
     if ('reason' in settings) return undefined
-    return settings.value.folderAccount ?? settings.value.account ?? FIRST_ACCOUNT.id
+    return defaultAccountOf(settings.value)
   }
-  function validTargets({ primary, folder, account, folderAccount }: SavePreferences) {
+  function validTargets({ primary, folder, account, folderAccount, expected }: SavePreferences) {
     if (!known(primary) || (folder && !known(folder))) return false
-    return ![account, folderAccount].some((id) => id && !isAccount(id))
+    // Was schon gespeichert ist, darf bleiben: Sonst wechselte ein anderes Speichern still das Konto.
+    if (account && account !== expected.account && !isAccount(account)) return false
+    if (folderAccount && folderAccount !== expected.folderAccount && !isAccount(folderAccount)) return false
+    return true
   }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)

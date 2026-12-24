@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { providerAuthStatusSchema, turnFailureReasonSchema } from '../agent-provider'
 import { sessionIdSchema } from '../brands'
+import { isAccountHold } from '../cli-calls/types'
 import { schemaOf } from '../contract/define'
 import type { Refused } from '../file-problem'
 import { inboxIdSchema } from './model'
@@ -157,7 +158,7 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
 
 /** Der Anbieter hält die Zustellung an; sie geht weiter, sobald er bereit oder wieder angemeldet ist. */
 export function isProviderStop(reason: DeliveryReason | undefined): boolean {
-  return reason === 'provider-unavailable' || reason === 'signed-out'
+  return reason === 'provider-unavailable' || isAccountHold(reason)
 }
 
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>

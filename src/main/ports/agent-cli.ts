@@ -167,6 +167,8 @@ export interface StartCheck {
   cwd: string
   /** Ein Lauf ohne Nutzer (Autopilot, Workflow): Er startet abgemeldet nicht, denn niemand kann sich dort anmelden. */
   unattended?: boolean
+  /** Das Konto des Starts (mehrere-konten/08), wo mehrere hinter derselben Frage stehen; ohne Angabe das erste. */
+  account?: string | undefined
 }
 
 /** Die Konten, wie der Startdienst sie braucht; umgesetzt in `providers/accounts.ts`. */
@@ -175,6 +177,8 @@ export interface AccountGate {
   accessOf(id: string): { folder: string; inherited: boolean; accountId?: string } | undefined
   admit(id: string, login: AccountLogin | undefined): AccountStop | undefined
   readable(id: string): Readable
+  /** Ob der Konfigurationsordner zugänglich ist (mehrere-konten/08); beim ersten Konto auch, wenn er noch fehlt. */
+  reachable(id: string): Promise<boolean>
 }
 
 /**

@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { ACCOUNT_HOLDS } from '../cli-calls/types'
 import { repeatSchema } from '../workflow/repeat-check'
 import { effectPlanSchema } from './effects'
 import { engineStateSchema, readEngineState } from './engine'
@@ -10,8 +11,8 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const sequence = v.pipe(count, v.minValue(1))
 export const holdReasonSchema = v.picklist([
   'checkout-busy',
-  // Das Konto ist abgemeldet; ohne Nutzer startet der Schritt nicht (mehrere-konten/04, D14).
-  'signed-out',
+  // Das Konto des Schritts ist nicht bereit; er weicht auf kein anderes aus (mehrere-konten/08, D14).
+  ...ACCOUNT_HOLDS,
   'profile',
   'target',
   'sensitive',

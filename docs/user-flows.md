@@ -157,7 +157,7 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 Im nativen Chat führen [Direktnachrichten, Subsessions und Councils](session-kommunikation.md) zu weiteren Sessions.
 
 **Schnellstart**
-1. Klick auf **Neue Session** oder Cmd+N. Der Schnellstart nimmt die Wahl, die du zuletzt im Dialog getroffen hast.
+1. Klick auf **Neue Session** oder Cmd+N. Der Schnellstart nimmt die Wahl, die du zuletzt im Dialog getroffen hast, bei mehreren Konten immer das Standardkonto des Ordners.
 2. Sofort steht das Vollbild mit Kopfzeile: Status „startet“, Name „Neue Session“ oder der Name aus dem Dialog. Im Raster steht die Kachel der neuen Session schon an ihrem Platz, mit dem laufenden Schritt als einer Zeile.
 3. Auf der Fläche des Terminals erscheinen die Schritte des Aufbaus, jeder mit Zustand (offen, läuft, erledigt, gescheitert):
 
@@ -178,6 +178,7 @@ Eine vorhandene Session öffnen zeigt dieselbe Ansicht, nur mit den letzten beid
 **Mit Optionen**
 1. **Mit Optionen**, Alt-Klick auf **Neue Session** oder Cmd+Shift+N öffnet den Dialog „Neue Session“.
 2. Felder:
+   - **Konto**: nur bei mehreren Konten von Claude Code, vorbelegt mit dem Standardkonto des Ordners, sonst dem für alle Ordner. Darunter stehen die Kontingentfenster des gewählten Kontos. Ist es abgemeldet, heißt der Knopf **Anmelden …**: Die Anmeldung läuft im Dialog, danach startet die Session mit allen Eingaben. Ein Konto am Limit, ein doppeltes oder nicht erreichbares steht mit seinem Zustand da und ist nicht wählbar; ist es das Standardkonto, bleibt es gewählt und **Starten** ist gesperrt. Die Wahl gilt nur für diesen Start.
    - **Startordner**: Suche über alle Ordner der Umgebung, mit Pfeiltasten und Enter. Die ganze Umgebung steht als „Name (ganzer Ordner)“ in der Liste.
    - **Modell** und **Aufwand (Effort)**, je mit „Standard“ oder „Standard – jetzt …“, wenn die Einstellungen von Claude Code einen Wert setzen.
    - **Berechtigungsmodus**: jeder Modus mit Namen und einer Zeile, was er tut. Der Modus ohne jede Rückfrage ist eigens markiert. Weicht die gemerkte Wahl vom Standard ab, setzt **Zurücksetzen** sie zurück.

@@ -9,6 +9,7 @@ import { instanceId } from '@src/shared/sessions/provider-target'
 import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import SettingsAccounts from '@src/renderer/src/components/settings/SettingsAccounts.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
+import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -245,6 +246,21 @@ describe('Standardkonto (mehrere-konten/06, C2)', () => {
     expect(save).toHaveBeenCalledTimes(2)
     expect(save.mock.lastCall![0]).toMatchObject({ account: work.id, remember: true, expected: { remember: true } })
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('nennt ein entferntes Standardkonto auch bei nur noch einem Konto, bis ein anderes gewählt ist (mehrere-konten/08)', async () => {
+    const { wrapper, setPreferences, save } = await setup([first, work])
+    setPreferences({ account: idOf('claude:weg') })
+    await useProviderSettingsStore().load()
+    useAccountsStore().accounts = [first]
+    await flushPromises()
+    const select = wrapper.get<HTMLSelectElement>(everywhere)
+    expect(select.element.selectedOptions[0]!.text).toBe('Entferntes Konto')
+    expect(wrapper.get(`${here} option`).text()).toBe('Entferntes Konto')
+    await select.setValue('claude')
+    await flushPromises()
+    expect(save.mock.lastCall![0]).toMatchObject({ account: 'claude' })
+    expect(wrapper.find(everywhere).exists()).toBe(false)
   })
 
   it('zeigt nach einem Schreibfehler wieder, was gilt', async () => {

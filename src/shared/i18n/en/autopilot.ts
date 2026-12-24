@@ -124,6 +124,7 @@ export const autopilot: AutopilotMessages = {
       'path-unsupported': 'call unavailable',
       'account-missing': 'account missing',
       'account-duplicate': 'duplicate account',
+      'account-unreachable': 'account unreachable',
       'signed-out': 'signed out',
       'rate-limited': 'limit reached',
       'link-failed': 'could not update ticket'

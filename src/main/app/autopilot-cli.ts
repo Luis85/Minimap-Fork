@@ -1,4 +1,5 @@
 import { statusLine } from './autopilot-status'
+import { commandAccount } from './autopilot-account'
 import { inspectStart, exitCodes } from './autopilot-check'
 import { realpath, stat } from 'node:fs/promises'
 import * as v from 'valibot'
@@ -92,10 +93,12 @@ export async function autopilotCommand(
   const stored: StoredOverrides = (path) => callOverrides.of(path)
   const search = parts.agentPrograms(appFiles)
   const { programs, callOverrides } = callSettings(profile.calls, search, { log, stored }, () => settings)
-  const problem = await inspectStart(parts, root, appFiles.file('autopilot-locks'), log, { programs, stored })
+  const account = commandAccount(parts, profile, root, log)
+  const locks = appFiles.file('autopilot-locks')
+  const problem = await inspectStart(parts, root, locks, log, { programs, stored }, account)
   if (problem) {
-    emit({ event: problem })
-    return exitCodes[problem]
+    emit(problem)
+    return exitCodes[problem.event]
   }
   if (command.check) {
     emit({ event: 'ready' })

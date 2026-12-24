@@ -79,7 +79,7 @@ onMounted(() => store.check())
       />
     </ul>
     <AccountAdd v-if="open?.form === 'add'" :accounts="claude" @added="added" @cancel="closeToAdd" />
-    <AccountDefaults v-if="claude.length > 1" :accounts="claude" />
+    <AccountDefaults v-if="claude.length" :accounts="claude" />
     <template v-if="codex.length">
       <h2>{{ providerName(CODEX_ACCOUNT.id, t.providerSettings) }}</h2>
       <ul class="switch-list accounts-list">

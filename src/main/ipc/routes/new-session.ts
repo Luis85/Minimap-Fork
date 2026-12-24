@@ -1,6 +1,8 @@
 /** Anfragen des Bereichs Neue Session. */
 import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../shared/agent-provider'
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import type { AbsolutePath } from '../../../shared/brands'
+import { refusalFailure } from '../../../shared/cli-calls/refusal'
 import { messages } from '../../../shared/i18n/current'
 import { newSession } from '../../../shared/contract/new-session'
 import {
@@ -10,6 +12,7 @@ import {
   type NewSessionRequest,
   type WorktreeForm
 } from '../../../shared/new-session'
+import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { ProviderStatusKeeper } from '../../claude-check'
 import type { Settings } from '../../settings'
 import type { SessionChoices } from '../../ports/session-choices'
@@ -113,6 +116,12 @@ function quickStartInput(
   if (!resolved || resolved === choices.providerId) return choices
   return providerChoices(choices, resolved)
 }
+/** Ein Start von Claude ohne Wahl eines Kontos nimmt das Standardkonto des Ordners (mehrere-konten/08). */
+function inAccount(input: StartInput, standard: () => ReturnType<UnattendedAccount['of']>): StartInput | undefined {
+  if (input.account || !isClaudeInstance(input.providerId ?? DEFAULT_PROVIDER_ID)) return input
+  const account = standard()
+  return account ? { ...input, account } : undefined
+}
 function quickProvider(
   choices: NewSessionChoices,
   settings: NewSessionRouteDependencies['settings'],
@@ -148,6 +157,8 @@ export interface NewSessionRouteDependencies extends NewSessionDependencies {
   platform: NewSessionDependencies['platform'] & Pick<HostPlatform, 'shellVariables'>
   /** Der Startdienst für den Start im Terminal (`claude.terminal`, cli-aufrufe/03). */
   claudeCalls: Pick<CliCalls, 'prepare' | 'terminal' | 'forAccount'>
+  /** Das Konto für einen Start ohne Kontowahl, etwa den Schnellstart (mehrere-konten/08). */
+  unattendedAccount: Pick<UnattendedAccount, 'of'>
   data: NewSessionDependencies['data'] & Pick<ClaudeData, 'settingsVariables' | 'claudeDefaults'>
   pty: PtyPort
   terminals: NewSessionDependencies['terminals'] & Pick<Terminals, 'openStartTerminal' | 'stopStartTerminal' | 'close'>
@@ -234,9 +245,11 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
       timeOperation('sessions:start', async () => {
         const path = environmentPathOf(sender)
         // Ohne `await` vor einer Eingabe aus dem Dialog: Sie ist schon vollständig.
-        const input = request
+        const chosen = request
           ? dialogInput(dependencies, path, request, sender)
           : quickStartInput(await startChoices(sessionChoices, files, path), dependencies)
+        const input = inAccount(chosen, () => dependencies.unattendedAccount.of(path))
+        if (!input) return { ok: false, failure: refusalFailure('account-missing') }
         const viaTerminal: RunInTerminal | undefined =
           terminal &&
           ((call, cwd, stop, env, account) =>

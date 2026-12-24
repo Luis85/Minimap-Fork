@@ -42,7 +42,12 @@ export async function inAccount(folder: string, run: () => Promise<unknown>): Pr
     access = first
   }
 }
-const gate: AccountGate = { accessOf: () => access, admit: () => undefined, readable: () => true }
+const gate: AccountGate = {
+  accessOf: () => access,
+  admit: () => undefined,
+  readable: () => true,
+  reachable: async () => true
+}
 const cliCallsOn: typeof callsOn = (...parts) => {
   // Hier zählt nur der Aufruf: Was vor dem Start gegen das Konto spricht, prüft `claude-account`.
   const { checkStart: _check, ...calls } = accountCalls(callsOn(...parts), gate, 'konto')
@@ -87,5 +92,5 @@ export const claudeCase = {
   quota: (platform: Platform, safeMode = false) =>
     claudeQuota(cliCallsOn(platform, safeMode ? safeStored : undefined), signal()),
   commit: (platform: Platform, parts: Omit<Parameters<typeof createCommitSuggest>[0], 'calls'>) =>
-    createCommitSuggest({ ...parts, calls: cliCallsOn(platform) }).suggest(absolutePath('/repo'), 1, 1)
+    createCommitSuggest({ ...parts, calls: () => cliCallsOn(platform) }).suggest(absolutePath('/repo'), 1, 1)
 }

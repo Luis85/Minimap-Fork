@@ -9,6 +9,8 @@ import { permittedNativeProfiles, type NativeConnection } from '../../../shared/
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { safeVersion } from '../sessions/provider-diagnostics'
 import { sameTarget } from '../../../shared/provider-settings'
+import { FIRST_ACCOUNT } from '../../../shared/accounts/account'
+import { defaultAccountOf } from '../../../shared/accounts/instance'
 import { api } from '../app/api'
 import { useSettingsStore } from './settings'
 
@@ -52,6 +54,16 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     choices.value = available
     current.value = 'value' in reply ? reply.value : undefined
     return current.value
+  }
+  /**
+   * Die Instanz für einen Start ohne Kontowahl (mehrere-konten/08, Q3): bei Claude Code das Standardkonto des Ordners,
+   * jedes Mal neu gelesen, denn ein anderes Fenster kann es geändert haben. Ist es nicht zu lesen, gibt es keine:
+   * Minimap weicht nicht auf ein anderes Konto aus.
+   */
+  async function startInstance(id: string): Promise<string | undefined> {
+    if (id !== FIRST_ACCOUNT.id) return id
+    const read = await load()
+    return read && defaultAccountOf(read)
   }
   async function save(input: SavePreferences) {
     const reply = await api.providers.savePreferences(input)
@@ -136,6 +148,7 @@ export const useProviderSettingsStore = defineStore('provider-settings', () => {
     }
   }
   return {
+    startInstance,
     current,
     choices,
     preferred,
