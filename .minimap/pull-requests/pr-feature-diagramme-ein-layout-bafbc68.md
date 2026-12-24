@@ -65,6 +65,8 @@ github:
 
 Minimap zeichnet C4-Sichten überall gleich: in der App, im Export und über die Kommandos. `check` sagt, wenn sich der Code hinter einem Beleg geändert hat, zeigt jede belegte Zeile und meldet Mängel im Bild. Der neue Skill `eli5` erklärt jemandem ohne Vorwissen eine Sache mit einem einfachen Bild und einem Vergleich; die häufigen Fragen zu Software und Produktentwicklung bringen die Diagramme fertig mit.
 
+**Vorhaben:** Agenten und Mensch arbeiten über Minimap zusammen
+
 ## Tickets
 
 - `.scratch/agent-driven-interactions/issues/73-app-nutzt-neue-layouts.md`: Nachprüfen
@@ -75,12 +77,18 @@ Minimap zeichnet C4-Sichten überall gleich: in der App, im Export und über die
 - `.scratch/agent-driven-interactions/issues/79-fehler-und-anleitung.md`: Nachprüfen
 - `.scratch/agent-driven-interactions/issues/81-skill-eli5.md`: Nachprüfen
 
+## Änderungen
+
+- `src/shared/interactions/c4/`: ein Layout für App, Export und Kommandos, Regeln für Belege
+- `scripts/diagrams/`: `check` prüft Belege gegen den Code und meldet Mängel im Bild; gebündelt in `.claude/skills/explain-system/diagrams.mjs`
+- `.claude/skills/eli5/`: neuer Skill
+
 ## Prüfung
 
-- [x] `Entwurf grün` auf `e80ae4271` (danach nur Tickets und Beschreibung)
-- [x] E2E der betroffenen Abläufe unter Linux, in der CI
+- [x] `Entwurf grün` auf `d71048570`, mit den betroffenen Unit-Tests und E2E unter Linux
 - [x] `npm run quality:change`: kein neuer Befund
-- [ ] `CI grün`: läuft, sobald der Entwurf bereit ist
+- [ ] `npm run check:fast`: Typen und oxlint grün; auf dem ausgelasteten Rechner scheiterten 12 von 2720 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
+- [ ] `CI grün` auf dem letzten Commit
 
 ## Von Hand prüfen
 
