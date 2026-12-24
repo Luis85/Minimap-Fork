@@ -411,12 +411,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings
     }
+    const { agentAccess, clientTokens, connectProposals, agentDoor } = agentApi
+    const agents = { mcpEndpoint, agentAccess, clientTokens, connectProposals, agentDoor }
     const running = {
-      mcpEndpoint,
-      agentAccess: agentApi.agentAccess,
-      clientTokens: agentApi.clientTokens,
-      connectProposals: agentApi.connectProposals,
-      agentDoor: agentApi.agentDoor,
       startReport,
       tray,
       autopilot,
@@ -429,7 +426,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const wiring = { parts, profile, own, log, events, scopeOf, broadcast, sessions, actions, windows, hosted }
     const late = { previewTickets, workContexts, offers, capabilities, router, appMenu: () => appMenu }
     routeRequests(
-      { ...direct, ...held, ...core, ...app, ...running, data: claudeData, ollama: loggedParts.ollama },
+      { ...direct, ...held, ...core, ...app, ...agents, ...running, data: claudeData, ollama: loggedParts.ollama },
       { ...wiring, ...late, traces: traces.ports, gitMain: gitService.main }
     )
   }
