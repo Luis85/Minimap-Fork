@@ -63,7 +63,7 @@ github:
 
 ## Worum es geht
 
-**Was:** Minimap lädt vor dem ersten Bild nur noch die Texte, die die Startseite braucht. Alle anderen Texte kommen mit der ersten Ansicht, die sie zeigt. Bisher ist nur der Plan da, gebaut ist noch nichts.
+**Was:** Minimap lädt vor dem ersten Bild nur noch die Texte, die die Startseite braucht. Alle anderen Texte kommen mit der ersten Ansicht, die sie zeigt. Gebaut ist bisher der erste Schritt, die neue Regel für das Budget.
 
 **Nutzen:** Wer Minimap entwickelt, muss die erlaubte Startgröße nicht mehr bei fast jedem neuen Text anheben und trifft dort nicht mehr auf Merge-Konflikte. Für Nutzer ändert sich nichts Sichtbares.
 
@@ -83,7 +83,7 @@ flowchart LR
 
 ## Tickets
 
-- `.scratch/performance/issues/07-budget-in-stufen.md` · offen
+- `.scratch/performance/issues/07-budget-in-stufen.md` · gebaut, wartet auf die CI
 - `.scratch/performance/issues/08-texte-mit-einem-leser.md` · offen, wartet auf PR 333
 - `.scratch/performance/issues/09-worker-nur-seine-texte.md` · offen
 - `.scratch/performance/issues/10-texte-der-erweiterungen-loesen.md` · offen
@@ -92,11 +92,11 @@ flowchart LR
 
 ## Von Hand prüfen
 
-Noch nichts, es gibt nur Recherche und Plan.
+nichts
 
 ## Offen
 
-- Anforderungen (G3) und die Entscheidungen 4 bis 6 des Plans (G5) warten auf Bestätigung.
+- Branches mit einem Budget neben einer Stufe (etwa PR 333 mit 910.000) tragen nach dem Merge 925.000 ein; die Meldung nennt den Wert.
 - Ob der Start auf einem ruhigen Rechner gleich schnell bleibt, ist erst nach dem Bau messbar.
 
 ## Änderungen
@@ -106,7 +106,8 @@ Noch nichts, es gibt nur Recherche und Plan.
 
 - Recherche: `.scratch/performance/research/einstieg-verkleinern/bericht.md`
 - Plan: `.scratch/performance/specs/einstieg-verkleinern.md`
-- Kein Produktcode geändert
+- Budget: `scripts/lib/entry-budget.mjs` rechnet in Stufen von 25.000 und nennt die passende; Wert 903.000 → 925.000
+- Kein Code der App geändert
 
 </details>
 
@@ -116,6 +117,8 @@ Noch nichts, es gibt nur Recherche und Plan.
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] `npm run check:push`: alles bestanden
+- [x] `npm run quality:change`: kein neuer Befund
+- [ ] `npm run check:fast`: 2 Tests rissen unter Last ihre Frist von 5 s, einzeln wiederholt bestanden (einer mit längerer Frist)
 - [ ] `Entwurf grün` auf dem letzten Commit
 
 </details>

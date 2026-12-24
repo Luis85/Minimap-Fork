@@ -25,3 +25,7 @@ Plan: [Einstieg der Oberfläche verkleinern](../specs/einstieg-verkleinern.md) �
   - Prüfung: standard · Test · `tests/unit/scripts/entry-budget.test.ts`
 
 ## Comments
+
+- 2026-12-24, umgesetzt (`40c1fef2a`). Die drei Kriterien deckt `tests/unit/scripts/entry-budget.test.ts` ab (18 bestanden). Abgehakt wird erst nach `Entwurf grün`.
+- 2026-12-24, `npm run check:fast -- origin/main` endete mit Exit 1: `ueberblick.test.ts` und `studio-design-systems-delete.test.ts` rissen bei voll belastetem Rechner die Frist von 5 s (`Test timed out in 5000ms`). Einzeln wiederholt bestanden, `ueberblick.test.ts` erst mit 60 s Frist. `quality:change` ohne neuen Befund, `check:push` im zweiten Lauf grün.
+- E2E lokal nicht gestartet: Die Änderung betrifft kein Verhalten der App, die CI fährt die betroffenen Teile.
