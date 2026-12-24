@@ -114,6 +114,12 @@ it.each([null, { type: 'apiKey' }, { type: 'amazonBedrock' }])('Konto %o gilt al
 
 it.each<[string, FakeTurnServerOptions]>([
   ['eine geltende Schicht des Projekts', { layers: [{ ...CODEX_PROJECT_LAYER, disabledReason: null }] }],
+  [
+    'eine Schicht ohne Entscheidung zum Vertrauen',
+    {
+      layers: [{ ...CODEX_PROJECT_LAYER, disabledReason: 'To load project-local config, add it as a trusted project.' }]
+    }
+  ],
   ['keine Auskunft über Schichten', { replies: { 'config/read': () => ({ config: {} }) } }]
 ])('%s hält vor dem Thread an', async (_name, options) => {
   const { server, last } = await run(options)
@@ -141,9 +147,35 @@ it.each([
   expect(server.paramsOf('turn/start')).toEqual([])
 })
 
+it.each(['read-only', 'workspace', 'full'] as const)(
+  '%s macht einen Ordner mit Umlaut nicht vertraut und läuft',
+  async (capabilityProfile) => {
+    const cwd = absolutePath('C:/Projekte/Übung')
+    const { server, last } = await run({ model: decides({ kind: 'no_reply' }) }, { cwd, capabilityProfile })
+    expect(last).toMatchObject({ kind: 'result' })
+    expect([...server.trusted]).toEqual([])
+  }
+)
+
+it('gilt die Schicht des Projekts nach dem Öffnen des Threads, beginnt kein Turn', async () => {
+  let asked = 0
+  const { server, last } = await run({
+    replies: {
+      'config/read': () => ({
+        config: {},
+        layers: [{ ...CODEX_PROJECT_LAYER, ...(++asked > 1 && { disabledReason: null }) }]
+      })
+    }
+  })
+  expect(last).toEqual({ kind: 'failure', reason: 'program-incompatible' })
+  expect(server.paramsOf('thread/start')).toHaveLength(1)
+  expect(server.paramsOf('turn/start')).toEqual([])
+})
+
 it.each(['workspace', 'full'] as const)('%s schreibt nur im Ordner, ohne Netz', async (capabilityProfile) => {
   const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile })
-  expect(server.paramsOf('thread/start')[0]).toMatchObject({ sandbox: 'workspace-write' })
+  // Der Thread liest nur; so trägt Codex den Ordner auch ohne Entscheidung nicht als vertraut ein.
+  expect(server.paramsOf('thread/start')[0]).toMatchObject({ sandbox: 'read-only' })
   expect(server.paramsOf('turn/start')[0]).toMatchObject({
     sandboxPolicy: { type: 'workspaceWrite', writableRoots: ['C:/Repo/Projekt'], networkAccess: false }
   })

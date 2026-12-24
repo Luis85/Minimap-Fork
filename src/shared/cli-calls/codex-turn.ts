@@ -85,13 +85,15 @@ function foldersUpward(cwd: string): string[] {
   return [...folders, root || cwd]
 }
 
+const windowsKey = (folder: string) => folder.replaceAll('/', '\\').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
+
 /**
  * Die Werte je Aufruf: das fehlende Vertrauen als TOML-Tabelle, für den Arbeitsordner in jeder Schreibung (`folders`:
- * wie genannt und mit aufgelösten Verweisen). Unter Windows legt Codex Pfade klein und mit `\` ab; ein anders
- * geschriebener Schlüssel verlöre gegen den Eintrag des Nutzers.
+ * wie genannt und mit aufgelösten Verweisen). Unter Windows legt Codex Pfade mit `\` und A bis Z klein ab, Umlaute
+ * unverändert; ein anders geschriebener Schlüssel wirkt nicht (gemessen mit 0.175.0 und `Übung`).
  */
 export function codexTurnValues(folders: readonly string[], windows: boolean): CallValues {
-  const written = folders.map((folder) => (windows ? folder.replaceAll('/', '\\').toLowerCase() : folder))
+  const written = folders.map((folder) => (windows ? windowsKey(folder) : folder))
   const known = [...new Set(written.flatMap(foldersUpward))]
   const rows = known.map((folder) => JSON.stringify(folder) + ' = { trust_level = "untrusted" }')
   return { 'config.projects': { value: '{ ' + rows.join(', ') + ' }' } }

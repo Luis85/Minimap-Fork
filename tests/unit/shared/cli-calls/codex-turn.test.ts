@@ -28,6 +28,10 @@ it('nennt den Arbeitsordner und jeden darüber nicht vertraut, unter Windows kle
   )
 })
 
+it('schreibt wie Codex nur A bis Z klein, Umlaute bleiben', () => {
+  expect(projects(['C:/Projekte/Übung'], true)).toContain('"c:\\\\projekte\\\\Übung" = { trust_level = "untrusted" }')
+})
+
 it('schaltet Hooks, Apps, Plugins und Benachrichtigung fest ab und nimmt die Anmeldung mit ChatGPT', () => {
   const plan = composeCall('codex.turn', {}, { values: codexTurnValues(['/repo'], false), input })
   if ('reason' in plan) throw new Error(plan.reason)
@@ -64,6 +68,8 @@ it('bietet drei Profile, alle mit Sandbox und ohne Netz; full schreibt nur im Or
     turn: { approvalPolicy: 'on-request', sandboxPolicy: { type: 'readOnly', networkAccess: false } }
   })
   const writes = codexInboxPolicy('workspace', '/repo')
+  // Schreiben darf erst der Turn: Ein schreibender Thread trüge den Ordner als vertraut beim Nutzer ein.
+  expect(writes.thread.sandbox).toBe('read-only')
   expect(writes.turn.sandboxPolicy).toMatchObject({
     type: 'workspaceWrite',
     writableRoots: ['/repo'],

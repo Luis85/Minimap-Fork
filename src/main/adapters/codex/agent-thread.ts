@@ -56,13 +56,23 @@ async function accountStop(rpc: Rpc): Promise<Stop | undefined> {
   return asObject(asObject(read.value)['account'])['type'] === 'chatgpt' ? undefined : { reason: 'signed-out' }
 }
 
-/** Die MCP-Server des Nutzers; ein Grund, wenn eine Schicht des Projekts trotz fehlenden Vertrauens gilt. */
+/** So nennt Codex 0.175.0 eine Schicht, die Minimap ausdrücklich nicht vertraut; eine bloß unentschiedene heißt anders. */
+const UNTRUSTED = 'is marked as untrusted'
+
+/**
+ * Die MCP-Server des Nutzers; ein Grund, wenn eine Schicht des Projekts gilt oder nur mangels Entscheidung ausbleibt.
+ * Ein neuer Wortlaut in Codex hält den Turn an, statt ein Projekt ungeprüft mitzunehmen.
+ */
 async function foreignServers(rpc: Rpc, cwd: string): Promise<{ names: string[] } | Stop> {
   const read = await rpc.call('config/read', { cwd, includeLayers: true })
   if ('reason' in read) return { reason: turnReason(read.reason) }
   const parsed = v.safeParse(layers, read.value)
   if (!parsed.success) return incompatible
-  if (parsed.output.layers.some(({ name, disabledReason }) => name.type === 'project' && !disabledReason))
+  if (
+    parsed.output.layers.some(
+      ({ name, disabledReason }) => name.type === 'project' && !disabledReason?.includes(UNTRUSTED)
+    )
+  )
     return incompatible
   return { names: Object.keys(asObject(asObject(parsed.output.config)['mcp_servers'])) }
 }
@@ -118,5 +128,8 @@ export async function openThread(
     (session.kind === 'resume' && thread.id !== session.id)
   )
     return incompatible
+  // Das Öffnen des Threads darf am Vertrauen nichts geändert haben.
+  const after = await foreignServers(rpc, cwd)
+  if ('reason' in after) return after
   return (await effortStop(rpc, reply.output.model, input.effort)) ?? { threadId: thread.id }
 }

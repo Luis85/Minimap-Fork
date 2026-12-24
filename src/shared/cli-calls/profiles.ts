@@ -213,9 +213,10 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
   ...workspaceTurn('full')
 ])
 
-const inboxSandbox = (profile: ProfileId, thread: string, turn: object) =>
+/** Der Thread liest immer nur: Öffnet er schreibend, trägt Codex den Ordner beim Nutzer als vertraut ein (gemessen). */
+const inboxSandbox = (profile: ProfileId, turn: object) =>
   rows(profile, {
-    'thread-sandbox': json(thread),
+    'thread-sandbox': json('read-only'),
     'thread-approval-policy': json('on-request'),
     'turn-approval-policy': json('on-request'),
     'turn-sandbox-policy': json(turn)
@@ -228,9 +229,9 @@ const inboxSandbox = (profile: ProfileId, thread: string, turn: object) =>
  * nicht. Fest, weil Codex die Werte zurückmelden muss.
  */
 export const CODEX_TURN_PROFILES: readonly ProfileEntry[] = fixed([
-  ...inboxSandbox('read-only', 'read-only', readOnlySandbox),
-  ...inboxSandbox('workspace', 'workspace-write', writeSandbox),
-  ...inboxSandbox('full', 'workspace-write', writeSandbox)
+  ...inboxSandbox('read-only', readOnlySandbox),
+  ...inboxSandbox('workspace', writeSandbox),
+  ...inboxSandbox('full', writeSandbox)
 ])
 
 /**

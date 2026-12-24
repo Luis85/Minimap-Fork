@@ -43,17 +43,25 @@ export interface FakeTurnServerOptions {
   account?: Params | null
   /** Antworten, die von den gemessenen abweichen, je Methode. */
   replies?: Record<string, (params: Params) => Params>
-  /** Schichten aus `config/read`. */
+  /** Schichten aus `config/read`; ohne Angabe die des Nutzers und des Projekts nach Codex' eigener Vertrauensregel. */
   layers?: Params[]
   servers?: Record<string, Params>
   /** Der Prozess beendet sich nicht. */
   hangs?: boolean
 }
 
+/** Die zwei gemessenen Gründe, aus denen Codex die Schicht eines Projekts auslässt. */
+const MARKED =
+  'c:\\repo is marked as untrusted in the effective configuration. To load project-local config, update it.'
+const UNDECIDED = 'To load project-local config, hooks, and exec policies, add c:\\repo as a trusted project.'
+
 export const CODEX_PROJECT_LAYER = {
   name: { type: 'project', dotCodexFolder: '/repo/.codex' },
-  disabledReason: 'untrusted'
+  disabledReason: MARKED
 }
+
+/** So schreibt Codex unter Windows den Schlüssel in `projects`: nur A bis Z klein (gemessen mit `Übung`). */
+const trustKey = (cwd: string) => cwd.replaceAll('/', '\\').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
 
 export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
   /** Die Verläufe der CLI, geteilt von allen Prozessen, und wer gerade schreibt. */
@@ -61,6 +69,8 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
   const writers = new Set<string>()
   const received: { method: string; params: Params }[] = []
   const starts: ServerStart[] = []
+  /** Ordner, die Codex selbst als vertraut in `config.toml` des Nutzers eintrug. */
+  const trusted = new Set<string>()
   let count = 0
   let alive = 0
 
@@ -87,7 +97,18 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
       turnId = ''
     }
 
+    function projectLayer(cwd: string) {
+      const key = trustKey(cwd)
+      const marked = start.plan.args.some((arg) => arg.startsWith('projects=') && arg.includes(JSON.stringify(key)))
+      const disabledReason = marked ? MARKED : trusted.has(key) ? null : UNDECIDED
+      return { ...CODEX_PROJECT_LAYER, disabledReason }
+    }
+
     function openThread(params: Params, id: string) {
+      const cwd = String(params['cwd'])
+      // Ohne Entscheidung zum Vertrauen trägt Codex den Ordner beim Öffnen eines schreibenden Threads selbst ein.
+      if (params['sandbox'] !== 'read-only' && projectLayer(cwd).disabledReason === UNDECIDED)
+        trusted.add(trustKey(cwd))
       threadId = id
       thread = params
       writers.add(id)
@@ -105,9 +126,9 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
     const methods: Record<string, (params: Params) => Params> = {
       initialize: () => ({ codexHome: '/codex', platformOs: 'linux', platformFamily: 'unix' }),
       'account/read': () => ({ account: options.account === undefined ? { type: 'chatgpt' } : options.account }),
-      'config/read': () => ({
+      'config/read': (params) => ({
         config: { mcp_servers: options.servers ?? {} },
-        layers: options.layers ?? [{ name: { type: 'user' } }, CODEX_PROJECT_LAYER]
+        layers: options.layers ?? [{ name: { type: 'user' } }, projectLayer(String(params['cwd']))]
       }),
       'model/list': () => ({
         data: [
@@ -215,6 +236,7 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
     writers,
     received,
     starts,
+    trusted,
     /** Laufende Prozesse; nach jedem Turn keine. */
     alive: () => alive,
     paramsOf: (method: string) => received.filter((call) => call.method === method).map((call) => call.params),
