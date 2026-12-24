@@ -1,3 +1,7 @@
+/**
+ * Die Pull Requests einer Umgebung (native-pull-requests): Datensätze im Ordner, private Rangfolge und der Abgleich mit GitHub,
+ * dazu das regelmäßige Lesen (`watch.ts`) und die Ansprüche der Rechner (`claims.ts`).
+ */
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
