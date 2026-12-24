@@ -15,6 +15,11 @@ const status = computed<Record<InboxAttentionItem['kind'], string>>(() => {
     'permission-required': delivery.reasons['permission-required'],
     approval: delivery.status.awaiting_approval,
     limit: delivery.status.blocked,
+    'signed-out': delivery.reasons['signed-out'],
+    'rate-limited': delivery.reasons['rate-limited'],
+    'account-missing': delivery.reasons['account-missing'],
+    'account-duplicate': delivery.reasons['account-duplicate'],
+    'account-unreachable': delivery.reasons['account-unreachable'],
     failed: questions.failed,
     uncertain: questions.uncertain
   }

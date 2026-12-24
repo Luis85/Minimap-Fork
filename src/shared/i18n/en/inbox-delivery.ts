@@ -23,7 +23,7 @@ export const delivery: typeof German = {
     ...callRefusals,
     'signed-out': 'Signed out',
     offline: 'Offline',
-    'rate-limited': 'Rate limit',
+    'rate-limited': 'Limit reached',
     'session-not-found': 'Session not found',
     'permission-required': 'Approval needed',
     'permission-contact-unavailable': 'Approval needed',

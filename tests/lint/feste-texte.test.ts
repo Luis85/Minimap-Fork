@@ -273,13 +273,17 @@ const allowed: { file: string; text: string; why: string }[] = [
     { file: 'src/main/app/sandbox-deletion-parts.ts', text: 'native Sessions:' },
     { file: 'src/main/adapters/app-data/folder-data.ts', text: 'nicht lesbar' }
   ].map((entry) => ({ ...entry, why: 'Log: Der Fehler geht nur ins Protokoll' })),
-  ...['gilt für die ganze App', 'nur Kennungen von Sessions', 'nach Kennung der Inbox', 'das Register im Speicher'].map(
-    (text) => ({
-      file: 'src/main/adapters/app-data/folder-rules.ts',
-      text,
-      why: 'Begründung in der Tabelle für Entwickler, wird nie angezeigt'
-    })
-  ),
+  ...[
+    'gilt für die ganze App',
+    'nur Kennungen von Sessions',
+    'nach Kennung der Inbox',
+    'das Register im Speicher',
+    'nennt nur Konfigurationsordner'
+  ].map((text) => ({
+    file: 'src/main/adapters/app-data/folder-rules.ts',
+    text,
+    why: 'Begründung in der Tabelle für Entwickler, wird nie angezeigt'
+  })),
   {
     file: '**/backlog-file.ts',
     text: 'Aus Azure DevOps übernommen',

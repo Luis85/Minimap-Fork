@@ -1,3 +1,4 @@
+import { providerOfInstance } from '../../shared/accounts/instance'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import {
   permitsProvider,
@@ -6,6 +7,7 @@ import {
   type ProviderUse
 } from '../../shared/sessions/provider-policy'
 import type { OfferRequest, ProviderOffer } from '../../shared/sessions/provider-offer'
+import type { LimitReport } from '../../shared/provider-quota'
 import type { AgentTurns } from '../ports/agent-provider'
 import type { RuntimeObserver } from '../ports/runtime-observer'
 import type { ProviderProfile } from '../ports/provider-profile'
@@ -41,7 +43,16 @@ export function createProviderPolicy(
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
   const automation = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
-    allows(root, { instanceId, kind: instanceId === backgroundId ? 'terminal' : 'turn', autonomous: true, model }, cwd)
+    allows(
+      root,
+      {
+        instanceId,
+        kind: providerOfInstance(instanceId) === backgroundId ? 'terminal' : 'turn',
+        autonomous: true,
+        model
+      },
+      cwd
+    )
   function turns(provider: AgentTurns, instanceId = backgroundId): AgentTurns {
     return {
       async *startTurn(input, signal) {
@@ -51,14 +62,18 @@ export function createProviderPolicy(
         }
         let finish: ReturnType<RuntimeObserver> | undefined
         let complete = false
+        let limit: LimitReport | undefined
         try {
           for await (const event of provider.startTurn(input, signal)) {
             if (event.kind === 'started') finish ??= runtime?.(input.runId, input.cwd, instanceId)
-            if (event.kind === 'result' || event.kind === 'failure') complete = true
+            if (event.kind === 'result' || event.kind === 'failure') {
+              complete = true
+              limit = event.limit
+            }
             yield event
           }
         } finally {
-          finish?.(complete ? 'ended' : 'unknown')
+          finish?.(complete ? 'ended' : 'unknown', limit)
         }
       }
     }

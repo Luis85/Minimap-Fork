@@ -6,6 +6,7 @@ import './impact'
 import './profile'
 import { azureDevOpsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
+import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
 import { ollamaE2E, withFakeOllamaPort } from './ollama'
 import { resolve } from 'node:path'
@@ -13,7 +14,6 @@ import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeAgentCli } from '../../../src/main/adapters/platform/agent-cli'
 import { callPreparation, createCliCalls, noPrograms } from '../../../src/main/cli-calls'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
-import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
@@ -26,8 +26,11 @@ import { mcpServerKind } from '../../../src/shared/mcp/server-switch'
 
 const parts = hostParts(platform)
 const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
+// Ein Chat von Claude je Konto (Job 03 Use Case 13, mehrere-konten/08).
+const chats = process.env['MINIMAP_E2E_KONTEN'] === '1'
+const native = mail ? { codex: mailProvider } : chats ? { codex: mailProvider, claude: accountChat } : parts.native
 // Eigene Dateien für Sessions und Layouts: Was diese Läufe anlegen, sehen die anderen Journeys nicht.
-const isolated = mail ? 'mail-' : ollamaE2E ? 'ollama-' : undefined
+const isolated = mail ? 'mail-' : chats ? 'konten-' : ollamaE2E ? 'ollama-' : undefined
 const files = { ...parts.files }
 exposeInteractionGuests()
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
@@ -61,7 +64,7 @@ else
   compose(
     {
       ...parts,
-      native: mail ? { codex: mailProvider } : parts.native,
+      native,
       profile: (file, log, paths) =>
         parts.profile(
           (...path) =>
@@ -74,11 +77,13 @@ else
       browserHost: observableBrowserHost(parts.browserHost),
       files,
       directTerminal(settings) {
-        // Dieselbe Argumentaufbereitung wie in der App, ohne Suche nach einer echten Installation.
+        // Der Baustein der App für dieses System, ohne Suche nach einer echten Installation (mehrere-konten/15).
         const shell = platform.shellTerminal()
-        const programs = { ...noPrograms, locate: async () => ({ file: 'C:/minimap-e2e/codex.exe' }) }
+        const file = platform.id === 'win32' ? 'C:/minimap-e2e/codex.exe' : '/minimap-e2e/codex'
+        const programs = { ...noPrograms, locate: async () => ({ file }) }
         const shellPlatform = { id: platform.id, agentEnvironment: async () => shell.env }
-        const terminal = codexTerminal(settings, callPreparation({ programs, platform: shellPlatform }))
+        const terminal = parts.directTerminal?.(settings, callPreparation({ programs, platform: shellPlatform }))
+        if (terminal?.strategy !== 'direct') throw new Error('Codex im Terminal fehlt auf diesem System')
         const script = resolve(import.meta.dirname, '../../tests/e2e/fixtures/direct-agent.cjs')
         return {
           ...terminal,

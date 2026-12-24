@@ -1,6 +1,7 @@
-import { CLI_CALL_STOPS, stopReasonOf, type CliCallReason } from './cli-calls/types'
+import { ACCOUNT_STOPS, CLI_CALL_STOPS, stopReasonOf, type StartRefusal } from './cli-calls/types'
 import * as v from 'valibot'
 import { sessionIdSchema, type AbsolutePath } from './brands'
+import { limitReport } from './provider-quota'
 
 export const AGENT_PROVIDER_IDS = ['claude', 'gemini'] as const
 export type AgentProviderId = (typeof AGENT_PROVIDER_IDS)[number]
@@ -58,7 +59,7 @@ export const providerAuthStatusSchema = v.picklist(['signed-in', 'signed-out', '
 export type ProviderAuthStatus = v.InferOutput<typeof providerAuthStatusSchema>
 
 /** Ein Grund des Startdiensts als Grund des Turns (`program-missing` ist `not-installed`), damit er als Wort am Lauf steht (cli-aufrufe/08). */
-export const callRefusalReason = (reason: CliCallReason): TurnFailureReason => stopReasonOf(reason)
+export const callRefusalReason = (reason: StartRefusal): TurnFailureReason => stopReasonOf(reason)
 
 export const turnFailureReasonSchema = v.picklist([
   'not-installed',
@@ -73,6 +74,8 @@ export const turnFailureReasonSchema = v.picklist([
   'too-large',
   // Gründe des Startdiensts (cli-aufrufe/08): Der Aufruf ließ sich mit den Abweichungen des Nutzers nicht zusammensetzen.
   ...CLI_CALL_STOPS,
+  // Das Konto darf nicht starten (mehrere-konten/04).
+  ...ACCOUNT_STOPS,
   'timeout',
   'canceled',
   'failed',
@@ -127,6 +130,7 @@ export type TurnInput = v.InferOutput<typeof turnInputSchema>
 
 const countedTokens = v.pipe(v.number(), v.integer(), v.minValue(0))
 
+/** `limit`: was der Anbieter in diesem Turn über das Limit des Kontos meldete (mehrere-konten/10). */
 export const turnEventSchema = v.variant('kind', [
   v.object({ kind: v.literal('started') }),
   v.object({ kind: v.literal('session-bound'), sessionId: sessionIdSchema }),
@@ -137,7 +141,7 @@ export const turnEventSchema = v.variant('kind', [
     inputTokens: countedTokens,
     outputTokens: countedTokens
   }),
-  v.object({ kind: v.literal('result'), decision: turnDecisionSchema }),
-  v.object({ kind: v.literal('failure'), reason: turnFailureReasonSchema })
+  v.object({ kind: v.literal('result'), decision: turnDecisionSchema, limit: v.optional(limitReport) }),
+  v.object({ kind: v.literal('failure'), reason: turnFailureReasonSchema, limit: v.optional(limitReport) })
 ])
 export type TurnEvent = v.InferOutput<typeof turnEventSchema>

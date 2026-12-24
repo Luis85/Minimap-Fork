@@ -1,11 +1,12 @@
 /**
  * Die Aufrufwege von Codex im Katalog (cli-aufrufe/04, ADR 0045): der App Server je Gespräch (`codex.chat`), die
  * Proben (`--version`, Protokollschema, `--help` je Unterbefehl), das Terminal und das Kontingent, Argument für
- * Argument aufgezeichnet (`fixtures/cli-aufrufe/codex-*`). Jeder `-c`-Schlüssel ist ein Eintrag `config`, die
+ * Argument aufgezeichnet (`fixtures/cli-aufrufe/codex-*`), dazu Stand, An- und Abmelden der CLI (mehrere-konten/11). Jeder `-c`-Schlüssel ist ein Eintrag `config`, die
  * Parameter von `thread/start` und `turn/start` sind Einträge `rpc`, nur lesend (Q7) und je Profil (Q43): Codex meldet
  * sie zurück, und Minimap prüft die Rückmeldung (`adapters/codex/runtime.ts`).
  */
 import { codexSessionServerConfig, type SessionServerCommand } from '../agent-api/session-server'
+import type { LoginAction } from '../accounts/login'
 import type { AbsolutePath } from '../brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, type InteractionsMcpServers } from '../interactions/mcp'
 import { CODEX_CHAT_PROFILES, profileValues } from './profiles'
@@ -126,9 +127,9 @@ const flag = (id: string, label: Label, name: string, role: Role, value: CallVal
   default: value,
   ...(help === false && { help })
 })
-type Subcommand = Extract<Label, 'app-server' | 'generate-json-schema'>
+type Subcommand = Extract<Label, 'app-server' | 'generate-json-schema' | 'login' | 'logout'>
 /** Ein Unterbefehl ist ein Wort ohne Flag (Art `argument`, wie bei agy); `--help` nennt ihn nicht. */
-const words = (name: Subcommand): CallValue => ({ value: [name] })
+const words = (...names: [Subcommand, ...string[]]): CallValue => ({ value: names })
 const subcommand = (name: Subcommand, role: Role, set = true): CallEntry => ({
   id: name,
   kind: 'argument',
@@ -255,6 +256,13 @@ export function codexProbeValues(probe: Probe, out?: string): CallValues {
   return { help: present }
 }
 
+/** `codex login status` (`codex.account`): ob die CLI angemeldet ist (mehrere-konten/11). */
+export const CODEX_LOGIN_STATUS: CallValues = { login: words('login', 'status') }
+
+/** Der Befehl in der PTY (`codex.sign-in`); `codex login` öffnet die Anmeldung mit ChatGPT im Browser. */
+export const codexLoginCall = (action: LoginAction): CallValues =>
+  action === 'sign-in' ? { login: words('login') } : { logout: words('logout') }
+
 export const CODEX_PATHS: readonly CallPath[] = [
   // Den Chat gibt es nur unter Windows x64.
   {
@@ -303,6 +311,28 @@ export const CODEX_PATHS: readonly CallPath[] = [
     knows: 'app',
     calls: 'single',
     entries: [...appServer, inherit('present')]
+  },
+  {
+    id: 'codex.account',
+    provider: 'codex',
+    mode: 'run',
+    knows: 'app',
+    calls: [{ call: 'status', values: CODEX_LOGIN_STATUS }],
+    helpCall: 'terminal-help',
+    entries: [subcommand('login', 'call', false), inherit('present')]
+  },
+  // An- und Abmelden in der PTY (mehrere-konten/11), nur auf Klick.
+  {
+    id: 'codex.sign-in',
+    provider: 'codex',
+    mode: 'terminal',
+    knows: 'app',
+    calls: [
+      { call: 'login', values: codexLoginCall('sign-in') },
+      { call: 'logout', values: codexLoginCall('sign-out') }
+    ],
+    helpCall: 'terminal-help',
+    entries: [subcommand('login', 'call', false), subcommand('logout', 'call', false), inherit('present')]
   }
 ]
 

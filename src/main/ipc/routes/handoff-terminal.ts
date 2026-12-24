@@ -1,5 +1,8 @@
+import * as v from 'valibot'
 import type { WindowConnection } from '../../ports/connection'
 import { startNewSession, type LaunchHandoff } from '../../sessions'
+import { isClaudeInstance, isFurtherAccount } from '../../../shared/accounts/instance'
+import { instanceId } from '../../../shared/sessions/provider-target'
 import { targets } from '../../../shared/provider-settings'
 import { terminalPrompt } from '../../../shared/sessions/native-handoff'
 import { isCallRefusal } from '../../../shared/cli-calls/types'
@@ -46,7 +49,9 @@ export function chatTerminal(parts: NewSessionDependencies, shell: ShellDependen
     const id = String(input.providerId)
     if (id === targets.direct.instanceId)
       return directTransfer(shell, page, prompt, { cwd, permitted, takeWriter, recheck })
-    if (id !== targets.background.instanceId) return { reason: 'unsupported' }
+    if (!isClaudeInstance(id)) return { reason: 'unsupported' }
+    // Der Chat eines weiteren Kontos geht im Terminal desselben Kontos weiter (mehrere-konten/04).
+    const account = isFurtherAccount(id) ? { account: v.parse(instanceId, id) } : {}
     const terminalAllowed = (environment: string, folder?: string) =>
       environment === root && folder === cwd && permitted() && !!parts.terminalAllowed?.(root, cwd)
     const canLaunch = async () =>
@@ -55,7 +60,7 @@ export function chatTerminal(parts: NewSessionDependencies, shell: ShellDependen
     const result = await startNewSession(
       { ...parts, terminalAllowed, canLaunch, literalPrompt: true, reserveManual: async () => takeWriter() },
       root,
-      { folder: '', name: input.name, profile: 'approval', prompt },
+      { folder: '', name: input.name, profile: 'approval', prompt, ...account },
       page,
       (phase) => {
         if (phase === 'launching') launched = true

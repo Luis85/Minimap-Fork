@@ -9,7 +9,7 @@ import type { ClaudeModes } from './protocol'
 import type { SessionServerCommand } from '../../../shared/agent-api/session-server'
 import { claudeChatProfile, claudePrintValues } from '../../../shared/cli-calls/claude'
 import { CLAUDE_CHAT_PROFILES } from '../../../shared/cli-calls/profiles'
-import { isCliCallRefusal, stopReasonOf, type PerCall, type CliCallStop } from '../../../shared/cli-calls/types'
+import { isStartRefusal, stopReasonOf, type CallStop, type PerCall } from '../../../shared/cli-calls/types'
 import type { Refused } from '../../../shared/file-problem'
 import type { AgentCliOptions, AgentCliResult, CliCalls } from '../../ports/agent-cli'
 
@@ -117,7 +117,7 @@ export function printCall(
 }
 
 /** Ein Lauf über den Startdienst: das Ergebnis des Prozesses oder der Grund, aus dem er nicht startete (cli-aufrufe/08). */
-export type NativePrintResult = AgentCliResult | Refused<CliCallStop | 'not-installed'>
+export type NativePrintResult = AgentCliResult | Refused<CallStop | 'not-installed'>
 
 /**
  * Startet einen Turn oder eine Probe über den Startdienst; ein Aufruf, der sich nicht zusammensetzen lässt, startet
@@ -130,7 +130,7 @@ export async function startPrint(
   stdout: (text: string) => void
 ): Promise<NativePrintResult> {
   const result = await calls.start(path, request, options, stdout)
-  return isCliCallRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
+  return isStartRefusal(result) ? { reason: stopReasonOf(result.reason) } : result
 }
 
 /** Ein Bild aus der Data-URL der Oberfläche: Art nach der Endung, kanonisches base64, passende Signatur. */

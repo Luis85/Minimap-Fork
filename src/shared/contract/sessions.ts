@@ -42,6 +42,7 @@ const session = schemaOf<Session>()(
     v.object({
       kind: v.optional(v.picklist(['terminal', 'native'])),
       providerId: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+      account: v.optional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
       accountNumber: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))),
       hasNativeDraft: v.optional(v.boolean()),
       historyUnsaved: v.optional(v.boolean()),
@@ -57,6 +58,7 @@ const session = schemaOf<Session>()(
       automatic: v.optional(v.literal(true)),
       hostApp: v.optional(v.picklist(['desktop', 'vscode'])),
       waitingFor: v.optional(v.string()),
+      limitUntil: v.optional(v.number()),
       replaces: v.optional(v.array(sessionId)),
       startedFrom: v.optional(sessionId),
       title: v.optional(v.string()),
@@ -83,6 +85,7 @@ export const sessionList = schemaOf<SessionList>()(
     revision,
     sessions: v.array(session),
     unavailable: v.optional(v.literal(true)),
+    unreadAccounts: v.optional(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)))),
     deleted: v.optional(v.array(sessionId))
   })
 )

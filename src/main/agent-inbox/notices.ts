@@ -22,6 +22,11 @@ const kinds: Record<InboxAttentionItem['kind'], NoticeKind> = {
   approval: 'approval',
   'permission-required': 'approval',
   limit: 'failure',
+  'signed-out': 'failure',
+  'rate-limited': 'failure',
+  'account-missing': 'failure',
+  'account-duplicate': 'failure',
+  'account-unreachable': 'failure',
   failed: 'failure',
   uncertain: 'failure'
 }
