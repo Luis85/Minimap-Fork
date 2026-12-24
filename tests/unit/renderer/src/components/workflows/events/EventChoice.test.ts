@@ -112,6 +112,20 @@ describe('Filter des Ereignisses', () => {
     expect(wrapper.emitted('filter')).toEqual([[{ label: 'neu' }]])
   })
 
+  // Sonst ginge ein Autopilot ohne den getippten Filter an, also für alle Pull Requests.
+  it('behält getippten Text, wenn die Ansicht vor dem Verlassen des Felds neu zeichnet', async () => {
+    const wrapper = open('pull-requests.label-added', { label: 'ready-for-dev' })
+    const input = wrapper.get<HTMLInputElement>('[data-where=branch]')
+    input.element.value = 'docs/a'
+    await input.trigger('input')
+    await wrapper.setProps({ project: { columns: [], labels: [{ value: 'neu', label: 'neu' }] } })
+    expect(input.element.value).toBe('docs/a')
+    await input.trigger('change')
+    expect(wrapper.emitted('filter')).toEqual([[{ label: 'ready-for-dev', branch: 'docs/a' }]])
+    await wrapper.setProps({ where: { label: 'ready-for-dev', branch: 'main' } })
+    expect(input.element.value).toBe('main')
+  })
+
   it('zeigt gesetzte Felder und die mit bekannten Werten, die übrigen erst unter „Weitere Filter“', async () => {
     const wrapper = open('pull-requests.label-added', { branch: 'feature/a' })
     const names = (selector: string) => wrapper.findAll(selector).map((field) => field.attributes('data-where'))
