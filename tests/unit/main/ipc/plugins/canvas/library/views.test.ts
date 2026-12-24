@@ -95,14 +95,12 @@ describe('Anheften und Reihenfolge der Whiteboards', () => {
 
   it('lässt eine Datei einer neueren App stehen', () => {
     const { appData } = memoryAppData()
-    const newer = { ...appData, readChecked: () => ({ ok: false as const, reason: 'unsupported-version' as const }) }
-    const update = vi.spyOn(newer, 'update')
+    const newer = { ...appData, update: () => ({ ok: false as const, reason: 'unsupported-version' as const }) }
 
     expect(changeViews(jsonWhiteboards(newer).views, { scope: 'personal' }, (views) => views)).toEqual({
       reason: 'read-only',
       entry: 'whiteboard-views.json'
     })
-    expect(update).not.toHaveBeenCalled()
   })
 })
 

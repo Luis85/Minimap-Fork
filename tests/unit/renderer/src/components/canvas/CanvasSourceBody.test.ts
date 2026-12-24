@@ -11,7 +11,7 @@ import { canvasContextKey, type CanvasContext } from '@src/renderer/src/composab
 import CanvasSessionBody from '@src/renderer/src/components/canvas/CanvasSessionBody.vue'
 import CanvasTicketBody from '@src/renderer/src/components/canvas/CanvasTicketBody.vue'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 
@@ -141,7 +141,7 @@ describe('Sessionkarte', () => {
 
   it('startet nichts: Öffnen zeigt eine ruhende Session nur zum Lesen', async () => {
     const { wrapper, api } = sessionCards()
-    const show = vi.spyOn(useViewStore(), 'showAlone').mockResolvedValue(false)
+    const show = vi.spyOn(useViewOpenStore(), 'showAlone').mockResolvedValue(false)
     useSessionsStore().sessions = [session({ status: 'ended' })]
     await flushPromises()
     expect(show).not.toHaveBeenCalled()
