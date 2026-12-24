@@ -37,8 +37,9 @@ Hier ist [20](20-claude-nativ-bekommt-minimap-per-mcp-config.md) aufgegangen (We
 - [x] Codex: `minimap` über `config.mcp_servers` in `thread/start` und `thread/resume`, geprüft mit `mcpServerStatus/list`; der Weg über `-c` beim Start des App Servers entfällt erst, wenn 23 den neuen belegt; `offeredBy` bleibt für die Fähigkeit `interactions`.
   - Prüfung: standard · Test mit `tests/fakes/codex-app-server.ts` · manual
   - Beleg: `runtime.test.ts`, `process.test.ts` (kein `mcp_servers` in den Argumenten), `thread-server.test.ts`, `served-operations.test.ts` (Neustart mit `thread/resume`, nie im Turn, Grund `server-conflict`), `parts.codex.platform.test.ts`.
-- [ ] *(offen: Prüfung mit echtem Programm)* Von Hand: Claude nativ mit `minimap` starten und `view_show` und eine Operation der Interaktionen aufrufen, einmal mit `claudeSafeMode`. *(aus 20, aufgegangen 2026-12-22)*
+- [x] Von Hand: Claude nativ mit `minimap` starten und `view_show` und eine Operation der Interaktionen aufrufen, einmal mit `claudeSafeMode`. *(aus 20, aufgegangen 2026-12-22)*
   - Prüfung: critical · Session antwortet mit Ergebnis beider Aufrufe · manual
+  - Beleg: manuell 2026-12-24, Claude Code 2.1.355 (Haiku 5.5), Windows 11: Im Chat antworteten `view_show` und `interactions_create` mit `ok: true`, ohne Rückfrage nach Erlaubnis, und die Session nannte beide Ergebnisse; ebenso in einer zweiten Session mit `--safe-mode` in der Befehlszeile. Einzelheiten im Kommentar vom 2026-12-24 (Prüfung mit echten Programmen).
 
 ## Comments
 - 2026-12-22 (Entscheidung, Nutzer): Alle Vorschläge der ADR 0047 übernommen. Für dieses Ticket: Codex im Terminal bekommt `minimap` über `-c` (7); der eigene Eintrag von Minimap gewinnt vor `.mcp.json` (8); die Datei für `--mcp-config` trägt nur `\`, `claude --bg` bekommt das Token in seine Umgebung (9).
@@ -67,3 +68,16 @@ Prüfung mit echtem Programm (Kriterium 8), im Entwicklungs-Profil, nie in Sessi
 7. Codex, Chat: Prompt wie in 2. Dann Interaktionen für den Ordner aus, nächste Nachricht „Welche Werkzeuge von minimap hast du?“: Der Thread läuft weiter, `interactions_*` fehlt.
 8. Codex, Chat, in `.codex/config.toml` des Testordners `[mcp_servers.minimap]` mit `url = "http://127.0.0.1:1/mcp"`, Ordner in Codex vertraut: Der Start nennt den Eintrag als Grund.
 9. Codex im Terminal („Codex · Terminal“) im selben Ordner, Prompt wie in 2: dasselbe Ergebnis; die Frage nennt die Session. In der Befehlszeile von `codex` steht kein `mma_`.
+
+2026-12-24 (Prüfung mit echten Programmen, Claude): Claude Code 2.1.355 mit Haiku 5.5, codex-cli 0.175.0 mit `gpt-6-luna`, Windows 11, Stand `55827835a`. Eigene Profile und ein eigener Testordner.
+
+- **1 bis 3, Chat:** bestanden. Beide Aufrufe `ok: true`, keine Rückfrage. Die Seite stand mit „Offen“ im Chat; die Antwort „Rot“ kam in derselben Session an (`interactions_wait`, `interactions_responses`).
+- **4, abgesicherter Modus:** bestanden, gleiches Ergebnis.
+- **5, Befehlszeilen:** bestanden. Ein Beobachter schrieb 1508 Prozessstarts der Test-Apps mit, keiner mit `mma_` (auch `claude --bg` und Codex). Er fragt im Takt ab, sehr kurze Prozesse können fehlen.
+- **6, `claude --bg`:** bestanden. Beide Aufrufe liefen, genau eine Datei `session-….json` für die Session, nur mit `minimap`. Der Start ging nur ohne den Dialog oder mit abgeschalteter Erweiterung `pull-requests` (Fehler A).
+- **7, 8, Codex im Chat:** nicht geprüft. Der Chat braucht eine eigene Anmeldung von Minimap bei ChatGPT im Browser (`signed-out`, obwohl `codex login status` angemeldet meldet); die macht nur der Nutzer. Im Terminal geprüft: Mit dem Eintrag `url` startet Codex ohne unseren Server, wie entschieden.
+- **9, „Codex · Terminal“:** bestanden. `view_show` lief ohne Rückfrage; vor `interactions_create` fragt Codex „Allow the minimap MCP server to run tool …?“ (hier mit `-a on-request`, einmal erlaubt). Danach `pending`, die Frage steht unter „Entscheidungen“, dort als „Unbekannte Session“. Kein `mma_` in der Befehlszeile.
+
+Zu Schritt 2: `view_show` nimmt keine Datei an, es sagt, was der Nutzer gerade sieht. „Die Ansicht öffnet README.md“ ist falsch erwartet, kein Fehler der App.
+
+**Fehler A, Start aus dem Dialog endet mit „abgebrochen“, ohne Grund** (dreimal gesehen; mit `pull-requests` aus startet derselbe Dialog): Hat das Repo `extensions.worktreeConfig`, lehnt `safeConfig` ab (`src/main/adapters/git-cli/personal.ts:23` und `:94`, `blocked`). `src/renderer/src/stores/personal-target.ts:223` macht daraus `worktree-cancelled`, und die Oberfläche zeigt einen Abbruch, den niemand auslöste. Vorschlag: eine eigene Art mit Grund statt `worktree-cancelled`; und prüfen, ob `extensions.worktreeConfig` allein sperren muss.
