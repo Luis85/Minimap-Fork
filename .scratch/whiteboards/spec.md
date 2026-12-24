@@ -14,7 +14,7 @@ epic: "whiteboards"
 4. [Canvas](../whiteboard-canvas/spec.md) bleibt der Editor. [Vorlagen](../whiteboard-vorlagen/spec.md) sind ein eigener Teil des Epics.
 5. Jede Gruppe hat ihre eigene Reihenfolge und ihre eigenen angehefteten Whiteboards. „Alle Whiteboards“ und „Ohne Gruppe“ sind ebenfalls unabhängig.
 6. Gruppen lassen sich wie in einem Dateibaum verschachteln. Untergruppen haben eine eigene Reihenfolge und eigene Anheftungen.
-7. Whiteboards haben zwei getrennte Speicherbereiche. „Persönlich“ liegt im lokalen Minimap-Profil, „Projekt“ in der jeweiligen Umgebung unter `.minimap/whiteboards/`. Projektdateien können über Git geteilt werden.
+7. Whiteboards haben zwei getrennte Speicherbereiche. „Persönlich“ liegt im lokalen Minimap-Profil, „Projekt“ in der jeweiligen Umgebung unter `.minimap/whiteboards/`. Projektdateien können über Git geteilt werden. Überholt für neue Projektboards: Sie liegen am Speicherort aus `ENVIRONMENT.md`, siehe [Gemeinsames System](specs/gemeinsames-system.md).
 8. Im Kachelmenü lassen sich Whiteboards in beide Richtungen kopieren oder verschieben. Eine Kopie bleibt unabhängig vom Original.
 9. Das Team teilt Projektboards, Gruppenbaum, Zuordnungen und Projektvorlagen über Git. Anheftungen und manuelle Reihenfolgen liegen pro Person und Projekt im lokalen Profil.
 10. „Ansicht anpassen“ steuert persönlich sichtbare Werkzeuge, Integrationen, Abschnitte der Seitenleiste und Schnellaktionen. Ausgeblendete Funktionen bleiben über das jeweilige Menü erreichbar. Die Voreinstellung hält den Einstieg einfach.
