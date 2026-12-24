@@ -3,20 +3,20 @@ import type { PullRequest, PrInspection } from '../../../shared/pull-requests'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { parseWorktreeList } from '../../../shared/git/worktree-output'
 import type { PrWrite, PrReply } from '../../ports/pull-request-git'
+import type { PullRequestPlatform } from '../../ports/pull-request-platform'
 import { ready } from './publish-access'
 import { oid, type GitCall } from './publish-status'
 
 type BranchPair = PullRequest & { branch: string; base: string }
 
-export async function remote(run: GitCall, env: string) {
+type Origin = Pick<PullRequestPlatform, 'repositoryOf'>
+
+/** `origin`, wenn die Plattform die Adresse kennt. */
+export async function remote(run: GitCall, env: string, platform: Origin) {
   const url = (await run(env, ['remote', 'get-url', '--all', 'origin']))?.trim()
   if (!url) return
-  const path = url
-    .replace(/^(https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/i, '')
-    .replace(/\.git$/, '')
-  if (!/^(https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/i.test(url)) return
-  if (!/^[a-z0-9][a-z0-9-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(path)) return
-  return { repository: path, url }
+  const repository = platform.repositoryOf(url)
+  return repository === undefined ? undefined : { repository, url }
 }
 
 export function paired(pr: PullRequest): pr is BranchPair {
@@ -61,12 +61,17 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
   return head !== base && (await run(env, ['merge-base', '--is-ancestor', head, base])) === ''
 }
 
-export async function compare(run: GitCall, env: string, pr: BranchPair): Promise<PrReply<PrInspection>> {
+export async function compare(
+  run: GitCall,
+  env: string,
+  pr: BranchPair,
+  platform: Origin
+): Promise<PrReply<PrInspection>> {
   const [head, base, folder, origin] = await Promise.all([
     resolve(run, env, pr.branch),
     resolve(run, env, pr.base),
     tree(run, env, pr.branch),
-    remote(run, env)
+    remote(run, env, platform)
   ])
   if (!head || !base) return { reason: 'missing' }
   if (folder === undefined) return { reason: 'busy' }

@@ -24,7 +24,7 @@ const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const inspection = computed(() => store.inspection)
 
-const head = computed(() => inspection.value?.head ?? props.pr.github?.head ?? '')
+const head = computed(() => inspection.value?.head ?? props.pr.platform?.head ?? '')
 const notes = computed(() => props.pr.notes)
 const unresolved = computed(() => notes.value.filter((n) => !n.resolved).length)
 const selected = ref<number[]>([])

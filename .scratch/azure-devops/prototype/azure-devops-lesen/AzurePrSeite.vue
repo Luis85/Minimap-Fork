@@ -27,13 +27,13 @@ onMounted(() => store.load())
 
 /** „Meine“ und „Lokal“ gelten nicht für Azure-PRs; der ungeklärte PR ist auch nicht lokal. */
 const outside = (pr: PullRequest) =>
-  (azure.has(pr.id) && store.filter === 'mine') || (!pr.github && store.filter === 'local')
+  (azure.has(pr.id) && store.filter === 'mine') || (!pr.platform && store.filter === 'local')
 function matches(pr: PullRequest) {
   if (outside(pr) || !matchesFilter(pr, store.filter, 'jo')) return false
   if (store.stage && store.stage !== pr.stage) return false
   if (store.assignee && !pr.assignees.includes(store.assignee)) return false
   const az = azure.get(pr.id)
-  const words = [az && `!${az.number}`, az?.repository, az?.author, pr.github && `#${pr.github.number}`]
+  const words = [az && `!${az.number}`, az?.repository, az?.author, pr.platform && `#${pr.platform.number}`]
   return [...words, pr.title, pr.branch].join(' ').toLowerCase().includes(store.query.trim().toLowerCase())
 }
 const rows = computed(() => store.items.filter((pr) => matches(pr) && (store.includeClosed || active(pr))))
@@ -100,7 +100,7 @@ const stamp = (at: number | Date) =>
         <p v-if="!rows.length" role="status">{{ m.noResults }}</p>
         <template v-for="pr in rows" :key="pr.id">
           <PrListItem
-            v-if="pr.github"
+            v-if="pr.platform"
             :pr="pr"
             :count="count"
             :context="m.unassigned"

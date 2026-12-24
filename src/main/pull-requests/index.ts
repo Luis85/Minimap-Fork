@@ -187,7 +187,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
-    if (p.github && !checked.value.checksPassed) return 'blocked'
+    if (p.platform && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()
     p.approval = action.head + ':' + action.base
@@ -208,8 +208,8 @@ export function createPullRequests(parts: PrParts) {
       (row) =>
         row.local &&
         row.id !== id &&
-        row.github?.number === request.number &&
-        row.github.repository.toLowerCase() === request.repository.toLowerCase()
+        row.platform?.number === request.number &&
+        row.platform.repository.toLowerCase() === request.repository.toLowerCase()
     )
   }
   async function interaction(w: Workspace, p: PullRequest, request: PrRemote): Promise<PrReason | undefined> {
@@ -224,7 +224,7 @@ export function createPullRequests(parts: PrParts) {
     return saveRecord(w, p)
   }
   async function finishMerge(w: Workspace, p: PullRequest, head: string, base: string): Promise<PrReason | undefined> {
-    if (!open(p) || p.github || !p.local) return 'blocked'
+    if (!open(p) || p.platform || !p.local) return 'blocked'
     const current = await remote.inspect(w.root, p)
     if ('reason' in current) return current.reason
     if (current.value.dirty) return 'dirty'

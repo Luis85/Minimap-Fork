@@ -65,7 +65,7 @@ export async function pairRemote(
   if (row.state !== 'open' || row.head.repo?.full_name.toLowerCase() !== input.repository.toLowerCase())
     return { reason: 'forbidden' }
   if (!sameBranches(row, pr, input)) return { reason: 'stale' }
-  return { value: { ...pr, github: item(input.repository, row).github, approval: null } }
+  return { value: { ...pr, platform: item(input.repository, row).platform, approval: null } }
 }
 
 const changed = v.object({ body: v.string(), number: v.number() })

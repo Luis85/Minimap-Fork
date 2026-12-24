@@ -89,7 +89,7 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
     const [a, b] = await Promise.all([ensure(), ensure()])
     const first = ok(a)
     expect(ok(b).pr.id).toBe(first.pr.id)
-    expect(first.pr).toMatchObject({ branch: 'workspaces/Luisa', base: 'main', github: null })
+    expect(first.pr).toMatchObject({ branch: 'workspaces/Luisa', base: 'main', platform: null })
     const workspace = first.pr.worktree!
     expect(workspace).not.toBe(root)
     const source = await readFile(join(workspace, '.minimap', 'pull-requests', first.pr.id + '.md'), 'utf8')
@@ -97,7 +97,7 @@ it('stellt ein persönliches Ziel einmal bereit, zieht nur saubere Kopien vor un
       id: first.pr.id,
       branch: 'workspaces/Luisa',
       base: 'main',
-      github: null,
+      platform: null,
       contextId: first.pr.contextId
     })
     const listed = await parts.git.nativeFolders.list(root)
@@ -203,7 +203,7 @@ it('bindet ohne GitHub einen bereits vorhandenen persönlichen Branch an genau e
     expect(first).toMatchObject({
       username: 'Local-User',
       sync: 'current',
-      pr: { branch: 'workspaces/Local-User', github: null }
+      pr: { branch: 'workspaces/Local-User', platform: null }
     })
     expect(reopened.pr.id).toBe(first.pr.id)
     expect(await folders()).toHaveLength(2)

@@ -190,7 +190,7 @@ const pr = (id: string, title: string, branch: string, more: Partial<PullRequest
   base: 'main',
   worktree: null,
   contextId: null,
-  github: null,
+  platform: null,
   merged: false,
   closed: false,
   blockers: [],
@@ -212,7 +212,8 @@ const pulls: PullRequest[] = [
   pr('gh-41', 'Hilfeseite überarbeiten', 'docs/hilfe', {
     assignees: ['jo'],
     stage: 'in-development',
-    github: {
+    platform: {
+      kind: 'github',
       number: 41,
       url: 'https://github.com/beispiel/portal/pull/41',
       draft: false,

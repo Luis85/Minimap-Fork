@@ -27,7 +27,8 @@ const pr: PullRequest = {
   base: 'main',
   branch: 'topic',
   contextId: 'ctx',
-  github: {
+  platform: {
+    kind: 'github',
     head: hash,
     number: 4,
     repository: 'org/demo',

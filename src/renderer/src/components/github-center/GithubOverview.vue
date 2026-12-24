@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { githubOf } from '../../../../shared/pr-platform'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { active } from '../../pull-requests/list'
@@ -18,9 +19,7 @@ const rows = computed(() =>
     count: store.items.filter((item) => active(item) && matchesQueue(item, key, store.snapshot?.login ?? null)).length
   }))
 )
-const repositories = computed(() => [
-  ...new Set(store.items.flatMap((item) => (item.github ? [item.github.repository] : [])))
-])
+const repositories = computed(() => [...new Set(store.items.flatMap((item) => githubOf(item)?.repository ?? []))])
 </script>
 <template>
   <div class="overview">

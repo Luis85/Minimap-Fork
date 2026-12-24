@@ -27,7 +27,7 @@ const expanded = computed(() => editing.value === props.pr.id && rankable.value)
 const first = computed(() => busy.value || peers(props.pr)[0] === props.pr.id)
 const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id)
 const subtitle = computed(() =>
-  [props.context, props.pr.assignees.join(', ') || props.pr.github?.author].filter(Boolean).join(' · ')
+  [props.context, props.pr.assignees.join(', ') || props.pr.platform?.author].filter(Boolean).join(' · ')
 )
 const status = computed(() => m.value[prState(props.pr)])
 </script>

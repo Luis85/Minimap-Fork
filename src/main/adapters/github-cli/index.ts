@@ -2,12 +2,16 @@ import { workflows } from './actions'
 import type { GitHubClient } from '../../ports/github-client'
 import { systemGh, type GitHubCall } from './command'
 import { authenticatedInteraction, pairRemote } from './pr-interact'
-import { loginOf, list, online, publish, mergeRemote } from './pr-remote'
+import { loginOf, list, online, publish, mergeRemote, repositoryOf, tipOf } from './pr-remote'
 import { githubAction, remotePulls } from './publish'
 
 /** Eine Instanz pro App. Die Anmeldung wird bei jedem Zugriff neu ermittelt. */
 export function createGitHubClient(gh: GitHubCall = systemGh): GitHubClient {
   return {
+    kind: 'github',
+    repositoryOf,
+    account: () => loginOf(gh),
+    tip: (repository, branch) => tipOf(gh, repository, branch),
     workflows: (repository, input) => workflows(gh, repository, input),
     login: () => loginOf(gh),
     remotePulls: (url, base) => remotePulls(url, base, gh),

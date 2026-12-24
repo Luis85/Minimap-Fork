@@ -1,0 +1,30 @@
+import { expect, it, vi } from 'vitest'
+import { createGitHubClient } from '@src/main/adapters/github-cli'
+
+const sha = 'a'.repeat(40)
+
+it.each([
+  ['https://github.com/org/example.git', 'org/example'],
+  ['git@github.com:org/example.git', 'org/example'],
+  ['ssh://git@github.com/org/example', 'org/example'],
+  ['https://dev.azure.com/org/projekt/_git/example', undefined],
+  ['https://github.com.example.org/org/example', undefined],
+  ['https://github.com/org/example/mehr', undefined],
+  ['https://name@github.com/org/example', undefined]
+])('erkennt das Repository aus %s', (url, repository) => {
+  expect(createGitHubClient(async () => undefined).repositoryOf(url)).toBe(repository)
+})
+it('liest Konto und Spitze eines Branches beim Dienst', async () => {
+  const gh = vi.fn(async (args: string[]): Promise<unknown> =>
+    args.includes('user') ? { login: 'Kim' } : { object: { sha } }
+  )
+  const client = createGitHubClient(gh)
+  expect(await client.account('org/example')).toBe('Kim')
+  expect(await client.tip('org/example', 'feature/a b')).toBe(sha)
+  expect(gh.mock.calls.at(-1)?.[0]).toContain('repos/org/example/git/ref/heads/feature/a%20b')
+})
+it('nennt ohne Antwort weder Konto noch Spitze', async () => {
+  const client = createGitHubClient(async () => undefined)
+  expect(await client.account('org/example')).toBeUndefined()
+  expect(await client.tip('org/example', 'main')).toBeUndefined()
+})

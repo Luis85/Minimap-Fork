@@ -16,6 +16,7 @@ import PluginPageLink from '@src/renderer/src/components/frame/PluginPageLink.vu
 const head = 'a'.repeat(40)
 const base = 'b'.repeat(40)
 const github = {
+  kind: 'github' as const,
   repository: 'org/demo',
   author: 'Ada',
   head,
@@ -31,7 +32,7 @@ const item: PullRequest = {
   stage: 'in-review',
   branch: 'map',
   base: 'main',
-  github,
+  platform: github,
   assignees: [],
   contextId: null,
   worktree: null,
@@ -45,7 +46,10 @@ const item: PullRequest = {
   favorite: false
 }
 async function page(
-  items: PullRequest[] = [item, { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, github: null }]
+  items: PullRequest[] = [
+    item,
+    { ...item, id: 'only', title: 'Local work', branch: 'test', local: true, platform: null }
+  ]
 ) {
   const api = createFakeApi()
   const pinia = createPinia()

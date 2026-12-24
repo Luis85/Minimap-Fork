@@ -93,7 +93,7 @@ describe('Bestätigte GitHub-Interaktion', () => {
       value: { description: 'Beschreibung', approval: null }
     })
     expect(await git.interact?.('env', local, { ...version, op: 'unpair' })).toMatchObject({
-      value: { github: null, approval: null }
+      value: { platform: null, approval: null }
     })
   })
 })
@@ -133,13 +133,18 @@ describe('GitHub-PRs ohne Arbeitskopie', () => {
   })
   it('veröffentlicht nur die freigegebenen Felder und bewahrt die lokale Identität', async () => {
     const { pr, action, gh } = await setup()
-    const local = { ...pr, local: true, github: null, notes: [{ text: 'Privat', createdAt: 1, head, resolved: false }] }
+    const local = {
+      ...pr,
+      local: true,
+      platform: null,
+      notes: [{ text: 'Privat', createdAt: 1, head, resolved: false }]
+    }
     gh.mockResolvedValueOnce({ object: { sha: head } })
       .mockResolvedValueOnce({ object: { sha: base } })
       .mockResolvedValueOnce({ login: 'Luis' })
       .mockResolvedValueOnce({ ...entry(1), draft: true, head: { ...entry(1).head, repo: { full_name: repository } } })
     expect(await createGitHubClient(gh).publish(repository, local, { ...action, kind: 'publish' })).toMatchObject({
-      value: { id: pr.id, github: { number: 1, draft: true } }
+      value: { id: pr.id, platform: { kind: 'github', number: 1, draft: true } }
     })
     const payload = gh.mock.calls.at(-1)?.[0]
     expect(payload).toContain('body=Beschreibung')

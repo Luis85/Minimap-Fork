@@ -322,6 +322,10 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,
     github: {
+      kind: 'github' as const,
+      repositoryOf: () => undefined,
+      account: async () => undefined,
+      tip: async () => undefined,
       login: async () => undefined,
       remotePulls: async () => new Map<string, string>(),
       nativeAction: async () => ({ reason: 'failed' as const }),

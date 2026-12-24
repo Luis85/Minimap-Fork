@@ -32,7 +32,7 @@ const target: PersonalTarget = {
     branch: 'workspaces/me',
     base: 'main',
     worktree: path,
-    github: null,
+    platform: null,
     assignees: [],
     stage: 'ideation',
     local: true,

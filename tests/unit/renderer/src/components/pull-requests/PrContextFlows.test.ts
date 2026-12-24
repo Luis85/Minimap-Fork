@@ -40,7 +40,7 @@ const csv: PullRequest = {
   base: 'main',
   worktree: '/csv',
   contextId: id,
-  github: null,
+  platform: null,
   merged: false,
   closed: false,
   blockers: [],
@@ -56,7 +56,8 @@ const foreign = {
   id: 'foreign',
   local: false,
   worktree: null,
-  github: {
+  platform: {
+    kind: 'github' as const,
     head: 'a'.repeat(40),
     repository: 'org/example',
     url: 'https://github.com/org/example/pull/42',
@@ -67,7 +68,7 @@ const foreign = {
   }
 }
 const inspection = {
-  head: foreign.github.head,
+  head: foreign.platform.head,
   base: 'b'.repeat(40),
   diff: '+geprüft',
   dirty: true,

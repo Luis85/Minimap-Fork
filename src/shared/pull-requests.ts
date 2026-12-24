@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
 import { prCheckSchema } from './pr-checks'
+import { prPlatformSchema } from './pr-platform'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
@@ -23,24 +24,6 @@ export const prReasons = [
 export type PrReason = (typeof prReasons)[number]
 export type PrResult<T> = { value: T } | Refused<PrReason>
 
-const reviewSignals = v.object({
-  ci: v.picklist(['failed', 'pending', 'passed', 'unknown']),
-  requested: v.boolean(),
-  changesRequested: v.boolean(),
-  unresolved: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  partial: v.boolean()
-})
-const githubSchema = v.object({
-  signals: v.exactOptional(reviewSignals),
-  number: v.number(),
-  url: v.string(),
-  draft: v.boolean(),
-  head: v.string(),
-  labels: v.array(v.string()),
-  author: v.string(),
-  repository: v.string()
-})
-export type PrGithub = v.InferOutput<typeof githubSchema>
 const evidence = {
   base: v.exactOptional(v.string()),
   excerpt: v.exactOptional(v.pipe(v.string(), v.maxLength(4000))),
@@ -66,7 +49,7 @@ export const pullRequestSchema = v.object({
   base: optionalText,
   worktree: optionalText,
   contextId: optionalText,
-  github: v.nullable(githubSchema),
+  platform: v.nullable(prPlatformSchema),
   merged: v.boolean(),
   closed: v.boolean(),
   blockers: v.array(v.string()),

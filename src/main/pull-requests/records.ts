@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { parse, stringify } from 'yaml'
-import { prStages, type PrCreate, type PrGithub, type PullRequest } from '../../shared/pull-requests'
+import { githubOf, prReference, type PrPlatform } from '../../shared/pr-platform'
+import { prStages, type PrCreate, type PullRequest } from '../../shared/pull-requests'
 
 const words = v.array(v.string())
 const nullable = v.nullish(v.string(), null)
@@ -40,9 +41,10 @@ export interface RecordContent {
   body: string
 }
 
-function githubOf(github: NonNullable<RecordContent['meta']['github']>): PrGithub {
+function platformOf(github: NonNullable<RecordContent['meta']['github']>): PrPlatform {
   const repo = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+\/?$/i.exec(github.url)?.[1]
   return {
+    kind: 'github',
     number: github.number,
     url: repo ? github.url : '',
     repository: repo ?? github.head_repository ?? '',
@@ -64,7 +66,7 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
     base: input.base,
     worktree: null,
     contextId: input.contextId,
-    github: null,
+    platform: null,
     merged: false,
     closed: false,
     blockers: [],
@@ -111,7 +113,6 @@ export function parseRecord(source: string): RecordContent | undefined {
   const split = content.search(/^## (?:Kommentare|Übergaben|Mitarbeit)(?: |$)/m)
   const body = (split < 0 ? content : content.slice(0, split)).trim()
   const sections = split < 0 ? '' : content.slice(split)
-  const github = meta.github ? githubOf(meta.github) : null
   const merged = isMerged(meta)
   const item: PullRequest = {
     id: meta.id,
@@ -123,7 +124,7 @@ export function parseRecord(source: string): RecordContent | undefined {
     branch: meta.branch,
     base: meta.base,
     contextId: meta.arbeitsstand,
-    github,
+    platform: meta.github ? platformOf(meta.github) : null,
     merged,
     closed: merged || meta.github?.state.toLowerCase() === 'closed',
     worktree: null,
@@ -148,7 +149,7 @@ function withTickets(item: PullRequest) {
 }
 
 function githubFields(item: PullRequest, original?: RecordContent) {
-  const gh = item.github
+  const gh = githubOf(item)
   return gh
     ? {
         ...original?.meta.github,
@@ -167,7 +168,7 @@ function githubFields(item: PullRequest, original?: RecordContent) {
 
 export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
-  const gh = item.github
+  const gh = githubOf(item)
   const meta = {
     schema_version: 3,
     created_at: now,
@@ -196,7 +197,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
     ...(item.merged && !gh ? { local_merged_at: now } : {}),
     github: githubFields(item, original)
   }
-  const label = gh ? ' · [#' + gh.number + '](' + gh.url + ')' : ''
+  const label = gh ? ' · [' + prReference(gh) + '](' + gh.url + ')' : ''
   return [
     '---',
     stringify(meta, { lineWidth: 0 }).trimEnd(),

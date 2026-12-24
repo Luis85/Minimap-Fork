@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { pullRequestSchema, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
 import type { PullRequestProfile } from '../ports/pull-request-profile'
+import { remoteToStore, storedRemote } from './stored-remote'
 
 const localSchema = v.object({
   revision: v.number(),
@@ -22,7 +23,7 @@ const localSchema = v.object({
   login: v.nullable(v.string()),
   order: v.array(v.string()),
   favoriteOrder: v.optional(v.array(v.string()), []),
-  remote: v.array(pullRequestSchema),
+  remote: storedRemote,
   personal: v.record(
     v.string(),
     v.object({
@@ -70,7 +71,8 @@ export function saveState(profile: PullRequestProfile, project: string, state: P
       if (!decoded.success || decoded.output.revision !== state.revision) return
     }
 
-    return { ...value.output, [project]: { ...state, revision: state.revision + 1 } }
+    const next = { ...state, remote: remoteToStore(state.remote), revision: state.revision + 1 }
+    return { ...value.output, [project]: next }
   })
   if (saved === 'saved') state.revision++
   return saved === 'saved'
@@ -84,8 +86,10 @@ export function reorder(order: string[], ids: string[]) {
   return i === ids.length ? next : undefined
 }
 
-function linkKey(p: PullRequest) {
-  return p.github?.repository ? p.github.repository.toLowerCase() + '#' + p.github.number : undefined
+function linkKey({ platform }: PullRequest) {
+  return platform?.repository
+    ? [platform.kind, platform.repository.toLowerCase(), platform.number].join(' ')
+    : undefined
 }
 
 export function remember(state: ProjectState, p: PullRequest) {
@@ -150,7 +154,7 @@ export function combine(state: ProjectState, local: PullRequest[]): PullRequest[
     return {
       ...p,
       assignees: linked.assignees,
-      github: linked.github,
+      platform: linked.platform,
       merged: p.merged || linked.merged,
       closed: p.closed || linked.closed
     }

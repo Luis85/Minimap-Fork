@@ -29,6 +29,13 @@ const pull = v.object({
   base: ref
 })
 type Entry = v.InferOutput<typeof pull>
+/** Das Repository aus einer Adresse von `origin` bei github.com, über HTTPS oder SSH. */
+export function repositoryOf(url: string) {
+  const host = /^(https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/i
+  if (!host.test(url)) return undefined
+  const path = url.replace(host, '').replace(/\.git$/, '')
+  return /^[a-z0-9][a-z0-9-]*\/[a-z0-9_-][a-z0-9_.-]*$/i.test(path) ? path : undefined
+}
 export function api(gh: GitHubCall, path: string, ...args: string[]) {
   return gh(['api', '--hostname', 'github.com', path, ...args])
 }
@@ -45,7 +52,8 @@ export function item(repository: string, p: Entry): PullRequest {
     base: p.base.ref,
     contextId: null,
     worktree: null,
-    github: {
+    platform: {
+      kind: 'github',
       repository,
       number: p.number,
       url: 'https://github.com/' + repository + '/pull/' + p.number,
@@ -96,12 +104,12 @@ export async function list(
 }
 
 async function current(gh: GitHubCall, repository: string, pr: PullRequest) {
-  const number = pr.github?.number
+  const number = pr.platform?.number
   if (
     !number ||
     !Number.isSafeInteger(number) ||
     number < 1 ||
-    pr.github?.repository.toLowerCase() !== repository.toLowerCase()
+    pr.platform?.repository.toLowerCase() !== repository.toLowerCase()
   )
     return
   return readPull(gh, repository, number)
@@ -203,6 +211,11 @@ function sameReview(previous: Entry, latest: Entry) {
 }
 
 const refHash = v.object({ object: v.object({ sha }) })
+export async function tipOf(gh: GitHubCall, repository: string, branch: string) {
+  const encoded = branch.split('/').map(encodeURIComponent).join('/')
+  const result = v.safeParse(refHash, await api(gh, 'repos/' + repository + '/git/ref/heads/' + encoded))
+  return result.success ? result.output.object.sha : undefined
+}
 async function confirmedLogin(gh: GitHubCall, action: PrWrite) {
   return !!action.login && (await loginOf(gh)) === action.login
 }
@@ -212,14 +225,9 @@ export async function publish(
   pr: PullRequest,
   action: PrWrite
 ): Promise<PrReply<PullRequest>> {
-  if (pr.github || !pr.branch || !pr.base) return { reason: 'invalid' }
+  if (pr.platform || !pr.branch || !pr.base) return { reason: 'invalid' }
   const root = 'repos/' + repository + '/'
-  const lookup = async (name: string) => {
-    const encoded = name.split('/').map(encodeURIComponent).join('/')
-    const result = v.safeParse(refHash, await api(gh, root + 'git/ref/heads/' + encoded))
-    return result.success ? result.output.object.sha : undefined
-  }
-  const [head, base] = await Promise.all([lookup(pr.branch), lookup(pr.base)])
+  const [head, base] = await Promise.all([tipOf(gh, repository, pr.branch), tipOf(gh, repository, pr.base)])
   if (head !== action.head || base !== action.base) return { reason: 'stale' }
   if (!(await confirmedLogin(gh, action))) return { reason: 'forbidden' }
   const result = v.safeParse(
@@ -254,7 +262,7 @@ function confirmedDraft(p: Entry, pr: PullRequest, repository: string, head: str
     p.base.repo?.full_name.toLowerCase() !== repository.toLowerCase()
   )
     return { reason: 'conflict' }
-  return { value: { ...pr, github: item(repository, p).github } }
+  return { value: { ...pr, platform: item(repository, p).platform } }
 }
 
 function blocked(row: Entry) {

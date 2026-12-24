@@ -229,7 +229,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     return true
   }
   async function reviewTarget(pr: PullRequest | undefined, review: NonNullable<Submission['review']>) {
-    if (!pr?.contextId || pr.worktree || !pr.github || !review.path) return
+    if (!pr?.contextId || pr.worktree || !pr.platform || !review.path) return
     if (!(await matches(pr))) return
     const inspected = await requestClient(api).inspect({ id: pr.id })
     if ('reason' in inspected || !sameReview(review, inspected.value)) return

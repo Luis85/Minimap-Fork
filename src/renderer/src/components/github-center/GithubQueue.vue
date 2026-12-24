@@ -30,13 +30,13 @@ function openInbox() {
   selected.value = 'inbox'
 }
 function reasons(pr: PullRequest) {
-  const signals = pr.github?.signals
+  const signals = pr.platform?.signals
   const labels = attention(pr, store.snapshot?.login ?? null).map((key) => {
     if (key === 'blocked' || key === 'review') return words.value.filters[key]
     if (key === 'unresolved') return c.value.unresolved + ' · ' + signals?.unresolved
     return c.value[key]
   })
-  if (pr.github && active(pr) && (!signals || signals.partial)) labels.push(c.value.unknownReview)
+  if (pr.platform && active(pr) && (!signals || signals.partial)) labels.push(c.value.unknownReview)
   return labels.join(' · ')
 }
 function resetSearch() {
@@ -88,7 +88,7 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
         :aria-current="store.id === item.id && !store.creating ? 'true' : undefined"
         @click="store.open(item.id)"
       >
-        <small>{{ item.github?.repository }} {{ words[prState(item)] }}</small>
+        <small>{{ item.platform?.repository }} {{ words[prState(item)] }}</small>
         <strong>{{ nameOf(item) }}</strong>
         <small>{{ item.branch }} → {{ item.base }}</small>
         <small class="reasons">{{ reasons(item) }}</small>

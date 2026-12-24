@@ -23,7 +23,7 @@ const pr: PullRequest = {
   closed: false,
   merged: false,
   approval: null,
-  github: null,
+  platform: null,
   tickets: [],
   notes: [],
   blockers: [],

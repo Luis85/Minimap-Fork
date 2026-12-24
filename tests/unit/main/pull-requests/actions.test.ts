@@ -29,6 +29,7 @@ const info: PrInspection = { head, base, dirty: false, diff: 'Änderung', commit
 const approve = { kind: 'approve', head, base, id } as const
 const merge = { kind: 'merge', head, base, id } as const
 const github = {
+  kind: 'github' as const,
   repository: 'user/repo',
   number: 42,
   url: 'https://github.com/user/repo/pull/42',
@@ -58,9 +59,9 @@ function setup(overrides: Partial<PullRequest> = {}) {
   const { appData } = memoryAppData()
   const remote: PullRequestGit = {
     inspect: async () => ({ value: { ...info } }),
-    sync: async () => ({ value: { login: 'ann', items: [{ ...pr, github, id: 'foreign', local: false }] } }),
-    interact: async (_root, item, req) => ({ value: { ...item, github: req.op === 'unpair' ? null : github } }),
-    run: async (_root, item, action) => ({ value: action.kind === 'publish' ? { ...item, github } : item })
+    sync: async () => ({ value: { login: 'ann', items: [{ ...pr, platform: github, id: 'foreign', local: false }] } }),
+    interact: async (_root, item, req) => ({ value: { ...item, platform: req.op === 'unpair' ? null : github } }),
+    run: async (_root, item, action) => ({ value: action.kind === 'publish' ? { ...item, platform: github } : item })
   }
   const parts = {
     git,
@@ -151,7 +152,7 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     await perform({ kind: 'favorite', id: 'foreign' })
     const linked = value(await change(pair))
     expect(linked.items).toHaveLength(1)
-    expect(linked.items[0]).toMatchObject({ id, github, favorite: true })
+    expect(linked.items[0]).toMatchObject({ id, platform: github, favorite: true })
     expect(await change(approve)).toEqual({ reason: 'blocked' })
     remote.inspect = async () => ({ value: { ...info, checksPassed: true } })
     expect((await perform(approve)).approval).toBeTruthy()
@@ -165,7 +166,7 @@ describe('PR-Aktionen an der Projektgrenze', () => {
       repository: github.repository
     } as const
     await perform({ kind: 'remote', id, request })
-    expect((await perform({ kind: 'remote', id, request: { op: 'unpair', ...github } })).github).toBeNull()
+    expect((await perform({ kind: 'remote', id, request: { op: 'unpair', ...github } })).platform).toBeNull()
     remote.interact = async () => ({ reason: 'offline' })
     expect(await change(pair)).toEqual({ reason: 'offline' })
   })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { githubOf } from '../../../../shared/pr-platform'
 import { useInvestigation } from '../../composables/use-investigation'
 import { isFullHash } from '../../../../shared/git/history'
 import { usePageHeading } from '../../composables/use-page-heading'
@@ -45,12 +46,12 @@ watch([() => store.id, () => store.creating], async () => {
 })
 const navigation = useInvestigation()
 const runs = computed(() => {
-  const remote = store.selected?.github
+  const remote = store.selected && githubOf(store.selected)
   const login = store.snapshot?.login
   return remote && login ? { remote, login } : undefined
 })
 const localHead = computed(() => {
-  const head = store.selected?.github?.head
+  const head = store.selected?.platform?.head
   return head && isFullHash(head) && navigation.available('gitControlCenter') ? head : undefined
 })
 navigation.receive(

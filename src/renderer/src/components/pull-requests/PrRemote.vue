@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { prReference } from '../../../../shared/pr-platform'
+import { nameOf } from '../../pull-requests/list'
 import PrRemotePreview from './PrRemotePreview.vue'
 import PrRemoteDiscussion from './PrRemoteDiscussion.vue'
 import { computed, ref, watch } from 'vue'
@@ -21,14 +23,20 @@ const suggestions = computed(() =>
     (p) =>
       !p.local &&
       !p.closed &&
-      p.github &&
+      p.platform &&
       p.branch === props.pr.branch &&
       p.base === props.pr.base &&
-      p.github.head === store.inspection?.head
+      p.platform.head === store.inspection?.head
   )
 )
 const key = computed(() =>
-  JSON.stringify(['github', props.pr.id, props.pr.github?.repository, props.pr.github?.number, reply.value])
+  JSON.stringify([
+    props.pr.id,
+    props.pr.platform?.kind,
+    props.pr.platform?.repository,
+    props.pr.platform?.number,
+    reply.value
+  ])
 )
 const draft = computed({
   get: () => store.drafts.get(key.value) ?? '',
@@ -46,7 +54,7 @@ watch(
 )
 
 function prepare(op: PrRemote['op']) {
-  const gh = props.pr.github
+  const gh = props.pr.platform
   const info = store.inspection
   const current = remote.value
   notice.value = ''
@@ -91,8 +99,8 @@ async function confirm() {
       @cancel="preview = undefined"
       @confirm="confirm"
     />
-    <template v-else-if="pr.github">
-      <p>{{ pr.github.repository }} #{{ pr.github.number }}</p>
+    <template v-else-if="pr.platform">
+      <p>{{ pr.platform.repository }} {{ prReference(pr.platform) }}</p>
       <button v-if="pr.local" class="button" :disabled="busy" @click="prepare('unpair')">{{ m.unpair }}</button>
       <PrRemoteDiscussion
         v-if="remote"
@@ -108,8 +116,8 @@ async function confirm() {
     <template v-else-if="activeRepo">
       <h3>{{ m.pair }}</h3>
       <p>{{ activeRepo }} · {{ pr.branch }} → {{ pr.base }}</p>
-      <button v-for="p in suggestions" :key="p.id" class="button" @click="number = p.github?.number">
-        #{{ p.github?.number }} {{ p.title }}
+      <button v-for="p in suggestions" :key="p.id" class="button" @click="number = p.platform?.number">
+        {{ nameOf(p) }}
       </button>
       <div class="pr-row">
         <label>{{ m.prNumber }} <input type="number" v-model.number="number" min="1" /></label>
