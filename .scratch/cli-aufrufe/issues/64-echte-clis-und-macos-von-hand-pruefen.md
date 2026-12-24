@@ -35,6 +35,6 @@ stage: ready
 - **Umschalter:** nicht geprüft, weder Volta noch asdf noch mise ist installiert.
 - **Autopilot, unbekanntes Flag:** **nicht bestanden.** Mit dem Zusatzargument `--gibt-es-nicht` auf `claude.background-answer` stand der Lauf nach etwa 5 min auf „braucht dich“, ohne „Flag unbekannt“.
 
-**Fehler C:** Auch das Anhalten (`claude stop`) läuft über `claude.background-answer`. Das Flag sperrt schon den Stopp, und `src/main/ipc/plugins/inbox/autopilot.ts:140` macht aus dem Grund ein `false`. Nach drei Versuchen endet der Lauf in `src/main/agent-inbox/autopilot-decisions.ts:156` als `uncertain` ohne `failure`. Der Grund erschiene nur, wenn erst das Fortsetzen scheitert. Vorschlag: `stop` gibt den Grund weiter, und der Koordinator speichert ihn als `failure`.
+**Fehler C:** Auch das Anhalten (`claude stop`) läuft über `claude.background-answer`. Das Flag sperrt schon den Stopp (aus dem Code gelesen; gesehen ist, dass die Session nicht stoppte und ohne das Flag sofort), und `src/main/ipc/plugins/inbox/autopilot.ts:140` macht aus dem Grund ein `false`. Nach drei Versuchen endet der Lauf in `src/main/agent-inbox/autopilot-decisions.ts:156` als `uncertain` ohne `failure`. Der Grund erschiene nur, wenn erst das Fortsetzen scheitert. Vorschlag: `stop` gibt den Grund weiter, und der Koordinator speichert ihn als `failure`.
 
 Davor steht Fehler B (agent-inbox/13): Der Lauf hielt erst an, nachdem ein weiterer Zug die Session auf *frei* brachte.

@@ -76,7 +76,7 @@ Prüfung mit echtem Programm (Kriterium 8), im Entwicklungs-Profil, nie in Sessi
 - **5, Befehlszeilen:** bestanden. Ein Beobachter schrieb 1508 Prozessstarts der Test-Apps mit, keiner mit `mma_` (auch `claude --bg` und Codex). Er fragt im Takt ab, sehr kurze Prozesse können fehlen.
 - **6, `claude --bg`:** bestanden. Beide Aufrufe liefen, genau eine Datei `session-….json` für die Session, nur mit `minimap`. Der Start ging nur ohne den Dialog oder mit abgeschalteter Erweiterung `pull-requests` (Fehler A).
 - **7, 8, Codex im Chat:** nicht geprüft. Der Chat braucht eine eigene Anmeldung von Minimap bei ChatGPT im Browser (`signed-out`, obwohl `codex login status` angemeldet meldet); die macht nur der Nutzer. Im Terminal geprüft: Mit dem Eintrag `url` startet Codex ohne unseren Server, wie entschieden.
-- **9, „Codex · Terminal“:** bestanden. `view_show` lief ohne Rückfrage; vor `interactions_create` fragt Codex „Allow the minimap MCP server to run tool …?“ (hier mit `-a on-request`, einmal erlaubt). Danach `pending`, die Frage steht unter „Entscheidungen“, dort als „Unbekannte Session“. Kein `mma_` in der Befehlszeile.
+- **9, „Codex · Terminal“:** beide Aufrufe bestanden, der Name der Session offen. `view_show` lief ohne Rückfrage; vor `interactions_create` fragt Codex „Allow the minimap MCP server to run tool …?“ (hier mit `-a on-request`, einmal erlaubt). Danach `pending`, die Frage steht unter „Entscheidungen“. Nach einem Neustart der App, das Terminal war zu, hieß die Session dort „Unbekannte Session“; bei offenem Terminal nicht angesehen. Kein `mma_` in der Befehlszeile.
 
 Zu Schritt 2: `view_show` nimmt keine Datei an, es sagt, was der Nutzer gerade sieht. „Die Ansicht öffnet README.md“ ist falsch erwartet, kein Fehler der App.
 
