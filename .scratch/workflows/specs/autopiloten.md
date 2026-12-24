@@ -45,6 +45,14 @@ Vom Nutzer am 23.12.2026 mit dem Entwurf angenommen:
 14. Die Vorlage „Retro“ läuft ohne Interview und schreibt ihre Fragen in den neuen Pull Request.
 15. „Autopiloten“ ist ein Reiter im Bereich „Workflows“ neben „Definitionen“ und „Vorlagen“.
 
+Vom Nutzer am 24.12.2026 entschieden (Fastlane und mehrere Rechner):
+
+16. Ein Pull Request oder ein Feature lässt sich als Fastlane markieren. Nimmt ein Autopilot es auf, hält Minimap die Arbeit aller anderen Autopiloten dieses Rechners sofort an. Ihre Worktrees bleiben unberührt, dieselben Sessions arbeiten danach weiter. Sessions des Nutzers laufen immer weiter.
+17. Abgenommen ist ein Pull Request der Fastlane mit dem Label `done`, nicht erst mit dem Merge. Dann geht die angehaltene Arbeit weiter.
+18. Nur der Rechner, der den Pull Request beansprucht, hält seine Arbeit an. Die übrigen arbeiten ihren Stapel weiter ab.
+19. Ein Autopilot fragt GitHub regelmäßig nach passenden Pull Requests. Was ein Rechner beansprucht, steht in seinem Stapel; einer oder mehrere seiner Autopiloten arbeiten ihn ab. Leitfall: Auf Rechner A entstehen Entwürfe, B, C und D holen sie ab.
+20. Fastlane, Stapel und Anspruch je Rechner kommen in denselben Pull Request wie die Autopiloten.
+
 ## Reihenfolge
 
 71 und 72 zuerst, daneben 75. Dann 73 und 74, darauf 76 und 77. 78 zuletzt.
