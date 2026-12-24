@@ -141,7 +141,7 @@ watch(
             :value="pens.style.width"
             @input="setNumber('width', $event)"
           />
-          <output>{{ pens.style.width }} px</output>
+          <output>{{ ink.widthValue(pens.style.width) }}</output>
         </label>
         <label class="ink-range">
           {{ ink.opacity }}

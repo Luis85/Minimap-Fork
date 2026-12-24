@@ -14,6 +14,7 @@ export const whiteboardInk = {
   customColor: 'Eigene Farbe',
   colors: ['Weiß', 'Schwarz', 'Blau', 'Türkis', 'Grün', 'Gelb', 'Orange', 'Rot', 'Rosa', 'Violett'],
   width: 'Dicke',
+  widthValue: (width: number) => `${width} px`,
   opacity: 'Deckkraft',
   tip: 'Spitze',
   tips: { round: 'Rund', flat: 'Flach', taper: 'Auslaufend', chisel: 'Schräg' },

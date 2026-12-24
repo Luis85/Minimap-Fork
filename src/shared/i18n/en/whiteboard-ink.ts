@@ -16,6 +16,7 @@ export const whiteboardInk: WhiteboardInkMessages = {
   customColor: 'Custom color',
   colors: ['White', 'Black', 'Blue', 'Teal', 'Green', 'Yellow', 'Orange', 'Red', 'Pink', 'Violet'],
   width: 'Width',
+  widthValue: (width: number) => `${width} px`,
   opacity: 'Opacity',
   tip: 'Tip',
   tips: { round: 'Round', flat: 'Flat', taper: 'Tapered', chisel: 'Chisel' },
