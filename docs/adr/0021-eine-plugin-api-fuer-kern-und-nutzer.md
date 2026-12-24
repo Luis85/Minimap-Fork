@@ -13,3 +13,10 @@ Warum gegen die Empfehlung der Research: Die Feature-Discovery-Research (lokal u
 Ausgeschlossen: Node im Renderer; Code aus einem Repository ohne Vertrauensfrage; Erweiterungen, die außerhalb der Behälter des Hosts ins DOM schreiben; eine Benachrichtigungs- oder Ton-API; ein Store oder Verzeichnis vor einer Neubewertung nach der ersten öffentlichen Veröffentlichung; ein Umzug der Dateien in `features/`-Ordner (architecture/76 gilt weiter).
 
 *Nachtrag 17. Dezember 2026:* Ereignisse zum Lesen und ein Journal mit Cursor ergänzen die API, siehe [ADR 0027](0027-ereignisse-als-typisierter-strom-mit-journal.md). Agenten bekommen einen MCP-Werkzeugsatz „extensions“ für den Autoren-Weg (erweiterungen/17).
+
+*Nachtrag 24. Dezember 2026* (Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md), Entscheidungen E137, E161 bis E164, E183): „Keine Vorrangstufe für den Kern“ gilt weiter für die Art der API, nicht mehr für ihre Breite.
+
+- Technisches bekommen Erweiterungen über Host-Dienste. `files`, `profile`, `settings`, `log`, `platform`, `windows` (lesend) und die Dialoge des Systems gibt es für Kern und Nutzer; `appFiles`, `pty`, `guests`, `attention`, „im System öffnen“ und „Fenster nach vorn holen“ nur für den Kern (E137).
+- Nutzer-Plugins bekommen von den geteilten Diensten vorerst die Fläche der API v1 mit ihren Grenzen: nur Text, `expect` Pflicht, 1 MB für eigene Daten, die aktive Umgebung. Die Sperre für `.claude/`, `CLAUDE.md` und `.mcp.json` gilt am Dienst `files` für jede Erweiterung, auch für Anlegen und Löschen (E163).
+- Fachliches eines anderen Bereichs erreicht eine Erweiterung nur als Operation durch das Tor. Ein Nutzer-Plugin ruft als Art `plugin`. Der Handler einer Kern-Erweiterung ruft mit dem Aufrufer der Anfrage, die er bedient; ihre Arbeit ohne Aufrufer läuft als `plugin` und erreicht nie, was nur der Mensch darf (E161).
+- Eine Erweiterung nennt ihre Dienste in `services` und die Operationen, die sie ruft, in `calls`. Die Vertrauensfrage zeigt beide Felder und kommt erneut, wenn sich eines ändert, auch für eine Erweiterung aus den Nutzerdaten; der Entwicklungsordner bleibt ausgenommen (E162, E164, E183).
