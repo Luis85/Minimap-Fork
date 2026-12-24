@@ -200,22 +200,37 @@ async function scan(dir: string, options: Options, state: Scan) {
   }
 }
 
-/** Ein fremder Startbranch ist kein PR-Beleg. Fehlende Eltern und gemischte Familien getrennt ausweisen. */
-function bucket(session: Session, sessions: Map<string, Session>, pr: PrRef) {
+/** Folge den Eltern nur bis zur Wurzel, einer Lücke oder einem Zyklus. */
+function family(session: Session, sessions: Map<string, Session>) {
   const seen = new Set<string>()
+  const branches = new Set<string>()
   let current: Session | undefined = session
-  let matched = false
-  let other = false
   while (current) {
-    if (seen.has(current.id)) return 'unclear'
+    if (seen.has(current.id)) return undefined
     seen.add(current.id)
-    if (branchOfPr(current.branch, pr)) matched = true
-    else if (current.branch) other = true
-    if (!current.parent) break
+    if (current.branch) branches.add(current.branch)
+    if (!current.parent) return { branches, complete: true }
     current = sessions.get(current.parent)
   }
-  if (other) return matched ? 'unclear' : undefined
-  return current && matched ? 'branch' : 'unclear'
+  return { branches, complete: false }
+}
+
+/** Reine Fremdarbeit überspringen, gemischte oder unvollständige Familien getrennt ausweisen. */
+function bucket(session: Session, sessions: Map<string, Session>, pr: PrRef) {
+  const group = family(session, sessions)
+  if (!group || !group.branches.size) return 'unclear'
+  const matches = [...group.branches].filter((branch) => branchOfPr(branch, pr))
+  if (!matches.length) return undefined
+  if (!group.complete || matches.length !== group.branches.size) return 'unclear'
+  return 'branch'
+}
+
+function includeSession(target: Totals, session: Session) {
+  target.sessions++
+  if (session.parent) target.children++
+  if (!session.last) target.gaps++
+  for (const field of ['uncached', 'cached', 'output', 'gaps', 'resets', 'modelChanges'] as const)
+    target[field] += session.stats[field]
 }
 
 /** Pro ID die jüngste Kopie aus aktiven und archivierten Sitzungen auswerten. */
@@ -227,13 +242,7 @@ export async function codexReport(options: Options) {
   for (const session of sessions.values()) {
     if ((session.last || session.start) < (options.since ?? 0)) continue
     const key = bucket(session, sessions, options.pr)
-    if (!key) continue
-    const target = report[key]
-    target.sessions++
-    if (session.parent) target.children++
-    if (!session.last) target.gaps++
-    for (const field of ['uncached', 'cached', 'output', 'gaps', 'resets', 'modelChanges'] as const)
-      target[field] += session.stats[field]
+    if (key) includeSession(report[key], session)
   }
   return report
 }

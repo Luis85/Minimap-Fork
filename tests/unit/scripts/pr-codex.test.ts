@@ -86,6 +86,18 @@ it('zählt den Hauptlauf einmal, den Fork ab Start und das fremde Projekt gar ni
   expect(formatCodex(report)).toContain('66')
   expect(JSON.stringify(report)).not.toMatch(/root|child"|example.org|repo|topic/)
 })
+it('ordnet Enkel ohne Branch über ihre Eltern zu und meldet Sitzungen ohne Messung', async () => {
+  const { put, read } = setup()
+  put('parent', source)
+  const child = source.replace('"branch":"topic",', '')
+  put('child', child.replace('"root"', '"child","forked_from_id":"root"'))
+  put('grandchild', child.replace('"root"', '"grandchild","forked_from_id":"child"').split('\n')[0] ?? '')
+  const report = await read()
+  expect(report.branch).toMatchObject({ sessions: 3, children: 2, uncached: 120, cached: 180, output: 36, gaps: 1 })
+  expect(report.unclear.sessions).toBe(0)
+  expect((await read(Date.parse('2026-01-02T00:00:00Z'))).branch.sessions).toBe(0)
+})
+
 it('zieht den Stand vor der Zeitgrenze ab und meldet beschädigte Zeilen', async () => {
   const { put, read } = setup()
   put('a', source + '{"type":')
