@@ -66,7 +66,7 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 - **Modell:** `PullRequest.platform` mit `kind`, Repository, Nummer, Adresse, Entwurf, Head, Labels, Autor und `signals`. Bei Azure DevOps ist das Repository `organisation/projekt/repository`. Ein PR ist über Plattform, Repository und Nummer eindeutig. Gespeicherte Profile und Datensätze mit `github` werden beim Lesen übersetzt. Im Profil bleibt `github` für GitHub stehen, damit eine ältere Fassung es weiter lesen kann; Azure-PRs stehen dort unter einem eigenen, optionalen Schlüssel; Datensätze mit GitHub ändern sich beim Schreiben nicht.
 - **Welche Plattform:** `origin` entscheidet, es gibt also je Ordner höchstens eine. Azure DevOps gilt, wenn die Erweiterung an, die Verbindung bestätigt und `origin` ein Repository dieses Projekts ist. Ein Ordner mit GitHub-`origin` und Azure-Verbindung (Entscheidung 8) zeigt GitHub-PRs und das Azure-Backlog. Der Knopf heißt nach der Plattform.
 - **Liste:** offene PRs und die letzten 200 abgeschlossenen oder verworfenen. Fehlt ein gekoppelter PR darin, liest Minimap ihn einzeln nach. Nummern stehen als `#` bei GitHub und `!` bei Azure DevOps, dazu die Kennung als Wort. „Meine“ vergleicht mit dem angemeldeten Konto der Plattform.
-- **Details:** dieselben sechs Reiter. Der lokale Vergleich erscheint zuerst, die Plattform folgt; ein Wechsel des PRs bricht den Abruf ab. Der Einzelabruf bringt die volle Beschreibung. GitHub liefert den Diff auch ohne lokale Commits, Azure DevOps über az nicht. Fehlen sie, steht „Diff nicht verfügbar“ da, mit „Commits holen“ (Git, nur auf Klick, ohne einen Branch zu ändern; Vorschlag 32). Ohne Diff lehnt der Hauptprozess die Freigabe ab.
+- **Details:** dieselben sechs Reiter. Der lokale Vergleich erscheint zuerst, die Plattform folgt; ein Wechsel des PRs bricht den Abruf ab. Der Einzelabruf bringt die volle Beschreibung. GitHub liefert den Diff auch ohne lokale Commits, Azure DevOps über az nicht. Fehlen sie, steht „Diff nicht verfügbar“ da, mit „Commits holen“ (Git, nur auf Klick, ohne einen Branch zu ändern; Entscheidung 32). Ohne Diff lehnt der Hauptprozess die Freigabe ab.
 - **Sperre und Abbruch:** Abgleich und Details bekommen eigene Anfragen mit `cancel`; das Signal reicht bis in den Adapter, auch bei `gh`. Sie laufen außerhalb der Projektsperre `busy`, und im Fenster sperrt `saving` nur noch schreibende Aktionen. Hat sich der Stand seit Beginn eines Abgleichs geändert, wird sein Ergebnis verworfen und als veraltet gemeldet. Schreibende Vorgänge halten die Sperre, aber die Liste bleibt lesbar.
 - **Ausgang unbekannt:** Schreiben lässt sich nach dem Senden nicht abbrechen. Bleibt die Antwort aus, gilt der Grund `maybe-written`, nie `timeout`. Minimap merkt sich im Profil Vorgang, Commit und Zeit und liest vor jedem neuen Versuch beim Dienst nach, auch nach einem Neustart. Ein Merge im Hintergrund steht als „wird abgeschlossen“ da.
 - **Konto:** Verglichen wird die ID der Person, gezeigt ihr Anzeigename. Mailadressen kommen weder in den Datensatz noch in eine Meldung. Ohne belegtes Konto schreibt Minimap nicht, und „Meine“ nennt den Grund. Ob `invoke` das Konto liefert, ist vor Ticket 10 an einer beliebigen Organisation zu klären; einen belegten Ersatzweg gibt es noch nicht.
@@ -82,7 +82,8 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 | Policy oder Status `notApplicable` | zählt nicht mit |
 | fehlende oder unbekannte Angabe | unbekannt, nicht bestanden |
 
-  Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
+Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
+
 - **Felder:**
 
 | Bei GitHub | Bei Azure DevOps |
@@ -95,10 +96,10 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 | geschlossen, gemergt | `abandoned`, `completed` |
 | Verweis `#12` in Blockern | `!12` |
 
-- **Koppeln:** ausdrücklich, wie bei GitHub, und nicht bei PRs aus Forks. Der Datensatz bekommt einen Block `azure_devops`. Er bleibt immer die Plattform des PRs. Passt sein Repository nicht zu `origin` oder ist die Verbindung nicht bestätigt, geht kein Aufruf hinaus, und Merge, Push und „extern integriert“ sind gesperrt; lokal gemergt wird er nie. Ältere Fassungen von Minimap überlesen den Block und würden lokal mergen. Darum bekommt ein so gekoppelter Datensatz `schema_version: 4` (Vorschlag 31): Ältere Fassungen melden ihn als ungültig. Alle anderen bleiben bei 3.
+- **Koppeln:** ausdrücklich, wie bei GitHub, und nicht bei PRs aus Forks. Der Datensatz bekommt einen Block `azure_devops`. Er bleibt immer die Plattform des PRs. Passt sein Repository nicht zu `origin` oder ist die Verbindung nicht bestätigt, geht kein Aufruf hinaus, und Merge, Push und „extern integriert“ sind gesperrt; lokal gemergt wird er nie. Ältere Fassungen von Minimap überlesen den Block und würden lokal mergen. Darum bekommt ein so gekoppelter Datensatz `schema_version: 4` (Entscheidung 31): Ältere Fassungen melden ihn als ungültig. Alle anderen bleiben bei 3.
 - **Merge:** der Ablauf von GitHub (Freigabe, keine offenen Befunde, keine Blocker, Checks bestanden, Commits unverändert). „Squash“ ist `squash`, „Merge“ ist `noFastForward`. Der Dienst kann im Hintergrund abschließen: Als gemergt gilt der PR erst, wenn eine Antwort `completed` meldet.
 - **Kommentare:** Vor dem Senden sucht Minimap denselben Text desselben Kontos: bei einer Antwort im Thread, bei einem neuen Kommentar unter den ersten Kommentaren aller Threads. Gefundenes sendet es nicht noch einmal.
-- **Grenzen der Plattform** stehen als Grund da, bevor etwas gesendet wird, beim Veröffentlichen auch vor dem Push: Azure DevOps nimmt höchstens 4000 Zeichen Beschreibung; gekürzt wird nicht (Vorschlag 33).
+- **Grenzen der Plattform** stehen als Grund da, bevor etwas gesendet wird, beim Veröffentlichen auch vor dem Push: Azure DevOps nimmt höchstens 4000 Zeichen Beschreibung; gekürzt wird nicht (Entscheidung 33).
 - **Erweiterung aus:** Der letzte Stand und die Kennung gekoppelter PRs bleiben. Alles, was Azure DevOps braucht, auch der Merge, nennt den Grund. Ein gekoppelter PR wird nie ersatzweise lokal gemergt.
 - **GitHub-Kontrollzentrum:** zeigt und zählt nur GitHub-PRs. Das Git-Kontrollzentrum zeigt die PRs der Plattform wie bisher die von GitHub; ohne geladenen CI-Stand zählt ein PR als unbekannt.
 - **Gründe:** `prReasons` bekommt `program-missing`, `extension-missing`, `signed-out`, `not-found-or-denied`, `timeout`, `cancelled`, `too-long` und `maybe-written`.
@@ -137,9 +138,9 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 28. Ein lokaler PR wird wie bei GitHub ausdrücklich gekoppelt; „ungeklärt“ und die Sperre des lokalen Merges entfallen · Nutzer, 24.12.2026 · betrifft A5, A8
 29. Gezeigt werden nur PRs des Repositorys aus `origin`, wie bei GitHub · Nutzer, 24.12.2026 · betrifft A5
 30. Der Pull Request wird erst gemergt, wenn das Schreiben an einem echten Testprojekt geprüft ist · Nutzer, 24.12.2026 · betrifft A7, Ticket 08
-31. **Offen, Vorschlag:** Ein mit Azure DevOps gekoppelter Datensatz bekommt `schema_version: 4` · ältere Fassungen würden ihn sonst für ungekoppelt halten und lokal mergen · betrifft A7, A8
-32. **Offen, Vorschlag:** Fehlen Commits lokal, holt Minimap sie auf Klick mit Git; ohne Diff keine Freigabe · sonst ließen sich PRs von anderen nicht prüfen · betrifft A5, A12
-33. **Offen, Vorschlag:** Eine Beschreibung über 4000 Zeichen lehnt Minimap vor dem Senden ab, statt sie zu kürzen · betrifft A7, A12
+31. Ein mit Azure DevOps gekoppelter Datensatz bekommt `schema_version: 4` · ältere Fassungen würden ihn sonst für ungekoppelt halten und lokal mergen · Nutzer, 24.12.2026 · betrifft A7, A8
+32. Fehlen Commits lokal, holt Minimap sie auf Klick mit Git; ohne Diff keine Freigabe · sonst ließen sich PRs von anderen nicht prüfen · Nutzer, 24.12.2026 · betrifft A5, A12
+33. Eine Beschreibung über 4000 Zeichen lehnt Minimap vor dem Senden ab, statt sie zu kürzen · Nutzer, 24.12.2026 · betrifft A7, A12
 
 ## Gates
 
@@ -151,10 +152,10 @@ Grundlage: [ADR 0050](../../../docs/adr/0050-azure-devops-lesen-ueber-die-az-cli
 | G4 | 2026-12-23 | nicht erfüllt | 2. Review | Clickdummy abgenommen; zwei Zustände fehlten und sind ergänzt (Entscheidung 18), vom Nutzer am 23.12.2026 bestätigt |
 | G5 | 2026-12-23 | nicht erfüllt | 2. Review | Architektur trägt; Lücken bei `project` und beim Abgleich danach im Entwurf geschlossen. ADR 0050 vom Nutzer am 23.12.2026 angenommen |
 | G3 | 2026-12-24 | nicht erfüllt | 3. Review | Pull Requests nach Entscheidung 26: Checks, Konto, Base und Felder waren offen, danach festgelegt; nicht erneut geprüft |
-| G4 | 2026-12-24 | nicht erfüllt | 3. Review | Schutz vor lokalem Merge widersprüchlich, danach geschlossen; Vorschläge 31 bis 33 offen |
+| G4 | 2026-12-24 | nicht erfüllt | 3. Review | Schutz vor lokalem Merge widersprüchlich, danach geschlossen; Entscheidungen 31 bis 33 vom Nutzer am 24.12.2026 bestätigt |
 
 Einstieg: Phase Lösung (Nutzer, 23.12.2026). Review durch einen Agenten ohne Vorwissen am Stand `fae51894e`: 2 Befunde P0, 10 P1, 6 P2.
 
 Zweites Review durch einen anderen Agenten ohne Vorwissen am Stand `62e015eae`: 0 Befunde P0, 9 P1, 17 P2, danach in Plan, Tickets und Clickdummy eingearbeitet. Die beiden danach offenen P2 (`main` einarbeiten, Status der Tickets) sind vor Ticket 02 erledigt. Es gab kein drittes Review.
 
-Drittes Review, nur Pull Requests, durch einen Agenten ohne Vorwissen am Stand `8798b71e3`: 1 Befund P0, 9 P1, 5 P2, danach in Plan, ADR 0052 und Tickets eingearbeitet, nicht erneut geprüft. Offen bleiben die Vorschläge 31 bis 33 und der Weg zum Konto.
+Drittes Review, nur Pull Requests, durch einen Agenten ohne Vorwissen am Stand `8798b71e3`: 1 Befund P0, 9 P1, 5 P2, danach in Plan, ADR 0052 und Tickets eingearbeitet, nicht erneut geprüft. Der Nutzer hat ADR 0052 und die Entscheidungen 31 bis 33 am 24.12.2026 bestätigt und den Bau von 09, 12, 06 und 07 freigegeben. Offen bleibt der Weg zum Konto.

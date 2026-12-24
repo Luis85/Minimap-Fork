@@ -1,6 +1,6 @@
 # Pull Requests über eine Plattform: GitHub und Azure DevOps
 
-24. Dezember 2026 · Vorgeschlagen, nach den Entscheidungen 26 bis 30 des Nutzers im Plan [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md). Ändert [ADR 0050](0050-azure-devops-lesen-ueber-die-az-cli.md): „Pull Requests über eine Fähigkeit“ bekommt den Umfang unten, und „GitHub gleich mit auf die Fähigkeit umbauen“ ist nicht länger verworfen. Für Work Items gilt ADR 0050 weiter, auch „nur lesend“.
+24. Dezember 2026 · Angenommen am 24. Dezember 2026 durch den Nutzer, nach den Entscheidungen 26 bis 30 des Nutzers im Plan [Azure DevOps lesen](../../.scratch/azure-devops/specs/azure-devops-lesen.md). Ändert [ADR 0050](0050-azure-devops-lesen-ueber-die-az-cli.md): „Pull Requests über eine Fähigkeit“ bekommt den Umfang unten, und „GitHub gleich mit auf die Fähigkeit umbauen“ ist nicht länger verworfen. Für Work Items gilt ADR 0050 weiter, auch „nur lesend“.
 
 **Ausgangslage.** Der PR-Dienst kennt nur GitHub: `PullRequest.github`, `GitHubClient` und rund 30 Stellen der Oberfläche. Ein zweiter Weg für Azure DevOps daneben hätte eigene Reiter, Sperren und Sonderfälle. Der Nutzer will, dass sich jeder PR gleich verhält.
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 15, 16, 26, 29 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
@@ -34,7 +34,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 
   - Prüfung: standard · Zähler bleiben gleich · manual
 - [ ] Texte aus Azure DevOps erscheinen als Text oder gefiltertes Markdown, nie als HTML.
   - Prüfung: critical · Bösartige Beispiele bleiben Text · manual
-- [ ] Fehlen Commits lokal, steht „Diff nicht verfügbar“ mit „Commits holen“ da; ohne Diff lehnt der Hauptprozess die Freigabe ab (Vorschlag 32).
+- [ ] Fehlen Commits lokal, steht „Diff nicht verfügbar“ mit „Commits holen“ da; ohne Diff lehnt der Hauptprozess die Freigabe ab (Entscheidung 32).
   - Prüfung: critical · Test direkt am Dienst; kein Branch ändert sich · manual
 - [ ] Zustand, Labels, angefragte Reviews, Änderungswünsche und Threads folgen der Tabelle „Felder“ im Plan.
   - Prüfung: standard · Fixture je Zeile · manual
@@ -48,3 +48,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 8, 
 ## Comments
 
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
+
+2026-12-24 · Vom Nutzer zum Bau freigegeben, in der Reihenfolge 09, 12, 06, 07.

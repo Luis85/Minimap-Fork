@@ -6,7 +6,7 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 26 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
@@ -30,3 +30,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 9, 
 ## Comments
 
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
+
+2026-12-24 · Vom Nutzer zum Bau freigegeben, in der Reihenfolge 09, 12, 06, 07.

@@ -30,7 +30,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
   - Prüfung: critical · Test je Seite · manual
 - [ ] Bleibt die Antwort aus, merkt sich Minimap den Vorgang und liest vor dem nächsten Versuch nach, auch nach einem Neustart.
   - Prüfung: critical · Test für Veröffentlichen und Merge · manual
-- [ ] Eine Beschreibung über 4000 Zeichen nennt den Grund, bevor der Branch gepusht wird (Vorschlag 33).
+- [ ] Eine Beschreibung über 4000 Zeichen nennt den Grund, bevor der Branch gepusht wird (Entscheidung 33).
   - Prüfung: standard · Kein Push · manual
 
 ## Comments

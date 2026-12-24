@@ -26,7 +26,7 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
   - Prüfung: critical · Kein freier Aufruf, kein Schreiben an Work Items · manual
 - [ ] Koppeln und Lösen gehen wie bei GitHub, nicht bei Forks; lokale Zuweisungen bleiben erhalten.
   - Prüfung: standard · Datensatz vor und nach dem Koppeln · manual
-- [ ] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Vorschlag 31).
+- [ ] Eine Fassung ohne dieses Ticket meldet einen mit Azure DevOps gekoppelten Datensatz als ungültig und kann ihn nicht mergen (Entscheidung 31).
   - Prüfung: critical · Mit dem Leser von `main` geprüft · manual
 - [ ] Nennt ein Datensatz ein anderes Repository als `origin`, ein nicht bestätigtes Projekt oder ungültige Werte, geht kein Aufruf hinaus; der PR bleibt gekoppelt und lässt sich nicht lokal mergen.
   - Prüfung: critical · Test je Fall, auch bösartige Namen, Nummern und Adressen · manual
