@@ -14,15 +14,32 @@ Ein Whiteboard ist immer eine `.canvas`. Es gibt zwei Arten, daran zu arbeiten: 
 4. **Öffnen:** eine gemeinsame Liste. „Whiteboard öffnen“ bleibt als Schnellzugriff, die Bibliothek zeigt dieselben Dateien mit Vorschau. · Nutzer
 5. **Anlegen:** die leere Fläche aus der Titelzeile und der Erstellen-Dialog mit Gruppe und Vorlage bleiben beide. Auf der Fläche führt „Im Editor öffnen“ zum gespeicherten Board. · Nutzer
 6. **Abschaltbar:** Bibliothek, Vorlagen und Editor gehören zur Kern-Erweiterung `canvas`. Das schnelle Zeichnen bleibt im Kern und funktioniert auch, wenn die Erweiterung aus ist oder fehlt; „Im Editor öffnen“ fehlt dann. · Nutzer
-7. **Umfang:** PR 79 liefert zuerst die 15 gebauten Tickets (Bibliothek 02–08, Canvas 01–04 und 07, Vorlagen 01 und 02, ohne Canvas 05 und 06). Canvas 18, Vorlagen 05 und alle übrigen folgen in eigenen PRs. · Nutzer
+7. **Umfang:** PR 79 liefert zuerst die 14 gebauten Tickets (Bibliothek 02–08, Canvas 01–04 und 07, Vorlagen 01 und 02). Canvas 18, Vorlagen 05 und alle übrigen folgen in eigenen PRs. · Nutzer
 
 ## Folge aus 3 und 6
 
 Weil die Bibliothek abschaltbar ist, bekommt sie einen eigenen Bereich des Vertrags in der Erweiterung (`whiteboardLibrary`). Der Bereich `whiteboards` des schnellen Zeichnens bleibt im Kern. Gemeinsam sind Format, Prüfung und Schreiben, nicht der Kanal.
+
+## Regeln für Schritt 2
+
+Abgeleitet aus den Entscheidungen 1 bis 3 und 6, am Code geprüft. Alles Gemeinsame liegt im Kern (`src/shared/whiteboard/`, `src/main/whiteboards/`), die Erweiterung importiert es; der Kern kennt die Erweiterung nicht.
+
+- **Was ein Whiteboard ist:** jede `.canvas` mit lesbarem JSON-Canvas, auch ohne `metadata.minimap`. Ein leeres Board aus der Bibliothek und ein im Editor geleertes lassen sich also auch schnell öffnen. Eine neuere Fassung bleibt geschützt.
+- **Fassung:** `metadata.minimap.version` bleibt 1, mit einer einzigen Konstante.
+- **Striche:** ein Schema mit `pen`, `arrow`, `brush`, `marker`; Farbe, Dicke, Deckkraft und Spitze sind optional mit Vorgabe. Ein Strich hat mindestens einen Punkt. Als Farbe gelten beim Zeichnen nur Hexwerte, sonst die Vorgabe; der Wert in der Datei bleibt stehen.
+- **Nichts geht verloren:** Wer speichert, ändert nur, was er selbst geändert hat. Ein Strich, den die andere Art gezeichnet hat, bleibt samt Stil und unbekannten Feldern unverändert.
+- **Zeichnen:** eine gemeinsame Geometrie für alle Werkzeuge, auch für Punkt und Pfeilspitze.
+- **Ablage:** Anlegen, Anlegen aus Vorlage und Übertragen ins Projekt nehmen den Speicherort aus `ENVIRONMENT.md`. Lässt er sich nicht lesen, scheitert das Anlegen mit Grund, statt woanders abzulegen. Für Namen gilt eine Regel.
+- **Nachweis:** Tests in beide Richtungen mit allen Werkzeugen und fremden Einträgen, dazu die Probe „Entfernen“ der Canvas.
+
+## Grenzen
+
+- Das schnelle Zeichnen zeigt Striche und Haftnotizen. Karten, Dateien, Gruppen und Kanten zeigt nur der Editor; beim schnellen Speichern bleiben sie erhalten.
+- Persönliche Boards öffnet nur die Bibliothek, denn das schnelle Zeichnen liest nur in der Umgebung.
 
 ## Schritte
 
 1. `main` einmergen und die Bibliothek in die Kern-Erweiterung `canvas` legen.
 2. Format, Dateimodul und Ablage vereinheitlichen (Entscheidungen 1 bis 3).
 3. Übergänge zwischen beiden Arten: „Im Editor öffnen“, gemeinsame Liste (Entscheidungen 4 und 5).
-4. Prüfung, Review und Abnahme der 15 Tickets.
+4. Prüfung, Review und Abnahme der 14 Tickets.
