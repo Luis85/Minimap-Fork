@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-konten-restpunkte-a207bb6"
 title: "Konten: Restpunkte (Worktrees, laufende Sessions, geplante Prüfungen)"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T15:17:57.647Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/konten-restpunkte"
 base: "main"
 worktree: ".claude/worktrees/feature-konten-restpunkte"
 created_at: "2026-12-24T15:17:57.647Z"
-updated_at: "2026-12-24T15:17:57.647Z"
-github: null
+updated_at: "2026-12-24T15:41:58.781Z"
+github:
+  number: 368
+  url: "https://github.com/MichaelKayos/Minimap/pull/368"
+  node_id: "PR_kwDOWAAyNc8AAAABZ3HJNg"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "51c48d10fb03990e0d3f5ee091c2b2cbfae069f8"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 1296
+  deletions: 222
+  changed_files: 112
+  commits: 3
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T15:41:55Z"
+  updated_at: "2026-12-24T15:41:58Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T15:41:58.781Z"
 ---
 
 # Konten: Restpunkte (Worktrees, laufende Sessions, geplante Prüfungen)
 
-`pr-feature-konten-restpunkte-a207bb6` · noch nicht auf GitHub · Stufe: in-development
+`pr-feature-konten-restpunkte-a207bb6` · [#368](https://github.com/MichaelKayos/Minimap/pull/368) · Stufe: in-development
 
 ## Worum es geht
 
@@ -56,5 +94,9 @@ Schließt die Grenzen, die „Konten je Projekt“ (#356) offen ließ. Kontoausw
 
 - Submodule und Worktrees eines bloßen Repositorys gelten als eigene Projekte (D23).
 - Dass `claude attach` eine Session ohne Prozess weckt, ist aus dem Code gelesen, nicht beobachtet.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-konten-restpunkte-a207bb6 -->
 
 ## Kommentare
