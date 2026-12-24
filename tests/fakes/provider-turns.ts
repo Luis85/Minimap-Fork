@@ -11,6 +11,9 @@ import { decides, fakeCodexTurnServer } from './codex-turn-server'
 
 /** Was das Modell in einem Turn tut; `hang`: Es antwortet nicht mehr. */
 export type ModelStep = Record<string, unknown> | 'hang' | 'permission' | 'rate-limited' | 'signed-out' | 'crash'
+/** Das Programm der Inbox-Werkzeuge für Turns in V2; es startet hier nie. */
+const PROGRAM = process.platform === 'win32' ? 'C:\\Minimap\\minimap-inbox.exe' : '/opt/minimap/minimap-inbox'
+
 interface SeenTurn {
   text: string
   sessionId: string
@@ -65,7 +68,7 @@ function claudeBench(model: Model): ProviderBench {
     else write({ ...result, structured_output: step })
     return ended(step === 'rate-limited' || step === 'signed-out' ? 1 : 0)
   }
-  const policy = { available: async () => true, permissions: async () => ({}) }
+  const policy = { available: async () => true, permissions: async () => ({}), managedMcpCommand: async () => PROGRAM }
   const turns = claudeTurns(cliCallsOver(run), policy)
   return { turns, seen, forget: () => sessions.clear(), alive: () => alive }
 }
@@ -90,7 +93,12 @@ function codexBench(model: Model): ProviderBench {
       } else decides(step)(turn)
     }
   })
-  return { turns: server.turns(), seen, forget: () => server.threads.clear(), alive: server.alive }
+  return {
+    turns: server.turns({ inboxProgram: async () => PROGRAM }),
+    seen,
+    forget: () => server.threads.clear(),
+    alive: server.alive
+  }
 }
 
 export const inboxProviders = [

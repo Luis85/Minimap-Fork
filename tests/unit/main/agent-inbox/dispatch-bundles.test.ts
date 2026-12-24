@@ -17,20 +17,20 @@ import {
 import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
 import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
-import type { TurnInput } from '@src/shared/agent-provider'
 import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
 import { absolutePath } from '@src/shared/brands'
+import { inboxProviders, type ProviderBench } from '@tests/fakes/provider-turns'
 import { accepted, actor, claimsBench, live, owner, type ClaimsBench } from './claims.testutil'
 import { fixtureRuntime } from './delivery-fixture'
 
-describe('Bündel über den gemeinsamen Anspruch', () => {
+describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provider', ({ provider, bench: cliOf }) => {
   let bench: ClaimsBench
-  let inputs: TurnInput[]
+  let cli: ProviderBench
   let service: DeliveryEngine
   let now: number
   beforeEach(async () => {
     bench = await claimsBench()
-    inputs = []
+    cli = cliOf(() => ({ kind: 'reply', body: 'Beides geprüft' }))
     now = Date.now()
     bench.clock.now = now
   })
@@ -61,7 +61,7 @@ describe('Bündel über den gemeinsamen Anspruch', () => {
     await mkdir(agents, { recursive: true })
     await writeFile(
       join(agents, 'reviewer.md'),
-      '---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: claude-code\nactivation: addressed\n' +
+      `---\nschema_version: 2\nid: reviewer\nname: Prüfung\nprovider: ${provider}\nactivation: addressed\n` +
         'capability_profile: read-only\nallowed_targets: [human:owner]\n---\nPrüfe.\n'
     )
     const pending = accepted(await access.roles.review(files, context, inboxId, () => true))
@@ -88,12 +88,7 @@ describe('Bündel über den gemeinsamen Anspruch', () => {
     }
     const journal = accepted({ value: await loadDeliveryJournal(coordinator.openDelivery, context) })
     if ('reason' in journal) throw new Error(journal.reason)
-    const runtime = fixtureRuntime({
-      async *startTurn(input) {
-        inputs.push(input)
-        yield { kind: 'result', decision: { kind: 'reply', body: 'Beides geprüft' } }
-      }
-    })
+    const runtime = fixtureRuntime(cli.turns)
     const dispatch = createInboxDispatch(coordinator, claims, policy, files)
     service = new DeliveryEngine(
       context,
@@ -125,11 +120,11 @@ describe('Bündel über den gemeinsamen Anspruch', () => {
     const second = await post('Zweitens', first.threadId)
     await open()
     await observe()
-    expect(inputs).toHaveLength(0)
+    expect(cli.seen).toHaveLength(0)
     await pass(20_000)
     await settled('completed')
-    expect(inputs).toHaveLength(1)
-    expect(inputs[0]?.prompt).toContain('Erstens')
+    expect(cli.seen).toHaveLength(1)
+    expect(cli.seen[0]?.text).toContain('Erstens')
     const claims = accepted(await bench.claims().list(bench.context))
     const lead = claims.find(({ messageId }) => messageId === second.messageId)
     const member = claims.find(({ messageId }) => messageId === first.messageId)
@@ -141,7 +136,7 @@ describe('Bündel über den gemeinsamen Anspruch', () => {
     await service.close()
     await open()
     await pass(60_000)
-    expect(inputs).toHaveLength(1)
+    expect(cli.seen).toHaveLength(1)
   }, 60_000)
 
   it('lässt eine Nachricht zurück, deren Datei sich vor dem Start geändert hat, ohne das übrige Bündel', async () => {
@@ -155,7 +150,7 @@ describe('Bündel über den gemeinsamen Anspruch', () => {
     bench.clock.now = now
     await service.refresh()
     await vi.waitFor(() => expect(service.snapshot().deliveries[1]?.status).toBe('completed'), 15_000)
-    expect(inputs).toHaveLength(1)
+    expect(cli.seen).toHaveLength(1)
     expect(service.snapshot().deliveries[0]).toMatchObject({ attempt: 0 })
   }, 60_000)
 })
