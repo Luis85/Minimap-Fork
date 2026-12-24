@@ -248,7 +248,9 @@ export const files = {
     },
     /** Nach `<code>/bg</code>`, statt des Orts. */
     copied: 'Kopiert. Füge es im Terminal ein.',
-    /** An einer offenen Frage, die Minimap nur zeigt. */
+    /** Über einer offenen Frage am Ende des Verlaufs. */
+    questions: (count: number): string => (count === 1 ? 'Frage' : 'Fragen'),
+    /** Darunter: Minimap zeigt sie nur. */
     answerThere: 'Antworte dort, wo sie läuft.',
     toEnd: 'Zum Ende',
     /** Eine Zeile eingeklappter Werkzeug-Aufrufe. */

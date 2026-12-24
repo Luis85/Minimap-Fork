@@ -1,28 +1,32 @@
 <script setup lang="ts">
 /**
- * Der Verlauf in der Leseansicht: Nachrichten und Werkzeuge, solange er lädt oder scheitert die Meldung dazu, und der
- * Sprung ans Ende, wenn man weiter oben liest.
+ * Der Verlauf in der Leseansicht: Nachrichten und Werkzeuge, am Ende, worauf die Session wartet, solange er
+ * lädt oder scheitert die Meldung dazu, und der Sprung ans Ende, wenn man weiter oben liest.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
+import type { Session } from '../../../../shared/session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useReadingHistory } from '../../composables/use-reading-history'
-import { groupHistory, isAtEnd } from '../../sessions/reading'
+import { groupHistory, isAtEnd, waitingRequest } from '../../sessions/reading'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import ReadingRow from './ReadingRow.vue'
+import WaitingCard from './WaitingCard.vue'
 
 const props = defineProps<{
   sessionId: SessionId
   /** Wann die Session zuletzt aktiv war: Ändert es sich, lädt der Verlauf neu. */
   activity?: number | undefined
+  /** Die Session, wie die Liste sie kennt: ob und worauf sie wartet. */
+  session?: Session | undefined
 }>()
 
 const t = useMessages()
 const scroller = ref<HTMLElement>()
-const { history, failure, rendered } = useReadingHistory(
+const { history, failure, rendered, keepPlace } = useReadingHistory(
   { id: () => props.sessionId, activity: () => props.activity },
   scroller,
   { history: (id) => api.sessions.history(id) }
@@ -35,7 +39,17 @@ const onScroll = (): void => {
 const toEnd = (): void => scroller.value?.scrollTo({ top: scroller.value.scrollHeight })
 
 /** Nach einem Fehler steht nur die Meldung da, nicht der Verlauf von davor. */
-const shownRows = computed(() => (failure.value ? [] : groupHistory(history.value ?? [])))
+const shown = computed(() => (failure.value ? [] : history.value))
+// Erst mit dem Verlauf: Sonst stünde kurz der Grund da, wo gleich die Frage steht.
+const request = computed(() => shown.value && waitingRequest(props.session, shown.value))
+/** Was die Karte fragt, zählt nicht noch einmal als Werkzeug. */
+const shownRows = computed(() => {
+  const entries = shown.value ?? []
+  const asked = !!request.value?.questions.length
+  return groupHistory(asked ? entries.filter((entry) => entry.kind !== 'tool' || !entry.questions) : entries)
+})
+// Die Karte kommt und geht auch mit dem Status, ohne neuen Verlauf. Läuft vor dem Zeichnen, damit die Stelle stimmt.
+watch(request, () => void keepPlace())
 </script>
 
 <template>
@@ -48,6 +62,7 @@ const shownRows = computed(() => (failure.value ? [] : groupHistory(history.valu
       <LoadingNotice v-else-if="!history" class="notice" :label="t.files.reading.loading" />
       <p v-else-if="!history.length" class="notice">{{ t.files.reading.empty }}</p>
       <ReadingRow v-for="row in shownRows" :key="row.key" :row="row" :rendered="rendered" />
+      <WaitingCard v-if="request" :request="request" />
     </div>
     <button v-if="!atEnd && history?.length" type="button" class="button to-end" @click="toEnd">
       <AppIcon name="down" />{{ t.files.reading.toEnd }}

@@ -238,6 +238,7 @@ export const files: FilesMessages = {
       ended: 'Ended'
     },
     copied: 'Copied. Paste it in the terminal.',
+    questions: (count) => (count === 1 ? 'Question' : 'Questions'),
     answerThere: 'Answer where it is running.',
     toEnd: 'To the end',
     tools: (count) => (count === 1 ? '1 tool' : `${count} tools`),

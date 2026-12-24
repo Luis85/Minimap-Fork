@@ -3,7 +3,14 @@
  * von den dargestellten Nachrichten gilt. Reine Entscheidungen ohne Oberfläche.
  */
 import type { Language } from '../../../shared/i18n'
-import { runsInBackground, type HistoryEntry, type HostApp, type Session } from '../../../shared/session'
+import {
+  runsInBackground,
+  type HistoryEntry,
+  type HostApp,
+  type OpenQuestion,
+  type Session
+} from '../../../shared/session'
+import { waitingWord } from './status'
 
 /** Übernehmen geht nur aus einem Terminal ohne Host-App: Dort lässt sich `/bg` tippen. */
 export const canTakeOver = (session: Pick<Session, 'location' | 'hostApp'> | undefined): boolean =>
@@ -21,6 +28,28 @@ export function readingPlace({
   if (location === 'terminal') return hostApp ?? 'terminal'
   if (runsInBackground(location)) return 'background'
   return location === 'nowhere' || status === 'ended' ? 'ended' : undefined
+}
+
+/** Worauf eine Session wartet, in die Minimap nicht schreibt. */
+export interface WaitingRequest {
+  /** Leer, wenn das Transkript keine offene Frage nennt. */
+  questions: OpenQuestion[]
+  /** Der Grund laut Anbieter; nur er steht da, wenn es keine Frage gibt. */
+  reason: string | undefined
+}
+
+/**
+ * Die offene Frage einer Session, sonst nur der Grund des Wartens. `undefined`, wenn sie nicht wartet oder nichts davon
+ * bekannt ist: Eine Freigabe sieht im Transkript aus wie ein laufendes Werkzeug, darum rät Minimap nicht.
+ */
+export function waitingRequest(
+  session: Pick<Session, 'status' | 'waitingFor' | 'limitUntil'> | undefined,
+  history: readonly HistoryEntry[]
+): WaitingRequest | undefined {
+  if (session?.status !== 'needs-you') return undefined
+  const questions = history.flatMap((entry) => (entry.kind === 'tool' ? (entry.questions ?? []) : []))
+  const reason = waitingWord(session)
+  return questions.length || reason ? { questions, reason } : undefined
 }
 
 type ScrollBox = { scrollHeight: number; scrollTop: number; clientHeight: number }

@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { session } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
-import type { HistoryEntry } from '@src/shared/session'
+import type { HistoryEntry, OpenQuestion, Session } from '@src/shared/session'
 import { useOverlaysStore } from '@src/renderer/src/stores/overlays'
 import QuitQuestionDialog from '@src/renderer/src/components/dialogs/QuitQuestionDialog.vue'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
@@ -180,7 +180,7 @@ describe('ReadingView', () => {
     })
 
     it('hat am Ende des Verlaufs keine Statuszeile; der Status steht im Kopf', async () => {
-      const { wrapper } = await open(history, {}, { status: 'needs-you', waitingFor: 'permission prompt' })
+      const { wrapper } = await open(history, {}, { status: 'needs-you' })
       expect(wrapper.get('.chat').element.lastElementChild!.classList).toContain('message')
       expect(wrapper.get('.chat').text()).not.toContain('braucht dich')
     })
@@ -203,6 +203,84 @@ describe('ReadingView', () => {
       useTerminalsStore(pinia).resumeFailures.set(sid('s1'), { kind: 'cli-failed', message: 'Kein Platz' })
       await flushPromises()
       expect(wrapper.get('p.banner[role="alert"]').text()).toBe('Fortsetzen nicht möglich: Kein Platz')
+    })
+  })
+
+  describe('Offene Frage (remote-control/06)', () => {
+    const steuer = {
+      question: 'Welchen **Steuersatz** <b>bekommen</b> sie?',
+      options: [{ label: '19 %', description: 'Der Regelsatz' }, { label: '7 %' }]
+    }
+    const call = (questions?: OpenQuestion[]): HistoryEntry => ({
+      kind: 'tool',
+      name: 'AskUserQuestion',
+      subagent: false,
+      questions
+    })
+    const asked = [...history, call([steuer])]
+    const waits = { status: 'needs-you', waitingFor: 'input needed', location: 'terminal' }
+    const row = (fields: object) => ({ sessions: [session({ id: 's1', ...waits, ...fields } as Partial<Session>)] })
+
+    it('steht mit ihren Antworten am Ende, nur als Text und ohne Eingabe', async () => {
+      worker.on = true
+      const { wrapper } = await open(asked, {}, waits)
+      const card = wrapper.get('.chat > :last-child')
+      expect(card.get('h2').text()).toBe('Frage')
+      expect(card.get('.question').text()).toBe(steuer.question)
+      expect(card.findAll('li').map((item) => item.text().replace(/\s+/g, ' '))).toEqual(['19 % Der Regelsatz', '7 %'])
+      expect(card.get('.there').text()).toBe('Antworte dort, wo sie läuft.')
+      expect(card.find('input, button, textarea, b').exists()).toBe(false)
+      expect(wrapper.find('.chat .tool').exists()).toBe(false)
+    })
+
+    it('zeigt mehrere Fragen auf einmal', async () => {
+      const { wrapper } = await open([...history, call([steuer, { question: 'Wann?', options: [] }])], {}, waits)
+      expect(wrapper.get('.waiting h2').text()).toBe('Fragen')
+      expect(wrapper.findAll('.waiting .question').map((item) => item.text())).toEqual([steuer.question, 'Wann?'])
+    })
+
+    it('verschwindet mit der Antwort und mit dem Ende des Wartens', async () => {
+      const { wrapper, api } = await open(asked, {}, waits)
+      await wrapper.setProps(row({ status: 'running' }))
+      expect(wrapper.find('.waiting').exists()).toBe(false)
+      expect(wrapper.get('.chat .tool').text()).toContain('AskUserQuestion')
+      await wrapper.setProps(row({}))
+      expect(wrapper.find('.waiting .question').exists()).toBe(true)
+      api.sessions.history.mockResolvedValue([...history, call()])
+      await wrapper.setProps(row({ lastActivity: 9 }))
+      await flushPromises()
+      expect(wrapper.find('.waiting .question').exists()).toBe(false)
+    })
+
+    it('zeigt ohne Frage im Transkript nur den Grund', async () => {
+      const { wrapper } = await open([...history, call()], {}, { ...waits, waitingFor: 'permission prompt' })
+      expect(wrapper.get('.waiting h2').text()).toBe('wartet auf deine Erlaubnis')
+      expect(wrapper.find('.waiting .question').exists()).toBe(false)
+      expect(wrapper.get('.waiting .there').text()).toBe('Antworte dort, wo sie läuft.')
+    })
+
+    it('rollt zur Karte, wenn man am Ende steht, und lässt den Leser weiter oben stehen', async () => {
+      const { wrapper } = await open(asked, {}, { ...waits, status: 'running' })
+      const chat = wrapper.get('.chat').element
+      let height = 1000
+      Object.defineProperties(chat, {
+        clientHeight: { value: 400 },
+        scrollHeight: { get: () => height }
+      })
+      const appear = async (from: number) => {
+        await wrapper.setProps(row({ status: 'running' }))
+        await flushPromises()
+        height = 1000
+        chat.scrollTop = from
+        const shown = wrapper.setProps(row({}))
+        // Der Beobachter liest vor dem Zeichnen; danach ist der Verlauf um die Karte höher.
+        queueMicrotask(() => (height = 1300))
+        await shown
+        await flushPromises()
+        return chat.scrollTop
+      }
+      expect(await appear(600)).toBe(1300)
+      expect(await appear(200)).toBe(200)
     })
   })
 
