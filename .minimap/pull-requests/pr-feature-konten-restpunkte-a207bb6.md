@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-konten-restpunkte-a207bb6"
 title: "Konten: Restpunkte (Worktrees, laufende Sessions, geplante Prüfungen)"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-24T15:17:57.647Z"
@@ -13,21 +13,21 @@ branch: "feature/konten-restpunkte"
 base: "main"
 worktree: ".claude/worktrees/feature-konten-restpunkte"
 created_at: "2026-12-24T15:17:57.647Z"
-updated_at: "2026-12-24T15:41:58.781Z"
+updated_at: "2026-12-24T16:49:24.214Z"
 github:
   number: 368
   url: "https://github.com/MichaelKayos/Minimap/pull/368"
   node_id: "PR_kwDOWAAyNc8AAAABZ3HJNg"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "51c48d10fb03990e0d3f5ee091c2b2cbfae069f8"
+  head_sha: "73906712692e37e08a9416d9e74a9a12dc9d9669"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 18
     failing: 0
     pending: 0
-    skipped: 0
+    skipped: 15
     failing_names: []
-  additions: 1296
-  deletions: 222
-  changed_files: 112
-  commits: 3
+  additions: 1498
+  deletions: 240
+  changed_files: 116
+  commits: 9
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T15:41:55Z"
-  updated_at: "2026-12-24T15:41:58Z"
+  updated_at: "2026-12-24T16:49:23Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T15:41:58.781Z"
+  synced_at: "2026-12-24T16:49:24.214Z"
 ---
 
 # Konten: Restpunkte (Worktrees, laufende Sessions, geplante Prüfungen)
 
-`pr-feature-konten-restpunkte-a207bb6` · [#368](https://github.com/MichaelKayos/Minimap/pull/368) · Stufe: in-development
+`pr-feature-konten-restpunkte-a207bb6` · [#368](https://github.com/MichaelKayos/Minimap/pull/368) · Stufe: in-review
 
 ## Worum es geht
 
