@@ -48,5 +48,5 @@ Ist die Erweiterung aus, global oder für die Umgebung des Aufrufers, fehlt die 
 - Katalog: Kennung, Schemas und Gründe in `tests/unit/shared/agent-api/` (Vorbild `define-operation.test.ts`, `mcp-face.test.ts`).
 - Handler: `scope` und `run` mit Fakes der Ports, dann durch das Tor wie in `tests/unit/main/agent-api/gate.test.ts`: mit Zugriff der Wert, ohne Zugriff läuft `run` nie (ein Fake des Registers mit `{ reason: 'access-pending', askable: false }`).
 - Gesicht: ein Aufruf mit dem Client des MCP-SDK gegen den echten HTTP-Host wie in `tests/unit/main/agent-api/mcp-server.test.ts`. Der Client prüft `structuredContent` gegen das `outputSchema`, auch bei Gründen.
-- Erweiterung: an, global aus und aus für einen Ordner wie in `tests/unit/main/agent-api/contributed-operations.test.ts`; Probe `tests/support/operation-probe.ts`.
+- Erweiterung: an, global aus und aus für einen Ordner wie in `tests/unit/main/app/contributed-operations.test.ts`; Probe `tests/support/operation-probe.ts`.
 - Beispielkatalog für Tests ohne Fach: `tests/support/agent-api-example.ts`.

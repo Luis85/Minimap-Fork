@@ -5,13 +5,23 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApi, nobodyCalls } from '@src/main/app/agent-api-parts'
+import { callerScope, createContributedOperations } from '@src/main/agent-api'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { look } from '@tests/support/operation-probe'
+import { ownAgent } from '@tests/support/agent-api-example'
+import { absolutePath } from '@src/shared/brands'
 import { noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
+
+vi.mock('@src/shared/plugins', async (original) => {
+  const { corePlugins } = await original<typeof import('@src/shared/plugins')>()
+  const { operationProbe } = await import('@tests/support/operation-probe')
+  return { corePlugins: [...corePlugins, operationProbe] }
+})
 
 const VALID = 'mm_' + 'Q'.repeat(43)
 
@@ -23,7 +33,7 @@ const request: McpHttpRequest = {
   authorization: `Bearer ${VALID}`
 }
 
-async function setup(on = true) {
+async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>[0]> = {}) {
   const http = fakeMcpHttpHost()
   const endpoint = createMcpEndpoint({
     http,
@@ -52,7 +62,8 @@ async function setup(on = true) {
     access: { check },
     callerOf: nobodyCalls,
     views: noViews,
-    capture: fakeWindowCapture().capture
+    capture: fakeWindowCapture().capture,
+    ...more
   })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
@@ -102,6 +113,34 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(endpoint.monitor().servers.minimap.calls.map(({ outcome }) => outcome)).toEqual([
       'unknown-operation',
       'no-caller'
+    ])
+  })
+
+  it('Operationen einer Erweiterung gehen durch Überwachung und Schalter: Liste je Aufrufer, Meldung, eigener Grund', async () => {
+    const operations = createContributedOperations([look])
+    const { admit, endpoint } = await setup(true, {
+      operations,
+      callerOf: ({ folder }) => ({ ...ownAgent, environment: absolutePath(folder ?? '/u') })
+    })
+    const admitted = admit()
+    if ('reason' in admitted) throw new Error(admitted.reason)
+    const { handler } = admitted
+    const changed = vi.fn()
+    handler.onToolsChanged?.(changed)
+    operations.add({
+      handlers: { 'probe.look': { scope: callerScope, run: async () => ({ reason: 'probe-gone' }) } },
+      enabled: (environment) => environment === '/u'
+    })
+    expect(changed).toHaveBeenCalledTimes(1)
+    const client = { session: 's', server: 'minimap' as const, name: 'codex', version: '1' }
+    const names = (folder: string) => handler.tools({ client, folder }).map(({ name }) => name)
+    expect(names('/u')).toContain('probe_look')
+    expect(names('/anders')).not.toContain('probe_look')
+    await handler.call({ tool: 'probe_look', arguments: {}, client, folder: '/u' })
+    await handler.call({ tool: 'probe_look', arguments: {}, client, folder: '/anders' })
+    expect(endpoint.monitor().servers.minimap.calls.map(({ outcome }) => outcome)).toEqual([
+      'extension-off',
+      'probe-gone'
     ])
   })
 })
