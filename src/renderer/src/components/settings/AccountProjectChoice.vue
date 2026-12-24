@@ -38,7 +38,7 @@ function toggle(event: Event, id: AccountView['id']) {
 </script>
 
 <template>
-  <SettingsRow :label="t.accounts.onlyChosen" setting="accounts-folder" scope="folder">
+  <SettingsRow :label="t.accounts.onlyChosen" setting="accounts-folder">
     <input
       type="checkbox"
       name="accounts-folder"

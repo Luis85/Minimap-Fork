@@ -213,3 +213,6 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D18 ent
 | 15 | Codex-Terminal auf allen Systemen | 11 |
 | 16 | Codex-Chat mit der Anmeldung der CLI | Schalter in der Codex-CLI (D18) |
 | 17 | Limit an Sessions im Terminal und im Hintergrund | echte Transkriptzeile |
+| 18 | Konten je Projekt wählen | – |
+| 19 | Sessions ausgeschalteter Konten | 18 |
+| 20 | Chat nach geänderter Anmeldung | – |
