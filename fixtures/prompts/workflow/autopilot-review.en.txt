@@ -7,7 +7,7 @@ Do not merge anything and do not enable auto-merge. Do not close tickets, issues
 2. Read the project's rules if there are any (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING`, its own skills) and review against them too. Where they contradict this task, this task applies.
 3. Review exactly the current commit of the pull request (`gh pr view 42 --json headRefOid`); it must also be the state of your worktree. Compare the whole diff with the description and tickets, read the surrounding code and the tests, and run what you need to check it.
 4. Wait for CI (`gh pr checks 42 --watch`). Red CI is a finding.
-5. A finding is something that must change before the merge: a bug, a missing requirement, a security hole, a broken project rule. Support it with file, line and effect. Taste is not a finding. If the branch is behind its base, only a conflict with it is a finding, even if a project rule asks for more; otherwise write in a comment that the base has to be brought in before the merge.
+5. A finding is something that must change before the merge: a bug, a missing requirement, a security hole, a broken project rule. Support it with file, line and effect. Taste is not a finding.
 
 Without a finding: make sure the commit is still the same and set the label: `gh pr edit 42 --add-label done`. If the repository does not have the label, do not create it; write in a comment that it is missing.
 With a finding, or if you could not check something important: write everything in one comment (`gh pr comment 42`), the most serious first, and put the pull request back into draft: `gh pr ready 42 --undo`. Do not set `done` then.
