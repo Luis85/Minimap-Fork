@@ -50,7 +50,7 @@ function withHead(source: string, values: readonly [ReleaseField, HeadValue][]):
   const after = values.reduce((text, [key, value]) => withHeadValue(text, key, value), before)
   if (after === before) return source
   const from = source.indexOf('\n') + 1
-  const eol = yaml.includes('\r\n') ? '\r\n' : '\n'
+  const eol = source[from - 2] === '\r' ? '\r\n' : '\n'
   return source.slice(0, from) + after.replace(/\n/g, eol) + source.slice(from + yaml.length)
 }
 

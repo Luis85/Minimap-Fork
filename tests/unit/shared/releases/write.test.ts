@@ -138,6 +138,11 @@ describe('changedRelease: Felder', () => {
     expect(written(CRLF, {})).toBe(CRLF)
   })
 
+  it('ein Kopf aus einer Zeile mit CRLF bekommt neue Schlüssel mit CRLF', () => {
+    const head = '---\r\nversion: "0.2.0-beta.1"\r\n'
+    expect(written(`${head}---\r\n`, { name: 'Neu' })).toBe(`${head}name: "Neu"\r\n---\r\n`)
+  })
+
   it('mehrere Felder zugleich, auch in einem Kopf in Klammern', () => {
     const flow = '---\n{version: "0.2.0-beta.1", status: planned}\n---\n'
     expect(readRelease(FILE, written(flow, { name: 'Neu', status: 'in-progress' }))).toMatchObject({
