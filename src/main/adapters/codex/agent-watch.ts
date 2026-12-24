@@ -28,7 +28,7 @@ const usedUp = v.object({
 const DECLINABLE = ['item/commandExecution/requestApproval', 'item/fileChange/requestApproval']
 
 /** Der Turn ist zu Ende (`turn`) oder die Verbindung (`lost`). */
-export type WatchedEnd = 'turn' | 'lost'
+type WatchedEnd = 'turn' | 'lost'
 
 /** Codex erreichte den Dienst nicht: Verbindungsfehler ohne Antwort eines Servers. */
 function offline(error: unknown): boolean {

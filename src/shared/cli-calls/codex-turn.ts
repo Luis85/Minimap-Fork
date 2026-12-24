@@ -8,7 +8,7 @@
  * Ordner nicht in `config.toml` ein (gemessen mit 0.175.0, siehe Ticket).
  */
 import { managedInboxTools } from '../agent-provider'
-import { appServer, config, inherit, parsed, rpc } from './codex'
+import { appServer, configEntry, inherit, parsed, rpc } from './codex'
 import { CODEX_TURN_PROFILES, profileValues } from './profiles'
 import type { CallPath, CallValues, ProfileId } from './types'
 import { variable } from './values'
@@ -97,7 +97,8 @@ export function codexTurnValues(folders: readonly string[], windows: boolean): C
   return { 'config.projects': { value: '{ ' + rows.join(', ') + ' }' } }
 }
 
-const off = (label: Parameters<typeof config>[0], name: string) => config(label, 'features.' + name, 'protocol', false)
+const off = (label: Parameters<typeof configEntry>[0], name: string) =>
+  configEntry(label, 'features.' + name, 'protocol', false)
 const readOnly = codexInboxPolicy('read-only', '')
 
 export const CODEX_TURN_PATH: CallPath = {
@@ -109,16 +110,16 @@ export const CODEX_TURN_PATH: CallPath = {
   calls: 'single',
   entries: [
     ...appServer,
-    config('model-provider', 'model_provider', 'protocol', CODEX_TURN_PROVIDER),
-    config('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
-    config('web-search', 'web_search', 'policy', 'disabled', 'more-tools'),
-    config('notify', 'notify', 'protocol', []),
+    configEntry('model-provider', 'model_provider', 'protocol', CODEX_TURN_PROVIDER),
+    configEntry('windows-sandbox', 'windows.sandbox', 'policy', 'unelevated', 'other-sandbox'),
+    configEntry('web-search', 'web_search', 'policy', 'disabled', 'more-tools'),
+    configEntry('notify', 'notify', 'protocol', []),
     // Den Beleg des Inbox-Turns bekommt nur der Server der Inbox, kein Befehl der Shell.
-    config('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', ['MINIMAP_INBOX_TURN']),
+    configEntry('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', ['MINIMAP_INBOX_TURN']),
     off('codex-hooks', 'hooks'),
     off('codex-apps', 'apps'),
     off('codex-plugins', 'plugins'),
-    config('project-trust', 'projects', 'call'),
+    configEntry('project-trust', 'projects', 'call'),
     rpc('thread-sandbox', 'thread/start.sandbox', 'call', readOnly.thread.sandbox),
     rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'call', readOnly.thread.approvalPolicy),
     // Schaltet die MCP-Server des Nutzers ab und nennt in V2 den der Inbox (`codexTurnServers`).

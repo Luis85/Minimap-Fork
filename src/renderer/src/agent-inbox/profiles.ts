@@ -20,7 +20,7 @@ const fileReason = v.picklist(FILE_REASONS)
 
 export type ProfileDialog = { kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string; version: string }
 
-export function modelChoice(value: string | undefined): (typeof inboxProfileModels)[number] {
+function modelChoice(value: string | undefined): (typeof inboxProfileModels)[number] {
   return (
     inboxProfileModels.find((model) => model === value) ??
     models.find((model) => modelAliases[model].model === value) ??

@@ -11,7 +11,7 @@ import { inboxProgram } from '../inbox-program'
 import { codexAccount } from './account'
 import { codexTurns } from './agent-turns'
 
-export type CodexAgent = Required<Pick<AgentProvider, 'authStatus' | 'turns'>>
+type CodexAgent = Required<Pick<AgentProvider, 'authStatus' | 'turns'>>
 
 export function codexAgent(
   calls: Pick<CliCalls, 'prepare' | 'programs'>,
