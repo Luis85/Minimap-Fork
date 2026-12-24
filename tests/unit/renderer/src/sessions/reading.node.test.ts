@@ -121,7 +121,12 @@ describe('mergeRendered', () => {
 
 describe('groupHistory', () => {
   const message = (text: string): HistoryEntry => ({ kind: 'message', role: 'assistant', text })
-  const tool = (name: string, subagent = false): HistoryEntry => ({ kind: 'tool', name, subagent })
+  const tool = (name: string, subagent = false, target?: string): HistoryEntry => ({
+    kind: 'tool',
+    name,
+    subagent,
+    target
+  })
 
   it('fasst Werkzeuge hintereinander zu einer Zeile zusammen und zählt sie je Name', () => {
     const rows = groupHistory([tool('Read'), tool('Edit'), tool('Read', true), message('x'), tool('Bash')])
@@ -141,6 +146,24 @@ describe('groupHistory', () => {
   it('stellt Werkzeuge von MCP-Servern hinter die eingebauten', () => {
     const [row] = groupHistory([tool('mcp__ccd_turn__update_plan'), tool('Read'), tool('Edit')])
     expect(row).toMatchObject({ tools: [{ name: 'Read' }, { name: 'Edit' }, { name: 'mcp__ccd_turn__update_plan' }] })
+  })
+
+  it('behält jeden Aufruf mit seinem Ziel in der Reihenfolge der Aufrufe (remote-control/05)', () => {
+    const [row] = groupHistory([
+      tool('mcp__plan__update', false, 'eins'),
+      tool('Read', false, 'a.ts'),
+      tool('Edit'),
+      tool('Read', false, 'a.ts')
+    ])
+    expect(row).toMatchObject({
+      calls: [
+        { name: 'mcp__plan__update', target: 'eins' },
+        { name: 'Read', target: 'a.ts' },
+        { name: 'Edit' },
+        { name: 'Read', target: 'a.ts' }
+      ],
+      tools: [{ name: 'Read', count: 2 }, { name: 'Edit' }, { name: 'mcp__plan__update' }]
+    })
   })
 
   it('lässt Nachrichten unberührt und gibt für nichts nichts', () => {
