@@ -71,8 +71,10 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Änderungen
 
-- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A12, Entwurf, Entscheidungen 1 bis 5, Stufen, Gates
+- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A13, Entwurf, Entscheidungen, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: Plan gelistet
+- `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
+- `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md`: unabhängige Prüfung des Plans für G1 bis G3, unverändert
 
 ## Prüfung
 
@@ -88,10 +90,11 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Offen
 
-- Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026); G4 für die Stufen 0 bis 5 übersprungen
-- Erster Schritt: `review-plan` für G1 bis G3, dann der Architektur-Review für G5
-- G1 bis G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
-- Stufe 1 wartet auf #277; #305 und #289 berühren dieselben Listen
+- Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
+- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; G4 ist wieder offen, weil feste Kern-Erweiterungen eine Zeile in Einstellungen › Erweiterungen bekommen
+- Nächster Schritt: vier Entscheidungen des Nutzers (Plan, „Offene Fragen“), dann das Grilling der P1 und eine zweite Prüfung
+- G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
+- #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
