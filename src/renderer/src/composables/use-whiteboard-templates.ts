@@ -1,6 +1,6 @@
 /**
  * Vorlagen verwalten (whiteboard-vorlagen/01, Entscheidungen 1 bis 3 und 8): ein Board als Vorlage
- * sichern, eine Vorlage umbenennen oder nach Bestätigung entfernen. Jede Anfrage trifft nur den
+ * sichern (ein offener Entwurf wird vorher geschrieben), eine Vorlage umbenennen oder nach Bestätigung entfernen. Jede Anfrage trifft nur den
  * gewählten Bereich; danach lädt die Bibliothek neu. Ein Grund aus dem Hauptprozess steht im Dialog,
  * der Dialog bleibt dann offen. Abbruch schickt nichts.
  *
@@ -9,6 +9,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
+import { useCanvasDocumentsStore } from '../stores/canvas-documents'
 import { useDialogsStore } from '../stores/dialogs'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
@@ -26,6 +27,9 @@ export type TemplateRequest =
   | { kind: 'save'; board: { path: string; name: string } }
   | { kind: 'rename'; template: Named }
 
+/** Die Antwort des Hauptprozesses, oder warum gar nicht erst gefragt wurde. */
+type Sent = WhiteboardGroupResult | 'unsaved'
+
 export function useWhiteboardTemplates() {
   const t = useMessages()
   const scope = useWhiteboardScopeStore()
@@ -33,6 +37,7 @@ export function useWhiteboardTemplates() {
   const view = useWhiteboardTemplatesStore()
   const dialogs = useDialogsStore()
   const writes = useWhiteboardWrites()
+  const documents = useCanvasDocumentsStore()
 
   const request = shallowRef<TemplateRequest>()
   const busy = ref(false)
@@ -47,18 +52,24 @@ export function useWhiteboardTemplates() {
     return result.reason === 'exists' ? words.taken : fileProblemText(result, t.value.failures.file)
   }
 
-  async function send(call: () => Promise<WhiteboardGroupResult>, done: () => void): Promise<void> {
+  /** Sichert den geschriebenen Stand des Boards; `unsaved`, wenn sein offener Entwurf sich nicht schreiben lässt. */
+  async function save(path: string, name: string): Promise<Sent> {
+    const source = { scope: scope.scope, path }
+    return (await documents.settle(source)) ? writes.saveTemplate({ ...source, name }) : 'unsaved'
+  }
+
+  async function send(call: () => Promise<Sent>, done: () => void): Promise<void> {
     busy.value = true
     error.value = ''
-    let result: WhiteboardGroupResult
+    let result: Sent
     try {
       result = await call()
     } catch {
       result = { reason: 'failed', entry: '' }
     }
     busy.value = false
-    if (!('ok' in result)) {
-      error.value = textOf(result)
+    if (result === 'unsaved' || !('ok' in result)) {
+      error.value = result === 'unsaved' ? t.value.whiteboardTransfer.problem.unsaved : textOf(result)
       return
     }
     request.value = undefined
@@ -78,7 +89,7 @@ export function useWhiteboardTemplates() {
     const where = { scope: scope.scope }
     if (open.kind === 'save') {
       // Nach dem Sichern zeigt die Übersicht die Vorlagen, wie im Clickdummy.
-      return send(() => writes.saveTemplate({ ...where, path: open.board.path, name }), view.show)
+      return send(() => save(open.board.path, name), view.show)
     }
     return send(
       () => writes.renameTemplate({ ...where, id: open.template.id, name }),

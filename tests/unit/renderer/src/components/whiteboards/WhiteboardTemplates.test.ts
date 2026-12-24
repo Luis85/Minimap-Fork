@@ -7,6 +7,7 @@ import type { WhiteboardGroupResult, WhiteboardLibrary } from '@src/shared/contr
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWhiteboardCreateDialogStore } from '@src/renderer/src/stores/whiteboard-create-dialog'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
+import { useCanvasDocumentsStore } from '@src/renderer/src/stores/canvas-documents'
 import { useWhiteboardTemplatesStore } from '@src/renderer/src/stores/whiteboard-templates'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
 import WhiteboardsPanel from '@src/renderer/src/components/whiteboards/WhiteboardsPanel.vue'
@@ -91,6 +92,21 @@ describe('Als Vorlage sichern', () => {
     expect(dialog()).toBeNull()
     expect(useWhiteboardTemplatesStore().shown).toBe(true)
     expect(wrapper.findAll('.template-tile').map((tile) => tile.text())).toEqual(['Retro', 'Start'])
+  })
+
+  it('schreibt vorher den offenen Entwurf des Boards; bleibt er ungeschrieben, sichert es nichts und sagt warum', async () => {
+    const { wrapper, saved } = mount(WhiteboardsOverview)
+    const settle = vi.spyOn(useCanvasDocumentsStore(), 'settle').mockResolvedValueOnce(false)
+    await flushPromises()
+    await wrapper.get('.board-tile[data-id="plan"]').trigger('contextmenu')
+    await menuEntry('Als Vorlage sichern …')
+    await type('Planung')
+    await submit()
+    expect(settle).toHaveBeenCalledWith({ scope: 'project', path: 'docs/plan.canvas' })
+    expect(saved).not.toHaveBeenCalled()
+    expect(dialog()!.textContent).toContain('Ungespeicherte Änderungen am Board')
+    await submit()
+    expect(saved).toHaveBeenCalledOnce()
   })
 
   it('sperrt einen vergebenen oder ungültigen Namen und zeigt einen Grund des Hauptprozesses im Dialog', async () => {
