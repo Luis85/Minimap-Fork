@@ -8,11 +8,11 @@ import { usePrMessages } from '@src/renderer/src/composables/use-pr-messages'
 import { createRenderer } from '@src/renderer/src/preview/renderer'
 import { sessionStatusWord, statusClass } from '@src/renderer/src/sessions/status'
 import { diffLinesOf } from '@src/shared/git/diff-lines'
-import { ciOf, type RemotePr } from './modell'
+import { ciOf, progressOf, type RemotePr } from './modell'
 import { useRemote, type PrTab } from './steuerung'
 
 const props = defineProps<{ pr: RemotePr }>()
-const { route, go, sessions, offline, texte } = useRemote()
+const { route, go, sessions, handOver, offline, texte } = useRemote()
 const t = usePrMessages()
 const tabs: PrTab[] = ['overview', 'changes', 'checks', 'discussion']
 const tab = computed(() => route.value.prTab ?? 'overview')
@@ -20,6 +20,7 @@ const tabWord = (name: PrTab): string =>
   name === 'checks' ? t.value.pullRequests.checks : t.value.pullRequests.tabs[name]
 const linked = computed(() => sessions.filter((session) => session.pr === props.pr.number))
 const sum = (key: 'added' | 'removed'): number => props.pr.files.reduce((total, file) => total + file[key], 0)
+const canHandOver = computed(() => !props.pr.autopilot && props.pr.draft && props.pr.tickets.length > 0 && props.pr.stage === 'refinement')
 const opened = ref(new Set(props.pr.files.slice(0, 1).map((file) => file.path)))
 function toggle(path: string): void {
   if (!opened.value.delete(path)) opened.value.add(path)
@@ -44,7 +45,7 @@ onScopeDispose(() => renderer.close())
       <span>#{{ pr.number }}</span>
       <span>{{ t.pullRequests.stages[pr.stage] }}</span>
       <span>{{ pr.draft ? t.pullRequests.draft : t.pullRequests.open }}</span>
-      <span :class="{ bad: ciOf(pr) === 'failed' }">{{ texte.ci[ciOf(pr)] }}</span>
+      <span v-if="pr.checks.length" :class="{ bad: ciOf(pr) === 'failed' }">{{ texte.ci[ciOf(pr)] }}</span>
       <span v-if="pr.blocked">{{ pr.blocked }}</span>
     </p>
     <div class="tabs" role="tablist">
@@ -61,6 +62,20 @@ onScopeDispose(() => renderer.close())
     </div>
     <div class="scroll" role="tabpanel" :aria-label="tabWord(tab)">
       <template v-if="tab === 'overview'">
+        <section v-if="pr.autopilot" :class="{ question: pr.question }">
+          <h2>{{ texte.autopilot[pr.autopilot] }}</h2>
+          <template v-if="pr.question">
+            <p>{{ pr.question.subject }}</p>
+            <ul class="rows">
+              <li v-for="choice in pr.question.choices" :key="choice">{{ choice }}</li>
+            </ul>
+          </template>
+        </section>
+        <p v-if="pr.tickets.length" class="progress spaced">
+          <progress :value="progressOf(pr).done" :max="progressOf(pr).total" /><span>{{
+            texte.tickets(progressOf(pr))
+          }}</span>
+        </p>
         <section v-if="linked.length">
           <h2>{{ texte.sessionsHere }}</h2>
           <ul class="rows">
@@ -144,13 +159,17 @@ onScopeDispose(() => renderer.close())
       </template>
     </div>
     <div class="dock">
+      <button v-if="canHandOver" type="button" class="button primary" :disabled="offline" @click="handOver(pr.number)">
+        {{ texte.autopilot.give }}
+      </button>
       <button
         type="button"
-        class="button primary"
+        class="button"
+        :class="{ primary: !canHandOver }"
         :disabled="offline"
         @click="go({ tab: 'prs', pr: pr.number, prTab: tab, form: { pr: pr.number } })"
       >
-        <AppIcon name="plus" />{{ texte.startForPr }}
+        <AppIcon name="plus" />{{ pr.question ? texte.autopilot.clarify : texte.startForPr }}
       </button>
     </div>
   </article>
@@ -201,6 +220,23 @@ onScopeDispose(() => renderer.close())
 .plain {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.question {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-line);
+  border-radius: var(--radius-l);
+}
+
+.question :is(h2, p) {
+  margin: 0 0 6px;
+}
+
+.question li {
+  padding: 10px 0;
+  border-color: var(--amber-line);
 }
 
 .pairs {

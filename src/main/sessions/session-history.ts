@@ -9,7 +9,7 @@ import type { NativeConversation } from './native-conversation'
 import type { NativeSessions } from './native-sessions'
 import { messages } from '../../shared/i18n/current'
 
-interface HistoryDependencies {
+export interface HistoryDependencies {
   /** Native Sessions: Ihr Verlauf liegt bei Minimap, nicht beim Anbieter. */
   native?: Pick<NativeSessions, 'find'> | undefined
   /** Der Arbeitsordner, wenn die Session ein Transkript hat und zur Umgebung gehört. */

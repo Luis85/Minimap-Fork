@@ -61,6 +61,10 @@ export interface RemotePr {
   commits: number
   description: string
   tickets: { name: string; state: string }[]
+  /** Dem Autopiloten übergeben (Label auf GitHub); welcher Rechner baut, ist gleich. */
+  autopilot?: 'queued' | 'running' | 'question'
+  /** Woran der Autopilot nicht weiterkommt. */
+  question?: { subject: string; choices: string[] }
   checks: { name: string; state: CheckState; duration: string }[]
   files: ChangedFile[]
   comments: { author: string; ago: number; place?: string; text: string; resolved: boolean }[]
@@ -72,3 +76,16 @@ export const ciOf = (pr: RemotePr): CheckState =>
     : pr.checks.some((check) => check.state === 'running')
       ? 'running'
       : 'passed'
+
+export const lanes = ['question', 'running', 'queued', 'review', 'open'] as const
+export type Lane = (typeof lanes)[number]
+export const laneOf = (pr: RemotePr): Lane => pr.autopilot ?? (pr.stage === 'in-review' ? 'review' : 'open')
+
+export interface Progress {
+  done: number
+  total: number
+}
+export const progressOf = (pr: RemotePr): Progress => ({
+  done: pr.tickets.filter((ticket) => ticket.state === 'In Prüfung' || ticket.state === 'Fertig').length,
+  total: pr.tickets.length
+})

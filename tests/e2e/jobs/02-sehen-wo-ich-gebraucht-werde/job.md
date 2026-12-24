@@ -298,3 +298,19 @@ Datei: `markierte-frage-beantworten.e2e.mjs` (agent-driven-interactions/18, Fund
 2. „Variante B“ → „Senden“ frei; die Rückmeldung beginnt unter „Senden“, der Klick trifft den Knopf.
 3. „Senden“ mit der Maus → im Profil genau eine Antwort `b` nach den drei Markierungen.
 4. → „Gesendet“ unter der Wahl, „Variante B“ bleibt gewählt; die Rückmeldung beginnt darunter.
+
+## 13. Eine Session in einem neuen Chat fortsetzen
+
+Datei: `in-neuem-chat-fortsetzen.e2e.mjs` (remote-control/07). Die App startet mit `MINIMAP_E2E_KONTEN=1` (Ersatz-Chat, `tests/e2e/build/account-chat.ts`); `afterEach` startet sie ohne neu und löscht das Journal des Chats. Vorauswahl je Zustand, neuer Worktree samt Zustimmung und die Gründe eines gescheiterten Starts prüft `SessionHandoverDialog.test.ts`.
+
+- **Auslöser:** In der Leseansicht einer Session, die woanders läuft, „In neuem Chat fortsetzen“.
+- **Ergebnis:** Ein eigener Chat neben der Leseansicht mit dem Auftrag und den gewählten Teilen als Zitat; die Vorlage bleibt unberührt.
+- **Grenzen:** Transkript auf der Platte, Hauptprozess und IPC, Journal der nativen Sessions, zwei Bereiche im Fenster.
+
+### Journey: Der neue Chat steht mit Auftrag und Zitat neben der Leseansicht, die Vorlage bleibt unberührt
+
+1. Umgebung öffnen, wartende Session öffnen → Leseansicht mit „In neuem Chat fortsetzen“.
+2. „In neuem Chat fortsetzen“ → „Neuer Worktree“ und „Letzte Antwort“ vorgewählt, „Session starten“ gesperrt.
+3. Auftrag schreiben, „Hauptordner“ wählen → „Session starten“ ist frei.
+4. „Session starten“ → der Chat mit Auftrag, Zitat und Antwort neben der Leseansicht.
+5. → Transkript und Eintrag der Vorlage wie vorher, der Auftrag ging an eine neue Session.

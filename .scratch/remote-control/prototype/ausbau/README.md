@@ -9,6 +9,8 @@ Am Rechner steht die Seite in einem Handyrahmen (390 × 844), auf einem Handy f�
 
 ## Durchklicken
 
+0. **Von der Idee zum Backlog** ([Plan](../../specs/idee-bis-pr.md), noch nicht angenommen): Idee beschreiben, drei Fragen beantworten, unter „Entwurf“ den Draft-PR anlegen und an den Autopiloten geben. Im Backlog kommt alle zwölf Sekunden ein Ticket dazu.
+
 1. **Freigabe:** „Kontingent nach Ablauf neu lesen“ öffnen, Diff lesen, „Einmal erlauben“.
 2. **Nur lesen:** „Suchindex auf Teilstrings umstellen“ läuft in einem externen Terminal. „In neuem Chat fortsetzen“ öffnet das Formular mit der Übergabe.
 3. **Pull Request:** #356 öffnen, Änderungen, Prüfungen und Diskussion ansehen, von dort eine Session starten.
@@ -18,6 +20,8 @@ Am Rechner steht die Seite in einem Handyrahmen (390 × 844), auf einem Handy f�
 
 | Zustand | Was |
 |---|---|
+| `#idee`, `#grilling`, `#entwurf`, `#entwurf-fertig` | Idee beschreiben, offene Frage, wachsender und vollständiger Entwurf |
+| `#pr-autopilot`, `#pr-frage` | Autopilot arbeitet, Autopilot braucht dich |
 | `#sessions` | alle Sessions nach Status |
 | `#freigabe`, `#chat` | Chat mit offener Freigabe, laufender Chat |
 | `#extern`, `#extern-frage` | externes Terminal, laufend und mit offener Frage |

@@ -1,6 +1,10 @@
 import type { EdgeCase } from '@clickdummy/kit'
 
 export const states: Record<string, string> = {
+  idee: 'Idee beschreiben',
+  grilling: 'Grilling: offene Frage',
+  entwurf: 'Grilling: Entwurf wächst',
+  'entwurf-fertig': 'Entwurf vollständig',
   sessions: 'Sessions, alle Projekte',
   freigabe: 'Chat: Freigabe offen',
   chat: 'Chat: läuft',
@@ -9,7 +13,9 @@ export const states: Record<string, string> = {
   terminal: 'Terminal in Minimap',
   neu: 'Neue Session',
   fortsetzen: 'Externe Session in neuem Chat fortsetzen',
-  prs: 'Pull Requests',
+  prs: 'Backlog',
+  'pr-autopilot': 'Pull Request: Autopilot arbeitet',
+  'pr-frage': 'Pull Request: Autopilot braucht dich',
   pr: 'Pull Request: Übersicht',
   'pr-dateien': 'Pull Request: Änderungen',
   'pr-pruefungen': 'Pull Request: Prüfungen',
@@ -25,5 +31,6 @@ export const edgeCases: Record<string, EdgeCase> = {
 }
 
 export const hint =
-  'Startet im Handyrahmen. Freigabe erteilen, in Chats schreiben und eine Session starten: Der Agent antwortet nach ' +
+  'Der neue Weg: Idee beschreiben, Fragen beantworten, Draft-PR anlegen, an den Autopiloten geben, im Backlog zusehen. ' +
+  'Freigabe erteilen, in Chats schreiben und eine Session starten: Der Agent antwortet nach ' +
   'ein paar Sekunden. Externe Sessions sind nur lesbar und lassen sich in einem neuen Chat fortsetzen.'

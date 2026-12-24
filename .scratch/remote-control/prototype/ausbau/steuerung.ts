@@ -5,14 +5,18 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 import { manyPullRequests, manySessions, pullRequests, sessions as sampleSessions } from './daten'
-import type { Access, Provider, RemoteSession } from './modell'
+import { createIdeas, sampleIdeas } from './ideen'
+import type { Access, Provider, RemotePr, RemoteSession } from './modell'
 import { texte } from './texte'
 
-export type Tab = 'sessions' | 'prs' | 'device'
+export type Tab = 'idea' | 'sessions' | 'prs' | 'device'
 export type PrTab = 'overview' | 'changes' | 'checks' | 'discussion'
 export interface Route {
   tab: Tab
   session?: string
+  idea?: string
+  /** Der Entwurf statt des Gesprächs. */
+  draft?: boolean
   pr?: number
   prTab?: PrTab
   /** Das Formular „Neue Session“, auch zu einem PR oder als Fortsetzung einer Session. */
@@ -29,6 +33,12 @@ export interface Draft {
 }
 
 const routes: Record<string, Route> = {
+  idee: { tab: 'idea' },
+  grilling: { tab: 'idea', idea: 'i-frage' },
+  entwurf: { tab: 'idea', idea: 'i-frage', draft: true },
+  'entwurf-fertig': { tab: 'idea', idea: 'i-fertig', draft: true },
+  'pr-autopilot': { tab: 'prs', pr: 355, prTab: 'overview' },
+  'pr-frage': { tab: 'prs', pr: 349, prTab: 'overview' },
   sessions: { tab: 'sessions' },
   freigabe: { tab: 'sessions', session: 's-freigabe' },
   chat: { tab: 'sessions', session: 's-chat' },
@@ -49,10 +59,10 @@ function create() {
   const { state, isOn, load, record } = useClickdummy()
   const empty = isOn('leer')
   const sessions = reactive<RemoteSession[]>(empty ? [] : load ? manySessions() : sampleSessions())
-  const prs = empty ? [] : load ? manyPullRequests() : pullRequests()
+  const prs = reactive<RemotePr[]>(empty ? [] : load ? manyPullRequests() : pullRequests())
   const rights = { control: !isOn('ohne-rechte'), start: !isOn('ohne-rechte') }
   const offline = isOn('offline')
-  const route = ref<Route>(routes[state.value] ?? { tab: 'sessions' })
+  const route = ref<Route>(routes[state.value] ?? { tab: 'idea' })
 
   // Der Hash folgt der Ansicht, wenn es einen benannten Zustand für sie gibt; das Panel führt umgekehrt.
   let own = false
@@ -145,6 +155,28 @@ function create() {
     answerLater(find(id)!, 'Ich habe mir den Stand angesehen. Der erste Schritt ist klar, ich lege los, sobald du zustimmst.')
   }
 
+  // Der Abgleich mit GitHub, nachgespielt: alle 12 Sekunden, und jedes Mal kommt der Autopilot ein Ticket weiter.
+  const synced = ref(3)
+  if (!offline)
+    setInterval(() => {
+      synced.value = (synced.value + 1) % 12
+      if (synced.value) return
+      const running = prs.find((pr) => pr.autopilot === 'running')
+      const next = running?.tickets.find((ticket) => ticket.state !== 'In Prüfung')
+      if (next) next.state = 'In Prüfung'
+      else if (running) {
+        delete running.autopilot
+        running.stage = 'in-review'
+      }
+      const queued = prs.find((pr) => pr.autopilot === 'queued')
+      if (queued && !next) {
+        queued.autopilot = 'running'
+        queued.stage = 'in-development'
+      }
+      if (running) running.ago = 0
+    }, 1000)
+
+  const ideas = createIdeas(empty ? [] : sampleIdeas(), prs, note)
   const waiting = computed(() => sessions.filter((session) => session.status === 'needs-you').length)
   const projects = computed(() => [...new Set([...sessions, ...prs].map((item) => item.project))])
   /** Nur offene Projekte: Dort kann Minimap eine Session starten. */
@@ -153,7 +185,7 @@ function create() {
   )
   return {
     route, go, sessions, prs, rights, offline, waiting, projects, openProjects,
-    find, readOnlyReason, send, decide, interrupt, press, start, texte
+    ...ideas, synced, find, readOnlyReason, send, decide, interrupt, press, start, texte
   }
 }
 

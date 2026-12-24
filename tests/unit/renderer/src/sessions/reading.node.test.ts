@@ -5,8 +5,8 @@ import {
   groupHistory,
   awayFromEnd,
   isAtEnd,
-  liveLine,
   mergeRendered,
+  readingPlace,
   toolLabel,
   toolSummary,
   topLineIndex
@@ -121,7 +121,12 @@ describe('mergeRendered', () => {
 
 describe('groupHistory', () => {
   const message = (text: string): HistoryEntry => ({ kind: 'message', role: 'assistant', text })
-  const tool = (name: string, subagent = false): HistoryEntry => ({ kind: 'tool', name, subagent })
+  const tool = (name: string, subagent = false, target?: string): HistoryEntry => ({
+    kind: 'tool',
+    name,
+    subagent,
+    target
+  })
 
   it('fasst Werkzeuge hintereinander zu einer Zeile zusammen und zählt sie je Name', () => {
     const rows = groupHistory([tool('Read'), tool('Edit'), tool('Read', true), message('x'), tool('Bash')])
@@ -141,6 +146,24 @@ describe('groupHistory', () => {
   it('stellt Werkzeuge von MCP-Servern hinter die eingebauten', () => {
     const [row] = groupHistory([tool('mcp__ccd_turn__update_plan'), tool('Read'), tool('Edit')])
     expect(row).toMatchObject({ tools: [{ name: 'Read' }, { name: 'Edit' }, { name: 'mcp__ccd_turn__update_plan' }] })
+  })
+
+  it('behält jeden Aufruf mit seinem Ziel in der Reihenfolge der Aufrufe (remote-control/05)', () => {
+    const [row] = groupHistory([
+      tool('mcp__plan__update', false, 'eins'),
+      tool('Read', false, 'a.ts'),
+      tool('Edit'),
+      tool('Read', false, 'a.ts')
+    ])
+    expect(row).toMatchObject({
+      calls: [
+        { name: 'mcp__plan__update', target: 'eins' },
+        { name: 'Read', target: 'a.ts' },
+        { name: 'Edit' },
+        { name: 'Read', target: 'a.ts' }
+      ],
+      tools: [{ name: 'Read', count: 2 }, { name: 'Edit' }, { name: 'mcp__plan__update' }]
+    })
   })
 
   it('lässt Nachrichten unberührt und gibt für nichts nichts', () => {
@@ -170,16 +193,17 @@ describe('toolLabel und toolSummary', () => {
   })
 })
 
-describe('liveLine (infrastructure/24)', () => {
-  it('nennt am Ende, was die Session tut; bei „braucht dich“, worauf sie wartet', () => {
-    expect(liveLine({ status: 'running' }, true, 'Antworte dort.')).toMatchObject({ status: 'running' })
-    const waiting = liveLine({ status: 'needs-you', waitingFor: 'Freigabe' }, true, 'Antworte dort.')
-    expect(waiting?.detail).toMatch(/^[A-ZÄÖÜ].*\. Antworte dort\.$/)
+describe('readingPlace', () => {
+  it('nennt den Ort einer Session, in die Minimap nicht schreibt', () => {
+    expect(readingPlace({ location: 'terminal', status: 'running', hostApp: undefined })).toBe('terminal')
+    expect(readingPlace({ location: 'terminal', status: 'free', hostApp: 'vscode' })).toBe('vscode')
+    expect(readingPlace({ location: 'background', status: 'free', hostApp: undefined })).toBe('background')
+    expect(readingPlace({ location: 'app', status: 'free', hostApp: undefined })).toBe('background')
   })
 
-  it('fehlt bei beendeten Sessions und ohne gezeigten Verlauf', () => {
-    expect(liveLine({ status: 'ended' }, true, '')).toBeUndefined()
-    expect(liveLine({ status: 'running' }, false, '')).toBeUndefined()
-    expect(liveLine(undefined, true, '')).toBeUndefined()
+  it('sagt „beendet“, wenn sie nirgends läuft, auch ohne bekannten Status; ohne Ort nichts', () => {
+    expect(readingPlace({ location: 'nowhere', status: undefined, hostApp: undefined })).toBe('ended')
+    expect(readingPlace({ location: undefined, status: 'ended', hostApp: undefined })).toBe('ended')
+    expect(readingPlace({ location: undefined, status: 'running', hostApp: undefined })).toBeUndefined()
   })
 })

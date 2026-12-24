@@ -173,8 +173,11 @@ export interface Subagent {
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
   | { kind: 'message'; role: 'user' | 'assistant'; text: string }
-  /** Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. */
-  | { kind: 'tool'; name: string; subagent: boolean }
+  /**
+   * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
+   * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.
+   */
+  | { kind: 'tool'; name: string; subagent: boolean; target?: string | undefined }
 
 /** Die Session mit dieser ID. Nach `/bg` kann es ihre frühere sein. */
 export function sessionByAnyId<T extends Pick<Session, 'id' | 'replaces'>>(

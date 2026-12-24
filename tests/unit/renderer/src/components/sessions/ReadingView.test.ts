@@ -33,7 +33,14 @@ const history: HistoryEntry[] = [
   { kind: 'message', role: 'assistant', text: 'Guten Tag' }
 ]
 
-async function open(entries: HistoryEntry[] | Error, props: Record<string, unknown> = {}, fields = {}) {
+const HEAD = { SessionHeader: true, SubagentStrip: true }
+
+async function open(
+  entries: HistoryEntry[] | Error,
+  props: Record<string, unknown> = {},
+  fields = {},
+  stubs: Record<string, boolean> = HEAD
+) {
   const mounted = mountWithApp(ReadingView, {
     props: { sessionId: sid('s1'), sessions: [session({ id: 's1', ...fields })], ...props },
     api: {
@@ -41,7 +48,7 @@ async function open(entries: HistoryEntry[] | Error, props: Record<string, unkno
         history: entries instanceof Error ? vi.fn().mockRejectedValue(entries) : vi.fn().mockResolvedValue(entries)
       }
     },
-    stubs: { SessionHeader: true, SubagentStrip: true }
+    stubs
   })
   views.push(mounted.wrapper)
   await flushPromises()
@@ -96,57 +103,88 @@ describe('ReadingView', () => {
     expect(api.sessions.history).toHaveBeenCalledTimes(2)
   })
 
-  describe('Hinweise', () => {
-    it('sagt bei einer Session im Terminal, wo sie läuft, und bietet /bg zum Kopieren', async () => {
-      const { wrapper } = await open(history, {}, { location: 'terminal' })
-      expect(wrapper.get('.handover .place').text()).toBe('Im Terminal')
-      expect(wrapper.get('.handover button.copy').text()).toBe('/bg kopieren')
-      expect(wrapper.get('.handover summary').text()).toBe('Wie übernehmen?')
+  describe('Streifen und Hinweise', () => {
+    it('sagt unten, dass man nur liest und wo die Session läuft', async () => {
+      const places = [
+        [{ location: 'terminal' }, 'Im Terminal'],
+        [{ location: 'terminal', hostApp: 'vscode' }, 'In VS Code'],
+        [{ location: 'terminal', hostApp: 'desktop' }, 'In der Claude-Desktop-App'],
+        [{ location: 'background' }, 'Im Hintergrund'],
+        [{ location: 'nowhere', status: 'ended' }, 'Beendet']
+      ] as const
+      for (const [fields, place] of places) {
+        const { wrapper } = await open(history, {}, fields)
+        expect(wrapper.get('.dock b').text()).toBe('Nur lesen')
+        expect(wrapper.get('.dock .place').text()).toBe(place)
+        expect(wrapper.get('.dock').attributes('aria-label')).toBe('Nur lesen')
+      }
+    })
+
+    it('bietet „Übernehmen“ nur bei Claude im Terminal an, genau einmal in der ganzen Ansicht', async () => {
+      const count = async (fields: object) => {
+        const { wrapper } = await open(history, {}, fields, { SubagentStrip: true })
+        return wrapper.findAll('button').filter((button) => button.text() === 'Übernehmen').length
+      }
+      expect(await count({ location: 'terminal' })).toBe(1)
+      expect(await count({ location: 'terminal', hostApp: 'vscode' })).toBe(0)
+      expect(await count({ location: 'background' })).toBe(0)
+      expect(await count({ location: 'nowhere', status: 'ended' })).toBe(0)
     })
 
     it('sagt nicht „Kopiert“, wenn der Hauptprozess nichts kopiert hat (reliability/06)', async () => {
       const { wrapper, api } = await open(history, {}, { location: 'terminal' })
       api.clipboard.writeText.mockResolvedValue({ ok: false })
-      await wrapper.get('.handover button.copy').trigger('click')
+      await wrapper.get('.dock button').trigger('click')
       await flushPromises()
       expect(api.clipboard.writeText).toHaveBeenCalledWith('/bg')
-      expect(wrapper.find('.handover .copy-status').exists()).toBe(false)
+      expect(wrapper.find('.dock [role="status"]').exists()).toBe(false)
+      expect(wrapper.get('.dock .place').text()).toBe('Im Terminal')
     })
 
-    it('kopiert `/bg` über den Vertrag und sagt es (architecture/15)', async () => {
+    it('kopiert `/bg` über den Vertrag und sagt es im selben Streifen (architecture/15)', async () => {
       const { wrapper, api } = await open(history, {}, { location: 'terminal' })
       api.clipboard.writeText.mockResolvedValue({ ok: true })
-      await wrapper.get('.handover button.copy').trigger('click')
+      await wrapper.get('.dock button').trigger('click')
       await flushPromises()
       expect(api.clipboard.writeText).toHaveBeenCalledWith('/bg')
-      const status = wrapper.get('.handover .copy-status')
-      expect(status.attributes('role')).toBe('status')
-      expect(status.text()).toBe('Kopiert. Füge es im Terminal ein.')
+      expect(wrapper.get('.dock [role="status"]').text()).toBe('/bg Kopiert. Füge es im Terminal ein.')
     })
 
-    it('zeigt bei einer Host-App nur den Lesehinweis ohne Anleitung zur Übernahme', async () => {
-      const { wrapper } = await open(history, {}, { location: 'terminal', hostApp: 'vscode' })
-      expect(wrapper.get('.handover .place').text()).toBe('In VS Code')
-      expect(wrapper.find('.handover button.copy').exists()).toBe(false)
-      expect(wrapper.find('.handover details').exists()).toBe(false)
+    it('meldet das Kopieren nicht mehr, sobald die Session übernommen ist oder eine andere dasteht', async () => {
+      const { wrapper, api } = await open(history, {}, { location: 'terminal' })
+      api.clipboard.writeText.mockResolvedValue({ ok: true })
+      await wrapper.get('.dock button').trigger('click')
+      await flushPromises()
+      await wrapper.setProps({ sessions: [session({ id: 's1', location: 'background' })] })
+      expect(wrapper.get('.dock .place').text()).toBe('Im Hintergrund')
+      await wrapper.setProps({ sessionId: sid('s2'), sessions: [session({ id: 's2', location: 'terminal' })] })
+      expect(wrapper.get('.dock .place').text()).toBe('Im Terminal')
     })
 
-    it('hat sonst keinen Hinweis', async () => {
-      const { wrapper } = await open(history, {}, { location: 'background' })
-      expect(wrapper.find('.handover').exists()).toBe(false)
+    it('zeigt bei einer beendeten Session „Fortsetzen“ genau einmal, unten, als Hauptknopf', async () => {
+      const ended = { status: 'ended', location: 'nowhere' }
+      const { wrapper, api } = await open(history, {}, ended, { SubagentStrip: true })
+      api.sessions.resume.mockResolvedValue({ outcome: 'resumed' })
+      const buttons = wrapper.findAll('button').filter((button) => button.text() === 'Fortsetzen')
+      expect(buttons).toHaveLength(1)
+      expect(buttons[0]!.element.closest('.dock')).not.toBeNull()
+      expect(buttons[0]!.classes()).toContain('primary')
+      await buttons[0]!.trigger('click')
+      expect(api.sessions.resume).toHaveBeenCalledWith('s1')
     })
 
-    it('zeigt am Ende des Verlaufs den Status und bei braucht dich, worauf sie wartet', async () => {
+    it('bietet bei einer beendeten Session aus einem entfernten Worktree kein „Fortsetzen“ an', async () => {
+      const { wrapper } = await open(history, {}, { status: 'ended', location: 'nowhere', worktreeRemoved: true })
+      expect(wrapper.get('.dock .place').text()).toBe('Beendet')
+      const buttons = wrapper.findAll('.dock button')
+      expect(buttons.map((button) => button.text())).toEqual(['In neuem Chat fortsetzen'])
+      expect(buttons[0]!.classes()).toContain('primary')
+    })
+
+    it('hat am Ende des Verlaufs keine Statuszeile; der Status steht im Kopf', async () => {
       const { wrapper } = await open(history, {}, { status: 'needs-you', waitingFor: 'permission prompt' })
-      const live = wrapper.get('.chat .live')
-      expect(live.classes()).toContain('status-needs-you')
-      expect(live.get('.live-word').text()).toBe('braucht dich')
-      expect(live.get('.live-detail').text()).toBe('Wartet auf deine Erlaubnis. Antworte dort, wo sie läuft.')
-    })
-
-    it('zeigt bei einer beendeten Session keinen Status am Ende', async () => {
-      const { wrapper } = await open(history, {}, { status: 'ended' })
-      expect(wrapper.find('.chat .live').exists()).toBe(false)
+      expect(wrapper.get('.chat').element.lastElementChild!.classList).toContain('message')
+      expect(wrapper.get('.chat').text()).not.toContain('braucht dich')
     })
 
     it('fasst Werkzeug-Aufrufe zwischen Nachrichten zu einer Zeile mit lesbaren Namen zusammen', async () => {

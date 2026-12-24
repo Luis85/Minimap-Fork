@@ -253,7 +253,50 @@ const checks = (failed?: string, running?: string): RemotePr['checks'] =>
     state: name === failed ? 'failed' : name === running ? 'running' : 'passed'
   }))
 
+const byAutopilot = (
+  number: number,
+  title: string,
+  states: string[],
+  more: Partial<RemotePr>
+): RemotePr => ({
+  number,
+  title,
+  project: 'Minimap',
+  stage: 'in-development',
+  draft: true,
+  mine: true,
+  assignee: 'Luis85',
+  branch: `idea/${number}`,
+  base: 'main',
+  ago: 2,
+  commits: 9,
+  description: 'Aus dem Gespräch vom Vormittag. Die Entscheidungen stehen im Plan auf diesem Branch.',
+  tickets: states.map((state, index) => ({ name: `${title}, Teil ${index + 1}`, state })),
+  checks: checks(),
+  files: [],
+  comments: [],
+  ...more
+})
+
 export const pullRequests = (): RemotePr[] => [
+  byAutopilot(355, 'Suche mit Teilwörtern', ['In Prüfung', 'In Prüfung', 'In Prüfung', 'In Arbeit', 'Offen', 'Offen', 'Offen'], {
+    autopilot: 'running',
+    checks: checks(undefined, 'E2E Linux')
+  }),
+  byAutopilot(349, 'Vorlagen zwischen Projekten teilen', ['In Prüfung', 'Offen', 'Offen'], {
+    autopilot: 'question',
+    ago: 22,
+    question: {
+      subject: 'Zwei Projekte haben eine Vorlage gleichen Namens. Welche gilt?',
+      choices: ['Die des Projekts', 'Nachfragen beim Teilen']
+    }
+  }),
+  byAutopilot(357, 'Export der Kosten als CSV', ['Offen', 'Offen', 'Offen', 'Offen'], {
+    autopilot: 'queued',
+    stage: 'refinement',
+    ago: 35,
+    checks: []
+  }),
   {
     number: 340,
     title: 'Teststufen: billig im Entwurf, teurer bis zum Merge',

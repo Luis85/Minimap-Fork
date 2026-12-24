@@ -5,8 +5,9 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { toolSummary, type ReadingRow } from '../../sessions/reading'
+import type { ReadingRow } from '../../sessions/reading'
 import MarkdownView from '../preview/MarkdownView.vue'
+import ReadingTools from './ReadingTools.vue'
 
 const props = defineProps<{
   row: ReadingRow
@@ -22,9 +23,6 @@ const author = computed(() =>
     ? t.value.files.reading.you
     : (props.assistant ?? t.value.files.reading.claude)
 )
-const toolTitle = computed(() =>
-  props.row.kind === 'tools' ? props.row.tools.map(({ name, count }) => `${name} ×${count}`).join('\n') : undefined
-)
 </script>
 
 <template>
@@ -33,16 +31,15 @@ const toolTitle = computed(() =>
     <MarkdownView v-if="html" class="message-body" :html="html" :context="{ profile: 'chat' }" />
     <p v-else class="message-body plain">{{ row.entry.text }}</p>
   </div>
-  <p v-else class="tool" :title="toolTitle">
-    <span class="tool-count">{{ t.files.reading.tools(row.count) }}</span>{{ ' ' }}
-    <span class="tool-names">{{ toolSummary(row.tools) }}</span>{{ ' ' }}
-    <span v-if="row.subagents" class="tool-sub">{{ t.files.reading.toolsSubagents(row.subagents) }}</span>
-  </p>
+  <ReadingTools v-else :row="row" />
 </template>
 
 <style scoped>
-.message,
-.tool {
+/*
+ * `MarkdownView` hat mehrere Wurzeln: Die Scope-ID dieser Komponente kommt an seinem `.message-body` nicht an.
+ * Regeln dafür gehen darum von `.message` aus, mit `:deep` (remote-control/04).
+ */
+.message {
   flex: none;
   margin: 0;
   overflow-wrap: anywhere;
@@ -82,7 +79,7 @@ const toolTitle = computed(() =>
   color: var(--text);
 }
 
-.message.user .message-body {
+.message.user > :deep(.message-body) {
   justify-self: start;
   max-width: 100%;
   padding: 8px 12px;
@@ -92,66 +89,39 @@ const toolTitle = computed(() =>
   color: var(--text);
 }
 
-.message-body.plain {
+.message > .message-body.plain {
   margin: 0;
   white-space: pre-wrap;
 }
 
-.message-body :deep(> :first-child) {
+.message > :deep(.message-body > :first-child) {
   margin-top: 0;
 }
 
-.message-body :deep(> :last-child) {
+.message > :deep(.message-body > :last-child) {
   margin-bottom: 0;
 }
 
 /* Fließtext bleibt lesbar lang; Tabellen, Code und Bilder dürfen die Breite nehmen. */
-.message-body :deep(> p),
-.message-body :deep(> ul),
-.message-body :deep(> ol),
-.message-body :deep(> blockquote),
-.message-body :deep(> h1),
-.message-body :deep(> h2),
-.message-body :deep(> h3),
-.message-body :deep(> h4),
-.message-body.plain {
+.message > :deep(.message-body > p),
+.message > :deep(.message-body > ul),
+.message > :deep(.message-body > ol),
+.message > :deep(.message-body > blockquote),
+.message > :deep(.message-body > h1),
+.message > :deep(.message-body > h2),
+.message > :deep(.message-body > h3),
+.message > :deep(.message-body > h4),
+.message > .message-body.plain {
   max-width: 92ch;
   text-wrap: pretty;
 }
 
-.message-body :deep(a) {
+.message > :deep(.message-body a) {
   color: var(--accent);
 }
 
-.message-body :deep(pre) {
+.message > :deep(.message-body pre) {
   border: 1px solid var(--line);
-}
-
-/* Eingeklappt: eine Zeile für alle Aufrufe zwischen zwei Nachrichten, eingerückt wie der Text. */
-.tool {
-  display: flex;
-  gap: 8px;
-  max-width: 100%;
-  padding: 4px 0 4px var(--reading-gutter);
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-s);
-  white-space: nowrap;
-}
-
-.tool-count {
-  flex: none;
-  font-weight: 600;
-}
-
-.tool-names {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tool-sub {
-  flex: none;
 }
 
 /* Schmal, etwa in einer geteilten Hälfte: der Name über dem Text statt daneben. */
@@ -164,10 +134,6 @@ const toolTitle = computed(() =>
   .author,
   .message.user .author {
     padding-top: 0;
-  }
-
-  .tool {
-    padding-left: 0;
   }
 }
 </style>
