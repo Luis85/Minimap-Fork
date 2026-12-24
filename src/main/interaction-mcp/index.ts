@@ -3,6 +3,7 @@
  * Gateway an der Pipe, Vorbereitung je Lauf, Aktivierung je Umgebung und ein
  * kleiner Controller auf dem Buch aus 01 für Tests und Ticket 04.
  */
+export { agentRefusal } from './app-only'
 export { createBookController } from './book-controller'
 export { createCatalog } from './catalog'
 export { createTemplateLibrary, type TemplateLibrary } from './template-library'

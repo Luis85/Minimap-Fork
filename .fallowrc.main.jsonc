@@ -345,6 +345,8 @@
       {
         "from": "interactions-plugin",
         "allow": [
+          // Handler ihrer Operationen am Tor (agenten-zugriff/26).
+          "agent-api",
           "agent-inbox",
           "agent-profiles",
           "chat-preview",
