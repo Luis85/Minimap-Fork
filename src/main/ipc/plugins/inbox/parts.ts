@@ -187,12 +187,14 @@ export function createAppInbox(
     runs,
     sessions,
     providerSessions: agentProvider.sessions,
+    accountStop: parts.policy.accountStop,
     automation: parts.policy.automation
   })
   const autopilotDecisions = appAutopilotDecisions({
     ...parts,
     sessions,
     providerSessions: agentProvider.sessions,
+    accountStop: parts.policy.accountStop,
     automation: parts.policy.automation,
     decisionRuns: parts.decisionRuns,
     decisions: () => parts.decisions?.()

@@ -55,6 +55,7 @@ function balanced(text: string, lines: string[], width: number, measure: (line: 
 
 /** Bricht `text` auf höchstens `max` Zeilen der Breite `width` um; was nicht passt, endet mit „…“. */
 export function wrapText(text: string, width: number, size: number, max: number, bold = false): string[] {
+  if (!text.trim()) return []
   const measure = (line: string) => textWidth(line, size, bold)
   const fits: Fits = (line) => measure(line) <= width
   const lines = linesOf(text, fits)

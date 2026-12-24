@@ -183,3 +183,17 @@ it('meldet eine ausstehende Entscheidung und beendet das Abonnement mit der Umge
   expect(api.listeners('native.automationNotice')).toBe(0)
   wrapper.unmount()
 })
+it('nennt an einer wartenden Prüfung das ausgeschaltete Konto statt des Termins (mehrere-konten/23)', async () => {
+  const { wrapper, api } = await setup()
+  api.native.automations.mockResolvedValue({ value: [{ ...sample, hold: 'account-off' }] })
+  await wrapper.get('header button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('article').text()).toContain('Konto in diesem Projekt aus')
+  expect(wrapper.get('article').text()).not.toContain('Jetzt')
+  api.native.automation.mockResolvedValue({ reason: 'account-off' })
+  const pause = wrapper.findAll('.controls button').find((item) => item.text() === 'Pausieren')!
+  await pause.trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toBe('Konto in diesem Projekt aus')
+  wrapper.unmount()
+})

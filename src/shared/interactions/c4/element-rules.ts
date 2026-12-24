@@ -73,11 +73,13 @@ export function elementProblem(model: C4Model, byId: ReadonlyMap<string, C4Eleme
   return circular < 0 ? undefined : problem(`/elements/${circular}/parent`, 'parent_cycle')
 }
 
-/** Quelle und Ziel jeder Beziehung sind Elemente des Modells. */
+/** Quelle und Ziel jeder Beziehung sind Elemente des Modells, ihr Beleg eine Stelle im Projekt. */
 export function relationProblem(model: C4Model, byId: ReadonlyMap<string, C4Element>): C4Problem | undefined {
   for (const [index, relation] of model.relations.entries()) {
     if (!byId.has(relation.from)) return problem(`/relations/${index}/from`, 'unknown_endpoint')
     if (!byId.has(relation.to)) return problem(`/relations/${index}/to`, 'unknown_endpoint')
+    if (relation.source !== undefined && !sourceOf(relation.source))
+      return problem(`/relations/${index}/source`, 'invalid_source')
   }
   return undefined
 }

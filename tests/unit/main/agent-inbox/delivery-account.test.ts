@@ -58,6 +58,7 @@ async function build(standard: string | undefined, bundling?: BundlePolicy) {
   }))
   const accounts = {
     of: () => state.standard,
+    stopIn: () => undefined,
     hold: async (account: string | undefined) =>
       account ? state.holds.get(account) : { reason: 'account-missing' as const }
   }
@@ -73,20 +74,23 @@ async function build(standard: string | undefined, bundling?: BundlePolicy) {
 }
 
 describe('Inbox im Standardkonto', () => {
-  it('fragt für Codex die Sperre seines einen Kontos und schreibt keines an den Auftrag (agent-inbox/17)', async () => {
-    const { engine, state, turns, reaches, saved } = await build('claude:arbeit')
-    const base = snapshot([message(1)])
-    const codex = { ...base, profiles: base.profiles.map((profile) => ({ ...profile, provider: 'codex' as const })) }
-    state.holds.set('codex', { reason: 'rate-limited', open: false })
-    await engine.observe(codex)
-    await reaches({ status: 'blocked', reason: 'rate-limited' })
-    expect(turns).toEqual([])
-    state.holds.clear()
-    await engine.observe(codex)
-    await reaches({ status: 'completed' })
-    expect(turns.map(([account]) => account)).toEqual(['ohne Konto'])
-    expect(saved()[0]?.account).toBeUndefined()
-  })
+  it.each<AccountHold>([{ reason: 'rate-limited', open: false }, { reason: 'account-off' }])(
+    'fragt für Codex die Sperre seines einen Kontos ($reason), ohne es am Auftrag zu nennen',
+    async (hold) => {
+      const { engine, state, turns, reaches, saved } = await build('claude:arbeit')
+      const base = snapshot([message(1)])
+      const codex = { ...base, profiles: base.profiles.map((profile) => ({ ...profile, provider: 'codex' as const })) }
+      state.holds.set('codex', hold)
+      await engine.observe(codex)
+      await reaches({ status: 'blocked', reason: hold.reason })
+      expect(turns).toEqual([])
+      state.holds.clear()
+      await engine.observe(codex)
+      await reaches({ status: 'completed' })
+      expect(turns.map(([account]) => account)).toEqual(['ohne Konto'])
+      expect(saved()[0]?.account).toBeUndefined()
+    }
+  )
 
   it('stellt nur dort zu und fragt nur dessen Anmeldung', async () => {
     const { engine, turns, asked, reaches } = await build('claude:arbeit')
@@ -113,6 +117,7 @@ describe('Inbox im Standardkonto', () => {
   it.each<[string, AccountHold]>([
     ['entfernt', { reason: 'account-missing' }],
     ['doppelt', { reason: 'account-duplicate' }],
+    ['im Projekt aus', { reason: 'account-off' }],
     ['nicht erreichbar', { reason: 'account-unreachable' }],
     ['am Limit', { reason: 'rate-limited', open: false }]
   ])('wartet mit dem Grund, wenn es %s ist, und fragt kein Konto', async (_name, hold) => {

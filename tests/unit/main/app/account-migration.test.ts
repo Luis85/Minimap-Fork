@@ -52,6 +52,7 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
       accountFolders: nodeAccountFolders,
       claudeCalls: cliCallsOn({}),
       accounts: claudeAccounts(),
+      policy: { accountStop: () => undefined },
       preferences: { defaultAccount: () => undefined },
       log: { info: vi.fn(), warn: vi.fn() },
       providers: {
@@ -93,6 +94,6 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
   })
   if ('reason' in added) throw new Error(added.reason)
   unchanged()
-  // Eine Ordnerregel nur für `claude` erlaubt ein weiteres Konto nicht mit.
-  expect(policy.allows(root, { instanceId: added.account.id, kind: 'terminal' })).toBe(false)
+  // Eine Ordnerregel für `claude` nennt den Anbieter und gilt auch für ein weiteres Konto (D21).
+  expect(policy.allows(root, { instanceId: added.account.id, kind: 'terminal' })).toBe(true)
 })

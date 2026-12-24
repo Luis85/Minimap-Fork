@@ -177,6 +177,10 @@ export const workflowMonitor = {
     'account-duplicate':
       'Needs you: the folder’s default account is a duplicate. Choose another one in the settings and retry the step.',
     'account-unreachable': 'Needs you: the account’s folder cannot be reached. Make it accessible and retry the step.',
+    'account-off':
+      'Needs you: the account is off in this project. Turn it on in the settings or choose another one and retry the step.',
+    'project-unknown':
+      'Needs you: cannot tell which project this worktree belongs to. Make the main repository accessible and retry the step.',
     'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',

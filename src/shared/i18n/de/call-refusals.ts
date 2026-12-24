@@ -11,5 +11,7 @@ export const callRefusals = {
   'path-unsupported': 'Aufruf nicht verfügbar',
   'account-missing': 'Konto fehlt',
   'account-duplicate': 'Konto doppelt',
-  'account-unreachable': 'Konto nicht erreichbar'
+  'account-unreachable': 'Konto nicht erreichbar',
+  'account-off': 'Konto in diesem Projekt aus',
+  'project-unknown': 'Projekt dieses Worktrees nicht feststellbar'
 } satisfies Record<CallRefusal, string>

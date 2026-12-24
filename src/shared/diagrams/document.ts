@@ -4,8 +4,8 @@
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../interactions/ids'
-import { invalidInput } from '../interactions/reasons'
 import { diagramProblem, type DiagramProblem, type DiagramView, type OpenDiagram } from './diagram-type'
+import { formProblem } from './form-problem'
 import { DIAGRAM_TYPES } from './types'
 
 export const DIAGRAM_FORMAT = 'minimap-diagrams/1'
@@ -55,25 +55,26 @@ export function targetOf(
   at = ''
 ): DiagramTarget | DiagramProblem {
   const diagram = diagrams.get(wanted.diagram)
-  if (!diagram) return diagramProblem(`${at}/diagram`, 'unknown_diagram')
+  if (!diagram) return { ...diagramProblem(`${at}/diagram`, 'unknown_diagram'), allowed: [...diagrams.keys()] }
   const view = wanted.view === undefined ? diagram.views[0] : diagram.views.find(({ id }) => id === wanted.view)
-  if (!view) return diagramProblem(`${at}/view`, 'unknown_view')
+  if (!view) return { ...diagramProblem(`${at}/view`, 'unknown_view'), allowed: diagram.views.map(({ id }) => id) }
   const focus = wanted.focus ?? []
   const parts = new Set(diagram.partsOf(view.id))
   const unknown = focus.findIndex((id) => !parts.has(id))
-  return unknown < 0 ? { diagram, view, focus } : diagramProblem(`${at}/focus/${unknown}`, 'unknown_part')
+  if (unknown < 0) return { diagram, view, focus }
+  return { ...diagramProblem(`${at}/focus/${unknown}`, 'unknown_part'), allowed: [...parts] }
 }
 
 /** Liest eine Diagrammdatei aus fremden Daten. */
 export function readDiagramDocument(value: unknown): DiagramDocument | DiagramProblem {
   const read = v.safeParse(documentSchema, value)
-  if (!read.success) return diagramProblem(invalidInput(read.issues).path ?? '', 'form')
+  if (!read.success) return formProblem(documentSchema, read.issues)
   const { title, revision, language } = read.output
   const diagrams = new Map<string, OpenDiagram>()
   for (const [id, { type: typeId, ...content }] of Object.entries(read.output.diagrams)) {
     const at = `/diagrams/${id}`
     const type = DIAGRAM_TYPES.find((each) => each.id === typeId)
-    if (!type) return diagramProblem(`${at}/type`, 'unknown_type')
+    if (!type) return { ...diagramProblem(`${at}/type`, 'unknown_type'), allowed: DIAGRAM_TYPES.map((each) => each.id) }
     const open = type.open(content, { title, revision })
     if ('reason' in open) return { ...open, path: at + open.path }
     diagrams.set(id, open)

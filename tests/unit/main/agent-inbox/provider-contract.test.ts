@@ -152,7 +152,7 @@ describe.each(inboxProviders)('Zustellung über $provider', ({ provider, bench }
 
   it('hält eine Sperre des Kontos ein und startet, wenn sie endet', async () => {
     let hold: AccountHold | undefined = { reason: 'rate-limited', open: false }
-    const accounts = { of: () => undefined, hold: async () => hold }
+    const accounts = { of: () => undefined, stopIn: () => undefined, hold: async () => hold }
     const { cli, engine, observe, reaches } = await build([], { accounts })
     await observe([1])
     await reaches({ status: 'blocked', reason: 'rate-limited' })
