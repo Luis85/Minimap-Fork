@@ -102,7 +102,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     const { mcpEndpoint, pty } = composeMcpEndpoint(
       {
         platform: { id: 'linux' },
-        pluginPorts: { canonicalPath: async (path) => path },
+        canonicalPath: async (path) => path,
         pty: () => rawPty,
         mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile('mm_' + 'Z'.repeat(43)) })
       },
@@ -112,7 +112,8 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
         broadcast: vi.fn(),
         events: recordingEvents(),
         places: () => ({ environments: [], rootsOf: () => [] }),
-        doorVariables: () => ({})
+        doorVariables: () => ({}),
+        operationsIn: () => []
       })
     )
     expect(http.listens).toEqual([])
@@ -136,10 +137,10 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       shutdown: () => {}
     } as unknown as PtyPort
     const log = { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() } satisfies Logger
-    const { pty, sessionTokens } = composeMcpEndpoint(
+    const { pty, sessionTokens, tokenOfSession, operationsIn, door } = composeMcpEndpoint(
       {
         platform: { id: 'linux' },
-        pluginPorts: { canonicalPath: async (path) => path },
+        canonicalPath: async (path) => path,
         pty: () => rawPty,
         mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() })
       },
@@ -149,7 +150,8 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
         broadcast: vi.fn(),
         events: recordingEvents(),
         places: () => ({ environments: [absolutePath('/u')], rootsOf: () => ['/u-worktree'] }),
-        doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' })
+        doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' }),
+        operationsIn: (environment) => [`view.show ${environment}`]
       })
     )
     const request = { file: 'claude', args: [], env: {}, cols: 80, rows: 24, tree: 'descendants' } as const
@@ -159,6 +161,14 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     // Ein Worktree neben der Umgebung gehört zu ihr (agenten-zugriff/25).
     pty.spawn({ ...request, cwd: '/u-worktree/src', agentSession: v.parse(sessionIdSchema, 's3') })
     expect(sessionTokens.recognize(spawned[3]?.env['MINIMAP_AGENT_TOKEN'] ?? '')).toMatchObject({ environment: '/u' })
+    // Die Operationen eines Ordners sind die seiner Umgebung; ein dauerhaftes Token bringt die Tür mit (27).
+    expect(operationsIn('/u-worktree/src')).toEqual(['view.show /u'])
+    expect(operationsIn('/anderswo')).toEqual([])
+    expect(door()).toBe('tuer-1')
+    expect(tokenOfSession({ cwd: '/u/src', provider: 'claude', file: 'session-1' })?.variables).toEqual({
+      MINIMAP_AGENT_DOOR: 'tuer-1',
+      MINIMAP_AGENT_TOKEN: expect.stringMatching(/^mma_/)
+    })
     const token = spawned[0]?.env['MINIMAP_AGENT_TOKEN']
     expect(token).toBeDefined()
     expect(sessionTokens.recognize(token!)).toEqual({ agentId: 'minimap', environment: '/u', sessionId: 's1' })

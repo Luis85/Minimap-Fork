@@ -1,14 +1,6 @@
 import type { Disposable } from './disposable'
 import type { InteractionStore } from './interaction-store'
-
-/**
- * Eine Datei der Interaktionsseiten im Profil, ungelesen: Das Fachmodul prüft, was es liest (Valibot), und fängt,
- * was beim Lesen oder Schreiben scheitert. `update` ändert die ganze Datei in einem Schritt.
- */
-export interface ProfileDocument {
-  read(): unknown
-  update(change: (current: unknown) => unknown): void
-}
+import type { ProfileDocument } from './profile-document'
 
 /** Je Ordner ein Eintrag in einer Datei des Profils, ungelesen; die übrigen Ordner bleiben beim Schreiben. */
 export interface FolderDocument {
@@ -35,6 +27,4 @@ export interface InteractionProfile {
   templates: ProfileDocument
   /** Eigene Komponenten (Ticket 59). */
   components: ProfileDocument
-  /** Welche Session welche Datei für `--mcp-config` hat (Q96). */
-  sessions: ProfileDocument
 }

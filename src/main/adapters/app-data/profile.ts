@@ -30,6 +30,7 @@ import { jsonNativeHistory } from './native-history'
 import { jsonRecents } from './recents'
 import { jsonSettings } from './settings'
 import { jsonCallFiles, storedFile } from './call-files'
+import { succeedingDocument } from './profile-document'
 
 /** Eine Auswahl pro Profil, gemeinsam für alle Fenster. */
 export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: PathPlatform): Profile {
@@ -62,6 +63,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     history: jsonNativeHistory(data),
     recents: jsonRecents(data),
     calls: jsonCallFiles(data),
-    accounts: storedFile(data, APP_FILES.accounts)
+    accounts: storedFile(data, APP_FILES.accounts),
+    sessionServerFiles: succeedingDocument(data, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
   }
 }

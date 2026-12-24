@@ -5,9 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { absolutePath } from '@src/shared/brands'
-import { sid } from '@tests/fakes/session-id'
 
-const session = sid('11111111-1111-4111-8111-111111111111')
 const [one, two] = [absolutePath('/projekte/eins'), absolutePath('/projekte/zwei')]
 
 function probe() {
@@ -92,25 +90,6 @@ describe('Beiträge je offenem Ordner beim Schalten (erweiterungen/07)', () => {
     expect(all.workflowDecisions()).toBe(workflowDecisions)
     added.dispose()
     expect(all.workflowDecisions()).toBeUndefined()
-  })
-})
-
-describe('Beitrag der Erweiterung zum Wecken (R5, Rückfall des Kerns)', () => {
-  it('ohne Erweiterung, die Sessions bedient, ruft der Behälter den Rückfall des Kerns', async () => {
-    const otherwise = vi.fn(async () => undefined)
-    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
-    await container.interactionSessions.wake(session)
-    expect(otherwise).toHaveBeenCalledExactlyOnceWith(session)
-  })
-
-  it('mit Erweiterung nur deren Wecken, kein zweiter Schreiber', async () => {
-    const otherwise = vi.fn(async () => undefined)
-    const container = createPluginContributions({ error: vi.fn() }, { interactionSessionsOff: otherwise })
-    const wake = vi.fn(async () => undefined)
-    container.add('interactions', { interactionSessions: { start: vi.fn(async () => undefined), wake } })
-    await container.interactionSessions.wake(session)
-    expect(wake).toHaveBeenCalledExactlyOnceWith(session)
-    expect(otherwise).not.toHaveBeenCalled()
   })
 })
 

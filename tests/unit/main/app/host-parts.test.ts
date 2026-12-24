@@ -67,8 +67,10 @@ describe('Bausteine je Plattform', () => {
     (id, arch) => {
       const settings = () => ({ enabled: true })
       const calls = {} as never
-      expect(directTerminalOn(platformOf(id), arch).directTerminal?.(settings, calls)).toEqual({ kind: 'codex' })
-      expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id)
+      const serverFor = () => undefined
+      const { directTerminal } = directTerminalOn(platformOf(id), arch)
+      expect(directTerminal?.(settings, calls, serverFor)).toEqual({ kind: 'codex' })
+      expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id, serverFor)
     }
   )
 

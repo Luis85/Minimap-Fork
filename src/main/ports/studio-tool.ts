@@ -24,6 +24,9 @@ export interface StudioPipeListener extends Disposable {
   address: string
 }
 
+/** Die Dateien für `--mcp-config` in einem privaten Ordner der App-Daten. */
+export type ToolConfigFiles = Pick<LocalToolHost, 'writeConfig' | 'removeConfig' | 'clearConfigs'>
+
 export interface LocalToolHost {
   /** Wie `claude` den MCP-Prozess startet; `undefined`, wenn dieser Build keinen starten kann. */
   server: StudioServerCommand | undefined

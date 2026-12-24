@@ -30,6 +30,7 @@ import * as chats from './native-lifecycle'
 import { wireSessions } from './session-wiring'
 import { localToolsOf } from './offered'
 import { composeAccounts } from './account-parts'
+import { sessionServerWiring } from './session-servers'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { callSettings } from './call-settings'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
@@ -85,7 +86,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     broadcast,
     events,
     places: () => placesOf({ registry, opener, worktrees: git.worktrees }),
-    doorVariables: () => agentApi.doorVariables()
+    doorVariables: () => agentApi.doorVariables(),
+    operationsIn: (environment) => agentApi.operationsIn(environment)
   }))
   const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
@@ -114,9 +116,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     log,
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hosted },
-    (entry, value) => broadcast(entry, value),
-    { host: parts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
+    (entry, value) => broadcast(entry, value)
   )
+  // Jede eigene Session bekommt den Server `minimap`: je Turn oder Thread, `claude --bg` als Datei je Session (27).
+  const wiring = { parts, appFiles, endpoint: endpointParts, profile, log }
+  const { sessionServerFiles, endpoint } = sessionServerWiring(wiring, () => settings.get('mcpServerMinimap'))
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
@@ -127,15 +131,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       own,
       () => settings,
       () => claudeStatus.status(),
-      // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner. Turns
-      // ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
       {
         environment: mcpEndpoint.environment,
-        interactions: { prepare: contributions.interactionLaunch },
-        endpoint: {
-          ...endpointParts,
-          serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-        },
+        endpoint,
         claudeCalls: plainCalls,
         programs,
         overrides: callOverrides
@@ -147,7 +145,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const live = () => ({ registry, sessions, nativeSessions, terminals, localId, turnsOf: runtimes.turnsOf })
   const accountParts = { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences }
   const { accounts, claudeCalls, unattendedAccount } = composeAccounts(accountParts, profile, live)
-  const { cli, data: claudeData, attach, directTerminalFor } = session
+  const { cli, data: claudeData, attach, directTerminalFor, directTerminalOf } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -306,8 +304,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    // Vor jedem Wecken neue Tokens: Werkzeugsätze und `minimap-interactions` (Q96, aus `contributions`).
-    { files, dialog, scopeOf, sessionTools: capabilities, contributions, directTerminalOf: session.directTerminalOf }
+    // Vor jedem Wecken neue Tokens: Werkzeugsätze und der Server `minimap`.
+    { files, dialog, scopeOf, sessionTools: capabilities, sessionServerFiles, directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -337,8 +335,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         scopeOf,
         log,
         terminalAllowed: policy.automation,
-        // Ticketläufe bekommen `minimap-interactions` wie jeder Terminal-Start (Q96).
-        interactionsTool: contributions.interactionSessions,
+        // Ticketläufe bekommen `minimap` wie jeder Terminal-Start.
+        sessionServerFiles,
         questionAsks: contributions,
         nativeFolders: git.nativeFolders,
         gitCli: parts.gitCli,
@@ -419,7 +417,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       tray,
       autopilot,
       ticketClaims,
-      contributions,
+      ...{ contributions, sessionServerFiles, agentRuns: sessionTokens.runs },
       guests,
       trackActivity: runtimes.trackActivity,
       studioInventory: runtimes.read,

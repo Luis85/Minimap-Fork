@@ -29,8 +29,6 @@ interface Case {
   sealed?: boolean
   server?: boolean
   safeMode?: boolean
-  /** Mit dem Server `minimap-interactions` (agent-driven-interactions): `--allowedTools` und `mcp_set_servers` auf stdin. */
-  interactions?: boolean
 }
 
 /** Fall → Eingabe; der Weg ergibt sich aus `sealed`. */
@@ -49,27 +47,7 @@ const cases: Record<string, Case> = {
   pruefung: { sealed: true },
   // Die Prüfung nimmt die Einstellung `claudeSafeMode` nicht und nie den Server `minimap`.
   'pruefung-server': { sealed: true, server: true },
-  entscheidungen: { interactions: true },
-  'entscheidungen-server': { config: { profile: 'full' }, server: true, interactions: true },
-  // Die Prüfung bekommt `minimap-interactions` nie.
-  'pruefung-entscheidungen': { sealed: true, interactions: true }
-}
-
-const interactions = {
-  'minimap-interactions': {
-    type: 'stdio' as const,
-    command: '/opt/Minimap/minimap',
-    args: ['--minimap-mcp-server=interactions'],
-    env: { MINIMAP_INTERACTIONS_PIPE: '/d/pipe', MINIMAP_INTERACTIONS_TOKEN: 'TOKEN' }
-  }
-}
-
-/** Die Server des Turns, wie `index.ts` sie aus dem Fall zusammenstellt. */
-function serversOf(item: Case) {
-  return {
-    ...(item.interactions && { interactions: { servers: interactions } }),
-    ...(item.server && { server })
-  }
+  'lesen-server-abgesichert': { server: true, safeMode: true }
 }
 
 function expectRecorded(name: string, value: unknown) {
@@ -104,7 +82,7 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
         'konto'
       )
     : plain
-  const { path, request } = printCall(start, item.resume ?? false, item.sealed, serversOf(item), {
+  const { path, request } = printCall(start, item.resume ?? false, item.sealed, item.server ? server : undefined, {
     kind: 'stream-json',
     value: '<prompt>'
   })
@@ -126,7 +104,8 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item)
   expect(path).toBe(item.sealed ? 'claude.sealed-review' : 'claude.chat')
   expect(env).toEqual({})
   expectRecorded(path.replace('.', '-') + '/' + name, { path, args, stdin })
-  if (!item.safeMode) expect(printArgs(start, item.resume ?? false, item.sealed, serversOf(item))).toEqual(args)
+  if (!item.safeMode)
+    expect(printArgs(start, item.resume ?? false, item.sealed, item.server ? server : undefined)).toEqual(args)
 })
 
 it.each([{}, { sealed: true }])('Aufruf in einem weiteren Konto nennt seinen Ordner: %o', async (item: Case) => {

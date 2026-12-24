@@ -82,9 +82,7 @@ function sessionRouteParts(
     ...parts,
     holdBackground: parts.list?.holdBackground,
     chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal,
-    // Der Server `minimap-interactions` für Starts aus dem Dialog im Terminal und Hintergrund (Q96).
-    interactionsTool: parts.contributions?.interactionSessions
+    terminalAllowed: parts.policy?.terminal
   }
 }
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */

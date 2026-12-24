@@ -106,7 +106,7 @@ it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async (
   })
 })
 
-it('bietet minimap-interactions auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
+it('bietet die Fähigkeit „Interaktionen“ auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
   const checked = await localServer('win32', root, search(), { tools: 'workspace' })()
   expect(checked).toMatchObject({ version: '0.175.0', verified: true, approval: true })
   expect(checked).not.toHaveProperty('interactions')
@@ -178,7 +178,7 @@ it('wertet Rohrende, Fehler und Stoppsignal nicht als bestätigtes Prozessende',
   expect(exited).toHaveBeenCalledOnce()
 })
 
-it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgebung, Ende mit dem Prozess', async () => {
+it('gibt dem App Server einer Session den Server minimap: für den Thread, nie in den Argumenten; das Token endet mit dem Prozess', async () => {
   const child = Object.assign(new EventEmitter(), {
     pid: 7,
     stdin: new PassThrough(),
@@ -193,26 +193,22 @@ it('gibt dem App Server einer Session den Server minimap: Token nur in der Umgeb
     sessions.push(session)
     return { server: minimap, variables: { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }, end }
   })
-  const checked = await localServer('win32', root, search(), { agentApi })()
+  const checked = await localServer('win32', root, search(), { agentApi: { issue: agentApi } })()
   if ('reason' in checked) throw Error()
-  await checked.connect('account', 'test')
+  const without = await checked.connect('account', 'test')
+  expect(without).not.toHaveProperty('minimap')
   const plain = spawn.mock.calls.at(-1)
   expect(plain?.[1].join(' ')).not.toContain('mcp_servers')
   expect(agentApi).not.toHaveBeenCalled()
   const session = { cwd: 'C:\\repo', sessionId: 's1' }
-  await checked.connect('account', 'test', session as never)
+  const pipe = await checked.connect('account', 'test', session as never)
+  const variables = { MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' }
+  expect(pipe).toMatchObject({ minimap: { server: minimap, variables } })
   const [, args, options] = spawn.mock.calls.at(-1)!
   expect(sessions).toEqual([session])
-  expect(args).toEqual(
-    expect.arrayContaining([
-      '-c',
-      'mcp_servers.minimap.command="C:\\\\Minimap\\\\Minimap.exe"',
-      'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]',
-      'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN","MINIMAP_AGENT_DOOR"]'
-    ])
-  )
+  expect(args.join(' ')).not.toContain('mcp_servers')
   expect(args.join(' ')).not.toContain('mma_geheim')
-  expect(options.env).toMatchObject({ MINIMAP_AGENT_TOKEN: 'mma_geheim', MINIMAP_AGENT_DOOR: 'tuer' })
+  expect(options.env).toMatchObject(variables)
   expect(end).not.toHaveBeenCalled()
   child.emit('exit', 0)
   await Promise.resolve()
@@ -243,7 +239,7 @@ it.each([
     ...calls,
     prepare: (...args: Parameters<typeof calls.prepare>) => prepare(() => calls.prepare(...args)) as never
   }
-  const agentApi = () => ({ server: { command: 'minimap', args: [] }, variables: {}, end })
+  const agentApi = { issue: () => ({ server: { command: 'minimap', args: [] }, variables: {}, end }) }
   const checked = await localServer('win32', root, failing, { agentApi })()
   if ('reason' in checked) throw Error()
   await checked.connect('account', 'test', { cwd: 'C:\\repo', sessionId: 's1' } as never).catch(() => undefined)

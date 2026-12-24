@@ -3,7 +3,7 @@
  * Session-Terminals gehen über den PTY-Port (`withEnvironment`); Turns ohne Terminal (`claude -p`, Hintergrund-Sessions)
  * über die Plattform (`withAgentEnvironment`), Codex und Gemini CLI über ihre Adapter mit derselben Quelle. Der
  * Projekteintrag liest daraus `${MINIMAP_MCP_TOKEN}` und `${MINIMAP_MCP_PORT}`. Programm und Argumente bleiben, wie sie
- * sind: Eigene Sessions behalten `--mcp-config` und `--strict-mcp-config` über stdio (Q6).
+ * sind: Eigene Sessions bekommen den Server `minimap` weiter über stdio (Q6).
  */
 import type { RunProvider } from '../../shared/agent-api/caller'
 import type { SessionId } from '../../shared/brands'
@@ -47,15 +47,22 @@ interface SpawnedSession {
    * oder seiner Umgebung (agenten-zugriff/25). Eine Session im Terminal nennt keinen und bleibt uneingeschränkt.
    */
   readonly provider?: RunProvider
+  /** Der Schlüssel der Datei einer Session aus `claude --bg`: Ihr Token ist dauerhaft (agenten-zugriff/27). */
+  readonly file?: string
 }
 
 /**
  * Das Token je Session für einen Start (`MINIMAP_AGENT_TOKEN`), mit seinem Ende; `undefined`, wenn die Session keines
  * bekommt (etwa ein Ordner außerhalb jeder Umgebung). Die Agenten-API gibt es dem Zusammenbau.
  */
-export type SessionVariables = (
-  session: SpawnedSession
-) => { readonly variables: Readonly<Record<string, string>>; end(): void } | undefined
+export type SessionVariables = (session: SpawnedSession) =>
+  | {
+      readonly variables: Readonly<Record<string, string>>
+      end(): void
+      /** Nennt die Session eines dauerhaften Tokens nach. */
+      bind(session: SessionId): void
+    }
+  | undefined
 
 /**
  * Der PTY-Port, der einer Session in der PTY (`agentSession`, direkte Sessions) ihr Token je Session gibt; es endet mit

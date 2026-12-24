@@ -1,5 +1,5 @@
 import type { SessionId } from '../../shared/brands'
-import type { InteractionSessions } from '../ports/interaction-launch'
+import type { SessionServerFiles } from '../ports/session-server-files'
 import {
   createSessions,
   sessionActions,
@@ -39,8 +39,8 @@ type OwnSessionOptions = Omit<
 /** `sessionTools`: die Anbieter von `session-tools`; vor jedem Fortsetzen fragt `wake` sie alle (erweiterungen/36). */
 type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees' | 'wake'> & {
   sessionTools?: SessionToolsRegister | undefined
-  /** Danach ein neues Token für `minimap-interactions` (Q96); ohne Erweiterung leert der Behälter die Datei (R5). */
-  contributions?: { interactionSessions: Pick<InteractionSessions, 'wake'> } | undefined
+  /** Danach ein neues Token in der Datei des Servers `minimap` (agenten-zugriff/27). */
+  sessionServerFiles?: Pick<SessionServerFiles, 'wake'> | undefined
 }
 
 /**
@@ -64,11 +64,11 @@ export function wireSessions(
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged
   })
-  const { sessionTools, contributions, ...actionParts } = action
+  const { sessionTools, sessionServerFiles, ...actionParts } = action
   const tools = sessionToolsWaker(sessionTools)
   const wake = async (sessionId: SessionId): Promise<void> => {
     await tools(sessionId)
-    await contributions?.interactionSessions.wake(sessionId)
+    await sessionServerFiles?.wake(sessionId)
   }
   return { sessions, actions: sessionActions(sessions, { ...common, ...actionParts, wake, terminals, worktrees }) }
 }

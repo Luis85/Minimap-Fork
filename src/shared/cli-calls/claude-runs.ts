@@ -104,7 +104,7 @@ const turnEntries: CallEntry[] = [
  * `claude --bg`: Ohne Wahl fehlt der Schalter; `=` hält auch einen Namen mit „-“ am Anfang als Wert. Mit `mcp-config`
  * nur die Server der Werkzeugsätze („studio“, „extensions“; Spike 06 §2.3, erweiterungen/17, 32, 36), nur beim ersten
  * Start: beim Fortsetzen entstünde mit ihnen eine Kopie. Der Zugang der Arbeitsstände (Ticket 69) und, ohne
- * Werkzeugsatz, der Server `minimap-interactions` (Q96) kommen ohne `--strict-mcp-config` nur dazu.
+ * Werkzeugsatz, der Server `minimap` (agenten-zugriff/27) kommen ohne `--strict-mcp-config` nur dazu.
  */
 const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[] => [
   background,
@@ -117,7 +117,7 @@ const startEntries = (background: CallEntry, ...resume: CallEntry[]): CallEntry[
   flag('--strict-mcp-config', call('strict-mcp-config')),
   flag('--allowedTools', call('allowed-tools')),
   flag('--mcp-config', joined('work-context-config')),
-  flag('--mcp-config', joined('interactions-config'))
+  flag('--mcp-config', joined('session-server-config'))
 ]
 
 const present = 'present'
@@ -374,7 +374,7 @@ export function backgroundStartCall(
     }),
     ...option('work-context-config', start.workContextConfig),
     // Rein additiv, nicht neben einem Werkzeugsatz: Terminal-Sessions bleiben ohne Einschränkungen (Q96).
-    ...(!tools.length && option('interactions-config', start.interactionsConfig))
+    ...(!tools.length && option('session-server-config', start.sessionServerConfig))
   }
   // Der Kontext des Starts füllt Zusatzargumente und Zusatzvariablen (cli-aufrufe/35).
   return {

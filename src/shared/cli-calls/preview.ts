@@ -38,7 +38,7 @@ interface CallPreview {
   readonly env: PreviewVariable[]
   /** Was der Prozess von der Umgebung erbt: alles oder nur diese Namen (Allowlist). */
   readonly inherits: 'all' | 'none' | string[]
-  /** `<prompt>`, wenn die Eingabe auf stdin geht; sonst leer. */
+  /** `<prompt>`, wenn die Eingabe auf stdin geht, davor je Zeile der Einträge `stdin` ihr Platzhalter; sonst leer. */
   readonly stdin: string
   readonly rpc?: Readonly<Record<string, string>>
   /**

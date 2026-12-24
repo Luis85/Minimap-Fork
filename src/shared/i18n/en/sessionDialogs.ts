@@ -50,6 +50,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       missing: 'Install Codex CLI and check the connection again.',
       unavailable: 'Codex is unavailable. Check your connection or choose a terminal session.',
       quota: 'You have reached the Codex usage limit. Check your plan or try again later.',
+      serverConflict: 'The “minimap” entry in .codex/config.toml prevents the start.',
       noAccess: 'This account does not include Codex access. Sign in with a different account.',
       expired: 'Your sign-in has expired. Sign in again.',
       revoked: 'Access was revoked. Sign in again.',

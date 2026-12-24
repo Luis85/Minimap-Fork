@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'
 import type { LocateProgram } from '@src/main/ports/agent-cli'
@@ -120,5 +123,62 @@ describe.each(['darwin', 'linux'] as const)('Codex im Terminal unter %s (mehrere
     const terminal = codexTerminal(settings, codexCalls({ id, file: null }), id)
     expect(await terminal.availability()).toEqual({ reason: 'not-installed' })
     expect(await terminal.launch(home, {})).toEqual({ reason: 'not-installed' })
+  })
+})
+
+describe('Server minimap im Terminal (agenten-zugriff/27)', () => {
+  const base = mkdtempSync(join(tmpdir(), 'minimap-codex-terminal-'))
+  const project = absolutePath(join(base, 'projekt'))
+  const nested = absolutePath(join(project, 'teil'))
+  const home = join(base, 'codex-home')
+  const server = { command: 'C:/minimap.exe', args: ['--minimap-mcp-server=minimap'] }
+  const URL_ENTRY = '[mcp_servers.minimap]\nurl = "http://127.0.0.1:47615/mcp"\n'
+  const write = (folder: string, text: string) => {
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(join(folder, 'config.toml'), text)
+  }
+  const args = async (
+    serverFor = () => ({ server, door: 'tuer' }) as { server: typeof server; door: string } | undefined
+  ) => {
+    vi.stubEnv('CODEX_HOME', home)
+    mkdirSync(nested, { recursive: true })
+    mkdirSync(join(project, '.git'), { recursive: true })
+    const reply = await codexTerminal(settings, codexCalls(), 'win32', serverFor).launch(nested, {}, 'Los jetzt')
+    if (!('value' in reply)) throw new Error(reply.reason)
+    return reply.value.args
+  }
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    rmSync(base, { recursive: true, force: true })
+  })
+
+  it('kommt über -c dazu: Token nur als Name, sonst keine Einschränkung', async () => {
+    expect(await args()).toEqual([
+      ...['-c', 'mcp_servers.minimap.command="C:/minimap.exe"'],
+      ...['-c', 'mcp_servers.minimap.args=["--minimap-mcp-server=minimap"]'],
+      ...['-c', 'mcp_servers.minimap.env_vars=["MINIMAP_AGENT_TOKEN"]'],
+      ...['-c', 'mcp_servers.minimap.env.MINIMAP_AGENT_DOOR="tuer"'],
+      ...['-c', 'mcp_servers.minimap.enabled=true'],
+      ...['--', 'Los jetzt']
+    ])
+  })
+
+  it('ohne Agenten-API für den Ordner bleibt der Start, wie er war', async () => {
+    expect(await args(() => undefined)).toEqual(['--', 'Los jetzt'])
+  })
+
+  it.each([
+    ['des Projekts', () => write(join(project, '.codex'), URL_ENTRY)],
+    ['im Ordner von Codex', () => write(home, URL_ENTRY)]
+  ])('ein eigener Eintrag mit url %s geht vor', async (_name, prepare) => {
+    prepare()
+    expect(await args()).toEqual(['--', 'Los jetzt'])
+  })
+
+  it('ein eigener Eintrag mit command, eine unlesbare Datei und eine über dem Repository ändern nichts', async () => {
+    write(join(project, '.codex'), '[mcp_servers.minimap]\ncommand = "anders"\n')
+    write(home, 'kein = = toml')
+    write(join(base, '.codex'), URL_ENTRY)
+    expect(await args()).toContain('mcp_servers.minimap.enabled=true')
   })
 })

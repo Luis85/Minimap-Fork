@@ -19,12 +19,16 @@ const lost = { reason: 'connection-lost' } as const
 /** Codex kennt zu einem Thread keinen Verlauf (gemessen mit 0.175.0, `research/codex-thread-profil.md`). */
 const noRollout = v.object({ code: v.literal(-32600), message: v.pipe(v.string(), v.startsWith('no rollout found')) })
 
+/** Ein Eintrag desselben Namens mit `url` im Projekt (`.codex/config.toml`): Codex mischt ihn dazu und startet nicht. */
+const urlConflict = v.object({ message: v.pipe(v.string(), v.includes('url is not supported for stdio')) })
+
 export function classify(error: unknown): NativeReason {
   const info = asObject(error)['codexErrorInfo']
   const code = asObject(asObject(info)['httpConnectionFailed'])['httpStatusCode']
   if (info === 'usageLimitExceeded' || info === 'rateLimitExceeded' || code === 429) return 'rate-limited'
   if (info === 'unauthorized' || code === 401) return 'expired'
   if (code === 403) return 'not-entitled'
+  if (v.is(urlConflict, error)) return 'server-conflict'
   return 'failed'
 }
 
@@ -101,6 +105,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
     reject,
     exited: pipe.exited,
     markWriter: pipe.markWriter,
+    minimap: pipe.minimap,
     claim: (thread: string) => !closed && pipe.claim(thread)
   }
 }

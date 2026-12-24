@@ -7,7 +7,7 @@ import { claimThread } from './thread-owner'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
-import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
+import type { CodexAgentApi, IssuedSessionServer } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
 import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { pathSupported } from '../../../shared/cli-calls/compose'
@@ -21,6 +21,8 @@ export interface ServerSession {
 
 export interface Pipe {
   readonly exited: Promise<void>
+  /** Der Server `minimap` für den Thread dieses App Servers, mit dem Token, das mit ihm endet. */
+  readonly minimap?: Pick<IssuedSessionServer, 'server' | 'variables' | 'missing'>
   claim(thread: string): Promise<boolean>
   markWriter(cwd: string, thread: string): Promise<Disposable | undefined>
   send(line: string): void
@@ -54,7 +56,7 @@ interface ServerParts {
   /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
   /** Der Server `minimap` mit Token je Session für den App Server einer Session (agenten-zugriff/11). */
-  agentApi?: SessionServerFor | undefined
+  agentApi?: Pick<CodexAgentApi, 'issue'> | undefined
 }
 
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
@@ -88,11 +90,12 @@ export function localServer(
         connect: async (account: string, token: string, session?: ServerSession) => {
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
-          const minimap = session && agentApi?.(session)
+          const minimap = session && agentApi?.issue(session)
+          // Auch in der Umgebung: Aus der Shell von Codex erreicht die CLI `minimap` die App mit demselben Token.
           const env = { ...minimap?.variables, CODEX_HOME: home, ACCESS_TOKEN: token }
           const prepared = async () => {
             const plan = await calls.prepare('codex.chat', {
-              values: codexServerValues(approval, minimap?.server),
+              values: codexServerValues(approval),
               input: { kind: 'rpc-items', value: '' },
               env: { ...environment?.(), ...env }
             })
@@ -162,6 +165,7 @@ function connect(
   if (minimap) void exited.then(() => minimap.end())
   return {
     exited,
+    ...(minimap && { minimap }),
     claim: (thread) => claimThread(home, thread, child.pid, exited),
     markWriter: async (cwd, thread) => owners?.mark(cwd, 'codex', account, thread, child.pid, exited),
     send(line) {

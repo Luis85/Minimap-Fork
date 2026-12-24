@@ -35,7 +35,6 @@ import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
-import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 import { sid } from '@tests/fakes/session-id'
@@ -76,7 +75,7 @@ function app({
   const contributions = createPluginContributions({ error: vi.fn() })
   const settings = createSettings({ store: jsonSettings(fakeAppData()), broadcast: vi.fn(), log })
   const parts = {
-    ports: { canonicalPath: async (path: string) => path, interactionsTool: () => fakeLocalToolHost(), ...ports },
+    ports,
     platform: { id: 'linux' },
     interactionProfile: profile,
     files: memoryFiles({}),
@@ -87,8 +86,6 @@ function app({
       pages: () => [],
       environmentOf: () => ({ path: P })
     },
-    opener: { recentEnvironments: () => [] },
-    worktrees: { rootsOf: () => [] },
     scopes: createConnectionScopes(() => {}),
     settings,
     contributions

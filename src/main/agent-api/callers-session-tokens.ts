@@ -37,6 +37,17 @@ interface HeldBinding extends SessionBinding {
   readonly hold?: TokenHold
 }
 
+/** Ein Lauf, dessen Token gerade gilt. */
+export interface LiveRun {
+  readonly environment: AbsolutePath
+  readonly sessionId?: SessionId
+  readonly run: CallerRun
+  /** Das Token einer Session im Hintergrund: Es gilt auch, wenn sie gerade ruht. */
+  readonly lasting: boolean
+  /** Wann der Lauf die Agenten-API zuletzt fragte; ohne hat er es noch nie. */
+  readonly usedAt?: number
+}
+
 /** Ein vergebenes Token: einmal der Klartext für die Umgebung der Session, dazu sein Ende. */
 interface IssuedSessionToken {
   readonly token: string
@@ -58,10 +69,15 @@ interface Entry {
   binding: SessionBinding
   readonly file: string | undefined
   readonly hold: ReturnType<typeof createTokenHold> | undefined
+  usedAt?: number
 }
 
 /** `folders` vergleicht Arbeitsordner; ohne ist jeder Ordner für ein Token mit Lauf fremd. */
-export function createSessionTokens(random: () => string = randomBody, folders?: FolderForm) {
+export function createSessionTokens(
+  random: () => string = randomBody,
+  folders?: FolderForm,
+  now: () => number = Date.now
+) {
   const byHash = new Map<string, Entry>()
   // In der Reihenfolge des Endes: Eine Menge behält die Reihenfolge des Einfügens.
   const ended = new Set<string>()
@@ -111,8 +127,22 @@ export function createSessionTokens(random: () => string = randomBody, folders?:
       // vom Hash ab, und aus ihm lässt sich kein gültiges Token zurückrechnen. Ein Vergleich in fester Zeit wie bei den
       // Client-Tokens (`timingSafeEqual`) brächte hier nichts dazu.
       const held = SESSION_TOKEN_PATTERN.test(token) ? byHash.get(hashOf(token)) : undefined
+      if (held) held.usedAt = now()
       return held && { ...held.binding, ...(held.hold && { hold: held.hold }) }
     },
+    /** Die Läufe mit gültigem Token, der jüngste zuletzt. */
+    runs: (): readonly LiveRun[] =>
+      [...byHash.values()].flatMap(({ binding: { environment, sessionId, run }, file, usedAt }) =>
+        run
+          ? [
+              {
+                ...{ environment, run, lasting: file !== undefined },
+                ...(sessionId !== undefined && { sessionId }),
+                ...(usedAt !== undefined && { usedAt })
+              }
+            ]
+          : []
+      ),
     /** Galt das Token einmal und endete (Session beendet oder gewechselt)? */
     ended(token: string): boolean {
       return SESSION_TOKEN_PATTERN.test(token) && ended.has(hashOf(token))

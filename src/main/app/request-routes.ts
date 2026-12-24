@@ -84,6 +84,8 @@ type DirectRoutes = Pick<
   | 'tray'
   | 'autopilot'
   | 'contributions'
+  | 'sessionServerFiles'
+  | 'agentRuns'
   | 'guests'
 > & { ticketClaims: TicketClaims }
 

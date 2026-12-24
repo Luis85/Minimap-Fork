@@ -1,9 +1,13 @@
-import { posix, win32 } from 'node:path'
+import { homedir } from 'node:os'
+import { join, posix, win32 } from 'node:path'
 import type { CliCalls } from '../../ports/agent-cli'
 import type { PlatformId } from '../../ports/host-platform'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { terminalArgument } from '../../../shared/prompts/encode/terminal'
+import { codexTerminalValues } from '../../../shared/cli-calls/codex'
+import type { TerminalServerFor } from '../../../shared/agent-api/session-server'
+import { namesMinimapUrl } from './config-files'
 
 type Settings = () => { enabled: boolean }
 type Direct = Extract<NonNullable<ProviderInstance['terminal']>, { strategy: 'direct' }>
@@ -21,15 +25,22 @@ function isCodex(file: string | undefined, system: PlatformId): file is string {
 /**
  * Interaktive CLI: Den Aufruf des Wegs `codex.terminal` bereitet der Startdienst vor (cli-aufrufe/52), mit Programm und
  * der Umgebung des Terminals (unter macOS und Linux die der Login-Shell). Keine Einstellungen des nativen Servers
- * übernehmen: Die CLI nutzt wie von selbst `~/.codex`. `settings`: ob Codex als Anbieter an ist.
+ * übernehmen: Die CLI nutzt wie von selbst `~/.codex`. `settings`: ob Codex als Anbieter an ist. `serverFor`: der
+ * Server `minimap` für den Ordner (agenten-zugriff/27), nur dazu; ein eigener Eintrag mit `url` geht vor.
  */
 export function codexTerminal(
   settings: Settings,
   { prepare, programs }: Pick<CliCalls, 'prepare' | 'programs'>,
-  system: PlatformId
+  system: PlatformId,
+  serverFor?: TerminalServerFor
 ): Direct {
   const disabled = { reason: 'unavailable' } as const
   const incompatible = { reason: 'program-incompatible' } as const
+  async function serverValues(cwd: string) {
+    const found = serverFor?.(cwd)
+    const home = process.env['CODEX_HOME'] || join(homedir(), '.codex')
+    return found && !(await namesMinimapUrl(cwd, home)) ? codexTerminalValues(found.server, found.door) : {}
+  }
   return {
     strategy: 'direct',
     async availability() {
@@ -48,7 +59,8 @@ export function codexTerminal(
       if (!settings().enabled) return disabled
       // Der Prompt steht nach `--` (Katalog `codex.terminal`).
       const input = { kind: 'argument', value: argument.value } as const
-      const plan = await prepare('codex.terminal', { values: {}, input, ...(worktree && { worktree }) }, cwd)
+      const values = await serverValues(cwd)
+      const plan = await prepare('codex.terminal', { values, input, ...(worktree && { worktree }) }, cwd)
       if (!settings().enabled) return disabled
       if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
       if (!isCodex(plan.program, system)) return incompatible

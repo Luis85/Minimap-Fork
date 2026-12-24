@@ -83,7 +83,7 @@ describe('Token je Session in der PTY', () => {
     }
     const wrapped = withSessionTokens(throwing, () => {
       issued += 1
-      return { variables: { [AGENT_TOKEN_VARIABLE]: 'mma_x' }, end: () => (ended += 1) }
+      return { variables: { [AGENT_TOKEN_VARIABLE]: 'mma_x' }, end: () => void (ended += 1), bind: () => {} }
     })
     expect(() => wrapped.spawn(request({ agentSession: sid('s3') }))).toThrow('kaputt')
     expect([issued, ended]).toEqual([1, 1])

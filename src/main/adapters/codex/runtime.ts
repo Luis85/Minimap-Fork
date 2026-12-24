@@ -10,8 +10,14 @@ import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { codexCapabilities } from './catalogue'
 import { mailTools } from './mail-tools'
-import { CODEX_THREAD_POLICY, codexThreadAnswer, type CodexThreadPolicy } from '../../../shared/cli-calls/codex'
-import { interactionsSupport, offeredBy } from './interactions'
+import {
+  CODEX_THREAD_POLICY,
+  codexThreadAnswer,
+  codexThreadConfig,
+  type CodexThreadPolicy
+} from '../../../shared/cli-calls/codex'
+import type { AbsolutePath } from '../../../shared/brands'
+import { interactionsSupport, offeredBy } from './thread-server'
 
 type Server = {
   verified?: boolean
@@ -20,7 +26,7 @@ type Server = {
   approval?: boolean
   workspace?: boolean
   /**
-   * Bietet `minimap-interactions` an (agent-driven-interactions/41). Nur ein separat qualifizierter Server; die
+   * Bietet die Fähigkeit „Interaktionen“ an (agent-driven-interactions/41). Nur ein separat qualifizierter Server; die
    * Erkennung der echten CLI setzt es nicht: Ticket 25 wies den Weg ohne Modell nach, der Modellzug fehlt noch.
    */
   interactions?: boolean
@@ -31,6 +37,8 @@ export interface Backend {
   server(): Promise<{ reason: NativeReason; version?: string } | Server>
   access: CodexAccess
   models(token: string): Promise<NativeReply<string[]>>
+  /** Die Operationen des Servers `minimap`, die eine Session in diesem Ordner jetzt hat (`CodexAgentApi`). */
+  operations?(cwd: string): readonly string[]
   version: string
 }
 
@@ -82,7 +90,7 @@ const initialized = v.object({
 })
 type State = { server: Server; token: string; account: string; models: string[] }
 type Refusal = { reason: NativeReason }
-/** `interactions`: Diese Instanz darf `minimap-interactions` im `config` des Threads bekommen. */
+/** `interactions`: Diese Instanz bietet die Fähigkeit an (`offeredBy`). */
 type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities; interactions: boolean }
 type Launch = { mail: boolean; session: ServerSession | undefined }
 async function launch(state: State, backend: Backend, observe: Observer, how: Launch): Promise<Instance | Refusal> {
@@ -151,23 +159,18 @@ const idle = v.object({
     turns: v.array(v.object({ status: v.picklist(['completed', 'failed', 'interrupted']) }))
   })
 })
-/**
- * `servers`: das `config` des Threads mit `minimap-interactions` (41); gefragt erst nach dem Anspruch auf einen
- * bestehenden Thread, damit ein abgewiesener zweiter Schreiber keinen Grant bekommt.
- */
+/** Beginnt einen Thread oder setzt `id` fort; bekommt der App Server `minimap`, steht er im `config` des Threads. */
 export async function bind(
   rpc: Rpc,
-  cwd: string,
+  cwd: AbsolutePath,
   id?: string,
   mail = false,
-  policy: CodexThreadPolicy = CODEX_THREAD_POLICY,
-  servers: () => Promise<Record<string, unknown> | undefined> = async () => undefined
+  policy: CodexThreadPolicy = CODEX_THREAD_POLICY
 ): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   if (id && !(await rpc.claim(id))) return { reason: 'busy' }
-  const config = await servers()
   // Die Parameter des Threads aus der Abbildung des Profils (`codex.chat`, nur lesend); die Antwort muss sie bestätigen.
-  // `config` mit `minimap-interactions` ist der Eintrag `thread-config` (`codexThreadConfig`).
-  const params = { ...policy, cwd, modelProvider: 'openai_chatgpt_plan', ...(config && { config }) }
+  const config = rpc.minimap && { config: codexThreadConfig(rpc.minimap, cwd) }
+  const params = { ...policy, cwd, modelProvider: 'openai_chatgpt_plan', ...config }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
     : await rpc.call('thread/start', { ...params, ...(mail && { dynamicTools: mailTools }) })

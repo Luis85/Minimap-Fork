@@ -56,6 +56,7 @@ export const sessionDialogs = {
       missing: 'Installiere die Codex CLI und prüfe die Verbindung erneut.',
       unavailable: 'Codex ist nicht erreichbar. Prüfe deine Verbindung oder wähle eine Terminal-Session.',
       quota: 'Das Codex-Kontingent ist ausgeschöpft. Prüfe deinen Tarif oder versuche es später erneut.',
+      serverConflict: 'Der Eintrag „minimap“ in .codex/config.toml verhindert den Start.',
       noAccess: 'Dieses Konto hat keinen Codex-Zugang. Melde dich mit einem anderen Konto an.',
       expired: 'Die Anmeldung ist abgelaufen. Melde dich erneut an.',
       revoked: 'Der Zugriff wurde widerrufen. Melde dich erneut an.',

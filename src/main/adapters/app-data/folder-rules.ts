@@ -126,6 +126,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   autopilotDecisions: trace(),
   autopilotQuestions: trace(),
   studioTool: trace([{ at: [], owner: ['environment', 'root'] }]),
+  sessionServerFiles: trace([{ at: [], owner: ['cwd'] }]),
   interactionSessions: trace([{ at: [], owner: ['cwd'] }]),
   workflowRuns: trace(listOf('runs', 'environment')),
   workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),

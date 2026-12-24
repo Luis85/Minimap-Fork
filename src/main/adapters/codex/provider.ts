@@ -3,7 +3,6 @@ import { quotaReports } from '../provider-quota'
 import { reachedLimit } from '../../../shared/accounts/limit'
 import { imageNameOf } from '../../../shared/sessions/native-context'
 import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { InteractionLaunch } from '../../ports/interaction-launch'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -19,7 +18,7 @@ import { createDiscovery } from './discovery'
 import type { HistoryQuery, HistoryPage } from '../../../shared/sessions/provider-history'
 import { qualified } from './protocol'
 import { createTurn } from './turn'
-import { codexInteractions } from './interactions'
+import { interactionsSupport, threadServer } from './thread-server'
 import { runtime, inspectRuntime, bind, status, available, type Backend } from './runtime'
 import { codexThreadPolicy } from '../../../shared/cli-calls/codex'
 import type { ProfileId } from '../../../shared/cli-calls/types'
@@ -48,12 +47,9 @@ function conversation(
   emit: Emit,
   remove: () => void,
   quota: (data: unknown) => void,
-  mail?: MailToolHandler,
-  interactions?: InteractionLaunch
+  mail?: MailToolHandler
 ) {
   const { sessionId, cwd, accountId } = input
-  // Der Server `minimap-interactions` je App-Server-Instanz (agent-driven-interactions/41).
-  const tools = codexInteractions(interactions, cwd, sessionId)
   let sequence = 'sequence' in input ? input.sequence : 0
   let threadId = 'threadId' in input ? input.threadId : undefined
   let active: ReturnType<typeof createTurn> | undefined
@@ -64,6 +60,9 @@ function conversation(
   // Das Profil, dessen Werte der Thread trägt (Q43): vor dem ersten Turn das Leseprofil; `bound` die gesendeten Werte.
   let threadProfile: ProfileId = 'read-only'
   let bound: string | undefined
+  // Die Operationen beim Start des App Servers: Eine Änderung sieht Codex erst mit einem neuen (agenten-zugriff/27).
+  const operations = () => JSON.stringify(backend.operations?.(cwd))
+  let served: string | undefined
   // Ob der Thread einen Turn hat: Erst dann führt Codex einen Verlauf, den ein neuer Prozess fortsetzen kann.
   let history = 'threadId' in input
   // Ob noch kein Auftrag an den Thread ging, soweit Minimap weiß: Nur dann darf ein leerer Thread ersetzt werden, und
@@ -85,7 +84,7 @@ function conversation(
 
   function close(kind: 'closed' | 'connection-lost') {
     if (closed) return closed
-    closed = Promise.all([server.close(), tools.release()]).then(() => {
+    closed = server.close().then(() => {
       remove()
       if (threadId && kind === 'closed') emit({ kind, sessionId, sequence: ++sequence })
     })
@@ -103,14 +102,34 @@ function conversation(
    * wissen beide Seiten von keinem Verlauf, tritt ein neuer mit denselben Werten an seine Stelle (cli-aufrufe/58).
    */
   async function bindThread(next: Started, policy: ReturnType<typeof threadPolicy>, replace: boolean) {
-    const to = (id?: string) => bind(next.rpc, cwd, id, !!supportsMail(), policy, () => tools.config(next.interactions))
+    const to = (id?: string) => bind(next.rpc, cwd, id, !!supportsMail(), policy)
     const result = await to(threadId)
     if (!replace || !('reason' in result) || result.reason !== 'missing') return result
     history = false
     return to()
   }
 
+  /**
+   * Was der Thread über `minimap` meldet, für die Fähigkeit und das Protokoll. Nur ein Server, der die Fähigkeit
+   * anbietet, lässt das Öffnen darauf warten: Der Prozess braucht beim Start Sekunden.
+   */
+  async function confirm({ rpc, interactions, capabilities }: Started, id: string) {
+    const { minimap } = rpc
+    const seen = minimap && threadServer(rpc, id)
+    void seen?.then((state) => {
+      if (state === 'missing' && !closed) minimap?.missing?.()
+    })
+    capabilities.features.interactions = interactionsSupport(
+      interactions && !!minimap,
+      interactions ? await seen : undefined
+    )
+  }
+
+  /** Hat der laufende App Server andere Operationen, als die Session jetzt bekäme? */
+  const outdated = () => served !== undefined && served !== operations()
+
   async function connect({ fresh = false, replace = false } = {}) {
+    const offeredNow = operations()
     const next = await server.start(fresh)
     current = next
     if ('reason' in next || next.reused) return next
@@ -122,8 +141,8 @@ function conversation(
     }
     threadId = result.value
     bound = JSON.stringify(policy)
-    await tools.confirm(next.rpc, threadId)
-    next.capabilities.features.interactions = tools.support(next.interactions)
+    served = offeredNow
+    await confirm(next, threadId)
     return next
   }
 
@@ -164,7 +183,9 @@ function conversation(
     if (active || busy) return { reason: 'busy' }
     busy = true
     try {
-      const result = closed ? ({ reason: 'connection-lost' } as const) : await connect({ replace: unused })
+      const result = closed
+        ? ({ reason: 'connection-lost' } as const)
+        : await connect({ fresh: outdated() && (unused || history), replace: unused })
       if ('reason' in result) return result
       return threadId && !closed ? { value: threadId } : { reason: 'connection-lost' }
     } finally {
@@ -173,7 +194,8 @@ function conversation(
   }
 
   async function send(input: NativeStart): Promise<NativeReply<true>> {
-    const next = await connect()
+    // Nur mit Verlauf setzt ein neuer App Server den Thread fort; einen leeren ersetzt `ready`.
+    const next = await connect({ fresh: history && outdated() })
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     if (!supports(next.capabilities, input)) return { reason: 'unsupported' }
@@ -288,11 +310,7 @@ function conversation(
   }
 }
 
-/**
- * `interactions`: die Vorbereitung für `minimap-interactions` (agent-driven-interactions/41); wirksam nur mit einem
- * Server, der die Fähigkeit anbietet (`Backend.server().interactions`).
- */
-export function createCodex(backend: Backend, interactions?: InteractionLaunch): NativeAgentProvider & Disposable {
+export function createCodex(backend: Backend): NativeAgentProvider & Disposable {
   const conversations = new Map<SessionId, Conversation>()
   const reports = quotaReports()
   let handler: MailToolHandler | undefined
@@ -322,8 +340,7 @@ export function createCodex(backend: Backend, interactions?: InteractionLaunch):
       (event) => emit(withLimit(event)),
       () => conversations.delete(key),
       reports.fromCodex,
-      handler && invoke,
-      interactions
+      handler && invoke
     )
     conversations.set(key, entry)
     const result = await entry.open()
@@ -368,11 +385,7 @@ export function createCodex(backend: Backend, interactions?: InteractionLaunch):
       }
     },
     capabilities: async (sessionId) => {
-      if (!sessionId) {
-        const read = await available(backend)
-        if ('value' in read && !interactions) read.value.features.interactions = 'unsupported'
-        return read
-      }
+      if (!sessionId) return available(backend)
       const value = conversations.get(sessionId)?.capabilities()
       return value ? { value } : { reason: 'connection-lost' }
     },

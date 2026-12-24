@@ -3,22 +3,12 @@
  * je Umgebung über `folderEntries`, die Fragen über `createInteractionStore`.
  */
 import type { PathPlatform } from '../../../shared/path-containment'
-import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
-import type {
-  FolderDocument,
-  InteractionProfile,
-  ProfileDocument,
-  WatchedFolderDocument
-} from '../../ports/interaction-profile'
+import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { FolderDocument, InteractionProfile, WatchedFolderDocument } from '../../ports/interaction-profile'
 import type { Logger } from '../../ports/logger'
 import { folderEntries } from './folder-entries'
 import { createInteractionStore } from './interaction-store'
-
-/** Eine Datei der App-Daten als `ProfileDocument`. */
-const profileDocument = (data: Pick<AppData, 'read' | 'update'>, file: AppFile): ProfileDocument => ({
-  read: () => data.read(file),
-  update: (change) => data.update(file, change)
-})
+import { profileDocument } from './profile-document'
 
 /** Meldet jede geschriebene Änderung; eine gescheiterte ändert nichts. */
 function watched(entries: FolderDocument): WatchedFolderDocument {
@@ -51,7 +41,6 @@ export function jsonInteractions(
     links: profileDocument(data, APP_FILES.interactionLinks),
     pins: profileDocument(data, APP_FILES.interactionPins),
     templates: profileDocument(data, APP_FILES.interactionTemplates),
-    components: profileDocument(data, APP_FILES.interactionComponents),
-    sessions: profileDocument(data, APP_FILES.interactionSessions)
+    components: profileDocument(data, APP_FILES.interactionComponents)
   }
 }

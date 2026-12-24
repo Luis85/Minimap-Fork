@@ -16,6 +16,7 @@
  */
 import {
   createCallerOf,
+  operationsOfRun,
   createClientTokens,
   holderId,
   holderNameOf,
@@ -26,6 +27,7 @@ import {
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { AbsolutePath } from '../../shared/brands'
 import type { AgentDoorState } from '../../shared/agent-api/door-state'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
@@ -97,6 +99,8 @@ export function composeAgentApiWiring(
   gate: AgentApiGate
   clientTokens: ClientTokens
   doorVariables(): Record<string, string>
+  /** Die Operationen, die ein eigener Lauf in dieser Umgebung jetzt hat; mit ausgeschaltetem Schalter keine. */
+  operationsIn(environment: AbsolutePath): readonly string[]
   agentDoor: { state(): AgentDoorState }
 } {
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
@@ -157,6 +161,7 @@ export function composeAgentApiWiring(
     gate,
     clientTokens: announced(clients, composed, sources.registry, platform),
     doorVariables: () => door?.variables() ?? {},
+    operationsIn: (environment) => operationsOfRun(gate, environment),
     // Ohne Tür gibt es kein Fenster, das nach ihr fragt.
     agentDoor: { state: () => door?.state() ?? { state: 'opening' } }
   }

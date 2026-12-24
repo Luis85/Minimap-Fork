@@ -1,6 +1,6 @@
 /**
- * Die Handler der Operationen der Interaktionsseiten (agenten-zugriff/26, ADR 0047): Jede ruft das Werkzeug von
- * `minimap-interactions`, das sie ersetzt, am selben Weg wie das Gateway (`agentController` in `./parts.ts`), mit dem
+ * Die Handler der Operationen der Interaktionsseiten (agenten-zugriff/26, ADR 0047): Jede ruft das Werkzeug des
+ * früheren Servers `minimap-interactions`, das sie ersetzt, am `agentController` in `./parts.ts`, mit dem
  * Aufrufer aus dem Token des Tors. Der Name des Werkzeugs bleibt dabei der alte: Er gehört zur Idempotenz des
  * `requestKey`, und ein wiederholter Aufruf findet so dieselbe Seite. Texte von Minimap selbst (Doku, Fähigkeiten,
  * Beispielaufruf) nennen die Namen des Servers `minimap`, Inhalte des Nutzers gehen unverändert durch.
@@ -26,7 +26,7 @@ import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { Settings } from '../../../settings'
 import type { OperationsOn } from '../core-operations'
 
-/** Der Besitzer der Fragen, wie das Gateway ihn aus dem Grant bildet: `claude:<Session>` oder `codex:<Session>`. */
+/** Der Besitzer der Fragen aus dem Token des Laufs: `claude:<Session>` oder `codex:<Session>`. */
 function interactionCallerOf(caller: Caller): InteractionCaller | undefined {
   if (caller.kind !== 'minimap-agent' || !caller.run || caller.sessionId === undefined) return undefined
   const { provider, workdir, runId } = caller.run
