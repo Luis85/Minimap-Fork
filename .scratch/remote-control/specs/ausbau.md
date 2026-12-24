@@ -1,6 +1,6 @@
 # Remote Control ausbauen
 
-Stand 24.12.2026 · Handyseite angenommen, Leseansicht am Rechner im Entwurf
+Stand 24.12.2026 · Handyseite und Leseansicht am Rechner angenommen
 
 ## Problem
 
@@ -24,9 +24,9 @@ Vom Nutzer am 24.12.2026 mit dem [Clickdummy](../prototype/ausbau/README.md) ang
 5. **Pull Requests:** lesen und eine Session dazu starten. Kein Merge, keine Freigabe, kein Kommentar vom Handy.
 6. **Gestaltung:** Die Handyseite nutzt Tokens, Texte und Komponenten der App statt eigener Farben. Technisch heißt das: ein gebautes Vue-Bündel statt der Zeichenkette in `src/main/adapters/remote-control/page.ts`. Der Zuschnitt des Bündels ist offen.
 
-## Vorschläge zur Leseansicht am Rechner, noch zu entscheiden
+## Entscheidungen zur Leseansicht am Rechner
 
-[Clickdummy](../prototype/leseansicht/README.md), mit dem heutigen Stand zum Vergleich.
+Vom Nutzer am 24.12.2026 mit dem [Clickdummy](../prototype/leseansicht/README.md) angenommen.
 
 7. **Ein Ort für die Wege:** Unten, wo sonst das Eingabefeld steht, stehen „Nur lesen“, der Ort und die Knöpfe. Die Zeile über dem Verlauf und „Übernehmen“ im Kopf entfallen.
 8. **Zwei Wege:** „In neuem Chat fortsetzen“ öffnet einen getrennten Chat daneben. „Übernehmen“ kopiert wie heute `/bg` und holt dieselbe Session hierher; es bleibt auf Claude im Terminal beschränkt. Bei beendeten Sessions ist „Fortsetzen“ der Hauptknopf.
@@ -34,10 +34,16 @@ Vom Nutzer am 24.12.2026 mit dem [Clickdummy](../prototype/ausbau/README.md) ang
 10. **Werkzeuge:** Eine Zeile lässt sich aufklappen und nennt Datei oder Befehl je Aufruf.
 11. **Verlauf:** Deine Nachrichten haben eine eigene Fläche. Die Statuszeile am Ende entfällt, der Status steht im Kopf.
 
-Offen für den Bau: Zu 9 und 10 fehlen Angaben im Vertrag. `HistoryEntry` nennt von einem Werkzeug nur den Namen. Ob das Transkript eine offene Frage oder Freigabe rechtzeitig enthält, ist zu prüfen.
-
 Befund: In `ReadingRow.vue` greifen die Stile für `.message-body` nicht, sobald das Markdown gerendert ist. Darum fehlt deinen Nachrichten heute die Fläche.
 
 ## Nicht enthalten
 
 Zugriff über das Internet, Push-Nachrichten bei geschlossener Seite.
+
+## Neu genutzte Fähigkeiten
+
+| Fähigkeit | Tickets | Stand |
+|---|---|---|
+| Eine offene Frage steht vor der Antwort im Transkript von Claude Code | 06, 09 | offen; ein laufender Befehl stand am 24.12.2026 nach zwei Sekunden noch nicht darin (Claude Code 2.1.358) |
+| Der lokale Server liefert ein gebautes Vue-Bündel, auch aus dem Paket | 03 | offen |
+| Nativer Chat startet ohne Fenster, das ihn anfragt | 10 | teils belegt: `send` vom Handy geht heute über denselben Weg, Anlegen nicht |
