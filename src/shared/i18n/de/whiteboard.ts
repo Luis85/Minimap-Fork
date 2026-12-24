@@ -12,6 +12,7 @@ export const whiteboard = {
   undo: 'Rückgängig',
   clear: 'Alles löschen',
   open: 'Whiteboard öffnen',
+  openInEditor: 'Im Editor öffnen',
   search: 'Suchen',
   none: 'Keine Whiteboards',
   /** Die Art in der Liste: gehört zu einer Seite der App. */

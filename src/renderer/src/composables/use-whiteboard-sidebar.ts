@@ -133,7 +133,7 @@ export function useWhiteboardSidebar() {
       // Aus dem Baum gilt danach die Gruppe des Boards, aus der Suche „Alle Whiteboards“.
       const within = searching.value ? 'all' : (board.group ?? 'ungrouped')
       leaveSearch(undefined)
-      return nav.openBoard(board, within)
+      return nav.openBoard(board, { within })
     }
     const view = viewOfKey(key)
     if (view === undefined) return

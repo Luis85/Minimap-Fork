@@ -8,11 +8,17 @@ import { whiteboardReasonText } from '../../whiteboard/file-texts'
 import { TOOLS, type Tool } from '../../whiteboard/tools'
 import AppIcon from '../ui/AppIcon.vue'
 
-defineProps<{ empty: boolean; undoable: boolean; storage?: WhiteboardStorage | undefined }>()
+defineProps<{
+  empty: boolean
+  undoable: boolean
+  storage?: WhiteboardStorage | undefined
+  /** „Im Editor öffnen“ steht da, solange eine Erweiterung es anbietet. */
+  editor: boolean
+}>()
 const tool = defineModel<Tool>('tool', { required: true })
 const color = defineModel<string>('color', { required: true })
 /** `focusLost`: Der Knopf mit dem Fokus hat sich gesperrt. */
-const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; close: []; focusLost: [] }>()
+const emit = defineEmits<{ undo: []; clear: []; open: []; save: []; edit: []; close: []; focusLost: [] }>()
 
 const t = useMessages()
 const ICONS = { laser: 'laser', pen: 'rename', arrow: 'drawArrow' } as const
@@ -89,6 +95,17 @@ onUpdated(() => {
       <span class="word" role="status">{{ storage.state && t.whiteboard[storage.state] }}</span>
       <button type="button" class="button small" :disabled="storage.state !== 'unsaved'" @click="emit('save')">
         {{ t.files.editing.save }}
+      </button>
+      <button
+        v-if="editor"
+        type="button"
+        class="icon-button square"
+        :aria-label="t.whiteboard.openInEditor"
+        :title="t.whiteboard.openInEditor"
+        :disabled="!storage.state"
+        @click="emit('edit')"
+      >
+        <AppIcon name="canvas" />
       </button>
     </template>
     <i class="line"></i>

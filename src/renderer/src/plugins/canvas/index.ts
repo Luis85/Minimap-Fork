@@ -11,6 +11,8 @@ import { defineRendererPlugin } from '../define'
 export const canvasRenderer = defineRendererPlugin(canvasPlugin, {
   pages: { whiteboards: { load: () => import('../../components/whiteboards/WhiteboardsOverview.vue') } },
   sidebarLists: { whiteboards: { load: () => import('../../components/whiteboards/WhiteboardsPanel.vue') } },
+  // Lädt nach: Im Einstieg steht nur der Verweis.
+  boardEditor: async (board) => (await import('../../whiteboards/board-editor')).openInEditor(board),
   // „Neues Whiteboard“ kommt auch aus der Seitenleiste und aus „Vorlagen“ (whiteboard-canvas/02).
   dialogs: [WhiteboardDialogs],
   paneKinds: {

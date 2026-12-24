@@ -12,6 +12,7 @@ export const whiteboard: WhiteboardMessages = {
   undo: 'Undo',
   clear: 'Clear all',
   open: 'Open whiteboard',
+  openInEditor: 'Open in editor',
   search: 'Search',
   none: 'No whiteboards',
   page: 'Page',

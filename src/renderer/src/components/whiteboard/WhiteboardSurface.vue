@@ -40,8 +40,15 @@ import WhiteboardNotes from './WhiteboardNotes.vue'
 import WhiteboardStroke from './WhiteboardStroke.vue'
 import WhiteboardToolbar from './WhiteboardToolbar.vue'
 
-const { page, storage } = defineProps<{ page: string; storage?: WhiteboardStorage | undefined }>()
-const emit = defineEmits<{ open: []; save: []; close: [] }>()
+const { page, storage, editor, locked } = defineProps<{
+  page: string
+  storage?: WhiteboardStorage | undefined
+  /** Ob sich das Whiteboard im Editor öffnen lässt. */
+  editor: boolean
+  /** Solange der Editor öffnet, nimmt die Fläche nichts an: Was jetzt noch dazukäme, stünde nicht in der Datei. */
+  locked: boolean
+}>()
+const emit = defineEmits<{ open: []; save: []; edit: []; close: [] }>()
 
 const t = useMessages()
 const store = useWhiteboardStore()
@@ -70,7 +77,7 @@ function place(event: MouseEvent): Point {
 }
 
 function start(event: PointerEvent): void {
-  if (event.button !== 0 || store.tool === 'laser') return
+  if (locked || event.button !== 0 || store.tool === 'laser') return
   surface.value?.setPointerCapture(event.pointerId)
   const { x, y } = place(event)
   live.value = { tool: store.tool, points: [x, y], color: color.value, ...QUICK_STYLE }
@@ -109,7 +116,7 @@ const ACTIONS: { [K in WhiteboardAction['kind']]: (action: Extract<WhiteboardAct
 
 const focus = (): void => surface.value?.focus({ preventScroll: true })
 const focused = (): boolean => !!surface.value?.contains(document.activeElement)
-useWhiteboardKeys((action) => (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action), {
+useWhiteboardKeys((action) => !locked && (ACTIONS[action.kind] as (action: WhiteboardAction) => void)(action), {
   blocking: () => store.blocking,
   focused
 })
@@ -143,6 +150,7 @@ onUnmounted(() => returning && store.returnFocus())
     :class="{ through: !store.blocking, blank: store.blank, pointing }"
     :aria-label="store.blank ? t.whiteboard.board : t.whiteboard.overApp"
     tabindex="-1"
+    :inert="locked"
     @pointerdown="start"
     @pointermove="move"
     @pointerup="finish"
@@ -170,10 +178,12 @@ onUnmounted(() => returning && store.returnFocus())
       :empty="isEmpty(board)"
       :undoable="undoable"
       :storage="storage"
+      :editor="editor"
       @undo="undo"
       @clear="change(emptyBoard)"
       @open="emit('open')"
       @save="emit('save')"
+      @edit="emit('edit')"
       @close="emit('close')"
       @focus-lost="focus"
     />

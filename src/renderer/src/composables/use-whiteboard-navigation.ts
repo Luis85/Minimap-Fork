@@ -5,6 +5,7 @@
  * ist. Zeilen der Liste und der Name in der Kopfzeile nehmen dieselben Wege.
  */
 import { computed } from 'vue'
+import type { WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 import { useWhiteboardEditorStore } from '../stores/whiteboard-editor'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
@@ -38,8 +39,9 @@ export function useWhiteboardNavigation() {
   /** Statt „Alle Whiteboards“ steht ein Board, die Vorlagen oder eine andere Ansicht (Kopfzeile). */
   const item = computed(() => !!library.opened || templates.shown || shown.value !== 'all')
 
-  /** Ob das Board `path` des gewählten Bereichs im Editor offen ist. */
-  const isOpen = (path: string): boolean => library.opened?.scope === scope.scope && library.opened.path === path
+  /** Ob das Board `path` des Bereichs, ohne Angabe des gewählten, im Editor offen ist. */
+  const isOpen = (path: string, within = scope.scope): boolean =>
+    library.opened?.scope === within && library.opened.path === path
 
   async function showView(next: OverviewView): Promise<void> {
     if (!(await editor.leave())) return
@@ -56,13 +58,27 @@ export function useWhiteboardNavigation() {
     await actions.openPage('whiteboards')
   }
 
-  /** Öffnet ein Board; mit `within` gilt danach diese Ansicht, etwa die Gruppe des Boards im Baum. */
-  async function openBoard(board: BoardTarget, within?: OverviewView): Promise<void> {
-    if (!isOpen(board.path) && !(await editor.leave())) return
+  /**
+   * Öffnet ein Board des gewählten Bereichs oder von `scope`, der dann der gewählte ist; mit `within` gilt danach diese
+   * Ansicht, etwa die Gruppe des Boards im Baum. `false`: Das offene Board oder die Seite davor blieb, und mit ihr alles.
+   */
+  async function openBoard(
+    board: BoardTarget,
+    { within, scope: target = scope.scope }: { within?: OverviewView | undefined; scope?: WhiteboardScope } = {}
+  ): Promise<boolean> {
+    if (!isOpen(board.path, target) && !(await editor.leave())) return false
+    const before = { opened: library.opened, scope: scope.scope }
+    scope.choose(target)
+    library.open({ scope: target, path: board.path, name: board.name })
+    if (!(await actions.openPage('whiteboards'))) {
+      scope.choose(before.scope)
+      if (before.opened) library.open(before.opened)
+      else library.close()
+      return false
+    }
     if (within !== undefined) overview.show(within)
     overview.remember(board.id)
-    library.open({ scope: scope.scope, path: board.path, name: board.name })
-    await actions.openPage('whiteboards')
+    return true
   }
 
   /** Aktuell ist eine Ansicht nur, solange die Übersicht steht und kein Board offen ist. */
