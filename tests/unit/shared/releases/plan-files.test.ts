@@ -22,7 +22,7 @@ const Workflow = v.object({ epics: v.array(v.object({ id: v.string() })) })
 /** Die Ticket-Kennungen, die ein Release nennt. */
 const ticketIds = ({ scope, criteria, shipped, followUps }: Release): string[] => [
   ...scope.flatMap(({ kind, id }) => (kind === 'ticket' ? [id] : [])),
-  ...criteria.flatMap(({ ticket }) => (ticket === undefined ? [] : [ticket])),
+  ...criteria.flatMap((one) => ('ticket' in one ? [one.ticket] : [])),
   ...shipped,
   ...followUps
 ]

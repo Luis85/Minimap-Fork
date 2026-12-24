@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 03: Hauptprozess liest, beobachtet und schreibt Releases
 
 **What to build:** Der Hauptprozess liest die Release-Dateien unter `<Basisordner>/releases/plan/`, beobachtet den Ordner je Fenster und meldet den Stand; er legt Releases an und schreibt Frontmatter und Umfang nur nach dem Diff und nur auf den gelesenen Stand (`expect`).
@@ -44,3 +47,5 @@ Einstieg: Lesen und Beobachten des Boards in `src/main/workflow/read.ts` und `wa
 - 2026-12-20 · Übergabe an den Autopilot.
 
 - 2026-12-24 · Dazu: `criteria`, `follow_ups` und der Abschnitt der Release Notes, damit 10, 11 und 12 den Hauptprozess nicht mehr ändern.
+
+- 2026-12-24 · gebaut in Welle 2 (Commits 463afeda4, 3348ec82d), Prüfung am Ende. Dazu `previewCreate`: Anlegen zeigt erst den Diff (ADR 0042, Ticket 04). `quality:change` grün; `check:fast` mit fünf Testdateien, die unter Last scheiterten und einzeln bestehen (`mcp-server-mode`, `design-system-prototype`, `token-blocks`, `mcp-process`, `point-evidence`). Gelesen werden höchstens 500 Dateien, aufsteigend.
