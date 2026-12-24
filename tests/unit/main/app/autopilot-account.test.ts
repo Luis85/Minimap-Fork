@@ -75,6 +75,7 @@ it('fragt das Standardkonto des Ordners in dessen Ordner, sonst das für alle Or
 it.each([
   ['entfernt oder unbekannt', { account: 'claude:weg' }, undefined, 'account-missing'],
   ['nicht lesbar', { defaults: { fremd: true } }, undefined, 'account-missing'],
+  ['im Projekt aus', { account: 'claude:arbeit', [`accounts:${root}`]: ['claude'] }, undefined, 'account-off'],
   ['doppelt', { account: 'claude:doppelt' }, undefined, 'account-duplicate'],
   ['nicht erreichbar', { account: 'claude:arbeit' }, [], 'account-unreachable']
 ])('weicht nicht aus, wenn das Standardkonto %s ist', async (_name, settings, folders, kind) => {
@@ -89,6 +90,11 @@ it('fragt vor einem Start des Wächters genau das Standardkonto des Ordners, ein
   expect(await need(root, DEFAULT_AUTOPILOT)).toBe('account-unreachable')
   expect(checkStart).toHaveBeenCalledExactlyOnceWith({ ...start, account: 'claude:arbeit' })
   expect(await need(root, { ...DEFAULT_AUTOPILOT, provider: 'gemini' })).toBeUndefined()
+  expect(checkStart).toHaveBeenCalledOnce()
+  const accountOn = vi.fn(() => false)
+  const off = startNeed({ accountOf: () => 'claude:arbeit' as never, cli: { checkStart, accountOn } })
+  expect(await off(root, DEFAULT_AUTOPILOT)).toBe('account-off')
+  expect(accountOn).toHaveBeenCalledWith(root, 'claude:arbeit')
   expect(checkStart).toHaveBeenCalledOnce()
   expect(await startNeed({ accountOf: () => undefined, cli: {} })(root, DEFAULT_AUTOPILOT)).toBe('account-missing')
 })
