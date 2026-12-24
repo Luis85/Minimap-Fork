@@ -29,3 +29,7 @@ Plan: [Autopiloten](../specs/autopiloten.md)
 23.12.2026 · Aus dem Wunsch nach mehreren Autopiloten je Projekt.
 
 24.12.2026 · Gebaut. Vorlagen aus der Erweiterung Pull Requests, mit zwei Klicks an; Lauf nach dem Merge auf neuem Branch vom geholten Zielbranch; `done` zählt nur frisch und auf dem geprüften Commit; kein Start am selbst geöffneten Pull Request; ein `merged` bei geschlossener App startet nach dem Öffnen. Die Kette läuft im Test mit gestelltem GitHub. Offen: der eine echte Lauf gegen GitHub mit dem Nutzer.
+
+24.12.2026 · Echter Lauf im Projekt an Pull Request 349: „Umsetzen“ startete durch `ready-for-dev` und endete durch geprüfte Bedingungen. „Review“ gab ihn einmal in den Entwurf zurück (Kommentar, „braucht dich“, kein neuer Start) und setzte beim nächsten Mal `done` auf dem geprüften Commit. Nach dem Merge startete „Retro“ von selbst und öffnete Pull Request 367 als Entwurf. Offen bleibt das erste Kriterium: Die Teile liefen einzeln, nicht in einem Zug. Vor dem letzten Review lag ein Worktree aus einem früheren Test im Weg, der Schritt wurde von Hand wiederholt.
+
+24.12.2026 · Dass die Retro keine weitere auslöst, belegt nur der Unit-Test: Im echten Lauf hörte „Retro“ allein auf den Branch von Pull Request 349.
