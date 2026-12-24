@@ -29,6 +29,14 @@ describe('Vertrag Sessions', () => {
     const history = [tool, { ...tool, target: 'src/a.ts' }]
     expect(v.parse(sessions.history.output, history)).toEqual(history)
   })
+  it('lässt eine offene Frage an ihrem Aufruf durch (remote-control/06)', () => {
+    const question = {
+      question: 'Wann?',
+      options: [{ label: 'Nachts', description: 'Wenig Last' }, { label: 'Sofort' }]
+    }
+    const history = [{ kind: 'tool', name: 'AskUserQuestion', subagent: false, questions: [question] }]
+    expect(v.parse(sessions.history.output, history)).toEqual(history)
+  })
   it('verlangt eine Session-ID', () => {
     expect(accepts(sessions.history.input, 'abc')).toBe(true)
     expect(accepts(sessions.history.input, '')).toBe(false)

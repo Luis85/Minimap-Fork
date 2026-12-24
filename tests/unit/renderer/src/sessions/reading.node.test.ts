@@ -9,7 +9,8 @@ import {
   readingPlace,
   toolLabel,
   toolSummary,
-  topLineIndex
+  topLineIndex,
+  waitingRequest
 } from '@src/renderer/src/sessions/reading'
 
 describe('canTakeOver', () => {
@@ -18,6 +19,33 @@ describe('canTakeOver', () => {
     expect(canTakeOver({ location: 'terminal', hostApp: 'vscode' })).toBe(false)
     expect(canTakeOver({ location: 'background', hostApp: undefined })).toBe(false)
     expect(canTakeOver(undefined)).toBe(false)
+  })
+})
+
+describe('waitingRequest (remote-control/06)', () => {
+  const question = { question: 'Wann?', options: [{ label: 'Nachts' }] }
+  const asked: HistoryEntry[] = [
+    { kind: 'message', role: 'assistant', text: 'Eine Vorgabe fehlt.' },
+    { kind: 'tool', name: 'AskUserQuestion', subagent: false, questions: [question] }
+  ]
+  const waits = { status: 'needs-you', waitingFor: 'permission prompt' } as const
+
+  it('nennt die offenen Fragen aller Aufrufe', () => {
+    expect(waitingRequest(waits, [...asked, asked[1]!])?.questions).toEqual([question, question])
+  })
+
+  it('nennt ohne Frage nur den Grund, auch einen unbekannten', () => {
+    const plain = asked.slice(0, 1)
+    expect(waitingRequest(waits, plain)).toEqual({ questions: [], reason: 'wartet auf deine Erlaubnis' })
+    expect(waitingRequest({ ...waits, waitingFor: 'plan review' }, plain)?.reason).toBe('wartet auf: plan review')
+    expect(waitingRequest({ status: 'needs-you' }, plain)).toBeUndefined()
+  })
+
+  it('gilt nur, solange die Session wartet', () => {
+    for (const status of ['running', 'free', 'ended'] as const) {
+      expect(waitingRequest({ ...waits, status }, asked)).toBeUndefined()
+    }
+    expect(waitingRequest(undefined, asked)).toBeUndefined()
   })
 })
 

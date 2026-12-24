@@ -15,7 +15,15 @@ export const sessionHistorySchema = schemaOf<HistoryEntry[]>()(
         kind: v.literal('tool'),
         name: v.string(),
         subagent: v.boolean(),
-        target: v.optional(v.string())
+        target: v.optional(v.string()),
+        questions: v.optional(
+          v.array(
+            v.object({
+              question: v.string(),
+              options: v.array(v.object({ label: v.string(), description: v.optional(v.string()) }))
+            })
+          )
+        )
       })
     ])
   )

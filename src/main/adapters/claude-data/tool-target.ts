@@ -12,7 +12,7 @@ const PATH_FIELDS: ReadonlySet<string> = new Set(['file_path', 'notebook_path', 
 const MAX_LENGTH = 200
 
 /** Eine Zeile. Unsichtbare Zeichen fallen ganz weg: Ein Leerraum an ihrer Stelle versteckte ein Geheimnis vor der Maske. */
-const oneLine = (text: string): string =>
+export const oneLine = (text: string): string =>
   text
     .replace(/[\s\p{Zl}\p{Zp}]+/gu, ' ')
     .replace(/\p{C}+/gu, '')
@@ -24,10 +24,11 @@ function shortPath(path: string, cwd: string): string {
   return entryInside(cwd, path, platform) || path
 }
 
-function shortened(text: string): string {
-  if (text.length <= MAX_LENGTH) return text
+/** Höchstens `limit` Zeichen, die Auslassung mitgezählt. */
+export function shortened(text: string, limit: number): string {
+  if (text.length <= limit) return text
   // Kein halbes Zeichenpaar vor der Auslassung.
-  return text.slice(0, MAX_LENGTH - 1).replace(/[\ud800-\udbff]$/, '') + '…'
+  return text.slice(0, limit - 1).replace(/[\ud800-\udbff]$/, '') + '…'
 }
 
 /** Das Ziel aus der Eingabe eines Aufrufs; `undefined`, wenn sie keines nennt. `cwd` ist der Ordner der Session. */
@@ -37,7 +38,7 @@ export function toolTarget(input: Record<string, unknown>, cwd: string | undefin
     const text = typeof value === 'string' ? oneLine(value) : ''
     if (!text) continue
     // Erst maskieren, dann kürzen: Einen abgeschnittenen Schlüssel erkennt kein Muster mehr.
-    return shortened(maskText(cwd && PATH_FIELDS.has(field) ? shortPath(text, cwd) : text))
+    return shortened(maskText(cwd && PATH_FIELDS.has(field) ? shortPath(text, cwd) : text), MAX_LENGTH)
   }
   return undefined
 }

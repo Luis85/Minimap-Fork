@@ -55,7 +55,7 @@ useWindowKey(onKeydown)
     <p v-if="resumeFailure" class="banner failure" role="alert" :data-failure-kind="resumeFailure.kind">
       {{ t.files.reading.resumeFailed(resumeFailure.message) }}
     </p>
-    <ReadingHistory :session-id="sessionId" :activity="session?.lastActivity" />
+    <ReadingHistory :session-id="sessionId" :activity="session?.lastActivity" :session="session" />
     <ReadingDock v-if="session" :key="`dock:${sessionId}`" :session="session" />
     <!-- Dieselbe Fußzeile wie unter dem Terminal; die Subagents stehen hier in eigener Zeile oben. -->
     <SessionFooter :session-id="sessionId" :sessions="sessions" reading />
