@@ -25,5 +25,5 @@ Entschieden im Grilling vom 20. Dezember 2026 (Q2, Q4, Q5, Q6, Q9, Q11, Q19) fü
 **Folgen.**
 
 - Die Sessionliste, der Verbrauch und die Jobs werden je registriertem Ordner gelesen (mehrere-konten/01, 03).
-- Der Codex-Chat nutzt die Anmeldung der CLI in `~/.codex`; die bisherige eigene Anmeldung mit verschlüsselt abgelegten Tokens entfällt (D17, mehrere-konten/11).
+- Ausnahme: Der Codex-Chat behält vorerst seine eigene Anmeldung mit verschlüsselt abgelegten Tokens (D18). Codex kann die Anmeldung aus `~/.codex` nicht nutzen, ohne auch Regeln, `.env` und `environments.toml` von dort zu laden; der Chat bekäme mehr Rechte. Der Umzug wartet auf einen Schalter der CLI (mehrere-konten/16).
 - Neue Anbieter mit Konten folgen demselben Muster: ein Wurzelordner je Konto, die Anmeldung über die eigene CLI, kein Wechsel durch Minimap.

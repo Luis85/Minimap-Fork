@@ -1,6 +1,6 @@
 # Mehrere Konten: Entwurf
 
-Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D17).
+Im Grilling vom 20. Dezember 2026 in zwei Runden entschieden (Q1 bis Q20). Grundlage sind die [Recherche](../research/konten/anbieter-und-bedingungen.md) und der Code vom 20. Dezember (Stand `8aac74c63`). Am 23. Dezember 2026 nach dem Merge von main (`e828d7da6`) mit dem Code abgeglichen, siehe [Abgleich](#abgleich-vom-23-dezember-2026) (D1 bis D18).
 
 ## Ausgangslage im Code
 
@@ -61,7 +61,7 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **Q11 · Zugang aus der Umgebung:** (geändert am 23. Dezember 2026, D14) Minimap ist es gleich, ob ein Konto ein Abo, einen API-Schlüssel, Bedrock oder Vertex nutzt. Die Zugangsart sperrt keinen Start. Variablen entfernt Minimap nicht.
 
-**Q12 · Codex jetzt:** (geändert am 23. Dezember 2026, D16, D17) Codex hat ein Konto, die Anmeldung der CLI in `~/.codex`. Chat, Terminal und Kontingent nutzen sie. Mehrere Codex-Konten je `CODEX_HOME` sind ein eigenes Ticket (12).
+**Q12 · Codex jetzt:** (geändert am 23. und 24. Dezember 2026, D16, D18) Codex hat ein Konto, die Anmeldung der CLI in `~/.codex`. Terminal und Kontingent nutzen sie; der Chat behält vorerst seine eigene Anmeldung. Mehrere Codex-Konten je `CODEX_HOME` sind ein eigenes Ticket (12).
 
 **Q13 · Entfernen:** Solange eine Session des Kontos läuft, lehnt Minimap das Entfernen ab. Danach verschwinden die Sessions des Kontos aus dem Raster. Der Ordner bleibt bestehen, und wer das Konto wieder hinzufügt, sieht sie erneut. Das erste Konto lässt sich nur umbenennen.
 
@@ -113,7 +113,7 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D7 · Abfrage des Kontingents bleibt:** siehe Q16. In der Statusleiste steht bei mehr als einem Konto jedes mit seinem Namen und eigenen Fenstern, ohne Summe und ohne Vergleich. Der Autopilot nutzt für das Warten weiterhin nur das gespeicherte `resetsAt` (Q14).
 
-**D8 · Codex-CLI-Konto:** entfällt durch D17, es gibt nur noch eine Codex-Anmeldung.
+**D8 · Codex-CLI-Konto:** ersetzt durch D17 und D18.
 
 **D9 · Abmelden bei laufenden Sessions:** Minimap lehnt es mit Grund ab, wie das Entfernen (Q13).
 
@@ -143,7 +143,15 @@ Nach dem Merge von main gegen den Code geprüft. D7 bis D10 hat der Nutzer entsc
 
 **D16 · Codex im Terminal auf allen Systemen** (Entscheidung des Nutzers, 23. Dezember 2026): Codex startet als Terminal-Session auch unter Linux und macOS, überall ohne Experiment-Schalter (Ticket 15).
 
-**D17 · Eine Codex-Anmeldung** (Entscheidung des Nutzers, 23. Dezember 2026): Der Codex-Chat nutzt die Anmeldung der CLI in `~/.codex`. Minimap legt keine Codex-Tokens mehr ab und räumt die bisher abgelegten weg (Ticket 11). Wer nur im Chat angemeldet war, meldet sich einmal neu an. Einstellungen und Werkzeuge aus `~/.codex` wirken nicht stiller als heute auf den Chat.
+**D17 · Eine Codex-Anmeldung** (Entscheidung des Nutzers, 23. Dezember 2026, für den Chat ausgesetzt durch D18): Der Codex-Chat nutzt die Anmeldung der CLI in `~/.codex`. Minimap legt keine Codex-Tokens mehr ab und räumt die bisher abgelegten weg (Ticket 11). Wer nur im Chat angemeldet war, meldet sich einmal neu an. Einstellungen und Werkzeuge aus `~/.codex` wirken nicht stiller als heute auf den Chat.
+
+**D18 · Der Codex-Chat behält seine Anmeldung** (Entscheidung des Nutzers, 24. Dezember 2026, setzt D17 für den Chat und C1 für Codex aus): Codex 0.175.0 liest die Anmeldung nur aus `CODEX_HOME` und kennt für den App Server keinen Schalter, der die übrigen Dateien dort auslässt (`--ignore-user-config` und `--ignore-rules` gibt es nur für `codex exec`, auch in 0.180.0). Geprüft am offiziellen Programm mit eigenem leerem Ordner, ohne Anmeldung und ohne Netz:
+
+- Eine Allow-Regel in `rules/*.rules` führte einen Befehl ohne Rückfrage aus und schrieb außerhalb des Arbeitsordners, trotz Sandbox „nur lesen“.
+- `environments.toml` startete sein Programm, `.env` gelangte in den Prozess, `AGENTS.md` in den Prompt.
+- Ein Thread mit Schreibrecht trug das Projekt als vertraut in `config.toml` ein.
+
+Der Chat bekäme also mehr Rechte als heute. Darum bleibt er bei seiner eigenen Anmeldung unter „Verbindungen und Diagnose“, mit verschlüsselt abgelegten Tokens. Die Kontenliste zeigt die Anmeldung der CLI. Den Umzug des Chats hält [Ticket 16](../issues/16-codex-chat-mit-anmeldung-der-cli.md) fest, bis Codex einen Schalter anbietet.
 
 ## Kontozustände
 
@@ -165,7 +173,7 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 
 ## Beim Anbieter offen
 
-Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D17 entschieden, Frage 4 ist mit R1 entschieden.
+Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D18 entschieden, Frage 4 ist mit R1 entschieden.
 
 1. Darf eine Person mehrere private Claude-Abos halten, nur um mehr Kontingent zu haben? Das muss der Nutzer mit Anthropic klären, Minimap bleibt neutral.
 2. Fallen die Anzeige des Abo-Kontingents je Konto und der native Claude-Chat unter die Klausel zum Agent SDK („claude.ai login or rate limits“)? Beides gibt es schon heute. Bei Bedarf fragt der Nutzer bei Anthropic nach.
@@ -186,8 +194,9 @@ Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 ist mit D17 ent
 | 08 | Kontowahl im Startdialog und Standardkonto je Ordner | 04, 05, 06, 07, 09 |
 | 09 | Kontingent je Konto | 02, 04 |
 | 10 | Limit erreicht: Session und Autopilot warten | 04, 09 |
-| 11 | Codex: eine Anmeldung für Chat, Terminal und Kontingent | 06, 09 |
+| 11 | Codex: Konto der CLI in der Kontenliste | 06, 09 |
 | 12 | Mehrere Codex-Konten (Grilling) | 11 |
 | 13 | Abnahme mit echten Konten | 03, 06, 07, 08, 10, 11, 14, 15 |
 | 14 | Kontoname an der Session | 03 |
 | 15 | Codex-Terminal auf allen Systemen | 11 |
+| 16 | Codex-Chat mit der Anmeldung der CLI | Schalter in der Codex-CLI (D18) |

@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 08: Kontowahl im Startdialog und Standardkonto je Ordner
 
 **What to build:** Der Startdialog bietet bei mehreren Konten eine Kontowahl, vorbelegt mit dem Standardkonto des Ordners, und Autopilot, Inbox und Workflows nehmen immer dieses Standardkonto.
@@ -36,3 +39,5 @@
 2026-12-20: Clickdummy abgenommen (05), Kriterien abgeglichen (C3, C4). Übergabe an den Autopilot.
 
 2026-12-23: Mit dem Code nach dem Merge von main (`e828d7da6`) abgeglichen, Kriterien und Blocker angepasst (Entwurf, D1 bis D11).
+
+2026-12-24: Gebaut in Welle 6, Prüfung am Ende. Commits `5a8d118eb` bis `4b1882a93`. „Nicht erreichbar“ heißt, der Ordner des Kontos ist nicht zugänglich; antwortet nur `auth status` nicht, bleibt das Konto wählbar und startet (D14). Ein entferntes Standardkonto bleibt gewählt und sperrt, bis der Nutzer ein anderes nimmt. Auch Assistenten, Commit-Vorschlag, Schnellstart und Chats ohne Dialog nehmen das Standardkonto des Ordners. Grenze: Die Anzeige „Standard – jetzt …“ kommt aus dem ersten Konto.

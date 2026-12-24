@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 15: Codex-Terminal auf allen Systemen
 
 **What to build:** Codex startet als Terminal-Session unter Windows x64, macOS und Linux, wählbar im Startdialog ohne Experiment-Schalter.
@@ -24,3 +27,5 @@
 ## Comments
 
 2026-12-23: Neu aus dem Anwendungsfall des Nutzers (D15, D16).
+
+2026-12-24: Gebaut in Welle 6, Prüfung am Ende. Commit `3609a4d1e`. Ein gespeichertes „aus“ des alten Schalters gilt nicht mehr; ausblenden lässt sich das Codex-Terminal nur mit Codex als Ganzem. Offen für 13, je System (Windows x64, macOS, Linux): Start mit einem Prompt mit Anführungszeichen, `&` und `$HOME`; Start aus dem Programmmenü mit Codex aus npm oder nvm; Neuladen des Fensters; Schließen während eines Befehls, danach kein übriger Prozess; Hinweis nach `codex logout`; Grund ohne installierte CLI; altes Profil mit Schalter an und aus.

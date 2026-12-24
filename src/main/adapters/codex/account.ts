@@ -1,5 +1,5 @@
 /**
- * Das eine Konto von Codex (mehrere-konten/11, Q12, D17): die Anmeldung der CLI in `~/.codex` oder im `CODEX_HOME` der
+ * Das eine Konto von Codex (mehrere-konten/11, Q12, D18): die Anmeldung der CLI in `~/.codex` oder im `CODEX_HOME` der
  * Umgebung. Minimap fragt nur `codex login status` und öffnet `codex login` und `codex logout` im Terminal. Die
  * Anmeldedaten liest es nie, und von der Antwort der CLI behält es nur, ob sie angemeldet ist: Sie kann einen gekürzten
  * API-Schlüssel enthalten.
