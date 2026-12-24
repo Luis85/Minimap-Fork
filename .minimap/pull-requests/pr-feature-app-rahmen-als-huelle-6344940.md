@@ -71,7 +71,7 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Änderungen
 
-- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A13, Entwurf, Entscheidungen, Stufen, Gates
+- Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A14, Entwurf mit Einteilung je Ordner, Entscheidungen, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: Plan gelistet
 - `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
 - `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md`: unabhängige Prüfung des Plans für G1 bis G3, unverändert
@@ -91,8 +91,8 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 ## Offen
 
 - Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
-- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; alle vier am selben Tag entschieden (Entscheidungen 8 bis 11 im Plan)
-- G4 offen: Feste Kern-Erweiterungen stehen ab Stufe 2 in Einstellungen › Erweiterungen; dieser Bildschirm ist vorher zu prüfen
+- Prüfung des Plans (24.12.2026): G1 trägt, G2 und G3 nicht erfüllt, je zwei P0; alle vier am selben Tag entschieden (Entscheidungen 8 bis 11 im Plan), offen bleibt, ob eine Bühne des Bereichs die Hypothese widerlegt
+- G4 offen und in dieser Phase fällig: der Bildschirm Einstellungen › Erweiterungen mit den Zeilen der festen Kern-Erweiterungen
 - Nächster Schritt: das Grilling der zehn P1 (Plan, „Offene Fragen“), dann eine zweite Prüfung für G2 und G3
 - G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
