@@ -76,3 +76,21 @@ Plan: [spec.md](../spec.md), Q5, Q16, MI-19. Clickdummy: [`prototype/agent-inbox
   - Hält Minimap einen Tastendruck fälschlich für einen Entwurf und das Terminal wird gleich danach geschlossen, wartet der Lauf, bis der Nutzer die Session öffnet und etwas sendet.
   - Endet der Lauf vor der Antwort, steht an der Frage „Nicht zugestellt: Der Lauf ist zu Ende.“
   - Verbirgt ein Branchwechsel die Unterhaltung etwa 30 s, gilt die Frage als verworfen.
+
+- 2026-12-24 (Prüfung mit echtem Claude, Claude): **nicht bestanden.** Claude Code 2.1.355 mit Haiku 5.5, Windows 11, Stand `55827835a`.
+
+  Aufbau: Der Eintrag des Laufs in `autopilot-runs.json` war von Hand geschrieben, Session, Fragen und Antworten waren echt. Der ganze Weg über die Zeile `**Frage:**` ging hier nicht: Die Inbox gibt es nur im Hauptordner eines Repos, und einem neuen Repo muss der Nutzer in Claude Code erst vertrauen. Geprüft ist darum derselbe Halt über eine Entscheidungsseite (`interactions_wait`, `autopilot-decisions.ts`, gemeinsam: `session-hold.ts` und `backgroundSessions`).
+
+  - **Mit offenem Terminal:** Frage in Minimap beantwortet, zwei Läufe. Einer blieb über 90 s `active`, bis ein weiterer Zug die Session auf *frei* brachte. Der andere hielt seine Session an und blieb dann mindestens 3 min in `holding`. Keiner lief weiter.
+  - **Ohne Terminal:** nicht geprüft. Minimap hängt sich an jede Hintergrund-Session selbst an.
+  - **Rückfragen, Teile:** Echtes Claude schrieb die Zeile `**Frage:**` und stand danach in beiden Fällen auf `blocked`. Im echten Koordinator (Wegwerftest, `busy`) blieb die beantwortete Frage eine simulierte Stunde `active`, ohne Stopp, Fortsetzen oder Grund. Der Aufruf selbst geht: `claude --bg --resume <id> -- "Rot."` von Hand setzte dieselbe Session fort, die Antwort kam an.
+  - **Offen:** Der letzte Schritt mit den Startoptionen des Autopiloten (`verifiedFlags`); die Testsessions hatten sie nicht.
+
+  **Fehler B, eine beantwortete Frage erreicht die echte Session nie.** Zwei Ursachen, zusammen decken sie beide Fälle ab:
+
+  1. *Der Halt beginnt nicht.* Endet ein Zug mit einer offenen Frage, nennt `claude agents --json` die Session `status: idle, state: blocked`. Minimap macht daraus *braucht dich* (`src/shared/sessions/listed-activity.ts:83`), und `liveBackgroundState` (`src/main/ipc/plugins/inbox/autopilot.ts:110`) nennt alles außer *frei* `busy`. Der Koordinator wartet ohne Frist und ohne Meldung.
+  2. *Der Stopp wird nie bestätigt.* Endete der letzte Zug mit `done`, bleibt die Session nach `claude stop` in `claude agents --json --all` bei `state: done`, ohne `status` und `pid`. `listsStoppedJob` (`src/main/ipc/plugins/inbox/autopilot.ts:105`) verlangt `stopped`. Der Lauf bleibt `holding`, die Session ist gestoppt. Dieselbe Annahme steht in `src/main/adapters/claude-provider/background-options.ts:13`.
+
+  An 11 eigenen gestoppten Sessions: 5 mit `done` blieben `done`, 6 wurden `stopped`; bei allen einzeln verfolgten folgte das dem Stand davor. Die Ersatz-CLI der Tests meldet immer `stopped`, darum sind die Tests grün.
+
+  Vorschlag: eine lebende Session mit `status: idle` auch bei `blocked` anhalten, aber nie bei `waiting` (offene Erlaubnis); als gestoppt gilt ein Eintrag im Hintergrund ohne `pid` und `status` mit `stopped` oder `done`, an beiden Stellen; die Ersatz-CLI um beide Fälle ergänzen.
