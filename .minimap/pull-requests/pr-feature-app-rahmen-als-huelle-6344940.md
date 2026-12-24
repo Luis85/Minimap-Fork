@@ -88,8 +88,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 ## Offen
 
-- Erster Schritt: Profil (`komplex`) und Einstieg (`loesung`) bestätigen, dann `review-plan` für G1 bis G3 und der Architektur-Review für G5
-- G1 bis G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
+- Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026); G4 für die Stufen 0 bis 5 übersprungen
+- Erster Schritt: `review-plan` für G1 bis G3, dann der Architektur-Review für G5
+- G1 bis G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - Stufe 1 wartet auf #277; #305 und #289 berühren dieselben Listen
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

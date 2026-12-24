@@ -1,6 +1,6 @@
 # App-Rahmen als reine Hülle
 
-Stand 24.12.2026 · Profil: komplex (Empfehlung, noch nicht bestätigt) · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940`
+Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940`
 
 Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ ist ein Vorschlag für G5, kein beschlossener Vertrag.
 
@@ -65,7 +65,7 @@ Nicht enthalten:
 - **A10** · soll · Die Inhalte der Felder sind offen: Art und Angaben, geprüft mit dem Schema der Erweiterung, die die Art anmeldet. Ein gespeichertes Feld mit unbekannter Art bleibt erhalten und steht als „nicht verfügbar“. · Quelle: `unresolved` in `frame/layout.ts`
 - **A11** · soll · Eine Ansicht spricht eine andere nie direkt an. Sie löst einen Befehl aus oder gibt dem Rahmen einen Wunsch (`navigate`), und sie folgt Ereignissen. · Quelle: Anliegen vom 24.12.2026
 - **A12** · soll · Die Rezepte unter `docs/howto/` für Seite, Feld, Ribbon-Bereich und Statuswort beschreiben nur noch den Weg über die Erweiterung. · Quelle: `docs/howto/ansicht-im-hauptbereich.md`
-- **A13** · muss · Jede Datei unter `stores/` und `composables/` gehört prüfbar genau einem Bereich oder dem Rahmen. Beide Ordner sind heute flach (201 und 370 Einträge); ohne Zuordnung kann keine Zone einen Store des Rahmens von dem eines Bereichs unterscheiden. Der Weg (Liste der Zuordnung oder Unterordner je Bereich) ist offen, siehe „Offene Fragen“. · Quelle: Karte, „Offene Fragen“; `.fallowrc.jsonc`
+- **A13** · muss · Jede Datei unter `stores/` und `composables/` gehört prüfbar genau einem Bereich oder dem Rahmen. Beide Ordner sind heute flach (201 und 370 Einträge); ohne Zuordnung kann keine Zone einen Store des Rahmens von dem eines Bereichs unterscheiden. Der Weg ist eine gepflegte Liste (Entscheidung 6). · Quelle: Karte, „Offene Fragen“; `.fallowrc.jsonc`
 
 ## Entwurf
 
@@ -156,6 +156,8 @@ Eine Erweiterung nennt in `replaces` die Typ-ID. Das Register wählt je Typ eine
 3. **Erst Kern, dann Nutzer** (Luis, 24.12.2026). Das Modell entsteht an den Kern-Erweiterungen und gilt als `unstable`. Nutzer-Erweiterungen folgen nach #289. · betrifft Umfang
 4. **Kein Umzug nach `features/`.** architecture/76 gilt weiter. Die Grenze entsteht über Zonen, nicht über Ordner. · betrifft A1
 5. **Erweiterungen schreiben nur in Behälter des Hosts.** ADR 0021 gilt weiter. · betrifft A8
+6. **Die Zuordnung von Stores und Composables ist eine gepflegte Liste** (Luis, 24.12.2026): Datei → Bereich oder Rahmen, von fallow gelesen. Keine Unterordner in `stores/` und `composables/`: Ein Umzug von rund 570 Dateien träfe jeden offenen Pull Request, aus demselben Grund wie in architecture/76. · betrifft A1, A13
+7. **Kein Clickdummy für die Stufen 0 bis 5** (Luis, 24.12.2026), weil sich dort kein Bildschirm ändert. Für die Wahl des Anbieters in Stufe 6 bleibt die Frage offen. · betrifft A6
 
 ## Stufen
 
@@ -163,7 +165,7 @@ Vorschlag für den Schnitt. Tickets entstehen erst nach G5.
 
 | Stufe | Inhalt | Anforderungen | Hängt an |
 | --- | --- | --- | --- |
-| 0 | Grenze messen und einfrieren: Zuordnung von Stores und Composables zu Bereich oder Rahmen; Zone für den Rahmen mit Erlaubnisliste der heutigen Importe; die Liste darf nur schrumpfen | A1, A13 | Entscheidung zum Weg der Zuordnung |
+| 0 | Grenze messen und einfrieren: Zuordnung von Stores und Composables zu Bereich oder Rahmen; Zone für den Rahmen mit Erlaubnisliste der heutigen Importe; die Liste darf nur schrumpfen | A1, A13 | – |
 | 1 | Ansichtsregister, `ViewHost` und Ansichts-Vertrag; `MainPages.vue` liest nur noch das Register | A3, A8, A9 | oberflaechen-architektur/02, /04; #277 gemergt |
 | 2 | Linke Leiste und Ribbon aus dem Register; Explorer und Kosten als feste Kern-Erweiterungen; Probe mit einer Ansicht mit Zustand (Terminal im Feld oder Board) gegen den Ansichts-Vertrag | A4, A6, A8 | Stufe 1 |
 | 3 | Inhalte der Felder aus dem Register; `Content` wird offen | A10, A6 | Stufe 1, oberflaechen-architektur/03 |
@@ -176,20 +178,19 @@ Berührte laufende Arbeit: #277 (Tabs im Hauptbereich, im Review) ändert `compo
 
 ## Gates
 
-Empfohlener Einstieg: Phase `loesung`. Profil und Einstieg bestätigt der Nutzer.
+Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt am 24.12.2026.
 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
 | G1 | 2026-12-24 | offen | – | Abschnitt „Problem“; unabhängige Prüfung `review-plan problem` steht aus |
 | G2 | 2026-12-24 | offen | – | Abschnitte „Hypothese“ und „Ziel“ |
 | G3 | 2026-12-24 | offen | – | Abschnitt „Anforderungen“; Entscheidungen 1 bis 3 vom Nutzer |
-| G4 | 2026-12-24 | offen | – | Kein Clickdummy für die Stufen 0 bis 5 (keine sichtbare Änderung); für die Wahl des Anbieters in Stufe 6 offen |
+| G4 | 2026-12-24 | übersprungen | Luis85 | Stufen 0 bis 5 ändern keinen Bildschirm (Entscheidung 7); vor Stufe 6 neu zu öffnen, wenn die Wahl des Anbieters eine eigene Oberfläche bekommt |
 | G5 | 2026-12-24 | offen | – | Abschnitt „Entwurf“; `review-quality-attributes plan` und ein ADR stehen aus |
 
 ## Offene Fragen
 
 - Braucht die Wahl des Anbieters in Einstellungen › Erweiterungen (A5) einen Clickdummy, oder reicht das Muster der Fähigkeiten („steht zurück“)?
 - Wie behandelt die Probe „Entfernen“ feste Kern-Erweiterungen? Heute ist Git die einzige.
-- Wie entsteht die Zuordnung aus A13: als gepflegte Liste (Datei → Bereich, von fallow gelesen) oder als Unterordner je Bereich in `stores/` und `composables/`? architecture/76 hat nur den Umzug nach `features/` verworfen; Unterordner in den beiden Ordnern sind nicht entschieden. Stufe 0 hängt an dieser Antwort.
 - Welche Invarianten der Sessions (nie zwei Schreiber in einer Session) hängen heute an Stores, die der Rahmen hält (`stores/terminals.ts`), und müssen vor Stufe 5 einen eigenen Eigentümer bekommen?
 - Ein ADR hält die Entscheidungen 1 und 2 fest, weil sie Q11 schärfen und die Host-API ändern. Nummer und Text entstehen mit G5.
