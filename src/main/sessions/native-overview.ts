@@ -2,6 +2,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session, SessionList } from '../../shared/session'
 import { nativeStatus, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { isAccountStop, type AccountStop } from '../../shared/cli-calls/types'
+import { nativeName } from '../../shared/sessions/native-name'
 import type { NativeReply } from '../ports/native-agent-provider'
 import type { NativeEntry } from './native-store'
 import { createStateSource } from '../page/state-source'
@@ -67,7 +68,7 @@ function summary(entry: NativeEntry, accountNumber: number, held: Held): Session
     origin: 'app',
     model,
     lastActivity: entry.lastActivity ?? 0,
-    title: entry.title || history[0]?.prompt.slice(0, 100),
+    title: nativeName(entry.title, history[0]?.prompt),
     lastMessage,
     recentMessages: snapshot.phase === 'active' ? [] : recentText(turn?.events)
   }

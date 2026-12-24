@@ -48,8 +48,8 @@ nordlicht(({ restartAndOpenProject }) => {
 
       await test.step('Am Rechner steht der Auftrag mit dem Zitat; die Vorlage ist unberührt', async () => {
         await togglePanel()
-        // Am Rechner beginnt der Name mit dem Auftrag; dahinter steht der Anfang der Übergabe.
-        await byRole('button', new RegExp(`^Session öffnen: ${order}`)).click()
+        // Der Name ist nur der Auftrag, ohne die Übergabe dahinter.
+        await byRole('button', `Session öffnen: ${order}`).click()
         await expect(byRole('article', 'Du')).toContainText(order)
         await expect(byRole('article', 'Du')).toContainText(reply)
         expect(await readFile(agentsFile, 'utf8')).toBe(agents)

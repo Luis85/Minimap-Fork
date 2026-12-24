@@ -1,3 +1,4 @@
+import { nativeName } from '../../shared/sessions/native-name'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import {
   terminalPrompt,
@@ -37,7 +38,7 @@ function describe(entry: NativeEntry, id: string): Destination {
     kind: 'native',
     sessionId,
     providerId,
-    name: entry.title || entry.conversation.history[0]?.prompt.slice(0, 100) || String(providerId),
+    name: nativeName(entry.title, entry.conversation.history[0]?.prompt) || String(providerId),
     cwd: entry.cwd
   }
 }
