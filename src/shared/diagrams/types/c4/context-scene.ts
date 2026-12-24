@@ -9,7 +9,7 @@ import type { C4Point } from '../../../interactions/c4/route'
 import type { DiagramWords } from '../../diagram-type'
 import { TEXT, type Scene, type SceneBox, type SceneLine } from '../../scene'
 import { wrapText } from '../../wrap-text'
-import { cardHeight, cardOf, type Card } from './card'
+import { cardHeight, cardOf, linkText, type Card } from './card'
 import { framed } from './framed'
 
 const BOX = 224
@@ -68,8 +68,8 @@ function neighboursOf(shown: C4ResolvedView, scope: string, words: DiagramWords)
 const sum = (values: readonly number[], gap: number) =>
   values.reduce((total, value) => total + value, 0) + gap * Math.max(0, values.length - 1)
 
-/** Eine Linie, der noch ihr ganzer Satz fehlt. */
-type Untitled = Omit<SceneLine, 'title'>
+/** Eine Linie, der noch ihr ganzer Satz und die Angabe zum Beleg fehlen. */
+type Untitled = Omit<SceneLine, 'title' | 'assumed'>
 
 /** Die Beschriftung über und unter einer waagerechten oder neben einer senkrechten Linie. */
 function labelled(relation: C4Relation, points: C4Point[], at: C4Point, upright: boolean): Untitled {
@@ -236,10 +236,10 @@ export function contextScene(shown: C4ResolvedView, scope: C4Element, words: Dia
   }
   const names = new Map(shown.elements.map(({ element }) => [element.id, element.label]))
   const relations = new Map(shown.links.map(({ relation }) => [relation.id, relation]))
-  const lines = edges.map((edge): SceneLine => {
-    const { label, protocol } = relations.get(edge.ids[0]!)!
-    return { ...edge, title: words.link(names.get(edge.from)!, names.get(edge.to)!, label, protocol) }
-  })
+  const lines = edges.map((edge): SceneLine => ({
+    ...edge,
+    ...linkText(relations.get(edge.ids[0]!)!, names, words)
+  }))
   return framed({ boxes, lines, groups: [], guides: [] })
 }
 

@@ -1,21 +1,24 @@
-// Die Kommandos für Diagramme ohne laufende App: types, docs, check, render, story. Ein Agent ruft sie über das Bündel
-// neben dem Skill `explain-system` auf; sie lesen das Projekt nur und schreiben nur, was `--out` nennt.
+// Die Kommandos für Diagramme ohne laufende App: types, docs, questions, check, render, story. Ein Agent ruft sie über das Bündel
+// neben dem Skill `explain-system` auf, der Skill `eli5` dasselbe; sie lesen das Projekt nur und schreiben nur, was `--out` nennt.
 // Die Ausgabe ist immer ein JSON-Objekt. Exit 0: gut, 1: die Diagrammdatei hat einen Fehler, 2: der Aufruf hat einen, 3 (aus dem Einstieg): unerwartet.
-import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
-import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DIAGRAM_FORMAT, readDiagramDocument, targetOf } from '../../src/shared/diagrams/document.ts'
 import { drawPicture } from '../../src/shared/diagrams/picture.ts'
+import { DIAGRAM_QUESTIONS } from '../../src/shared/diagrams/questions/index.ts'
+import { sceneHints } from '../../src/shared/diagrams/scene-hints.ts'
 import { storyPage } from '../../src/shared/diagrams/story-page.ts'
 import { DIAGRAM_THEMES } from '../../src/shared/diagrams/theme.ts'
 import { DIAGRAM_TYPES } from '../../src/shared/diagrams/types/index.ts'
 import { DIAGRAM_WORDS } from '../../src/shared/diagrams/words.ts'
-import { sourceOf } from '../../src/shared/interactions/c4/source.ts'
 import { findBrowser, writePng } from './browser.mjs'
+import { changedSince, checkSources } from './sources.mjs'
 
 const USAGE = [
   'types',
   'docs <type>',
+  'questions [<id>]',
   'check <file> [--root <project>]',
   'render <file> --out <picture.png|picture.svg> [--diagram <id>] [--view <id>] [--focus <id,id>] [--theme light|dark]',
   'story <file> --out <folder> [--theme light|dark]'
@@ -32,13 +35,41 @@ const exampleOf = (type) => ({
   revision: 'abc1234',
   language: 'en',
   diagrams: { main: { type: type.id, ...type.example } },
-  story: [{ title: 'The big picture', text: 'What the reader should see here.', diagram: 'main' }]
+  story: [
+    { title: 'The big picture', text: 'What the reader should see here.', diagram: 'main' },
+    ...(type.exampleStep
+      ? [{ title: 'One thought about a detail', text: 'Why it matters.', diagram: 'main', ...type.exampleStep }]
+      : [])
+  ]
 })
 
 function docs(id) {
   const type = DIAGRAM_TYPES.find((each) => each.id === id)
   if (!type) return misuse(`unknown type; known: ${DIAGRAM_TYPES.map((each) => each.id).join(', ')}`)
   return good({ type: type.id, purpose: type.purpose, rules: type.rules, example: exampleOf(type) })
+}
+
+/** Die häufigen Fragen; zu einer das Rezept und eine ganze Datei, die sie beantwortet. */
+function questions(id) {
+  if (id === undefined)
+    return good({ questions: DIAGRAM_QUESTIONS.map(({ id: each, area, question }) => ({ id: each, area, question })) })
+  const found = DIAGRAM_QUESTIONS.find((each) => each.id === id)
+  if (!found) return misuse(`unknown question; known: ${DIAGRAM_QUESTIONS.map((each) => each.id).join(', ')}`)
+  const { question, read, show, example } = found
+  const { diagram, ...step } = example
+  return good({
+    question,
+    read,
+    show,
+    example: {
+      format: DIAGRAM_FORMAT,
+      title: question,
+      revision: 'abc1234',
+      language: 'en',
+      diagrams: { answer: diagram },
+      story: [{ ...step, diagram: 'answer' }]
+    }
+  })
 }
 
 async function readDocument(file) {
@@ -58,51 +89,35 @@ async function readDocument(file) {
   return 'reason' in document ? bad(document) : { document }
 }
 
-/** Was an einem Beleg nicht stimmt: Datei fehlt, liegt über einen Link außerhalb, oder hat die Zeile nicht. */
-async function sourceProblem(root, source) {
-  const place = sourceOf(source)
-  if (!place) return 'invalid_source'
-  try {
-    const path = await realpath(join(root, place.path))
-    const inside = relative(root, path)
-    if (inside.startsWith('..') || isAbsolute(inside)) return 'outside_project'
-    if (!(await stat(path)).isFile()) return 'no_file'
-    const text = await readFile(path, 'utf8')
-    const lines = text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
-    return place.line <= lines ? undefined : 'no_such_line'
-  } catch {
-    return 'no_file'
-  }
+/**
+ * Zeichnet jede Sicht einmal: Erst dabei fällt auf, wenn der Quelltext eines Mermaid-Diagramms nicht stimmt oder Text
+ * nicht in seinen Kasten passt.
+ */
+async function drawingHints(document) {
+  const { picture: words } = DIAGRAM_WORDS[document.language]
+  const hints = []
+  for (const [diagram, { views, draw }] of document.diagrams)
+    for (const { id: view } of views) {
+      const drawn = await draw(view, { words, theme: 'light' })
+      if ('reason' in drawn) return { ...drawn, path: `/diagrams/${diagram}${drawn.path}` }
+      if ('scene' in drawn) hints.push(...sceneHints(drawn.scene).map((hint) => ({ diagram, view, ...hint })))
+    }
+  return hints
 }
 
-/** Zeichnet jede Sicht einmal: Erst dabei fällt auf, wenn der Quelltext eines Mermaid-Diagramms nicht stimmt. */
-async function drawingProblem(document) {
-  for (const [id, diagram] of document.diagrams)
-    for (const view of diagram.views) {
-      const drawn = await diagram.draw(view.id, { words: DIAGRAM_WORDS.en.picture, theme: 'light' })
-      if ('reason' in drawn) return { ...drawn, path: `/diagrams/${id}${drawn.path}` }
-    }
-  return undefined
-}
-
-async function check(document, root) {
-  const problem = await drawingProblem(document)
-  if (problem) return bad(problem)
-  const home = await realpath(root)
-  const sources = []
-  for (const [diagram, { sources: all }] of document.diagrams)
-    for (const { id, source } of all) {
-      const found = source === undefined ? undefined : await sourceProblem(home, source)
-      if (found) sources.push({ diagram, id, source, problem: found })
-    }
-  const diagrams = [...document.diagrams].map(([id, { views, hints, sources: all }]) => ({
+async function check(document, root, changesOf) {
+  const pictureHints = await drawingHints(document)
+  if ('reason' in pictureHints) return bad(pictureHints)
+  const evidence = await checkSources(document, root, changesOf)
+  const diagrams = [...document.diagrams].map(([id, { views, hints, sources }]) => ({
     id,
     views: views.map((view) => view.id),
-    assumptions: all.filter(({ source }) => source === undefined).map((part) => part.id),
+    assumptions: sources.filter(({ source }) => source === undefined).map((part) => part.id),
     hints
   }))
-  const result = { ok: sources.length === 0, diagrams, steps: document.story.length, sources }
-  return { exitCode: sources.length ? 1 : 0, result }
+  // Ein veralteter Beleg ist ein Hinweis: Eine geänderte Datei macht das Diagramm nicht falsch, nur prüfenswert.
+  const ok = evidence.missingSources.length === 0
+  return { exitCode: ok ? 0 : 1, result: { ok, diagrams, steps: document.story.length, pictureHints, ...evidence } }
 }
 
 /** Schreibt das Bild als PNG, ohne Browser als SVG daneben. */
@@ -200,7 +215,7 @@ function readArgs(argv) {
 }
 
 /** Die Kommandos, die eine Diagrammdatei lesen: prüfen, ein Bild, die Story. */
-async function withFile(command, subject, values, browser) {
+async function withFile(command, subject, values, { browser, changesOf }) {
   const theme = DIAGRAM_THEMES.find((each) => each === values.theme)
   if (values.theme !== undefined && !theme) return misuse('theme is light or dark')
   if (!subject) return misuse('file missing')
@@ -208,20 +223,21 @@ async function withFile(command, subject, values, browser) {
   if (command !== 'check' && !out) return misuse('--out missing')
   const read = await readDocument(subject)
   if (!('document' in read)) return read
-  if (command === 'check') return check(read.document, resolve(String(values.root ?? '.')))
+  if (command === 'check') return check(read.document, resolve(String(values.root ?? '.')), changesOf)
   if (command === 'render') return render(read.document, { ...values, out }, theme ?? 'light', browser)
   return story(read.document, resolve(out), theme, browser)
 }
 
-/** Führt ein Kommando aus; `argv` ohne `node` und Skript, `browser` macht die PNGs. */
-export async function runDiagrams(argv, browser = findBrowser()) {
+/** Führt ein Kommando aus; `argv` ohne `node` und Skript, `browser` macht die PNGs, `changesOf` nennt geänderte Dateien. */
+export async function runDiagrams(argv, browser = findBrowser(), changesOf = changedSince) {
   const parsed = readArgs(argv)
   if (typeof parsed === 'string') return misuse(parsed)
   const { values, positionals } = parsed
   const [command, subject] = positionals
   if (command === 'types') return good({ types: DIAGRAM_TYPES.map(({ id, purpose }) => ({ id, purpose })) })
   if (command === 'docs') return docs(subject)
+  if (command === 'questions') return questions(subject)
   if (command === 'check' || command === 'render' || command === 'story')
-    return withFile(command, subject, values, browser)
+    return withFile(command, subject, values, { browser, changesOf })
   return misuse('unknown command')
 }
