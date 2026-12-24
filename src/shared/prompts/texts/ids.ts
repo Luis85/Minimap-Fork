@@ -84,6 +84,8 @@ export const PROMPT_TEXT_SPECS = {
   },
   /** Bitte um die Ausgaben eines Workflow-Auftrags; den Block liest `shared/workflows/proposal.ts` (workflows/63). */
   'workflow.outputs': { placeholders: ['fields'], locked: [marker('```minimap-values')] },
+  /** Weckt eine angehaltene Session eines Laufs (workflows/84): erst der Stand des Worktrees, dann weiter. */
+  'workflow.resume': { placeholders: [] },
   // Mitgelieferte Autopiloten an Pull Requests (workflows/77, `shared/plugins/pull-requests/autopilots.ts`). `start.*`
   // sind Eingaben des Laufs und füllen sich erst beim Start. Gesperrt ist, was Minimap danach selbst prüft.
   'autopilot.implement': { placeholders: ['start.pr', 'start.branch', 'block.pull-request'] },

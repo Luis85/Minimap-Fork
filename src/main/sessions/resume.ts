@@ -8,6 +8,8 @@
  * - Sonst: `claude --bg --resume <ID>`, dann Anhängen. Nicht `claude --resume`
  *   im eigenen Terminal: Dann endete die Session mit dem Fenster, und eine
  *   woanders laufende bekäme einen zweiten Schreiber.
+ * - Ohne Nutzer, mit einem Auftrag (`resumeWithPrompt`, workflows/84): `claude --bg --resume <ID> -- <Auftrag>`, nur für
+ *   eine im Hintergrund gestoppte Session, die nirgends offen ist.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ResumeSessionResult } from '../../shared/session'
@@ -90,11 +92,35 @@ export function resumeSession(
   return deps.terminals.beginResume(sessionId, owner, () => resume(deps, environmentPath, sessionId))
 }
 
+type PromptDependencies = Omit<ResumeDependencies, 'terminals'> & { terminals: Pick<Terminals, 'withBackgroundLease'> }
+
+/**
+ * Weckt eine gestoppte Session ohne Nutzer mit `prompt` (workflows/84), mit denselben Prüfungen wie das Fortsetzen; kein
+ * Fenster bekommt sie reserviert. `busy`: Nichts ist gestartet, ein neuer Versuch ist sicher. Nach einem unklaren Start
+ * (`uncertainLaunch`) kann sie schon arbeiten.
+ */
+export async function resumeWithPrompt(
+  deps: PromptDependencies,
+  environmentPath: AbsolutePath,
+  sessionId: SessionId,
+  prompt: string
+): Promise<{ ok: true } | { failure: Failure }> {
+  const claim = await deps.terminals.withBackgroundLease(sessionId, () =>
+    resume(deps, environmentPath, sessionId, prompt)
+  )
+  if (!claim) return refused('busy', messages().failures.rename.changing)
+  return 'failure' in claim ? { failure: claim.failure } : { ok: true }
+}
+
+/** Was die Prüfungen vor dem Start brauchen; den Zugang zur Session hält der Aufrufer. */
+type ResumeChecks = Omit<ResumeDependencies, 'terminals'>
+
 /** Hält die Ordnerreservierung bis zum Ende der letzten Startprüfung und des Fortsetzens. */
 async function resume(
-  deps: ResumeDependencies,
+  deps: ResumeChecks,
   environmentPath: AbsolutePath,
-  sessionId: SessionId
+  sessionId: SessionId,
+  prompt?: string
 ): Promise<ResumeClaim> {
   // Bei einer unbekannten ID legte `claude --bg --resume` eine leere Session an.
   const cwd = /^[\w-]+$/.test(sessionId) ? await deps.cwdInEnvironment(environmentPath, sessionId) : undefined
@@ -110,7 +136,7 @@ async function resume(
   const use = await deps.reserveWorktreeShell(cwd)
   if (!use) return refused('busy', messages().failures.common.removingWorktree)
   try {
-    return await resumeInFolder({ deps, environmentPath, sessionId, cwd, direct })
+    return await resumeInFolder({ deps, environmentPath, sessionId, cwd, direct, prompt })
   } finally {
     use.dispose()
   }
@@ -121,7 +147,9 @@ function refused(kind: Failure['kind'], message: string) {
 }
 interface ResumeContext {
   direct: DirectTerminalSessions | undefined
-  deps: ResumeDependencies
+  deps: ResumeChecks
+  /** Der Auftrag für ein Fortsetzen ohne Nutzer. */
+  prompt?: string | undefined
   environmentPath: AbsolutePath
   sessionId: SessionId
   cwd: AbsolutePath
@@ -175,7 +203,7 @@ async function launchResumed(
       ? { directCommand: { command: built.value, cwd, ...(direct.instanceId && { instanceId: direct.instanceId }) } }
       : { failure: built.failure }
   }
-  return resumeInBackground(deps, sessionId, cwd, env, accepted)
+  return resumeInBackground(context, env, accepted)
 }
 
 async function continueSession(
@@ -183,9 +211,12 @@ async function continueSession(
   found: Whereabouts,
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
-  const { deps, sessionId } = context
-  const { direct } = context
-  if (found.running) return claimRunning(found, !!direct)
+  const { deps, sessionId, direct, prompt } = context
+  const attended = prompt === undefined
+  if (found.running)
+    return attended ? claimRunning(found, !!direct) : refused('elsewhere', messages().failures.resume.elsewhere)
+  // Ohne den gestoppten Eintrag kennt die CLI ihre Rechte nicht mehr und nähme die der Einstellungen.
+  if (!attended && (direct || !found.stoppedAttachId)) return refused('gone', messages().failures.resume.noHistory)
   // Läuft sie unter einer neuen ID, entstünde aus der alten eine zweite. Die
   // Liste eines Fensters kann dafür noch zu alt sein. Erst nach der Abfrage
   // oben: So fällt auch ein `/bg` auf, das bis dahin kam.
@@ -197,7 +228,7 @@ async function continueSession(
     if (failure) return failure
   }
   await deps.wake?.(sessionId)
-  if (!direct && found.stoppedAttachId) return wakeStopped(context, found.stoppedAttachId)
+  if (attended && !direct && found.stoppedAttachId) return wakeStopped(context, found.stoppedAttachId)
   return launchResumed(context, direct, accepted)
 }
 
@@ -222,10 +253,7 @@ async function checkLaunch({ deps, environmentPath: root, sessionId, cwd }: Resu
   if (deps.cli.accountOn?.(root, account, cwd) === false) return { failure: refusalFailure('account-off') }
 }
 
-async function runsUnderNewId(
-  { continuationOf, whereabouts }: ResumeDependencies,
-  sessionId: SessionId
-): Promise<boolean> {
+async function runsUnderNewId({ continuationOf, whereabouts }: ResumeChecks, sessionId: SessionId): Promise<boolean> {
   const seen = new Set([sessionId])
   let next = await continuationOf(sessionId)
   while (next && !seen.has(next)) {
@@ -237,19 +265,23 @@ async function runsUnderNewId(
 }
 
 async function resumeInBackground(
-  { cli, sessionIdOf, holdStarting }: ResumeDependencies,
-  sessionId: SessionId,
-  cwd: string,
+  { deps: { cli, sessionIdOf, holdStarting }, sessionId, cwd, prompt }: ResumeContext,
   env: Readonly<Record<string, string>> | undefined,
   accepted?: ReturnType<typeof backgroundWriter>['accepted']
 ): Promise<ResumeClaim> {
-  const reply = await launchAttempt(() => cli.resumeInBackground(sessionId, cwd, env), accepted)
+  const launch = () =>
+    prompt === undefined
+      ? cli.resumeInBackground(sessionId, cwd, env)
+      : cli.resumeInBackground(sessionId, cwd, env, prompt)
+  const reply = await launchAttempt(launch, accepted)
   if ('failure' in reply) return reply
   const { attachId, output, copy, removed } = reply
   // Lief die Session doch schon, startet `claude` stattdessen eine Kopie. Das
   // sagt seine Ausgabe, und die ID danach ist eine andere. Eins davon genügt.
   if (copy) return rejectCopy(cli, attachId, output, removed)
-  const unchecked = (message: string) => refused('cli-failed', `${message}\n${output}`)
+  // Der Prozess ist da, nur nicht zugeordnet: Mit einem Auftrag kann er schon arbeiten.
+  const unproven = prompt === undefined ? 'cli-failed' : 'unclear-start'
+  const unchecked = (message: string) => refused(unproven, `${message}\n${output}`)
   let startedId
   try {
     startedId = await sessionIdOf(attachId)
