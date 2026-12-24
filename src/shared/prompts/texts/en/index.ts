@@ -132,6 +132,7 @@ export const en: Record<PromptTextId, string> = {
   'ollama.result.reason.no-change': 'old and new are the same.',
   'ollama.result.reason.search-unavailable': 'Search is not available on this machine.',
   'ollama.result.reason.not-granted': 'This tool is not available in this session.',
+  'ollama.result.reason.not-an-image': 'The file is not a PNG, JPEG, GIF or WebP image.',
   'ollama.result.reason.server-unavailable': 'The MCP server of this tool could not be started or reached.',
   'ollama.result.reason.server-exited': 'The MCP server of this tool has stopped.',
   'ollama.result.reason.aborted': 'The tool call was stopped.',

@@ -13,6 +13,7 @@ import { editFileTool, writeFileTool } from './write-tools'
 
 // Nur, was Zusammenbau und Tests nutzen (fallow).
 export { createToolRegistry, defineTool, type ToolResult, type ToolStep } from './registry'
+export { folderTools } from './folder-tools'
 export { minimapTools } from './minimap-tools'
 export { foreignServers, type ForeignServers } from './foreign-tools'
 

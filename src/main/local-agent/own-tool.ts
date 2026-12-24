@@ -18,16 +18,19 @@ import type { EnvironmentFiles, TextVersion } from '../ports/environment-files'
 import { entryOf } from './paths'
 import { defineTool, type LocalTool, type ToolContext, type ToolStep } from './registry'
 
-/** Ein eigenes Werkzeug (Quelle `own`) mit Beschreibung und Eingabe aus der Tabelle. */
+/** Ein eigenes Werkzeug (Quelle `own`) mit Beschreibung und Eingabe aus der Tabelle, oder denen aus `told`. */
 export function ownTool<N extends OwnToolName>(
   name: N,
   approval: ToolApproval,
-  run: (input: OwnToolInput<N>, context: ToolContext) => Promise<ToolStep>
+  run: (input: OwnToolInput<N>, context: ToolContext) => Promise<ToolStep>,
+  told: { input: (typeof ownToolInputs)[N]; description: string } = {
+    input: ownToolInputs[name],
+    description: ownToolDescriptions[name]
+  }
 ): LocalTool {
   return defineTool<OwnToolInput<N>>({
     name,
-    description: ownToolDescriptions[name],
-    input: ownToolInputs[name],
+    ...told,
     source: 'own',
     approval,
     run

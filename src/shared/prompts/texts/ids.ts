@@ -204,6 +204,7 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.result.reason.no-change': { placeholders: [], locked: [schema('old'), schema('new')] },
   'ollama.result.reason.search-unavailable': { placeholders: [] },
   'ollama.result.reason.not-granted': { placeholders: [] },
+  'ollama.result.reason.not-an-image': { placeholders: [] },
   'ollama.result.reason.server-unavailable': { placeholders: [] },
   'ollama.result.reason.server-exited': { placeholders: [] },
   'ollama.result.reason.aborted': { placeholders: [] },

@@ -1,10 +1,11 @@
 /**
- * Ein MCP-Prozess „studio“, „extensions“, „interactions“, „minimap“ oder „work-contexts“ an stdin und stdout dieses
+ * Ein MCP-Prozess „studio“, „extensions“, „interactions“, „minimap“, „work-contexts“ oder „folder“ an stdin und stdout dieses
  * Prozesses (Spec-Review P1-9), mit seiner Umgebung aus der Datei für `--mcp-config`. Gestartet vom Server-Modus der
  * App (`src/main/app/mcp-server-mode.ts`).
  */
 import { PassThrough, type Readable } from 'node:stream'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
+import type { ToolRegistry } from '../ports/local-tools'
 import { processInput } from './process-input'
 
 /**
@@ -30,8 +31,8 @@ export function watchedInput(input: Readable, warn: (line: string) => void): Rea
   return output
 }
 
-/** Betreibt den Server dieser Art, bis seine Eingabe endet. */
-export async function serveMcpOnProcess(kind: McpServerKind): Promise<void> {
+/** Betreibt den Server dieser Art, bis seine Eingabe endet; `folderTools` gibt „folder“ seine Werkzeuge. */
+export async function serveMcpOnProcess(kind: McpServerKind, folderTools: () => ToolRegistry): Promise<void> {
   const stdin = watchedInput(processInput(), (line) => void process.stderr.write(line))
   const io = { env: process.env, stdin, write: (text: string) => void process.stdout.write(text) }
   if (kind === 'studio') {
@@ -65,6 +66,9 @@ export async function serveMcpOnProcess(kind: McpServerKind): Promise<void> {
       ppid: process.ppid,
       cwd: process.cwd()
     })
+  } else if (kind === 'folder') {
+    const { runFolderToolsServer } = await import('./folder-tools/server-run')
+    await runFolderToolsServer(io, folderTools())
   } else {
     const { runExtensionToolsServer } = await import('./extension-tools/server-run')
     await runExtensionToolsServer(io)

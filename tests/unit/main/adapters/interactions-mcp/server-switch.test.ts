@@ -3,6 +3,7 @@
 // (Electron liefert dort unter Windows sofort EOF), mit Umgebung, Prozess-IDs und Ordner.
 import { PassThrough } from 'node:stream'
 import { expect, it, vi } from 'vitest'
+import { createToolRegistry } from '@src/main/local-agent'
 import { mcpServerArguments, mcpServerKind } from '@src/shared/mcp/server-switch'
 
 const run = vi.fn(async (_io: object) => undefined)
@@ -28,7 +29,7 @@ it('erkennt die Art „interactions“ aus den Argumenten des Hosts', () => {
 
 it('startet über stdio mit der beobachteten Eingabe, Umgebung, Prozess-IDs und Ordner', async () => {
   const { serveMcpOnProcess } = await import('@src/main/adapters/mcp-server-process')
-  await serveMcpOnProcess('interactions')
+  await serveMcpOnProcess('interactions', () => createToolRegistry([]))
   const [io] = run.mock.calls[0] as [Record<string, unknown>]
   expect(io).toMatchObject({
     env: process.env,

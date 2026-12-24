@@ -6,6 +6,7 @@
 import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
 import type { ExtensionToolAnswer, ExtensionToolName } from '../../shared/extension-tools/tools'
 import type { Refused } from '../../shared/file-problem'
+import type { McpFileImage } from '../../shared/mcp/tool-content'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { ToolApproval, ToolReason, ToolSource } from '../../shared/local-agent/tools'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
@@ -13,9 +14,10 @@ import type { MailToolAction, NativeReply } from './native-agent-provider'
 
 /**
  * Was ein Werkzeug ans Modell zurückgibt: Text, oder ein Grund. `failed`: Das Werkzeug lief und meldet einen Fehler
- * als Text (wie `isError` bei MCP), etwa `refused: no-folder` aus dem Werkzeugsatz „extensions“.
+ * als Text (wie `isError` bei MCP), etwa `refused: no-folder` aus dem Werkzeugsatz „extensions“. `images`: Bilder aus
+ * `view_image`, nur bei den Ordnerwerkzeugen eines Agenten-Turns.
  */
-export type ToolResult = { text: string; failed?: true } | Refused<ToolReason>
+export type ToolResult = { text: string; failed?: true; images?: readonly McpFileImage[] } | Refused<ToolReason>
 
 /** Was die Freigabe zeigt: die Datei und ihr Diff (G14, Clickdummy: Diff offen im Chat). */
 export interface ChangePreview {
