@@ -193,7 +193,8 @@ export const remoteStart = v.strictObject({
   model: name,
   effort: v.nullable(name),
   profile: remoteProfile,
-  folder: v.picklist(['main', 'worktree']),
+  /** `pull`: im Worktree dieses Pull Requests und mit ihm verknüpft. Den Ordner findet der Rechner. */
+  folder: v.union([v.picklist(['main', 'worktree']), v.strictObject({ pull: uuid })]),
   prompt: text,
   /** Setzt diese Session fort: ihre Kennung und die Teile ihres Verlaufs. Den Text dazu liest nur der Rechner. */
   source: v.optional(v.strictObject({ session: uuid, parts: handoverParts }))
@@ -203,6 +204,7 @@ export type RemoteStart = v.InferOutput<typeof remoteStart>
 /**
  * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
  * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
+ * `no-pull`: Den Pull Request gibt es nicht mehr. `no-worktree`: Sein Branch liegt in keinem Worktree.
  * `empty`, `too-large`, `no-history`: Aus der Session, die der neue Chat fortsetzt, entsteht keine erste Nachricht.
  */
 const startRefusal = v.object({
@@ -218,11 +220,17 @@ const startRefusal = v.object({
     'failed',
     'empty',
     'too-large',
-    'no-history'
+    'no-history',
+    'no-pull',
+    'no-worktree'
   ]),
   /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
   worktree: v.optional(v.string())
 })
 export type RemoteStartRefusal = v.InferOutput<typeof startRefusal>
-export const remoteStarted = v.union([v.object({ row: remoteRow }), startRefusal])
+export const remoteStarted = v.union([
+  /** `unlinked`: Die Session läuft, ließ sich aber nicht mit ihrem Pull Request verknüpfen. */
+  v.object({ row: remoteRow, unlinked: v.optional(v.literal(true)) }),
+  startRefusal
+])
 export type RemoteStarted = v.InferOutput<typeof remoteStarted>

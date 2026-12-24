@@ -9,7 +9,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
-import type { RemotePullAnswer, RemotePullList } from '../../shared/remote-pulls'
+import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote-pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
@@ -25,6 +25,8 @@ export interface RemotePulls {
   list(): Promise<RemotePullList>
   /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
   read(id: string): Promise<RemotePullAnswer | undefined>
+  /** Seine laufenden Sessions; `startIn` nimmt der Server Geräten ohne das Recht zu starten. */
+  sessions(id: string): Promise<RemotePullSessions | undefined>
 }
 /** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
 export interface RemoteRights {

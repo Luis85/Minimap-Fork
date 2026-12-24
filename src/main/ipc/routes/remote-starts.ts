@@ -13,6 +13,7 @@ import type { ChatWorktrees } from './chat-worktree'
 import type { ContinuationSource, remoteContinuation } from './remote-continuation'
 import type { RemoteSources } from './remote-control'
 import { remoteProviders } from './remote-offer'
+import type { PullStart } from './remote-pull-sessions'
 import type { remoteSessions } from './remote-sessions'
 import { sessionStarter } from './remote-start'
 
@@ -32,13 +33,15 @@ interface StartsParts {
   begun(environment: OpenEnvironment, id: SessionId): RemoteRow | undefined
   /** Die erste Nachricht aus der Session, die der neue Chat fortsetzt. */
   continued: ReturnType<typeof remoteContinuation>
+  /** Ort und Verknüpfung einer Session, die in einem Pull Request beginnt. */
+  inPull(id: string, root: AbsolutePath): PullStart
 }
 
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
 const FRESH_MS = 5000
 
 export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: AbsolutePath): string | undefined } {
-  const { sessions, sources, remote, current, gate, begun, continued } = parts
+  const { sessions, sources, remote, current, gate, begun, continued, inPull } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
   const starter = sessionStarter({
@@ -84,13 +87,17 @@ export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: Ab
     const environment = projectOf(input.project)
     if (!environment) return { reason: 'closed' }
     const { request, provider, model, effort, profile, folder } = input
-    const place = { kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const
     const root = environment.path
+    const pull = typeof folder === 'object' ? inPull(folder.pull, root) : undefined
+    const place = pull
+      ? ({ kind: 'existing', find: pull.find } as const)
+      : ({ kind: folder === 'worktree' ? 'new-worktree' : 'main' } as const)
     const prompt = messageOf(root, input.prompt, input.source)
-    const started = await starter.begin({ request, root, provider, model, effort, profile, place, prompt }, authorized)
+    const order = { request, root, provider, model, effort, profile, place, prompt, link: pull?.link }
+    const started = await starter.begin(order, authorized)
     if ('reason' in started) return started
     const row = begun(environment, started.value)
-    return row ? { row } : { reason: 'failed' }
+    return row ? { row, ...(started.unlinked && { unlinked: true }) } : { reason: 'failed' }
   }
 
   return {

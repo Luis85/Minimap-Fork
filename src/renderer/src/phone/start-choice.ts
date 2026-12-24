@@ -5,7 +5,10 @@ import type { StartProblem } from './api/starts'
 import type { Continuation } from './route'
 import { providerOf } from './session-groups'
 
-export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile' | 'folder'>
+export type StartChoice = Pick<RemoteStart, 'provider' | 'model' | 'effort' | 'profile'> & {
+  /** Den Worktree eines Pull Requests wählt man nicht: Dort beginnt das Formular. */
+  folder: Extract<RemoteStart['folder'], string>
+}
 
 /** Womit das Formular beginnt: bei einer Fortsetzung mit dem Anbieter der Vorlage und, solange sie lebt, getrennt von ihr. */
 export const startingWith = (source: (Continuation & { provider: string }) | undefined): Partial<StartChoice> =>

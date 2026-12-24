@@ -5,16 +5,18 @@ import type { RemotePull } from '../../../shared/remote-pulls'
 export const tabs = ['sessions', 'pulls', 'device'] as const
 export type Tab = (typeof tabs)[number]
 
-/** Wo das Handy steht: ein Reiter, bei Sessions und Pull Requests auch das Geöffnete. */
+/** Wo das Handy steht: ein Reiter, bei Sessions und Pull Requests auch das Geöffnete. Eine Session über einem Pull Request führt zurück zu ihm. */
 export interface Route {
   tab: Tab
   session?: RemoteRow
-  /** Das Formular „Neue Session“ steht offen. */
+  /** Das Formular „Neue Session“ steht offen, mit `into` zum Pull Request `pull`. */
   form?: true
   /** Das Formular setzt `session` in einem neuen Chat fort. */
   from?: Continuation
   /** Der geöffnete Pull Request. */
   pull?: RemotePull
+  /** Die Kennung des Projekts, in dem die neue Session zu `pull` beginnt. */
+  into?: string
 }
 
 /** Woraus ein neuer Chat entsteht (remote-control/11). */

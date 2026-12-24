@@ -38,21 +38,25 @@ const pull = computed(() => {
   return open && (pulls.list.value?.rows.find((row) => row.id === open.id) ?? open)
 })
 /** Was in der Liste markiert ist. */
-const selected = computed(() => (session.value ?? pull.value)?.id)
-const detail = computed(() => !!selected.value || !!route.value.form)
+const selected = computed(() => (route.value.tab === 'pulls' ? pull.value : session.value)?.id)
+const detail = computed(() => !!(session.value ?? pull.value) || !!route.value.form)
 const locked = computed(() => !paired.value || pairing.value)
-/** Was gerade verschwand, während es offen war. */
-const ended = ref<string>()
+/** Was gerade geschah, bis man weitergeht: Das Geöffnete verschwand, oder eine neue Session blieb ohne Verknüpfung. */
+const news = ref<string>()
 /** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
 const draftOf = (id: string): string => drafts.get(id) ?? ''
-/** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt. */
-const form = computed(() => (route.value.form ? ((route.value.from && session.value?.id) ?? '') : undefined))
-const start = useNewSession((row) => {
+/** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder der Pull Request. */
+const form = computed(() => {
+  const { form: open, from, into } = route.value
+  return open && ((from && session.value?.id) ?? (into && pull.value?.id) ?? '')
+})
+const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
-  if (form.value === start.form.value) go({ tab: 'sessions', session: row })
+  if (form.value === start.form.value) go({ ...origin(), session: row })
+  if (!linked) news.value = t.value.pulls.unlinked
 })
 /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
 const problemHere = computed(() => (form.value === start.form.value ? start.problem.value : undefined))
@@ -60,13 +64,17 @@ const source = computed(() => {
   const { from } = route.value
   return from && session.value && { ...session.value, ...from }
 })
+const target = computed(() => {
+  const { into } = route.value
+  return into && pull.value && { ...pull.value, projectId: into }
+})
 /** Der Auftrag des offenen Formulars. */
 const order = computed({
   get: () => start.drafts.get(form.value ?? '') ?? '',
   set: (text) => start.drafts.set(form.value ?? '', text)
 })
 const notice = computed(() => {
-  if (ended.value) return ended.value
+  if (news.value) return news.value
   if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
   return unsaved.value ? t.value.unsaved : undefined
 })
@@ -75,20 +83,25 @@ function go(next: Route): void {
   // Im Formular steht der Grund schon; endet der Start erst danach, sagt ihn die Liste.
   if (problemHere.value) start.problem.value = undefined
   route.value = next
-  ended.value = undefined
+  news.value = undefined
 }
-/** Zurück zur Session, die das Formular fortsetzt, sonst zur Liste. */
+/** Woher man eine Session öffnete: der Pull Request oder die Liste. */
+function origin(): Route {
+  const { tab, pull: from } = route.value
+  return { tab, ...(from && { pull: from }) }
+}
+/** Zurück zu dem, worüber das Formular liegt. */
 function closeForm(): void {
   const { session: continued } = route.value
-  go({ tab: 'sessions', ...(continued && { session: continued }) })
+  go({ ...origin(), ...(continued && { session: continued }) })
 }
 function leave(): void {
-  go({ tab: 'sessions' })
-  ended.value = t.value.gone
+  go(origin())
+  news.value = t.value.gone
 }
 function leavePull(): void {
   go({ tab: 'pulls' })
-  ended.value = t.value.pulls.gone
+  news.value = t.value.pulls.gone
 }
 // Die Erweiterung ging am Rechner aus: Den Bereich gibt es nicht mehr.
 watch(
@@ -96,7 +109,8 @@ watch(
   (offered) => {
     if (offered) return
     pulls.reset()
-    if (route.value.tab === 'pulls') go({ tab: 'sessions' })
+    const { tab, session: open } = route.value
+    if (tab === 'pulls') go({ tab: 'sessions', ...(open && { session: open }) })
   }
 )
 watch(paired, (now) => {
@@ -114,9 +128,10 @@ watch(paired, (now) => {
     <PairingView v-if="locked" />
     <template v-else>
       <DisconnectedBanner />
+      <p v-if="news && detail" class="notice" role="status">{{ news }}</p>
       <div class="panes" :class="{ detail }">
         <div class="master">
-          <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+          <p v-if="notice && !(news && detail)" class="notice" role="status">{{ notice }}</p>
           <SessionList
             v-if="route.tab === 'sessions'"
             :rows="rows"
@@ -144,6 +159,7 @@ watch(paired, (now) => {
           v-model="order"
           class="view"
           :source="source"
+          :pull="target || undefined"
           :starting="start.starting.value"
           :problem="problemHere"
           @start="start.start"
@@ -157,9 +173,9 @@ watch(paired, (now) => {
           :session="session"
           :draft="draftOf(session.id)"
           @update:draft="drafts.set(session.id, $event)"
-          @back="go({ tab: 'sessions' })"
+          @back="go(origin())"
           @device="go({ tab: 'device' })"
-          @continue="go({ tab: 'sessions', session, form: true, from: $event })"
+          @continue="go({ ...origin(), session, form: true, from: $event })"
           @gone="leave"
         />
         <PullView
@@ -167,6 +183,9 @@ watch(paired, (now) => {
           :key="pull.id"
           class="view"
           :pull="pull"
+          :rows="rows"
+          @open="go({ tab: 'pulls', pull, session: $event })"
+          @start="go({ tab: 'pulls', pull, form: true, into: $event })"
           @ci="pulls.noteCi(pull.id, $event)"
           @back="go({ tab: 'pulls' })"
           @gone="leavePull"

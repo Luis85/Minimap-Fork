@@ -1,0 +1,327 @@
+/**
+ * Sessions zu einem Pull Request (remote-control/13): was der Rechner beim direkten Aufruf selbst prüft. Der Anbieter ist
+ * nachgestellt; der Kern kennt keine Erweiterung.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
+import type { ImplOf } from '@src/shared/capabilities'
+import { native } from '@src/shared/contract/native'
+import type { PrGlance } from '@src/shared/pull-request-view'
+import type { RemoteStart } from '@src/shared/remote'
+import type { Session } from '@src/shared/session'
+import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
+import type { RemoteChat } from '@src/main/ports/remote-control'
+import { fakeNativeFolders } from '@tests/fakes/native-folders'
+import { sid } from '@tests/fakes/session-id'
+import { pairedDevice } from '../../adapters/remote-control/paired-device'
+import { setup } from './native-harness'
+import { inTerminal } from './remote-harness'
+
+type Source = ImplOf<'pull-request-sessions', 'main'>
+const root = absolutePath('/root')
+const one = absolutePath('/root/.claude/worktrees/pr-1')
+const ten = absolutePath('/root/.claude/worktrees/pr-10')
+const capabilities: NativeCapabilities = {
+  version: '1',
+  models: [{ id: 'm', efforts: [], defaultEffort: null }],
+  profiles: ['read-only', 'approval'],
+  features: {
+    stream: 'confirmed',
+    sandbox: 'confirmed',
+    'file-approval': 'confirmed',
+    'command-approval': 'confirmed'
+  }
+}
+const glance: PrGlance = {
+  id: 'pr-csv',
+  title: 'CSV-Export',
+  stage: 'design',
+  draft: true,
+  mine: false,
+  review: false,
+  blocked: false,
+  blockers: []
+}
+
+/** Das Projekt `/root` mit den Worktrees `pr-1` und `pr-10`, die im Hauptordner liegen; der Pull Request liegt in `pr-1`. */
+async function computer() {
+  const folders = fakeNativeFolders()
+  folders.list = async () => ({ value: [root, one, ten].map((path) => ({ path, key: path, busy: false })) })
+  folders.claim = vi.fn<typeof folders.claim>(async (_root, key) => ({
+    value: { path: absolutePath(key ?? root), key: key ?? root, dispose: () => {} }
+  }))
+  const host = vi.fn(async (_chat: RemoteChat) => ({
+    url: '',
+    code: 'test',
+    remembered: () => false,
+    forget: async () => {},
+    dispose: () => {}
+  }))
+  const parts = setup('wait', undefined, undefined, undefined, undefined, folders, undefined, undefined, host)
+  const { sources, sessions, provider, call, a } = parts
+  provider.capabilities = async () => ({ value: capabilities })
+  const rows: Session[] = []
+  sources.list.environmentList = async (path) => ({ revision: 1, sessions: path === root ? rows : [] })
+  const place = vi.fn<Source['place']>(async () => ({ value: { worktree: one, sessions: [] } }))
+  const link = vi.fn<Source['link']>(async () => ({ value: true }))
+  const state = { on: true }
+  sources.pulls = () =>
+    state.on
+      ? {
+          list: async ({ root: path }) => ({ value: { project: path, items: [glance], syncedAt: null } }),
+          read: async () => ({ reason: 'busy' })
+        }
+      : undefined
+  sources.pullSessions = () => (state.on ? { place, link } : undefined)
+  await call(native.remote, { enabled: true }, a)
+  const chat = host.mock.calls[0]![0]
+  const pulls = (await chat.pulls!.list()).rows
+  const pull = pulls.find(({ project }) => project === 'A')!.id
+  const startIn = (await chat.pulls!.sessions(pull))!.startIn!
+  place.mockClear()
+  const order = (part: Partial<RemoteStart> = {}): RemoteStart => ({
+    request: crypto.randomUUID(),
+    project: startIn,
+    provider: 'fake',
+    model: 'm',
+    effort: null,
+    profile: 'approval',
+    folder: { pull },
+    prompt: 'Bau den Export',
+    ...part
+  })
+  const begin = (part?: Partial<RemoteStart>, authorized = () => true) => chat.starts!.start(order(part), authorized)
+  const chats = () => {
+    const found = sessions.list(root)
+    return 'value' in found ? found.value : []
+  }
+  return { ...parts, folders, rows, place, link, state, chat, pull, pulls, startIn, order, begin, chats }
+}
+
+describe('Laufende Sessions', () => {
+  async function shown(rows: Session[], linked: string[] = []) {
+    const parts = await computer()
+    parts.rows.push(...rows)
+    parts.place.mockResolvedValue({ value: { worktree: one, sessions: linked } })
+    // Der Ort gilt ein paar Sekunden.
+    vi.setSystemTime(Date.now() + 10_000)
+    const { sessions } = (await parts.chat.pulls!.sessions(parts.pull))!
+    const list = await parts.chat.list()
+    return sessions.map((id) => list.find((row) => row.id === id)?.title)
+  }
+  const at = (id: string, cwd: string, part: Partial<Session> = {}) =>
+    inTerminal(id, { cwd, location: 'terminal', ...part })
+
+  it('sind die verknüpften, auch unter einer früheren ID, und die im Worktree, sonst keine', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const rows = [
+      at('verknüpft', '/root'),
+      at('fortgeführt', '/root', { replaces: [sid('früher')] }),
+      at('darin', one, { worktree: one }),
+      at('tiefer', one + '/src'),
+      at('nachbar', ten),
+      at('hauptordner', '/root')
+    ]
+    try {
+      expect((await shown(rows, [sid('verknüpft'), sid('früher')])).sort()).toEqual([
+        'darin',
+        'fortgeführt',
+        'tiefer',
+        'verknüpft'
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('zählen im Hauptordner nicht mit, was in einem Worktree darunter läuft', async () => {
+    const { rows, place, chat, pull } = await computer()
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 10_000 })
+    try {
+      rows.push(at('haupt', '/root/src'), at('eins', one), at('zehn', ten, { worktree: ten }))
+      place.mockResolvedValue({ value: { worktree: root, sessions: [] } })
+      const { sessions } = (await chat.pulls!.sessions(pull))!
+      const list = await chat.list()
+      expect(sessions.map((id) => list.find((row) => row.id === id)?.title)).toEqual(['haupt'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('zeigen nichts, was in der Liste der Sessions fehlt', async () => {
+    const rows = [
+      at('archiviert', one, { archived: true }),
+      at('beendet', one, { status: 'ended' }),
+      at('weg', one, { worktreeRemoved: true })
+    ]
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      expect(await shown(rows, [sid('archiviert'), sid('beendet')])).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('nennen keinen Pfad und ohne Worktree kein Projekt für einen Start', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const { chat, pull, place, startIn } = await computer()
+      const answer = await chat.pulls!.sessions(pull)
+      expect(answer).toEqual({ sessions: [], worktree: true, startIn })
+      expect(JSON.stringify(answer)).not.toContain('/')
+      vi.setSystemTime(Date.now() + 10_000)
+      place.mockResolvedValue({ value: { worktree: null, sessions: [] } })
+      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+      // Ein Ordner, den der Rechner nicht als Worktree dieses Projekts kennt, zählt nicht.
+      vi.setSystemTime(Date.now() + 10_000)
+      place.mockResolvedValue({ value: { worktree: '/fremd', sessions: [] } })
+      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [], worktree: false })
+      vi.setSystemTime(Date.now() + 10_000)
+      place.mockRejectedValue(new Error('kaputt'))
+      expect(await chat.pulls!.sessions(pull)).toEqual({ sessions: [] })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('gibt es ohne Projekt, ohne Erweiterung und zu einer erfundenen Kennung nicht', async () => {
+    const { chat, pull, state, windows } = await computer()
+    expect(await chat.pulls!.sessions(crypto.randomUUID())).toBeUndefined()
+    state.on = false
+    expect(await chat.pulls!.sessions(pull)).toBeUndefined()
+    state.on = true
+    windows.splice(0, 2)
+    expect(await chat.pulls!.sessions(pull)).toBeUndefined()
+  })
+})
+
+describe('Start', () => {
+  it('beginnt im Worktree des Pull Requests und verknüpft die Session mit ihm', async () => {
+    const { begin, chats, sessions, link, place, chat, pull } = await computer()
+    const started = await begin()
+    expect(started).toEqual({ row: expect.objectContaining({ title: 'Bau den Export', kind: 'native' }) })
+    const [{ sessionId } = { sessionId: sid('fehlt') }] = chats()
+    const found = sessions.find(root, sessionId)
+    expect('value' in found && found.value.entry.cwd).toBe(one)
+    expect(place).toHaveBeenCalledWith({ root, id: 'pr-csv' })
+    expect(link).toHaveBeenCalledExactlyOnceWith({ root, id: 'pr-csv', session: sessionId })
+    if ('row' in started) expect((await chat.pulls!.sessions(pull))?.sessions).toEqual([started.row.id])
+  })
+
+  it('beginnt bei doppeltem Absenden eine Session und verknüpft sie einmal', async () => {
+    const { chat, order, chats, link } = await computer()
+    const input = order()
+    const send = () => chat.starts!.start(input, () => true)
+    const ids = (await Promise.all([send(), send()])).map((started) => 'row' in started && started.row.id)
+    expect(ids).toEqual([expect.any(String), ids[0]])
+    expect(await send()).toHaveProperty('row')
+    expect(chats()).toHaveLength(1)
+    expect(link).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ['ablehnt', async () => ({ reason: 'busy' as const })],
+    ['wirft', () => Promise.reject(new Error('kaputt'))]
+  ])('lässt die Session laufen und sagt es, wenn die Verknüpfung %s', async (_name, answer) => {
+    const { chat, order, chats, link } = await computer()
+    link.mockImplementation(answer)
+    const input = order()
+    const first = await chat.starts!.start(input, () => true)
+    expect(first).toEqual({ row: expect.objectContaining({ status: 'running' }), unlinked: true })
+    // Dieselbe Session; nur ihr Alter kann inzwischen gewachsen sein.
+    const id = 'row' in first && first.row.id
+    expect(await chat.starts!.start(input, () => true)).toMatchObject({ row: { id }, unlinked: true })
+    expect(chats()).toHaveLength(1)
+  })
+
+  it('schreibt nicht in einen belegten Worktree und lässt keinen Chat zurück', async () => {
+    const { begin, chats, folders, link } = await computer()
+    const claim = folders.claim
+    folders.claim = async (path, key, writer, owner) => (writer ? { reason: 'busy' } : claim(path, key, writer, owner))
+    expect(await begin()).toEqual({ reason: 'busy' })
+    expect([chats(), link.mock.calls]).toEqual([[], []])
+  })
+})
+
+describe('lehnt ab, ohne Chat, Worktree oder Verknüpfung', () => {
+  type Computer = Awaited<ReturnType<typeof computer>>
+  async function refused(change: (parts: Computer) => Partial<RemoteStart> | void, authorized = () => true) {
+    const parts = await computer()
+    const create = vi.fn(async () => ({ reason: 'worktree' as const }))
+    parts.sources.start.worktrees.create = create
+    const answer = await parts.begin(change(parts) ?? {}, authorized)
+    expect([parts.chats(), create.mock.calls, parts.link.mock.calls]).toEqual([[], [], []])
+    return answer
+  }
+
+  it('ohne das Recht, auch wenn es während der Suche nach dem Ordner endet', async () => {
+    expect(
+      await refused(
+        () => {},
+        () => false
+      )
+    ).toEqual({ reason: 'right' })
+    let allowed = true
+    const during = refused(
+      ({ place }) => {
+        place.mockImplementation(async () => {
+          allowed = false
+          return { value: { worktree: one, sessions: [] } }
+        })
+      },
+      () => allowed
+    )
+    expect(await during).toEqual({ reason: 'right' })
+  })
+
+  it('bei geschlossenem Projekt', async () => {
+    expect(await refused(({ windows }) => void windows.splice(0, 2))).toEqual({ reason: 'closed' })
+  })
+
+  it('für einen Pull Request eines anderen Projekts', async () => {
+    const other = await refused(({ pulls, pull }) => ({ folder: { pull: pulls.find(({ id }) => id !== pull)!.id } }))
+    expect(other).toEqual({ reason: 'changed' })
+  })
+
+  it('für einen Pull Request, den es nicht oder nicht mehr gibt', async () => {
+    expect(await refused(() => ({ folder: { pull: crypto.randomUUID() } }))).toEqual({ reason: 'no-pull' })
+    const gone = await refused(({ place }) => void place.mockResolvedValue({ reason: 'missing' }))
+    expect(gone).toEqual({ reason: 'no-pull' })
+    expect(await refused(({ state }) => void (state.on = false))).toEqual({ reason: 'no-pull' })
+  })
+
+  it('ohne Worktree zu seinem Branch', async () => {
+    const none = refused(({ place }) => void place.mockResolvedValue({ value: { worktree: null, sessions: [] } }))
+    expect(await none).toEqual({ reason: 'no-worktree' })
+  })
+
+  it('in einem Ordner, der kein Worktree dieses Projekts ist, und bei widersprüchlichen Angaben', async () => {
+    const foreign = refused(
+      ({ place }) => void place.mockResolvedValue({ value: { worktree: '/fremd', sessions: [] } })
+    )
+    expect(await foreign).toEqual({ reason: 'worktree' })
+    const conflict = refused(({ place }) => void place.mockResolvedValue({ reason: 'conflict' }))
+    expect(await conflict).toEqual({ reason: 'worktree' })
+  })
+})
+
+describe('über den Server', () => {
+  it('liest jedes Gerät die Sessions, das Projekt für einen Start nur mit dem Recht; einen Pfad nimmt er nicht an', async () => {
+    const { chat, pull, startIn, order, chats } = await computer()
+    const cleanups: (() => unknown)[] = []
+    try {
+      const { call, grant } = await pairedDevice(chat, cleanups)
+      const read = async () => JSON.parse((await call('/pull-sessions/' + pull)).data)
+      expect(await read()).toEqual({ sessions: [], worktree: true })
+      expect((await call('/start', order())).status).toBe(403)
+      await grant({ start: true })
+      expect(await read()).toEqual({ sessions: [], worktree: true, startIn })
+      for (const folder of [one, { path: one }, { pull, path: one }, { pull: 'pr-csv' }])
+        expect((await call('/start', { ...order(), folder })).status).toBe(400)
+      expect(chats()).toEqual([])
+      expect((await call('/pull-sessions/' + crypto.randomUUID())).status).toBe(404)
+    } finally {
+      for (const cleanup of cleanups.reverse()) await cleanup()
+    }
+  })
+})

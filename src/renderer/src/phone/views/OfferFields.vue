@@ -9,7 +9,12 @@ import { useRemoteText } from '../composables/use-remote-text'
 import type { StartChoice } from '../start-choice'
 import ModelFields from './ModelFields.vue'
 
-const props = defineProps<{ offer: RemoteOffer; choice: StartChoice | undefined }>()
+const props = defineProps<{
+  offer: RemoteOffer
+  choice: StartChoice | undefined
+  /** Im Worktree eines Pull Requests: Der Ordner steht fest. */
+  inPull: boolean
+}>()
 defineEmits<{ pick: [part: Partial<StartChoice>] }>()
 const t = useRemoteText()
 const messages = useMessages()
@@ -28,7 +33,9 @@ const folderOf = (event: Event): StartChoice['folder'] =>
 <template>
   <label v-if="choice" class="field"
     ><span>{{ t.folder }}</span
-    ><select :value="choice.folder" @change="$emit('pick', { folder: folderOf($event) })">
+    ><select v-if="inPull" disabled>
+      <option>{{ t.folders.pull }}</option></select
+    ><select v-else :value="choice.folder" @change="$emit('pick', { folder: folderOf($event) })">
       <option value="main">{{ t.folders.main }}</option>
       <option v-if="offer.worktree" value="worktree">{{ t.folders.worktree }}</option>
     </select>

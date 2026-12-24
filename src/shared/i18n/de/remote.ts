@@ -118,7 +118,7 @@ export const remote = {
   newSession: 'Neue Session',
   prompt: 'Auftrag',
   folder: 'Arbeitsordner',
-  folders: { main: 'Hauptordner', worktree: 'Neuer Worktree' },
+  folders: { main: 'Hauptordner', worktree: 'Neuer Worktree', pull: 'Worktree des Pull Requests' },
   provider: 'Anbieter',
   /** Zustand eines Anbieters, der sich nicht wählen lässt, hinter seinem Namen. */
   providerState: { 'signed-out': 'nicht angemeldet', unavailable: 'nicht verfügbar' },
@@ -143,11 +143,19 @@ export const remote = {
     empty: 'Auftrag fehlt.',
     'too-large': 'Auftrag zu lang.',
     'no-history': 'Verlauf nicht lesbar.',
+    'no-pull': 'Pull Request nicht mehr verfügbar.',
+    'no-worktree': 'Pull Request ohne Worktree.',
     unconfirmed: 'Start unbestätigt.'
   },
   worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`,
   /** Pull Requests auf dem Handy (remote-control/12); Stufen, Filter und Reiter stehen im Katalog der Pull Requests. */
   pulls: {
+    one: 'Pull Request',
+    // Sessions zu einem Pull Request (remote-control/13).
+    sessions: 'Laufende Sessions',
+    start: 'Session zu diesem PR',
+    noWorktree: 'Kein Worktree',
+    unlinked: 'Session gestartet, aber nicht mit dem Pull Request verknüpft.',
     readRight: 'Sessions und Pull Requests lesen',
     empty: 'Keine Pull Requests in den offenen Projekten',
     unread: 'Pull Requests nicht lesbar',

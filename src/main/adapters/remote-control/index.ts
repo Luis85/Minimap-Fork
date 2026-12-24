@@ -175,6 +175,18 @@ async function readPulls(url: string, scope: RequestScope) {
   reply(scope, pulls.available() ? answer?.value : undefined)
 }
 
+/** Die laufenden Sessions eines Pull Requests; ob dort eine beginnen kann, erfährt nur, wer starten darf. */
+async function readPullSessions(id: string, scope: RequestScope) {
+  const { devices, token, chat } = scope
+  const { pulls } = chat
+  if (!pulls?.available()) return scope.finish(404)
+  const answer = await soon(pulls.sessions(id))
+  if (!answer && scope.allowed()) return scope.finish(202)
+  const shown = answer?.value && pulls.available() ? { ...answer.value } : undefined
+  if (shown && !devices.starts(token)) delete shown.startIn
+  reply(scope, shown)
+}
+
 async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
@@ -198,6 +210,7 @@ async function read(url: string, response: ServerResponse, scope: RequestScope) 
   if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
   if (url.startsWith('/history/')) return readEarlier(url.slice(9), scope)
   if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
+  if (url.startsWith('/pull-sessions/')) return readPullSessions(url.slice('/pull-sessions/'.length), scope)
   if (url === '/pulls' || url.startsWith('/pull/')) return readPulls(url, scope)
   if (url !== '/sessions') return scope.finish(404)
   reply(scope, await scope.chat.list())

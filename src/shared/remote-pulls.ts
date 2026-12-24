@@ -43,6 +43,16 @@ const remotePullView = v.object({
 })
 export type RemotePullView = v.InferOutput<typeof remotePullView>
 
+/** Die laufenden Sessions eines Pull Requests als Kennungen aus der Liste der Sessions (`RemoteRow`). */
+export const remotePullSessions = v.object({
+  sessions: v.array(v.string()),
+  /** Ob sein Branch auf dem Rechner in einem Worktree liegt; fehlt, wenn sich das gerade nicht lesen lässt. */
+  worktree: v.optional(v.boolean()),
+  /** Das Projekt (`RemoteProject`), in dem dort eine neue Session beginnen kann, wenn dieses Gerät starten darf. */
+  startIn: v.optional(v.string())
+})
+export type RemotePullSessions = v.InferOutput<typeof remotePullSessions>
+
 /** Mit `reason` ließ sich der Pull Request gerade nicht lesen; seine Zeile aus der Liste gilt weiter. */
 export const remotePullAnswer = v.union([remotePullView, v.object({ reason: v.picklist(['busy', 'unavailable']) })])
 export type RemotePullAnswer = v.InferOutput<typeof remotePullAnswer>
