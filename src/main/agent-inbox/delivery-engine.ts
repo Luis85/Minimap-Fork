@@ -20,14 +20,7 @@ import {
   type Bundle,
   type ReservedBundle
 } from './delivery-selection'
-import {
-  deliverySnapshot,
-  interruptedDeliveries,
-  nextCandidate,
-  startableRows,
-  stuckIds,
-  transition
-} from './delivery-policy'
+import { deliverySnapshot, interruptedDeliveries, stuckIds, transition } from './delivery-policy'
 import {
   noteSession,
   runInboxTurn,
@@ -199,22 +192,17 @@ export class DeliveryEngine {
     this.providers.renew()
     while (this.hasCapacity()) {
       const active = [...this.active.values()].map(({ row }) => row)
-      const choices = startableRows(this.journal, active, inspected)
-      const row = nextCandidate(this.journal, choices, this.lastThread)
-      if (!row) break
-      inspected.add(row.id)
-      const refusal = this.select.refusal(row)
-      if (refusal) {
-        if (row.reason !== refusal) await this.set(row, refusal === 'source-changed' ? 'canceled' : 'blocked', refusal)
-        continue
-      }
-      const bundle = this.select.around(row, choices)
-      if (!bundle) continue
-      for (const id of bundle.ids) inspected.add(id)
-      if ('at' in bundle) wakeAt = Math.min(wakeAt, bundle.at)
-      else await this.tryStart(bundle.items)
+      const step = this.select.next(active, inspected, this.lastThread)
+      if (!step) break
+      if ('refused' in step) await this.refuse(step.refused, step.reason)
+      else if ('at' in step) wakeAt = Math.min(wakeAt, step.at)
+      else await this.tryStart(step.items)
     }
     this.window.set(this.enabled ? wakeAt - this.now() : Infinity)
+  }
+
+  private async refuse(row: DeliveryRecord, reason: DeliveryReason): Promise<void> {
+    if (row.reason !== reason) await this.set(row, reason === 'source-changed' ? 'canceled' : 'blocked', reason)
   }
 
   private hasCapacity(): boolean {

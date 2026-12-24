@@ -9,7 +9,7 @@ import { additionalLimit, effectiveLimits } from './chain-controls'
 import { planBundle, type Bundle, type BundleItem, type ReservedItem } from './delivery-bundles'
 import type { DeliveryInput } from './delivery-input'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
-import { chainDeadline, chainLimit, turnDeadline } from './delivery-policy'
+import { chainDeadline, chainLimit, nextCandidate, startableRows, turnDeadline } from './delivery-policy'
 import { sameTurnProfile, type ActiveTurn, type DeliveryRuntime } from './delivery-turn'
 
 export type { Bundle } from './delivery-bundles'
@@ -34,6 +34,8 @@ export function createWindowTimer(run: () => Promise<unknown>) {
 
 /** Hebt der Nutzer ein Limit für eine der Nachrichten auf, läuft der eine Turn ohnehin, und die übrigen gehen mit. */
 export const approval = (rows: readonly DeliveryRecord[]) => ({ approved: rows.some(({ approved }) => approved) })
+
+type Step = { refused: DeliveryRecord; reason: DeliveryReason } | { at: number } | { items: Bundle }
 
 interface Parts {
   root: AbsolutePath
@@ -67,6 +69,23 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     const others = runtime.bundling ? choices.filter((other) => !refusal(other, true)) : []
     const items = others.flatMap((other) => item(other) ?? [])
     return planBundle(anchor, items, profile, runtime.bundling, now())
+  }
+
+  /**
+   * Der nächste Schritt eines Durchgangs: eine Zeile, die warten muss, ein Bündel zum Starten oder ab wann es darf.
+   * `inspected` sammelt, was der Durchgang schon entschieden hat.
+   */
+  function next(active: DeliveryRecord[], inspected: Set<string>, lastThread: string | undefined): Step | undefined {
+    const choices = startableRows(journal, active, inspected)
+    const row = nextCandidate(journal, choices, lastThread)
+    if (!row) return undefined
+    inspected.add(row.id)
+    const reason = refusal(row)
+    if (reason) return { refused: row, reason }
+    const bundle = around(row, choices)
+    if (!bundle) return { at: Infinity }
+    for (const id of bundle.ids) inspected.add(id)
+    return bundle
   }
 
   /** Dieselben Nachrichten mit dem Stand des Journals; fehlt eine Quelle, gibt es kein Bündel. */
@@ -111,5 +130,5 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
   const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
     input().profile(row.recipient)?.provider ?? 'claude-code'
 
-  return { kindOf, refusal, around, item, refreshed, current, running, expired, deadline, begin }
+  return { kindOf, refusal, next, refreshed, current, running, expired, deadline, begin }
 }
