@@ -808,8 +808,13 @@ Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, 
 | G2 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „problem“ |
 | G3 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „anforderungen“ |
 | G4 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „loesung“ |
+| G1 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent, zweite Prüfung auf `3f1f9aa6e`) | [Zweite Prüfung](../research/plan-pruefung-2-2026-12-24.md), Modus „problem“ |
+| G2 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent, zweite Prüfung auf `3f1f9aa6e`) | [Zweite Prüfung](../research/plan-pruefung-2-2026-12-24.md), Modus „problem“ |
+| G3 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent, zweite Prüfung auf `3f1f9aa6e`) | [Zweite Prüfung](../research/plan-pruefung-2-2026-12-24.md), Modus „anforderungen“ |
+| G4 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent, zweite Prüfung auf `3f1f9aa6e`) | [Zweite Prüfung](../research/plan-pruefung-2-2026-12-24.md), Modus „loesung“ |
+| G5 | 2026-12-24 | nicht erfüllt | review-quality-attributes (unabhängiger Agent, zweite Prüfung auf `3f1f9aa6e`) | [Zweite Prüfung](../research/plan-pruefung-2-2026-12-24.md), Modus „plan“; kein P0, sieben P1 |
 
-Die Urteile sind die Empfehlungen der Prüfer; der Nutzer hat über die Gates noch nicht entschieden. G5 (Architektur) ist nicht eingetragen: Es verlangt `review-quality-attributes plan` ([gates.md](../../../docs/wertstrom/gates.md)), nicht `review-plan`, wie E62 es nennt; diese Prüfung steht aus. Für den Umfang des ersten Inkrements (E11 bis E24) hat der Nutzer am 24. Dezember 2026 im Grilling entschieden, dass seine Antworten als G5 gelten (E16).
+Die Urteile sind die Empfehlungen der Prüfer; der Nutzer hat über die Gates noch nicht entschieden. Die zweite Prüfung lief nach den Runden 8 bis 10 auf `3f1f9aa6e`, also vor E95. G5 (Architektur) fehlte in der ersten Prüfung: Es verlangt `review-quality-attributes plan` ([gates.md](../../../docs/wertstrom/gates.md)), nicht `review-plan`, wie E62 es nennt; diese Prüfung steht aus. Für den Umfang des ersten Inkrements (E11 bis E24) hat der Nutzer am 24. Dezember 2026 im Grilling entschieden, dass seine Antworten als G5 gelten (E16).
 
 Offene Befunde, die ein Gate blockieren (P0, ohne Doppelte):
 

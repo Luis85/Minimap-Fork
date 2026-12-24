@@ -158,3 +158,63 @@ Empfehlung: nicht erfüllt — Ein Muss (A27) hat keinen Schritt, der Widerlegun
 - Rang und Quelle an A1 bis A27.
 - A8 gegen E72 und E92; A18 bis A20 gegen E37 bis E40, E49, E50, E90.
 - Für die P0 selbst geöffnet: Plan, `docs/wertstrom/gates.md`, agenten-zugriff/35.
+
+## Qualitätsmerkmale, Modus „plan“ (G5)
+
+Gegenstand: `.scratch/architecture/specs/zielarchitektur.md` auf `3f1f9aa6e`, ganz gelesen. Code geöffnet, nichts gemessen, nichts geändert. Nicht geöffnet: PR #351, Schlüsselbund unter macOS.
+
+### Merkmale
+
+- **Sicherheit: nicht erfüllt.** Ehrlich ist der Plan beim gleichen Konto (E84, Z. 285). Andere Systemnutzer hält die Tür ab (`src/main/adapters/agent-api-door/pipe-access.ts:36`, Socket 0600 in `host.ts:9`). Ohne Antwort bleiben das Gerät im LAN, Inhalt aus `git pull` und die Laufzeit der Werkzeuge (Befunde 1 bis 3).
+- **Zuverlässigkeit: nicht erfüllt.** A24, A25 und E74 nennen Verhalten. Es fehlen der Absturz mit überlebendem Prozess und das Terminal von `serve` (4, 5).
+- **Datensicherheit: erfüllt.** Nur vorwärts mit Sicherung (A26, E82), beide Profilformen (E48), `unreconciled` (Z. 412). Eine neuere Fassung wird nicht überschrieben (`src/main/adapters/app-data/index.ts:64`). Auflagen in 10.
+- **Leistung: nicht erfüllt.** A26 hat vier Grenzen, keine ist gemessen. Für die Zahl der MCP-Werkzeuge und das Session-Register fehlt eine (7, 11).
+- **Bedienbarkeit: nicht erfüllt.** Status als Wort steht (E47, E56). Tastatur, schmale Flächen und beide Sprachen nennt nichts für erzeugte Seite, Aktivierung und Rückfrage (E63; `DEFINITION_OF_DONE.md:20` deckt nur Texte).
+- **Kompatibilität und Flexibilität: nicht erfüllt.** ADR 0028 und 0035 sind gehalten (Z. 612, 671, 694), Anbieter haben eine Grenze (A7). Offen sind das Terminal unter Windows, der Schlüsselbund ohne Anzeige und die Fuse (3, 5, 11).
+- **Wartbarkeit: nicht erfüllt.** In ganz `docs/architecture.md` stehen 29 Regeln mit „prüft: niemand“ (etwa Z. 57, 136, 160). Der Plan gibt nur E15 einen Prüfer (12).
+
+**Empfehlung G5: nicht erfüllt.** Kein P0; sieben P1 brauchen eine Entscheidung oder einen Entwurf vor dem Schnitt.
+
+Die Stop-Regel greift nicht: `/prompt` ist dokumentiertes Verhalten (`docs/remote-control.md:17`).
+
+### Befunde
+
+| # | Stufe | Stelle | Befund | Szenario | Klärt sich durch |
+|---|---|---|---|---|---|
+| 1 | P1 | A11; Z. 298, 843; `src/main/adapters/remote-control/index.ts:118` | A11 (muss) verlangt `control` für Prompts. Beim Gerät im LAN reicht die Kopplung, der Plan lässt es offen. E84 deckt diesen Aufrufer nicht. | Gekoppeltes Gerät ohne `control` beauftragt Sessions. | Entscheidung: Ausnahme in A11 oder `control` |
+| 2 | P1 | E89, E34, Z. 290; `src/shared/agent-api/access.ts:108`; `src/main/app/access-parts.ts:61` | „Die kleinere Stufe“ ist nicht erzwungen: `agentApiAccess` hält `agent:<id>` ohne Revision, `heldLevel` nimmt die höhere. | Nach `git pull` ruht die Aktivierung, das geänderte Profil behält `control`. | Entscheidung: Vorab-Erteilung gilt nicht für Agenten |
+| 3 | P1 | E57, A27; `electron-builder.yml:36`; `src/shared/mcp/server-switch.ts:9` | Werkzeug-Code soll mit der Laufzeit der App laufen. Das Paket schaltet `runAsNode` ab, damit sie kein beliebiges Skript startet. | Ein Ticket hebt security/03 auf, oder Werkzeuge laufen im Paket nicht. | Entscheidung: `utilityProcess`, `node` aus PATH oder Fuse |
+| 4 | P1 | A24, A25, E39, Z. 412; `src/main/providers/ownership.ts:12`; `src/main/adapters/platform/claude-print-process.ts:164` | Die Reservierung lebt nur im Speicher, `claude -p` startet unter Unix abgelöst, ein Abgleich mit überlebenden Prozessen fehlt. A25 sagt `failed`, der Code `unclear` (`:170`). Verfolgt, nicht gemessen. | Nach einem Absturz schreibt der alte Lauf weiter, der Agent auf Autopilot beginnt neu. | Kriterium in Schritt 4; Entscheidung zum Autopilot nach Absturz |
+| 5 | P1 | E85, E87, A25; Z. 777–783, 842; `src/main/app/minimap-cli.ts:2` | Kein Ticket liefert `control` ohne Fenster. Die CLI ist ein eigenes Programm: Rückfrage und Strg+C brauchen einen Weg zum Kern, das Schließen des Terminals ist nicht geregelt. | Terminal zu: Kern ohne Fenster und Terminal, niemand erteilt. | Entwurf und Ticket in Schritt 2 |
+| 6 | P1 | Z. 19, 27, 827; E67, E75, E76 | „Session starten“ kommt mit Schritt 4, `control` nur interaktiv. Das Inkrement aus 2 und 3 kann seinen Test nicht fahren. | Das E2E sät die Erteilung in die Datei. | Entscheidung: Hypothese kürzen oder Start vorziehen; Weg für CI |
+| 7 | P1 | L2, Z. 302; `src/shared/agent-api/mcp-face.ts:67` | Jede Operation wird ein MCP-Werkzeug; für 548 fehlt eine Grenze. | Jede Session lädt hunderte Schemas. | Entscheidung in Schritt 1 |
+| 8 | P2 | Z. 253, 420; E84, E88; `src/main/settings/settings.ts:38`; `src/main/app/access-parts.ts:53` | Überzogen: „keiner am Tor vorbei“ gegen Z. 295; „Minimap hat Tokens“ gegen Z. 285. Das Journal sieht eine in die Datei geschriebene Erteilung nicht. „Nur der Besitzer schreibt“, doch der Kern schreibt `agentApiAccess` selbst. | Ein Leser hält den Gurt für eine Grenze. | Text; Kriterium: Abgleich beim Start |
+| 9 | P2 | Z. 273, 363; E88; `src/shared/settings.ts:339, 341`; `src/main/mcp-endpoint/guard.ts:32` | Lesen ab `see` zeigt `ollamaMcpServers[].env`. Das Merkmal „trägt Rechte“ hat keinen Prüfer. `Host` und `Origin` fehlen für HTTP. | `external` mit `see` liest Schlüssel. | Kriterien |
+| 10 | P2 | A26, E82; `src/main/adapters/app-data/index.ts:12, 37`; `src/main/settings/settings.ts:41`; `src/shared/settings.ts:314` | Die Datenregel ist nur „soll“. Eine unlesbare oder neuere Datei fällt auf Vorgaben. `settings.json` hat keine Sperre. Der Umzug der Session-Ablagen hat keinen Entwurf. | Die abgeschaltete Agenten-API ist danach wieder an. | Entscheidung: „muss“, sperrender Wert |
+| 11 | P2 | E4, E20, A26; `src/main/adapters/electron/workflow-cipher.ts:13`; `src/main/adapters/agent-api-door/pipe-access.ts:99`; `src/main/adapters/app-data/json-file.ts:49` | Unter Linux ohne Anzeige gibt es keinen Schlüsselbund. 5 s Start stehen gegen einen PowerShell-Lauf bis 20 s. Das Register schriebe synchron die ganze Datei. | `secret` ohne Antwort. | Kriterien je System |
+| 12 | P2 | Z. 278–280, 350, 364, 647, 741–749; E63 | Der Text widerspricht E85, E82 und E73. Die ADR-Liste nennt 0028 und 0035 nicht, trotz Werkzeug-Code im Projekt. A3, A6 und A14 haben keinen Prüfer. | Tickets aus altem Text. | Text; Kriterien |
+
+### Die zehn Befunde der früheren Rechteprüfung
+
+1 beantwortet · 2 beantwortet · 3 teilweise · 4 beantwortet · 5 teilweise · 6 teilweise · 7 beantwortet · 8 teilweise · 9 beantwortet · 10 beantwortet
+
+### Entscheidung vor dem Schnitt (Rechte, Verträge, Daten; `docs/wertstrom/gates.md:35`)
+
+- A11 für das Gerät (1).
+- Vorab-Erteilung gegen Aktivierung (2).
+- Laufzeit für Werkzeug-Code (3).
+- Weg der Rückfrage zum Kern und was beim Schließen des Terminals gilt (5).
+- Was den Test der Hypothese liefert, und der Weg zu `control` in der CI (6).
+- Welche Operationen MCP als Werkzeug zeigt (7).
+- Ob ein Agent auf Autopilot nach einem Absturz von selbst weiterarbeitet (4).
+- Datenregel als „muss“, sperrender Wert für unlesbare Rechte-Einstellungen (10).
+
+### Im Ticket klärbar (Akzeptanzkriterium)
+
+- Kein zweiter Schreiber, bis das Ende des alten Prozesses bestätigt ist; `unclear` statt `failed` (4).
+- `Host` und `Origin` am HTTP-Gesicht; Rechte- und Geheimniswerte nicht lesbar ab `see` (9).
+- Abgleich von `agentApiAccess` mit dem Journal beim Start (8).
+- Ohne Schlüsselbund ein geschlossener Grund, nie Klartext; Startzeit und Linux ohne Anzeige je System (11).
+- Register nicht je Aktivitätswechsel schreiben; Umzug mit Sicherung und wiederholbar (10, 11).
+- Tastatur, Wort, schmale Flächen, beide Sprachen (12).
+- Je Regel aus A3, A6, A14 ein Prüfer; veralteten Text angleichen (12).
