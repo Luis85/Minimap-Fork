@@ -40,7 +40,7 @@ export const COMPONENT_DOCS = {
   },
   architecture: {
     intent:
-      'Show a C4 model as an informational report; viewing and navigating send nothing. The user may edit the model into a new version: update_interaction with an older baseVersion is conflict, so read get_state first. Elements without source are assumptions; the app checks sources only against a copy the user released, never the live project, and reachability follows model relations only, not runtime calls.',
+      'Show a C4 model as an informational report; viewing and navigating send nothing. The user may edit the model into a new version: update_interaction with an older baseVersion is conflict, so read get_state first. Elements and relations without source are assumptions; the app checks sources only against a copy the user released, never the live project, and reachability follows model relations only, not runtime calls.',
     returns:
       'no answer; after the user reviews findings and confirms, one request {action:"architecture_order",data:{revision,version,viewId,findings:[{id,kind,target,note?}],text}} with only the confirmed findings and stable ids (kind.target); a repeated confirmation sends no second request'
   },
