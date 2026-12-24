@@ -87,8 +87,8 @@ async function finish(step: () => Promise<boolean>) {
           </select></label
         >
       </div>
-      <AutopilotPoints id="autopilot-rights" :title="l.rights" :points="rightTexts(rights, t)" />
       <AutopilotPoints id="autopilot-done" :title="l.doneWhen" :points="done" />
+      <AutopilotPoints id="autopilot-rights" :title="l.rights" :points="rightTexts(rights, t)" />
       <p v-if="alert" id="autopilot-alert" class="error" role="alert">{{ alert }}</p>
     </div>
     <footer class="dialog-actions">
