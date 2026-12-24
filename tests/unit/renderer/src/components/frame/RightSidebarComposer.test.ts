@@ -91,7 +91,6 @@ describe('RightSidebarComposer', () => {
         primary: targets.claudeChat,
         folder: null,
         last: null,
-        direct: false,
         remember: false,
         disabled: [],
         file: null,
