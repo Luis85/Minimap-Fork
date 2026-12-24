@@ -1,6 +1,6 @@
 /**
- * Abrufe bei der Plattform, die ein Fenster abbrechen kann (azure-devops/12): je Schlüssel höchstens einer. Ein neuer
- * bricht den vorigen ab, denn dessen Antwort zeigt niemand mehr.
+ * Abrufe bei der Plattform, die ein Fenster abbrechen kann (azure-devops/12). Mehrere laufen nebeneinander, denn
+ * Übersicht, Arbeitsstand und Entwurf lesen Details unabhängig; `cancel` trifft nur die mit demselben Schlüssel.
  */
 import type { Disposable } from '../ports/disposable'
 
@@ -11,21 +11,22 @@ interface Reads extends Disposable {
 }
 
 export function createReads(): Reads {
-  const running = new Map<string, AbortController>()
+  const running = new Set<{ key: string; controller: AbortController }>()
   return {
     async run(key, window, read) {
-      running.get(key)?.abort()
-      const own = new AbortController()
-      running.set(key, own)
+      const own = { key, controller: new AbortController() }
+      running.add(own)
       try {
-        return await read(AbortSignal.any([own.signal, window]))
+        return await read(AbortSignal.any([own.controller.signal, window]))
       } finally {
-        if (running.get(key) === own) running.delete(key)
+        running.delete(own)
       }
     },
-    cancel: (key) => running.get(key)?.abort(),
+    cancel(key) {
+      for (const read of running) if (read.key === key) read.controller.abort()
+    },
     dispose() {
-      for (const read of running.values()) read.abort()
+      for (const { controller } of running) controller.abort()
     }
   }
 }

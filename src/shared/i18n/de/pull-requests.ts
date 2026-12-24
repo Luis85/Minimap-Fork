@@ -198,7 +198,6 @@ export const pullRequests = {
     push: 'Lokale Beschreibung veröffentlichen',
     differs: 'Unterschiedliche Beschreibungen',
     local: 'Lokal',
-    github: 'Auf GitHub',
     confirm: 'Vorschau bestätigen',
     cancel: 'Abbrechen',
     refresh: 'GitHub-Stand neu laden',

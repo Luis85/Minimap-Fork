@@ -56,13 +56,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   routes(router, { core }, { provided: { service, reads } }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
-    const readKey = ({ id }: Connection, read: 'sync' | 'inspect') => read + ' ' + id
-    /** Ein Abruf dieses Fensters: Er endet mit ihm, mit `cancel` und mit dem nächsten derselben Art. */
-    const reading = <T>(
-      sender: Connection,
-      read: 'sync' | 'inspect',
-      work: (signal: AbortSignal) => Promise<T>
-    ): Promise<T> => whileOpen(core.scopes.scopeOf(sender), (window) => reads.run(readKey(sender, read), window, work))
+    const readKey = ({ id }: Connection, read: string) => id + ' ' + read
+    /** Ein Abruf dieses Fensters: Er endet mit ihm, mit `cancel` und mit der Erweiterung. */
+    const reading = <T>(sender: Connection, read: string, work: (signal: AbortSignal) => Promise<T>): Promise<T> =>
+      whileOpen(core.scopes.scopeOf(sender), (window) => reads.run(readKey(sender, read), window, work))
     return {
       pullRequests: router.area(pullRequests, {
         workflows: (input, sender) => {
@@ -80,10 +77,10 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const path = root(sender)
           return path ? service.list(path) : Promise.resolve(absent)
         },
-        inspect: ({ id }, sender) => {
+        inspect: ({ id, call }, sender) => {
           const path = root(sender)
           return path
-            ? reading(sender, 'inspect', (signal) => service.inspect(path, id, signal))
+            ? reading(sender, 'inspect ' + call, (signal) => service.inspect(path, id, signal))
             : Promise.resolve(absent)
         },
         sync: async (_, sender) => {
@@ -93,7 +90,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           if ('value' in outcome) core.autopilot.touch(path)
           return outcome
         },
-        cancel: ({ read }, sender) => reads.cancel(readKey(sender, read)),
+        cancel: (input, sender) =>
+          reads.cancel(readKey(sender, input.read === 'sync' ? 'sync' : 'inspect ' + input.call)),
         create: (input, sender) => {
           const path = root(sender)
           return path ? service.create(path, input) : Promise.resolve(absent)

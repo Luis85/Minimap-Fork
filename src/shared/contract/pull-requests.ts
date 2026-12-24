@@ -13,6 +13,8 @@ import { none, nothing, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
+/** So nennt ein Fenster einen Abruf, den es abbrechen will. */
+const call = v.pipe(v.number(), v.safeInteger())
 export const pullRequests = {
   workflows: request('pull-requests.workflows', {
     in: workflowRequest,
@@ -28,15 +30,15 @@ export const pullRequests = {
     out: v.union([v.object({ value: pullRequestSchema }), refusal])
   }),
   inspect: request('pull-requests.inspect', {
-    in: v.object({ id: v.string() }),
+    in: v.object({ id: v.string(), call: v.exactOptional(call) }),
     out: v.union([v.object({ value: prInspectionSchema }), refusal]),
     reads: true
   }),
   /** Liste und Stand bei der Plattform holen; währenddessen bleibt jeder PR änderbar. */
   sync: request('pull-requests.sync', { in: none, out: snapshot }),
-  /** Bricht den Abgleich oder den Abruf der Details ab, den dieses Fenster begonnen hat. */
+  /** Bricht den Abgleich dieses Fensters ab oder den Abruf der Details, den es unter `call` begonnen hat. */
   cancel: request('pull-requests.cancel', {
-    in: v.object({ read: v.picklist(['sync', 'inspect']) }),
+    in: v.union([v.object({ read: v.literal('sync') }), v.object({ read: v.literal('inspect'), call })]),
     out: nothing,
     reads: true
   }),

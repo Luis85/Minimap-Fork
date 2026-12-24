@@ -36,13 +36,13 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const ranks = computed(() => new Map(items.value.filter(active).map((p, i) => [p.id, i + 1])))
   let read = 0
   let inspectionRead = 0
-  function cancel(kind: 'sync' | 'inspect') {
+  function cancel(read: Parameters<ReturnType<typeof requestClient>['cancel']>[0]) {
     void requestClient(api)
-      .cancel({ read: kind })
+      .cancel(read)
       .catch((error: unknown) => reportError('Abruf abbrechen', error))
   }
   function clearInspection() {
-    if (inspecting.value) cancel('inspect')
+    if (inspecting.value) cancel({ read: 'inspect', call: inspectionRead })
     inspectionRead++
     inspecting.value = false
     inspection.value = undefined
@@ -55,7 +55,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     const version = inspectionRead
     inspecting.value = true
     try {
-      const reply = await requestClient(api).inspect({ id: target })
+      const reply = await requestClient(api).inspect({ id: target, call: version })
       if (version !== inspectionRead) return
       if ('reason' in reply) inspectionProblem.value = shown(reply.reason)
       else inspection.value = reply.value
@@ -157,7 +157,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     saving,
     syncing,
     sync,
-    cancel,
+    cancelSync: () => cancel({ read: 'sync' }),
     cancelInspection: clearInspection,
     inspecting,
     inspection,

@@ -37,7 +37,7 @@ async function open(id?: string) {
     <div class="commands">
       <button class="button small" @click="open()">{{ words.allPullRequests }}</button>
       <PluginPageLink page="githubControlCenter" />
-      <button v-if="store.syncing" class="button small" @click="store.cancel('sync')">{{ words.cancel }}</button>
+      <button v-if="store.syncing" class="button small" @click="store.cancelSync()">{{ words.cancel }}</button>
       <button v-else class="button small" :disabled="!store.snapshot" @click="store.sync()">{{ words.sync }}</button>
     </div>
     <small v-if="store.snapshot?.syncedAt"

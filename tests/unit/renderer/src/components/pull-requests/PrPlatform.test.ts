@@ -88,6 +88,6 @@ it('bricht Abgleich und Details auf Klick ab; der Abgleich sperrt den Stern nich
   await flushPromises()
   const details = wrapper.findAll('button').filter((button) => button.text() === 'Abbrechen')
   await details.at(-1)!.trigger('click')
-  expect(cancel).toHaveBeenLastCalledWith({ read: 'inspect' })
+  expect(cancel).toHaveBeenLastCalledWith({ read: 'inspect', call: expect.any(Number) })
   expect(usePullRequestsStore().inspecting).toBe(false)
 })

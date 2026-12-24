@@ -200,7 +200,6 @@ export const pullRequests: PullRequestsMessages = {
     push: 'Publish local description',
     differs: 'Descriptions differ',
     local: 'Local',
-    github: 'On GitHub',
     confirm: 'Confirm preview',
     cancel: 'Cancel',
     refresh: 'Refresh GitHub state',

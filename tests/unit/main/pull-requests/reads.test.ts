@@ -5,17 +5,17 @@ const open = () => new AbortController().signal
 const untilEnd = (signal: AbortSignal) =>
   new Promise<string>((resolve) => signal.addEventListener('abort', () => resolve('abgebrochen')))
 
-it('bricht mit einem neuen Abruf nur den vorigen desselben Schlüssels ab', async () => {
+it('lässt Abrufe nebeneinander laufen und bricht nur den mit dem genannten Schlüssel ab', async () => {
   const reads = createReads()
-  const first = reads.run('details 1', open(), untilEnd)
-  const other = reads.run('details 2', open(), untilEnd)
-  const second = reads.run('details 1', open(), untilEnd)
-  expect(await first).toBe('abgebrochen')
-  // Der beendete erste Abruf nimmt dem zweiten nicht den Platz.
+  const ended: string[] = []
+  const first = reads.run('details 1', open(), untilEnd).then(() => ended.push('1'))
+  const second = reads.run('details 2', open(), untilEnd).then(() => ended.push('2'))
   reads.cancel('details 1')
-  expect(await second).toBe('abgebrochen')
+  await first
+  expect(ended).toEqual(['1'])
   reads.dispose()
-  expect(await other).toBe('abgebrochen')
+  await second
+  expect(ended).toEqual(['1', '2'])
 })
 
 it('endet mit dem Fenster', async () => {

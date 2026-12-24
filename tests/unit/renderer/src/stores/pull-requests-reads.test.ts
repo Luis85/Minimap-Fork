@@ -15,7 +15,9 @@ function setup() {
   const api = fakeApi()
   const synced = deferred<PrResult<PrSnapshot>>()
   const cancel = vi.fn(() => undefined)
-  const inspect = vi.fn((_input: { id: string }): Promise<PrResult<PrInspection>> => new Promise(() => {}))
+  const inspect = vi.fn(
+    (_input: { id: string; call?: number }): Promise<PrResult<PrInspection>> => new Promise(() => {})
+  )
   api.answer(pullRequests.sync, () => synced.promise)
   api.answer(pullRequests.cancel, cancel)
   api.answer(pullRequests.inspect, inspect)
@@ -40,7 +42,7 @@ it('ändert während des Abgleichs weiter und übernimmt danach dessen Stand', a
 it('zeigt einen eigenen Abbruch nicht als Problem, einen veralteten Stand schon', async () => {
   const { api, store, synced, cancel } = setup()
   const sync = store.sync()
-  store.cancel('sync')
+  store.cancelSync()
   expect(cancel).toHaveBeenCalledWith({ read: 'sync' })
   synced.resolve({ reason: 'cancelled' })
   await sync
@@ -55,7 +57,7 @@ it('bricht den Abruf der Details beim Wechsel des PRs ab', async () => {
   void store.inspect()
   expect(cancel).not.toHaveBeenCalled()
   store.open('zwei')
-  expect(cancel).toHaveBeenCalledExactlyOnceWith({ read: 'inspect' })
+  expect(cancel).toHaveBeenCalledExactlyOnceWith({ read: 'inspect', call: inspect.mock.calls[0]?.[0].call })
   inspect.mockResolvedValueOnce({ value: info })
   await store.inspect()
   await flushPromises()

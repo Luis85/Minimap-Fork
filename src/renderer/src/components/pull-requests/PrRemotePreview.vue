@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { prReference } from '../../../../shared/pr-platform'
 import type { PrRemote } from '../../../../shared/pr-remote'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
-defineProps<{ pr: PullRequest; preview: PrRemote; busy: boolean }>()
+const props = defineProps<{ pr: PullRequest; preview: PrRemote; busy: boolean }>()
+/** Koppeln lässt sich bis azure-devops/10 nur mit GitHub. */
+const kind = computed(() => props.pr.platform?.kind ?? 'github')
+const platform = computed(() => t.value.pullRequests.platforms[kind.value])
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 </script>
 <template>
   <h3>{{ m[preview.op] }}</h3>
-  <p>{{ preview.repository }} #{{ preview.number }}</p>
+  <p>{{ platform }} · {{ preview.repository }} {{ prReference({ kind, number: preview.number }) }}</p>
   <p v-if="'login' in preview">{{ m.account }} · {{ preview.login }}</p>
   <code v-if="'head' in preview">{{ preview.head }}</code>
   <p v-if="preview.op === 'pair'">{{ pr.branch }} → {{ pr.base }} · {{ preview.base }}</p>
@@ -22,7 +26,7 @@ const emit = defineEmits<{ cancel: []; confirm: [] }>()
   <template v-if="'previous' in preview">
     <h4>{{ m.local }}</h4>
     <pre>{{ preview.local }}</pre>
-    <h4>{{ m.github }}</h4>
+    <h4>{{ platform }}</h4>
     <pre>{{ preview.previous }}</pre>
   </template>
   <div class="pr-row">
