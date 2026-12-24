@@ -8,6 +8,7 @@ import {
   exists,
   expect,
   find,
+  findAll,
   inPage,
   page,
   pause,
@@ -33,6 +34,11 @@ import {
 
 /** Der vordere Tab in der Leiste über dem Hauptbereich (app-rahmen/92), gleich, was er zeigt. */
 const frontTab = '//*[@role="tablist" and @aria-label="Tabs"]//*[@role="tab" and @aria-selected="true"]'
+/** Sein Titel, der Anfang des Namens („Studio, loser Tab, Tab 1 von 1“); ohne Tab `undefined`. */
+async function frontTabTitle() {
+  const [name] = await findAll(frontTab).evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('aria-label')))
+  return name?.split(', ')[0]
+}
 
 /**
  * Der Rahmen für alle Journeys und Eigenschaften mit dem Beispielprojekt: Jede Datei ruft ihn mit ihren Fällen auf;
@@ -284,15 +290,21 @@ export function nordlicht(define) {
      * Startet Electron mit demselben Profil neu (`options` wie bei `restartApp`) und öffnet Nordlicht von der frischen
      * Startseite aus. Die Tabs
      * überstehen den Neustart (app-rahmen/95): Vorn steht, was vorher vorn stand, nicht unbedingt das Raster.
-     * Bereit ist das Fenster darum, sobald der vordere Tab gewählt ist; was er zeigt, prüft der Fall.
+     * Bereit ist das Fenster darum, sobald wieder der Tab vorn steht, der es vorher war; was er zeigt, prüft der Fall.
+     * Irgendein vorderer Tab genügt nicht: Zuerst steht kurz ein vorläufiger Tab „Sessions“ da, mit offener Seitenleiste,
+     * die das Studio gleich darauf einklappt (testarchitektur/98). Mit `options` kann ein anderer Tab vorn stehen, etwa
+     * nach `whileClosed`; dann zählt jeder.
      */
     async function restartAndOpenProject(options) {
       const previousWindow = page()
+      const before = options ? undefined : await frontTabTitle()
       await restartApp(options)
       expect(previousWindow.isClosed()).toBe(true)
       await expect(find('h1=Startseite')).toBeVisible()
       await expect(projectCard()).toBeEnabled()
-      return openProject(frontTab)
+      const projectWindow = await openProject(frontTab)
+      if (before !== undefined) await expect.poll(frontTabTitle).toBe(before)
+      return projectWindow
     }
 
     // Die Fälle lesen und setzen das Startfenster, das dieser Rahmen für den `afterEach` führt.

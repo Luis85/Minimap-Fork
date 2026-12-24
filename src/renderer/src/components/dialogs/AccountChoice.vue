@@ -13,7 +13,12 @@ import { useProviderQuota } from '../../composables/use-provider-quota'
 import { accountReadiness, quotaText, stateWord } from '../../settings/accounts'
 import AccountSignIn from './AccountSignIn.vue'
 
-const props = defineProps<{ accounts: readonly AccountView[]; disabled: boolean }>()
+const props = defineProps<{
+  accounts: readonly AccountView[]
+  /** Wie das gewählte Konto heißt, wenn es nicht unter `accounts` ist: entfernt oder in diesem Projekt aus. */
+  missing: string
+  disabled: boolean
+}>()
 const picked = defineModel<AccountView['id'] | undefined>({ required: true })
 const signingIn = defineModel<boolean>('signingIn', { required: true })
 const emit = defineEmits<{ signedIn: [state: AccountState | undefined] }>()
@@ -48,7 +53,7 @@ const detail = computed(() => {
   <label class="field account-choice">
     <span class="caption">{{ t.accounts.account }}</span>
     <select ref="field" v-model="picked" class="session-account" name="session-account" :disabled="disabled">
-      <option v-if="picked && !account" :value="picked" disabled>{{ t.accounts.removed }}</option>
+      <option v-if="picked && !account" :value="picked" disabled>{{ missing }}</option>
       <option
         v-for="item in accounts"
         :key="item.id"

@@ -29,6 +29,7 @@ const run: AutopilotQuestionRun = {
 type Outcome = Awaited<ReturnType<BackgroundTurnControl['resume']>>
 const resume = (outcome: Outcome) =>
   resumeQuestion({
+    accountOn: () => true,
     automation: undefined,
     sessions: () => ({ sessionIdOfAttachId: async () => run.sessionId }),
     inspect: async () => ({ state: 'stopped', attachId: run.stoppedId! }),
