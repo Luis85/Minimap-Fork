@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-claude-pr-outcome-und-bilder-44b31d1"
 title: "PR-Beschreibungen: Outcome und Bild zuerst"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T13:10:43.887Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "claude/pr-outcome-und-bilder-ba6f13"
 base: "main"
 worktree: ".claude/worktrees/pr-outcome-und-bilder-ba6f13"
 created_at: "2026-12-24T13:10:43.887Z"
-updated_at: "2026-12-24T13:10:43.887Z"
-github: null
+updated_at: "2026-12-24T17:45:49.481Z"
+github:
+  number: 371
+  url: "https://github.com/MichaelKayos/Minimap/pull/371"
+  node_id: "PR_kwDOWAAyNc8AAAABZ5FUJA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "c9278bcb20c0f2102631631793f93c806a277bbe"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 12
+    failing_names: []
+  additions: 505
+  deletions: 43
+  changed_files: 27
+  commits: 2
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T17:45:45Z"
+  updated_at: "2026-12-24T17:45:48Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T17:45:49.481Z"
 ---
 
 # PR-Beschreibungen: Outcome und Bild zuerst
 
-`pr-claude-pr-outcome-und-bilder-44b31d1` · noch nicht auf GitHub · Stufe: in-development
+`pr-claude-pr-outcome-und-bilder-44b31d1` · [#371](https://github.com/MichaelKayos/Minimap/pull/371) · Stufe: in-development
 
 ## Worum es geht
 
@@ -74,5 +112,10 @@ github: null
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+
+<!-- minimap-pr: pr-claude-pr-outcome-und-bilder-44b31d1 -->
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Kommentare
