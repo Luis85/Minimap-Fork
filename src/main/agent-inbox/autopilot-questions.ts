@@ -117,11 +117,11 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
     if (scans >= MISSING_SCANS) await finish(root, run, { phase: 'dismissed' })
   }
 
-  /** Kommt der beantwortete Lauf nicht mehr weiter? Dann endet er, statt still zu warten. */
-  function stalled(run: AutopilotQuestionRun, moved: boolean): boolean {
+  /** Wie der beantwortete Lauf endet, wenn er nicht mehr weiterkommt, statt still zu warten; sonst `undefined`. */
+  function stalled(run: AutopilotQuestionRun, moved: boolean) {
     if (moved) hold.moved(run)
-    if (run.phase === 'holding') return false
-    return hold.gaveUp(run) || (!moved && hold.expired(run))
+    if (run.phase === 'holding') return undefined
+    return hold.gaveUp(run) ?? (!moved && hold.expired(run) ? { phase: 'uncertain' as const } : undefined)
   }
 
   /**
@@ -168,10 +168,11 @@ export function createAutopilotQuestions({ runs, sessions, inbox, ended = () => 
     if (!state) return
     const moved = await move(root, run, state, newest)
     if (state === 'open') return void (moved && hold.moved(run))
-    if (!stalled(run, moved)) return
+    const end = stalled(run, moved)
+    if (!end) return
     // Der Schritt eben kann den Lauf geändert haben, etwa zurück nach `waiting`.
     const current = await runs.find(root, run.questionId)
-    if (current && !finishedQuestion(current)) await finish(root, current, { phase: 'uncertain' })
+    if (current && !finishedQuestion(current)) await finish(root, current, end)
   }
 
   async function tick(root: AbsolutePath, newest: () => InboxSnapshot | undefined) {

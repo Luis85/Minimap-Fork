@@ -71,10 +71,13 @@ async function knownRun(cwd) {
   await writeFile(await appFile('autopilot-runs.json'), JSON.stringify({ [folderKey(cwd)]: [run] }))
 }
 
-/** Der Agent schreibt die Zeile und beendet seinen Zug; so hinterlegt Claude Code danach die Session. */
-async function askInTicket(cwd) {
+/**
+ * Der Agent schreibt die Zeile und beendet seinen Zug; so hinterlegt Claude Code danach die Session. `state`: Claude
+ * stuft den letzten Zug als `done` oder, bei offener Frage, als `blocked` ein (agent-inbox/62).
+ */
+async function askInTicket(cwd, state) {
   await writeFile(join(project, ticket), ticketText('\n**Frage:** Darf ich weitermachen?\n\nDer Rest steht im Code.\n'))
-  const done = ({ status: _status, ...entry }) => ({ ...entry, state: 'done' })
+  const done = (entry) => ({ ...entry, status: 'idle', state })
   await writeFile(
     agentsFile,
     JSON.stringify((await agents()).map((entry) => (entry.sessionId === sessionId ? done(entry) : entry)))
@@ -82,7 +85,10 @@ async function askInTicket(cwd) {
   await mkdir(join(jobFile, '..'), { recursive: true })
   const respawnFlags = ['--setting-sources', '', '--settings', JSON.stringify({ disableAllHooks: true })]
   respawnFlags.push('--strict-mcp-config', '--permission-mode', 'dontAsk')
-  await writeFile(jobFile, JSON.stringify({ backend: 'daemon', cwd, sessionId, state: 'stopped', respawnFlags }))
+  await writeFile(
+    jobFile,
+    JSON.stringify({ backend: 'daemon', cwd, sessionId, state: state === 'done' ? state : 'stopped', respawnFlags })
+  )
 }
 
 nordlicht(({ restartAndOpenProject }) => {
@@ -112,8 +118,8 @@ nordlicht(({ restartAndOpenProject }) => {
       })
 
       await test.step('Der Orchestrator schreibt seine Frage ins Ticket und endet: Das Ticket wartet', async () => {
-        await askInTicket(cwd)
-        await expect(waitingRow()).toContainText('wartet auf Entscheidung')
+        await askInTicket(cwd, archived ? 'blocked' : 'done')
+        await expect(waitingRow()).toContainText('wartet auf Entscheidung', { timeout: 20_000 })
         // Ein Terminal der App bleibt bis zur Antwort: Der Lauf hält die Session noch nicht an.
         await expect.poll(storedPhase, { timeout: 20_000 }).toBe(archived ? 'waiting' : 'active')
       })

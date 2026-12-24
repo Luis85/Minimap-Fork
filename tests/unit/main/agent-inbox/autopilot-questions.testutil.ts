@@ -96,7 +96,7 @@ export function fixture(
     takeOver: vi.fn(async (_id, work) => work()),
     isTyping: vi.fn(() => false),
     inspect: vi.fn(async () => state),
-    stop: vi.fn(async () => true),
+    stop: vi.fn<AutopilotQuestionSessions['stop']>(async () => ({ value: true })),
     resume: vi.fn<AutopilotQuestionSessions['resume']>(async () => ({ value: true }))
   }
   let latest = initial
@@ -110,6 +110,7 @@ export function fixture(
   const service = createAutopilotQuestions({ runs, sessions, inbox, ended })
   return {
     service,
+    runs,
     /** Ein neuer Prozess mit demselben Speicher. */
     restarted: () => createAutopilotQuestions({ runs, sessions, inbox, ended }),
     read: () => run,

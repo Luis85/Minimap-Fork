@@ -324,8 +324,9 @@ export function watchActivity(
     gaps.refuse(sessionId, gaps.of(snapshot))
     const listed = snapshot.get(sessionId)
     if (!listed) return undefined
-    const { status, location, hostApp, name, attachId, hasProcess, cwd } = listed
-    return { status, location, hostApp, name, attachId, hasProcess, ...(cwd && { cwd }) }
+    const { status, location, hostApp, name, attachId, hasProcess, endedAsking, cwd } = listed
+    const known = { status, location, hostApp, name, attachId, hasProcess }
+    return { ...known, ...(endedAsking && { endedAsking }), ...(cwd && { cwd }) }
   }
 
   function detailsOf(sessionId: SessionId): ListedDetails {

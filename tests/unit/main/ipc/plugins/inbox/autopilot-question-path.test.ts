@@ -97,7 +97,7 @@ function app(
     },
     stop: async () => {
       live().status = 'ended'
-      return true
+      return { value: true }
     },
     resume: async (_root, run) => {
       sent(run.answer?.body)

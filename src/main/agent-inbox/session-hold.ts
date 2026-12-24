@@ -3,16 +3,18 @@
  * Entscheidungen (`autopilot-decisions.ts`) dieselben Schritte:
  *
  * - `holdFree` merkt den Halt vor (`holding`) und stoppt nur eine noch freie Session, in der kein Entwurf des Nutzers
- *   steht. Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage.
+ *   steht. Scheitert der Stopp, bleibt es bei `holding`: Was wirklich gilt, zeigt die nächste Abfrage. Ging schon der
+ *   Aufruf nicht, merkt es sich den Grund (`gaveUp`, cli-aufrufe/65).
  * - `takeOver` trennt dafür ein Terminal der App, aber nie, während der Nutzer darin tippt.
  * - `revived` führt eine wieder laufende Session zurück nach `active`.
  *
  * Dazu die Geduld: Kommt ein Lauf eine Minute nicht weiter, gibt der Koordinator auf. Der Schlaf des Rechners zählt nicht.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { CallRefusal } from '../../shared/cli-calls/types'
+import { isCallRefusal, type CallRefusal } from '../../shared/cli-calls/types'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { Refused } from '../../shared/file-problem'
+import type { BackgroundTurnResult } from '../ports/agent-provider'
 import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
 
 /** So oft sieht ein Koordinator nach seinen Läufen. */
@@ -37,7 +39,7 @@ export interface AutopilotQuestionSessions {
   /** Tippt der Nutzer gerade in die Session, oder steht dort ein Entwurf, den er noch nicht gesendet hat? */
   isTyping(id: SessionId): boolean
   inspect(root: AbsolutePath, run: AutopilotQuestionRun): Promise<BackgroundState>
-  stop(run: AutopilotQuestionRun, attachId: AttachId): Promise<boolean>
+  stop(run: AutopilotQuestionRun, attachId: AttachId): Promise<BackgroundTurnResult<true>>
   resume(root: AbsolutePath, run: AutopilotQuestionRun, live: () => boolean): Promise<Resumed>
 }
 
@@ -90,6 +92,8 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
   /** Seit wann ein Lauf nicht weiterkommt, und wie oft sein Stopp scheiterte. */
   const stalledSince = new Map<string, number>()
   const failedStops = new Map<string, number>()
+  /** Warum der letzte Stopp gar nicht erst lief. */
+  const refusals = new Map<string, CallRefusal>()
 
   /** Kommt der Lauf seit `UNCLEAR_MS` nicht weiter? Der erste Aufruf beginnt die Frist. */
   function expired(run: Run): boolean {
@@ -100,6 +104,16 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
     if (now - since < UNCLEAR_MS) return false
     stalledSince.delete(key)
     return true
+  }
+
+  /** Merkt sich das Ergebnis des Stopps; `true`: Die Session ist angehalten. */
+  function noteStop(run: Run, result: BackgroundTurnResult<true>): boolean {
+    const key = keyOf(run)
+    refusals.delete(key)
+    if ('value' in result) failedStops.delete(key)
+    else failedStops.set(key, (failedStops.get(key) ?? 0) + 1)
+    if ('reason' in result && isCallRefusal(result.reason)) refusals.set(key, result.reason)
+    return 'value' in result
   }
 
   async function holdFree(root: AbsolutePath, run: Run, attachId: AttachId, live: () => boolean): Promise<boolean> {
@@ -113,11 +127,10 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
       await update(root, holding, { phase: 'active', stoppedId: undefined })
       return false
     }
-    const stopped = await sessions.stop(asQuestion(holding), attachId).catch(() => false)
-    const key = keyOf(run)
-    if (stopped) failedStops.delete(key)
-    else failedStops.set(key, (failedStops.get(key) ?? 0) + 1)
-    return stopped
+    return noteStop(
+      run,
+      await sessions.stop(asQuestion(holding), attachId).catch(() => ({ reason: 'unclear' }) as const)
+    )
   }
 
   /**
@@ -135,12 +148,20 @@ export function sessionHold<Run extends HeldRun>({ sessions, update, asQuestion,
     revived,
     expired,
     moved: (run: Run) => void stalledSince.delete(keyOf(run)),
-    /** Der Stopp scheiterte so oft, dass ein weiterer nichts verspricht. */
-    gaveUp: (run: Run) => (failedStops.get(keyOf(run)) ?? 0) >= MAX_FAILED_STOPS,
+    /**
+     * Wie der Lauf endet, wenn ein weiterer Stopp nichts verspricht: Der letzte lief gar nicht erst (`failure` nennt
+     * den Grund), oder zu viele scheiterten. Sonst `undefined`.
+     */
+    gaveUp(run: Run) {
+      const failure = refusals.get(keyOf(run))
+      if (failure) return { phase: 'uncertain' as const, failure }
+      return (failedStops.get(keyOf(run)) ?? 0) >= MAX_FAILED_STOPS ? { phase: 'uncertain' as const } : undefined
+    },
     /** Der Lauf ist zu Ende. */
     forget(run: Run): void {
       stalledSince.delete(keyOf(run))
       failedStops.delete(keyOf(run))
+      refusals.delete(keyOf(run))
     },
     /**
      * Ein Terminal der App hängt an der Session: Nur eine freie wird getrennt und angehalten, und erst, wenn der
