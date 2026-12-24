@@ -106,7 +106,7 @@ Datei: `ablauf-startet-auf-einen-commit.e2e.mjs` (architecture/133)
 
 Datei: `autopilot-einrichten.e2e.mjs` (workflows/76)
 
-- **Auslöser:** Im Reiter „Autopiloten“ der Seite Workflows „Eigener Workflow“, Name und veröffentlichten Ablauf wählen, „Einschalten“; danach der Schalter der Zeile und „Entfernen“ im Dialog.
+- **Auslöser:** Im Reiter „Autopiloten“ der Seite Workflows „Eigener Workflow“, Name und veröffentlichten Ablauf wählen, oder eine Vorlage einrichten, „Einschalten“; danach der Schalter der Zeile und „Entfernen“ im Dialog.
 - **Ergebnis:** Ein eigener Ablauf mit Auslöser liegt veröffentlicht im Projekt und ist lokal aktiviert. Der Schalter nimmt nur diese Aktivierung heraus und setzt sie nach dem Blick auf die Rechte wieder ein. Entfernen schaltet aus und archiviert den Entwurf.
 - **Grenzen:** Dialog im Fenster, IPC, Dateisystem, Aktivierung im Profil (`workflow-triggers.json`).
 
@@ -121,3 +121,12 @@ Datei: `autopilot-einrichten.e2e.mjs` (workflows/76)
 5. Schalter der Zeile → „aus“, im Profil keine Aktivierung.
 6. Schalter der Zeile → Dialog mit den Rechten, „Einschalten“ → „wartet“, wieder eine Aktivierung.
 7. Zeile öffnen, „Entfernen“ → Zeile weg, keine Aktivierung, der Entwurf ist archiviert.
+
+### Journey: Aus dem leeren Zustand ist eine Vorlage mit zwei Klicks eingeschaltet
+
+Die Vorlage bringt die Erweiterung Pull Requests mit, den Anbieter der Fake Claude.
+
+1. Nordlicht ohne Abläufe öffnen, Workflows, Reiter „Autopiloten“ → Vorlage „Umsetzen“, keine Fassung im Projekt.
+2. „Umsetzen einrichten“ → „Fertig, wenn“ mit „CI grün“ und „Darf ohne Rückfrage“ mit den Rechten; im Profil keine Aktivierung.
+3. „Einschalten“ → Zeile „Umsetzen“ „wartet“; im Projekt `Umsetzen.bpmn` und eine Fassung, im Profil eine aktive Aktivierung.
+4. Zeile öffnen, „Entfernen“ → Zeile weg, keine Aktivierung, der Entwurf ist archiviert.

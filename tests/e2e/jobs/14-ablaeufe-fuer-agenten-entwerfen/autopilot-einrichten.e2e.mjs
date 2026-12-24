@@ -15,6 +15,8 @@ const setUpDialog = () => byRole('dialog', 'Autopilot einrichten')
 const ownDialog = () => byRole('dialog', 'E2E Wache')
 const list = () => byRole('list', 'Autopiloten')
 const row = () => byRole('button', /^E2E Wache /, list())
+const templateRow = () => byRole('button', /^Umsetzen /, list())
+const templateDialog = () => byRole('dialog', 'Umsetzen')
 const rowSwitch = (word) => byRole('switch', word + ' E2E Wache', list())
 
 nordlicht(({ openProject }) => {
@@ -86,6 +88,46 @@ nordlicht(({ openProject }) => {
         await expect(row()).not.toBeAttached()
         expect(await activations()).toEqual([])
         expect(await readWorkflow('E2E Wache.bpmn')).toContain('archived')
+      })
+    })
+
+    // 1. Nordlicht ohne Abläufe öffnen, Workflows, Reiter „Autopiloten“ → die Vorlage „Umsetzen“ steht da.
+    // 2. „Umsetzen einrichten“ → der Dialog zeigt Bedingungen und Rechte, nichts ist aktiviert.
+    // 3. „Einschalten“ → die Zeile wartet; Entwurf und Fassung im Projekt, eine Aktivierung im Profil.
+    // 4. „Entfernen“ → die Zeile ist weg, keine Aktivierung, der Entwurf ist archiviert.
+    test('Aus dem leeren Zustand ist eine Vorlage mit zwei Klicks eingeschaltet', async () => {
+      await test.step('Reiter „Autopiloten“ ohne Abläufe → die Vorlage steht da', async () => {
+        await openProject()
+        await openWorkflows()
+        await byRole('button', 'Autopiloten', find('main')).click()
+        await expect(byRole('button', 'Umsetzen einrichten')).toBeVisible()
+        await expect(templateRow()).not.toBeAttached()
+        expect(await publishedFiles()).toEqual([])
+      })
+
+      await test.step('„Umsetzen einrichten“ → Bedingungen und Rechte, nichts ist aktiviert', async () => {
+        await byRole('button', 'Umsetzen einrichten').click()
+        await expect(setUpDialog()).toContainText('CI grün')
+        await expect(setUpDialog()).toContainText('Auf GitHub mit deinem Login schreiben')
+        await expect(byRole('button', 'Einschalten', setUpDialog())).toBeEnabled()
+        expect(await activations()).toEqual([])
+      })
+
+      await test.step('„Einschalten“ → die Zeile wartet, Entwurf und Fassung liegen im Projekt', async () => {
+        await byRole('button', 'Einschalten', setUpDialog()).click()
+        await expect(setUpDialog()).not.toBeAttached()
+        await expect(templateRow()).toContainText('wartet')
+        expect(await readWorkflow('Umsetzen.bpmn')).toContain('pull-requests.label-added')
+        expect(await publishedFiles()).toHaveLength(1)
+        expect((await activations()).map(({ status }) => status)).toEqual(['active'])
+      })
+
+      await test.step('„Entfernen“ → die Zeile ist weg, der Entwurf ist archiviert', async () => {
+        await templateRow().click()
+        await byRole('button', 'Entfernen', templateDialog()).click()
+        await expect(templateRow()).not.toBeAttached()
+        expect(await activations()).toEqual([])
+        expect(await readWorkflow('Umsetzen.bpmn')).toContain('archived')
       })
     })
   })
