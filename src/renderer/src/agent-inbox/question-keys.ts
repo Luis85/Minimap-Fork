@@ -3,7 +3,7 @@
  * Option, Enter sendet, im Textfeld Strg/Cmd+Enter. Nicht in Dialogen und Menüs, nicht beim Zusammensetzen eines
  * Zeichens. Alles andere bleibt den Kürzeln der übrigen Bereiche.
  */
-export type QuestionKey = { kind: 'choose'; index: number } | { kind: 'send' }
+type QuestionKey = { kind: 'choose'; index: number } | { kind: 'send' }
 
 const typing = 'textarea,select,[contenteditable=true],input:not([type=radio])'
 
