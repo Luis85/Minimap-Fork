@@ -28,6 +28,28 @@ type PluginIntercepts = { readonly [L in InterceptLevel]?: { readonly reasons: r
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
 
+/** Der eigene Katalog einer Erweiterung in beiden Sprachen; `en` hat die Form von `de` (Q19). */
+export interface PluginCatalog<M> {
+  readonly de: M
+  readonly en: NoInfer<M>
+}
+
+/** Die Texte einer Kern-Erweiterung (`<id>/messages.ts`): prüft, dass `en` die Form von `de` hat. */
+export const pluginMessages = <M extends CatalogPart>(messages: PluginCatalog<M>): PluginCatalog<M> => messages
+
+declare const catalog: unique symbol
+
+/** Nur der Typ des eigenen Katalogs, ohne Text. */
+export interface CatalogType<M> {
+  readonly [catalog]?: M
+}
+
+/**
+ * Sagt den Daten einer Kern-Erweiterung den Typ ihres Katalogs, ohne ihn zu laden (performance/10):
+ * `catalog: catalogType<typeof canvasMessages>()` mit `import type` aus `./messages`.
+ */
+export const catalogType = <T extends { readonly de: CatalogPart }>(): CatalogType<T['de']> => ({})
+
 /**
  * Woher eine Erweiterung kommt. Nur Nutzer-Erweiterungen bekommen Namensräume (`nameIn`); sie entstehen allein aus
  * dem Manifest (`manifestToPlugin`, erweiterungen/25), `definePlugin` ist für den Kern.
@@ -184,11 +206,14 @@ interface PluginSpec<
    * Preload, und die Daten lädt die Oberfläche vor dem ersten Bild (Budget des Einstiegs).
    */
   readonly contract?: C
+  /** Der Typ des eigenen Katalogs (`catalogType`): Ihn lesen `title`, `where` und `settingLabels`. */
+  readonly catalog?: CatalogType<M>
   /**
-   * Beide Sprachen Pflicht (Q19); `en` hat die Form von `de`. Bei Nutzer-Erweiterungen fällt `de` Text für Text auf
-   * `en` zurück (`manifestToPlugin`).
+   * Die Texte einer Nutzer-Erweiterung aus ihrem Manifest; `de` fällt Text für Text auf `en` zurück
+   * (`manifestToPlugin`). Kern-Erweiterungen geben sie nicht hier, sondern in `<id>/messages.ts` (Liste
+   * `./messages.ts`): Die Daten lädt die Oberfläche vor dem ersten Bild, die Texte nicht (Budget des Einstiegs).
    */
-  readonly messages: { readonly de: M; readonly en: NoInfer<M> }
+  readonly messages?: PluginCatalog<M>
   /**
    * Schema mit Vorgabe je Schlüssel; gespeichert als Schlüssel, bei Nutzer-Erweiterungen als `<id>.<schlüssel>`
    * (ihre Schemas macht `manifestToPlugin` aus dem Manifest, `settingSchemaOf`).

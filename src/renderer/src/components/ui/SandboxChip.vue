@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** Der Chip „Sandbox“ (ADR 0048) neben jedem Namen eines Sandbox-Projekts. Er sagt, was es ist, kein Zustand: ohne Farbe. */
-import { useMessages } from '../../composables/use-i18n'
+import { useStartMessages } from '../../composables/use-start-i18n'
 
-const t = useMessages()
+const t = useStartMessages()
 </script>
 
 <template>

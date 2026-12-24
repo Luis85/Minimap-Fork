@@ -5,11 +5,19 @@ import { entryBudgetProblems, type EntryBudget } from '../../../scripts/lib/entr
 import { toolingDependencies, unlistedBundledPackages } from '../../../scripts/lib/bundled-packages.mjs'
 import { entryReport } from '../../../scripts/quality/entry-report.mjs'
 
-const budget: EntryBudget = { eagerBytes: 25_000, tolerance: 0.1, forbiddenPackages: ['@xyflow/vue', 'shiki'] }
-const report = (eagerBytes: number, eagerPackages: string[] = ['pinia']) => ({
+const budget: EntryBudget = {
+  eagerBytes: 25_000,
+  tolerance: 0.1,
+  forbiddenPackages: ['@xyflow/vue', 'shiki'],
+  forbiddenModules: ['src/renderer/src/composables/use-i18n.ts'],
+  startTexts: ['start.ts', 'workflow/board.ts']
+}
+const report = (eagerBytes: number, eagerPackages: string[] = ['pinia'], eagerModules: string[] = []) => ({
   entry: 'assets/index-abc.js',
   eagerBytes,
-  eagerPackages
+  eagerPackages,
+  eagerModules,
+  eagerSource: { texts: 700, code: 300 }
 })
 
 describe('entryBudgetProblems', () => {
@@ -46,6 +54,35 @@ describe('entryBudgetProblems', () => {
     expect(entryBudgetProblems(report(100), { ...budget, eagerBytes })).toContainEqual(
       expect.stringContaining('nur Vielfache von 25000')
     )
+  })
+
+  it('nennt bei einer Überschreitung Texte und Code getrennt', () => {
+    expect(entryBudgetProblems(report(27_501), budget)).toEqual([
+      expect.stringMatching(/700 Bytes Texte und 300 Bytes Code/)
+    ])
+  })
+
+  it('meldet einen Text außerhalb der Startseite mit Datei und Ausweg, in beiden Sprachen', () => {
+    const modules = ['de/start.ts', 'en/start.ts', 'de/workflow/board.ts', 'de/studio.ts', 'en/workflow/start.ts']
+    const problems = entryBudgetProblems(
+      report(
+        100,
+        [],
+        modules.map((path) => `src/shared/i18n/${path}`)
+      ),
+      budget
+    )
+    expect(problems).toEqual([
+      expect.stringMatching(/src\/shared\/i18n\/de\/studio\.ts .*import\(\).* studio\.ts unter startTexts/),
+      expect.stringContaining('src/shared/i18n/en/workflow/start.ts')
+    ])
+  })
+
+  it('meldet den Zugang zu allen Texten im Einstieg und nennt den der Startseite', () => {
+    const modules = ['src/renderer/src/composables/use-i18n.ts', 'src/renderer/src/composables/use-start-i18n.ts']
+    expect(entryBudgetProblems(report(100, [], modules), budget)).toEqual([
+      expect.stringMatching(/composables\/use-i18n\.ts .*use-start-i18n\.ts/)
+    ])
   })
 
   it('meldet @xyflow/vue im Einstieg', () => {
@@ -92,6 +129,24 @@ describe('entryReport', () => {
       entry: 'assets/index-a.js',
       eagerBytes: 6,
       eagerPackages: ['@xterm/xterm', 'pinia']
+    })
+  })
+
+  it('nennt Dateien und eigene Module des Einstiegs und trennt Texte vom übrigen Code', () => {
+    const texts = '/p/src/shared/i18n/de/start.ts'
+    const vue = '/p/src/renderer/src/App.vue?vue&type=script'
+    const pinia = '/p/node_modules/pinia/dist/pinia.js'
+    const eager = {
+      ...bundle,
+      'assets/shared-b.js': chunk('assets/shared-b.js', 'ef', {
+        moduleIds: [texts, vue, pinia, '\0virtual'],
+        modules: { [texts]: { renderedLength: 40 }, [vue]: { renderedLength: 7 }, [pinia]: { renderedLength: 3 } }
+      })
+    }
+    expect(entryReport(eager, '/p')).toMatchObject({
+      eagerFiles: 2,
+      eagerModules: ['src/main.ts', 'src/renderer/src/App.vue', 'src/shared/i18n/de/start.ts'],
+      eagerSource: { texts: 40, code: 10 }
     })
   })
 

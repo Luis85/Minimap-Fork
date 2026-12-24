@@ -90,7 +90,12 @@ async function once(out) {
   }
   kill(child)
   await new Promise((done) => setTimeout(done, 500))
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5 })
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+  } catch (error) {
+    // Unter Windows hält ein beendeter Prozess das Profil manchmal noch fest; der Messwert steht schon fest.
+    console.warn(`Profil bleibt liegen: ${profile} (${error instanceof Error ? error.message : error})`)
+  }
   return values
 }
 
