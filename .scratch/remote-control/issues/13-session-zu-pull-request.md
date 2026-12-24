@@ -30,3 +30,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 4, 5
   - Prüfung: standard · Test · manual
 
 ## Comments
+
+- Gebaut in Welle 6 (869a312e0, 1db72822b, 9ae9af78c, 5b7e92d42, 55c60f3a0), Prüfung am Ende. Von Hand offen: ein Start im Worktree eines Pull Requests in der echten App.
