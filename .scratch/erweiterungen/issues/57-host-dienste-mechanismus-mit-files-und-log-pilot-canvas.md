@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 56, workflow-board/68, 63, agenten-zugriff/54
+**Blocked by:** 56, workflow-board/68, 63, agenten-zugriff/54, agenten-zugriff/48
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 

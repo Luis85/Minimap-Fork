@@ -326,6 +326,12 @@ interface PageRef {
 
 Arbeit ohne Aufrufer (Takt, Start, Beobachter) hat keinen Anfragekontext. Sie bekommt vom Host einen Bereich, der mit der Erweiterung endet, und ruft das Tor als `plugin` mit der Kennung der Erweiterung (E161). Den Typ `Caller` und beide Wege ans Tor baut agenten-zugriff/48. Aufrufer und Umgebung löst der Auflöser aus agenten-zugriff/54 auf; eine Umgebung ist im Kern offen, wenn ein Fenster sie zeigt, `minimap serve --folder` sie nennt oder ein gültiges Token für sie vorliegt (agenten-zugriff/47).
 
+Abgleich mit dem Tor aus Pull Request #351 (`origin/feature/ein-server-minimap`, am 24. Dezember 2026 am Code gelesen):
+
+- Das Tor nimmt je Aufruf `{ caller, input, signal }` (`src/main/agent-api/gate.ts`, `OperationRequest`). `context.call` gibt dem Tor deshalb das Abbruchsignal der Anfrage mit: Endet der Bereich des Aufrufers, endet auch ein wartender Handler der gerufenen Operation.
+- Der Typ `Caller` hat dort zwei Arten, `minimap-agent` und `external`, beide mit genau einer Umgebung (`src/shared/agent-api/caller.ts`); das Tor wählt den Handler nach `caller.environment`. `owner`, `plugin` und ein Aufrufer ohne Umgebung (Startseite, Arbeit ohne Aufrufer) kommen erst mit agenten-zugriff/48 und dem Auflöser aus agenten-zugriff/54. Bis dahin kann kein Handler einer Kern-Erweiterung über `context.call` rufen; erweiterungen/57 hängt deshalb an beiden.
+- Ein Token mit Lauf gilt am Tor nur aus seinem Arbeitsordner (`src/main/agent-api/token-hold.ts`). Ruft ein Handler mit dem Aufrufer seiner Anfrage weiter (E161), ist offen, ob das Tor diese Bindung beim Weiterruf erneut prüft oder nur beim ersten Aufruf; das klärt die zweite Prüfung.
+
 Was der Kontext an den Aufrufstellen ersetzt (alle am Code geprüft):
 
 | Aufrufstelle | Heute | Mit dem Anfragekontext |
