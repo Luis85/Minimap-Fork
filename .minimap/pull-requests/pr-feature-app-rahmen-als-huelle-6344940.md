@@ -13,7 +13,7 @@ branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-24T15:35:04.985Z"
+updated_at: "2026-12-24T16:10:19.536Z"
 github:
   number: 357
   url: "https://github.com/MichaelKayos/Minimap/pull/357"
@@ -25,36 +25,37 @@ github:
     - "Luis85"
   labels:
     - "claimed"
+    - "ready-for-dev"
     - "stage:refinement"
   milestone: null
-  head_sha: "5bcd642176148ea05aa0afdf13ad7aab69c86c1c"
+  head_sha: "6036fec389b13efe8fb56b5d75e3f20a2e9ca99f"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 8
     failing: 0
-    pending: 1
-    skipped: 27
+    pending: 0
+    skipped: 28
     failing_names: []
-  additions: 255
+  additions: 4263
   deletions: 0
-  changed_files: 4
-  commits: 2
-  comments: 0
+  changed_files: 76
+  commits: 27
+  comments: 1
   closing_issues: []
   created_at: "2026-12-24T10:18:26Z"
-  updated_at: "2026-12-24T10:18:30Z"
+  updated_at: "2026-12-24T16:10:17Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T10:18:40.100Z"
+  synced_at: "2026-12-24T16:10:19.536Z"
 ---
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
@@ -188,3 +189,7 @@ Vorarbeit 12 bis 15 · Stufe 0: 16 bis 20 · Stufe 1: 21 bis 27 · Stufe 2: 28 b
 <!-- minimap-pr: pr-feature-app-rahmen-als-huelle-6344940 -->
 
 ## Kommentare
+
+## Kommentare auf GitHub
+
+- 2026-12-24 · Luis85 · Der Umbau ist in die Tickets 12 bis 71 unter `.scratch/oberflaechen-architektur/issues/` geschnitten. Erster Schritt: Ti ([Link](https://github.com/MichaelKayos/Minimap/pull/357#issuecomment-8038996182))
