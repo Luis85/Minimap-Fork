@@ -4,7 +4,8 @@ import { defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import AzureDevOpsPage from '@src/renderer/src/components/azure-devops/AzureDevOpsPage.vue'
 import { providePageHeading } from '@src/renderer/src/composables/use-page-heading'
-import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import type { BacklogItem } from '@src/shared/azure-devops/backlog'
 import type { ConnectionState } from '@src/shared/azure-devops/state'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
@@ -46,9 +47,8 @@ async function page(state: ConnectionState = connected, items = backlog, languag
   const mounted = mountWithApp(Frame, { api, attach: true, language })
   await flushPromises()
   const { wrapper } = mounted
-  const view = useViewStore()
-  const showFile = vi.spyOn(view, 'showFile').mockResolvedValue()
-  const openInNewTab = vi.spyOn(view, 'openInNewTab').mockResolvedValue(true)
+  const showFile = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue()
+  const openInNewTab = vi.spyOn(useViewTabsStore(), 'openInNewTab').mockResolvedValue(true)
   const rows = () => wrapper.findAll('[role="treeitem"]')
   const ids = () => rows().map((row) => Number(row.attributes('data-key')))
   const row = (id: number) => wrapper.get(`[data-key="${id}"]`)

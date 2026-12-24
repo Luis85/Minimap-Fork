@@ -12,12 +12,12 @@ import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useOpenFile } from '../../composables/use-open-file'
 import { treeKey } from '../../util/tree-keys'
 import { useAzureBacklogListStore } from '../../stores/azure-backlog-list'
-import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
 import AzureBacklogRow from './AzureBacklogRow.vue'
 
 const t = useAzureMessages()
 const list = useAzureBacklogListStore()
-const view = useViewStore()
+const viewTabs = useViewTabsStore()
 const openFile = useOpenFile()
 const newTabClick = useNewTabClick()
 const tree = useTemplateRef('tree')
@@ -46,7 +46,7 @@ function open(row: BacklogRow, newTab: boolean): void {
   const path = `${BACKLOG_PATH}${row.node.key}.md`
   list.current = row.node.key
   if (newTab) {
-    void view.openInNewTab({ content: { kind: 'file', path } })
+    void viewTabs.openInNewTab({ content: { kind: 'file', path } })
     return
   }
   list.returnTo = row.node.key
