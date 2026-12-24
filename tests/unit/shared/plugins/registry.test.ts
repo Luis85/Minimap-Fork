@@ -96,7 +96,6 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
       const added = corePlugins[index]?.operations ? {} : { operations: undefined }
       expect({ ...plugin, contract: undefined, ...added }).toEqual({ ...corePlugins[index], contract: undefined })
     })
-    expect(corePlugins.find(({ id }) => id === 'interactions')?.operations).toBeUndefined()
     // Nur die reinen Ansichts-Erweiterungen nutzen ausschließlich vorhandene Kanäle.
     expect(
       corePluginsWithContract.filter((plugin) => Object.keys(plugin.contract).length === 0).map((plugin) => plugin.id)

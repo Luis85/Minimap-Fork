@@ -7,6 +7,7 @@ import { INTERACTION_TOOLS, interactionInputSchemas } from '@src/shared/interact
 import { inOperationWords, newToolName, OPERATION_OF_TOOL } from '@src/shared/interactions/operation-names'
 import { INTERACTION_REASONS } from '@src/shared/interactions/reasons'
 import { contentFrame } from '@src/shared/interactions/tool-descriptions'
+import { corePlugins } from '@src/shared/plugins'
 import { interactionOperations } from '@src/shared/plugins/interactions/operations'
 
 describe('Operationen der Erweiterung interactions', () => {
@@ -18,6 +19,10 @@ describe('Operationen der Erweiterung interactions', () => {
       expect(operation?.input, tool).toBe(interactionInputSchemas[tool])
       expect(operation, tool).toMatchObject({ access: 'view', callers: 'own-runs' })
     }
+  })
+
+  it('hängen erst am Vertrag, nicht an den Daten im Einstieg der Oberfläche', () => {
+    expect(corePlugins.find(({ id }) => id === 'interactions')?.operations).toBeUndefined()
   })
 
   it('jeder Grund des Vertrags ist einer der Operation; invalid_input heißt invalid-input', () => {
