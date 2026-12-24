@@ -38,7 +38,7 @@ main {
 
 h1 {
   margin: 0 0 24px;
-  font-size: 20px;
+  font-size: var(--text-page);
   font-weight: 700;
   line-height: 1.25;
 }

@@ -78,10 +78,4 @@ const size = computed(() => {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-
-.quiet {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
 </style>

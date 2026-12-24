@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
 import { shownPulls, type PullFilter } from '../pull-list'
 import PullFilters from './PullFilters.vue'
@@ -17,11 +18,7 @@ const chosen = defineModel<string>('project', { required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
 const names = computed(() => [...new Set(props.list?.projects.map(({ name }) => name))])
-/** Schließt das gewählte Projekt, stehen wieder alle da statt einer leeren Liste. */
-const project = computed({
-  get: () => (names.value.includes(chosen.value) ? chosen.value : ''),
-  set: (name) => (chosen.value = name)
-})
+const project = useProjectFilter(() => names.value, chosen)
 const rows = computed(() => shownPulls(props.list?.rows ?? [], filter.value, project.value))
 /** Warum keine Zeile da steht. */
 const nothing = computed(() => {
@@ -34,7 +31,7 @@ const states = computed(() => props.list?.projects.filter(({ name }) => !project
 
 <template>
   <header class="top">
-    <h1>{{ t.tabs.pulls }}</h1>
+    <h1 tabindex="-1">{{ t.tabs.pulls }}</h1>
   </header>
   <div class="scroll">
     <template v-if="list">

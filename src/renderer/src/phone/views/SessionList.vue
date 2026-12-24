@@ -5,8 +5,10 @@ import type { RemoteRow } from '../../../../shared/remote'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusClass, statusCountWord } from '../../sessions/status'
 import { useConnection } from '../composables/use-connection'
+import { useProjectFilter } from '../composables/use-project-filter'
 import { useRemoteText } from '../composables/use-remote-text'
 import { projectsOf, sessionGroups } from '../session-groups'
+import ProjectFilter from './ProjectFilter.vue'
 import SessionRow from './SessionRow.vue'
 
 /** Ohne `rows` ist die erste Liste noch unterwegs. */
@@ -15,12 +17,7 @@ defineEmits<{ open: [row: RemoteRow]; create: [] }>()
 const t = useRemoteText()
 const { online } = useConnection()
 const projects = computed(() => projectsOf(props.rows ?? []))
-const chosen = ref('')
-/** Endet die letzte Session des gewählten Projekts, stehen wieder alle da statt einer leeren Liste. */
-const project = computed({
-  get: () => (projects.value.includes(chosen.value) ? chosen.value : ''),
-  set: (name) => (chosen.value = name)
-})
+const project = useProjectFilter(() => projects.value, ref(''))
 const groups = computed(() =>
   sessionGroups((props.rows ?? []).filter((row) => !project.value || row.project === project.value))
 )
@@ -28,7 +25,7 @@ const groups = computed(() =>
 
 <template>
   <header class="top">
-    <h1>{{ t.tabs.sessions }}</h1>
+    <h1 tabindex="-1">{{ t.tabs.sessions }}</h1>
     <button
       type="button"
       class="button"
@@ -40,10 +37,7 @@ const groups = computed(() =>
     </button>
   </header>
   <div class="scroll">
-    <select v-if="projects.length > 1" v-model="project" class="project" :aria-label="t.project">
-      <option value="">{{ t.allProjects }}</option>
-      <option v-for="name in projects" :key="name">{{ name }}</option>
-    </select>
+    <ProjectFilter v-model="project" :projects="projects" />
     <p v-if="rows && !groups.length" class="empty">{{ t.noSessions }}</p>
     <section v-for="group in groups" :key="group.status" :class="statusClass(group.status)">
       <h2 class="status-label">
@@ -63,9 +57,5 @@ const groups = computed(() =>
 <style scoped>
 h2 {
   display: flex;
-}
-
-.project {
-  width: 100%;
 }
 </style>

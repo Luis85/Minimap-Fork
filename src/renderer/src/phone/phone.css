@@ -73,7 +73,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-page);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -150,6 +150,22 @@
   color: var(--muted);
   font-size: var(--text-m);
   overflow-wrap: anywhere;
+}
+
+.remote .row-meta .age {
+  margin-left: auto;
+}
+
+/* Eine leise Angabe neben oder unter dem Eigentlichen. */
+.remote .quiet {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.remote .bad {
+  color: var(--red);
 }
 
 /* Ein Zeichen mit seinem Wort. */

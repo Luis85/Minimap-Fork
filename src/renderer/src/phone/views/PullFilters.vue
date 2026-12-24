@@ -1,22 +1,18 @@
 <script setup lang="ts">
-/** Projekt und Auswahl der Liste. Das Projekt steht erst ab zweien zur Wahl. */
+/** Projekt und Auswahl der Liste. */
 import { usePrMessages } from '../../composables/use-pr-messages'
-import { useRemoteText } from '../composables/use-remote-text'
 import { pullFilters, type PullFilter } from '../pull-list'
+import ProjectFilter from './ProjectFilter.vue'
 
 /** `empty`: Es gibt nichts zu filtern. */
 defineProps<{ projects: string[]; empty: boolean }>()
 const filter = defineModel<PullFilter>('filter', { required: true })
 const project = defineModel<string>('project', { required: true })
-const t = useRemoteText()
 const messages = usePrMessages()
 </script>
 
 <template>
-  <select v-if="projects.length > 1" v-model="project" class="project" :aria-label="t.project">
-    <option value="">{{ t.allProjects }}</option>
-    <option v-for="name in projects" :key="name">{{ name }}</option>
-  </select>
+  <ProjectFilter v-model="project" class="project" :projects="projects" />
   <div v-if="!empty" class="segmented" role="group" :aria-label="messages.pullRequests.filter">
     <button
       v-for="name in pullFilters"
@@ -32,7 +28,6 @@ const messages = usePrMessages()
 
 <style scoped>
 .project {
-  width: 100%;
   margin-bottom: 8px;
 }
 

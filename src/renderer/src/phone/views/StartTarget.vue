@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { RemoteProject } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
+import { selectValue } from '../select-value'
 
 const props = defineProps<{
   /** Leer, solange keines zur Wahl steht. */
@@ -19,13 +20,12 @@ const pullName = computed(() => {
   const { number, title } = props.pull ?? {}
   return number === undefined ? title : `#${number} ${title}`
 })
-const valueOf = (event: Event): string => (event.target instanceof HTMLSelectElement ? event.target.value : '')
 </script>
 
 <template>
   <label v-if="projects.length" class="field"
     ><span>{{ t.project }}</span
-    ><select :value="project" :disabled="fixed" @change="$emit('choose', valueOf($event))">
+    ><select :value="project" :disabled="fixed" @change="$emit('choose', selectValue($event))">
       <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
     </select>
   </label>

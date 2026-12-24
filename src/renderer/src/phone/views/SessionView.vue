@@ -24,6 +24,7 @@ import ChatHistory from './ChatHistory.vue'
 import RequestCard from './RequestCard.vue'
 import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
+import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
   session: RemoteRow
@@ -105,12 +106,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 <template>
   <article>
-    <header class="top sub">
-      <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
-        <AppIcon name="back" />
-      </button>
-      <h1>{{ session.title }}</h1>
-    </header>
+    <ViewHeader :title="session.title" @back="$emit('back')" />
     <div class="line">
       <span class="status-label" :class="statusClass(status)" role="status"
         ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(status) }}</span></span

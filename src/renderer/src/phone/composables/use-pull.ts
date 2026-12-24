@@ -1,12 +1,12 @@
 /** Die Einzelheiten eines geöffneten Pull Requests. Lebt so lange wie seine Ansicht; wer sie verlässt, bricht das Laden ab. */
-import { onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { onScopeDispose, ref, shallowRef } from 'vue'
 import type { RemotePullView } from '../../../../shared/remote/pulls'
-import { useDomEvent } from '../../composables/use-dom-event'
 import { readPull } from '../api/pulls'
 import { useConnection } from './use-connection'
+import { useReturn } from './use-return'
 
 export function usePull(id: string, gone: () => void) {
-  const { send, online } = useConnection()
+  const { send } = useConnection()
   const answer = shallowRef<RemotePullView>()
   const loading = ref(false)
   /** Der letzte Versuch brachte nichts; Gelesenes bleibt stehen. */
@@ -25,12 +25,7 @@ export function usePull(id: string, gone: () => void) {
   }
 
   void load()
-  watch(online, (back) => {
-    if (back) void load()
-  })
-  useDomEvent('document', 'visibilitychange', () => {
-    if (!document.hidden) void load()
-  })
+  useReturn(() => void load())
   onScopeDispose(() => left.abort())
   return { answer, loading, failed, load }
 }

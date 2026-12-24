@@ -114,6 +114,7 @@ const isOpen = (wrapper: Opened['wrapper']) => wrapper.findComponent(SessionHand
 describe('In neuem Chat fortsetzen', () => {
   it('bietet Teile, Auftrag, Ordner, Modell und Berechtigungen und startet den Chat neben der Leseansicht', async () => {
     const { wrapper, api, show, created, dialog, folder, model, access, submit } = await open(ended)
+    expect(dialog.get('legend').text()).toBe('Aus dem Verlauf mitgeben')
     expect(boxes(dialog).map(({ element }) => [element.checked, element.disabled])).toEqual([
       [true, false],
       [true, false],

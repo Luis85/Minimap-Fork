@@ -4,6 +4,7 @@
  */
 import { onScopeDispose, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
+import { oneAtATime } from '../one-at-a-time'
 import { useConnection } from './use-connection'
 
 const WITH_STREAM_MS = 15_000
@@ -14,8 +15,7 @@ export function useLive(topic: string, load: () => Promise<void>, wanted: () => 
   const connection = useConnection()
   let disposed = false
   const active = (): boolean => !disposed && connection.paired.value && wanted()
-  let running: Promise<void> | undefined
-  let again = false
+  const loadLatest = oneAtATime(load, active)
   let next: ReturnType<typeof setTimeout> | undefined
   let stream: AbortController | undefined
 
@@ -34,22 +34,13 @@ export function useLive(topic: string, load: () => Promise<void>, wanted: () => 
     if (active()) plan(RECONNECT_MS)
   }
 
-  async function loop(): Promise<void> {
-    do {
-      again = false
-      await load()
-    } while (again && active())
-    running = undefined
+  /** Lädt neu. Fertig, wenn der neue Stand da ist. */
+  async function refresh(): Promise<void> {
+    clearTimeout(next)
+    await loadLatest()
     if (!active()) return
     void listen()
     plan(stream && connection.live.value ? WITH_STREAM_MS : WITHOUT_STREAM_MS)
-  }
-
-  /** Lädt neu; läuft schon etwas, danach noch einmal. Fertig, wenn der neue Stand da ist. */
-  function refresh(): Promise<void> {
-    clearTimeout(next)
-    again = true
-    return (running ??= loop())
   }
 
   function stop(): void {

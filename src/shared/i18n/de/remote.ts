@@ -1,3 +1,5 @@
+import { sessionStart } from './session-start'
+
 export const remote = {
   tool: 'Werkzeug',
   notification: 'Eine Session braucht deine Aufmerksamkeit.',
@@ -68,7 +70,7 @@ export const remote = {
   code: 'Zugangscode',
   connect: 'Verbinden',
   send: 'Senden',
-  placeholder: 'Nachricht an den Agenten',
+  placeholder: sessionStart.placeholder,
   denied: 'Zugangscode prüfen.',
   offline: 'Verbindung verloren. Rechner und Netzwerk prüfen.',
   refused: 'Versand unbestätigt. Vor erneutem Senden den Chat prüfen.',
@@ -117,9 +119,9 @@ export const remote = {
   interruptRun: 'Unterbrechen',
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',
-  prompt: 'Auftrag',
+  prompt: sessionStart.prompt,
   folder: 'Arbeitsordner',
-  folders: { main: 'Hauptordner', worktree: 'Neuer Worktree', pull: 'Worktree des Pull Requests' },
+  folders: { main: sessionStart.mainFolder, worktree: 'Neuer Worktree', pull: 'Worktree des Pull Requests' },
   provider: 'Anbieter',
   /** Zustand eines Anbieters, der sich nicht wählen lässt, hinter seinem Namen. */
   providerState: { 'signed-out': 'nicht angemeldet', unavailable: 'nicht verfügbar' },
@@ -128,8 +130,8 @@ export const remote = {
   loading: 'Lädt …',
   unread: 'Angebot nicht lesbar',
   retry: 'Erneut versuchen',
-  startSession: 'Session starten',
-  starting: 'Startet …',
+  startSession: sessionStart.start,
+  starting: sessionStart.starting,
   /** Warum keine Session begann (`RemoteStartRefusal`); `unconfirmed`: Ob sie begann, ist offen. */
   startProblem: {
     right: 'Gerät nicht freigeschaltet.',
@@ -141,9 +143,9 @@ export const remote = {
     setup: 'Einrichtungsbefehle brauchen eine Zustimmung am Rechner.',
     worktree: 'Worktree konnte nicht vorbereitet werden.',
     failed: 'Session konnte nicht gestartet werden.',
-    empty: 'Auftrag fehlt.',
-    'too-large': 'Auftrag zu lang.',
-    'no-history': 'Verlauf nicht lesbar.',
+    empty: `${sessionStart.reasons.empty}.`,
+    'too-large': `${sessionStart.reasons['too-large']}.`,
+    'no-history': `${sessionStart.reasons['no-history']}.`,
     'no-pull': 'Pull Request nicht mehr verfügbar.',
     'no-worktree': 'Pull Request ohne Worktree.',
     unconfirmed: 'Start unbestätigt.'

@@ -1,4 +1,7 @@
-/** Pull Requests lesen. Einen Weg, daran etwas zu ändern, hat das Handy nicht. */
+/**
+ * Pull Requests lesen. Ändern kann das Handy daran nichts, außer dass der Rechner eine dort gestartete Session mit dem
+ * Pull Request verknüpft (`starts.ts`).
+ */
 import { remoteItems, remotePaths } from '../../../../shared/remote'
 import {
   remotePullAnswer,

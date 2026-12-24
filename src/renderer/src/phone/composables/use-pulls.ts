@@ -4,16 +4,16 @@
  */
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
-import { useDomEvent } from '../../composables/use-dom-event'
 import { listPulls } from '../api/pulls'
 import { useConnection } from './use-connection'
+import { useReturn } from './use-return'
 
 const REFRESH_MS = 60_000
 
 type Ci = NonNullable<RemotePull['ci']>
 
 export function usePulls(wanted: () => boolean) {
-  const { send, paired, online } = useConnection()
+  const { send, paired } = useConnection()
   const answer = shallowRef<{ list: RemotePullList; at: number }>()
   /** CI aus geladenen Einzelheiten, je Pull Request, mit dem Zeitpunkt. */
   const checked = reactive(new Map<string, { ci: Ci; at: number }>())
@@ -56,11 +56,8 @@ export function usePulls(wanted: () => boolean) {
     },
     { immediate: true }
   )
-  watch(online, (back) => {
-    if (back && active()) void refresh()
-  })
-  useDomEvent('document', 'visibilitychange', () => {
-    if (!document.hidden && active()) void refresh()
+  useReturn(() => {
+    if (active()) void refresh()
   })
   onScopeDispose(() => {
     disposed = true

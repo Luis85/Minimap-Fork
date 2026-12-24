@@ -4,7 +4,6 @@ import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
-import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { StartProblem } from '../api/starts'
 import { useConnection } from '../composables/use-connection'
@@ -16,6 +15,7 @@ import { chosen, startingWith, startProblemText, type StartChoice } from '../sta
 import HandoverFields from './HandoverFields.vue'
 import OfferFields from './OfferFields.vue'
 import StartTarget from './StartTarget.vue'
+import ViewHeader from './ViewHeader.vue'
 
 const props = defineProps<{
   starting: boolean
@@ -62,12 +62,7 @@ function submit(): void {
 
 <template>
   <form @submit.prevent="submit">
-    <header class="top sub">
-      <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
-        <AppIcon name="back" />
-      </button>
-      <h1>{{ title }}</h1>
-    </header>
+    <ViewHeader :title="title" @back="$emit('back')" />
     <div class="scroll">
       <fieldset v-if="allowed" class="fields" :disabled="starting">
         <HandoverFields v-if="source" v-model="parts" :title="source.title" />

@@ -55,6 +55,13 @@ export function waitingRequest(
   return questions.length || reason ? { questions, reason, answerable } : undefined
 }
 
+/** Der Verlauf neben der Karte: Was sie fragt, zählt nicht noch einmal als Werkzeug. */
+export const besideRequest = (
+  history: readonly HistoryEntry[],
+  request: WaitingRequest | undefined
+): readonly HistoryEntry[] =>
+  request?.questions.length ? history.filter((entry) => entry.kind !== 'tool' || !entry.questions) : history
+
 type ScrollBox = { scrollHeight: number; scrollTop: number; clientHeight: number }
 
 /** So viele Pixel vor dem Ende gilt ein Verlauf noch als am Ende gelesen. */
