@@ -12,6 +12,7 @@ import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import MissedOccurrences from '../triggers/MissedOccurrences.vue'
+import AutopilotPoints from './AutopilotPoints.vue'
 import AutopilotStart from './AutopilotStart.vue'
 
 /** Autopilot einrichten, ändern, einschalten und entfernen (workflows/76); was er darf, steht vor dem Klick da. */
@@ -86,18 +87,8 @@ async function finish(step: () => Promise<boolean>) {
           </select></label
         >
       </div>
-      <section v-if="rights.length" aria-labelledby="autopilot-rights">
-        <h2 id="autopilot-rights">{{ l.rights }}</h2>
-        <ul>
-          <li v-for="right in rightTexts(rights, t)" :key="right">{{ right }}</li>
-        </ul>
-      </section>
-      <section v-if="done.length" aria-labelledby="autopilot-done">
-        <h2 id="autopilot-done">{{ l.doneWhen }}</h2>
-        <ul>
-          <li v-for="fact in done" :key="fact">{{ fact }}</li>
-        </ul>
-      </section>
+      <AutopilotPoints id="autopilot-rights" :title="l.rights" :points="rightTexts(rights, t)" />
+      <AutopilotPoints id="autopilot-done" :title="l.doneWhen" :points="done" />
       <p v-if="alert" id="autopilot-alert" class="error" role="alert">{{ alert }}</p>
     </div>
     <footer class="dialog-actions">
@@ -150,13 +141,6 @@ async function finish(step: () => Promise<boolean>) {
 h1 {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-h2 {
-  margin: 0 0 4px;
-}
-ul {
-  margin: 0;
-  padding-left: 18px;
 }
 .from {
   min-width: 0;
