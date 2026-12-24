@@ -53,7 +53,7 @@ const elementSchema = v.strictObject({
   technology: v.optional(text),
   /** Die Grenze: das übergeordnete System, der Container, die Komponente oder der Knoten. */
   parent: v.optional(localIdSchema),
-  /** Der Codebeleg `src/…:Zeile` am Stand `revision`; ohne ihn bleibt die Angabe eine Annahme. */
+  /** Der Codebeleg `pfad:zeile` am Stand `revision`; ohne ihn bleibt die Angabe eine Annahme. */
   source: v.optional(text),
   /** Nur eine Instanz: das System oder der Container, den sie ausführt. */
   ref: v.optional(localIdSchema)
@@ -117,7 +117,7 @@ export const C4_RULES = [
   'parent_cycle',
   /** Container, Komponente, Code, Knoten und Infrastruktur brauchen eine Technik. */
   'missing_technology',
-  /** Der Beleg liegt nicht unter `src/` oder nennt keine Zeile. */
+  /** Der Beleg zeigt nicht auf eine Datei im Projekt oder nennt keine Zeile. */
   'invalid_source',
   /** Eine Instanz verweist nicht auf ein System oder einen Container, oder ein anderes Element verweist. */
   'instance_ref',
