@@ -7,6 +7,7 @@ it.each([
     'VS800075: The project with id … does not exist, or you do not have permission to access it.',
     'not-found-or-denied'
   ],
+  ['ERROR: TF401180: The requested pull request was not found.', 'not-found-or-denied'],
   ['Operation returned a 404 status code.', 'not-found-or-denied'],
   ['Operation returned a 403 status code.', 'not-found-or-denied'],
   [

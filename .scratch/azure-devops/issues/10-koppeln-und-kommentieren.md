@@ -6,7 +6,7 @@
 
 **Blocked by:** 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 28 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
@@ -40,3 +40,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
 
 2026-12-24 · Seit Ticket 06 bietet die Oberfläche das Koppeln auch bei einem Repository in Azure DevOps an; der Hauptprozess lehnt es mit „nicht unterstützt“ ab. Vor einem Release muss es gehen oder dort fehlen.
+
+2026-12-24 · Vom Nutzer zum Bau freigegeben. Der Weg zum Konto ist geklärt (Entscheidung 34): `az rest`, am echten Dienst gelesen.

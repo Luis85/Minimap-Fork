@@ -165,9 +165,29 @@ it('liest das Konto ohne Mailadresse', async () => {
     providerDisplayName: 'Kim',
     properties: { Account: { $value: 'k@example.invalid' } }
   }
-  expect(await client({ ConnectionData: { authenticatedUser } }).account(connection, signal)).toEqual({
-    value: { id: 'k', name: 'Kim' }
-  })
+  const azure = client({ connectionData: { authenticatedUser }, projects: { value: [{ id: 'p' }] } })
+  expect(await azure.account(connection, signal)).toEqual({ value: { id: 'k', name: 'Kim' } })
+  const resource = '--resource=499b84ac-1321-427f-aa17-267ca6975798'
+  const rest = (path: string) => [
+    'rest',
+    '--method=get',
+    resource,
+    `--url=https://dev.azure.com/nordlicht/_apis/${path}`,
+    '--output',
+    'json'
+  ]
+  expect(calls().toSorted()).toEqual([
+    rest('connectionData?api-version=7.1-preview'),
+    rest('projects?api-version=7.1&$top=1')
+  ])
+})
+it.each([
+  ['ohne lesbares Projekt nähme az devops eine andere Anmeldung', { value: [] }],
+  ['ohne Antwort zu den Projekten', undefined]
+])('nennt kein Konto %s', async (_, projects) => {
+  const authenticatedUser = { id: 'k', providerDisplayName: 'Kim' }
+  const azure = client({ connectionData: { authenticatedUser }, ...(projects && { projects }) })
+  expect(await azure.account(connection, signal)).toEqual({ reason: 'unavailable' })
 })
 it('ruft mit einem ungültigen Namen von Repository oder Branch nichts auf', async () => {
   const azure = client({ repos: [], pullRequestThreads: { value: [] } })

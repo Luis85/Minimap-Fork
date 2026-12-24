@@ -37,6 +37,8 @@ import {
 const TIMEOUT_MS = 90_000
 const CALLS_AT_ONCE = 2
 const API_VERSION = '7.1'
+/** Azure DevOps als Empfänger des Tokens, für `az rest`; dieselbe Kennung nutzt die Erweiterung. */
+const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798'
 
 export interface AzureCliOptions {
   /** Ein eigener Ordner unter den App-Daten für die Bodys von `invoke`; sein Inhalt gehört nur diesem Adapter. */
@@ -125,17 +127,15 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     return (await withBody(call.body, post)) ?? { reason: 'unavailable' }
   }
 
-  /** Ein lesender Aufruf von `az devops invoke` außerhalb der Work Items; Bereich und Ressource stehen fest im Adapter. */
-  function invoke<S extends v.GenericSchema>(
-    org: string,
-    area: 'git' | 'Location',
-    resource: 'pullRequestThreads' | 'pullRequestStatuses' | 'pullRequestIterations' | 'ConnectionData',
-    route: readonly string[],
+  /** Ein GET mit der Anmeldung von `az login`; der Pfad steht fest im Adapter, die Adresse entsteht aus dem geprüften Namen. */
+  function rest<S extends v.GenericSchema>(
+    organization: string,
+    path: 'connectionData?api-version=7.1-preview' | 'projects?api-version=7.1&$top=1',
     answer: S,
     signal: AbortSignal
   ) {
-    const args = ['devops', 'invoke', org, `--area=${area}`, `--resource=${resource}`, ...route]
-    return read([...args, `--api-version=${API_VERSION}`, ...NO_DETECT], answer, signal)
+    const url = `--url=${organizationUrl(organization)}/_apis/${path}`
+    return read(['rest', '--method=get', `--resource=${AZURE_DEVOPS_RESOURCE}`, url], answer, signal)
   }
 
   /** Was zu einem PR gehört, über `invoke`. */
@@ -150,7 +150,8 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     const at = target(connection)
     if (!at || !isRepository(repository)) return { reason: 'unavailable' }
     const route = [`project=${at.project}`, `repositoryId=${repository}`, `pullRequestId=${number}`]
-    return invoke(at.org, 'git', resource, ['--route-parameters', ...route], answer, signal)
+    const args = ['devops', 'invoke', at.org, '--area=git', `--resource=${resource}`, '--route-parameters', ...route]
+    return read([...args, `--api-version=${API_VERSION}`, ...NO_DETECT], answer, signal)
   }
 
   /** `az repos …` in einem Repository; `undefined`, wenn dessen Name die Regeln verletzt. */
@@ -216,9 +217,15 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
       return read(['repos', 'ref', 'list', ...at, `--filter=heads/${branch}`], answers.tipAnswer(branch), signal)
     },
     async account(connection, signal) {
-      const at = target(connection)
-      if (!at) return { reason: 'unavailable' }
-      return invoke(at.org, 'Location', 'ConnectionData', [], answers.accountAnswer, signal)
+      const checked = checkedConnection(connection)
+      if (!checked) return { reason: 'unavailable' }
+      // `az devops` nimmt zuerst die Anmeldung von `az login`, mit der es ein Projekt lesen kann, erst dann ein Token.
+      // Nur wenn sie das hier kann, ist das Konto von `az rest` auch das, mit dem es liest und schreibt.
+      const [account, usable] = await Promise.all([
+        rest(checked.organization, 'connectionData?api-version=7.1-preview', answers.accountAnswer, signal),
+        rest(checked.organization, 'projects?api-version=7.1&$top=1', answers.anyProjectAnswer, signal)
+      ])
+      return 'reason' in usable ? usable : account
     }
   }
 }

@@ -210,7 +210,7 @@ export interface AzureDevOps {
     branch: string,
     signal: AbortSignal
   ): Promise<AzureAnswer<string | null>>
-  /** Das angemeldete Konto. Ob `az` es über diesen Weg nennt, ist am echten Dienst nicht geprüft. */
+  /** Das Konto von `az login`, mit dem auch die übrigen Vorgänge laufen; ein Grund, wenn das nicht belegt ist (nur ein Token). */
   account(connection: AzureConnection, signal: AbortSignal): Promise<AzureAnswer<AzurePerson>>
 }
 

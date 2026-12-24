@@ -6,7 +6,7 @@
 
 **Blocked by:** 07, 10
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26, 27, 30 · [ADR 0052](../../../docs/adr/0052-pull-requests-ueber-eine-plattform.md)
 
@@ -38,3 +38,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
 
 2026-12-24 · Seit Ticket 06 zeigt die Oberfläche den Merge auch bei Azure-PRs; der Hauptprozess lehnt ihn mit „nicht unterstützt“ ab. Vor einem Release muss er gehen oder dort fehlen.
+
+2026-12-24 · Vom Nutzer zum Bau freigegeben, nach 10. Am Testprojekt gesehen: Eine Pflicht-Policy, die nach dem PR entstand, fehlt in `az repos pr policy list`. Vor dem Merge mit einem neuen PR klären, ob eine Pflicht-Policy sonst immer erscheint.

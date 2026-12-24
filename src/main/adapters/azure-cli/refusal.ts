@@ -5,7 +5,7 @@
 import type { AzureReason } from '../../../shared/azure-devops/reasons'
 
 /** Die Codes des Dienstes und der Status 403 und 404 ohne Anmeldefrage. */
-const NOT_FOUND = /\b(?:TF200016|TF401232|VS800075)\b|returned a 40[34] status code/i
+const NOT_FOUND = /\b(?:TF200016|TF401180|TF401232|VS800075)\b|returned a 40[34] status code/i
 
 /** Die festen Texte des Clients: keine Anmeldung, abgelaufenes Token, 401. */
 const SIGNED_OUT =

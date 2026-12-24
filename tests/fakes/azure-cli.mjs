@@ -1,7 +1,7 @@
 /**
  * Ersatz für `az` in Tests (azure-devops/02): Er spricht mit keinem Dienst. Seine Antworten stehen in `az.json` im
  * Arbeitsordner, je Befehl eine; jeden Aufruf schreibt er mit Argumenten, Arbeitsordner und Umgebung in `calls.jsonl`.
- * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, sonst die des ersten Arguments. `items` antwortet mit den
+ * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, `az rest` die nach `/_apis/` in der Adresse, sonst zählt das erste Argument. `items` antwortet mit den
  * Work Items, deren Nummern im Body stehen, mit `errorPolicy: 'omit'` steht `null` für jede fehlende Nummer; der Body
  * steht mit im Aufruf.
  * `hang` startet ein Kind, nennt dessen Nummer in `child.pid` und endet nicht von selbst.
@@ -15,7 +15,8 @@ const bodyFile = valueOf('in-file')
 const body = bodyFile && JSON.parse(readFileSync(bodyFile, 'utf8'))
 appendFileSync('calls.jsonl', `${JSON.stringify({ args, body, cwd: process.cwd(), env: process.env })}\n`)
 const answers = JSON.parse(readFileSync('az.json', 'utf8'))
-const answer = answers[valueOf('resource') ?? args[0]] ?? {}
+const restName = valueOf('url')?.match(/\/_apis\/(\w+)/)?.[1]
+const answer = answers[restName ?? valueOf('resource') ?? args[0]] ?? {}
 
 if (answer.hang) {
   const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' })

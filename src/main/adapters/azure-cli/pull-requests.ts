@@ -101,6 +101,9 @@ export const tipAnswer = (branch: string) =>
     v.transform((refs) => refs.find(({ name }) => name === `refs/heads/${branch}`)?.objectId ?? null)
   )
 
+/** Mindestens ein lesbares Projekt. */
+export const anyProjectAnswer = v.object({ value: v.pipe(v.array(v.unknown()), v.nonEmpty()) })
+
 export const accountAnswer = v.pipe(
   v.object({
     authenticatedUser: v.object({

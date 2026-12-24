@@ -30,3 +30,5 @@ Braucht ein Testprojekt, das es noch nicht gibt. Verbindung und Backlog lassen s
   - Prüfung: critical · Beobachtung ist festgehalten · manual
 
 ## Comments
+
+2026-12-24 · Es gibt jetzt ein privates Testprojekt mit Work Items, PR und Pipeline. Alle lesenden Vorgänge des Adapters liefen dort einmal unter Windows; ein fehlender PR meldete den falschen Grund und ist behoben.
