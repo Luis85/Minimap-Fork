@@ -177,7 +177,8 @@ export function composeAccounts(
     // Jeder Start ohne Wahl im Dialog nimmt das Standardkonto des Ordners und weicht nie aus (mehrere-konten/08).
     unattendedAccount: createUnattendedAccount({
       defaultAccount: preferences.defaultAccount,
-      stopOf: register.stopOf,
+      // Das eine Konto von Codex steht nicht im Register; seine Anmeldung prüft der Turn.
+      stopOf: async (id) => (isCodex(id) ? undefined : register.stopOf(id)),
       limitOf: providers.quota.limitOf
     })
   }

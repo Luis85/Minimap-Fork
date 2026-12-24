@@ -36,6 +36,7 @@ import type { AppFiles } from '../host'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { createCliCalls, type ReadBranches } from '../cli-calls'
 import { readBranchAndBase } from '../sessions'
+import { codexAgent } from '../adapters/codex/agent'
 import { codexTerminal } from '../adapters/codex/terminal'
 import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
@@ -254,14 +255,18 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
 
 /**
  * Codex startet direkt im Terminal (`directTerminal`), unter macOS, Linux und Windows x64 (mehrere-konten/15). Unter Windows
- * auf anderen Prozessoren gibt es den Baustein nicht: Programmsuche und Job-Objekt kennen dort nur x64.
+ * auf anderen Prozessoren gibt es den Baustein nicht: Programmsuche und Job-Objekt kennen dort nur x64. Für die
+ * Agenten-Turns der Inbox (`codexAgent`, agent-inbox/17) gilt dasselbe.
  */
 export function directTerminalOn(
   platform: HostPlatform,
   arch: string = process.arch
-): Pick<AppParts, 'directTerminal'> {
+): Pick<AppParts, 'directTerminal' | 'codexAgent'> {
   if (platform.id === 'win32' && arch !== 'x64') return {}
-  return { directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id) }
+  return {
+    directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id),
+    codexAgent: (calls, promptText) => codexAgent(calls, platform.id, promptText)
+  }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */

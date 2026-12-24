@@ -11,10 +11,31 @@ import type { DeliveryRuntime } from '@src/main/agent-inbox/delivery-turn'
 import { writeInboxAnswer } from '@src/main/agent-inbox/write-answer'
 import { absolutePath } from '@src/shared/brands'
 import type { ChatDraft } from '@src/shared/agent-inbox/chat-writes'
+import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import { decides, fakeCodexTurnServer } from '@tests/fakes/codex-turn-server'
 
 const writer = createInboxThreadWriter(environmentFiles)
 
-export async function crashFixture(directory: string, boundary?: string) {
+export type CrashProvider = 'claude-code' | 'codex'
+
+/** Der echte Adapter von Codex über seinem simulierten App Server (agent-inbox/17), mit demselben Modell wie der Ersatz. */
+function codexTurnsOf(act: (agentId: string) => TurnEvent) {
+  let current = ''
+  const server = fakeCodexTurnServer({
+    async model(turn) {
+      const event = act(current)
+      if (event.kind === 'failure') await turn.ask('item/fileChange/requestApproval')
+      decides(event.kind === 'result' ? { ...event.decision } : { kind: 'no_reply' })(turn)
+    }
+  })
+  const turns = server.turns()
+  return (input: TurnInput, signal: AbortSignal) => {
+    current = input.agentId
+    return turns.startTurn(input, signal)
+  }
+}
+
+export async function crashFixture(directory: string, boundary?: string, provider: CrashProvider = 'claude-code') {
   const cut = boundary?.split(':').at(-1)
   const permission = boundary?.startsWith('permission:')
   const delegation = boundary?.startsWith('delegate:')
@@ -45,6 +66,14 @@ export async function crashFixture(directory: string, boundary?: string) {
   const recovered = await loadDeliveryJournal(open, root)
   if ('reason' in recovered) throw new Error(recovered.reason)
   const starts: string[] = []
+  function act(agentId: string): TurnEvent {
+    if (permission) return { kind: 'failure', reason: 'permission-required' }
+    if (delegation)
+      return { kind: 'result', decision: { kind: 'delegate', target: 'agent:relay', body: 'Bitte weiter prüfen' } }
+    if (agentId === 'relay') return { kind: 'result', decision: { kind: 'no_reply' } }
+    return { kind: 'result', decision: { kind: 'reply', body: 'Gespeicherte Antwort' } }
+  }
+  const codex = provider === 'codex' ? codexTurnsOf(act) : undefined
   const runtime: DeliveryRuntime = {
     now: Date.now,
     uuid: randomUUID,
@@ -53,16 +82,10 @@ export async function crashFixture(directory: string, boundary?: string) {
     provider: {
       authStatus: async () => 'signed-in',
       turns: {
-        async *startTurn(input) {
+        async *startTurn(input, signal) {
           starts.push(input.deliveryId)
-          if (permission) yield { kind: 'failure', reason: 'permission-required' }
-          else if (delegation)
-            yield {
-              kind: 'result',
-              decision: { kind: 'delegate', target: 'agent:relay', body: 'Bitte weiter prüfen' }
-            }
-          else if (input.agentId === 'relay') yield { kind: 'result', decision: { kind: 'no_reply' } }
-          else yield { kind: 'result', decision: { kind: 'reply', body: 'Gespeicherte Antwort' } }
+          if (codex) yield* codex(input, signal)
+          else yield act(input.agentId)
         }
       }
     },
@@ -88,7 +111,9 @@ export async function crashFixture(directory: string, boundary?: string) {
           join(agents, id + '.md'),
           '---\nschema_version: 1\nid: ' +
             id +
-            '\nname: Prüfung\nactivation: addressed\nallowed_targets: [' +
+            '\nname: Prüfung\nprovider: ' +
+            provider +
+            '\nactivation: addressed\nallowed_targets: [' +
             targets +
             ']\n---\n'
         )

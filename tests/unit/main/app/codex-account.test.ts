@@ -5,7 +5,9 @@ import { storedFile } from '@src/main/adapters/app-data/call-files'
 import { composeAccounts } from '@src/main/app/account-parts'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { TerminalCommand } from '@src/main/ports/agent-provider'
+import type { AccountLimit } from '@src/shared/provider-quota'
 import type { Session } from '@src/shared/session'
+import type { InstanceId } from '@src/shared/sessions/provider-target'
 import { memoryAccountFolders } from '@tests/fakes/account-folders'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
@@ -29,7 +31,8 @@ function setup() {
   const shells: { agent?: string; ended: boolean }[] = []
   const readable = { chats: true }
   const forget = vi.fn()
-  const { accounts } = composeAccounts(
+  const limitOf = vi.fn((_id: string): AccountLimit | undefined => undefined)
+  const { accounts, unattendedAccount } = composeAccounts(
     {
       platform: { id: 'linux', claudeDir: () => '/home/a/.claude' } as never,
       accountFolders: memoryAccountFolders([]).folders,
@@ -46,7 +49,7 @@ function setup() {
       providers: {
         targets: () => [{ instanceId: 'codex', kind: 'native' }] as never,
         accounts: { sync: vi.fn(), agentOf: () => undefined },
-        quota: { forget, limitOf: () => undefined, onRead: vi.fn() }
+        quota: { forget, limitOf, onRead: vi.fn() }
       },
       preferences: { defaultAccount: () => undefined }
     },
@@ -68,10 +71,19 @@ function setup() {
   const run = vi.fn(async (_command: TerminalCommand) => true)
   const login = (action: 'sign-in' | 'sign-out') => accounts.login({ id: 'codex', action }, { wanted: () => true, run })
   const codex = () => accounts.list().at(-1)
-  return { accounts, chats, shells, readable, forget, run, login, codex, data }
+  return { accounts, unattendedAccount, limitOf, chats, shells, readable, forget, run, login, codex, data }
 }
 
 describe('Codex in der Kontenliste', () => {
+  it('hält einen Lauf der Inbox nur an seinem Limit an, nicht am Register der Konten von Claude (agent-inbox/17)', async () => {
+    const { unattendedAccount, limitOf } = setup()
+    const codex = 'codex' as InstanceId
+    expect(await unattendedAccount.hold(codex)).toBeUndefined()
+    limitOf.mockReturnValue({ until: 5 } as AccountLimit)
+    expect(await unattendedAccount.hold(codex)).toEqual({ reason: 'rate-limited', open: false })
+    expect(limitOf).toHaveBeenLastCalledWith('codex')
+  })
+
   it('steht nach den Konten von Claude, ohne E-Mail, Kennung oder Schlüssel, und nie in accounts.json', async () => {
     const { accounts, codex, data } = setup()
     expect(accounts.list().map(({ id }) => id)).toEqual(['claude', 'codex'])

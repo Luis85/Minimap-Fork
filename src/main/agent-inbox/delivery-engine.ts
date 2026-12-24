@@ -345,7 +345,8 @@ export class DeliveryEngine {
       const result = await runInboxTurn(this.runtime, turns, input, turn, {
         live: () => this.select.current(rows, profile),
         rebuild: () => this.serial(() => this.rebuild(turn, input)),
-        changed: () => this.changed()
+        changed: () => this.changed(),
+        bound: () => this.noteSession(turn)
       })
       clearTimeout(turn.grace)
       await this.serial(async () => {
@@ -358,6 +359,19 @@ export class DeliveryEngine {
         }
       })
     }).catch(() => undefined)
+  }
+
+  /**
+   * Hält eine Session fest, deren ID der Anbieter selbst vergibt (Codex, Gemini), noch vor der Antwort: Nach einem
+   * Absturz belegt eine Weitergabe den Auftrag nur mit derselben Session (agent-inbox/17).
+   */
+  private noteSession(turn: ActiveTurn): void {
+    const sessionId = turn.boundSessionId
+    if (turn.row.managed || !sessionId || sessionId === turn.row.sessionId) return
+    void this.serial(async () => {
+      const rows = this.select.running(turn)
+      if (rows) await this.journal.append({ deliveries: rows.map((row) => ({ ...row, sessionId })) })
+    })
   }
 
   private markUncertain(turn: ActiveTurn, reason: 'timeout' | 'chain-timeout' | 'interrupted'): void {

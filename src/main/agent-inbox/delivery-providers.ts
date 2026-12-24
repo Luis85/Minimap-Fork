@@ -22,6 +22,9 @@ interface TurnPlace {
   account?: InstanceId | undefined
 }
 
+/** Codex hat ein Konto; `account` bleibt am Auftrag leer, damit ein späterer Wechsel zu Claude es nicht übernimmt. */
+const accountOf = ({ kind, account }: TurnPlace) => (kind === 'codex' ? targets.chat.instanceId : account)
+
 /** Ein Limit ohne Zeitpunkt hebt der Nutzer auf, indem er den Auftrag selbst noch einmal ausführt. */
 const holds = (hold: AccountHold, { approved }: Pick<DeliveryRecord, 'approved'>) =>
   hold.reason !== 'rate-limited' || !hold.open || !approved
@@ -68,7 +71,7 @@ export function deliveryProviders(
 
   /** Warum der Auftrag dort nicht beginnt; er wartet dann und nimmt kein anderes Konto. */
   async function stop(place: TurnPlace, row: Pick<DeliveryRecord, 'approved'>): Promise<DeliveryReason | undefined> {
-    const hold = place.kind === 'claude-code' ? await runtime.accounts?.hold(place.account) : undefined
+    const hold = place.kind === 'gemini' ? undefined : await runtime.accounts?.hold(accountOf(place))
     if (hold && holds(hold, row)) return hold.reason
     const status = await statusOf(place)
     return providerOf(place)?.turns ? providerStop(place.kind, status) : 'provider-unavailable'

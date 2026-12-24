@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { rolldown } from 'rolldown'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { crashFixture } from './delivery-crash-fixture'
+import { crashFixture, type CrashProvider } from './delivery-crash-fixture'
 
 const wait = { timeout: 10_000, interval: 50 }
 // Längstens so lange darf der Kindprozess bis zur Persistenzgrenze brauchen.
@@ -28,7 +28,12 @@ beforeAll(async () => {
     input: fileURLToPath(new URL('./delivery-crash-fixture.ts', import.meta.url)),
     platform: 'node',
     preserveEntrySignatures: 'strict',
-    resolve: { alias: { '@src': fileURLToPath(new URL('../../../../src', import.meta.url)) } },
+    resolve: {
+      alias: {
+        '@src': fileURLToPath(new URL('../../../../src', import.meta.url)),
+        '@tests': fileURLToPath(new URL('../../..', import.meta.url))
+      }
+    },
     plugins: [
       {
         name: 'worker-pfad',
@@ -51,15 +56,15 @@ afterAll(async () => {
 
 const worker = `
 const { crashFixture } = await import(process.argv[1])
-const fixture = await crashFixture(process.argv[2], process.argv[3])
+const fixture = await crashFixture(process.argv[2], process.argv[3], process.argv[4])
 await fixture.seed()
 await fixture.observe(true)
 `
 
-async function killAt(directory: string, boundary: string) {
+async function killAt(directory: string, boundary: string, provider: CrashProvider) {
   const child = spawn(
     process.execPath,
-    ['--input-type=module', '--eval', worker, workerSource.href, directory, boundary],
+    ['--input-type=module', '--eval', worker, workerSource.href, directory, boundary, provider],
     {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true
@@ -84,7 +89,14 @@ async function killAt(directory: string, boundary: string) {
   }
 }
 
-it.each([
+const boundaries: {
+  boundary: string
+  status: string | undefined
+  starts: number
+  answers: number
+  delegated?: boolean
+  bundled?: boolean
+}[] = [
   { boundary: 'before-queued', status: undefined, starts: 0, answers: 0 },
   { boundary: 'torn-queued', status: undefined, starts: 0, answers: 0 },
   { boundary: 'after-queued', status: 'completed', starts: 1, answers: 1 },
@@ -114,13 +126,16 @@ it.each([
   { boundary: 'before-completed', status: 'completed', starts: 0, answers: 1 },
   { boundary: 'torn-completed', status: 'completed', starts: 0, answers: 1 },
   { boundary: 'after-completed', status: 'completed', starts: 0, answers: 1 }
-])(
-  'stellt nach einem Prozess-Kill an $boundary nur bekannte Arbeit wieder her',
-  async ({ boundary, status, starts, answers, delegated, bundled }) => {
+]
+const providers: CrashProvider[] = ['claude-code', 'codex']
+
+it.each(providers.flatMap((provider) => boundaries.map((entry) => ({ provider, ...entry }))))(
+  '$provider: stellt nach einem Prozess-Kill an $boundary nur bekannte Arbeit wieder her',
+  async ({ provider, boundary, status, starts, answers, delegated, bundled }) => {
     const directory = await realpath(await mkdtemp(join(tmpdir(), 'minimap-inbox-kill-')))
     try {
-      await killAt(directory, boundary)
-      const fixture = await crashFixture(directory)
+      await killAt(directory, boundary, provider)
+      const fixture = await crashFixture(directory, undefined, provider)
       try {
         await fixture.observe(false)
         // Unter Last in der Windows-CI brauchte der Wiederanlauf mehr als die Standardfrist von 1 s.

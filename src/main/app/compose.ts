@@ -12,6 +12,7 @@
  * Alles steht in einer Liste (`lifecycle.ts`, architecture/89); das Beenden der App
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
+import { CODEX_ACCOUNT } from '../../shared/accounts/account'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
@@ -296,7 +297,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
     {
       headlessRoot: headless?.root,
-      enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
+      // Codex hat Agenten-Turns, aber keine Liste von Sessions.
+      enabled: () => providers.agents().some(({ id }) => id !== CODEX_ACCOUNT.id && preferences.active(id)),
       origins: profile.origins,
       registry,
       events,

@@ -214,12 +214,12 @@ export function controlledDelivery(
   return undefined
 }
 
-/** Was der Anbieter gegen einen Start sagt. Bei Claude hält eine nicht lesbare Anmeldung nichts auf (D14). */
+/** Was der Anbieter gegen einen Start sagt. Eine nicht lesbare Anmeldung hält nichts auf, wo der Turn sie prüft (D14). */
 export function providerStop(
   kind: AgentProfile['provider'],
   status: ProviderAuthStatus = 'unavailable'
 ): DeliveryReason | undefined {
-  if (status === 'signed-in' || (status === 'unknown' && kind === 'claude-code')) return undefined
+  if (status === 'signed-in' || (status === 'unknown' && kind !== 'gemini')) return undefined
   return status === 'signed-out' ? status : 'provider-unavailable'
 }
 

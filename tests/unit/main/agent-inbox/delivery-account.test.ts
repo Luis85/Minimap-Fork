@@ -73,6 +73,21 @@ async function build(standard: string | undefined, bundling?: BundlePolicy) {
 }
 
 describe('Inbox im Standardkonto', () => {
+  it('fragt für Codex die Sperre seines einen Kontos und schreibt keines an den Auftrag (agent-inbox/17)', async () => {
+    const { engine, state, turns, reaches, saved } = await build('claude:arbeit')
+    const base = snapshot([message(1)])
+    const codex = { ...base, profiles: base.profiles.map((profile) => ({ ...profile, provider: 'codex' as const })) }
+    state.holds.set('codex', { reason: 'rate-limited', open: false })
+    await engine.observe(codex)
+    await reaches({ status: 'blocked', reason: 'rate-limited' })
+    expect(turns).toEqual([])
+    state.holds.clear()
+    await engine.observe(codex)
+    await reaches({ status: 'completed' })
+    expect(turns.map(([account]) => account)).toEqual(['ohne Konto'])
+    expect(saved()[0]?.account).toBeUndefined()
+  })
+
   it('stellt nur dort zu und fragt nur dessen Anmeldung', async () => {
     const { engine, turns, asked, reaches } = await build('claude:arbeit')
     await engine.observe(snapshot([message(1)]))

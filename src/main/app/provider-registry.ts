@@ -92,12 +92,14 @@ export function appProviders(
   active?: (id: string) => boolean,
   direct?: NonNullable<ProviderInstance['terminal']>,
   backgroundChat?: NativeAgentProvider,
-  sources?: readonly import('../ports/account-quota').AccountQuota[]
+  sources?: readonly import('../ports/account-quota').AccountQuota[],
+  /** Anmeldung und Agenten-Turns der CLI von Codex, unter derselben Instanz wie Chat und Terminal (agent-inbox/17). */
+  codex?: Pick<AgentProvider, 'authStatus' | 'turns'>
 ) {
   if (backgroundChat && backgroundChat.id !== agent.id) throw new Error(messages().failures.providerRegistry.invalid)
   const providers = createProviderRegistry(active, sources)
   const background = providers.register(backgroundInstance(agent, status, backgroundChat))
-  const chat = providers.register({ instanceId: native.id, native, ...(direct ? { terminal: direct } : {}) })
+  const chat = providers.register({ instanceId: native.id, native, ...codex, ...(direct ? { terminal: direct } : {}) })
   // Bei den festen Instanzen bedeutet eine Kollision einen Fehler im Zusammenbau.
   if ('reason' in background || 'reason' in chat) throw new Error(messages().failures.providerRegistry.invalid)
   return providers
@@ -221,7 +223,8 @@ export function composeProviders(
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal, calls),
     chatOf && own(chatOf()),
-    claudeCalls && parts.accountQuotas?.(claudeCalls)
+    claudeCalls && parts.accountQuotas?.(claudeCalls),
+    parts.codexAgent?.(calls, promptText)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)

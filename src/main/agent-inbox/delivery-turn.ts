@@ -80,7 +80,7 @@ export async function runInboxTurn(
   turns: AgentTurns,
   input: TurnInput,
   turn: ActiveTurn,
-  callbacks: { live(): boolean; rebuild(): Promise<RebuiltTurn | undefined>; changed(): void }
+  callbacks: { live(): boolean; rebuild(): Promise<RebuiltTurn | undefined>; changed(): void; bound(): void }
 ): Promise<TurnOutcome> {
   const {
     row,
@@ -89,6 +89,7 @@ export async function runInboxTurn(
   } = turn
   const bindSession = (sessionId: SessionId) => {
     turn.boundSessionId = sessionId
+    callbacks.bound()
   }
   if (!row.managed)
     return collectWithRebuild(
