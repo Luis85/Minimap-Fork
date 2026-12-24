@@ -174,6 +174,8 @@ export const workflowMonitor = {
     'branch-exists': 'The new branch already exists.',
     'fetch-failed': 'The branch could not be fetched from GitHub.',
     'flag-locked': 'A flag in your own arguments is locked for this start.',
+    'workspace-trust':
+      'Claude Code does not trust the project folder yet. Run claude there once in a terminal and confirm it.',
     'branch-name': 'The branch name contains characters that a shell interprets.',
     'event-text': 'A value from the event, such as a label, contains characters that a shell interprets.',
     window: "Waiting for the project's window.",

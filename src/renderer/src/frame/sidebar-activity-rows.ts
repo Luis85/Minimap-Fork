@@ -85,9 +85,11 @@ export function workflowRows(
   open: { definition?: string | undefined; run?: string | undefined } | undefined,
   words: WorkflowListWords
 ): SideListRow[] {
-  const known = new Set(workflows.map(({ id }) => id))
+  // Entwurf und Fassungen eines Workflows teilen die id; seine Läufe stehen nur unter der ersten Zeile.
+  const known = new Set<string>()
   const rows = workflows.flatMap((workflow) => {
-    const own = runs.filter((run) => run.definition.id === workflow.id)
+    const own = known.has(workflow.id) ? [] : runs.filter((run) => run.definition.id === workflow.id)
+    known.add(workflow.id)
     if (workflow.archived && !own.length) return []
     const head: SideListRow = {
       key: WORKFLOW + workflow.file,

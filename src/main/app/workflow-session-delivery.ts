@@ -33,9 +33,8 @@ interface Parts extends ConsentParts {
 export type PromptUse = Pick<PromptRequest, 'model' | 'readOnly'> & { target: ProviderTarget }
 const failed = { reason: 'fail' } as const
 const uncertain = { reason: 'unknown' } as const
-/** Danach läuft sicher keine Session, etwa im Ordner ohne Vertrauen: Der Schritt ist gescheitert, nicht ungeklärt. */
+/** Danach läuft sicher keine Session, etwa bei abgelehntem Aufruf: Der Schritt ist gescheitert, nicht ungeklärt. */
 const neverStarted: readonly FailureKind[] = [
-  'workspace-trust',
   'bypass-disclaimer',
   'not-started',
   'invalid-input',
@@ -130,6 +129,15 @@ async function rightsOf(parts: Parts, request: PromptRequest): Promise<Pick<Star
   }
 }
 
+/**
+ * Was der Nutzer selbst beheben kann, nennt der Lauf als Grund, statt nur zu scheitern (workflows/74): ein eigenes
+ * Argument oder den Ordner, dem Claude Code noch nicht vertraut.
+ */
+function notStarted(kind: FailureKind) {
+  if (kind === 'flag-locked' || kind === 'workspace-trust') return { reason: kind }
+  return neverStarted.includes(kind) ? failed : uncertain
+}
+
 /** Eine neue Session im Terminal, über den Start der manuellen Sessions. */
 async function startTerminal(
   parts: Parts,
@@ -148,9 +156,7 @@ async function startTerminal(
     prompt,
     ...(await rightsOf(parts, request))
   })
-  // Meist ein eigenes Argument des Nutzers: Der Lauf nennt den Grund, statt nur zu scheitern (workflows/74).
-  if (!result.ok && result.failure.kind === 'flag-locked') return { reason: 'flag-locked' as const }
-  if (!result.ok) return neverStarted.includes(result.failure.kind) ? failed : uncertain
+  if (!result.ok) return notStarted(result.failure.kind)
   if (!(await allowed(request, alive))) return uncertain
   parts.list.schedulePush()
   publish(page, terminal.show, result.sessionId)

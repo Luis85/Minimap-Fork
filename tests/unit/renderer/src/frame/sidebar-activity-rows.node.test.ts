@@ -46,6 +46,12 @@ describe('Liste der Workflows in der Seitenleiste (app-rahmen/71)', () => {
     expect(workflowRows(workflows, runs, {}, stateWords).some(({ current }) => current)).toBe(false)
   })
 
+  it('ein Lauf steht nur einmal, auch neben Entwurf und veröffentlichter Fassung', () => {
+    const versions = [workflows[0]!, { ...workflows[0]!, file: 'a.published.json' }]
+    const keys = workflowRows(versions, [run('r1', 'wa', 'running')], undefined, stateWords).map(({ key }) => key)
+    expect(keys).toEqual(['workflow:a.json', 'run:r1', 'workflow:a.published.json'])
+  })
+
   it('ohne Workflows und Läufe keine Zeile', () => {
     expect(workflowRows([], [], undefined, stateWords)).toEqual([])
   })

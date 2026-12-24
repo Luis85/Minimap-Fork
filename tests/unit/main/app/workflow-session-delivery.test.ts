@@ -127,7 +127,7 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(terminals.beginPrompt).not.toHaveBeenCalled()
   })
   it.each([
-    ['workspace-trust', 'fail'],
+    ['workspace-trust', 'workspace-trust'],
     ['not-started', 'fail'],
     ['gone', 'fail'],
     ['flag-locked', 'flag-locked'],

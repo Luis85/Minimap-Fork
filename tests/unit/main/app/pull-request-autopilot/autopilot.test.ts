@@ -198,6 +198,32 @@ describe('Anhalten vor dem Senden', () => {
     )
     expect(start).not.toHaveBeenCalled()
   })
+
+  it('nennt einen Ordner ohne Vertrauen als Grund und startet nach der Bestätigung mit „Wiederholen“', async () => {
+    const { app, page, label, runs, start } = await setUp()
+    start.mockResolvedValueOnce({ stdout: '', stderr: 'Workspace not trusted. Run `claude` once.', exitCode: 1 })
+    await label(2)
+    await vi.waitFor(() =>
+      expect(last(runs()[0])).toMatchObject({ blockedBy: 'workspace-trust', state: { status: 'blocked' } })
+    )
+    const run = runs()[0]
+    const point = last(run)
+    if (!run || !point?.invocationId) throw new Error('Lauf fehlt')
+    const { sequence, invocationId } = point
+    await app.monitor.control({ kind: 'retry', runId: run.runId, sequence, invocationId }, page)
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(last(runs()[0])?.blockedBy).toBeUndefined())
+  })
+
+  it('meldet der Ansicht, wenn das Wartende gestartet ist', async () => {
+    const { changed, label, row, start } = await setUp()
+    const shown: unknown[] = []
+    changed.mockImplementation((runId) => void (runId || shown.push(row()?.queued)))
+    await label(2)
+    await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+    expect(shown).toContain(1)
+    expect(shown.at(-1) ?? 0).toBe(0)
+  })
 })
 
 describe('Aussetzen', () => {

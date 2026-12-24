@@ -231,13 +231,19 @@ export function createTriggers(parts: Parts) {
   /** Startet, was wartet und jetzt darf, das älteste zuerst; der Rest bleibt für den nächsten Takt. */
   async function drain(row: Activation, page: WindowConnection | undefined): Promise<Outcome> {
     let current = row
+    let outcome: Outcome = { ok: true }
     for (const item of row.deferred ?? []) {
       const next = await startOne(current, page, item)
       if ('wait' in next) break
-      if ('reason' in next) return next
+      if ('reason' in next) {
+        outcome = next
+        break
+      }
       current = next.row
     }
-    return { ok: true }
+    // Wie viele warten, steht in der Ansicht.
+    if (current !== row) parts.changed('')
+    return outcome
   }
 
   /** Die Läufe, die gerade nur auf einen Menschen warten; einer, der seitdem begann, fehlt und zählt als arbeitend. */

@@ -50,7 +50,9 @@ interface Port {
   now?: () => number
   send(
     request: PromptRequest
-  ): Promise<{ sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | 'flag-locked' }>
+  ): Promise<
+    { sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | 'flag-locked' | 'workspace-trust' }
+  >
 }
 
 /**

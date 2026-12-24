@@ -162,6 +162,7 @@ export async function setUp(options: Setup = {}) {
     switchMainPlugins([pullRequestsMain], router, parts as never, log, { settings, events: sink, contributions, feed })
   )
   const prepareWorkspace = vi.fn(actors.prepareWorkspace)
+  const changed = vi.fn<(runId: string) => void>()
   const open = () =>
     createRunMonitor({
       data: workflows,
@@ -182,7 +183,7 @@ export async function setUp(options: Setup = {}) {
       prepareWorkspace,
       events: sink,
       authority: actors.authority,
-      changed: vi.fn(),
+      changed,
       triggers: {
         now: Date.now,
         read: async () => undefined,
@@ -276,6 +277,8 @@ export async function setUp(options: Setup = {}) {
     start,
     sessions,
     prepareWorkspace,
+    /** Was die Ansicht neu liest: ein Lauf, oder ohne Kennung die Aktivierungen. */
+    changed,
     /** Ein neuer Monitor auf derselben Ablage, wie nach einem Neustart der App. */
     restart: () => void (app.monitor = open())
   }

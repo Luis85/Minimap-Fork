@@ -35,6 +35,8 @@ export const holdReasonSchema = v.picklist([
   'fetch-failed',
   // Minimap startete nicht: Ein Flag der eigenen Einstellungen ist für diesen Start gesperrt.
   'flag-locked',
+  // Claude Code verlangt erst die Bestätigung des Ordners; das macht nur ein Mensch.
+  'workspace-trust',
   // Der Branchname aus dem Ereignis enthält Zeichen, die eine Shell auswertet; er kommt in keinen Auftrag.
   'branch-name',
   // Dasselbe für ein Label oder den Wert eines eigenen Ereignisses einer Erweiterung.

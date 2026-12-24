@@ -25,7 +25,7 @@ export interface WorkflowExecution {
 }
 
 /** Warum ein Schritt anhält, bevor etwas geschah: Er lässt sich gefahrlos wiederholen. */
-type BlockedBefore = 'window' | 'flag-locked' | 'branch-name' | 'event-text' | PullWorkspaceReason
+type BlockedBefore = 'window' | 'flag-locked' | 'workspace-trust' | 'branch-name' | 'event-text' | PullWorkspaceReason
 /** Warum der Worktree des Pull Requests nicht zu haben ist (workflows/74). */
 type PullWorkspaceReason = Extract<
   HoldReason,
