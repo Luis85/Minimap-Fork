@@ -2,17 +2,19 @@
  * Der Verlauf eines nativen Chats fürs Handy: die letzten Beiträge eines bedienbaren Chats und, wo das Handy nur liest
  * (remote-control/09), das Ganze in der Form eines Transkripts.
  */
-import type { NativeEvent } from '../../../shared/sessions/native-session'
-import { messages } from '../../../shared/i18n/current'
-import { handoverTask } from '../../../shared/prompts/handover'
-import type { PromptTextOf } from '../../../shared/prompts/text-of'
-import type { RemoteView } from '../../../shared/remote'
-import type { HistoryEntry } from '../../../shared/session'
-import { toolTarget } from '../../../shared/sessions/tool-target'
-import type { NativeSessions } from '../../sessions'
-import { withoutFullPaths } from './remote-history'
+import type { NativeEvent } from '../sessions/native-session'
+import { messages } from '../i18n/current'
+import { handoverTask } from '../prompts/handover'
+import type { PromptTextOf } from '../prompts/text-of'
+import type { RemoteView } from './index'
+import type { HistoryEntry } from '../session'
+import { toolTarget } from '../sessions/tool-target'
+import { withoutFullPaths } from './history-page'
 
-type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
+/** Vom Chat genügen sein Ordner und seine Beiträge. */
+interface Item {
+  entry: { cwd: string; conversation: { history: readonly { prompt: string; events: readonly NativeEvent[] }[] } }
+}
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 
 /** Bei einem anderen Werkzeug steht im Ziel sein Name, sonst Inhalt wie der Text einer Frage. */

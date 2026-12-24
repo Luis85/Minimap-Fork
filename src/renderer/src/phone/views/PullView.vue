@@ -2,7 +2,7 @@
 /** Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. Von hier beginnt eine Session dazu. */
 import { computed, ref, watch } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import type { RemotePull } from '../../../../shared/remote-pulls'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useConnection } from '../composables/use-connection'

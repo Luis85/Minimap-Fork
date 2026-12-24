@@ -2,7 +2,7 @@
 /** Worin eine neue Session beginnt: das Projekt, zur Wahl oder fest, und der Pull Request, zu dem sie gehört. */
 import { computed } from 'vue'
 import type { RemoteProject } from '../../../../shared/remote'
-import type { RemotePull } from '../../../../shared/remote-pulls'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 
 const props = defineProps<{

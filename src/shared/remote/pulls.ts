@@ -3,7 +3,7 @@
  * Zeiten sind Dauern statt Zeitpunkte, denn die Uhr des Handys kann anders gehen.
  */
 import * as v from 'valibot'
-import { prGlance, prView } from './pull-request-view'
+import { prGlance, prView } from '../pull-request-view'
 
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries

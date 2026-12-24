@@ -9,7 +9,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
-import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote-pulls'
+import type { RemotePullAnswer, RemotePullList, RemotePullSessions } from '../../shared/remote/pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {

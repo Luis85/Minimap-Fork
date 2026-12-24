@@ -4,18 +4,17 @@
  * Berechtigung, Vertrauen des Ordners und wer dort schreibt. Fortsetzen (11) und Pull Requests (13) rufen denselben
  * Weg `begin` mit ihrem Übergabetext bzw. Ordner auf.
  */
-import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
-import type { RemoteStartRefusal } from '../../../shared/remote'
-import type { NativeSnapshot } from '../../../shared/sessions/native-session'
-import type { NativeReason } from '../../../shared/sessions/native-values'
-import type { WindowConnection } from '../../ports/connection'
-import type { Logger } from '../../ports/logger'
-import type { NativeSessions } from '../../sessions'
-import type { ContextGate } from '../../work-contexts'
-import type { ChatWorktrees } from './chat-worktree'
-import { offers, type remoteProviders, type RemoteChoice } from './remote-offer'
-import { startNative } from './start-native'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import type { RemoteStartRefusal } from '../../shared/remote'
+import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import type { NativeReason } from '../../shared/sessions/native-values'
+import type { WindowConnection } from '../ports/connection'
+import type { Logger } from '../ports/logger'
+import { startNative, type NativeSessions } from '../sessions'
+import type { ContextGate } from '../work-contexts'
+import type { ChatWorktrees } from './sources'
+import { offers, type remoteProviders, type RemoteChoice } from './offer'
 
 /**
  * Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. `find` nennt ihn erst unmittelbar
@@ -140,7 +139,8 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       references: []
     }
     // Vom Handy sieht niemand, wer im Ordner arbeitet: Der Start teilt ihn nie mit einem anderen Schreiber.
-    const sent = await startNative(item, draft, gate, valid, valid, undefined, false).catch((error: unknown) => {
+    const shared = { gate, current: valid, permission: valid, attended: false }
+    const sent = await startNative(item, draft, shared).catch((error: unknown) => {
       const refusal = failed(error, prompt)
       // Der Auftrag steht im Verlauf, unmittelbar bevor er zum Anbieter geht: Dann ist der Ausgang ungewiss (D22).
       return item.entry.conversation.history.some((turn) => turn.commandId === request) ? undefined : refusal

@@ -1,7 +1,7 @@
 // Pull Requests auf dem Handy gegen einen nachgestellten Rechner (remote-control/12).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RemotePullView } from '@src/shared/remote-pulls'
+import type { RemotePullView } from '@src/shared/remote/pulls'
 import { fakeComputer } from './fake-computer'
 import { click, narrow, open, pairedPage, settle } from './phone-page'
 

@@ -7,7 +7,7 @@ import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 import type { CheckoutWriter } from '@src/main/ports/native-folders'
 import type { RemoteChat } from '@src/main/ports/remote-control'
-import { startNative } from '@src/main/ipc/routes/start-native'
+import { startNative } from '@src/main/sessions'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { setup } from './native-harness'
@@ -70,7 +70,7 @@ describe('Beleg: ohne Fenster, das fragt', () => {
     if ('reason' in found) throw Error(found.reason)
     const options = { model: 'm', effort: null, profile: 'read-only' as const }
     const draft = { sessionId, commandId: 'eins', options, prompt: 'Vom Handy', references: [] }
-    expect(await startNative(found.value, draft, undefined, () => true)).toHaveProperty('value')
+    expect(await startNative(found.value, draft, { current: () => true })).toHaveProperty('value')
 
     await expect
       .poll(() => a.send.mock.calls.at(-1))

@@ -4,18 +4,16 @@
  * Anbieter (`permitted`) sperren nur Start und Eingabe, nicht den Verlauf, wie in der App (`providers/policy.ts`).
  */
 import { setTimeout as delay } from 'node:timers/promises'
-import type { RemoteHistory, RemoteView } from '../../../shared/remote'
-import { Failed } from '../../../shared/failure'
-import { messages } from '../../../shared/i18n/current'
-import type { HistoryEntry, Session } from '../../../shared/session'
-import { nativeStatus } from '../../../shared/sessions/native-session'
-import { historyInEnvironment, type NativeSessions } from '../../sessions'
-import { chatHistory } from './remote-chat-history'
-import { historyPage } from './remote-history'
-import type { RemoteSources } from './remote-control'
-import { stateOf, type remoteSessions, type RemoteTarget } from './remote-sessions'
-
-type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
+import type { RemoteHistory, RemoteView } from '../../shared/remote'
+import { Failed } from '../../shared/failure'
+import { messages } from '../../shared/i18n/current'
+import type { HistoryEntry, Session } from '../../shared/session'
+import { nativeStatus } from '../../shared/sessions/native-session'
+import { historyInEnvironment, type NativeSessions } from '../sessions'
+import { chatHistory } from '../../shared/remote/chat-history'
+import { historyPage } from '../../shared/remote/history-page'
+import type { NativeItem, RemoteSources } from './sources'
+import { stateOf, type remoteSessions, type RemoteTarget } from './visible-sessions'
 
 /**
  * Abstand zwischen zwei Lesungen derselben Session: ein Vielfaches ihrer Dauer, in diesen Grenzen. Eine Session, die
@@ -79,7 +77,7 @@ export function remoteReading(
   }
 
   /** Ein nativer Chat, dessen Projekt kein Fenster hat. */
-  function closedChat({ environment, session }: RemoteTarget): Item | undefined {
+  function closedChat({ environment, session }: RemoteTarget): NativeItem | undefined {
     const found = sessions.find(environment.path, session.id)
     if (remote.isOpen(environment.path) || 'reason' in found || found.value.snapshot.phase === 'ended') return
     return found.value

@@ -20,7 +20,7 @@ import { sources as allSources } from './quellen'
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
   {
-    file: 'src/main/ipc/routes/remote-start.ts',
+    file: 'src/main/remote-control/session-start.ts',
     text: 'Meldung enthält den Auftrag',
     why: 'Steht nur im Protokoll, anstelle einer Meldung, die aus dem Auftrag zitiert'
   },

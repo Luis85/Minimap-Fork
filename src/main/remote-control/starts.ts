@@ -1,32 +1,27 @@
 /**
  * Was das Handy für eine neue Session sieht und aufruft (remote-control/10): die offenen Projekte, das Angebot des
- * Rechners je Projekt und der Start. Die Regeln des Starts stehen in `remote-start.ts`; hier werden aus Kennungen
+ * Rechners je Projekt und der Start. Die Regeln des Starts stehen in `session-start.ts`; hier werden aus Kennungen
  * des Handys Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
-import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../../shared/remote'
-import type { RemoteStarts } from '../../ports/remote-control'
-import type { OpenEnvironment } from '../../ports/window-registry'
-import type { NativeSessions } from '../../sessions'
-import type { ContextGate } from '../../work-contexts'
-import type { ChatWorktrees } from './chat-worktree'
-import type { ContinuationSource, remoteContinuation } from './remote-continuation'
-import type { RemoteSources } from './remote-control'
-import { remoteProviders } from './remote-offer'
-import type { PullStart } from './remote-pull-sessions'
-import type { remoteSessions } from './remote-sessions'
-import { sessionStarter } from './remote-start'
-
-export interface RemoteStartSources {
-  /** Das Standardkonto des Ordners für Claude, wie bei jedem Start ohne Wahl eines Kontos. */
-  account(root: AbsolutePath): string | undefined
-  worktrees: ChatWorktrees
-}
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { RemoteOffer, RemoteRow, RemoteStart, RemoteStarted } from '../../shared/remote'
+import type { RemoteStarts } from '../ports/remote-control'
+import type { OpenEnvironment } from '../ports/window-registry'
+import type { NativeSessions } from '../sessions'
+import type { ContextGate } from '../work-contexts'
+import type { ContinuationSource, remoteContinuation } from './continuation'
+import type { RemoteSources } from './sources'
+import { remoteProviders } from './offer'
+import type { openProjectIds } from './phone-ids'
+import type { PullStart } from './pull-sessions'
+import type { remoteSessions } from './visible-sessions'
+import { sessionStarter } from './session-start'
 
 interface StartsParts {
   sessions: NativeSessions
   sources: RemoteSources
-  remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'pageOf'>
+  remote: Pick<ReturnType<typeof remoteSessions>, 'pageOf'>
+  projects: ReturnType<typeof openProjectIds>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean
   gate?: ContextGate | undefined
@@ -40,8 +35,8 @@ interface StartsParts {
 /** So lange gilt ein gelesenes Angebot: Das Handy fragt nach, während die Anbieter noch antworten. */
 const FRESH_MS = 5000
 
-export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: AbsolutePath): string | undefined } {
-  const { sessions, sources, remote, current, gate, begun, continued, inPull } = parts
+export function remoteStarts(parts: StartsParts): RemoteStarts {
+  const { sessions, sources, remote, projects, current, gate, begun, continued, inPull } = parts
   const { account, worktrees } = sources.start
   const providers = remoteProviders(sessions, account)
   const starter = sessionStarter({
@@ -53,17 +48,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: Ab
     gate,
     log: sources.log
   })
-  const ids = new Map<AbsolutePath, string>()
   const reading = new Map<AbsolutePath, { offer: Promise<RemoteOffer>; until: number }>()
-
-  const projects = () =>
-    (current() ? remote.openProjects() : []).map((environment) => {
-      const { path, name } = environment
-      const id = ids.get(path) ?? crypto.randomUUID()
-      ids.set(path, id)
-      return { id, name, environment }
-    })
-  const projectOf = (id: string) => projects().find((project) => project.id === id)?.environment
 
   async function read(root: AbsolutePath): Promise<RemoteOffer> {
     const [worktree, offered] = await Promise.all([worktrees.available(root).catch(() => false), providers.list(root)])
@@ -85,7 +70,7 @@ export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: Ab
     source ? continued(source, root, prompt) : { value: prompt }
 
   async function start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted> {
-    const environment = projectOf(input.project)
+    const environment = projects.projectOf(input.project)
     if (!environment) return { reason: 'closed' }
     const { request, provider, model, effort, profile, folder } = input
     const root = environment.path
@@ -102,11 +87,9 @@ export function remoteStarts(parts: StartsParts): RemoteStarts & { idOf(root: Ab
   }
 
   return {
-    /** Die Kennung eines offenen Projekts. */
-    idOf: (root) => projects().find(({ environment }) => environment.path === root)?.id,
-    projects: () => projects().map(({ id, name }) => ({ id, name })),
+    projects: projects.list,
     async offer(id) {
-      const environment = projectOf(id)
+      const environment = projects.projectOf(id)
       return environment && offerOf(environment.path)
     },
     start

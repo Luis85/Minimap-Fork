@@ -8,7 +8,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '@src/shared/remote'
-import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote-pulls'
+import type { RemotePull, RemotePullAnswer, RemotePullList, RemotePullSessions } from '@src/shared/remote/pulls'
 
 export interface Sent {
   path: string

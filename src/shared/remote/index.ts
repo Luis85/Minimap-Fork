@@ -1,6 +1,6 @@
 import * as v from 'valibot'
-import { sessionStatuses, type HistoryEntry } from './session'
-import { handoverParts } from './sessions/session-handover'
+import { sessionStatuses, type HistoryEntry } from '../session'
+import { handoverParts } from '../sessions/session-handover'
 
 const uuid = v.pipe(v.string(), v.uuid())
 const device = v.strictObject({

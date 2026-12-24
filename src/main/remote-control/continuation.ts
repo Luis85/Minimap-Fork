@@ -3,11 +3,11 @@
  * liest. Es nennt Kennung und Teile; den Text setzt der Rechner zusammen, und er geht nur in den neuen Chat. Die
  * Vorlage wird gelesen, sonst nichts: Hier gibt es keinen Weg, sie anzuschreiben, zu beenden oder fortzusetzen.
  */
-import type { AbsolutePath } from '../../../shared/brands'
-import type { RemoteStart, RemoteStartRefusal, RemoteView } from '../../../shared/remote'
-import { sessionHandover } from '../../sessions'
-import type { RemoteSources } from './remote-control'
-import type { remoteSessions, RemoteTarget } from './remote-sessions'
+import type { AbsolutePath } from '../../shared/brands'
+import type { RemoteStart, RemoteStartRefusal, RemoteView } from '../../shared/remote'
+import { sessionHandover } from '../sessions'
+import type { RemoteSources } from './sources'
+import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
 export type ContinuationSource = NonNullable<RemoteStart['source']>
 

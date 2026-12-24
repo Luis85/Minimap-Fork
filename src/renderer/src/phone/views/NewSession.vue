@@ -2,7 +2,7 @@
 /** Eine native Session vom Handy starten: frei, zu einem Pull Request oder als Fortsetzung einer Session, die man nur liest. Was zur Wahl steht, nennt der Rechner; er prüft es beim Start erneut. */
 import { computed, ref } from 'vue'
 import type { RemoteRow, RemoteStart } from '../../../../shared/remote'
-import type { RemotePull } from '../../../../shared/remote-pulls'
+import type { RemotePull } from '../../../../shared/remote/pulls'
 import type { HandoverParts } from '../../../../shared/sessions/session-handover'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { useMessages } from '../../composables/use-i18n'

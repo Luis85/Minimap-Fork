@@ -3,20 +3,18 @@
  * Arbeitskopien seines Projekts offen sind. Der Kern kennt keinen Anbieter, nur die Fähigkeit `pull-request-view`. Aus
  * Kennungen des Handys werden hier Projekte des Rechners, ohne ihm Pfade zu nennen.
  */
-import type { AbsolutePath } from '../../../shared/brands'
-import type { ImplOf } from '../../../shared/capabilities'
-import type { PrGlance } from '../../../shared/pull-request-view'
-import type { RemotePull, RemotePullView } from '../../../shared/remote-pulls'
-import type { RemotePulls } from '../../ports/remote-control'
-import type { remoteSessions } from './remote-sessions'
+import type { AbsolutePath } from '../../shared/brands'
+import type { PrGlance } from '../../shared/pull-request-view'
+import type { RemotePull, RemotePullView } from '../../shared/remote/pulls'
+import type { RemotePulls } from '../ports/remote-control'
+import type { PullViews } from './sources'
+import type { remoteSessions } from './visible-sessions'
 
-type Views = ImplOf<'pull-request-view', 'main'>
-export type PullSource = () => Views | undefined
-type Listed = Awaited<ReturnType<Views['list']>>
-type Read = Awaited<ReturnType<Views['read']>>
+type Listed = Awaited<ReturnType<PullViews['list']>>
+type Read = Awaited<ReturnType<PullViews['read']>>
 
 interface PullsParts {
-  source: PullSource
+  source: () => PullViews | undefined
   remote: Pick<ReturnType<typeof remoteSessions>, 'openProjects' | 'isOpen'>
   /** Ob die Freigabe noch läuft. */
   current: () => boolean

@@ -6,7 +6,7 @@ import {
   type RemotePullAnswer,
   type RemotePullList,
   type RemotePullSessions
-} from '../../../../shared/remote-pulls'
+} from '../../../../shared/remote/pulls'
 import { read, type Send, type Unread } from './sessions'
 import { patient } from './starts'
 

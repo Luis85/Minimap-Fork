@@ -13,7 +13,7 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
-import type { RemoteSources } from '@src/main/ipc/routes/remote-control'
+import type { RemoteSources } from '@src/main/remote-control'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 

@@ -3,20 +3,17 @@
  * Verknüpfung für eine neue. Das Handy nennt nur die Kennung des Pull Requests; den Worktree findet hier der Rechner,
  * und kein Pfad geht hinaus. Der Kern kennt keinen Anbieter, nur die Fähigkeit `pull-request-sessions`.
  */
-import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import type { ImplOf } from '../../../shared/capabilities'
-import { cwdMatches, sameFolder } from '../../../shared/path-containment'
-import type { RemoteStartRefusal } from '../../../shared/remote'
-import type { RemotePullSessions } from '../../../shared/remote-pulls'
-import type { Session } from '../../../shared/session'
-import type { NativeSessions } from '../../sessions'
-import type { RemoteSources } from './remote-control'
-import { shortMemory, type PullTarget, type remotePulls } from './remote-pulls'
-import type { remoteSessions, RemoteTarget } from './remote-sessions'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import { cwdMatches, sameFolder } from '../../shared/path-containment'
+import type { RemoteStartRefusal } from '../../shared/remote'
+import type { RemotePullSessions } from '../../shared/remote/pulls'
+import type { Session } from '../../shared/session'
+import type { NativeSessions } from '../sessions'
+import type { PullSessions, RemoteSources } from './sources'
+import { shortMemory, type PullTarget, type remotePulls } from './pulls'
+import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
-type Source = ImplOf<'pull-request-sessions', 'main'>
-export type PullSessionSource = () => Source | undefined
-type Place = Awaited<ReturnType<Source['place']>>
+type Place = Awaited<ReturnType<PullSessions['place']>>
 type Folders = Awaited<ReturnType<NativeSessions['folders']>> | typeof unavailable
 
 interface PullSessionsParts {

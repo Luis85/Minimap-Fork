@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Die Kommentare aus GitHub, der älteste zuerst, im Wortlaut als reiner Text. */
-import type { RemotePullView } from '../../../../shared/remote-pulls'
+import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { useRemoteText } from '../composables/use-remote-text'
 import PullComment from './PullComment.vue'
 

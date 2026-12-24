@@ -2,8 +2,8 @@
  * Der Verlauf fürs Handy in fester Größe (remote-control/09): das Ende, Älteres seitenweise. Ein Transkript kann viele
  * MB groß sein; hinaus geht nur, was eine Seite fasst, und ohne Pfade des Rechners.
  */
-import type { RemoteHistory } from '../../../shared/remote'
-import type { HistoryEntry } from '../../../shared/session'
+import type { RemoteHistory } from './index'
+import type { HistoryEntry } from '../session'
 
 /** So viele Einträge und Zeichen (als JSON) hat eine Seite höchstens; ein Eintrag allein darf darüber liegen. */
 export const PAGE_ENTRIES = 100

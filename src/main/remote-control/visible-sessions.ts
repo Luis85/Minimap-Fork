@@ -3,13 +3,13 @@
  * nur lesbar, die der übrigen. Jede steht einmal da, auch wenn mehrere offene Projekte sie enthalten.
  */
 import { basename } from 'node:path'
-import type { AbsolutePath } from '../../../shared/brands'
-import { containsPath } from '../../../shared/path-containment'
-import type { RemoteRow } from '../../../shared/remote'
-import type { Session } from '../../../shared/session'
-import type { OpenEnvironment } from '../../ports/window-registry'
-import type { NativeSessions } from '../../sessions'
-import type { RemoteSources } from './remote-control'
+import type { AbsolutePath } from '../../shared/brands'
+import { containsPath } from '../../shared/path-containment'
+import type { RemoteRow } from '../../shared/remote'
+import type { Session } from '../../shared/session'
+import type { OpenEnvironment } from '../ports/window-registry'
+import type { NativeSessions } from '../sessions'
+import type { RemoteSources } from './sources'
 
 export interface RemoteTarget {
   /** Das Projekt der Session. */

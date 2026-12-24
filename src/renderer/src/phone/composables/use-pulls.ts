@@ -3,7 +3,7 @@
  * meldet Änderungen an Sessions, nicht an Pull Requests, darum sieht die Liste hier selbst nach.
  */
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
-import type { RemotePull, RemotePullList } from '../../../../shared/remote-pulls'
+import type { RemotePull, RemotePullList } from '../../../../shared/remote/pulls'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { listPulls } from '../api/pulls'
 import { useConnection } from './use-connection'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Beschreibung, Tickets mit ihrem Stand und die Eckdaten eines Pull Requests. */
 import { computed } from 'vue'
-import type { RemotePullView } from '../../../../shared/remote-pulls'
+import type { RemotePullView } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import ChatMessage from './ChatMessage.vue'

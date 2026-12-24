@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  historyPage,
-  MESSAGE_CHARS,
-  PAGE_CHARS,
-  PAGE_ENTRIES,
-  withoutFullPaths
-} from '@src/main/ipc/routes/remote-history'
+import { historyPage, MESSAGE_CHARS, PAGE_CHARS, PAGE_ENTRIES, withoutFullPaths } from '@src/shared/remote/history-page'
 import type { HistoryEntry } from '@src/shared/session'
 import { said } from './remote-harness'
 

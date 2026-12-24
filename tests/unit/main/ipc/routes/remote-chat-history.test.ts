@@ -1,7 +1,7 @@
 /** Der Verlauf eines nativen Chats aus einem geschlossenen Projekt: Nachrichten und Werkzeuge, ohne Ausgaben und Fragen. */
 import { expect, it } from 'vitest'
-import { chatHistory } from '@src/main/ipc/routes/remote-chat-history'
-import { historyPage } from '@src/main/ipc/routes/remote-history'
+import { chatHistory } from '@src/shared/remote/chat-history'
+import { historyPage } from '@src/shared/remote/history-page'
 import { catalogueTexts } from '@src/shared/prompts/text-of'
 
 type Tool = Record<string, unknown>

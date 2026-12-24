@@ -1,11 +1,11 @@
-import type { RemoteAction, RemoteView } from '../../../shared/remote'
-import type { TerminalScreen } from '../../../shared/terminal'
-import type { Session } from '../../../shared/session'
-import type { OpenEnvironment } from '../../ports/window-registry'
-import { deliverPrompt } from '../../terminal'
-import { bracketedPaste } from '../../../shared/prompts/encode/terminal'
-import { showsEmptyPrompt } from '../../../shared/rename/prompt-screen'
-import type { RemoteSources } from './remote-control'
+import type { RemoteAction, RemoteView } from '../../shared/remote'
+import type { TerminalScreen } from '../../shared/terminal'
+import type { Session } from '../../shared/session'
+import type { OpenEnvironment } from '../ports/window-registry'
+import { deliverPrompt } from '../terminal'
+import { bracketedPaste } from '../../shared/prompts/encode/terminal'
+import { showsEmptyPrompt } from '../../shared/rename/prompt-screen'
+import type { RemoteSources } from './sources'
 
 const keys = {
   up: '\x1b[A',
@@ -21,7 +21,7 @@ const keys = {
 const frame = (identity: string | undefined, screen: TerminalScreen) =>
   JSON.stringify([identity, screen.cursorRow, screen.cursorColumn, screen.rows])
 function acceptsInput(
-  listed: import('../../../shared/sessions/listed-activity').ListedNow | undefined,
+  listed: import('../../shared/sessions/listed-activity').ListedNow | undefined,
   screen: TerminalScreen
 ) {
   return listed?.location === 'background' && listed.status === 'free' && showsEmptyPrompt(screen, listed.name)
@@ -40,7 +40,7 @@ interface Ticket {
 const runOf = (identity: string | undefined, status: RemoteView['status']) =>
   JSON.stringify([identity, status === 'free'])
 
-/** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`remote-reading.ts`). */
+/** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`reading.ts`). */
 export function terminalAccess(
   { registry, list, terminals, permitted }: RemoteSources,
   readOnly: (session: Session, environment: OpenEnvironment) => Promise<RemoteView | undefined>

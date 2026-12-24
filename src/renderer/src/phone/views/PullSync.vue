@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Wie alt der Abgleich mit GitHub je Projekt ist oder warum sich der Stand nicht lesen ließ. */
-import type { RemotePullList } from '../../../../shared/remote-pulls'
+import type { RemotePullList } from '../../../../shared/remote/pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
 import AgeWord from './AgeWord.vue'

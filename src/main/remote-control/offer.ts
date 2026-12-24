@@ -3,13 +3,13 @@
  * Berechtigungen, die es vom Handy gibt. Derselbe Blick prüft vor dem Start die Wahl des Handys noch einmal.
  */
 import { safeParse } from 'valibot'
-import { isClaudeInstance } from '../../../shared/accounts/instance'
-import type { AbsolutePath } from '../../../shared/brands'
-import { remoteProfiles, type RemoteProvider } from '../../../shared/remote'
-import { permittedNativeProfiles } from '../../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../../shared/sessions/native-session'
-import { providerId } from '../../../shared/sessions/native-values'
-import type { NativeSessions } from '../../sessions'
+import { isClaudeInstance } from '../../shared/accounts/instance'
+import type { AbsolutePath } from '../../shared/brands'
+import { remoteProfiles, type RemoteProvider } from '../../shared/remote'
+import { permittedNativeProfiles } from '../../shared/sessions/native-provider'
+import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import { providerId } from '../../shared/sessions/native-values'
+import type { NativeSessions } from '../sessions'
 
 /** Was ein Start wählt; geprüft gegen das Angebot. */
 export interface RemoteChoice {

@@ -4,7 +4,7 @@
  */
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
-import type { RemotePullSessions } from '../../../../shared/remote-pulls'
+import type { RemotePullSessions } from '../../../../shared/remote/pulls'
 import { readPullSessions } from '../api/pulls'
 import { useConnection } from './use-connection'
 
