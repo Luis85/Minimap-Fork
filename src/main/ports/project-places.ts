@@ -9,6 +9,4 @@ export interface ProjectPlaces {
    * gehört zu einem Worktree, dessen Projekt sich nicht feststellen lässt.
    */
   counterpart(path: string): string | undefined
-  /** Der Pfad ohne Verknüpfungen; gibt es ihn nicht, wie genannt. */
-  real(path: string): string
 }

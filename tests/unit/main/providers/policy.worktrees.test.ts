@@ -13,8 +13,7 @@ const places: ProjectPlaces = {
   counterpart(path) {
     if (path.startsWith('/kaputt')) return undefined
     return path.replace(/^\/fern\/x/, '/projekt')
-  },
-  real: (path) => path.replace(/^\/link/, '/projekt')
+  }
 }
 function setup(settings: Record<string, unknown>) {
   const data = { readChecked: (name: string) => ({ ok: true, value: name.includes('policy') ? {} : settings }) }
@@ -34,8 +33,7 @@ it('gilt in einem Worktree an einem eigenen Ort, als Umgebung und als Arbeitsord
   expect(load('/fern/x')).toMatchObject({ inheritedAccounts: ['claude'] })
 })
 
-it('gilt auch, wenn das Projekt über eine Verknüpfung geöffnet wurde, und je Unterordner', () => {
-  expect(setup({ 'accounts:/link': ['claude'] }).policy.accountStop('/fern/x', work)).toBe('account-off')
+it('gilt je Unterordner auch im Worktree', () => {
   const { policy } = setup({ 'accounts:/projekt/web': ['claude'] })
   expect(policy.accountStop('/fern/x/web', work)).toBe('account-off')
   expect(policy.accountStop('/fern/x', work)).toBeUndefined()

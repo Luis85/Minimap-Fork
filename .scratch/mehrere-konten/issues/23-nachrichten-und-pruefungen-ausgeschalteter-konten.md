@@ -30,3 +30,7 @@ description: "Nachrichten, Team und geplante Prüfungen nennen das ausgeschaltet
 2026-12-24: Gebaut in `mail-delivery.ts`, `mail-grants.ts`, `mail-queue.ts`, `native-team.ts` und `native-automations.ts`.
 
 - Belege: `mail-account`, `native-automations`, `NativeAutomations`.
+
+2026-12-24: Nach dem Review: Eine Nachricht hält auch hinter einem laufenden Auftrag des Empfängers an. Eine Prüfung bleibt auch dann fällig, wenn das Konto erst nach dem Anlegen ihres Chats ausgeht.
+
+- Grenze: Das Aus- und Einschalten selbst stößt die Warteschlange nicht an. Ändert sich dazwischen in keiner Session etwas, geht die Nachricht ohne „Erneut“ hinaus, aber nie, solange das Konto aus ist.

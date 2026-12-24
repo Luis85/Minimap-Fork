@@ -79,6 +79,8 @@ Schließt die Grenzen, die „Konten je Projekt“ (#356) offen ließ. Kontoausw
 - `src/main/ipc/routes/terminal.ts`: Anhängen weckt keine Session ohne Prozess, deren Konto aus ist.
 - Nachrichten warten mit dem Grund auf „Erneut“; geplante Prüfungen bleiben an und laufen einmal nach.
 - `.scratch/mehrere-konten/research/konten/limit-zeile.mjs`: Der Nutzer sammelt damit den Aufbau einer echten Limit-Zeile für Ticket 17.
+- Unabhängiges Review: neun von zehn Befunden behoben, darunter Workflows, die noch in eine offene Session eines ausgeschalteten Kontos schrieben. Der zehnte (Worktrees aus WSL) steht als Prüfpunkt in Ticket 24.
+- Einstiegsbudget knapp angehoben (Texte des neuen Grundes in zwei Sprachen).
 - `docs/breaking-changes.md`, `docs/architecture.md`.
 
 ## Prüfung
@@ -93,6 +95,7 @@ Schließt die Grenzen, die „Konten je Projekt“ (#356) offen ließ. Kontoausw
 ## Offen
 
 - Submodule und Worktrees eines bloßen Repositorys gelten als eigene Projekte (D23).
+- Schmale Zeitfenster beim Anhängen und bei wartenden Nachrichten, beschrieben in den Tickets 22 und 23.
 - Dass `claude attach` eine Session ohne Prozess weckt, ist aus dem Code gelesen, nicht beobachtet.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

@@ -326,3 +326,21 @@ it('bleibt fällig, wenn das Konto beim Start ausgeht, bevor ein Chat entstand',
   await jobs.tick()
   expect(start).toHaveBeenCalledOnce()
 })
+it('bleibt an und fällig, wenn das Konto ausgeht, nachdem der Chat entstand', async () => {
+  const { save, agent, second, run, list, jobs, off, start } = await setup()
+  await save(agent)
+  const { next } = list()[0]!
+  const open = vi.spyOn(second, 'open')
+  vi.spyOn(second, 'capabilities').mockImplementationOnce(async (...input) => {
+    off.add('codex')
+    return second.capabilities(...input)
+  })
+  await run()
+  expect(open).toHaveBeenCalledOnce()
+  expect(start).not.toHaveBeenCalled()
+  expect(list()[0]).toMatchObject({ enabled: true, next, hold: 'account-off' })
+  off.clear()
+  await vi.advanceTimersByTimeAsync(16 * 60000)
+  await jobs.tick()
+  expect(start).toHaveBeenCalledOnce()
+})

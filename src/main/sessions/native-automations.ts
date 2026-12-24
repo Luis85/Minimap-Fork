@@ -166,7 +166,9 @@ export function createNativeAutomations(parts: Parts) {
         return 'reason' in waiting ? waiting : { reason: off }
       }
       const outcome = 'value' in result ? result.value : { ...last, state: 'failed' as const, reason: result.reason }
-      return publish(reserved, outcome, job.last)
+      // Der Chat entstand noch, bekam aber keinen Auftrag mehr: Auch dann bleibt die Prüfung fällig.
+      const due = isProjectStop(outcome.reason) ? { ...reserved, job: { ...reserved.job, next: job.next } } : reserved
+      return publish(due, outcome, job.last)
     } finally {
       running.delete(job.id)
     }

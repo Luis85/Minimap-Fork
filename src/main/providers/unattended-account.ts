@@ -17,14 +17,14 @@ export function createUnattendedAccount({
   stopOf(id: string): Promise<AccountStop | undefined>
   limitOf(id: InstanceId): AccountLimit | undefined
   /** Warum das Konto in diesem Projekt nicht gilt (mehrere-konten/18). */
-  accountStop(root: string, id: string): ProjectStop | undefined
+  accountStop(root: string, id: string, cwd?: string): ProjectStop | undefined
 }): UnattendedAccount {
   return {
     of: defaultAccount,
-    stopIn: (root, account) => accountStop(root, account),
-    async hold(account, root) {
+    stopIn: accountStop,
+    async hold(account, root, cwd) {
       if (!account) return { reason: 'account-missing' }
-      const off = accountStop(root, account)
+      const off = accountStop(root, account, cwd)
       if (off) return { reason: off }
       const stop = await stopOf(account)
       if (stop) return { reason: stop }

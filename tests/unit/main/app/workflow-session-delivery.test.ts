@@ -129,6 +129,24 @@ describe('Interaktive Zustellung im Fenster', () => {
     expect(start).not.toHaveBeenCalled()
     expect(accounts.asked).toEqual([])
   })
+  it('schickt einer offenen Session nichts, wenn ihr Konto im Projekt aus ist, auch erst nach der Bestätigung', async () => {
+    const stopIn = vi.fn<(root: string, account: string, cwd?: string) => 'account-off' | undefined>()
+    const accounts = workflowAccounts(
+      { of: () => arbeit, stopIn, hold: async () => undefined },
+      { checkStart: async () => undefined }
+    )
+    const { port, request, terminals, resume } = setup(true, { accounts, asked: [] }, arbeit)
+    const write = vi.fn()
+    terminals.terminalForInput = (() => ({ write })) as never
+    const input = { ...request, reuse, readOnly: false, target: 'selected:abc' }
+    stopIn.mockReturnValueOnce('account-off')
+    expect(await port.send(input)).toEqual({ reason: 'account-off' })
+    expect(stopIn).toHaveBeenLastCalledWith(environment, arbeit, environment)
+    stopIn.mockReturnValueOnce(undefined).mockReturnValue('account-off')
+    expect(await port.send(input)).toEqual({ reason: 'account-off' })
+    expect(write).not.toHaveBeenCalled()
+    expect(resume).not.toHaveBeenCalled()
+  })
   it('wiederholt der Nutzer den Schritt, hält ein Limit ohne Zeitpunkt ihn nicht mehr auf, eines mit Zeitpunkt schon', async () => {
     const open = setup(true, accountsOf({ hold: { reason: 'rate-limited', open: true } }))
     expect(await open.port.send({ ...open.request, pastLimit: true })).toEqual({ sessionId })

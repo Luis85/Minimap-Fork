@@ -31,3 +31,5 @@ description: "Kontoauswahl und Standardkonto des Projekts gelten in jedem seiner
 
 - Belege: `policy.worktrees`, `project-places`, `SettingsAccounts`, `SessionTile`.
 - Grenze: Worktrees eines bloßen Repositorys und Submodule gelten als eigene Projekte (D23).
+
+2026-12-24: Nach dem Review: Verglichen werden nur noch gespeicherte Pfade, damit ein Projekt auf einem Laufwerk, das nicht antwortet, kein anderes aufhält. Ein ausgelagerter Git-Ordner (`--separate-git-dir`) nennt sein Hauptprojekt nicht; seine Worktrees gelten als nicht feststellbar (D24). Workflows prüfen auch den Arbeitsordner des Schritts.

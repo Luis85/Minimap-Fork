@@ -249,7 +249,7 @@ export function createNativeSessions(
     if (access.state !== 'ready') return { reason: access.reason }
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
-    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return { reason: 'permission-required' }
+    if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
     const id = parse(sessionId, randomUUID())
     const reply = await provider.open({ sessionId: id, accountId: access.accountId, cwd }, (event) =>
       all.value.get(id)?.receive(event)
@@ -259,7 +259,7 @@ export function createNativeSessions(
     const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
     if (refused) {
       await abandon(provider, snapshot)
-      return { reason: refused }
+      return refused === 'permission-required' ? refusalFor(provider.id)(root, cwd) : { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
   }

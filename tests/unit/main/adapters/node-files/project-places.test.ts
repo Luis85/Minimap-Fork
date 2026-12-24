@@ -40,9 +40,19 @@ it('behandelt ein Submodul und einen Worktree eines bloßen Repositorys als eige
 
   folder('bare.git', 'worktrees', 'y')
   folder('y')
+  writeFileSync(at('bare.git', 'config'), '[core]\n\tbare = true\n')
   writeFileSync(at('bare.git', 'worktrees', 'y', 'commondir'), '../..\n')
   writeFileSync(at('y', '.git'), `gitdir: ${at('bare.git', 'worktrees', 'y')}\n`)
   expect(projectPlaces.counterpart(at('y'))).toBe(at('y'))
+})
+
+it('kennt das Projekt nicht, wenn der Git-Ordner ausgelagert ist und seinen Hauptordner nicht nennt', () => {
+  folder('ablage', 'worktrees', 'z')
+  folder('z')
+  writeFileSync(at('ablage', 'config'), '[core]\n\tbare = false\n')
+  writeFileSync(at('ablage', 'worktrees', 'z', 'commondir'), '../..\n')
+  writeFileSync(at('z', '.git'), `gitdir: ${at('ablage', 'worktrees', 'z')}\n`)
+  expect(projectPlaces.counterpart(at('z'))).toBeUndefined()
 })
 
 it('kennt das Projekt nicht, wenn der Git-Ordner fehlt oder die Verweise unbrauchbar sind', () => {
@@ -59,6 +69,4 @@ it.skipIf(process.platform === 'win32')('folgt Verknüpfungen auf den Worktree',
   worktree()
   symlinkSync(at('woanders', 'x'), at('kurz'))
   expect(projectPlaces.counterpart(at('kurz', 'web'))).toBe(at('projekt', 'web'))
-  expect(projectPlaces.real(at('kurz'))).toBe(at('woanders', 'x'))
-  expect(projectPlaces.real(at('fehlt'))).toBe(at('fehlt'))
 })

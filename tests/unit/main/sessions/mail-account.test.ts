@@ -93,6 +93,24 @@ it('hält eine wartende Nachricht mit dem Grund an und sendet erst nach „Erneu
   expect(voice().status).toBe('answered')
 })
 
+it('hält sie auch hinter einem laufenden Auftrag des Empfängers an, selbst wenn das Konto vor dessen Ende wieder an ist', async () => {
+  const { stopped, send, voice, settle, start, source, sessionId, target } = await setup()
+  const running = vi.spyOn(target, 'running').mockReturnValue(true)
+  await send()
+  await settle()
+  expect(voice().status).toBe('waiting')
+  stopped.add('codex')
+  // Jede Änderung einer Session stößt die Warteschlange an.
+  const options = { profile: 'read-only' as const, effort: null, model: 'm' }
+  void source.start({ commandId: 'eins', sessionId, prompt: 'Test', references: [], options }).catch(() => undefined)
+  await settle()
+  expect(voice()).toMatchObject({ status: 'failed', reason: 'account-off' })
+  stopped.clear()
+  running.mockRestore()
+  await settle()
+  expect(start).not.toHaveBeenCalled()
+})
+
 it('nennt den Grund auch für eine neue Untersession', async () => {
   const { stopped, send, voice, settle, to } = await setup()
   const open = vi.spyOn(to, 'open')

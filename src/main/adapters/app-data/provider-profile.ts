@@ -75,7 +75,7 @@ function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults
 }
 
 /** Ohne Zugriff auf die Dateien steht jeder Ordner für sich. */
-const alone: ProjectPlaces = { counterpart: (path) => path, real: (path) => path }
+const alone: ProjectPlaces = { counterpart: (path) => path }
 
 export function jsonProviderProfile(data: Data, paths: PathPlatform, places: ProjectPlaces = alone): ProviderProfile {
   function read(name: typeof file | typeof policy) {

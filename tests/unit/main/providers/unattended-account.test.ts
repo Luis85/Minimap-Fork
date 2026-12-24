@@ -21,7 +21,7 @@ it('lässt das Standardkonto zu, wenn nichts dagegen spricht', async () => {
   const { account, accountStop } = setup()
   expect(account.of(root)).toBe(work)
   expect(await account.hold(work, root)).toBeUndefined()
-  expect(accountStop).toHaveBeenCalledExactlyOnceWith(root, work)
+  expect(accountStop).toHaveBeenCalledExactlyOnceWith(root, work, undefined)
 })
 
 it('hält ohne lesbares Standardkonto an, ohne ein anderes zu fragen', async () => {

@@ -45,6 +45,12 @@ function checkoutOf(start: string): { folder: string; kind: Exclude<Kind, 'missi
   }
 }
 
+/** Ein bloßes Repository oder der Git-Ordner eines Submoduls: Beide haben keinen Hauptordner, dem ein Worktree folgt. */
+const standsAlone = (common: string) =>
+  ['config', 'config.worktree'].some((name) =>
+    /^\s*(bare\s*=\s*true|worktree\s*=.*)\s*$/im.test(textOf(path.join(common, name)) ?? '')
+  )
+
 /** Der Hauptordner zur `.git`-Datei in `folder`; `own`: kein Worktree oder einer ohne Hauptordner (bares Repository). */
 function mainFolderOf(folder: string): { main: string } | 'own' | undefined {
   const target = gitdirTarget(textOf(path.join(folder, '.git')) ?? '')
@@ -56,11 +62,12 @@ function mainFolderOf(folder: string): { main: string } | 'own' | undefined {
   const shared = textOf(link)?.trim()
   const common = shared && path.resolve(gitDir, shared)
   if (!common || kindOf(common) !== 'directory') return undefined
-  return path.basename(common) === '.git' ? { main: path.dirname(real(common)) } : 'own'
+  if (path.basename(common) === '.git') return { main: path.dirname(real(common)) }
+  // Ein ausgelagerter Git-Ordner (`--separate-git-dir`) nennt sein Hauptprojekt nicht.
+  return standsAlone(common) ? 'own' : undefined
 }
 
 export const projectPlaces: ProjectPlaces = {
-  real,
   counterpart(start) {
     const from = real(start)
     const checkout = checkoutOf(from)

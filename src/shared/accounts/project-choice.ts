@@ -8,12 +8,14 @@ import { containsPath, samePath, type PathPlatform } from '../path-containment'
 import type { AccountDefaults } from '../provider-settings'
 
 type Choice = NonNullable<AccountDefaults['folderAccounts']>
-/** Alle gespeicherten Auswahlen mit ihrem Ordner. */
+/**
+ * Alle gespeicherten Ordner stehen mit ihrem echten Pfad da (so öffnet Minimap ein Projekt). Verglichen wird darum nur
+ * Text: Ein Projekt auf einem Laufwerk, das nicht antwortet, hält kein anderes auf.
+ */
 export type ProjectChoices = readonly (readonly [folder: string, choice: AccountDefaults['folderAccounts']])[]
 /** Der Platz eines Ordners im Hauptprojekt; `undefined`: Worktree eines unbekannten Projekts. */
 interface Places {
   counterpart(path: string): string | undefined
-  real(path: string): string
 }
 /** `unknown`: Zu welchem Projekt ein Worktree gehört, lässt sich nicht feststellen; dann gilt kein Konto (D24). */
 export type FoundChoice = Choice | 'unknown' | undefined
@@ -45,8 +47,7 @@ export function choiceAt(
     if (!found) return 'unknown'
     all.push(...found)
   }
-  const applies = (folder: string) =>
-    [folder, places.real(folder)].some((known) => all.some((path) => covers(known, path, platform)))
+  const applies = (folder: string) => all.some((path) => covers(folder, path, platform))
   return choices
     .filter(([folder]) => counts(folder) && applies(folder))
     .map(([, choice]) => choice)
@@ -74,7 +75,5 @@ export function inheritedDefault<T>(
   if (!defaults.length) return undefined
   const there = places.counterpart(root)
   if (there === undefined || samePath(there, root, platform)) return undefined
-  return defaults.find(([folder]) =>
-    [folder, places.real(folder)].some((known) => samePath(known, there, platform))
-  )?.[1]
+  return defaults.find(([folder]) => samePath(folder, there, platform))?.[1]
 }

@@ -25,6 +25,10 @@ description: "An eine laufende Session eines ausgeschalteten Kontos anhängen, e
 
 2026-12-24: Angelegt nach dem Grilling zu den Restpunkten (D23 bis D30).
 
-2026-12-24: Gebaut in `src/main/ipc/routes/terminal.ts` (`wakesOff`). Ob ein Prozess läuft, sagt die `pid` aus `claude agents --json`.
+2026-12-24: Gebaut in `src/main/ipc/routes/terminal.ts`. Ob ein Prozess läuft, sagt die `pid` aus `claude agents --json`.
 
 - Belege: `terminal-account-off`, `SessionFooter`.
+
+2026-12-24: Nach dem Review: Das Konto wird unmittelbar vor dem Anhängen noch einmal geprüft. Ein Workflow schreibt nicht mehr in eine offene Session, deren Konto aus ist. Die Antwort auf eine Rückfrage des Autopiloten wartet, statt die Session anzuhalten, die danach nicht weiterginge.
+
+- Grenze: Endet der Prozess einer Session genau während des Anhängens, kann `claude attach` sie noch wecken.

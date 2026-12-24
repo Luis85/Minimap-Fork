@@ -120,11 +120,15 @@ function backgroundSessions(
   provider: Pick<AgentSessions, 'listAgents' | 'accountOf'>,
   background: BackgroundTurnControl
 ): AutopilotQuestionSessions {
+  const stopOf = (root: AbsolutePath, { sessionId, cwd }: Pick<AutopilotQuestionRun, 'sessionId' | 'cwd'>) =>
+    accountStop(root, provider.accountOf?.(sessionId) ?? targets.background.instanceId, cwd)
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
     const current = sessions()
     if (!(await knownWorktree(current, { files, platform }, root, run))) return { state: 'unknown' }
     if (await current.continuationOf(run.sessionId)) return { state: 'unknown' }
     const listed = await current.listedAfresh(run.sessionId)
+    // Ist ihr Konto aus, ginge die Session nach dem Halt nicht weiter: Sie läuft dann, und die Antwort wartet.
+    if (listed && stopOf(root, run)) return { state: 'busy' }
     return listed ? liveBackgroundState(listed) : confirmedBackgroundStop(current, provider, run)
   }
   return {
@@ -140,8 +144,7 @@ function backgroundSessions(
       automation,
       inspect,
       background,
-      accountStop: (root, { sessionId, cwd }) =>
-        accountStop(root, provider.accountOf?.(sessionId) ?? targets.background.instanceId, cwd)
+      accountStop: stopOf
     })
   }
 }

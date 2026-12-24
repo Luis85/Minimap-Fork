@@ -48,3 +48,11 @@ it('nimmt ohne bekanntes Konto das erste', async () => {
   expect(await app.attach(sid('s'), page())).toMatchObject({ failure: { kind: 'project-unknown' } })
   expect(stop).toHaveBeenCalledWith(ENVIRONMENT, 'claude', ENVIRONMENT)
 })
+
+it('weckt keine, deren Konto erst während des Anhängens ausgeht', async () => {
+  const { app, stop } = setup()
+  app.sessions.listedNow.mockResolvedValue({ attachId: aid('kurz'), hasProcess: false })
+  stop.mockReturnValueOnce(undefined)
+  expect(await app.attach(sid('s'), page())).toEqual(refused)
+  expect(app.ptys.spawned).toEqual([])
+})

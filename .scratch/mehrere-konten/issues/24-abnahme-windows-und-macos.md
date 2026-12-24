@@ -21,6 +21,8 @@ description: "Die Abnahme mit echten Konten unter Windows x64 und macOS nachhole
   - Prüfung: critical · Abnahme · manual
 - [ ] Codex startet als Terminal-Session auf beiden Systemen (Liste in [15](15-codex-terminal-auf-allen-systemen.md)).
   - Prüfung: critical · Abnahme · manual
+- [ ] Unter Windows ist geprüft, was mit einem Worktree geschieht, den Git in WSL angelegt hat: Sein Verweis nennt `/mnt/c/…`, damit gilt sein Projekt als nicht feststellbar (D24).
+  - Prüfung: standard · Abnahme · manual
 
 ## Comments
 

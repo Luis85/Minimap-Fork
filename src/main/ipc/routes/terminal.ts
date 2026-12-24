@@ -137,31 +137,24 @@ async function checkBackgroundAttach(
   if (launch && launch.root !== root) return notInBackground()
   const currentCwd = !own && live && live.attachId === attachId ? live.cwd : undefined
   const jobCwd = launch?.cwd ?? (await dependencies.sessions.attachCwd(root, sessionId, currentCwd))
-  const off = await wakesOff(dependencies, { sessionId, attachId, root, cwd: jobCwd, live })
-  if (off) return refusalFailure(off)
+  // Ein ausgeschaltetes Konto (mehrere-konten/22, D25): Eine laufende Session hängt sich weiter an und endet normal, eine
+  // ohne Prozess würde das Anhängen wecken.
+  const account = dependencies.attachPlace?.(attachId).account ?? DEFAULT_PROVIDER_ID
+  const stop = () => dependencies.accountStop?.(root, account, jobCwd)
+  const off = stop()
+  // Nach einem eigenen Start oder Fortsetzen hat noch niemand nachgesehen.
+  const running = (live ?? (off && (await dependencies.sessions.listedNow(sessionId))))?.hasProcess
+  if (off && !running) return refusalFailure(off)
   // Alles, worauf der Befehl warten muss, vor der PTY (cli-aufrufe/45, 52); ein Grund hängt nicht an.
   const prepared = await prepareAttach(dependencies, attachId, root)
   if ('reason' in prepared) return refusalFailure(prepared.reason)
-  const permission = () =>
-    attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
+  const permission = () => {
+    const late = running ? undefined : stop()
+    if (late) return refusalFailure(late)
+    return attachFailure(dependencies.terminalAllowed, environmentOfAsking()?.path, root, jobCwd, launch?.model)
+  }
   // Der Helfer braucht nur die Attach-ID. Im Worktree würde er unter Windows das Aufräumen blockieren.
   return permission() ?? { id: sessionId, attachId, cwd: root, permission, prepared }
-}
-
-/**
- * Warum dieses Anhängen eine Session wecken würde, deren Konto im Projekt nicht gilt (mehrere-konten/22, D25): Eine
- * laufende hängt sich weiter an und endet normal, eine ohne Prozess startete sonst neu.
- */
-async function wakesOff(
-  { accountStop, attachPlace, sessions }: TerminalDependencies,
-  at: { sessionId: SessionId; attachId: AttachId; root: string; cwd: string | undefined; live: ListedNow | undefined }
-): Promise<ProjectStop | undefined> {
-  const account = attachPlace?.(at.attachId).account ?? DEFAULT_PROVIDER_ID
-  const off = accountStop?.(at.root, account, at.cwd)
-  if (!off) return undefined
-  // Nach einem eigenen Start oder Fortsetzen hat noch niemand nachgesehen.
-  const live = at.live ?? (await sessions.listedNow(at.sessionId))
-  return live?.hasProcess ? undefined : off
 }
 
 /** Der Aufruf im Ordner des Kontos, dem die Session gehört, mit der ID, die dessen CLI kennt (mehrere-konten/04). */

@@ -182,9 +182,22 @@ export function mailQueue(
     }
     return !localWork(item.value)
   }
+  /** Ist das Konto von Absender oder Empfänger aus, endet das Warten sofort, auch hinter einem laufenden Auftrag (D26). */
+  function stopped(source: NativeConversation, job: MailJob, part: Part) {
+    const id = recipient(job, part)
+    const peer = id ? sessions.find(source.entry.environment, id) : undefined
+    for (const { entry, snapshot } of peer && 'value' in peer ? [source, peer.value] : [source]) {
+      const off = sessions.accountStop(entry.environment, snapshot.providerId, entry.cwd)
+      if (!off) continue
+      fail(part, off)
+      persist(source, job)
+      return true
+    }
+    return false
+  }
   function launchWaiting(source: NativeConversation, job: MailJob, occupied: Set<SessionId>, count: number) {
     for (const part of parts(job)) {
-      if (part.status !== 'waiting') continue
+      if (part.status !== 'waiting' || stopped(source, job, part)) continue
       const id = recipient(job, part)
       if (id && occupied.has(id)) continue
       if (id) occupied.add(id)
