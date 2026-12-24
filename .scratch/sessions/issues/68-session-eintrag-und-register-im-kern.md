@@ -4,13 +4,15 @@
 
 **Type:** task
 
+**Blocked by:** workflow-board/68
+
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 7, 75
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 7, 75, 97
 
 **Anforderungen:** A9, A28
 
-Naht laut Plan: `src/main/providers/ownership.ts` und `src/main/sessions/session-events.ts` werden das Register. Überschneidung prüfen mit sessions/57 bis 65 und session-ereignisse/01 bis 07 (Stufe `verify`).
+Hängt an workflow-board/68, weil die Schritte 5 bis 11 nach der Stopp-Regel erst nach dem Test der Hypothese beginnen (E97). Naht laut Plan: `src/main/providers/ownership.ts` und `src/main/sessions/session-events.ts` werden das Register. sessions/57 bis 62 und session-ereignisse/01 bis 07 sind gebaut (Stufe `verify`); dieses Ticket baut darauf auf und ersetzt sie nicht.
 
 ## Abnahmekriterien
 

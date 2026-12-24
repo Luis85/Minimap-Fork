@@ -6,7 +6,7 @@
 
 **Blocked by:** 72, sessions/73
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Einordnung (70)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 4 · Entscheidungen 67, 76
 

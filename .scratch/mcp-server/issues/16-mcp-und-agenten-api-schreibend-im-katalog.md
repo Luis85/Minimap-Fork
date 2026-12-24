@@ -6,7 +6,7 @@
 
 **Blocked by:** 15, agenten-zugriff/44
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Einordnung (14)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 107
 
@@ -20,7 +20,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · Test je Operation mit Merkmal und je Art von Aufrufer · manual
 - [ ] Ein Fehler antwortet mit einem geschlossenen Grund; nichts bleibt halb geschrieben.
   - Prüfung: critical · Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] Einen MCP-Eintrag in eine Projektdatei schreiben bleibt eine Handlung auf Klick im Fenster (ADR `0028-zurueckhaltung-gegenueber-agentenwerkzeugen`) und trägt das Merkmal „nur der Mensch“.
+- [ ] Einen MCP-Eintrag in eine Projektdatei schreiben bleibt eine Handlung auf Klick im Fenster (ADR `0028-eigene-eintraege-in-projektdateien-von-agenten`) und trägt das Merkmal „nur der Mensch“.
   - Prüfung: critical · Test je Art von Aufrufer · manual
 - [ ] Der Abschnitt „Ziel“ des Plans führt den Bereich danach als „im Katalog“.
   - Prüfung: review · Zeile im Plan · manual

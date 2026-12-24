@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A6, A7, A17
 
-Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. Überschneidung prüfen mit agent-harness/03 (gemeinsame Laufereignisse) und 04 (gemeinsame Bausteine).
+Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. agent-harness/03 (Katalog der Laufereignisse) und 04 (gemeinsame Bausteine) sind gebaut; der Port nutzt beide.
 
 ## Abnahmekriterien
 
@@ -22,7 +22,7 @@ Naht: `NativeAgentProvider` und `src/main/sessions/native-sessions.ts`. Übersch
   - Prüfung: standard · Unit-Test je Backend gegen die Fakes unter `tests/fakes/` · manual
 - [ ] Für jedes Backend gilt das Minimum aus A17: starten und beenden, der eine MCP-Server mit Token der Session, eine Zeitgrenze, Zustand und Zeitleiste als Ereignisse.
   - Prüfung: critical · Konformitätstest, den jedes Backend besteht · manual
-- [ ] Der Harness verändert keine Konfiguration und setzt keinen Hook in einem Werkzeug eines Herstellers (ADR `0028-zurueckhaltung-gegenueber-agentenwerkzeugen`).
+- [ ] Der Harness verändert keine Konfiguration und setzt keinen Hook in einem Werkzeug eines Herstellers (ADR `0028-eigene-eintraege-in-projektdateien-von-agenten`).
   - Prüfung: critical · Test: Nach einem Lauf sind die Konfigurationsdateien der Anbieter im Testprofil unverändert · manual
 - [ ] `GLOSSARY.md` nennt „Agenten-Laufzeit“ und „Harness-Laufzeit“ als interne Begriffe (E54).
   - Prüfung: standard · Einträge im Glossar · manual

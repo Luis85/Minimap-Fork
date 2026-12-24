@@ -4,11 +4,15 @@
 
 **Type:** task
 
+**Blocked by:** workflow-board/68
+
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 7 · Entscheidungen 10, 82, 88, 101
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 7 · Entscheidungen 10, 82, 88, 97, 101
 
 **Anforderungen:** A14, A15
+
+Hängt an workflow-board/68, weil die Schritte 5 bis 11 nach der Stopp-Regel erst nach dem Test der Hypothese beginnen (E97). app-rahmen/50 (ein Schema für Einstellungen) ist gebaut (Stufe `verify`); die Definition löst dessen Valibot-Schema als Quelle ab.
 
 ## Abnahmekriterien
 

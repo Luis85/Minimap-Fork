@@ -6,7 +6,7 @@
 
 **Blocked by:** 118, 116, 119
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Einordnung der Profildateien (116)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 7 · Entscheidungen 82, 106
 

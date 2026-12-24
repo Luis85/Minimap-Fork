@@ -18,6 +18,8 @@ Ist-Stand: `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 478
   - Prüfung: review · Abschnitt im Plan mit Entscheidungsnummern · manual
 - [ ] Der Plan nennt die feste Liste der Operationen je Gerät (Sessions lesen, Prompt, Freigabe, Antwort, Tasten im Terminal) und wie `/prompt`, `/action` und die Terminaleingabe darauf abgebildet werden.
   - Prüfung: review · Tabelle im Plan · manual
+- [ ] Ein ADR löst in `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` die Sätze „kein TCP im ausgelieferten Build“ und „Fernzugriff ist kein Ziel“ ab.
+  - Prüfung: review · ADR mit Status „vorgeschlagen“; Regeltest der ADR-Nummern · manual
 - [ ] Das Bedrohungsmodell nennt mindestens: Prüfung von `Host` und `Origin`, kein Zugriff ohne Kopplung außerhalb von Loopback, Ablauf und Widerruf von Gerätetokens.
   - Prüfung: review · Abschnitt im Plan · manual
 - [ ] Der Entwurf ist mit `review-quality-attributes plan` unabhängig geprüft; die Folgetickets sind danach berichtigt und tragen einen Status ohne offene Frage.

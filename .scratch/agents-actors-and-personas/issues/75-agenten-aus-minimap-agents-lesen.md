@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 74, 71
+**Blocked by:** 74, 71, workflow-board/68
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf das Schema des Agenten-Ordners (74)
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 35, 36, 48
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 6 · Entscheidungen 35, 36, 48, 97
 
 **Anforderungen:** A16
 

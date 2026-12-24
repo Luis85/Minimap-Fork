@@ -6,7 +6,7 @@
 
 **Blocked by:** 21, agenten-zugriff/44
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Einordnung (20)
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 107
 

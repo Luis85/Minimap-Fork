@@ -22,5 +22,7 @@ Naht: `runLoop` und `src/main/local-agent/registry.ts`.
   - Prüfung: standard · Konformitätstest unter `tests/unit/`, Fake unter `tests/fakes/` · manual
 - [ ] Vor jedem Modellaufruf läuft der Eingriffspunkt des Harness.
   - Prüfung: standard · Test: Zähler je Aufruf · manual
+- [ ] Nachträge zu ADR `0019-ein-vertrag-fuer-agent-provider` (Modell-Backends mit Schlüssel) und `0029-ollama-als-eigener-anbieter` (die eigene Schleife gilt für jedes Modell-Backend) sind geschrieben.
+  - Prüfung: review · ADRs im Diff; Regeltest der ADR-Nummern · manual
 
 ## Comments

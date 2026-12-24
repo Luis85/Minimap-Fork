@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A15
 
-Kein Clickdummy (E63). Gliederung nach `app-rahmen/specs/einstellungen-neu.md`.
+Kein Clickdummy (E63). Gliederung nach `app-rahmen/specs/einstellungen-neu.md`; die Seite aus app-rahmen/84 bis 90 ist gebaut (Stufe `verify`), dieses Ticket stellt ihre Quelle um.
 
 ## Abnahmekriterien
 

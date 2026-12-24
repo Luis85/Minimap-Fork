@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 56
+**Blocked by:** 56, workflow-board/68
 
 **Status:** needs-info — wartet auf den Entwurf der Host-Dienste
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 97
 
 **Anforderungen:** A10
 

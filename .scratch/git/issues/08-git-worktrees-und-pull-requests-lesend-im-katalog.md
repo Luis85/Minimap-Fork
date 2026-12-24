@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 07, agenten-zugriff/38, agenten-zugriff/43
+**Blocked by:** 07, agenten-zugriff/38, agenten-zugriff/43, workflow-board/68
 
-**Status:** ready-for-agent
+**Status:** needs-info — wartet auf die Einordnung (07)
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 107, 97
 
 **Anforderungen:** A2, A4, A5
 

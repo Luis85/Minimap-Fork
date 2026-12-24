@@ -24,5 +24,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · Test je Fall · manual
 - [ ] Ohne Fenster: eine native Session starten, einen Prompt senden, die Zeitleiste lesen.
   - Prüfung: standard · E2E gegen `minimap serve` mit dem Fake-Anbieter · manual
+- [ ] Ein Nachtrag zu ADR `0034-agenten-api-nach-anwendungsfaellen` hält fest, dass Operationen mit `control` in eine native Session schreiben; der Satz „nothing writes into a session“ in `PRODUCT.md` gilt danach nur noch für Terminal-Sessions.
+  - Prüfung: review · ADR und `PRODUCT.md` im Diff; der Nutzer hat den Nachtrag angenommen · manual
 
 ## Comments
