@@ -143,6 +143,8 @@ Nennt eine Policy den Build eines Laufs, erscheint beides als ein Check.
 33. Eine Beschreibung über 4000 Zeichen lehnt Minimap vor dem Senden ab, statt sie zu kürzen · Nutzer, 24.12.2026 · betrifft A7, A12
 34. Das Konto liest Minimap mit `az rest` (`connectionData`) und nur, wenn dieselbe Anmeldung ein Projekt lesen kann: Genau dann nimmt auch `az devops` sie. Wer nur ein persönliches Zugriffstoken nutzt, kann lesen, aber nicht schreiben · `az devops invoke` findet `connectionData` nicht (am Dienst geprüft) · Nutzer, 24.12.2026 · betrifft A7, A8
 35. Zum Prüfen gibt es ein privates Testprojekt mit Beispieldaten · ersetzt „vorerst kein Testprojekt“ in 9 · Nutzer, 24.12.2026 · betrifft A3 bis A9
+36. Geschrieben wird mit `az rest`, nicht mit `az devops invoke`: So schreibt immer das Konto, das Minimap direkt davor gelesen hat · am Testprojekt geprüft mit Thread, Antwort und Beschreibung · 24.12.2026 · betrifft A7
+37. Vor jedem Schreiben liest Minimap nach, ob der Text schon beim Dienst steht, wie bei GitHub; ein eigener Merker im Profil entfällt · gilt so auch nach einem Absturz · Vorschlag, vom Nutzer noch nicht bestätigt (ADR 0052 nennt einen Merker) · 24.12.2026 · betrifft A7
 
 ## Gates
 
