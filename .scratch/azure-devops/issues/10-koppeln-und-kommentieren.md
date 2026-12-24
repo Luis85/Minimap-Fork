@@ -38,3 +38,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
 ## Comments
 
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
+
+2026-12-24 · Seit Ticket 06 bietet die Oberfläche das Koppeln auch bei einem Repository in Azure DevOps an; der Hauptprozess lehnt es mit „nicht unterstützt“ ab. Vor einem Release muss es gehen oder dort fehlen.

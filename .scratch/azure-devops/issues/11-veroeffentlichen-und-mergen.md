@@ -36,3 +36,5 @@ Plan: [Azure DevOps lesen](../specs/azure-devops-lesen.md) · Entscheidungen 26,
 ## Comments
 
 2026-12-24 · Neu gefasst nach den Entscheidungen 26 bis 30.
+
+2026-12-24 · Seit Ticket 06 zeigt die Oberfläche den Merge auch bei Azure-PRs; der Hauptprozess lehnt ihn mit „nicht unterstützt“ ab. Vor einem Release muss er gehen oder dort fehlen.
