@@ -96,7 +96,7 @@ Neu für später: `native-agent-sessions/102` (Seite „Harness-Details“ umben
 - [ ] `npm run check:fast` (lokal nicht durchgelaufen: Arbeitsspeicher reicht nicht; die betroffenen Tests liefen einzeln, der Rest in der CI)
 - [x] `node tests/e2e/run.mjs --affected` (in der CI unter Linux)
 - [x] `npm run quality:change`: Exit 0, kein neuer Befund
-- [ ] `CI grün` auf dem letzten Commit (zuletzt grün: `126997e51`, danach nur Tickets und Doku)
+- [ ] `CI grün` auf dem letzten Commit (Stand siehe Pull Request auf GitHub)
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 Fünf unabhängige Reviews (Kriterien, Zusammenspiel, Projektregeln, Abgleich mit `main`, Korrekturen); alle schweren Befunde sind behoben.
@@ -121,6 +121,7 @@ Fünf unabhängige Reviews (Kriterien, Zusammenspiel, Projektregeln, Abgleich mi
 ## Kommentare
 
 - 2026-12-23 · Luis85 · Fortgesetzt: in-review, main gemergt und gepusht, danach Prüfung von Hand (laufgrenzen/05, security/12), Blocker: keine, Rückmeldung: noch nicht
+- 2026-12-24 · Luis85 · main erneut gemergt (19 Konflikte, dazu #342 und #347), Gegenprobe zu security/12 wiederholt; Auftrag: bei grüner CI mergen
 
 ## Kommentare auf GitHub
 
