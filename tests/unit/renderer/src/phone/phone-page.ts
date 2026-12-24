@@ -29,8 +29,10 @@ export async function openPage(code = '', ask = false): Promise<VueWrapper> {
   await settle()
   return wrapper
 }
-/** Mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`). */
+/** In einem neuen Tab, mit dem Zugang, den der nachgestellte Rechner kennt (`fake-computer.ts`); `openPage` lädt neu. */
 export function pairedPage(token = 'zugang'): Promise<VueWrapper> {
+  sessionStorage.clear()
+  history.replaceState(null, '')
   localStorage.setItem('minimap-profil', token)
   return openPage()
 }

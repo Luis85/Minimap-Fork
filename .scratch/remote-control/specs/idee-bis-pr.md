@@ -1,6 +1,6 @@
 # Von der Idee zum Backlog
 
-Stand 24.12.2026 · Clickdummy angenommen, Design-Review eingearbeitet, Tickets 16 bis 25
+Stand 24.12.2026 · Clickdummy angenommen (auch nach dem Design-Review), Tickets 16 bis 25
 
 ## Problem
 
@@ -44,7 +44,7 @@ Vom Nutzer am 24.12.2026 angenommen („wir nehmen auch alle drei, passt so weit
 
 ## Festgelegt im Design-Review
 
-Von Claude am 24.12.2026 aus den Befunden abgeleitet, am Clickdummy zu sehen; der Nutzer kann jeden Punkt ändern.
+Aus den Befunden abgeleitet, am Clickdummy zu sehen und vom Nutzer am 24.12.2026 angenommen.
 
 - Die Empfehlung einer Frage ist benannt, aber nicht vorausgewählt. Auswahl und eigener Text gehen zusammen ab.
 - Ein Draft-PR darf offene Fragen haben, die Übergabe an den Autopiloten nicht.
@@ -58,6 +58,8 @@ Vom Nutzer am 24.12.2026 entschieden; gilt am Rechner und für Chats, die das Ha
 12. **Bash mit Rückfrage:** Jeder neue Befehl fragt. „Für diese Session erlauben“ gilt für genau denselben Befehl und endet mit dem Chat; gespeichert wird es nie. Löst „Befehle bleiben einmalig“ (G2) ab.
 13. **Vorgabe „Erst fragen“:** Neue native Chats dürfen Dateien ändern und Befehle ausführen, jeweils nach Freigabe. „Nur lesen“ bleibt wählbar. Kann ein Anbieter keine Befehle freigeben, gilt „Mit Dateifreigabe“, sonst „Nur lesen“.
 14. **Am Handy** stehen „Nur lesen“ und „Erst fragen“ zur Wahl. Ergänzt Entscheidung 4 im [Ausbau](ausbau.md); „Arbeitsordner freigeben“ und „Ohne Rückfragen“ bleiben am Rechner. Freigeben kann das Handy nur mit dem Recht „Freigaben und Terminaleingaben“.
+
+15. **Warteschlange:** Ein eingereihter Folgeauftrag geht nach einem erfolgreichen Abschluss auch bei „Erst fragen“ von selbst ab, weil dort jede Aktion fragt. Eine Ablehnung, ein gescheitertes Werkzeug und das Schließen pausieren. Aufträge ohne Rückfragen reiht Minimap weiterhin nie ein.
 
 ## Beim Bau zu klären
 

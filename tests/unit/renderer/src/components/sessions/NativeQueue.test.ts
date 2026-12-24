@@ -119,7 +119,7 @@ it('sendet die Folgeaufträge nach jedem bestätigten Abschluss genau einmal und
 it.each([
   ['interrupted', {}],
   ['failed', { reason: 'failed', reusable: true }],
-  ['requested', { request: { requestId: 'q', actionId: 'x', subject: 'Prüfung', kind: 'command' } }],
+  ['resolved', { requestId: 'q', actionId: 'x', decision: 'deny' }],
   ['tool', { tool: { action: 'command', actionId: 'x', provenance: 'provider', status: 'failed' } }]
 ] as const)('pausiert bei %s und behält die Nachricht', async (kind, fields) => {
   const { add, emit, draft, start } = await setup()
@@ -188,13 +188,40 @@ it('lenkt ausdrücklich um und behält den Text bei Ablehnung', async () => {
   expect(start).not.toHaveBeenCalled()
   expect(draft.text).toBe('')
 })
-it('ordnet Folgeaufträge um und startet mit Einzelfreigaben nur auf Wunsch', async () => {
+it('sendet mit Einzelfreigaben von selbst weiter, auch über eine beantwortete Rückfrage hinweg', async () => {
+  const { draft, add, emit, start } = await setup()
+  draft.options = { model: 'test', profile: 'approval', shell: true, effort: null }
+  await add('Danach')
+  const target = { requestId: 'q', actionId: 'x' }
+  emit('requested', { request: { ...target, subject: 'npm test', kind: 'command' } })
+  emit('resolved', { sequence: 3, ...target, decision: 'approve' })
+  emit('completed', { sequence: 4 })
+  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
+  expect(start.mock.calls[0]?.[0]).toMatchObject({
+    prompt: 'Danach',
+    after: { runId: 'a', sequence: 4 },
+    options: { profile: 'approval', shell: true }
+  })
+})
+
+it('wartet mit Einzelfreigaben, wenn man inzwischen auf „Nur lesen“ stellt', async () => {
+  const { draft, add, emit, start } = await setup()
+  draft.options = { model: 'test', profile: 'approval', effort: null }
+  await add('Danach')
+  draft.options = { model: 'test', profile: 'read-only', effort: null }
+  emit('completed')
+  await flushPromises()
+  expect(start).not.toHaveBeenCalled()
+})
+
+it('ordnet Folgeaufträge um und pausiert danach bis „Nächste senden“', async () => {
   const { wrapper, draft, add, start, emit } = await setup()
   draft.options = { model: 'test', profile: 'approval', shell: true, effort: null }
   await add('Zwei')
   await add('Eins')
-  expect(draft.queue.waiting).toBeNull()
+  expect(draft.queue.waiting).toBe('a')
   await wrapper.findAll('.queue .up')[1]!.trigger('click')
+  expect(draft.queue.waiting).toBeNull()
   expect(draft.queue.items.map((item) => item.text)).toEqual(['Eins', 'Zwei'])
   await wrapper.findAll('.queue .down')[0]!.trigger('click')
   expect(draft.queue.items.map((item) => item.text)).toEqual(['Zwei', 'Eins'])
@@ -206,7 +233,7 @@ it('ordnet Folgeaufträge um und startet mit Einzelfreigaben nur auf Wunsch', as
   expect(start).toHaveBeenCalledWith(
     expect.objectContaining({ prompt: 'Zwei', options: expect.objectContaining({ profile: 'approval', shell: true }) })
   )
-  expect(draft.queue.waiting).toBeNull()
+  expect(draft.queue.waiting).toBe('b')
 })
 it('stellt die Warteschlange pausiert wieder her und verlangt fehlende Dateien erneut', async () => {
   const options = { model: 'test', profile: 'approval', shell: true, effort: null }

@@ -12,10 +12,10 @@ const formOf = ({ source, folder }: Pick<RemoteStart, 'source' | 'folder'>): str
   source?.session ?? (typeof folder === 'object' ? folder.pull : '')
 
 /** `linked`: ob die Session mit ihrem Pull Request verknüpft ist; ohne Pull Request immer. */
-export function useNewSession(done: (row: RemoteRow, linked: boolean) => void) {
+export function useNewSession(done: (row: RemoteRow, linked: boolean) => void, kept: [string, string][] = []) {
   const { send } = useConnection()
-  /** Die nicht abgeschickten Aufträge je Formular. */
-  const drafts = reactive(new Map<string, string>())
+  /** Die nicht abgeschickten Aufträge je Formular, anfangs die von vor dem Neuladen. */
+  const drafts = reactive(new Map<string, string>(kept))
   /** Das Formular des letzten Starts. */
   const form = ref('')
   const starting = ref(false)

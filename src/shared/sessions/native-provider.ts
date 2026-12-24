@@ -95,6 +95,11 @@ export function permittedNativeProfiles({ profiles, features }: NativeCapabiliti
  * Womit ein neuer Chat beginnt (remote-control, Entscheidung 13): „Erst fragen“, wo der Anbieter Befehle einzeln
  * freigeben lässt, sonst „Mit Dateifreigabe“, sonst „Nur lesen“.
  */
+/** Ob ein Auftrag mit diesem Profil von selbst folgen darf: Er liest nur, oder jede Aktion fragt einzeln (Entscheidung 15). */
+export function followsAlone(kind: v.InferOutput<typeof profile>): boolean {
+  return kind === 'read-only' || kind === 'approval'
+}
+
 export function askingProfile(data: NativeCapabilities): Pick<v.InferOutput<typeof options>, 'profile' | 'shell'> {
   if (!permittedNativeProfiles(data).includes('approval')) return { profile: 'read-only' }
   if (data.features['command-approval'] !== 'confirmed') return { profile: 'approval' }

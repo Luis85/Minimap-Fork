@@ -6,6 +6,8 @@ import { useRemoteText } from '../composables/use-remote-text'
 import { pullTabWord } from '../pull-words'
 import { pullTabs, type PullTab } from '../route'
 
+/** `panel`: die Kennung des Inhalts darunter. */
+defineProps<{ panel: string }>()
 const tab = defineModel<PullTab>({ required: true })
 const t = useRemoteText()
 const messages = usePrMessages()
@@ -24,6 +26,7 @@ const messages = usePrMessages()
       type="button"
       role="tab"
       :data-tab="name"
+      :aria-controls="tab === name ? panel : undefined"
       :aria-selected="tab === name"
       :tabindex="tab === name ? 0 : -1"
       @click="tab = name"

@@ -28,3 +28,12 @@ export interface Continuation {
   /** Die Kennung des Projekts der Session; nur dort geht es weiter. */
   projectId: string
 }
+
+/** Wie viel übereinander offen ist: die Liste 0, eine Session 1, ein neuer Chat über ihr 2. */
+export const depthOf = ({ pull, session, form }: Route): number => [pull, session, form].filter(Boolean).length
+
+/** Ob zwei Stellen dasselbe zeigen; die Zeilen selbst können sich inzwischen geändert haben. */
+export function samePlace(one: Route, other: Route): boolean {
+  const key = ({ tab, session, form, pull }: Route): string => JSON.stringify([tab, session?.id, form, pull?.id])
+  return key(one) === key(other)
+}

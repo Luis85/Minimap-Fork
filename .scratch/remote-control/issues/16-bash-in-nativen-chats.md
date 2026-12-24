@@ -30,10 +30,12 @@ Plan: [Von der Idee zum Pull Request](../specs/idee-bis-pr.md) · Entscheidungen
   - Prüfung: standard · Komponententest der Handyseite · studio
 - [x] Automationen, Reviews, Mail und Delegation bleiben lesend.
   - Prüfung: critical · bestehende Tests bleiben unverändert grün · manual
+- [ ] Ein eingereihter Folgeauftrag geht bei „Erst fragen“ nach einem erfolgreichen Abschluss von selbst ab; Ablehnen, Schließen und ein gescheitertes Werkzeug pausieren.
+  - Prüfung: critical · Unit-Test von Oberfläche und Hauptprozess · manual
 
 ## Comments
 
 - 24.12.2026, Nutzer: „Ich brauche außerdem auch bash zugriff in chats die ich remote starte, generell brauchen auch native-sessions bash zugriff.“
-- Offen: Die Warteschlange schickt einen Folgeauftrag weiterhin nur im Lesemodus selbst ab. Mit „Erst fragen“ wartet er auf „Senden“ (Regel in `native-queue.ts` und `native-commands.ts`).
+- 24.12.2026, Nutzer: Folgeaufträge sollen bei „Erst fragen“ von selbst abgehen (Entscheidung 15 im Plan).
 - 24.12.2026, `Entwurf grün` für `a9446fee3` ([CI-Lauf 51668726405](https://github.com/MichaelKayos/Minimap/actions/runs/51668726405)). Belege in der Reihenfolge der Kriterien: `native-options.node.test.ts`; `sessions/native-grants.test.ts` („nur genau denselben Befehl“, auch mit angehängtem `&& …`); ebenda („speichert sie nie und verwirft sie beim Schließen“); `remote-control/session-start.test.ts`; `PhoneApp.test.ts` und `native-state.test.ts`; Automationen, Reviews, Mail und Delegation: ihre Tests sind unverändert grün.
 - Bleibt in „Umsetzen“: `quality:change` lief wegen des knappen Speichers nicht, Komplexität und CRAP misst erst der volle Lauf auf dem fertigen Pull Request. Von Hand ungeprüft: Freigabe mit einem echten Anbieter vom Handy.

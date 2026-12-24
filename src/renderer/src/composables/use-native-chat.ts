@@ -4,7 +4,7 @@ import type { SessionId } from '../../../shared/brands'
 import type { NativeDraft } from '../../../shared/contract/native'
 import { nativeStatus, type NativeEvent } from '../../../shared/sessions/native-session'
 import { isUnattended, type NativeReason } from '../../../shared/sessions/native-values'
-import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import { followsAlone, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { contextFailure, readAttachments } from '../sessions/native-references'
 import { firstOptions, nextOptions } from '../sessions/native-options'
 import * as messages from '../sessions/native-queue'
@@ -208,7 +208,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       }
       queue.items.shift()
       feed.reset(result.value)
-      if (!disposed && item.options.profile === 'read-only' && queue.items[0]?.options.profile === 'read-only')
+      const [upcoming] = queue.items
+      if (!disposed && followsAlone(item.options.profile) && upcoming && followsAlone(upcoming.options.profile))
         queue.waiting = messages.confirmedRun(result.value, commandId, snapshot.value)
     } catch {
       queue.failed = true

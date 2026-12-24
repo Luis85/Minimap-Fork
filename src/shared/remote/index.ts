@@ -131,7 +131,7 @@ const sessionState = {
   waitingFor: v.optional(v.string()),
   limitUntil: v.optional(v.number())
 }
-const remoteRow = v.object({
+export const remoteRow = v.object({
   id: v.string(),
   title: v.string(),
   project: v.string(),

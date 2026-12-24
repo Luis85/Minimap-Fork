@@ -21,6 +21,6 @@ void notifications.register()
 // Der Einmalcode steht nur im Hash und bleibt nicht in Adresse und Verlauf stehen. Wartet er noch auf ein Ja, bleibt er
 // dort: So nimmt ihn auch der Safari-Knopf der fremden Ansicht mit.
 const invitation = invitationIn(location.hash, navigator)
-if (!invitation.ask) history.replaceState(null, '', '/')
+if (!invitation.ask && location.hash) history.replaceState(null, '', '/')
 void connection.start(invitation)
 createApp(PhoneApp).provide(connectionKey, connection).provide(notificationsKey, notifications).mount('#app')

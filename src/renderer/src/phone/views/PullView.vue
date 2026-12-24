@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Ein Pull Request zum Lesen: Stand, laufende Sessions, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. Von hier beginnt eine Session dazu. */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import type { RemoteRow } from '../../../../shared/remote'
 import type { RemotePull } from '../../../../shared/remote/pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
@@ -36,6 +36,7 @@ const { online } = useConnection()
 const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => props.rows)
 const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
+const panel = useId()
 const tab = ref<PullTab>('overview')
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
@@ -62,12 +63,19 @@ const problem = computed(() => {
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
       <span v-if="noWorktree">{{ t.pulls.noWorktree }}</span>
     </p>
-    <PullTabs v-model="tab" />
+    <PullTabs v-model="tab" :panel="panel" />
     <div v-if="problem" class="notice problem" role="status">
       <span>{{ problem }}</span>
       <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
     </div>
-    <div :key="tab" class="scroll" role="tabpanel" tabindex="0" :aria-label="pullTabWord(tab, messages.pullRequests)">
+    <div
+      :id="panel"
+      :key="tab"
+      class="scroll"
+      role="tabpanel"
+      tabindex="0"
+      :aria-label="pullTabWord(tab, messages.pullRequests)"
+    >
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
       <p v-if="!view && loading" class="empty" role="status">{{ t.loading }}</p>
       <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />

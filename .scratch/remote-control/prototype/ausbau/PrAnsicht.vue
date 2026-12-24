@@ -63,8 +63,8 @@ onScopeDispose(() => renderer.close())
       <span v-if="pr.checks.length" :class="{ bad: ciOf(pr) === 'failed' }">{{ texte.ci[ciOf(pr)] }}</span>
       <span v-if="pr.blocked">{{ pr.blocked }}</span>
     </Kopf>
-    <PullTabs :model-value="tab" @update:model-value="go({ tab: 'prs', pr: pr.number, prTab: $event })" />
-    <div class="scroll" role="tabpanel" :aria-label="tabWord(tab)">
+    <PullTabs panel="abschnitt" :model-value="tab" @update:model-value="go({ tab: 'prs', pr: pr.number, prTab: $event })" />
+    <div class="scroll" id="abschnitt" role="tabpanel" :aria-label="tabWord(tab)">
       <template v-if="tab === 'overview'">
         <Frage v-if="pr.question" v-model="answer" :question="pr.question" :heading="texte.autopilot.question" />
         <div v-else-if="pr.autopilot" class="autopilot" role="status">

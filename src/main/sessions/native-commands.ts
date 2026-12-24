@@ -2,7 +2,7 @@ import { messages } from '../../shared/i18n/current'
 import { MAX_PROMPT } from '../../shared/contract/values'
 import { remainingSteps, validSteps } from '../../shared/sessions/native-plan'
 import type { NativeEntry } from './native-store'
-import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
+import { followsAlone, type NativeInterrupt, type NativeSteer } from '../../shared/sessions/native-provider'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { NativeDraft } from '../../shared/contract/native'
@@ -87,7 +87,7 @@ export function checkCommand(entry: NativeEntry, draft: NativeDraft): NativeRepl
   if (expectedSequence !== undefined && expectedSequence !== entry.conversation.snapshot.sequence)
     return { reason: 'busy' }
   if (!after) return
-  if (options.profile !== 'read-only') return { reason: 'unsupported' }
+  if (!followsAlone(options.profile)) return { reason: 'unsupported' }
   const { sequence, lastRun } = entry.conversation.snapshot
   if (sequence !== after.sequence || lastRun?.runId !== after.runId || lastRun.result.kind !== 'completed')
     return { reason: 'wrong-run' }

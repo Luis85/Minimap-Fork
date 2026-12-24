@@ -3,6 +3,7 @@
 import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useNewSession } from './composables/use-new-session'
+import { useRoute } from './composables/use-route'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
@@ -10,6 +11,7 @@ import { useSessions } from './composables/use-sessions'
 import { useViewFocus } from './composables/use-view-focus'
 import { useWide } from './composables/use-wide'
 import type { PullFilter } from './pull-list'
+import { forgetPlace, storedPlace, storePlace } from './place-store'
 import type { Route } from './route'
 import { startProblemText } from './start-choice'
 import DisconnectedBanner from './views/DisconnectedBanner.vue'
@@ -25,7 +27,18 @@ import TabBar from './views/TabBar.vue'
 
 const t = useRemoteText()
 const { paired, pairing, unsaved, device } = useConnection()
-const route = ref<Route>({ tab: 'sessions' })
+// Ohne Zugang gibt es nichts, wohin es zurückginge.
+if (!paired.value && !pairing.value) forgetPlace()
+const kept = storedPlace()
+const {
+  route,
+  trail,
+  go: move,
+  reset: startOver
+} = useRoute(kept.routes, (before) => {
+  // Die Zurück-Geste: Der Fokus geht auf die Zeile, die offen war.
+  settle(before.form ? undefined : (before.session?.id ?? before.pull?.id))
+})
 const wide = useWide()
 const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
@@ -48,8 +61,8 @@ const locked = computed(() => !paired.value || pairing.value)
 const news = ref<string>()
 /** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
-/** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
-const drafts = reactive(new Map<string, string>())
+/** Nicht abgeschickte Texte je Session. */
+const drafts = reactive(new Map<string, string>(kept.drafts))
 const draftOf = (id: string): string => drafts.get(id) ?? ''
 /** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
 function clearDraft(id: string, sent: string): void {
@@ -66,7 +79,7 @@ const start = useNewSession((row, linked) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
   if (form.value === start.form.value) go({ ...origin(), session: row })
   if (!linked) news.value = t.value.pulls.unlinked
-})
+}, kept.orders)
 /** Der Grund steht im Formular, zu dem er gehört, sonst über der Liste. */
 const problemHere = computed(() => (form.value === start.form.value ? start.problem.value : undefined))
 const source = computed(() => {
@@ -94,7 +107,10 @@ const notice = computed(() => {
 function go(next: Route, from?: string): void {
   // Im Formular steht der Grund schon; endet der Start erst danach, sagt ihn die Liste.
   if (problemHere.value) start.problem.value = undefined
-  route.value = next
+  move(next)
+  settle(from)
+}
+function settle(from?: string): void {
   news.value = undefined
   void settleFocus(from)
 }
@@ -126,9 +142,17 @@ watch(
     if (tab === 'pulls') go({ tab: 'sessions', ...(open && { session: open }) })
   }
 )
+watch(
+  () => ({ routes: trail.value.routes, drafts: [...drafts], orders: [...start.drafts] }),
+  (place) => {
+    if (paired.value) storePlace(place)
+  }
+)
 watch(paired, (now) => {
   if (now) return
-  go({ tab: 'sessions' })
+  startOver()
+  settle()
+  forgetPlace()
   rows.value = undefined
   pulls.reset()
   drafts.clear()

@@ -8,7 +8,7 @@ import { prGlance, prView } from '../pull-request-view'
 const ago = v.optional(v.pipe(v.number(), v.minValue(0)))
 const { updatedAt: _updatedAt, ...glance } = prGlance.entries
 
-const remotePull = v.object({
+export const remotePull = v.object({
   ...glance,
   /** Name des offenen Projekts. */
   project: v.string(),
