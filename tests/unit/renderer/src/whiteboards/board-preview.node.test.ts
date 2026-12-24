@@ -103,6 +103,39 @@ describe('boardPreview', () => {
     expect(boxes(boardPreview(state)).boxes).toHaveLength(1)
   })
 
+  const stroke = (id: string, points: number[], more: object = {}) => ({ id, tool: 'pen', points, width: 4, ...more })
+  const withStrokes = (nodes: object[], strokes: object[]) =>
+    boxes(boardPreview(text({ nodes, edges: [], metadata: { minimap: { version: 1, strokes } } })))
+
+  it('ein Board nur mit Strichen ist nicht leer; sie passen in die Fläche, auch mit ihrer Dicke', () => {
+    const { ink, boxes: drawn } = withStrokes([], [stroke('s', [-1000, 0, 3000, 2000], { width: 30 })])
+    expect(drawn).toEqual([])
+    const [x, y] = [-1000 - 15, 0 - 15].map((edge, axis) => edge * ink!.scale + [ink!.x, ink!.y][axis]!)
+    expect(y).toBeCloseTo(14)
+    expect(x! + (4000 + 30) * ink!.scale).toBeCloseTo(PREVIEW_WIDTH - x!)
+    expect(ink!.strokes.map(({ id }) => id)).toEqual(['s'])
+  })
+
+  it('Knoten und Striche teilen sich dieselbe Lage; dünne Striche bleiben sichtbar', () => {
+    const { ink, boxes: drawn } = withStrokes([node('a', 0, 0)], [stroke('s', [4000, 0, 4000, 2000])])
+    expect(drawn[0]!.x).toBeCloseTo(ink!.x)
+    expect(drawn[0]!.width).toBeCloseTo(200 * ink!.scale)
+    expect(ink!.strokes[0]!.width * ink!.scale).toBeCloseTo(1)
+  })
+
+  it('zeichnet höchstens 400 Striche und 20.000 Zahlen; Anfang und Ende eines Strichs bleiben', () => {
+    const many = Array.from({ length: 500 }, (_, at) => stroke(`s${at}`, [at, 0]))
+    expect(withStrokes([], many).ink!.strokes).toHaveLength(400)
+    const long = Array.from({ length: 100_000 }, (_, at) => at)
+    const { points } = withStrokes([], [stroke('lang', long)]).ink!.strokes[0]!
+    expect(points.length).toBeLessThanOrEqual(20_002)
+    expect([...points.slice(0, 2), ...points.slice(-2)]).toEqual([0, 1, 99_998, 99_999])
+  })
+
+  it('ohne Striche steht keine Zeichnung da', () => {
+    expect(boxes(boardPreview(text({ nodes: [node('a', 0, 0)], edges: [] })))).not.toHaveProperty('ink')
+  })
+
   it('Farben nur als Preset oder Hex; Fremdes bleibt farblos', () => {
     const doc = { nodes: [node('a', 0, 0, { color: '1' }), node('b', 300, 0, { color: 'url(x)' })], edges: [] }
     const preview = boxes(boardPreview(text(doc)))
