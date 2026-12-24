@@ -40,7 +40,8 @@ const rights = computed(() => ({
       <h2>{{ t.rights }}</h2>
       <ul class="rows">
         <li v-for="(granted, right) in rights" :key="right">
-          <span>{{ t.right[right] }}</span><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
+          <span>{{ right === 'read' && device.pulls ? t.pulls.readRight : t.right[right] }}</span
+          ><b :class="{ off: !granted }">{{ granted ? t.allowed : t.off }}</b>
         </li>
       </ul>
     </section>

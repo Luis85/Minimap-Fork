@@ -19,7 +19,7 @@ export type StartProblem = Omit<RemoteStartRefusal, 'reason'> & {
 }
 
 /** 202: Der Rechner arbeitet noch daran. Dieselbe Anfrage wartet weiter und beginnt nichts Neues. */
-async function patient(ask: () => Promise<Answer>): Promise<Answer> {
+export async function patient(ask: () => Promise<Answer>): Promise<Answer> {
   let answer = await ask()
   while ('status' in answer && answer.status === 202) answer = await ask()
   return answer

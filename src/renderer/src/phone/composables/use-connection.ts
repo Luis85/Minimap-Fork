@@ -18,7 +18,7 @@ export function createConnection(scope: string) {
   const online = ref(true)
   /** Wann der Rechner zuletzt geantwortet hat (ms seit 1970). */
   const seenAt = ref<number>()
-  const device = ref({ label: '', control: false, start: false })
+  const device = ref({ label: '', control: false, start: false, pulls: false })
   const streams = ref(0)
 
   function heard(answer: Answer): void {
@@ -26,10 +26,11 @@ export function createConnection(scope: string) {
     if (online.value) seenAt.value = Date.now()
   }
 
-  async function send(path: string, body?: unknown): Promise<Answer> {
+  async function send(path: string, body?: unknown, left?: AbortSignal): Promise<Answer> {
     const used = token.value
-    const answer = await request(used, path, body)
-    if (used !== token.value) return answer
+    const answer = await request(used, path, body, left)
+    // Eine abgebrochene Anfrage sagt nichts über die Verbindung.
+    if (used !== token.value || left?.aborted) return answer
     heard(answer)
     // Abgelaufen oder am Rechner entfernt: neu koppeln.
     if ('status' in answer && answer.status === 401) {

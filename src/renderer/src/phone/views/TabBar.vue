@@ -1,27 +1,29 @@
 <script setup lang="ts">
-/** Die Reiter am unteren Rand; am Reiter der Sessions steht, wie viele dich brauchen. */
+/** Die Reiter am unteren Rand, Pull Requests nur mit der Erweiterung; am Reiter der Sessions steht, wie viele dich brauchen. */
+import { computed } from 'vue'
 import { Smartphone } from '@lucide/vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { statusCountWord } from '../../sessions/status'
 import { useRemoteText } from '../composables/use-remote-text'
 import { tabs, type Tab } from '../route'
 
-defineProps<{ tab: Tab; waiting: number }>()
+const props = defineProps<{ tab: Tab; waiting: number; pulls: boolean }>()
 defineEmits<{ select: [tab: Tab] }>()
 const t = useRemoteText()
+const shown = computed(() => tabs.filter((item) => item !== 'pulls' || props.pulls))
 </script>
 
 <template>
   <nav class="tabs" :aria-label="t.title">
     <button
-      v-for="item in tabs"
+      v-for="item in shown"
       :key="item"
       type="button"
       :aria-current="tab === item ? 'page' : undefined"
       @click="$emit('select', item)"
     >
       <Smartphone v-if="item === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
-      <AppIcon v-else name="cards" />
+      <AppIcon v-else :name="item === 'pulls' ? 'branch' : 'cards'" />
       <span
         >{{ t.tabs[item]
         }}<small v-if="item === 'sessions' && waiting" class="status-needs-you status-word"

@@ -51,7 +51,7 @@ export const remote = {
   expired: 'Restart sharing to get another QR code.',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and message those in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
   stop: 'Stop Remote Control',
   noSessions: 'No live sessions',
@@ -98,7 +98,7 @@ export const remote = {
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { sessions: 'Sessions', device: 'Device' },
+  tabs: { sessions: 'Sessions', pulls: 'Pull requests', device: 'Device' },
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
@@ -138,5 +138,49 @@ export const remote = {
     failed: 'Session could not be started.',
     unconfirmed: 'Start unconfirmed.'
   },
-  worktreeKept: (branch: string): string => `Created and still there: ${branch}`
+  worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
+  pulls: {
+    readRight: 'Read sessions and pull requests',
+    empty: 'No pull requests in the open projects',
+    unread: 'Pull requests could not be read',
+    gone: 'This pull request is no longer available.',
+    neverSynced: 'Not synced with GitHub yet',
+    ci: { passed: 'CI passed', failed: 'CI failed', pending: 'CI running' },
+    blocked: 'Blocked',
+    blockedBy: (refs: string): string => `Blocked by ${refs}`,
+    check: {
+      passed: 'Passed',
+      failed: 'Failed',
+      running: 'Running',
+      skipped: 'Skipped',
+      cancelled: 'Cancelled',
+      unknown: 'Unknown'
+    },
+    tickets: 'Tickets',
+    ticketUnread: 'Not readable',
+    details: 'Details',
+    branch: 'Branch',
+    commits: (count: number, more: boolean): string =>
+      count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`,
+    files: (count: number): string => (count === 1 ? '1 file' : `${count} files`),
+    cut: 'Shortened',
+    gap: { none: 'No diff', cut: 'Diff shortened', large: 'Diff too large', same: 'No changed lines' },
+    newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
+    first: (shown: number, total: number): string => `First ${shown} of ${total}`,
+    noChecks: 'No checks',
+    noComments: 'No comments',
+    noDiff: 'No diff available',
+    noGithub: 'Nothing read from GitHub',
+    problem: {
+      offline: 'GitHub not reachable',
+      'signed-out': 'Not signed in to GitHub',
+      unavailable: 'Unavailable',
+      stale: 'Out of date',
+      differs: 'GitHub has a different version',
+      missing: 'Branch not found on the PC',
+      conflict: 'Conflicting records on the PC',
+      busy: 'Another action is running',
+      unsupported: 'No GitHub repository'
+    }
+  }
 }
