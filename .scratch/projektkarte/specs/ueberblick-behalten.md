@@ -57,7 +57,9 @@ Vom Nutzer entschieden im Gespräch am 24.12.2026:
 
 ## Erprobung
 
-24.12.2026, ein Agent ohne Vorwissen mit dem Satz des Nutzers. Er fand allein aus Kommando und Roadmap: Nichts ist entschieden, 990 Tickets warten, mehr als die Hälfte der Merges gehört zu keinem Epic. Seine Mängel führten zu den Entscheidungen 9 bis 12 und zu klareren Regeln für die drei Fragen. Für den Wortlaut zweier Rückfragen öffnete er Tickets; das erlaubt der Skill jetzt. Nicht erprobt: die geänderte Fassung, ob der Satz den Skill von selbst auslöst, und das Eintragen der Antworten.
+24.12.2026, ein Agent ohne Vorwissen mit dem Satz des Nutzers. Er fand allein aus Kommando und Roadmap: Nichts ist entschieden, 990 Tickets warten, mehr als die Hälfte der Merges gehört zu keinem Epic. Seine Mängel führten zu den Entscheidungen 9 bis 12 und zu klareren Regeln für die drei Fragen. Für den Wortlaut zweier Rückfragen öffnete er Tickets; das erlaubt der Skill jetzt.
+
+24.12.2026, zweiter Agent ohne Vorwissen, überarbeitete Fassung, gespielte Antworten statt echter. Ein Thema war absichtlich veraltet und hatte zwei falsche Sätze, ein Wochenrückblick fehlte. Er fand und berichtigte beide Sätze, schrieb den Rückblick und trug die Antworten mit Tag und Konto ein; was unbeantwortet blieb, ließ er Vorschlag. Danach geändert: „0 gemergt“ nennt jetzt Merges ohne Angabe in den Bereichen des Vorhabens, `neu` holt die Beschreibungen von GitHub und kennzeichnet reine Doku, `pruefen` sagt, wenn `main` weiter ist, und die Regeln für Fragen, Verschieben und Wochen sind genauer. Rest: Ticket 15. Nicht erprobt: ob der Satz den Skill von selbst auslöst.
 
 ## Gates
 

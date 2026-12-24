@@ -1,6 +1,6 @@
 ---
 title: "Von der Idee bis fertig"
-revision: 72fe200df
+revision: e97acd331
 sources:
   - docs/wertstrom.md
   - docs/agents/issue-tracker.md
@@ -27,7 +27,7 @@ Es ist wie beim Handwerker: Die Kundin sagt, was sie braucht, er baut und prüft
 ## Wo der Mensch entscheidet
 
 - **Am Anfang:** was gebaut wird und warum. Das steht in der [Roadmap](../roadmap.md).
-- **Am Ende:** ob es passt. Nur ein Mensch schließt ein Ticket; ein Agent legt es in die Spalte „Verify“.
+- **Am Ende:** ob es passt. Nur ein Mensch schließt ein gebautes Ticket; ein Agent legt es in die Spalte „Verify“.
 - **Dazwischen**, wenn viel daran hängt: Der [Wertstrom](../../wertstrom.md) hat dafür elf feste Stellen, G1 bis G11. Eine kleine Korrektur überspringt die meisten.
 
 ## Was oft verwirrt

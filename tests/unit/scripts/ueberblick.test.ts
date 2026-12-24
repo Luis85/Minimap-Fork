@@ -96,7 +96,16 @@ const bestand: Bestand = {
       worum: 'Es gibt ein Paket.',
       vorhaben: 'release'
     },
-    { pr: 2, titel: 'Pflege', tag: '2026-12-19', bereiche: ['suche'], worum: '', vorhaben: 'neben der Roadmap' }
+    {
+      pr: 2,
+      titel: 'Pflege',
+      tag: '2026-12-19',
+      bereiche: ['suche'],
+      worum: '',
+      vorhaben: 'neben der Roadmap',
+      nurDoku: true
+    },
+    { pr: 1, titel: 'Alt', tag: '2026-12-18', bereiche: ['doku'], worum: '', vorhaben: '', nurDoku: false }
   ],
   offen: [{ ...pr(9, ['paket'], 'in-review'), vorhaben: 'Suche' }, pr(8, ['paket'], 'design', ['blocked']), pr(7, [])],
   roadmap: leseRoadmap(roadmap)
@@ -147,6 +156,7 @@ describe('Stand', () => {
     const [release, suche] = nachVorhaben(bestand)
     expect(release).toMatchObject({
       merges: [{ pr: 3 }],
+      ohneAngabe: 1,
       offen: [{ pr: 7 }],
       spalten: [
         { rolle: 'abnahme', anzahl: 1 },
@@ -166,20 +176,21 @@ describe('Stand', () => {
 
   it('rät kein Vorhaben aus den geänderten Dateien', () => {
     const daneben = nebenDerRoadmap(bestand)
-    expect(daneben).toMatchObject({ merges: [{ pr: 2 }], offen: [{ pr: 8 }], ohneAngabe: 1 })
-    expect(danebenText(daneben, '2026-12-10')).toContain('- Davon ohne Angabe eines Vorhabens: 1')
-    expect(kurzText(bestand.roadmap, daneben, 2, wartet(bestand))).toBe(
-      'Jetzt: Release, Suche · letzte 7 Tage: 2 Merges, davon 1 ohne Vorhaben · warten auf Abnahme: 1 Ticket'
+    expect(daneben).toMatchObject({ merges: [{ pr: 2 }, { pr: 1 }], offen: [{ pr: 8 }], ohneAngabe: 2 })
+    expect(danebenText(daneben, '2026-12-10')).toContain('- 2 dieser 3 sagen nichts über ein Vorhaben')
+    expect(kurzText(bestand.roadmap, daneben, 3, wartet(bestand))).toBe(
+      'Jetzt: Release, Suche · letzte 7 Tage: 3 Merges, davon 2 ohne Vorhaben · warten auf Abnahme: 1 Ticket'
     )
   })
 
   it('zählt jeden Pull Request bei den Epics genau einmal', () => {
     const gruppen = nachEpic(bestand)
     expect(gruppen.map(({ titel: name, merges, offen }) => [name, merges.length, offen.length])).toEqual([
-      ['Start', 1, 2],
+      ['Start', 2, 2],
       ['Ohne Epic', 1, 1]
     ])
     expect(neuText(gruppen).join('\n')).toContain('- **Paket** (#3, 2026-12-20): Es gibt ein Paket.')
+    expect(neuText(gruppen).join('\n')).toContain('- **Pflege** (#2, 2026-12-19, nur Doku)')
   })
 
   it('lässt Rückfragen aus einem ausgenommenen Bereich weg', () => {
@@ -203,6 +214,7 @@ describe('Stand', () => {
       blockiert: [{ pr: 8 }],
       rueckfragen: [{ feature: 'suche' }],
       weitereRueckfragen: 1,
+      einordnen: 0,
       abnahme: [{ bereich: 'paket', anzahl: 1 }]
     })
     expect(wartetText(wartendes).join('\n')).toContain('1 Ticket in 1 Bereich, am meisten: paket 1.')
@@ -219,11 +231,15 @@ describe('Lesen', () => {
       tag: '2026-12-24',
       bereiche: ['b', 'a'],
       worum: 'Kurz.',
-      vorhaben: 'Suche'
+      vorhaben: 'Suche',
+      nurDoku: false
     })
-    expect(mergeAus('2026-12-24\nKurz gefasst (#6)\n\x1f', '.scratch', angaben)).toMatchObject({
+    expect(
+      mergeAus('2026-12-24\nKurz gefasst (#6)\n\x1f\n\ndocs/a.md\nREADME.md\n', '.scratch', angaben)
+    ).toMatchObject({
       pr: 6,
-      titel: 'Kurz gefasst'
+      titel: 'Kurz gefasst',
+      nurDoku: true
     })
     expect(mergeAus('2026-12-24\nTippfehler\n\x1f', '.scratch', angaben)).toBeUndefined()
   })
@@ -239,6 +255,8 @@ describe('Lesen', () => {
       vorhaben: 'Suche'
     })
     expect(angabenAus('## Worum es geht\n\n**Vorhaben:**\n\n## Tickets\n')).toEqual({ worum: '', vorhaben: '' })
+    expect(angabenAus('## Summary\n\n- Liste\n\nOhne Vorlage.').worum).toBe('Ohne Vorlage.')
+    expect(angabenAus('- Liste\n\n🤖 Generated with X').worum).toBe('')
   })
 })
 

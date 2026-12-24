@@ -13,7 +13,9 @@ export interface Merge {
   tag: string
   /** Die Bereiche, deren Dateien der Merge geändert hat, der mit den meisten zuerst. */
   bereiche: string[]
-  /** Der erste Absatz aus „Worum es geht“, leer ohne Datensatz. */
+  /** Ob er nur Dokumente, Tickets, Datensätze oder Skills ändert. */
+  nurDoku: boolean
+  /** Der erste Absatz aus „Worum es geht“, leer ohne Beschreibung. */
   worum: string
   /** Die Zeile „Vorhaben“ der Beschreibung, leer ohne Angabe. */
   vorhaben: string
@@ -69,6 +71,8 @@ export interface Gruppe extends Ausschnitt {
 
 export interface VorhabenStand extends Ausschnitt {
   vorhaben: Vorhaben
+  /** Merges in seinen Bereichen, die kein Vorhaben nennen: Ohne sie sähe Arbeit wie Stillstand aus. */
+  ohneAngabe: number
 }
 
 function spaltenVon(
@@ -135,8 +139,14 @@ function vorhabenVon({ pr, vorhaben }: Zugeordnet, roadmap: readonly Vorhaben[])
 
 export function nachVorhaben(bestand: Bestand): VorhabenStand[] {
   const { roadmap, merges, offen = [], bereiche } = bestand
+  const lose = merges.filter((pr) => !pr.vorhaben && !vorhabenVon(pr, roadmap))
+  const inBereichen = ({ verweise }: Vorhaben) => {
+    const eigene = bereicheVon(verweise, bereiche)
+    return lose.filter((pr) => eigene.has(pr.bereiche[0] ?? '')).length
+  }
   return roadmap.map((vorhaben) => ({
     vorhaben,
+    ohneAngabe: inBereichen(vorhaben),
     merges: merges.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
     offen: offen.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
     spalten: spaltenVon(bestand, ticketsVon(vorhaben.verweise, bereiche))
@@ -167,6 +177,8 @@ export interface Wartendes {
   rueckfragen: TicketStand[]
   /** Alle übrigen Rückfragen, nur als Zahl. */
   weitereRueckfragen: number
+  /** Tickets, die noch niemand eingeordnet hat. */
+  einordnen: number
   /** Gebaute Tickets, die nur der Nutzer schließen kann, je Bereich, der größte Stapel zuerst. */
   abnahme: { bereich: string; anzahl: number }[]
 }
@@ -195,6 +207,7 @@ export function wartet(bestand: Bestand): Wartendes {
     blockiert,
     rueckfragen,
     weitereRueckfragen: fragen.length - rueckfragen.length,
+    einordnen: spaltenVon(bestand, () => true).find(({ rolle }) => rolle === 'einordnen')?.anzahl ?? 0,
     abnahme: stapel(bestand)
   }
 }

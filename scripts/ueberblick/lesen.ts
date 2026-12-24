@@ -72,7 +72,7 @@ export async function leseBereiche(root: string, basis: string) {
 
 /** Was die Beschreibung eines Pull Requests über ihn sagt. */
 interface Angaben {
-  /** Der erste Absatz unter „Worum es geht“. */
+  /** Der erste Absatz unter „Worum es geht“, ohne diesen Abschnitt der erste Absatz überhaupt. */
   worum: string
   /** Die Zeile „Vorhaben“: ein Titel aus der Roadmap oder „neben der Roadmap“, leer ohne Angabe. */
   vorhaben: string
@@ -80,26 +80,33 @@ interface Angaben {
 
 export function angabenAus(beschreibung: string): Angaben {
   const text = beschreibung.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
-  const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1] ?? ''
+  const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1] ?? text
   const zeile = /^\*\*Vorhaben:\*\*(.*)$/m
-  const worum =
-    abschnitt
-      .replace(zeile, '')
-      .trim()
-      .split(/\n\s*\n/, 1)[0] ?? ''
+  const absaetze = abschnitt.replace(zeile, '').split(/\n\s*\n/)
+  const worum = absaetze.map((absatz) => absatz.trim()).find((absatz) => /^(?![#\-|`]|🤖)./u.test(absatz)) ?? ''
   return { worum: worum.replace(/\s+/g, ' '), vorhaben: zeile.exec(abschnitt)?.[1]?.trim() ?? '' }
 }
 
-/** Die Angaben je Pull Request, aus den Datensätzen. */
+const gemergt = v.array(v.object({ number: v.number(), body: v.nullish(v.string(), '') }))
+
+/** Die Angaben der zuletzt gemergten Pull Requests von GitHub; leer, wenn es nicht antwortet. */
+async function leseGemergte(root: string): Promise<[number, Angaben][]> {
+  const args = ['pr', 'list', '--state', 'merged', '--limit', '300', '--json', 'number,body']
+  const gelesen = v.safeParse(v.pipe(v.string(), v.parseJson(), gemergt), await programm('gh', root, args))
+  return gelesen.success ? gelesen.output.map(({ number, body }) => [number, angabenAus(body)]) : []
+}
+
+/** Die Angaben je Pull Request: von GitHub, sonst aus den Datensätzen; nicht jeder Pull Request hat einen. */
 export async function leseAngaben(root: string): Promise<Map<number, Angaben>> {
   const ordner = join(root, '.minimap/pull-requests')
+  const gemergte = leseGemergte(root)
   const eintraege = await Promise.all(
     (await namen(ordner)).map(async (name) => {
       const inhalt = (await text(join(ordner, name))) ?? ''
       return [Number(/^ {2}number: (\d+)$/m.exec(inhalt)?.[1] ?? 0), angabenAus(inhalt)] as const
     })
   )
-  return new Map(eintraege.filter(([nummer]) => nummer))
+  return new Map([...eintraege.filter(([nummer]) => nummer), ...(await gemergte)])
 }
 
 /** Der Branch, auf dem gemergt wird: von GitHub geholt, sonst lokal. */
@@ -142,14 +149,19 @@ function prAus(betreff: string, beschreibung: readonly string[]): { pr: number; 
   return { pr: Number(zusammen[1]), titel: titel ?? betreff.replace(/^.* from [^/]+\//, '') }
 }
 
+/** Pfade, die nichts am Produkt ändern: Dokumente, Tickets, Datensätze und Skills. */
+const DOKU = /^(docs|\.scratch|\.minimap|\.claude)\/|^[^/]+\.md$/
+
 /** Ein Eintrag aus `git log`: Tag, Betreff und Text, dahinter die geänderten Pfade. Ohne Nummer ist er kein Merge. */
 export function mergeAus(eintrag: string, basis: string, angaben: ReadonlyMap<number, Angaben>): Merge | undefined {
   const [kopf = '', pfade = ''] = eintrag.split('\x1f')
   const [tag = '', betreff = '', ...beschreibung] = kopf.split('\n')
   const gefunden = prAus(betreff, beschreibung)
   if (!gefunden) return undefined
-  const bereiche = bereicheAus(pfade.split('\n').filter(Boolean), basis)
-  return { ...gefunden, tag, bereiche, ...(angaben.get(gefunden.pr) ?? { worum: '', vorhaben: '' }) }
+  const geaendert = pfade.split('\n').filter(Boolean)
+  const nurDoku = geaendert.length > 0 && geaendert.every((pfad) => DOKU.test(pfad))
+  const bereiche = bereicheAus(geaendert, basis)
+  return { ...gefunden, tag, bereiche, nurDoku, ...(angaben.get(gefunden.pr) ?? { worum: '', vorhaben: '' }) }
 }
 
 /** Die Merges nach `ref`, der neueste zuerst. `bereich`: ein Bereich von Commits wie `v1..origin/main`. */

@@ -139,7 +139,9 @@ async function pruefe(root: string, haupt: Haupt, json: boolean): Promise<Ergebn
     wochen.map(({ datei }) => datei)
   )
   const befunde = [...fehler, ...alt.flat(), ...rueckblick]
-  const out = json ? JSON.stringify(befunde, null, 2) : befundText(befunde).join('\n')
+  const { branch, fehlen } = await ausgecheckt(root, haupt.ref)
+  const hinweis = fehlen ? [`Geprüft ist ${branch}; ${haupt.ref} ist weiter und kann mehr veralten lassen.`] : []
+  const out = json ? JSON.stringify(befunde, null, 2) : [...befundText(befunde), ...hinweis].join('\n')
   return { out, err: '', exitCode: fehler.length ? 1 : 0 }
 }
 

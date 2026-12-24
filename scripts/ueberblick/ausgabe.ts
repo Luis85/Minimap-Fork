@@ -5,8 +5,11 @@ import type { Daneben, Gruppe, Merge, OffenerPr, Rolle, VorhabenStand, Wartendes
 const zahl = (anzahl: number, einzahl: string, mehrzahl: string): string =>
   `${anzahl} ${anzahl === 1 ? einzahl : mehrzahl}`
 
-const prZeile = ({ pr, titel, stufe, labels }: OffenerPr): string =>
-  `- #${pr} ${titel} · ${stufe || 'ohne Stufe'}${labels.includes('blocked') ? ' · blockiert' : ''}`
+function prZeile({ pr, titel, stufe, entwurf, labels }: OffenerPr): string {
+  // Ein Entwurf ist vor dem Review der Normalfall; erst dort überrascht er.
+  const zusatz = [stufe === 'in-review' && entwurf ? 'noch Entwurf' : '', labels.includes('blocked') ? 'blockiert' : '']
+  return [`- #${pr} ${titel}`, stufe || 'ohne Stufe', ...zusatz.filter(Boolean)].join(' · ')
+}
 
 /** Spalten in Worten, die ohne das Board verständlich sind. */
 const WORTE: Record<Exclude<Rolle, ''>, string> = {
@@ -57,7 +60,7 @@ export const herkunftZeile = ({ ref, commit, tag, github, ordner }: Herkunft): s
     github ? 'Offene Pull Requests von GitHub.' : 'GitHub nicht erreichbar: offene Pull Requests fehlen.'
   ].join(' ')
 
-function vorhabenText({ vorhaben, merges, offen, spalten }: VorhabenStand, von: string): string[] {
+function vorhabenText({ vorhaben, merges, ohneAngabe, offen, spalten }: VorhabenStand, von: string): string[] {
   const { titel, warum, fertigWenn, entschieden } = vorhaben
   return [
     '',
@@ -66,7 +69,7 @@ function vorhabenText({ vorhaben, merges, offen, spalten }: VorhabenStand, von: 
     warum,
     ...(fertigWenn ? ['', `Fertig, wenn: ${fertigWenn}`] : []),
     '',
-    `- Seit ${von} gemergt: ${merges.length}, offen: ${offen.length}`,
+    `- Seit ${von} gemergt: ${merges.length}${ohneAngabe ? ` (dazu ${ohneAngabe} in seinen Bereichen ohne Angabe)` : ''}, offen: ${offen.length}`,
     ...ticketZeilen(spalten),
     ...offen.map(prZeile)
   ]
@@ -86,7 +89,7 @@ export function roadmapText(staende: readonly VorhabenStand[], von: string): str
 export function danebenText({ merges, offen, ohneAngabe }: Daneben, von: string): string[] {
   if (!merges.length && !offen.length) return []
   const zeilen = [`- Seit ${von} gemergt: ${merges.length}, offen: ${offen.length}`]
-  if (ohneAngabe) zeilen.push(`- Davon ohne Angabe eines Vorhabens: ${ohneAngabe}`)
+  if (ohneAngabe) zeilen.push(`- ${ohneAngabe} dieser ${merges.length + offen.length} sagen nichts über ein Vorhaben`)
   return ['', '## Neben der Roadmap', '', ...zeilen]
 }
 
@@ -124,8 +127,8 @@ function kurz(text: string): string {
   return satz.length > KURZ ? `${satz.slice(0, KURZ).replace(/\s+\S*$/, '')} …` : satz
 }
 
-const mergeZeile = ({ pr, titel, tag, worum }: Merge): string =>
-  `- **${titel}** (#${pr}, ${tag})${worum && `: ${kurz(worum)}`}`
+const mergeZeile = ({ pr, titel, tag, nurDoku, worum }: Merge): string =>
+  `- **${titel}** (#${pr}, ${tag}${nurDoku ? ', nur Doku' : ''})${worum && `: ${kurz(worum)}`}`
 
 export function neuText(gruppen: readonly Gruppe[]): string[] {
   const zeilen = gruppen.flatMap(({ titel, merges }) =>
@@ -148,11 +151,12 @@ function abnahmeZeilen(abnahme: Wartendes['abnahme']): string[] {
 }
 
 export function wartetText(wartendes: Wartendes): string[] {
-  const { vorschlaege, imReview, blockiert, rueckfragen, weitereRueckfragen, abnahme } = wartendes
+  const { vorschlaege, imReview, blockiert, rueckfragen, weitereRueckfragen, einordnen, abnahme } = wartendes
   const offene = vorschlaege.filter(({ horizont }) => horizont !== 'Nicht')
   const ausschluesse = vorschlaege.length - offene.length
   const zeilen = [
     ...absatz('## Gebaut, wartet auf Abnahme', abnahmeZeilen(abnahme)),
+    ...absatz('## Nicht eingeordnet', einordnen ? [`${zahl(einordnen, 'Ticket', 'Tickets')}.`] : []),
     ...absatz(
       '## Vorhaben ohne deine Entscheidung',
       offene.map(({ titel, horizont }) => `- ${titel} · ${horizont}`)
