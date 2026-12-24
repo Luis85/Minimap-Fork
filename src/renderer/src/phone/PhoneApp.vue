@@ -44,6 +44,11 @@ const source = computed(() => {
   const { from } = route.value
   return from && session.value && { ...session.value, ...from }
 })
+/** Der Auftrag des offenen Formulars. */
+const order = computed({
+  get: () => start.drafts.get(form.value ?? '') ?? '',
+  set: (text) => start.drafts.set(form.value ?? '', text)
+})
 const notice = computed(() => {
   if (ended.value) return t.value.gone
   if (start.problem.value && !problemHere.value) return startProblemText(start.problem.value, t.value)
@@ -55,6 +60,11 @@ function go(next: Route): void {
   if (problemHere.value) start.problem.value = undefined
   route.value = next
   ended.value = false
+}
+/** Zurück zur Session, die das Formular fortsetzt, sonst zur Liste. */
+function closeForm(): void {
+  const { session: continued } = route.value
+  go({ tab: 'sessions', ...(continued && { session: continued }) })
 }
 function leave(): void {
   go({ tab: 'sessions' })
@@ -91,14 +101,13 @@ watch(paired, (now) => {
         <NewSession
           v-if="form !== undefined"
           :key="form"
+          v-model="order"
           class="view"
-          :model-value="start.drafts.get(form) ?? ''"
           :source="source"
           :starting="start.starting.value"
           :problem="problemHere"
-          @update:model-value="start.drafts.set(form, $event)"
           @start="start.start"
-          @back="go({ tab: 'sessions', ...(source && { session: source }) })"
+          @back="closeForm"
           @device="go({ tab: 'device' })"
         />
         <SessionView

@@ -31,6 +31,9 @@ const { allowed, projects, project, closed, offer, failed, load, choose } = useO
 const wanted = ref(startingWith(props.source))
 const parts = ref<HandoverParts>({ ask: true, latest: true, files: false })
 const choice = computed(() => offer.value && chosen(offer.value, wanted.value))
+const title = computed(() => (props.source ? messages.value.nativeContinuation.title : t.value.newSession))
+/** Die Projekte zur Wahl; ist das der fortgesetzten Session geschlossen, keines. */
+const choices = computed(() => (closed.value ? [] : (projects.value ?? [])))
 const hint = computed(() => {
   if (failed.value) return t.value.unread
   if (closed.value) return t.value.closedProject
@@ -57,7 +60,7 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
       <button type="button" class="icon-button back" :aria-label="t.back" @click="$emit('back')">
         <AppIcon name="back" />
       </button>
-      <h1>{{ source ? messages.nativeContinuation.title : t.newSession }}</h1>
+      <h1>{{ title }}</h1>
     </header>
     <div class="scroll">
       <fieldset v-if="allowed" class="fields" :disabled="starting">
@@ -66,10 +69,10 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
           ><span>{{ t.prompt }}</span
           ><textarea v-model="prompt" rows="4" maxlength="4000" :placeholder="t.placeholder" />
         </label>
-        <label v-if="projects?.length && !closed" class="field"
+        <label v-if="choices.length" class="field"
           ><span>{{ t.project }}</span
           ><select :value="project" :disabled="!!source" @change="choose(valueOf($event))">
-            <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
+            <option v-for="item in choices" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select>
         </label>
         <OfferFields v-if="offer" :offer="offer" :choice="choice" @pick="pick" />

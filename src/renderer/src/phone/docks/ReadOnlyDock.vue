@@ -41,7 +41,7 @@ const why = computed(() => {
 <style scoped>
 .reason {
   display: flex;
-  flex: 1 1 150px;
+  flex: 1 1 130px;
   align-items: center;
   gap: 10px;
   min-height: 44px;
@@ -53,5 +53,11 @@ const why = computed(() => {
 b {
   display: block;
   color: var(--text);
+}
+
+@media (max-width: 350px) {
+  .button {
+    width: 100%;
+  }
 }
 </style>

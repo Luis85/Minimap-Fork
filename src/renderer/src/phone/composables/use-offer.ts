@@ -4,6 +4,12 @@ import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
 import { listProjects, readOffer } from '../api/starts'
 import { useConnection } from './use-connection'
 
+/** Das feste Projekt, sonst das gewählte, sonst das erste; leer, wenn keines davon offen ist. */
+function projectIn(listed: RemoteProject[], chosen: string, fixed: string | undefined): string {
+  const found = listed.find(({ id }) => id === (fixed ?? chosen))
+  return (found ?? (fixed ? undefined : listed[0]))?.id ?? ''
+}
+
 /** `fixed`: nur dieses Projekt, sonst wählt der Nutzer. */
 export function useOffer(fixed?: string) {
   const { send, device } = useConnection()
@@ -28,9 +34,7 @@ export function useOffer(fixed?: string) {
       return
     }
     projects.value = listed
-    const wanted = fixed ?? project.value
-    const other = fixed ? undefined : listed[0]
-    project.value = (listed.find(({ id }) => id === wanted) ?? other)?.id ?? ''
+    project.value = projectIn(listed, project.value, fixed)
     if (!project.value) return
     const read = await readOffer(send, project.value)
     if (own !== round) return
