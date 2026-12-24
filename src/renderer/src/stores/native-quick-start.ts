@@ -52,7 +52,7 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
   const opened = new Map<string, Session>()
   let running: Promise<boolean> | undefined
 
-  /** Die native Anbieterinstanz des Standards; ohne nativen Standard keine. */
+  /** Der native Anbieter des Standards, ohne nativen Standard keiner; das Konto wählt erst der Start (`run`). */
   function nativeInstance(): string | undefined {
     const preferred = providers.preferred
     if (preferred?.kind === 'native') return preferred.instanceId
@@ -113,7 +113,8 @@ export const useNativeQuickStartStore = defineStore('native-quick-start', () => 
     return request.folder ?? selection.preview ?? selection.current ?? environment.environment?.path
   }
   async function run(request: QuickStart): Promise<boolean> {
-    const instance = nativeInstance()
+    const preferred = nativeInstance()
+    const instance = preferred && (await providers.startInstance(preferred))
     if (!instance) return false
     const personal = usePersonalTargetStore()
     const destination = await personal.destination(request.folder, request.contextId)

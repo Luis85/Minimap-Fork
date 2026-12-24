@@ -3,6 +3,7 @@ import { native } from '@src/shared/contract/native'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { setup, page } from './native-harness'
 import { parse } from 'valibot'
+import { sid } from '@tests/fakes/session-id'
 import { absolutePath } from '@src/shared/brands'
 import { actionId as actionIdSchema } from '@src/shared/sessions/native-values'
 describe('Native Sessions am Router', () => {
@@ -16,6 +17,8 @@ describe('Native Sessions am Router', () => {
     expect(targets.find((target) => target.id === first.sessionId)?.providerId).toBe('fake')
     expect(targets.find((target) => target.id === sessionId)?.providerId).toBe('claude')
     expect(sessions.claudeIds()).toEqual([sessionId])
+    // Führt die App die Session eines weiteren Kontos unter eigenem Namen, gilt die Sperre diesem (mehrere-konten/03).
+    expect(sessions.claudeIds((account, id) => sid(account + id))).toEqual(['claude' + sessionId])
     sessions.dispose()
     const next = setup('complete', data)
     const wrong = vi.spyOn(next.provider, 'resume')

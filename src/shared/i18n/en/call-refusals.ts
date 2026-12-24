@@ -7,5 +7,8 @@ export const callRefusals: typeof German = {
   'flag-locked': 'Flag locked',
   'flag-unknown': 'Flag unknown',
   'value-invalid': 'Value invalid',
-  'path-unsupported': 'Call unavailable'
+  'path-unsupported': 'Call unavailable',
+  'account-missing': 'Account missing',
+  'account-duplicate': 'Duplicate account',
+  'account-unreachable': 'Account unreachable'
 }

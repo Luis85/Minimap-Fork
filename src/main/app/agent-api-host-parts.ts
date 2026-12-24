@@ -1,4 +1,6 @@
+import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
+import type { CliCalls } from '../ports/agent-cli'
 import type { ClaudeProcess } from '../ports/claude-cli'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import {
@@ -7,13 +9,14 @@ import {
   withPrintSessionTokens,
   type SessionVariables
 } from '../mcp-endpoint'
+import { accountPlatform } from '../adapters/claude-account'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
 import { serverCommand } from '../adapters/studio-tool/host'
 import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
-import type { AppParts } from './app-parts'
+import type { AppParts, ClaudeTurnParts } from './app-parts'
 import { tokensWithServer } from './session-servers'
 import { claudeAgentCli } from '../adapters/platform/agent-cli'
 import { createCliCalls, type ReadBranches } from '../cli-calls'
@@ -48,6 +51,14 @@ export function agentApiHostParts(
   }
 }
 
+/** Die Plattform eines weiteren Kontos mit seinem Ordner; ohne Konto die der App. */
+const placeOf = (platform: HostPlatform, account: ClaudeTurnParts['account']) =>
+  account ? { ...accountPlatform(platform, account.folder), instanceId: account.id } : platform
+
+/** Der Startdienst des Kontos (mehrere-konten/04); ohne Angabe der des ersten. */
+const boundTo = (plain: CliCalls, accounts: ClaudeTurnParts['accounts'], account: ClaudeTurnParts['account']) =>
+  accounts ? accounts.calls(plain, account ? account.id : FIRST_ACCOUNT.id) : plain
+
 /**
  * Claude nativ: Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
  * Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
@@ -59,12 +70,13 @@ export function nativeClaudeOn(
   branches?: ReadBranches
 ): NonNullable<AppParts['native']['claude']> {
   return (owners, environment = noEndpointVariables, turns = {}) => {
-    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, programs } = turns
+    const { interactions, sessionTokens, agentApi, safeMode, promptText, stored, programs, accounts, account } = turns
     const printing = withSessionTokensOf(
-      withAgentEnvironment(platform, environment),
+      withAgentEnvironment(placeOf(platform, account), environment),
       sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
     )
-    const calls = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
+    const plain = createCliCalls(claudeAgentCli(printing), stored, branches, programs)
+    const calls = boundTo(plain, accounts, account)
     return nativeClaudeProvider(printing, undefined, files, owners, interactions, agentApi, safeMode, calls, promptText)
   }
 }

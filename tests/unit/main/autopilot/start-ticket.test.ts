@@ -173,7 +173,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
 
     await startTicketUnattended(deps, environment, TICKET)
 
-    expect(autoModeHidden).toHaveBeenCalledWith(worktree)
+    expect(autoModeHidden).toHaveBeenCalledWith(worktree, undefined)
     expect(launchOf(runClaude).args).toContain('--permission-mode=acceptEdits')
   })
 

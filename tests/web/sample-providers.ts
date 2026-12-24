@@ -12,7 +12,6 @@ export function sampleProviders({ answer }: FakeTransport, folder: string) {
     ? read.output
     : {
         primary: targets.background,
-        direct: false,
         remember: false,
         folder: null,
         policy: null,
@@ -39,7 +38,6 @@ export function sampleProviders({ answer }: FakeTransport, folder: string) {
   )
   answer(providers.offer, ({ instanceId, kind }) => {
     const target = { instanceId, kind }
-    if (sameTarget(target, targets.direct) && !value.direct) return { reason: 'unavailable' }
     const options = sameTarget(target, targets.background)
       ? models.map((id) => ({ id, efforts: [...efforts], defaultEffort: null }))
       : sameTarget(target, targets.gemini)
@@ -66,7 +64,5 @@ export function sampleProviders({ answer }: FakeTransport, folder: string) {
       }
     }
   })
-  answer(shell.startAgent, ({ instanceId }) =>
-    value.direct ? { value: { shellId: 'agent-demo', agent: instanceId, folder } } : { reason: 'unavailable' }
-  )
+  answer(shell.startAgent, ({ instanceId }) => ({ value: { shellId: 'agent-demo', agent: instanceId, folder } }))
 }

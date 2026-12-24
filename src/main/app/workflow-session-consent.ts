@@ -40,7 +40,8 @@ export async function resolveSession(parts: ConsentParts, request: PromptRequest
     title: session.title,
     cwd: session.cwd,
     location: session.location,
-    lastActivity: session.lastActivity
+    lastActivity: session.lastActivity,
+    account: session.account ?? session.providerId
   }
 }
 

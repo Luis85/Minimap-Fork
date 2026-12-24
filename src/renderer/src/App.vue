@@ -21,6 +21,7 @@ import { useEnvironmentStore } from './stores/environment'
 import { useDialogsStore } from './stores/dialogs'
 import { useKeys } from './composables/use-keys'
 import { useStartReportStore } from './stores/start-report'
+import { useAccountsStore } from './stores/accounts'
 import { useSettingsStore } from './stores/settings'
 import { useStartupStore } from './stores/startup'
 import { receiveNotice } from './frame/window-notices'
@@ -70,6 +71,8 @@ const dialogs = useDialogsStore()
 useFollowers([
   startup,
   useSettingsStore(),
+  // Die Kontonamen an Sessions, Filter, Kontingent und Einstellungen (mehrere-konten/14).
+  useAccountsStore(),
   moving,
   {
     follow: followOnce(() => [

@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '../../shared/brands'
+import type { AccountHoldReason } from '../../shared/cli-calls/types'
 import type { EngineCommand, EngineValues } from '../../shared/workflows/engine'
 import type { WorkflowUsage } from '../../shared/workflows/effects'
 import type { WorkflowRun } from '../../shared/workflows/journal'
@@ -26,7 +27,7 @@ export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }
   | { kind: 'ask'; questionId: string }
   | { kind: 'fail' | 'unknown' | 'timeout' }
-  | { kind: 'reject'; blockedBy?: 'checkout-busy' }
+  | { kind: 'reject'; blockedBy?: 'checkout-busy' | AccountHoldReason }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
 
 /** Die Verfügbarkeit erteilt kein Recht. Nur die Ausführungssteuerung startet über policy.perform. */

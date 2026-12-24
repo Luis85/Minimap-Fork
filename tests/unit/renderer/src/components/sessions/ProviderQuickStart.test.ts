@@ -12,7 +12,6 @@ const preferences = {
   primary: targets.background,
   folder: targets.direct,
   last: null,
-  direct: true,
   remember: false,
   disabled: [],
   file: null,

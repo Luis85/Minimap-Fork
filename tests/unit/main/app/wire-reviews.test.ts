@@ -94,7 +94,11 @@ it('nennt das Konto der Review nur mit Freigabe und fragt höchstens alle 30 Sek
   let time = 0
   const connection = vi.fn(async () => ({ state: 'ready', subscription: true, accountId: 'konto-1' }))
   const sessions = { canProbe: vi.fn(() => false), providerFor: () => ({ connection }) }
-  const account = accountOf(sessions as never, () => time)
+  const account = accountOf(
+    sessions as never,
+    () => 'claude',
+    () => time
+  )
   expect(await account(root)).toBeUndefined()
   expect(connection).not.toHaveBeenCalled()
   sessions.canProbe.mockReturnValue(true)
@@ -104,4 +108,16 @@ it('nennt das Konto der Review nur mit Freigabe und fragt höchstens alle 30 Sek
   time += 30_001
   expect(await account(root)).toBeUndefined()
   expect(connection).toHaveBeenCalledTimes(2)
+})
+
+it('nennt das Standardkonto des Ordners, jedes für sich, und ohne eins keines (mehrere-konten/08)', async () => {
+  const standard = new Map([
+    ['/demo', 'claude'],
+    ['/arbeit', 'claude:arbeit']
+  ])
+  const providerFor = (id: string) => ({ connection: async () => ({ state: 'ready', accountId: `konto-${id}` }) })
+  const account = accountOf({ canProbe: () => true, providerFor } as never, (path) => standard.get(path))
+  expect(await account(root)).toBe('konto-claude')
+  expect(await account(absolutePath('/arbeit'))).toBe('konto-claude:arbeit')
+  expect(await account(absolutePath('/unlesbar'))).toBeUndefined()
 })

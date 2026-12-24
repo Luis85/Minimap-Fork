@@ -42,7 +42,6 @@ const initial = {
   folder: targets.chat,
   last: null,
   remember: true,
-  direct: true,
   disabled: [],
   file: null,
   policy: null
@@ -233,7 +232,12 @@ it('startet das direkte Terminal nur ausdrücklich und ohne die Rechte der vorig
 it('fällt bei gesperrtem Ziel nicht auf eine andere Session zurück', async () => {
   const { wrapper, api } = await mountDialog(
     { name: '', prompt: 'Test', target: targets.direct },
-    { providers: { ...providers, preferences: async () => ({ value: { ...initial, direct: false } }) } }
+    {
+      providers: {
+        ...providers,
+        preferences: async () => ({ value: { ...initial, disabled: [targets.direct.instanceId] } })
+      }
+    }
   )
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   await wrapper.get('dialog').trigger('keydown', { key: 'Enter', ctrlKey: true })
@@ -313,8 +317,8 @@ it('prüft Claude Code nach externer Anmeldung erneut und bietet keine Minimap-A
   expect(provider.element.value).toBe('codex')
   await provider.setValue('claude')
   await flushPromises()
-  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde dich in Claude Code')
-  expect(wrapper.get('.claude-hint').text()).toContain('Abrechnung')
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde das Konto an')
+  expect(wrapper.get('.claude-hint').text()).toContain('Abgerechnet')
   expect(wrapper.find('.sign-in').exists()).toBe(false)
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()
   api.answer(native.connection, () => ready)

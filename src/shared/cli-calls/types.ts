@@ -9,6 +9,30 @@ import type { TemplateContext } from '../template-variables/types'
 import type { CliProviderId } from './providers'
 
 /**
+ * Warum ein Konto nicht starten darf (mehrere-konten/04); die Session oder der Lauf braucht dann den Nutzer. Kein Grund
+ * des Zusammensetzens (`CliCallReason`): Vorschau und Abweichungen in den Einstellungen kennen ihn nicht.
+ */
+export const ACCOUNT_STOPS = [
+  // Das Konto des Aufrufs ist nicht mehr eingetragen; nie nimmt er dafür ein anderes.
+  'account-missing',
+  // Dasselbe Konto ist früher schon eingetragen (Q18).
+  'account-duplicate',
+  // Sein Ordner ist nicht zugänglich (mehrere-konten/08); die CLI legte ihn sonst leer neu an.
+  'account-unreachable'
+] as const
+export type AccountStop = (typeof ACCOUNT_STOPS)[number]
+export const isAccountStop = (reason: unknown): reason is AccountStop => ACCOUNT_STOPS.some((known) => known === reason)
+
+/**
+ * Warum ein Lauf ohne Nutzer auf sein Konto wartet (mehrere-konten/08): Er braucht den Nutzer oder das Ende des Limits
+ * und weicht nie auf ein anderes Konto aus.
+ */
+export const ACCOUNT_HOLDS = ['signed-out', 'rate-limited', ...ACCOUNT_STOPS] as const
+export type AccountHoldReason = (typeof ACCOUNT_HOLDS)[number]
+export const isAccountHold = (reason: unknown): reason is AccountHoldReason =>
+  ACCOUNT_HOLDS.some((known) => known === reason)
+
+/**
  * Die Gründe, die einen Lauf mit ihrem eigenen Wort anhalten; `program-missing` heißt dort wie ein fehlendes Programm.
  * Ein Tupel aus Wörtern, kein gefiltertes Feld: `turnFailureReasonSchema` breitet es aus, und so steht im Typenpaket
  * der Erweiterungs-API (`LastRunInfo.reason`) die Liste selbst, kein Verweis auf dieses Modul (erweiterungen/34).
@@ -20,29 +44,34 @@ export const CLI_CALL_STOPS = [
   'value-invalid',
   'path-unsupported'
 ] as const
-export type CliCallStop = (typeof CLI_CALL_STOPS)[number]
 
 /** Gründe statt Ausnahmen (Spec „Gründe“), geschlossen. */
 export const CLI_CALL_REASONS = ['program-missing', ...CLI_CALL_STOPS] as const
 export type CliCallReason = (typeof CLI_CALL_REASONS)[number]
 
+/** Warum der Startdienst nichts startet: Der Aufruf lässt sich nicht zusammensetzen, oder das Konto darf nicht. */
+export type StartRefusal = CliCallReason | AccountStop
+/** Ein Grund des Startdiensts, der einen Lauf mit seinem Wort anhält. */
+export type CallStop = Exclude<StartRefusal, 'program-missing'>
+
 /**
  * Warum ein Lauf gar nicht erst begann (cli-aufrufe/53), mit eigenem Wort in der Oberfläche (`failures.refusals`): Die
- * CLI fehlt, der Prompt ist zu lang (P6), oder der Startdienst hält an. Jeder andere Grund kommt vom laufenden Prozess.
+ * CLI fehlt, der Prompt ist zu lang (P6), der Startdienst hält an, oder das Konto darf nicht (mehrere-konten/04). Jeder
+ * andere Grund kommt vom laufenden Prozess.
  */
-export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS] as const
+export const CALL_REFUSALS = ['not-installed', 'too-large', ...CLI_CALL_STOPS, ...ACCOUNT_STOPS] as const
 export type CallRefusal = (typeof CALL_REFUSALS)[number]
 export const isCallRefusal = (reason: unknown): reason is CallRefusal => CALL_REFUSALS.some((known) => known === reason)
 
 /** Ein Grund als Grund eines Laufs: `program-missing` heißt dort `not-installed`, die übrigen behalten ihr Wort. */
-export const stopReasonOf = (reason: CliCallReason): CliCallStop | 'not-installed' =>
+export const stopReasonOf = (reason: StartRefusal): CallStop | 'not-installed' =>
   reason === 'program-missing' ? 'not-installed' : reason
-export const isCliCallStop = (reason: unknown): reason is CliCallStop =>
-  CLI_CALL_STOPS.some((known) => known === reason)
+export const isCallStop = (reason: unknown): reason is CallStop =>
+  isAccountStop(reason) || CLI_CALL_STOPS.some((known) => known === reason)
 
 /** Ein Ergebnis, das ein Grund des Startdiensts ist, nicht einer des gestarteten Prozesses. */
-export const isCliCallRefusal = (result: object): result is Refused<CliCallReason> =>
-  'reason' in result && CLI_CALL_REASONS.some((reason) => reason === result.reason)
+export const isStartRefusal = (result: object): result is Refused<StartRefusal> =>
+  'reason' in result && (result.reason === 'program-missing' || isCallStop(result.reason))
 
 /** `present` und `absent` für Flags ohne Wert; ein Wert für Flags mit Wert, Schlüssel in `--settings` (als JSON) und Listen. */
 export type CallValue = 'present' | 'absent' | { readonly value: string } | { readonly value: readonly string[] }
@@ -236,6 +265,11 @@ export interface PerCall {
   readonly env?: Readonly<Record<string, string>>
   /** Die Variablen des Worktrees (`worktreeEnvironment`), unter den Zusatzvariablen (cli-aufrufe/52). */
   readonly worktree?: Readonly<Record<string, string>>
+  /**
+   * Der Weg, dessen Zusatzvariablen statt der eigenen gelten: Vor einem Start fragt `claude auth status` in genau seiner
+   * Umgebung nach der Anmeldung (mehrere-konten/04).
+   */
+  readonly variablesOf?: string
   /** Die Hilfe der installierten CLI: Zusatzargumente, die sie nicht nennt, ergeben `flag-unknown`. */
   readonly help?: string
   /** Das System des Starts (`<plattform>-<arch>`), für Wege mit `systems`. */

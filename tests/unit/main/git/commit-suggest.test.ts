@@ -22,7 +22,7 @@ const worktreeFiles: GitFiles = {
 /** Der echte Startdienst über `print` (`claude -p`), wie ihn der Zusammenbau gibt (cli-aufrufe/03). */
 type Parts = Omit<Parameters<typeof createWithCalls>[0], 'calls'> & { print?: ClaudeProcess['printClaude'] }
 const createCommitSuggest = ({ print, ...parts }: Parts) =>
-  createWithCalls({ ...parts, calls: print && cliCallsOver(print) })
+  createWithCalls({ ...parts, calls: print && (() => cliCallsOver(print)) })
 
 const SAMPLE_DIFF = 'diff --git a/a.ts b/a.ts\n+export const ok = true\n'
 
