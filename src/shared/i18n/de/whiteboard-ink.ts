@@ -20,8 +20,9 @@ export const whiteboardInk = {
   tips: { round: 'Rund', flat: 'Flach', taper: 'Auslaufend', chisel: 'Schräg' },
   reset: 'Zurücksetzen',
   done: 'Fertig',
-  newerFormat:
-    'Dieses Board nutzt eine neuere oder unbekannte Minimap-Erweiterung. Es bleibt unverändert und lässt sich hier nur ansehen.'
+  /** Ein Strich für Vorleser und zum Wählen mit der Tastatur. */
+  stroke: (at: number, count: number, tool: string) => `Strich ${at} von ${count} · ${tool}`,
+  newerFormat: 'Neueres Format, nur Ansicht'
 }
 
 export type WhiteboardInkMessages = typeof whiteboardInk

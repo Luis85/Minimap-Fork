@@ -22,5 +22,6 @@ export const whiteboardInk: WhiteboardInkMessages = {
   tips: { round: 'Round', flat: 'Flat', taper: 'Tapered', chisel: 'Chisel' },
   reset: 'Reset',
   done: 'Done',
-  newerFormat: 'This board uses a newer or unknown Minimap extension. It stays unchanged and can only be viewed here.'
+  stroke: (at: number, count: number, tool: string) => `Stroke ${at} of ${count} · ${tool}`,
+  newerFormat: 'Newer format, view only'
 }

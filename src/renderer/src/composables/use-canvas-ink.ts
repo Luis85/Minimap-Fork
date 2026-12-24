@@ -4,7 +4,7 @@
  * Fläche); das Rad zoomt weiter, die mittlere Taste verschiebt die Ansicht. Ein Strich, eine ganze
  * Radiergeste und ein Verschieben sind je ein Schritt im Verlauf und erst beim Loslassen im Dokument:
  * Escape, Abbruch durch das System oder verlorener Zeiger hinterlassen nichts. Außerhalb des
- * Zeichenmodus lassen die Striche alles durch.
+ * Zeichenmodus lassen die Striche alles durch. Mit der Tastatur wählt und bewegt `use-stroke-choice.ts`.
  */
 import type { VueFlowInstance } from '@xyflow/vue'
 import {
@@ -24,6 +24,7 @@ import { erasedBy, farEnough, type PenStyle } from '../canvas/ink'
 import { keyBelongsHere } from '../canvas/interaction'
 import { useCanvasPensStore, type InkTool } from '../stores/canvas-pens'
 import { isTypingTarget } from '../util/typing-target'
+import { useStrokeChoice } from './use-stroke-choice'
 
 interface InkDeps {
   canvas: {
@@ -81,6 +82,9 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
   const writable = computed(() => canvas.canEdit.value && !!canvas.doc.value && extensionWritable(canvas.doc.value))
   const zoom = (): number => controller.flow.viewport.value.zoom || 1
 
+  const choosing = computed(() => drawing.value && writable.value && pens.tool === 'move')
+  const choice = useStrokeChoice({ strokes, choosing, apply: canvas.apply })
+
   /** Schaltet den Zeichenmodus mit einem Werkzeug ein; `false`, wenn nicht gezeichnet werden darf. */
   function start(tool?: InkTool): boolean {
     if (!tools || !writable.value) return false
@@ -94,6 +98,7 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     cancel()
     drawing.value = false
     paletteOpen.value = false
+    choice.clear()
   }
 
   function cancel(): void {
@@ -143,6 +148,7 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
 
   /** Beginnt die Geste des Werkzeugs: Strich, Radieren oder Verschieben des obersten getroffenen Strichs. */
   function begin(point: Point): void {
+    choice.clear()
     const style = pens.style
     if (style && pens.tool !== 'eraser' && pens.tool !== 'move') {
       live.value = { tool: pens.tool, style: { ...style }, points: point }
@@ -234,12 +240,14 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     return keyBelongsHere(event.target, document.body, element.parentElement ?? element)
   }
 
-  /** Escape: erst die laufende Geste, dann die Palette, dann der Zeichenmodus. */
-  function escape(): boolean {
+  /** Escape: erst die laufende Geste, dann die Palette, dann der gewählte Strich, dann der Zeichenmodus. */
+  function escape(event: KeyboardEvent): boolean {
     if (gesture) cancel()
     else if (paletteOpen.value) paletteOpen.value = false
-    else if (drawing.value) finish()
-    else return false
+    else if (!choice.onKey(event)) {
+      if (!drawing.value) return false
+      finish()
+    }
     return true
   }
 
@@ -260,7 +268,8 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
   }
 
   function handled(event: KeyboardEvent): boolean {
-    if (event.key === 'Escape') return escape()
+    if (event.key === 'Escape') return escape(event)
+    if (choice.onKey(event)) return true
     if (event.ctrlKey || event.metaKey || event.altKey || !writable.value) return false
     return LETTERS[event.key.toLowerCase()]?.() ?? false
   }
@@ -288,6 +297,9 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     strokes,
     writable,
     transform,
+    choosing,
+    chosen: choice.chosen,
+    toggleChoice: choice.toggle,
     onKeydown,
     start,
     finish,

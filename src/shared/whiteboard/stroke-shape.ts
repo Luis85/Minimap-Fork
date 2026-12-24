@@ -2,6 +2,7 @@
  * Wie ein Strich aussieht und wo ihn ein Radierer trifft (whiteboard-canvas/03, app-whiteboards/02): eine Geometrie für
  * das schnelle Zeichnen und den Editor, für laufende Striche und die Vorschau der Palette. Rein, ohne Oberfläche.
  */
+import type { Box } from '../canvas/geometry'
 import type { Stroke, StrokeTip } from './stroke'
 
 /** Was für einen Strich gezeichnet wird: ein Pfad mit Linie oder Fläche oder ein Punkt. */
@@ -110,6 +111,20 @@ function segmentsOf({ tool, points, width }: StrokeForm): [Pair, Pair][] {
     return [[from, to], ...wings.map((wing): [Pair, Pair] => [wing, to])]
   }
   return list.slice(1).map((point, i): [Pair, Pair] => [list[i] ?? first, point])
+}
+
+/** Das Rechteck um einen Strich samt seiner Dicke; beim Pfeil gehört die Spitze dazu. */
+export function strokeBox(stroke: StrokeForm): Box {
+  const ends = segmentsOf(stroke).flat()
+  const [xs, ys] = [ends.map(([x]) => x), ends.map(([, y]) => y)]
+  const [left, top] = [Math.min(...xs), Math.min(...ys)]
+  const half = stroke.width / 2
+  return {
+    x: left - half,
+    y: top - half,
+    width: Math.max(...xs) - left + stroke.width,
+    height: Math.max(...ys) - top + stroke.width
+  }
 }
 
 /** Trifft ein Punkt den Strich? `slack` ist der Spielraum über die halbe Dicke hinaus. */

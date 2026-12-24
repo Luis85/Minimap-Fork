@@ -107,6 +107,21 @@ describe('Zeichnen auf einem Board', () => {
     expect(written()?.metadata.minimap.strokes).toEqual([pen])
   })
 
+  it('Rückgängig und Wiederholen sind gesperrt, solange es keinen Schritt gibt', async () => {
+    const { button, pointer } = await openBoard()
+    const locked = () => ['Rückgängig', 'Wiederholen'].map((label) => 'disabled' in button(label).attributes())
+    expect(locked()).toEqual([true, true])
+    await button('Zeichnen').trigger('click')
+    pointer('pointerdown', 10, 10)
+    pointer('pointerup', 80, 20)
+    await flushPromises()
+    expect(locked()).toEqual([false, true])
+    await button('Rückgängig').trigger('click')
+    expect(locked()).toEqual([true, false])
+    await button('Wiederholen').trigger('click')
+    expect(locked()).toEqual([false, true])
+  })
+
   it('verwirft einen mit Escape abgebrochenen Strich und beendet danach den Zeichenmodus', async () => {
     vi.useFakeTimers()
     const { wrapper, button, pointer, save } = await openBoard()
@@ -169,7 +184,7 @@ describe('Zeichnen auf einem Board', () => {
   it('sperrt Zeichnen in einer neueren Erweiterung und zeigt den Grund', async () => {
     const { wrapper, button } = await openBoard(board({ version: 7, strokes: [] }))
     expect(button('Zeichnen').attributes('disabled')).toBeDefined()
-    expect(wrapper.text()).toContain('unbekannte Minimap-Erweiterung')
+    expect(wrapper.text()).toContain('Neueres Format, nur Ansicht')
     press('p')
     await flushPromises()
     expect(wrapper.find('[role="toolbar"][aria-label="Zeichnen"]').exists()).toBe(false)
