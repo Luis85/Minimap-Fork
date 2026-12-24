@@ -1,6 +1,6 @@
 // Die Handyseite über den echten HTTPS-Server (remote-control/03): eine feste Liste gebauter Dateien mit strenger
 // Inhaltsrichtlinie. Der Ordner steht für `out/phone`; den Bau selbst prüft tests/unit/scripts/phone-bundle.test.ts.
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { request } from 'node:https'
 import type { IncomingHttpHeaders } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -106,6 +106,19 @@ describe('Handyseite vom lokalen Server', () => {
     await mkdir(join(unfinished, 'assets'), { recursive: true })
     await writeFile(join(unfinished, 'index.html'), '<!doctype html>')
     for (const from of [join(folder, 'fehlt'), unfinished])
-      expect(await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', from)).toEqual({ reason: 'unbuilt' })
+      expect(await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', { pageRoot: from })).toEqual({
+        reason: 'unbuilt'
+      })
+  })
+
+  it('legt Zertifikat und Kopplungen nur in den vorgegebenen Ordner und lauscht nur auf der vorgegebenen Adresse', async () => {
+    const own = join(folder, 'eigener-ordner')
+    const place = { pageRoot: join(folder, 'phone'), folder: own, addresses: ['127.0.0.1'], port: 0 }
+    const result = await serveRemote(fakeRemoteChat(), () => Buffer.alloc(0), 'linux', place)
+    if ('reason' in result) throw Error(result.reason)
+    expect(result.url).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
+    expect(result.url).not.toMatch(/:47831$/)
+    expect(await readdir(own)).toEqual(['local.pem'])
+    result.dispose()
   })
 })
