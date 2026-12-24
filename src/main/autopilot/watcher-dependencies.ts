@@ -15,6 +15,7 @@ import type { AutopilotView } from '../../shared/autopilot/runs'
 import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
 import type { LimitOfStart } from './limit-store'
+import type { AccountNeedOfStart } from './account-wait'
 import type { SyncHooks } from './sync'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
@@ -26,6 +27,8 @@ export interface AutopilotDependencies extends SyncHooks {
   locks?: AutopilotLocks | undefined
   /** Das Konto der Starts und sein Limit (mehrere-konten/10); ohne wartet der Wächter nie darauf. */
   limitOf?: LimitOfStart | undefined
+  /** Ob dieses Konto den Nutzer braucht (mehrere-konten/04, 08); ohne sagt es erst der Start. */
+  accountNeed?: AccountNeedOfStart | undefined
   store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: AutopilotProfile['runs']

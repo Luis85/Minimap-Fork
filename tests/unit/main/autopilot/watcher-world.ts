@@ -21,6 +21,7 @@ import type { Session } from '@src/shared/session'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { memoryAppData } from '@tests/fakes/app-data'
+import type { AccountNeed } from '@src/shared/autopilot/account-wait'
 import type { AccountLimits } from '@src/shared/accounts/limit'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
@@ -111,6 +112,8 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const wakes: Wake[] = []
   /** Das Konto der Starts und was über sein Limit bekannt ist (mehrere-konten/10). */
   const account: { instance: string } & AccountLimits = { instance: 'claude', reading: false }
+  /** Was das Konto vom Nutzer braucht (mehrere-konten/04, 08). */
+  const accountNeed = vi.fn(async (): Promise<AccountNeed | undefined> => undefined)
   let clock = 1_000
   /** Wie oft der Wächter gelesen hat: Nur eine Lesung fragt die Konfiguration des Workflows. */
   let reads = 0
@@ -121,6 +124,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
   const deps: AutopilotDependencies = {
     start,
     limitOf: () => account,
+    accountNeed,
     store: createAutopilotStore(appData, { error: vi.fn() }, 'posix'),
     runs: createRunsStore(appData, { error: vi.fn() }, 'posix'),
     workflowConfigOf: async () => {
@@ -204,6 +208,7 @@ export function world(appData: AppData = memoryAppData().appData, platform: Path
     published,
     wakes,
     account,
+    accountNeed,
     configure: (config: Partial<AutopilotConfig>) => autopilot.saveConfig(ENV, { ...DEFAULT_AUTOPILOT, ...config }),
     open: (id = 1): Page => {
       const page = fakePage(id)

@@ -58,10 +58,13 @@ export function reportRuns(initial: readonly AutopilotRunView[], emit: (event: C
   let previous = new Map(initial.map((run) => [key(run), run]))
   let picking = new Set<string>()
   let waiting = ''
-  return ({ starting, runs, limit }: Pick<AutopilotView, 'starting' | 'runs' | 'limit'>) => {
+  let need: AutopilotView['account']
+  return ({ starting, runs, limit, account }: Pick<AutopilotView, 'starting' | 'runs' | 'limit' | 'account'>) => {
     const wait = JSON.stringify(limit) ?? ''
     if (limit && wait !== waiting) emit({ event: 'limited', ...limit })
     waiting = wait
+    if (account && account !== need) emit({ event: 'auth', ...(account !== 'signed-out' && { account }) })
+    need = account
     for (const ticket of starting) if (!picking.has(ticket)) emit({ event: 'picked', ticket })
     const announced = new Set([...picking, ...starting])
     for (const run of runs) reportChange(run, previous.get(key(run)), announced, emit)

@@ -3,7 +3,11 @@
  * Wahl wie im Fenster. Die Prüfung vor dem Start läuft, bevor der Zusammenbau steht, und liest darum selbst.
  */
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
-import { defaultAccountOf } from '../../shared/accounts/instance'
+import { defaultAccountOf, isClaudeInstance } from '../../shared/accounts/instance'
+import { knownNeed } from '../../shared/autopilot/account-wait'
+import { AUTOPILOT_PATH } from '../../shared/autopilot/autopilot-profile'
+import { startSettingsOf } from '../../shared/autopilot/config'
+import { startInstance } from '../../shared/autopilot/unattended-start'
 import type { AbsolutePath } from '../../shared/brands'
 import { refusalFailure } from '../../shared/cli-calls/refusal'
 import type { Failure } from '../../shared/failure'
@@ -12,8 +16,31 @@ import { targets } from '../../shared/provider-settings'
 import type { Logger } from '../ports/logger'
 import type { Profile } from '../ports/profile'
 import type { StartCheck } from '../ports/agent-cli'
+import type { AccountNeedOfStart } from '../autopilot'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { UnattendedAccount } from '../ports/unattended-account'
 import { createAccounts } from '../providers'
 import type { AppParts } from './app-parts'
+
+/**
+ * Was das Standardkonto des Ordners vor einem Start des Wächters vom Nutzer braucht: dieselbe Prüfung wie beim Start
+ * selbst. Einen anderen Anbieter prüft sein eigener Start.
+ */
+export function startNeed({
+  accountOf,
+  cli
+}: {
+  accountOf(root: AbsolutePath): ReturnType<UnattendedAccount['of']>
+  cli: Pick<ClaudeCli, 'checkStart'>
+}): AccountNeedOfStart {
+  return async (root, config) => {
+    const account = startInstance(startSettingsOf(config), accountOf(root))
+    if (account === undefined) return 'account-missing'
+    if (!isClaudeInstance(account)) return undefined
+    const failure = await cli.checkStart?.({ path: AUTOPILOT_PATH, cwd: root, unattended: true, account })
+    return knownNeed(failure?.kind)
+  }
+}
 
 export interface CommandAccount {
   /** Der Ordner eines weiteren Kontos; `undefined`: das erste, es erbt die Umgebung (D12). */

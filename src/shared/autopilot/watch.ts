@@ -29,6 +29,7 @@ import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './con
 import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
 import { occupiedSlots } from './slots'
 import type { AccountLimit } from '../provider-quota'
+import type { AccountNeed } from './account-wait'
 import { continuedLimit, storedLimit, type LimitMemory } from './limit-wait'
 import {
   failureFacts,
@@ -140,6 +141,8 @@ export interface WatchFacts {
   reserved?: number | undefined
   /** Das Kontingent des Kontos wird gerade gelesen: Erst danach steht fest, ob es am Limit ist. */
   limitReading?: boolean | undefined
+  /** Das Konto braucht den Nutzer (`account-wait.ts`). */
+  account?: AccountNeed | undefined
 }
 
 const clamp = (concurrency: number): number =>
@@ -161,12 +164,12 @@ function excluded({ starting, settling, memory, waiting = [] }: WatchFacts) {
  * Die Tickets, die der Wächter jetzt startet, vorn zuerst: abholbare, die er
  * nicht ausnimmt, bis die Gleichzeitigkeit erreicht ist (Q8). Keine, wenn er
  * aus ist (Q20), angehalten hat (Q14), auf das Limit seines Kontos wartet
- * (mehrere-konten/10) oder keine Auslöserspalte gilt. Was
+ * (mehrere-konten/10), das Konto den Nutzer braucht oder keine Auslöserspalte gilt. Was
  * nichts zu holen hat, startet nichts: kein Modellaufruf (Q28).
  */
 export function ticketsToStart(facts: WatchFacts): string[] {
   const { queue, config, memory } = facts
-  if (memory.limit || facts.limitReading) return []
+  if (memory.limit || facts.limitReading || facts.account) return []
   if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
   const free = clamp(config.concurrency) - occupiedSlots(facts)
   if (free <= 0) return []
@@ -451,6 +454,8 @@ export interface AutopilotState {
   waitingReview?: number | undefined
   /** Das Konto ist am Limit: Der Wächter startet nichts, bis `until` oder „Fortsetzen“ (mehrere-konten/10). */
   limit?: AccountLimit | undefined
+  /** Das Konto braucht den Nutzer: Der Wächter startet nichts, bis es wieder geht (mehrere-konten/04, 08). */
+  account?: AccountNeed | undefined
   runningHeadless?: boolean | undefined
   known: boolean
   on: boolean

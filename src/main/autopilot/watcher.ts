@@ -34,7 +34,7 @@ import { heldSessions, queueFor, selectedSettings, type Look } from './start-sel
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
-import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import { adoptedFailures, occupyingSessions, reservedSlots } from '../../shared/autopilot/slots'
 import {
   afterStart,
@@ -63,6 +63,7 @@ import { sameTarget, bindIncrement, limitQueue } from './rank-queue'
 import { guardStore } from './guard-store'
 import { limitAlarm, limitStore } from './limit-store'
 import { cleanedWorktrees } from './cleaned-worktrees'
+import { accountWaits } from './account-wait'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
 const COLLECT_MS = 150
@@ -116,6 +117,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
   const keyOf = (environmentPath: string): string => folderKey(environmentPath, deps.platform)
   const store = limitStore(guardStore(deps.store, deps.locks, keyOf), deps.limitOf, now, keyOf)
   const folders = new Map<string, Folder>()
+  const accounts = accountWaits({
+    ask: (root) => deps.accountNeed?.(root, store.config(root)),
+    active: (root) => !!folders.get(keyOf(root))?.on,
+    changed: (root) => touch(root),
+    ...{ keyOf, later, log }
+  })
   /** Die Starts je Ordner; gilt über das Fenster hinaus. */
   const startsByFolder = new Map<string, FolderStarts>()
 
@@ -157,7 +164,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   function show(environmentPath: AbsolutePath, found: AutopilotState): void {
     const folder = folders.get(keyOf(environmentPath))
     if (!folder) return
-    const state = withRuns(environmentPath, { ...found, syncProblem: folder.sync.problem() })
+    const [syncProblem, account] = [folder.sync.problem(), accounts.need(environmentPath)]
+    const state = withRuns(environmentPath, { ...found, syncProblem, account })
     folder.state = state
     const text = JSON.stringify(state)
     if (text === folder.sent) return
@@ -238,8 +246,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
       memory = { ...memory, failures }
       store.saveMemory(environmentPath, memory)
     }
-    const limitReading = store.reading(environmentPath)
-    const facts = { queue, config, memory, starting, settling, waiting, running, reserved, limitReading }
+    const holds = { limitReading: store.reading(environmentPath), account: accounts.need(environmentPath) }
+    const facts = { queue, config, memory, starting, settling, waiting, running, reserved, ...holds }
     const candidates = ticketsToStart(facts)
     for (const ticket of pendingTickets(folder, candidates, synced)) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath, found, ticket))
@@ -262,6 +270,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       folder.on = saved.on
       folder.sync.schedule(saved)
     }
+    void accounts.recheck(environmentPath)
     read(environmentPath)
   }
 
@@ -285,10 +294,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     return next
   }
 
-  /**
-   * Startet ein Ticket und merkt sich das Ergebnis. Ein Wurf (darf nicht
-   * vorkommen) gilt als *Start gescheitert* mit der Meldung als Ausgabe.
-   */
+  /** Startet ein Ticket, wenn das Konto geht (`account-wait.ts`), und merkt sich das Ergebnis. */
   async function launch(
     environmentPath: AbsolutePath,
     ticket: string,
@@ -299,18 +305,12 @@ export function createAutopilot(deps: AutopilotDependencies) {
     read(environmentPath)
     starts.gone.delete(ticket)
     starts.checked.delete(ticket)
-    let result: UnattendedStartOutcome
-    try {
-      result = await deps.start(environmentPath, ticket, settings)
-    } catch (error) {
-      log.error(`Autopilot startet ${ticket}`, error)
-      result = { reason: 'start-failed', output: keptOutput(error instanceof Error ? error.message : String(error)) }
-    } finally {
-      starts.starting.delete(ticket)
-    }
+    const run = () => deps.start(environmentPath, ticket, settings)
+    const { result, held } = await accounts.start(environmentPath, ticket, manual, run)
+    starts.starting.delete(ticket)
     const at = now()
-    // Kam das Limit während der Vorbereitung, lief nichts: kein Fehlstart, das Ticket bleibt für danach.
-    if (!store.wasRefused(environmentPath, ticket) || !('reason' in result)) {
+    // Hielten Konto oder Limit den Start an, lief nichts: kein Fehlstart, das Ticket bleibt für danach.
+    if ((!store.wasRefused(environmentPath, ticket) && !held) || !('reason' in result)) {
       store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
       deps.runs.update(environmentPath, (runs) =>
         startedRun(runs, ticket, result, { now: at, manual, pullRequest: settings.pullRequest })
@@ -372,6 +372,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     folder.endLock?.()
     folder.cancelWake?.()
     folder.alarm.close()
+    accounts.clear(folder.environmentPath)
     folder.sync.close()
     folder.follower.close()
     if (folders.get(key) === folder) folders.delete(key)
@@ -456,6 +457,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     touch,
     /** Über das Limit eines Kontos ist etwas Neues bekannt (mehrere-konten/10). */
     limitsChanged: () => folders.forEach((folder) => touch(folder.environmentPath)),
+    /** An den Konten hat sich etwas geändert, etwa eine Anmeldung (mehrere-konten/04, 08). */
+    accountsChanged: () => folders.forEach((folder) => void accounts.recheck(folder.environmentPath)),
     sessionsListed,
     /** Ein Fenster öffnet oder schließt den Dialog „Autopilot“ (Q47); Öffnen liest sofort. */
     dialog(environmentPath: AbsolutePath, page: Connection, open: boolean): void {
@@ -463,6 +466,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
       if (!open) return folders.forEach((folder) => folder.dialogs.delete(page.id))
       attach(environmentPath, page)
       folders.get(keyOf(environmentPath))?.dialogs.add(page.id)
+      void accounts.recheck(environmentPath)
       read(environmentPath)
     },
     /** Der Stand für den Dialog; ohne Wächter aus dem Gespeicherten. */

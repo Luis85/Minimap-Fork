@@ -10,6 +10,8 @@ Der Befehl läuft im Vordergrund. Strg+C beendet den Wächter, laufende Hintergr
 
 Ist das Konto am Limit, meldet der Befehl `limited`, mit `until` (Millisekunden seit 1970), wenn der Zeitpunkt bekannt ist, und startet keine Tickets. Danach geht es von selbst weiter. Ohne `until` wartet er, bis der Befehl neu gestartet wird. Ohne Fenster fragt Minimap kein Kontingent ab: Ein Limit von Claude Code kennt der Befehl nur, wenn es vorher schon gemerkt war.
 
+Braucht das Konto den Nutzer, während der Befehl läuft, meldet er `auth` und startet keine Tickets: ohne `account` ist es abgemeldet, sonst steht dort der Grund. Er prüft das Konto alle fünf Minuten und macht von selbst weiter, sobald es wieder geht.
+
 ## Start prüfen
 
 `minimap autopilot <Ordner> --check` prüft nur. Ohne Ordner gilt beim Prüfen das aktuelle Verzeichnis. Ein fehlender Upstream lässt lokale Arbeit zu. Bei einem verknüpften Branch fragt Minimap dessen Stand mit `git ls-remote` ab. Das Vertrauen liest Minimap aus der Projektliste in `.claude.json`. Fehlt der Eintrag, das Hauptrepository einmal in Claude Code öffnen und dort die Vertrauensfrage beantworten.
