@@ -4,7 +4,7 @@
  * und Wörter von `releases-view.ts`; hier entscheiden sich nur Suche, Filter und Aufklappen.
  */
 import type { ScopeEntry } from '../../../shared/releases/model'
-import { countProgress, scopeKey, type TicketProgress } from '../../../shared/releases/scope'
+import { countProgress, scopeKey, ticketEntry, type TicketProgress } from '../../../shared/releases/scope'
 import { epicCards, looseFeatures } from '../../../shared/workflow/backlog'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
 import { visibleFeatures } from './feature-list'
@@ -44,8 +44,6 @@ interface BacklogRows {
   /** Die Features ohne Epic. */
   readonly loose: readonly BacklogRow[]
 }
-
-const ticketEntry = ({ feature, number }: Ticket): ScopeEntry => ({ kind: 'ticket', id: `${feature}/${number}` })
 
 /** Baut den Baum. Ein Treffer der Suche klappt seine Eltern auf; ein getroffenes Epic oder Feature behält alles darunter. */
 export function backlogRows(source: ReleaseSource, options: BacklogOptions): BacklogRows {

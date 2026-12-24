@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
  * Die Seite eines Releases: Kopf mit Version, Name, Status, Daten und Fortschritt, darunter die Risiken und der Umfang
- * mit seinen Tickets. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); ein
- * veröffentlichtes ist fest und zeigt die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
+ * mit seinen Tickets. Ein offenes Release lässt sich hier ändern, ein abgesagtes wieder planen (`ReleaseForm`); „Veröffentlichen …“
+ * hält ein offenes fest (D9), danach zeigt es die ausgelieferten Tickets. Eine ungültige Datei zeigt nur ihren Grund.
  */
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { isOpenRelease } from '../../../../../shared/releases/model'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
 import { useOpenFile } from '../../../composables/use-open-file'
+import { useReleaseEditsStore } from '../../../stores/release-edits'
+import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import {
   emptyWord,
@@ -34,6 +37,8 @@ const props = defineProps<{
 }>()
 
 const navigation = useWorkflowNavigationStore()
+const dialogs = useWorkflowDialogsStore()
+const edits = useReleaseEditsStore()
 const openFile = useOpenFile()
 const t = useMessages()
 const words = computed(() => t.value.workflow.releases)
@@ -49,6 +54,16 @@ const scope = computed(() => {
 const version = computed(() =>
   invalid.value ? props.fileName : (release.value?.version ?? props.fileName.replace(/\.md$/, ''))
 )
+
+const publishable = computed(() => !!release.value && isOpenRelease(release.value))
+const publish = (): void => void dialogs.show({ kind: 'publish-release', fileName: props.fileName })
+
+// Nach dem Veröffentlichen gibt es den Knopf nicht mehr, von dem der Dialog kam: Der Fokus geht auf die Überschrift.
+const heading = useTemplateRef('heading')
+watch(publishable, async (open) => {
+  await nextTick()
+  if (!open && document.activeElement === document.body) heading.value?.focus({ preventScroll: true })
+})
 </script>
 
 <template>
@@ -57,7 +72,19 @@ const version = computed(() =>
       <button type="button" class="button quiet back-link" @click="navigation.showReleases()">
         <AppIcon name="back" />{{ words.page.back }}
       </button>
-      <h1 id="features-title" tabindex="-1" class="page-title">{{ version }} {{ release?.name }}</h1>
+      <div class="title-row">
+        <h1 id="features-title" ref="heading" tabindex="-1" class="page-title">{{ version }} {{ release?.name }}</h1>
+        <!-- Ungespeicherte Eingaben gingen verloren: Danach ist das Release fest. -->
+        <button
+          v-if="publishable"
+          type="button"
+          class="button primary"
+          :disabled="!source || edits.isEdited(fileName)"
+          @click="publish"
+        >
+          {{ words.publish.open }}
+        </button>
+      </div>
       <template v-if="shown">
         <ReleaseForm v-if="shown.release.status !== 'released'" :entry="shown" />
         <ReleaseFacts :release="shown.release" />

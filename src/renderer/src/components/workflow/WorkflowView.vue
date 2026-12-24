@@ -28,6 +28,8 @@ defineProps<{ environmentPath?: string | undefined }>()
 
 // Erst beim Öffnen von „Anforderungen importieren …“ (workflow-board/62).
 const RequirementsImport = defineAsyncComponent(() => import('./RequirementsImport.vue'))
+// Erst bei „Veröffentlichen …“ (releases/05).
+const PublishReleaseDialog = defineAsyncComponent(() => import('./releases/PublishReleaseDialog.vue'))
 
 const board = useWorkflowStateStore()
 const mainView = useViewStore()
@@ -35,10 +37,11 @@ const navigation = useWorkflowNavigationStore()
 const workflowDialogs = useWorkflowDialogsStore()
 const workflow = useWorkflowBoardStore()
 const dialog = computed(() => workflowDialogs.current?.kind)
-/** Die Datei, deren Diff „Speichern …“ auf der Seite eines Releases zeigt. */
-const releaseToSave = computed(() =>
-  workflowDialogs.current?.kind === 'save-release' ? workflowDialogs.current.fileName : undefined
-)
+/** Die Datei des Releases, von dessen Seite „Speichern …“ oder „Veröffentlichen …“ kommt. */
+const releaseFile = computed(() => {
+  const open = workflowDialogs.current
+  return open?.kind === 'save-release' || open?.kind === 'publish-release' ? open.fileName : undefined
+})
 // Ohne das Board kein Dialog des Boards: Er stünde sonst unsichtbar im Stapel der Overlays.
 onBeforeUnmount(workflowDialogs.close)
 
@@ -79,7 +82,12 @@ watch(
     <RequirementsImport v-else-if="dialog === 'import'" @close="workflowDialogs.close" />
     <NewReleaseDialog v-else-if="dialog === 'new-release'" @close="workflowDialogs.close" />
     <SaveReleasesDialog v-else-if="dialog === 'save-releases'" @close="workflowDialogs.close" />
-    <SaveReleaseDialog v-else-if="releaseToSave" :file-name="releaseToSave" @close="workflowDialogs.close" />
+    <PublishReleaseDialog
+      v-else-if="dialog === 'publish-release' && releaseFile"
+      :file-name="releaseFile"
+      @close="workflowDialogs.close"
+    />
+    <SaveReleaseDialog v-else-if="releaseFile" :file-name="releaseFile" @close="workflowDialogs.close" />
     <EpicDialogs />
     <StartQuestionDialog
       v-if="workflow.startQuestion"

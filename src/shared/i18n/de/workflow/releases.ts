@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07, 08). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07, 08). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -118,5 +118,13 @@ export const releases = {
     empty: 'Keine Änderung',
     failed: 'Speichern fehlgeschlagen',
     written: (files: string) => `Geschrieben: ${files}`
+  },
+  publish: {
+    open: 'Veröffentlichen …',
+    title: (version: string) => `${version} veröffentlichen`,
+    unfinished: (count: number) => `${count} nicht erledigt`,
+    all: 'Alle',
+    drop: 'Weglassen',
+    confirm: 'Veröffentlichen'
   }
 }

@@ -6,20 +6,16 @@
  */
 import { computed, onBeforeUnmount } from 'vue'
 import { useMessages } from '../../../composables/use-i18n'
+import { useReleaseSource } from '../../../composables/use-release-source'
 import { useReleasesStore } from '../../../stores/releases'
 import { useViewStore } from '../../../stores/view'
 import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
-import { useWorkflowSessionsStore } from '../../../stores/workflow-sessions'
-import { useWorkflowStateStore } from '../../../stores/workflow-state'
-import type { ReleaseSource } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import LoadingNotice from '../../ui/LoadingNotice.vue'
 import ReleaseLists from './ReleaseLists.vue'
 import ReleasePage from './ReleasePage.vue'
 import ReleasesHeader from './ReleasesHeader.vue'
 
-const board = useWorkflowStateStore()
-const sessions = useWorkflowSessionsStore()
 const releases = useReleasesStore()
 const dialogs = useWorkflowDialogsStore()
 const view = useViewStore()
@@ -34,18 +30,7 @@ const entry = computed(() => {
   const { open, closed, invalid } = releases.lists
   return [...open, ...closed, ...invalid].find((one) => one.fileName === fileName.value)
 })
-/** Erst mit Stand und Konfiguration des Boards: Vorher hieße jeder Eintrag „nicht gefunden“. */
-const source = computed<ReleaseSource | undefined>(() =>
-  board.snapshot && board.config
-    ? {
-        features: board.features,
-        tickets: board.tickets,
-        epics: board.config.epics,
-        doneInMain: board.doneInMain,
-        sessionState: sessions.sessionState
-      }
-    : undefined
-)
+const source = useReleaseSource()
 const problem = computed(() => releases.folder?.problem)
 const filled = computed(() => !problem.value && !!releases.folder?.files.length)
 const newRelease = (): void => void dialogs.show({ kind: 'new-release' })

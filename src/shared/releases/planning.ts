@@ -47,7 +47,7 @@ export const withMove = (moves: readonly PlanMove[], step: PlanMove): readonly P
   withSide(withSide(moves, step.entry, 'from', step.from), step.entry, 'to', step.to)
 
 /** Das Release einer Datei, wenn sich sein Umfang planen lässt: lesbar und offen (Festlegung 2). */
-const plannable = ({ hash, read }: ReleaseFile): Release | undefined =>
+export const plannable = ({ hash, read }: ReleaseFile): Release | undefined =>
   hash !== null && read.state !== 'invalid' && isOpenRelease(read.release) ? read.release : undefined
 
 const contains = (release: Release, entry: ScopeEntry): boolean =>

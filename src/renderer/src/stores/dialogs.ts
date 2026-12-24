@@ -23,6 +23,8 @@ export type BoardDialog =
   | { kind: 'save-releases' }
   /** „Speichern …“ auf der Seite eines Releases: der Diff dieser Datei (releases/08). */
   | { kind: 'save-release'; fileName: string }
+  /** „Veröffentlichen …“ auf der Seite eines offenen Releases (releases/05). */
+  | { kind: 'publish-release'; fileName: string }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

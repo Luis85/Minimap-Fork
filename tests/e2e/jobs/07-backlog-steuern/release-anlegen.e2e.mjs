@@ -1,5 +1,5 @@
 // Job 07 „Backlog steuern“, Use Case 15 (job.md): das erste Release des Ordners über „Neues Release …“,
-// darin ein Feature aus dem Backlog.
+// darin ein Feature aus dem Backlog, am Ende veröffentlicht.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
@@ -14,7 +14,7 @@ nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Release anlegen', () => {
     useStartState()
 
-    test('Das neue Release steht als Bahn da, nimmt ein Feature auf, und beides liegt unter releases/plan', async () => {
+    test('Das neue Release steht als Bahn da, nimmt ein Feature auf und lässt sich veröffentlichen', async () => {
       await test.step('Umgebung Nordlicht öffnen, im Feature Backlog zu „Releases“ wechseln', async () => {
         await openProject()
         await openBacklog()
@@ -67,6 +67,29 @@ nordlicht(({ openProject }) => {
         await expect(lane()).toContainText('1 von 3 Tickets erledigt')
         await expect(lane()).not.toContainText('ungespeichert')
         await expect(byRole('button', 'Speichern …', backlog())).not.toBeAttached()
+      })
+
+      const publish = () => byRole('dialog', '0.1.0 veröffentlichen')
+
+      await test.step('„Veröffentlichen …“ auf der Seite nennt die zwei offenen Tickets und das Datum', async () => {
+        await byRole('button', '0.1.0', lane()).click()
+        await byRole('button', 'Veröffentlichen …', backlog()).click()
+        await expect(publish()).toContainText('2 nicht erledigt')
+        await expect(find('input[type="date"]', publish())).toHaveValue(/^\d{4}-\d{2}-\d{2}$/)
+      })
+
+      await test.step('Der Diff zeigt das erledigte Ticket als ausgeliefert; geschrieben ist noch nichts', async () => {
+        await find('button*=Veröffentlichen …', publish()).click()
+        await expect(publish()).toContainText('- "alpha/01"')
+        expect(await releaseText()).toContain('status: "planned"')
+      })
+
+      await test.step('„Veröffentlichen“: Die Datei hält den Stand fest, die Seite bietet kein Ändern mehr', async () => {
+        await find('button*=Veröffentlichen', publish()).click()
+        await expect(publish()).not.toBeAttached()
+        await expect.poll(releaseText).toMatch(/status: "released"[\s\S]*shipped:\s+- "alpha\/01"/)
+        await expect(backlog()).toContainText('1 von 1 Ticket erledigt')
+        await expect(byRole('button', 'Veröffentlichen …', backlog())).not.toBeAttached()
       })
     })
   })

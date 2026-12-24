@@ -5,7 +5,7 @@
 import type { EntryPath } from '../../../shared/brands'
 import type { Release } from '../../../shared/releases/model'
 import { blockedTickets, overdueDays, sharedTickets } from '../../../shared/releases/risks'
-import { openVersions } from '../../../shared/releases/scope'
+import { openVersions, ticketEntry } from '../../../shared/releases/scope'
 import { blockerLabel } from '../../../shared/workflow/board'
 import type { Ticket } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
@@ -64,8 +64,7 @@ export function releaseRisks(
   today: string
 ): ReleaseRisk[] {
   const versionsOf = openVersions(all, source)
-  const versions = ({ feature, number }: Ticket): string =>
-    versionsOf({ kind: 'ticket', id: `${feature}/${number}` }).join(', ')
+  const versions = (ticket: Ticket): string => versionsOf(ticketEntry(ticket)).join(', ')
   const shared = sharedTickets(release, all, source).map(({ releases, tickets }): ReleaseRisk => ({
     key: `shared-${releases}`,
     icon: 'link',

@@ -3,7 +3,7 @@
  * Der Diff vor jedem Schreiben an Release-Dateien (D8, D16): je betroffener Datei einer, erst „Speichern“ schreibt genau
  * das Gezeigte, alle Dateien in einem Aufruf. Hat sich eine Datei geändert, ist nichts geschrieben; der Dialog bleibt
  * offen und zeigt den neuen Diff, sobald der Aufrufer die Änderungen auf den neuen Stand bezieht. Benutzt von der
- * Planungsfläche (`SaveReleasesDialog`) und der Seite eines Releases (`SaveReleaseDialog`).
+ * Planungsfläche (`SaveReleasesDialog`), der Seite eines Releases (`SaveReleaseDialog`) und von „Veröffentlichen …“.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { DiffView } from '../../../../../shared/git/diff-lines'
@@ -16,8 +16,13 @@ import WorkflowDialog from '../WorkflowDialog.vue'
 const props = defineProps<{
   /** Die Änderungen am gelesenen Stand; dieselbe Liste, solange sich nichts ändert. */
   changes: readonly ReleaseChangeInput[]
+  /** Statt „Änderungen speichern“ und „Speichern“. */
+  title?: string
+  confirm?: string
+  /** Statt „Abbrechen“ steht „Zurück“ da und meldet `back`. */
+  back?: boolean
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; back: [] }>()
 
 interface Refusal {
   reason: ReleaseWriteReason
@@ -73,7 +78,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <WorkflowDialog :title="words.title" wide :busy="busy" @close="emit('close')" @submit="save">
+  <WorkflowDialog :title="title ?? words.title" wide :busy="busy" @close="emit('close')" @submit="save">
     <p v-if="refusalText" class="error" role="alert">{{ refusalText }}</p>
     <section v-for="{ fileName, diff } in shown?.diffs" :key="fileName" :aria-label="fileName">
       <p class="path">{{ fileName }}</p>
@@ -89,11 +94,14 @@ async function save(): Promise<void> {
     </section>
     <p v-if="!changes.length">{{ words.empty }}</p>
     <template #actions="{ keys }">
-      <button type="button" class="button quiet" autofocus :disabled="busy" @click="emit('close')">
+      <button v-if="back" type="button" class="button quiet" autofocus :disabled="busy" @click="emit('back')">
+        {{ t.workflow.releases.create.back }}
+      </button>
+      <button v-else type="button" class="button quiet" autofocus :disabled="busy" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
       </button>
       <button type="submit" class="button primary" :disabled="busy || !current">
-        {{ words.confirm }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
+        {{ confirm ?? words.confirm }} <kbd v-if="!busy">{{ keys.submit }}</kbd>
       </button>
     </template>
   </WorkflowDialog>

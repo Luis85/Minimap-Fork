@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07, 08). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 05, 07, 08). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -110,5 +110,13 @@ export const releases: Messages['workflow']['releases'] = {
     empty: 'No change',
     failed: 'Saving failed',
     written: (files) => `Written: ${files}`
+  },
+  publish: {
+    open: 'Release …',
+    title: (version) => `Release ${version}`,
+    unfinished: (count) => `${count} not done`,
+    all: 'All',
+    drop: 'Leave out',
+    confirm: 'Release'
   }
 }

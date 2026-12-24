@@ -29,7 +29,7 @@ export function resolveEntries(entries: readonly ScopeEntry[], board: ReleaseBoa
   return entries.map(({ kind, id }) => {
     if (kind === 'ticket') {
       // Wie bei `Blocked by`: Tragen zwei Dateien dieselbe Nummer, gilt die erste.
-      const ticket = board.tickets.find((one) => `${one.feature}/${one.number}` === id)
+      const ticket = board.tickets.find((one) => ticketEntry(one).id === id)
       return { kind, id, found: !!ticket, tickets: ticket ? [ticket] : [] }
     }
     const members = board.features.filter((feature) => (kind === 'epic' ? feature.epic : feature.id) === id)
@@ -42,6 +42,12 @@ export function resolveEntries(entries: readonly ScopeEntry[], board: ReleaseBoa
     }
   })
 }
+
+/** Der Eintrag, der genau dieses Ticket meint; seine `id` ist `<bereich>/NN`, wie in `shipped`. */
+export const ticketEntry = ({ feature, number }: Pick<Ticket, 'feature' | 'number'>): ScopeEntry => ({
+  kind: 'ticket',
+  id: `${feature}/${number}`
+})
 
 /** Löst Ticket-Kennungen `<bereich>/NN` auf, wie sie in `shipped` und `follow_ups` stehen; jede einmal. */
 export const resolveTickets = (ids: readonly string[], board: ReleaseBoard): ResolvedEntry[] =>

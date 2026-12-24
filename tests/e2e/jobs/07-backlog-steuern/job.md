@@ -338,11 +338,11 @@ Datei: `inkrement-planen.e2e.mjs`
 
 Datei: `release-anlegen.e2e.mjs`
 
-- **Auslöser:** Im Feature Backlog zu „Releases“ wechseln und „Neues Release …“ wählen, danach ein Feature im Backlog daneben einplanen.
-- **Ergebnis:** Das Release steht als Bahn mit dem Feature und seinem Fortschritt da, und `.scratch/releases/plan/<version>.md` liegt im Ordner.
+- **Auslöser:** Im Feature Backlog zu „Releases“ wechseln und „Neues Release …“ wählen, danach ein Feature im Backlog daneben einplanen und auf der Seite „Veröffentlichen …“ wählen.
+- **Ergebnis:** Das Release steht als Bahn mit dem Feature und seinem Fortschritt da, und `.scratch/releases/plan/<version>.md` liegt im Ordner; veröffentlicht nennt sie die ausgelieferten Tickets.
 - **Grenzen:** IPC, Dateisystem (Ordner und Datei neu) und der Wächter, der die Datei meldet.
 
-### Journey: Das neue Release steht als Bahn da, nimmt ein Feature auf, und beides liegt unter releases/plan
+### Journey: Das neue Release steht als Bahn da, nimmt ein Feature auf und lässt sich veröffentlichen
 
 1. Umgebung Nordlicht öffnen, im Feature Backlog zu „Releases“ wechseln.
 2. „Neues Release …“ mit Version, Name und Zieldatum ausfüllen; der Dialog nennt die Datei.
@@ -352,6 +352,9 @@ Datei: `release-anlegen.e2e.mjs`
 6. Alpha im Backlog über das Menü ⋯ einplanen; geschrieben ist noch nichts.
 7. „Speichern …“ zeigt den Diff, „Speichern“ schreibt ihn.
 8. Die Bahn zeigt den Fortschritt als Wort.
+9. „Veröffentlichen …“ auf der Seite nennt die zwei offenen Tickets und das Datum.
+10. Der Diff zeigt das erledigte Ticket als ausgeliefert; geschrieben ist noch nichts.
+11. „Veröffentlichen“: Die Datei hält den Stand fest, die Seite bietet kein Ändern mehr.
 
 ## Projektbezug im Studio nachlesen
 
