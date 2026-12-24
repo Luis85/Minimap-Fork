@@ -113,7 +113,7 @@ Keine Ereignisse.
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |
 | --- | --- | --- | --- | --- |
 | `interactions.changed` | Interaction pages of some environment changed; each window reads its own again. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
-| `interactions.access-changed` | The choice whether runs get the interactions server changed for some environment. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
+| `interactions.access-changed` | The choice whether runs get the interaction operations of the minimap server changed for some environment. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.library-changed` | Own templates or components of the interaction pages changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.links-changed` | A manual link of an interaction page with a feature or ticket changed. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |
 | `interactions.pins-changed` | An interaction page was pinned, made a tool or unpinned. | – | `{}` | `src/main/ipc/plugins/interactions/index.ts` |

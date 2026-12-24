@@ -450,7 +450,7 @@ Eine Auswertung des **Mini-Brains** zu genau einem Ereignis, als reine Funktion.
 _English_: tick
 
 **Agenten-API**:
-Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbeiten: ein Katalog von Operationen nach Anwendungsfällen (`view.show`). Daraus entstehen die MCP-Werkzeuge des Servers `minimap` und die Befehle der CLI `minimap`. Der interne Vertrag ist etwas anderes. ADR 0034.
+Die öffentliche, versionierte Schnittstelle, über die Agenten mit Minimap arbeiten: ein Katalog von Operationen nach Anwendungsfällen (`view.show`). Daraus entstehen die MCP-Werkzeuge des einen Servers `minimap` und die Befehle der CLI `minimap`. Auch Erweiterungen tragen Operationen bei, etwa die Interaktionsseiten (`interactions.create`). Der interne Vertrag ist etwas anderes. ADR 0034, ADR 0047.
 _English_: agent API
 
 **Aufrufer** (Agenten-API):

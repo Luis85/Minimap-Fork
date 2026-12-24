@@ -27,7 +27,10 @@ export const interactionsPlugin = definePlugin({
   // Jedes Fenster liest seinen Stand selbst neu (architecture/135, statt der Kanäle `*.changed`).
   events: defineEvents('interactions', {
     changed: { summary: 'Interaction pages of some environment changed; each window reads its own again.' },
-    'access-changed': { summary: 'The choice whether runs get the interactions server changed for some environment.' },
+    'access-changed': {
+      summary:
+        'The choice whether runs get the interaction operations of the minimap server changed for some environment.'
+    },
     'library-changed': { summary: 'Own templates or components of the interaction pages changed.' },
     'links-changed': { summary: 'A manual link of an interaction page with a feature or ticket changed.' },
     'pins-changed': { summary: 'An interaction page was pinned, made a tool or unpinned.' }

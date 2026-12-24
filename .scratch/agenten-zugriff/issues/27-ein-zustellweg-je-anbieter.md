@@ -52,7 +52,7 @@ Entscheidungen beim Bau:
 - **Claude im Terminal:** Jeder Start in einem Ordner mit Agenten-API bekommt die Datei mit `minimap`, auch ohne Interaktionen. Nur dazu: kein `--strict-mcp-config`, keine Werkzeugliste.
 - **`minimap autopilot` (ohne Fenster):** Dort gibt es keine Tür, also bekommen die Läufe keinen Server. Auch `minimap-interactions` erreichte dort nie eine App; kein Rückschritt.
 - **Codex:** Die Operationen der Interaktionen stehen in `minimap` für jede Unterhaltung, auch wenn `offeredBy` nein sagt; dann bleibt nur die Fähigkeit `interactions` auf „nicht unterstützt“. Ein Token je App Server. `default_tools_approval_mode` ist `approve`, weil das Tor entscheidet. Ändern sich Profil und Operationen zugleich, startet der App Server zweimal.
-- **Codex im Terminal:** `minimap` kommt über `-c`, das Token nennt der Eintrag nur mit Namen. Es gehört keinem Lauf, darum fehlen dort die Interaktionen, wie bisher. Hat das Projekt oder der Ordner von Codex einen Eintrag `minimap` mit `url`, startet Codex ohne unseren.
+- **Codex im Terminal:** `minimap` kommt über `-c`, das Token nennt der Eintrag nur mit Namen. *(Berichtigt 2026-12-24: Bis Ticket 29 bekam das Terminal gar kein Token, jeder Aufruf antwortete `no-caller`, auch `view_show`. Seit 29 hat es ein Token mit Lauf, samt Interaktionen.)* Hat das Projekt oder der Ordner von Codex einen Eintrag `minimap` mit `url`, startet Codex ohne unseren.
 - **Eintrag des Projekts mit `url` im Chat:** Der Start nennt den Grund („Der Eintrag „minimap“ in .codex/config.toml verhindert den Start.“). Beim Ordner von Codex zählt `CODEX_HOME` der App, nicht eine Zusatzvariable des Nutzers.
 - **Zusatzargumente:** `--allowedTools` (Claude nativ) und `-c mcp_servers.minimap…` (Codex, Chat) bleiben gesperrt, obwohl kein Eintrag sie mehr setzt (`reserved` in `CallPath`).
 
@@ -66,3 +66,4 @@ Prüfung mit echtem Programm (Kriterium 8), im Entwicklungs-Profil, nie in Sessi
 6. Session-Art „Terminal“ (`claude --bg`) im selben, von Claude als vertraut bestätigten Ordner, Prompt wie in 2: dasselbe Ergebnis. In den App-Daten steht unter `interactions-tool/` genau eine Datei `session-….json` für sie, nur mit `minimap`.
 7. Codex, Chat: Prompt wie in 2. Dann Interaktionen für den Ordner aus, nächste Nachricht „Welche Werkzeuge von minimap hast du?“: Der Thread läuft weiter, `interactions_*` fehlt.
 8. Codex, Chat, in `.codex/config.toml` des Testordners `[mcp_servers.minimap]` mit `url = "http://127.0.0.1:1/mcp"`, Ordner in Codex vertraut: Der Start nennt den Eintrag als Grund.
+9. Codex im Terminal („Codex · Terminal“) im selben Ordner, Prompt wie in 2: dasselbe Ergebnis; die Frage nennt die Session. In der Befehlszeile von `codex` steht kein `mma_`.
