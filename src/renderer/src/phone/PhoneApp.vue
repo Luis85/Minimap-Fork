@@ -22,7 +22,7 @@ import SessionView from './views/SessionView.vue'
 import TabBar from './views/TabBar.vue'
 
 const t = useRemoteText()
-const { paired, pairing, online, seenAt, unsaved, device } = useConnection()
+const { paired, pairing, unsaved, device } = useConnection()
 const route = ref<Route>({ tab: 'sessions' })
 const wide = useWide()
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
@@ -37,13 +37,17 @@ const pull = computed(() => {
   const open = route.value.pull
   return open && (pulls.list.value?.rows.find((row) => row.id === open.id) ?? open)
 })
-const detail = computed(() => !!session.value || !!route.value.form || !!pull.value)
+/** Was in der Liste markiert ist. */
+const selected = computed(() => (session.value ?? pull.value)?.id)
+const detail = computed(() => !!selected.value || !!route.value.form)
+const locked = computed(() => !paired.value || pairing.value)
 /** Was gerade verschwand, während es offen war. */
 const ended = ref<string>()
 /** Filter der Pull Requests; sie überleben den Weg in einen und zurück. */
 const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: 'all', project: '' })
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
+const draftOf = (id: string): string => drafts.get(id) ?? ''
 const start = useNewSession((row) => {
   // Wer das Formular inzwischen verließ, findet die Session in der Liste.
   if (route.value.form) go({ tab: 'sessions', session: row })
@@ -89,16 +93,16 @@ watch(paired, (now) => {
 
 <template>
   <div class="remote">
-    <PairingView v-if="!paired || pairing" />
+    <PairingView v-if="locked" />
     <template v-else>
-      <DisconnectedBanner v-if="!online" :seen-at="seenAt" />
+      <DisconnectedBanner />
       <div class="panes" :class="{ detail }">
         <div class="master">
           <p v-if="notice" class="notice" role="status">{{ notice }}</p>
           <SessionList
             v-if="route.tab === 'sessions'"
             :rows="rows"
-            :selected="session?.id"
+            :selected="selected"
             :creating="!!route.form"
             @open="go({ tab: 'sessions', session: $event })"
             @create="go({ tab: 'sessions', form: true })"
@@ -109,7 +113,7 @@ watch(paired, (now) => {
             v-model:project="pullChoice.project"
             :list="pulls.list.value"
             :failed="pulls.failed.value"
-            :selected="pull?.id"
+            :selected="selected"
             @open="go({ tab: 'pulls', pull: $event })"
             @retry="pulls.refresh"
           />
@@ -131,7 +135,7 @@ watch(paired, (now) => {
           :key="session.id"
           class="view"
           :session="session"
-          :draft="drafts.get(session.id) ?? ''"
+          :draft="draftOf(session.id)"
           @update:draft="drafts.set(session.id, $event)"
           @back="go({ tab: 'sessions' })"
           @device="go({ tab: 'device' })"

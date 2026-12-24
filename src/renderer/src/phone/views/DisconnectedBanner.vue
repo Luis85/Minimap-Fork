@@ -1,19 +1,20 @@
 <script setup lang="ts">
-/** Der Rechner antwortet nicht: Das Gezeigte bleibt stehen und nennt seinen Stand. */
+/** Steht nur da, wenn der Rechner nicht antwortet: Das Gezeigte bleibt stehen und nennt seinen Stand. */
 import { computed } from 'vue'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { currentLocale } from '../../composables/use-i18n'
+import { useConnection } from '../composables/use-connection'
 import { useRemoteText } from '../composables/use-remote-text'
 
-const props = defineProps<{ seenAt: number | undefined }>()
+const { online, seenAt } = useConnection()
 const t = useRemoteText()
 const seen = computed(
-  () => props.seenAt && new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(props.seenAt)
+  () => seenAt.value && new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(seenAt.value)
 )
 </script>
 
 <template>
-  <p class="offline" role="alert">
+  <p v-if="!online" class="offline" role="alert">
     <AppIcon name="warning" />{{ t.disconnected }}<template v-if="seen"> · {{ t.asOf(seen) }}</template>
   </p>
 </template>
