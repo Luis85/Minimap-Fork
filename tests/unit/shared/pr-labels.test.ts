@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { fastlaneLooks, isFastlane, projectLabels, withFastlane } from '@src/shared/pr-labels'
+import { fastlaneLooks, isDone, isFastlane, priorityOf, projectLabels, withFastlane } from '@src/shared/pr-labels'
 
 it('liest die Namen aus der Datei des Projekts', () => {
   expect(projectLabels(readFileSync('.minimap/pr-labels.json', 'utf8'))).toContain('ready-for-dev')
@@ -8,6 +8,22 @@ it('liest die Namen aus der Datei des Projekts', () => {
 
 it.each(['', '{', '{"name":"x"}', '[{"color":"x"}]', '[{"name":7}]'])('nimmt aus %j keine Labels', (text) => {
   expect(projectLabels(text)).toEqual([])
+})
+
+it.each([
+  [0, ['ui', 'P0']],
+  [1, ['priority:p1']],
+  [3, ['Priority:P3']],
+  [1, ['P2', 'priority:P1', 'P3']],
+  [4, []],
+  [4, ['P4', 'priority: P1', 'xP1', 'P1-later']]
+])('liest die Priorität %i aus %j (workflows/86)', (priority, names) => {
+  expect(priorityOf(names)).toBe(priority)
+})
+
+it('erkennt die Abnahme unabhängig von Groß- und Kleinschreibung', () => {
+  expect(isDone(['ui', 'Done'])).toBe(true)
+  expect(isDone(['done-soon'])).toBe(false)
 })
 
 describe('Fastlane (workflows/87)', () => {

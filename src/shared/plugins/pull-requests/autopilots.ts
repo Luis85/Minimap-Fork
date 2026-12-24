@@ -10,6 +10,7 @@ import * as v from 'valibot'
 import { pullRequestAutopilots as de } from '../../i18n/de/pull-request-autopilots'
 import { pullRequestAutopilots as en } from '../../i18n/en/pull-request-autopilots'
 import type { PromptTextId } from '../../prompts/texts/ids'
+import { DONE_LABEL } from '../../pr-labels'
 import { labelName } from '../../pull-request-watch'
 import type { AutopilotTemplate, AutopilotTemplatesOf } from '../../workflows/autopilot-template'
 import type { Fact } from '../../workflows/facts'
@@ -30,7 +31,7 @@ interface Phase {
 }
 
 const READY = v.parse(labelName, 'ready-for-dev')
-const DONE = v.parse(labelName, 'done')
+const DONE = v.parse(labelName, DONE_LABEL)
 
 const PHASES: readonly Phase[] = [
   {

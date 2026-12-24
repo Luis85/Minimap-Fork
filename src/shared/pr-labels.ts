@@ -1,6 +1,7 @@
 /**
  * Die Labels der Pull Requests: was `.minimap/pr-labels.json` definiert, und „Fastlane“ (workflows/87), das einzige Label,
- * das Minimap selbst setzt, nur auf einen Klick. Ob ein Pull Request Vorrang hat, sagt allein `isFastlane`.
+ * das Minimap selbst setzt, nur auf einen Klick. Ob ein Pull Request Vorrang hat, sagt allein `isFastlane`; seine Priorität
+ * nennt `priorityOf`, und ob er abgenommen ist, `isDone` (workflows/86).
  */
 import * as v from 'valibot'
 import { labelName } from './pull-request-watch'
@@ -17,6 +18,19 @@ export const isFastlane = (labels: readonly string[]): boolean => labels.some(is
 export function withFastlane(labels: readonly string[], on: boolean): string[] {
   const others = labels.filter((name) => !isFastlaneLabel(name))
   return on ? [...others, FASTLANE_LABEL] : others
+}
+
+/** „Bereit zum Merge“ (Entscheidung 2 im Plan der Autopiloten). */
+export const DONE_LABEL = 'done'
+export const isDone = (labels: readonly string[]): boolean => labels.some((name) => name.toLowerCase() === DONE_LABEL)
+
+/** Ohne Label steht ein Pull Request hinter `P3`. */
+const NO_PRIORITY = 4
+
+/** Die Priorität aus `P0` bis `P3` oder `priority:P0` bis `priority:P3`; bei mehreren zählt die höchste. Kleiner ist früher. */
+export function priorityOf(labels: readonly string[]): number {
+  const ranks = labels.map((name) => Number(/^(?:priority:)?p([0-3])$/i.exec(name)?.[1] ?? NO_PRIORITY))
+  return Math.min(NO_PRIORITY, ...ranks)
 }
 
 /** Farbe und Beschreibung, wie GitHub sie annimmt; was fehlt oder nicht passt, fällt weg. */
