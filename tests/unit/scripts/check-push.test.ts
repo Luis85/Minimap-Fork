@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { batches, checkPushLanes } from '../../../scripts/lib/check-push.mjs'
 
 const lanes = (changed: string[], gone: string[] = []) =>
-  checkPushLanes('node', '/r', '/npm-cli.js', changed, (file) => !gone.includes(file))
+  checkPushLanes('node', '/r', '/npm-cli.js', changed, (file) => !gone.includes(file), { full: true })
 const steps = (changed: string[], gone?: string[]) => lanes(changed, gone).flat(2)
 const eslintFiles = (changed: string[], gone?: string[]) =>
   steps(changed, gone)
@@ -12,7 +12,17 @@ const eslintFiles = (changed: string[], gone?: string[]) =>
     .map(({ args }) => args.slice(args.indexOf('--no-warn-ignored') + 1))
 
 describe('checkPushLanes', () => {
-  it('prüft ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
+  it('fährt in der Vorgabe weder Typprüfung, quality:static noch Build, auch nach einer Änderung am Einstieg', () => {
+    const light = checkPushLanes('node', '/r', '/npm-cli.js', ['src/renderer/src/main.ts'], () => true)
+    expect(light.flat(2).map(({ name }) => name)).toEqual([
+      'ESLint (geänderte Dateien)',
+      'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
+      'npm run format:check',
+      'oxlint'
+    ])
+  })
+
+  it('prüft mit `--voll` ohne Änderung alles, was über das ganze Repo läuft, ohne ESLint und Budget', () => {
     expect(steps([]).map(({ name }) => name)).toEqual([
       'npm run typecheck',
       'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern)',
