@@ -26,3 +26,5 @@
 ## Comments
 
 2026-12-20: Abnahme mit echten Konten durch den Nutzer.
+
+2026-12-24: Dazu von Hand, weil Tests es nur nachbauen: Anmelden im Browser mit eingefügtem Code, in den Einstellungen und im Startdialog; Schlüsselbund je Ordner unter macOS; Codex-Terminal je System (Liste in [15](15-codex-terminal-auf-allen-systemen.md)); ein echtes Limit im Chat, dabei die Transkriptzeile für [17](17-limit-im-terminal.md) anonymisiert aufheben.

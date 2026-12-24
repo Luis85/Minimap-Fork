@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 04: Start im gewählten Konto
 
@@ -15,15 +15,15 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Terminal, nativer Chat, Hintergrund-Session, Fortsetzen, Inbox und Autopilot setzen `CLAUDE_CONFIG_DIR` auf den Ordner des gewählten Kontos, als Eintrag im Aufrufkatalog (D1). Dasselbe gilt für Agentenansicht, Beenden, Anhängen, Proben, Kontingent und Commit-Vorschlag.
+- [x] Terminal, nativer Chat, Hintergrund-Session, Fortsetzen, Inbox und Autopilot setzen `CLAUDE_CONFIG_DIR` auf den Ordner des gewählten Kontos, als Eintrag im Aufrufkatalog (D1). Dasselbe gilt für Agentenansicht, Beenden, Anhängen, Proben, Kontingent und Commit-Vorschlag.
   - Prüfung: review · Aufzeichnung je Weg des Katalogs (`fixtures/cli-aufrufe/`) · manual
-- [ ] Die Zugangsart sperrt keinen Start: Abo, API-Schlüssel, `apiKeyHelper`, Token, Bedrock und Vertex starten im Terminal, im Hintergrund und, mit Anmeldung im Ordner, im Chat (D14).
+- [x] Die Zugangsart sperrt keinen Start: Abo, API-Schlüssel, `apiKeyHelper`, Token, Bedrock und Vertex starten im Terminal, im Hintergrund und, mit Anmeldung im Ordner, im Chat (D14).
   - Prüfung: critical · Test je Zugangsart und Startweg · manual
-- [ ] Ein abgemeldetes Konto hält nur Läufe ohne Nutzer an, mit „braucht dich“ und „abgemeldet“. Ein Terminal öffnet weiter. Eine gescheiterte Abfrage des Zugangs verhindert keinen Start (D14).
+- [x] Ein abgemeldetes Konto hält nur Läufe ohne Nutzer an, mit „braucht dich“ und „abgemeldet“. Ein Terminal öffnet weiter. Eine gescheiterte Abfrage des Zugangs verhindert keinen Start (D14).
   - Prüfung: review · Test abgemeldet und Zeitüberschreitung · manual
-- [ ] Ein entferntes oder doppelt eingetragenes Konto startet nicht und nennt den Grund.
+- [x] Ein entferntes oder doppelt eingetragenes Konto startet nicht und nennt den Grund.
   - Prüfung: review · Test beide Fälle · manual
-- [ ] Minimap entfernt keine Umgebungsvariablen und nimmt nie stillschweigend ein anderes Konto.
+- [x] Minimap entfernt keine Umgebungsvariablen und nimmt nie stillschweigend ein anderes Konto.
   - Prüfung: review · Review des Startwegs · manual
 
 ## Comments
@@ -37,3 +37,5 @@ stage: build
 2026-12-23: Der Nutzer hat entschieden, dass die Zugangsart nichts sperrt (D14). Kriterien ersetzt, der Umbau folgt in Welle 3.
 
 2026-12-23: Umbau nach D14 gebaut, Commits `eacb9bb2a`, `3898f4519`, `6c838a620`. Start des Nutzers fragt mit nur einem Konto nichts ab, mit mehreren höchstens 3 s; Autopilot und Workflows höchstens 15 s. Bewusst geblieben: Ein Chat, dessen Ordner inzwischen anders angemeldet ist, wird mit `wrong-account` abgelehnt. Grenze: Ein doppeltes Konto erkennt Minimap erst, wenn die Anmeldung des ersten einmal gelesen ist.
+
+2026-12-24: Prüfung: alle Kriterien erfüllt. Nach der Prüfung behoben: Auch der Autopilot wartet bei abgemeldetem, entferntem, doppeltem oder nicht erreichbarem Konto, statt Fehlstarts zu zählen (`bfa49d52c`, `watcher-account.test.ts`). „Erneut starten“ von Hand prüft nicht vorab. `CI grün` auf `9f9dceb29` (Lauf 51530868447: Unit-Tests, ganze E2E-Suite und Coverage unter Linux, Plattform-Tests unter Windows; für macOS war bei GitHub kein Rechner frei).
