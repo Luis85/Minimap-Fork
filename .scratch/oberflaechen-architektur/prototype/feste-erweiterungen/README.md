@@ -17,7 +17,7 @@ Der Knopf **Prototyp** unten rechts (gestrichelt, nicht Teil der App) öffnet da
 | `#zeilen` | Entscheidung 8: jede feste Kern-Erweiterung als Zeile, 28 Zeilen im Abschnitt „Eingebaut“ |
 | `#gruppe` | Variante: die 15 festen unter der Überschrift „Immer an“, aufgeklappt |
 | `#eingeklappt` | Gewählt: dieselbe Gruppe zu, mit ihrer Zahl |
-| `#zeilen&fehlgeschlagen` | Randfall: die feste Erweiterung „Sessions“ ist abgestürzt |
+| `#zeilen&fehlgeschlagen`, `#eingeklappt&fehlgeschlagen` | Randfall: die feste Erweiterung „Sessions“ ist abgestürzt |
 | `#zeilen&last` | Lastdaten: zwölf Erweiterungen „Für alle Ordner“ dazu |
 | `#zeilen&lang=en` | Englisch; geht mit jedem Zustand |
 
@@ -49,4 +49,4 @@ Gesehen in Bildern eines Browsers ohne Fenster (1030 px breit, Deutsch und Engli
 
 - Entschieden: die eingeklappte Gruppe (Entscheidung 32) und ihre 15 Zeilen (Entscheidungen 34 und 35).
 - Offen: Was wird aus „Fenster“ und „Einrichtung“ der heutigen Zeile „Immer an“? Sie sind Rahmen und bekommen keine Zeile.
-- Offen: Wo steht eine fehlgeschlagene feste Erweiterung, und mit welchem Wort?
+- Offen: Wo steht eine fehlgeschlagene feste Erweiterung, und mit welchem Wort? In `#eingeklappt&fehlgeschlagen` ist sie nicht zu sehen: Sie steckt in der geschlossenen Gruppe, und die Zeile „1 fehlgeschlagen“ über der Liste fehlt, weil der Entwurf der Liste nur die schaltbaren Zeilen gibt.

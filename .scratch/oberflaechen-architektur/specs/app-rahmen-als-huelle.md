@@ -333,7 +333,7 @@ Die zweite Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahm
 - `problem` 3, 4, 6 und 7: ab welcher Stufe die Hypothese je Art von Beitrag gilt, eine Zählung nach der „Einteilung“, der Grund für die vier Seiten in `MainPages.vue`, die Größe je Stufe.
 - `anforderungen` 4 bis 7 und 9 bis 13: Ausnahmen vom Ordner, „montiert“ und Einmaligkeit in A15, `sidebarTabs` und `ribbonOrder` in `src/shared/settings.ts` (A10), der geschriebene Name einer Ansicht, der Weg zur Liste ohne die Erweiterung `settings`, die Sperre vor der schmalen API (A17), die Prüfung für A20, Stufen gegen Importe, der Wortlaut von A21.
 - Aus Entscheidung 36: `OperationStack.vue` zeigt `agent-access/AccessRequests.vue`; dafür fehlt die Art des Beitrags.
-- Aus Entscheidung 32: „Fenster“ und „Einrichtung“ der heutigen Zeile „Immer an“ und der Platz einer fehlgeschlagenen festen Erweiterung.
+- Aus Entscheidung 32: „Fenster“ und „Einrichtung“ der heutigen Zeile „Immer an“ und der Platz einer fehlgeschlagenen festen Erweiterung. Im Clickdummy ist sie in der geschlossenen Gruppe nicht zu sehen; die Gruppe braucht dafür eine Regel (etwa: Sie klappt auf und nennt die Zahl der fehlgeschlagenen).
 
 Die Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)) nannte 4 Befunde P0, 10 P1 und 4 P2. Die P0 und P1 sind mit den Entscheidungen 8 bis 31 beantwortet; eine zweite Prüfung für G2 und G3 steht aus. Offen für G5:
 
