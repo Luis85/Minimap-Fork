@@ -22,7 +22,7 @@ const example = {
 export const pullRequestEvents = [
   coreEvent(
     'pull-requests.label-added',
-    'A pull request has a label it did not have before.',
+    'A pull request has a label it did not have before, or one that was removed and added again.',
     { ...pull, label: labelName },
     { ...example, label: 'ready-for-dev' }
   ),

@@ -47,7 +47,7 @@ interface Ready {
   fields: EngineValues
   admit: () => ReturnType<typeof admission>
 }
-/** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist. */
+/** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist; bei mehr liest sie danach nach. */
 const MOST_LATE = 500
 interface Parts extends Checks, FactSources {
   environment: AbsolutePath
@@ -379,7 +379,8 @@ export function createTriggers(parts: Parts) {
       }
       if (!rows || behind.size) kept.push(cause)
     }
-    late = kept.slice(-MOST_LATE)
+    // Das Journal hält sie alle: Nachlesen wie beim Öffnen, statt die ältesten zu verlieren.
+    late = kept.length > MOST_LATE ? ['open'] : kept
   }
 
   /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
