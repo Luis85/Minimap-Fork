@@ -1,3 +1,4 @@
+import { watch } from 'vue'
 import type { Release } from '../canvas/document-registry'
 import { canLeave, flushWithRetries } from '../canvas/leave'
 import type { LeaveDecision } from '../explorer/edit-guard'
@@ -22,7 +23,10 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
   /** „Verwerfen“ auf die Rückfrage: Das letzte Schreiben beim Schließen bleibt, gehalten wird danach nichts. */
   let dropped = false
 
-  const hasUnsaved = (): boolean => usable() && (canvas.dirty.value || edit.hasUnsaved())
+  // Weiterarbeiten widerruft „Verwerfen“; bis dahin gilt es für alle, die auf demselben Weg noch fragen.
+  watch([canvas.doc, edit.editing], () => (dropped = false), { flush: 'sync' })
+
+  const hasUnsaved = (): boolean => !dropped && usable() && (canvas.dirty.value || edit.hasUnsaved())
 
   async function writeAll(): Promise<boolean> {
     edit.end()
@@ -48,7 +52,7 @@ export function useCanvasLeave({ path, usable, canvas, edit, release }: CanvasLe
   }
 
   async function confirmLeave(): Promise<boolean> {
-    if (!usable()) return true
+    if (dropped || !usable()) return true
     const written = await writeAll()
     return canLeave(written, edit.hasUnsaved(), askDiscard)
   }

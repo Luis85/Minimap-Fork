@@ -40,6 +40,7 @@ describe('Seitenleiste Whiteboards', () => {
   it('schaltet den Speicherbereich um', async () => {
     const wrapper = mount(WhiteboardsPanel)
     await wrapper.get('[data-scope="personal"]').trigger('click')
+    await flushPromises()
     expect(useWhiteboardScopeStore().scope).toBe('personal')
     expect(pressed(wrapper)).toEqual([
       ['Projekt', 'false'],

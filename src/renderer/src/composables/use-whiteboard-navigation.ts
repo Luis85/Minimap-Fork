@@ -58,6 +58,13 @@ export function useWhiteboardNavigation() {
     await actions.openPage('whiteboards')
   }
 
+  /** Wechselt den Speicherbereich; aus einem offenen Board erst nach dessen Rückfrage und in die Übersicht. */
+  async function showScope(next: WhiteboardScope): Promise<void> {
+    if (next === scope.scope || !(await editor.leave())) return
+    library.close()
+    scope.choose(next)
+  }
+
   /**
    * Öffnet ein Board des gewählten Bereichs oder von `scope`, der dann der gewählte ist; mit `within` gilt danach diese
    * Ansicht, etwa die Gruppe des Boards im Baum. `false`: Das offene Board oder die Seite davor blieb, und mit ihr alles.
@@ -89,5 +96,5 @@ export function useWhiteboardNavigation() {
   /** Die Vorlagen sind aktuell, solange sie statt der Kacheln stehen. */
   const templatesCurrent = computed(() => view.page === 'whiteboards' && !library.opened && templates.shown)
 
-  return { shown, item, currentView, templatesCurrent, isOpen, showView, showTemplates, openBoard }
+  return { shown, item, currentView, templatesCurrent, isOpen, showView, showTemplates, showScope, openBoard }
 }
