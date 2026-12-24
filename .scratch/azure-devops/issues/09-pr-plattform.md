@@ -52,6 +52,6 @@ Reiner Umbau ohne sichtbare Änderung und ohne Azure-Teile. Er beginnt erst, wen
 | `adapters/github-cli`, `git-cli/native-index.ts`, `src/main/app/*` | Der GitHub-Adapter und sein Zusammenbau |
 | `pull-requests/records.ts`, `stored-remote.ts` | Gespeicherte Formate behalten den Schlüssel `github` |
 | `components/github-center/*`, Filter `github` in `attention.ts` | Das GitHub-Kontrollzentrum zeigt nur GitHub |
-| `PrRemotePreview.vue` | Vorschau beim Koppeln, das bis Ticket 10 nur GitHub kennt |
+| `PrRemotePreview.vue` | Nur beim Koppeln: Ein PR ohne Plattform gilt bis Ticket 10 als GitHub. Sonst nennt die Vorschau die Plattform |
 
 Alle übrigen Stellen in Vertrag, Dienst und Oberfläche lesen `platform`.
