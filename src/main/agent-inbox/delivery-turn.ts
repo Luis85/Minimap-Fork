@@ -109,6 +109,19 @@ export async function runInboxTurn(
   )
 }
 
+/**
+ * Hält eine Session fest, deren ID der Anbieter selbst vergibt (Codex, Gemini), noch vor der Antwort: Nach einem
+ * Absturz belegt eine Weitergabe den Auftrag nur mit derselben Session (agent-inbox/17). `rows`: was davon noch läuft.
+ */
+export async function noteSession(
+  journal: DeliveryJournal,
+  { row, boundSessionId: sessionId }: ActiveTurn,
+  rows: readonly DeliveryRecord[] | undefined
+): Promise<void> {
+  if (!rows || row.managed || !sessionId || sessionId === row.sessionId) return
+  await journal.append({ deliveries: rows.map((running) => ({ ...running, sessionId })) })
+}
+
 export async function withinTurnDeadline<T>(remaining: number, expire: () => void, run: () => Promise<T>): Promise<T> {
   const timer = setTimeout(expire, Math.max(0, remaining))
   timer.unref()
