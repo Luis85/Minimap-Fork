@@ -109,6 +109,51 @@ describe('Was ohne Rückfrage geht', () => {
   })
 })
 
+describe('Entwurf', () => {
+  /** Plan und Tickets im Worktree der Idee; andere Ordner liest niemand. */
+  async function drafted(spec: string, issues: string[] = []) {
+    const parts = await share()
+    const paths: string[] = []
+    parts.sources.files = {
+      list: async () => issues.map((name) => ({ name, kind: 'file' })),
+      readText: async (cwd, path) => {
+        paths.push(`${cwd}/${path}`)
+        return { text: path.endsWith('spec.md') ? spec : `# ${path.split('/').at(-1)}`, version: '1' }
+      }
+    }
+    const started = await parts.begin()
+    if ('reason' in started) throw new Error(started.reason)
+    const finish = () =>
+      parts.provider.report(parts.chats()[0]!.sessionId, {
+        kind: 'completed',
+        runId: parts.start.mock.calls[0]![0].runId
+      })
+    return { ...parts, id: started.row.id, paths, finish }
+  }
+
+  it('kommt aus dem eigenen Worktree, mit den Tickets in Baureihenfolge', async () => {
+    const names = ['10-c.md', '02-b.md', 'notiz.md', '01-a.md']
+    const { chat, id, create, paths } = await drafted('## Ergebnis\nEine Datei.', names)
+    const view = await chat.read(id)
+    expect(view?.draft).toMatchObject({ outcome: 'Eine Datei.', tickets: ['a.md', 'b.md', 'c.md'] })
+    const { area } = create.mock.calls[0]![1].idea!
+    expect(paths.every((path) => path.startsWith(`/root-tree/.scratch/${area}/`))).toBe(true)
+  })
+
+  it('nennt in der Liste die nächste offene Frage, sobald der Agent nicht mehr arbeitet', async () => {
+    const { chat, finish } = await drafted('## Offene Fragen\n- Welches Format?\n- Welcher Name?')
+    expect((await chat.list())[0]?.idea).toEqual({})
+    finish()
+    expect((await chat.list())[0]).toMatchObject({ status: 'free', idea: { question: 'Welches Format?' } })
+  })
+
+  it('ist ohne offene Frage und mit Tickets vollständig', async () => {
+    const { chat, finish } = await drafted('## Ergebnis\nEine Datei.', ['01-a.md'])
+    finish()
+    expect((await chat.list())[0]?.idea).toEqual({ complete: true })
+  })
+})
+
 describe('Liste', () => {
   it('nennt die offene Frage', async () => {
     const { asked, chat } = await share()

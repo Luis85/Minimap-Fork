@@ -5,11 +5,11 @@
  */
 import { computed, onMounted, useTemplateRef } from 'vue'
 import { ArrowUp, Square } from '@lucide/vue'
+import { MESSAGE_LIMIT } from '../../../../shared/remote'
 import { currentLocale } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 
-/** So viel nimmt der Rechner an (`remoteCommand`); ab der zweiten Zahl steht die Länge da. */
-const LIMIT = 4000
+/** Ab hier steht die Länge da. */
 const NEAR_LIMIT = 3600
 
 const props = defineProps<{
@@ -34,7 +34,7 @@ const field = useTemplateRef('field')
 const name = computed(() => props.action ?? t.value.send)
 const length = computed(() => {
   if (text.value.length < NEAR_LIMIT) return undefined
-  return `${text.value.length.toLocaleString(currentLocale())} / ${LIMIT.toLocaleString(currentLocale())}`
+  return `${text.value.length.toLocaleString(currentLocale())} / ${MESSAGE_LIMIT.toLocaleString(currentLocale())}`
 })
 function submit(): void {
   if (props.ready && !props.locked) emit('send')
@@ -52,7 +52,7 @@ onMounted(() => {
         ref="field"
         v-model="text"
         rows="1"
-        :maxlength="LIMIT"
+        :maxlength="MESSAGE_LIMIT"
         :placeholder="placeholder"
         :aria-label="label"
         :readonly="locked"

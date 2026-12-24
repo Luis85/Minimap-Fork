@@ -291,8 +291,9 @@ describe('Rückfragen im Lesemodus', () => {
     expect(first).toMatchObject({ kind: 'question', requestId, actionId, choices: ['Text', 'Markdown'] })
     expect(first.subject).toContain('Text — Ohne Formatierung')
     expect(await channel.answer(answer(first, 'approve'))).toEqual({ reason: 'unsupported' })
-    expect(await channel.answer(answer(first, 'reply', 'HTML'))).toEqual({ reason: 'invalid-input' })
-    const initial = answer(first, 'reply', 'Text')
+    // Auswahl und eigener Text zusammen, wie das Handy sie schickt (remote-control/21).
+    const own = 'Text\n\nOhne Kopfzeile'
+    const initial = answer(first, 'reply', own)
     expect(await channel.answer(initial)).toEqual({ value: true })
     expect(channel.write).not.toHaveBeenCalled()
     expect(channel.updates[1]).toEqual({ kind: 'resolved', requestId, actionId, decision: 'reply' })
@@ -307,7 +308,7 @@ describe('Rückfragen im Lesemodus', () => {
     const final = answer(next, 'reply', 'Nord, Süd')
     expect(await channel.answer(final)).toEqual({ value: true })
     expect(channel.response()).toEqual(
-      allowed({ questions: [single, many], answers: { [single.question]: 'Text', [many.question]: 'Nord, Süd' } })
+      allowed({ questions: [single, many], answers: { [single.question]: own, [many.question]: 'Nord, Süd' } })
     )
     expect(await channel.answer(final)).toEqual({ reason: 'wrong-request' })
     expect(channel.write).toHaveBeenCalledOnce()

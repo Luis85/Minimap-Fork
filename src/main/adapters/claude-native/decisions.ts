@@ -6,6 +6,7 @@ import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-
 import type { ProviderAnswer, NativeStart } from '../../../shared/sessions/native-provider'
 import { actionId, identifier, nativeRequestId, subject } from '../../../shared/sessions/native-values'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
+import { questionCard } from '../../../shared/sessions/native-question'
 import type { NativeReply } from '../../ports/native-agent-provider'
 
 type Card = Extract<NativeEvent, { kind: 'requested' }>['request']
@@ -56,19 +57,8 @@ type Pending = {
 }
 
 function ask(item: Question, id: string, action: Command['tool_use_id']): Card | undefined {
-  const labels = item.options.map((o) => o.label)
-  const descriptions = item.options
-    .filter((o) => item.multiSelect || o.description)
-    .map((o) => (o.description ? o.label + ' — ' + o.description : o.label))
-  const text = [item.question, ...descriptions].join('\n')
-  if (!v.is(subject, text) || new Set(labels).size !== labels.length) return
-  return {
-    kind: 'question',
-    subject: text,
-    requestId: v.parse(nativeRequestId, id),
-    actionId: action,
-    ...(item.multiSelect ? {} : { choices: labels })
-  }
+  const card = questionCard(item.question, item.options, item.multiSelect)
+  return card && { ...card, requestId: v.parse(nativeRequestId, id), actionId: action }
 }
 
 const bash = v.strictObject({
@@ -254,7 +244,6 @@ export function decisions(
     const list = item.questions
     const current = list?.[item.answers.size]
     if (!list || !current || !text.trim() || !v.is(subject, text)) return { reason: 'invalid-input' }
-    if (item.card.choices && !item.card.choices.includes(text)) return { reason: 'invalid-input' }
     item.answers.set(current.question, text)
     const next = list[item.answers.size]
     if (next) {

@@ -4,7 +4,9 @@
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import type { RemoteRow } from '../../../../shared/remote'
+import { MESSAGE_LIMIT, type RemoteRow } from '../../../../shared/remote'
+import { isComplete } from '../../../../shared/remote/draft'
+import { questionParts } from '../../../../shared/sessions/native-question'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -20,6 +22,8 @@ import TerminalDock from '../docks/TerminalDock.vue'
 import type { Continuation } from '../route'
 import { dockOf, readOnlyReason } from '../session-dock'
 import ChatHistory from './ChatHistory.vue'
+import DraftSwitch from './DraftSwitch.vue'
+import DraftView from './DraftView.vue'
 import RequestCard from './RequestCard.vue'
 import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
@@ -54,7 +58,24 @@ const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
 const requestKey = computed(() => (request.value ? request.value.requestId + ' ' + request.value.actionId : ''))
-const answer = ref('')
+/** Die gewählte Antwort und der eigene Text gehen zusammen ab. */
+const choice = ref('')
+const answer = computed(() => [choice.value, draft.value.trim()].filter(Boolean).join('\n\n'))
+const answered = computed(() => !!answer.value && answer.value.length <= MESSAGE_LIMIT)
+/** Bei einer Idee: der Entwurf statt des Gesprächs. */
+const showsDraft = ref(false)
+const complete = computed(() => !!view.value?.draft && !request.value && isComplete(view.value.draft))
+const word = computed(() =>
+  complete.value && status.value === 'free' ? t.value.idea.complete : sessionStatusWord(status.value)
+)
+const heading = computed(() => {
+  const left = view.value?.draft?.open.length
+  return left ? t.value.idea.left(left) : undefined
+})
+/** Vorgelesen, sobald sie dasteht, auch wenn der Fokus woanders ist. */
+const question = computed(() =>
+  request.value?.kind === 'question' ? questionParts(request.value).question : undefined
+)
 const problem = computed(() => {
   if (!refused.value || refused.value === 'offline') return undefined
   return { ...t.value.inputRefused, stale: t.value.stale, unconfirmed: t.value.refused }[refused.value]
@@ -67,6 +88,11 @@ function onScroll(): void {
 }
 function toEnd(): void {
   if (scroller.value) scroller.value.scrollTop = scroller.value.scrollHeight
+}
+function toRequest(): void {
+  const box = scroller.value
+  const element = card.value?.$el
+  if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
 }
 // Wer unten liest, folgt dem Ende. Eine neue Anfrage liest man von oben: zuerst, was der Agent tun will.
 watch(view, async (now, before) => {
@@ -83,13 +109,17 @@ watch(history, async (now, before) => {
   box.scrollTop = box.scrollHeight - below
 })
 watch(requestKey, async () => {
-  answer.value = ''
+  choice.value = ''
   await nextTick()
-  const box = scroller.value
-  const element = card.value?.$el
   // Der untere Rand hat gewechselt. Stand der Fokus dort, geht er auf das, was jetzt zu lesen ist.
-  if (document.activeElement === document.body) (element ?? box)?.focus({ preventScroll: true })
-  if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
+  if (document.activeElement === document.body) (card.value?.$el ?? scroller.value)?.focus({ preventScroll: true })
+  toRequest()
+})
+watch(showsDraft, async (shown) => {
+  if (shown) return
+  await nextTick()
+  if (card.value) toRequest()
+  else toEnd()
 })
 
 /** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
@@ -100,7 +130,9 @@ function continueChat(): void {
 
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
-  if (await send(text)) props.delivered(props.session.id, text)
+  if (!(await send(text))) return
+  props.delivered(props.session.id, text)
+  showsDraft.value = false
 }
 </script>
 
@@ -109,11 +141,14 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <ViewHeader :title="session.title" @back="$emit('back')" />
     <div class="line">
       <span class="status-label" :class="statusClass(status)" role="status"
-        ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(status) }}</span></span
+        ><span class="status-dot" /><span class="status-word">{{ word }}</span
+        ><span v-if="question" class="visually-hidden">: {{ question }}</span></span
       >
       <span class="word project"><NativeProviderMark :provider="session.provider" />{{ session.project }}</span>
     </div>
-    <div class="body">
+    <DraftSwitch v-if="view?.draft" v-model="showsDraft" />
+    <DraftView v-if="view?.draft && showsDraft" :draft="view.draft" />
+    <div v-else class="body">
       <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
         <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
         <ChatHistory v-else-if="view && writes" :turns="view.turns" :provider="session.provider" />
@@ -125,7 +160,17 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
           :provider="session.provider"
           @earlier="loadEarlier"
         />
-        <RequestCard v-if="request" ref="card" :key="requestKey" v-model="answer" :request="request" />
+        <RequestCard
+          v-if="request"
+          ref="card"
+          :key="requestKey"
+          v-model="choice"
+          :request="request"
+          :heading="heading"
+        />
+        <button v-else-if="complete" type="button" class="button show" @click="showsDraft = true">
+          {{ t.idea.show }}
+        </button>
       </div>
       <button v-if="!atEnd" type="button" class="button to-end" @click="toEnd">
         <AppIcon name="down" />{{ messages.files.reading.toEnd }}
@@ -136,10 +181,11 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       v-if="dock === 'decision' && request"
       :key="requestKey"
       :request="request"
-      v-model:answer="answer"
+      v-model:answer="draft"
+      :answered="answered"
       :locked="locked"
       @decide="decide(request, $event)"
-      @reply="reply(request, answer)"
+      @reply="sendDraft(() => reply(request!, answer))"
     />
     <TerminalDock
       v-else-if="dock === 'terminal' && view"
@@ -202,6 +248,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
 
 .scroll {
   overflow-anchor: none;
+}
+
+.show {
+  margin-top: 16px;
 }
 
 .to-end {

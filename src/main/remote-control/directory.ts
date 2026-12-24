@@ -73,7 +73,7 @@ export function directory(
         const latest = find()
         return 'value' in latest && latest.value === found.value && !over(latest.value)
       },
-      sources.promptText,
+      sources,
       gate
     )
   }

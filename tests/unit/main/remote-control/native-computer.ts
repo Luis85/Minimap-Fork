@@ -70,6 +70,7 @@ export function nativeComputer({
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
     promptText: catalogueTexts('de'),
+    files: { list: async () => ({ reason: 'missing' }), readText: async () => ({ reason: 'missing' }) },
     log: { error: vi.fn() },
     start: {
       account: () => 'claude',

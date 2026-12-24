@@ -228,6 +228,7 @@ export function routeAll(
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
           promptText,
+          files,
           log,
           host: parts.remote
         },

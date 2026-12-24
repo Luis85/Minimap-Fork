@@ -22,6 +22,8 @@ export const remote = {
   command: 'Befehl',
   confirm: 'Diese Aktion am Rechner erlauben?',
   reply: 'Antworten',
+  ownAnswer: 'Eigene Antwort',
+  recommended: 'Empfohlen',
   deny: 'Ablehnen',
   approve: 'Einmal erlauben',
   pairing: 'Lokales Netzwerk wird geprüft …',
@@ -131,7 +133,19 @@ export const remote = {
     begin: 'Besprechen',
     talking: 'Im Gespräch',
     another: 'Neue Idee',
-    noWriting: 'Kein Anbieter darf hier schreiben'
+    noWriting: 'Kein Anbieter darf hier schreiben',
+    /** Gespräch und Entwurf (remote-control/21). */
+    view: 'Ansicht',
+    talk: 'Gespräch',
+    draft: 'Entwurf',
+    show: 'Entwurf ansehen',
+    noDraft: 'Noch kein Entwurf',
+    complete: 'Entwurf vollständig',
+    outcome: 'Ergebnis',
+    decisions: 'Entscheidungen',
+    open: 'Offene Fragen',
+    tickets: 'Tickets',
+    left: (count: number): string => (count === 1 ? 'Letzte Frage' : `Noch ${count} Fragen`)
   },
   // Neue Session (remote-control/10).
   newSession: 'Neue Session',

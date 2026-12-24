@@ -4,6 +4,7 @@
  * Tests lesen dieselben; Pull Requests stehen in `./pulls`.
  */
 import * as v from 'valibot'
+import { remoteDraft } from './draft'
 import { sessionHistorySchema } from '../contract/session-history'
 import { sessionStatuses } from '../session'
 import { handoverParts } from '../sessions/session-handover'
@@ -81,7 +82,9 @@ export const remoteInfo = v.strictObject({
 })
 export type RemoteInfo = v.InferOutput<typeof remoteInfo>
 const target = { id: uuid, sequence: v.pipe(v.number(), v.safeInteger(), v.minValue(0)) }
-const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
+/** So viele Zeichen nimmt der Rechner in einer Nachricht oder Antwort an. */
+export const MESSAGE_LIMIT = 4000
+const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MESSAGE_LIMIT))
 export const remoteCommand = v.strictObject({ ...target, prompt: text })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
@@ -139,8 +142,8 @@ export const remoteRow = v.object({
   status,
   kind: v.picklist(['native', 'terminal']),
   ...sessionState,
-  /** Aus ihr entsteht ein Draft-PR (remote-control/20); `question`: was der Agent gerade fragt. */
-  idea: v.optional(v.object({ question: v.optional(v.string()) })),
+  /** Aus ihr entsteht ein Draft-PR (remote-control/20); `question`: was als Nächstes zu klären ist, `complete`: nichts mehr. */
+  idea: v.optional(v.object({ question: v.optional(v.string()), complete: v.optional(v.literal(true)) })),
   /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
   quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
@@ -192,6 +195,8 @@ export const remoteView = v.object({
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
   requests: v.optional(v.array(remoteRequest)),
+  /** Der Entwurf, wenn die Session eine Idee ist (remote-control/21). */
+  draft: v.optional(remoteDraft),
   /** Der laufende Lauf eines nativen Chats, wenn dieses Gerät ihn unterbrechen darf. */
   runId: v.optional(v.string()),
   /** Das Projekt (`RemoteProject`), in dem ein neuer Chat diese Session fortsetzen kann, wenn dieses Gerät starten darf. */

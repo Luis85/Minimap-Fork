@@ -1,20 +1,24 @@
 <script setup lang="ts">
 /** Antwort auf die offene Anfrage: ablehnen, eine Frage beantworten oder nach einer Rückfrage einmal erlauben. */
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { RemoteRequest } from '../../../../shared/remote'
 import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 import ConfirmDock from './ConfirmDock.vue'
 import PhoneComposer from './PhoneComposer.vue'
 
-const props = defineProps<{ request: RemoteRequest; locked: boolean }>()
+defineProps<{
+  request: RemoteRequest
+  locked: boolean
+  /** Ob eine Antwort dasteht, gewählt, geschrieben oder beides. */
+  answered: boolean
+}>()
 defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; reply: [] }>()
-/** Die Antwort auf eine Frage: die gewählte aus der Karte oder der Text von hier. */
+/** Die eigene Antwort auf eine Frage oder was zur gewählten noch zu sagen ist. */
 const answer = defineModel<string>('answer', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const confirming = ref(false)
-const asksText = computed(() => props.request.kind === 'question' && !props.request.choices?.length)
 </script>
 
 <template>
@@ -36,13 +40,13 @@ const asksText = computed(() => props.request.kind === 'question' && !props.requ
       {{ messages.nativeDecision.session }}
     </button>
   </ConfirmDock>
-  <div v-else-if="asksText" class="dock">
+  <div v-else-if="request.kind === 'question'" class="dock">
     <PhoneComposer
       v-model="answer"
-      :label="t.reply"
-      :placeholder="t.reply"
+      :label="t.ownAnswer"
+      :placeholder="t.ownAnswer"
       :action="t.reply"
-      :ready="!!answer.trim()"
+      :ready="answered"
       :locked="locked"
       @send="$emit('reply')"
     >
@@ -56,16 +60,7 @@ const asksText = computed(() => props.request.kind === 'question' && !props.requ
   <div v-else class="dock choice">
     <button type="button" class="button" :disabled="locked" @click="$emit('decide', 'deny')">{{ t.deny }}</button>
     <button
-      v-if="request.kind === 'question'"
-      type="button"
-      class="button primary"
-      :disabled="locked || !answer.trim()"
-      @click="$emit('reply')"
-    >
-      {{ t.reply }}
-    </button>
-    <button
-      v-else-if="request.canApprove"
+      v-if="request.canApprove"
       type="button"
       class="button primary"
       :disabled="locked"

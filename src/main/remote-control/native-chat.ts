@@ -2,7 +2,6 @@
  * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Jede
  * Eingabe ist an den Stand gebunden, den das Handy zeigte.
  */
-import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
 import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
@@ -12,7 +11,8 @@ import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
 import type { ContextGate } from '../work-contexts'
-import type { NativeItem } from './sources'
+import { ideaDraft } from './idea-draft'
+import type { NativeItem, RemoteSources } from './sources'
 
 async function optionsFor(item: NativeItem, sessions: NativeSessions) {
   const state = item.snapshot
@@ -52,7 +52,7 @@ export function nativeAccess(
   sessions: NativeSessions,
   item: NativeItem,
   current: () => boolean,
-  promptText: PromptTextOf,
+  { promptText, files }: Pick<RemoteSources, 'promptText' | 'files'>,
   gate?: ContextGate
 ) {
   /** Beendet, aber nur bis zur nächsten Nachricht: der Chat einer Idee (remote-control/20). */
@@ -66,12 +66,15 @@ export function nativeAccess(
       !!sessions.providerFor(item.snapshot.providerId)?.steer)
   return {
     async read(): Promise<RemoteView | undefined> {
+      const { idea, cwd } = item.entry
+      const draft = idea && (await ideaDraft(files, cwd, idea))
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
       if (!current()) return
       return {
         sequence: before,
         ...runningState(item.snapshot),
+        ...(draft && { draft }),
         status: status(),
         turns: recentTurns(item, promptText),
         writable: !!options && writable() && before === messageVersion(item)

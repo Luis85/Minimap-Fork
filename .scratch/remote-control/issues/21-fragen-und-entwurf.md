@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 21: Eine Frage nach der anderen, mit wachsendem Entwurf
 
 **What to build:** Der Agent stellt im Gespräch je eine Frage mit Empfehlung. Die Antwort ist eine Auswahl, eigener Text oder beides; daneben wächst der Entwurf mit Ergebnis, Entscheidungen, offenen Fragen und Tickets.
@@ -6,7 +10,7 @@
 
 **Blocked by:** 20
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 4, 6, 10
 
@@ -28,3 +32,4 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md) · Entscheidungen 4, 6
 ## Comments
 
 - Entwurf: [Clickdummy](../prototype/ausbau/README.md)
+- Gebaut. Bei Codex zeigt Minimap Fragen mit Auswahl, sobald Codex sie stellt (`item/tool/requestUserInput`). In seiner Vorgabe tut es das nur im Planmodus; sonst steht die Frage im Text, die Antwort ist die nächste Nachricht, und die Liste nennt die erste offene Frage aus dem Entwurf. Die Einstellung von Codex ändert Minimap nicht.

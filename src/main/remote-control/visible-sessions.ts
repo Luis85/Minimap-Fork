@@ -6,11 +6,13 @@ import { basename } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
 import { containsPath } from '../../shared/path-containment'
 import type { RemoteRow } from '../../shared/remote'
+import { isComplete } from '../../shared/remote/draft'
 import { identityOf, visible } from '../../shared/remote/rows'
 import type { Session } from '../../shared/session'
 import { startOf } from '../../shared/util/cut-text'
 import type { OpenEnvironment } from '../ports/window-registry'
 import type { NativeSessions } from '../sessions'
+import { ideaDraft } from './idea-draft'
 import type { RemoteSources } from './sources'
 
 const QUESTION_CHARS = 200
@@ -56,6 +58,17 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     }
   }
 
+  /** Dazu, was der Entwurf einer Idee offen lässt; arbeitet ihr Agent, ist das noch nicht die Frage an den Nutzer. */
+  async function withDraft(target: RemoteTarget): Promise<RemoteTarget> {
+    const { idea, session, environment } = target
+    const found = idea && sessions.find(environment.path, session.id)
+    if (!found || 'reason' in found || !found.value.entry.idea) return target
+    const draft = await ideaDraft(sources.files, found.value.entry.cwd, found.value.entry.idea)
+    const question = idea.question ?? (session.status === 'free' ? draft.open[0] : undefined)
+    const complete = !question && isComplete(draft)
+    return { ...target, idea: { ...(question && { question }), ...(complete && { complete }) } }
+  }
+
   /** Von zwei offenen Projekten mit derselben Session das, in dessen Fenster sie angehängt ist, sonst das innere. */
   function closer(next: RemoteTarget, before: RemoteTarget): boolean {
     const owner = sources.terminals.terminalOwner(next.session.id)
@@ -93,6 +106,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
       if (isOpen(root)) continue
       for (const session of sessions.overview.list(root).sessions) offer(chatOf(projectAt(root), false, session))
     }
+    await Promise.all([...found].map(async ([key, target]) => found.set(key, await withDraft(target))))
     return found
   }
 

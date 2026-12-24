@@ -20,6 +20,9 @@ defineEmits<{ open: [] }>()
 const t = useRemoteText()
 useRowFocus(useTemplateRef('button'), () => props.row.id)
 const locked = computed(() => isReadOnly(props.row))
+const word = computed(() =>
+  props.row.idea?.complete && props.row.status === 'free' ? t.value.idea.complete : sessionStatusWord(props.row.status)
+)
 const waiting = computed(() => {
   if (props.row.idea?.question) return props.row.idea.question
   const word = waitingWord(props.row)
@@ -33,7 +36,7 @@ const waiting = computed(() => {
     <span v-if="waiting" class="waiting">{{ waiting }}</span>
     <span class="row-meta">
       <span v-if="stated" class="status-label" :class="statusClass(row.status)"
-        ><span class="status-dot" /><span class="status-word">{{ sessionStatusWord(row.status) }}</span></span
+        ><span class="status-dot" /><span class="status-word">{{ word }}</span></span
       >
       <span class="word"><NativeProviderMark :provider="row.provider" />{{ row.project }}</span>
       <span v-if="(row.place && !row.idea) || locked" class="word"

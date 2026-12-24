@@ -9,6 +9,7 @@ import type { PathPlatform } from '../../shared/path-containment'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { NativeIdea } from '../../shared/sessions/native-idea'
 import type { WindowConnection } from '../ports/connection'
+import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { RemoteControl } from '../ports/remote-control'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -66,6 +67,8 @@ export interface RemoteSources {
   pullSessions: () => PullSessions | undefined
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
+  /** Für den Entwurf einer Idee in ihrem Worktree (remote-control/21). */
+  files: Pick<EnvironmentFiles, 'list' | 'readText'>
   log: Pick<Logger, 'error'>
   list: Pick<
     Sessions,

@@ -2,16 +2,22 @@
 /** Worauf der Agent wartet. Die Knöpfe und das Feld für eine eigene Antwort stehen am unteren Rand (`DecisionDock`). */
 import { computed } from 'vue'
 import type { RemoteRequest } from '../../../../shared/remote'
+import { questionParts } from '../../../../shared/sessions/native-question'
 import DiffTable from '../../components/ui/DiffTable.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { changeSides, changeView } from '../change-view'
 import { useRemoteText } from '../composables/use-remote-text'
 
-const props = defineProps<{ request: RemoteRequest }>()
+const props = defineProps<{
+  request: RemoteRequest
+  /** Statt „Frage“, etwa wie viele noch folgen. */
+  heading?: string | undefined
+}>()
 /** Die gewählte Antwort auf eine Frage. */
 const answer = defineModel<string>({ required: true })
 const t = useRemoteText()
 const messages = useMessages()
+const question = computed(() => (props.request.kind === 'question' ? questionParts(props.request) : undefined))
 const change = computed(() => {
   const proposed = props.request.change
   return (
@@ -26,20 +32,18 @@ const change = computed(() => {
 
 <template>
   <section class="request" tabindex="-1" :aria-label="t[request.kind]">
-    <h2>{{ t[request.kind] }}</h2>
-    <p class="subject" :class="{ code: request.kind !== 'question' }">{{ request.subject }}</p>
+    <h2>{{ (question && heading) ?? t[request.kind] }}</h2>
+    <p class="subject" :class="question ? 'asked' : 'code'">{{ question?.question ?? request.subject }}</p>
     <template v-if="change">
       <h2 class="change">{{ change.title }}</h2>
       <div class="patch"><DiffTable :view="change.view" :sides="change.sides" wrap /></div>
     </template>
-    <div
-      v-if="request.kind === 'question' && request.choices?.length"
-      class="choices"
-      role="radiogroup"
-      :aria-label="request.subject"
-    >
-      <label v-for="choice in request.choices" :key="choice"
-        ><input v-model="answer" type="radio" name="answer" :value="choice" />{{ choice }}</label
+    <div v-if="question?.choices.length" class="choices" role="radiogroup" :aria-label="question.question">
+      <label v-for="choice in question.choices" :key="choice.value"
+        ><input v-model="answer" type="radio" name="answer" :value="choice.value" /><span
+          >{{ choice.label }}<small v-if="choice.recommended" class="recommended">{{ t.recommended }}</small
+          ><small v-if="choice.detail">{{ choice.detail }}</small></span
+        ></label
       >
     </div>
   </section>
@@ -68,6 +72,11 @@ const change = computed(() => {
   white-space: pre-wrap;
 }
 
+.asked {
+  font-size: var(--text-l);
+  font-weight: 650;
+}
+
 .code {
   font: var(--text-m) / 1.5 var(--mono);
 }
@@ -89,8 +98,19 @@ const change = computed(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 48px;
+  padding: 6px 0;
   overflow-wrap: anywhere;
   border-top: 1px solid var(--amber-line);
+}
+
+small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.recommended {
+  color: var(--amber);
 }
 </style>

@@ -103,8 +103,6 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (!pending || pending.actionId !== input.actionId || pending.subject !== input.subject)
     return { reason: 'wrong-request' }
   if (pending.deadline !== undefined && pending.deadline <= Date.now()) return { reason: 'expired' }
-  if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
-    return { reason: 'invalid-input' }
   if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
   // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt.
   if (input.decision === 'approve-session' && (!canGrant(state.config, pending.kind) || !grantFor(pending)))

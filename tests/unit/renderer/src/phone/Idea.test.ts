@@ -132,6 +132,85 @@ describe('Neue Idee', () => {
   })
 })
 
+describe('Gespräch', () => {
+  const draft = {
+    outcome: 'Buchungen als Datei',
+    decisions: [{ topic: 'Zielgruppe', answer: 'Nur Administratoren' }],
+    open: ['Welches Format?', 'Welcher Name?'],
+    tickets: []
+  }
+  const asked = {
+    requestId: 'q',
+    actionId: 'a',
+    runId: 'r',
+    kind: 'question' as const,
+    subject: 'Welches Format?\nCSV (Empfohlen) — Öffnet jede Tabelle',
+    choices: ['CSV (Empfohlen)', 'JSON'],
+    canApprove: false
+  }
+  async function talk(view: object) {
+    computer.state.control = true
+    computer.add({ id: 'a', title: 'Export', idea: {} }, { writable: true, draft, ...view })
+    const page = await start()
+    await open(page)
+    return page
+  }
+  const answer = (page: VueWrapper) => button(page, 'Antworten')
+
+  it('stellt eine Frage mit benannter, nicht gewählter Empfehlung; ohne Antwort geht nichts ab', async () => {
+    const page = await talk({ status: 'needs-you', requests: [asked] })
+    expect(page.get('.request h2').text()).toBe('Noch 2 Fragen')
+    expect(page.get('.request .subject').text()).toBe('Welches Format?')
+    const [first, second] = page.findAll('.request label').map((label) => label.text())
+    expect(first).toMatch(/^CSV\s*Empfohlen\s*Öffnet jede Tabelle$/)
+    expect(second).toBe('JSON')
+    expect(page.findAll<HTMLInputElement>('input[type="radio"]').some(({ element }) => element.checked)).toBe(false)
+    expect(answer(page).attributes('disabled')).toBeDefined()
+    // Vorgelesen über den Status, auch wenn der Fokus woanders steht.
+    expect(page.get('[role="status"]').text()).toContain('Welches Format?')
+  })
+
+  it('schickt Auswahl und eigenen Text zusammen und leert das Feld', async () => {
+    const page = await talk({ status: 'needs-you', requests: [asked] })
+    await page.get('input[value="JSON"]').setValue()
+    expect(answer(page).attributes('disabled')).toBeUndefined()
+    await page.get('.view textarea').setValue(' Eine Zeile je Buchung ')
+    await page.get('.view form').trigger('submit')
+    await settle()
+    expect(computer.actions()).toMatchObject([
+      { decision: 'reply', requestId: 'q', text: 'JSON\n\nEine Zeile je Buchung' }
+    ])
+    expect(page.get<HTMLTextAreaElement>('.view textarea').element.value).toBe('')
+  })
+
+  it('schickt keine Antwort, die der Rechner nicht annimmt', async () => {
+    const page = await talk({ status: 'needs-you', requests: [asked] })
+    await page.get('input[value="JSON"]').setValue()
+    await page.get('.view textarea').setValue('x'.repeat(3999))
+    expect(answer(page).attributes('disabled')).toBeDefined()
+  })
+
+  it('zeigt daneben den Entwurf ohne leere Abschnitte', async () => {
+    const page = await talk({})
+    await click(page, 'Entwurf')
+    expect(page.findAll('.view section h2').map((item) => item.text())).toEqual([
+      'Ergebnis',
+      'Offene Fragen',
+      'Entscheidungen'
+    ])
+    expect(page.get('.view ol').text()).toMatch(/1\s*Zielgruppe\s*Nur Administratoren/)
+    await click(page, 'Gespräch')
+    expect(page.find('.view section').exists()).toBe(false)
+  })
+
+  it('sagt „Entwurf vollständig“, wenn nichts mehr offen ist, und führt dorthin', async () => {
+    const page = await talk({ draft: { ...draft, open: [], tickets: ['Export schreiben'] } })
+    expect(page.get('[role="status"]').text()).toBe('Entwurf vollständig')
+    await click(page, 'Entwurf ansehen')
+    expect(page.get('.view').text()).toContain('Export schreiben')
+  })
+})
+
 it('steht auf breitem Bildschirm neben der Liste; „Neue Idee“ führt vom Gespräch zurück dorthin', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
   computer.add({ id: 'a', title: 'Suche', idea: {} })
