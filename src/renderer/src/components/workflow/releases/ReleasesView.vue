@@ -14,9 +14,7 @@ import { useWorkflowStateStore } from '../../../stores/workflow-state'
 import type { ReleaseSource } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
 import LoadingNotice from '../../ui/LoadingNotice.vue'
-import ClosedReleases from './ClosedReleases.vue'
-import InvalidReleases from './InvalidReleases.vue'
-import ReleaseLane from './ReleaseLane.vue'
+import ReleaseLists from './ReleaseLists.vue'
 import ReleasePage from './ReleasePage.vue'
 import ReleasesHeader from './ReleasesHeader.vue'
 
@@ -63,17 +61,7 @@ const newRelease = (): void => void dialogs.show({ kind: 'new-release' })
       <div v-else-if="!filled" class="empty">
         <button type="button" class="button primary" @click="newRelease">{{ words.newRelease }}</button>
       </div>
-      <template v-else>
-        <InvalidReleases v-if="releases.lists.invalid.length" :files="releases.lists.invalid" />
-        <ClosedReleases
-          v-if="list === 'closed' && releases.lists.closed.length"
-          :releases="releases.lists.closed"
-          :source="source"
-        />
-        <div v-else-if="list === 'open'" class="lanes">
-          <ReleaseLane v-for="one in releases.lists.open" :key="one.fileName" :entry="one" :source="source" />
-        </div>
-      </template>
+      <ReleaseLists v-else :list="list" :source="source" />
     </div>
   </section>
 </template>
@@ -83,16 +71,6 @@ const newRelease = (): void => void dialogs.show({ kind: 'new-release' })
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-/* Die Bahnen rollen nebeneinander, jede für sich senkrecht. */
-.lanes {
-  display: flex;
-  flex: 1;
-  gap: 12px;
-  min-height: 240px;
-  padding-bottom: 4px;
-  overflow-x: auto;
 }
 
 .empty {
