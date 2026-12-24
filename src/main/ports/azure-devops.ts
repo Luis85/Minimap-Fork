@@ -107,8 +107,10 @@ export interface AzureStatus {
   iteration?: number | undefined
 }
 
-/** So viele Policies und Läufe eines PRs liest ein Aufruf höchstens; bei voller Zahl kann etwas fehlen. */
-export const CHECKS_AT_ONCE = 100
+/** So viele Policies eines PRs liest ein Aufruf höchstens; bei voller Zahl kann etwas fehlen. */
+export const POLICIES_AT_ONCE = 100
+/** Läufe zählen über alle Pushes des PRs, darum mehr als bei den Policies. */
+export const RUNS_AT_ONCE = 1000
 
 /** `name` kann eine Mailadresse sein. */
 export interface AzurePerson {

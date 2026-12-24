@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
 import { allPassed } from '../../shared/pr-checks'
+import { sameRepository } from '../../shared/pr-platform'
 import type { AbsolutePath } from '../../shared/brands'
 import type { ImplOf } from '../../shared/capabilities'
 import type { PrInspection } from '../../shared/pull-requests'
@@ -16,6 +17,12 @@ import type { PrReply } from '../ports/pull-request-git'
 type Source = ImplOf<'pull-request-source', 'main'>
 
 const unsupported = async () => ({ reason: 'unsupported' }) as const
+
+function ciOf({ items, complete }: PrSourceDetails['checks']) {
+  if (items.some(({ state }) => state === 'failed')) return 'failed'
+  if (!complete || items.length === 0 || items.some(({ state }) => state === 'unknown')) return 'unknown'
+  return allPassed(items) ? 'passed' : 'pending'
+}
 
 /** Den Diff kennt nur Git; bis der Git-Adapter ihn ergänzt, fehlt er. */
 function inspectionOf({ pr, base, comments, login, checks }: PrSourceDetails, repository: string): PrInspection {
@@ -30,6 +37,7 @@ function inspectionOf({ pr, base, comments, login, checks }: PrSourceDetails, re
     diffMissing: true,
     commits: [],
     checks: checks.items,
+    ...(pr.platform?.signals && { signals: { ...pr.platform.signals, ci: ciOf(checks) } }),
     ...(checks.complete && { checksPassed: allPassed(checks.items) }),
     dirty: false
   }
@@ -64,8 +72,10 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     list: (_repository, signal, numbers = []) =>
       called(signal, (provider, call) => provider.list({ environment, call, numbers: [...numbers] })),
     async inspect(repository, pr, local, signal) {
-      const number = pr.platform?.number
-      if (!number) return { reason: 'invalid' }
+      if (!pr.platform) return { reason: 'invalid' }
+      // Seit dem letzten Abgleich zeigt `origin` woanders hin; dort kann dieselbe Nummer ein anderer PR sein.
+      if (!sameRepository(pr.platform, { repository })) return { reason: 'stale' }
+      const { number } = pr.platform
       const read = await called(signal, (provider, call) => provider.inspect({ environment, call, number }))
       if ('reason' in read) return read
       const online = inspectionOf(read.value, repository)

@@ -8,7 +8,13 @@ import * as v from 'valibot'
 import { checkedConnection, organizationUrl, type AzureConnection } from '../../../shared/azure-devops/connection'
 import { isSafeRefName } from '../../../shared/git/ref-name'
 import { isRepository } from '../../../shared/azure-devops/origin'
-import { CHECKS_AT_ONCE, PULL_REQUESTS_AT_ONCE, type AzureAnswer, type AzureDevOps } from '../../ports/azure-devops'
+import {
+  POLICIES_AT_ONCE,
+  PULL_REQUESTS_AT_ONCE,
+  RUNS_AT_ONCE,
+  type AzureAnswer,
+  type AzureDevOps
+} from '../../ports/azure-devops'
 import type { PlatformId } from '../../ports/host-platform'
 import { createBodyFiles } from './body-file'
 import { azEnvironment, azProgram, type AzProgram } from './program'
@@ -190,13 +196,13 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     async pullRequestPolicies(connection, number, signal) {
       const at = target(connection)
       if (!at) return { reason: 'unavailable' }
-      const args = ['repos', 'pr', 'policy', 'list', at.org, `--id=${number}`, `--top=${CHECKS_AT_ONCE}`]
+      const args = ['repos', 'pr', 'policy', 'list', at.org, `--id=${number}`, `--top=${POLICIES_AT_ONCE}`]
       return read([...args, ...NO_DETECT], answers.policiesAnswer, signal)
     },
     async pullRequestRuns(connection, number, signal) {
       const at = target(connection)
       if (!at) return { reason: 'unavailable' }
-      const which = [`--branch=refs/pull/${number}/merge`, `--top=${CHECKS_AT_ONCE}`, '--query-order=QueueTimeDesc']
+      const which = [`--branch=refs/pull/${number}/merge`, `--top=${RUNS_AT_ONCE}`, '--query-order=QueueTimeDesc']
       const args = ['pipelines', 'runs', 'list', at.org, `--project=${at.project}`, ...which]
       return read([...args, ...NO_DETECT], answers.runsAnswer, signal)
     },

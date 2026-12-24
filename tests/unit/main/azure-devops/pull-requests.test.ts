@@ -97,6 +97,32 @@ describe('Pull Requests aus Azure DevOps', () => {
     ])
   })
 
+  it('liest auch einen PR nach, der hinter den letzten 200 abgeschlossenen steht', async () => {
+    const closedAt = (n: number) => new Date(2026, 0, 1, 0, n).toISOString()
+    const rows = Array.from({ length: 230 }, (_, n) =>
+      row(n + 1, { status: 'completed', closedAt: closedAt(n) })
+    ).reverse()
+    const { azure, list } = setup(rows)
+    expect((await list()).items).toHaveLength(200)
+    const { items } = await list([3])
+    expect(items.map((pr) => pr.platform?.number)).toContain(3)
+    expect(azure.pullRequest).toHaveBeenCalledOnce()
+  })
+  it('meldet den Grund, wenn das Nachlesen scheitert; ein gelöschter PR fehlt nur', async () => {
+    const { azure, source, list } = setup([row(1)])
+    expect((await list([7])).items).toHaveLength(1)
+    azure.pullRequest.mockResolvedValue({ reason: 'timeout' })
+    expect(await source.list({ environment, call: 'c', numbers: [7] })).toEqual({ reason: 'timeout' })
+  })
+  it('zeigt Namen, wie sie sind, und einen Strich statt einer Mailadresse', async () => {
+    const { azure, inspect } = setup([row(1, { author: { id: 'x', name: 'Kim Nord [Contoso] <Extern>' } })])
+    const comment = (author: string) => ({ open: true, comments: [{ author, text: 'Hallo' }] })
+    azure.pullRequestThreads.mockResolvedValue({ value: [comment('Jo [Contoso]'), comment('jo@example.invalid')] })
+    const { pr, comments } = await inspect(1)
+    expect(pr.platform?.author).toBe('Kim Nord [Contoso] <Extern>')
+    expect(comments).toEqual(['Jo [Contoso] · Hallo', '– · Hallo'])
+  })
+
   it('übersetzt Zustand, Labels, Stimmen und Threads nach der Tabelle „Felder“', async () => {
     const labels = ['stage:design', 'blocked']
     const reviewers = [

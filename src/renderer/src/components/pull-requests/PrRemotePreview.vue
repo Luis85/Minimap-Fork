@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePullRequestsStore } from '../../stores/pull-requests'
 import { prReference } from '../../../../shared/pr-platform'
 import type { PrRemote } from '../../../../shared/pr-remote'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
 const props = defineProps<{ pr: PullRequest; preview: PrRemote; busy: boolean }>()
-/** Koppeln lässt sich bis azure-devops/10 nur mit GitHub. */
-const kind = computed(() => props.pr.platform?.kind ?? 'github')
+const store = usePullRequestsStore()
+const kind = computed(() => props.pr.platform?.kind ?? store.snapshot?.platform ?? 'github')
 const platform = computed(() => t.value.pullRequests.platforms[kind.value])
 const title = computed(() => {
   const label = m.value[props.preview.op]

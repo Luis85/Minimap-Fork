@@ -674,8 +674,8 @@
     ],
     "except": [
       {
-        "pattern": ".scratch/azure-devops/prototype/azure-devops-lesen/**",
-        "why": "Clickdummy aus azure-devops/01 mit `contract.pullRequests` in den Beispieldaten (`daten.ts`); der Prototyp ist ein Prüfmittel",
+        "pattern": ".scratch/azure-devops/prototype/*/**",
+        "why": "Clickdummys aus azure-devops/01 und 07 mit `contract.pullRequests` in den Beispieldaten (`daten.ts`); die Prototypen sind Prüfmittel",
         "followUp": "42"
       }
     ]

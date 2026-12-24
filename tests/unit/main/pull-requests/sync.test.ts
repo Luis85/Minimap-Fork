@@ -139,6 +139,25 @@ it('übernimmt nach einem Abbruch nichts und lässt danach neu abgleichen', asyn
   expect(value(await service.sync(root, signal())).items).toHaveLength(3)
 })
 
+it('übernimmt nichts, wenn der Abbruch beim Warten auf die Sperre kommt', async () => {
+  const { service, remote, listed, list, started, foreign } = setup()
+  const stop = new AbortController()
+  const checked = deferred<PrReply<PrInspection>>()
+  remote.inspect.mockImplementation(() => checked.promise)
+  const sync = service.sync(root, stop.signal)
+  await started('sync')
+  const { revision } = await list()
+  const approving = service.change(root, revision, { kind: 'approve', id: 'one', head, base })
+  await started('inspect')
+  listed.resolve({ value: { items: [foreign], login: 'Kim' } })
+  await new Promise((done) => setTimeout(done, 20))
+  stop.abort()
+  checked.resolve({ reason: 'unavailable' })
+  await approving
+  expect(await sync).toEqual({ reason: 'cancelled' })
+  expect((await list()).items).toHaveLength(2)
+})
+
 it('meldet abgebrochene Details als Abbruch, nicht als Ausfall', async () => {
   const { service, remote, started } = setup()
   const details = deferred<PrReply<PrInspection>>()

@@ -134,6 +134,30 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
     await press('PR freigeben')
     expect(changes.at(-1)).toEqual({ kind: 'approve', id: 'eins', head, base })
   })
+  it('lassen sich mit denselben Knöpfen im Rang verschieben und nach Stufe filtern', async () => {
+    const { wrapper, changes, press, store } = await page(kind)
+    await wrapper
+      .findAll('button')
+      .find((one) => one.text() === '2')!
+      .trigger('click')
+    await press('Höher')
+    expect(changes).toEqual([{ kind: 'rank', ids: ['meiner', 'eins'] }])
+    store.stage = 'in-review'
+    await flushPromises()
+    expect(wrapper.findAll('.pr-title')).toHaveLength(0)
+    store.stage = 'design'
+    await flushPromises()
+    expect(wrapper.findAll('.pr-title')).toHaveLength(2)
+  })
+  it('gehören dem angemeldeten Konto, wenn die Plattform das sagt, auch bei anderem Namen', async () => {
+    const { wrapper, store } = await page(kind)
+    const { items } = store.snapshot!
+    const own = items.map((pr) => ({ ...pr, platform: { ...pr.platform!, own: pr.id === 'eins' } }))
+    store.snapshot = { ...store.snapshot!, items: own }
+    store.filter = 'mine'
+    await flushPromises()
+    expect(wrapper.findAll('.pr-title').map((title) => title.text().slice(1))).toEqual(['12 CSV'])
+  })
   it('stehen unter „Meine“ und in der Suche nach Autor, Nummer und Repository', async () => {
     const { wrapper, store } = await page(kind)
     const shown = async () => {
@@ -205,6 +229,36 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
       expect(button('PR freigeben')?.attributes('disabled') === undefined).toBe(more.checksPassed === true)
       wrapper.unmount()
     }
+  })
+  it('sagen auch im Review, dass der Diff fehlt', async () => {
+    const { wrapper, press, open, answer, fetchCommits } = await page(kind)
+    await open()
+    await answer({ value: { ...inspected, diff: '', diffMissing: true } })
+    await press('Review')
+    await wrapper
+      .findAll('select')
+      .find((one) => one.find('option[value=code]').exists())!
+      .setValue('code')
+    expect(wrapper.text()).toContain('Diff nicht verfügbar.')
+    expect(wrapper.text()).not.toContain('Keine Unterschiede')
+    await press('Commits holen')
+    expect(fetchCommits).toHaveBeenCalledOnce()
+  })
+  it('behalten beim Abbrechen den lokalen Vergleich', async () => {
+    const { wrapper, local, press, open, store } = await page(kind)
+    local.mockReturnValue({ value: { ...inspected, onlyLocal: true } })
+    await open()
+    await press('Abbrechen')
+    expect(store.inspecting).toBe(false)
+    await press('Änderungen')
+    expect(wrapper.text()).toContain('+neu')
+  })
+  it('zeigen offene Threads nach dem Öffnen auch in der Liste', async () => {
+    const { open, answer, store } = await page(kind)
+    await open()
+    const signals = { ci: 'failed', requested: false, changesRequested: false, unresolved: 2, partial: false } as const
+    await answer({ value: { ...inspected, signals } })
+    expect(store.items.map((pr) => pr.platform?.signals?.unresolved)).toEqual([2, undefined])
   })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })

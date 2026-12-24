@@ -49,6 +49,23 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     inspection.value = undefined
     inspectionProblem.value = undefined
   }
+  /** Beendet den Abruf; der lokale Vergleich, der schon dasteht, bleibt. */
+  function cancelInspection() {
+    const shown = inspection.value
+    clearInspection()
+    inspection.value = shown
+  }
+  /** Was erst das Öffnen zeigt, gilt bis zum nächsten Abgleich auch in der Liste. */
+  function learn(target: string, { signals }: PrInspection) {
+    const now = snapshot.value
+    if (!now || !signals) return
+    snapshot.value = {
+      ...now,
+      items: now.items.map((pr) =>
+        pr.id === target && pr.platform ? { ...pr, platform: { ...pr.platform, signals } } : pr
+      )
+    }
+  }
   /** Der Vergleich aus lokalen Commits steht da, bis die Plattform antwortet, und bleibt, wenn sie es nicht tut. */
   async function compareLocally(target: string, version: number) {
     try {
@@ -69,7 +86,10 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       const reply = await requestClient(api).inspect({ id: target, call: version })
       if (version !== inspectionRead) return
       if ('reason' in reply) inspectionProblem.value = shown(reply.reason)
-      else inspection.value = reply.value
+      else {
+        inspection.value = reply.value
+        learn(target, reply.value)
+      }
     } catch {
       if (version === inspectionRead) inspectionProblem.value = 'unavailable'
     } finally {
@@ -187,7 +207,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     fetchCommits,
     sync,
     cancelSync: () => cancel({ read: 'sync' }),
-    cancelInspection: clearInspection,
+    cancelInspection,
     inspecting,
     inspection,
     inspectionProblem,

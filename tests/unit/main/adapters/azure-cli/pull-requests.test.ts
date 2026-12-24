@@ -146,7 +146,7 @@ it('liest Policies, Läufe, externe Status und den letzten Push', async () => {
     ['repos', 'pr', 'policy', 'list', '--org=https://dev.azure.com/nordlicht', '--id=12', '--top=100', ...end],
     [
       ...['pipelines', 'runs', 'list', '--org=https://dev.azure.com/nordlicht', '--project=Übersicht Süd'],
-      ...['--branch=refs/pull/12/merge', '--top=100', '--query-order=QueueTimeDesc', ...end]
+      ...['--branch=refs/pull/12/merge', '--top=1000', '--query-order=QueueTimeDesc', ...end]
     ]
   ])
 })

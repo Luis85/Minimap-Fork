@@ -68,8 +68,9 @@ function setup(head: string, base: string, provided = true) {
   }
   const calls: string[][] = []
   const gh = vi.fn(async () => undefined)
+  const list = vi.fn(async (_input: { numbers: readonly number[] }) => ({ value: { items: [pr], login: 'Kim' } }))
   const source = {
-    list: async () => ({ value: { items: [pr], login: 'Kim' } }),
+    list,
     inspect: async () => ({ value: { pr, base, comments: [], login: 'Kim', checks: { items: [], complete: true } } }),
     cancel: async () => ({ value: undefined })
   }
@@ -94,7 +95,7 @@ function setup(head: string, base: string, provided = true) {
     },
     createGitHubClient(gh)
   ).withPlatform!((env) => sourcePlatform(() => (provided ? source : undefined), env as AbsolutePath))
-  return { port, pr, calls, gh }
+  return { port, pr, calls, gh, list }
 }
 
 it('nimmt die Plattform aus origin; GitHub wird für Azure DevOps nie gefragt', async () => {
@@ -107,6 +108,31 @@ it('nimmt die Plattform aus origin; GitHub wird für Azure DevOps nie gefragt', 
   await git('remote', 'set-url', 'origin', 'https://github.com/x/y.git')
   expect(await port.platform?.(repo.cwd)).toBe('github')
   expect(await port.inspect(repo.cwd, pr)).toEqual({ reason: 'unsupported' })
+})
+it('liest nur gekoppelte PRs des Repositorys aus origin einzeln nach', async () => {
+  const { head, base } = await onlyRemote()
+  const { port, list } = setup(head, base)
+  await port.sync(repo.cwd, undefined, [
+    { kind: 'azure-devops', repository: 'Nordlicht/app/App', number: 5 },
+    { kind: 'azure-devops', repository: 'nordlicht/App/anders', number: 6 },
+    { kind: 'github', repository: 'x/y', number: 7 }
+  ])
+  expect(list.mock.calls[0]?.[0].numbers).toEqual([5])
+})
+it('liest und holt nichts für einen PR eines anderen Repositorys', async () => {
+  const { head, base } = await onlyRemote()
+  const { port, pr, calls } = setup(head, base)
+  await git('remote', 'set-url', 'origin', 'https://dev.azure.com/anders/App/_git/app')
+  expect(await port.inspect(repo.cwd, pr)).toEqual({ reason: 'stale' })
+  expect(await port.fetchCommits?.(repo.cwd, pr)).toEqual({ reason: 'stale' })
+  expect(calls.some((args) => args.includes('fetch'))).toBe(false)
+})
+it('zeigt keinen leeren Vergleich, wenn das Ziel den PR schon enthält', async () => {
+  const { base } = await onlyRemote()
+  const { port, pr } = setup(base, base)
+  await git('commit', '-q', '--allow-empty', '-m', 'Weiter')
+  await git('update-ref', 'refs/remotes/origin/main', await git('rev-parse', 'HEAD'))
+  expect(await port.local?.(repo.cwd, pr)).toEqual({ reason: 'no-diff' })
 })
 it('holt fehlende Commits nur auf Wunsch und ändert dabei keinen Branch', async () => {
   const { head, base } = await onlyRemote()

@@ -274,7 +274,7 @@ export function createPullRequests(parts: PrParts) {
       return remote.sync(
         root,
         signal,
-        linked.flatMap((p) => p.platform?.number ?? [])
+        linked.flatMap((p) => p.platform ?? [])
       )
     },
     async store(root, project, list) {

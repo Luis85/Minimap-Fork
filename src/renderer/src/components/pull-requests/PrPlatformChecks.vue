@@ -8,6 +8,8 @@ defineProps<{ checks: readonly PlatformCheck[] }>()
 const messages = usePrMessages()
 const words = computed(() => messages.value.prChecks)
 const calm: readonly PlatformCheck['state'][] = ['passed', 'skipped', 'not-applicable']
+const tone = ({ state }: PlatformCheck) =>
+  state === 'running' ? 'running' : calm.includes(state) ? undefined : 'attention'
 function state({ required, state }: PlatformCheck) {
   const duty = required === undefined ? undefined : required ? words.value.required : words.value.optional
   return [duty, words.value.states[state]].filter(Boolean).join(' · ')
@@ -17,7 +19,7 @@ function state({ required, state }: PlatformCheck) {
   <ul>
     <li v-for="(check, index) in checks" :key="index">
       <span>{{ check.name }}</span>
-      <span :class="{ attention: !calm.includes(check.state) }">{{ state(check) }}</span>
+      <span :class="tone(check)">{{ state(check) }}</span>
     </li>
   </ul>
 </template>
@@ -34,6 +36,9 @@ li {
   overflow-wrap: anywhere;
   border-bottom: 1px solid var(--line);
   padding: 8px 0;
+}
+.running {
+  color: var(--blue);
 }
 .attention {
   color: var(--amber);

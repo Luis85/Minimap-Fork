@@ -25,9 +25,11 @@ export function createSync(parts: {
     const list = await parts.fetch(root, project, signal)
     if (signal.aborted) return { reason: 'cancelled' }
     if ('reason' in list) return list
-    return parts.lock.next(project, async () =>
-      count(project) === before ? parts.store(root, project, list.value) : { reason: 'stale' }
-    )
+    return parts.lock.next(project, async () => {
+      // Während des Wartens auf die Sperre kann der Abbruch noch kommen.
+      if (signal.aborted) return { reason: 'cancelled' }
+      return count(project) === before ? parts.store(root, project, list.value) : { reason: 'stale' }
+    })
   }
 
   return {

@@ -21,7 +21,7 @@ import {
   type ReadOriginUrl
 } from '../ports/azure-devops'
 import type { Disposable } from '../ports/disposable'
-import { cleaned, oneLine, personName } from './outside-text'
+import { cleaned, oneLine, plainName } from './outside-text'
 import { readChecks } from './pull-request-checks'
 
 type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
@@ -84,7 +84,7 @@ function shownPullRequest(
       head: row.head ?? '',
       draft: row.draft,
       labels,
-      author: personName(row.author.name) ?? '',
+      author: plainName(row.author.name),
       ...(me && { own: row.author.id === me.id }),
       ...(row.status === 'active' && { signals: signalsOf(row, me, threads) })
     },
@@ -103,7 +103,7 @@ const closedLast = (one: AzurePullRequest, other: AzurePullRequest): number =>
   (Date.parse(other.closedAt ?? '') || 0) - (Date.parse(one.closedAt ?? '') || 0) || other.number - one.number
 
 /** Der Name zum Zeigen: Ist er selbst eine Mailadresse, steht nur, dass es ein Konto gibt. */
-const loginOf = (me: AzurePerson | undefined): string | null => (me ? (personName(me.name) ?? '–') : null)
+const loginOf = (me: AzurePerson | undefined): string | null => (me ? plainName(me.name) || '–' : null)
 
 export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts) {
   const running = new Map<string, AbortController>()
@@ -156,7 +156,9 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
 
   async function missing(origin: AzureOrigin, numbers: readonly number[], signal: AbortSignal) {
     const rows = await Promise.all(numbers.map((number) => azure.pullRequest(origin, number, signal)))
-    return rows.flatMap((row) => ('value' in row ? [row.value] : []))
+    // Gelöscht oder ohne Zugriff fehlt der PR; jeder andere Grund ließe ihn still auf dem alten Stand stehen.
+    const failed = rows.flatMap((row) => ('reason' in row ? [row.reason] : [])).find((r) => r !== 'not-found-or-denied')
+    return failed ? refused(failed) : { value: rows.flatMap((row) => ('value' in row ? [row.value] : [])) }
   }
 
   async function list(origin: AzureOrigin, numbers: readonly number[], signal: AbortSignal) {
@@ -174,7 +176,9 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     const closed = [...completed.value, ...abandoned.value].sort(closedLast).slice(0, CLOSED_LIMIT)
     const rows = new Map([...open.value, ...closed].map((row) => [row.number, row]))
     const absent = numbers.filter((number) => !rows.has(number))
-    for (const row of await missing(origin, absent, signal)) rows.set(row.number, row)
+    const linked = await missing(origin, absent, signal)
+    if ('reason' in linked) return linked
+    for (const row of linked.value) rows.set(row.number, row)
     const items = [...rows.values()].filter((row) => belongs(row, origin))
     return { value: { items: items.map((row) => shownPullRequest(row, origin, me)), login: loginOf(me) } }
   }
@@ -201,7 +205,7 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     if ('reason' in threads) return refused(threads.reason)
     const me = 'value' in account ? account.value : undefined
     const comments = threads.value.flatMap((thread) =>
-      thread.comments.map(({ author, text }) => `${personName(author) ?? '–'} · ${cleaned(text)}`)
+      thread.comments.map(({ author, text }) => `${plainName(author) || '–'} · ${cleaned(text)}`)
     )
     const pr = shownPullRequest(row.value, origin, me, threads.value)
     return { value: { pr, base: base.value, comments, login: loginOf(me), checks } }

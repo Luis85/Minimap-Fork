@@ -112,7 +112,9 @@ export async function compareKnown(run: GitCall, env: string, pr: PullRequest): 
   const head = pr.platform?.head
   if (!head || !pr.base || !isSafeRefName(pr.base)) return { reason: 'no-diff' }
   const base = (await resolve(run, env, pr.base, 'refs/remotes/origin/')) ?? (await resolve(run, env, pr.base))
-  const changes = base && (await changesBetween(run, env, head, base))
+  // Enthält das Ziel den PR schon, wäre der Vergleich leer, obwohl der PR etwas geändert hat.
+  if (!base || (await integratedHead(run, env, head, base))) return { reason: 'no-diff' }
+  const changes = await changesBetween(run, env, head, base)
   if (!changes) return { reason: 'no-diff' }
   return { value: { head, base, ...changes, dirty: false, checks: [], comments: [] } }
 }

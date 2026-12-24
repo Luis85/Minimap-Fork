@@ -152,7 +152,8 @@ describe('Checks eines Azure-PRs', () => {
       azure[method].mockResolvedValue({ reason: 'timeout' })
       expect((await read()).complete, method).toBe(false)
     }
-    const full = Array.from({ length: 100 }, (_, index) => run(index, 'succeeded'))
-    expect((await setup({ runs: full }).read()).complete).toBe(false)
+    const runs = (length: number) => Array.from({ length }, (_, index) => run(index, 'succeeded'))
+    expect((await setup({ runs: runs(300) }).read()).complete).toBe(true)
+    expect((await setup({ runs: runs(1000) }).read()).complete).toBe(false)
   })
 })

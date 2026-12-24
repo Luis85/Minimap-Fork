@@ -22,7 +22,11 @@ const enabled = computed(() => running.value.has('pull-requests'))
 const branch = computed(() => requestBranch(props.revision, props.branch))
 const matching = computed(() => store.items.filter((pr) => active(pr) && (!branch.value || pr.branch === branch.value)))
 const busy = computed(() => store.saving || store.loading)
-const noResults = computed(() => store.snapshot && !matching.value.length)
+const notice = computed(() => {
+  if (store.syncing) return words.value.syncing
+  if (busy.value) return words.value.loading
+  return store.snapshot && !matching.value.length ? words.value.noResults : undefined
+})
 function toggle(event: Event) {
   if (event.target instanceof HTMLDetailsElement && event.target.open && !store.snapshot && !busy.value)
     void store.load()
@@ -50,9 +54,7 @@ async function open(id?: string) {
     <p role="alert" v-if="store.problem">
       {{ words.errors[store.problem] }} <button class="button small" @click="store.load">{{ words.refresh }}</button>
     </p>
-    <p v-else-if="store.syncing" role="status">{{ words.syncing }}</p>
-    <p v-else-if="busy" role="status">{{ words.loading }}</p>
-    <p v-else-if="noResults">{{ words.noResults }}</p>
+    <p v-else-if="notice" role="status">{{ notice }}</p>
     <button v-for="pr in matching" :key="pr.id" class="row" @click="open(pr.id)">
       {{ nameOf(pr) }}
       <small>{{ pr.branch }} → {{ pr.base }} · {{ words[prState(pr)] }}</small>

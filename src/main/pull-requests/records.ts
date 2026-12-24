@@ -181,7 +181,7 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
       (ref) =>
         original?.meta.blocked_by.find((b) => b.ref === ref) ?? {
           ref,
-          kind: ref.startsWith('#') ? 'pr' : 'other',
+          kind: /^[#!]/.test(ref) ? 'pr' : 'other',
           reason: null,
           since: now
         }

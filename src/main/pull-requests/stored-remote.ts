@@ -20,8 +20,16 @@ export const storedRemote = v.pipe(
   )
 )
 
-/** Neben `remote` im Profil; fehlt in älteren Ständen. Unlesbar gilt sie als leer und kommt mit dem nächsten Abgleich. */
-export const storedOthers = v.fallback(v.optional(v.array(pullRequestSchema), []), [])
+/** Neben `remote` im Profil; fehlt in älteren Ständen. Eine unlesbare Zeile fehlt, bis der nächste Abgleich sie bringt. */
+export const storedOthers = v.pipe(
+  v.fallback(v.optional(v.array(v.unknown()), []), []),
+  v.transform((rows) =>
+    rows.flatMap((row): PullRequest[] => {
+      const read = v.safeParse(pullRequestSchema, row)
+      return read.success ? [read.output] : []
+    })
+  )
+)
 
 export function remoteToStore(remote: readonly PullRequest[]): { remote: StoredPullRequest[]; others: PullRequest[] } {
   const others: PullRequest[] = []

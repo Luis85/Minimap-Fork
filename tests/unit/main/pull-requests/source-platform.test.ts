@@ -98,6 +98,28 @@ it('nennt Checks und ob sie bestanden sind; unvollständig gelesen ist das unbek
   provider.inspect.mockResolvedValueOnce({ value: { ...answer, checks: { items: [], complete: true } } })
   expect(await platform.inspect(repository, pr)).toMatchObject({ value: { checks: [], checksPassed: false } })
 })
+it('fragt nichts für einen PR eines anderen Repositorys', async () => {
+  const { provider, platform } = setup()
+  expect(await platform.inspect('anders/App/app', pr)).toEqual({ reason: 'stale' })
+  expect(provider.inspect).not.toHaveBeenCalled()
+})
+it('gibt offene Threads und den Stand der Checks für die Liste mit', async () => {
+  const { provider, platform } = setup()
+  const signals = { ci: 'unknown', requested: false, changesRequested: false, unresolved: 2, partial: false } as const
+  const known = { ...pr, platform: { ...pr.platform!, signals } }
+  const failed = { ...passed, state: 'failed' } as const
+  for (const [given, ci] of [
+    [checks, 'passed'],
+    [{ items: [failed], complete: false }, 'failed'],
+    [{ items: [{ ...passed, state: 'running' as const }], complete: true }, 'pending'],
+    [{ items: [passed], complete: false }, 'unknown'],
+    [{ items: [], complete: true }, 'unknown']
+  ] as const) {
+    const answer = { pr: known, base, comments: [], login: null, checks: { ...given, items: [...given.items] } }
+    provider.inspect.mockResolvedValueOnce({ value: answer })
+    expect(await platform.inspect(repository, pr)).toMatchObject({ value: { signals: { unresolved: 2, ci } } })
+  }
+})
 it('schreibt noch nichts', async () => {
   const { platform } = setup()
   const action = { kind: 'merge', id: 'eins', head, base, strategy: 'merge' } as const

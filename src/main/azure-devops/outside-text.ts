@@ -69,5 +69,8 @@ export function webAddress(raw: string): string | undefined {
     .replace(/&(?=#?\w+;)/g, '&amp;')
 }
 
-/** Ein Anzeigename; leer, wenn eine Mailadresse darin steht. */
-export const personName = (name: string): string => (/\S[@\uFF20]\S/.test(cleaned(name)) ? '' : safeValue(name))
+/** Ein Anzeigename als Text; leer, wenn eine Mailadresse darin steht. */
+export const plainName = (name: string): string => (/\S[@\uFF20]\S/.test(cleaned(name)) ? '' : oneLine(name))
+
+/** Ein Anzeigename für das Frontmatter. */
+export const personName = (name: string): string => safeValue(plainName(name))

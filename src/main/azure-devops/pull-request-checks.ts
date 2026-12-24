@@ -5,7 +5,8 @@
 import type { PlatformCheck } from '../../shared/pr-checks'
 import type { AzureConnection } from '../../shared/azure-devops/connection'
 import {
-  CHECKS_AT_ONCE,
+  POLICIES_AT_ONCE,
+  RUNS_AT_ONCE,
   type AzureAnswer,
   type AzureDevOps,
   type AzurePolicy,
@@ -133,6 +134,6 @@ export async function readChecks(
     ...statusChecks(external, 'value' in iteration ? iteration.value : undefined)
   ]
   const complete =
-    whole(policies, CHECKS_AT_ONCE) && whole(runs, CHECKS_AT_ONCE) && whole(statuses) && 'value' in iteration
+    whole(policies, POLICIES_AT_ONCE) && whole(runs, RUNS_AT_ONCE) && whole(statuses) && 'value' in iteration
   return { items, complete }
 }

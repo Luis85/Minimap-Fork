@@ -2,7 +2,7 @@ import * as v from 'valibot'
 import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
 import { platformCheckSchema, prCheckSchema } from './pr-checks'
-import { prPlatformSchema } from './pr-platform'
+import { prPlatformSchema, reviewSignals } from './pr-platform'
 import { prSourceReasons } from './pr-source'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
 
@@ -106,6 +106,8 @@ export const prInspectionSchema = v.object({
   workflows: v.exactOptional(v.array(prCheckSchema)),
   discussion: v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),
+  /** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
+  signals: v.exactOptional(reviewSignals),
   repository: v.exactOptional(v.string())
 })
 export type PrInspection = v.InferOutput<typeof prInspectionSchema>

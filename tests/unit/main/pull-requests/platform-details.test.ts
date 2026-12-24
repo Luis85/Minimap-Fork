@@ -67,9 +67,9 @@ async function setup() {
   return { service, remote, synced }
 }
 
-it('gibt dem Abgleich die Nummern gekoppelter PRs mit und nennt die Plattform', async () => {
+it('gibt dem Abgleich die gekoppelten PRs mit und nennt die Plattform', async () => {
   const { remote, synced } = await setup()
-  expect(remote.sync.mock.calls[0]?.[2]).toEqual([7])
+  expect(remote.sync.mock.calls[0]?.[2]).toMatchObject([{ kind: 'github', repository: 'x/y', number: 7 }])
   expect(synced.platform).toBe('azure-devops')
   expect(synced.items.map((pr) => pr.id).sort()).toEqual(['azure', 'gekoppelt'])
 })
@@ -81,6 +81,15 @@ it('lehnt die Freigabe ohne Diff ab und nimmt sie mit Diff an', async () => {
   const { revision } = value(await service.list(root))
   const approved = value(await service.change(root, revision, approve))
   expect(approved.items.find((pr) => pr.id === 'azure')?.approval).toBe(head + ':' + base)
+})
+it('lehnt die Freigabe ab, solange Checks offen, unbekannt oder nicht vorhanden sind', async () => {
+  const { service, remote, synced } = await setup()
+  const { checksPassed: _passed, ...unknown } = info
+  for (const inspected of [{ ...info, checksPassed: false }, unknown]) {
+    remote.inspect.mockResolvedValueOnce({ value: inspected })
+    const approve = { kind: 'approve', id: 'azure', head, base } as const
+    expect(await service.change(root, synced.revision, approve)).toEqual({ reason: 'blocked' })
+  }
 })
 it('fragt für den lokalen Vergleich die Plattform nicht und kennzeichnet ihn', async () => {
   const { service, remote } = await setup()

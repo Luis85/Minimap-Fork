@@ -7,6 +7,7 @@ import type { PullRequestPlatform } from '../../ports/pull-request-platform'
 import { changesBetween, compare, compareKnown, localMerge, paired, remote } from './pr-local'
 import { fetchCommits, NETWORK } from './pr-commits'
 import { interact } from './pr-interact'
+import { sameRepository } from '../../../shared/pr-platform'
 
 import type { GitCall } from './publish-status'
 
@@ -110,10 +111,16 @@ export function createPullRequestGit(
       }),
     interact: (env, pr, request) => guard(() => interact(run, platforms(env), env, pr, request)),
     inspect: (env, pr, signal) => guard(() => inspect(env, pr, signal)),
-    sync: (env, signal, numbers) =>
+    sync: (env, signal, linked = []) =>
       guard(async () => {
         const origin = await originOf(env)
-        return origin ? origin.platform.list(origin.repository, signal, numbers) : { reason: 'unsupported' }
+        if (!origin) return { reason: 'unsupported' }
+        const own = linked.filter((at) => at.kind === origin.platform.kind && sameRepository(at, origin))
+        return origin.platform.list(
+          origin.repository,
+          signal,
+          own.map(({ number }) => number)
+        )
       }),
     local: (env, pr) =>
       guard(() => (pr.local && paired(pr) ? compare(run, env, pr, platforms(env)) : compareKnown(run, env, pr))),
@@ -121,6 +128,8 @@ export function createPullRequestGit(
       guard(async () => {
         const origin = await originOf(env)
         if (!origin || origin.platform.kind !== pr.platform?.kind) return { reason: 'unsupported' }
+        // Seit dem letzten Abgleich zeigt `origin` woanders hin; dort kann dieselbe Nummer ein anderer PR sein.
+        if (!sameRepository(pr.platform, origin)) return { reason: 'stale' }
         return fetchCommits(run, env, origin.url, pr)
       }),
     platform: async (env) => (await originOf(env))?.platform.kind,

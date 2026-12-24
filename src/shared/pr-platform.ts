@@ -4,7 +4,7 @@
  */
 import * as v from 'valibot'
 
-const reviewSignals = v.object({
+export const reviewSignals = v.object({
   ci: v.picklist(['failed', 'pending', 'passed', 'unknown']),
   requested: v.boolean(),
   changesRequested: v.boolean(),
@@ -36,3 +36,7 @@ export function prReference({ kind, number }: Pick<PrPlatform, 'kind' | 'number'
 export function githubOf({ platform }: OnPlatform) {
   return platform?.kind === 'github' ? platform : undefined
 }
+
+/** Beide Plattformen unterscheiden bei Namen von Repositorys keine Groß- und Kleinschreibung. */
+export const sameRepository = (one: { repository: string }, other: { repository: string }): boolean =>
+  one.repository.toLowerCase() === other.repository.toLowerCase()
