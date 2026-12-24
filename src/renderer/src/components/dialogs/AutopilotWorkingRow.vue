@@ -23,6 +23,8 @@ const emit = defineEmits<{ open: [session: Session]; question: [question: RunQue
 
 const slots = usePluginSlotsStore()
 const t = useMessages()
+/** Die Frage hinter „Zur Frage“; ohne die Inbox führt nichts dorthin. */
+const question = computed(() => (slots.openQuestion ? props.row.question : undefined))
 
 const status = computed(() => {
   const { status: now } = props.row
@@ -36,7 +38,7 @@ const status = computed(() => {
 </script>
 
 <template>
-  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned">
+  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned || !!question">
     <span v-if="row.assigned">{{ t.autopilot.tickets.assigned }}</span>
     <span class="status" :class="status.tone"
       ><span class="status-dot" aria-hidden="true"></span><span class="status-word">{{ status.word }}</span></span
@@ -46,12 +48,7 @@ const status = computed(() => {
     <span v-if="row.worktree" class="worktree"
       ><AppIcon name="branch" /><span class="worktree-name">{{ worktreeName(row.worktree) }}</span></span
     >
-    <button
-      v-if="row.question && slots.openQuestion"
-      type="button"
-      class="button to-question small"
-      @click="emit('question', row.question)"
-    >
+    <button v-if="question" type="button" class="button to-question small" @click="emit('question', question)">
       {{ t.autopilot.tickets.toQuestion }}
     </button>
     <button v-if="row.session" type="button" class="button open small" @click="emit('open', row.session)">

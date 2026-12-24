@@ -44,6 +44,8 @@ it('steht nur am Lauf mit Rückfrage, schließt den Dialog und öffnet die Inbox
     'wartet auf Entscheidung'
   ])
   expect(rows().map((row) => row.find('.to-question').exists())).toEqual([true, false])
+  // Mit dem zweiten Knopf bliebe vom Titel sonst fast nichts.
+  expect(rows().map((row) => row.get('.row').classes('stacked'))).toEqual([true, false])
   const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
   expect(rows()[0]!.get('.to-question').text()).toBe('Zur Frage')
   await rows()[0]!.get('.to-question').trigger('click')
