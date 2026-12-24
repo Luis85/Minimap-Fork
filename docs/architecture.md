@@ -349,7 +349,7 @@ Jede Datei unter `src/renderer/src/` findet ihren Ordner mit zwei Fragen, in die
 |---|---|
 | eine Komponente (`.vue`) | `components/…`, weiter mit Frage 2 |
 | ein Store (`defineStore` von Pinia) | `stores/`, eine Datei je Store |
-| eine Fabrik, die nur das Setup eines Stores ruft und dessen reaktiven Zustand hält (`shallowReactive`, `watch`), damit die Datei des Stores nicht wächst, etwa `stores/workflow-autopilot.ts` aus `stores/workflow-state.ts`; ihre Entscheidungen stehen im reinen Modul | `stores/`, neben ihrem Store |
+| eine Fabrik, die nur das Setup eines Stores ruft und dessen reaktiven Zustand hält (`shallowReactive`, `watch`), damit die Datei des Stores nicht wächst, etwa `stores/workflow-marks.ts` aus `stores/workflow-state.ts`; ihre Entscheidungen stehen im reinen Modul | `stores/`, neben ihrem Store |
 | TypeScript, das `vue` braucht (`ref`, `computed`, `watch`, Lebenszyklus, `inject`), aber keine Komponente und kein Store: ein Composable `use…` oder ein reaktives Modell `create…`; auch wenn es Stores benutzt. Nur, was eigenen Zustand, Beobachter, Lebenszyklus oder Stores braucht; seine Entscheidungen stehen im reinen Modul (Absatz unter der Tabelle) | `composables/`, Dateiname `use-….ts` |
 | der Zugang zu `window.minimap` | `app/` |
 | TypeScript ohne `vue` und `pinia` (auch Worker `*.worker.ts`): ein reines Modul | Ordner seines Bereichs, weiter mit Frage 2 |

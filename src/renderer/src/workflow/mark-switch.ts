@@ -1,32 +1,32 @@
 /**
- * Regeln des Schalters „Autopilot“ an Feature und Epic ohne Vue (workflow-board/62,
- * Q116): welchen Wert er zeigt, solange geschrieben wird und bis der Dateiwächter
+ * Regeln der Schalter „Autopilot“ an Feature und Epic (workflow-board/62, Q116) und
+ * „Fastlane“ am Feature (workflows/87) ohne Vue: welchen Wert er zeigt, solange geschrieben wird und bis der Dateiwächter
  * den neuen Stand bringt; welcher Grund aus den Ergebnissen des Schreibens folgt
  * und wie der Hinweis ihn nennt; was der Schalter am Epic zeigt. Den Zustand hält
- * `stores/workflow-autopilot.ts`.
+ * `stores/workflow-marks.ts`.
  */
 import type { FileProblem } from '../../../shared/file-problem'
-import type { Feature, FeatureEditResult } from '../../../shared/workflow/model'
+import type { FeatureEditResult } from '../../../shared/workflow/model'
 import { m } from '../composables/use-i18n'
 import { fileProblemMessage } from '../errors/readable-error'
 
 /** Der gewollte Wert eines Features, bis das Board ihn zeigt. */
-export interface PendingAutopilot {
+export interface PendingMark {
   on: boolean
 }
 
 /** Was ein Schreiben einem Feature brachte; `unreachable`: Die Anfrage selbst scheiterte. */
-export type AutopilotOutcome = FeatureEditResult | { kind: 'unreachable' }
+export type MarkOutcome = FeatureEditResult | { kind: 'unreachable' }
 
-/** Warum der Schalter nicht schaltete, als Daten; der Hinweis nennt ihn mit `autopilotRefusalText`. */
-export type AutopilotRefusal =
+/** Warum der Schalter nicht schaltete, als Daten; der Hinweis nennt ihn mit `markRefusalText`. */
+export type MarkRefusal =
   | { reason: 'gone' | 'outside' | 'unreachable' }
   | { reason: 'file'; problem: FileProblem }
   /** Mehrere scheiterten, oder eines, dessen `spec.md` sich inzwischen geändert hatte. */
   | { reason: 'notSaved'; features: string[] }
 
 /** Der Wert, den der Schalter zeigt: der gewollte, sonst der gespeicherte. */
-export const shownAutopilot = (pending: PendingAutopilot | undefined, stored: boolean): boolean => pending?.on ?? stored
+export const shownMark = (pending: PendingMark | undefined, stored: boolean): boolean => pending?.on ?? stored
 
 /**
  * Gilt der gewollte Wert noch? Ja, solange für das Feature geschrieben wird
@@ -35,12 +35,13 @@ export const shownAutopilot = (pending: PendingAutopilot | undefined, stored: bo
  * danach schrieb, erkennt das nicht: Er gilt erst nach dem nächsten Klick.
  */
 export function keepsPending(
-  pending: PendingAutopilot,
-  feature: Pick<Feature, 'autopilot'> | undefined,
+  pending: PendingMark,
+  /** Der Wert am Board; `undefined`, wenn es das Feature nicht mehr gibt. */
+  stored: boolean | undefined,
   writing: boolean
 ): boolean {
   if (writing) return true
-  return !!feature && feature.autopilot !== pending.on
+  return stored !== undefined && stored !== pending.on
 }
 
 /**
@@ -48,19 +49,18 @@ export function keepsPending(
  * gilt wieder der gespeicherte Wert; sonst wie `keepsPending`.
  */
 export function keepsAfterWrite(
-  pending: PendingAutopilot,
-  outcome: AutopilotOutcome,
-  feature: Pick<Feature, 'autopilot'> | undefined,
+  pending: PendingMark,
+  outcome: MarkOutcome,
+  /** Der Wert am Board; `undefined`, wenn es das Feature nicht mehr gibt. */
+  stored: boolean | undefined,
   writing: boolean
 ): boolean {
   if (writing) return true
-  return outcome.kind === 'saved' && keepsPending(pending, feature, false)
+  return outcome.kind === 'saved' && keepsPending(pending, stored, false)
 }
 
 /** Der Grund aus den Ergebnissen je Feature, `undefined`, wenn alle geschrieben sind. */
-export function autopilotRefusal(
-  outcomes: readonly { feature: string; outcome: AutopilotOutcome }[]
-): AutopilotRefusal | undefined {
+export function markRefusal(outcomes: readonly { feature: string; outcome: MarkOutcome }[]): MarkRefusal | undefined {
   const failed = outcomes.filter(({ outcome }) => outcome.kind !== 'saved')
   const first = failed[0]?.outcome
   if (!first) return undefined
@@ -73,7 +73,7 @@ export function autopilotRefusal(
 }
 
 /** Der Text des Hinweises; `titleOf` nennt ein Feature mit seinem Namen. */
-export function autopilotRefusalText(refusal: AutopilotRefusal, titleOf: (id: string) => string): string {
+export function markRefusalText(refusal: MarkRefusal, titleOf: (id: string) => string): string {
   const text = m().workflow
   switch (refusal.reason) {
     case 'gone':

@@ -53,7 +53,7 @@ import type { Logger } from '../ports/logger'
 import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { TicketClaims } from '../ports/ticket-claims'
 import { processLanguage } from '../../shared/i18n/current'
-import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
+import { setFeatureMark, workflowConfigOf, type Board } from '../workflow'
 import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
@@ -205,7 +205,7 @@ function autopilotOf({
     askQuestion: headless ? undefined : questionAsks?.askAutopilotQuestion,
     // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
     markFeatures: async (environmentPath, features) =>
-      setFeatureAutopilot(
+      setFeatureMark(
         {
           state: board.state,
           files,
@@ -213,7 +213,9 @@ function autopilotOf({
           config: await workflowConfigOf({ boardConfig, files }, environmentPath),
           language: processLanguage()
         },
-        { autopilot: true, features }
+        'autopilot',
+        true,
+        { features }
       ),
     publish: (page, state) => {
       if (headless) return headless.changed(state)

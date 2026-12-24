@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autopilotSpec, epicAutopilot, epicFeatureIds, setSpecAutopilot } from '@src/shared/workflow/feature-autopilot'
+import { markedSpec, epicAutopilot, epicFeatureIds, setSpecMark } from '@src/shared/workflow/feature-marks'
 import { featureInfo, setSunset } from '@src/shared/workflow/markdown'
 import { feature } from '../../builders'
 
@@ -50,39 +50,62 @@ describe('Markierung setzen und entfernen', () => {
     '---\ntitle:   "Alpha  eins"\ndescription: Erstes Feature.\nepic: "welt"\nsessions: ["s1"]\nfremd: 7\n---\n\n# Alpha eins\n\nText.\n'
 
   it('setzt autopilot: true ohne Anführungszeichen und lässt die anderen Schlüssel, wie sie sind', () => {
-    expect(setSpecAutopilot(original, true)).toBe(
+    expect(setSpecMark(original, 'autopilot', true)).toBe(
       '---\ntitle:   "Alpha  eins"\ndescription: Erstes Feature.\nepic: "welt"\nsessions: ["s1"]\nfremd: 7\nautopilot: true\n---\n\n# Alpha eins\n\nText.\n'
     )
   })
 
   it('entfernt nur die Zeile: danach steht die Datei wie vorher', () => {
-    expect(setSpecAutopilot(setSpecAutopilot(original, true), false)).toBe(original)
+    expect(setSpecMark(setSpecMark(original, 'autopilot', true), 'autopilot', false)).toBe(original)
   })
 
   it('ersetzt einen ungültigen Wert an seiner Stelle', () => {
-    expect(setSpecAutopilot('---\nautopilot: "yes"\nepic: "welt"\n---\n# A\n', true)).toBe(
+    expect(setSpecMark('---\nautopilot: "yes"\nepic: "welt"\n---\n# A\n', 'autopilot', true)).toBe(
       '---\nautopilot: true\nepic: "welt"\n---\n# A\n'
     )
   })
 
   it('behält CRLF und legt ein Frontmatter an, wo keins war', () => {
-    expect(setSpecAutopilot('---\r\ntitle: "A"\r\n---\r\n# A\r\n', true)).toBe(
+    expect(setSpecMark('---\r\ntitle: "A"\r\n---\r\n# A\r\n', 'autopilot', true)).toBe(
       '---\r\ntitle: "A"\r\nautopilot: true\r\n---\r\n# A\r\n'
     )
-    expect(setSpecAutopilot('# A\n\nText.\n', true)).toBe('---\nautopilot: true\n---\n\n# A\n\nText.\n')
+    expect(setSpecMark('# A\n\nText.\n', 'autopilot', true)).toBe('---\nautopilot: true\n---\n\n# A\n\nText.\n')
   })
 
   it('ohne spec.md: an legt eine mit Titel, Beschreibung und Markierung an, aus lässt es ohne', () => {
     const one = { title: 'Alpha', description: 'Erstes Feature.' }
-    expect(autopilotSpec(undefined, one, true, 'de')).toBe(
+    expect(markedSpec(undefined, one, 'autopilot', true, 'de')).toBe(
       '---\ntitle: "Alpha"\ndescription: "Erstes Feature."\nautopilot: true\n---\n\n# Alpha\n\n## Tickets\n\n[issues/](issues/)\n'
     )
-    expect(autopilotSpec(undefined, one, false, 'de')).toBeUndefined()
+    expect(markedSpec(undefined, one, 'autopilot', false, 'de')).toBeUndefined()
   })
 
   it('ändert nichts, wenn die Markierung schon so steht', () => {
-    expect(autopilotSpec(spec('autopilot: true'), feature(), true, 'de')).toBeUndefined()
-    expect(autopilotSpec(spec('epic: "welt"'), feature(), false, 'de')).toBeUndefined()
+    expect(markedSpec(spec('autopilot: true'), feature(), 'autopilot', true, 'de')).toBeUndefined()
+    expect(markedSpec(spec('epic: "welt"'), feature(), 'autopilot', false, 'de')).toBeUndefined()
+  })
+})
+
+describe('Fastlane (workflows/87)', () => {
+  it('ist nur mit bloßem true an und hängt nicht am Autopilot', () => {
+    expect(featureInfo('a', spec('fastlane: true'))).toMatchObject({ fastlane: true, autopilot: false })
+    expect(featureInfo('a', spec('fastlane: true # eilig')).fastlane).toBe(true)
+    expect(featureInfo('a', spec('autopilot: true'))).toMatchObject({ fastlane: false, autopilot: true })
+    for (const line of ['fastlane: "true"', 'fastlane: yes', 'fastlane: false', 'fastlane:'])
+      expect(featureInfo('a', spec(line)).fastlane).toBe(false)
+    expect(featureInfo('a', '# Alpha\n\nfastlane: true\n').fastlane).toBe(false)
+  })
+
+  it('setzt und entfernt nur die eigene Zeile', () => {
+    const before = spec('autopilot: true\nfremd: 7')
+    const marked = markedSpec(before, feature(), 'fastlane', true, 'de')
+    expect(marked).toBe(spec('autopilot: true\nfremd: 7\nfastlane: true'))
+    expect(markedSpec(marked, feature(), 'fastlane', true, 'de')).toBeUndefined()
+    expect(markedSpec(marked, feature(), 'fastlane', false, 'de')).toBe(before)
+  })
+
+  it('fällt beim Einstellen weg', () => {
+    expect(featureInfo('a', setSunset(spec('fastlane: true'), '')).fastlane).toBe(false)
   })
 })
 

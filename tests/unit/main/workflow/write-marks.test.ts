@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
-import { setFeatureAutopilot } from '@src/main/workflow/write-autopilot'
+import { setFeatureMark } from '@src/main/workflow/write-marks'
 import { environment, put, readWorkflow, ticketText, useWorkflowEnvironment, write } from './workflow.testutil'
 
 useWorkflowEnvironment()
@@ -22,7 +22,7 @@ describe('Ein Feature markieren', () => {
 
   it('setzt autopilot: true, lässt fremde Schlüssel stehen, und das Board liest die Markierung', async () => {
     await put('.scratch/a/spec.md', original)
-    expect(await setFeatureAutopilot(write(), { autopilot: true, features: ['a'] })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', true, { features: ['a'] })).toEqual([
       { feature: 'a', result: { kind: 'saved' } }
     ])
     expect(await specOf('a')).toBe(
@@ -33,8 +33,8 @@ describe('Ein Feature markieren', () => {
 
   it('entfernt die Markierung wieder: Danach steht die Datei wie am Anfang', async () => {
     await put('.scratch/a/spec.md', original)
-    await setFeatureAutopilot(write(), { autopilot: true, features: ['a'] })
-    expect(await setFeatureAutopilot(write(), { autopilot: false, features: ['a'] })).toEqual([
+    await setFeatureMark(write(), 'autopilot', true, { features: ['a'] })
+    expect(await setFeatureMark(write(), 'autopilot', false, { features: ['a'] })).toEqual([
       { feature: 'a', result: { kind: 'saved' } }
     ])
     expect(await specOf('a')).toBe(original)
@@ -43,11 +43,11 @@ describe('Ein Feature markieren', () => {
 
   it('ohne spec.md: an legt eine an, aus lässt das Feature ohne', async () => {
     await put('.scratch/b/issues/01-eins.md', ticketText('ready-for-agent'))
-    expect(await setFeatureAutopilot(write(), { autopilot: false, features: ['b'] })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', false, { features: ['b'] })).toEqual([
       { feature: 'b', result: { kind: 'saved' } }
     ])
     await expect(specOf('b')).rejects.toThrow()
-    expect(await setFeatureAutopilot(write(), { autopilot: true, features: ['b'] })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', true, { features: ['b'] })).toEqual([
       { feature: 'b', result: { kind: 'saved' } }
     ])
     expect(await specOf('b')).toMatch(/^---\ntitle: "B"\nautopilot: true\n---\n\n# B\n/)
@@ -56,7 +56,7 @@ describe('Ein Feature markieren', () => {
 
   it('nennt ein Feature, das es nicht gibt oder das kein Ordnername ist, und schreibt die anderen', async () => {
     await put('.scratch/a/spec.md', original)
-    expect(await setFeatureAutopilot(write(), { autopilot: true, features: ['weg', '../a', 'a'] })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', true, { features: ['weg', '../a', 'a'] })).toEqual([
       { feature: 'weg', result: { kind: 'refused', reason: 'gone' } },
       { feature: '../a', result: { kind: 'refused', reason: 'outside' } },
       { feature: 'a', result: { kind: 'saved' } }
@@ -73,7 +73,7 @@ describe('Ein Feature markieren', () => {
         ? Promise.resolve({ reason: 'locked' as const })
         : environmentFiles.update(...args)
     const locked = { ...environmentFiles, update: update as EnvironmentFiles['update'] }
-    const results = await setFeatureAutopilot(write({ files: locked }), { autopilot: true, features: ['a', 'b'] })
+    const results = await setFeatureMark(write({ files: locked }), 'autopilot', true, { features: ['a', 'b'] })
     expect(results).toEqual([
       { feature: 'a', result: expect.objectContaining({ kind: 'failed' }) },
       { feature: 'b', result: { kind: 'saved' } }
@@ -88,14 +88,14 @@ describe('Alle Features des Epics (Q86)', () => {
     await put('.scratch/b/spec.md', '---\ntitle: "B"\nepic: "welt"\n---\n# B\n')
     await put('.scratch/c/spec.md', '---\ntitle: "C"\nepic: "meer"\n---\n# C\n')
     await put('.scratch/d/spec.md', '---\ntitle: "D"\n---\n# D\n')
-    expect(await setFeatureAutopilot(write(), { autopilot: true, epic: 'welt' })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', true, { epic: 'welt' })).toEqual([
       { feature: 'a', result: { kind: 'saved' } },
       { feature: 'b', result: { kind: 'saved' } }
     ])
     expect(await flags()).toEqual({ a: true, b: true, c: false, d: false })
     expect(await specOf('a')).toBe('---\ntitle: "A"\nepic: "welt"\nautopilot: true\n---\n# A\n')
 
-    await setFeatureAutopilot(write(), { autopilot: false, epic: 'welt' })
+    await setFeatureMark(write(), 'autopilot', false, { epic: 'welt' })
     expect(await flags()).toEqual({ a: false, b: false, c: false, d: false })
     expect(await specOf('a')).toBe('---\ntitle: "A"\nepic: "welt"\n---\n# A\n')
   })
@@ -103,10 +103,31 @@ describe('Alle Features des Epics (Q86)', () => {
   it('lässt eingestellte Features des Epics aus; ein leeres Epic schreibt nichts', async () => {
     await put('.scratch/a/spec.md', '---\ntitle: "A"\nepic: "welt"\n---\n# A\n')
     await put('.scratch/z/spec.md', '---\ntitle: "Z"\nepic: "welt"\nstatus: sunset\n---\n# Z\n')
-    expect(await setFeatureAutopilot(write(), { autopilot: true, epic: 'welt' })).toEqual([
+    expect(await setFeatureMark(write(), 'autopilot', true, { epic: 'welt' })).toEqual([
       { feature: 'a', result: { kind: 'saved' } }
     ])
     expect(await flags()).toEqual({ a: true, z: false })
-    expect(await setFeatureAutopilot(write(), { autopilot: true, epic: 'leer' })).toEqual([])
+    expect(await setFeatureMark(write(), 'autopilot', true, { epic: 'leer' })).toEqual([])
+  })
+})
+
+describe('Fastlane (workflows/87)', () => {
+  const flagsOf = async () => (await readWorkflow(environmentFiles, environment, '.scratch')).features[0]
+
+  it('schreibt und entfernt nur fastlane:, neben autopilot:', async () => {
+    const before = '---\ntitle: "A"\nautopilot: true\n---\n# A\n'
+    await put('.scratch/a/spec.md', before)
+    expect(await setFeatureMark(write(), 'fastlane', true, { features: ['a'] })).toEqual([
+      { feature: 'a', result: { kind: 'saved' } }
+    ])
+    expect(await specOf('a')).toBe('---\ntitle: "A"\nautopilot: true\nfastlane: true\n---\n# A\n')
+    expect(await flagsOf()).toMatchObject({ autopilot: true, fastlane: true })
+    await setFeatureMark(write(), 'fastlane', false, { features: ['a'] })
+    expect(await specOf('a')).toBe(before)
+  })
+
+  it('erkennt die Zeile, die ein Agent von Hand in die spec.md schreibt', async () => {
+    await put('.scratch/a/spec.md', '---\ntitle: "A"\nfastlane: true\nepic: "welt"\n---\n# A\n')
+    expect(await flagsOf()).toMatchObject({ autopilot: false, fastlane: true })
   })
 })

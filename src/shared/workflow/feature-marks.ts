@@ -1,19 +1,19 @@
 /**
- * Die Markierung „Autopilot“ eines Features (always-on-agents/20, Spec Q86,
- * Q93): `autopilot: true` im Frontmatter seiner `spec.md`, neben `epic:`.
+ * Die Markierungen eines Features, „Autopilot“ (always-on-agents/20, Spec Q86, Q93) und „Fastlane“ (workflows/87):
+ * `autopilot: true` und `fastlane: true` im Frontmatter seiner `spec.md`, neben `epic:`.
  * Gelesen in `featureInfo` (`markdown.ts`); hier die Entscheidungen beim
  * Setzen und Entfernen und welche Features „Alle Features des Epics“ meint.
- * Reine Funktionen; geschrieben wird in `src/main/workflow/write-autopilot.ts`.
+ * Reine Funktionen; geschrieben wird in `src/main/workflow/write-marks.ts`.
  */
 import type { Language } from '../i18n'
 import { featureSpecMarkdown } from './epics'
 import { featureInfo, removeField, setField } from './markdown'
-import type { Feature } from './model'
+import type { Feature, FeatureMark } from './model'
 import { fileHeadings } from './prompt'
 
-/** Setzt `autopilot: true` oder entfernt die Zeile; die übrigen Schlüssel und der Text bleiben, wie sie sind. */
-export function setSpecAutopilot(markdown: string, on: boolean): string {
-  return on ? setField(markdown, 'autopilot', true) : removeField(markdown, 'autopilot')
+/** Setzt etwa `autopilot: true` oder entfernt die Zeile; die übrigen Schlüssel und der Text bleiben, wie sie sind. */
+export function setSpecMark(markdown: string, mark: FeatureMark, on: boolean): string {
+  return on ? setField(markdown, mark, true) : removeField(markdown, mark)
 }
 
 /**
@@ -22,9 +22,10 @@ export function setSpecAutopilot(markdown: string, on: boolean): string {
  * Titel, Beschreibung und Markierung; beim Ausschalten gibt es dort nichts zu
  * tun. `undefined`, wenn nichts zu schreiben ist (auch, wenn sie schon so steht).
  */
-export function autopilotSpec(
+export function markedSpec(
   current: string | undefined,
   feature: Pick<Feature, 'title' | 'description'>,
+  mark: FeatureMark,
   on: boolean,
   language: Language
 ): string | undefined {
@@ -35,11 +36,11 @@ export function autopilotSpec(
       description: feature.description,
       ticketsHeading: fileHeadings[language].tickets
     })
-    return setSpecAutopilot(created, true)
+    return setSpecMark(created, mark, true)
   }
   // Ein ungültiger Wert gilt als aus: Beim Ausschalten fällt auch er weg.
-  if (on && featureInfo('', current).autopilot) return undefined
-  const next = setSpecAutopilot(current, on)
+  if (on && featureInfo('', current)[mark]) return undefined
+  const next = setSpecMark(current, mark, on)
   return next === current ? undefined : next
 }
 

@@ -8,7 +8,7 @@
 import * as v from 'valibot'
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
-import { sessionIdsIn, type Feature, type Ticket } from './model'
+import { FEATURE_MARKS, sessionIdsIn, type Feature, type FeatureMark, type Ticket } from './model'
 import type { CheckPlan } from './check-plan'
 import { criterionMarkdown, headingText } from './new-markdown'
 import {
@@ -214,7 +214,13 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
 }
 
 /** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
-const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
+const MARK_ON = v.picklist(['true', 'True', 'TRUE'])
+
+/** Roh gelesen, damit `"true"` als Text aus bleibt; ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht. */
+function hasMark(frontmatter: string | undefined, mark: FeatureMark): boolean {
+  const raw = frontmatterField(frontmatter, mark)
+  return typeof raw === 'string' && v.is(MARK_ON, raw.replace(/[ \t]+#.*$/, ''))
+}
 
 /**
  * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
@@ -225,7 +231,7 @@ export function featureInfo(
   spec: string | undefined
 ): Pick<
   Feature,
-  'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'ideas' | 'studio' | 'sessions' | 'autopilot'
+  'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'ideas' | 'studio' | 'sessions' | FeatureMark
 > {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const sunset = statusLineWord(fieldText(frontmatter, 'status') || legacyField(body, 'Status') || '') === 'sunset'
@@ -241,10 +247,6 @@ export function featureInfo(
   ]
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
-  // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
-  const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
-  const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
   return {
     title: title || fallback,
     description,
@@ -254,7 +256,8 @@ export function featureInfo(
     ...(ideas.length && { ideas }),
     ...studioLink(fieldText(frontmatter, 'studio')),
     sessions,
-    autopilot
+    autopilot: hasMark(frontmatter, 'autopilot'),
+    fastlane: hasMark(frontmatter, 'fastlane')
   }
 }
 
@@ -447,12 +450,12 @@ const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
 /**
  * Stellt ein Feature ein (`reason` gesetzt, auch leer) oder belebt es wieder
  * (`undefined`): Status `sunset` oder `active` in `spec.md`, der Grund daneben.
- * Beim Einstellen fällt die Markierung `autopilot` weg (workflow-board/62):
- * Wiederbelebt holt der Autopilot erst wieder, wenn jemand ihn einschaltet.
+ * Beim Einstellen fallen die Markierungen (`FEATURE_MARKS`) weg (workflow-board/62):
+ * Wiederbelebt gelten sie erst wieder, wenn jemand sie setzt.
  */
 export function setSunset(markdown: string, reason: string | undefined): string {
   const next = withSunset(markdown, reason)
-  return reason === undefined ? next : removeField(next, 'autopilot')
+  return reason === undefined ? next : FEATURE_MARKS.reduce(removeField, next)
 }
 
 function withSunset(markdown: string, reason: string | undefined): string {

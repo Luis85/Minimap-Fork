@@ -43,7 +43,7 @@ export { openImportSource, previewImport, recountImportSource, runImport } from 
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'
-export { setFeatureAutopilot, type AutopilotTarget } from './write-autopilot'
+export { setFeatureMark, type MarkTarget } from './write-marks'
 export { createTicket, updateTicket, writeTicket } from './write-ticket'
 export { runbookFor } from './runbook'
 export { copyOfTicket } from './worktree-board'

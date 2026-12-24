@@ -8,16 +8,16 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness, type RouteHarness } from '@tests/support/route-harness'
 import { titles } from './workflow-fakes'
 
-// Der Schalter „Autopilot“ an Feature und Epic (always-on-agents/20): Eingabe, Schreiben, danach neu lesen.
+// Die Schalter „Autopilot“ an Feature und Epic (always-on-agents/20) und „Fastlane“ am Feature (workflows/87): Eingabe, Schreiben, danach neu lesen.
 const files = memoryFiles({})
 const config = defaultConfig(titles, 'p', 'f', 'b')
 const mocks = vi.hoisted(() => ({
-  setFeatureAutopilot: vi.fn(),
+  setFeatureMark: vi.fn(),
   refreshWorkflow: vi.fn(),
   /** In welcher Folge geschrieben und neu gelesen wurde. */
   order: [] as string[]
 }))
-vi.mock('@src/main/workflow/write-autopilot', () => ({ setFeatureAutopilot: mocks.setFeatureAutopilot }))
+vi.mock('@src/main/workflow/write-marks', () => ({ setFeatureMark: mocks.setFeatureMark }))
 vi.mock('@src/main/workflow/repo-config', () => ({
   workflowConfigState: vi.fn(() => Promise.resolve({ config, source: 'repo', hash: 'h' })),
   writeRepoConfig: vi.fn()
@@ -30,7 +30,7 @@ let route: RouteHarness<Page>
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.order.length = 0
-  mocks.setFeatureAutopilot.mockImplementation(async () => {
+  mocks.setFeatureMark.mockImplementation(async () => {
     await Promise.resolve()
     mocks.order.push('write')
     return [{ feature: 'acker', result: { kind: 'saved' } }]
@@ -54,9 +54,11 @@ describe('workflow.setFeatureAutopilot', () => {
     expect(await route.call(workflow.setFeatureAutopilot, input, sender)).toEqual([
       { feature: 'acker', result: { kind: 'saved' } }
     ])
-    expect(mocks.setFeatureAutopilot).toHaveBeenCalledWith(
+    expect(mocks.setFeatureMark).toHaveBeenCalledWith(
       expect.objectContaining({ state: board.state, files, environmentPath: '/ost', config }),
-      input
+      'autopilot',
+      true,
+      { features: ['acker'] }
     )
     expect(mocks.order).toEqual(['write', 'refresh'])
     expect(mocks.refreshWorkflow).toHaveBeenCalledWith(sender)
@@ -64,7 +66,7 @@ describe('workflow.setFeatureAutopilot', () => {
 
   it('nimmt auch ein Epic', async () => {
     await route.call(workflow.setFeatureAutopilot, { autopilot: false, epic: 'farm' }, sender)
-    expect(mocks.setFeatureAutopilot).toHaveBeenCalledWith(expect.anything(), { autopilot: false, epic: 'farm' })
+    expect(mocks.setFeatureMark).toHaveBeenCalledWith(expect.anything(), 'autopilot', false, { epic: 'farm' })
   })
 
   it('weist eine ungültige Eingabe ab, ohne zu schreiben oder neu zu lesen', async () => {
@@ -77,7 +79,21 @@ describe('workflow.setFeatureAutopilot', () => {
     for (const input of invalid) {
       await expect(route.call(workflow.setFeatureAutopilot, input as never, sender)).rejects.toThrow()
     }
-    expect(mocks.setFeatureAutopilot).not.toHaveBeenCalled()
+    expect(mocks.setFeatureMark).not.toHaveBeenCalled()
     expect(mocks.refreshWorkflow).not.toHaveBeenCalled()
+  })
+})
+
+describe('workflow.setFeatureFastlane', () => {
+  it('schreibt die Marke der genannten Features und liest danach neu', async () => {
+    await route.call(workflow.setFeatureFastlane, { fastlane: true, features: ['acker'] }, sender)
+    expect(mocks.setFeatureMark).toHaveBeenCalledWith(expect.anything(), 'fastlane', true, { features: ['acker'] })
+    expect(mocks.order).toEqual(['write', 'refresh'])
+  })
+
+  it('kennt kein Epic', async () => {
+    const input = { fastlane: true, epic: 'farm' }
+    await expect(route.call(workflow.setFeatureFastlane, input as never, sender)).rejects.toThrow()
+    expect(mocks.setFeatureMark).not.toHaveBeenCalled()
   })
 })
