@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Leseansicht auf dem Handy
 
 **What to build:** Eine Session, in die das Handy nicht schreiben kann, zeigt ihren vollen Verlauf, die offene Frage und unten den Grund.

@@ -32,3 +32,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 9
   - Prüfung: standard · Test mit `waitingFor` ohne Frage im Transkript · manual
 
 ## Comments
+
+- Gebaut in Welle 3 (f43e466b3, 2863c88e9, 687c7d7ab), Prüfung am Ende. Von Hand offen: eine echte wartende Session in der App.
