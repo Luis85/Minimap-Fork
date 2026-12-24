@@ -109,6 +109,35 @@ describe('Server minimap für eigene Sessions', () => {
     expect(log.warn).toHaveBeenCalledWith('agent-api.session-server', { reason: 'agent-api-server-missing' })
   })
 
+  it.each([
+    ['nicht mehr gelistet: ohne Server', async () => undefined, 1],
+    ['ruhend, aber gelistet: bleibt', async () => ({ status: 'idle' }), 0],
+    ['Konto antwortet nicht: bleibt', () => Promise.reject(new Error('unbekannt')), 0]
+  ])('ob eine Session läuft, sagt eine frische Liste der Sessions; %s', async (_name, listedAfresh, writes) => {
+    const writeConfig = vi.fn(async () => '/datei')
+    const value = { s1: { key: 'session-1', cwd: '/u/work' } }
+    const asked = vi.fn(listedAfresh)
+    const { sessionServerFiles } = sessionServerWiring(
+      {
+        parts: {
+          agentApiServer: () => server,
+          sessionServerFiles: () => ({ writeConfig, clearConfigs: async () => undefined }) as never
+        },
+        ...{ appFiles: {} as never, log: { error: vi.fn(), warn: vi.fn() } },
+        endpoint: {
+          ...{ inEnvironment: () => true, operationsIn: () => [], door: () => 'tuer' },
+          tokenOfSession: setup().tokenOfSession
+        },
+        profile: { sessionServerFiles: { read: () => ({ ok: true, value }), update: vi.fn() } },
+        sessions: () => ({ listedAfresh: asked }) as never
+      },
+      () => true
+    )
+    await sessionServerFiles?.end(sid('s1'))
+    expect(asked).toHaveBeenCalledExactlyOnceWith('s1')
+    expect(writeConfig).toHaveBeenCalledTimes(writes)
+  })
+
   it('das gemeldete Ende einer Session aus claude --bg beendet ihr Token, das eines Chats nicht', () => {
     const events = localEvents(vi.fn())
     const sink = createEventSink({ boot: 'a', now: () => 0, outlets: [events] })

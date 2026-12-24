@@ -193,7 +193,7 @@ flowchart LR
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | 16 Operationen im Katalog der Agenten-API, 13 davon für die Interaktionsseiten; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
 | Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant | agenten-zugriff/31 bis 37 |
-| CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
+| CLI kann, was die App kann | Client der Agenten-API mit 16 Operationen, 13 davon nur in eigenen Sessions, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
 | Agent-Runtime über der Harness-Laufzeit | Minimap-Agenten entworfen (M1 bis M11), nichts gebaut | geplant | kein Ticket |
