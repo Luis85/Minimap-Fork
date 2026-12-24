@@ -15,6 +15,8 @@ interface CanvasKeysDeps {
   remove: () => void
   clearSelection: () => void
   selectAll: () => void
+  /** Tasten derselben Ansicht, die vor diesen gelten und sie anhalten dürfen, etwa die der Zeichenwerkzeuge. */
+  first?: (event: KeyboardEvent) => void
 }
 
 /**
@@ -58,5 +60,6 @@ export function useCanvasKeys(deps: CanvasKeysDeps): void {
     ;(KEY_ACTIONS[action.kind] as (action: KeyAction) => void)(action)
   }
 
+  if (deps.first) useWindowKey(deps.first, { capture: true })
   useWindowKey(onKeydown, { capture: true })
 }

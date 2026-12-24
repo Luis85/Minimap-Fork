@@ -24,7 +24,6 @@ import { erasedBy, farEnough, type PenStyle } from '../canvas/ink'
 import { keyBelongsHere } from '../canvas/interaction'
 import { useCanvasPensStore, type InkTool } from '../stores/canvas-pens'
 import { isTypingTarget } from '../util/typing-target'
-import { useWindowKey } from './use-window-key'
 
 interface InkDeps {
   canvas: {
@@ -266,12 +265,12 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     return LETTERS[event.key.toLowerCase()]?.() ?? false
   }
 
+  /** Die Tasten der Werkzeuge; angemeldet vor denen der Canvas (`first` in `use-canvas-keys.ts`). */
   function onKeydown(event: KeyboardEvent): void {
     if (!ownsKey(event) || !handled(event)) return
     event.preventDefault()
     event.stopImmediatePropagation()
   }
-  useWindowKey(onKeydown, { capture: true })
 
   /** Der Ausschnitt als Transformation der Ebene, damit die Striche Verschieben und Zoom folgen. */
   const transform = computed(() => {
@@ -289,6 +288,7 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     strokes,
     writable,
     transform,
+    onKeydown,
     start,
     finish,
     draw,

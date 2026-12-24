@@ -23,5 +23,3 @@ export const whiteboardMenuCommands = {
     danger: true
   }
 } as const satisfies Group<string, WhiteboardMenuState>
-
-type WhiteboardMenuCommandId = keyof typeof whiteboardMenuCommands

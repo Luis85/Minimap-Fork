@@ -27,6 +27,7 @@ import { useNoticesStore } from '../stores/notices'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
+import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import { useMessages } from './use-i18n'
 
 /** Das Board, das übertragen wird. */
@@ -54,6 +55,7 @@ export interface TransferPreview {
 export function useWhiteboardTransfer() {
   const t = useMessages()
   const scope = useWhiteboardScopeStore()
+  const writes = useWhiteboardWrites()
   const library = useWhiteboardLibraryStore()
   const overview = useWhiteboardOverviewStore()
   const documents = useCanvasDocumentsStore()
@@ -172,7 +174,7 @@ export function useWhiteboardTransfer() {
     error.value = ''
     let result: WhiteboardTransferResult
     try {
-      result = await api.whiteboardLibrary.transfer({
+      result = await writes.transfer({
         from: open.from,
         path: open.board.path,
         to: open.to,

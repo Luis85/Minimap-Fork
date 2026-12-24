@@ -19,5 +19,3 @@ export const whiteboardTransferCommands = {
     title: (m, s) => m.whiteboardTransfer.moveMenu(m.whiteboards.scope[s.target])
   }
 } as const satisfies Group<string, WhiteboardTransferMenuState>
-
-type WhiteboardTransferCommandId = keyof typeof whiteboardTransferCommands

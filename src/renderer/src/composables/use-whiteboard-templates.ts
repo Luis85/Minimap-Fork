@@ -9,11 +9,11 @@
 import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
-import { api } from '../app/api'
 import { useDialogsStore } from '../stores/dialogs'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
 import { useWhiteboardTemplatesStore } from '../stores/whiteboard-templates'
+import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import { useMessages } from './use-i18n'
 
 interface Named {
@@ -32,6 +32,7 @@ export function useWhiteboardTemplates() {
   const library = useWhiteboardLibraryStore()
   const view = useWhiteboardTemplatesStore()
   const dialogs = useDialogsStore()
+  const writes = useWhiteboardWrites()
 
   const request = shallowRef<TemplateRequest>()
   const busy = ref(false)
@@ -77,10 +78,10 @@ export function useWhiteboardTemplates() {
     const where = { scope: scope.scope }
     if (open.kind === 'save') {
       // Nach dem Sichern zeigt die Übersicht die Vorlagen, wie im Clickdummy.
-      return send(() => api.whiteboardLibrary.saveTemplate({ ...where, path: open.board.path, name }), view.show)
+      return send(() => writes.saveTemplate({ ...where, path: open.board.path, name }), view.show)
     }
     return send(
-      () => api.whiteboardLibrary.renameTemplate({ ...where, id: open.template.id, name }),
+      () => writes.renameTemplate({ ...where, id: open.template.id, name }),
       () => {}
     )
   }
@@ -97,7 +98,7 @@ export function useWhiteboardTemplates() {
     })
     if (confirmed)
       await send(
-        () => api.whiteboardLibrary.removeTemplate({ scope: scope.scope, id: template.id }),
+        () => writes.removeTemplate({ scope: scope.scope, id: template.id }),
         () => {}
       )
   }

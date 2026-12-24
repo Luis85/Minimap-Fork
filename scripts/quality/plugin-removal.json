@@ -492,6 +492,7 @@
       "src/renderer/src/stores/whiteboard-scope.ts",
       "src/renderer/src/stores/whiteboard-side-search.ts",
       "src/renderer/src/stores/whiteboard-templates.ts",
+      "src/renderer/src/stores/whiteboard-writes.ts",
       "tests/unit/shared/plugins/canvas.test.ts",
       "tests/unit/shared/contract/canvas.test.ts",
       "tests/unit/shared/canvas/parse.test.ts",

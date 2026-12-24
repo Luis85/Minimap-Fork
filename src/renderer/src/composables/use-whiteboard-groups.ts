@@ -10,10 +10,10 @@ import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboard-library'
 import { fileProblemText } from '../../../shared/file-problem'
 import { groupTree, parentChoices } from '../../../shared/whiteboards/group-tree'
-import { api } from '../app/api'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
+import { useWhiteboardWrites } from '../stores/whiteboard-writes'
 import type { OverviewView } from '../whiteboards/overview-filter'
 import { useMessages } from './use-i18n'
 
@@ -28,6 +28,7 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
   const scope = useWhiteboardScopeStore()
   const library = useWhiteboardLibraryStore()
   const overview = useWhiteboardOverviewStore()
+  const writes = useWhiteboardWrites()
 
   const request = shallowRef<GroupDialogRequest>()
   const busy = ref(false)
@@ -99,7 +100,7 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     const where = { scope: scope.scope, ...(target !== undefined ? { parent: target } : {}) }
     if (open.kind === 'create') {
       return send(
-        () => api.whiteboardLibrary.createGroup({ ...where, name }),
+        () => writes.createGroup({ ...where, name }),
         async (id) => {
           overview.reveal(lineOf(target))
           await show(id)
@@ -108,14 +109,14 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     }
     if (open.kind === 'edit') {
       return send(
-        () => api.whiteboardLibrary.updateGroup({ ...where, id: open.id, name }),
+        () => writes.updateGroup({ ...where, id: open.id, name }),
         () => overview.reveal(lineOf(target))
       )
     }
     const { id, path } = open.board
     return send(
       () =>
-        api.whiteboardLibrary.setBoardGroup({
+        writes.setBoardGroup({
           scope: scope.scope,
           id,
           path,
@@ -130,7 +131,7 @@ export function useWhiteboardGroups(show: (view: OverviewView) => Promise<void> 
     const open = request.value
     if (open?.kind !== 'edit' || busy.value) return
     return send(
-      () => api.whiteboardLibrary.dissolveGroup({ scope: scope.scope, id: open.id }),
+      () => writes.dissolveGroup({ scope: scope.scope, id: open.id }),
       () => {
         if (overview.view === open.id) overview.show('all')
       }

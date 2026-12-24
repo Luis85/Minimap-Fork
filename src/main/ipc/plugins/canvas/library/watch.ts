@@ -9,7 +9,7 @@
  * immer in der Umgebung des Fensters, nie im Profil: im Projekt ab dem Vault des Boards, bei einem
  * persönlichen Board ab der Wurzel der Umgebung.
  */
-import { entryPath, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
+import { ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
 import { whiteboardLibrary as contract, type WhiteboardScope } from '../../../../../shared/contract/whiteboard-library'
 import { canvasFilesOf, watchCanvas, watchCanvasFiles, type CanvasFiles } from '../watch'
 import type { ImageResources } from '../../../../page/image-resources'
@@ -50,7 +50,7 @@ interface WhiteboardWatchParts {
 /** Woher die Dateiknoten kommen: persönliche Boards haben keinen Vault in der Umgebung. */
 function sourcesOf(files: EnvironmentFiles, scope: WhiteboardScope): CanvasFiles {
   const access = canvasFilesOf(files)
-  return scope === 'project' ? access : { ...access, vaultRoot: () => Promise.resolve(entryPath()) }
+  return scope === 'project' ? access : { ...access, vaultRoot: () => Promise.resolve(ROOT_ENTRY) }
 }
 
 export function createWhiteboardWatch({ files, images, scopeOf, log }: WhiteboardWatchParts) {

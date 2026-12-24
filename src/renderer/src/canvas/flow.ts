@@ -171,3 +171,7 @@ function outside(n: CanvasNode, view: Rect): boolean {
     n.y > view.y + 2 * view.height
   )
 }
+
+/** Was die Ansicht zeigt: das Dokument mit seinen eingeklappten Gruppen, ohne geladenes Dokument nichts. */
+export const shownFlow = (doc: CanvasDoc | undefined): ReturnType<typeof toFlow> =>
+  toFlow(doc ?? { nodes: [], edges: [] }, { collapsed: collapsedGroups(doc) })

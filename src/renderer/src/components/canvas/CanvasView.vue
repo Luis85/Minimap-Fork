@@ -24,7 +24,7 @@ import type { WhiteboardScope } from '../../../../shared/contract/whiteboard-lib
 import { useCanvasDocumentsStore } from '../../stores/canvas-documents'
 import { applyConnect } from '../../canvas/connect'
 import type { CanvasMode } from '../../canvas/notice'
-import { collapsedGroups, toFlow } from '../../canvas/flow'
+import { shownFlow } from '../../canvas/flow'
 import { dragSet } from '../../canvas/interaction'
 import { useCanvasLeave } from '../../composables/use-canvas-leave'
 import { useCanvasSync } from '../../composables/use-canvas-sync'
@@ -81,8 +81,7 @@ const nodeTypes = Object.fromEntries(
 )
 const edgeTypes = { canvas: markRaw(CanvasEdge) }
 
-const collapsed = computed(() => collapsedGroups(canvas.doc.value))
-const graph = computed(() => toFlow(canvas.doc.value ?? { nodes: [], edges: [] }, { collapsed: collapsed.value }))
+const graph = computed(() => shownFlow(canvas.doc.value))
 const controller = useCanvasSurface({
   graph,
   editable: () => editable.value,
@@ -145,7 +144,8 @@ useCanvasKeys({
   hasSelection: () => bars.hasSelection,
   remove: bars.remove,
   clearSelection,
-  selectAll: controller.selectAll
+  selectAll: controller.selectAll,
+  first: ink.onKeydown
 })
 
 // --- Hinweise und Schließen ---

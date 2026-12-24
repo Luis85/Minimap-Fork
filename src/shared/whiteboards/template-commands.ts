@@ -16,5 +16,3 @@ export const whiteboardTemplateCommands = {
   'whiteboard-template-rename': { title: (m) => m.whiteboardTemplates.renameMenu },
   'whiteboard-template-remove': { title: (m) => m.whiteboardTemplates.removeMenu, section: 'remove', danger: true }
 } as const satisfies Group<string, void>
-
-type WhiteboardTemplateCommandId = keyof typeof whiteboardSaveTemplateCommands | keyof typeof whiteboardTemplateCommands
