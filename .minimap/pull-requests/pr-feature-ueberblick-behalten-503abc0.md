@@ -71,7 +71,7 @@ Wer den Überblick verloren hat, bekommt ihn mit einer Frage zurück. `npm run u
 
 - `.scratch/projektkarte/issues/10-kommando-ueberblick.md`: Nachprüfen
 - `.scratch/projektkarte/issues/11-roadmap-und-themen.md`: Nachprüfen
-- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: Nachprüfen, Kriterium 4 offen
+- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: Nachprüfen
 - `.scratch/projektkarte/issues/13-roadmap-in-der-app.md`: neu, wartet
 - `.scratch/projektkarte/issues/14-sammelabnahme.md`: neu
 - `.scratch/projektkarte/issues/15-ueberblick-genauer-zuordnen.md`: neu
@@ -89,7 +89,7 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 ## Prüfung
 
 - [x] `npm run check:push` auf `7e03cb1e6`
-- [x] Skill zweimal mit einem Agenten ohne Vorwissen erprobt, Kritik eingebaut
+- [x] Skill dreimal mit Agenten ohne Vorwissen erprobt, Kritik eingebaut; „Ich habe den Überblick verloren“ löst ihn von selbst aus
 - [ ] `npm run check:fast`: oxlint grün, ein Typfehler im Test danach behoben; auf dem ausgelasteten Rechner scheiterten 3 von 3390 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
 - [ ] `npm run quality:change`: für den letzten Stand nicht gelaufen (zuletzt ohne neuen Befund auf `a7746eb23`)
 - [ ] `CI grün` auf dem letzten Commit
@@ -102,8 +102,6 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 ## Offen
 
 - Kein bisheriger Pull Request nennt ein Vorhaben. Bis sie es tun, zählen fast alle als neben der Roadmap.
-- Ticket 12, Kriterium 4: Der Agent las in der Erprobung 44 Beschreibungen einzeln. Das Kommando liefert sie jetzt mit, erneut erprobt ist das nicht.
-- Ob der Satz „Ich habe den Überblick verloren“ den Skill von selbst auslöst, ist nicht geprüft.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
