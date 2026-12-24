@@ -7,6 +7,7 @@ import { referenceKey, type InboxThread } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
 import InboxQuestionFacts from './InboxQuestionFacts.vue'
+import InboxQuestionOptions from './InboxQuestionOptions.vue'
 import InboxQuestionActionDialog from './InboxQuestionActionDialog.vue'
 
 import AppIcon from '../ui/AppIcon.vue'
@@ -104,13 +105,13 @@ useQuestionKeys(useTemplateRef('card'), {
       </span>
     </header>
     <InboxQuestionFacts :question="message.question" :references="references" />
-    <fieldset v-if="options.length" :aria-label="words.options" class="options">
-      <label class="option" v-for="(label, index) in choices" :key="index">
-        <input v-model="option" type="radio" :name="'question-' + message.id" :value="index" :disabled="busy" />
-        <span>{{ label }}</span>
-        <kbd v-if="index < 9" class="key-hint option-key" aria-hidden="true">{{ index + 1 }}</kbd>
-      </label>
-    </fieldset>
+    <InboxQuestionOptions
+      v-if="options.length"
+      v-model="option"
+      :name="'question-' + message.id"
+      :choices="choices"
+      :disabled="busy"
+    />
     <textarea
       ref="notesField"
       v-model="notes"
@@ -205,22 +206,6 @@ useQuestionKeys(useTemplateRef('card'), {
 .ask-head {
   justify-content: space-between;
 }
-.options {
-  display: grid;
-  gap: 6px;
-  padding: 0;
-  margin: 10px 0;
-  border: 0;
-}
-.option {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 8px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
 textarea {
   width: 100%;
   margin-top: 8px;
@@ -240,16 +225,6 @@ p {
 .question-menu {
   border: 1px solid var(--line);
 }
-.option-key {
-  margin-left: auto;
-}
-.option:has(:checked) {
-  background: var(--selected);
-  border-color: var(--line-accent);
-}
-.option:has(:focus-visible) {
-  outline: 2px solid var(--accent);
-}
 .ask-actions > .button {
   font-size: var(--text-m);
   padding: 4px 8px;
@@ -258,14 +233,6 @@ p {
   .inbox-question {
     margin-top: 8px;
     padding: 10px;
-  }
-  .options {
-    margin: 8px 0;
-    min-width: 0;
-  }
-  .option {
-    overflow-wrap: anywhere;
-    padding-block: 5px;
   }
   textarea {
     display: block;
