@@ -29,6 +29,9 @@ function visible(session: Session): boolean {
   )
 }
 
+/** Was eine Session über das Öffnen und Schließen von Projekten hinweg erkennt. */
+export const identityOf = ({ kind, id }: Session): string => JSON.stringify([kind ?? 'terminal', id])
+
 /** Wo die Session läuft, in den Wörtern der Handyseite; ohne festgestellten Ort nichts. */
 function placeOf({ kind, location, hostApp }: Session): RemoteRow['place'] {
   if (kind === 'native') return 'chat'
@@ -68,6 +71,13 @@ export function rowOf(id: string, { session, environment, open }: RemoteTarget):
 export function remoteSessions(sessions: NativeSessions, sources: RemoteSources) {
   const pages = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
   const isOpen = (path: string): boolean => pages().some(({ environment }) => environment.path === path)
+  /** Die offenen Projekte, jedes einmal, nach dem Namen. */
+  const openProjects = (): OpenEnvironment[] =>
+    [...new Map(pages().map(({ environment }) => [environment.path, environment])).values()].sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )
+  /** Ein Fenster des Projekts; ohne ist es nicht offen. */
+  const pageOf = (path: string) => pages().find(({ environment }) => environment.path === path)?.page
 
   function projectAt(path: AbsolutePath): OpenEnvironment {
     const known = sources.recentEnvironments().find((recent) => recent.path === path)
@@ -89,7 +99,7 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     const listed = new Set<string>()
     function offer(target: RemoteTarget): void {
       const { session } = target
-      const identity = JSON.stringify([session.kind ?? 'terminal', session.id])
+      const identity = identityOf(session)
       // Was ein offenes Projekt kennt, auch archiviert, entscheidet dessen Liste.
       if (!target.open && listed.has(identity)) return
       listed.add(identity)
@@ -128,5 +138,5 @@ export function remoteSessions(sessions: NativeSessions, sources: RemoteSources)
     return session && visible(session) ? session : undefined
   }
 
-  return { collect, isOpen, latest }
+  return { collect, isOpen, openProjects, pageOf, latest }
 }

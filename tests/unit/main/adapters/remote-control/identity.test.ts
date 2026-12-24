@@ -81,7 +81,7 @@ it('koppelt über HTTPS nur einmal, merkt sich das Handy je Profil und widerruft
       expect((await call('/action', token, serverUrl, '{}')).status).toBe(400)
       expect((await call('/prompt', token, 'https://example.org', JSON.stringify(message))).status).toBe(403)
       expect((await call('/missing', token)).status).toBe(404)
-      await devices.manage(first.id, true)
+      await devices.manage(first.id, { control: true })
       expect(devices.controls(result.data)).toBe(true)
       expect((await call('/action', token, serverUrl, JSON.stringify(key))).status).toBe(204)
       await new Promise<void>((resolve, reject) => {

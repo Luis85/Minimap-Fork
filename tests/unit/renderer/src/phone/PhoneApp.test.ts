@@ -1,10 +1,8 @@
 // Jeder Ablauf der Handyseite gegen einen nachgestellten Rechner (remote-control/03).
-import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import PhoneApp from '@src/renderer/src/phone/PhoneApp.vue'
-import { connectionKey, createConnection } from '@src/renderer/src/phone/composables/use-connection'
-import { createNotifications, notificationsKey } from '@src/renderer/src/phone/composables/use-notifications'
 import { fakeComputer } from './fake-computer'
+import { button, click, open, openPage, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
 const request = { requestId: 'q', actionId: 'a', runId: 'r' }
@@ -21,42 +19,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
 })
-
-/** Alles, was unterwegs ist, samt der gelesenen Ströme. */
-async function settle(ms = 0): Promise<void> {
-  for (let round = 0; round < 6; round++) await flushPromises()
-  await vi.advanceTimersByTimeAsync(ms)
-  for (let round = 0; round < 6; round++) await flushPromises()
-}
-
-async function openPage(invitation = ''): Promise<VueWrapper> {
-  const connection = createConnection('profil')
-  const notifications = createNotifications(() => 'Meldung')
-  void connection.start(invitation)
-  const wrapper = mount(PhoneApp, {
-    attachTo: document.body,
-    global: { provide: { [connectionKey as symbol]: connection, [notificationsKey as symbol]: notifications } }
-  })
-  await settle()
-  return wrapper
-}
-function pairedPage(): Promise<VueWrapper> {
-  localStorage.setItem('minimap-profil', computer.state.token)
-  return openPage()
-}
-const button = (page: VueWrapper, text: string) => {
-  const found = page.findAll('button').find((item) => item.text() === text)
-  if (!found) throw new Error(`Kein Knopf „${text}“: ${page.text()}`)
-  return found
-}
-async function click(page: VueWrapper, text: string): Promise<void> {
-  await button(page, text).trigger('click')
-  await settle()
-}
-async function open(page: VueWrapper): Promise<void> {
-  await page.get('.row-button').trigger('click')
-  await settle()
-}
 
 describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
@@ -334,7 +296,8 @@ describe('Verbindung', () => {
     expect(page.findAll('li').map((row) => row.text())).toEqual([
       'Sessions lesenErlaubt',
       'Aufträge sendenErlaubt',
-      'Freigaben und TerminaleingabenErlaubt'
+      'Freigaben und TerminaleingabenErlaubt',
+      'Sessions startenAus'
     ])
   })
 

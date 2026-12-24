@@ -8,4 +8,6 @@ export type Tab = (typeof tabs)[number]
 export interface Route {
   tab: Tab
   session?: RemoteRow
+  /** Das Formular „Neue Session“ steht offen. */
+  form?: true
 }

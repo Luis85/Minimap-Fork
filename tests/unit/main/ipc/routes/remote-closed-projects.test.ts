@@ -7,7 +7,12 @@ import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow } from '@src/shared/remote'
 import { computer, inTerminal, route, said } from './remote-harness'
 
-const answers = [{ decision: 'approve' }, { decision: 'deny' }, { decision: 'reply', text: 'Ja' }]
+const answers = [
+  { decision: 'interrupt' },
+  { decision: 'approve' },
+  { decision: 'deny' },
+  { decision: 'reply', text: 'Ja' }
+]
 const inputs = [
   { decision: 'key', key: 'enter' },
   { decision: 'key', key: 'interrupt' },
@@ -23,13 +28,19 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     const { sequence, requests } = await phone.read(id)
     const { requestId, actionId, runId } = requests![0]!
     const pages = windows.splice(0, 2)
-    const body = { id, sequence, requestId, actionId, runId }
-    const sent = 'key' in action || action.decision === 'type' ? { id, sequence, ...action } : { ...body, ...action }
+    const target = { id, sequence, ...action }
+    const sent =
+      action.decision === 'interrupt'
+        ? { ...target, runId }
+        : 'key' in action || action.decision === 'type'
+          ? target
+          : { ...target, requestId, actionId, runId }
     // Vor und nach dem neuen Lesen der Liste.
     expect(await phone.post('/action', sent)).toBe(409)
     expect(await phone.rows()).toMatchObject([{ id, closed: true }])
     expect(await phone.post('/action', sent)).toBe(409)
-    expect((await phone.read(id)).requests).toBeUndefined()
+    const closed = await phone.read(id)
+    expect(closed.requests ?? closed.runId).toBeUndefined()
     expect(answer).not.toHaveBeenCalled()
     if (action.decision !== 'reply') return
     // Dieselbe Antwort geht, sobald das Projekt wieder offen ist: Nur das Fenster fehlte.

@@ -33,6 +33,7 @@ export const remote = {
   expires: 'Gültig bis',
   limit: 'Vor dem Koppeln ein Gerät entfernen.',
   allow: 'Freigaben und Terminaleingaben erlauben',
+  allowStart: 'Sessions starten erlauben',
   device: 'Gerät',
   remove: 'Entfernen',
   devices: 'Gekoppelte Geräte',
@@ -106,5 +107,40 @@ export const remote = {
   rights: 'Rechte dieses Geräts',
   allowed: 'Erlaubt',
   off: 'Aus',
-  right: { read: 'Sessions lesen', send: 'Aufträge senden', control: 'Freigaben und Terminaleingaben' }
+  right: {
+    read: 'Sessions lesen',
+    send: 'Aufträge senden',
+    control: 'Freigaben und Terminaleingaben',
+    start: 'Sessions starten'
+  },
+  interruptRun: 'Unterbrechen',
+  // Neue Session (remote-control/10).
+  newSession: 'Neue Session',
+  prompt: 'Auftrag',
+  folder: 'Arbeitsordner',
+  folders: { main: 'Hauptordner', worktree: 'Neuer Worktree' },
+  provider: 'Anbieter',
+  /** Zustand eines Anbieters, der sich nicht wählen lässt, hinter seinem Namen. */
+  providerState: { 'signed-out': 'nicht angemeldet', unavailable: 'nicht verfügbar' },
+  noProvider: 'Kein Anbieter freigegeben',
+  noProject: 'Kein Projekt geöffnet',
+  loading: 'Lädt …',
+  unread: 'Angebot nicht lesbar',
+  retry: 'Erneut versuchen',
+  startSession: 'Session starten',
+  starting: 'Startet …',
+  /** Warum keine Session begann (`RemoteStartRefusal`); `unconfirmed`: Ob sie begann, ist offen. */
+  startProblem: {
+    right: 'Gerät nicht freigeschaltet.',
+    closed: 'Projekt nicht geöffnet.',
+    changed: 'Diese Auswahl ist am Rechner nicht mehr möglich.',
+    'signed-out': 'Anbieter nicht angemeldet.',
+    unavailable: 'Anbieter nicht verfügbar.',
+    busy: 'Arbeitsordner belegt.',
+    setup: 'Einrichtungsbefehle brauchen eine Zustimmung am Rechner.',
+    worktree: 'Worktree konnte nicht vorbereitet werden.',
+    failed: 'Session konnte nicht gestartet werden.',
+    unconfirmed: 'Start unbestätigt.'
+  },
+  worktreeKept: (branch: string): string => `Angelegt und noch da: ${branch}`
 }

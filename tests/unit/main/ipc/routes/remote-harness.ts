@@ -1,17 +1,12 @@
 /** Ein Rechner mit offenen und geschlossenen Projekten und die Route seines lokalen Servers, für Tests der Handyseite. */
-import { mkdtemp, rm } from 'node:fs/promises'
-import { request } from 'node:https'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, vi } from 'vitest'
-import { listen } from '@src/main/adapters/remote-control'
-import { identity, pairing } from '@src/main/adapters/remote-control/identity'
 import type { RemoteChat } from '@src/main/ports/remote-control'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
 import { sid } from '@tests/fakes/session-id'
+import { pairedDevice } from '../../adapters/remote-control/paired-device'
 import { setup } from './native-harness'
 
 const cleanups: (() => unknown)[] = []
@@ -68,41 +63,13 @@ export async function computer(mode: 'complete' | 'question' = 'complete') {
 
 /** Die Route des lokalen Servers mit einem gekoppelten Gerät, das alles darf. */
 export async function route(chat: RemoteChat) {
-  const folder = await mkdtemp(join(tmpdir(), 'minimap-closed-'))
-  cleanups.push(() => rm(folder, { recursive: true, force: true }))
-  const devices = await pairing(folder, chat.id)
-  const keys = await identity(folder, ['127.0.0.1'])
-  if (!keys) throw Error()
-  const server = await listen(chat, keys, devices, { page: new Map() }, 0)
-  if ('reason' in server) throw Error()
-  cleanups.push(() => server.dispose())
-  const { url } = server
-  function call(path: string, token: string, body?: object) {
-    return new Promise<{ status: number | undefined; data: string }>((resolve, reject) => {
-      const text = body && JSON.stringify(body)
-      const headers = {
-        Origin: url,
-        Authorization: 'Bearer ' + token,
-        ...(text && { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text) })
-      }
-      const method = path === '/pair' || text ? 'POST' : 'GET'
-      const sent = request(url + path, { method, ca: keys?.cert, headers }, (response) => {
-        let data = ''
-        response.on('data', (chunk) => (data += chunk))
-        response.on('end', () => resolve({ status: response.statusCode, data }))
-      })
-      sent.on('error', reject)
-      sent.end(text)
-    })
-  }
-  const token = (await call('/pair', server.code)).data
-  await devices.manage(devices.devices()[0]!.id, true)
+  const { call, devices } = await pairedDevice(chat, cleanups, { control: true, start: true })
   return {
     /** Entzieht dem Gerät den Zugang. */
     remove: () => devices.manage(devices.devices()[0]!.id),
-    get: (path: string) => call(path, token),
-    rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions', token)).data),
-    read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id, token)).data),
-    post: async (path: '/prompt' | '/action', body: object) => (await call(path, token, body)).status
+    get: (path: string) => call(path),
+    rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
+    read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),
+    post: async (path: '/prompt' | '/action', body: object) => (await call(path, body)).status
   }
 }

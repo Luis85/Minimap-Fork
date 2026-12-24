@@ -86,6 +86,7 @@ it('sperrt geschlossene Projekte sofort, zeigt sie nur noch lesbar und lässt R�
   const closed = await chat.read(id)
   expect(closed).toMatchObject({ status: 'needs-you', writable: false, closed: true })
   expect(closed?.requests).toBeUndefined()
+  expect(closed?.runId).toBeUndefined()
   expect(await chat.list()).toMatchObject([{ id, closed: true, status: 'needs-you' }])
 })
 
@@ -125,7 +126,11 @@ it('verwaltet Geräte und liest auch einen neuen Chat ohne bisherigen Auftrag', 
   await call(native.remote, { enabled: true, invite: true }, a)
   await call(native.remote, { enabled: true, device, control: true }, a)
   expect(invite).toHaveBeenCalledOnce()
-  expect(manage).toHaveBeenCalledWith(device, true)
+  expect(manage).toHaveBeenLastCalledWith(device, { control: true })
+  await call(native.remote, { enabled: true, device, start: false }, a)
+  expect(manage).toHaveBeenLastCalledWith(device, { start: false })
+  await call(native.remote, { enabled: true, device }, a)
+  expect(manage).toHaveBeenLastCalledWith(device, undefined)
   await open()
   const fresh = (await chat.list()).find((row) => row.id !== id)!
   expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', turns: [] })

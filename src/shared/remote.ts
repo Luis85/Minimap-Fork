@@ -2,14 +2,22 @@ import * as v from 'valibot'
 import { sessionStatuses, type HistoryEntry } from './session'
 
 const uuid = v.pipe(v.string(), v.uuid())
-const device = v.strictObject({ id: uuid, name: v.string(), until: v.number(), control: v.boolean() })
+const device = v.strictObject({
+  id: uuid,
+  name: v.string(),
+  until: v.number(),
+  control: v.boolean(),
+  start: v.boolean()
+})
 export const remoteSettings = v.strictObject({
   enabled: v.boolean(),
   inspect: v.optional(v.boolean()),
   forget: v.optional(v.boolean()),
   invite: v.optional(v.boolean()),
+  /** Ohne `control` und `start` entfernt es das Gerät, sonst ändert es nur das genannte Recht. */
   device: v.optional(uuid),
-  control: v.optional(v.boolean())
+  control: v.optional(v.boolean()),
+  start: v.optional(v.boolean())
 })
 export type RemoteSettings = v.InferOutput<typeof remoteSettings>
 const remoteDetails = v.strictObject({
@@ -32,6 +40,8 @@ const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
 export const remoteCommand = v.strictObject({ ...target, prompt: text })
 const request = { ...target, requestId: v.string(), actionId: v.string(), runId: v.string() }
 export const remoteAction = v.variant('decision', [
+  /** Hält genau diesen Lauf eines nativen Chats an. */
+  v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
   v.strictObject({ ...request, decision: v.picklist(['approve', 'deny']) }),
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
   v.strictObject({
@@ -139,7 +149,71 @@ export const remoteView = v.object({
   history: v.optional(remoteHistory),
   terminal: v.optional(remoteFrame),
   requests: v.optional(v.array(remoteRequest)),
+  /** Der laufende Lauf eines nativen Chats, wenn dieses Gerät ihn unterbrechen darf. */
+  runId: v.optional(v.string()),
   /** Ob dieses Gerät Freigaben erteilen und Terminals bedienen darf; der Server setzt es je Gerät. */
   control: v.optional(v.boolean())
 })
 export type RemoteView = v.InferOutput<typeof remoteView>
+
+/** Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. */
+export const remoteProfiles = ['read-only', 'approval'] as const
+const remoteProfile = v.picklist(remoteProfiles)
+
+const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
+
+/** Die offenen Projekte, in denen eine Session beginnen kann; ohne Pfade. */
+export const remoteProjects = v.array(v.object({ id: v.string(), name: v.string() }))
+export type RemoteProject = v.InferOutput<typeof remoteProjects>[number]
+
+const remoteProvider = v.object({
+  id: v.string(),
+  state: v.picklist(['ready', 'signed-out', 'unavailable']),
+  models: v.array(v.object({ id: v.string(), efforts: v.array(v.string()), defaultEffort: v.nullable(v.string()) })),
+  profiles: v.array(remoteProfile)
+})
+export type RemoteProvider = v.InferOutput<typeof remoteProvider>
+
+/** Was der Rechner in einem Projekt zum Start anbietet. */
+export const remoteOffer = v.object({
+  /** Ob sich hier ein neuer Worktree anlegen lässt. */
+  worktree: v.boolean(),
+  providers: v.array(remoteProvider)
+})
+export type RemoteOffer = v.InferOutput<typeof remoteOffer>
+
+/** Ein Start vom Handy. `request` nennt den Aufruf: Derselbe startet nie zweimal, auch nach einer Netzstörung. */
+export const remoteStart = v.strictObject({
+  request: uuid,
+  project: uuid,
+  provider: name,
+  model: name,
+  effort: v.nullable(name),
+  profile: remoteProfile,
+  folder: v.picklist(['main', 'worktree']),
+  prompt: text
+})
+export type RemoteStart = v.InferOutput<typeof remoteStart>
+
+/**
+ * Warum keine Session begann. `changed`: Anbieter, Modell, Aufwand oder Berechtigung stehen nicht mehr zur Wahl.
+ * `busy`: Im Ordner schreibt schon jemand. `setup`: Die Befehle des neuen Worktrees brauchen eine Zustimmung am Rechner.
+ */
+const startRefusal = v.object({
+  reason: v.picklist([
+    'right',
+    'closed',
+    'changed',
+    'signed-out',
+    'unavailable',
+    'busy',
+    'setup',
+    'worktree',
+    'failed'
+  ]),
+  /** Der Branch eines Worktrees, der dabei entstand und bleibt. */
+  worktree: v.optional(v.string())
+})
+export type RemoteStartRefusal = v.InferOutput<typeof startRefusal>
+export const remoteStarted = v.union([v.object({ row: remoteRow }), startRefusal])
+export type RemoteStarted = v.InferOutput<typeof remoteStarted>
