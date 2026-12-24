@@ -20,7 +20,7 @@ Aus Entscheidungen zu verwandten Dingen übertragen, im Grilling nur noch zu bes
 - **Rechte:** Ein Werkzeug gibt nie mehr, als der Aufrufer nach seiner Stufe darf. Skills, die Minimap erzeugt, enthalten kein `allowed-tools` ([ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md)).
 
 - **Bestätigt am 24. Dezember 2026** ([Zielarchitektur](../../architecture/specs/zielarchitektur.md) E29, Nutzer): „Anlegen“ und „Freigabe“ gelten für Werkzeuge, die ein Agent schreibt; ein solches Werkzeug läuft mit Rechten wie eine Nutzer-Erweiterung. „Vertrauen“ und „Rechte“ sind noch zu bestätigen.
-- **Geändert am 24. Dezember 2026** ([Zielarchitektur](../../architecture/specs/zielarchitektur.md) E52, Nutzer): Ein Agent darf für ein Werkzeug auch Code schreiben, nicht nur deklarative Daten. Wo der Code läuft und was er darf, ist dort offen.
+- **Geändert am 24. Dezember 2026** ([Zielarchitektur](../../architecture/specs/zielarchitektur.md) E52, Nutzer): Ein Agent darf für ein Werkzeug auch Code schreiben, nicht nur deklarative Daten. Wo der Code läuft und was er darf, regeln dort E55 bis E61: Aktivierung je Inhalt, eigener Prozess je Aufruf, JavaScript oder TypeScript mit der Laufzeit der App, keine Pakete von außen, zuerst nur für den Agenten, der es schrieb.
 
 Es fehlt der Weg selbst: Auch Erweiterungen von Nutzern können heute keine Operationen beitragen. agenten-zugriff/24 plant das nur für Kern-Erweiterungen.
 
