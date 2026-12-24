@@ -21,10 +21,11 @@ const reply = ref<number | null>(null)
 const preview = ref<PrRemote>()
 const notice = ref('')
 const remote = computed(() => store.inspection?.discussion)
-/** Der Stand der Plattform ist da, nur das Konto fehlt: Lesen geht, schreiben nicht. */
-const noAccount = computed(() => {
+/** Warum das Formular fehlt: Ist der Stand der Plattform da, fehlt nur das Konto; Lesen geht, schreiben nicht. */
+const missing = computed(() => {
   const info = store.inspection
-  return !!info && !info.onlyLocal && info.description !== undefined && info.login === undefined
+  const read = !!info && !info.onlyLocal && info.description !== undefined
+  return read && info.login === undefined ? t.value.pullRequests.noAccount : m.value.offline(name.value)
 })
 const suggestions = computed(() =>
   store.items.filter(
@@ -119,7 +120,7 @@ async function confirm() {
         v-model:reply="reply"
         @prepare="prepare"
       />
-      <p v-else>{{ noAccount ? t.pullRequests.noAccount : m.offline(name) }}</p>
+      <p v-else>{{ missing }}</p>
     </template>
     <template v-else-if="activeRepo">
       <h3>{{ m.pair(name) }}</h3>

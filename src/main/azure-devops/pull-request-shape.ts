@@ -9,7 +9,7 @@ import { prStages, type PullRequest } from '../../shared/pull-requests'
 import type { AzureDevOps, AzurePerson, AzurePullRequest, AzureThread } from '../ports/azure-devops'
 import { cleaned, oneLine, plainName } from './outside-text'
 
-export type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
+type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
 export type Answer<T> = { value: T } | { reason: SourceReason }
 
 export const refused = (reason: AzureReason): { reason: SourceReason } => ({
