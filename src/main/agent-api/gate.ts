@@ -126,9 +126,9 @@ const foreign = { reason: 'outside-scope' } as const
 const off = { reason: 'extension-off' } as const
 const notYours = { reason: 'no-access' } as const
 
-/** Darf dieser erkannte Aufrufer die Operation überhaupt rufen, gleich mit welcher Stufe? */
-const open = ({ callers }: AgentOperation, caller: Caller): boolean =>
-  callers !== 'own-runs' || (caller.kind === 'minimap-agent' && caller.run !== undefined)
+/** Ist die Operation für diesen Aufrufer gedacht, gleich mit welcher Stufe? Ein nicht erkannter ist kein eigener Lauf. */
+const open = ({ callers }: AgentOperation, caller: Caller | NoCaller): boolean =>
+  callers !== 'own-runs' || ('kind' in caller && caller.kind === 'minimap-agent' && caller.run !== undefined)
 
 /** Die Einzelheit einer Ablehnung samt dem Abschnitt der Dokumentation, den die Operation dazu nennt. */
 function explained(operation: AgentOperation, input: unknown, refused: { reason: string; detail?: RefusalDetail }) {
@@ -183,15 +183,17 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     { caller, signal }: OperationRequest<AgentOperation>,
     handle: (signal: AbortSignal) => ReturnType<OperationHandler['run']>
   ) {
+    // Eine Operation des Kerns geht nie aus: Ihr Handler bekommt das Signal des Aufrufs selbst.
+    if (kernel[id] || !contributed) return handle(signal)
     const gone = new AbortController()
-    const watched = contributed?.onChange(() => {
+    const watched = contributed.onChange(() => {
       if (!handlerFor(id, caller.environment)) gone.abort()
     })
     try {
       const answer = await handle(AbortSignal.any([signal, gone.signal]))
       return gone.signal.aborted ? off : answer
     } finally {
-      watched?.dispose()
+      watched.dispose()
     }
   }
 
@@ -222,13 +224,13 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
 
   /**
    * Was ein Aufrufer gerade sieht, in der Folge des Katalogs. Fragt nie nach dem Zugriff: Eine Liste legt keine
-   * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft.
+   * Anfrage an. Ein nicht erkannter Aufrufer hat keine Umgebung; für ihn zählt nur, welche Erweiterung läuft;
+   * Operationen nur für eigene Läufe sieht er nicht.
    */
   function available(caller: Caller | NoCaller): OperationCatalog {
     const environment = 'reason' in caller ? undefined : caller.environment
     return operations.filter(
-      (operation) =>
-        ('reason' in caller || open(operation, caller)) && handlerFor(operation.id, environment) !== undefined
+      (operation) => open(operation, caller) && handlerFor(operation.id, environment) !== undefined
     )
   }
 

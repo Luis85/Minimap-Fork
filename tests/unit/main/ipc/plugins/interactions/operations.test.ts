@@ -275,6 +275,8 @@ describe('Aufrufer und Besitz', () => {
     await expect(terminal.answer('interactions.list')).resolves.toEqual({ reason: 'no-access' })
     const caller = callerOf({ agentToken: 'fremd' })
     expect(gate.available(caller)).toEqual([])
+    expect(gate.available({ reason: 'no-caller' })).toEqual([])
+    expect(gate.available({ reason: 'access-revoked' })).toEqual([])
     await expect(gate.answer({ operation: 'interactions.list', caller, input: {} })).resolves.toEqual({
       reason: 'no-access'
     })
