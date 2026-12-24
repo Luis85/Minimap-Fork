@@ -8,6 +8,8 @@
 
 Plan: [Diagramme ohne laufende App](../specs/diagramme-ohne-app.md)
 
+Der Skill `eli5` (Ticket 81) nutzt dasselbe Bündel unter `../explain-system/diagrams.mjs`: Beide Ordner gehen zusammen mit.
+
 ## Abnahmekriterien
 
 - [ ] Ein eingerichtetes Projekt zeichnet nach dem Klonen ohne Minimap.
