@@ -16,7 +16,7 @@ export interface ReleaseBoard {
 }
 
 /** Ein Eintrag mit seinem Ziel. Ohne `found` heißt er „nicht gefunden“ und hat keine Tickets. */
-export interface ResolvedEntry extends ScopeEntry {
+interface ResolvedEntry extends ScopeEntry {
   readonly found: boolean
   readonly tickets: readonly Ticket[]
 }
@@ -62,7 +62,7 @@ export const ticketsOf = (entries: readonly ResolvedEntry[]): Ticket[] => [
 ]
 
 /** Zahlen für „12 von 30 Tickets erledigt“ und „2 verworfen“. */
-export interface TicketProgress {
+interface TicketProgress {
   readonly done: number
   /** Der Nenner, ohne die verworfenen. */
   readonly total: number
