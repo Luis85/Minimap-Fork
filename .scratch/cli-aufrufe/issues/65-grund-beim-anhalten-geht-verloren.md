@@ -17,11 +17,11 @@ stage: verify
 ## Abnahmekriterien
 
 - [x] Ein Grund des Startdiensts beim Anhalten steht am Lauf, bei Rückfragen und bei Entscheidungen, mit und ohne Terminal der App.
-  - Beleg: test · autopilot-decisions.test.ts, autopilot-questions-lasting.test.ts · COMMITB
+  - Beleg: test · autopilot-decisions.test.ts, autopilot-questions-lasting.test.ts · b5f421c41
 - [x] Der beantwortete Lauf endet beim ersten solchen Grund statt nach drei Versuchen.
-  - Beleg: test · dieselben Dateien · COMMITB
+  - Beleg: test · dieselben Dateien · b5f421c41
 - [x] Der Grund bleibt sichtbar, auch wenn Claude die Session als `blocked` listet.
-  - Beleg: test · deciding.test.ts · COMMITB
+  - Beleg: test · deciding.test.ts · b5f421c41
 - [ ] Mit dem echten Claude nennt der Lauf „Flag unbekannt“.
   - Prüfung: standard · Lauf von Hand · manual
 

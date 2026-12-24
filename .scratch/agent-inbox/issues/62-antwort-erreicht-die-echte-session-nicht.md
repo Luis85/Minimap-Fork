@@ -22,13 +22,13 @@ Die Ersatz-CLI der Tests meldete immer `stopped`.
 ## Abnahmekriterien
 
 - [x] Eine Session mit `idle` und `blocked` wird nach 5 Sekunden angehalten und mit der Antwort fortgesetzt; eine mit `waiting` oder `busy` nie.
-  - Beleg: test · autopilot-attached.test.ts, listed-activity.test.ts · COMMITB
+  - Beleg: test · autopilot-attached.test.ts, listed-activity.test.ts · b5f421c41
 - [x] Als gestoppt gilt `stopped`, und `done` nur ohne `pid` und `status`, in der Liste und im Datensatz des Jobs.
-  - Beleg: test · autopilot-attached.test.ts, background-turns.platform.test.ts · COMMITB
+  - Beleg: test · autopilot-attached.test.ts, background-turns.platform.test.ts · b5f421c41
 - [x] Beide Ersatz-CLIs halten so an wie das echte Claude, und die Tests des Koordinators laufen über beide Formen.
-  - Beleg: test · stopped-shapes.platform.test.ts, autopilot-attached.test.ts · COMMITB
+  - Beleg: test · stopped-shapes.platform.test.ts, autopilot-attached.test.ts · b5f421c41
 - [x] Der Dialog des Autopiloten zeigt bei einer solchen Session weiter „wartet auf Entscheidung“.
-  - Beleg: test · deciding.test.ts · COMMITB
+  - Beleg: test · deciding.test.ts · b5f421c41
 - [ ] Ein Lauf mit dem echten Claude setzt die Session mit der Antwort fort, je einmal nach `blocked` und nach `done`.
   - Prüfung: standard · Lauf von Hand · manual
 

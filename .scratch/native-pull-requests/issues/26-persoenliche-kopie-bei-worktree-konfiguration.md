@@ -17,11 +17,11 @@ stage: verify
 ## Abnahmekriterien
 
 - [x] Mit `extensions.worktreeConfig` entsteht die Arbeitskopie, mit und ohne `config.worktree`.
-  - Beleg: test · personal.test.ts mit echtem Git · COMMITA
+  - Beleg: test · personal.test.ts mit echtem Git · d54859f8d
 - [x] Filter und Merge-Treiber lehnt Minimap weiter ab, auch in der Konfiguration eines Worktrees.
-  - Beleg: test · personal.test.ts mit echtem Git · COMMITA
+  - Beleg: test · personal.test.ts mit echtem Git · d54859f8d
 - [x] Eine Ablehnung steht mit eigenem Grund am Start und in der Seitenleiste; „abgebrochen“ heißt nur ein Abbruch.
-  - Beleg: test · personal-target.test.ts · COMMITA
+  - Beleg: test · personal-target.test.ts · d54859f8d
 
 ## Comments
 
