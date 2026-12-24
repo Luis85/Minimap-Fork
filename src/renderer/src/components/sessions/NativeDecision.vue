@@ -48,7 +48,7 @@ const grant = computed(() =>
 const forSession = computed(() => !!grant.value)
 const warning = computed(() => {
   const labels = t.value.nativeOptions
-  if (command.value) return labels.shellWarning
+  if (command.value) return grant.value ? `${labels.shellWarning} ${labels.commandScope}` : labels.shellWarning
   if (grant.value?.kind === 'tool') return labels.toolScope(grant.value.name)
   return grant.value ? labels.sessionScope : labels.single
 })

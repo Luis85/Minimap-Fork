@@ -29,6 +29,11 @@ const emit = defineEmits<{ choose: [project: string]; pick: [part: Partial<Start
 const t = useRemoteText()
 const messages = useMessages()
 const words = computed(() => messages.value.nativeOptions)
+const profileWords = computed(() => ({
+  'read-only': words.value.profiles['read-only'],
+  approval: words.value.fileApproval,
+  'ask-first': words.value.askFirst
+}))
 const provider = computed(() => props.offer?.providers.find(({ id }) => id === props.choice?.provider))
 
 function pickProfile(event: Event): void {
@@ -50,7 +55,7 @@ function pickProfile(event: Event): void {
     </select>
     <select v-if="choice && provider" :aria-label="words.access" :value="choice.profile" @change="pickProfile">
       <option v-for="profile in provider.profiles" :key="profile" :value="profile">
-        {{ words.profiles[profile] }}
+        {{ profileWords[profile] }}
       </option>
     </select>
     <ModelOption v-if="offer" :providers="offer.providers" :choice="choice" @pick="$emit('pick', $event)" />

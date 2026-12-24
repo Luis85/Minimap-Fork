@@ -106,7 +106,7 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
     return { reason: 'invalid-input' }
   if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
-  // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt: Befehle bleiben einmalig.
+  // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt.
   if (input.decision === 'approve-session' && (!canGrant(state.config, pending.kind) || !grantFor(pending)))
     return { reason: 'unsupported' }
   if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }

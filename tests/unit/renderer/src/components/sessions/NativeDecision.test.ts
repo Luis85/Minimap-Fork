@@ -6,7 +6,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import NativeDecision from '@src/renderer/src/components/sessions/NativeDecision.vue'
 
-function setup(profile: string) {
+function setup(profile: string, shell = profile === 'approval') {
   const snapshot = parse(nativeSnapshot, {
     phase: 'active',
     providerId: 'codex',
@@ -16,7 +16,7 @@ function setup(profile: string) {
     sequence: 1,
     lastRun: null,
     runId: 'run',
-    config: { cwd: 'C:/code', model: 'm', effort: null, profile, ...(profile === 'approval' ? { shell: true } : {}) },
+    config: { cwd: 'C:/code', model: 'm', effort: null, profile, ...(shell && { shell }) },
     pending: [{ requestId: 'req', actionId: 'action', kind: 'command', subject: 'git status' }]
   })
   const view = mountWithApp(NativeDecision, { props: { snapshot } })
@@ -165,8 +165,17 @@ it('bietet bei Dateiänderungen „Für diese Session erlauben“ nach „Einmal
     expect.objectContaining({ requestId: 'edit', subject: 'src/a.ts', decision: 'approve-session' })
   )
 })
-it('bietet die Erlaubnis für die Session nie für Befehle, Fragen oder ohne Freigabeprofil an', async () => {
-  expect(setup('approval').wrapper.text()).not.toContain('Für diese Session erlauben')
+it('erlaubt einen Befehl für die Session und nennt die Reichweite, nur mit Befehlen im Lauf', async () => {
+  const { wrapper, api } = setup('approval')
+  expect(wrapper.text()).toContain('gilt für genau diesen Befehl')
+  const session = wrapper.findAll('button').find((item) => item.text() === 'Für diese Session erlauben')
+  await session!.trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(
+    expect.objectContaining({ subject: 'git status', decision: 'approve-session' })
+  )
+  expect(setup('approval', false).wrapper.text()).not.toContain('Für diese Session erlauben')
+})
+it('bietet die Erlaubnis für die Session nie für Fragen oder ohne Freigabeprofil an', async () => {
   const reading = setup('read-only')
   await fileRequest(reading)
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')

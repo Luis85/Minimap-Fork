@@ -274,6 +274,18 @@ describe('Freigaben und Rückfragen', () => {
     expect(computer.actions()).toEqual([{ id: ID, sequence: 3, ...request, decision: 'approve' }])
   })
 
+  it('erlaubt einen Befehl für die Session, wenn der Rechner es anbietet', async () => {
+    computer.state.control = true
+    const command = { ...request, kind: 'command', subject: 'npm test', canApprove: true, forSession: true } as const
+    computer.add({ id: ID, status: 'needs-you' }, { requests: [command] })
+    const page = await pairedPage()
+    await open(page)
+    expect(page.text()).not.toContain('Für diese Session erlauben')
+    await click(page, 'Einmal erlauben')
+    await click(page, 'Für diese Session erlauben')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'approve-session' }])
+  })
+
   it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
     computer.state.control = true
     computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })

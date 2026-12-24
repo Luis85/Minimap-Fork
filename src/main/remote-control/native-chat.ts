@@ -7,6 +7,7 @@ import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remot
 import { recentTurns } from '../../shared/remote/chat-history'
 import { messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
+import { askingProfile } from '../../shared/sessions/native-provider'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { isUnattended } from '../../shared/sessions/native-values'
 import { startNative, type NativeSessions } from '../sessions'
@@ -21,8 +22,8 @@ async function optionsFor(item: NativeItem, sessions: NativeSessions) {
       if (state.phase === 'active') return
       return { model: config.model, effort: config.effort, profile: 'read-only' as const }
     }
-    const { model, effort, profile } = config
-    return { model, effort, profile }
+    const { model, effort, profile, shell } = config
+    return { model, effort, profile, ...(shell && { shell }) }
   }
   return initialOptions(item, sessions)
 }
@@ -36,7 +37,7 @@ async function initialOptions(item: NativeItem, sessions: NativeSessions) {
   const permitted = sessions.permittedOptions(root, state.providerId, reply.value)
   const model = permitted.models[0]
   if (!model || !permitted.profiles.includes('read-only')) return
-  return { model: model.id, effort: null, profile: 'read-only' as const }
+  return { model: model.id, effort: null, ...askingProfile(permitted) }
 }
 
 /** Warum der Chat etwas nicht annahm, in den Gründen des Handys. */

@@ -29,18 +29,32 @@ const ollama = computed(() => props.providerId === targets.ollama.instanceId)
 const ask = computed(() => ollama.value && props.tools === undefined)
 const known = useOllamaTools(ask, toRef(props, 'model'))
 const chatOnly = computed(() => ollama.value && (props.tools ?? known.value) === false)
-// Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11).
+/** Ein Befehl für die Zeile: seine erste Zeile, höchstens 40 Zeichen. */
+function shortCommand(command: string): string {
+  const [first = ''] = command.trim().split('\n')
+  const cut = first.slice(0, 40).trimEnd()
+  return cut === command.trim() ? cut : cut + ' …'
+}
+// Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11), ein Befehl mit seinem Anfang.
 function grantWord(grant: NativeGrant): string {
   const granted = messages.value.nativeDecision.granted
-  return grant.kind === 'tool' ? granted.tool(grant.name) : granted[grant.kind]
+  if (grant.kind === 'tool') return granted.tool(grant.name)
+  return grant.kind === 'command' ? granted.command(shortCommand(grant.command)) : granted.file
 }
+// Ab zwei Befehlen nur ihre Zahl: Die Zeile wächst nicht mit jeder Erlaubnis.
+const grantWords = computed(() => {
+  const commands = props.grants.filter(({ kind }) => kind === 'command').length
+  if (commands < 2) return props.grants.map((grant) => grantWord(grant))
+  const others = props.grants.filter(({ kind }) => kind !== 'command').map((grant) => grantWord(grant))
+  return [...others, messages.value.nativeDecision.granted.commands(commands)]
+})
 const count = (value: number) => value.toLocaleString(currentLocale())
 const words = computed(() => {
   const facts = messages.value.nativeOptions.facts
   const tokens = props.tokens && facts.tokens(count(props.tokens.inputTokens), count(props.tokens.outputTokens))
   return [
     chatOnly.value ? facts.chatOnly : '',
-    ...props.grants.map((grant) => grantWord(grant)),
+    ...grantWords.value,
     tokens ?? '',
     ollama.value ? facts.local : ''
   ].filter(Boolean)

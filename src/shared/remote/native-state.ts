@@ -1,4 +1,5 @@
 /** Der Stand eines nativen Chats, an den das Handy seine Eingaben bindet, und die Anfragen, die es beantworten kann. */
+import { grantFor } from '../sessions/native-grants'
 import type { NativeEvent, NativeSnapshot } from '../sessions/native-session'
 import type { RemoteRequest } from './index'
 
@@ -21,12 +22,11 @@ export function messageVersion({ snapshot, entry }: Chat): number {
 export function runningState(state: NativeSnapshot): { runId?: string; requests?: RemoteRequest[] } {
   if (state.phase !== 'active' || state.control) return {}
   const { runId, config, pending } = state
-  const requests = pending.map((request) => ({
-    ...request,
-    runId,
-    canApprove:
+  const requests = pending.map((request) => {
+    const canApprove =
       config.profile === 'approval' &&
       (request.kind === 'file' || request.kind === 'tool' || (request.kind === 'command' && config.shell === true))
-  }))
+    return { ...request, runId, canApprove, forSession: canApprove && !!grantFor(request) }
+  })
   return { runId, requests }
 }

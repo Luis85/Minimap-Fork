@@ -62,7 +62,7 @@ async function computer() {
     provider: 'fake',
     model: 'm',
     effort: null,
-    profile: 'approval',
+    profile: 'ask-first',
     folder: { pull },
     prompt: 'Bau den Export',
     ...part

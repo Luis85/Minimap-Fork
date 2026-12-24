@@ -10,7 +10,7 @@
 - **Nur im lokalen Netz.** Er bindet an eine private IPv4-Adresse, Port 47831, spricht nur HTTPS und richtet keinen Weg ins Internet ein.
 - **Kopplung statt Konto.** Ein Code aus sechs Ziffern gilt einmal und 30 Minuten und endet nach fünf falschen Eingaben, die Kopplung 90 Tage, höchstens 16 Geräte. Auf dem Rechner liegt nur ein Prüfwert des Zugangs.
 - **Rechte je Gerät, vergeben nur am Rechner.** Lesen und Senden gehören zur Kopplung. „Freigaben und Terminaleingaben“ und „Sessions starten“ sind eigene Rechte, anfangs aus. Ein Entzug wirkt sofort.
-- **Weniger als am Rechner.** Vom Handy starten nur „Nur lesen“ und „Mit Freigabe“. Projekte ohne Fenster sind nur lesbar. An Pull Requests ändert das Handy nichts außer der Verknüpfung einer dort gestarteten Session.
+- **Weniger als am Rechner.** Vom Handy starten nur „Nur lesen“ und „Erst fragen“: Jede Dateiänderung und jeder Befehl braucht eine Freigabe, einmal oder für genau diesen Befehl bis zum Ende des Chats. Projekte ohne Fenster sind nur lesbar. An Pull Requests ändert das Handy nichts außer der Verknüpfung einer dort gestarteten Session.
 - **Der Rechner entscheidet.** Jede Regel prüft der Hauptprozess, die Handyseite blendet nur aus. Er nennt Kennungen statt Pfade.
 - **Die Handyseite ist ein eigenes Bündel** (`out/phone`) aus Tokens, Texten und Komponenten der App, ohne Stores und ohne den Vertrag des Fensters, unter einer Inhaltsrichtlinie ohne fremde Quellen.
 

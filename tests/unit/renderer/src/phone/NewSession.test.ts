@@ -17,14 +17,14 @@ const offer: RemoteOffer = {
         { id: 'opus', efforts: ['low', 'high'], defaultEffort: 'high' },
         { id: 'haiku', efforts: [], defaultEffort: null }
       ],
-      profiles: ['read-only', 'approval']
+      profiles: ['read-only', 'ask-first']
     },
     { id: 'codex', state: 'signed-out', models: [], profiles: [] },
     {
       id: 'ollama',
       state: 'ready',
       models: [{ id: 'qwen3', efforts: ['high'], defaultEffort: null }],
-      profiles: ['read-only', 'approval']
+      profiles: ['read-only', 'ask-first']
     }
   ]
 }
@@ -77,7 +77,7 @@ describe('Auswahl', () => {
     expect(options('Arbeitsordner')).toEqual(['Hauptordner', 'Neuer Worktree'])
     expect(options('Modell')).toEqual(['opus', 'haiku', 'Codex nicht angemeldet', 'qwen3'])
     expect(options('Aufwand')).toEqual(['Niedrig', 'Hoch'])
-    expect(page.text()).toContain('Mit Freigabe')
+    expect(page.text()).toContain('Erst fragen')
     expect(page.text()).not.toMatch(/Arbeitsordner freigeben|Ohne Rückfragen/)
   })
 
@@ -108,7 +108,7 @@ describe('Auswahl', () => {
         provider: 'ollama',
         model: 'qwen3',
         effort: null,
-        profile: 'approval',
+        profile: 'ask-first',
         folder: 'main',
         prompt: 'Baue den Export'
       }

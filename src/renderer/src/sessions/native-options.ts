@@ -1,5 +1,9 @@
 import { GLANCE_IMAGE_NAME } from '../../../shared/sessions/native-context'
-import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
+import {
+  askingProfile,
+  permittedNativeProfiles,
+  type NativeCapabilities
+} from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { m } from '../composables/use-i18n'
@@ -96,9 +100,9 @@ function nextProfile(
   data: NativeCapabilities,
   previous?: NativeDraft['options']
 ): Pick<NativeDraft['options'], 'profile' | 'shell'> {
-  if (previous?.profile !== 'approval' || !canApprove(data)) return { profile: 'read-only' }
-  if (previous.shell && data.features['command-approval'] === 'confirmed') return { profile: 'approval', shell: true }
-  return { profile: 'approval' }
+  if (previous?.profile !== 'approval') return { profile: 'read-only' }
+  const asking = askingProfile(data)
+  return previous.shell ? asking : { profile: asking.profile }
 }
 /** Was das Optionsmenü vom Gespräch braucht; vor dem Start (rechte Seitenleiste) gibt es nur den Anbieter. */
 export type OptionsState = NativeSnapshot | { phase: 'draft'; providerId: NativeSnapshot['providerId'] }
@@ -117,6 +121,12 @@ export function sessionTools(snapshot: OptionsState | undefined): boolean | unde
   if (!snapshot || snapshot.phase === 'draft') return undefined
   const config = snapshot.phase === 'active' ? snapshot.config : snapshot.lastRun?.config
   return config?.abilities?.tools
+}
+
+/** Die Optionen eines neuen Chats: das erste Modell und die Vorgabe „Erst fragen“, soweit der Anbieter sie kann. */
+export function firstOptions(data: NativeCapabilities): NativeDraft['options'] | undefined {
+  const options = nextOptions(data)
+  return options && { ...options, ...askingProfile(data) }
 }
 
 export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['options']) {

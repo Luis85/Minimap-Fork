@@ -7,7 +7,7 @@
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { RemoteStartRefusal } from '../../shared/remote'
-import { offers, type RemoteChoice } from '../../shared/remote/offer'
+import { offers, runProfile, type RemoteChoice } from '../../shared/remote/offer'
 import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
 import type { WindowConnection } from '../ports/connection'
@@ -135,7 +135,7 @@ export function sessionStarter({ sessions, providers, worktrees, platform, pageO
       sessionId,
       commandId: request,
       expectedSequence: sequence,
-      options: { model, effort, profile },
+      options: { model, effort, ...runProfile(profile) },
       prompt,
       references: []
     }

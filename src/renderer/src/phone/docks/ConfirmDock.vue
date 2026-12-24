@@ -11,6 +11,7 @@ const t = useRemoteText()
   <div class="dock choice" role="group" :aria-label="question">
     <p>{{ question }}</p>
     <button type="button" class="button" @click="$emit('cancel')">{{ t.cancel }}</button>
+    <slot />
     <button type="button" class="button primary" :disabled="locked" @click="$emit('confirm')">{{ action }}</button>
   </div>
 </template>

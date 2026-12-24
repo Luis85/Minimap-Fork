@@ -24,6 +24,12 @@ describe('Auswahl für eine neue Session', () => {
     expect(chosen(offer(out))).toBeUndefined()
   })
 
+  it('beginnt mit „Erst fragen“, wo der Rechner es anbietet, und behält „Nur lesen“', () => {
+    const asking = offer(ready({ profiles: ['read-only', 'ask-first'] }))
+    expect(chosen(asking)).toMatchObject({ profile: 'ask-first' })
+    expect(chosen(asking, { profile: 'read-only' })).toMatchObject({ profile: 'read-only' })
+  })
+
   it('weicht bei einer Fortsetzung auf keinen anderen Anbieter aus', () => {
     const out = ready({ id: 'codex', state: 'signed-out', models: [], profiles: [] })
     expect(chosen(offer(ready(), out), { provider: 'codex' }, true)).toBeUndefined()

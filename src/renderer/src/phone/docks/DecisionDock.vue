@@ -2,12 +2,14 @@
 /** Antwort auf die offene Anfrage: ablehnen, eine Frage beantworten oder nach einer Rückfrage einmal erlauben. */
 import { ref } from 'vue'
 import type { RemoteRequest } from '../../../../shared/remote'
+import { useMessages } from '../../composables/use-i18n'
 import { useRemoteText } from '../composables/use-remote-text'
 import ConfirmDock from './ConfirmDock.vue'
 
 defineProps<{ request: RemoteRequest; answer: string; locked: boolean }>()
-defineEmits<{ decide: [decision: 'approve' | 'deny']; reply: [] }>()
+defineEmits<{ decide: [decision: 'approve' | 'approve-session' | 'deny']; reply: [] }>()
 const t = useRemoteText()
+const messages = useMessages()
 const confirming = ref(false)
 </script>
 
@@ -19,7 +21,17 @@ const confirming = ref(false)
     :locked="locked"
     @confirm="$emit('decide', 'approve')"
     @cancel="confirming = false"
-  />
+  >
+    <button
+      v-if="request.forSession"
+      type="button"
+      class="button"
+      :disabled="locked"
+      @click="$emit('decide', 'approve-session')"
+    >
+      {{ messages.nativeDecision.session }}
+    </button>
+  </ConfirmDock>
   <div v-else class="dock choice">
     <button type="button" class="button" :disabled="locked" @click="$emit('decide', 'deny')">{{ t.deny }}</button>
     <button

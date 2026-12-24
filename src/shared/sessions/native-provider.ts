@@ -9,6 +9,7 @@ import {
   cwd,
   identifier,
   nativeReason,
+  type options,
   profile,
   nativeRequestId as requestId,
   runId,
@@ -88,6 +89,16 @@ export function permittedNativeProfiles({ profiles, features }: NativeCapabiliti
     if (item === 'full') return features.bypass === 'confirmed'
     return features['file-approval'] === 'confirmed' && (commands === 'confirmed' || commands === 'unsupported')
   })
+}
+
+/**
+ * Womit ein neuer Chat beginnt (remote-control, Entscheidung 13): „Erst fragen“, wo der Anbieter Befehle einzeln
+ * freigeben lässt, sonst „Mit Dateifreigabe“, sonst „Nur lesen“.
+ */
+export function askingProfile(data: NativeCapabilities): Pick<v.InferOutput<typeof options>, 'profile' | 'shell'> {
+  if (!permittedNativeProfiles(data).includes('approval')) return { profile: 'read-only' }
+  if (data.features['command-approval'] !== 'confirmed') return { profile: 'approval' }
+  return { profile: 'approval', shell: true }
 }
 
 export const nativeOpen = v.strictObject({ sessionId, accountId, cwd })

@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-idee-bis-backlog-6bbd493"
 title: "Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats"
 stage: "design"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T20:37:01.593Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/idee-bis-backlog"
 base: "main"
 worktree: ".claude/worktrees/feature-idee-bis-backlog"
 created_at: "2026-12-24T20:37:01.593Z"
-updated_at: "2026-12-24T20:37:01.593Z"
-github: null
+updated_at: "2026-12-24T20:39:31.981Z"
+github:
+  number: 372
+  url: "https://github.com/MichaelKayos/Minimap/pull/372"
+  node_id: "PR_kwDOWAAyNc8AAAABZ7kN5w"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:design"
+  milestone: null
+  head_sha: "11d31db2077c6654b8f1c3ec097e5b4e594e9c88"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "clean"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 0
+    skipped: 0
+    failing_names: []
+  additions: 95
+  deletions: 5
+  changed_files: 4
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T20:39:29Z"
+  updated_at: "2026-12-24T20:39:31Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T20:39:31.981Z"
 ---
 
 # Vom Handy von der Idee zum Backlog, mit Bash in nativen Chats
 
-`pr-feature-idee-bis-backlog-6bbd493` · noch nicht auf GitHub · Stufe: design
+`pr-feature-idee-bis-backlog-6bbd493` · [#372](https://github.com/MichaelKayos/Minimap/pull/372) · Stufe: design
 
 ## Worum es geht
 
@@ -72,5 +110,9 @@ flowchart LR
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
 </details>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-idee-bis-backlog-6bbd493 -->
 
 ## Kommentare

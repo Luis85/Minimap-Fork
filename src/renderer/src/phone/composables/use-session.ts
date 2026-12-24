@@ -55,7 +55,7 @@ export function useSession(id: string, gone: () => void, following: () => boolea
     busy,
     refused,
     prompt: (text: string) => deliver((target) => sendPrompt(send, target, text)),
-    decide: (request: RemoteRequest, decision: 'approve' | 'deny') =>
+    decide: (request: RemoteRequest, decision: 'approve' | 'approve-session' | 'deny') =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),

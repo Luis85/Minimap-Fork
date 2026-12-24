@@ -13,7 +13,7 @@ import type { ProviderAnswer } from '@src/shared/sessions/native-provider'
 const root = absolutePath('/a')
 
 /** Ein Lauf mit Freigaben; der Anbieter bestätigt jede Antwort mit seinem eigenen `resolved`. */
-async function approvalRun(allows?: () => boolean) {
+async function approvalRun(allows?: () => boolean, shell = true) {
   const data = nativeAppData()
   const provider = fakeNativeProvider('wait')
   const source = vi.spyOn(provider, 'open')
@@ -47,7 +47,7 @@ async function approvalRun(allows?: () => boolean) {
       }
     }
   })
-  const options = { profile: 'approval' as const, effort: null, model: 'm', shell: true as const }
+  const options = { profile: 'approval' as const, effort: null, model: 'm', ...(shell && { shell: true as const }) }
   await item.start({ commandId: 'one', sessionId, prompt: 'Test', references: [], options })
   if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
   const run = { sessionId, runId: item.snapshot.runId }
@@ -62,11 +62,17 @@ async function approvalRun(allows?: () => boolean) {
     })
     return { value: true }
   })
-  function request(id: string, kind: 'file' | 'command' | 'tool' = 'file', tool?: string, serverEntry?: string) {
+  function request(
+    id: string,
+    kind: 'file' | 'command' | 'tool' = 'file',
+    tool?: string,
+    serverEntry?: string,
+    subject?: string
+  ) {
     const target = {
       requestId: parse(requestId, id),
       actionId: parse(actionId, 'act-' + id),
-      subject: 'src/' + id + '.ts'
+      subject: subject ?? 'src/' + id + '.ts'
     }
     if (kind === 'file') {
       const tool = {
@@ -102,7 +108,7 @@ it('erlaubt eine Dateiänderung für die Session und schickt dem Anbieter nur ei
   expect(item.grants()).toEqual([{ kind: 'file' }])
 })
 
-it('gibt weitere Dateiänderungen über dieselbe Prüfung frei wie ein Klick, Befehle nie', async () => {
+it('gibt weitere Dateiänderungen über dieselbe Prüfung frei wie ein Klick, Befehle damit nicht', async () => {
   const { item, answer, readText, request, settled, decisions } = await approvalRun()
   await item.answer({ ...request('a'), decision: 'approve-session' })
   readText.mockClear()
@@ -117,11 +123,24 @@ it('gibt weitere Dateiänderungen über dieselbe Prüfung frei wie ein Klick, Be
   expect(item.snapshot).toMatchObject({ pending: [{ kind: 'command' }] })
 })
 
-it('verweigert „Für diese Session erlauben“ für Befehle mit geschlossenem Grund', async () => {
-  const { item, answer, request } = await approvalRun()
-  expect(await item.answer({ ...request('c', 'command'), decision: 'approve-session' })).toEqual({
-    reason: 'unsupported'
-  })
+it('gibt für die Session nur genau denselben Befehl frei, jeder andere fragt', async () => {
+  const { item, answer, request, settled } = await approvalRun()
+  const first = request('c', 'command')
+  expect(await item.answer({ ...first, decision: 'approve-session' })).toEqual({ value: true })
+  expect(item.grants()).toEqual([{ kind: 'command', command: first.subject }])
+  const again = request('d', 'command', undefined, undefined, first.subject)
+  await settled()
+  expect(answer).toHaveBeenLastCalledWith({ ...again, decision: 'approve' })
+  request('e', 'command', undefined, undefined, first.subject + ' && rm -rf build')
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(2)
+  expect(item.snapshot).toMatchObject({ pending: [{ kind: 'command' }] })
+})
+
+it('gibt einen erlaubten Befehl ohne Shell im Lauf nicht frei', async () => {
+  const { item, answer, request } = await approvalRun(undefined, false)
+  const refused = { reason: 'unsupported' }
+  expect(await item.answer({ ...request('c', 'command'), decision: 'approve-session' })).toEqual(refused)
   expect(answer).not.toHaveBeenCalled()
   expect(item.grants()).toEqual([])
 })

@@ -34,7 +34,7 @@ async function outside(folders?: ReturnType<typeof createNativeFolders>) {
     provider: 'fake',
     model: 'm',
     effort: null,
-    profile: 'approval',
+    profile: 'ask-first',
     folder: 'main',
     prompt: 'Bau den Filter',
     source: { session: id, parts: all },

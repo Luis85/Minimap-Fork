@@ -87,7 +87,8 @@ const request = { ...target, requestId: v.string(), actionId: v.string(), runId:
 export const remoteAction = v.variant('decision', [
   /** Hält genau diesen Lauf eines nativen Chats an. */
   v.strictObject({ ...target, decision: v.literal('interrupt'), runId: v.string() }),
-  v.strictObject({ ...request, decision: v.picklist(['approve', 'deny']) }),
+  /** `approve-session`: dieselbe Aktion ohne weitere Rückfrage, bis der Chat schließt. */
+  v.strictObject({ ...request, decision: v.picklist(['approve', 'approve-session', 'deny']) }),
   v.strictObject({ ...request, decision: v.literal('reply'), text }),
   v.strictObject({
     ...target,
@@ -161,6 +162,8 @@ const remoteRequest = v.object({
   kind: v.picklist(['question', 'command', 'file', 'tool']),
   subject: v.string(),
   canApprove: v.boolean(),
+  /** Ob sich die Aktion auch für die ganze Session erlauben lässt. */
+  forSession: v.optional(v.boolean()),
   change: v.optional(v.object({ operation: v.picklist(['write', 'edit', 'replaceAll']), preview: v.string() })),
   choices: v.optional(v.array(v.string()))
 })
@@ -196,8 +199,11 @@ export const remoteView = v.object({
 })
 export type RemoteView = v.InferOutput<typeof remoteView>
 
-/** Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. */
-export const remoteProfiles = ['read-only', 'approval'] as const
+/**
+ * Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. `ask-first` ist die
+ * Einzelfreigabe samt Befehlen, `approval` ohne sie. Der Rechner bietet nur eines von beiden an.
+ */
+export const remoteProfiles = ['read-only', 'approval', 'ask-first'] as const
 const remoteProfile = v.picklist(remoteProfiles)
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
