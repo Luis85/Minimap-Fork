@@ -5,15 +5,10 @@
 import { ciScope } from './ci-umfang.mjs'
 
 const TEXT_OR_IMAGE = /\.(md|png|jpe?g)$/
-// Jeder Zweig mit Pull Request ändert seine Akte. Die CI zählt sie als Code, weil sie nur Doku kennt.
-const PR_RECORD = /^\.minimap\/pull-requests\/[^/]+\.md$/
 
 /** Kann die Änderung an diesen Dateien Typprüfung oder fallow betreffen? Eine leere Liste: ja. */
 export function touchesCode(files) {
-  return (
-    files.length === 0 ||
-    files.some((file) => !TEXT_OR_IMAGE.test(file) || (!PR_RECORD.test(file) && ciScope([file]).code))
-  )
+  return files.length === 0 || files.some((file) => !TEXT_OR_IMAGE.test(file) || ciScope([file]).code)
 }
 
 const lines = (out) => out.split(/\r?\n/).filter(Boolean)
