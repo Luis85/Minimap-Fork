@@ -29,7 +29,7 @@ Wir glauben, dass ein Rahmen, der nur Regionen und Register kennt, zusammen mit 
 
 Widerlegt ist sie, wenn der Umzug der ersten Kernbereiche neue Behälter nach Maß im Rahmen braucht, oder wenn sich Fokus, Verlauf, Tabs und die Lebensdauer einer Ansicht nicht über einen Ansichts-Vertrag führen lassen. Explorer und Kosten allein prüfen das nicht: Sie haben keinen Zustand, der einen Wechsel überstehen muss. Der harte Fall ist die Lebensdauer. Ein Terminal bleibt montiert und wird zwischen Kachel, Feld und rechter Leiste umgehängt (`EnvironmentTerminals.vue`, `tileSlots`, `paneStages`); Board und Anordnung bleiben hinter einer Seite montiert (`hidden`, `MainPages.vue`). Darum gehört eine Ansicht mit Zustand in das erste Inkrement.
 
-Die Probe ist festgelegt (Entscheidung 10): das Terminal über Kachel, Feld und rechte Leiste. Braucht es dafür einen Behälter nach Maß im Rahmen, ist die Hypothese widerlegt. Ob eine Bühne, die der Bereich selbst anmeldet, als solcher zählt, ist offen (siehe „Offene Fragen“). Dazu ersetzt eine Test-Erweiterung in Stufe 2 eine eingebaute Ansicht, noch ohne Oberfläche für die Wahl.
+Die Probe ist festgelegt (Entscheidung 10): das Terminal über Kachel, Feld und rechte Leiste. Braucht es dafür einen Behälter nach Maß im Rahmen, ist die Hypothese widerlegt. Eine Bühne, die der Bereich über denselben Vertrag anmeldet wie jede Ansicht und die auch ein anderer Bereich anmelden könnte, zählt nicht als solcher; braucht der Rahmen dafür eine Datei oder einen Behälter eigens für das Terminal, ist die Hypothese widerlegt (Entscheidung 12). Dazu ersetzt eine Test-Erweiterung in Stufe 2 eine eingebaute Ansicht, noch ohne Oberfläche für die Wahl.
 
 ## Ziel
 
@@ -159,7 +159,7 @@ Der Ansichts-Vertrag, den `ViewHost` jeder Ansicht gibt und von ihr liest:
 - Props: `params` (nach dem Schema geprüft), `active`, `hidden`.
 - Ereignisse: `title` (Name im Tab), `close`.
 - `expose`: `focus()`, wahlweise `canLeave()` für die Rückfrage beim Verlassen.
-- Lebensdauer in den Daten der Ansicht: `keep: 'shown' | 'mounted'` (abbauen, wenn verdeckt, oder montiert bleiben) und `moves: true` für Ansichten, die der Rahmen umhängt statt neu aufbaut (Terminal). Ob der Rahmen das Umhängen selbst leistet oder der Bereich eine Bühne dafür anmeldet, zeigt die Probe in Stufe 2; ob die Bühne die Hypothese widerlegt, ist vorher zu entscheiden (siehe „Offene Fragen“).
+- Lebensdauer in den Daten der Ansicht: `keep: 'shown' | 'mounted'` (abbauen, wenn verdeckt, oder montiert bleiben) und `moves: true` für Ansichten, die der Rahmen umhängt statt neu aufbaut (Terminal). Ob der Rahmen das Umhängen selbst leistet oder der Bereich eine Bühne dafür anmeldet, zeigt die Probe in Stufe 2. Eine Bühne widerlegt die Hypothese nur, wenn der Rahmen sie kennt (Entscheidung 12).
 
 Die Skizze ändert `definePlugin` und `defineRendererPlugin`. Beide gehören dem Bereich Erweiterungen; jede Änderung braucht einen Eintrag in `docs/breaking-changes.md` und den Abgleich mit erweiterungen/38 (Tabelle Behälter × Herkunft) und #289.
 
@@ -180,6 +180,7 @@ Eine Erweiterung nennt in `replaces` die Typ-ID. Das Register wählt je Typ eine
 9. **Rahmen ist, was ohne geöffnete Umgebung läuft** (Luis, 24.12.2026): Startseite, Einrichtung, app-weite Dialoge und `ui/`. Alles andere meldet sich als Erweiterung an, siehe „Einteilung“. · betrifft A1, A4
 10. **Die Probe ist das Terminal, dazu eine kleine Ersetz-Probe** (Luis, 24.12.2026). Das Terminal geht über Kachel, Feld und rechte Leiste durch den Ansichts-Vertrag. Braucht es dafür einen Behälter nach Maß im Rahmen, ist die Hypothese widerlegt. Eine Test-Erweiterung ersetzt in Stufe 2 eine eingebaute Ansicht, ohne Oberfläche für die Wahl. · betrifft Hypothese, A5, A8, A14
 11. **Das Ergebnis misst eine Probe-Erweiterung in der CI** (Luis, 24.12.2026). Sie bringt eine Ansicht und einen Ribbon-Bereich mit; ein Test prüft, dass dafür keine Datei des Rahmens und der Host-API geändert wird. Die sechs Zählungen bleiben Hilfsgrößen. · betrifft Ziel, A14
+12. **Eine Bühne widerlegt die Hypothese nur, wenn der Rahmen sie kennt** (Luis, 24.12.2026). Braucht der Rahmen für das Umhängen des Terminals eine Datei oder einen Behälter eigens für das Terminal, ist die Hypothese widerlegt. Eine Bühne, die über denselben Vertrag läuft wie jede Ansicht und die auch ein anderer Bereich anmelden könnte, zählt nicht. · betrifft Hypothese, A8
 
 ## Stufen
 
@@ -204,8 +205,8 @@ Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt 
 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
-| G1 | 2026-12-24 | offen | – | `review-plan problem`: Der Befund ist nachgezählt und trägt ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); die Entscheidung des Nutzers steht aus |
-| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); Entscheidungen 10 und 11 beantworten sie bis auf die Frage zur Bühne; die zweite Prüfung steht aus |
+| G1 | 2026-12-24 | erfüllt | Luis85 | `review-plan problem`: Der Befund ist nachgezählt und trägt ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)) |
+| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beantwortet mit den Entscheidungen 10 bis 12; die zweite Prüfung steht aus |
 | G3 | 2026-12-24 | offen | – | `review-plan anforderungen`: nicht erfüllt, zwei P0 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beide entschieden mit den Entscheidungen 8 und 9; die P1 und die zweite Prüfung stehen aus |
 | G4 | 2026-12-24 | offen | – | In dieser Phase fällig: der Bildschirm Einstellungen › Erweiterungen mit den Zeilen der festen Kern-Erweiterungen (Entscheidung 8). Die Wahl des Anbieters folgt vor Stufe 6 |
 | G5 | 2026-12-24 | offen | – | Abschnitt „Entwurf“; `review-quality-attributes plan` und ein ADR stehen aus |
@@ -216,9 +217,8 @@ Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt 
 
 Der [Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md) nennt 4 Befunde P0, 10 P1 und 4 P2. In den Plan eingearbeitet sind nur Tatsachen: die Zählungen im Abschnitt „Problem“, der Stand von #277, #305 und #289 und das wieder geöffnete G4. Alles Weitere ist eine Entscheidung und steht hier.
 
-Die vier P0 sind entschieden (Entscheidungen 8 bis 11), bis auf zwei Reste aus dem Befund zur Probe:
+Die vier P0 sind entschieden (Entscheidungen 8 bis 12), bis auf einen Rest aus dem Befund zur Probe:
 
-- Zählt eine Bühne, die der Bereich für das Umhängen des Terminals selbst anmeldet, als Behälter nach Maß und widerlegt damit die Hypothese?
 - Ab wann gilt „ohne Änderung an der Host-API“? Stufe 1 ändert `definePlugin` und `defineRendererPlugin` selbst.
 
 Offen für das Grilling (P1):
