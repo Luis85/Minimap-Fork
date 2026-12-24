@@ -9,7 +9,7 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das e
 - **Fünf Türen nach außen, vier Auth-Modelle, getrennte Kataloge.** MCP über HTTP, lokale Tür mit CLI, MCP über stdio, Erweiterungs-Host, Remote Control. Nur der Erweiterungs-Host teilt Handler und Prüfung mit dem Fenster. Der öffentliche Katalog hat 3 Operationen, der Vertrag des Fensters 682 aufrufbare Einträge (gezählt auf `9abe6c218`, 371 Commits vor `origin/main`).
 - **Ohne Fenster läuft nur der Autopilot,** und er bietet dabei keine API an.
 - **Die Plugin-API ist nicht eine.** Kein Haupt-Teil einer Kern-Erweiterung nutzt die API v1; sie halten 122 einzeln begründete `core`-Sonderrechte (`tests/lint/core-glieder-erlaubt.ts`).
-- **Der Weg zum Modell hat drei Laufzeiten.** `claude -p`, `codex app-server` und die eigene Schleife für Ollama. `NativeAgentProvider` abstrahiert eine ganze Agenten-Laufzeit, einen Port für ein Modell gibt es nicht. Inbox, Autopilot und Review gehen über `AgentTurns` an den nativen Sessions vorbei.
+- **Der Weg zum Modell hat drei Laufzeiten.** `claude -p`, `codex app-server` und die eigene Schleife für Ollama. `NativeAgentProvider` abstrahiert eine ganze Agenten-Laufzeit, einen Port für ein Modell gibt es nicht. Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` an den nativen Sessions vorbei.
 - **Sessions stehen in mehreren Registern:** Terminals, native Gespräche, die Listen der Anbieter, Aliasindex, automatische Sessions, Schreibreservierungen.
 
 ## Leitsätze
@@ -670,7 +670,24 @@ Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, 
 
 ## Gates
 
-G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-plan`) steht aus. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf) und im Grilling entschieden, dass seine Antworten als G5 für den Umfang des ersten Inkrements (E11 bis E24) gelten (E16). Eine Zeile für G5 folgt mit der Prüfung des ganzen Plans; ein Urteil „teilweise“ kennt nur G11.
+| Gate | Datum | Urteil | Wer | Beleg |
+| --- | --- | --- | --- | --- |
+| G1 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „problem“ |
+| G2 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „problem“ |
+| G3 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „anforderungen“ |
+| G4 | 2026-12-24 | nicht erfüllt | review-plan (unabhängiger Agent) | [Prüfung des Plans](../research/plan-pruefung-2026-12-24.md), Modus „loesung“ |
+
+Die Urteile sind die Empfehlungen der Prüfer; der Nutzer hat über die Gates noch nicht entschieden. G5 (Architektur) ist nicht eingetragen: Es verlangt `review-quality-attributes plan` ([gates.md](../../../docs/wertstrom/gates.md)), nicht `review-plan`, wie E62 es nennt; diese Prüfung steht aus. Für den Umfang des ersten Inkrements (E11 bis E24) hat der Nutzer am 24. Dezember 2026 im Grilling entschieden, dass seine Antworten als G5 gelten (E16).
+
+Offene Befunde, die ein Gate blockieren (P0, ohne Doppelte):
+
+- Hypothese, Ziel und Umfang fehlen; das Problem nennt Code, nicht, wer woran scheitert.
+- A13 (Projekt-Kit) ist ein Muss ohne Schritt, und das Kit arbeitet am Tor vorbei.
+- A2 und A4: Die Ausnahmen sind nicht abschließend, die 682 Einträge sind nicht nach fachlich und fensterprivat gezählt.
+- Keine Anforderung nennt, was nur ein Mensch auslösen darf (Zugriff, Token, Aktivierung, Kopplung).
+- „Nie zwei Schreiber“ (L8) hat keine Anforderungskennung.
+- Das Aufrufermodell kennt nur `minimap-agent` und `external` je Ordner; Fenster, CLI des Besitzers, Plugin und Gerät haben weder Art noch Stufe.
+- Die Tokenverwaltung läuft am Tor vorbei (E13, E22, agenten-zugriff/35): Jeder Prozess des Kontos, der die Tür erreicht, kann sich `control` erteilen. E22 widerspricht außerdem dem Bestand: `agentApiAccess` in `src/shared/settings.ts` hält Erteilungen ohne Frist (am Code nachgeprüft). Das berührt das erste Inkrement.
 
 ## Offen
 

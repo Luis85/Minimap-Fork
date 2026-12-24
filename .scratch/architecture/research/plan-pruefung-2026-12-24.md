@@ -2,7 +2,7 @@
 
 Unabhängige Prüfung von [zielarchitektur.md](../specs/zielarchitektur.md) auf dem Commit `b5b7db4b9` mit dem Skill `review-plan`, je Modus ein frischer, nur lesender Agent ohne Kenntnis der Begründungen des Autors. Die Berichte stehen unverändert; die Zeilennummern beziehen sich auf diesen Commit. Die Entscheidung über die Gates trifft der Nutzer.
 
-G5 (Architektur tragfähig) verlangt nach [gates.md](../../../docs/wertstrom/gates.md) `review-quality-attributes plan`; diese Prüfung belegt G1 bis G4, nicht G5.
+G5 (Architektur tragfähig) verlangt nach [gates.md](../../../docs/wertstrom/gates.md) `review-quality-attributes plan`; diese Prüfung prüft G1 bis G4, nicht G5.
 
 ## Modus „problem“ (G1, G2)
 

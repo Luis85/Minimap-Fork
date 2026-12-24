@@ -184,7 +184,7 @@ flowchart LR
 | Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; `json-file.ts` schreibt ohne `flush` | im Bau | architecture/166, daten-und-persistenz/02, 03 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
-| API v1 trägt auch die Kern-Erweiterungen | 120 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
+| API v1 trägt auch die Kern-Erweiterungen | 122 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
 | Ein Server `minimap` | `minimap-interactions` besteht daneben | im Bau | agenten-zugriff/28 |
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
