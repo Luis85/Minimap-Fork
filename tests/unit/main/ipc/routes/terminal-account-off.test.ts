@@ -15,16 +15,16 @@ function setup(off = work) {
 }
 
 it('hängt eine laufende Session weiter an', async () => {
-  const { app, stop } = setup()
+  const { app } = setup()
   app.sessions.listedNow.mockResolvedValue({ attachId: aid('kurz'), hasProcess: true })
   expect(await app.attach(sid('s'), page())).toEqual({ ok: true, attached: true })
-  expect(stop).toHaveBeenCalledWith(ENVIRONMENT, work, ENVIRONMENT)
 })
 
 it('weckt keine Session ohne Prozess und nennt den Grund', async () => {
-  const { app } = setup()
+  const { app, stop } = setup()
   app.sessions.listedNow.mockResolvedValue({ attachId: aid('kurz'), hasProcess: false, status: 'needs-you' })
   expect(await app.attach(sid('s'), page())).toEqual(refused)
+  expect(stop).toHaveBeenCalledWith(ENVIRONMENT, work, ENVIRONMENT)
   expect(app.ptys.spawned).toEqual([])
 })
 
