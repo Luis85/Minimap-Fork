@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-diagramme-ein-layout-bafbc68"
 title: "Diagramme: ein Layout überall, veraltete Belege erkennen"
-stage: "refinement"
+stage: "in-development"
 claim:
   status: "claimed"
   since: "2026-12-24T07:55:54.564Z"
@@ -13,7 +13,7 @@ branch: "feature/diagramme-ein-layout-und-veraltete-belege"
 base: "main"
 worktree: ".claude/worktrees/feature-diagramme-ein-layout-und-veraltete-belege"
 created_at: "2026-12-24T07:55:54.564Z"
-updated_at: "2026-12-24T07:56:11.304Z"
+updated_at: "2026-12-24T08:16:41.474Z"
 github:
   number: 353
   url: "https://github.com/MichaelKayos/Minimap/pull/353"
@@ -25,9 +25,9 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:refinement"
+    - "stage:in-development"
   milestone: null
-  head_sha: "1336156931b6d81e8f6244d53661d8d2cc0b4405"
+  head_sha: "7f182e3ded7e2c18c651b5378c691477c8206be6"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -38,28 +38,28 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 0
+    passing: 9
     failing: 0
-    pending: 2
-    skipped: 6
+    pending: 1
+    skipped: 14
     failing_names: []
-  additions: 51
+  additions: 182
   deletions: 0
-  changed_files: 2
-  commits: 1
+  changed_files: 8
+  commits: 3
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T07:56:06Z"
-  updated_at: "2026-12-24T07:56:10Z"
+  updated_at: "2026-12-24T08:16:40Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T07:56:11.304Z"
+  synced_at: "2026-12-24T08:16:41.474Z"
 ---
 
 # Diagramme: ein Layout überall, veraltete Belege erkennen
 
-`pr-feature-diagramme-ein-layout-bafbc68` · [#353](https://github.com/MichaelKayos/Minimap/pull/353) · Stufe: refinement
+`pr-feature-diagramme-ein-layout-bafbc68` · [#353](https://github.com/MichaelKayos/Minimap/pull/353) · Stufe: in-development
 
 ## Worum es geht
 
