@@ -9,6 +9,8 @@ import { liveText } from '@src/renderer/src/composables/use-announcer'
 import { useGoCommands } from '@src/renderer/src/composables/use-go-commands'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import LayoutArea from '@src/renderer/src/components/frame/LayoutArea.vue'
 import MaximizeButton from '@src/renderer/src/components/frame/MaximizeButton.vue'
 import PaneCloseButton from '@src/renderer/src/components/frame/PaneCloseButton.vue'
@@ -22,7 +24,7 @@ const header = (title: string, pane: string, onClose: () => void) =>
   h('header', [
     h('h1', title),
     h(MaximizeButton, { pane }),
-    h(PaneCloseButton, { pane, showClose: useViewStore().canClosePane(pane), onClose })
+    h(PaneCloseButton, { pane, showClose: useViewPanesStore().canClosePane(pane), onClose })
   ])
 
 /** Je Aufbau einer Datei im Feld ihr Pfad: Was hier nicht dazukommt, wurde nicht neu aufgebaut. */
@@ -69,7 +71,8 @@ async function mountArea(layout: Layout, sessions: Session[] = []) {
   })
   mounted = result.wrapper
   const mainView = useViewStore()
-  mainView.measured({ width: 1200, height: 800 })
+  const mainViewPanes = useViewPanesStore()
+  mainViewPanes.measured({ width: 1200, height: 800 })
   await mainView.navigate({ type: 'arrange', layout })
   await flushPromises()
   commands = effectScope(true)
@@ -197,10 +200,10 @@ describe('LayoutArea: Feld schließen per Kürzel (app-rahmen/41)', () => {
 
 describe('LayoutArea: Feld vorübergehend vergrößern (app-rahmen/42)', () => {
   it('mit einem Feld gibt es keinen Knopf, und das Kürzel tut nichts', async () => {
-    const { goTo, fields, maximizeLabels, mainView } = await mountArea(single('p7', file('README.md')))
+    const { goTo, fields, maximizeLabels } = await mountArea(single('p7', file('README.md')))
     expect(maximizeLabels()).toEqual([])
     await goTo('go-maximize')
-    expect(mainView.maximized).toBeUndefined()
+    expect(useViewPanesStore().maximized).toBeUndefined()
     expect(fields()[0]!.classes('covered')).toBe(false)
     expect(maximizeLabels()).toEqual([])
   })
@@ -292,9 +295,9 @@ describe('LayoutArea: Workspace → Seite → zurück baut nichts neu auf (app-r
     const before = wrapper.findAll('section.field').map(({ element }) => element)
     await mainView.navigate({ type: 'page', kind: 'archive' })
     await flushPromises()
-    expect(mainView.frontTab?.kind).toBe('loose')
+    expect(useViewTabsStore().frontTab?.kind).toBe('loose')
     expect(wrapper.get('.arrangement').attributes('inert')).toBeDefined()
-    await mainView.showWorkspace()
+    await useViewTabsStore().showWorkspace()
     await flushPromises()
     expect(fileMounts).toEqual(['README.md', 'zwei.md'])
     expect(wrapper.findAll('section.field').map(({ element }) => element)).toEqual(before)
@@ -302,11 +305,11 @@ describe('LayoutArea: Workspace → Seite → zurück baut nichts neu auf (app-r
   })
 
   it('erst ein Wechsel zwischen zwei Workspace-Tabs baut die Felder des Ziels neu auf', async () => {
-    const { mainView } = await mountArea(twoFields())
-    const first = mainView.frontTab!.id
-    await mainView.newWorkspaceTab()
+    await mountArea(twoFields())
+    const first = useViewTabsStore().frontTab!.id
+    await useViewTabsStore().newWorkspaceTab()
     await flushPromises()
-    await mainView.showTab(first)
+    await useViewTabsStore().showTab(first)
     await flushPromises()
     expect(fileMounts).toEqual(['README.md', 'zwei.md', 'README.md', 'zwei.md'])
   })

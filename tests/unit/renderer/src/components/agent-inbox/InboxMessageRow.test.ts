@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithApp } from '@tests/unit/mount'
 import { message, uid } from '@tests/fakes/inbox-snapshot'
-import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import InboxMessageRow from '@src/renderer/src/components/agent-inbox/InboxMessageRow.vue'
@@ -44,7 +44,7 @@ describe('Nachrichtentext und Verweise', () => {
       uid(1) +
       '.md) [Plan](epic:planung) [Text](docs/plan.md) [Außen](../privat.md)'
     const { wrapper, pinia } = mountWithApp(InboxMessageRow, { props: { message: entry, profiles: [] } })
-    const file = vi.spyOn(useViewStore(pinia), 'showFile').mockResolvedValue(undefined)
+    const file = vi.spyOn(useViewOpenStore(pinia), 'showFile').mockResolvedValue(undefined)
     const reveal = vi.spyOn(useExplorerStore(pinia), 'reveal').mockImplementation(() => {})
     const epic = vi.spyOn(useWorkflowNavigationStore(pinia), 'showEpic').mockImplementation(() => {})
     const links = wrapper.findAll('.message-body a')

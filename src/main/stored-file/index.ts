@@ -8,12 +8,13 @@
  * `<name>.read` steht einmal da, bis das Lesen wieder gelingt.
  *
  * Geschrieben wird in einem Zug über `StoredFile.update`, immer aus dem Inhalt der Datei und nie aus dem gemerkten
- * Stand: Zwei Änderungen verschiedener Teile bleiben beide. Läuft die Änderung nicht (neuere Fassung) oder wirft der
- * Port, ist das Ergebnis `unsaved`, und das Protokoll sagt es als `<name>.write`.
+ * Stand: Zwei Änderungen verschiedener Teile bleiben beide. Läuft die Änderung nicht (neuere Fassung) oder scheitert
+ * das Schreiben, ist das Ergebnis `unsaved`, und das Protokoll sagt es als `<name>.write`.
  */
 import type { Refused } from '../../shared/file-problem'
 import type { StoredFile } from '../ports/call-files'
 import type { Logger } from '../ports/logger'
+import { contentOf, writeFailure } from '../ports/stored-content'
 
 export type Saved = { saved: true } | Refused<'unsaved'>
 type Finding = object
@@ -54,7 +55,7 @@ export function createStoredState<T extends object>({ name, file, log, parse }: 
       return undefined
     }
     unreadable = false
-    const { value, invalid } = parse(stored.ok ? stored.value : undefined)
+    const { value, invalid } = parse(contentOf(stored))
     report(stored.ok ? invalid : [{ reason: stored.reason }])
     known = value
     return value
@@ -63,17 +64,7 @@ export function createStoredState<T extends object>({ name, file, log, parse }: 
   return {
     read: () => known ?? load(),
     write(change) {
-      let written = false
-      try {
-        file.update((content) => {
-          const next = change(content)
-          written = true
-          return next
-        })
-      } catch {
-        written = false
-      }
-      if (written) {
+      if (!writeFailure(file.update(change))) {
         known = undefined
         return { saved: true }
       }

@@ -10,6 +10,8 @@ import { useNoticesStore } from '../stores/notices'
 import { useOverlaysStore } from '../stores/overlays'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
+import { useViewPanesStore } from '../stores/view-panes'
 import { announce } from './use-announcer'
 import { useMessages } from './use-i18n'
 import { useTabKeys } from './use-tab-keys'
@@ -43,6 +45,8 @@ interface GoContext {
 export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers> {
   const openSession = useOpenSession()
   const mainView = useViewStore()
+  const mainViewPanes = useViewPanesStore()
+  const mainViewTabs = useViewTabsStore()
   const terminals = useTerminalsStore()
   const drag = useDragStore()
   const overlays = useOverlaysStore()
@@ -53,27 +57,27 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
 
   /** Teilen, Vergrößern, Schließen und Nachbarfeld wählen am aktiven Feld (aus `planGo`). */
   function goInPane(action: PaneAction): void {
-    if (action === 'maximize') return mainView.toggleMaximized()
+    if (action === 'maximize') return mainViewPanes.toggleMaximized()
     if (action === 'close') return void terminals.closePane(mainView.activePane)
-    if ('focus' in action) return mainView.activateNeighbour(action.focus)
+    if ('focus' in action) return mainViewPanes.activateNeighbour(action.focus)
     // Das neue Feld ist leer und aktiv; es zeigt „Session wählen“, „Neue Session“ und „Datei wählen“.
     drag.closePicker()
-    mainView.splitPane(action.split)
+    mainViewPanes.splitPane(action.split)
   }
 
   /** Je Schritt an den Tabs sein Handler (app-rahmen/98). */
   const tabSteps: { [Do in TabStep['do']]: (step: Extract<TabStep, { do: Do }>) => void } = {
     nothing: () => {},
-    show: ({ tab }) => void mainView.showTab(tab),
-    new: () => void mainView.newWorkspaceTab(),
+    show: ({ tab }) => void mainViewTabs.showTab(tab),
+    new: () => void mainViewTabs.newWorkspaceTab(),
     // Mit denselben Rückfragen wie ✕ (`closeTab`).
-    close: ({ tab }) => void mainView.closeTab(tab),
+    close: ({ tab }) => void mainViewTabs.closeTab(tab),
     // Am letzten Tab das Fenster wie sein ✕: Der Hauptprozess fragt und verbirgt es (ADR 0025, ADR 0049).
     closeWindow: () => appCommands.run('window-close'),
     // Die neue Stelle sagt die App an (app-rahmen/99); kein Schritt im Verlauf, keine andere Ansicht.
     move: ({ tab, to }) => {
-      mainView.moveTab(tab, to)
-      announce(t.value.tabs.moved(to + 1, mainView.tabList.length))
+      mainViewTabs.moveTab(tab, to)
+      announce(t.value.tabs.moved(to + 1, mainViewTabs.tabList.length))
     }
   }
 
@@ -81,8 +85,8 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
   function goInTab(action: TabAction): void {
     const step = planTab(
       action,
-      mainView.tabList.map(({ id }) => id),
-      mainView.frontTab?.id
+      mainViewTabs.tabList.map(({ id }) => id),
+      mainViewTabs.frontTab?.id
     )
     ;(tabSteps[step.do] as (step: TabStep) => void)(step)
   }
@@ -117,7 +121,7 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
       covered: overlays.has('dialog', 'search'),
       hasLayout: !!mainView.layout,
       multiplePanes: mainView.isSplit,
-      closablePane: mainView.canClosePane(mainView.activePane),
+      closablePane: mainViewPanes.canClosePane(mainView.activePane),
       sessions: context.sessions(),
       currentId: context.currentId(),
       canOpen

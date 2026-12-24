@@ -240,7 +240,7 @@ describe('Kostenbuch: kaputte und unlesbare Dateien', () => {
     let fail = true
     const flaky: AppData = {
       ...appData,
-      readChecked: (file) => (fail ? { ok: false, reason: 'io' } : appData.readChecked(file))
+      read: (file) => (fail ? { ok: false, reason: 'io' } : appData.read(file))
     }
     const book = open(undefined, flaky)
     const read = await book.refresh(ENVIRONMENT)
@@ -264,7 +264,7 @@ describe('Kostenbuch: kaputte und unlesbare Dateien', () => {
     let release: (() => void) | undefined
     const flaky: AppData = {
       ...appData,
-      readChecked: (file) => (fail ? { ok: false, reason: 'io' } : appData.readChecked(file))
+      read: (file) => (fail ? { ok: false, reason: 'io' } : appData.read(file))
     }
     const slow: UsageTranscripts = {
       read: async (scope, previous) => {
@@ -299,11 +299,9 @@ describe('Kostenbuch: kaputte und unlesbare Dateien', () => {
   it('wirft nicht, wenn das Schreiben fehlschlägt, und versucht es beim nächsten Mal wieder', async () => {
     const { write, log } = setup()
     write(`${ORIGIN}.jsonl`, text('thinking'))
-    const update = vi.fn(() => {
-      throw new Error('Platte voll')
-    })
+    const update = vi.fn(() => ({ ok: false, reason: 'io' }) as const)
     const usage: UsageTranscripts = { read: async () => ({ sessions: {} }) }
-    const appData = { readChecked: () => ({ ok: true as const, value: undefined }), update }
+    const appData = { read: () => ({ ok: true as const, value: undefined }), update }
     const book = createCostBook({
       costProfile: jsonCosts(appData, 'posix'),
       usage,
@@ -371,7 +369,10 @@ describe('Kostenbuch: Reihenfolge und Schreiben', () => {
   })
 
   it('schreibt nichts, wenn sich nichts änderte', async () => {
-    const appData = { readChecked: vi.fn(() => ({ ok: true as const, value: undefined })), update: vi.fn() }
+    const appData = {
+      read: vi.fn(() => ({ ok: true as const, value: undefined })),
+      update: vi.fn(() => ({ ok: true }) as const)
+    }
     const quiet = createCostBook({
       costProfile: jsonCosts(appData, 'posix'),
       usage: { read: async () => ({ sessions: {} }) },

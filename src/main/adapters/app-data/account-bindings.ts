@@ -5,23 +5,20 @@ import { instanceId } from '../../../shared/sessions/provider-target'
 import { isRecord } from '../../../shared/util/as-object'
 
 /** `session-accounts.json` (mehrere-konten/04): Kennung der Session → Instanz ihres Kontos; Ungültiges fällt weg. */
-export function jsonAccountBindings(data: Pick<AppData, 'readChecked' | 'update'>): AccountBindings {
+export function jsonAccountBindings(data: Pick<AppData, 'read' | 'update'>): AccountBindings {
   return {
     load() {
-      const read = data.readChecked(APP_FILES.sessionAccounts)
+      const read = data.read(APP_FILES.sessionAccounts)
       if (!read.ok) return []
       return Object.entries(read.value ?? {}).flatMap(([id, account]) =>
         v.is(instanceId, account) ? [[id, account] as const] : []
       )
     },
     insert(id, account) {
-      try {
-        data.update(APP_FILES.sessionAccounts, (current) => ({ ...(isRecord(current) && current), [id]: account }), {
-          onCorrupt: 'preserve'
-        })
-      } catch {
-        // Bis zum Neustart gilt die Bindung aus dem Speicher; ohne Datei findet sie danach erst wieder die Liste.
-      }
+      // Scheitert es, gilt die Bindung bis zum Neustart aus dem Speicher; danach findet sie erst wieder die Liste.
+      data.update(APP_FILES.sessionAccounts, (current) => ({ ...(isRecord(current) && current), [id]: account }), {
+        onCorrupt: 'preserve'
+      })
     }
   }
 }

@@ -160,7 +160,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
   it('liest die Datei einmal, erst bei der ersten Frage', () => {
     const read = vi.fn(() => ({ autoSave: true }))
 
-    const settings = fresh(fakeAppData({ readChecked: () => ({ ok: true, value: read() }) }))
+    const settings = fresh(fakeAppData({ read: () => ({ ok: true, value: read() }) }))
     expect(read).not.toHaveBeenCalled()
     expect(settings.get('autoSave')).toBe(true)
     expect(settings.get('language')).toBe('system')
@@ -168,7 +168,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
   })
 
   it('ist die Datei nicht lesbar, gelten die Vorgaben und der Fehler steht im Protokoll', () => {
-    expect(fresh(failingAppData({ read: new Error('EACCES') })).all()).toEqual(settingDefaults())
+    expect(fresh(failingAppData({ read: 'io' })).all()).toEqual(settingDefaults())
     expect(log.error).toHaveBeenCalledWith('settings.read', 'io')
   })
 
@@ -203,7 +203,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
   })
 
   it('scheitert das Schreiben, gilt die Wahl bis zum Beenden und der Fehler steht im Protokoll', () => {
-    const settings = fresh(failingAppData({ write: new Error('voll') }))
+    const settings = fresh(failingAppData({ write: 'io' }))
     settings.set('autoSave', true)
     expect(settings.get('autoSave')).toBe(true)
     expect(log.error).toHaveBeenCalledWith('settings.write', 'io')

@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useDragStore } from '../stores/drag'
-import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
 
 /** So lange schwebt ein gezogenes Feld über einem Tab, bis dieser nach vorn kommt (app-rahmen/100). */
 export const PANE_TAB_DWELL_MS = 600
@@ -13,7 +13,7 @@ export const PANE_TAB_DWELL_MS = 600
  * seinen eigenen Typ mit und kommt hier nicht an: Hier zählt nur ein Feld im Zug.
  */
 export function usePaneTabDrop() {
-  const view = useViewStore()
+  const viewTabs = useViewTabsStore()
   const drag = useDragStore()
   /** Der Tab, über dem gerade ein Feld schwebt, das er nimmt. */
   const over = ref<number>()
@@ -22,7 +22,7 @@ export function usePaneTabDrop() {
   const draggedPane = () => (drag.dragging === 'pane' ? drag.draggedPane : undefined)
   const takes = (tab: number): boolean => {
     const pane = draggedPane()
-    return pane !== undefined && view.moveTargets(pane).includes(tab)
+    return pane !== undefined && viewTabs.moveTargets(pane).includes(tab)
   }
 
   function clear(): void {
@@ -41,7 +41,7 @@ export function usePaneTabDrop() {
     over.value = tab
     timer = setTimeout(() => {
       timer = undefined
-      if (over.value === tab && takes(tab)) void view.showTab(tab)
+      if (over.value === tab && takes(tab)) void viewTabs.showTab(tab)
     }, PANE_TAB_DWELL_MS)
   }
 
@@ -57,7 +57,7 @@ export function usePaneTabDrop() {
     clear()
     if (pane === undefined || !taken) return
     event.preventDefault()
-    void view.moveToTab(pane, tab)
+    void viewTabs.moveToTab(pane, tab)
     // Der Tab des Felds kann beim Verweilen nach hinten gegangen sein: Sein Ende des Zugs kommt dann nicht sicher an.
     drag.fileDragEnded()
   }

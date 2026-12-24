@@ -40,9 +40,9 @@ describe('Lokale Anbietereinstellungen', () => {
   it.each(['io', 'corrupt', 'unsupported-version'] as const)(
     'sperrt bei %s den Zugriff und schreibt keine Ersatzwerte',
     (reason) => {
-      const update = vi.fn()
+      const update = vi.fn(() => ({ ok: true }) as const)
       const prefs = createProviderPreferences(
-        jsonProviderProfile({ readChecked: () => ({ ok: false, reason }), update }, 'posix'),
+        jsonProviderProfile({ read: () => ({ ok: false, reason }), update }, 'posix'),
         () => primary,
         () => [primary]
       )
@@ -217,9 +217,8 @@ it('meldet einen Abbruch zwischen Vorgaben und Ordnerregel und behält die früh
     () => [primary]
   )
   const write = appData.update
-  appData.update = (file, change, options) => {
-    if (file !== APP_FILES.providerPolicy) write(file, change, options)
-  }
+  appData.update = (file, change, options) =>
+    file === APP_FILES.providerPolicy ? { ok: false, reason: 'io' } : write(file, change, options)
   expect(prefs.save(root, { ...initial, expected: { ...baseline, policy: { trusted: false } } })).toEqual({
     reason: 'storage'
   })

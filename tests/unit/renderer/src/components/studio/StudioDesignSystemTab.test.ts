@@ -15,6 +15,7 @@ import { useStudioDesignSystemTabStore } from '@src/renderer/src/stores/studio-d
 import { useStudioDesignSystemsStore } from '@src/renderer/src/stores/studio-design-systems'
 import { useStudioNotesStore } from '@src/renderer/src/stores/studio-notes'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { contract } from '@src/shared/contract'
 import { emptyDesignSystems, type DesignSystemEntry } from '@src/shared/studio/design-systems-model'
 import type { StudioEntry } from '@src/shared/studio/model'
@@ -158,7 +159,7 @@ describe('Leiste über der Musterseite (design-systems/07, D22, D33)', () => {
 
   it('„DESIGN.md öffnen“ öffnet die eigene oder die verknüpfte Datei', async () => {
     const { wrapper } = await mountTab(StudioDesignSystemBar, { system: { linkedFile: 'docs/DESIGN.md' } })
-    const show = vi.spyOn(useViewStore(), 'showFile').mockResolvedValue(true as never)
+    const show = vi.spyOn(useViewOpenStore(), 'showFile').mockResolvedValue(true as never)
     await wrapper.find('[data-open-design]').trigger('click')
     await flushPromises()
     expect(show).toHaveBeenCalledWith('docs/DESIGN.md', undefined)
