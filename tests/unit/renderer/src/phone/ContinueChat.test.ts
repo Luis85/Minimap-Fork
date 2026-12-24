@@ -101,7 +101,7 @@ describe('Formular', () => {
     await click(page, action)
     expect(page.get('.view h1').text()).toBe(action)
     expect(page.get('fieldset.field').text()).toMatch(
-      /Aus Session übernehmen\s*Tabelle bauen\s*Letzte Nachricht\s*Letzte Antwort\s*Geänderte Dateien/
+      /Aus dem Verlauf mitgeben\s*Tabelle bauen\s*Letzte Nachricht\s*Letzte Antwort\s*Geänderte Dateien/
     )
     expect(page.findAll<HTMLInputElement>('[type="checkbox"]').map((box) => box.element.checked)).toEqual([
       true,

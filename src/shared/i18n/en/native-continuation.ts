@@ -1,4 +1,5 @@
 import type { Messages } from '../de'
+import { sessionStart } from './session-start'
 
 /** Continuing in a new chat (M15, ticket 70; D07, D22, D37, D41). */
 export const nativeContinuation: Messages['nativeContinuation'] = {
@@ -22,18 +23,9 @@ export const nativeContinuation: Messages['nativeContinuation'] = {
     changed: 'Work context changed · check again'
   },
   fromSession: {
-    parts: 'Take over from session',
-    part: { ask: 'Last message', latest: 'Last reply', files: 'Changed files' },
-    prompt: 'Task',
-    placeholder: 'Message to the agent',
-    mainFolder: 'Main folder',
-    start: 'Start session',
-    starting: 'Starting …',
-    reasons: {
-      empty: 'Task missing',
-      'too-large': 'Task too long',
-      'no-history': 'History not readable'
-    }
+    ...sessionStart,
+    parts: 'Include from history',
+    part: { ask: 'Last message', latest: 'Last reply', files: 'Changed files' }
   },
   label: 'Handoff',
   states: {
