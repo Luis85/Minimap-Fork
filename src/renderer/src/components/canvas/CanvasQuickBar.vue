@@ -85,6 +85,8 @@ function more(event: MouseEvent): void {
   z-index: 11;
   display: flex;
   align-items: center;
+  /* Die Breite hängt nur vom Inhalt ab, nie von `left`: Sonst schöbe jede Messung die Leiste weiter und sie sich selbst. */
+  width: max-content;
   max-width: calc(100% - 70px);
   background: var(--sidebar);
   border: 1px solid var(--line);
