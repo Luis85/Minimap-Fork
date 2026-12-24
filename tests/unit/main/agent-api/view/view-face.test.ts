@@ -79,7 +79,7 @@ async function setup() {
 }
 
 describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
-  it('nennt view_windows, view_show und view_capture als nur lesend', async () => {
+  it('nennt view_windows, view_show und view_capture als nur lesend, das Steuern nicht', async () => {
     const { client } = await setup()
     const { tools } = await client.listTools()
     expect(tools.map((tool) => tool.name)).toEqual([
@@ -93,7 +93,12 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
       'go_back',
       'view_highlight'
     ])
-    for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
+    for (const { annotations } of tools.slice(0, 3))
+      expect(annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
+    for (const { annotations } of tools.slice(3)) {
+      expect(annotations).toMatchObject({ destructiveHint: false, openWorldHint: false })
+      expect(annotations).not.toHaveProperty('readOnlyHint')
+    }
   })
 
   it('fremder Client: erst access-pending, nach der Erteilung die Ansicht, nach dem Widerruf access-revoked', async () => {
