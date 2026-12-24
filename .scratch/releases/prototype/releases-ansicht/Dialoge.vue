@@ -39,9 +39,9 @@ const ticketPath = computed(() => {
   const home = planning.featureOf(ticket.feature)
   const taken = home
     ? home.tickets.map((one) => Number(one.number))
-    : planning.loose.filter((one) => one.id.startsWith(`${ticketVersion.value}/`)).map((one) => Number(one.number))
+    : planning.loose.map((one) => Number(one.number))
   const number = String(Math.max(0, ...taken) + 1).padStart(2, '0')
-  const folder = home ? `.scratch/${home.id}/issues` : `.scratch/releases/plan/${ticketVersion.value}/issues`
+  const folder = home ? `.scratch/${home.id}/issues` : '.scratch/releases/tickets'
   return `${folder}/${number}-${slug(ticket.title) || '…'}.md`
 })
 function createTicket(): void {

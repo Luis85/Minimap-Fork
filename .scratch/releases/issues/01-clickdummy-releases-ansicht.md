@@ -30,3 +30,4 @@ Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11, D14 bis D21; Festlegunge
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
 - 2026-12-24, Umfang erweitert nach den Entscheidungen D14 bis D21 (Planungsfläche mit Bahnen statt Liste).
 - 2026-12-24, Clickdummy Runde 1: [README](../prototype/releases-ansicht/README.md) mit Hash-Links; `npm run clickdummy -- releases/releases-ansicht`. Abnahme durch den Nutzer steht aus.
+- 2026-12-24, Abnahme Runde 1 durch den Nutzer (Luis85) über die [Review-Seite](https://claude.ai/artifact/LsXSUHw2fLDRD1MGbt2DMq) mit allen Zuständen als Bild: „Passt so“. Entschieden: D15 (Ziehen verschiebt), D22 (lose Tickets in einem eigenen Ordner), D23 (Freigabekriterien als Liste mit Ticket-Bezug); mit abgenommen: D24, D25. Der Clickdummy zeigt D22 und D23. Offen bleibt das Kriterium zu den Texten im Katalog: Sie stehen in `texte.ts` und ziehen beim Bau um. Abgehakt wird nach dem grünen CI-Lauf.

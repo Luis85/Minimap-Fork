@@ -52,18 +52,22 @@ Diese Punkte haben die Entscheidungen offen gelassen; sie sind hier festgelegt, 
 
 ## Release-Planung
 
-Entscheidungen vom 2026-12-24, vor dem Clickdummy. Konzeptseite mit Use Cases, User-Flow und Drahtmodellen: [Release-Planung Konzept](https://claude.ai/artifact/7qr9TFF471r7funNJGVqm4) (privat). D14 und D16 bis D21 hat der Nutzer entschieden; D15 ist ein Vorschlag, den der Clickdummy zeigt.
+Entscheidungen vom 2026-12-24, vor dem Clickdummy. Konzeptseite mit Use Cases, User-Flow und Drahtmodellen: [Release-Planung Konzept](https://claude.ai/artifact/7qr9TFF471r7funNJGVqm4) (privat). D14 und D16 bis D21 hat der Nutzer vor dem Clickdummy entschieden, D15, D22 und D23 in Runde 1 am Clickdummy ([Review-Seite](https://claude.ai/artifact/LsXSUHw2fLDRD1MGbt2DMq), privat); D24 und D25 zeigt der Clickdummy, der Nutzer hat Runde 1 mit „Passt so“ abgenommen.
 
 - **D14 Planungsfläche mit Bahnen.** Die Ansicht „Releases“ im Feature Backlog (D6 bleibt) ist eine Planungsfläche: links der Backlog als Baum aus Epics, Features und Tickets, rechts je Release eine Bahn in der Reihenfolge der Versionen. Eine Karte auf eine Bahn ziehen heißt ein Eintrag in `scope` (D3 bleibt); es gibt keine Positionen und keine zweite Datei. Die Bahn ersetzt die Liste der Releases aus D6. Eine freie Fläche (Canvas mit Rahmen je Release) gibt es hier nicht.
-- **D15 Ziehen verschiebt (Vorschlag).** Eine Karte von einem Release in ein anderes ziehen verschiebt sie; „Auch in … einplanen“ im Menü der Karte lässt sie in beiden (D10). Zurück in den Backlog nimmt sie aus dem Umfang. Veröffentlichte und abgesagte Releases nehmen nichts auf.
+- **D15 Ziehen verschiebt.** Eine Karte von einem Release in ein anderes ziehen verschiebt sie; „Auch in … einplanen“ im Menü der Karte lässt sie in beiden (D10). Zurück in den Backlog nimmt sie aus dem Umfang. Veröffentlichte und abgesagte Releases nehmen nichts auf.
 - **D16 Sammeln, dann Diff.** Züge auf der Planungsfläche schreiben nicht einzeln. „n Änderungen · Speichern …“ zeigt einmal den Diff aller betroffenen Release-Dateien und schreibt dann nach Festlegung 8 (D8 bleibt).
-- **D17 Tickets im Release anlegen.** „Neues Ticket …“ auf einer Bahn legt ein Ticket an und nimmt es in den Umfang. Ein Feature ist dabei möglich, aber nicht nötig: Ein Ticket darf nur zum Release gehören. Wo ein Ticket ohne Feature liegt, ist offen (Offen 3).
+- **D17 Tickets im Release anlegen.** „Neues Ticket …“ auf einer Bahn legt ein Ticket an und nimmt es in den Umfang. Ein Feature ist dabei möglich, aber nicht nötig: Ein Ticket darf nur zum Release gehören; wo es dann liegt, sagt D22.
 - **D18 Freigabe prüfen.** Die Seite eines Releases zeigt Freigabekriterien mit Stand und die Risiken des Releases: Zieldatum überschritten, blockierte Tickets, Tickets in zwei Releases.
 - **D19 Pipeline auslösen.** Aus einem Release lässt sich der Release-Workflow starten (Entwurf, Pakete, Tag); die Seite zeigt seinen Stand. Das ändert D2: Minimap plant und dokumentiert nicht mehr nur. Gebaut wird weiter in `pakete.yml` (`release-workflow`).
 - **D20 Release Notes.** Aus den ausgelieferten Tickets entsteht ein Entwurf der Release Notes im Text der Release-Datei.
 - **D21 Nachbeobachtung.** Die Seite eines veröffentlichten Releases zeigt, was danach zu ihm gemeldet wurde (Fehler, Nachtläufe).
+- **D22 Lose Tickets in einem eigenen Ordner.** Ein Ticket ohne Feature (D17) liegt in einem Ordner für lose Tickets, unabhängig vom Release (Arbeitsname `.scratch/releases/tickets/NN-slug.md`). So wechselt es das Release (D15) oder steht in zweien (D10), ohne dass die Datei umzieht. Nicht gewählt: ein Ordner je Release (`plan/<version>/issues/`).
+- **D23 Freigabekriterien als Liste mit Ticket-Bezug.** Die Freigabekriterien (D18) sind eine Liste in der Release-Datei. Ein Eintrag kann auf ein Ticket zeigen, dann kommt sein Stand von dort („erfüllt“, „läuft“, „offen“); ein Eintrag ohne Ticket wird von Hand abgehakt. Nicht gewählt: alle Tickets eines Bereichs als Kriterien; eine Liste ganz ohne Tickets.
+- **D24 „Offen“ und „Abgeschlossen“.** Die Planungsfläche zeigt nur offene Releases als Bahnen. Ein Umschalter im Kopf („Offen n · Abgeschlossen n“) wechselt zur Liste der veröffentlichten und abgesagten Releases; sie stehen nicht als eingeklappte Bahnen am Ende (ändert D6 an dieser Stelle).
+- **D25 Pipeline im eigenen Reiter.** „Release-Entwurf starten …“ steht im Reiter „Pipeline“ der Seite eines Releases, getrennt von „Veröffentlichen …“ (D9). „Veröffentlichen …“ schreibt die Release-Datei und startet nichts.
 
-Einzelheiten zu D17 bis D21 (Felder, Dateiformat, Ablage) legen die Runden am Clickdummy fest; bis dahin gelten Dateiformat und Tickets 02 bis 06 nur für D1 bis D13.
+Das Dateiformat unten und die Tickets 02 bis 06 decken D17 bis D25 noch nicht ab; das Verfeinern ergänzt das Format (lose Tickets, Kriterien, Release Notes, Stand der Pipeline) und schneidet die Tickets dazu.
 
 ### Use Cases
 
@@ -91,7 +95,7 @@ Einzelheiten zu D17 bis D21 (Felder, Dateiformat, Ablage) legen die Runden am Cl
 6. Umplanen: Karten ins nächste Release ziehen, Zieldatum auf der Seite des Releases ändern.
 7. Freigabe prüfen auf der Seite des Releases: offene Tickets, Freigabekriterien, Risiken.
 8. „Veröffentlichen …“: offene Tickets verschieben oder weglassen, Diff, `shipped`; danach Pipeline und Release Notes.
-9. Nachsehen: Veröffentlichte Releases stehen eingeklappt am Ende und lassen sich nur lesen.
+9. Nachsehen: Veröffentlichte und abgesagte Releases stehen unter „Abgeschlossen“ (D24) und lassen sich nur lesen.
 
 ## Dateiformat
 
@@ -165,8 +169,8 @@ Ein Ticket, das über mehrere Einträge kommt, zählt einmal. Ein Eintrag, der a
 
 1. **Anbindung an die Pipeline** (`release-workflow/04`): ob „Veröffentlichen …“ den Release-Entwurf startet oder auf ihn wartet, und ob Tag und Commit in die Release-Datei kommen.
 2. **Release am Ticket**: ob Board und Ticketdetails zeigen, in welchem Release ein Ticket steht.
-3. **Ablage eines Tickets ohne Feature (D17)**: Ein Ticket ist heute eine Datei `issues/NN-slug.md` in einem Feature. Für ein Ticket, das nur zum Release gehört, braucht es einen Ort (etwa `releases/plan/<version>/issues/`) und einen Glossareintrag.
-4. **Freigabekriterien (D18)**: ob sie in der Release-Datei stehen oder aus Tickets eines Bereichs kommen (wie `release` für 0.1.0).
+3. **Lose Tickets (D22)**: Name des Ordners und Glossareintrag; wie ein loses Ticket in `scope` steht (heute `<bereich>/NN`) und ob das Board es zeigt.
+4. **Form eines Freigabekriteriums (D23)**: Feld im Frontmatter oder Checkliste im Text der Release-Datei, und wie der Bezug auf ein Ticket geschrieben wird.
 
 ## Tickets
 

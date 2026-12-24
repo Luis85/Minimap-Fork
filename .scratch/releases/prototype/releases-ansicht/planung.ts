@@ -65,7 +65,7 @@ export function standOf(tickets: readonly Ticket[]): Stand {
 
 export function createPlanning(epics: Epic[], allFeatures: Feature[], initial: Release[]) {
   const features = reactive(allFeatures)
-  /** Tickets ohne Feature, die nur zu einem Release gehören (D17). */
+  /** Tickets ohne Feature (D17); sie liegen in einem eigenen Ordner, unabhängig vom Release (D22). */
   const loose = reactive<Ticket[]>([])
   const releases = ref<Release[]>(clone(initial))
   const saved = ref<Release[]>(clone(initial))
@@ -184,14 +184,14 @@ export function createPlanning(epics: Epic[], allFeatures: Feature[], initial: R
   const isNew = (version: string, entry: ScopeEntry): boolean =>
     changes.value.some((change) => change.version === version && change.added.some((item) => key(item) === key(entry)))
 
-  /** „Neues Ticket …“ auf einer Bahn (D17): mit Feature dort, ohne Feature nur im Release. */
+  /** „Neues Ticket …“ auf einer Bahn (D17): mit Feature dort, ohne Feature im Ordner der losen Tickets (D22). */
   function createTicket(version: string, title: string, feature: string): void {
     const home = featureOf(feature)
-    const list = home ? home.tickets : loose.filter((ticket) => ticket.id.startsWith(`${version}/`))
+    const list = home ? home.tickets : loose
     const number = String(Math.max(0, ...list.map((ticket) => Number(ticket.number))) + 1).padStart(2, '0')
     const ticket: Ticket = home
       ? { id: `${home.id}/${number}`, number, feature: home.id, title, state: 'open' }
-      : { id: `${version}/${number}`, number, title, state: 'open' }
+      : { id: `tickets/${number}`, number, title, state: 'open' }
     if (home) home.tickets.push(ticket)
     else loose.push(ticket)
     newTickets.value.push(ticket.id)

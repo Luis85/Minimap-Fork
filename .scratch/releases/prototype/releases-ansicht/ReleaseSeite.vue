@@ -7,7 +7,7 @@
 import { computed } from 'vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import EpicStand from '@src/renderer/src/components/workflow/EpicStand.vue'
-import type { Release, StepState, Ticket, TicketState } from './daten'
+import type { Criterion, Release, StepState, Ticket, TicketState } from './daten'
 import { useDates, useDraft, type Tab } from './kontext'
 import { daysUntil, isOpen, standOf } from './planung'
 import ZustandWort from './ZustandWort.vue'
@@ -36,6 +36,11 @@ const pendingTickets = computed(() =>
 const CAP = 6
 const shared = computed(() => tickets.value.filter((ticket) => planning.releasesOfTicket(ticket.id).length > 1))
 const met = computed(() => props.release.criteria.filter((criterion) => criterion.state === 'done').length)
+/** Ein Kriterium ohne Ticket abhaken (D23); geschrieben würde die Release-Datei. */
+function tick(criterion: Criterion): void {
+  criterion.state = criterion.state === 'done' ? 'open' : 'done'
+  record('criterion', `${props.release.version}: ${criterion.title} = ${criterion.state}`)
+}
 const started = computed(() => props.release.pipeline.some((step) => step.state !== 'waiting'))
 const failed = computed(() =>
   props.release.pipeline.some((step) => step.parts?.some((part) => part.state === 'failed') || step.state === 'failed')
@@ -181,12 +186,15 @@ const stepClass = (state: StepState): string =>
             <span class="done" :style="{ width: `${(met / release.criteria.length) * 100}%` }"></span>
           </span>
           <p class="lead">{{ t.readiness.met(met, release.criteria.length) }}</p>
-          <p class="source">{{ t.readiness.source }} <code>release</code></p>
           <ul class="rows">
-            <li v-for="criterion in release.criteria" :key="criterion.ticket">
-              <span class="reference">{{ criterion.ticket.replace('/', ' #') }}</span>
+            <li v-for="criterion in release.criteria" :key="criterion.title">
+              <span class="reference">{{ criterion.ticket?.replace('/', ' #') }}</span>
               <span class="row-title">{{ criterion.title }}</span>
-              <span v-if="criterion.state === 'running'" class="status-label status-running">
+              <label v-if="!criterion.ticket" class="by-hand">
+                <input type="checkbox" :checked="criterion.state === 'done'" @change="tick(criterion)" />
+                <span>{{ t.readiness.state[criterion.state] }}</span>
+              </label>
+              <span v-else-if="criterion.state === 'running'" class="status-label status-running">
                 <span class="status-dot" aria-hidden="true"></span>
                 <span class="status-word">{{ t.readiness.state.running }}</span>
               </span>
@@ -195,10 +203,13 @@ const stepClass = (state: StepState): string =>
               </span>
             </li>
           </ul>
+          <div class="section-actions">
+            <button type="button" class="button" @click="record('criterion-add', release.version)">{{ t.readiness.add }}</button>
+          </div>
         </section>
         <section v-else class="blank">
           <p class="muted">{{ t.readiness.none }}</p>
-          <button type="button" class="button">{{ t.readiness.choose }}</button>
+          <button type="button" class="button" @click="record('criterion-add', release.version)">{{ t.readiness.add }}</button>
         </section>
       </template>
 
@@ -550,6 +561,15 @@ h2 .count {
   flex: 0 0 clamp(200px, 34%, 280px);
   flex-direction: column;
   gap: 6px;
+}
+
+.by-hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .plain {

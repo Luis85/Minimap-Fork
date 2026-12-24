@@ -7,7 +7,7 @@
 export type TicketState = 'open' | 'running' | 'needs-you' | 'blocked' | 'review' | 'done'
 
 export interface Ticket {
-  /** `<bereich>/NN`, ohne Feature `<version>/NN`. */
+  /** `<bereich>/NN`, ohne Feature `tickets/NN` (D22). */
   id: string
   number: string
   /** Fehlt bei einem Ticket, das nur zum Release gehört (D17). */
@@ -37,8 +37,9 @@ export interface ScopeEntry {
 export type ReleaseStatus = 'planned' | 'in-progress' | 'released' | 'cancelled'
 export type StepState = 'waiting' | 'running' | 'ready' | 'failed'
 
+/** Ein Freigabekriterium aus der Release-Datei (D23): mit `ticket` kommt der Stand von dort, sonst wird es abgehakt. */
 export interface Criterion {
-  ticket: string
+  ticket?: string
   title: string
   state: 'done' | 'running' | 'open'
 }
@@ -194,14 +195,14 @@ export function features(): Feature[] {
   ]
 }
 
-const criteria010: Criterion[] = [
+const criteria010 = (): Criterion[] => [
   { ticket: 'release/01', title: 'Release-Stand festlegen', state: 'done' },
   { ticket: 'release/02', title: 'Pakete veröffentlichen', state: 'running' },
   { ticket: 'release/03', title: 'Erstnutzung auf sauberem Rechner', state: 'open' },
   { ticket: 'release/04', title: 'Doku am Release-Stand', state: 'done' },
   { ticket: 'release/05', title: 'Sicherheitsrichtlinie und Prüfung', state: 'running' },
-  { ticket: 'release/06', title: 'Fehler melden', state: 'done' },
-  { ticket: 'release/07', title: 'Probe mit externen Nutzern', state: 'open' }
+  { title: 'Lizenzhinweise geprüft', state: 'done' },
+  { title: 'Ankündigung geschrieben', state: 'open' }
 ]
 
 function pipeline(states: [StepState, StepState, StepState, StepState], parts?: StepState[]): PipelineStep[] {
@@ -231,7 +232,7 @@ export function releases(): Release[] {
         { kind: 'feature', id: 'updates' },
         { kind: 'ticket', id: 'workflow-board/88' }
       ],
-      criteria: criteria010,
+      criteria: criteria010(),
       pipeline: pipeline(['waiting', 'waiting', 'waiting', 'waiting']),
       notes: {
         added: ['Erststart ohne Projekt', 'Anbieter erkennen', 'Signierte Pakete', 'Update anbieten'],

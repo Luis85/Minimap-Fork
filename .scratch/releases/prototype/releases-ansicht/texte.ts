@@ -111,9 +111,8 @@ const de = {
   },
   readiness: {
     met: (done: number, total: number) => `${done} von ${total} Freigabekriterien erfüllt`,
-    source: 'Kriterien aus',
     none: 'Keine Freigabekriterien',
-    choose: 'Kriterien wählen …',
+    add: 'Kriterium hinzufügen …',
     state: { done: 'erfüllt', running: 'läuft', open: 'offen' }
   },
   pipeline: {
@@ -261,9 +260,8 @@ const en: typeof de = {
   },
   readiness: {
     met: (done, total) => `${done} of ${total} release criteria met`,
-    source: 'Criteria from',
     none: 'No release criteria',
-    choose: 'Choose criteria …',
+    add: 'Add criterion …',
     state: { done: 'met', running: 'running', open: 'open' }
   },
   pipeline: {
