@@ -317,6 +317,22 @@ Datei: `inkrement-planen.e2e.mjs`
 3. Das Paket vormerken und die beiden offenen Tickets in der Auswahl prüfen.
 4. Drei abwählen. Nur Zwei bleibt vorgemerkt. Kein Lauf hat begonnen.
 
+## 15. Release anlegen
+
+Datei: `release-anlegen.e2e.mjs`
+
+- **Auslöser:** Im Feature Backlog zu „Releases“ wechseln und „Neues Release …“ wählen.
+- **Ergebnis:** Das Release steht als Bahn da, und `.scratch/releases/plan/<version>.md` liegt im Ordner.
+- **Grenzen:** IPC, Dateisystem (Ordner und Datei neu) und der Wächter, der die Datei meldet.
+
+### Journey: Das neue Release steht als Bahn da, und seine Datei liegt unter releases/plan
+
+1. Umgebung Nordlicht öffnen, im Feature Backlog zu „Releases“ wechseln.
+2. „Neues Release …“ mit Version, Name und Zieldatum ausfüllen; der Dialog nennt die Datei.
+3. Den Diff der neuen Datei ansehen.
+4. „Release anlegen“: Die Bahn erscheint mit Status und Zieldatum.
+5. Die Datei liegt im Ordner.
+
 ## Projektbezug im Studio nachlesen
 
 Auf der Projektkarte führt eine verknüpfte Aufgabe zur Regel im Produktmodell. Der Rückweg erhält die Auswahl. Eine Aufgabe ohne Bezug bleibt ohne Schreibwirkung auf der Karte.
