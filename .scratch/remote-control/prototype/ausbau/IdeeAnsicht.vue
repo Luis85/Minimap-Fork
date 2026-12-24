@@ -67,7 +67,7 @@ watch([question, rendered, showsDraft], async () => {
 
 const canPublish = computed(() => !props.idea.pr)
 const canHandOver = computed(() => !!pr.value && !pr.value.autopilot && !props.idea.open.length && !props.idea.thinking)
-const blocked = computed(() => offline || !rights.start || props.idea.thinking)
+const blocked = computed(() => offline || props.idea.thinking)
 </script>
 
 <template>
@@ -107,7 +107,11 @@ const blocked = computed(() => offline || !rights.start || props.idea.thinking)
     <Meldung v-else-if="pr?.failed" :text="texte.failed.handOver" @retry="handOver(pr.number)" />
     <div class="dock">
       <div v-if="showsDraft" class="next">
-        <template v-if="canPublish && !idea.failed">
+        <template v-if="!rights.start && (canPublish || canHandOver)">
+          <span>{{ texte.noRight }}</span>
+          <button type="button" class="button" @click="go({ tab: 'device' })">{{ texte.toDevice }}</button>
+        </template>
+        <template v-else-if="canPublish && !idea.failed">
           <span>{{ idea.repository }} · {{ idea.isPublic ? texte.idea.public : texte.idea.private }}</span>
           <button type="button" class="button primary" :disabled="blocked" @click="publish(idea)">
             {{ texte.idea.publish }}

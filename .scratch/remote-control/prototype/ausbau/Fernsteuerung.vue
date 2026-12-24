@@ -481,6 +481,15 @@ const count = computed<Record<Tab, number>>(() => ({ idea: questions.value, sess
   margin-bottom: 0;
 }
 
+/* Spricht der Agent weiter, steht sein Name nur einmal da. */
+.remote :deep(.own .message:not(.user) + .message:not(.user) .author) {
+  display: none;
+}
+
+.remote :deep(.own .message:not(.user) + .message:not(.user) .message-body) {
+  grid-column: -2 / -1;
+}
+
 .remote :deep(.own .message.user) {
   border-top: 0;
 }
