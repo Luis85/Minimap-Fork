@@ -4,17 +4,22 @@ import { sameJson } from '../../../../shared/interactions/canonical-json'
 import { taskEffect, type EffectPlan } from '../../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
 import { promptAgent } from '../../../../shared/workflows/prompt-agent'
+import { gitOperations } from '../../../../shared/workflows/git'
+import { isCoreName } from '../../../../shared/workflows/trigger-events'
+import type { Messages } from '../../../../shared/i18n'
+import { describeEvent } from '../event-names'
 import { providerName } from '../../sessions/session-identity'
 import { texts } from './texts'
 
 type Permission = EffectPlan['permissions'][number]
 /**
  * Ein gezeigtes Recht. `key` hat es erst, wenn Minimap den Plan der veröffentlichten Fassung kennt; `workflow` nennt den
- * aufgerufenen Workflow, der es braucht.
+ * aufgerufenen Workflow, der es braucht, `name` den Workflow, den das Recht `workflow` startet: Im Plan steht er als Kennung.
  */
 export type ShownRight = Pick<Permission, 'right' | 'target' | 'level' | 'provider'> & {
   readonly key?: string
   readonly workflow?: string
+  readonly name?: string
 }
 /** Was Minimap vor einem Start nennt: der eigene Plan und die Workflows, die er aufruft (workflows/64). */
 interface LivePlan {
@@ -23,12 +28,19 @@ interface LivePlan {
 }
 
 /** Alle Rechte eines Starts, auch die der aufgerufenen Workflows. */
-export const liveRights = ({ plan, calls = [] }: LivePlan): ShownRight[] => [
-  ...plan.permissions,
-  ...calls.flatMap(({ plan: called, definition }) =>
-    called.permissions.map((right) => ({ ...right, workflow: definition.name }))
-  )
-]
+export function liveRights({ plan, calls = [] }: LivePlan): ShownRight[] {
+  const names = new Map(calls.map(({ plan: { id, version }, definition }) => [id + '@' + version, definition.name]))
+  const named = (right: Permission): ShownRight => {
+    const name = right.right === 'workflow' ? names.get(right.target) : undefined
+    return { ...right, ...(name && { name }) }
+  }
+  return [
+    ...plan.permissions.map(named),
+    ...calls.flatMap(({ plan: called, definition }) =>
+      called.permissions.map((right) => ({ ...named(right), workflow: definition.name }))
+    )
+  ]
+}
 
 const TASKS: readonly string[] = ['agent', 'prompt', 'human', 'service', 'call']
 
@@ -69,15 +81,56 @@ export function agreed(live: LivePlan, shown: readonly ShownRight[]): boolean {
   )
 }
 
-type ProviderWords = Parameters<typeof providerName>[1] & Readonly<Record<'terminal' | 'native', string>>
+const bare = (agent: string) => agent.replace(/^agent:/, '')
 
-function rightText({ right, target, level, provider, workflow }: ShownRight, words: ProviderWords): string {
-  const { agent, does } = texts()
-  const what = right === 'agent' || right === 'prompt' ? agent[level] : does[right](target)
-  const by = provider ? [providerName(provider.instanceId, words), words[provider.kind]] : []
-  return [...(workflow ? [workflow] : []), what, ...by].join(' · ')
+function gitText(target: string, words: Messages['workflows']['service']): string {
+  const [verb, ref = ''] = target.split(':')
+  const operation = gitOperations.find((one) => one === verb)
+  if (!operation) return target
+  return ['HEAD', 'worktree'].includes(ref) ? words[operation] : `${words[operation]} · ${ref}`
 }
 
-export const rightTexts = (rights: readonly ShownRight[], words: ProviderWords): string[] => [
-  ...new Set(rights.map((right) => rightText(right, words)))
-]
+function waitText(target: string, words: Messages['workflows']['monitor']['triggers']): string {
+  if (target.startsWith('decision:')) return words.decision
+  if (target === 'HEAD') return words.git
+  return isCoreName(target) ? describeEvent(target, {}, {}) : target
+}
+
+/** Das Ziel in Worten. Im Plan bleibt es die Kennung: An ihr hängt die Freigabe. */
+function targetText({ right, target, name }: ShownRight, { workflows }: Messages): string {
+  switch (right) {
+    case 'workflow':
+      return name ?? target
+    case 'message':
+      return target === 'human:local' ? texts().you : bare(target)
+    case 'git':
+      return gitText(target, workflows.service)
+    case 'wait':
+      return waitText(target, workflows.monitor.triggers)
+    default:
+      return target
+  }
+}
+
+/** Eine Session: womit sie startet, dann je Fähigkeit eine Zeile. */
+function promptLines({ target, level, provider }: ShownRight, { providerSettings: words }: Messages): string[] {
+  const { session, prompt } = texts()
+  const by = provider ? [providerName(provider.instanceId, words), words[provider.kind]] : []
+  const [mode, name] = target.split(/:(.*)/s)
+  const known = mode === 'named' && name ? [name] : []
+  return [[mode === 'new' ? session.new : session.existing, ...known, ...by].join(' · '), ...prompt[level]]
+}
+
+function linesOf(shown: ShownRight, t: Messages): string[] {
+  const { agent, does } = texts()
+  const { right, target, level } = shown
+  if (right === 'prompt') return promptLines(shown, t)
+  return [right === 'agent' ? `${agent[level]} · ${bare(target)}` : does[right](targetText(shown, t))]
+}
+
+export function rightTexts(rights: readonly ShownRight[], t: Messages): string[] {
+  const lines = rights.flatMap((shown) =>
+    linesOf(shown, t).map((line) => (shown.workflow ? `${shown.workflow} · ${line}` : line))
+  )
+  return [...new Set(lines)]
+}

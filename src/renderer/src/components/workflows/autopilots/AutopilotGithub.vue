@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useNow } from '../../../composables/use-now'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
-import { githubLine } from '../../../workflows/autopilots/lines'
+import { githubRead } from '../../../workflows/autopilots/lines'
 import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
 
@@ -11,6 +11,8 @@ const store = useWorkflowAutopilotsStore()
 const now = useNow()
 const reading = ref(false)
 const l = computed(() => texts().github)
+const reason = computed(() => store.github?.reason && l.value.reasons[store.github.reason])
+const read = computed(() => store.github && githubRead(store.github, now.value))
 async function refresh() {
   reading.value = true
   await store.readNow()
@@ -19,7 +21,9 @@ async function refresh() {
 </script>
 <template>
   <template v-if="store.github">
-    <span class="github" role="status">{{ githubLine(store.github, now) }}</span>
+    <span class="github"
+      >GitHub<span role="status">{{ reason && ` · ${reason}` }}</span>{{ read && ` · ${read}` }}</span
+    >
     <button
       type="button"
       class="button quiet"

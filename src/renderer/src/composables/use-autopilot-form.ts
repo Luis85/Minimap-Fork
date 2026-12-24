@@ -2,9 +2,7 @@
  * Der Zustand des Dialogs „Autopilot einrichten“ (workflows/76). Er zeigt die Rechte, bevor jemand einschaltet; braucht
  * die veröffentlichte Fassung andere, zeigt er sie und wartet auf den nächsten Klick.
  */
-import * as v from 'valibot'
 import { computed, ref, shallowRef } from 'vue'
-import { parallelRuns } from '../../../shared/contract/workflow-runs'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { AutopilotProposal } from '../../../shared/workflows/autopilots/proposal'
@@ -61,8 +59,7 @@ export function useAutopilotForm(subject: AutopilotSubject) {
   const name = ref(start.name)
   const trigger = shallowRef<Trigger>(start.trigger)
   const chosen = ref('')
-  /** Ein leeres Zahlenfeld gibt `''`. */
-  const parallel = ref<number | ''>(start.parallel)
+  const parallel = ref(start.parallel)
   const source = shallowRef<WorkflowDefinition>()
   const rights = shallowRef<readonly ShownRight[]>([])
   const problem = shallowRef<SetupProblem>()
@@ -74,14 +71,13 @@ export function useAutopilotForm(subject: AutopilotSubject) {
     return template ? [{ value: TEMPLATE, label: template.name }, ...workflows] : workflows
   })
   const missing = computed(() => (source.value ? missingFields({ trigger: trigger.value, source: source.value }) : []))
+  /** Was noch auszufüllen ist, bevor der Knopf geht; jeden anderen Grund nennt die Meldung. */
+  const open = computed(() => {
+    if (!chosen.value) return options.value.length ? 'workflow' : 'none'
+    return name.value.trim() ? undefined : 'name'
+  })
   const ready = computed(
-    () =>
-      !store.busy &&
-      !proposal.outdated.value &&
-      !!name.value.trim() &&
-      !!source.value &&
-      !missing.value.length &&
-      v.is(parallelRuns, parallel.value)
+    () => !store.busy && !proposal.outdated.value && !open.value && !!source.value && !missing.value.length
   )
 
   function use(definition: WorkflowDefinition, shown: readonly ShownRight[]) {
@@ -93,7 +89,10 @@ export function useAutopilotForm(subject: AutopilotSubject) {
   /** Liest die gewählte Fassung und was sie darf; eine spätere Wahl geht vor. */
   async function read(value: string) {
     const entry = newestPublished(library.listing.items, value)
-    if (!entry?.version) return
+    if (!entry?.version) {
+      problem.value = { kind: 'unpublished' }
+      return
+    }
     const { file, version } = entry
     const [doc, live] = await Promise.all([
       api.workflows.open({ file }),
@@ -118,6 +117,7 @@ export function useAutopilotForm(subject: AutopilotSubject) {
     source.value = undefined
     rights.value = []
     problem.value = undefined
+    if (!value) return
     const reading = template && value === TEMPLATE ? prepare(template.definition) : read(value)
     await reading.catch(() => (problem.value = { kind: 'run', reason: 'unavailable' }))
   }
@@ -147,7 +147,7 @@ export function useAutopilotForm(subject: AutopilotSubject) {
       name: name.value,
       trigger: trigger.value,
       source: source.value,
-      parallel: Number(parallel.value)
+      parallel: parallel.value
     }
     const current = existing.value
     const done = take(
@@ -176,6 +176,7 @@ export function useAutopilotForm(subject: AutopilotSubject) {
     problem,
     options,
     missing,
+    open,
     ready,
     choose,
     patch,

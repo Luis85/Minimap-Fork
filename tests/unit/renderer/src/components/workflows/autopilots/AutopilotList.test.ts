@@ -1,8 +1,12 @@
 /** Der Reiter „Autopiloten“ (workflows/76) gegen die echte Bibliothek: einrichten, schalten, ändern, entfernen. */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { useWorkflowRunsStore } from '@src/renderer/src/stores/workflow-runs'
 import { useWorkflowsStore } from '@src/renderer/src/stores/workflows'
 import type { AutopilotTemplate } from '@src/shared/workflows/autopilot-template'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { messagesFor } from '@src/shared/i18n'
+import { run } from '@tests/support/autopilot-runs'
 import { workflow } from '@tests/support/autopilot-world'
 import { event, setup } from './autopilot-list.testutil'
 
@@ -61,7 +65,12 @@ it('richtet einen eigenen aus einem veröffentlichten Workflow ein; ein vergeben
   const { wrapper, click, primary, items } = await setup([workflow('Freigabe')])
   await click(wrapper.get('[data-action=own-autopilot]'))
   expect(primary().attributes('disabled')).toBeDefined()
+  // Der Grund steht als Wort neben dem Knopf; eine Meldung ist er nicht.
+  const why = () => wrapper.find('#' + primary().attributes('aria-describedby'))
+  expect(why().text()).toBe('Workflow fehlt')
+  expect(wrapper.find('dialog [role=alert]').exists()).toBe(false)
   await wrapper.get('[data-field=workflow]').setValue('freigabe')
+  expect(why().text()).toBe('Name fehlt')
   await vi.waitFor(() => expect(wrapper.get('dialog').text()).toContain('Dich um eine Entscheidung bitten'))
   await wrapper.get('[data-field=name]').setValue('Freigabe')
   await click(primary())
@@ -81,6 +90,8 @@ it('nennt ein Pflichtfeld, das das Ereignis nicht füllt, und schaltet so nicht 
   await wrapper.get('[data-field=workflow]').setValue('bau')
   await vi.waitFor(() => expect(wrapper.get('[role=alert]').text()).toBe('Ohne Wert aus dem Ereignis: ziel'))
   expect(primary().attributes('disabled')).toBeDefined()
+  expect(primary().attributes('aria-describedby')).toBe(wrapper.get('dialog [role=alert]').attributes('id'))
+  expect(wrapper.get('[data-input=ziel] option[value=to]').text()).toBe('Neue Spalte')
   await wrapper.get('[data-input=ziel]').setValue('to')
   expect(primary().attributes('disabled')).toBeUndefined()
 })
@@ -120,7 +131,7 @@ it('nennt „Fertig, wenn“ mit kurzen Worten, nur wenn der Workflow Bedingunge
   const done = '[aria-labelledby=autopilot-done]'
   await vi.waitFor(() => expect(wrapper.find(done).exists()).toBe(true))
   expect(wrapper.get(done).get('h2').text()).toBe('Fertig, wenn')
-  expect(wrapper.findAll(done + ' li').map((item) => item.text())).toEqual(['CI grün', 'Label ‚done‘'])
+  expect(wrapper.findAll(done + ' li').map((item) => item.text())).toEqual(['CI grün', 'Label „done“'])
   await wrapper.get('[data-field=workflow]').setValue('freigabe')
   await vi.waitFor(() => expect(wrapper.get('dialog').text()).toContain('Dich um eine Entscheidung bitten'))
   expect(wrapper.find(done).exists()).toBe(false)
@@ -129,16 +140,49 @@ it('nennt „Fertig, wenn“ mit kurzen Worten, nur wenn der Workflow Bedingunge
 it('„Gleichzeitig“ ist 1, lässt sich einstellen und bleibt beim nächsten Öffnen (workflows/74)', async () => {
   const { wrapper, row, click, primary, state } = await setup([workflow('A', event('ticket.moved'))])
   await click(row('a').get('[role=switch]'))
-  const field = () => wrapper.get<HTMLInputElement>('[data-field=parallel]')
+  const field = () => wrapper.get<HTMLSelectElement>('[data-field=parallel]')
   expect(field().element.value).toBe('1')
-  for (const wrong of ['0', '11', '1.5', '']) {
-    await field().setValue(wrong)
-    expect(primary().attributes('disabled')).toBeDefined()
-  }
+  expect(field().element.tagName).toBe('SELECT')
+  expect(
+    field()
+      .findAll('option')
+      .map((option) => option.text())
+  ).toEqual(Array.from({ length: 10 }, (_, index) => String(index + 1)))
   await field().setValue('3')
   await click(primary())
   await vi.waitFor(() => expect(state.entries).toMatchObject([{ status: 'active', parallel: 3 }]))
   await vi.waitFor(() => expect(wrapper.find('dialog').exists()).toBe(false))
   await click(row('a').get('button'))
   expect(field().element.value).toBe('3')
+})
+
+it('führt ohne veröffentlichten Workflow zu den Definitionen', async () => {
+  const { wrapper, click, primary } = await setup()
+  await click(wrapper.get('[data-action=own-autopilot]'))
+  expect(wrapper.find('[data-field=workflow]').exists()).toBe(false)
+  expect(wrapper.get('#' + primary().attributes('aria-describedby')).text()).toBe('Kein veröffentlichter Workflow')
+  await click(wrapper.get('[data-action=definitions]'))
+  expect(wrapper.emitted('definitions')).toHaveLength(1)
+})
+
+it('nennt bei „braucht dich“ den Grund und öffnet den Lauf; wartende Ereignisse stehen als Zahl da (workflows/74)', async () => {
+  const { api, wrapper, row, click, primary, state } = await setup([workflow('A', event('ticket.moved'))])
+  await click(row('a').get('[role=switch]'))
+  await click(primary())
+  await vi.waitFor(() => expect(row('a').text()).toContain('wartet'))
+  expect(row('a').find('[aria-label="Lauf von A öffnen"]').exists()).toBe(false)
+  state.entries = state.entries.map((entry) => ({ ...entry, queued: 2 }))
+  const item = run('a', 'blocked', 1)
+  const checkpoints = item.run.checkpoints.map((point) => ({ ...point, blockedBy: 'worktree-changed' as const }))
+  // Am Schema vorbei: Die Zeile braucht nur Zustand und Grund, kein vollständiges Journal.
+  api.workflowRuns.list.mockResolvedValue({ items: [{ ...item, run: { ...item.run, checkpoints } }] })
+  const runs = useWorkflowRunsStore()
+  await Promise.all([runs.refresh(), runs.loadTriggers()])
+  await vi.waitFor(() => expect(row('a').get('.status-word').text()).toBe('braucht dich'))
+  expect(row('a').get('button.open').text()).toContain(messagesFor('de').workflows.monitor.errors['worktree-changed'])
+  expect(row('a').get('button.open').text()).toContain('2 in der Warteschlange')
+  const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+  await row('a').get('[aria-label="Lauf von A öffnen"]').trigger('click')
+  expect(navigate).toHaveBeenCalledWith({ type: 'workflows', run: 'r1' })
+  expect(wrapper.find('dialog').exists()).toBe(false)
 })

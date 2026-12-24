@@ -9,16 +9,17 @@ import { problemText } from '../../../workflows/autopilots/lines'
 import { factWords } from '../../../workflows/facts'
 import { rightTexts } from '../../../workflows/autopilots/rights'
 import { texts } from '../../../workflows/autopilots/texts'
+import AppIcon from '../../ui/AppIcon.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import MissedOccurrences from '../triggers/MissedOccurrences.vue'
 import AutopilotStart from './AutopilotStart.vue'
 
 /** Autopilot einrichten, ändern, einschalten und entfernen (workflows/76); was er darf, steht vor dem Klick da. */
 const props = defineProps<{ subject: AutopilotSubject }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; definitions: [] }>()
 const store = useWorkflowAutopilotsStore()
 const form = useAutopilotForm(props.subject)
-const { existing, name, trigger, chosen, parallel, source, rights, problem, options, missing, ready } = form
+const { existing, name, trigger, chosen, parallel, source, rights, problem, options, missing, open, ready } = form
 const { open: proposal, outdated } = form.proposal
 const t = useMessages()
 const l = computed(texts)
@@ -38,6 +39,8 @@ const alert = computed(() => {
   if (problem.value) return problemText(problem.value, t.value.workflows)
   return missing.value.length ? l.value.missing(missing.value.join(', ')) : undefined
 })
+/** Was den gesperrten Knopf erklärt. */
+const reasonId = computed(() => (open.value ? 'autopilot-open' : alert.value ? 'autopilot-alert' : undefined))
 async function finish(step: () => Promise<boolean>) {
   if (await step()) emit('close')
 }
@@ -58,21 +61,35 @@ async function finish(step: () => Promise<boolean>) {
       <label class="field"><span class="caption">{{ l.name }}</span><input v-model="name" data-field="name" /></label>
       <AutopilotStart :trigger="trigger" :settings="source?.settings" @patch="form.patch" @assign="form.assign" />
       <MissedOccurrences v-if="waiting" :row="waiting" :trigger="trigger" />
-      <label class="field"
-        ><span class="caption">{{ l.workflow }}</span>
-        <select :value="chosen" data-field="workflow" @change="form.choose(($event.target as HTMLSelectElement).value)">
-          <option v-if="!chosen" value="">{{ l.choose }}</option>
-          <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select></label
-      >
-      <label class="field"
-        ><span class="caption">{{ l.parallel }}</span
-        ><input v-model.number="parallel" type="number" required min="1" :max="MOST_PARALLEL" data-field="parallel"
-      /></label>
+      <div class="pair">
+        <div v-if="open === 'none'" class="field">
+          <span class="caption">{{ l.workflow }}</span>
+          <button type="button" class="button" data-action="definitions" @click="emit('definitions')">
+            {{ t.workflows.library.definitions }}<AppIcon name="right" />
+          </button>
+        </div>
+        <label v-else class="field"
+          ><span class="caption">{{ l.workflow }}</span>
+          <select
+            :value="chosen"
+            data-field="workflow"
+            @change="form.choose(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-if="!chosen" value="">{{ l.choose }}</option>
+            <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select></label
+        >
+        <label class="field"
+          ><span class="caption">{{ l.parallel }}</span>
+          <select v-model="parallel" data-field="parallel">
+            <option v-for="count in MOST_PARALLEL" :key="count" :value="count">{{ count }}</option>
+          </select></label
+        >
+      </div>
       <section v-if="rights.length" aria-labelledby="autopilot-rights">
         <h2 id="autopilot-rights">{{ l.rights }}</h2>
         <ul>
-          <li v-for="right in rightTexts(rights, t.providerSettings)" :key="right">{{ right }}</li>
+          <li v-for="right in rightTexts(rights, t)" :key="right">{{ right }}</li>
         </ul>
       </section>
       <section v-if="done.length" aria-labelledby="autopilot-done">
@@ -81,7 +98,7 @@ async function finish(step: () => Promise<boolean>) {
           <li v-for="fact in done" :key="fact">{{ fact }}</li>
         </ul>
       </section>
-      <p v-if="alert" role="alert">{{ alert }}</p>
+      <p v-if="alert" id="autopilot-alert" class="error" role="alert">{{ alert }}</p>
     </div>
     <footer class="dialog-actions">
       <button
@@ -93,8 +110,17 @@ async function finish(step: () => Promise<boolean>) {
       >
         {{ dismissal.label }}
       </button>
+      <p v-if="open" id="autopilot-open" class="dialog-note">{{ l.open[open] }}</p>
       <button type="button" class="button" :disabled="store.busy" @click="emit('close')">{{ l.cancel }}</button>
-      <button type="button" class="button primary" :disabled="!ready" @click="finish(form.submit)">{{ action }}</button>
+      <button
+        type="button"
+        class="button primary"
+        :disabled="!ready"
+        :aria-describedby="reasonId"
+        @click="finish(form.submit)"
+      >
+        {{ action }}
+      </button>
     </footer>
   </ModalDialog>
 </template>
@@ -113,9 +139,17 @@ async function finish(step: () => Promise<boolean>) {
   overflow: auto;
   overflow-wrap: anywhere;
 }
-.content :deep(.field),
-.content p {
+.content :deep(.field) {
   margin: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+}
+h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 h2 {
   margin: 0 0 4px;
@@ -125,6 +159,8 @@ ul {
   padding-left: 18px;
 }
 .from {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--muted);
   font-size: var(--text-m);
 }

@@ -21,7 +21,7 @@ const state = computed(() => {
   if (tone !== 'on') return tone ?? 'off'
   return running ? 'running' : 'waiting'
 })
-const detail = computed(() => summary.value?.reason ?? summary.value?.running)
+const details = computed(() => [summary.value?.reason ?? summary.value?.running].filter((text) => text !== undefined))
 async function toggle(on: boolean) {
   const result = await autopilot.switchTo(on)
   emit('problem', result.ok ? undefined : t.value.autopilot.failed(result.failure.text))
@@ -34,7 +34,7 @@ async function toggle(on: boolean) {
     :name="texts().tickets"
     :trigger="summary.queue ?? ''"
     :state="state"
-    :run="detail"
+    :details="details"
     :busy="autopilot.view?.runningHeadless"
     @open="sidebar.settings('autopilot')"
     @toggle="toggle"

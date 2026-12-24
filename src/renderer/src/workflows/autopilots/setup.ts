@@ -28,7 +28,8 @@ interface SetupPorts {
 }
 
 export type SetupProblem =
-  | { readonly kind: 'name' | 'draft' | 'loop' }
+  /** `unpublished`: Der gewählte Workflow hat keine veröffentlichte Fassung mehr. */
+  | { readonly kind: 'name' | 'draft' | 'loop' | 'unpublished' }
   /** Der Start braucht andere Rechte als die gezeigten; `rights` sind die neuen. */
   | { readonly kind: 'rights'; readonly rights: readonly ShownRight[] }
   | { readonly kind: 'library'; readonly problem: LibraryProblem }

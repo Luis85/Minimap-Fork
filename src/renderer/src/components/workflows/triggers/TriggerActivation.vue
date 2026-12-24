@@ -4,25 +4,12 @@ import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useMessages } from '../../../composables/use-i18n'
 import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { triggerOf } from '../../../../../shared/workflows/triggers'
+import { activationLine } from '../../../workflows/autopilots/lines'
 import { grantsOf, missingCalls } from '../../../workflows/called-grants'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import RunRights from '../monitor/RunRights.vue'
 import MissedOccurrences from './MissedOccurrences.vue'
 
-/** Warum die Aktivierung ausgesetzt ist, als Wort des Katalogs. */
-const PAUSED = {
-  'unwatched-path': 'unwatchedPath',
-  'event-inputs': 'eventInputs',
-  version: 'newVersion',
-  rights: 'otherRights',
-  sensitive: 'sensitiveValue',
-  loop: 'tooOften',
-  backlog: 'tooMany',
-  unattended: 'notUnattended',
-  unassigned: 'notAssigned',
-  missing: 'versionMissing',
-  provider: 'providerNotReady'
-} as const
 const props = defineProps<{ definition: WorkflowDefinition; disabled: boolean; file: string }>()
 const store = useWorkflowRunsStore()
 const t = useMessages()
@@ -36,8 +23,7 @@ const automatic = computed(() => (trigger.value?.kind === 'manual' ? undefined :
 const activeDialog = computed(() => (visible.value ? automatic.value : undefined))
 const status = computed(() => {
   const row = current.value
-  if (!row) return l.value.disabled
-  return row.reason ? l.value[PAUSED[row.reason]] : l.value[row.status]
+  return row ? activationLine(row, l.value) : l.value.disabled
 })
 const owner = computed(() => automatic.value?.owner || l.value.personal)
 const missed = computed(() => current.value?.missed && current.value.file === props.file && !props.disabled)

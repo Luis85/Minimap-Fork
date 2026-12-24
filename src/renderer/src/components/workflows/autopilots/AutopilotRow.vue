@@ -12,10 +12,13 @@ const props = defineProps<{
   trigger: string
   state: Autopilot['state']
   reason?: Autopilot['reason'] | undefined
-  run?: string | undefined
+  /** Was hinter dem Zustandswort steht, etwa der Lauf und sein Grund. */
+  details?: readonly string[] | undefined
+  /** Ein Lauf braucht dich und lässt sich öffnen. */
+  held?: boolean | undefined
   busy?: boolean | undefined
 }>()
-defineEmits<{ open: []; toggle: [on: boolean] }>()
+defineEmits<{ open: []; run: []; toggle: [on: boolean] }>()
 const t = computed(texts)
 const on = computed(() => isOn(props))
 const tone = computed(() => (props.state === 'running' || props.state === 'needs-you' ? 'status-' + props.state : ''))
@@ -25,8 +28,11 @@ const tone = computed(() => (props.state === 'running' || props.state === 'needs
     <template #state>
       <span v-if="tone" class="status-dot" aria-hidden="true"></span>
       <span class="status-word">{{ stateLine(props) }}</span>
-      <span v-if="run">{{ run }}</span>
+      <span v-for="detail in details" :key="detail">{{ detail }}</span>
     </template>
+    <button v-if="held" type="button" class="button" :aria-label="t.openRunNamed(name)" @click="$emit('run')">
+      {{ t.openRun }}
+    </button>
     <SwitchButton :on="on" :label="on ? t.on : t.off" :name="name" :disabled="busy" @toggle="$emit('toggle', $event)" />
   </AutopilotLine>
 </template>

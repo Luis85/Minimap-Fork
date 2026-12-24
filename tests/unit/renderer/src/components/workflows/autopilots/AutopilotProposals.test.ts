@@ -113,3 +113,10 @@ it('zeigt HTML im Namen als Text', async () => {
   expect(wrapper.get('[data-proposal]').text()).toContain(html)
   expect(wrapper.get('dialog header').text()).toContain('Vorschlag von <b>Codex</b>')
 })
+
+it('sagt, dass der vorgeschlagene Workflow keine veröffentlichte Fassung mehr hat', async () => {
+  const { wrapper, click, primary, button } = await mounted({ ...proposal, source: { kind: 'workflow', id: 'weg' } })
+  await click(button('Prüfen'))
+  await vi.waitFor(() => expect(wrapper.get('dialog [role=alert]').text()).toBe('Keine veröffentlichte Fassung'))
+  expect(primary().attributes('disabled')).toBeDefined()
+})

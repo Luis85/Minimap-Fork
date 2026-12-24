@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
 import { useMessages } from '../../../composables/use-i18n'
 import { useViewStore } from '../../../stores/view'
+import { activationLine } from '../../../workflows/autopilots/lines'
 const store = useWorkflowRunsStore()
 const view = useViewStore()
 const t = useMessages()
@@ -23,7 +24,7 @@ const rows = computed(() =>
     type="button"
     @click="view.navigate({ type: 'workflows', definition: row.file })"
   >
-    {{ row.id }} · {{ row.version }} · {{ t.workflows.monitor.triggers[row.status] }} {{ row.missed || '' }}
+    {{ row.id }} · {{ row.version }} · {{ activationLine(row, t.workflows.monitor.triggers) }} {{ row.missed || '' }}
   </button>
   <details v-if="rows.length" class="history">
     <summary>{{ t.workflows.monitor.history }} · {{ rows.length }}</summary>

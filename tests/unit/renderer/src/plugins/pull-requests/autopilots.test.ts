@@ -19,15 +19,19 @@ const open = async (...agents: Parameters<typeof setup>[2] & object) => {
 describe('Vorlagen für Pull Requests', () => {
   it.each([
     ['implement', 'Umsetzen', ['CI grün', 'Kein Entwurf']],
-    ['review', 'Review', ['Label ‚done‘ neu gesetzt', 'Kein Entwurf', 'CI grün']],
+    ['review', 'Review', ['Label „done“ neu gesetzt', 'Kein Entwurf', 'CI grün']],
     ['retro', 'Retro', ['Neuer Pull Request als Entwurf von retro/pr-…']]
   ])('%s ist mit zwei Klicks an', async (id, name, done) => {
     const { wrapper, click, primary, state, items } = await open()
     await click(wrapper.get(`[data-template=${id}]`))
     await vi.waitFor(() => expect(primary().attributes('disabled')).toBeUndefined())
-    expect(wrapper.get('[aria-labelledby=autopilot-rights] ul').text()).toBe(
-      'Dateien im Arbeitsordner ändern · Claude Code · Terminal'
-    )
+    expect(wrapper.findAll('[aria-labelledby=autopilot-rights] li').map((item) => item.text())).toEqual([
+      'Session starten · Claude Code · Terminal',
+      'Dateien ändern',
+      'Befehle ausführen',
+      'Commits pushen',
+      'Auf GitHub mit deinem Login schreiben'
+    ])
     expect(wrapper.findAll('[aria-labelledby=autopilot-done] li').map((item) => item.text())).toEqual(done)
     expect(state.entries).toEqual([])
     await click(primary())

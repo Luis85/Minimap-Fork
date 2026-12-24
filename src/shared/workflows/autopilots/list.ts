@@ -3,6 +3,7 @@
  * Aktivierung sagt an oder ausgesetzt, die Läufe sagen, was gerade geschieht. Ein eigenes Modell gibt es nicht.
  */
 import type { MonitoredRun, TriggerStatus } from '../../contract/workflow-runs'
+import type { HoldReason } from '../journal'
 import type { WorkflowDefinition } from '../model'
 import { newestPublished } from '../newest-version'
 import { carriesPull } from '../trigger-events'
@@ -14,7 +15,10 @@ type Run = MonitoredRun['run']
 
 /** Der laufende oder letzte Lauf eines Autopiloten. */
 export interface AutopilotRun {
+  readonly id: string
   readonly phase: 'running' | 'needs-you' | 'finished' | 'stopped'
+  /** Was den Lauf anhält, bis du dich kümmerst. */
+  readonly blockedBy: HoldReason | undefined
   /** Die Nummer des Pull Requests, der ihn auslöste. */
   readonly pull: number | undefined
   /** Der Beginn, bei einem beendeten Lauf sein Ende. */
@@ -69,7 +73,14 @@ function phaseOf({ checkpoints }: Run): AutopilotRun['phase'] {
 function describeRun(run: Run): AutopilotRun {
   const phase = phaseOf(run)
   const ended = phase === 'finished' || phase === 'stopped'
-  return { phase, at: (ended ? run.checkpoints.at(-1) : run.checkpoints[0])?.at ?? 0, pull: pullOf(run) }
+  const last = run.checkpoints.at(-1)
+  return {
+    id: run.runId,
+    phase,
+    blockedBy: phase === 'needs-you' ? last?.blockedBy : undefined,
+    at: (ended ? last : run.checkpoints[0])?.at ?? 0,
+    pull: pullOf(run)
+  }
 }
 
 /** Was dich braucht, geht vor dem, was läuft, und das vor dem letzten beendeten Lauf. */

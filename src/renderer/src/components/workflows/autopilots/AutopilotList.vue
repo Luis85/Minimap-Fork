@@ -7,9 +7,10 @@ import { useMessages } from '../../../composables/use-i18n'
 import { useNow } from '../../../composables/use-now'
 import { useProjectChoices } from '../../../composables/use-project-choices'
 import { usePullRequestsStore } from '../../../stores/pull-requests'
+import { useViewStore } from '../../../stores/view'
 import { useWorkflowAutopilotsStore } from '../../../stores/workflow-autopilots'
 import { useWorkflowRunsStore } from '../../../stores/workflow-runs'
-import { problemText, runLine, triggerLine } from '../../../workflows/autopilots/lines'
+import { detailsOf, problemText, triggerLine } from '../../../workflows/autopilots/lines'
 import type { Autopilot } from '../../../../../shared/workflows/autopilots/list'
 import { texts } from '../../../workflows/autopilots/texts'
 import AppIcon from '../../ui/AppIcon.vue'
@@ -21,7 +22,9 @@ import AutopilotTemplates from './AutopilotTemplates.vue'
 import TicketAutopilotRow from './TicketAutopilotRow.vue'
 
 /** Der Reiter „Autopiloten“ (workflows/76): der Autopilot der Tickets, Vorschläge der Agenten, je Autopilot eine Zeile, darunter die Vorlagen. */
+defineEmits<{ definitions: [] }>()
 const store = useWorkflowAutopilotsStore()
+const view = useViewStore()
 const requests = usePullRequestsStore()
 const runs = useWorkflowRunsStore()
 useFollowers([{ follow: () => store.follow() }])
@@ -41,7 +44,7 @@ const lines = computed(() =>
     return {
       row,
       trigger: triggerLine(row.trigger, project.value, t.value.workflows.monitor.triggers),
-      run: row.run && runLine(row.run, title, now.value)
+      details: detailsOf(row, title, now.value, t.value.workflows.monitor)
     }
   })
 )
@@ -71,7 +74,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
       <AppIcon name="plus" />{{ l.own }}
     </button>
   </div>
-  <p v-if="problem" role="alert">{{ problem }}</p>
+  <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   <div class="autopilots">
     <ul class="rows" :aria-label="l.title">
       <TicketAutopilotRow @problem="problem = $event" />
@@ -85,16 +88,18 @@ async function toggle(autopilot: Autopilot, on: boolean) {
         @open="editing = subject"
       />
       <AutopilotRow
-        v-for="{ row, trigger, run } in lines"
+        v-for="{ row, trigger, details } in lines"
         :key="row.id"
         :data-autopilot="row.id"
         :name="row.entry.name"
         :trigger="trigger"
         :state="row.state"
         :reason="row.reason"
-        :run="run"
+        :details="details"
+        :held="row.run?.phase === 'needs-you'"
         :busy="store.busy"
         @open="editing = { autopilot: row }"
+        @run="row.run && view.navigate({ type: 'workflows', run: row.run.id })"
         @toggle="toggle(row, $event)"
       />
     </ul>
@@ -105,7 +110,7 @@ async function toggle(autopilot: Autopilot, on: boolean) {
       @choose="editing = { template: $event }"
     />
   </div>
-  <AutopilotDialog v-if="editing" :subject="editing" @close="editing = undefined" />
+  <AutopilotDialog v-if="editing" :subject="editing" @close="editing = undefined" @definitions="$emit('definitions')" />
 </template>
 <style scoped>
 .bar {
@@ -115,6 +120,11 @@ async function toggle(autopilot: Autopilot, on: boolean) {
   justify-content: flex-end;
   gap: 8px;
   margin: 16px 0;
+}
+.problem {
+  margin: 0 0 10px;
+  color: var(--red);
+  overflow-wrap: anywhere;
 }
 .autopilots {
   container-type: inline-size;

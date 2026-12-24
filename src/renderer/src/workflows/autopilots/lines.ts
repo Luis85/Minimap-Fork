@@ -25,18 +25,43 @@ export function stateLine({ state, reason }: Pick<Autopilot, 'state' | 'reason'>
 }
 
 /** „PR 341 · Suche nach Dateinamen · gestartet vor 24 Min.“; den Titel nur, wenn die App ihn schon kennt. */
-export function runLine({ phase, pull, at }: AutopilotRun, title: string | undefined, now: number): string {
+function runLine({ phase, pull, at }: AutopilotRun, title: string | undefined, now: number): string {
   const t = texts()
   const when = formatWhen(at, now)
   const words = { running: t.started, 'needs-you': t.started, finished: t.finished, stopped: t.stopped }
   return [pull && `PR ${pull}`, title, words[phase](when)].filter(Boolean).join(' · ')
 }
 
-/** „GitHub · nicht angemeldet · gelesen vor 5 Min.“ */
-export function githubLine({ at, reason }: PrWatchState, now: number): string {
+/** Was hinter dem Zustandswort steht: der Lauf, was dich braucht und wie viele Starts warten. */
+export function detailsOf(
+  row: Pick<Autopilot, 'run' | 'activation'>,
+  title: string | undefined,
+  now: number,
+  monitor: Workflows['monitor']
+) {
+  const { run, activation } = row
+  const missed = activation?.status === 'waiting' && `${monitor.triggers.missed} · ${activation.missed}`
+  return [
+    run && runLine(run, title, now),
+    run?.blockedBy && monitor.errors[run.blockedBy],
+    missed,
+    activation?.queued && texts().queued(activation.queued)
+  ].filter((line) => typeof line === 'string')
+}
+
+/** Der Zustand einer Aktivierung außerhalb der Autopiloten; ausgesetzt mit demselben Grund wie dort. */
+export function activationLine(
+  { status, reason }: Pick<NonNullable<Autopilot['activation']>, 'status' | 'reason'>,
+  words: Workflows['monitor']['triggers']
+): string {
+  return reason ? stateLine({ state: 'paused', reason }) : words[status]
+}
+
+/** Wann Minimap GitHub zuletzt las: „gelesen vor 5 Min.“ */
+export function githubRead({ at }: PrWatchState, now: number): string | undefined {
   const t = texts().github
-  const read = at !== null && (now - at < 60_000 ? t.now : t.at(formatWhen(at, now)))
-  return ['GitHub', reason && t.reasons[reason], read].filter(Boolean).join(' · ')
+  if (at === null) return undefined
+  return now - at < 60_000 ? t.now : t.at(formatWhen(at, now))
 }
 
 export function problemText(problem: SetupProblem, t: Workflows): string {
@@ -44,6 +69,8 @@ export function problemText(problem: SetupProblem, t: Workflows): string {
   switch (problem.kind) {
     case 'name':
       return own.nameInvalid
+    case 'unpublished':
+      return own.unpublished
     case 'draft':
       return own.draftChanged
     case 'loop':

@@ -73,7 +73,7 @@ function reset() {
       {{ autopilotsTitle }}
     </button>
   </div>
-  <AutopilotList v-if="tab === 'autopilots'" />
+  <AutopilotList v-if="tab === 'autopilots'" @definitions="tab = 'definitions'" />
   <template v-else>
     <LibraryBar v-model:query="query" v-model:filter="filter" :templates="templates" @refresh="$emit('refresh')" />
     <LibraryEmpty

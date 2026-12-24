@@ -4,6 +4,7 @@ import type { WorkflowDefinition } from '../../../../../shared/workflows/model'
 import { workflowSignals, type workflowObjects } from '../../../../../shared/studio/ecs-workflow'
 import { useMessages } from '../../../composables/use-i18n'
 import { useModelWorkflowMessages } from '../../../composables/use-model-workflow-messages'
+import { texts } from '../../../workflows/autopilots/texts'
 const props = defineProps<{
   definition: WorkflowDefinition
   environment?: string | undefined
@@ -13,6 +14,7 @@ const emit = defineEmits<{ locate: [id: string] }>()
 const t = useModelWorkflowMessages()
 const messages = useMessages()
 const triggers = computed(() => messages.value.workflows.monitor.triggers)
+const unwatched = computed(() => texts().paused['unwatched-path'])
 const links = computed(() => {
   const index = new Map(props.items.map((item) => [item.id, item]))
   return workflowSignals(props.definition, props.environment ?? '').map((link) => ({
@@ -30,7 +32,7 @@ const links = computed(() => {
         <button type="button" class="button" :title="t.locate" @click="emit('locate', id)">
           {{ item?.name || id }}
         </button>
-        <div>{{ triggers[role] }} · {{ triggers[source.kind] }}</div>
+        <div>{{ triggers[role] }} · {{ source.kind === 'unwatchedPath' ? unwatched : triggers[source.kind] }}</div>
         <small v-if="source.events?.length">{{ source.events.join(' · ') }}</small>
         <small v-if="source.minutes">{{ source.minutes }} {{ triggers.minutes }}</small>
         <small v-if="source.missed">{{ triggers.missed }} · {{ triggers[source.missed] }}</small>
