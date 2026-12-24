@@ -71,7 +71,7 @@ export async function leseBereiche(root: string, basis: string) {
 }
 
 /** Was die Beschreibung eines Pull Requests über ihn sagt. */
-export interface Angaben {
+interface Angaben {
   /** Der erste Absatz unter „Worum es geht“. */
   worum: string
   /** Die Zeile „Vorhaben“: ein Titel aus der Roadmap oder „neben der Roadmap“, leer ohne Angabe. */
