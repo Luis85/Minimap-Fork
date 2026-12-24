@@ -41,8 +41,6 @@ onBeforeUnmount(unregister)
 
 <style scoped>
 .whiteboard-editor {
-  /* Die Wurzel der Seite ist `display: contents`: Ohne eigenen Platz rutscht der Editor im Raster unter die erste Zeile. */
-  grid-area: 1 / 1;
   display: flex;
   flex: 1;
   flex-direction: column;

@@ -141,6 +141,11 @@ watch(
   display: contents;
 }
 
+/* Den Platz im Raster des Hauptbereichs braucht darum jedes Kind selbst, sonst rutscht es unter die erste Zeile. */
+.whiteboards-page > * {
+  grid-area: 1 / 1;
+}
+
 .whiteboards {
   flex: 1;
 }
