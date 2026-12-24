@@ -91,7 +91,7 @@ type Needs = Pick<AppParts, 'platform' | 'accountFolders'> &
     /** Der eine Startdienst der App (cli-aufrufe/45), noch ohne Konto. */
     claudeCalls: CliCalls
     preferences: { defaultAccount: UnattendedAccount['of'] }
-    policy: Pick<ProviderPolicy, 'accountOn'>
+    policy: Pick<ProviderPolicy, 'accountStop'>
   }
 
 export function composeAccounts(
@@ -181,7 +181,7 @@ export function composeAccounts(
       defaultAccount: preferences.defaultAccount,
       stopOf: register.stopOf,
       limitOf: providers.quota.limitOf,
-      accountOn: policy.accountOn
+      accountStop: policy.accountStop
     })
   }
 }

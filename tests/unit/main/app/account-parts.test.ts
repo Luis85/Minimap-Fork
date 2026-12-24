@@ -110,7 +110,7 @@ it('verbindet Plattform, Register der Anbieter und Sessions', async () => {
   const log = { info: vi.fn(), warn: vi.fn() }
   const sessions = known(live, [])
   const { accounts } = composeAccounts(
-    { ...parts, log, providers, preferences, policy: { accountOn: () => true } },
+    { ...parts, log, providers, preferences, policy: { accountStop: () => undefined } },
     store,
     () => sessions
   )

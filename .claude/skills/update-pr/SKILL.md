@@ -34,6 +34,7 @@ Then per section, following the template's comment:
 - Text a person wrote stays, moved to where the template wants it. Correct only what the state contradicts (a ticket now in review, a check now green), and say what you changed.
 - Lists the state determines (tickets with their stand, changed parts, checks) are rewritten from the state, not extended: `Änderungen` and `Prüfung` describe the head commit within the template's limits. Before you drop an older result, make sure it stands under `## Comments` of its ticket.
 - Check boxes are ticked only with evidence on the head commit: a green CI job, or a result recorded for that commit. A check you cannot see stays unticked.
+- `**Vorhaben:**` holds a title from `docs/ueberblick/roadmap.md` or `neben der Roadmap`; an empty one is proposed from the content and confirmed with the diff.
 - `Von Hand prüfen` or `Offen` with nothing to say gets `nichts`. Keep the template's HTML comments out of the result.
 
 Done when: every section has its new text, each change has a reason, and someone who reads only the text above `## Tickets` can say what is built, for whom it is better and how success shows.

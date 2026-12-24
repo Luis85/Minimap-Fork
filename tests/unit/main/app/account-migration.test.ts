@@ -52,7 +52,7 @@ it('macht aus dem bisherigen Ordner das eine Konto „claude“ und lässt Bindu
       accountFolders: nodeAccountFolders,
       claudeCalls: cliCallsOn({}),
       accounts: claudeAccounts(),
-      policy: { accountOn: () => true },
+      policy: { accountStop: () => undefined },
       preferences: { defaultAccount: () => undefined },
       log: { info: vi.fn(), warn: vi.fn() },
       providers: {

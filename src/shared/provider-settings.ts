@@ -51,6 +51,10 @@ export const preferences = v.strictObject({
   last: v.nullable(providerTarget),
   /** Die Auswahl eines Ordners darüber oder des Hauptprojekts eines Worktrees; gilt mit, ist hier nicht änderbar. */
   inheritedAccounts: v.exactOptional(projectAccounts),
+  /** Das Standardkonto des Hauptprojekts eines Worktrees (D23); gilt ohne eigenes. */
+  inheritedAccount: v.exactOptional(instanceId),
+  /** Worktree eines Projekts, das sich nicht feststellen lässt (D24): Hier startet kein Konto. */
+  projectUnknown: v.exactOptional(v.literal(true)),
   file: v.nullable(executableFile)
 })
 export type ProviderPreferences = v.InferOutput<typeof preferences>

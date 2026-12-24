@@ -66,7 +66,9 @@ const relationSchema = v.strictObject({
   /** Die Aktion, etwa „sendet Antwort“. */
   label: text,
   /** Protokoll oder Aufrufart, etwa IPC oder stdio. */
-  protocol: text
+  protocol: text,
+  /** Der Codebeleg `pfad:zeile`, etwa der Aufruf; ohne ihn bleibt die Verbindung eine Annahme. */
+  source: v.optional(text)
 })
 
 const viewSchema = v.strictObject({

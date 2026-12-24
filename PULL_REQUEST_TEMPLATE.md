@@ -8,6 +8,8 @@
 
 <!-- Bild: direkt hier, wenn es etwas zu zeigen gibt. Screenshot aus Clickdummy oder App (docs/howto/bild-im-pull-request.md), sonst ein kleines Mermaid-Diagramm. Ein Bild reicht. Ohne sinnvolles Bild steht hier nichts. -->
 
+**Vorhaben:** <!-- Der Titel aus docs/ueberblick/roadmap.md, sonst „neben der Roadmap“. -->
+
 ## Tickets
 
 <!-- Je Ticket eine Zeile: `.scratch/<bereich>/issues/NN-titel.md` · sein Stand (gebaut, Nachprüfen, offen). -->

@@ -33,6 +33,8 @@ github: null
 
 ![Dieselbe Beschreibung (PR 338) vorher als Liste technischer Punkte und nachher mit Was, Nutzen, Outcome und Bild](https://raw.githubusercontent.com/MichaelKayos/Minimap/0ed357ff8da65c3b50ef7ec662ed429f5b51f5b3/vorher-nachher.png)
 
+**Vorhaben:** neben der Roadmap
+
 ## Tickets
 
 - `.scratch/native-pull-requests/issues/25-beschreibung-mit-outcome-und-bild.md` · in Arbeit
@@ -55,6 +57,7 @@ github: null
 - Skills `start-pr`, `update-pr`, `prepare-pr-review`, `ready-for-feedback-pr`, `idea`, `ui-clickdummy`, `architecture-maps` schreiben die neue Form
 - `npm run pr:bild` (`scripts/lib/pr-image.mjs`): legt Bilder unter `refs/pr-bilder/<id>` ab, außerhalb von Branches und Klonen; die Adresse nennt den Commit und überlebt das Löschen des Branches
 - `docs/howto/bild-im-pull-request.md`: vom Clickdummy zum Bild im PR
+- `npm run ueberblick` liest den Satz hinter „Was“ (`scripts/ueberblick/lesen.ts`)
 - `emptyDescription` in `scripts/lib/pr-record.mjs`: leere Vorlage für neue Datensätze
 
 </details>

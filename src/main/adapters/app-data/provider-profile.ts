@@ -7,10 +7,16 @@ import {
   type AccountDefaults
 } from '../../../shared/provider-settings'
 import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
-import { inheritedChoice, type ProjectChoices } from '../../../shared/accounts/project-choice'
+import {
+  choiceAt,
+  inheritedChoice,
+  inheritedDefault,
+  type ProjectChoices
+} from '../../../shared/accounts/project-choice'
 import type { PathPlatform } from '../../../shared/path-containment'
 import { asObject } from '../../../shared/util/as-object'
 import { parsedOr } from '../../../shared/util/lenient'
+import type { ProjectPlaces } from '../../ports/project-places'
 import type { ProviderProfile } from '../../ports/provider-profile'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 
@@ -50,6 +56,13 @@ const choicesOf = (raw: Record<string, unknown>): ProjectChoices =>
     key.startsWith(chosen) ? [[key.slice(chosen.length), choiceOf(value)] as const] : []
   )
 
+/** Die Standardkonten einzelner Ordner; ein ungültiger Eintrag gilt wie keiner. */
+const folderDefaultsOf = (raw: Record<string, unknown>) =>
+  Object.entries(raw).flatMap(([key, value]) => {
+    const id = key.startsWith(`${account}:`) ? parsedOr(instanceId, value) : undefined
+    return id ? [[key.slice(account.length + 1), id] as const] : []
+  })
+
 /** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
 function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {
   const all = parsedOr(instanceId, raw[account])
@@ -61,7 +74,10 @@ function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults
   }
 }
 
-export function jsonProviderProfile(data: Data, paths: PathPlatform): ProviderProfile {
+/** Ohne Zugriff auf die Dateien steht jeder Ordner für sich. */
+const alone: ProjectPlaces = { counterpart: (path) => path }
+
+export function jsonProviderProfile(data: Data, paths: PathPlatform, places: ProjectPlaces = alone): ProviderProfile {
   function read(name: typeof file | typeof policy) {
     const state = data.readChecked(name)
     return state.ok ? (state.value ?? {}) : undefined
@@ -86,9 +102,9 @@ export function jsonProviderProfile(data: Data, paths: PathPlatform): ProviderPr
   }
   return {
     rules: jsonProviderRules(data),
-    accountChoices() {
+    accountChoice(at) {
       const raw = read(file)
-      return raw && choicesOf(raw)
+      return raw ? choiceAt(choicesOf(raw), at, paths, places) : []
     },
     defaults(fallback) {
       const raw = read(file)
@@ -100,11 +116,15 @@ export function jsonProviderProfile(data: Data, paths: PathPlatform): ProviderPr
       if (!raw || !rules) return undefined
       const settings = defaults(raw, fallback)
       if (!settings) return undefined
-      const inheritedAccounts = inheritedChoice(choicesOf(raw), root, paths)
+      const above = inheritedChoice(choicesOf(raw), root, paths, places)
+      const inheritedAccounts = above === 'unknown' ? [] : above
+      const inheritedAccount = inheritedDefault(folderDefaultsOf(raw), root, paths, places)
       const parsed = v.safeParse(preferences, {
         ...settings,
         ...accountsOf(raw, root),
         ...(inheritedAccounts && { inheritedAccounts }),
+        ...(above === 'unknown' && { projectUnknown: true }),
+        ...(inheritedAccount && { inheritedAccount }),
         folder: raw['folder:' + root] ?? null,
         last: settings.remember ? (raw['last:' + root] ?? null) : null,
         // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07); `createProviderPreferences` setzt es.

@@ -149,7 +149,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { accounts, claudeCalls, unattendedAccount } = composeAccounts(accountParts, profile, live)
   const { data: claudeData, attach, directTerminalFor } = session
   // Jeder Start und jedes Fortsetzen von Claude geht über `cli` und fragt dort nach dem Konto im Projekt.
-  const cli = { ...session.cli, accountOn: policy.accountOn }
+  const cli = { ...session.cli, accountStop: policy.accountStop }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -312,7 +312,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { files, dialog, scopeOf, sessionTools: capabilities, contributions, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
-  const chat = { ...registeredChat(providers, nativeProvider.id, policy.allows), accountOn: policy.accountOn }
+  const chat = { ...registeredChat(providers, nativeProvider.id, policy.allows), accountStop: policy.accountStop }
   const nativeSessions = own(
     chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
   )

@@ -352,6 +352,9 @@ describe('Kontoname auf der Kachel (mehrere-konten/14)', () => {
     expect(wrapper.get('.tile-meta .account-off').text()).toBe('Konto in diesem Projekt aus')
     await wrapper.trigger('click')
     expect(wrapper.emitted('open')).toHaveLength(1)
+    settings.current = { inheritedAccounts: [], projectUnknown: true } as never
+    await flushPromises()
+    expect(wrapper.get('.account-off').text()).toBe('Projekt dieses Worktrees nicht feststellbar')
     settings.current = { folderAccounts: [FURTHER] } as never
     await flushPromises()
     expect(wrapper.find('.account-off').exists()).toBe(false)

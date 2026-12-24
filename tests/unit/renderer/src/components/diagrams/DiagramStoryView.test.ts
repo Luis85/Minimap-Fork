@@ -31,7 +31,7 @@ async function open() {
   const api = createFakeApi()
   const { wrapper } = mountWithApp(DiagramStoryView, {
     api,
-    props: { path, pane, active: true },
+    props: { path, pane },
     attach: true
   })
   const tell = async (preview: FilePreview, at = path) => {

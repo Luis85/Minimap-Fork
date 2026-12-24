@@ -317,7 +317,7 @@ describe('Vorlage der Beschreibung', () => {
 
   it('beginnt mit Was, Nutzen und Outcome und lässt für das Bild keinen Platzhalter', () => {
     expect(description).toMatch(
-      /^## Worum es geht\n\n\*\*Was:\*\*\n\n\*\*Nutzen:\*\*\n\n\*\*Outcome:\*\*\n\n## Tickets\n/
+      /^## Worum es geht\n\n\*\*Was:\*\*\n\n\*\*Nutzen:\*\*\n\n\*\*Outcome:\*\*\n\n\*\*Vorhaben:\*\*\n\n## Tickets\n/
     )
     expect(description).not.toContain('<!--')
   })
