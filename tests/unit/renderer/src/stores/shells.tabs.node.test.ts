@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Content } from '@src/renderer/src/frame/layout'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 
 /** Shells und Tabs (terminal/42, app-rahmen/92): die Kachel öffnet im losen Tab oder bringt den Tab der Shell nach vorn. */
 
@@ -10,10 +11,12 @@ const file = (path: string): Content => ({ kind: 'file', path })
 const shell = (id: string): Content => ({ kind: 'shell', shell: id })
 
 let view: ReturnType<typeof useViewStore>
+let viewTabs: ReturnType<typeof useViewTabsStore>
 let shells: ReturnType<typeof useShellsStore>
 beforeEach(() => {
   setActivePinia(createPinia())
   view = useViewStore()
+  viewTabs = useViewTabsStore()
   shells = useShellsStore()
 })
 
@@ -33,7 +36,7 @@ describe('Kachel einer Shell', () => {
     // Ein Zuhause (app-rahmen/92): Der Workspace-Tab kommt nach vorn, kein zweites Feld, kein neuer Tab.
     expect(contents()).toEqual([shell('1'), file('a.md')])
     expect(view.arrangement?.root).toBe(arranged?.root)
-    expect(view.tabs.list).toHaveLength(2)
+    expect(viewTabs.tabs.list).toHaveLength(2)
     expect(shells.hasKeys('1')).toBe(true)
   })
 })

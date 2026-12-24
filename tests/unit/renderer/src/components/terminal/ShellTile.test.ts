@@ -5,6 +5,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useShellsStore, type ShellEntry } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import ShellPane from '@src/renderer/src/components/terminal/ShellPane.vue'
 import ShellTile from '@src/renderer/src/components/terminal/ShellTile.vue'
 
@@ -31,13 +32,14 @@ describe('ShellTile (terminal/42)', () => {
     const { wrapper } = mountWithApp(ShellTile, { props: { shell: entry } })
     expect(wrapper.get('.in-layout').attributes('hidden')).toBeDefined()
     const view = useViewStore()
+    const viewTabs = useViewTabsStore()
     void view.navigate([{ type: 'workspace' }, { type: 'open', content: { kind: 'shell', shell: '1' }, edge: 'right' }])
     void view.navigate({ type: 'grid' })
     await wrapper.vm.$nextTick()
     expect(wrapper.get('.in-layout').attributes('hidden')).toBeUndefined()
     expect(wrapper.get('.in-layout').text()).toBe('in der Anordnung')
     await wrapper.get('.open-session').trigger('click')
-    expect(view.frontTab?.kind).toBe('workspace')
+    expect(viewTabs.frontTab?.kind).toBe('workspace')
     expect(view.contentOf(view.activePane)).toEqual({ kind: 'shell', shell: '1' })
   })
 
@@ -45,15 +47,16 @@ describe('ShellTile (terminal/42)', () => {
     const { wrapper } = mountWithApp(ShellTile, { props: { shell: entry } })
     useShellsStore().shells = [entry]
     const view = useViewStore()
+    const viewTabs = useViewTabsStore()
     await wrapper.trigger('auxclick', { button: 1 })
-    await vi.waitFor(() => expect(view.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
-    expect(view.tabList[0]!.view).toEqual({ kind: 'grid' })
+    await vi.waitFor(() => expect(viewTabs.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
+    expect(viewTabs.tabList[0]!.view).toEqual({ kind: 'grid' })
     expect(view.contentOf(view.activePane)).toEqual({ kind: 'shell', shell: '1' })
     // Ein zweites Mal kommt derselbe Tab nach vorn (ein Zuhause).
-    await view.showTab(view.tabList[0]!.id)
+    await viewTabs.showTab(viewTabs.tabList[0]!.id)
     await wrapper.get('.open-session').trigger('click', { button: 0, ctrlKey: true, metaKey: true })
-    await vi.waitFor(() => expect(view.frontTab?.kind).toBe('kept'))
-    expect(view.tabList).toHaveLength(2)
+    await vi.waitFor(() => expect(viewTabs.frontTab?.kind).toBe('kept'))
+    expect(viewTabs.tabList).toHaveLength(2)
   })
 
   it('meldet die Stelle für sein Terminal', async () => {
@@ -129,8 +132,9 @@ describe('ShellPane (terminal/42)', () => {
     api.answer(contract.shell.program, () => ({ running: false }))
     const shells = useShellsStore()
     const view = useViewStore()
+    const viewTabs = useViewTabsStore()
     // Im Workspace-Tab (app-rahmen/92); allein im losen Tab ginge das Feld mit.
-    await view.showWorkspace()
+    await viewTabs.showWorkspace()
     shells.openNew()
     await nextTick()
     expect(view.isSplit).toBe(false)

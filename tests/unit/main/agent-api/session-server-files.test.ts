@@ -7,7 +7,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createSessionServerFiles, createSessionTokens, sessionVariables } from '@src/main/agent-api'
 import { profileDocument, succeedingDocument } from '@src/main/adapters/app-data/profile-document'
-import { APP_FILES } from '@src/main/ports/app-data'
+import { APP_FILES, type AppFile } from '@src/main/ports/app-data'
 import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
 import { AGENT_DOOR_VARIABLE } from '@src/shared/agent-api/server-identity'
 import { absolutePath as at } from '@src/shared/brands'
@@ -189,7 +189,20 @@ it('gibt es die neue Datei schon, zählt die frühere nicht mehr', () => {
     [APP_FILES.interactionSessions]: { alt: 1 }
   })
   const document = succeedingDocument(appData, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
-  expect(document.read()).toEqual({ neu: 1 })
+  expect(document.read()).toEqual({ ok: true, value: { neu: 1 } })
   document.update((now) => ({ ...(now as object), mehr: 1 }))
-  expect(profileDocument(appData, APP_FILES.sessionServerFiles).read()).toEqual({ neu: 1, mehr: 1 })
+  expect(profileDocument(appData, APP_FILES.sessionServerFiles).read()).toEqual({
+    ok: true,
+    value: { neu: 1, mehr: 1 }
+  })
+})
+
+it('eine unlesbare frühere Datei verschwindet nicht hinter der neuen: Das erste Schreiben scheitert mit dem Grund', () => {
+  const { appData, files } = memoryAppData({ [APP_FILES.interactionSessions]: { alt: 1 } })
+  const read = (file: AppFile) =>
+    file === APP_FILES.interactionSessions ? ({ ok: false, reason: 'io' } as const) : appData.read(file)
+  const document = succeedingDocument({ ...appData, read }, APP_FILES.sessionServerFiles, APP_FILES.interactionSessions)
+  expect(document.read()).toEqual({ ok: false, reason: 'io' })
+  expect(document.update(() => ({ neu: 1 }))).toEqual({ ok: false, reason: 'io' })
+  expect(files.has(APP_FILES.sessionServerFiles)).toBe(false)
 })

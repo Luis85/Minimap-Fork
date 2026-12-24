@@ -3,6 +3,7 @@
  * Claude Code). Lesen, einen Schlüssel setzen, eine Datei ändern.
  * Umgesetzt in `adapters/app-data/`.
  */
+import type { StoredRead, StoredWrite } from './stored-content'
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
@@ -121,45 +122,37 @@ type ExtensionFile = `extension-data/${string}/settings.json` | `extension-data/
 export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
 
-/** Für Aufrufer, die nur bei einer belegbar leeren Datei einen neuen Stand annehmen dürfen. */
-type AppDataRead = { kind: 'missing' | 'unavailable' } | { kind: 'read'; value: Record<string, unknown> }
-
 /**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
  * schrieb); der Adapter setzt sie beim Schreiben und nimmt sie beim Lesen weg. Eine Datei
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)
  * gilt wie eine Datei, die kein JSON ist.
+ *
+ * Kein Aufruf wirft wegen der Datei; das Protokoll nennt den Fehler des Systems.
  */
-type CheckedAppData =
-  | { ok: true; value: Record<string, unknown> | undefined }
-  | { ok: false; reason: 'corrupt' | 'unsupported-version' | 'io' }
-
 export interface AppData {
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
   removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
-   * Der Inhalt der Datei, ohne `version`; `undefined`, wenn es sie nicht gibt oder sie kein JSON enthält.
-   * Ist sie nicht lesbar, wirft der Aufruf: Nicht lesbar heißt nicht leer.
+   * Der eine Leseweg: der Inhalt ohne `version`, oder warum er nicht gilt. Was ein Grund bedeutet, wählt der
+   * Aufrufer: `usableContent` nimmt eine kaputte Datei als leer, `contentOf` jeden Grund.
+   * Eine Datei einer neueren Fassung wird nirgends mehr teilweise gelesen: Nach einem Rückschritt der App gilt
+   * überall die Vorgabe, und die Datei bleibt, wie sie ist.
    */
-  read(file: AppFile): unknown
-  /** Unterscheidet fehlende von unlesbaren, kaputten oder neueren Dateien. */
-  inspect(file: AppFile): AppDataRead
-  /** `undefined` nur bei fehlender Datei. Unlesbare, kaputte oder neuere Dateien liefern einen Fehlergrund. */
-  readChecked(file: AppFile): CheckedAppData
+  read(file: AppFile): StoredRead
   /**
-   * Bei einer neueren Fassung meldet false das ausgelassene Schreiben.
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei
    * verlieren einander keine Schlüssel. Eine Datei, die kein JSON enthält, bleibt vorher als
    * `<name>.corrupt-<Zeitstempel>` erhalten und kommt ins Protokoll.
    */
-  setKey(file: AppFile, key: string, value: unknown): false | void
+  setKey(file: AppFile, key: string, value: unknown): StoredWrite
   /**
    * Liest die Datei (`undefined`, wenn es sie nicht gibt oder sie kein JSON enthält), ruft `change`
    * mit dem Inhalt auf und ersetzt die Datei durch das Ergebnis, in einem Zug.
-   * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt. Eine Datei mit neuerer
+   * `undefined` als Ergebnis von `change` schreibt keinen neuen Inhalt (`unchanged`). Eine Datei mit neuerer
    * `version` bleibt unverändert; `change` läuft dann nicht. Mit `onCorrupt: 'preserve'` gilt
    * das auch für beschädigte Dateien, die sonst zur Sicherung umbenannt werden.
    */
-  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): void
+  update(file: AppFile, change: (current: unknown) => unknown, options?: { onCorrupt: 'preserve' }): StoredWrite
 }

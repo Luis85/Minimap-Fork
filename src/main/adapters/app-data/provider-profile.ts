@@ -19,6 +19,7 @@ import { parsedOr } from '../../../shared/util/lenient'
 import type { ProjectPlaces } from '../../ports/project-places'
 import type { ProviderProfile } from '../../ports/provider-profile'
 import { APP_FILES, type AppData } from '../../ports/app-data'
+import { writeFailure } from '../../ports/stored-content'
 
 const file = APP_FILES.providerSettings
 /** Das Standardkonto für alle Ordner; je Ordner steht dahinter `:` und der Ordner (mehrere-konten/06). */
@@ -27,11 +28,11 @@ const account = 'account'
 const chosen = 'accounts:'
 const storage = { reason: 'storage' } as const
 const policy = APP_FILES.providerPolicy
-type Data = Pick<AppData, 'readChecked' | 'update'>
+type Data = Pick<AppData, 'read' | 'update'>
 
-export function jsonProviderRules(data: Pick<AppData, 'readChecked'>): ProviderProfile['rules'] {
+export function jsonProviderRules(data: Pick<AppData, 'read'>): ProviderProfile['rules'] {
   return () => {
-    const read = data.readChecked(policy)
+    const read = data.read(policy)
     if (!read.ok) return undefined
     return Object.entries(read.value ?? {}).map(([path, value]) => {
       const parsed = v.safeParse(environmentPolicy, value)
@@ -79,26 +80,20 @@ const alone: ProjectPlaces = { counterpart: (path) => path }
 
 export function jsonProviderProfile(data: Data, paths: PathPlatform, places: ProjectPlaces = alone): ProviderProfile {
   function read(name: typeof file | typeof policy) {
-    const state = data.readChecked(name)
+    const state = data.read(name)
     return state.ok ? (state.value ?? {}) : undefined
   }
   function patch(name: typeof file | typeof policy, fields: Record<string, unknown>) {
-    try {
-      let written = false
-      data.update(
-        name,
-        (current) => {
-          const next = { ...asObject(current), ...fields }
-          for (const key of Object.keys(fields)) if (fields[key] === undefined) delete next[key]
-          written = true
-          return next
-        },
-        { onCorrupt: 'preserve' }
-      )
-      return written ? undefined : storage
-    } catch {
-      return storage
-    }
+    const written = data.update(
+      name,
+      (current) => {
+        const next = { ...asObject(current), ...fields }
+        for (const key of Object.keys(fields)) if (fields[key] === undefined) delete next[key]
+        return next
+      },
+      { onCorrupt: 'preserve' }
+    )
+    return writeFailure(written) && storage
   }
   return {
     rules: jsonProviderRules(data),

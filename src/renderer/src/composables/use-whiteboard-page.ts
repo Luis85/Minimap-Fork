@@ -9,6 +9,7 @@ import { refresh, toStored } from '../frame/layout-memory'
 import { tabTitle } from '../frame/tab-bar'
 import { contentsOf, type View } from '../frame/view-history'
 import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
 import { BLANK_PAGE, useWhiteboardStore } from '../stores/whiteboard'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -32,6 +33,7 @@ export function useWhiteboardPage() {
   const tabNames = useTabNames()
   const store = useWhiteboardStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
   const worktrees = useWorktreesStore()
   const library = useWorkspaceLibraryStore()
   const pages = usePageExists()
@@ -43,7 +45,7 @@ export function useWhiteboardPage() {
   watch(currentKey, (now) => store.visit(now, current.value, keyOf), { immediate: true, flush: 'sync' })
 
   function title(): string {
-    const tab = view.tabList.find(({ front }) => front)
+    const tab = viewTabs.tabList.find(({ front }) => front)
     return tab ? tabTitle(tab, t.value, tabNames) : t.value.whiteboard.board
   }
 
@@ -76,7 +78,7 @@ export function useWhiteboardPage() {
     const page: View = { kind: 'open', layout }
     if (keyOf({ view: page }) !== keyOf({ view: target })) return
     const [content, ...others] = contentsOf(page)
-    if (content && !others.length) await view.openInNewTab({ content })
+    if (content && !others.length) await viewTabs.openInNewTab({ content })
     else await view.navigate({ type: 'workspace-tab', layout })
   }
 
@@ -85,7 +87,7 @@ export function useWhiteboardPage() {
     if (target.kind === 'open') return openLayout(target)
     const path = target.kind === 'worktree' && target.path !== null ? worktreeAt(target.path) : undefined
     const page = path === undefined ? target : ({ kind: 'worktree', path } as const)
-    if (pages.exists(page)) await view.openInNewTab({ view: page })
+    if (pages.exists(page)) await viewTabs.openInNewTab({ view: page })
   }
 
   /** Bringt die Seite nach vorn, in ihrem Tab oder einem neuen. `false`: Es gibt sie nicht mehr. */
@@ -93,8 +95,8 @@ export function useWhiteboardPage() {
     const page = pageFromStored(stored)
     if (!page) return false
     const wanted = keyOf(page)
-    const tab = view.tabList.find((one) => keyOf(one) === wanted)
-    if (tab) await view.showTab(tab.id)
+    const tab = viewTabs.tabList.find((one) => keyOf(one) === wanted)
+    if (tab) await viewTabs.showTab(tab.id)
     else await openPage(page)
     return currentKey.value === wanted
   }

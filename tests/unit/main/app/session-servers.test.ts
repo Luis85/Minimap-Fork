@@ -92,7 +92,7 @@ describe('Server minimap für eigene Sessions', () => {
       sessionServerWiring(
         {
           ...{ parts, appFiles: {} as never, endpoint, log },
-          profile: { sessionServerFiles: { read: () => undefined, update: vi.fn() } }
+          profile: { sessionServerFiles: { read: () => ({ ok: true, value: undefined }), update: vi.fn() } }
         },
         () => true
       )

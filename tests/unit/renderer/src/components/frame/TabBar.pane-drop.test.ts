@@ -6,6 +6,8 @@ import { PANE_TAB_DWELL_MS } from '@src/renderer/src/composables/use-pane-tab-dr
 import type { Content } from '@src/renderer/src/frame/layout'
 import { useDragStore } from '@src/renderer/src/stores/drag'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 
 /** Ein Feld, an der Kopfzeile auf einen Tab gezogen (app-rahmen/100). */
 
@@ -22,15 +24,17 @@ const file = (path: string): Content => ({ kind: 'file', path })
 async function mountBar() {
   const mounted = mountWithApp(TabBar, { attach: true })
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewOpen = useViewOpenStore()
   const drag = useDragStore()
-  await view.showWorkspace()
-  await view.open(file('a.md'))
+  await viewTabs.showWorkspace()
+  await viewOpen.open(file('a.md'))
   await view.navigate({ type: 'board', feature: 'f' })
-  await view.newWorkspaceTab()
-  await view.open(file('b.md'))
-  await view.open(file('c.md'))
+  await viewTabs.newWorkspaceTab()
+  await viewOpen.open(file('b.md'))
+  await viewOpen.open(file('c.md'))
   await flushPromises()
-  const pane = view.paneOfFile('c.md')!
+  const pane = viewTabs.paneOfFile('c.md')!
   const tabs = () => mounted.wrapper.findAll<HTMLElement>('[role="tab"]')
   const dataTransfer = { types: ['application/x-minimap-pane'], dropEffect: 'none' }
   /** Wie `use-pane-handle.ts`: Der Zug des Felds beginnt im nächsten Takt. */
@@ -44,28 +48,28 @@ async function mountBar() {
 
 describe('TabBar: Feld auf einen Tab (app-rahmen/100)', () => {
   it('nach kurzem Verweilen kommt der Tab nach vorn; vorher zeigt er nur, dass er das Feld nimmt', async () => {
-    const { view, tabs, grab, fire } = await mountBar()
-    const front = view.frontTab!.id
+    const { tabs, grab, fire } = await mountBar()
+    const front = useViewTabsStore().frontTab!.id
     await grab()
     await fire(2, 'dragenter')
     await fire(2, 'dragover')
     expect(tabs()[2]!.classes()).toContain('pane-drop')
     await vi.advanceTimersByTimeAsync(PANE_TAB_DWELL_MS - 1)
-    expect(view.frontTab!.id).toBe(front)
+    expect(useViewTabsStore().frontTab!.id).toBe(front)
     await vi.advanceTimersByTimeAsync(1)
     await flushPromises()
-    expect(view.frontTab!.id).toBe(view.tabList[2]!.id)
+    expect(useViewTabsStore().frontTab!.id).toBe(useViewTabsStore().tabList[2]!.id)
   })
 
   it('Verlassen vor der Zeit lässt den vorderen Tab', async () => {
-    const { view, tabs, grab, fire } = await mountBar()
-    const front = view.frontTab!.id
+    const { tabs, grab, fire } = await mountBar()
+    const front = useViewTabsStore().frontTab!.id
     await grab()
     await fire(2, 'dragover')
     await fire(2, 'dragleave')
     expect(tabs()[2]!.classes()).not.toContain('pane-drop')
     await vi.advanceTimersByTimeAsync(PANE_TAB_DWELL_MS * 2)
-    expect(view.frontTab!.id).toBe(front)
+    expect(useViewTabsStore().frontTab!.id).toBe(front)
   })
 
   it('Loslassen legt das Feld in den Tab, rechts neben dessen aktives; der Zug endet', async () => {
@@ -74,7 +78,7 @@ describe('TabBar: Feld auf einen Tab (app-rahmen/100)', () => {
     await fire(2, 'dragover')
     await fire(2, 'drop')
     await flushPromises()
-    expect(view.frontTab!.id).toBe(view.tabList[2]!.id)
+    expect(useViewTabsStore().frontTab!.id).toBe(useViewTabsStore().tabList[2]!.id)
     expect(view.panes.map(({ content }) => content)).toEqual([file('a.md'), file('c.md')])
     expect(view.activePane).toBe(pane)
     expect(drag.dragging).toBeUndefined()
@@ -82,8 +86,8 @@ describe('TabBar: Feld auf einen Tab (app-rahmen/100)', () => {
   })
 
   it('der eigene Tab und der lose nehmen nichts an', async () => {
-    const { view, tabs, grab, fire } = await mountBar()
-    const before = view.tabs
+    const { tabs, grab, fire } = await mountBar()
+    const before = useViewTabsStore().tabs
     await grab()
     for (const index of [0, 1]) {
       await fire(index, 'dragover')
@@ -91,12 +95,12 @@ describe('TabBar: Feld auf einen Tab (app-rahmen/100)', () => {
       await fire(index, 'drop')
     }
     await vi.advanceTimersByTimeAsync(PANE_TAB_DWELL_MS)
-    expect(view.tabs).toBe(before)
+    expect(useViewTabsStore().tabs).toBe(before)
   })
 
   it('ein gezogener Tab ist kein Feld: Umordnen zeigt keinen Zustand für ein Feld und bringt nichts nach vorn', async () => {
-    const { wrapper, view, tabs } = await mountBar()
-    const front = view.frontTab!.id
+    const { wrapper, tabs } = await mountBar()
+    const front = useViewTabsStore().frontTab!.id
     const data = new Map<string, string>()
     const dataTransfer = {
       setData: (type: string, value: string) => data.set(type, value),
@@ -110,6 +114,6 @@ describe('TabBar: Feld auf einen Tab (app-rahmen/100)', () => {
     expect(wrapper.find('.pane-drop').exists()).toBe(false)
     expect(tabs()[0]!.classes()).toContain('drop-before')
     await vi.advanceTimersByTimeAsync(PANE_TAB_DWELL_MS)
-    expect(view.frontTab!.id).toBe(front)
+    expect(useViewTabsStore().frontTab!.id).toBe(front)
   })
 })

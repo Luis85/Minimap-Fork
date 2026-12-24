@@ -7,10 +7,12 @@ import { api } from '../app/api'
 import { useEnvironmentStore } from '../stores/environment'
 import { useSessionsStore } from '../stores/sessions'
 import { useViewStore } from '../stores/view'
+import { useViewTabsStore } from '../stores/view-tabs'
 import { pageKey, type Page, type PageNames } from '../whiteboard/page'
 
 export function usePageKey() {
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
   const sessions = useSessionsStore()
   const environments = useEnvironmentStore()
 
@@ -21,6 +23,6 @@ export function usePageKey() {
       return (root && entryInside(root, path, pathPlatformFor(api.host.id))) || undefined
     }
   }
-  const current = computed((): Page => ({ view: view.view, workspaceId: view.frontTab?.workspaceId }))
+  const current = computed((): Page => ({ view: view.view, workspaceId: viewTabs.frontTab?.workspaceId }))
   return { names, current, keyOf: (page: Page): string => pageKey(page, names) }
 }

@@ -22,6 +22,7 @@ import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import { readSessionConfigs, withSessionConfig } from '../../shared/sessions/session-configs'
 import type { Logger } from '../ports/logger'
 import type { ProfileDocument } from '../ports/profile-document'
+import { contentOf, writeFailure } from '../ports/stored-content'
 import type { SessionServerFiles } from '../ports/session-server-files'
 import type { ToolConfigFiles } from '../ports/studio-tool'
 
@@ -62,21 +63,15 @@ export function createSessionServerFiles(parts: SessionServerFilesParts): Sessio
   const current = new Map<string, FileToken>()
   const swept = files.clearConfigs(OLD_RUN_PREFIX)
 
-  function entryOf(session: SessionId): Entry | undefined {
-    try {
-      return readSessionConfigs(stored.read(), entrySchema, MAX_SESSIONS)[session]
-    } catch (error) {
-      log.error('Datei des Servers minimap einer Session lesen', error)
-      return undefined
-    }
+  const entryOf = (session: SessionId): Entry | undefined => {
+    const read = stored.read()
+    if (!read.ok) log.error('Datei des Servers minimap einer Session lesen', read.reason)
+    return readSessionConfigs(contentOf(read), entrySchema, MAX_SESSIONS)[session]
   }
 
   function remember(session: SessionId, entry: Entry): void {
-    try {
-      stored.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
-    } catch (error) {
-      log.error('Session mit Server minimap merken', error)
-    }
+    const failure = writeFailure(stored.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS)))
+    if (failure) log.error('Session mit Server minimap merken', failure)
   }
 
   function release(key: string): void {

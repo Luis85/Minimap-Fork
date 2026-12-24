@@ -33,9 +33,7 @@ async function setup() {
   const run = { sessionId, runId: snapshot.runId }
   const changed = vi.fn()
   registry.overview.follow(root, changed)
-  const failure = vi.spyOn(data, 'update').mockImplementation(() => {
-    throw Error('voll')
-  })
+  const failure = vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
   emit({ ...run, kind: 'text-delta', text: 'Antwort', sequence: 3 })
   const complete = () => emit({ ...run, kind: 'completed', sequence: 4 })
   return { data, registry, start, changed, failure, complete, sessionId }
@@ -105,9 +103,7 @@ it('prüft beim Schließen auch eine noch ausstehende Sicherung vor Ablauf der F
 
 it('verwirft beim fehlgeschlagenen Öffnen auch die ungesicherte Abschlussmeldung', async () => {
   const data = nativeAppData()
-  vi.spyOn(data, 'update').mockImplementation(() => {
-    throw Error('voll')
-  })
+  vi.spyOn(data, 'update').mockReturnValue({ ok: false, reason: 'io' })
   const registry = createNativeSessions(jsonNativeHistory(data), fakeNativeProvider(), fakeNativeFolders())
   expect(await registry.open(root)).toEqual({ reason: 'storage' })
   expect(registry.overview.list(root).sessions).toEqual([])

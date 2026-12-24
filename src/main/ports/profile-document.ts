@@ -1,8 +1,10 @@
+import type { StoredRead, StoredWrite } from './stored-content'
+
 /**
- * Eine Datei im Profil, ungelesen: Das Fachmodul prüft, was es liest (Valibot), und fängt, was beim Lesen oder
- * Schreiben scheitert. `update` ändert die ganze Datei in einem Schritt.
+ * Eine Datei im Profil, ungelesen: Das Fachmodul prüft, was es liest (Valibot); scheitert Lesen oder Schreiben,
+ * bekommt es den Grund. `update` ändert die ganze Datei in einem Schritt.
  */
 export interface ProfileDocument {
-  read(): unknown
-  update(change: (current: unknown) => unknown): void
+  read(): StoredRead
+  update(change: (current: unknown) => unknown): StoredWrite
 }
