@@ -63,34 +63,49 @@ github:
 
 ## Worum es geht
 
-Remote Control zeigt auf dem Handy künftig alle laufenden Sessions und Pull Requests mit Details und startet native Sessions. Sessions, die nur lesbar sind, bekommen eine eigene Ansicht. Auch die Leseansicht am Rechner wird überarbeitet. Dieser Stand enthält zwei Clickdummies und den Plan, noch keinen App-Code.
+Remote Control zeigt auf dem Handy alle laufenden Sessions dieses Rechners und die offenen Pull Requests mit Details und startet native Sessions. Eine Session, in die man nicht schreiben kann, zeigt ihren vollen Verlauf und führt mit „In neuem Chat fortsetzen“ weiter, auf dem Handy wie am Rechner.
 
 ## Tickets
 
-- `.scratch/remote-control/issues/01-clickdummy.md` (angenommen)
-- `.scratch/remote-control/issues/02-clickdummy-leseansicht.md` (wartet auf Annahme)
+Alle unter `.scratch/remote-control/issues/`.
+
+- `01`, `02`: Clickdummies, angenommen
+- `03`: gebaut; offen ist nur der Start aus dem Paket
+- `04` bis `13`: Nachprüfen
+- `14`: Clickdummy „Idee bis Backlog“, wartet auf dein Urteil
 
 ## Änderungen
 
-- `.scratch/remote-control/specs/ausbau.md`: Anforderungen A1 bis A4, Entscheidungen 1 bis 6, Vorschläge 7 bis 11
-- `.scratch/remote-control/prototype/ausbau/`: Clickdummy der Handyseite
-- `.scratch/remote-control/prototype/leseansicht/`: Clickdummy der Leseansicht am Rechner, mit heutigem Stand
+- `src/renderer/src/phone/`: Handyseite als eigenes Vue-Bündel mit Tokens, Texten und Komponenten der App
+- `src/main/remote-control/`, `src/main/adapters/remote-control/`, `src/shared/remote/`: Logik, Server und Protokoll
+- Rechte je Gerät: „Sessions starten“ ist neu, anfangs aus und wird am Rechner vergeben. Zur Wahl stehen nur „Nur lesen“ und „Mit Freigabe“.
+- Pull Requests kommen über die Fähigkeit `src/shared/capabilities/pull-request-view.ts`; das Handy liest sie nur.
+- Leseansicht am Rechner: Wege unten, Werkzeuge aufklappbar, offene Frage im Verlauf, „In neuem Chat fortsetzen“
+- Entscheidungen: `.scratch/remote-control/specs/ausbau.md`, ADR 0053 (vorgeschlagen)
 
 ## Prüfung
 
-- [x] Statische Builds, 2,5 und 2,7 MB von 4 MB
-- [x] Typprüfung nur der Entwürfe. Die volle Prüfung mit `tsconfig.web.json` brach lokal am Speicher ab.
-- [x] Zehn Abläufe automatisch durchgeklickt, Bilder bei 320 bis 1280 px
-- [ ] `npm run check:fast`
+- [x] Volle Prüfung auf `19248692c` grün: [Lauf 51623072847](https://github.com/MichaelKayos/Minimap/actions/runs/51623072847) mit Coverage, Plattform macOS und Windows samt Paketstart und allen Proben „Entfernen“
+- [x] E2E der betroffenen Abläufe unter Linux grün: [Lauf 51623081493](https://github.com/MichaelKayos/Minimap/actions/runs/51623081493), darunter der neue Job 18 „Vom Handy aus weiterarbeiten“
+- [x] Drei unabhängige Durchsichten: kein P0, alle acht P1 behoben
+- [ ] `npm run quality:change`: lokal nicht gelaufen (Speicher), Coverage und fallow kommen aus der CI
 - [ ] `CI grün` auf dem letzten Commit
+- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
 
-`npm run clickdummy -- remote-control/ausbau` und `npm run clickdummy -- remote-control/leseansicht`
+- Mit einem echten Handy koppeln, die Liste ansehen, eine Session lesen
+- „Sessions starten“ am Rechner erlauben und vom Handy eine Session mit echtem Anbieter starten und unterbrechen
+- Eine Session aus einem externen Terminal vom Handy in neuem Chat fortsetzen
+- Eine Session im Worktree eines Pull Requests starten
 
 ## Offen
 
-Die Vorschläge 7 bis 11 im Plan warten auf eine Entscheidung.
+- Der Start der Handyseite aus dem gebauten Paket ist nicht belegt.
+- E2E und Handyseite liefen in Chromium gegen einen Ersatz-Anbieter, nicht in WebKit und nicht mit Screenreader. Die E2E unter macOS und Windows laufen nachts oder mit `alle-systeme`.
+- Abweichung vom Clickdummy: kein Wechsel zwischen Verlauf und Terminal, keine Einzelheiten zur Session, kein PR-Kennzeichen an der Session, keine PR-Wahl in „Neue Session“
+- Eine Claude-Session im Terminal fehlt bis zu ihrer ersten Nachricht. Native Chats geschlossener Projekte zeigen keine Werkzeuge.
+- ADR 0053 ist noch nicht bestätigt.
 
 <!-- minimap-pr: pr-feature-remote-control-ausbauen-bf98757 -->
 

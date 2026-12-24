@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 06: Offene Frage im Verlauf zeigen
@@ -24,13 +24,17 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 9
 
 ## Abnahmekriterien
 
-- [ ] Eine offene Frage steht mit ihren Antworten am Ende des Verlaufs, ohne Eingabe, mit „Antworte dort, wo sie läuft.“
+- [x] Eine offene Frage steht mit ihren Antworten am Ende des Verlaufs, ohne Eingabe, mit „Antworte dort, wo sie läuft.“
   - Prüfung: standard · Test mit Transkript ohne Ergebnis zur Frage · studio
-- [ ] Ist sie beantwortet, verschwindet die Karte.
+  - Beleg: test · tests/unit/renderer/src/components/sessions/ReadingView.test.ts („steht mit ihren Antworten am Ende, nur als Text und ohne Eingabe“) · 19248692c
+- [x] Ist sie beantwortet, verschwindet die Karte.
   - Prüfung: standard · Test mit Ergebnis · manual
-- [ ] Kennt Minimap nur den Grund des Wartens, steht dieser Grund da und keine erfundene Frage.
+  - Beleg: test · tests/unit/renderer/src/components/sessions/ReadingView.test.ts („verschwindet mit der Antwort und mit dem Ende des Wartens“) · 19248692c
+- [x] Kennt Minimap nur den Grund des Wartens, steht dieser Grund da und keine erfundene Frage.
   - Prüfung: standard · Test mit `waitingFor` ohne Frage im Transkript · manual
+  - Beleg: test · tests/unit/renderer/src/components/sessions/ReadingView.test.ts („zeigt ohne Frage im Transkript nur den Grund“) · 19248692c
 
 ## Comments
 
 - Gebaut in Welle 3 (f43e466b3, 2863c88e9, 687c7d7ab), Prüfung am Ende. Von Hand offen: eine echte wartende Session in der App.
+- 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Nicht geprüft: eine echte wartende Session in der App.

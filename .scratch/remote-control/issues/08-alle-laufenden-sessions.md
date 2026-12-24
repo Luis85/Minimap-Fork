@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 08: Alle laufenden Sessions auf dem Handy
@@ -23,15 +23,21 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 1
 
 ## Abnahmekriterien
 
-- [ ] Laufende Sessions aus Projekten ohne offenes Fenster stehen in der Liste und sind nur lesbar.
+- [x] Laufende Sessions aus Projekten ohne offenes Fenster stehen in der Liste und sind nur lesbar.
   - Prüfung: critical · Test: Schreiben, Freigeben und Tasten werden dort abgelehnt · manual
-- [ ] Worktree-Sessions stehen bei ihrem Projekt.
+  - Beleg: test · tests/unit/main/remote-control/closed-projects.test.ts („lehnt in einem Chat ohne Fenster ab: %o“, „nimmt für einen Chat ohne Fenster keinen Auftrag an“, „sendet einem Terminal ohne Fenster nichts: %o“) · 19248692c
+  - Beleg: test · tests/unit/main/sessions/sessions-elsewhere.test.ts („nennt laufende Sessions geschlossener Projekte, nicht die offener und nicht beendete“) · 19248692c
+- [x] Worktree-Sessions stehen bei ihrem Projekt.
   - Prüfung: standard · Test mit geschlossenem Projekt · manual
-- [ ] Ausgeblendete Sessions von Erweiterungen erscheinen nicht, keine Session doppelt.
+  - Beleg: test · tests/unit/main/sessions/sessions-elsewhere.test.ts („ordnet einen Worktree seinem Projekt zu, auch ohne Fenster, das ihn beobachtet“) · 19248692c
+- [x] Ausgeblendete Sessions von Erweiterungen erscheinen nicht, keine Session doppelt.
   - Prüfung: standard · Test · manual
-- [ ] Sessions, die auf dich warten, stehen oben.
+  - Beleg: test · tests/unit/main/sessions/sessions-elsewhere.test.ts („lässt Sessions der Erweiterungen und die Kennungen nativer Sessions weg und nennt jede nur einmal“) · 19248692c
+- [x] Sessions, die auf dich warten, stehen oben.
   - Prüfung: standard · Komponententest · studio
+  - Beleg: test · tests/unit/renderer/src/phone/session-groups.node.test.ts („stellt oben hin, was dich braucht, und lässt leere Gruppen weg“) · 19248692c
 
 ## Comments
 
 - Gebaut in Welle 2 (774db7d2b, 726978f24, 2499e4f1a, 9df6089fb), Prüfung am Ende. Grenze: Eine Claude-Session im Terminal vor ihrer ersten Nachricht fehlt weiter, wie in der App.
+- 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847).

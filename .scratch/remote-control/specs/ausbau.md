@@ -45,5 +45,5 @@ Zugriff über das Internet, Push-Nachrichten bei geschlossener Seite.
 | Fähigkeit | Tickets | Stand |
 |---|---|---|
 | Eine offene Frage steht vor der Antwort im Transkript von Claude Code | 06, 09 | belegt am 24.12.2026 mit Claude Code 2.1.358: Frage sofort im Transkript, Antwort 63 Minuten später |
-| Der lokale Server liefert ein gebautes Vue-Bündel, auch aus dem Paket | 03 | offen, wird in 03 zuerst belegt |
-| Nativer Chat startet ohne Fenster, das ihn anfragt | 10 | teils belegt: `send` vom Handy geht heute über denselben Weg, Anlegen nicht; wird in 10 zuerst belegt |
+| Der lokale Server liefert ein gebautes Vue-Bündel, auch aus dem Paket | 03 | belegt aus dem Bau (`out/phone`) und im E2E-Ablauf; der Start aus dem Paket ist offen |
+| Nativer Chat startet ohne Fenster, das ihn anfragt | 10 | belegt mit Ersatz-Anbieter (E2E Job 18); mit echtem Anbieter offen |
