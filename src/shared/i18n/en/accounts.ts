@@ -21,7 +21,7 @@ export const accounts: typeof de = {
   signInOf: (name) => `Sign in “${name}” …`,
   signOut: 'Sign out …',
   signOutOf: (name) => `Sign out “${name}” …`,
-  inTerminal: { 'sign-in': 'signing in in terminal', 'sign-out': 'signing out in terminal' },
+  inTerminal: { 'sign-in': 'sign-in open in terminal', 'sign-out': 'sign-out open in terminal' },
   methodQuestion: 'Sign in with?',
   methods: { subscription: 'Subscription', console: 'Console (API)' },
   loginFailed: { 'sign-in': 'Sign-in not completed', 'sign-out': 'Sign-out not completed' },
@@ -55,10 +55,10 @@ export const accounts: typeof de = {
     'not-a-folder': 'Not a folder',
     'folder-failed': 'Folder not accessible',
     'duplicate-folder': 'Folder already added',
-    'unknown-account': 'Account no longer listed',
+    'unknown-account': 'Account no longer registered',
     'first-account': 'The first account stays',
-    'sessions-running': 'Sessions are running',
-    'sessions-unknown': 'Running sessions unknown',
+    'sessions-running': 'Sessions running',
+    'sessions-unknown': 'Cannot tell whether sessions are running',
     unsaved: 'Not saved'
   }
 }

@@ -93,7 +93,7 @@ export interface NewSessionRequest extends NewSessionChoices {
   name: string
   prompt: string
   worktree?: WorktreeRequest | undefined
-  /** Die Instanz des Kontos (mehrere-konten/04); ohne Angabe das erste. Die App merkt sie sich hier nicht. */
+  /** Die Instanz des Kontos (mehrere-konten/04); ohne Angabe das Standardkonto des Ordners. Die App merkt sie sich hier nicht. */
   account?: InstanceId | undefined
   /** Das Studio startet die Session für einen Prototyp: Sie bekommt das Werkzeug `report_result` (design-studio/24). */
   studio?: true | undefined

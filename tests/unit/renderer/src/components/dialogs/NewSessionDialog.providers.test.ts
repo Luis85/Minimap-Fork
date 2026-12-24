@@ -317,7 +317,7 @@ it('prüft Claude Code nach externer Anmeldung erneut und bietet keine Minimap-A
   expect(provider.element.value).toBe('codex')
   await provider.setValue('claude')
   await flushPromises()
-  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde dich in Claude Code')
+  expect(wrapper.get('.agent-options [role=status]').text()).toContain('Melde das Konto an')
   expect(wrapper.get('.claude-hint').text()).toContain('Abgerechnet')
   expect(wrapper.find('.sign-in').exists()).toBe(false)
   expect(startButton(wrapper).attributes('disabled')).toBeDefined()

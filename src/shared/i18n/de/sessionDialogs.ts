@@ -31,15 +31,15 @@ export const sessionDialogs = {
       claude: {
         name: 'Claude Code',
         billing:
-          'Claude Code verwendet deine bestehende Anmeldung, ob Abo oder API-Zugang. Anmeldung und Kontowahl erfolgen in der Claude Code CLI. Abgerechnet wird über den Zugang dieser Anmeldung. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
+          'Claude Code verwendet die Anmeldung des Kontos, ob Abo oder API-Zugang. Abgerechnet wird über das gewählte Konto. Die Session startet mit „Nur lesen“. Im Chat kannst du Dateiänderungen einzeln freigeben und Anfragen für Shell-Befehle separat einschalten.',
         ready: 'Claude Code ist bereit.',
         signingIn: 'Schließe die Anmeldung in Claude Code ab und prüfe erneut.',
-        login: 'Melde dich in Claude Code mit dem gewünschten Konto an und prüfe erneut.',
+        login: 'Melde das Konto an und prüfe erneut.',
         missing: 'Installiere die Claude Code CLI und prüfe erneut.',
         incompatible:
           'Diese Claude Code CLI unterstützt die Agenten-Session nicht. Prüfe, ob ein Update verfügbar ist.',
         unavailable: 'Prüfe, ob Claude Code im Terminal startet, und versuche es erneut.',
-        quota: 'Das Nutzungslimit ist erreicht. Prüfe dein Konto in Claude Code.'
+        quota: 'Das Nutzungslimit ist erreicht. Wähle ein anderes Konto oder warte.'
       },
       folder: 'Arbeitsordner',
       model: 'Modell',

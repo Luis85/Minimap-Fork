@@ -103,7 +103,8 @@ onMounted(() => store.check())
   margin-top: 0;
 }
 .settings-accounts .switch-list.accounts-list {
-  grid-template-columns: minmax(14em, 1fr) minmax(8em, auto) auto;
+  /* Die Knöpfe haben eine Mindestbreite: So stehen die Zustände aller Anbieter untereinander. */
+  grid-template-columns: minmax(10em, 1fr) minmax(8em, auto) minmax(22.5em, auto);
   column-gap: 20px;
   border-top: 0;
 }

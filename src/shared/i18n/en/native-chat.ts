@@ -172,7 +172,7 @@ export const nativeChat = {
     'context-full': 'Context full',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
-  claudeExpired: 'Claude Code sign-in expired. Run “claude auth login” in a terminal, then retry the task.',
+  claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',

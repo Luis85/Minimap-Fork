@@ -116,7 +116,7 @@ async function rename(): Promise<void> {
         <small v-else class="account-detail">{{ detail }}</small>
         <small v-if="blocked && !form" :id="noteId">{{ blocked }}</small>
       </span>
-      <span class="account-state">{{ state }}</span>
+      <span class="account-state" role="status">{{ state }}</span>
       <span class="account-actions">
         <template v-if="form === 'rename'">
           <button class="button quiet" type="button" @click="emit('close')">{{ t.sessionDialogs.cancel }}</button>
