@@ -142,6 +142,18 @@ describe('claude --bg im Terminal des Fensters', () => {
     expect(spawn).not.toHaveBeenCalled()
   })
 
+  it('öffnet keine PTY, wenn das Konto dagegen spricht (mehrere-konten/04)', async () => {
+    const { owner } = window()
+    const ptys = fakePorts()
+    const spawn = vi.spyOn(ptys.port, 'spawn')
+    const checkStart = vi.fn(async () => ({ kind: 'account-duplicate' as const, message: 'doppelt' }))
+    const calls = { ...cliCallsOn(platform), checkStart }
+    const result = await runInStartTerminal(calls, bg, '/repo', screen, owner, 10, ptys.port, log, terminals)
+    expect(result).toMatchObject({ exitCode: 1, failure: { kind: 'account-duplicate' } })
+    expect(checkStart).toHaveBeenCalledExactlyOnceWith({ path: 'claude.terminal', cwd: '/repo' })
+    expect(spawn).not.toHaveBeenCalled()
+  })
+
   it('zeigt die Ausgabe nur diesem Fenster und liefert sie am Ende zurück', async () => {
     const { owner, sent } = window()
     const other = window()

@@ -1,6 +1,6 @@
 name: Nachtlauf melden
 
-# Ein roter geplanter Lauf auf main (Prüfungen, Electron E2E, Flake-Lauf) wird zu GitHub-Issues (testarchitektur/66): je
+# Ein roter geplanter Lauf auf main (der Nachtlauf „Electron E2E“ und der wöchentliche Flake-Lauf) wird zu GitHub-Issues (testarchitektur/66): je
 # gescheitertem Fall höchstens ein offenes Issue mit dem Label `nachtlauf`, ein weiterer roter Lauf ergänzt es als
 # Kommentar; viele neue Fälle mit derselben Meldung teilen sich ein Issue (testarchitektur/86). `npm run nachtlauf:tickets` übernimmt die Issues lokal als Ticket nach .scratch/testarchitektur/issues/
 # (docs/electron-testing.md, „Flakes und Quarantäne“). Auch ein grüner Lauf wird gelesen: Eingriffe des Gerüsts, etwa ein
@@ -10,7 +10,7 @@ name: Nachtlauf melden
 # Argument und über stdin an `gh`, nie in die Shell.
 on:
   workflow_run:
-    workflows: [Prüfungen, Electron E2E, Flake-Lauf]
+    workflows: [Electron E2E, Flake-Lauf]
     types: [completed]
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
     # Auf dem Job, nicht dem Workflow: Ein übersprungener Lauf zu einem Pull Request verdrängt so keine Meldung.
     # Nacheinander, damit zwei Meldungen zugleich kein Issue doppelt anlegen. Grenze: GitHub hält je Gruppe nur einen
     # wartenden Lauf; enden zwei weitere rote Läufe, während ein Melder noch läuft, verdrängt der dritte den zweiten,
-    # und dessen Meldung fehlt bis zum nächsten roten Lauf (selten: Die Zeitpläne liegen gut 40 Minuten auseinander).
+    # und dessen Meldung fehlt bis zum nächsten roten Lauf (selten: ein Lauf je Nacht und einer je Woche).
     # Eine Gruppe je Workflow löst das nicht: Derselbe Fall (Datei und Titel) kann in Electron E2E und im Flake-Lauf
     # scheitern, und zwei Melder zugleich legten sein Issue doppelt an.
     concurrency:

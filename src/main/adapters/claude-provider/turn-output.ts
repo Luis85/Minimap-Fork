@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { turnDecisionSchema, type TurnEvent, type TurnFailureReason } from '../../../shared/agent-provider'
 import { sessionIdSchema } from '../../../shared/brands'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import { claudeLimit } from '../provider-quota'
 import { TurnOutputBase, type TurnExit, failure, usageSchema } from '../turn-stream'
 
 const envelope = v.object({ type: v.string(), subtype: v.optional(v.string()) })
@@ -24,6 +25,7 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
   protected readonly path = 'claude.turn'
   protected readonly envelope = envelope
   private final: PrintResultEvent | undefined
+  private limit: ReturnType<typeof claudeLimit>
 
   protected decode(header: v.InferOutput<typeof envelope>, value: unknown): void {
     switch (header.type) {
@@ -37,6 +39,9 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
       case 'assistant':
       case 'user':
         this.sawExecution = true
+        break
+      case 'rate_limit_event':
+        this.limit = claudeLimit(value) ?? this.limit
         break
       case 'result':
         this.recordResult(value)
@@ -65,7 +70,14 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
     this.emitTextDelta(read.output.event.delta.text)
   }
 
+  /** Das Limit eines einzelnen Modells sagt nichts über das ganze Konto. */
   protected finish(result: TurnExit): TurnEvent {
+    const event = this.outcome(result)
+    if (!this.limit || this.limit.model || (event.kind !== 'failure' && event.kind !== 'result')) return event
+    return { ...event, limit: this.limit }
+  }
+
+  private outcome(result: TurnExit): TurnEvent {
     if (this.final && this.final.session_id !== this.session.id) return failure('invalid-result')
     if (this.final?.permission_denials.length) {
       this.emit({ kind: 'permission-required' })
@@ -87,7 +99,9 @@ export class ClaudeTurnOutput extends TurnOutputBase<typeof envelope> {
     const diagnostic = stripVTControlCharacters([result.stderr, this.reader.diagnostic].join('\n'))
     if (result.exitCode === 1 && this.sessionMissing(diagnostic)) return failure('session-not-found')
     const failed = [diagnostic, ...(this.final?.errors ?? []), this.final?.result].join('\n')
-    const reason = serviceFailure(failed) ?? (this.sawExecution || this.bound ? 'unclear' : 'failed')
+    const reason =
+      (this.limit?.limited ? 'rate-limited' : serviceFailure(failed)) ??
+      (this.sawExecution || this.bound ? 'unclear' : 'failed')
     return failure(reason)
   }
 

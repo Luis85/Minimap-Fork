@@ -17,13 +17,17 @@ export interface TicketTurns {
 type TicketTurnOutcome = { sessionId: SessionId } | { failure: FailureKind }
 const failedTurn: TicketTurnOutcome = { failure: 'cli-failed' }
 const outcomeOf = (sessionId: SessionId | undefined) => (sessionId ? { sessionId } : failedTurn)
-/** Was als Wort am Lauf stehen soll, behält seine Art: Der Lauf begann gar nicht erst (cli-aufrufe/53). */
-const failureOf = (reason: TurnFailureReason) => (isCallRefusal(reason) ? { failure: reason } : failedTurn)
+/**
+ * Was als Wort am Lauf stehen soll, behält seine Art: Der Lauf begann gar nicht erst (cli-aufrufe/53), oder das Konto
+ * ist am Limit (mehrere-konten/10).
+ */
+const failureOf = (reason: TurnFailureReason) =>
+  reason === 'rate-limited' || isCallRefusal(reason) ? { failure: reason } : failedTurn
 
 /**
  * Kein Fenster muss eine PTY öffnen. Nur die vom Anbieter bestätigte ID darf ins Ticket. Sonst die Art des Fehlers:
  * `too-large`, wenn der Turn den Prompt als zu groß ablehnt (P6), ein Grund des Startdiensts wie `flag-unknown`
- * (cli-aufrufe/08), jede andere als `cli-failed`.
+ * (cli-aufrufe/08), `rate-limited` am Limit des Kontos (mehrere-konten/10), jede andere als `cli-failed`.
  */
 export async function ticketTurn(
   deps: TicketTurns,

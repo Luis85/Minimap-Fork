@@ -15,15 +15,18 @@ import {
 import type { Terminals } from '../terminal'
 import { createInteractiveExecutor } from '../workflows'
 import { createPromptPort, type PromptUse } from './workflow-session-delivery'
+import { workflowAccounts } from './workflow-account'
 import type { WorkflowAgents } from './workflow-agents'
 import { nativePrompts } from './workflow-native-delivery'
 import type { NativeSessions } from '../sessions'
 import type { ProviderPolicy } from '../providers'
+import type { UnattendedAccount } from '../ports/unattended-account'
 
 interface Parts {
   claimWriter: NativeFolders['claimWriter']
   agents: WorkflowAgents
   allows: ProviderPolicy['allows']
+  accounts?: UnattendedAccount | undefined
   native: NativeSessions
   dialog: Pick<DialogHost, 'message'>
   start: NewSessionDependencies
@@ -57,6 +60,7 @@ export function createWorkflowInteractive(parts: Parts) {
     terminals: parts.terminals,
     scopeOf: parts.scopeOf,
     project: (page) => parts.registry.environmentOf(page)?.path,
+    accounts: parts.accounts && workflowAccounts(parts.accounts, parts.resume.cli),
     start: ({ environment, page, signal, cwd, stillAllowed, takeWriter }, input) =>
       startNewSession(
         { ...parts.start, canLaunch: stillAllowed, ...(takeWriter && { reserveManual: takeWriter }) },

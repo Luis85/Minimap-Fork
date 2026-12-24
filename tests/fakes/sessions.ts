@@ -24,12 +24,22 @@ interface FakeWorktrees {
   nativeClaudeIds?: () => SessionId[]
   /** Die Sessions, die Erweiterungen selbst führen. */
   pluginSessions?: () => Promise<ReadonlySet<SessionId>>
+  /** Das Konto einer Session (mehrere-konten/03). */
+  accountOf?: (id: SessionId) => string | undefined
 }
 
 export function sessionsWithFakes(
   environmentPages: () => EnvironmentPage[] = () => [],
   listSessions: () => Promise<LocatedSession[]> = async () => [],
-  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events, ...ownedElsewhere }: FakeWorktrees = {}
+  {
+    roots = [],
+    removed = [],
+    sessionCwdsChanged,
+    enabled = () => true,
+    events,
+    accountOf,
+    ...ownedElsewhere
+  }: FakeWorktrees = {}
 ) {
   const transcripts = fakeTranscriptIndex()
   const archive = fakeDesktopArchive()
@@ -40,7 +50,7 @@ export function sessionsWithFakes(
   const sessions = createSessions({
     enabled,
     platform: { id: 'win32' },
-    cli: { listAgents },
+    cli: { listAgents, ...(accountOf && { accountOf }) },
     data,
     origins: jsonProfile(memoryAppData().appData, { error: vi.fn() }, 'posix').origins,
     registry: { startPage: () => null, environmentPages, showAttention: vi.fn(), focusedPage: () => null },

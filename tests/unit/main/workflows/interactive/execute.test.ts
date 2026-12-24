@@ -86,8 +86,24 @@ function setup(kind: 'prompt' | 'human', settings: Record<string, unknown> = {})
     }
     return (await executor.execute({ ...input, run, command: resume.commands[0]!, questionId })).value
   }
-  return { execute, send, answer }
+  return { execute, send, answer, input }
 }
+it('nennt einen Schritt, den der Nutzer nach einem Halt am Limit wiederholt (mehrere-konten/08)', async () => {
+  const { execute, send, input } = setup('prompt')
+  await execute()
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ pastLimit: false }))
+  const first = input.run.checkpoints[0]!
+  input.run.checkpoints.push(
+    { ...first, sequence: 2, kind: 'blocked', blockedBy: 'rate-limited' },
+    { ...first, sequence: 3, kind: 'retry' }
+  )
+  await execute()
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ pastLimit: true }))
+  input.run.checkpoints.push({ ...first, sequence: 4, kind: 'blocked', blockedBy: 'signed-out' })
+  await execute()
+  expect(send).toHaveBeenLastCalledWith(expect.objectContaining({ pastLimit: false }))
+})
+
 describe('Interaktive Workflow-Aufträge', () => {
   it('stellt die aufgelöste Anweisung einmal zu und verlangt eine korrelierte ausdrückliche Bestätigung', async () => {
     const { send, execute, answer } = setup('prompt')

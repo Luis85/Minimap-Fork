@@ -37,6 +37,7 @@ export const cliCalls = {
     environment: 'Geerbte Variablen',
     'mcp-token': 'Token des MCP-Endpunkts',
     'mcp-port': 'Port des MCP-Endpunkts',
+    'config-dir': 'Konfigurationsordner des Kontos',
     'agent-token': 'Token der Agenten-API',
     'agent-door': 'Tür der Agenten-API',
     // Die übrigen Wege von Claude (cli-aufrufe/03).
@@ -53,6 +54,9 @@ export const cliCalls = {
     json: 'Als JSON',
     all: 'Auch gestoppte',
     auth: 'Anmeldung',
+    console: 'Über die Console',
+    login: 'Anmelden',
+    logout: 'Abmelden',
     help: 'Hilfe',
     version: 'Version',
     stop: 'Anhalten',
@@ -124,6 +128,7 @@ export const cliCalls = {
         'background-answer': 'Antwort an Hintergrund-Session',
         terminal: 'Terminal',
         sessions: 'Befehle der Sessions',
+        'sign-in': 'An- und Abmelden',
         probe: 'Proben',
         quota: 'Kontingent',
         'commit-suggestion': 'Commit-Vorschlag'
@@ -132,7 +137,9 @@ export const cliCalls = {
         chat: 'Chat',
         probe: 'Proben',
         terminal: 'Terminal',
-        quota: 'Kontingent'
+        quota: 'Kontingent',
+        account: 'Stand der Anmeldung',
+        'sign-in': 'An- und Abmelden'
       },
       antigravity: {
         turn: 'Agenten-Turn',

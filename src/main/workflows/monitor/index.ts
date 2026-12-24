@@ -5,6 +5,7 @@ import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
+import { claimedControl } from '../triggers/ticket-runs'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../../shared/contract/workflow-runs'
@@ -18,6 +19,7 @@ import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
+import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
 import type { createWorkflowLibrary } from '../library'
@@ -34,6 +36,7 @@ import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
+  claimTicket: ClaimTicket
   /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
   decisions?: DecisionSource | undefined
   data: WorkflowProfile
@@ -241,7 +244,9 @@ export function createRunMonitor(parts: Parts) {
       if (automaticQuestion(input.questionId)) return { reason: 'denied' }
     }
     if (manualRelease(input, runs)) return { reason: 'denied' }
-    return applyControl(input, page)
+    const current = runs.get(input.runId)
+    const run = 'run' in current ? current.run : undefined
+    return claimedControl(parts.claimTicket, input.kind, run, () => applyControl(input, page))
   }
 
   function interruption(kind: RunControl['kind'], run: MonitoredRun['run']): Problem | undefined {
@@ -391,6 +396,8 @@ export function createRunMonitor(parts: Parts) {
       if (!parts.owns || parts.owns(page)) children.reattach(page)
       await triggers.open(page)
     },
+    /** Die Sessions sind neu gelesen: Auslöser, die auf ihren Status warten, versuchen es noch einmal (workflows/28). */
+    listed: triggers.listed,
     list,
     preview,
     start,

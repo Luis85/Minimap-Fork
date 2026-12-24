@@ -3,26 +3,40 @@ import type { AutopilotProfile } from '../ports/autopilot-profile'
 import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import type { WorktreeView } from '../../shared/git/worktrees'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../shared/workflow/model'
+import type { FileReason } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { AutopilotLocks } from '../ports/autopilot-locks'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { TicketStartSettings } from './start-ticket'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
-import type { Session } from '../../shared/session'
+import type { Session, StopSessionResult } from '../../shared/session'
 import type { PathPlatform } from '../../shared/path-containment'
 import type { Connection } from '../ports/connection'
 import type { AutopilotView } from '../../shared/autopilot/runs'
 import type { AskedQuestion, HeldSession, UnsentDecision } from '../../shared/autopilot/run-waits'
 import type { AskAutopilotQuestion } from '../ports/autopilot-questions'
+import type { LimitOfStart } from './limit-store'
+import type { AccountNeedOfStart } from './account-wait'
 import type { SyncHooks } from './sync'
+import type { TicketClaims } from '../ports/ticket-claims'
 
 /** Was der Wächter von außen braucht. Kommt aus dem Zusammenbau (`app/autopilot-parts.ts`). */
 export interface AutopilotDependencies extends SyncHooks {
   increments?: IncrementReader
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  /** Beendet die Session eines Laufs an der Zeitgrenze (laufgrenzen/05), `stopRunning` aus `quit`. */
+  stopSession(sessionId: SessionId): Promise<StopSessionResult>
+  /** Schreibt den Grenzstopp in die Kopie des Tickets im Worktree (`limit-note.ts`); `reason`, wenn es nicht gelang. */
+  noteLimit(worktree: string, ticket: string, minutes: number): Promise<{ reason?: FileReason }>
+  /** Reserviert das Ticket vor jedem Start gegen die Workflow-Auslöser (workflows/28). */
+  claimTicket: TicketClaims['claim']
   merged?(root: AbsolutePath, tip: string): Promise<boolean>
   locks?: AutopilotLocks | undefined
+  /** Das Konto der Starts und sein Limit (mehrere-konten/10); ohne wartet der Wächter nie darauf. */
+  limitOf?: LimitOfStart | undefined
+  /** Ob dieses Konto den Nutzer braucht (mehrere-konten/04, 08); ohne sagt es erst der Start. */
+  accountNeed?: AccountNeedOfStart | undefined
   store: AutopilotProfile['store']
   /** Der Verlauf der Läufe (always-on-agents/07). */
   runs: AutopilotProfile['runs']
@@ -31,8 +45,10 @@ export interface AutopilotDependencies extends SyncHooks {
   boardOf(environmentPath: AbsolutePath, root: string): Promise<WorkflowSnapshot>
   /** Die Worktrees der Umgebung; `undefined`, solange sie kein Fenster gemeldet hat. */
   worktreesOf(environmentPath: AbsolutePath): readonly WorktreeView[] | undefined
-  /** Die Sessions der Umgebung; `undefined`, solange ihr Status nicht bekannt ist. */
-  sessionsOf(environmentPath: AbsolutePath): Promise<readonly Session[] | undefined>
+  /** Die Sessions der Umgebung, `fresh` neu gelesen; `undefined`, solange ihr Status nicht bekannt ist. */
+  sessionsOf(environmentPath: AbsolutePath, fresh?: boolean): Promise<readonly Session[] | undefined>
+  /** Nur die Chats der App, für einen Rechner ohne Claude (`ticketHeld`); `undefined`, solange sie nicht lesbar sind. */
+  chatsOf(environmentPath: AbsolutePath): readonly Session[] | undefined
   /**
    * Der Worktree des Tickets aus einem frischen `git worktree list`
    * (`worktrees.ticketWorktree`): ob der Worktree eines Fehlstarts aufgeräumt

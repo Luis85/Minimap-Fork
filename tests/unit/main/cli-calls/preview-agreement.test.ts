@@ -10,10 +10,9 @@ import { createCliCalls, type ReadBranches } from '@src/main/cli-calls'
 import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
 import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
 import type { PlatformId } from '@src/main/ports/host-platform'
-import type { AgentCli } from '@src/main/ports/agent-cli'
+import type { AgentCli, CliCalls } from '@src/main/ports/agent-cli'
 import { agyCalls } from '@tests/fakes/agy-calls'
 import { codexCalls } from '@tests/fakes/codex-calls'
-import { terminalCommand } from '@tests/fakes/cli-calls'
 import { programsOver } from '@tests/fakes/programs'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
 import { inheritance } from '@src/shared/cli-calls/environment'
@@ -61,6 +60,12 @@ function capturing(plans: CallPlan[]): AgentCli {
   }
 }
 
+/** Vorbereitet, dann als Befehl der PTY, für jeden Weg `terminal` (`claude.terminal`, `claude.sign-in`). */
+async function viaTerminal(calls: CliCalls, path: string, request: PerCall) {
+  const prepared = await calls.prepare(path, request)
+  return 'reason' in prepared ? prepared : calls.terminal(prepared)
+}
+
 /** Über den Startdienst, je Art des Wegs; die Wege der PTY mit dem Kontext des Starts. */
 async function viaService(path: CallPath, overrides: PathOverrides): Promise<Composed> {
   const plans: CallPlan[] = []
@@ -75,7 +80,7 @@ async function viaService(path: CallPath, overrides: PathOverrides): Promise<Com
   const viaRun = path.mode === 'run' && typeof inheritance(path.id) !== 'object'
   const result =
     path.mode === 'terminal'
-      ? await terminalCommand(calls, { ...request, template: startContext })
+      ? await viaTerminal(calls, path.id, { ...request, template: startContext })
       : viaRun
         ? await calls.run(path.id, request, { cwd })
         : await calls.start(path.id, request, options, () => {})

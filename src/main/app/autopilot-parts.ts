@@ -24,12 +24,21 @@ import {
   createAutopilot,
   askedQuestions,
   decidingSessions,
+  noteLimit,
   resumedSessions,
   unsentDecisions,
   type UnattendedStart
 } from '../autopilot'
+import { stopRunning, type StopDependencies } from '../quit'
+import type { ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
-import { ticketClaim } from '../../shared/autopilot/queue'
+import { startSettingsOf } from '../../shared/autopilot/config'
+import { continuedLimit } from '../../shared/autopilot/limit-wait'
+import { startInstance } from '../../shared/autopilot/unattended-start'
+import { startNeed } from './autopilot-account'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { Accounts } from '../ipc/routes/accounts'
+import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
 import { autopilot as contract } from '../../shared/contract/autopilot'
@@ -41,8 +50,11 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
+import type { WorkflowProfile } from '../ports/workflow-profile'
+import type { TicketClaims } from '../ports/ticket-claims'
 import { processLanguage } from '../../shared/i18n/current'
 import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
+import { createTicketClaims } from './ticket-claims'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 export function incrementsOf(
@@ -54,6 +66,14 @@ export function incrementsOf(
 }
 
 interface AutopilotParts {
+  /** Dieselbe Instanz wie für die Workflow-Auslöser (workflows/28). */
+  ticketClaims: TicketClaims
+  accountLimits: Pick<ProviderRegistry['quota'], 'limitsOf' | 'onRead'>
+  /** Dasselbe Standardkonto wie beim Start (`unattended-start-parts.ts`): Sein Limit hält den Autopiloten an. */
+  accountOf(root: string): ReturnType<UnattendedStartParts['accountOf']>
+  cli: Pick<ClaudeCli, 'checkStart'>
+  /** Jede Änderung an den Konten, etwa eine Anmeldung: Ein wartender Autopilot prüft seines dann neu. */
+  accountsChanged: Accounts['onChanged']
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
@@ -70,6 +90,7 @@ interface AutopilotParts {
   board: Pick<Board, 'read' | 'watch' | 'state'>
   worktrees: Pick<GitWorktrees, 'cleanUpAutomatic' | 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
   sessions: Pick<Sessions, 'markAutomatic' | 'environmentSessions'>
+  actions: { stop: StopDependencies }
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
@@ -79,6 +100,11 @@ interface AutopilotParts {
 
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
+  ticketClaims,
+  accountLimits,
+  accountOf,
+  cli,
+  accountsChanged,
   github,
   increments,
   terminals,
@@ -94,6 +120,7 @@ function autopilotOf({
   board,
   worktrees,
   sessions,
+  actions,
   activity,
   scopeOf,
   log,
@@ -101,8 +128,18 @@ function autopilotOf({
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const { runs, store } = pilotProfile
+  // Ohne Fenster gibt es kein „Fortsetzen“: Der Aufruf des Nutzers beendet ein Warten ohne Zeitpunkt (mehrere-konten/10).
+  if (headless) {
+    const { limit, continuedAt, ...memory } = store.memory(headless.root)
+    if (limit) store.saveMemory(headless.root, { ...memory, ...continuedLimit({ limit, continuedAt }, Date.now()) })
+  }
   const autopilot = createAutopilot({
     increments,
+    limitOf(root, config) {
+      const instance = startInstance(startSettingsOf(config), accountOf(root))
+      return instance === undefined ? undefined : { instance, ...accountLimits.limitsOf(instance) }
+    },
+    accountNeed: startNeed({ accountOf, cli }),
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
@@ -140,6 +177,9 @@ function autopilotOf({
     // Ohne Fenster hält prepareProcess die Sperre bereits bis zum Prozessende.
     locks: headless ? undefined : locks,
     start: start.start,
+    claimTicket: ticketClaims.claim,
+    stopSession: (sessionId) => stopRunning(actions.stop, sessionId),
+    noteLimit: (worktree, ticket, minutes) => noteLimit(files, worktree, ticket, minutes),
     store: headless ? { ...store, config: () => ({ ...headless.config, on: true }) } : store,
     runs,
     workflowConfigOf: (environmentPath) => workflowConfigOf({ boardConfig, files }, environmentPath),
@@ -147,6 +187,7 @@ function autopilotOf({
     worktreesOf: (environmentPath) =>
       worktrees.hasViews(environmentPath) ? worktrees.viewsOf(environmentPath) : undefined,
     sessionsOf: activity.sessionsOf,
+    chatsOf: activity.chatsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
     // Wessen Session wartet auf eine Entscheidung (Q94)? Dieselben Läufe wie beim Koordinator der Inbox.
@@ -187,6 +228,8 @@ function autopilotOf({
   const listeners: Disposable[] = [
     board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
+    accountLimits.onRead(autopilot.limitsChanged),
+    accountsChanged(autopilot.accountsChanged),
     // Bei jedem Lesen der Liste; der Wächter liest nur bei geändertem Fingerabdruck (Q47).
     activity.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
   ]
@@ -200,11 +243,11 @@ function autopilotOf({
 }
 
 /** Was Start ohne Klick und Wächter gemeinsam brauchen; die Teile, die beide anders lesen, stehen in `AutopilotOwners`. */
-type SharedParts = { nativeFolders: NativeFolders } & Omit<
+type SharedParts = { nativeFolders: NativeFolders; workflows: WorkflowProfile } & Omit<
   UnattendedStartParts,
   'sessionIdOf' | 'markAutomatic' | 'board' | 'worktrees'
 > &
-  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'activity'>
+  Omit<AutopilotParts, 'start' | 'board' | 'worktrees' | 'sessions' | 'actions' | 'activity' | 'ticketClaims'>
 
 /** Nur die aktuelle, erneut geprüfte Arbeitskopie darf einen weiteren Schreiber bekommen. */
 export async function reserveAutomaticFolder(
@@ -229,6 +272,7 @@ interface AutopilotOwners {
   sessions: AutopilotParts['sessions'] &
     Pick<Sessions, 'sessionIdOfAttachId' | 'environmentSessions' | 'statusKnown' | 'onListed' | 'holdBackground'>
   nativeSessions: Pick<NativeSessions, 'overview'>
+  actions: AutopilotParts['actions']
   worktrees: AutopilotParts['worktrees'] & UnattendedStartParts['worktrees']
 }
 
@@ -248,6 +292,11 @@ export function autopilotSessions(
     if (new Set(rows.map(({ id }) => id)).size !== rows.length) return undefined
     return rows
   }
+  /** Nur die nativen Chats; ohne Claude auf dem Rechner sind das alle Sessions (workflows/28). */
+  function chatsOf(root: AbsolutePath) {
+    const overview = native.list(root)
+    return overview.unavailable ? undefined : overview.sessions
+  }
   function onListed(listener: (root: AbsolutePath) => void) {
     const terminals = terminal.onListed(listener)
     const chats = native.onChanged(listener)
@@ -264,7 +313,7 @@ export function autopilotSessions(
     const sessions = await sessionsOf(root, true, verify)
     return !!sessions && !ticketClaim(ticket, sessionLookup(sessions))
   }
-  return { sessionsOf, onListed, ticketAvailable }
+  return { sessionsOf, chatsOf, onListed, ticketAvailable }
 }
 
 /**
@@ -273,16 +322,18 @@ export function autopilotSessions(
  */
 export function autopilotWiring(
   parts: SharedParts,
-  { board, sessions, nativeSessions, worktrees }: AutopilotOwners,
+  { board, sessions, nativeSessions, actions, worktrees }: AutopilotOwners,
   expose?: (start: UnattendedStart) => void
 ) {
-  const { nativeFolders, ...shared } = parts
+  const { nativeFolders, workflows, ...shared } = parts
+  const pathPlatform = pathPlatformFor(parts.platform.id)
+  // Eine Reservierung je Ticket für Autopilot und Workflow-Auslöser (workflows/28).
+  const ticketClaims = createTicketClaims(workflows, pathPlatform)
   const activity = autopilotSessions(sessions, nativeSessions.overview)
   const start = unattendedStartOf({
     ...shared,
     ticketAvailable: activity.ticketAvailable,
-    claimAutomationFolder: (root, cwd) =>
-      reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatformFor(parts.platform.id)),
+    claimAutomationFolder: (root, cwd) => reserveAutomaticFolder(nativeFolders, root, cwd, pathPlatform),
     board: board.state,
     worktrees,
     sessionIdOf: sessions.sessionIdOfAttachId,
@@ -290,5 +341,8 @@ export function autopilotWiring(
     markAutomatic: sessions.markAutomatic
   })
   expose?.(start)
-  return autopilotOf({ ...parts, start, board, worktrees, sessions, activity })
+  return {
+    ...autopilotOf({ ...shared, start, board, worktrees, sessions, actions, activity, ticketClaims }),
+    ticketClaims
+  }
 }

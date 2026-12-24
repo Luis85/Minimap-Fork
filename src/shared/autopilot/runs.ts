@@ -17,19 +17,23 @@ import { columnOf, isReviewColumn, sessionLookup } from '../workflow/board'
 import type { Ticket, WorkflowConfig } from '../workflow/model'
 import {
   failureFacts,
+  readFailureFacts,
   storedFailureFacts,
   UNATTENDED_START_REASONS,
   type StartFailureFacts,
   type UnattendedStartReason,
   type UnattendedStartOutcome
 } from './unattended-start'
+import { AUTOPILOT_LIMITS, sameRun, type RunLimit } from './run-limit'
+import { runClockSchema } from './run-clock'
 import type { AutopilotState } from './watch'
 import { askedLines, settledWaits, waitOutcome, type RunQuestion, type RunWaits } from './run-waits'
 
 /**
  * Die Ergebnisse eines Laufs, die Wörter in `status.autopilotRun` der Kataloge:
  * *läuft*, *in Prüfung*, *Check rot*, *braucht dich*, *wartet auf Entscheidung*,
- * *hängengeblieben*, *Vorbereitung gescheitert*, *Start gescheitert* (Q21, Q33, Q94).
+ * *hängengeblieben*, *an Grenze gestoppt*, *Vorbereitung gescheitert*, *Start
+ * gescheitert* (Q21, Q33, Q94, laufgrenzen/05).
  */
 export const RUN_OUTCOMES = [
   'running',
@@ -39,6 +43,7 @@ export const RUN_OUTCOMES = [
   'needs-you',
   'deciding',
   'stuck',
+  'limit-stopped',
   'prepare-failed',
   'start-failed'
 ] as const
@@ -62,7 +67,9 @@ export const MAX_RUNS = 50
  * das Ticket schon hatte, als der Wächter es zum ersten Mal sah (fehlt: keine);
  * erst eine weitere macht den Lauf zu *Check rot* (Q41). `questionSeen`: ebenso für `**Frage:**`, dazu jede
  * gestellte (agent-inbox/13). `question`: die offene Rückfrage in der Inbox, solange der Lauf auf sie wartet.
- * `waitsSeen`: was er schon gezeigt hat und nicht noch einmal zeigt (`run-waits.ts`).
+ * `waitsSeen`: was er schon gezeigt hat und nicht noch einmal zeigt (`run-waits.ts`). `limit`: welche
+ * Grenze ihn stoppte; bleibt auch, wenn `lateReview` das Ergebnis danach ändert.
+ * `clock`: seine Arbeitszeit bis zur letzten Änderung (`run-clock.ts`); fehlt in einem Verlauf von vor dieser Regel.
  */
 export interface AutopilotRun extends StartFailureFacts {
   /** Der Pfad des Tickets, relativ zur Umgebung. */
@@ -72,6 +79,8 @@ export interface AutopilotRun extends StartFailureFacts {
   start: number
   end?: number | undefined
   result: RunOutcome
+  limit?: RunLimit | undefined
+  clock?: v.InferOutput<typeof runClockSchema> | undefined
   reason?: UnattendedStartReason | undefined
   pullRequest?: PrBinding | undefined
   manual?: true | undefined
@@ -83,7 +92,10 @@ export interface AutopilotRun extends StartFailureFacts {
 }
 
 /** Ein Lauf, wie die Oberfläche ihn bekommt: ohne die Ausgabe und `affected` (die zeigt „Hängengeblieben“) und ohne das Gedächtnis des Wächters. */
-export type AutopilotRunView = Omit<AutopilotRun, 'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'waitsSeen'>
+export type AutopilotRunView = Omit<
+  AutopilotRun,
+  'output' | 'affected' | 'checkRedSeen' | 'questionSeen' | 'waitsSeen' | 'clock'
+>
 
 /** Der Stand des Wächters mit den Läufen des Ordners, wie `autopilot.state` und `autopilot.changed` ihn liefern. */
 export type AutopilotView = AutopilotState & { runs: AutopilotRunView[] }
@@ -94,6 +106,8 @@ const storedRun = v.object({
   start: v.number(),
   end: orUndefined(v.number()),
   result: v.picklist(RUN_OUTCOMES),
+  limit: orUndefined(v.picklist(AUTOPILOT_LIMITS)),
+  clock: orUndefined(runClockSchema),
   reason: orUndefined(v.picklist(UNATTENDED_START_REASONS)),
   ...storedFailureFacts,
   pullRequest: orUndefined(prBinding),
@@ -105,7 +119,19 @@ const storedRun = v.object({
   checkRedSeen: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1)))
 })
 
-const capped = (runs: readonly AutopilotRun[]): AutopilotRun[] => runs.slice(-MAX_RUNS)
+/**
+ * Höchstens `MAX_RUNS`, die ältesten fallen weg. Ein Grenzstopp, der der letzte
+ * Lauf seines Tickets ist, bleibt vor anderen: Er hält das Ticket zurück (`holdAtLimit`).
+ * Ein offener letzter Lauf fällt nie weg, sonst entginge er der Zeitgrenze.
+ */
+function capped(runs: readonly AutopilotRun[]): AutopilotRun[] {
+  const latest = new Map(runs.map((run) => [run.ticket, run]))
+  const old = runs.slice(0, -1).filter((run) => run.end !== undefined || latest.get(run.ticket) !== run)
+  const holds = (run: AutopilotRun) => run.result === 'limit-stopped' && latest.get(run.ticket) === run
+  const spare = [...old.filter((run) => !holds(run)), ...old.filter(holds)]
+  const dropped = new Set(spare.slice(0, Math.max(0, runs.length - MAX_RUNS)))
+  return runs.filter((run) => !dropped.has(run))
+}
 
 /** Liest den Verlauf eines Ordners; ungültige Einträge fallen weg, keine Liste gilt als leer. */
 export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
@@ -113,7 +139,7 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
   return capped(
     stored.flatMap((entry) => {
       const parsed = v.safeParse(storedRun, entry)
-      return parsed.success ? [parsed.output] : []
+      return parsed.success ? [readFailureFacts(parsed.output)] : []
     })
   )
 }
@@ -121,8 +147,15 @@ export function readAutopilotRuns(stored: unknown): AutopilotRun[] {
 /** Der Verlauf für die Oberfläche. */
 export function runsView(runs: readonly AutopilotRun[]): AutopilotRunView[] {
   return runs.map(
-    ({ output: _output, affected: _affected, checkRedSeen: _red, questionSeen: _asked, waitsSeen: _shown, ...run }) =>
-      run
+    ({
+      output: _output,
+      affected: _affected,
+      checkRedSeen: _red,
+      questionSeen: _asked,
+      waitsSeen: _shown,
+      clock: _clock,
+      ...run
+    }) => run
   )
 }
 
@@ -168,11 +201,31 @@ export function startedRun(
           reason: result.reason,
           ...failureFacts(result)
         }
-      : { ticket, sessionId: result.sessionId, worktree: result.worktree, start: now, result: 'running' }
+      : {
+          ticket,
+          sessionId: result.sessionId,
+          worktree: result.worktree,
+          start: now,
+          result: 'running',
+          clock: { worked: 0, at: now, working: true }
+        }
   return capped([
     ...closed,
     { ...added, ...(pullRequest && { pullRequest }), ...(manual && { manual: true as const }) }
   ])
+}
+
+/** Beendet den Lauf nach einem gelungenen Stopp an der Grenze; ist er nicht mehr offen, bleibt die Liste dieselbe. */
+export function limitStopped(
+  runs: readonly AutopilotRun[],
+  stopped: Pick<AutopilotRun, 'ticket' | 'start'>,
+  limit: RunLimit,
+  now: number
+): readonly AutopilotRun[] {
+  const at = runs.findIndex((run) => sameRun(run, stopped) && isOpenRun(run))
+  return at < 0
+    ? runs
+    : runs.map((run, index) => (index === at ? { ...run, result: 'limit-stopped' as const, limit, end: now } : run))
 }
 
 /** Was der Wächter bei einer Lesung sieht, für `observedRuns`. */
@@ -252,8 +305,11 @@ export function reviewed(ticket: RunObservation['tickets'][number], workflow: Wo
   return isReviewColumn(column, workflow) || column === workflow.mapping.resolved
 }
 
+/** Die Enden, nach denen dieselbe Session das Ticket noch in die Prüfung bringen kann. */
+const LATE_OUTCOMES: readonly RunOutcome[] = ['stuck', 'check-red', 'limit-stopped']
+
 /**
- * Ein als *hängengeblieben* oder *Check rot* beendeter Lauf, dessen Session
+ * Ein als *hängengeblieben*, *Check rot* oder *an Grenze gestoppt* beendeter Lauf, dessen Session
  * das Ticket danach doch in die Prüfspalte brachte (etwa nach einer Antwort in
  * der freien Session): *in Prüfung*. Nur der letzte Lauf des Tickets und nur,
  * solange seine Session noch gelistet und nicht beendet ist.
@@ -264,7 +320,7 @@ function lateReview(
   { workflow, now }: RunObservation,
   find: FindSession
 ): RunChange | undefined {
-  if ((run.result !== 'stuck' && run.result !== 'check-red') || run.sessionId === undefined) return undefined
+  if (!LATE_OUTCOMES.includes(run.result) || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (!session || session.status === 'ended') return undefined
   return reviewed(ticket, workflow) ? { result: 'in-review', end: now } : undefined
@@ -277,8 +333,8 @@ function lateReview(
  * der Status der eigenen Session: *läuft* oder *braucht dich* ohne Ende;
  * beendet oder fort → *hängengeblieben* mit Ende; frei → *hängengeblieben* mit
  * Ende, wenn die Warteschlange das Ticket so sieht, sonst unverändert. Läufe,
- * deren Session die Lesung noch nicht sehen kann, und solche, deren Ticket das
- * Board nicht kennt, bleiben, wie sie sind. Ergänzt beim ersten Blick den
+ * deren Session die Lesung noch nicht sehen kann, bleiben, wie sie sind. Kennt
+ * das Board das Ticket nicht mehr, zählt nur die Session (`withoutTicket`). Ergänzt beim ersten Blick den
  * Titel und die Zahl der Zeilen `**Check rot:**`, die schon da sind.
  * Abgeschlossene Läufe ändern sich nicht, bis auf einen: `lateReview`. Ohne
  * Änderung dieselbe Liste.
@@ -289,12 +345,29 @@ export function observedRuns(runs: readonly AutopilotRun[], observation: RunObse
   const latest = new Map(runs.map((run) => [run.ticket, run]))
   const next = runs.map((run) => {
     const ticket = tickets.get(run.ticket)
-    if (!ticket) return run
+    if (!ticket) return withoutTicket(run, observation, find)
     if (isOpenRun(run)) return observedOpen(run, ticket, observation, find)
     const late = latest.get(run.ticket) === run ? lateReview(run, ticket, observation, find) : undefined
     return late ? { ...run, ...late } : run
   })
   return next.some((run, index) => run !== runs[index]) ? next : runs
+}
+
+/**
+ * Ein Lauf, dessen Ticket das Board nicht mehr kennt: *hängengeblieben*, sobald seine Session beendet oder fort ist,
+ * sonst bliebe er für immer offen. Lebt sie noch, ist ihr Status unbekannt, wartet eine Entscheidung
+ * oder Rückfrage oder wurde sie eben fortgesetzt, bleibt er.
+ */
+function withoutTicket(
+  run: AutopilotRun,
+  { pending, deciding = [], resumed = [], asking = [], seenSince, now }: RunObservation,
+  find: FindSession
+): AutopilotRun {
+  if (!isOpenRun(run) || run.sessionId === undefined || run.start >= seenSince) return run
+  const held = [...deciding, ...[...resumed, ...asking].map(({ sessionId }) => sessionId)]
+  if (pending.includes(run.ticket) || held.includes(run.sessionId)) return run
+  const session = find(run.sessionId)
+  return session && session.status !== 'ended' ? run : { ...run, result: 'stuck', end: now }
 }
 
 /** Ein offener Lauf nach der Lesung, mit Titel; ohne Änderung derselbe Lauf. */

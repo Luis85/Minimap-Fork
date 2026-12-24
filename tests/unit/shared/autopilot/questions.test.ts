@@ -165,3 +165,20 @@ describe('Nicht gesendet zwischen zwei Blicken (cli-aufrufe/57)', () => {
     expect(later?.failure).toBeUndefined()
   })
 })
+
+describe('Das Board kennt das Ticket nicht mehr, und die Session ist beendet (laufgrenzen/05)', () => {
+  const gone = { tickets: [], sessions: [{ ...free, status: 'ended' as const }] }
+  const held = [{ sessionId: 's-01', until: 60_000 }]
+
+  it.each([
+    ['eine offene Rückfrage', { deciding: ['s-01'] }],
+    ['eine eben fortgesetzte Session', { resumed: held }],
+    ['eine noch nicht gestellte Rückfrage', { asking: held }]
+  ])('%s hält den Lauf offen', (_name, waits) => {
+    expect(observedRuns([run], look({ ...gone, ...waits }))).toEqual([run])
+  })
+
+  it('sonst endet er als hängengeblieben', () => {
+    expect(observedRuns([run], look(gone))).toEqual([{ ...run, result: 'stuck', end: 2_000 }])
+  })
+})

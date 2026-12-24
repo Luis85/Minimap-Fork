@@ -7,6 +7,7 @@
 import { claudeSessionServerConfig, SESSION_SERVER_TOOLS, type SessionServerCommand } from '../agent-api/session-server'
 import { INTERACTION_TOOL_NAMES } from '../interactions/mcp'
 import type { NativeStart } from '../sessions/native-provider'
+import { CONFIG_FOLDER_VARIABLE } from './config-folder'
 import { CLAUDE_CHAT_PROFILES, CLAUDE_MODES } from './profiles'
 import type { CallEntry, CallPath, CallValues, ChosenProfile } from './types'
 import { jsonValue as json, variable } from './values'
@@ -82,6 +83,13 @@ export const setting = (
   default: value === undefined ? absent : { value: JSON.stringify(value) },
   ...(loosens !== undefined && { loosens })
 })
+
+/**
+ * Der Konfigurationsordner des Kontos (mehrere-konten/04, D1): auf jedem Weg von Claude Code. Nur ein weiteres Konto
+ * bekommt ihn (`accountCalls`, als Protokollvariable vor `CliCalls.prepare`); das erste erbt die Umgebung wie bisher
+ * (D12).
+ */
+export const configFolder = variable('config-dir', CONFIG_FOLDER_VARIABLE)
 
 /** Die Prüfung ohne Werkzeuge: fest, ohne Profil; im Chat setzt das Profil den Wert. */
 const fixedOr = (sealed: boolean, id: Label, value: CallEntry['default']) => (sealed ? protocol(id, value) : call(id))
@@ -159,7 +167,8 @@ function claudePrintEntries(sealed: boolean): CallEntry[] {
     variable('mcp-token', 'MINIMAP_MCP_TOKEN', true),
     variable('mcp-port', 'MINIMAP_MCP_PORT'),
     variable('agent-token', 'MINIMAP_AGENT_TOKEN', true),
-    variable('agent-door', 'MINIMAP_AGENT_DOOR')
+    variable('agent-door', 'MINIMAP_AGENT_DOOR'),
+    configFolder
   ]
 }
 

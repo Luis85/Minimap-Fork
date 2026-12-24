@@ -1,4 +1,9 @@
-import type { Delivery, DeliveryControl, DeliveryStatus } from '../../../shared/agent-inbox/delivery'
+import {
+  isProviderStop,
+  type Delivery,
+  type DeliveryControl,
+  type DeliveryStatus
+} from '../../../shared/agent-inbox/delivery'
 import type { InboxThread } from './threads'
 
 const priority: readonly DeliveryStatus[] = ['uncertain', 'failed', 'awaiting_approval', 'blocked', 'running', 'queued']
@@ -38,7 +43,7 @@ export function deliveryActions({ status, reason, coordinated }: Delivery): read
     return []
   }
   if (status === 'awaiting_approval' && reason === 'permission-contact-unavailable') return ['cancel']
-  if (status === 'blocked' && reason === 'provider-unavailable') return ['retry', 'cancel']
+  if (status === 'blocked' && isProviderStop(reason)) return ['retry', 'cancel']
   return legacyActions[status]
 }
 

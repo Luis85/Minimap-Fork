@@ -53,13 +53,14 @@ describe('Anbieter › Aufruf (cli-aufrufe/10)', () => {
       'Antwort an Hintergrund-Session',
       'Terminal',
       'Befehle der Sessions',
+      'An- und Abmelden',
       'Proben',
       'Kontingent',
       'Commit-Vorschlag'
     ])
     await wrapper.get('button[data-provider=codex]').trigger('click')
     await flushPromises()
-    expect(options()).toEqual(['Chat', 'Proben', 'Terminal', 'Kontingent'])
+    expect(options()).toEqual(['Chat', 'Proben', 'Terminal', 'Kontingent', 'Stand der Anmeldung', 'An- und Abmelden'])
     // Ein anderer Anbieter beginnt mit seinem ersten Weg: der Chat mit Profil und RPC-Werten.
     expect(wrapper.find('[data-setting=call-profile]').exists()).toBe(true)
   })

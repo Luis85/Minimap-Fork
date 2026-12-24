@@ -1,12 +1,15 @@
 import * as v from 'valibot'
 import { environmentPolicy } from '../../../shared/sessions/provider-policy'
-import { globalPreferences, preferences } from '../../../shared/provider-settings'
-import type { ProviderTarget } from '../../../shared/sessions/provider-target'
+import { globalPreferences, preferences, type AccountDefaults } from '../../../shared/provider-settings'
+import { instanceId, type ProviderTarget } from '../../../shared/sessions/provider-target'
 import { asObject } from '../../../shared/util/as-object'
+import { parsedOr } from '../../../shared/util/lenient'
 import type { ProviderProfile } from '../../ports/provider-profile'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 
 const file = APP_FILES.providerSettings
+/** Das Standardkonto für alle Ordner; je Ordner steht dahinter `:` und der Ordner (mehrere-konten/06). */
+const account = 'account'
 const storage = { reason: 'storage' } as const
 const policy = APP_FILES.providerPolicy
 type Data = Pick<AppData, 'readChecked' | 'update'>
@@ -23,9 +26,18 @@ export function jsonProviderRules(data: Pick<AppData, 'readChecked'>): ProviderP
 }
 
 function defaults(raw: Record<string, unknown>, fallback: () => ProviderTarget) {
-  if (raw['defaults'] === undefined) return { primary: fallback(), direct: false, remember: false, disabled: [] }
-  const parsed = v.safeParse(globalPreferences, raw['defaults'])
+  if (raw['defaults'] === undefined) return { primary: fallback(), remember: false, disabled: [] }
+  // Der frühere Schalter „Codex im Terminal“ gilt nicht mehr, an wie aus (mehrere-konten/15).
+  const { direct: _direct, ...stored } = asObject(raw['defaults'])
+  const parsed = v.safeParse(globalPreferences, stored)
   return parsed.success ? parsed.output : undefined
+}
+
+/** Die gespeicherten Standardkonten; ein ungültiger Eintrag gilt wie keiner. */
+function accountsOf(raw: Record<string, unknown>, root: string): AccountDefaults {
+  const all = parsedOr(instanceId, raw[account])
+  const here = parsedOr(instanceId, raw[`${account}:${root}`])
+  return { ...(all && { account: all }), ...(here && { folderAccount: here }) }
 }
 
 export function jsonProviderProfile(data: Data): ProviderProfile {
@@ -65,6 +77,7 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       if (!settings) return undefined
       const parsed = v.safeParse(preferences, {
         ...settings,
+        ...accountsOf(raw, root),
         folder: raw['folder:' + root] ?? null,
         last: settings.remember ? (raw['last:' + root] ?? null) : null,
         // Das Programm von Codex steht in `cli-calls.json` (cli-aufrufe/07); `createProviderPreferences` setzt es.
@@ -74,10 +87,14 @@ export function jsonProviderProfile(data: Data): ProviderProfile {
       return parsed.success ? parsed.output : undefined
     },
     save(root, input) {
-      const { folder, policy: rule, confirm: _confirm, expected, ...next } = input
+      const { folder, policy: rule, confirm: _confirm, expected, account: all, folderAccount: here, ...next } = input
       const failed = patch(file, {
-        defaults: next,
+        // Eine ältere Fassung verlangt den Schalter und wiese die Datei ohne ihn ab.
+        defaults: { ...next, direct: true },
         ['folder:' + root]: folder ?? undefined,
+        // Nicht unter `defaults`: Eine ältere Fassung wiese dort einen fremden Schlüssel ab.
+        [account]: all,
+        [`${account}:${root}`]: here,
         ...(!next.remember && { ['last:' + root]: undefined })
       })
       if (failed || JSON.stringify(expected.policy) === JSON.stringify(rule)) return failed
