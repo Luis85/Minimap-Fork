@@ -37,6 +37,8 @@ export const holdReasonSchema = v.picklist([
   'flag-locked',
   // Der Branchname aus dem Ereignis enthält Zeichen, die eine Shell auswertet; er kommt in keinen Auftrag.
   'branch-name',
+  // Dasselbe für ein Label oder den Wert eines eigenen Ereignisses einer Erweiterung.
+  'event-text',
   // Vor dem Senden war das Fenster der Umgebung weg oder am Laden; der Schritt geht weiter, wenn es wieder da ist.
   'window'
 ])

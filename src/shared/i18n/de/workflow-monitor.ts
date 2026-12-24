@@ -176,6 +176,7 @@ export const workflowMonitor = {
     'fetch-failed': 'Der Branch ließ sich nicht von GitHub holen.',
     'flag-locked': 'Ein Flag in den eigenen Argumenten ist für diesen Start gesperrt.',
     'branch-name': 'Der Name des Branches enthält Zeichen, die eine Shell auswertet.',
+    'event-text': 'Ein Wert aus dem Ereignis, etwa ein Label, enthält Zeichen, die eine Shell auswertet.',
     window: 'Wartet auf das Fenster des Projekts.',
     unattended: 'Der Anbieter eines Agentenschritts startet nicht unbeaufsichtigt.',
     loop: 'Der Workflow würde sich selbst wieder starten.',

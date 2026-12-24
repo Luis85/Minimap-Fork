@@ -17,6 +17,7 @@
  */
 import * as v from 'valibot'
 import { coreEventEntry, coreEventNames, type CoreEvent, type CoreEventName } from '../contract/events'
+import { isExtEventName } from '../contract/events/extension'
 import { matchesWhere, type WhereData } from '../contract/events/where'
 import { watchedEntry } from '../environment/watch-scope'
 import { asObject } from '../util/as-object'
@@ -89,11 +90,16 @@ const PROJECT_BRANDS: ReadonlyMap<unknown, ProjectValues> = new Map([
 /** Die Marken eines Schemas aus seinen Schritten. */
 const brandsOf = (pipe: unknown) => (Array.isArray(pipe) ? pipe : []).map((step) => asObject(step)['name'])
 
-/** Die Felder der Nutzlast von `name`, die einen Branch nennen. */
-export const branchFields = (name: string): string[] =>
-  Object.entries(payloadEntries(name)).flatMap(([field, schema]) =>
-    brandsOf(asObject(schema)['pipe']).includes('BranchName') ? [field] : []
-  )
+/**
+ * Ob das Feld `field` von `name` einen Text trägt, den irgendwer schrieb: einen Branch, sonst `text`, also ein Label oder
+ * einen Wert eines eigenen Ereignisses einer Erweiterung, dessen Felder der Kern nicht kennt.
+ */
+export function foreignText(name: string, field: string): 'branch' | 'text' | undefined {
+  if (isExtEventName(name)) return 'text'
+  const brands = brandsOf(asObject(payloadEntries(name)[field])['pipe'])
+  if (brands.includes('BranchName')) return 'branch'
+  return brands.includes('LabelName') ? 'text' : undefined
+}
 
 /** Ein Feld, das kein Text ist (etwa ein Objekt), nimmt keinen Filter an und fehlt. */
 function filterField(name: string, value: unknown): FilterField[] {
