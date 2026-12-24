@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: `stores/view.ts` nach Aufgabe teilen
 
 **What to build:** Der Store `view` gibt heute 72 Mitglieder zurück; er wird nach Aufgabe in mehrere Stores geteilt (etwa Ansicht und Navigation, Felder und Teiler, Datei öffnen und Sprünge), ohne dass sich Verhalten ändert.
@@ -27,3 +31,11 @@
   - Prüfung: standard · Text gegen die neuen Dateien abgeglichen · manual
 
 ## Comments
+
+- 2026-12-24: Schnitt vor dem Bauen. Der Store hat inzwischen 94 Mitglieder (565 Zeilen, mit `view-tabs.ts`), nicht 72. Vier Stores nach Aufgabe, jedes Mitglied genau einmal:
+  - **`view`** (`stores/view.ts`, 27): was der Hauptbereich zeigt, und `navigate` als einziger Weg, es zu ändern. `view`, `navigate`, `navigatePluginPage`, `switchWorkspace`, `onNavigated`, `restorations`, `paneMoves`, `offerRemembered`, `layout`, `arrangement`, `panes`, `activePane`, `active`, `isSplit`, `activeTerminal`, `activeReading`, `activeFile`, `terminalIds`, `newSessionShown`, `page`, `worktree`, `overviewWorktree`, `workflowView`, `epic`, `contentOf`, `shownPaneOfTerminal`, `hasKeys`.
+  - **`viewTabs`** (`stores/view-tabs.ts`, 29): die Tabs und wo ein Inhalt sein Zuhause hat. `tabs`, `frontTab`, `retainedTab`, `arrangementTab`, `tabOfWorkspace`, `linkTab`, `closeOtherTabs`, `newWorkspaceTab`, `openWorkspaceTab`, `mountedTabs`, `tabPanes`, `homeOf`, `inFront`, `paneOfSession`, `paneOfFile`, `paneOfTerminal`, `sessionsInPanes`, `filesInPanes`, `tabList`, `refreshHidden`, `openInNewTab`, `keepTab`, `moveTab`, `canMoveToTab`, `moveTargets`, `moveToTab`, `showTab`, `closeTab`, `showWorkspace`.
+  - **`viewPanes`** (`stores/view-panes.ts`, 27): Felder, Teiler, Sperren und Vergrößern. `arrangementPanes`, `retainedPanes`, `isPaneLocked`, `setPaneLocked`, `sessionsInArrangement`, `canClosePane`, `activate`, `activateNeighbour`, `splitAt`, `previewEdge`, `splitPane`, `fillPane`, `closeDeletedFiles`, `keepMissing`, `retainWorkspaceSlots`, `side`, `measured`, `hovering`, `hover`, `maximized`, `toggleMaximized`, `restore`, `dividerMoving`, `setDividerMoving`, `balancePanes`, `moveDivider`, `takeShares`.
+  - **`viewOpen`** (`stores/view-open.ts`, 11): Inhalte und Dateien öffnen, mit Sprung zur Zeile. `open`, `showAlone`, `showOverlay`, `closeOverlay`, `showFile`, `showFileFromTerminal`, `showFileBeside`, `showFileAt`, `queueJump`, `jumpOf`, `takeJump`.
+
+  Wer wen kennt, ohne Kreis: `viewOpen` → `viewPanes` → `viewTabs` → `view` → `viewFrame`; jeder Store darf auch die weiter unten nutzen. `viewFrame` (`stores/view-frame.ts`) hält den gemeinsamen Stand (Tabs, vergrößertes Feld, Zähler der Felder) und die eine Stelle, die ihn setzt. Er ist kein Store der Oberfläche: ESLint erlaubt den Import nur den vier Stores, damit weiter allein `navigate` und die Wege darüber die Ansicht ändern.
