@@ -21,7 +21,7 @@ Offene Frage 6 der ADR (Name von `interaction-sessions.json`) vor dem Bau kläre
   - Beleg (ohne echtes `claude`): `tests/unit/main/ipc/plugins/interactions/update.test.ts`, `tests/unit/main/agent-api/session-server-files.test.ts` („Sessions mit einer Datei von minimap-interactions“)
 - [x] Gespeicherte Fragen in `interactions.json` bleiben ihrer Session zugeordnet; ein Neustart der App verliert keine.
   - Prüfung: critical · Wiederherstellung mit Profil aus der alten Fassung · manual
-  - Beleg: `update.test.ts` mit `fixtures/agent-driven-interactions/speicher/format-1.json`: Frage nach dem Update und nach einem weiteren Neustart bei ihrer Session, eine andere liest sie nicht
+  - Beleg: `update.test.ts` mit `fixtures/agent-driven-interactions/speicher/format-1.json`: Frage nach dem Update und nach einem weiteren Neustart bei ihrer Session, eine andere liest sie nicht. Der Besitzer `claude` samt Session-ID ist der, den die alte Vorbereitung für `claude --bg` schrieb (`principal: 'claude'` in `parts.ts` vor 27)
 - [x] Die Ausnahme des Kerns (`disarmInteractionSession`) gilt allgemein für die Datei von `minimap`; der Behälter der Erweiterung braucht keinen Rückfall `interactionSessionsOff` mehr oder nennt, warum doch.
   - Prüfung: review · Fundstellen im Kern · manual
   - Beleg: `disarmInteractionSession` und `interactionSessionsOff` gibt es nicht mehr (Suche unter `src/` ohne Treffer); `createSessionServerFiles` liegt im Kern und schreibt beim Wecken eine Datei ohne Server, auch wenn die Erweiterung aus ist
@@ -46,9 +46,9 @@ Entscheidungen beim Bau:
 
 Prüfung mit echtem Programm (Kriterium 1), im Entwicklungs-Profil, nie in Sessions des Nutzers:
 
-1. Eine Fassung vor diesem Ticket starten (`main`, `npm run live -- start --folder=<Testordner mit Git>`), `minimap` in den Einstellungen und Interaktionen für den Ordner an. Session-Art „Terminal“ (`claude --bg`), Prompt: „Lege mit `create_interaction` eine Auswahl aus zwei Optionen an und beende dann deinen Zug.“ In den App-Daten Namen der Datei `interactions-tool/session-….json` und den Eintrag in `interaction-sessions.json` notieren. App beenden.
-2. Diese Fassung mit demselben Profil starten. Erwartet: Die Frage steht unter „Entscheidungen“.
+1. Eigener Profilordner `<P>` (leer) und Testordner mit Git. `npm run live` löscht sein Profil beim Beenden, und die Session nennt Pfade im Profil, darum beide Fassungen direkt starten: im Worktree von `main` `npx electron-vite dev -- --user-data-dir=<P>`. Testordner öffnen, `minimap` in den Einstellungen und Interaktionen für den Ordner an. Session-Art „Terminal“ (`claude --bg`), Prompt: „Lege mit `create_interaction` eine Auswahl aus zwei Optionen an und beende dann deinen Zug.“ Den Namen der Datei `<P>/interactions-tool/session-….json` und den Eintrag in `<P>/interaction-sessions.json` notieren. App beenden.
+2. Im Worktree dieses PRs derselbe Befehl mit demselben `<P>`. Erwartet: Die Frage steht unter „Entscheidungen“.
 3. Die Frage beantworten und die Session wecken (Nachricht: „Lies mit `interactions_list` und `interactions_responses` die Antwort.“). Erwartet: dieselbe Datei am selben Pfad, darin nur `minimap`; die Session nennt die Antwort.
 4. Einstellungen › Agenten-API: `minimap` aus, Session erneut wecken. Erwartet: Datei ohne Server, die Session läuft weiter.
 5. App neu starten: Die Frage ist noch da.
-6. Das Programm mit `--minimap-mcp-server=interactions` starten: Es öffnet kein Fenster und endet mit Exit 1.
+6. `npm run build`, dann `npx electron out/main/index.js --minimap-mcp-server=interactions`: Es öffnet kein Fenster und endet mit Exit 1.
