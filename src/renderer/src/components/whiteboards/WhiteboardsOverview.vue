@@ -79,6 +79,12 @@ function open(board: Board): void {
   library.open({ scope: scope.scope, path: board.path, name: board.name })
 }
 
+/** Der Editor schließt sich selbst nur ohne lesbare Datei: Die Bibliothek sieht nach, was es noch gibt. */
+function closeGone(): void {
+  library.close()
+  void library.load(scope.scope)
+}
+
 /** Zurück aus dem Editor: Die Kachel des Boards liest neu und bekommt den Fokus. */
 watch(
   () => library.opened,
@@ -93,7 +99,7 @@ watch(
 
 <template>
   <div class="whiteboards-page">
-    <WhiteboardEditor v-if="library.opened" :board="library.opened" @close="library.close()" />
+    <WhiteboardEditor v-if="library.opened" :board="library.opened" @close="closeGone" />
     <WhiteboardTemplates v-if="templates.shown" v-show="!library.opened" />
     <section v-show="!library.opened && !templates.shown" class="page whiteboards" aria-labelledby="whiteboards-title">
       <header>

@@ -13,7 +13,7 @@ import type {
 } from '../../../shared/whiteboard/saved'
 import type { WhiteboardView } from '../../../shared/whiteboard/view'
 
-/** Die Datei einer Zeichnung und der Stand, der darin steht. `missing`: Zuletzt gab es sie nicht. */
+/** Die Datei einer Zeichnung und der Stand, der darin steht. `missing`: Zuletzt gab es sie nicht oder nicht lesbar. */
 interface SavedBoard {
   file: WhiteboardFile
   board: Board

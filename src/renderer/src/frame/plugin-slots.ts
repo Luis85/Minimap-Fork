@@ -118,10 +118,11 @@ interface StudioFrame {
 export type OpenQuestion = (question: RunQuestion) => Promise<boolean>
 
 /**
- * Öffnet ein gespeichertes Whiteboard des Projekts (`path` relativ zur Umgebung) im Editor; `false`, wenn alles blieb,
- * wie es war.
+ * Öffnet ein gespeichertes Whiteboard des Projekts (`path` relativ zur Umgebung) im Editor. `shown`: Das Dokument steht
+ * lesbar da. Sonst blieb alles, wie es war: `unreadable`, weil die Datei fehlt oder sich nicht zeigen lässt, `stayed`,
+ * weil die Ansicht davor nicht ging.
  */
-export type BoardEditor = (board: { path: string; name: string }) => Promise<boolean>
+export type BoardEditor = (board: { path: string; name: string }) => Promise<'shown' | 'unreadable' | 'stayed'>
 
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */

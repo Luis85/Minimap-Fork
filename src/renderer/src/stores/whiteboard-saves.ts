@@ -67,6 +67,7 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     if ('reason' in file) return file.reason
     now.loadProblem = undefined
     settle(now, board, file)
+    store.written = file
     return undefined
   }
 

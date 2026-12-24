@@ -2,14 +2,17 @@
  * Die Boards eines Speicherbereichs und das im Editor offene Board (whiteboard-canvas/01).
  * Die Übersicht lädt die Bibliothek des gewählten Bereichs; ein Board öffnet sich im
  * vorhandenen Canvas-Editor mit demselben Dokument wie im Explorer (`stores/canvas-documents.ts`).
- * Kacheln, Filter und Gruppen folgen in whiteboards/03 und 04. Anheften und Umordnen
+ * Schreibt das schnelle Zeichnen ein Board, das hier noch fehlt, lädt das Projekt neu, sonst nur die
+ * Vorschau. Kacheln, Filter und Gruppen: `whiteboards/overview-filter.ts`. Anheften und Umordnen
  * (whiteboards/05) gelten sofort und gehen danach ins Profil; scheitert das, gilt wieder der
  * gespeicherte Stand.
  */
 import { defineStore } from 'pinia'
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
 import type { WhiteboardLibrary, WhiteboardScope, WhiteboardView } from '../../../shared/contract/whiteboard-library'
 import { api } from '../app/api'
+import { useWhiteboardStore } from './whiteboard'
+import { useWhiteboardPreviewsStore } from './whiteboard-previews'
 
 /** Ein offenes Board: Bereich, Pfad relativ zu dessen Wurzel und Name. */
 export interface OpenWhiteboard {
@@ -34,6 +37,18 @@ export const useWhiteboardLibraryStore = defineStore('whiteboard-library', () =>
     }
     if (run === loading) library.value = next
   }
+
+  const quick = useWhiteboardStore()
+  const previews = useWhiteboardPreviewsStore()
+  watch(
+    () => quick.written,
+    (file) => {
+      if (!file || library.value?.scope !== 'project') return
+      const { path } = file
+      if (library.value.boards.some((board) => board.path === path)) previews.refresh({ scope: 'project', path })
+      else void load('project')
+    }
+  )
 
   function open(board: OpenWhiteboard): void {
     opened.value = board

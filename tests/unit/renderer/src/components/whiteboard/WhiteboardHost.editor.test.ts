@@ -2,6 +2,7 @@
 // Erweiterung; hier steht an seiner Stelle eine Funktion, die sich Aufrufe merkt.
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { BoardEditor } from '@src/renderer/src/frame/plugin-slots'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { board, entry, withFiles } from './WhiteboardHost.testutil'
 
@@ -14,7 +15,9 @@ afterEach(() => {
 const skizze = { path: entry('Skizze').path, name: 'Skizze' }
 
 /** Die Fläche mit der geöffneten „Skizze“; `opens`: was die Erweiterung antwortet. */
-async function withEditor(opens: () => Promise<boolean> = () => Promise.resolve(true)) {
+type Shown = Awaited<ReturnType<BoardEditor>>
+
+async function withEditor(opens: () => Promise<Shown> = () => Promise.resolve('shown')) {
   const app = await withFiles({ skizze: { file: entry('Skizze'), board: board('s1') } })
   const editor = vi.fn((_board: { path: string; name: string }) => opens())
   const slot = vi.spyOn(usePluginSlotsStore(), 'boardEditor', 'get').mockReturnValue(editor)
@@ -101,7 +104,7 @@ describe('Im Editor öffnen', () => {
   })
 
   it('sagt das Board im Editor nein oder lädt der Editor nicht, bleibt die Fläche', async () => {
-    for (const opens of [() => Promise.resolve(false), () => Promise.reject(new Error('Teil fehlt'))]) {
+    for (const opens of [() => Promise.resolve('stayed' as const), () => Promise.reject(new Error('Teil fehlt'))]) {
       const { pick, click, store, strokes, wrapper } = await withEditor(opens)
       await pick('Skizze')
       await click()
@@ -110,8 +113,25 @@ describe('Im Editor öffnen', () => {
     }
   })
 
+  it('außen gelöscht: Die Fläche bleibt mit dem Grund, und die letzte Kopie lässt sich wieder speichern', async () => {
+    const { pick, click, disk, store, strokes, word, wrapper, saves, answers, saveButton, answer } = await withEditor(
+      () => Promise.resolve('unreadable')
+    )
+    await pick('Skizze')
+    disk.clear()
+    await click()
+    expect([store.shown, strokes().length, word()]).toEqual([true, 1, 'Nicht gespeichert'])
+    expect(wrapper.get('.tools [role="alert"]').text()).toContain('Den Eintrag oder seinen Ordner gibt es')
+    answers.push({ reason: 'changed' }, { reason: 'changed' }, entry('Skizze', { version: 'v2' }))
+    await saveButton().trigger('click')
+    await flushPromises()
+    await answer('overwrite')
+    expect(saves.at(-1)).toMatchObject({ target: { version: null }, board: { strokes: [{ id: 's1' }] } })
+    expect(word()).toBe('Gespeichert')
+  })
+
   it('solange der Editor öffnet, nimmt die Fläche nichts an', async () => {
-    let answer = (_opened: boolean): void => {}
+    let answer = (_shown: Shown): void => {}
     const { pick, click, press, drag, store, strokes, surface } = await withEditor(
       () => new Promise((resolve) => (answer = resolve))
     )
@@ -123,7 +143,7 @@ describe('Im Editor öffnen', () => {
     await press('Escape')
     await press('n')
     expect([store.shown, strokes().length]).toEqual([true, 1])
-    answer(false)
+    answer('stayed')
     await flushPromises()
     expect(surface.attributes()).not.toHaveProperty('inert')
     expect(store.shown).toBe(true)
