@@ -145,7 +145,12 @@ async function pruefe(root: string, haupt: Haupt, json: boolean): Promise<Ergebn
   return { out, err: '', exitCode: fehler.length ? 1 : 0 }
 }
 
-function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): { daten: unknown; zeilen: string[] } {
+interface Ansicht {
+  daten: unknown
+  zeilen: string[]
+}
+
+function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): Ansicht {
   if (befehl === 'entscheidungen') {
     const wartendes = wartet(bestand)
     return { daten: wartendes, zeilen: ['# Das wartet auf dich', ...wartetText(wartendes)] }
@@ -179,21 +184,27 @@ interface Werte {
   json: boolean
 }
 
+/** Ab welchem Tag der Befehl zählt: die letzte Woche für `neu` und `kurz`, sonst zwei. */
+const vonTag = (befehl: string, tag: string): string =>
+  plusTage(tag, befehl === 'neu' || befehl === 'kurz' ? -WOCHE : -TAGE)
+
+function ausgabe(befehl: string, herkunft: Herkunft, { daten, zeilen }: Ansicht, json: boolean): string {
+  if (json) return JSON.stringify({ herkunft, daten }, null, 2)
+  return [...zeilen, ...(befehl === 'kurz' ? [] : ['', herkunftZeile(herkunft)])].join('\n')
+}
+
 /** Liest den Bestand und zeigt ihn in der Ansicht von `befehl`. `seit` und `woche` gelten nur für `neu`. */
-async function zeige(root: string, haupt: Haupt, befehl: string, { seit, woche, json }: Werte): Promise<Ergebnis> {
-  const neu = befehl === 'neu'
-  const von = plusTage(haupt.tag, neu || befehl === 'kurz' ? -WOCHE : -TAGE)
-  const anfang = (neu && seit) || von
-  const raum = await zeitraum(root, haupt, anfang, neu ? woche : undefined)
+async function zeige(root: string, haupt: Haupt, befehl: string, werte: Werte): Promise<Ergebnis> {
+  const von = vonTag(befehl, haupt.tag)
+  const { seit, woche } = befehl === 'neu' ? werte : { seit: undefined, woche: undefined }
+  const anfang = seit || von
+  const raum = await zeitraum(root, haupt, anfang, woche)
   if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
   const bestand = await leseBestand(root, raum)
   if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${woche ?? anfang}`, exitCode: 1 }
   const ordner = await ausgecheckt(root, haupt.ref)
   const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined, ordner }
-  const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
-  const ende = befehl === 'kurz' ? [] : ['', herkunftZeile(herkunft)]
-  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, ...ende].join('\n')
-  return { out, err: '', exitCode: 0 }
+  return { out: ausgabe(befehl, herkunft, ansicht(befehl, bestand, raum.titel, von), werte.json), err: '', exitCode: 0 }
 }
 
 const BEFEHLE = ['stand', 'neu', 'entscheidungen', 'kurz', 'pruefen']
