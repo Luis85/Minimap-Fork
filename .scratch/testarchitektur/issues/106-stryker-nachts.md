@@ -47,3 +47,5 @@ Ablösung: testing/103 legte fest, dass Stryker nicht in der CI läuft. Nachts u
 - 2026-12-23, Grenze: Stryker läuft nur in Nächten mit neuem Stand von `main`. GitHub löscht einen Cache nach sieben Tagen ohne Zugriff; danach beginnt die Prüfung von vorn.
 
 **2026-12-23.** Ins Nachprüfen: Auf dem Runner schaffte der Lauf 8 Dateien in 5 Minuten; der erste Durchgang braucht damit etwa drei Nächte. Offen ist, dass die zweite Nacht weiterprüft: Der Stand liegt im Cache, gelesen hat ihn noch kein zweiter Lauf.
+
+**2026-12-24.** Der zweite Lauf auf dem Branch (51519455307) las den Stand des ersten aus dem Cache und prüfte weiter: „Vornacht: 66,2 %“, `claude-cli.ts` −1,7 Punkte, noch 409 Dateien. Rot war er zu Unrecht an `native-agent-provider.ts`, einer Datei nur mit Typen: `related: true` siebte ihren Test wieder aus, und Stryker brach ohne Test ab. Behoben mit `related: false`; `shell-quote.ts` ergibt weiter 88,3 %.
