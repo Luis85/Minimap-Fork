@@ -8,21 +8,11 @@ import { c4Findings } from '../../../interactions/c4/findings'
 import { c4ModelSchema, type C4Model } from '../../../interactions/c4/model'
 import { readC4Model } from '../../../interactions/c4/read'
 import { resolveC4View, type C4ResolvedView } from '../../../interactions/c4/resolve'
-import { diagramProblem, type DiagramType, type DiagramWords, type OpenDiagram } from '../../diagram-type'
+import { diagramProblem, type DiagramType, type OpenDiagram } from '../../diagram-type'
 import { formProblem } from '../../form-problem'
-import type { Scene } from '../../scene'
-import { contextScene } from './context-scene'
 import { explained } from './explain'
-import { sequenceScene, stepId } from './sequence-scene'
-import { tierScene } from './tier-scene'
-
-function sceneOf(model: C4Model, shown: C4ResolvedView, words: DiagramWords): Scene {
-  if (shown.view.kind === 'dynamic') return sequenceScene(shown, words)
-  // Eine Verbindung auf sich selbst hat im Systemkontext keine Bahn; das andere Layout zeichnet sie.
-  const straight = shown.links.every(({ relation }) => relation.from !== relation.to)
-  if (shown.view.kind === 'context' && shown.scope && straight) return contextScene(shown, shown.scope, words)
-  return tierScene(model, shown, words)
-}
+import { c4Scene } from './scene'
+import { stepId } from './sequence-scene'
 
 function partsOf(shown: C4ResolvedView): string[] {
   return [
@@ -31,7 +21,8 @@ function partsOf(shown: C4ResolvedView): string[] {
   ]
 }
 
-function opened(model: C4Model): OpenDiagram | undefined {
+/** Ein schon geprüftes Modell als Diagramm; auch der Export der App zeichnet darüber. */
+export function openC4Model(model: C4Model): OpenDiagram | undefined {
   const [first, ...rest] = model.views.map(({ id, kind, title }) => ({ id, kind, title }))
   if (!first) return undefined
   const names = new Map(model.elements.map(({ id, label }) => [id, label]))
@@ -59,7 +50,7 @@ function opened(model: C4Model): OpenDiagram | undefined {
       const { kind, title, environment } = shown.view
       const subtitle =
         environment === undefined ? words.viewKind[kind] : `${words.viewKind[kind]} · ${words.environment(environment)}`
-      return { title, subtitle, scene: sceneOf(model, shown, words) }
+      return { title, subtitle, scene: c4Scene(model, shown, words) }
     }
   }
 }
@@ -151,6 +142,6 @@ export const c4Diagram: DiagramType = {
     if (!form.success) return formProblem(c4ModelSchema, form.issues)
     const read = readC4Model(value)
     if ('reason' in read) return explained(read, form.output)
-    return opened(read.model) ?? diagramProblem('/views', 'form')
+    return openC4Model(read.model) ?? diagramProblem('/views', 'form')
   }
 }

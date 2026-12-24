@@ -117,15 +117,15 @@ export function createInteractionExport<Page>(parts: ExportParts<Page>) {
   }
 
   /** Bericht, SVG und Modell einer Architekturansicht; leer bei jedem anderen Typ; oder die unbekannte Sicht. */
-  function architectureTexts(content: StoredVersion['content'], viewId: string | undefined) {
+  async function architectureTexts(content: StoredVersion['content'], viewId: string | undefined) {
     const model = architectureModelOf(content)
     if (!model) return { appendix: '', svg: '', model: '' }
     const shown = exportViewOf(model, viewId)
     if (!shown) return refuse('invalid_input', '/viewId')
     const words = parts.words().architecture
     return {
-      appendix: architectureReportHtml(model, shown, words),
-      svg: c4Svg(model, shown, words),
+      appendix: await architectureReportHtml(model, shown, words),
+      svg: await c4Svg(model, shown, words),
       model: modelExportJson(model)
     }
   }
@@ -138,7 +138,7 @@ export function createInteractionExport<Page>(parts: ExportParts<Page>) {
     const stored = storedOf(interaction, parts.versions(interaction.id), request.version, exportedAt)
     if (!stored) return refuse('invalid_input', '/version')
     if (!formats(stored.content).includes(request.format)) return refuse('unsupported', '/format')
-    const architecture = architectureTexts(stored.content, request.viewId)
+    const architecture = await architectureTexts(stored.content, request.viewId)
     if ('reason' in architecture) return architecture
     const view = parts.viewOf(interaction.id)
     const document = exportDocumentOf({ interaction, stored, view, selection: request.selection, exportedAt })
