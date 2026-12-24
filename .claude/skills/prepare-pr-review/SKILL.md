@@ -34,7 +34,7 @@ Done when: all are green, or each failure is fixed or shown to fail on the base 
 
 Push, then wait for the run of that commit (`gh pr checks <pr> --watch`). A red run goes under `## Comments` of the tickets it affects, with the link, the failing job and its error lines; fix and push again.
 
-Done when: `CI grün` passed on the PR's head commit.
+Done when: the gate passed on the PR's head commit: `Entwurf grün` while the PR is a draft, else `CI grün`.
 
 ## 5. Move the tickets
 
@@ -44,7 +44,7 @@ Done when: every ticket of the PR is in the review column with its evidence, or 
 
 ## 6. Check the Definition of Done
 
-Read `DEFINITION_OF_DONE.md` in the repository root (the user maintains it; its rules are the bullets under `## Regeln`) and check each rule on the head commit, with evidence. A rule not met is fixed now (back to the step it belongs to) or named to the user, who decides whether the PR still goes to review.
+Read `DEFINITION_OF_DONE.md` in the repository root (the user maintains it; its rules are the bullets under `## Regeln`) and check each rule on the head commit, with evidence. A rule not met is fixed now (back to the step it belongs to) or named to the user, who decides whether the PR still goes to review. `CI grün` on a draft is not a miss: it can only come after step 7, and step 8 checks it.
 
 Done when: every rule is met, or the user accepted the ones that are not, and the description of step 7 names them.
 
@@ -61,3 +61,9 @@ gh pr edit <pr> --remove-label ready-for-dev
 Then move it to `in-review` with `stage-pr` (label and record), and push the record.
 
 Done when: the PR is no longer a draft, carries `stage:in-review`, and the user has the link. Asking a reviewer is the user's call.
+
+## 8. Wait for `CI grün`
+
+`gh pr ready` starts the full Linux suite: all unit tests with coverage, the whole E2E, the package. `Entwurf grün` from before does not count for the merge. Wait for the run (`gh pr checks <pr> --watch`); handle a red one as in step 4 and push the fix, the PR stays ready.
+
+Done when: `CI grün` passed on the PR's head commit.

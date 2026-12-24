@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { installFakeClaude } from '../fake-claude/install.mjs'
 import { seedFixtures } from './fixtures/fixtures.mjs'
 import { emptyLoginHome } from '../../scripts/lib/login-home.mjs'
+import { takeTurn } from '../../scripts/lib/machine-queue.mjs'
 import {
   KERN,
   e2eFiles,
@@ -117,6 +118,8 @@ function affectedFilters(argv) {
 const affected = affectedFilters(process.argv)
 // `--list` mit `--affected`: nur nennen, nicht fahren.
 if (affected && process.argv.includes('--list')) process.exit(0)
+// Ein Teil aus parallel.mjs läuft unter dessen Anteil.
+await takeTurn('test:e2e')
 
 /**
  * Die Dateien des Teils nach Zeit (`--shard` der ersten Stufe), sonst `undefined`. Mit `--files`, `--kern` oder
