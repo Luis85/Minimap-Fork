@@ -11,7 +11,7 @@ type RequestReason = Exclude<PrWatchReason, 'no-repository'> | 'exists' | 'missi
 export type RequestReply = { value: unknown } | { reason: RequestReason }
 
 /** Eine Anfrage; `fields` gehen immer als Text hinaus, nie als Dateiname oder Zahl. */
-export interface RestRequest {
+interface RestRequest {
   method: 'GET' | 'POST' | 'DELETE'
   path: string
   fields?: Readonly<Record<string, string>>
