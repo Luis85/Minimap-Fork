@@ -89,7 +89,7 @@ const checkLocked = computed(() => accessAction.value?.method === 'connection' &
 const canDisconnect = computed(
   () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
 )
-defineExpose({ start, canStart, locked, accepted, profile })
+defineExpose({ start, check, canStart, locked, accepted, profile })
 </script>
 <template>
   <div class="agent-options">

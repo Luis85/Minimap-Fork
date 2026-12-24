@@ -8,5 +8,8 @@ export const callRefusals = {
   'flag-locked': 'Flag gesperrt',
   'flag-unknown': 'Flag unbekannt',
   'value-invalid': 'Wert ungültig',
-  'path-unsupported': 'Aufruf nicht verfügbar'
+  'path-unsupported': 'Aufruf nicht verfügbar',
+  'account-missing': 'Konto fehlt',
+  'account-duplicate': 'Konto doppelt',
+  'account-unreachable': 'Konto nicht erreichbar'
 } satisfies Record<CallRefusal, string>

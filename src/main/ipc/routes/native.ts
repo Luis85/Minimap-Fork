@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { startNative } from './start-native'
 import { remoteShares, type RemoteSources } from './remote-control'
 import { verifyPreview } from '../../sessions'
@@ -5,7 +6,6 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs } from '../../sessions'
 import { native, type NativeArchiveReply } from '../../../shared/contract/native'
-import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { publish } from '../../page/publish'
@@ -106,7 +106,7 @@ export function routeNative(
     })
   }
 
-  const managesLogin = (id: string) => id !== targets.background.instanceId
+  const managesLogin = (id: string) => !isClaudeInstance(id)
   let owner: ReturnType<ScopeOf> | undefined
   function access(
     page: Connection,

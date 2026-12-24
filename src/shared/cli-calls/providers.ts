@@ -153,6 +153,8 @@ type Having<Field extends keyof CliProvider> = {
 
 /** Die Anbieter mit eigenem Programm; Minimaps eigene Prozesse startet die App selbst. */
 export type ProgramProvider = Having<'program'>
+/** Die Anbieter mit einem Freigabemodus in ihren Profilen (`modes`). */
+export type ModeProvider = Having<'modes'>
 /** Die Anbieter der Sessions, die im Terminal mit einem Profil starten. */
 export type StartingSession = Table[Having<'start'>]['session']
 

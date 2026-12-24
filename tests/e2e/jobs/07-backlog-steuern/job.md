@@ -232,6 +232,23 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
 
+### Abzweig: Ein Lauf über der Zeitgrenze wird gestoppt und wartet unter „Hängengeblieben“ auf „Erneut starten“
+
+Andere Grenze: `claude stop` durch den Wächter (laufgrenzen/05). `autopilotRunOverLimit()` baut einen Lauf nach, der seit drei Stunden arbeitet: Worktree, Kopie, Session und Verlauf mit laufender Uhr (`clock`).
+
+1. `autopilot.json` mit `on: true`, Minimap neu starten, Umgebung Nordlicht öffnen → der Knopf „Autopilot · …“ steht da.
+2. `autopilot-runs.json` → der Lauf mit `limit-stopped`, `limit: time` und Ende.
+3. Dateien → die Kopie im Worktree mit „An Grenze gestoppt: Zeit, 120 Minuten“, `02-zwei.md` im Hauptordner unverändert.
+4. Knopf „Autopilot“ → „Zwei“ unter „Hängengeblieben“, „an Grenze gestoppt · Zeit“, „Erneut starten“.
+
+### Abzweig: Am Limit ohne Zeitpunkt wartet der Autopilot über den Neustart, bis „Fortsetzen“ ihn weiterholen lässt
+
+Andere Grenze: das gemerkte Limit des Kontos in `autopilot.json` (mehrere-konten/10). Einen Zeitpunkt und den Wecker prüft `watcher-limit.test.ts`.
+
+1. `autopilot.json` mit `on: true` und `limit` ohne Zeitpunkt, Minimap neu starten, Umgebung Nordlicht öffnen → Knopf „Autopilot · wartet · Limit erreicht“.
+2. Knopf → Dialog mit „wartet · Limit erreicht“, „Zwei“ unter „Als Nächstes“, kein Lauf in `autopilot-runs.json`.
+3. „Fortsetzen“ → „Zwei“ unter „In Arbeit“, die Kopie im Worktree mit `stage: build` und der Session.
+
 ## 10. Anforderungen importieren
 
 Datei: `anforderungen-importieren.e2e.mjs` (workflow-board/62)

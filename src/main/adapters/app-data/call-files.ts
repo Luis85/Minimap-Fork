@@ -4,7 +4,7 @@ import { asObject } from '../../../shared/util/as-object'
 
 type Data = Pick<AppData, 'readChecked' | 'update'>
 
-function storedFile(data: Data, file: AppFile): StoredFile {
+export function storedFile(data: Data, file: AppFile): StoredFile {
   return { read: () => data.readChecked(file), update: (change) => data.update(file, change) }
 }
 

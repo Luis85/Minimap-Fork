@@ -79,7 +79,7 @@ describe('Wächter: Lauf wartet auf eine Entscheidung (Q94)', () => {
     w.deciding.push('s-01')
     await look()
     w.deciding.length = 0
-    w.unsent.push({ sessionId: 's-01', failure: 'flag-unknown' })
+    w.unsent.push({ id: 'release-1', sessionId: 's-01', failure: 'flag-unknown' })
     expect(await look()).toMatchObject({ result: 'needs-you', failure: 'flag-unknown' })
     w.refresh()
     expect(await look()).toMatchObject({ result: 'stuck', failure: 'flag-unknown' })

@@ -46,7 +46,9 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas(agyCalls({ file: binary, environment })).find((item) => item.id === 'antigravity')
+    const source = accountQuotas(agyCalls({ file: binary, environment: { ...environment, CLAUDECODE: '1' } })).find(
+      (item) => item.id === 'antigravity'
+    )
     const signal = new AbortController().signal
     expect(await source?.read(signal)).toEqual([])
     expect(started).toHaveLength(1)
@@ -54,7 +56,7 @@ it('Kontingent wie aufgezeichnet', async () => {
     expect(file).toBe(binary)
     const { cwd, signal: given, env, ...rest } = options
     expect(given).toBe(signal)
-    // Die Aufzeichnung nennt nur, was zur Grundumgebung dazukommt: nichts.
+    // Die Aufzeichnung nennt nur, was zur Grundumgebung dazukommt: nichts; fremde Kennungen fehlen (security/12).
     expect(env).toEqual(environment)
     expectRecorded('antigravity-quota/nutzung', { args, cwd: cwd === tmpdir() ? '<tmp>' : cwd, options: rest })
   } finally {

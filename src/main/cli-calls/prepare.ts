@@ -60,6 +60,11 @@ export function callPreparation({
     return help === undefined ? request : { ...request, help }
   }
 
+  /** Die Abweichungen des Wegs; nennt der Aufruf einen anderen Weg (`variablesOf`), mit dessen Zusatzvariablen. */
+  function overridesFor(path: string, { variablesOf }: PerCall): PathOverrides {
+    return variablesOf === undefined ? stored(path) : { ...stored(path), env: stored(variablesOf).env ?? [] }
+  }
+
   /** Das Programm eines Anbieters; leer für Claude ohne Wahl und für Minimaps eigene Prozesse. */
   async function programOf(provider: CallPath['provider']): Promise<{ program?: string } | Refused<ProgramReason>> {
     if (!isProgramProvider(provider) || (byPlatform(provider) && programs.chosen(provider) === undefined)) return {}
@@ -78,7 +83,7 @@ export function callPreparation({
     overrides: stored,
     async prepare(path, given, cwd) {
       if (!cliCallPath(path)) return { reason: 'path-unsupported' }
-      const overrides = stored(path)
+      const overrides = overridesFor(path, given)
       const perCall = await completed(path, given, overrides, cwd)
       const system = platform && platform.id + '-' + process.arch
       const plan = composeCall(path, overrides, { ...perCall, ...(system && { system }) })

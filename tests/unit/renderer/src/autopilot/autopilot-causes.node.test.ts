@@ -100,6 +100,7 @@ describe('refusalWord (Q75, Q77)', () => {
   it('unbekannter Status und fehlender Worktree-Ordner sind Ablehnungen mit Wort', () => {
     expect(refusalWord({ reason: 'unknown' })).toBe('unknown')
     expect(refusalWord({ reason: 'worktree-missing' })).toBe('worktree-missing')
+    expect(refusalWord({ reason: 'diverged' })).toBe('diverged')
     expect(refusalWord({ reason: 'link-failed' })).toBeUndefined()
   })
 })

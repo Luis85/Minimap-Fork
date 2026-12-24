@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { retryRefusal, type SettlingStart } from '@src/shared/autopilot/watch'
+import { retryRefusal } from '@src/shared/autopilot/retry'
+import type { SettlingStart } from '@src/shared/autopilot/watch'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { Session } from '@src/shared/session'
 import { sid } from '@tests/fakes/session-id'

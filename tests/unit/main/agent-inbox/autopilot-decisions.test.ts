@@ -77,8 +77,15 @@ function setup() {
     [second, attach('lauf2')],
     [bystander, attach('lauf3')]
   ])
+  /** Sessions mit einem Terminal der App: Der Koordinator bekommt ihre Leihe nicht. */
+  const attached = new Set<SessionId>()
   const sessions: AutopilotQuestionSessions = {
-    lease: async (_id, work) => work(),
+    lease: vi.fn(async (_id, work) => (attached.has(_id) ? undefined : work())) as AutopilotQuestionSessions['lease'],
+    takeOver: vi.fn(async (id, stop) => {
+      attached.delete(id)
+      return stop()
+    }),
+    isTyping: vi.fn(() => false),
     inspect: vi.fn(async (_root, run) => states.get(run.sessionId) ?? ({ state: 'busy' } as const)),
     stop: vi.fn(async (run, attachId) => {
       states.set(run.sessionId, { state: 'stopped', attachId })
@@ -104,6 +111,7 @@ function setup() {
       body: (run, released) => `Entscheidung ${run.interactionId}: ${released.eventId}`
     })
   const free = (id: SessionId) => states.set(id, { state: 'free', attachId: attachOf.get(id)! })
+  const state = (id: SessionId, next: State) => states.set(id, next)
   const phase = (id: SessionId) => store.all(String(root)).find((run) => run.sessionId === id)?.phase
   return {
     store,
@@ -111,6 +119,8 @@ function setup() {
     book: (id: string) => books.get(id)!,
     make,
     free,
+    attached,
+    state,
     phase,
     switchOff: () => {
       available = false
@@ -248,14 +258,14 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     expect(sessions.resume).toHaveBeenCalledOnce()
   })
 
-  it('versucht nach einem unbestätigten Stoppen nichts weiter', async () => {
+  it('versucht nach einem unbestätigten Stoppen nichts weiter und bleibt vorgemerkt', async () => {
     const { store, sessions, book, make, free, phase } = setup()
     store.add(String(root), decisionRun(first, 'release-1'))
     vi.mocked(sessions.stop).mockResolvedValue(false)
     free(first)
     book('release-1').answer('yes')
     for (let i = 0; i < 3; i++) await make().tick(root)
-    expect(phase(first)).toBe('uncertain')
+    expect(phase(first)).toBe('holding')
     expect(sessions.stop).toHaveBeenCalledTimes(1)
     expect(sessions.resume).not.toHaveBeenCalled()
   })
@@ -304,5 +314,74 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     book('release-1').answer('yes')
     await vi.advanceTimersByTimeAsync(4500)
     expect(phase(first)).toBe('waiting')
+  })
+})
+
+describe('Entscheidungslauf, dessen Session ein Terminal der App zeigt', () => {
+  afterEach(() => vi.useRealTimers())
+  function shown(extra: Partial<AutopilotDecisionRun> = {}) {
+    const world = setup()
+    world.store.add(String(root), decisionRun(first, 'release-1', extra))
+    world.attached.add(first)
+    world.free(first)
+    return { ...world, service: world.make() }
+  }
+
+  it('lässt die Session stehen, solange die Entscheidung offen ist', async () => {
+    const { service, sessions, phase } = shown()
+    await untilWaiting(service)
+    expect(phase(first)).toBe('active')
+    expect(sessions.takeOver).not.toHaveBeenCalled()
+  })
+
+  it('hält eine Ablehnung fest, ohne das Terminal zu trennen', async () => {
+    const { service, sessions, book, phase } = shown()
+    book('release-1').decline()
+    await service.tick(root)
+    expect(phase(first)).toBe('refused')
+    expect(sessions.takeOver).not.toHaveBeenCalled()
+  })
+
+  it('übernimmt nach der Freigabe die freie Session und sendet genau einmal', async () => {
+    const { service, sessions, book, phase } = shown()
+    book('release-1').answer('yes')
+    await untilWaiting(service, 5)
+    expect(sessions.takeOver).toHaveBeenCalledOnce()
+    expect(phase(first)).toBe('resumed')
+    expect(sessions.resume).toHaveBeenCalledOnce()
+  })
+
+  it('stört nach der Freigabe weder eine arbeitende Session noch einen tippenden Nutzer', async () => {
+    const { service, sessions, book, phase, state, free } = shown()
+    book('release-1').answer('yes')
+    state(first, { state: 'busy' })
+    await service.tick(root)
+    free(first)
+    vi.mocked(sessions.isTyping).mockReturnValue(true)
+    await service.tick(root)
+    expect(sessions.takeOver).not.toHaveBeenCalled()
+    expect(phase(first)).toBe('active')
+  })
+
+  it.each([true, false])('geweckt, während sie wartete (Terminal: %s): wieder aktiv', async (terminal) => {
+    const { service, attached, phase, state } = shown({ phase: 'waiting', stoppedId: attach('lauf1') })
+    if (!terminal) attached.delete(first)
+    state(first, { state: 'busy' })
+    await service.tick(root)
+    expect(phase(first)).toBe('active')
+  })
+
+  it('wartet weiter, wenn sicher nichts startete, und sendet dann einmal', async () => {
+    const { service, sessions, book, attached, phase, store } = shown()
+    attached.delete(first)
+    vi.mocked(sessions.resume).mockResolvedValueOnce({ reason: 'not-sent' })
+    await untilWaiting(service)
+    book('release-1').answer('yes')
+    await service.tick(root)
+    expect(phase(first)).toBe('waiting')
+    expect(store.all(String(root))[0]?.released).toBeUndefined()
+    await service.tick(root)
+    expect(phase(first)).toBe('resumed')
+    expect(sessions.resume).toHaveBeenCalledTimes(2)
   })
 })

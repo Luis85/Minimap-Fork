@@ -56,6 +56,21 @@ describe('setupShellOn mit der echten Shell', () => {
     expect(chunks.join('')).toContain('wt-name')
   })
 
+  it('gibt die Kennungen einer fremden Claude-Code-Session nicht weiter (security/12)', async () => {
+    vi.stubEnv('CLAUDE_CODE_MESSAGING_TOKEN', 'fremdes-token')
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://gateway.example')
+    const chunks: string[] = []
+    const script = "console.log(process.env.CLAUDE_CODE_MESSAGING_TOKEN + ' ' + process.env.ANTHROPIC_BASE_URL)"
+    await setupShellOn(platform).run(`${node} -e "${script}"`, {
+      cwd,
+      env: {},
+      timeoutMs: 20_000,
+      output: (chunk) => chunks.push(chunk)
+    })
+    vi.unstubAllEnvs()
+    expect(chunks.join('').trim()).toBe('undefined https://gateway.example')
+  })
+
   it('ein Exit-Code ungleich 0 ist ein Ergebnis', async () => {
     const run = await setupShellOn(platform).run('exit 3', { cwd, env: {}, timeoutMs: 20_000, output: () => {} })
     expect(run).toEqual({ exitCode: 3 })

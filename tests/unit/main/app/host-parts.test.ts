@@ -1,6 +1,6 @@
 /**
  * Die plattformabhängigen Bausteine des Zusammenbaus (`host-parts.ts`): Codex im
- * Terminal nur unter Windows x64, die DBus-Prüfung des Trays nur unter Linux
+ * Terminal überall außer unter Windows ohne x64 (mehrere-konten/15), die DBus-Prüfung des Trays nur unter Linux
  * (app-rahmen/81), PTY und Systemmonitor mit derselben Prozessliste, eigene MCP-Server mit dem PATH der Login-Shell
  * (ollama-integration/11).
  */
@@ -58,10 +58,22 @@ const appFiles = { info: () => ({ packaged: true }), bundled: vi.fn() } as unkno
 const platformOf = (id: HostPlatform['id']) => ({ id }) as unknown as HostPlatform
 
 describe('Bausteine je Plattform', () => {
-  it('Codex im Terminal gibt es nur unter Windows x64', () => {
+  it.each([
+    ['win32', 'x64'],
+    ['darwin', 'arm64'],
+    ['linux', 'x64']
+  ] as const)(
+    'Codex im Terminal gibt es unter %s %s, mit den Regeln dieses Systems (mehrere-konten/15)',
+    (id, arch) => {
+      const settings = () => ({ enabled: true })
+      const calls = {} as never
+      expect(directTerminalOn(platformOf(id), arch).directTerminal?.(settings, calls)).toEqual({ kind: 'codex' })
+      expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id)
+    }
+  )
+
+  it('unter Windows auf anderen Prozessoren gibt es Codex im Terminal nicht', () => {
     expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
-    expect(directTerminalOn(platformOf('linux'), 'x64')).toEqual({})
-    expect(directTerminalOn(platformOf('win32'), 'x64')).toEqual({ directTerminal: fake.codexTerminal })
   })
 
   it('fragt nur unter Linux den StatusNotifierWatcher am DBus', async () => {

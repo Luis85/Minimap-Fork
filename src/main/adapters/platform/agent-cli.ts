@@ -33,8 +33,9 @@ export function claudeAgentCli(process: Partial<ClaudeProcess> & Partial<Pick<Ho
     }),
     ...(claudeTerminal && {
       terminal({ args, environment, program }) {
-        const command = program === undefined ? claudeTerminal(args) : claudeTerminal(args, program)
-        if (!Object.keys(environment).length) return command
+        if (!Object.keys(environment).length)
+          return program === undefined ? claudeTerminal(args) : claudeTerminal(args, program)
+        const command = claudeTerminal(args, program, environment)
         return { ...command, env: layeredVariables(process.id === 'win32', command.env ?? {}, environment) }
       }
     })
