@@ -394,6 +394,20 @@ Erhoben am 24. Dezember 2026 auf diesem Branch, von einem Recherche-Agenten mit 
 - **Es fehlt:** ein Eingriffspunkt vor dem Prompt oder nach dem Turn (am nächsten liegen die Interzeptoren der Workflows und der Umschlag `providers/policy.ts`), das Schwärzen von Prompts und Ausgaben, eine Laufkennung an `session.run-finished`, `agent.run-*`-Ereignisse.
 - **Agenten:** `src/shared/agents/` und `src/main/agents/` gibt es nicht. Der Composer adressiert immer eine Anbieter-Instanz; `NativeDraft` hat kein Feld für einen Agenten. Profile erlauben als Anbieter nur `claude-code`, `gemini` und `mailbox`. Läufe über `AgentTurns` bekommen kein `MINIMAP_AGENT_TOKEN`.
 
+### Ist-Stand für Katalog, Vertrag und HTTP (Schritte 1, 5, 8)
+
+Erhoben am 24. Dezember 2026 auf `b5b7db4b9` und auf PR #351 (`origin/feature/ein-server-minimap`, `ee730425b`), von einem Recherche-Agenten mit Fundstellen; Zahlen aus der Suche, nicht jede Stelle ist ein zweites Mal gelesen.
+
+- **Eintrag im Katalog:** `src/shared/agent-api/define-operation.ts` mit `id`, `useCase`, `access`, `effect` (`read`, `navigate`, `write`), `needsApp`, `input`, `output`, `reasons`, `description`. PR #351 hebt die API auf 1.3 und ergänzt `longestWaitMs`, `publishedInput`, `callers: 'own-runs'`, `docsFor` und den Grund `extension-off`; der Katalog hat dort 16 Operationen (drei `view.*` in `kernel-operations.ts`, 13 `interactions.*`).
+- **Namen:** MCP-Werkzeug über `id.replace('.', '_')` (ersetzt nur den ersten Punkt), CLI-Befehl aus den Teilen der Kennung, Flags aus den Schlüsseln der Eingabe.
+- **Es fehlt:** eine Operationsart für Ströme, eine Operation `catalog.list` (PR #351 hat nur den Rahmen `list` der Tür mit den sichtbaren Kennungen und `tools/list_changed`), ein Abonnement des Ereigniskatalogs für Aufrufer der Agenten-API (`events.subscribe`, `events.ack`, `events.since` gibt es nur im Fenstervertrag; der einzige Client der Art `local` ist ein leerer Platzhalter in `src/main/app/headless.ts`).
+- **Kern-Erweiterungen und Operationen:** heute nichts; in PR #351 `operations` in `definePlugin` oder in `<id>/contract.ts`, Handler im Haupt-Teil (`src/main/ipc/plugins/core-operations.ts`), Register `src/main/agent-api/contributed-operations.ts`.
+- **Fenstervertrag:** `src/shared/contract/`, die größten Dateien nach Einträgen: native 62, work-contexts 49, app 40, inbox 38, workflow 33, interactions 24, git 23, workflow-review 23, browser 21, explorer 19, workflows 18, preview 17, terminal 15, sessions 14. Die Routen in `src/main/ipc/routes/` haben rund 9000 Zeilen; Git, Pull Requests und Studio registrieren unter `src/main/ipc/plugins/`. `contract/define.ts` hält fest, dass `terminal.*` und `shell.*` immer `window` bleiben.
+- **Antworten als Ereignis:** Das Board kommt als Ereignis `snapshot` nach `workflow.show`, die Ordnerliste als `listing`, die Vorschau als `update`; eine Operation braucht dafür eine Antwort oder einen Strom.
+- **Remote Control:** `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 47831), Kopplung über einen Einmalcode gegen ein Gerätetoken (`identity.ts`; 90 Tage, höchstens 16 Geräte, `control: false` als Vorgabe). `/action` verlangt `control`, `/prompt` nur ein gekoppeltes Gerät. Kein Aufruf geht durch das Tor: `/prompt` ruft `item.steer` oder `startNative`, Freigaben `item.answer`, Terminal `connection.write`; die Liste und der Terminalbesitz brauchen offene Fenster.
+- **MCP über HTTP:** `src/main/mcp-endpoint/` und `src/main/adapters/mcp-http/` auf 127.0.0.1:47615, ab Werk aus; Maschinen-Token, dazu der Aufrufer über `X-Minimap-Agent` oder `X-Minimap-Client`; Server `/mcp/extensions`, `/mcp/inbox`, `/mcp/minimap`.
+- **Bestehende Tickets:** agenten-zugriff/23 bis 30 (in PR #351 `ready-for-agent`, 27 bis 29 mit offenen Kriterien; 22 wartet auf agents-actors-and-personas/69 bis 71), the-minimap-cli/01 bis 06, mcp-server/12. Für Remote Control von Minimap gibt es kein Ticket.
+
 ### Ist-Stand für Session-Kern, Einstellungen und `core` (Schritte 3, 6, 7)
 
 Erhoben am 24. Dezember 2026 auf `b5b7db4b9`, von einem Recherche-Agenten mit Fundstellen; nicht jede Stelle ist ein zweites Mal gelesen.
