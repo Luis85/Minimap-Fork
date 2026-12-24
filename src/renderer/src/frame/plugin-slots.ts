@@ -8,6 +8,7 @@ import type { ApiOf } from '../../../shared/contract/define'
 import type { ideation } from '../../../shared/contract/ideation'
 import type { DesignSystemsMessages } from '../../../shared/i18n/de/studio-design-systems'
 import type { studioSidebar } from './studio-sidebar-follow'
+import type { RunQuestion } from '../../../shared/autopilot/run-waits'
 import type { SessionId } from '../../../shared/brands'
 import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
@@ -113,6 +114,9 @@ interface StudioFrame {
 }
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
+/** Zeigt die Rückfrage eines Autopilot-Laufs; `false`, wenn die Ansicht blieb. */
+export type OpenQuestion = (question: RunQuestion) => Promise<boolean>
+
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
   readonly followers: readonly (() => readonly { follow(): void }[])[]
@@ -128,6 +132,8 @@ export interface PluginSlots {
   readonly sessionOverviewItems: readonly object[]
   /** Knöpfe in der Leiste über dem Raster. */
   readonly overviewButtons: readonly object[]
+  /** „Zur Frage“ am Lauf des Autopiloten, der auf eine Rückfrage wartet (agent-inbox/13); ohne Beitrag kein Knopf. */
+  readonly openQuestion?: OpenQuestion | undefined
   /** Je Inhaltsart der Felder (Name im Register) ihre Ansicht. */
   readonly paneKinds: readonly (readonly [kind: string, view: PaneKindView])[]
   /** Rückfragen über dem offenen Dialog der Umgebung. */
@@ -171,6 +177,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     ribbonCounts: Object.fromEntries(list.flatMap((one) => Object.entries(one.ribbonCounts))),
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
     overviewButtons: list.flatMap((one) => one.overviewButtons),
+    openQuestion: list.find((one) => one.openQuestion)?.openQuestion,
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),

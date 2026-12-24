@@ -15,6 +15,8 @@ interface ClaudeRunOptions {
   cwd?: string
   /** Unter diesem Namen misst die Plattform, wo sie es kann, die Teile des Starts. */
   timing?: string
+  /** Das gewählte Programm (cli-aufrufe/48); ohne es das von der Plattform gefundene. Nie ein Ersatz dafür. */
+  program?: string | undefined
   /** Kommt zu den Variablen dazu, mit denen die Plattform `claude` startet (worktree-management/07). */
   env?: Readonly<Record<string, string>> | undefined
 }
@@ -22,6 +24,8 @@ interface ClaudeRunOptions {
 export interface ClaudePrintOptions extends AgentCliOptions {
   /** Kommt nach dem Filter zu den Variablen, mit denen die Plattform `claude -p` startet (mcp-server/03, Q9). */
   env?: Readonly<Record<string, string>> | undefined
+  /** Das gewählte Programm (cli-aufrufe/48), wie bei `runClaude`. */
+  program?: string | undefined
   stdin: string
 }
 
@@ -35,11 +39,18 @@ export interface ClaudeProcess {
     options: ClaudePrintOptions,
     stdout: (text: string) => void
   ): Promise<AgentCliResult>
-  /** Wie Claude Code in einem Terminal läuft. */
-  claudeTerminal(args: readonly string[]): TerminalCommand
+  /**
+   * Wie Claude Code in einem Terminal läuft; `program` wie bei `runClaude`. `variables`: die des Aufrufs, die auch
+   * nach den Startdateien einer Login-Shell gelten (cli-aufrufe/61); in die Umgebung legt sie der Aufrufer.
+   */
+  claudeTerminal(
+    args: readonly string[],
+    program?: string,
+    variables?: Readonly<Record<string, string>>
+  ): TerminalCommand
 }
 
-export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground'> {
+export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 'resumeInBackground' | 'noteStarted'> {
   /** `claude agents --json` ungelesen, für die Prüfung beim Start. */
   probeList(): Promise<ShellResult>
   /** `claude attach --help` ungelesen, für die Prüfung beim Start. */
@@ -51,6 +62,15 @@ export interface ClaudeCli extends Pick<AgentSessions, 'startInBackground' | 're
    * `onUnreadable` hört die Zahl der Einträge, die sich nicht lesen ließen.
    */
   listAgents(options?: SessionListingOptions): Promise<ListedAgent[]>
+  /**
+   * Ob das Konto vor einem Start dagegen spricht, der nicht über `startInBackground` läuft (mehrere-konten/04), etwa
+   * `claude attach`, das eine gestoppte Session weckt. Ein Fehler heißt: nicht starten.
+   */
+  checkStart?: AgentSessions['checkStart']
+  /** Konto und ID, unter denen die CLI eine Session kennt; die Route bereitet damit das Anhängen vor (mehrere-konten/04). */
+  attachPlace?: AgentSessions['attachPlace']
+  /** Das Konto einer gelisteten Session (mehrere-konten/03). */
+  accountOf?: AgentSessions['accountOf']
   stop(attachId: AttachId): Promise<ShellResult>
   remove(attachId: AttachId): Promise<ShellResult>
 }

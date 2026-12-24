@@ -1,3 +1,5 @@
+import { callRefusals } from './call-refusals'
+
 export const delivery = {
   status: {
     queued: 'wartet',
@@ -17,21 +19,15 @@ export const delivery = {
     'recipient-busy': 'Agent durch anderen Auftrag belegt',
     resolved: 'Ende bestätigt',
 
-    'not-installed': 'Claude Code fehlt',
-    'signed-out': 'Nicht angemeldet',
+    ...callRefusals,
+    'signed-out': 'Abgemeldet',
     offline: 'Offline',
-    'rate-limited': 'Rate limit',
+    'rate-limited': 'Limit erreicht',
     'session-not-found': 'Session nicht gefunden',
     'permission-required': 'Freigabe nötig',
     'permission-contact-unavailable': 'Freigabe nötig',
     'invalid-result': 'Ungültiges Ergebnis',
     'invalid-input': 'Ungültige Eingabe',
-    'too-large': 'Prompt zu lang',
-    'flag-locked': 'Flag gesperrt',
-    'flag-unknown': 'Flag unbekannt',
-    'value-invalid': 'Wert ungültig',
-    'program-incompatible': 'Programm unpassend',
-    'path-unsupported': 'Aufruf nicht verfügbar',
     timeout: 'Zeitgrenze erreicht',
     canceled: 'Abgebrochen',
     failed: 'Turn gescheitert',

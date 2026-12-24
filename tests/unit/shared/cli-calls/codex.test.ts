@@ -14,8 +14,8 @@ const chat = cliCallPath('codex.chat')!
 const rpcItems = { kind: 'rpc-items', value: '' } as const
 const onWindows = { values: codexServerValues(true), input: rpcItems, system: 'win32-x64' }
 
-it('führt die vier Wege von Codex', () => {
-  for (const id of ['codex.chat', 'codex.probe', 'codex.terminal', 'codex.quota'])
+it('führt die Wege von Codex', () => {
+  for (const id of ['codex.chat', 'codex.probe', 'codex.terminal', 'codex.quota', 'codex.account', 'codex.sign-in'])
     expect(cliCallPath(id), id).toMatchObject({ provider: 'codex' })
 })
 
@@ -138,14 +138,14 @@ it('setzt den Prompt des Terminals nach die Zusatzargumente und lässt ihn leer 
 it('erbt je Weg: Allowlist ohne Rücksicht auf die Schreibung, im Kontingent und Terminal alles', () => {
   const source = { Path: 'bin', ComSpec: 'cmd', OPENAI_API_KEY: 'k', HOME: 'h', LEER: undefined }
   const env = { CODEX_HOME: 'p', ACCESS_TOKEN: 't' }
-  expect(launchEnvironment({ path: 'codex.chat', env }, source)).toEqual({ Path: 'bin', ComSpec: 'cmd', ...env })
-  expect(launchEnvironment({ path: 'codex.quota', env: {} }, source)).toEqual({
+  expect(launchEnvironment({ path: 'codex.chat', env }, source, true)).toEqual({ Path: 'bin', ComSpec: 'cmd', ...env })
+  expect(launchEnvironment({ path: 'codex.quota', env: {} }, source, true)).toEqual({
     Path: 'bin',
     ComSpec: 'cmd',
     OPENAI_API_KEY: 'k',
     HOME: 'h'
   })
-  expect(launchEnvironment({ path: 'unbekannt', env }, source)).toEqual(env)
+  expect(launchEnvironment({ path: 'unbekannt', env }, source, true)).toEqual(env)
 })
 
 it('erkennt in der Hilfe auch Flags mit Ziffern', () => {

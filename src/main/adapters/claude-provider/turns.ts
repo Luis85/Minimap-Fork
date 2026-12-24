@@ -1,41 +1,31 @@
 import * as v from 'valibot'
 import { turnInputSchema, type TurnInput } from '../../../shared/agent-provider'
 import { claudeTurnCall } from '../../../shared/cli-calls/claude-runs'
-import { composeCall } from '../../../shared/cli-calls/compose'
-import { inboxServerValues } from '../../../shared/cli-calls/minimap'
+import { inboxServerEntry } from '../../../shared/mcp/inbox-server'
 import type { AgentTurns } from '../../ports/agent-provider'
 import type { CliCalls } from '../../ports/agent-cli'
 import { ClaudeTurnOutput } from './turn-output'
-import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
-import { claudePrintAuth } from './auth'
+import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
+import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
+import { loginStop } from '../claude-native/access'
 import type { ClaudeTurnSettings } from './turn-settings'
 
-type Calls = Pick<CliCalls, 'start'>
+type Calls = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>
 /**
  * Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); sonst der Grund: `too-large` über
  * der Grenze des Turns (P6), jeder andere als `invalid-input`.
  */
-function checkedTurn(candidate: TurnInput, promptText: PromptText) {
+function checkedTurn(candidate: TurnInput, promptText: PromptTextOf) {
   const read = v.safeParse(turnInputSchema, candidate)
   if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) return 'invalid-input' as const
   const composed = composeTurnPrompt(read.output.prompt, promptText('turn.decision'), 'stdin-text')
   return 'reason' in composed ? turnRefusal(composed) : { input: read.output, composed }
 }
 
-/**
- * Der Server der verwalteten Inbox-Werkzeuge: das Programm mit dem Aufruf aus dem Weg `minimap.inbox` des Katalogs
- * (cli-aufrufe/06); ohne Programm oder mit einem Ordner, der sich nicht zusammensetzen lässt, keiner.
- */
-function inboxServer(command: string | undefined, cwd: string) {
-  if (!command) return undefined
-  const call = composeCall('minimap.inbox', {}, { values: inboxServerValues(cwd) })
-  return 'reason' in call ? undefined : { command, args: call.args }
-}
-
 export function claudeTurns(
   calls: Calls,
   policy: ClaudeTurnSettings,
-  promptText: PromptText = defaultPromptText
+  promptText: PromptTextOf = catalogueTexts('en')
 ): AgentTurns {
   return {
     async *startTurn(candidate, signal) {
@@ -46,9 +36,8 @@ export function claudeTurns(
       }
       const { input, composed } = checked
       const { cwd, deadline } = input
-      const inbox = input.managedMcp
-        ? inboxServer(await policy.managedMcpCommand?.().catch(() => undefined), cwd)
-        : undefined
+      const program = input.managedMcp ? await policy.managedMcpCommand?.().catch(() => undefined) : undefined
+      const inbox = program ? inboxServerEntry(program, cwd) : undefined
       if (
         input.managedMcp &&
         (!inbox ||
@@ -62,9 +51,9 @@ export function claudeTurns(
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const auth = await claudePrintAuth(calls, { cwd, deadline, signal }).catch(() => 'failed' as const)
-      if (auth !== 'signed-in') {
-        yield { kind: 'failure', reason: auth === 'unsupported' ? 'not-installed' : auth }
+      const stop = await loginStop(calls, { cwd, deadline, signal })
+      if (stop) {
+        yield { kind: 'failure', reason: stop }
         return
       }
       const permissions = input.capabilityProfile === 'full' ? await policy.permissions().catch(() => undefined) : {}

@@ -87,6 +87,10 @@ describe('Dialoge über Electron (architecture/47)', () => {
     electron.showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] })
     expect(await electronDialog.chooseFolder(null)).toBeNull()
     expect(electron.showOpenDialog).toHaveBeenLastCalledWith({ properties: ['openDirectory', 'createDirectory'] })
+    await electronDialog.chooseFolder(null, { hidden: true })
+    expect(electron.showOpenDialog).toHaveBeenLastCalledWith({
+      properties: ['openDirectory', 'createDirectory', 'showHiddenFiles']
+    })
   })
 
   it('fragt mit dem Speichern-Dialog nach einem Ort, mit Vorschlag und Filter; abgebrochen ist null', async () => {

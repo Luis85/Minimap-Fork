@@ -6,7 +6,7 @@
 import { expect, it } from 'vitest'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
-import { CLAUDE_SAFE_MODE } from '@src/shared/cli-calls/claude'
+import { CLAUDE_SAFE_MODE } from '@tests/fakes/safe-mode'
 import { MAX_PROMPT } from '@src/shared/contract/values'
 import {
   backgroundStartCall as startCall,
@@ -98,6 +98,7 @@ it('nennt je Weg seine Art und was der Prozess erbt: die Allowlist von `claude -
     'claude.background-answer': 'run Allowlist',
     'claude.terminal': 'terminal alles',
     'claude.sessions': 'run alles',
+    'claude.sign-in': 'terminal alles',
     'claude.probe': 'run Allowlist',
     'claude.quota': 'run Allowlist',
     'claude.commit-suggestion': 'run Allowlist'

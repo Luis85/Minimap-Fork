@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../accounts/instance'
 import type { Turn, TurnRow } from './turns'
 import { estimateCost, findPrice, type PriceTable } from '../costs/estimate'
 import { noTokens } from '../claude-data/usage-sums'
@@ -39,7 +40,7 @@ export function timings(turn: Turn) {
   }
 }
 export function pricesFor(turn: Turn, prices?: PriceTable) {
-  if (!prices || turn.provider !== 'claude' || turn.inputTokens == null || turn.outputTokens == null) return
+  if (!prices || !isClaudeInstance(turn.provider) || turn.inputTokens == null || turn.outputTokens == null) return
   const entry = findPrice(prices, turn.model, 'anthropic')
   const input = estimateCost({ ...noTokens(), input: turn.inputTokens }, entry)
   const output = estimateCost({ ...noTokens(), output: turn.outputTokens }, entry)

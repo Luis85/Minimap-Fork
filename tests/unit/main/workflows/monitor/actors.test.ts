@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -86,6 +87,7 @@ function setup(
     }
   })
   const monitor = createRunMonitor({
+    claimTicket: freeTickets,
     data: jsonWorkflows(createAppData((name) => join(directory, name))),
     environment: absolutePath('/a'),
     library: {
@@ -126,7 +128,10 @@ function setup(
   return { start, last, answer, all, monitor, files, shell, send }
 }
 
-it('hält bei belegter Arbeitskopie die gewählte Session zurück und stellt erst nach erneutem Versuch zu', async () => {
+it.each([
+  ['belegter Arbeitskopie', 'checkout-busy'],
+  ['abgemeldetem Konto', 'signed-out']
+] as const)('hält bei %s zurück und stellt erst nach erneutem Versuch zu', async (_name, reason) => {
   const job = build('child', {
     ...box,
     id: 'job',
@@ -134,13 +139,12 @@ it('hält bei belegter Arbeitskopie die gewählte Session zurück und stellt ers
     settings: { completion: 'confirmation', rights: 'full', session: 'selected', sessionName: 'abc', prompt: 'Prüfe' }
   })
   const { monitor, send, start, last } = setup(undefined, false, job)
-  send.mockResolvedValueOnce({ reason: 'checkout-busy' }).mockResolvedValueOnce({ sessionId: sid('abc') })
+  send.mockResolvedValueOnce({ reason }).mockResolvedValueOnce({ sessionId: sid('abc') })
   const page = fakePage(1)
   const runId = await start('child', page)
   await vi.waitFor(() => expect(last(runId).state.status).toBe('blocked'), { timeout: 5000 })
   const point = last(runId)
-  expect(point.blockedBy).toBe('checkout-busy')
-  expect(send).toHaveBeenCalledOnce()
+  expect([point.blockedBy, send.mock.calls.length]).toEqual([reason, 1])
   ok(
     await monitor.control(
       { kind: 'retry', runId, sequence: point.sequence, invocationId: point.state.pending[0]!.invocationId },

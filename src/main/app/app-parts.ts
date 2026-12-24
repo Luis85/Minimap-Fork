@@ -63,12 +63,13 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
+import type { CallPreparation } from '../cli-calls'
+import type { AccountPlace, AgentPrograms, CallPrograms, ClaudeAccounts, CliCalls } from '../ports/agent-cli'
 import type { StoredOverrides } from '../../shared/cli-calls/types'
 
 /** Was der Hauptprozess von außen bekommt. */
 /** Was die Turns von Claude nativ über die Werkzeuge der CLI hinaus bekommen. */
-interface ClaudeTurnParts {
+export interface ClaudeTurnParts {
   /** Die Vorbereitung eines Laufs für `minimap-interactions` (Erweiterung Interaktionsseiten). */
   interactions?: InteractionLaunch | undefined
   /**
@@ -83,6 +84,12 @@ interface ClaudeTurnParts {
   promptText?: PromptTextOf | undefined
   /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08); der Startdienst legt sie über jeden Start. */
   stored?: StoredOverrides | undefined
+  /** Der Startdienst je Konto (mehrere-konten/04), aus `LoggedParts`. */
+  accounts?: ClaudeAccounts | undefined
+  /** Das weitere Konto, für das der Anbieter entsteht; ohne es das erste. */
+  account?: AccountPlace | undefined
+  /** Die eine Programmsuche (cli-aufrufe/48): Ein gewähltes Programm gilt für jeden Turn. */
+  programs?: CallPrograms | undefined
 }
 
 export interface AppParts {
@@ -98,31 +105,37 @@ export interface AppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
-  agentPrograms: AgentPrograms
-  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  /** Die automatische Programmsuche je Anbieter und die Proben `--version` und `--help` (cli-aufrufe/07, 49); den Rest hält `ProgramLookup`. */
+  agentPrograms(appFiles: Pick<AppFiles, 'file'>): AgentPrograms
+  /** `calls`: Der Startdienst bereitet den Aufruf des Terminals vor (cli-aufrufe/52). */
   directTerminal?: (
     settings: () => { enabled: boolean },
-    locate: LocateProgram,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
+    calls: CallPreparation
   ) => NonNullable<ProviderInstance['terminal']>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork
+  /** Der Ordner eines Kontos: auflösen, ansehen, leer anlegen, sonst nichts (mehrere-konten/02). */
+  accountFolders: import('../ports/account-folders').AccountFolders
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
    * `cost-parts.ts`); App-Daten und Worktrees gibt der Zusammenbau.
    */
   costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
-  /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
-  claudeCalls: CliCalls
+  /**
+   * Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag
+   * und Kontingent. Er entsteht einmal, mit den gespeicherten Abweichungen je Weg (cli-aufrufe/08, 45) und der einen
+   * Programmsuche (cli-aufrufe/48).
+   */
+  claudeCalls(stored: StoredOverrides, programs?: CallPrograms): CliCalls
   github: GitHubClient
-  accountQuotas?: (
-    locate: LocateProgram,
-    /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-    stored?: StoredOverrides
-  ) => import('../ports/account-quota').AccountQuota[]
+  /**
+   * `calls`: der Startdienst aus `claudeCalls`; Codex und `agy` nehmen daraus den vorbereiteten Aufruf (cli-aufrufe/52),
+   * Claude den des ersten Kontos.
+   */
+  accountQuotas?: (calls: CliCalls) => import('../ports/account-quota').AccountQuota[]
+  /** Das Kontingent eines weiteren Kontos von Claude (mehrere-konten/09), im Ordner des Kontos gelesen. */
+  furtherQuota?: (id: string, calls: CliCalls) => import('../ports/account-quota').AccountQuota
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -177,13 +190,11 @@ export interface AppParts {
     /** `environment`: die Variablen des MCP-Endpunkts für die Prozesse, die der Anbieter startet (mcp-server/03). */
     codex(
       appFiles: AppFiles,
+      /** Der Startdienst: Er bereitet App Server und Proben vor (cli-aufrufe/52). */
+      calls: CallPreparation,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor,
-      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
-      locate?: LocateProgram,
-      /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08). */
-      stored?: StoredOverrides
+      agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
     /** `turns`: was die Turns über die Werkzeuge der CLI hinaus bekommen (`ClaudeTurnParts`). */
     claude?(
@@ -204,7 +215,7 @@ export interface AppParts {
    * Die Ports, die nur Erweiterungen brauchen, je Port aus den `Parts` ihres Haupt-Teils (erweiterungen/05); der
    * Zusammenbau reicht sie durch, ohne sie zu kennen. Systemmonitor: `processMetrics` (Prozesse von Electron,
    * systemmonitor/01) und `systemProcesses` (Zeile „Claude Code“, systemmonitor/03); Inbox: `inboxJournal`,
-   * `inboxHost`, `systemNotice` und `autopilotQuestions` (erweiterungen/08).
+   * `inboxHost` und `systemNotice` (erweiterungen/08).
    */
   // Die Sicherung beim Entfernen und der Autopilot brauchen den Git-Port auch ohne PR-Oberfläche.
   pluginPorts: PluginPorts & import('../pull-requests').PrParts['ports']
@@ -239,9 +250,9 @@ export interface AppParts {
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
     localTools?: () => LocalToolSources,
-    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    prompts?: () => Pick<Prompts, 'filled'>,
     /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
-    locate?: LocateProgram,
+    programs?: CallPrograms,
     /** Die gespeicherten Abweichungen je Weg (cli-aufrufe/08), erst beim Start gefragt. */
     stored?: StoredOverrides
   ): LoggedParts
@@ -257,9 +268,23 @@ export interface AppParts {
   fixedLanguage?: () => EnvValues['MINIMAP_LANGUAGE']
 }
 
+/** Claude für ein Konto: Sessions und Turns in seinem Ordner, dazu seine Einstellungen (mehrere-konten/04). */
+export type AccountAgent = AgentProvider & {
+  sessions: AgentSessions
+  preferences: SessionPreferences
+  /** Ob der Ordner eines weiteren Kontos rechtzeitig antwortet (`shared/accounts/folder-answer.ts`). */
+  answers?(): Promise<boolean>
+  /** Beendet, was nur diesem Konto dient, etwa seinen Worker (mehrere-konten/03). */
+  dispose?(): void
+}
+
 /** Was `AppParts.logged` mit dem Protokoll baut. */
 interface LoggedParts extends SystemHost {
+  /** Der Startdienst je Konto (mehrere-konten/04); `composeAccounts` verbindet ihn mit dem Register. */
+  accounts: ClaudeAccounts
   agentProvider: AgentProvider & { sessions: AgentSessions }
+  /** Derselbe Anbieter für ein weiteres Konto (mehrere-konten/04): Sessions und Turns in dessen Ordner. */
+  accountAgent?(account: AccountPlace): AccountAgent
   additionalProviders?: readonly ProviderInstance[]
   sessionPreferences: SessionPreferences
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */

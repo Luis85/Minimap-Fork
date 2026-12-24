@@ -38,6 +38,7 @@ export const cliCalls: CliCallMessages = {
     environment: 'Inherited variables',
     'mcp-token': 'MCP endpoint token',
     'mcp-port': 'MCP endpoint port',
+    'config-dir': 'Configuration folder of the account',
     'agent-token': 'Agent API token',
     'agent-door': 'Agent API door',
     // The remaining Claude paths (cli-aufrufe/03).
@@ -54,6 +55,9 @@ export const cliCalls: CliCallMessages = {
     json: 'As JSON',
     all: 'Stopped ones too',
     auth: 'Sign-in',
+    console: 'Via the Console',
+    login: 'Sign in',
+    logout: 'Sign out',
     help: 'Help',
     version: 'Version',
     stop: 'Stop',
@@ -123,6 +127,7 @@ export const cliCalls: CliCallMessages = {
         'background-answer': 'Answer to background session',
         terminal: 'Terminal',
         sessions: 'Session commands',
+        'sign-in': 'Sign in and out',
         probe: 'Probes',
         quota: 'Quota',
         'commit-suggestion': 'Commit suggestion'
@@ -131,7 +136,9 @@ export const cliCalls: CliCallMessages = {
         chat: 'Chat',
         probe: 'Probes',
         terminal: 'Terminal',
-        quota: 'Quota'
+        quota: 'Quota',
+        account: 'Sign-in status',
+        'sign-in': 'Sign in and out'
       },
       antigravity: {
         turn: 'Agent turn',
@@ -175,6 +182,7 @@ export const cliCalls: CliCallMessages = {
       default: 'Default',
       changed: 'changed',
       removed: 'removed',
+      mixed: 'partly on',
       fixed: 'fixed',
       perCall: 'per call',
       ready: 'Ready',
@@ -185,6 +193,7 @@ export const cliCalls: CliCallMessages = {
     reasons: {
       'program-missing': 'Program missing',
       'program-incompatible': 'Program incompatible',
+      unanswered: 'No response',
       'flag-locked': 'Flag locked',
       'flag-unknown': 'Flag unknown',
       'value-invalid': 'Value invalid',
@@ -192,10 +201,12 @@ export const cliCalls: CliCallMessages = {
       unsaved: 'Not saved'
     },
     consequences: {
-      'setting-sources': 'reads hooks',
-      'strict-mcp-config': 'own MCP servers',
-      'disable-all-hooks': 'hooks run',
-      'windows-sandbox': 'other sandbox'
+      'reads-hooks': 'reads hooks',
+      'own-servers': 'own MCP servers',
+      'hooks-run': 'hooks run',
+      'other-sandbox': 'other sandbox',
+      'more-tools': 'more tools',
+      'uses-chrome': 'uses Chrome'
     }
   },
   loosens: {

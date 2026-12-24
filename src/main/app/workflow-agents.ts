@@ -2,6 +2,7 @@
  * Der Anbieter eines Auftrags im Workflow (workflows/82): aus dem Register, nie aus einer Liste hier. Ein neu
  * registrierter Anbieter steht damit ohne Änderung an den Workflows zur Wahl.
  */
+import { isFurtherAccount } from '../../shared/accounts/instance'
 import type { AbsolutePath } from '../../shared/brands'
 import { models } from '../../shared/new-session'
 import { sameTarget } from '../../shared/provider-settings'
@@ -27,8 +28,9 @@ export function workflowAgents(parts: Parts) {
     }
     return background(target) ? parts.claudeReady.ready() : !!parts.directTerminalFor?.(target.instanceId)
   }
+  /** Claude steht einmal da und meint das Standardkonto des Ordners: Eine Workflow-Datei nennt nie ein Konto (Q15). */
   const list = (environment: AbsolutePath) =>
-    parts.providers.targets().filter((target) => startable(environment, target))
+    parts.providers.targets().filter((target) => !isFurtherAccount(target.instanceId) && startable(environment, target))
 
   /** Ohne Angabe: der Anbieter, mit dem die Umgebung neue Sessions startet, sonst der erste, der starten kann. */
   function standard(environment: AbsolutePath, model: string | undefined) {

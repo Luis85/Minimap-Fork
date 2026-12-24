@@ -31,9 +31,11 @@ import type { CliCalls } from '../../ports/agent-cli'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { ComposedInput } from '../../../shared/prompts/compose'
 
-const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
-type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'>
+type Place = Pick<HostPlatform, 'id' | 'printClaude' | 'claudeDir' | 'managedSettingsDir' | 'shellVariables'> & {
+  /** Die Instanz (mehrere-konten/04); ohne sie das erste Konto. */
+  instanceId?: string
+}
 interface Session {
   skills: ReturnType<typeof projectSkills>
   state: Extract<NativeSnapshot, { phase: 'free' }>
@@ -41,7 +43,8 @@ interface Session {
   emit: Emit
   resume: boolean
   previous: NativeStart['runId'] | undefined
-  pending: boolean
+  /** Ein Start vor seinem Prozess; das Schließen der Session bricht sein Warten ab. */
+  pending?: AbortController | undefined
   /** Das Fehlen von `minimap` im init ist für diese Session schon gemeldet. */
   serverMissingReported?: boolean
   active?: Active | undefined
@@ -59,8 +62,6 @@ interface Active {
   server?: SessionServerCommand | undefined
   /** Meldet, dass `minimap` im init fehlt (`SessionAgentApi.missing`). */
   missing?: (() => void) | undefined
-  /** Mit `--safe-mode` gestartet (Einstellung `claudeSafeMode`, agenten-zugriff/11). */
-  safeMode?: boolean
 }
 type Result = NativeReply<true>
 /** Was ein Turn vor dem Start bekommt: den Server `minimap-interactions` und ob er mit `--safe-mode` läuft. */
@@ -81,7 +82,8 @@ function supportsProfile(runtime: ClaudeRuntime, { profile }: NativeStart['confi
   if (profile === 'full') return runtime.modes.bypass
   return true
 }
-function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles): Session {
+type Bound = NativeOpen | NativeResume
+function bind(id: NativeSnapshot['providerId'], input: Bound, emit: Emit, files?: SkillFiles): Session {
   const { sessionId, accountId, cwd } = input
   const sequence = 'sequence' in input ? input.sequence : 0
   const lastRun = 'lastRun' in input ? input.lastRun : null
@@ -100,8 +102,7 @@ function bind(input: NativeOpen | NativeResume, emit: Emit, files?: SkillFiles):
     emit,
     skills: projectSkills(cwd, files),
     resume: lastRun !== null,
-    previous: lastRun?.runId,
-    pending: false
+    previous: lastRun?.runId
   }
 }
 
@@ -120,7 +121,7 @@ async function run(
   const send = (text: string) =>
     session.emit({ kind: 'text-delta', text, runId, sessionId, sequence: ++session.state.sequence })
   const shell = config.shell === true
-  const servers = { interactions, server: active.server, safeMode: active.safeMode }
+  const servers = { interactions, server: active.server }
   const call = printCall(input, session.resume, false, servers, stdin)
   const output = readOutput(sessionId, send, () => stop.abort(), {
     profile: config.profile,
@@ -201,8 +202,9 @@ export function nativeClaudeProvider(
   /** Die Agenten-API für die Turns (agenten-zugriff/11); ohne sie bekommt `--mcp-config` keinen Server `minimap`. */
   agentApi?: SessionAgentApi,
   /**
-   * Die Einstellung `claudeSafeMode`, je Turn gelesen (agenten-zugriff/11): an, dann mit `--safe-mode` und ohne
-   * `minimap`, denn die CLI ließe ihn ohnehin weg; so fehlt er erwartet und steht nicht im Protokoll.
+   * Ob der Chat im abgesicherten Modus startet (`CliCallOverrides.safeMode`), je Turn gelesen (agenten-zugriff/11):
+   * dann ohne `minimap`, denn die CLI ließe ihn ohnehin weg; so fehlt er erwartet und steht nicht im Protokoll. Das
+   * Flag selbst setzt der Startdienst aus denselben Abweichungen.
    */
   safeMode: () => boolean = () => false,
   /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
@@ -211,6 +213,7 @@ export function nativeClaudeProvider(
   texts?: PromptTextOf
 ): NativeAgentProvider & Disposable {
   // Turns und Proben brauchen die CLI über Pipes und den Startdienst.
+  const id = v.parse(providerId, platform.instanceId ?? 'claude')
   const print = calls?.pipes ? calls : undefined
   const turns = print
   const reports = quotaReports()
@@ -221,14 +224,15 @@ export function nativeClaudeProvider(
   const signal = lifetime.signal
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
-  const inspectRuntime = () => inspectClaude(print, available, signal, false, safeMode())
-  async function verify({ accountId, cwd }: NativeOpen): Promise<Result> {
-    const auth = await checkAccess(print, available, signal, cwd)
+  const inspectRuntime = () => inspectClaude(print, available, signal)
+  async function verify({ accountId, cwd }: NativeOpen, within = signal): Promise<Result> {
+    const auth = await checkAccess(print, available, within, cwd, { accountId })
     if (signal.aborted) return { reason: 'unavailable' }
+    if (within.aborted) return { reason: 'canceled' }
     if (auth.state !== 'ready') return { reason: auth.reason }
     return auth.accountId === accountId ? ok : { reason: 'wrong-account' }
   }
-  async function open(input: NativeOpen | NativeResume, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
+  async function open(input: Bound, emit: Emit): Promise<NativeReply<NativeSnapshot>> {
     const key = input.sessionId
     if ('threadId' in input && String(input.threadId) !== key) return { reason: 'wrong-session' }
     if ('lastRun' in input && input.lastRun?.result.kind === 'unknown') return { reason: 'unclear' }
@@ -239,7 +243,7 @@ export function nativeClaudeProvider(
     const runtime = await inspectRuntime()
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (sessions.has(key) || signal.aborted) return { reason: 'busy' }
-    const session = bind(input, emit, files)
+    const session = bind(id, input, emit, files)
     sessions.set(key, session)
     return { value: { ...session.state } }
   }
@@ -290,8 +294,7 @@ export function nativeClaudeProvider(
       interactions: prepared,
       noted,
       server,
-      missing,
-      safeMode: safe
+      missing
     }
     session.active = active
     active.done = Promise.resolve()
@@ -323,13 +326,13 @@ export function nativeClaudeProvider(
   async function authorize(
     session: Session,
     input: NativeStart,
-    safe: boolean
+    signal: AbortSignal
   ): Promise<Result & { interactions?: boolean }> {
-    const runtime = await probeClaude(print, available, signal, false, safe)
+    const runtime = await probeClaude(print, available, signal)
     if (runtime.protocol === 'blocked') return { reason: runtime.reason ?? 'incompatible' }
     if (runtime.protocol !== 'approval' && needsApproval(input)) return { reason: 'unsupported' }
     if (!supportsProfile(runtime, input.config)) return { reason: 'unsupported' }
-    const verified = await verify({ ...session.state, cwd: input.config.cwd })
+    const verified = await verify({ ...session.state, cwd: input.config.cwd }, signal)
     return 'reason' in verified ? verified : { ...verified, interactions: runtime.interactions }
   }
   /** Nur eine aktivierte Umgebung mit passender CLI bekommt den Server; sonst startet der Lauf wie bisher. */
@@ -347,22 +350,22 @@ export function nativeClaudeProvider(
     if (!v.is(nativeStart, input)) return { reason: 'invalid-input' }
     if (session.cwd !== input.config.cwd) return { reason: 'missing-folder' }
     if (!turns) return { reason: 'unsupported' }
-    session.pending = true
+    const pending = new AbortController()
+    session.pending = pending
     try {
       const skills = await session.skills.resolve(input.references)
       const stdin = skills && claudeInput(input, skills)
       if (!stdin) return { reason: 'unsupported' }
-      const safe = safeMode()
-      const result = await authorize(session, input, safe)
+      const result = await authorize(session, input, AbortSignal.any([signal, pending.signal]))
       if ('reason' in result) return result
       const prepared = await prepare(input, result.interactions)
       if (sessions.get(input.sessionId) !== session || signal.aborted) {
         await prepared?.release()
         return { reason: 'connection-lost' }
       }
-      return await launch(turns, session, input, stdin, { interactions: prepared, safe })
+      return await launch(turns, session, input, stdin, { interactions: prepared, safe: safeMode() })
     } finally {
-      session.pending = false
+      session.pending = undefined
     }
   }
   async function interrupt({ sessionId, runId }: NativeInterrupt): Promise<Result> {
@@ -375,6 +378,7 @@ export function nativeClaudeProvider(
   async function close(sessionId: SessionId): Promise<Result> {
     const session = sessions.get(sessionId)
     if (!session) return { reason: 'wrong-session' }
+    session.pending?.abort()
     if (session.active) {
       session.active.stop.abort()
       await session.active.done
@@ -390,6 +394,7 @@ export function nativeClaudeProvider(
   return {
     id,
     quota: reports.read,
+    limit: reports.limit,
     inspectRuntime,
     review: sealedReview(calls, available, signal),
     connection,

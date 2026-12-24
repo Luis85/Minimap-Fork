@@ -39,6 +39,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Das Lesemodell der Inbox meldet seinen ganzen Stand (subscribe); inbox.* entsteht aus ihm.',
   'src/main/agent-inbox/deferrals.ts':
     'Stand der Erinnerungen an offene Fragen je Inbox (inbox.deferralsChanged), ein Zustand mit eigenem Zeitgeber.',
+  'src/main/agent-inbox/autopilot-question-failures.ts':
+    'Je Inbox die Rückfragen, deren Antwort nicht hinausging (inbox.questionFailuresChanged); ein Zustand am Speicher der Läufe.',
   'src/main/agent-inbox/delivery-service.ts':
     'Stand der Zustellung an Sessions je Inbox für ihre Ansicht; Wiederholungen meldet kein Ereignis.',
   'src/main/sessions/native-events.ts':

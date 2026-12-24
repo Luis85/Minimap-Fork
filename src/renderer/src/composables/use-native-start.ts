@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref } from 'vue'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeReason } from '../../../shared/sessions/native-values'
@@ -15,7 +16,6 @@ import { NO_WORKTREE } from '../sessions/worktree-choice'
 import { api } from '../app/api'
 import { useMessages } from './use-i18n'
 import { templateProfile, type TemplateAgent } from '../../../shared/workflow/template-agent'
-import { targets } from '../../../shared/provider-settings'
 import type { GitInstallation } from '../../../shared/git/git-requirement'
 import { startReasonWord } from '../sessions/native-start-reason'
 
@@ -44,7 +44,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   const chat = useNativeChatStore()
   const t = useMessages()
   const words = computed(() => t.value.sessionDialogs.newSession.native)
-  const claude = provider === targets.claudeChat.instanceId
+  const claude = isClaudeInstance(provider)
   const connection = ref<NativeConnection['state']>()
   const models = ref<string[]>([])
   const profile = ref<'read-only' | 'approval' | 'coding'>('read-only')

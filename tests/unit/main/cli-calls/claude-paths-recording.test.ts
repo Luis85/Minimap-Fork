@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import * as v from 'valibot'
 import { expect, it } from 'vitest'
 import type { AttachId, ClaudeProcess, StartInput } from '@src/main/ports/claude-cli'
 import type { TurnInput } from '@src/shared/agent-provider'
@@ -17,7 +18,7 @@ import { EXTENSION_ALLOWED_TOOLS } from '@src/shared/extension-tools/tools'
 import { STUDIO_ALLOWED_TOOLS } from '@src/shared/studio/studio-tool'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { sid } from '@tests/fakes/session-id'
-import { claudeCase, type Recorded } from './claude-paths-cases'
+import { claudeCase, inAccount, type Recorded } from './claude-paths-cases'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 const sessionId = sid('b0cd45e0-0e91-4775-ac6e-a02cfaec1cb4')
@@ -262,3 +263,48 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item)
   expect(calls.length).toBeGreaterThan(0)
   expectRecorded(item.path + '/' + name.split('/')[1], calls)
 })
+
+/** Je Weg ein Aufruf in einem weiteren Konto (mehrere-konten/04): derselbe Aufruf, dazu sein Konfigurationsordner. */
+const accountCases = {
+  'claude-turn': 'turn/lesen',
+  'claude-background': 'background/start',
+  'claude-autopilot': 'autopilot/start-entscheidungen',
+  'claude-background-answer': 'background-answer/fortsetzen',
+  'claude-terminal': 'terminal/anhaengen',
+  'claude-sessions': 'sessions/liste',
+  'claude-probe': 'probe/anmeldung',
+  'claude-quota': 'quota/abfrage',
+  'claude-commit-suggestion': 'commit-suggestion/vorschlag'
+}
+
+it.each(Object.entries(accountCases))('Aufruf %s in einem weiteren Konto', async (path, name) => {
+  const calls: Recorded[] = []
+  await inAccount('/konten/arbeit', async () => {
+    const result: unknown = await cases[name]!.run(recordingPlatform(calls))
+    // Die Umgebung der PTY steht im Befehl, nicht am Aufruf der Plattform.
+    const command = v.safeParse(v.object({ env: v.record(v.string(), v.string()) }), result)
+    if (command.success && calls[0]) calls[0].env = command.output.env
+  })
+  expect(calls.every(({ env }) => env?.['CLAUDE_CONFIG_DIR'] === '/konten/arbeit')).toBe(true)
+  expectRecorded(path + '/konto', calls)
+})
+
+/** Version und Hilfe fragt die eine Programmsuche je Programm (cli-aufrufe/49), nicht je Konto. */
+const ofProgram = ({ launcher, args }: Recorded) =>
+  launcher === 'print' && (args.includes('--version') || args.includes('--help'))
+
+it.each(Object.entries(cases))(
+  'Aufruf %s ist in einem weiteren Konto bis auf den Ordner gleich',
+  async (_name, item) => {
+    const calls: Recorded[] = []
+    await inAccount('/konten/arbeit', () => item.run(recordingPlatform(calls)))
+    const plain = calls.map(({ env, ...call }) => {
+      const { CLAUDE_CONFIG_DIR: folder, ...rest } = env ?? {}
+      if (call.launcher !== 'terminal') expect(folder).toBe(ofProgram(call) ? undefined : '/konten/arbeit')
+      return { ...call, env: rest }
+    })
+    const first: Recorded[] = []
+    await item.run(recordingPlatform(first))
+    expect(plain).toEqual(first.map((call) => ({ ...call, env: call.env ?? {} })))
+  }
+)
