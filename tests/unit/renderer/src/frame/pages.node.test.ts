@@ -10,7 +10,7 @@ import {
 } from '@src/renderer/src/frame/pages'
 import { advance, viewOf } from '@src/renderer/src/frame/main-view'
 import { frameOf } from '../../../builders'
-import { viewKey } from '@src/renderer/src/frame/view-history'
+import { viewKey, type View } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (user-interface/10). */
 
@@ -43,10 +43,11 @@ describe('pages', () => {
   })
 
   it('Zurück und Vor zeigen die Seite eines Releases nur, solange es die Datei gibt (releases/04)', () => {
-    const page = { kind: 'features', releases: 'open', release: '0.1.0.md' } as const
+    const list: View = { kind: 'features', releases: 'open' }
+    const page: View = { ...list, release: '0.1.0.md' }
     expect(pageResolves(page, { ...facts, releaseExists: (name) => name === '0.1.0.md' })).toBe(true)
     expect(pageResolves(page, { ...facts, releaseExists: () => false })).toBe(false)
-    expect(pageResolves({ kind: 'features', releases: 'open' }, { ...facts, releaseExists: () => false })).toBe(true)
+    expect(pageResolves(list, { ...facts, releaseExists: () => false })).toBe(true)
     expect(pageResolves(page, facts)).toBe(true)
   })
 
