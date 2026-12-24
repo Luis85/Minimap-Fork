@@ -16,7 +16,7 @@ import { MAX_TICKETS } from './view'
 const EVERY_MS = 25_000
 
 /** Ein Ticket am Commit seines Pull Requests; `ticket` fehlt, wenn es dort nicht liegt. */
-export interface CommitTicket {
+interface CommitTicket {
   path: string
   ticket: Ticket | undefined
 }
