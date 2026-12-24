@@ -35,9 +35,7 @@ const props = defineProps<{
   /** In welchem Feld des Hauptbereichs die Kopfzeile steht. */
   pane?: PaneId | undefined
   reading?: boolean
-  takeOver?: boolean
 }>()
-defineEmits<{ 'take-over': [] }>()
 
 const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
@@ -117,10 +115,8 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           :session-id="sessionId"
         />
         <NativeTerminalLink :id="sessionId" />
-        <button v-if="takeOver" type="button" class="button take-over" @click="$emit('take-over')">
-          {{ t.environment.sessionHeader.takeOver }}
-        </button>
-        <ResumeButton :session="session" />
+        <!-- In der Leseansicht steht „Fortsetzen“ unter dem Verlauf (ReadingDock.vue). -->
+        <ResumeButton v-if="!reading" :session="session" />
         <SplitSessionButton v-if="showSplit" :pane="pane" :disabled="!sessionId" />
         <MaximizeButton :pane="pane" />
         <!-- Bis die Session bekannt ist, steht ⋯ schon da, ausgegraut. -->
@@ -250,16 +246,6 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
   padding: 3px 7px;
   font-size: var(--text-s);
   white-space: nowrap;
-}
-
-/*
- * „Übernehmen“ hat kein Zeichen: Im schmalen Feld fällt es weg, damit das Statuswort ganz bleibt.
- * Dasselbe Kopieren von `/bg` bietet die Leseansicht darunter (HandoverPanel.vue).
- */
-@container (max-width: 520px) {
-  .actions .take-over {
-    display: none;
-  }
 }
 
 /* „Fortsetzen“ nur noch als Zeichen: Der Name verdrängt sonst den Titel. */

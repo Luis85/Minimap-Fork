@@ -41,6 +41,10 @@ const toolTitle = computed(() =>
 </template>
 
 <style scoped>
+/*
+ * `MarkdownView` hat mehrere Wurzeln: Die Scope-ID dieser Komponente kommt an seinem `.message-body` nicht an.
+ * Regeln dafür gehen darum von `.message` aus, mit `:deep` (remote-control/04).
+ */
 .message,
 .tool {
   flex: none;
@@ -82,7 +86,7 @@ const toolTitle = computed(() =>
   color: var(--text);
 }
 
-.message.user .message-body {
+.message.user > :deep(.message-body) {
   justify-self: start;
   max-width: 100%;
   padding: 8px 12px;
@@ -92,38 +96,38 @@ const toolTitle = computed(() =>
   color: var(--text);
 }
 
-.message-body.plain {
+.message > .message-body.plain {
   margin: 0;
   white-space: pre-wrap;
 }
 
-.message-body :deep(> :first-child) {
+.message > :deep(.message-body > :first-child) {
   margin-top: 0;
 }
 
-.message-body :deep(> :last-child) {
+.message > :deep(.message-body > :last-child) {
   margin-bottom: 0;
 }
 
 /* Fließtext bleibt lesbar lang; Tabellen, Code und Bilder dürfen die Breite nehmen. */
-.message-body :deep(> p),
-.message-body :deep(> ul),
-.message-body :deep(> ol),
-.message-body :deep(> blockquote),
-.message-body :deep(> h1),
-.message-body :deep(> h2),
-.message-body :deep(> h3),
-.message-body :deep(> h4),
-.message-body.plain {
+.message > :deep(.message-body > p),
+.message > :deep(.message-body > ul),
+.message > :deep(.message-body > ol),
+.message > :deep(.message-body > blockquote),
+.message > :deep(.message-body > h1),
+.message > :deep(.message-body > h2),
+.message > :deep(.message-body > h3),
+.message > :deep(.message-body > h4),
+.message > .message-body.plain {
   max-width: 92ch;
   text-wrap: pretty;
 }
 
-.message-body :deep(a) {
+.message > :deep(.message-body a) {
   color: var(--accent);
 }
 
-.message-body :deep(pre) {
+.message > :deep(.message-body pre) {
   border: 1px solid var(--line);
 }
 
