@@ -195,9 +195,12 @@ export function createSessions({
     schedulePush()
   }
 
-  const hasSubscribers = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  /** Wer ohne Fenster zuhört: laufende Freigaben von Remote Control. */
+  const watchers = new Set<object>()
+  const hasWindows = () => !!headlessRoot || !!registry.startPage() || registry.environmentPages().length > 0
+  const hasSubscribers = () => watchers.size > 0 || hasWindows()
 
-  // Ohne Fenster und ohne Autopilot ruht die Abfrage.
+  // Ohne Fenster, ohne Freigabe und ohne Autopilot ruht die Abfrage.
   function watchedActivity(): ActivityWatch {
     if (!activity) {
       const created = watchActivity(
@@ -230,6 +233,14 @@ export function createSessions({
    */
   function watchStatus(): void {
     if (!disposed) watchedActivity()
+  }
+
+  /** Fragt den Status auch ohne Fenster ab, bis der Aufrufer `dispose` ruft; für eine Freigabe von Remote Control. */
+  function keepWatching(): Disposable {
+    const watcher = {}
+    watchers.add(watcher)
+    if (!disposed) watchedActivity().wake()
+    return { dispose: () => void watchers.delete(watcher) }
   }
 
   function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {
@@ -435,7 +446,7 @@ export function createSessions({
 
   /** Liest den Stand jedes offenen Fensters; ohne offenes Fenster nichts. */
   async function readListState(): Promise<ListState | undefined> {
-    if (!hasSubscribers()) return undefined
+    if (!hasWindows()) return undefined
     // Vor dem Lesen vergeben (architecture/82), siehe `revision`.
     const counted = ++revision
     try {
@@ -532,6 +543,7 @@ export function createSessions({
   return {
     dispose,
     watchStatus,
+    keepWatching,
     listedNow,
     listedAfresh,
     whereabouts,

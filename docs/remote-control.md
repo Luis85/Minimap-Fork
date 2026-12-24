@@ -1,6 +1,6 @@
 # Remote Control
 
-Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Geräte lesen jede laufende Session, die Minimap kennt, auch aus Projekten, die in keinem Fenster offen sind, und sehen Titel, Projektname und Verlauf. Bedienen lassen sich nur Sessions der offenen Projekte. Später geöffnete Projekte und neu gestartete Sessions kommen von selbst dazu. Solange kein Projekt und keine Startseite offen ist, fragt Minimap den Status der Claude-Sessions nicht ab, und sie fehlen in der Liste. Der Rechner muss wach bleiben und Minimap muss laufen. Das Schließen einer Chatansicht beendet die Freigabe nicht.
+Eine Kopplung gilt für diesen Rechner und dieses Minimap-Profil. Gekoppelte Geräte lesen jede laufende Session, die Minimap kennt, auch aus Projekten, die in keinem Fenster offen sind, und sehen Titel, Projektname und Verlauf. Bedienen lassen sich nur Sessions der offenen Projekte. Später geöffnete Projekte und neu gestartete Sessions kommen von selbst dazu. Solange die Freigabe läuft, fragt Minimap den Status der Claude-Sessions auch ab, wenn weder ein Projekt noch die Startseite offen ist; ohne Freigabe ruht die Abfrage dann. Der Rechner muss wach bleiben und Minimap muss laufen. Das Schließen einer Chatansicht beendet die Freigabe nicht.
 
 ## Handy koppeln
 

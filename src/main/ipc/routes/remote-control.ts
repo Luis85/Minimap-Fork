@@ -1,6 +1,7 @@
 import { startNative } from './start-native'
 import type { ContextGate } from '../../work-contexts'
 import type { RemoteAction, RemoteRow, RemoteSettings, RemoteView } from '../../../shared/remote'
+import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-control'
 import type { NativeSessions, Sessions } from '../../sessions'
@@ -40,7 +41,7 @@ export interface RemoteSources {
   /** Die Prompttexte aus dem einen Dienst, für die Übergabe an einen neuen Chat (remote-control/11). */
   promptText: PromptTextOf
   log: Pick<Logger, 'error'>
-  list: Partial<Pick<Sessions, 'onListed'>> &
+  list: Partial<Pick<Sessions, 'onListed' | 'keepWatching'>> &
     Pick<
       Sessions,
       | 'sessionInEnvironment'
@@ -365,10 +366,13 @@ export function remoteShares(
   sources?: RemoteSources,
   gate?: ContextGate
 ) {
-  let slot: { share?: RemoteShare } | undefined
+  /** `watching`: Solange die Freigabe läuft, fragt Minimap den Status der Sessions auch ohne Fenster ab. */
+  type Slot = { share?: RemoteShare; watching?: Disposable | undefined }
+  let slot: Slot | undefined
   function stop() {
     const previous = slot
     slot = undefined
+    previous?.watching?.dispose()
     previous?.share?.dispose()
   }
   function inspect() {
@@ -410,7 +414,7 @@ export function remoteShares(
   async function start() {
     if (slot) return inspect()
     if (!host || !sources) return { reason: 'unavailable' } as const
-    const owner: { share?: RemoteShare } = {}
+    const owner: Slot = { watching: sources.list.keepWatching?.() }
     slot = owner
     const current = () => slot === owner
     const result = await host(directory(sessions, sources, current, gate))

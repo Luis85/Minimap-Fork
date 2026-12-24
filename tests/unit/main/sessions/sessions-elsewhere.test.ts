@@ -113,3 +113,21 @@ it('liest aus dem letzten Stand: keine eigene Abfrage, und ohne Fenster gar nich
   expect(closed.listAgents).not.toHaveBeenCalled()
   closed.sessions.dispose()
 })
+
+it('eine Freigabe zählt ohne Fenster als Zuhörer, und nur solange sie läuft', async () => {
+  const closed = await elsewhere([['a', '/shop']], {}, [])
+  const { sessions, listAgents } = closed
+  const shares = [sessions.keepWatching(), sessions.keepWatching()]
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect((await sessions.runningElsewhere()).map(({ session }) => session.id)).toEqual([sid('a')])
+  // Zweimal beenden zählt einmal: Die andere Freigabe läuft weiter.
+  shares[0]!.dispose()
+  shares[0]!.dispose()
+  expect(await sessions.runningElsewhere()).toHaveLength(1)
+  shares[1]!.dispose()
+  expect(await sessions.runningElsewhere()).toEqual([])
+  const asked = listAgents.mock.calls.length
+  await vi.advanceTimersByTimeAsync(120_000)
+  expect(listAgents).toHaveBeenCalledTimes(asked)
+  sessions.dispose()
+})

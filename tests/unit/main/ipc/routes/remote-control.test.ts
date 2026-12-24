@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import type { RemoteChat } from '@src/main/ports/remote-control'
+import type { RemoteChat, RemoteControl } from '@src/main/ports/remote-control'
 import { native } from '@src/shared/contract/native'
 import { setup } from './native-harness'
 
@@ -134,4 +134,36 @@ it('verwaltet Geräte und liest auch einen neuen Chat ohne bisherigen Auftrag', 
   await open()
   const fresh = (await chat.list()).find((row) => row.id !== id)!
   expect(await chat.read(fresh.id)).toMatchObject({ status: 'free', turns: [] })
+})
+
+it('beobachtet die Sessions von der Freigabe bis zu ihrem Ende, auch wenn sie nicht gelingt', async () => {
+  const dispose = vi.fn()
+  const share = { url: 'https://example.test', code: 'test', remembered: () => false, forget: async () => {}, dispose }
+  const host = vi.fn<RemoteControl>(async () => share)
+  const { a, call, sources } = setup(
+    'complete',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    host
+  )
+  const ended = vi.fn()
+  const keepWatching = vi.fn(() => ({ dispose: ended }))
+  sources.list.keepWatching = keepWatching
+  await call(native.remote, { enabled: true, inspect: true }, a)
+  expect(keepWatching).not.toHaveBeenCalled()
+  await call(native.remote, { enabled: true }, a)
+  await call(native.remote, { enabled: true }, a)
+  expect(keepWatching).toHaveBeenCalledOnce()
+  expect(ended).not.toHaveBeenCalled()
+  await call(native.remote, { enabled: false }, a)
+  expect(ended).toHaveBeenCalledOnce()
+  host.mockResolvedValueOnce({ reason: 'unavailable' })
+  await call(native.remote, { enabled: true }, a)
+  expect(keepWatching).toHaveBeenCalledTimes(2)
+  expect(ended).toHaveBeenCalledTimes(2)
 })
