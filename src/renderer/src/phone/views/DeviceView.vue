@@ -12,7 +12,12 @@ const t = useRemoteText()
 const { live, device } = useConnection()
 const { available, checked, on, toggle } = useNotifications()
 const computer = location.host
-const rights = computed(() => ({ read: true, send: true, control: device.value.control }))
+const rights = computed(() => ({
+  read: true,
+  send: true,
+  control: device.value.control,
+  start: device.value.start
+}))
 </script>
 
 <template>

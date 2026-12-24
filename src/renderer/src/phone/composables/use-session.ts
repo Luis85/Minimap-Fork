@@ -48,6 +48,7 @@ export function useSession(id: string, gone: () => void) {
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision })),
     reply: (request: RemoteRequest, text: string) =>
       deliver((target) => sendAction(send, { ...target, ...binding(request), decision: 'reply', text })),
+    interrupt: (runId: string) => deliver((target) => sendAction(send, { ...target, decision: 'interrupt', runId })),
     press: (key: TerminalKey) => deliver((target) => sendAction(send, { ...target, decision: 'key', key })),
     type: (text: string) => deliver((target) => sendAction(send, { ...target, decision: 'type', text }))
   }

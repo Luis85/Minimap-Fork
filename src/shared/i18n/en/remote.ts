@@ -33,6 +33,7 @@ export const remote = {
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
+  allowStart: 'Allow starting sessions',
   device: 'Device',
   remove: 'Revoke',
   devices: 'Paired devices',
@@ -105,5 +106,37 @@ export const remote = {
   rights: 'Permissions of this device',
   allowed: 'Allowed',
   off: 'Off',
-  right: { read: 'Read sessions', send: 'Send prompts', control: 'Approvals and terminal input' }
+  right: {
+    read: 'Read sessions',
+    send: 'Send prompts',
+    control: 'Approvals and terminal input',
+    start: 'Start sessions'
+  },
+  interruptRun: 'Interrupt',
+  newSession: 'New session',
+  prompt: 'Prompt',
+  folder: 'Working folder',
+  folders: { main: 'Main folder', worktree: 'New worktree' },
+  provider: 'Provider',
+  providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
+  noProvider: 'No provider enabled',
+  noProject: 'No project open',
+  loading: 'Loading …',
+  unread: 'Options could not be read',
+  retry: 'Try again',
+  startSession: 'Start session',
+  starting: 'Starting …',
+  startProblem: {
+    right: 'Device not enabled.',
+    closed: 'Project not open.',
+    changed: 'This selection is no longer possible on the PC.',
+    'signed-out': 'Provider not signed in.',
+    unavailable: 'Provider unavailable.',
+    busy: 'Working folder in use.',
+    setup: 'Setup commands need approval on the PC.',
+    worktree: 'Worktree could not be prepared.',
+    failed: 'Session could not be started.',
+    unconfirmed: 'Start unconfirmed.'
+  },
+  worktreeKept: (branch: string): string => `Created and still there: ${branch}`
 }
