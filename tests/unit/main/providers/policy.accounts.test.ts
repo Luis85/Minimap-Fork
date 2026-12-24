@@ -9,7 +9,7 @@ function policyOf(settings: Record<string, unknown>, rules: Record<string, unkno
   const profile = jsonProviderProfile(
     {
       read: (name: string) => ({ ok: true, value: name.includes('policy') ? rules : settings }),
-      update: () => {}
+      update: () => ({ ok: true })
     } as never,
     'posix'
   )

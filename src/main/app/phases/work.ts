@@ -23,9 +23,7 @@ export function composeWorkPhase(
   const { appFiles, log, own, broadcast, profile, prompts, programs, callOverrides, dialog } = base
   const { boardConfig, reviewProfile, providers, preferences, policy, ownership, session, agentProvider } = core
   const { terminals, board, events, localEvents, scopeOf, contributions, runtimes } = core
-  const { data: claudeData } = session
-  // Jeder Start und jedes Fortsetzen von Claude geht über `cli` und fragt dort nach dem Konto im Projekt.
-  const cli = { ...session.cli, accountOn: policy.accountOn }
+  const { cli, data: claudeData } = session
   // Der eine Weg zu Git (architecture/134): Die feste Erweiterung Git baut den Port aus den rohen Ports. Darin die
   // Worktrees der Umgebungen (worktree-management/08), deren Ordner zur Zuordnung der Sessions gehören, die Zustimmung
   // zu Befehlen aus dem Repo und die Vorbereitung neuer Worktrees.

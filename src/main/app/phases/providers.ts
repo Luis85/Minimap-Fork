@@ -38,31 +38,34 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     broadcast,
     { host: parts.interactionsTool?.(appFiles), sessionFiles: profile.interactions.sessions }
   )
-  const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
-    composeProviders(
-      parts,
-      loggedParts,
-      profile.providers,
-      profile.bindings,
-      appFiles,
-      own,
-      () => settings,
-      () => late.get('claudeStatus').status(),
-      // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner. Turns
-      // ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
-      {
-        environment: endpointParts.mcpEndpoint.environment,
-        interactions: { prepare: contributions.interactionLaunch },
-        endpoint: {
-          ...endpointParts,
-          serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-        },
-        claudeCalls: plainCalls,
-        programs,
-        overrides: callOverrides
+  const { session: ofProvider, ...provided } = composeProviders(
+    parts,
+    loggedParts,
+    profile.providers,
+    profile.bindings,
+    appFiles,
+    own,
+    () => settings,
+    () => late.get('claudeStatus').status(),
+    // Den MCP-Server `minimap-interactions` bereitet die Erweiterung Interaktionsseiten vor; ohne sie keiner. Turns
+    // ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
+    {
+      environment: endpointParts.mcpEndpoint.environment,
+      interactions: { prepare: contributions.interactionLaunch },
+      endpoint: {
+        ...endpointParts,
+        serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
       },
-      (id, root, owner) => late.get('runtimes').turn(id, root, owner)
-    )
+      claudeCalls: plainCalls,
+      programs,
+      overrides: callOverrides
+    },
+    (id, root, owner) => late.get('runtimes').turn(id, root, owner)
+  )
+  const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, policy } = provided
+  // Jeder Start und jedes Fortsetzen von Claude geht über dieses `cli` und fragt dort nach dem Konto im Projekt;
+  // nur hier ergänzt, damit die späteren Phasen und die Routen kein `cli` ohne die Frage bekommen.
+  const session = { ...ofProvider, cli: { ...ofProvider.cli, accountOn: policy.accountOn } }
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
