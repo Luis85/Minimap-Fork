@@ -6,6 +6,7 @@ import NativeProviderMark from '../../components/sessions/NativeProviderMark.vue
 import { useMessages } from '../../composables/use-i18n'
 import { providerShortName } from '../../sessions/session-identity'
 import { useRemoteText } from '../composables/use-remote-text'
+import { selectValue } from '../select-value'
 import type { StartChoice } from '../start-choice'
 import ModelFields from './ModelFields.vue'
 
@@ -26,8 +27,7 @@ const missing = computed(() =>
     state === 'ready' ? [] : [`${name(id)} ${t.value.providerState[state]}`]
   )
 )
-const folderOf = (event: Event): StartChoice['folder'] =>
-  event.target instanceof HTMLSelectElement && event.target.value === 'worktree' ? 'worktree' : 'main'
+const folderOf = (event: Event): StartChoice['folder'] => (selectValue(event) === 'worktree' ? 'worktree' : 'main')
 </script>
 
 <template>

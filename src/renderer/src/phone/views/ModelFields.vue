@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { RemoteProvider } from '../../../../shared/remote'
 import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
+import { selectValue } from '../select-value'
 import type { StartChoice } from '../start-choice'
 
 const props = defineProps<{ provider: RemoteProvider; choice: StartChoice }>()
@@ -22,20 +23,19 @@ function label(id: string): string {
   if (!id) return words.value.providerDefault
   return Object.entries(words.value.efforts).find(([key]) => key === id)?.[1] ?? id
 }
-const valueOf = (event: Event): string => (event.target instanceof HTMLSelectElement ? event.target.value : '')
 </script>
 
 <template>
   <div class="pair">
     <label class="field"
       ><span>{{ words.model }}</span
-      ><select :value="choice.model" @change="$emit('pick', { model: valueOf($event) })">
+      ><select :value="choice.model" @change="$emit('pick', { model: selectValue($event) })">
         <option v-for="item in provider.models" :key="item.id">{{ item.id }}</option>
       </select>
     </label>
     <label v-if="efforts.length" class="field"
       ><span>{{ thinks ? words.thinking.title : words.effort }}</span
-      ><select :value="choice.effort ?? ''" @change="$emit('pick', { effort: valueOf($event) || null })">
+      ><select :value="choice.effort ?? ''" @change="$emit('pick', { effort: selectValue($event) || null })">
         <option v-for="item in efforts" :key="item.id" :value="item.id">{{ item.label }}</option>
       </select>
     </label>
