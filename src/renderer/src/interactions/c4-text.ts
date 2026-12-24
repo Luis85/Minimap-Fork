@@ -57,7 +57,7 @@ export function textAlternativeOf(model: C4Model, shown: C4ResolvedView): C4Text
   return { groups: groupsOf(shown.elements), links }
 }
 
-/** Die Stelle eines Belegs `src/…:Zeile` (geprüft in Ticket 49); ohne Beleg bleibt die Angabe eine Annahme. */
+/** Die Stelle eines Belegs `pfad:zeile` (geprüft in Ticket 49); ohne Beleg bleibt die Angabe eine Annahme. */
 export function sourceOf(element: C4Element): { path: EntryPath; line: number } | undefined {
   const source = element.source
   const at = source?.lastIndexOf(':') ?? -1

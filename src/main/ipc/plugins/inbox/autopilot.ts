@@ -1,4 +1,6 @@
+import type { AutopilotRunView } from '../../../../shared/autopilot/runs'
 import { resumeQuestion } from './resume'
+import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
@@ -21,13 +23,15 @@ import type { Terminals } from '../../../terminal'
 
 type Parts = {
   automation?: (root: string, cwd: string) => boolean
-  runs?: AutopilotQuestionRuns | undefined
+  runs: AutopilotQuestionRuns
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
   inbox: InboxReadModel
+  /** Ist der Lauf des Autopiloten zu dieser Rückfrage zu Ende (agent-inbox/13)? */
+  ended?: ((root: AbsolutePath, run: AutopilotQuestionRun) => boolean) | undefined
   platform: PlatformId
   sessions(): Sessions
-  terminals: Pick<Terminals, 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor jedem Wecken: ein neues Token für das Studio-Werkzeug der Session (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
 }
@@ -121,6 +125,8 @@ function backgroundSessions(
   }
   return {
     lease: terminals.withBackgroundLease,
+    takeOver: takeOverFromTerminal({ terminals, sessions }),
+    isTyping: terminals.isTyping,
     inspect,
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
@@ -129,9 +135,18 @@ function backgroundSessions(
   }
 }
 
+/**
+ * Ist der Lauf des Autopiloten zu einer Rückfrage zu Ende (agent-inbox/13)? Erst mit dem Ende in seinem Verlauf; ein
+ * dort unbekannter kann noch offen sein.
+ */
+export const endedRun =
+  (runsOf: (root: AbsolutePath) => readonly Pick<AutopilotRunView, 'sessionId' | 'start' | 'end'>[]) =>
+  (root: AbsolutePath, { sessionId, startedAt }: Pick<AutopilotQuestionRun, 'sessionId' | 'startedAt'>): boolean =>
+    runsOf(root).some((run) => run.sessionId === sessionId && run.start === startedAt && run.end !== undefined)
+
 export function appAutopilotQuestions(parts: Parts) {
-  const { runs, providerSessions, inbox } = parts
-  if (!runs || !providerSessions?.backgroundTurns) return undefined
+  const { runs, providerSessions, inbox, ended } = parts
+  if (!providerSessions?.backgroundTurns) return undefined
   return createAutopilotQuestions({
     runs,
     sessions: backgroundSessions(
@@ -139,7 +154,8 @@ export function appAutopilotQuestions(parts: Parts) {
       providerSessions,
       wakingBackground(providerSessions.backgroundTurns, parts.wake)
     ),
-    inbox
+    inbox,
+    ...(ended && { ended })
   })
 }
 

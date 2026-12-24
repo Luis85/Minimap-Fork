@@ -9,6 +9,7 @@ import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { azureDevOpsMain } from './azure-devops'
 import { canvasMain } from './canvas'
 import type { MainPartsById, PortsOf } from './define'
+import { diagramsMain } from './diagrams'
 import { designStudioMain } from './design-studio'
 import { studioAssistantsMain } from './studio-assistants'
 import { extensionDevelopmentMain } from './extension-development'
@@ -31,6 +32,7 @@ export function mainPlugins(traces: TracePorts, gitMain: GitMain) {
     'harness-details': harnessDetailsMain,
     inbox: inboxMain,
     canvas: canvasMain,
+    diagrams: diagramsMain,
     worktrees: worktreesMain,
     interactions: interactionsMain,
     'pull-requests': pullRequestsMain,

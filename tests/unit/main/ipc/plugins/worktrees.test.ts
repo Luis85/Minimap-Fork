@@ -46,6 +46,7 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'harness-details',
       'inbox',
       'canvas',
+      'diagrams',
       'worktrees',
       'interactions',
       'pull-requests',

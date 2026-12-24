@@ -1,5 +1,155 @@
 # Architektur im Überblick
 
+## Zielarchitektur
+
+<!-- zielarchitektur: stand=3777d5512 datum=2026-12-24 -->
+
+Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap bleibt eine Desktop-App mit einem Kern im Hauptprozess. Fenster, Erweiterungen und Agenten sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Der Abschnitt gehört dem Skill `target-architecture`.
+
+**Treiber**, wichtigste zuerst (Rangfolge: Nutzer, 23.12.2026):
+
+1. Datensicherheit: nie zwei Schreiber in einer Session, keine verlorenen Daten.
+2. Erweiterbarkeit: neue Anbieter und Erweiterungen ohne Umbau des Kerns.
+3. Parallele Arbeit: viele Änderungen zugleich, die sich nicht in denselben Dateien treffen.
+
+### Ebene 1: Umfeld
+
+```mermaid
+flowchart LR
+  E["Entwickler"] --> M["Minimap"]
+  H["Handy"] --> M
+  A["Agenten in Sessions"] -->|"Agenten-API"| M
+  M --> P["Agentenprogramme: Claude Code, Codex, Antigravity, Ollama"]
+  M --> O["Projektordner: Dateien, Tickets, Doku"]
+  M --> G["Git und GitHub"]
+  M --> D["Profil: Einstellungen, Verläufe, Freigaben"]
+```
+
+- Anbieter sind austauschbar; keiner gibt das Modell der Sessions vor ([ADR 0020](adr/0020-agent-provider.md); prüft: Vertragstests).
+- Der Projektordner gehört dem Nutzer: Tickets und Doku bleiben lesbares Markdown ([ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md); prüft: niemand).
+- Agenten steuern Minimap nur über den Katalog der Agenten-API, mit Zugriff je Aufrufer ([ADR 0034](adr/0034-agenten-api-nach-anwendungsfaellen.md); prüft: Tor der Agenten-API).
+
+### Ebene 2: Prozesse
+
+```mermaid
+flowchart LR
+  F["Fenster mit Preload"] <-->|"Vertrag"| K["Kern im Hauptprozess"]
+  X["Erweiterungs-Host (im Bau)"] <-->|"Vertrag"| K
+  L["Lokale Clients: CLI und MCP-Server (im Bau)"] <-->|"Agenten-API"| K
+  K --> W["Helfer: SQLite-Worker, PTY-Helfer"]
+  K --> P["Agentenprogramme"]
+```
+
+- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
+- Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
+- Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
+- Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
+- Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
+
+### Ebene 3: Schichten im Kern und im Fenster
+
+```mermaid
+flowchart TB
+  subgraph F["Fenster"]
+    KO["Komponenten"] --> CO["Composables"] --> ST["Stores (im Bau)"] --> AZ["API-Zugang"]
+  end
+  AZ <--> V["Vertrag"]
+  V <--> R
+  subgraph H["Hauptprozess"]
+    R["Router und Routen (im Bau)"] --> FU["Funktionen"] --> PO["Ports"]
+    AD["Adapter"] --> PO
+    Z["Zusammenbau (im Bau)"] --> R
+    Z --> FU
+    Z --> AD
+  end
+  FU --> DO["Domäne (im Bau)"]
+  V --> DO
+```
+
+- Entscheidungen liegen als reine Funktionen in der Domäne `src/shared`; der Hauptprozess liest, schreibt, beobachtet und startet ([ADR 0015](adr/0015-hauptprozess-als-duenne-schicht.md); prüft: niemand).
+- Funktionen kennen Ports, nie Adapter; Adapter kennen keine Funktionen (ADR 0015; prüft: fallow und ESLint, vier Ausnahmen).
+- Eine Funktion erreicht die andere nur über deren `index.ts`, ohne Kreis (prüft: `.fallowrc.main.jsonc`).
+- Routen reichen nur weiter (ADR 0015; prüft: niemand).
+- Der Zusammenbau verbindet Teile und entscheidet nichts Fachliches (ADR 0015; prüft: niemand).
+- Der Vertrag baut auf der Domäne auf, nicht umgekehrt (geteilte-domaene/04, Vorschlag; prüft: niemand).
+- Komponenten ändern Daten nur über Stores (prüft: ESLint).
+
+### Ebene 4: Querschnitte
+
+**Erweiterungen und Ereignisse**
+
+```mermaid
+flowchart LR
+  KE["Kern-Erweiterungen"] --> API["Erweiterungs-API v1 (im Bau)"]
+  NE["Nutzer-Erweiterungen"] --> API
+  API --> K["Dienste des Kerns"]
+  K --> EK["Ereigniskatalog und Journal"]
+  KE --> EK
+  EK -->|"gefilterte Lesesicht"| API
+  EK --> WF["Workflows"]
+```
+
+- Kern und Nutzer nutzen dieselbe API; `core` bleibt eine benannte, begründete Ausnahme für Kern-Erweiterungen ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`).
+- Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
+- Ereignisse gehören ihrer Erweiterung, sind nur zum Lesen und entstehen an genau einer Stelle ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md); prüft: Typen des Katalogs).
+- Reine Anzeigen bekommen nur eine gefilterte Sicht ([ADR 0040](adr/0040-gefilterte-ereignissicht.md); prüft: Host).
+
+**Daten**
+
+```mermaid
+flowchart LR
+  FU["Funktion"] --> PO["Fachlicher Port je Bestand (im Bau)"]
+  JS["JSON-Adapter"] --> PO
+  SQ["SQLite-Adapter"] --> PO
+  JS --> D["Dateien im Profil"]
+  SQ --> R["Register im Profil"]
+```
+
+- Je Bestand gibt es genau eine schreibende Umsetzung, gewählt im Zusammenbau ([Plan Persistenz](../.scratch/architecture/specs/persistenz.md); prüft: niemand).
+- Sessions bleiben in JSON. Nach der Abnahme von architecture/166 wechseln nur die Verläufe zu SQLite ([ADR 0020](adr/0020-agent-provider.md), Nachtrag; prüft: niemand).
+- Nur Adapter kennen Dateinamen, Formate und Fassungen (Plan Persistenz; prüft: niemand).
+- Fehlt, unlesbar, kaputt und neuer sind vier verschiedene Antworten (Plan Persistenz; prüft: Vertragstests).
+
+**Aufrufe an Modelle**
+
+```mermaid
+flowchart LR
+  AU["Auslöser: Chat, Workflow, Autopilot"] --> PR["Prompt-Modul"] --> CA["Aufrufkatalog"] --> SD["Startdienst und Port AgentCli"] --> P["Agentenprogramme"]
+```
+
+- Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
+- Was einen Anbieter ausmacht, steht einmal in der Tabelle der Anbieter; Auswahllisten und Typen leiten sich daraus ab (ADR 0045).
+- Ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich (ADR 0045).
+- Jeder Prompttext kommt aus einem Modul mit einem Schutzsatz ([ADR 0046](adr/0046-ein-modul-fuer-alle-prompts.md)).
+
+### Weg dorthin
+
+| Ziel | Heute | Stand | Ticket |
+| --- | --- | --- | --- |
+| Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` hat 399 von 400 Codezeilen; `aggregate-sessions.ts` entscheidet selbst | im Bau | prozesse-und-zusammenbau/02 bis 04 |
+| Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
+| Je Aufgabe ein Store | `stores/view.ts` hat rund 73 Glieder und 140 Importeure | im Bau | oberflaechen-architektur/02, 03 |
+| Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
+| Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; `json-file.ts` schreibt ohne `flush` | im Bau | architecture/166, daten-und-persistenz/02, 03 |
+| Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
+| API v1 trägt auch die Kern-Erweiterungen | 120 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
+| Ein Server `minimap` | `minimap-interactions` besteht daneben | im Bau | agenten-zugriff/28 |
+| Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
+| `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
+
+### Offen
+
+| Frage | Empfehlung | Entscheidet |
+| --- | --- | --- |
+| Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
+| Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
+
+### Verlauf
+
+- 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
+- 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
+- 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
+
 ## Kernteile im laufenden System
 
 Die App verbindet die Adapter. Jeder Haupt-Teil benennt in `fields` seine Dienste und die erlaubten Schlüssel verschachtelter Bündel. [Die Projektion](../src/main/ipc/plugins/core-fields.ts) erzeugt für Start und inaktive Beiträge eine eigene Sicht. Git bindet seine internen Adapter im eigenen Einstieg. Der Systemmonitor erhält seine Diagnosefabrik beim Zusammenbau. [Das Rezept](howto/neue-kern-erweiterung.md#welche-dienste-sieht-der-haupt-teil) nennt die zugehörigen Prüfungen.
@@ -94,6 +244,7 @@ Drei Prozesse: Hauptprozess (Node und Electron), Preload, Oberfläche (Vue 3 und
 | `src/shared/cli-calls/` | Der Aufrufkatalog und alles, was aus ihm einen Aufruf macht, rein: die Tabelle der Anbieter (`providers.ts`: `CLI_PROVIDERS`, ohne Importe), die Wege je Anbieter (`claude.ts`, `claude-runs.ts`, `codex.ts`, `antigravity.ts`, `minimap.ts`, gesammelt in `catalog.ts`), die Zusammensetzung (`compose.ts`: `composeCall`), die Vorschau (`preview.ts`), die gespeicherten Abweichungen (`stored.ts`, `overrides.ts`) und die Abbildung der Berechtigungsprofile (`profiles.ts`, `profile-overrides.ts`, `profile-loosening.ts`, `profile-preview.ts`); keine Dateien, kein Node | nur shared |
 | `src/shared/prompts/` | Alles, was an ein Modell geht, rein: Eingabemodell (`input.ts`), Schutzsatz und Kürzen (`guards.ts`, `clip.ts`), Gründe (`reasons.ts`), Katalog der Prompttexte in de und en (`catalogue.ts`, `texts/ids.ts`, `texts/de/`, `texts/en/`), Zusammensetzung (`compose.ts`, `inbox.ts`), Kodierer je Anbieter (`encode/`) und die Abweichungen als Datei (`prompt-file.ts`) | nur shared |
 | `src/shared/template-variables/` | Das Verzeichnis aller Vorlagenvariablen (`registry.ts`, je Kontext eine Datei: `ticket.ts`, `feature.ts`, `epic.ts`, `worktree.ts`, `git.ts`, `environment.ts`, `setup.ts`, `app.ts`, `provider.ts`) und die eine Ersetzung (`substitute.ts` über `replace.ts`, Grammatik der Namen `grammar.ts`, Bausteine des Prompt-Katalogs `bausteine.ts`, der Schritt jedes Starts `start.ts`), rein; Rezept [Eine Vorlagenvariable ergänzen](howto/vorlagenvariable.md) | nur shared |
+| `src/shared/diagrams/` | Diagramme ohne laufende App (agent-driven-interactions/70): Diagrammdatei (`document.ts`), Liste der Typen (`types/index.ts`), Bild und Story-Seite. In der App zeigt sie die Kern-Erweiterung `diagrams`; der Zeichner bleibt hier, weil die Kommandos ihn ohne App nutzen. Die Kommandos liegen in `scripts/diagrams/`, das Bündel beim Skill `explain-system`. Rezept: [Einen Diagrammtyp ergänzen](howto/neuer-diagrammtyp.md) | shared |
 | `src/shared/` (übrig) | Typen und Entscheidungen als reine Funktionen; Katalog `src/shared/i18n/de/` und `src/shared/i18n/en/`; Befehls-Register mit Kürzeln `src/shared/commands.ts` (`matchesKeys`, `execute`) und `src/shared/app-menu-commands.ts` | nur shared |
 
 **Oberfläche** (`src/renderer/src/`)
@@ -133,6 +284,7 @@ Unter `components/` liegt kein TypeScript, nur `.vue` und ihr CSS. `assets/` (Sc
 | Bereich | Wofür |
 |---|---|
 | `canvas` | Canvas-Dateien (`.canvas`) ansehen und bearbeiten |
+| `diagrams` | Diagrammdateien (`.diagrams.json`) als Story lesen (Kern-Erweiterung `diagrams`) |
 | `explorer` | der Dateibaum: Einträge, Symbole, Tasten, Ziehen, Schutz beim Bearbeiten |
 | `search` | die Suche der App (suche/02–08): Reiter, Präfixe und Gruppen (`search/app-search.ts`), je Kategorie eine Quelle hinter `SearchSource` unter `search/sources/` (Sessions, Tickets, Dateien, Aktionen, Chats, Worktrees, Terminals, Ordner der Startseite), registriert in `src/renderer/src/composables/use-search-sources.ts`; die Textsuche (Reiter „Text“: ripgrep im Hauptprozess über den Port `TextSearch`, dazu die Nachrichten der Inbox-Chats über den Suchindex der Inbox, `api.inbox.search`, suche/10); „Zuletzt verwendet“ (`search/sources/recent.ts`, gemerkt je Ordner in `src/main/adapters/app-data/recents.ts`); dazu die Dateiauswahl nach Namen und Ordnern (mit Worker) |
 | `preview` | Vorschau und Editor einer Datei: Markdown, Diagramme, Hervorhebung, Speichern |
@@ -172,7 +324,7 @@ Zwei Ordner für Komponenten haben keine reinen Module; für sie gilt Frage 2 ni
 - **Zugang zu einer Session** (wer anhängen, fortsetzen, beenden, umbenennen darf, wer worauf wartet): `nextAccess` in `src/shared/sessions/session-access.ts` mit dem Lebenszyklus der Terminals im Zustand, Fälle in `fixtures/session-access/cases.json`; ausgeführt vom Objekt aus `createTerminals` (`src/main/terminal/terminals.ts`), das der Zusammenbau einmal baut (sessions/48). Regeln: `src/main/sessions/CLAUDE.md`.
 - **Ein Vertrag für alle Terminals** (terminal/77, ADR 0026): Tippen, Größe, Bestätigen, Schließen, Ausgabe und Ende jedes Terminals (Session, Shell, Start-Terminal) gehen über `terminal.*` (`src/shared/contract/terminal.ts`) mit der **Terminal-Kennung** `TerminalId` (`src/shared/brands.ts`). Nur der Kern vergibt sie (`src/main/terminal/terminal-ids.ts`) und meldet sie mit `terminal.opened` für die Verbindung, die das Fenster beim Öffnen nennt, vor jeder Ausgabe; die Oberfläche hört darauf mit `followTerminal` (`src/renderer/src/terminal/terminal-follow.ts`). Öffnen bleibt je Art (`terminal.attach`, `shell.open`, `new-session.start`), ebenso Wege vor der Kennung (`shell.forget`, `new-session.close-terminal`) und `terminal.detach` der Sessions.
 - **Shell** (Terminal ohne Claude, terminal/42–49, Plan `.scratch/terminal/specs/shell.md`): Öffnen, Namen und Programm im Vertrag `src/shared/contract/shell.ts`, alles Weitere über `terminal.*`; im Hauptprozess derselbe Lebenszyklus wie die Terminals der Sessions (`createTerminals` in `src/main/terminal/terminals.ts`). Wann sie endet und was das Neuladen übersteht: `src/main/terminal/CLAUDE.md`; der Prozessbaum: ADR 0018. Im Feld ein eigener Inhalt (`{ kind: 'shell' }` in `src/renderer/src/frame/layout.ts`).
-- **Autopilot** (always-on-agents, Spec `.scratch/always-on-agents/spec.md`): die Entscheidungen rein in `src/shared/autopilot/`: Konfiguration, Auslöserspalte und ob eine Vorlage taugt (`config.ts`, `triggerColumn`, `targetRefusal`), Warteschlange (`queue.ts`, `autopilotQueue`), Start ohne Klick (`unattended-start.ts`), was der Wächter sich merkt und meldet (`watch.ts`), welche Sessions einen Platz belegen (`slots.ts`), Verlauf der Läufe (`runs.ts`), die Zeile `**Check rot:**` der Vorlagen (`check-red.ts`), wann eine neue Liste der Sessions eine Lesung wert ist (`session-print.ts`, Q47). Ausgeführt in `src/main/autopilot/`: ein Wächter je Ordner (`watcher.ts`, `createAutopilot`), der Start eines Tickets (`start-ticket.ts`) und die gespeicherten Stände je Ordner in `userData` (`autopilot.json`, `autopilot-runs.json`). Der Wächter hört über Anschlüsse, die `src/main/app/autopilot-parts.ts` zusammensteckt (den Start `unattended-start-parts.ts`): `board.watch.onSnapshot` (ein Fenster zeigt den Ordner), `board.read` (der Stand des Boards), `sessions.onListed` und `statusKnown` (neue Liste, Status bekannt), `worktrees.hasViews` und `ticketWorktree` (frisches `git worktree list`, `src/main/git/ticket-worktree.ts`) und die Nachricht `autopilot.dialog` (Dialog offen). Sessions, die er startet, tragen „automatisch“: ihre IDs in `userData/automatic-sessions.json` (`APP_FILES.automaticSessions`, `src/main/adapters/app-data/automatic-sessions.ts`, rein `src/shared/sessions/automatic.ts`). Vertrag `src/shared/contract/autopilot.ts`; Knopf und Dialog: Bereich `autopilot` der Oberfläche (reine Module `src/renderer/src/autopilot/`, Knopf `components/autopilot/AutopilotButton.vue`, Dialog `components/dialogs/AutopilotDialog.vue` mit seinen Teilen, die Einstellungen als Abschnitt der Seite Einstellungen `components/settings/SettingsAutopilot.vue`, app-rahmen/89).
+- **Autopilot** (always-on-agents, Spec `.scratch/always-on-agents/spec.md`): die Entscheidungen rein in `src/shared/autopilot/`: Konfiguration, Auslöserspalte und ob eine Vorlage taugt (`config.ts`, `triggerColumn`, `targetRefusal`), Warteschlange (`queue.ts`, `autopilotQueue`), Start ohne Klick (`unattended-start.ts`), was der Wächter sich merkt und meldet (`watch.ts`), welche Sessions einen Platz belegen (`slots.ts`), Verlauf der Läufe (`runs.ts`), die Zeile `**Check rot:**` der Vorlagen (`check-red.ts`), wann eine neue Liste der Sessions eine Lesung wert ist (`session-print.ts`, Q47). Ausgeführt in `src/main/autopilot/`: ein Wächter je Ordner (`watcher.ts`, `createAutopilot`), der Start eines Tickets (`start-ticket.ts`) und die gespeicherten Stände je Ordner in `userData` (`autopilot.json`, `autopilot-runs.json`). Der Wächter hört über Anschlüsse, die `src/main/app/autopilot-parts.ts` zusammensteckt (den Start `unattended-start-parts.ts`): `board.watch.onSnapshot` (ein Fenster zeigt den Ordner), `board.read` (der Stand des Boards), `sessions.onListed` und `statusKnown` (neue Liste, Status bekannt), `worktrees.hasViews` und `ticketWorktree` (frisches `git worktree list`, `src/main/git/ticket-worktree.ts`) und die Nachricht `autopilot.dialog` (Dialog offen). Sessions, die er startet, tragen „automatisch“: ihre IDs in `userData/automatic-sessions.json` (`APP_FILES.automaticSessions`, `src/main/adapters/app-data/automatic-sessions.ts`, rein `src/shared/sessions/automatic.ts`). Eine Rückfrage geht über das Ticket (agent-inbox/13): Schreibt der Agent eines offenen Laufs eine neue Zeile `**Frage:**`, stellt sie der Wächter noch in derselben Lesung, vor dem Urteil über den Lauf (`questionsToAsk` in `question-asks.ts`, `src/main/autopilot/ask-questions.ts`), über den Beitrag `askAutopilotQuestion` der Inbox. Sie veröffentlicht sie mit festem Schlüssel je Lauf und Zeile und meldet den Lauf im Port `AutopilotQuestionRuns` an (`src/main/ipc/plugins/inbox/autopilot-asks.ts`, Speicher `autopilot-questions.json`); ihr Koordinator (`src/main/agent-inbox/autopilot-questions.ts`) hält die Session an und setzt sie mit der Antwort fort; dieselben Schritte gehen für Entscheidungsseiten (`session-hold.ts`). Zeigt ein Fenster die Session, bleibt ihr Terminal bis zur Antwort oder Freigabe, und solange der Nutzer darin tippt oder ein Entwurf steht (`isTyping`, `src/main/terminal/typed-input.ts`, merkt nie den Text); dann trennt Minimap es wie „Beenden“ (`take-over.ts`). Startete sicher nichts, wartet der Lauf weiter; bleibt offen, ob die Antwort ankam, endet er *unklar* und sendet nie noch einmal. Ist der Lauf des Autopiloten zu Ende, nimmt die Inbox keine Antwort mehr an (`run-ended`). Geht das Stellen gerade nicht (`later`), bleibt der Lauf offen, und der Wächter fragt alle 15 s wieder, etwa zehn Minuten lang. Ist die Inbox aus, zeigt ein Lauf mit offener Rückfrage *braucht dich* und wartet nach dem Einschalten weiter. Eine eben fortgesetzte Session gilt eine Minute lang als laufend, bis die Liste sie zeigt (`resumedSessions`); „Zur Frage“ im Dialog kommt aus dem Renderer-Teil der Inbox (Behälter `openQuestion`). Worauf ein Lauf wartet und warum eine Antwort nicht hinausging, rechnet `run-waits.ts`. Vertrag `src/shared/contract/autopilot.ts`; Knopf und Dialog: Bereich `autopilot` der Oberfläche (reine Module `src/renderer/src/autopilot/`, Knopf `components/autopilot/AutopilotButton.vue`, Dialog `components/dialogs/AutopilotDialog.vue` mit seinen Teilen, die Einstellungen als Abschnitt der Seite Einstellungen `components/settings/SettingsAutopilot.vue`, app-rahmen/89).
 - **Interaktionsseiten** (agent-driven-interactions, Kern-Erweiterung `interactions` wie die Inbox: `src/shared/plugins/interactions/`, `src/main/ipc/plugins/interactions/`, `src/renderer/src/plugins/interactions/`; Vertrag `src/shared/contract/interactions.ts`): die Entscheidungen rein in `src/shared/interactions/` (v1-Umschlag, IDs, Gründe, Antwortschema, Stand und Zustellung, Rahmen `frame.ts`). Im Hauptprozess zwei Funktionen: `src/main/interaction-mcp/` (Controller über dem Speicher, Gateway der Pipe, Vorbereitung je Lauf: Token und Servereintrag, den der native Claude-Adapter über stdin mit `mcp_set_servers` meldet, weil `--safe-mode` Server aus `--mcp-config` weglässt, Einschalten je Ordner in `interaction-settings.json` mit Vorrang vor der Vorgabe `interactionsDefault`, Ticket 10; Saat für E2E: `{ "<Pfad>": { "enabled": true } }`; meldet der Lauf keinen Server, endet sein Token und die Fähigkeit `interactions` gilt als nicht unterstützt) und `src/main/interaction-frame/` (der App-Rahmen, dazu Freigaben für Dateikopien nur im Speicher in `file-grants.ts`, Ticket 10: Gäste je Fenster, Aktionen des Nutzers über den Controller). Der Speicher ist der Port `InteractionStore` (`src/main/ports/interaction-store.ts`), Adapter `src/main/adapters/app-data/interaction-store.ts` in `APP_FILES.interactions` (`interactions.json`), eingesetzt über `AppParts.pluginPorts.interactionStore`; Pipe und MCP-Prozess über den Port `LocalToolHost` mit Präfix `minimap-interactions` (`src/main/adapters/interactions-mcp/`); der Prozess ist das Programm der App mit `--minimap-mcp-server=interactions` (`src/shared/mcp/server-switch.ts`, `src/main/adapters/mcp-server-process.ts`), auch im ausgelieferten Paket. Zusammengesteckt im Haupt-Teil der Erweiterung (`src/main/ipc/plugins/interactions/parts.ts`); `interactions.changed` geht gesammelt und ohne Pfad an alle Fenster. Der Kern kennt die Erweiterung nur über den Behälter: Der native Claude-Adapter fragt `interactionLaunch`, die Wächter der Seiten `isGuest` (`MainContributions`). Einzige Ausnahme: Ist die Erweiterung aus, schreibt der Kern vor dem Wecken einer Session aus `claude --bg` mit eigener Datei für `--mcp-config` (Q96) dort `{"mcpServers":{}}` hinein (`disarmInteractionSession` aus `src/main/interaction-mcp/`, über `pluginPorts.interactionsTool` und `interaction-sessions.json`, Rückfall `interactionSessionsOff` des Behälters), damit die Session nicht an widerrufenem Token oder fehlender Datei scheitert. Abgeschaltet startet jeder Lauf ohne `minimap-interactions`, Seite, Knopf und Gäste sind weg, `interactions.json` bleibt unberührt. Ein Eintrag je Ordner in einer Datei der App-Daten (auch Autopilot): `folderEntries` in `src/main/adapters/app-data/folder-entries.ts`; die Entscheidungsläufe des Autopiloten liegen im Profil (`Profile.autopilot.decisions`, Adapter `src/main/adapters/app-data/decision-store.ts`).
 - **Gäste der Interaktionsseiten** (Auftrag 03): ein eigener `BrowserHost` mit der Policy `src/main/adapters/electron/interaction-policy.ts`, nicht der des Studios. Je offener Instanz eine flüchtige Partition aus einem Vorrat (`interaction:p<n>`): Electron gibt eine Session nie frei, darum wiederverwendet, nie von zwei Instanzen zugleich und erst nach gelungenem Leeren. Eine Custom-Seite (Paket oder Inline-HTML) friert schon beim Veröffentlichen als Entwurf ein, die Veröffentlichungsprüfung `src/main/interaction-mcp/publication.ts` prüft genau diese Bytes, und erst nach dem Wechsel der Fassung bindet der Port `src/main/ports/interaction-packages.ts` (Adapter `node-files/interaction-packages.ts`) ihn unter `<appData>/interaction-packages/<Frage>/v<Fassung>/` (Ticket 12); fehlt der Stand (Binden misslungen), friert das erste Öffnen ihn ein. Ausgeliefert wird nur dieser Stand. Dateien des Pakets über `minimap-interaction://package/…` mit der Rahmen-CSP, alles andere über den abweisenden Proxy; der Rückweg ist die Brücke `interaction-bridge.ts`. Bei Fehlern lädt kein Gast.
 - **Markierungen und Live-Freigabe** (agent-driven-interactions/18): Eine Markierung ist ein `feedback`-Ereignis mit Anker (`page`, `section:<id>`, `point:x,y@wxh`), gebunden an die gesehene Fassung; die Liste leitet `annotationsOf` (`src/shared/interactions/annotations.ts`) aus den Ereignissen ab, ohne Ziel in der neuen Fassung bleibt sie als verwaist auffindbar. Auf einer Custom-Seite friert der Rahmen den Gast ein und zeigt sein Bild (`freezeGuest`/`thawGuest` in `src/main/interaction-frame/frame-feedback.ts`), das Paket tut nichts. Live-Freigaben einzelner Felder liegen nur im Speicher des Hauptprozesses (`live-grants.ts`), gefiltert durch `liveFieldsOf` (`src/shared/interactions/live-fields.ts`: nie Quiz, Bericht oder Fragerunde) und gelesen nur aus dem lokalen Entwurf; `get_state` trägt sie als `live` (`src/main/interaction-mcp/live-state.ts`), Widerruf und neue Fassung beenden sie. Die Kommunikationsleiste der Großansicht schreibt über den Kanal des offenen nativen Chats (Store `chat-channels`, angemeldet in `use-chat-intent.ts`), nie über einen zweiten Weg.

@@ -16,6 +16,7 @@ import { jsonInteractions } from './interaction-profile'
 import { createAutopilotStore } from './autopilot-store'
 import { createRunsStore } from './runs-store'
 import { createAutopilotDecisionStore } from './decision-store'
+import { createAutopilotQuestionStore } from './question-store'
 import type { Logger } from '../../ports/logger'
 import { jsonWindowProfile } from './window-profile'
 import { automationStore } from './automation-store'
@@ -48,7 +49,8 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     autopilot: {
       store: createAutopilotStore(data, log, paths),
       runs: createRunsStore(data, log, paths),
-      decisions: createAutopilotDecisionStore(data, log, paths)
+      decisions: createAutopilotDecisionStore(data, log, paths),
+      questions: createAutopilotQuestionStore(data, log, paths)
     },
     windows: jsonWindowProfile(data, log),
     origins: { startedFrom: createStartedFromStore(data), automatic: createAutomaticSessionsStore(data) },

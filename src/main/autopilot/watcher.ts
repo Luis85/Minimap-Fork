@@ -29,8 +29,8 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
-import { printOf, watcherRead } from './watcher-read'
-import { queueFor, selectedSettings, type Look } from './start-selection'
+import { printOf, waitsOf, watcherRead } from './watcher-read'
+import { heldSessions, queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
@@ -126,8 +126,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   /**
-   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“
-   * und „wartet auf den Worktree“: Dann liest der Wächter neu, auch wenn sonst
+   * Stellt den Wecker des Ordners auf die früheste Frist von „gerade gestartet“,
+   * „wartet auf den Worktree“, „eben fortgesetzt“ und einer noch ausstehenden Rückfrage: Dann liest der Wächter neu, auch wenn sonst
    * nichts meldet. Ein Wecker je Ordner, keine Schleife.
    */
   function wake(environmentPath: AbsolutePath, deadlines: readonly { until: number }[]): void {
@@ -191,23 +191,19 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
-    const { workflow, snapshot, sessions, seenSince, deciding, unsent } = found
+    const { snapshot, sessions, seenSince } = found
     const queue = limitQueue(queueFor(found, config), found.increments, deps.runs.runs(environmentPath), starting)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? [])])
+    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? []), ...heldSessions(found)])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
-        workflow,
+        ...found,
         tickets: snapshot.tickets,
-        sessions,
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
         stuck: queue.stuck.map(({ ticket }) => ticket.path),
-        deciding,
-        unsent,
-        seenSince,
         now: now()
       })
     )
@@ -366,8 +362,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /**
    * Die Sessions wurden neu gelesen (`sessions.onListed`, etwa alle 250 ms,
-   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehören die Sessions mit
-   * offener Entscheidungsanmeldung: Endet eine ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
+   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehört, worauf ihre
+   * Läufe warten (`waitsOf`): Endet ein Warten ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
    */
   async function sessionsListed(environmentPath: string): Promise<void> {
     const folder = folders.get(keyOf(environmentPath))
@@ -375,7 +371,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let print: string
     try {
       const sessions = await deps.sessionsOf(folder.environmentPath)
-      print = printOf(sessions, (await deps.decidingSessions?.(folder.environmentPath)) ?? [])
+      print = printOf(sessions, await waitsOf(deps, folder.environmentPath))
     } catch {
       // Die Lesung scheitert dann ebenso und meldet es (`failed`); die nächste gelungene Abfrage liest wieder.
       folder.print = undefined

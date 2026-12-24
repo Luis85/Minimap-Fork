@@ -12,7 +12,7 @@ import { profileEntryProblem } from '@src/shared/cli-calls/profile-overrides'
 import { previewProfiles } from '@src/shared/cli-calls/profile-preview'
 import { previewTemplate } from '@src/shared/cli-calls/template'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
-import type { CliProviderId } from '@src/shared/cli-calls/providers'
+import type { CliProviderId, ProgramProvider } from '@src/shared/cli-calls/providers'
 import {
   pathsOf as providerPaths,
   withEntry,
@@ -24,7 +24,8 @@ import type { CallValue, CliCallReason, ExtraVariable, PathOverrides, ProfileId 
 import { environmentContext } from '@src/shared/template-variables/environment'
 import type { SampleTransport } from '@clickdummy/workbench'
 import type { WriteEntry } from '@clickdummy/write-log'
-import { CALL_PROVIDERS, pathsOf, type CallProvider } from './call-view'
+import { PROGRAM_PROVIDERS } from '@src/shared/cli-calls/overrides'
+import { pathsOf } from './call-view'
 import { programActions, programs, type ProgramView } from './programm'
 
 type Change =
@@ -79,7 +80,7 @@ function resetPaths(paths: StoredPaths, target: Reset): Record<string, PathOverr
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 /** Die Hilfe einer CLI: alle Flags ihrer Wege im Katalog und ein paar, die Minimap nicht setzt. */
-function helpOf(provider: CallProvider): string {
+function helpOf(provider: ProgramProvider): string {
   const own = pathsOf(provider).flatMap((path) =>
     path.entries.flatMap((entry) => (entry.kind === 'flag' ? [entry.help || entry.name] : []))
   )
@@ -92,7 +93,7 @@ function helpOf(provider: CallProvider): string {
 }
 
 /** Programme, wie die Suche sie fände: je System des Hashs. */
-function foundPrograms(host: string): Record<CallProvider, ProgramView> {
+function foundPrograms(host: string): Record<ProgramProvider, ProgramView> {
   const windows = host === 'win32'
   return {
     claude: {
@@ -117,7 +118,7 @@ function foundPrograms(host: string): Record<CallProvider, ProgramView> {
 }
 
 /** Was der Dateidialog liefert: ein Pfad neben dem gefundenen. */
-const pickedFile = (host: string, provider: CallProvider) =>
+const pickedFile = (host: string, provider: ProgramProvider) =>
   host === 'win32'
     ? `D:\\Werkzeuge\\${provider}\\${provider === 'antigravity' ? 'agy' : provider}.exe`
     : `/usr/local/bin/${provider === 'antigravity' ? 'agy' : provider}`
@@ -125,7 +126,7 @@ const pickedFile = (host: string, provider: CallProvider) =>
 /** Ein Zustand des Panels: Abweichungen und Programme, wie ein Wechsel im Hauptprozess. */
 export interface DataScenario {
   stored?: StoredPaths
-  programs?: Partial<Record<CallProvider, Partial<ProgramView> & { unreadableHelp?: true }>>
+  programs?: Partial<Record<ProgramProvider, Partial<ProgramView> & { unreadableHelp?: true }>>
 }
 
 export function installCliCalls(sample: SampleTransport, options: { host: string; record: (entry: WriteEntry) => void }) {
@@ -180,14 +181,14 @@ export function installCliCalls(sample: SampleTransport, options: { host: string
   return {
     apply(scenario: DataScenario): void {
       paths = plain(scenario.stored ?? {})
-      for (const provider of CALL_PROVIDERS) {
+      for (const provider of PROGRAM_PROVIDERS) {
         const { unreadableHelp, ...view } = scenario.programs?.[provider] ?? {}
         const next: ProgramView = { ...found[provider], ...view }
         if (next.state !== 'ready') delete next.file
         if (unreadableHelp) delete next.help
         programs[provider] = next
       }
-      changedPaths(CALL_PROVIDERS.flatMap((provider) => providerPaths(provider)))
+      changedPaths(PROGRAM_PROVIDERS.flatMap((provider) => providerPaths(provider)))
     }
   }
 }
