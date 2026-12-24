@@ -18,6 +18,8 @@ import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { columnOf } from '../../shared/workflow/board'
 import { changedFiles, type ChangedFile } from './changed-files'
 
+export { prTickets } from './checks'
+
 /** So viele Tickets liest und zeigt die Ansicht höchstens. */
 export const MAX_TICKETS = 100
 const MAX_NAME = 500
