@@ -10,7 +10,7 @@ import { STEER_OUTCOMES, steeredFileEntries, steeredPlaceEntries, steeredViewEnt
 import { viewWindowSchema, windowReferenceSchema } from '../view'
 
 /** So lange wartet der Handler höchstens auf die Antwort des Fensters, danach `operation-failed`. */
-export const STEER_WAIT_MS = 10_000
+const STEER_WAIT_MS = 10_000
 
 const window = { window: v.optional(windowReferenceSchema.entries.windowId) }
 

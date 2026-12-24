@@ -12,7 +12,7 @@ import type { ScopeOf } from '../page/connection-scope'
 import { publish } from '../page/publish'
 import { readyToAsk, windowQuestions } from '../page/window-question'
 
-export type SteeredWindow = SteerAnswer | 'no-window' | 'unanswered'
+type SteeredWindow = SteerAnswer | 'no-window' | 'unanswered'
 
 export interface Steering {
   /** Gibt die Aktion dem Fenster `windowId` und wartet auf seine Antwort. */

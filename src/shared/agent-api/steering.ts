@@ -31,7 +31,6 @@ export const STEERED_VIEWS = [
   'imports',
   'page'
 ] as const
-export type SteeredView = (typeof STEERED_VIEWS)[number]
 
 /** Die Felder von `open.view`, flach, weil MCP für die Eingabe ein Objekt verlangt. */
 export const steeredViewEntries = {
@@ -79,10 +78,9 @@ export type SteerCaller = v.InferOutput<typeof steerCallerSchema>
 
 /** `shown`: Es ist zu sehen. `suggested`: Der Nutzer war beschäftigt, ein Vorschlag mit „Öffnen“ steht da (E5). */
 export const STEER_OUTCOMES = ['shown', 'suggested'] as const
-export type SteerOutcome = (typeof STEER_OUTCOMES)[number]
 
 /** Warum das Fenster nichts zeigt: Ziel unbekannt, Stelle nicht im Bild, keine Ansicht davor. */
-export const STEER_REFUSALS = ['not-found', 'not-visible', 'no-previous-view'] as const
+const STEER_REFUSALS = ['not-found', 'not-visible', 'no-previous-view'] as const
 export type SteerRefusal = (typeof STEER_REFUSALS)[number]
 
 /** Was das Fenster antwortet. */

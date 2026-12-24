@@ -22,7 +22,7 @@ function setup() {
     },
     scopeOf: scopes.scopeOf
   })
-  return { steering, page, other }
+  return { steering, page, other, scopes }
 }
 
 describe('createSteering', () => {
@@ -51,9 +51,10 @@ describe('createSteering', () => {
   })
 
   it('schließt das Fenster, bevor es antwortet, gibt es keines', async () => {
-    const { steering, page } = setup()
+    const { steering, page, scopes } = setup()
     const answer = steering.steer(page.id, request)
     page.close()
+    scopes.endScopeOf(page)
     await expect(answer).resolves.toBe('no-window')
   })
 })

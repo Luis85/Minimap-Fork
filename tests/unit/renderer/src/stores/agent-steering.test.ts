@@ -40,6 +40,8 @@ afterEach(() => {
   // Beendet das Fernhalten der Tastatur nach einem Wechsel, das sonst 500 ms in den nächsten Test reicht.
   document.dispatchEvent(new Event('pointerdown'))
   vi.restoreAllMocks()
+  // Das Fenster des Falls bleibt bis zum Ende der Datei eingehängt (`mounted.ts`), sein Fokus soll es nicht.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
 })
 
 async function start({ requests = [] as WindowRequest[] } = {}) {
@@ -124,6 +126,27 @@ describe('der Wechsel', () => {
     await view.navigate({ type: 'page', kind: 'archive' })
     expect(await steer({ kind: 'back' })).toBe('no-previous-view')
     expect(view.page).toBe('archive')
+  })
+
+  it('auch nicht, wenn die Ansicht dazwischen inzwischen fehlt und Zurück sie überspringt', async () => {
+    const { steer, view } = await start()
+    await view.navigate({ type: 'page', kind: 'settings' })
+    await view.navigate({ type: 'board', feature: 'beta' })
+    await view.navigate({ type: 'page', kind: 'archive' })
+    useWorkflowStateStore().snapshot = snapshot({ features: [feature({ id: 'alpha' })] })
+    await flushPromises()
+    expect(await steer({ kind: 'back' })).toBe('no-previous-view')
+    expect(view.page).toBe('archive')
+  })
+
+  it('danach nimmt kurz kein Feld von selbst die Tastatur; nach einem Klick wieder', async () => {
+    const { steer, focus } = await start()
+    expect(await steer(board('alpha'))).toBe('shown')
+    focus('feld')
+    expect(document.activeElement?.id).not.toBe('feld')
+    document.dispatchEvent(new Event('pointerdown'))
+    focus('feld')
+    expect(document.activeElement?.id).toBe('feld')
   })
 
   it('ruft im Hauptprozess nichts auf, was etwas ändert', async () => {
