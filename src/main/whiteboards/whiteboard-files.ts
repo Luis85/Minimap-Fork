@@ -17,6 +17,7 @@ import {
 } from '../../shared/whiteboard/file-name'
 import {
   type ListedWhiteboard,
+  type OpenedWhiteboard,
   type UnreadableWhiteboard,
   type WhiteboardFile,
   type WhiteboardList,
@@ -59,14 +60,11 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
   }
 
   /** Eine gespeicherte Datei mit ihrer Zeichnung. */
-  async function open(
-    environment: AbsolutePath,
-    path: string
-  ): Promise<{ file: ListedWhiteboard; board: Board } | Problem> {
+  async function open(environment: AbsolutePath, path: string): Promise<OpenedWhiteboard | Problem> {
     const found = await read(environment, path)
     if ('reason' in found) return found
-    const { page, board } = found.read
-    return { file: { ...found.file, ...(page && { page }) }, board }
+    const { page, ...drawing } = found.read
+    return { file: { ...found.file, ...(page && { page }) }, ...drawing }
   }
 
   /** `undefined`: Die Datei ist seit dem Auflisten fort. */

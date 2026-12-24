@@ -76,10 +76,13 @@ function pageOf(extension: Raw | undefined): WhiteboardPage | undefined {
 }
 
 export type ReadWhiteboard =
-  | { board: Board; page?: WhiteboardPage }
+  | { board: Board; page?: WhiteboardPage; cards?: number }
   | { reason: 'not-a-whiteboard' | 'newer-version' | 'too-large' }
 
-/** Liest den Text einer Datei; ein Whiteboard über `BOARD_LIMITS` ist `too-large`. */
+/**
+ * Liest den Text einer Datei; ein Whiteboard über `BOARD_LIMITS` ist `too-large`. `cards` zählt die Knoten, die das
+ * schnelle Zeichnen nicht zeigt: alle außer Haftnotizen.
+ */
 export function readWhiteboard(text: string): ReadWhiteboard {
   const parsed = parseCanvas(text)
   if (!parsed.ok) return { reason: 'not-a-whiteboard' }
@@ -92,7 +95,8 @@ export function readWhiteboard(text: string): ReadWhiteboard {
   }
   if (!withinLimits(board)) return { reason: 'too-large' }
   const page = pageOf(read.extension)
-  return page ? { board, page } : { board }
+  const cards = doc.nodes.length - board.notes.length
+  return { board, ...(page && { page }), ...(cards > 0 && { cards }) }
 }
 
 function rawObject(text: string): Raw | undefined {

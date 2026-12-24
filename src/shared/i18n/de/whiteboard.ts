@@ -17,6 +17,8 @@ export const whiteboard = {
   none: 'Keine Whiteboards',
   /** Die Art in der Liste: gehört zu einer Seite der App. */
   page: 'Seite',
+  /** Was die Datei enthält, aber nur der Editor zeigt. */
+  cards: (count: number) => (count === 1 ? '1 Karte' : `${count} Karten`),
   saved: 'Gespeichert',
   unsaved: 'Nicht gespeichert',
   saveTitle: 'Whiteboard speichern',

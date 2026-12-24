@@ -199,6 +199,9 @@ describe('Whiteboards auflisten', () => {
     expect(await whiteboards.open(ROOT, 'Whiteboards/fremd.canvas')).toMatchObject({
       board: { strokes: [], notes: [] }
     })
+    const nodes = [{ id: 'k', type: 'text', x: 0, y: 0, width: 9, height: 9, text: 'Karte' }]
+    await files.writeText(ROOT, entryPath('Whiteboards/karte.canvas'), JSON.stringify({ nodes }), 'any')
+    expect(await whiteboards.open(ROOT, 'Whiteboards/karte.canvas')).toMatchObject({ cards: 1 })
     expect(await whiteboards.open(ROOT, 'Whiteboards/neuer.canvas')).toEqual({ reason: 'newer-version' })
   })
 })

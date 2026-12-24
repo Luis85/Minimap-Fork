@@ -32,6 +32,13 @@ export interface ListedWhiteboard extends WhiteboardFile, Placed {
   page?: WhiteboardPage
 }
 
+/** Ein gelesenes Whiteboard; `cards`: wie viele seiner Knoten nur der Editor zeigt, ohne solche fehlt es. */
+export interface OpenedWhiteboard {
+  file: ListedWhiteboard
+  board: Board
+  cards?: number
+}
+
 /** Eine `.canvas`, die sich nicht als Whiteboard lesen lässt. Es gibt sie, sie ist nicht gelöscht. */
 export interface UnreadableWhiteboard extends Placed {
   path: EntryPath

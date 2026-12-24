@@ -16,6 +16,7 @@ export const whiteboard: WhiteboardMessages = {
   search: 'Search',
   none: 'No whiteboards',
   page: 'Page',
+  cards: (count) => (count === 1 ? '1 card' : `${count} cards`),
   saved: 'Saved',
   unsaved: 'Not saved',
   saveTitle: 'Save whiteboard',

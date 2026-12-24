@@ -15,6 +15,8 @@ import { useWhiteboardRefresh } from './use-whiteboard-refresh'
 /** Was die Leiste über die Datei der Zeichnung zeigt. */
 export interface WhiteboardStorage {
   name?: string | undefined
+  /** So viele Karten der Datei zeigt nur der Editor. */
+  cards?: number | undefined
   /** Ohne Zeichnung und Datei gibt es nichts zu sagen. */
   state?: 'saved' | 'unsaved' | undefined
   problem?: WhiteboardReason | undefined
@@ -121,6 +123,7 @@ export function useWhiteboardFiles(page: WhiteboardPageAccess, commitNote: () =>
     const drawing = store.drawingOf(page.key.value) ?? {}
     return {
       name: drawing.saved?.file.name ?? (store.blank ? undefined : page.title()),
+      cards: drawing.saved?.cards,
       state: isUnsaved(drawing) ? 'unsaved' : drawing.saved && 'saved',
       problem: naming.value ? undefined : (drawing.problem ?? drawing.loadProblem)
     }

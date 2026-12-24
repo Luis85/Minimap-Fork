@@ -42,7 +42,9 @@ export const useWhiteboardSavesStore = defineStore('whiteboardSaves', () => {
     now.problem = 'reason' in file ? file.reason : undefined
     if ('reason' in file) return file.reason
     now.loadProblem = undefined
-    now.saved = { file, board }
+    // Karten bleiben beim Speichern in der Datei stehen, in einer neuen gibt es keine.
+    const cards = now.saved?.file.path === file.path && !now.saved.missing ? now.saved.cards : undefined
+    now.saved = { file, board, ...(cards && { cards }) }
     return undefined
   }
 

@@ -199,7 +199,8 @@ describe('Was ein Whiteboard ist (whiteboards, Regeln für Schritt 2)', () => {
     for (const text of ['', ' \n', '{}', '{"nodes":[],"edges":[]}', '{"nodes":[],"edges":[],"metadata":{}}'])
       expect(readWhiteboard(text), text).toEqual(empty)
     const card = { id: 'k', type: 'text', x: 0, y: 0, width: 9, height: 9, text: 'Karte' }
-    expect(readWhiteboard(JSON.stringify({ nodes: [card] }))).toEqual(empty)
+    // Was das schnelle Zeichnen nicht zeigt, zählt es.
+    expect(readWhiteboard(JSON.stringify({ nodes: [card] }))).toEqual({ ...empty, cards: 1 })
   })
 
   it('nicht: kein JSON, keine Canvas, eine unlesbare Erweiterung', () => {

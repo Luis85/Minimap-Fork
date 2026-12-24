@@ -89,6 +89,26 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
     }
   })
 
+  it('nennt, wie viele Karten nur der Editor zeigt, auch nach dem Speichern und auf einer Seite', async () => {
+    const { pick, drag, press, wrapper, answers } = await withFiles({
+      viele: { file: entry('Skizze'), board: board('s1'), cards: 5 },
+      eine: { file: entry('Archiv', { page: page('archive') }), board: board('s2'), cards: 1 },
+      keine: { file: entry('Leer'), board: board('s3') }
+    })
+    const cards = () => wrapper.findAll('.tools .cards').map((one) => one.text())
+    await pick('Skizze')
+    expect(cards()).toEqual(['5 Karten'])
+    await drag([0, 0], [50, 50])
+    answers.push(entry('Skizze', { version: 'v2' }))
+    await press('s', { ctrlKey: true })
+    await flushPromises()
+    expect(cards()).toEqual(['5 Karten'])
+    await pick('Leer')
+    expect(cards()).toEqual([])
+    await pick('Archiv')
+    expect(cards()).toEqual(['1 Karte'])
+  })
+
   it('fragt vorher, wenn auf der leeren Fläche Ungespeichertes steht; „Abbrechen“ behält es', async () => {
     const { pick, store, drag, answer, strokes, editing } = await withFiles(files())
     store.openBlank()

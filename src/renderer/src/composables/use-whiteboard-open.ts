@@ -55,12 +55,13 @@ export function useWhiteboardOpen(
   }
 
   /** Zeigt die Datei auf ihrer Seite. Ungespeichertes aus einer anderen Datei der Seite geht nur nach der Frage. */
-  async function showOnPage({ file, board }: Opened): Promise<void> {
+  async function showOnPage(opened: Opened): Promise<void> {
+    const { file, board } = opened
     const drawing = shown()
     // Schon seine Datei: Vielleicht lief daneben ein Speichern, dann ist das Gelesene überholt.
     if (drawing.saved?.file.path === file.path) return void (await refresh(drawing, page.hold()))
     if (drawing.saved && isUnsaved(drawing) && !(await confirmShown())) return
-    Object.assign(drawing, drawing.saved ? { board, saved: { file, board } } : adopted(drawing, { file, board }))
+    Object.assign(drawing, drawing.saved ? { board, saved: opened } : adopted(drawing, opened))
   }
 
   async function openFile({ path }: ListedWhiteboard): Promise<void> {
@@ -69,13 +70,14 @@ export function useWhiteboardOpen(
     const opened = await read(path)
     if (!opened || !stillHere()) return
     const { page: home, ...file } = opened.file
+    const saved = { ...opened, file }
     if (home?.view && (await page.reach(home.view))) {
       if (!stillHere()) return
       store.showOverApp()
-      return showOnPage({ file, board: opened.board })
+      return showOnPage(saved)
     }
     if (!stillHere()) return
-    Object.assign(store.openBlank(), { board: opened.board, saved: { file, board: opened.board } })
+    Object.assign(store.openBlank(), { board: opened.board, saved })
   }
 
   return { listed, openList, closeList, openFile }

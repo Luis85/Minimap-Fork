@@ -9,6 +9,7 @@ import type { Board } from '../whiteboard/board'
 import {
   WHITEBOARD_REASONS,
   type ListedWhiteboard,
+  type OpenedWhiteboard,
   type UnreadableWhiteboard,
   type WhiteboardFile,
   type WhiteboardPage,
@@ -18,6 +19,7 @@ import { boardSchema, pageSchema } from '../whiteboard/schema'
 import { none, request, schemaOf } from './define'
 import { filledEntry } from './values'
 
+const count = v.pipe(v.number(), v.integer(), v.minValue(1))
 const version = v.pipe(v.string(), v.maxLength(128))
 const board = schemaOf<Board>()(boardSchema)
 const page = schemaOf<WhiteboardPage>()(pageSchema)
@@ -41,6 +43,7 @@ const target = schemaOf<WhiteboardTarget>()(
   ])
 )
 
+const opened = schemaOf<OpenedWhiteboard>()(v.object({ file: listed, board, cards: v.exactOptional(count) }))
 const problem = v.object({ reason })
 const list = v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem])
 
@@ -49,10 +52,10 @@ export const whiteboards = {
   list: request('whiteboards.list', { in: none, out: list, reads: true }),
   /** Ebenso die des ganzen Projekts, ohne Vorlagen: dieselben Dateien wie in der Bibliothek. Für „Whiteboard öffnen“. */
   listProject: request('whiteboards.list-project', { in: none, out: list, reads: true }),
-  /** Ein gespeichertes Whiteboard mit seiner Zeichnung. */
+  /** Ein gespeichertes Whiteboard mit seiner Zeichnung und der Zahl der Karten, die nur der Editor zeigt. */
   open: request('whiteboards.open', {
     in: v.object({ path: filledEntry }),
-    out: v.union([v.object({ file: listed, board }), problem]),
+    out: v.union([opened, problem]),
     reads: true
   }),
   /** Speichert; überschreibt ohne `version: null` nie, was die Oberfläche nicht gelesen hat. */

@@ -78,6 +78,7 @@ describe('Whiteboard und Datei: wer gewinnt', () => {
       load: false
     })
     expect(linked({ board: loaded, saved: saved() }, newer).load).toBe(true)
+    expect(linked({ board: loaded, saved: saved({ cards: 2 }) }, file('Sessions')).saved).toMatchObject({ cards: 2 })
     expect(linked({ board: drawn, saved: saved() }, newer)).toEqual({
       saved: { file: file('Umbenannt', 'v1'), board: loaded },
       load: false

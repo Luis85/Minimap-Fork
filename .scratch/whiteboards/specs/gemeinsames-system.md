@@ -34,7 +34,7 @@ Abgeleitet aus den Entscheidungen 1 bis 3 und 6, am Code geprüft. Alles Gemeins
 
 ## Grenzen
 
-- Das schnelle Zeichnen zeigt Striche und Haftnotizen. Karten, Dateien, Gruppen und Kanten zeigt nur der Editor; beim schnellen Speichern bleiben sie erhalten.
+- Das schnelle Zeichnen zeigt Striche und Haftnotizen. Karten, Dateien, Gruppen und Kanten zeigt nur der Editor; beim schnellen Speichern bleiben sie erhalten. Die Leiste nennt die Zahl dieser Knoten („5 Karten“); Kanten zählt sie nicht.
 - „Im Editor öffnen“ gibt es nur auf der leeren Fläche. Es speichert vorher und schließt die Fläche erst, wenn der Editor die Datei zeigt; bis dahin nimmt sie nichts an. Ein leeres Board ohne Datei hat nichts zu öffnen, der Knopf ist dann gesperrt.
 - „Whiteboard öffnen“ zeigt dieselben Projektdateien wie die Bibliothek, mit deren Suche und Grenzen. Den Ordner nennt eine Zeile nur, wenn die Datei nicht am Speicherort liegt; der Ordner der Vorlagen fehlt. Liegt der Speicherort selbst in ihm, zeigt die Schnellliste dort alles, die Bibliothek nimmt eingetragene Vorlagen aus: Den Index kennt nur sie.
 - Beim Seitenwechsel sucht die App das Whiteboard einer Seite weiter nur am Speicherort. Ein von anderswo geöffnetes bleibt in seiner Datei; nach einem Neustart erscheint es nicht von selbst.

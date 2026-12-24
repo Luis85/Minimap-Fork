@@ -92,6 +92,7 @@ onUpdated(() => {
         <AppIcon name="folder" />
       </button>
       <span v-if="storage.name" class="name" :title="storage.name">{{ storage.name }}</span>
+      <span v-if="storage.cards" class="cards">{{ t.whiteboard.cards(storage.cards) }}</span>
       <span class="word" role="status">{{ storage.state && t.whiteboard[storage.state] }}</span>
       <button type="button" class="button small" :disabled="storage.state !== 'unsaved'" @click="emit('save')">
         {{ t.files.editing.save }}
@@ -189,6 +190,7 @@ onUpdated(() => {
 }
 
 .name,
+.cards,
 .word {
   font-size: var(--text-s);
   white-space: nowrap;
@@ -201,6 +203,7 @@ onUpdated(() => {
   text-overflow: ellipsis;
 }
 
+.cards,
 .word {
   padding-inline: 2px 4px;
   color: var(--muted);

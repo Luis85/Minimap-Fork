@@ -7,6 +7,7 @@ import { mountInFolder } from './WhiteboardSurface.testutil'
 interface DiskFile {
   file: ListedWhiteboard
   board: Board
+  cards?: number
 }
 
 const stroke = (id: string): Stroke => ({ id, tool: 'pen', points: [0, 0, 5, 5], color: '#ffffff', ...QUICK_STYLE })
