@@ -164,7 +164,8 @@ describe('Whiteboards der Seiten', () => {
       }
     })
     expect(await counting.save(ROOT, { board, target: { kind: 'page', page } })).toMatchObject({ name: 'Sessions 31' })
-    expect(calls).toEqual({ list: 1, readText: 1 })
+    // Einmal für die Schreibweise des Speicherorts, einmal für die vergebenen Namen.
+    expect(calls).toEqual({ list: 2, readText: 1 })
   })
 
   it('ein Titel mit verbotenen Zeichen ergibt einen Namen, den Windows kennt', async () => {
@@ -262,6 +263,11 @@ describe('Speicherort der Whiteboards (app-whiteboards/07)', () => {
     // Ein schon geöffnetes schreibt weiter in seine Datei.
     const target = { kind: 'file', path: first.path, version: first.version } as const
     expect(await whiteboards.save(ROOT, { board: { ...board, notes: [] }, target })).toMatchObject({ path: first.path })
+  })
+
+  it('ein anders geschriebener Ordner ist der vorhandene, kein zweiter daneben', async () => {
+    const { whiteboards } = setUp({ 'ENVIRONMENT.md': at('Docs/skizzen'), 'docs/Skizzen/alt.md': '' })
+    expect((await saved(whiteboards)).path).toBe('docs/Skizzen/Skizze.canvas')
   })
 
   it('ohne Datei, ohne Feld oder mit einem ungültigen gilt „Whiteboards“; nichts landet außerhalb', async () => {
