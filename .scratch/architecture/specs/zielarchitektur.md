@@ -1,8 +1,8 @@
 # Zielarchitektur: ein Kern, ein Operationskatalog, viele Gesichter
 
-Stand: 24. Dezember 2026. Entschieden vom Nutzer im Gespräch vom 24. Dezember 2026 (E1–E8). Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
+Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
-Dieses Dokument beschreibt das Zielbild, nicht den Code. `docs/architecture.md` beschreibt weiter den Ist-Zustand.
+**Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Alles andere in diesem Dokument (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, Konzepte aus dem App-Server von Codex, Rollen von ACP) ist Vorschlag, bis der Nutzer es mit G5 bestätigt.
 
 ## Problem
 
@@ -43,17 +43,17 @@ Dieses Dokument beschreibt das Zielbild, nicht den Code. `docs/architecture.md` 
 
 ## Entscheidungen
 
-| | Entscheidung | Löst ab |
-|---|---|---|
-| E1 | Die Harness-Laufzeit umschließt den Aufruf des Modells. Zwei Arten Backend: **Agent-Backend** (`claude -p`, `codex app-server`; die Schleife bleibt beim Hersteller) und **Modell-Backend** (API-Schlüssel, Ollama; Minimap führt die Schleife). | H1 und Ticket 04 aus `agent-harness`, M3 aus `minimap-agenten.md`, ADR `0019-ein-vertrag-fuer-agent-provider` (keine Schlüssel), ADR `0029-ollama-als-eigener-anbieter` (eigene Schleife nur für Ollama) |
-| E2 | Je Profil läuft genau ein Kern. Er ist das Programm der App und läuft mit und ohne Fenster. Kein eigener Daemon, kein zweites Kern-Programm. | ADR `0030-minimap-ohne-fenster` („keine Verbindung von außen“) |
-| E3 | Sessions, Terminal und Board werden feste Kern-Plugins (nicht abschaltbar, wie Git). | Q11 der Spec `erweiterungen` |
-| E4 | HTTP lauscht ab Werk nur auf Loopback. LAN nur über die Kopplung von Remote Control. API-Schlüssel liegen im Schlüsselbund des Systems, nie in Projektdateien. | ADR `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` („kein TCP“, „Fernzugriff ist kein Ziel“) |
-| E5 | Ein Katalog für alle Gesichter. Der Vertrag des Fensters schrumpft auf das, was ein Fenster braucht. | ADR `0034-agenten-api-nach-anwendungsfaellen` („der interne Vertrag bleibt privat“, „keine Operation schreibt in eine Session“) |
-| E6 | Die CLI ist der Oberfläche gleichwertig und kommt mit der App. | Nachtrag vom 20.12. zu ADR `0024` bleibt (die CLI geht durch das Tor, nicht durch den Router) |
-| E7 | Eine zentrale Session-Verwaltung im Kern (Abschnitt „Session-Kern“). | – |
-| E8 | ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit (zuerst ein Spike), nicht der Vertrag des Ports. Minimap als ACP-Agent folgt später. Vorschlag aus der Untersuchung, vom Nutzer noch zu bestätigen. | ADR `0020-agent-provider` (ACP nur als Adapterstrategie) bleibt |
-| E9 | Ein von Minimap verwaltetes Projekt bringt ein Projekt-Kit mit (Abschnitt „Projekt-Kit“). | – |
+| | Entscheidung | Stand | Löst ab |
+|---|---|---|---|
+| E1 | Die Harness-Laufzeit umschließt den Aufruf des Modells. Zwei Arten Backend: **Agent-Backend** (`claude -p`, `codex app-server`; die Schleife bleibt beim Hersteller) und **Modell-Backend** (API-Schlüssel, Ollama; Minimap führt die Schleife). | Nutzer, 24.12. | H1 und Ticket 04 aus `agent-harness`, M3 aus `minimap-agenten.md`, ADR `0019-ein-vertrag-fuer-agent-provider` (keine Schlüssel), ADR `0029-ollama-als-eigener-anbieter` (eigene Schleife nur für Ollama) |
+| E2 | Der Kern bleibt im Hauptprozess von Electron und bekommt einen echten Einstieg ohne Fenster. Je Profil läuft genau ein Kern; CLI und HTTP verbinden sich mit ihm oder starten ihn. Kein Daemon. Ein Spike klärt den Kern unter reinem Node. | Nutzer, 24.12. | ADR `0030-minimap-ohne-fenster` („keine Verbindung von außen“) |
+| E3 | Sessions, Terminal und Board werden feste Kern-Plugins (nicht abschaltbar, wie Git). | Nutzer, 24.12. | Q11 der Spec `erweiterungen` |
+| E4 | HTTP lauscht ab Werk nur auf Loopback. LAN nur über die Kopplung von Remote Control. Prompts senden verlangt `control`. API-Schlüssel liegen im Schlüsselbund des Systems. | Nutzer, 24.12. | ADR `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` („kein TCP“, „Fernzugriff ist kein Ziel“) |
+| E5 | Der Kern ist API-first; die Oberfläche der Electron-App ist nur ein Client; der Kern bietet HTTP, API, CLI und MCP. Dafür ein Katalog für alle Gesichter. | Nutzer, 24.12.; „ein Katalog“ ist die vorgeschlagene Umsetzung | ADR `0034-agenten-api-nach-anwendungsfaellen` („der interne Vertrag bleibt privat“, „keine Operation schreibt in eine Session“) |
+| E6 | Die CLI kann, was die Electron-App kann, und kommt mit der App. Minimap läuft ohne Fenster, ist API-first und Agent-first. | Nutzer, 24.12. | Nachtrag vom 20.12. zu ADR `0024` bleibt (die CLI geht durch das Tor, nicht durch den Router) |
+| E7 | Eine zentrale Session-Verwaltung nach dem Vorbild von Herdr Core und Orca. | Nutzer, 24.12.; die Felder und Regeln im Abschnitt „Session-Kern“ sind Vorschlag | – |
+| E8 | ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit (zuerst ein Spike), nicht der Vertrag des Ports. Minimap als ACP-Agent folgt später. | Vorschlag | ADR `0020-agent-provider` (ACP nur als Adapterstrategie) bleibt |
+| E9 | Ein von Minimap verwaltetes Projekt bringt die Werkzeuge mit, um es ohne installiertes Minimap abzufragen. | Nutzer, 24.12.; die Form im Abschnitt „Projekt-Kit“ ist Vorschlag | – |
 
 ## Schichten
 
@@ -114,7 +114,7 @@ flowchart TB
 
 | Schicht | Inhalt | Regel |
 |---|---|---|
-| Kern | Router und Verbindungen, Katalog und Tor, Ereignisstrom mit Journal, Session-Kern, Plugin-Host, Host-Dienste, Profilspeicher, Ports | Kennt kein Feature. Importiert kein Plugin. |
+| Kern | Router und Verbindungen, Katalog und Tor, Ereignisstrom mit Journal, Session-Kern, Plugin-Host, Host-Dienste, Profilspeicher, Ports | Kennt kein Feature. Importiert kein Plugin. Der Session-Kern führt Einträge, Besitz und Ereignisse; wie eine Session arbeitet, wissen die Plugins Harness und Terminal (E3). |
 | Kern-Plugins | Harness mit nativen Sessions, Terminal, Board, Git, Anbieter, Autopilot, Inbox, Studio, … | Tragen Operationen, Ereignisse, Fähigkeiten und Plätze der Oberfläche bei. Fest oder abschaltbar. |
 | Gesichter | Fenster-IPC, lokale Tür, MCP, HTTP mit Ereignisstrom, Plugin-API | Erzeugt aus dem Katalog. Kein Gesicht hat eigene Handler. |
 | Clients | Electron-Fenster, CLI, Agenten, Remote Control, Nutzer-Plugins | Gleichwertig. Keiner hat einen Weg am Tor vorbei. |
@@ -125,7 +125,9 @@ flowchart TB
 - Plugins tragen Operationen in `definePlugin` bei, wie heute Ereignisse (agenten-zugriff/24 aus PR #351).
 - Eine Operation nennt Kennung `<bereich>.<verb>`, Ein- und Ausgabe als Valibot-Schema, eigene Gründe, Stufe, Wirkung und ob sie ein Fenster braucht.
 - **Zwei Arten von Operationen:** Aufruf mit Ergebnis und **Strom** (Ausgabe eines Terminals, Zeitleiste einer Session, Wächter). Ströme fehlen heute im Katalog; ohne sie ersetzt er weder `terminal.*` noch die `core`-Sonderrechte.
-- **Der Vertrag des Fensters** (`src/shared/contract/`) bleibt für das, was nur ein Fenster kann. Auf `origin/main` nennen 22 von 102 Routendateien `WindowConnection`; das ist die Größenordnung des privaten Teils. Fachliche Einträge wandern Bereich für Bereich in den Katalog; das Fenster ruft sie dann über dasselbe Tor.
+- **Der Vertrag des Fensters** (`src/shared/contract/`) bleibt für das, was nur ein Fenster kann (Menü, Dialog, Fokus, Zwischenablage). Fachliche Einträge wandern Bereich für Bereich in den Katalog; das Fenster ruft sie dann über dasselbe Tor.
+- **Der schwere Teil des Umzugs:** Auf `origin/main` nennen 22 von 102 Routendateien `WindowConnection`. Darunter sind Terminals und Sessions (`docs/architecture.md`, „Absender einer Route“); ihre Handler setzen heute ein Fenster voraus. Für `sessions.*` müssen sie zuerst von der Verbindung auf den Session-Kern umgestellt werden. Welche der 22 privat bleiben, ist nicht gezählt (Abschnitt „Offen“).
+- **Umgezogene Operationen sind zuerst `experimental`.** So wird nicht jede Änderung der Oberfläche ein öffentliches Versprechen; `stable` wird eine Operation einzeln.
 - **Agent zuerst (A5):** `catalog.list` und `catalog.describe` als Operationen, JSON Schema aus den Valibot-Schemas, Ergebnis immer in der Hülle `{ apiVersion, ok, result | reason }`, schreibende Operationen mit Vorschau, wo es eine gibt (Diff vor dem Schreiben).
 
 ## Ein Tor, ein Rechtemodell
@@ -140,6 +142,9 @@ flowchart TB
 
 - Ein Token je Session (ADR `0047`), ein Token je Client, ein Gerätetoken je gekoppeltem Gerät. Alle enden im selben Register der Zugriffe.
 - Stufen wie heute `view`, `see`, `control`; Prompts senden, Sessions starten und Schreiben verlangen `control` (A11).
+- **Zwei Lücken, die A4 und A11 zusammen öffnen, beide offen:**
+  - *Wer erteilt `control`, wenn kein Fenster offen ist?* Heute beantwortet der Nutzer eine Anfrage auf einer Karte im Fenster (`src/main/agent-api/access-register.ts`); vorab erteilt wird nur in den Einstellungen (`agentApiAccess`).
+  - *Wie unterscheidet das Tor die CLI des Besitzers von der CLI eines Agenten?* In einer Terminal-Session läuft der Agent unter demselben Konto und kann die Variable mit seinem Token weglassen. Herdr Core vertraut jedem Prozess desselben Kontos; Minimap hat bisher Tokens je Aufrufer.
 - Remote Control wird ein Gesicht des Katalogs statt eigener Pfade (`/sessions`, `/chat`, `/prompt`, `/action`).
 - Die Operationen der MCP-Server `extensions`, `inbox`, `interactions`, `studio`, `work-contexts` gehen im Server `minimap` auf (ADR `0047`, erweitert).
 
@@ -260,8 +265,11 @@ Der Composer ist ein Client der Harness-Laufzeit: Er baut `PromptInput` und ruft
 ## Prozess und Headless
 
 - **Ein Kern je Profil** (Sperre über `src/main/ports/instance-lock.ts`). So hält die Ein-Schreiber-Regel, auch wenn CLI, HTTP und Fenster zugleich arbeiten: Alle sprechen mit demselben Prozess.
-- **Der Kern ist das Programm der App.** Ohne Fenster läuft er wie heute `minimap autopilot` (`composeHeadless`), künftig mit Router, Tor und Türen. Ein Kern unter reinem Node ist keine Voraussetzung; der Graph von `compose.ts` importiert `electron` zur Laufzeit nicht, ein Node-Einstieg bleibt möglich.
+- **Der Kern bleibt im Hauptprozess von Electron** (E2). Ohne Fenster läuft heute nur `minimap autopilot` (`composeHeadless`), ohne Router, Tor und Türen; der Einstieg ohne Fenster baut sie künftig mit.
+- **Spike „Kern unter reinem Node“** (E2): Der Graph von `compose.ts` importiert `electron` zur Laufzeit nicht; Electron-freie `hostParts` und `AppShell` gibt es nicht. Der Spike klärt, ob der Kern unter Node startet, und ob das Electron-Programm ohne Anzeige läuft (Linux ohne Display, CI, Server); für beides gibt es keinen Beleg.
+- **Vorschlag, nicht entschieden:** Weil die App die CLI mitbringt (E6), genügt für den Anfang das Programm der App ohne Fenster als Kern; der Kern unter Node wäre dann ein späterer Schritt statt einer Voraussetzung.
 - **Die CLI** verbindet sich mit dem laufenden Kern oder startet ihn ohne Fenster. Es gibt ein Programm `minimap` (heute zwei: das SEA `bin/minimap` und das Electron-Programm für `minimap autopilot`).
+- **`minimap autopilot`** sperrt heute je Ordner (ADR `0030-minimap-ohne-fenster`), E2 je Profil. Vorschlag: Der Befehl wird ein Client des Kerns des Profils, der ihn bei Bedarf startet; die Sperre je Ordner bleibt als Reservierung des Autopiloten im Kern. Offen.
 - **Lebensdauer:** Der Kern lebt, solange ein Fenster offen ist, der Tray ihn hält, eine Session läuft oder ein Client verbunden ist.
 
 ## Vorbild: der App-Server von Codex
@@ -335,16 +343,19 @@ Quellen: `agentclientprotocol.com` (Protokoll, RFDs zu Fassung 2, Governance, Li
 
 ## Offene Pull Requests
 
-| PR | Stufe | Folge |
-|---|---|---|
-| #351 ein Server `minimap` | in-development | Weiterbauen. Wird das Rückgrat: Der Katalog gilt für alle Gesichter, nicht nur für Agenten. Ticket 24 (Operationen aus Plugins) vorziehen. |
-| #115 Agent Harness | in-review | Code bleibt (Grenzen, Ticket-Anspruch, Maskieren). H1 neu fassen: „um die Schleife, nie in ihr“ gilt für Agent-Backends; für Modell-Backends führt Minimap die Schleife. Ticket 04 („kein `src/main/harness`“) aufheben. |
-| #333 Autopiloten | in-development | `autopilots.*` als Beitrag des Plugins statt im Katalog des Kerns. Unbeaufsichtigte Schritte starten über die Harness-Laufzeit. |
-| #343 Antworten zustellen | ideation | `InteractionReach` auf `sessions.send` und den Start eines Laufs der Harness-Laufzeit richten. |
-| #110 Composer | design | Auf `main` bringen (4.449 Commits zurück). Composer als Client; die Zeitleiste gehört der Session. |
-| #352 Inbox | in-development | Codex als zweiter Anbieter über die Harness-Laufzeit statt über einen zweiten `AgentTurns`-Weg. |
-| #297 Workflow-Skill über die Agenten-API | ideation, blockiert | Unverändert; hängt an #351. |
-| #336 Azure DevOps | in-development | Vorbild: ein Plugin erfüllt einen Port des Kerns als Fähigkeit. Keine Änderung. |
+Kein PR wartet auf die Harness-Laufzeit oder den Session-Kern; beide sind nicht gebaut. „Jetzt“ heißt: vor dem Merge des PRs. „Später“ heißt: läuft zusammen, wenn das Ziel gebaut wird.
+
+| PR | Stufe | Jetzt | Später |
+|---|---|---|---|
+| #351 ein Server `minimap` | in-development | Weiterbauen. Ticket 24 (Operationen aus Plugins) vorziehen. Die beiden offenen Fragen zum Tor (Freigabe ohne Fenster, CLI des Besitzers) gehören hierher. | Der Katalog gilt für alle Gesichter, nicht nur für Agenten. |
+| #115 Agent Harness | gemergt am 24.12. | Auf `main` nachziehen, nach G5: Leitidee 1 in `.scratch/agent-harness/spec.md` neu fassen („rund um die Schleife, nie in ihr“ gilt für Agent-Backends; für Modell-Backends führt Minimap die Schleife) und die Empfehlung in `agent-harness/04` („kein `src/main/harness`“) aufheben. Der Code bleibt (Grenzen, Ticket-Anspruch, Maskieren). | Grenzen und Maskieren werden Teile der Harness-Laufzeit. |
+| #333 Autopiloten | in-development | Nichts, was den PR aufhält. | `autopilots.*` als Beitrag des Plugins statt im Katalog des Kerns; unbeaufsichtigte Schritte über die Harness-Laufzeit. |
+| #343 Antworten zustellen | ideation | Im Entwurf `InteractionReach` so schneiden, dass es später `sessions.send` ruft. | Zustellung über die Harness-Laufzeit. |
+| #352 Inbox | in-development | Nichts, was den PR aufhält. | `AgentTurns` geht in der Harness-Laufzeit auf. |
+| #110 Composer | design | Auf `main` bringen (4.449 Commits zurück). Entscheidung 1 ändern: Der Composer zeigt die Zeitleiste der Session. | Composer ruft `sessions.send`. |
+| #279 Agenten nach außen | refinement | ADR-Nummer 0041 ist auf `main` vergeben. | Die erzeugten Kopien werden Teil des Projekt-Kits. |
+| #297 Workflow-Skill über die Agenten-API | ideation, blockiert | Unverändert; hängt an #351. | – |
+| #336 Azure DevOps | in-development | Keine Änderung. | Vorbild: Ein Plugin erfüllt einen Port des Kerns als Fähigkeit. |
 
 ## ADRs
 
@@ -376,6 +387,9 @@ Noch nicht entschieden. G5 (Architektur) trifft der Nutzer nach der Prüfung die
 
 - Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
 - ACP (E8) und die acht Konzepte aus dem App-Server von Codex sind Vorschläge aus den Untersuchungen; der Nutzer bestätigt sie mit G5.
+- Wer `control` erteilt, wenn kein Fenster offen ist, und wie das Tor die CLI des Besitzers von der CLI eines Agenten im selben Konto unterscheidet (Abschnitt „Ein Tor, ein Rechtemodell“). Davon hängt A4 ab.
+- Ob das Programm der App ohne Fenster als Kern genügt oder der Kern unter reinem Node Voraussetzung ist (Spike aus E2); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
+- PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.
 - Welche Einträge des Fenster-Vertrags fachlich sind und welche privat bleiben: Zählung je Bereich.
 - Ob Terminals über andere Gesichter als das Fenster geschrieben werden dürfen (ADR `0024`, Q5 sagt nein), und ob CLI, MCP und HTTP Byteströme (`attach`, `observe`) bekommen oder nur `read`, `send`, `interrupt`.
 - Ob native Läufe, direkte PTYs von Codex und Gemini und Shells das Beenden der App überdauern sollen. Heute überdauern nur die Terminal-Sessions von Claude. Ja hieße: ein Halterprozess für die PTYs (Muster herdr-core) und ein Emulator im Kern (`@xterm/headless`), mit eigenem ADR.

@@ -4,7 +4,7 @@
 
 <!-- zielarchitektur: stand=3777d5512 datum=2026-12-24 -->
 
-Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap bleibt eine Desktop-App mit einem Kern im Hauptprozess. Fenster, Erweiterungen und Agenten sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Der Abschnitt gehört dem Skill `target-architecture`.
+Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap ist ein Kern im Hauptprozess, der auch ohne Fenster läuft und sich über einen Katalog von Operationen bedienen lässt. Fenster, CLI, Agenten und Erweiterungen sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Herleitung und Einzelheiten der Entscheidungen vom 24.12.2026 stehen im [Plan Zielarchitektur](../.scratch/architecture/specs/zielarchitektur.md). Der Abschnitt gehört dem Skill `target-architecture`.
 
 **Treiber**, wichtigste zuerst (Rangfolge: Nutzer, 23.12.2026):
 
@@ -12,38 +12,48 @@ Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap bleibt eine
 2. Erweiterbarkeit: neue Anbieter und Erweiterungen ohne Umbau des Kerns.
 3. Parallele Arbeit: viele Änderungen zugleich, die sich nicht in denselben Dateien treffen.
 
+**Leitsätze** (Nutzer, 24.12.2026): Minimap läuft und lässt sich bedienen ohne Fenster; jede Fähigkeit ist zuerst eine Operation der API; ein KI-Agent kann sie finden und aufrufen; das Terminal bleibt der Pro-Modus.
+
 ### Ebene 1: Umfeld
 
 ```mermaid
 flowchart LR
   E["Entwickler"] --> M["Minimap"]
   H["Handy"] --> M
-  A["Agenten in Sessions"] -->|"Agenten-API"| M
+  C["CLI und Skripte (im Bau)"] --> M
+  A["Agenten in Sessions"] -->|"Katalog"| M
   M --> P["Agentenprogramme: Claude Code, Codex, Antigravity, Ollama"]
+  M --> S["Modelle über API-Schlüssel (geplant)"]
   M --> O["Projektordner: Dateien, Tickets, Doku"]
   M --> G["Git und GitHub"]
   M --> D["Profil: Einstellungen, Verläufe, Freigaben"]
+  KIT["Projekt-Kit, ohne Minimap (geplant)"] --> O
 ```
 
 - Anbieter sind austauschbar; keiner gibt das Modell der Sessions vor ([ADR 0020](adr/0020-agent-provider.md); prüft: Vertragstests).
 - Der Projektordner gehört dem Nutzer: Tickets und Doku bleiben lesbares Markdown ([ADR 0036](adr/0036-ideen-und-pull-requests-in-markdown.md); prüft: niemand).
-- Agenten steuern Minimap nur über den Katalog der Agenten-API, mit Zugriff je Aufrufer ([ADR 0034](adr/0034-agenten-api-nach-anwendungsfaellen.md); prüft: Tor der Agenten-API).
+- Jeder Client bedient Minimap über denselben Katalog von Operationen, mit Zugriff je Aufrufer ([ADR 0034](adr/0034-agenten-api-nach-anwendungsfaellen.md), erweitert: Nutzer, 24.12.2026; prüft: Tor der Agenten-API).
+- Die CLI kann, was die App kann, und kommt mit ihr (Nutzer, 24.12.2026; prüft: niemand).
+- Ein geklontes Projekt lässt sich ohne installiertes Minimap abfragen: Es bringt seine Werkzeuge mit (Nutzer, 24.12.2026; prüft: niemand).
 
 ### Ebene 2: Prozesse
 
 ```mermaid
 flowchart LR
-  F["Fenster mit Preload"] <-->|"Vertrag"| K["Kern im Hauptprozess"]
+  F["Fenster mit Preload"] <-->|"Vertrag"| K["Kern im Hauptprozess, auch ohne Fenster (im Bau)"]
   X["Erweiterungs-Host (im Bau)"] <-->|"Vertrag"| K
-  L["Lokale Clients: CLI und MCP-Server (im Bau)"] <-->|"Agenten-API"| K
+  L["Lokale Clients: CLI und MCP-Server (im Bau)"] <-->|"Katalog"| K
+  HT["HTTP als Gesicht des Katalogs (geplant)"] <-->|"Katalog"| K
   K --> W["Helfer: SQLite-Worker, PTY-Helfer"]
   K --> P["Agentenprogramme"]
 ```
 
 - Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
+- Der Kern läuft auch ohne Fenster und bietet dabei den Katalog an; je Profil läuft genau einer, Clients verbinden sich mit ihm oder starten ihn (Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
+- HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: niemand).
 - Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
-- Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
+- Lokale Clients sprechen nur den versionierten Katalog, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog. Auch das Fenster ruft Fachliches über den Katalog; im Vertrag bleibt, was nur ein Fenster kann (ADR 0034; Nutzer, 23.12. und 24.12.2026; prüft: lokale Tür).
 - Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
 
 ### Ebene 3: Schichten im Kern und im Fenster
@@ -91,6 +101,7 @@ flowchart LR
 
 - Kern und Nutzer nutzen dieselbe API; `core` bleibt eine benannte, begründete Ausnahme für Kern-Erweiterungen ([ADR 0021](adr/0021-eine-plugin-api-fuer-kern-und-nutzer.md), erweiterungen/38; prüft: `core-glieder.test.ts`).
 - Jede Kern-Erweiterung lässt sich entfernen, und keine importiert eine andere (prüft: fallow, Probe „Entfernen“).
+- Sessions, Terminal und Board werden feste Kern-Erweiterungen wie Git (Nutzer, 24.12.2026; löst Q11 der Spec `erweiterungen` ab; prüft: niemand).
 - Ereignisse gehören ihrer Erweiterung, sind nur zum Lesen und entstehen an genau einer Stelle ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md); prüft: Typen des Katalogs).
 - Reine Anzeigen bekommen nur eine gefilterte Sicht ([ADR 0040](adr/0040-gefilterte-ereignissicht.md); prüft: Host).
 
@@ -114,13 +125,33 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  AU["Auslöser: Chat, Workflow, Autopilot"] --> PR["Prompt-Modul"] --> CA["Aufrufkatalog"] --> SD["Startdienst und Port AgentCli"] --> P["Agentenprogramme"]
+  AU["Auslöser: Composer, Workflow, Autopilot, Inbox"] --> PR["Prompt-Modul"] --> HL["Harness-Laufzeit (geplant)"]
+  HL --> AB["Agent-Backend: claude -p, codex app-server"]
+  HL --> MB["Modell-Backend: API-Schlüssel (geplant), Ollama"]
+  AB --> CA["Aufrufkatalog"] --> SD["Startdienst und Port AgentCli"] --> P["Agentenprogramme"]
+  TS["Terminal-Session"] --> CA
 ```
 
+- Jede native Session kreuzt die Harness-Laufzeit; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen (Nutzer, 24.12.2026; prüft: niemand).
+- Beim Agent-Backend bleibt die Schleife beim Hersteller, beim Modell-Backend führt Minimap sie (Nutzer, 24.12.2026; erweitert [ADR 0029](adr/0029-ollama-als-eigener-anbieter.md) über Ollama hinaus; prüft: niemand).
+- Terminal-Sessions bleiben der Pro-Modus: nur erweitert, nie eingeschränkt (Nutzer, 24.12.2026; prüft: niemand).
 - Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
 - Was einen Anbieter ausmacht, steht einmal in der Tabelle der Anbieter; Auswahllisten und Typen leiten sich daraus ab (ADR 0045).
 - Ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich (ADR 0045).
 - Jeder Prompttext kommt aus einem Modul mit einem Schutzsatz ([ADR 0046](adr/0046-ein-modul-fuer-alle-prompts.md)).
+
+**Sessions**
+
+```mermaid
+flowchart LR
+  CL["Clients"] -->|"sessions.*"| SK["Session-Kern (geplant)"]
+  HL["Harness-Laufzeit (geplant)"] --> SK
+  TE["Terminals"] --> SK
+  SK --> EK["Ereigniskatalog und Journal"]
+```
+
+- Ein Register im Kern führt jede Session jeder Art mit einer Kennung, ihrem Zustand und ihrem Besitz (Nutzer, 24.12.2026; prüft: niemand).
+- Je Session schreibt höchstens einer; Beobachter tippen nicht (Treiber 1; prüft: Fälle in `fixtures/session-access/` für Terminals, sonst niemand).
 
 ### Weg dorthin
 
@@ -136,16 +167,32 @@ flowchart LR
 | Ein Server `minimap` | `minimap-interactions` besteht daneben | im Bau | agenten-zugriff/28 |
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
+| Ein Katalog für jeden Client | 3 Operationen im Katalog; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
+| Kern ohne Fenster mit Katalog | ohne Fenster läuft nur `minimap autopilot`, ohne Router und Türen | im Bau | kein Ticket |
+| CLI kann, was die App kann | Katalog-Client mit 3 Operationen und der Autopilot | im Bau | kein Ticket |
+| HTTP als Gesicht des Katalogs | Remote Control mit eigenen Pfaden | geplant | kein Ticket |
+| Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
+| Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
+| Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
+| Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
+| Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
 
 ### Offen
 
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
+| Wer erteilt die Stufe `control`, wenn kein Fenster offen ist, und wie unterscheidet das Tor die CLI des Besitzers von der eines Agenten im selben Konto? | Vor dem Ausbau des Katalogs klären | Nutzer, mit agenten-zugriff/24 |
+| Genügt das Programm der App ohne Fenster als Kern, oder braucht es den Kern unter reinem Node? | Spike; bis dahin das Programm der App | Nutzer |
+| Sollen native Läufe, direkte PTYs und Shells das Beenden der App überdauern? | Erst mit dem Session-Kern entscheiden; ein Ja braucht einen Halterprozess | Nutzer |
+| Wird ACP ein weiteres Agent-Backend? | Ja, zuerst ein Spike gegen `agy acp` (native-agent-sessions/14); nicht als Vertrag des Ports | Nutzer |
+| Decken die Bedingungen der Hersteller `claude -p` und `codex app-server` in Minimap? | Vor einer Veröffentlichung klären | Nutzer |
+| Welche ADRs lösen 0024, 0030, 0034, 0019 und 0029 in den geänderten Punkten ab? | Nach der Prüfung des Plans je Entscheidung ein ADR | Nutzer |
 | Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
 
+- 2026-12-24: Entwickelt (Nutzer). Der Kern läuft ohne Fenster und ist über einen Katalog für jeden Client bedienbar, API und Agent zuerst; die CLI ist der App gleichwertig; HTTP auf Loopback; Harness-Laufzeit mit Agent- und Modell-Backends; zentrale Session-Verwaltung; Projekt-Kit; Sessions, Terminal und Board als feste Kern-Erweiterungen. Gründe und Einzelheiten im Plan Zielarchitektur; die ADRs folgen nach dessen Prüfung.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
 - 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
