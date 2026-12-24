@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Seite eines Releases bearbeiten, Risiken
 
 **What to build:** Auf der Seite eines offenen Releases lassen sich Name, Daten und Status ändern, jede Änderung nach dem Diff; Seite und Bahn nennen die Risiken des Releases als Wort.
@@ -36,3 +40,4 @@ Teilt die Seite eines Releases mit 05, 10, 11 und 12 und `ReleaseBahn` mit 07; d
 ## Comments
 
 - 2026-12-24 · Geschnitten nach Runde 1 des Clickdummys (D14 bis D28); vom Nutzer zum Bau freigegeben („Alles Baubare“).
+- 2026-12-24 · gebaut in Welle 5 (Commits 0fe4814f9, 666c3c9ae), Prüfung am Ende. `quality:change` und `check:push -- --voll` grün auf 666c3c9ae, eigene Tests 315 bestanden; `check:fast -- 4111d61dd` auf 0fe4814f9: 22691 bestanden, 1 Zeitüberschreitung unter Last (`mcp-server-mode.platform.test.ts`, allein grün). Abweichungen vom Clickdummy: Name und Datum sind Felder auf der Seite, „Verwerfen“ und „Speichern …“ erscheinen erst bei einer Änderung; ein abgesagtes Release hat die Statuswahl (abgesagt, geplant) statt der Plakette „fest“ (D13); „überfällig seit 3 Tagen“; betroffene Tickets stehen ungekürzt unter jedem Risiko; Risiken ohne Bernstein (`DESIGN.md`: nur „braucht dich“). Offen: Leerzeichen am Ende des Namens zeigt „Speichern …“, der Dialog sagt dann „Keine Änderung“; ungespeicherte Eingaben sind an der Bahn nicht zu sehen; Fokus nach dem Speichern und halb getipptes Datum in der echten App ungeprüft; Journey nach der Änderung an Bahn und Seite nicht gelaufen. Offen: Live-Prüfung mit Screenshots, CI.
