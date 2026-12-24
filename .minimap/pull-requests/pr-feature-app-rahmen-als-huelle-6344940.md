@@ -104,9 +104,10 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Nachgezählt: Die Probe aus A14 ändert heute 9 Dateien des Rahmens und 2 der Host-API; die Zuordnung der 41 Stores und 43 Composables des Rahmens liegt als Entwurf unter `research/`
 - Entscheidungen 40 bis 45 (24.12.2026): Behälter der Titelzeile nur für Kern-Erweiterungen und Bestehendes; kleinstes Inkrement sind die Stufen 0 bis 3; die Komponenten-Bibliothek bekommt einen eigenen Plan (Nuxt UI zuerst als Vorbild, Umstellung je Bereich in Stufe 5, Herausgabe über `@minimap/extension-api`); hier bleibt die Naht als A22
 - Plan `specs/komponenten-bibliothek.md` über `intake-work` angelegt: Profil `komplex`, Einstieg `discovery`, bestätigt am 24.12.2026; er läuft auf diesem Pull Request weiter
-- Bestandsaufnahme der UI-Muster liegt unter `research/` und steht als Tabelle im Plan der Bibliothek (2234 Knöpfe mit 584 Klassensätzen, 108 Dialoge mit 107, 702 Ansagen direkt in der Ansicht)
+- Bestandsaufnahme der UI-Muster liegt unter `research/` und steht als Tabelle im Plan der Bibliothek (Knopf, Dialog und Feld haben ein genutztes Vokabular; für Hinweis, Fehler mit Ausweg und Leer gibt es keinen Baustein: 702 Ansagen direkt in der Ansicht). Die erste Fassung nannte „584 Klassensätze“ an Knöpfen; das zählte Zeichenketten, gemeinsam sind es 19 Kombinationen
 - Entscheidungen 48 bis 57 (24.12.2026) zu den P1 der zweiten Prüfung: Geltung der Hypothese je Art von Beitrag, A15, `settings.ts` im Umfang, alte Namen, Ausfall der Einstellungen, Sperre ab Stufe 1, Prüfung für A20, Testregel, Konten als Erweiterung, Zuordnung der zwölf unklaren Stores und Composables
-- Nächster Schritt: vier Nachzählungen für den Rahmen-Plan (Zählung nach der „Einteilung“, Grund für die vier Seiten, Größe je Stufe, Stufen gegen Importe); `frame-problem` für G1 und G2 der Bibliothek
+- Nächster Schritt: vier Nachzählungen für den Rahmen-Plan (Zählung nach der „Einteilung“, Grund für die vier Seiten, Größe je Stufe, Stufen gegen Importe); `review-plan problem` für die Bibliothek
+- Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
 - G1 und G4 erfüllt, G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 

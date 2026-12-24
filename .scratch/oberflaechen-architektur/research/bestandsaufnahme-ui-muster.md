@@ -2,6 +2,12 @@
 
 **Entwurf, automatisch erhoben.** Commit `73768dd24` (Branch `feature/app-rahmen-als-huelle`), erhoben am 24.12.2026. Nur gelesen: kein Build, kein Test, keine Änderung im Repo. Während der Erhebung kamen zwei Commits einer anderen Sitzung dazu (`43f3559a0`, `cbafac21d`); sie ändern nichts unter `src/` (`git diff --stat 73768dd24 cbafac21d -- src` ist leer), die Zahlen gelten für beide Stände.
 
+**Nachtrag vom 24.12.2026**, nach dem Lesen des Berichts:
+
+- Die beiden Commits während der Erhebung stammen aus derselben Sitzung, nicht aus einer anderen.
+- „584 Klassensätze“ an Knöpfen und „107“ an Dialogen zählen Zeichenketten, nicht Aussehen. Nachgezählt mit `@vue/compiler-sfc` über dieselben Dateien: Die gemeinsamen Knopfklassen stehen in 19 Kombinationen (`button quiet` 578, `button` 575, keine 329, `button small` 197, `button primary` 190, `button quiet small` 136, `icon-button` 87); 749 Knöpfe tragen daneben eine eigene Klasse, 491 Namen, 401 davon einmal (`close` 59, `row` 33, `cancel` 14, `confirm` 12). Die Rahmenklassen der Dialoge stehen in 4 Kombinationen (Abschnitt 2c); die fünf Formen der Knopfleiste sind zwei Klassennamen, die `dialogs.css` beide gestaltet, an `div` oder `footer`.
+- „Am Baustein vorbei“ mischt zwei Fälle: Es gibt einen Baustein und er wird umgangen (Laden, Schalter, Menü), oder es gibt keinen (Hinweis in der Ansicht, Fehler mit Ausweg, Leer). Der Plan trennt sie.
+
 Kennzeichen an jeder Aussage:
 
 - **[gezählt]**: Zählung per Skript; das Muster steht dabei.

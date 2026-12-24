@@ -2,6 +2,8 @@
 
 **Entwurf, automatisch erhoben.** Die Spalten „Importiert von“, „Importiert selbst“ und „Ohne Umgebung“ stammen aus einem Skript über die Importe unter `src/` (Stand des Worktrees `feature/app-rahmen-als-huelle`, 24.12.2026). „Was“, „Klasse“ und „Grund“ sind von Hand nach der Regel unten gesetzt und nicht geprüft.
 
+**Nachtrag vom 24.12.2026:** Die zwölf Fälle, die unten „unklar“ heißen, hat Entscheidung 57 des Plans zugeordnet. Rahmen: `environment`, `startup`, `plugin-register`, `user-extensions`, `use-environment-followers`, `use-environment-lifecycle`, `use-sandbox-moving`. Gemeinsam: `use-row-menu`. Bereich: `git-bar` (Git), `accounts` und `use-provider-quota` (Konten). `use-terminal-slots` entfällt mit dem Terminal-Versuch. Damit: Stores 20 Rahmen, 21 Bereich; Composables 35 Rahmen, 4 gemeinsam, 3 Bereich, 1 entfällt. Die Tabellen unten zeigen den Stand davor.
+
 ## Zählung
 
 | | in `components/frame/*.vue` | in `App.vue` | nur in `App.vue` | zusammen |
