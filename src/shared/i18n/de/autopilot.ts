@@ -86,7 +86,10 @@ export const autopilot = {
   /** Das Konto ist am Limit (mehrere-konten/10); `limit` ist „Limit bis 14:00“ oder „Limit erreicht“. */
   waitingLimit: (limit: string) => `wartet · ${limit}`,
   waitingReview: (count: number) => `wartet auf Prüfung (${count})`,
-  pausedReason: (count: number) => `${count} Starts gescheitert`,
+  pausedReason: {
+    'start-failures': (count: number) => `${count} Starts gescheitert`,
+    'limit-stops': (count: number) => `${count} Läufe an Grenze gestoppt`
+  },
   /** Die belegten Plätze (Q8, Q32): „1 von 1 läuft“. */
   running: (running: number, concurrency: number) => `${running} von ${concurrency} läuft`,
   /** Was in der Auslöserspalte wartet (Q32): „7 in Ready“, leer „Ready leer“. */
@@ -111,6 +114,15 @@ export const autopilot = {
     starting: 'startet',
     /** Unter „In Arbeit“ statt einer Zeit, nur für ein frisch abgeholtes Ticket (Q45). */
     fresh: 'gerade',
+    /** Unter „In Arbeit“: ein Lauf über der Zeitgrenze, dessen Stopp scheiterte, mit Grund (laufgrenzen/05). */
+    stopFailed: (reason: string) => `Grenze erreicht · Stopp gescheitert · ${reason}`,
+    stopReasons: {
+      busy: 'Session beschäftigt',
+      elsewhere: 'nicht im Hintergrund',
+      'cli-failed': 'Claude meldet Fehler',
+      'path-unsupported': 'von hier nicht möglich',
+      unexpected: 'Grund unbekannt'
+    },
     /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
     worktreeMissing: 'Worktree fehlt',
     /** Am Ticket, dessen Lauf auf eine Rückfrage wartet (agent-inbox/13). */
@@ -118,13 +130,19 @@ export const autopilot = {
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',
-    /** „Erneut starten“ versuchte keinen Start (`RefusalWord`). */
+    /**
+     * „Erneut starten“ versuchte keinen Start (`RefusalWord`). `workflow` und `journal` auch unter „Als Nächstes“ und
+     * am Pull Request: Der Autopilot holt das Ticket erst, wenn der Workflow-Lauf endet (workflows/28).
+     */
     refused: {
       starting: 'startet schon',
       'no-window': 'kein Fenster offen',
       working: 'Session arbeitet',
       unknown: 'Status unbekannt',
-      'worktree-missing': 'Worktree fehlt'
+      diverged: 'auseinandergelaufen',
+      'worktree-missing': 'Worktree fehlt',
+      workflow: 'Workflow hält das Ticket',
+      journal: 'Laufjournal der Workflows nicht lesbar'
     },
     /**
      * Die Ursache eines gescheiterten Starts (`StartCause`, Q78), neben
@@ -160,6 +178,8 @@ export const autopilot = {
     pick: 'Abholen',
     column: 'Aus Spalte',
     concurrency: 'Gleichzeitig',
+    timeLimit: 'Zeitgrenze je Lauf',
+    minutes: (count: number) => `${count} Minuten`,
     features: 'Features',
     all: 'Alle',
     picked: 'Ausgewählte',

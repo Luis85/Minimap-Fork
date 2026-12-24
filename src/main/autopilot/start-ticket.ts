@@ -21,8 +21,8 @@ import {
   autopilotEntryOf,
   autopilotStartInput,
   autopilotTemplate,
+  gatheredOutput,
   keptAffected,
-  keptOutput,
   type AutopilotStartSettings,
   type UnattendedStartReason,
   type UnattendedStartOutcome
@@ -297,7 +297,7 @@ async function prepared(
       permitted,
       phase: () => {},
       output: (text) => {
-        captured = keptOutput(captured + text)
+        captured = gatheredOutput(captured, text)
       }
     }
   )

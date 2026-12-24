@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
@@ -375,3 +378,30 @@ describe('geminiTurns', () => {
     expect(terminalEvents(crashedEvents)).toHaveLength(1)
   })
 })
+
+it.for([undefined, { MINIMAP_MCP_PORT: '47615' }])(
+  'agy als Prozess bekommt die Kennungen einer fremden Claude-Code-Session nicht (security/12): %o',
+  async (own, { skip }) => {
+    skip(process.platform === 'win32', 'das Ersatzprogramm ist ein Skript für /bin/sh')
+    const folder = mkdtempSync(join(tmpdir(), 'minimap-agy-'))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+      rmSync(folder, { recursive: true, force: true })
+    })
+    vi.stubEnv('CLAUDE_CODE_MESSAGING_TOKEN', 'fremdes-token')
+    vi.stubEnv('HTTPS_PROXY', 'http://proxy.example')
+    const binary = join(folder, 'agy')
+    writeFileSync(binary, `#!/bin/sh\nenv > "${join(folder, 'env.txt')}"\n`)
+    chmodSync(binary, 0o755)
+    const turns = geminiTurns({
+      calls: agyCalls({ file: binary, environment: { ...process.env }, id: 'linux' }),
+      access: async () => 'signed-in',
+      ...(own && { environment: () => own })
+    })
+    await collect(turns.startTurn(turnInput({ cwd: absolutePath(folder) }), new AbortController().signal))
+    const inherited = readFileSync(join(folder, 'env.txt'), 'utf8')
+    expect(inherited).toContain('HTTPS_PROXY=http://proxy.example')
+    expect(inherited).not.toContain('CLAUDE_CODE_MESSAGING_TOKEN')
+    if (own) expect(inherited).toContain('MINIMAP_MCP_PORT=47615')
+  }
+)

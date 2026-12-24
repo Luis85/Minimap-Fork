@@ -89,7 +89,7 @@ function fillShapes({ data }: Stores, root: AbsolutePath, name: string) {
   const f = APP_FILES
   for (const target of [f.windowState, f.newSession, f.workflow, f.layouts, f.providerPolicy, f.studioHandoffs])
     data.setKey(target, root, { a: 1 })
-  for (const target of [f.autopilot, f.autopilotRuns, f.autopilotDecisions, f.autopilotQuestions])
+  for (const target of [f.autopilot, f.autopilotRuns, f.autopilotRunCounts, f.autopilotDecisions, f.autopilotQuestions])
     data.setKey(target, key, { a: 1 })
   data.setKey(f.workspaceLibrary, `folder:${root}`, { a: 1 })
   data.setKey(f.providerSettings, `folder:${root}`, { a: 1 })

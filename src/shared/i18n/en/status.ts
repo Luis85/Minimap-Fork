@@ -60,9 +60,11 @@ export const status: StatusMessages = {
     'needs-you': 'needs you',
     deciding: 'awaiting decision',
     stuck: 'stuck',
+    'limit-stopped': 'stopped at limit',
     'prepare-failed': 'preparation failed',
     'start-failed': 'start failed'
   },
+  autopilotLimit: { time: 'time' },
   sessionHint: {
     'needs-you': "needs you: can't continue without you, for example a permission or a question",
     free: 'ready: done, waiting for your next message',

@@ -3,8 +3,9 @@
  * Eine Zeile unter „In Arbeit“ im Reiter „Tickets“ (always-on-agents/08, Q33):
  * Punkt und Wort im Ton der Session, *startet* ohne Farbe, keine Zeit, nur
  * „gerade“ für ein frisch abgeholtes Ticket (Q45), Worktree und „Öffnen“,
- * sobald es eine Session gibt. Ging eine freigegebene Entscheidung nicht hinaus,
- * steht der Grund als Wort daneben (cli-aufrufe/53). Wartet der Lauf auf eine Rückfrage, führt „Zur Frage“ in die
+ * sobald es eine Session gibt. Scheiterte der Stopp an der Zeitgrenze, steht
+ * das mit Grund daneben (laufgrenzen/05), ebenso, warum eine freigegebene Entscheidung
+ * nicht hinausging (cli-aufrufe/53). Wartet der Lauf auf eine Rückfrage, führt „Zur Frage“ in die
  * Inbox (agent-inbox/13).
  */
 import { computed } from 'vue'
@@ -38,10 +39,13 @@ const status = computed(() => {
 </script>
 
 <template>
-  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned || !!question">
+  <AutopilotTicketRow :label="row.label" :stacked="!!row.assigned || !!row.stopFailed || !!question">
     <span v-if="row.assigned">{{ t.autopilot.tickets.assigned }}</span>
     <span class="status" :class="status.tone"
       ><span class="status-dot" aria-hidden="true"></span><span class="status-word">{{ status.word }}</span></span
+    >
+    <span v-if="row.stopFailed" class="stop-failed status-failed"
+      ><span class="status-word">{{ row.stopFailed }}</span></span
     >
     <span v-if="row.cause" class="cause">{{ row.cause }}</span>
     <span v-if="row.fresh" class="fresh">{{ t.autopilot.tickets.fresh }}</span>

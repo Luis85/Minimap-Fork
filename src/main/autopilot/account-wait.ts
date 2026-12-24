@@ -5,9 +5,10 @@
  */
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { accountNeedOf, type AccountNeed } from '../../shared/autopilot/account-wait'
-import { keptOutput, type UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
+import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Logger } from '../ports/logger'
+import { thrownFailure } from './start-failures'
 
 /** Was gegen einen Start im Konto dieses Ordners spricht; das Limit gehört nicht dazu. */
 export type AccountNeedOfStart = (root: AbsolutePath, config: AutopilotConfig) => Promise<AccountNeed | undefined>
@@ -81,12 +82,10 @@ export function accountWaits({ ask, active, keyOf, later, changed, log }: Parts)
       const stop = manual ? undefined : await check(root)
       const result: UnattendedStartOutcome = stop
         ? { reason: 'start-failed', failure: stop }
-        : await run().catch((error: unknown) => {
+        : await run().catch((thrown: unknown) => {
+            const { error, failure } = thrownFailure(thrown)
             log.error(`Autopilot startet ${ticket}`, error)
-            return {
-              reason: 'start-failed',
-              output: keptOutput(error instanceof Error ? error.message : String(error))
-            }
+            return failure
           })
       const need = accountNeedOf(result)
       if (need && !stop) note(root, need)
