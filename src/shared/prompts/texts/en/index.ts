@@ -36,7 +36,7 @@ Do not merge anything and do not enable auto-merge. Do not close tickets, issues
     'Address the latest return comment under ## Comments in {{file}}. Check each correction, renew the evidence with the commit and move the ticket back to the review column {{column}}. Leave it open. A linked inbox chat is provided as historical context below this request. For each corrected note, add a separate line “- Korrektur: <ID>@<version> · <changed behaviour>” under ## Comments. Copy the ID and version from the latest return comment.',
   'workflow.outputs':
     'End your last reply with these values as a JSON object in a block that starts with ```minimap-values and ends with ```. Leave out what you cannot support with evidence.\n\n{{fields}}',
-  'workflow.resume': `Minimap halted your work midway and is now resuming it. Your task is unchanged. Subagents and commands that were running at that moment have ended.
+  'workflow.resume': `Minimap halted your work midway and is now resuming it. Your task is unchanged. Subagents and commands that were running at that moment have ended; a report from them only says that they were cut off. Start again what you still need.
 
 1. Before you change anything, check the state of the worktree: \`git status\`, an unfinished merge or rebase, uncommitted files, the latest commits and what is already pushed.
 2. The result of your last command may be missing. Find out whether it took effect before you repeat it.

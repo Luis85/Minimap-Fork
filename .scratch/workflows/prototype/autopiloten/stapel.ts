@@ -27,23 +27,24 @@ const rest: Eintrag[] = [
 ]
 
 export const stapel: Eintrag[] = [...rest, fast]
-const halted: Eintrag[] = rest.map((item) =>
+const halted = rest.map((item): Eintrag =>
   item.stand === 'running' ? { ...item, stand: 'halted', detail: 'bis PR 352 fertig ist' } : item
 )
 export const mitFastlane: Eintrag[] = [
   { ...fast, fastlane: true, stand: 'running', autopilot: 'Umsetzen', detail: '3 Min.' },
   ...halted
 ]
-/** Zwölf Einträge, einer mit langem Titel. */
-export const vieleEintraege: Eintrag[] = [
+const viele: Eintrag[] = [
   ...mitFastlane,
   { number: 355, title: 'Zweite Eilige: Anmeldung läuft nach dem Update ab', stand: 'waiting', fastlane: true },
-  ...Array.from({ length: 7 }, (_, at) => ({
+  ...Array.from({ length: 7 }, (_, at): Eintrag => ({
     number: 360 + at,
     title: at === 2 ? 'Barrierefreiheit: Reihenfolge der Tastatur in allen Dialogen, Listen und im Dateibaum vereinheitlichen' : `Verbesserung ${at + 1}`,
-    stand: 'waiting' as const
+    stand: 'waiting'
   }))
-].sort((a, b) => Number(b.fastlane ?? false) - Number(a.fastlane ?? false))
+]
+/** Zwölf Einträge, einer mit langem Titel. */
+export const vieleEintraege = viele.sort((a, b) => Number(b.fastlane ?? false) - Number(a.fastlane ?? false))
 
 export const fremde: Fremd[] = [
   { number: 344, title: 'Export als CSV', machine: 'Buildserver Keller', since: 'seit 40 Min.' },

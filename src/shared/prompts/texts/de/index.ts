@@ -38,7 +38,7 @@ Merge nichts und schalte kein automatisches Mergen ein. Schließe keine Tickets,
     'Arbeite den letzten Rückgabe-Kommentar unter ## Comments in {{datei}} ab. Prüfe jede Korrektur, erneuere die Belege mit Commit und schiebe das Ticket anschließend wieder in die Prüfspalte {{column}}. Schließe es nicht. Ein verknüpfter Inbox-Chat steht als historischer Kontext unten im Auftrag. Melde je korrigierter Notiz unter ## Comments eine eigene Zeile „- Korrektur: <ID>@<Version> · <geändertes Verhalten>“. Übernimm ID und Version aus dem letzten Rückgabekommentar.',
   'workflow.outputs':
     'Beende deine letzte Antwort mit diesen Werten als JSON-Objekt in einem Block, der mit ```minimap-values beginnt und mit ``` endet. Lass weg, was du nicht belegen kannst.\n\n{{fields}}',
-  'workflow.resume': `Minimap hat deine Arbeit mittendrin angehalten und setzt sie jetzt fort. Dein Auftrag gilt unverändert. Subagenten und Befehle, die beim Anhalten liefen, sind beendet.
+  'workflow.resume': `Minimap hat deine Arbeit mittendrin angehalten und setzt sie jetzt fort. Dein Auftrag gilt unverändert. Subagenten und Befehle, die beim Anhalten liefen, sind beendet; eine Meldung von ihnen sagt nur, dass sie abgebrochen wurden. Starte neu, was du davon noch brauchst.
 
 1. Prüfe zuerst den Stand des Worktrees, bevor du etwas änderst: \`git status\`, ein angefangener Merge oder Rebase, nicht committete Dateien, die letzten Commits und was schon gepusht ist.
 2. Das Ergebnis deines letzten Befehls kann fehlen. Stelle fest, ob er gewirkt hat, bevor du ihn wiederholst.
