@@ -22,7 +22,7 @@ Plan: [Autopiloten](../specs/autopiloten.md)
   - Prüfung: standard · Unit-Test · manual
 - [ ] Ein Mensch kann einen Anspruch freigeben. Von selbst übernimmt kein Rechner einen fremden.
   - Prüfung: review · Unit-Test · manual
-- [ ] Minimap schreibt auf GitHub nur unter `refs/minimap/claims/`.
+- [ ] Von selbst, ohne Klick, schreibt Minimap auf GitHub nur unter `refs/minimap/claims/`.
   - Prüfung: review · Unit-Test · manual
 
 ## Comments
