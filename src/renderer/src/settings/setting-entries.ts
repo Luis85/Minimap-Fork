@@ -49,7 +49,7 @@ function environmentEntries(t: Messages): SettingEntry[] {
   const words = t.environmentFile
   return [
     { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
-    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+    ...each(['name', 'docs', 'backlog', 'whiteboards', 'setup'] as const, (key) => ({
       label: words.fields[key],
       section: 'environment-file',
       setting: 'environment-file'

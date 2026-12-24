@@ -10,6 +10,7 @@ import type { TracePorts } from '../../diagnostics'
 import { reviewTreesOf } from '../../workflow'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
+import { createWhiteboardFiles } from '../../whiteboards'
 import { routeApp } from './app'
 import { routeWorkflowAssistant } from './workflow-assistant'
 import { assistantsOf } from './assistants'
@@ -45,6 +46,7 @@ import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
+import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
@@ -305,6 +307,7 @@ export function routeAll(
       routeAgentDoor(router, parts.agentDoor),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
+      routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
