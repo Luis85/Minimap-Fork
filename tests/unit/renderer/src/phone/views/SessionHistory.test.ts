@@ -36,7 +36,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
   void connection.start('')
   const page = mount(SessionView, {
     attachTo: document.body,
-    props: { session: computer.rows[0]!, draft: '' },
+    props: { session: computer.rows[0]!, draft: '', delivered: () => {} },
     global: {
       provide: {
         [connectionKey as symbol]: connection,

@@ -25,7 +25,11 @@ import RequestCard from './RequestCard.vue'
 import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
 
-const props = defineProps<{ session: RemoteRow }>()
+const props = defineProps<{
+  session: RemoteRow
+  /** Ein Text kam an. Als Funktion statt als Ereignis: Es gilt auch, wenn diese Ansicht dann schon zu ist. */
+  delivered: (id: string, text: string) => void
+}>()
 const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation] }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
@@ -96,7 +100,7 @@ function continueChat(): void {
 
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
-  if (await send(text)) draft.value = ''
+  if (await send(text)) props.delivered(props.session.id, text)
 }
 </script>
 

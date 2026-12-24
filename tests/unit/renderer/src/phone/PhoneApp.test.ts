@@ -20,6 +20,17 @@ afterEach(() => {
   localStorage.clear()
 })
 
+/** Hält Aufträge an, bis `release` sie zum Rechner lässt. */
+function holdOrders(): { release(): void } {
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') await waiting
+    return computer.fetch(path, init)
+  })
+  return { release: () => release() }
+}
+
 describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
@@ -144,6 +155,50 @@ describe('Chat', () => {
     await page.get('.back').trigger('click')
     await open(page)
     expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
+  it.each([
+    ['Senden', { writable: true }, {}],
+    [
+      'Text einfügen',
+      { terminal: { lines: ['$ '], row: 0, column: 2, interactive: true } },
+      { kind: 'terminal' as const }
+    ]
+  ])('leert nach „%s“ den Entwurf auch, wenn man vor der Antwort zurückgeht', async (action, view, row) => {
+    computer.state.control = true
+    computer.add({ id: ID, ...row }, view)
+    const answers = holdOrders()
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, action)
+    await page.get('.back').trigger('click')
+    answers.release()
+    await settle()
+    expect(computer.sent).toHaveLength(1)
+    await open(page)
+    expect(page.get('textarea').element.value).toBe('')
+  })
+
+  it('behält nach dem Zurückgehen einen abgelehnten und einen inzwischen geänderten Entwurf', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const answers = holdOrders()
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    await click(page, 'Senden')
+    await page.get('.back').trigger('click')
+    await open(page)
+    await page.get('textarea').setValue('Weiter und mehr')
+    answers.release()
+    await settle()
+    expect(page.get('textarea').element.value).toBe('Weiter und mehr')
+    computer.state.refuse = true
+    await click(page, 'Senden')
+    await page.get('.back').trigger('click')
+    await settle()
+    await open(page)
+    expect(page.get('textarea').element.value).toBe('Weiter und mehr')
   })
 
   it('schickt nichts, solange der Anbieter im Lauf nichts annimmt', async () => {

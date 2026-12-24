@@ -49,6 +49,10 @@ const pullChoice = reactive<{ filter: PullFilter; project: string }>({ filter: '
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
 const draftOf = (id: string): string => drafts.get(id) ?? ''
+/** Der Text kam an. Was man inzwischen weiterschrieb, bleibt. */
+function clearDraft(id: string, sent: string): void {
+  if (drafts.get(id) === sent) drafts.delete(id)
+}
 /** Das offene Formular: leer für „Neue Session“, sonst die Session, die es fortsetzt, oder der Pull Request. */
 const form = computed(() => {
   const { form: open, from, into } = route.value
@@ -175,6 +179,7 @@ watch(paired, (now) => {
           class="view"
           :session="session"
           :draft="draftOf(session.id)"
+          :delivered="clearDraft"
           @update:draft="drafts.set(session.id, $event)"
           @back="go(origin())"
           @device="go({ tab: 'device' })"
