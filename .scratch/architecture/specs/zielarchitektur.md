@@ -573,7 +573,7 @@ Erhoben am 24. Dezember 2026 auf `b5b7db4b9` und auf PR #351 (`origin/feature/ei
 - **Antworten als Ereignis:** Das Board kommt als Ereignis `snapshot` nach `workflow.show`, die Ordnerliste als `listing`, die Vorschau als `update`; eine Operation braucht dafür eine Antwort oder einen Strom.
 - **Remote Control:** `src/main/adapters/remote-control/` (HTTPS im privaten Netz, Port 47831), Kopplung über einen Einmalcode gegen ein Gerätetoken (`identity.ts`; 90 Tage, höchstens 16 Geräte, `control: false` als Vorgabe). `/action` verlangt `control`, `/prompt` nur ein gekoppeltes Gerät. Kein Aufruf geht durch das Tor: `/prompt` ruft `item.steer` oder `startNative`, Freigaben `item.answer`, Terminal `connection.write`; die Liste und der Terminalbesitz brauchen offene Fenster.
 - **MCP über HTTP:** `src/main/mcp-endpoint/` und `src/main/adapters/mcp-http/` auf 127.0.0.1:47615, ab Werk aus; Maschinen-Token, dazu der Aufrufer über `X-Minimap-Agent` oder `X-Minimap-Client`; Server `/mcp/extensions`, `/mcp/inbox`, `/mcp/minimap`.
-- **Bestehende Tickets:** agenten-zugriff/23 bis 30 (in PR #351 `ready-for-agent`, 27 bis 29 mit offenen Kriterien; 22 wartet auf agents-actors-and-personas/69 bis 71), the-minimap-cli/01 bis 06, mcp-server/12. Für Remote Control von Minimap gibt es kein Ticket.
+- **Bestehende Tickets:** agenten-zugriff/23 bis 30 (in PR #351 `ready-for-agent`, 27 bis 29 mit offenen Kriterien; 22 wartet auf agents-actors-and-personas/69 bis 71), the-minimap-cli/01 bis 06, mcp-server/12. Für Remote Control gibt es die Tickets des Bereichs `remote-control` in PR #358 (nachgetragen am 24. Dezember 2026; die Erhebung kannte den PR nicht).
 
 ### Zählung des Fenstervertrags je Bereich
 
@@ -816,15 +816,19 @@ Kein PR wartet auf die Harness-Laufzeit oder den Session-Kern; beide sind nicht 
 
 | PR | Stufe | Jetzt | Später |
 |---|---|---|---|
-| #351 ein Server `minimap` | in-development | Weiterbauen. Ticket 24 (Operationen aus Plugins) vorziehen. Die beiden offenen Fragen zum Tor (Freigabe ohne Fenster, CLI des Besitzers) gehören hierher. | Der Katalog gilt für alle Gesichter, nicht nur für Agenten. |
+| #351 ein Server `minimap` | in-development | Vor Phase 1 in `main` (E109, E143). Ticket 10 („dem Menschen etwas zeigen“) wird abgespalten (E145). agenten-zugriff/22 baut der Umbau, nicht dieser PR (E144). | Der Katalog gilt für alle Gesichter, nicht nur für Agenten; `callers: 'own-runs'` bleibt eine benannte Ausnahme von A4 (E145). |
 | #115 Agent Harness | gemergt am 24.12. | Auf `main` nachziehen, nach G5: Leitidee 1 in `.scratch/agent-harness/spec.md` neu fassen („rund um die Schleife, nie in ihr“ gilt für Agent-Backends; für Modell-Backends führt Minimap die Schleife) und die Empfehlung in `agent-harness/04` („kein `src/main/harness`“) aufheben. Der Code bleibt (Grenzen, Ticket-Anspruch, Maskieren). | Grenzen und Maskieren werden Teile der Harness-Laufzeit. |
-| #333 Autopiloten | in-development | Nichts, was den PR aufhält. | `autopilots.*` als Beitrag des Plugins statt im Katalog des Kerns; unbeaufsichtigte Schritte über die Harness-Laufzeit. |
-| #343 Antworten zustellen | ideation | Im Entwurf `InteractionReach` so schneiden, dass es später `sessions.send` ruft. | Zustellung über die Harness-Laufzeit. |
-| #352 Inbox | in-development | Nichts, was den PR aufhält. | `AgentTurns` geht in der Harness-Laufzeit auf. |
+| #333 Autopiloten | in-development | Vor Phase 2 in `main`, nach #351 (E143); ein Probemerge beider Branches ergab am 24.12. 20 Konfliktdateien. | Präfix `autopilots.*` (E146); ein Agent auf Autopilot ist eine Zeile in seiner Liste (E151); unbeaufsichtigte Schritte über die Harness-Laufzeit. |
+| #343 Antworten zustellen | ideation | Blockiert durch agent-harness/11 (E147): agent-harness/13 baut sein Ziel (`sessions.send` statt `InteractionReach`). | Zustellung über die Harness-Laufzeit. |
+| #352 Inbox | in-development | Vor Phase 2 in `main` (E143): agent-harness/13 erfasst sonst seine Implementierung von `AgentTurns` für Codex nicht. | `AgentTurns` geht in der Harness-Laufzeit auf. |
+| #358 Remote Control ausbauen | in-development | Vor Phase 2 in `main` (E143). | Die Adressen der Handyseite bleiben; dahinter ruft der Server durch das Tor als `device`, mit der festen Liste aus E148 (E149). |
+| #357 App-Rahmen als Hülle | refinement | Kann neben Phase 1 laufen (E143). Entwirft die Plätze der Oberfläche (sein Ticket 13, E147). | erweiterungen/56 übernimmt die Plätze; die Einstellungsschicht bleibt im Kern, eine Erweiterung `settings` ist nur die Seite. |
 | #110 Composer | design | Auf `main` bringen (4.573 Commits zurück). Entscheidung 1 („Die Antwort gehört zum Composer“) präzisieren: Sie gilt für die Oberfläche; die Daten der Zeitleiste gehören der Session, der Composer zeigt sie. | Composer ruft `sessions.send`. |
-| #279 Agenten nach außen | refinement | ADR-Nummer 0041 ist auf `main` vergeben. | Die erzeugten Kopien werden Teil des Projekt-Kits. |
+| #279 Agenten nach außen | refinement | Der Umbau baut ihn nicht mit; eigener PR danach, blockiert durch agents-actors-and-personas/75 und geteilte-domaene/11 (E147). ADR-Nummer `0041` und die Ticketnummern 69 bis 71 sind auf `main` vergeben. | Die erzeugten Kopien werden Teil des Projekt-Kits. |
 | #297 Workflow-Skill über die Agenten-API | ideation, blockiert | Unverändert; hängt an #351. | – |
 | #336 Azure DevOps | in-development | Keine Änderung. | Vorbild: Ein Plugin erfüllt einen Port des Kerns als Fähigkeit. |
+
+Stand und Überschneidung je PR vom 24. Dezember 2026: [Erhebung](../research/einordnung/i-ueberschneidung-prs.md). Entschieden mit E143 bis E147.
 
 Kommentare mit diesem Stand stehen seit dem 24. Dezember 2026 an den PRs [#344](https://github.com/MichaelKayos/Minimap/pull/344#issuecomment-8028413781), [#351](https://github.com/MichaelKayos/Minimap/pull/351#issuecomment-8028417710), [#115](https://github.com/MichaelKayos/Minimap/pull/115#issuecomment-8028420784), [#333](https://github.com/MichaelKayos/Minimap/pull/333#issuecomment-8028424266), [#343](https://github.com/MichaelKayos/Minimap/pull/343#issuecomment-8028427052), [#110](https://github.com/MichaelKayos/Minimap/pull/110#issuecomment-8028429327), [#352](https://github.com/MichaelKayos/Minimap/pull/352#issuecomment-8028430964) und [#279](https://github.com/MichaelKayos/Minimap/pull/279#issuecomment-8028433644). Sie nennen den Katalog für jede Tür noch „Vorschlag“; bestätigt wurde er danach.
 
