@@ -10,6 +10,7 @@ import { useNoticesStore } from '../../stores/notices'
 import { stopOption, useTerminalsStore } from '../../stores/terminals'
 import { useSessionsStore } from '../../stores/sessions'
 import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import AppIcon from '../ui/AppIcon.vue'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneMenu from '../frame/PaneMenu.vue'
@@ -41,6 +42,7 @@ const terminals = useTerminalsStore()
 const inventory = useSessionsStore()
 
 const mainView = useViewStore()
+const mainViewPanes = useViewPanesStore()
 const notices = useNoticesStore()
 const slots = usePluginSlotsStore()
 const t = useMessages()
@@ -137,7 +139,11 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
           :stoppable="stoppable"
           :popup="!!sessionId"
         />
-        <PaneCloseButton :pane="pane" :show-close="mainView.canClosePane(pane)" @close="terminals.closePane(pane)" />
+        <PaneCloseButton
+          :pane="pane"
+          :show-close="mainViewPanes.canClosePane(pane)"
+          @close="terminals.closePane(pane)"
+        />
       </div>
     </div>
   </header>

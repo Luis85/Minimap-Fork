@@ -4,7 +4,7 @@ import { defineComponent, h, shallowRef } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import FilePreview from '@src/renderer/src/components/preview/FilePreview.vue'
 import { useEditingStore } from '@src/renderer/src/stores/editing'
-import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import type { PaneId } from '@src/shared/pane'
 import { text } from './file-preview.testutil'
 
@@ -44,7 +44,7 @@ it('der Entwurf zieht in den montierten Ziel-Tab mit; dort fragt Schließen nach
     await flushPromises()
   }
   await send()
-  vi.spyOn(useViewStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
+  vi.spyOn(useViewTabsStore(), 'paneOfFile').mockReturnValue('p1' as PaneId)
   await wrapper.get('textarea').setValue('eins und mehr')
   await wrapper.setProps({ tabs: [{ id: 'W', file: true }] })
   await send()

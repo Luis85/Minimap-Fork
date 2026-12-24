@@ -9,12 +9,13 @@ import { legacySafeMode } from './provider-registry'
 export function callSettings(
   files: CallFiles,
   agentPrograms: AgentPrograms,
-  { log, stored }: { log: Logger; stored: StoredOverrides },
+  log: Logger,
   settings: Parameters<typeof legacySafeMode>[0]
 ) {
   const store = createCliCallStore(files.cliCalls, log)
-  return {
-    programs: createProgramLookup({ store, legacyCodex: files.legacyCodex, programs: agentPrograms, stored }),
-    callOverrides: createCliCallOverrides({ store, legacySafeMode: legacySafeMode(settings) })
-  }
+  const callOverrides = createCliCallOverrides({ store, legacySafeMode: legacySafeMode(settings) })
+  /** Die gespeicherte Abweichung je Weg, bei jedem Start neu gefragt. */
+  const stored: StoredOverrides = (path) => callOverrides.of(path)
+  const programs = createProgramLookup({ store, legacyCodex: files.legacyCodex, programs: agentPrograms, stored })
+  return { programs, callOverrides, stored }
 }

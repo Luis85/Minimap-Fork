@@ -30,7 +30,8 @@ import { useShellsStore } from '../../stores/shells'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useDialogsStore } from '../../stores/dialogs'
 import { useDrawerStore } from '../../stores/drawer'
-import { useViewStore } from '../../stores/view'
+import { useViewTabsStore } from '../../stores/view-tabs'
+import { useViewOpenStore } from '../../stores/view-open'
 import { useNewTabClick } from '../../composables/use-new-tab-click'
 import { useShowAlone } from '../../composables/use-show-alone'
 import SessionTreeEmpty from './SessionTreeEmpty.vue'
@@ -62,7 +63,8 @@ const shells = useShellsStore()
 const terminals = useTerminalsStore()
 const drawer = useDrawerStore()
 const dialogs = useDialogsStore()
-const mainView = useViewStore()
+const mainViewTabs = useViewTabsStore()
+const mainViewOpen = useViewOpenStore()
 const { openSessionInNewTab, openShellInNewTab } = useShowAlone()
 const t = useMessages()
 // Ein ResizeObserver für die Hinweise aller Zeilen, nicht einer je Zeile (`useHintFit`).
@@ -86,7 +88,7 @@ const { focusKey, currentKey, activeKey, rowOf, focusRow, focusedRow, reveal, ca
 // ---------- Texte je Zeile ----------
 
 const archiving = useSessionTreeArchive()
-const inField = (session: Session): boolean => mainView.sessionsInPanes.has(session.id)
+const inField = (session: Session): boolean => mainViewTabs.sessionsInPanes.has(session.id)
 const { shellWord, inFieldRow, currentRow, labelOf, busyWord } = treeRowLabels({
   words: () => t.value,
   inField,
@@ -114,7 +116,7 @@ const { describedBy, failedId, failures, openSession, newTerminal, retry, activa
     openInNewTab: (target) =>
       'session' in target ? void openSessionInNewTab(target.session) : void openShellInNewTab(target.shell),
     newTabClick: useNewTabClick(),
-    showShell: (id) => mainView.showAlone({ kind: 'shell', shell: id }),
+    showShell: (id) => mainViewOpen.showAlone({ kind: 'shell', shell: id }),
     closeDrawer: () => drawer.close({ focusWorkspace: true }),
     openShellHere: () => shells.openHere(),
     focusKey,

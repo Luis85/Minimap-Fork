@@ -14,7 +14,6 @@ const SILENT = [
   'src/main/ports/automation-store.ts',
   'src/main/ports/autopilot-profile.ts',
   'src/main/ports/board-config.ts',
-  'src/main/ports/call-files.ts',
   'src/main/ports/editor-profile.ts',
   'src/main/ports/git-autopilot.ts',
   'src/main/ports/import-store.ts',

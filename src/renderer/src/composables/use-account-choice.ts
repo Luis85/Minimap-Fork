@@ -47,6 +47,7 @@ export function useAccountChoice(selected: Ref<ProviderTarget | undefined>) {
   /** Ein gewähltes Konto, das hier nicht zur Wahl steht: in diesem Projekt aus oder nicht mehr eingetragen. */
   const missingName = computed(() => {
     const off = store.accounts.find((item) => item.id === id.value)
+    if (off && providers.current?.projectUnknown) return t.value.failures.refusals['project-unknown']
     return off ? t.value.accounts.offHere(off.name) : t.value.accounts.removed
   })
   /** Warum der Start gesperrt ist, als Wort. */

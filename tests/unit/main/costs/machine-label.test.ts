@@ -47,11 +47,11 @@ describe('Bezeichnung des Rechners (kosten/09)', () => {
   })
 
   it('schreibt eine nicht lesbare oder neuere Datei nicht und meldet ein gescheitertes Speichern', () => {
-    const update = vi.fn()
-    const unreadable = fakeAppData({ readChecked: () => ({ ok: false, reason: 'io' }), update })
+    const update = vi.fn(() => ({ ok: true }) as const)
+    const unreadable = fakeAppData({ read: () => ({ ok: false, reason: 'io' }), update })
     expect(labels(unreadable).labels.current()).toEqual({ label: 'Luis-MacBook', machineId: 'id-1' })
     expect(update).not.toHaveBeenCalled()
-    const { labels: broken, log } = labels(failingAppData({ write: new Error('voll') }))
+    const { labels: broken, log } = labels(failingAppData({ write: 'io' }))
     expect(broken.rename('Neu')).toEqual({ kind: 'failed', reason: 'io' })
     expect(log.error).toHaveBeenCalled()
   })

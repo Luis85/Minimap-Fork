@@ -129,7 +129,7 @@ function setup({
     preferences,
     unattendedAccount: {
       of: () => arbeit,
-      isOn: (_root: string, id: string) => !off.includes(id),
+      stopIn: (_root: string, id: string) => (off.includes(id) ? ('account-off' as const) : undefined),
       hold: async (id?: string) => (id === arbeit ? hold : undefined)
     },
     policy: { allows },

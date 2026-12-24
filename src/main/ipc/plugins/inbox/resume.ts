@@ -1,5 +1,5 @@
 import { setTimeout as pause } from 'node:timers/promises'
-import { isCallRefusal } from '../../../../shared/cli-calls/types'
+import { isCallRefusal, type ProjectStop } from '../../../../shared/cli-calls/types'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { AutopilotQuestionSessions } from '../../../agent-inbox'
 import type { BackgroundTurnControl } from '../../../ports/agent-provider'
@@ -10,8 +10,8 @@ const unclear = { reason: 'unclear' } as const
 const notSent = { reason: 'not-sent' } as const
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined
-  /** Ob das Konto der Session in diesem Projekt an ist (mehrere-konten/19). */
-  accountOn(root: string, run: Pick<AutopilotQuestionRun, 'sessionId' | 'cwd'>): boolean
+  /** Warum das Konto der Session in diesem Projekt nicht gilt (mehrere-konten/19). */
+  accountStop(root: string, run: Pick<AutopilotQuestionRun, 'sessionId' | 'cwd'>): ProjectStop | undefined
   sessions(): Pick<Sessions, 'sessionIdOfAttachId'>
   background: BackgroundTurnControl
   inspect: AutopilotQuestionSessions['inspect']
@@ -69,14 +69,15 @@ async function confirmResume(
  */
 export function resumeQuestion({
   automation,
-  accountOn,
+  accountStop,
   background,
   sessions,
   inspect
 }: ResumeParts): AutopilotQuestionSessions['resume'] {
   return async (root, run, live) => {
-    const allowed = () => (!automation || automation(root, run.cwd)) && accountOn(root, run)
-    if (!accountOn(root, run)) return { reason: 'account-off' }
+    const allowed = () => (!automation || automation(root, run.cwd)) && !accountStop(root, run)
+    const off = accountStop(root, run)
+    if (off) return { reason: off }
     if (!allowed()) return notSent
     const { stoppedId, answer } = run
     if (!answer || !stoppedId) return unclear

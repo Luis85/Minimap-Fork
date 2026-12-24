@@ -33,7 +33,7 @@ async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteVie
   if (history) computer.histories.set(ID, history)
   localStorage.setItem('minimap-profil', computer.state.token)
   const connection = createConnection('profil')
-  void connection.start('')
+  void connection.start({ code: '', ask: false })
   const page = mount(SessionView, {
     attachTo: document.body,
     props: { session: computer.rows[0]!, draft: '', delivered: () => {} },

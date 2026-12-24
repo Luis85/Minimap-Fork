@@ -152,7 +152,7 @@ describe('Konto eintragen', () => {
   })
 
   it('legt keinen Ordner an, wenn die Datei von einer neueren Fassung ist', async () => {
-    const appData = fakeAppData({ readChecked: () => ({ ok: false, reason: 'unsupported-version' }) })
+    const appData = fakeAppData({ read: () => ({ ok: false, reason: 'unsupported-version' }) })
     const { accounts, add, created } = setup({ appData })
     expect(await add('Labor', '/home/a/.claude-labor', true)).toEqual({ reason: 'unsaved' })
     expect(created).toEqual([])
@@ -161,7 +161,7 @@ describe('Konto eintragen', () => {
   })
 
   it('meldet einen Schreibfehler, ohne zu werfen', async () => {
-    const { add } = setup({ appData: failingAppData({ write: new Error('voll') }) })
+    const { add } = setup({ appData: failingAppData({ write: 'io' }) })
     expect(await add('Arbeit', work)).toEqual({ reason: 'unsaved' })
   })
 })
@@ -319,7 +319,7 @@ describe('Zugang vor dem Start (mehrere-konten/04)', () => {
   })
 
   it('auch wenn sich die Kennung nicht speichern lässt; ein entferntes Konto nie', () => {
-    const { accounts, log } = setup({ appData: failingAppData({ write: new Error('voll') }) })
+    const { accounts, log } = setup({ appData: failingAppData({ write: 'io' }) })
     expect(accounts.admit('claude', login('a'))).toBeUndefined()
     expect(log.warn).toHaveBeenCalled()
     for (const read of [undefined, {}, login('a')]) expect(accounts.admit('claude:weg', read)).toBe('account-missing')
@@ -350,7 +350,7 @@ it('nennt ohne die CLI, warum ein Konto nichts beginnen darf (mehrere-konten/08)
   const gone = setup({ folders: { ...memoryAccountFolders([work]).folders } })
   const c = await gone.added('Arbeit', work)
   const away = createAccounts({
-    store: { read: () => ({ ok: true, value: gone.stored() }), update: vi.fn() } as never,
+    store: { read: () => ({ ok: true, value: gone.stored() }), update: vi.fn(() => ({ ok: true }) as const) } as never,
     folders: memoryAccountFolders([]).folders,
     firstFolder: () => home,
     platform: 'posix',

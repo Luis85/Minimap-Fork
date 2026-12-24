@@ -14,6 +14,7 @@ export const COMMIT_SUGGEST_REASONS = [
   'claude-missing',
   // Das Standardkonto ist in diesem Projekt aus (mehrere-konten/18).
   'account-off',
+  'project-unknown',
   'no-repo',
   'worktree',
   'nothing-staged',

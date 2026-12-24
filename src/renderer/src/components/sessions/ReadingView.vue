@@ -4,7 +4,7 @@ import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { handlesEscape } from '../../preview/escape'
 import { useTerminalsStore } from '../../stores/terminals'
-import { useViewStore } from '../../stores/view'
+import { useViewPanesStore } from '../../stores/view-panes'
 import { sessionOf } from '../../sessions/session-facts'
 import SessionHeader from './SessionHeader.vue'
 import SessionFooter from './SessionFooter.vue'
@@ -30,7 +30,7 @@ const emit = defineEmits<{ back: [] }>()
 
 const terminals = useTerminalsStore()
 const t = useMessages()
-const mainView = useViewStore()
+const mainViewPanes = useViewPanesStore()
 const session = computed(() => sessionOf(props.sessions, props.sessionId))
 const resumeFailure = computed(() => terminals.resumeFailures.get(props.sessionId))
 
@@ -38,7 +38,7 @@ function onKeydown(event: KeyboardEvent): void {
   // Liegt ein Overlay über dieser Ansicht, gehört Esc ihm (`useWindowKey`).
   if (!handlesEscape(event, props.active)) return
   // Ein vergrößertes Feld stellt zuerst die Anordnung wieder her (app-rahmen/42).
-  if (mainView.restore()) {
+  if (mainViewPanes.restore()) {
     event.preventDefault()
     return
   }

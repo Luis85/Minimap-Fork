@@ -64,6 +64,9 @@ function toggle(event: Event, id: AccountView['id']) {
       />
     </SettingsRow>
   </div>
-  <p v-if="offAbove.length" class="settings-section-state">{{ t.accounts.offAbove(offAbove) }}</p>
+  <p v-if="store.current?.projectUnknown" class="settings-section-state">
+    {{ t.failures.refusals['project-unknown'] }}
+  </p>
+  <p v-else-if="offAbove.length" class="settings-section-state">{{ t.accounts.offAbove(offAbove) }}</p>
   <p v-if="failed" class="settings-section-state error" role="alert">{{ t.accounts.reasons.unsaved }}</p>
 </template>

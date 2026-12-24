@@ -12,6 +12,8 @@ import { reportError } from '../errors/report-error'
 import { useShellsStore } from './shells'
 import { isReadOnly } from './terminals'
 import { useViewStore } from './view'
+import { useViewTabsStore } from './view-tabs'
+import { useViewPanesStore } from './view-panes'
 
 type SavedTabs = NonNullable<Exclude<Awaited<ReturnType<typeof api.app.layout>>, 'unavailable'>>
 type LayoutRevision = { stored: StoredTabs | null; json: string; sequence: number }
@@ -61,13 +63,15 @@ function withActive(found: SavedTabs, active: string | null): StoredTabs {
  */
 export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewPanes = useViewPanesStore()
   const sessionList = useWorkspaceSessionList()
   const shells = useShellsStore()
   let owner: LayoutOwner | undefined
   let restored = Promise.resolve()
   let partialView: string | undefined
 
-  const current = (): StoredTabs | null => toStoredTabs(view.tabs)
+  const current = (): StoredTabs | null => toStoredTabs(viewTabs.tabs)
 
   /** Was vor dem Wiederherstellen geklärt sein muss: die Sessions, die Shells des Fensters, die gespeicherten Workspaces. */
   function references(remembered: StoredTabs, signal: AbortSignal) {
@@ -91,7 +95,7 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
       saved: (id) => saved.find(([one]) => one === id)?.[1],
       keepUnresolved: list === undefined
     }
-    const normalising = isFreshWindow(view.tabs)
+    const normalising = isFreshWindow(viewTabs.tabs)
     const dropped = view.offerRemembered(remembered, facts)
     if (found.incomplete || !list || !kept) return undefined
     return { confirmed: found.tabs, partial: normalising && dropped, normalising }
@@ -150,8 +154,8 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
       await writeLayout(write, ifStored ? { layout: stored, ifStored } : stored)
     }
 
-    const stopSaving = watch([() => view.tabs, () => view.dividerMoving], () => {
-      if (!view.dividerMoving) void save(current())
+    const stopSaving = watch([() => viewTabs.tabs, () => viewPanes.dividerMoving], () => {
+      if (!viewPanes.dividerMoving) void save(current())
     })
     const stopFollowing = view.onNavigated(({ arrangementEdited, tabs }) => {
       const tabsEdited = tabs.before.list.map(({ id }) => id).join() !== tabs.after.list.map(({ id }) => id).join()

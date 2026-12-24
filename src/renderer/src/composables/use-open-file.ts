@@ -9,6 +9,9 @@ import { useExplorerStore } from '../stores/explorer'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useViewHistoryStore } from '../stores/view-history'
 import { useViewStore } from '../stores/view'
+import { useViewPanesStore } from '../stores/view-panes'
+import { useViewOpenStore } from '../stores/view-open'
+import { useViewTabsStore } from '../stores/view-tabs'
 
 /**
  * Eine Datei öffnen wie Cmd+P (Entscheidung 55/10), aus der Dateisuche und
@@ -23,21 +26,24 @@ export function useOpenFile(
   how: { fromTerminal?: boolean } = {}
 ): (path: string, target?: LineTarget, slot?: PaneId, mode?: LinkMode) => Promise<void> {
   const mainView = useViewStore()
+  const mainViewOpen = useViewOpenStore()
+  const mainViewPanes = useViewPanesStore()
+  const stores = { view: mainView, tabs: useViewTabsStore(), panes: mainViewPanes, opener: mainViewOpen }
   const explorer = useExplorerStore()
   const drawer = useDrawerStore()
   const recent = useRecentItemsStore()
   return async (path, target, slot, mode) => {
     if (mode) {
       const withinDocument = mode !== 'background' && mainView.activeFile === path
-      const pane = await placeLink(mainView, path, mode, slot)
+      const pane = await placeLink(stores, path, mode, slot)
       if (!pane) return
-      if (target) mainView.queueJump(pane, path, { ...target, background: mode === 'background', withinDocument })
+      if (target) mainViewOpen.queueJump(pane, path, { ...target, background: mode === 'background', withinDocument })
       if (mode === 'background') return
     } else if (slot !== undefined) {
-      if (!(await mainView.fillPane(slot, { kind: 'file', path }))) return
+      if (!(await mainViewPanes.fillPane(slot, { kind: 'file', path }))) return
       // `showFile` zählt schon von selbst (`use-recent-opens.ts`), das Feld der Wahl nicht.
       recent.note('file', path)
-    } else await (how.fromTerminal ? mainView.showFileFromTerminal : mainView.showFile)(path, target)
+    } else await (how.fromTerminal ? mainViewOpen.showFileFromTerminal : mainViewOpen.showFile)(path, target)
     explorer.reveal(path)
     drawer.close()
     await nextTick()
@@ -47,41 +53,50 @@ export function useOpenFile(
   }
 }
 
+/** Die Stores des Hauptbereichs, die ein Link braucht. */
+interface ViewStores {
+  view: ReturnType<typeof useViewStore>
+  tabs: ReturnType<typeof useViewTabsStore>
+  panes: ReturnType<typeof useViewPanesStore>
+  opener: ReturnType<typeof useViewOpenStore>
+}
+
 /**
  * Ein Ziel, das noch kein Feld hat, neben dem aktiven: Im losen Tab teilt es ihn, er wird Workspace-Tab, statt seinen
  * Inhalt zu ersetzen (app-rahmen/92); mit Mittelklick bleibt das aktive Feld aktiv.
  */
-async function placeBeside(view: ReturnType<typeof useViewStore>, content: Content, mode: LinkMode): Promise<void> {
+async function placeBeside({ view, tabs, panes, opener }: ViewStores, content: Content, mode: LinkMode): Promise<void> {
   const active = view.activePane
-  const splits = !!view.layout && view.frontTab?.kind === 'loose'
+  const splits = !!view.layout && tabs.frontTab?.kind === 'loose'
   const beside = splits ? ({ type: 'split', content } as const) : ({ type: 'open', content } as const)
   if (mode === 'background' && active) {
     await view.navigate([
       { ...beside, edge: 'right' },
       { type: 'activate', pane: active }
     ])
-  } else if (mode === 'beside' && splits) await view.navigate({ ...beside, edge: view.side() })
-  else await view.open(content)
+  } else if (mode === 'beside' && splits) await view.navigate({ ...beside, edge: panes.side() })
+  else await opener.open(content)
 }
 
 /** Gemeinsam planen, damit Verlauf und Rückfrage genau einen Wechsel sehen. */
-async function placeLink(view: ReturnType<typeof useViewStore>, path: string, mode: LinkMode, source?: PaneId) {
-  const existing = view.paneOfFile(path)
+async function placeLink(stores: ViewStores, path: string, mode: LinkMode, source?: PaneId) {
+  const { view, tabs, panes } = stores
+  const existing = tabs.paneOfFile(path)
   if (existing) {
     if (mode !== 'background' && existing !== view.activePane) {
       useViewHistoryStore().jump()
-      view.activate(existing)
+      panes.activate(existing)
     }
     return existing
   }
   const content = { kind: 'file' as const, path }
-  if (mode === 'here' && source && !view.isPaneLocked(source)) {
+  if (mode === 'here' && source && !panes.isPaneLocked(source)) {
     const shown = await view.navigate([
       { type: 'replace', pane: source, content },
       { type: 'activate', pane: source }
     ])
-    return shown ? view.paneOfFile(path) : undefined
+    return shown ? tabs.paneOfFile(path) : undefined
   }
-  await placeBeside(view, { kind: 'file', path }, mode)
-  return view.paneOfFile(path)
+  await placeBeside(stores, { kind: 'file', path }, mode)
+  return tabs.paneOfFile(path)
 }

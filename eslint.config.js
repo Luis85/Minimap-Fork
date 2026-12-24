@@ -217,6 +217,16 @@ export const allowedModules = {
     message:
       'Reine Module der Oberfläche importieren weder vue noch pinia: Was reaktiv ist, gehört in einen Store (stores/) oder ein Composable (composables/). Unter components/ liegen nur .vue-Dateien.'
   },
+  // Der gemeinsame Stand des Hauptbereichs (oberflaechen-architektur/02): Geändert wird er nur über `navigate` und die
+  // Wege der vier Stores darüber.
+  viewFrame: {
+    patterns: ['**/view-frame'],
+    in: ['src/renderer/**'],
+    allowed: ['view', 'view-tabs', 'view-panes', 'view-open'].map((name) => `src/renderer/src/stores/${name}.ts`),
+    tests: true,
+    message:
+      'Den Stand des Hauptbereichs lesen und ändern die Stores view, viewTabs, viewPanes und viewOpen (stores/view*.ts), nicht viewFrame.'
+  },
   // Tests importieren über @src, @tests und @fixtures (tsconfig.base.json), nicht über vier oder mehr ../ (quality/35).
   deepRelative: {
     patterns: { regex: String.raw`^(\.\./){4}` },
@@ -700,6 +710,14 @@ export default tseslint.config(
     rules: { 'max-lines': ['error', { max, skipBlankLines: true, skipComments: true }] }
   })),
   { languageOptions: { globals: globals.node }, rules: { '@typescript-eslint/no-unused-vars': ['error', underscore] } },
+  // Der Zusammenbau greift nie auf eine Konstante zu, die weiter unten entsteht, auch nicht in einem Rückruf: Echte
+  // Kreise gehen über `phases/late-parts.ts` (prozesse-und-zusammenbau/03).
+  {
+    files: ['src/main/app/compose.ts', 'src/main/app/phases/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-use-before-define': ['error', { functions: false, typedefs: false, variables: true }]
+    }
+  },
   {
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
