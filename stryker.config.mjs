@@ -2,10 +2,11 @@
 // scripts/nachtlauf/mutation.mjs), nicht in `check` und nicht im Pull Request, ohne Schwelle, die blockiert. Der Bericht zeigt, welche Änderungen am Code kein Test bemerkt; abgebaut wird
 // nach und nach. Ein Lauf über alles dauert lange, darum meist eingegrenzt:
 // `npm run test:mutation -- --mutate "src/shared/workflow/**/*.ts"`. scripts/quality/mutation.mjs gibt Stryker dazu die
-// eigenen Tests der Dateien; `related` allein wählte für eine Datei in src/shared fast die ganze Suite.
+// eigenen Tests der Dateien. `related` ist aus: Allein wählte es für eine Datei in src/shared fast die ganze Suite, und es ließ
+// den Test einer Datei nur mit Typen weg; ohne Test bricht Stryker ab.
 export default {
   testRunner: 'vitest',
-  vitest: { configFile: 'vitest.mutation.config.ts', related: true },
+  vitest: { configFile: 'vitest.mutation.config.ts', related: false },
   checkers: [],
   mutate: ['src/**/*.ts', '!src/**/*.d.ts', '!src/shared/i18n/**'],
   // 7 GB Speicher: zwei Läufe nebeneinander.
