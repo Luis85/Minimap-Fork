@@ -18,9 +18,7 @@ Der Spike lief nur unter Windows; die E2E-Läufe unter Linux starten sich heute 
 
 - [ ] Ein Lauf der CI unter Linux ohne `xvfb` und ohne `DISPLAY` startet `minimap serve` aus dem gebauten Programm und fragt `core.status` über die CLI. Die Antwort unter `## Answer` nennt den Lauf mit Link und sein Ergebnis: die Hülle der Antwort oder die Fehlerzeilen des Starts.
   - Prüfung: standard · Der verlinkte Lauf zeigt den Start ohne Anzeige und die Antwort oder den Fehler · manual
-- [ ] Läuft der Kern: Die Antwort nennt die Schalter, die Electron dafür braucht, und schlägt vor, wo der Lauf dauerhaft läuft (je Push oder im Nachtlauf).
-  - Prüfung: review · Die genannten Schalter stehen im Lauf; der Vorschlag nennt die Laufzeit · manual
-- [ ] Scheitert der Start an Electron: Der Befund steht mit den Fehlerzeilen in der Antwort, und der Plan sowie der Abschnitt „Zielarchitektur“ in `docs/architecture.md` nennen ihn unter „Offen“.
-  - Prüfung: review · Der offene Punkt verweist auf dieses Ticket · manual
+- [ ] Die Antwort zieht die Folge aus dem Ergebnis. Läuft der Kern, nennt sie die Schalter, die Electron dafür braucht, und schlägt vor, wo der Lauf dauerhaft läuft (je Push oder im Nachtlauf). Scheitert der Start an Electron, nennen der Plan und der Abschnitt „Zielarchitektur“ in `docs/architecture.md` den Befund unter „Offen“ mit Verweis auf dieses Ticket.
+  - Prüfung: review · Schalter und Laufzeit stehen im Lauf, oder der offene Punkt steht an beiden Stellen · manual
 
 ## Comments

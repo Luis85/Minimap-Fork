@@ -19,7 +19,7 @@ Baut auf PR #351 auf (E12). Ersetzt für den Kern ohne Fenster die Regel aus [15
 - (a) `--level` legt neben dem Token eine Erteilung bis zum Ende des Kerns an. Nach einem Neustart erteilt der Nutzer sie am Terminal neu (eigener Befehl). Das Rechtemodell bleibt, wie es ist.
 - (b) Die Stufe wird mit dem Token gespeichert und gilt, bis das Token widerrufen ist. Das ist eine neue Art dauerhafter Erteilung.
 
-Dazu gehört: wie eine offene Anfrage (`access-pending`) beantwortet wird, wenn kein Fenster offen ist.
+Dazu gehört: wie eine offene Anfrage (`access-pending`) beantwortet wird, wenn kein Fenster offen ist. Ebenfalls offen: ob auch stdout ein Terminal sein muss; dann ginge `$(minimap token create …)` nicht. Die Kriterien verlangen es nur für stdin.
 
 ## Abnahmekriterien
 
@@ -27,7 +27,7 @@ Dazu gehört: wie eine offene Anfrage (`access-pending`) beantwortet wird, wenn 
   - Prüfung: critical · Test: Token aus der CLI im Bestand des Fensters, Klartext nirgends gespeichert; von Hand: Liste im Fenster · manual
 - [ ] `minimap token list` zeigt Name, Ordner und das gekürzte Token, nie das ganze; `minimap token revoke` beendet ein Token, und ein Aufruf damit wird danach abgewiesen wie nach dem Widerruf im Fenster.
   - Prüfung: critical · Test: widerrufenes Token abgewiesen; Ausgaben ohne ganzes Token · manual
-- [ ] Die drei Befehle verweigern mit einem geschlossenen Grund, bevor sie den Kern fragen, wenn stdin oder stdout kein interaktives Terminal ist oder wenn in der Umgebung `MINIMAP_AGENT_TOKEN` liegt.
+- [ ] Die drei Befehle verweigern mit einem geschlossenen Grund, bevor sie den Kern fragen, wenn stdin kein interaktives Terminal ist oder wenn in der Umgebung `MINIMAP_AGENT_TOKEN` liegt.
   - Prüfung: critical · Test der CLI mit und ohne Terminal und mit Token je Session; der Kern bekommt in beiden Fällen keine Frage · manual
 - [ ] Die Verwaltung der Tokens geht nicht als Operation durch das Tor. Der Kern nimmt sie nur über die lokale Tür an, die nur der Benutzer des Systems erreicht, nie über stdio-MCP oder HTTP. Ticket und ADR behaupten nicht mehr: Die Prüfung auf Terminal und Token je Session läuft im Programm der CLI, der Kern kann sie nicht nachprüfen.
   - Prüfung: critical · Test: dieselbe Anfrage über HTTP und stdio-MCP abgewiesen; Review der Rechte an Pipe oder Socket je System · manual

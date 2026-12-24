@@ -1,6 +1,6 @@
 # Zielarchitektur: ein Kern, ein Operationskatalog, viele Gesichter
 
-Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
+Stand: 24. Dezember 2026, Entwurf; G5 ist für den ganzen Plan offen, für das erste Inkrement gilt E16. Plan hinter dem Abschnitt [Zielarchitektur](../../../docs/architecture.md#zielarchitektur) in `docs/architecture.md`: Der Abschnitt hält fest, was gilt, dieses Dokument die Herleitung und die Einzelheiten. Ist-Erhebung auf `origin/main` `47c04a703` und den offenen Pull Requests; der Vergleich von Soll und Ist mit Hotzones steht in [`docs/review/architektur-soll-ist-2026-12-23.md`](../../../docs/review/architektur-soll-ist-2026-12-23.md).
 
 **Was entschieden ist und was Vorschlag:** Die Tabelle „Entscheidungen“ nennt je Zeile, ob der Nutzer sie am 24. Dezember 2026 getroffen hat oder ob sie ein Vorschlag aus diesem Entwurf ist. Bestätigt hat der Nutzer am 24. Dezember 2026 außerdem: ein Operationskatalog für jede Tür, auch für das Fenster; Definitionen der Einstellungen als reine Daten; ACP als weiteres Agent-Backend; die acht Konzepte aus dem App-Server von Codex. Alles andere (Aufteilung der `core`-Sonderrechte, Felder des Session-Eintrags, übriger Schnitt der Einstellungen) bleibt Vorschlag bis G5. Ein Grilling am selben Tag (Q1 bis Q13, alle Empfehlungen angenommen) hat das erste Inkrement geklärt: E11 bis E21 und der Abschnitt „Erstes Inkrement“.
 
@@ -65,7 +65,7 @@ Stand: 24. Dezember 2026, Entwurf; G5 ist offen. Plan hinter dem Abschnitt [Ziel
 | E16 | Die Antworten des Grillings gelten als G5 für den Umfang des ersten Inkrements. Die Prüfung des ganzen Plans (`review-plan`) läuft getrennt und hält die Tickets nicht auf. | Nutzer, 24.12. (Q6) | – |
 | E17 | Den Kern ohne Fenster startet nur der ausdrückliche Befehl `minimap serve`, im Vordergrund, bis Strg+C oder `minimap stop`. Die übrigen Befehle starten nichts und antworten `app-not-running` mit dem Hinweis auf `minimap serve`. Kein Selbststart; „kein Daemon“ gilt weiter. | Nutzer, 24.12. (Q8) | ADR `0034-agenten-api-nach-anwendungsfaellen` und `src/main/app/minimap-cli.ts` („das Programm startet die App nie“), ergänzt |
 | E18 | Ein mit `minimap serve` gestarteter Kern läuft weiter, wenn später ein Fenster geöffnet und wieder geschlossen wird. Eine normal gestartete App verhält sich wie heute. | Nutzer, 24.12. (Q9) | – |
-| E19 | Das Inkrement bringt genau eine neue Operation, `core.status` (Version, API-Version, Fenster ja oder nein, Stufe des Aufrufers), Stufe `see`. Die `view.*`-Operationen antworten ohne Fenster mit dem neuen geschlossenen Grund `no-window`. Ohne Token bleibt es bei `no-caller`. Operationen auf Inhalte eines Ordners kommen in Schritt 5 der Reihenfolge. | Nutzer, 24.12. (Q10) | – |
+| E19 | Das Inkrement bringt genau eine neue Operation, `core.status` (Version, API-Version, Fenster ja oder nein, Stufe des Aufrufers), Stufe `see`. Die `view.*`-Operationen antworten ohne Fenster mit einem geschlossenen Grund: mit dem bestehenden `no-window` für einen Aufrufer mit der Stufe, sonst wie heute mit `unreachable` (im Grilling hieß `no-window` irrtümlich „neu“; `src/shared/agent-api/operations/see-what-the-human-sees.ts` in PR #351 kennt ihn schon). Ohne Token bleibt es bei `no-caller`. Operationen auf Inhalte eines Ordners kommen in Schritt 5 der Reihenfolge. | Nutzer, 24.12. (Q10) | – |
 | E20 | Das Inkrement prüft `minimap serve` in der CI unter Linux ohne Anzeige (ohne `xvfb`). Scheitert es an Electron, wird es ein benannter offener Punkt mit Befund und hält das Inkrement nicht auf. | Nutzer, 24.12. (Q12) | – |
 | E21 | Ein neuer ADR „Kern ohne Fenster mit lokaler Tür“ ist das erste Ticket des Inkrements. Er ergänzt `0030-minimap-ohne-fenster` und `0034-agenten-api-nach-anwendungsfaellen` und hält fest, dass `0024-ein-vertrag-ueber-jede-verbindung-kein-daemon` („kein Daemon“) weiter gilt. Die übrigen ADRs der Zielarchitektur entstehen mit ihrem Inkrement. | Nutzer, 24.12. (Q13) | – |
 
@@ -463,7 +463,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec:
 | [agenten-zugriff/31](../../agenten-zugriff/issues/31-adr-kern-ohne-fenster-mit-lokaler-tuer.md) | ADR „Kern ohne Fenster mit lokaler Tür“, Glossar | – |
 | [agenten-zugriff/32](../../agenten-zugriff/issues/32-minimap-serve-startet-den-kern-ohne-fenster.md) | `minimap serve`: Kern ohne Fenster mit offener Tür | 24 |
 | [agenten-zugriff/33](../../agenten-zugriff/issues/33-ein-kern-je-profil.md) | Ein Kern je Profil, Fenster im selben Prozess, `minimap stop` | 32 |
-| [agenten-zugriff/34](../../agenten-zugriff/issues/34-core-status-und-no-window.md) | Operation `core.status`, Grund `no-window` | 24, 32 |
+| [agenten-zugriff/34](../../agenten-zugriff/issues/34-core-status-ohne-fenster.md) | Operation `core.status`; `view.*` ohne Fenster | 24, 32 |
 | [agenten-zugriff/35](../../agenten-zugriff/issues/35-client-tokens-an-der-cli.md) | `minimap token create`, `list`, `revoke` | 25, 32, 34 |
 | [agenten-zugriff/36](../../agenten-zugriff/issues/36-linux-ohne-anzeige.md) | Befund: `minimap serve` unter Linux ohne Anzeige | 34 |
 | [agenten-zugriff/37](../../agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md) | Regel „`electron` nur in `adapters/electron`“, Lauf `kern` in der CI | – |
@@ -484,11 +484,7 @@ Anforderungen ohne Ticket in diesem Inkrement, mit dem Schritt der Reihenfolge, 
 
 ## Gates
 
-G5 (Architektur) ist für den ganzen Plan nicht erfüllt. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf); die formale Prüfung dieses Plans (`review-plan`) steht aus.
-
-| Gate | Datum | Urteil | Wer | Beleg |
-|---|---|---|---|---|
-| G5 | 2026-12-24 | teilweise | Nutzer | Grilling Q1 bis Q13, alle Empfehlungen angenommen: gilt für den Umfang des ersten Inkrements (E11 bis E21, E16); die Prüfung des ganzen Plans steht aus |
+G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-plan`) steht aus. Der Nutzer hat am 24. Dezember 2026 die vorgelegten Entscheidungen bestätigt (Tabelle „Entscheidungen“ und Kopf) und im Grilling entschieden, dass seine Antworten als G5 für den Umfang des ersten Inkrements gelten (E16). Eine Zeile für G5 folgt mit der Prüfung des ganzen Plans; ein Urteil „teilweise“ kennt nur G11.
 
 ## Offen
 
@@ -496,6 +492,7 @@ G5 (Architektur) ist für den ganzen Plan nicht erfüllt. Der Nutzer hat am 24. 
 - Einstellungen (E10): die Fragen am Ende des Abschnitts „Einstellungen“.
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
 - Zugriff ohne Fenster: Den Befehl an der CLI hat E13 entschieden. Offen bleibt, was `--level` im Register erteilt und ob es einen Neustart des Kerns überdauert (agenten-zugriff/35), wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, und wie eine offene Anfrage (`access-pending`) ohne Fenster beantwortet wird.
+- Was `minimap stop` tut, wenn eine Session läuft oder ein Fenster offen ist (agenten-zugriff/33), und ob `minimap token create` auch für stdout ein Terminal verlangt (agenten-zugriff/35).
 - Ob die CLI den Kern beim ersten Aufruf selbst startet und nach Leerlauf beendet (E17 sagt für das erste Inkrement nein).
 - Wann der Kern unter Node gebaut wird (E15: später); ob Electron unter Linux ohne Anzeige läuft (agenten-zugriff/36); was aus `minimap autopilot` und seiner Sperre je Ordner wird.
 - PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.

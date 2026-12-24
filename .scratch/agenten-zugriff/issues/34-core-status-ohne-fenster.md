@@ -1,6 +1,6 @@
-# 34: Operation `core.status` und der Grund `no-window`
+# 34: Operation `core.status`; `view.*` ohne Fenster
 
-**What to build:** Der Katalog bekommt `core.status`, die erste Operation, die ohne Fenster eine Antwort mit `ok: true` gibt, und die `view.*`-Operationen antworten ohne Fenster mit dem geschlossenen Grund `no-window`.
+**What to build:** Der Katalog bekommt `core.status`, die erste Operation, die ohne Fenster eine Antwort mit `ok: true` gibt, und die `view.*`-Operationen antworten ohne Fenster mit einem geschlossenen Grund statt mit einem Fehler.
 
 **Type:** task
 
@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Entschei
 
 **Anforderungen:** A1, A3, A5
 
-Baut auf PR #351 auf (E12). Rezept: `docs/howto/neue-operation-der-agenten-api.md`. Den Weg zu einem Token ohne Fenster bringt 35; hier erteilt der Test den Zugriff im Register. Zu E19: Bei `view.windows` wäre ohne Fenster auch eine leere Liste denkbar; entschieden ist `no-window` für alle drei.
+Baut auf PR #351 auf (E12). Rezept: `docs/howto/neue-operation-der-agenten-api.md`. Den Weg zu einem Token ohne Fenster bringt 35; hier erteilt der Test den Zugriff im Register. Zu E19: Den Grund `no-window` gibt es schon (`VIEW_REASONS` in `src/shared/agent-api/operations/see-what-the-human-sees.ts`); das Tor gibt ihn nur einem Aufrufer mit der Stufe, sonst `unreachable`. Bei `view.windows` wäre ohne Fenster auch eine leere Liste denkbar; entschieden ist `no-window` für alle drei.
 
 ## Abnahmekriterien
 
@@ -24,9 +24,9 @@ Baut auf PR #351 auf (E12). Rezept: `docs/howto/neue-operation-der-agenten-api.m
   - Prüfung: standard · Test über alle drei Wege mit einem Aufrufer · manual
 - [ ] Ohne Token antwortet `core.status` mit `no-caller`, mit Token ohne Zugriff mit dem Grund des Registers; der Handler läuft in beiden Fällen nicht.
   - Prüfung: review · Test: Handler nicht aufgerufen, Gründe wie bei `view.*` · manual
-- [ ] `view.windows`, `view.show` und `view.capture` antworten ohne Fenster mit `no-window`, einem neuen Grund der geschlossenen Menge mit Klasse, Exitcode und Wort in beiden Sprachen, nie mit `operation-failed` und nie mit einem Wurf.
-  - Prüfung: standard · Test je Operation gegen den Kern ohne Fenster; Unit-Test der Worttabelle · manual
-- [ ] `docs/howto/neue-operation-der-agenten-api.md` oder die Übersicht der Operationen nennt `core.status` und `no-window`.
+- [ ] `view.windows`, `view.show` und `view.capture` antworten gegen einen Kern ohne Fenster einem Aufrufer mit der Stufe mit dem bestehenden Grund `no-window`, einem Aufrufer ohne die Stufe wie heute mit `unreachable`, nie mit `operation-failed` und nie mit einem Wurf. Wer die Stufe nicht hat, erfährt so nicht, ob es ein Fenster gibt.
+  - Prüfung: review · Test je Operation gegen den Kern ohne Fenster, mit und ohne Stufe · manual
+- [ ] `docs/howto/neue-operation-der-agenten-api.md` oder die Übersicht der Operationen nennt `core.status` und was `view.*` ohne Fenster antwortet.
   - Prüfung: standard · Inhalt mit dem Katalog verglichen · manual
 
 ## Comments

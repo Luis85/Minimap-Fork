@@ -50,7 +50,7 @@ flowchart LR
 ```
 
 - Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon; neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
-- Der Kern läuft auch ohne Fenster und bietet dabei seine API an; je Profil läuft genau einer, Clients verbinden sich mit ihm oder starten ihn (Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
+- Der Kern läuft auch ohne Fenster und bietet dabei seine API an; je Profil läuft genau einer, Clients verbinden sich mit ihm, und ohne Fenster startet ihn nur `minimap serve` (Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
 - HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
@@ -188,7 +188,7 @@ flowchart LR
 | Verläufe der Sessions in SQLite | JSON; SQLite-Speicher gebaut, nicht umgeschaltet | geplant, nach architecture/166 | kein Ticket |
 | `src/main/git/` als drei Funktionen: Worktrees, Git-Leiste, Prüfen | ein Ordner, eine Zone, keine geprüften Richtungen | geplant | kern-und-ports/08 |
 | Der Kern bietet HTTP, API, CLI und MCP; die Oberfläche ist nur ein Client | 3 Operationen im Katalog der Agenten-API; das Fenster über den eigenen Vertrag; fünf Türen mit vier Arten der Anmeldung | im Bau | agenten-zugriff/24, 28 |
-| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant, erstes Inkrement | agenten-zugriff/31 bis 37 |
+| Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
 | Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
