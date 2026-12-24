@@ -4,28 +4,30 @@
  * Antworten, sonst nur der Grund. Alles als Text, denn es kommt aus dem Transkript. Ohne Store und ohne `api`: Auch
  * die Handyseite zeigt diese Karte.
  */
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { WaitingRequest } from '../../sessions/reading'
 
-defineProps<{ request: WaitingRequest }>()
+const props = defineProps<{ request: WaitingRequest }>()
 
 const t = useMessages()
+const heading = computed(() => {
+  const { questions, reason } = props.request
+  return questions.length ? t.value.files.reading.questions(questions.length) : reason
+})
 </script>
 
 <template>
   <section class="waiting">
-    <h2 v-if="!request.questions.length">{{ request.reason }}</h2>
-    <template v-else>
-      <h2>{{ t.files.reading.questions(request.questions.length) }}</h2>
-      <template v-for="(item, index) in request.questions" :key="index">
-        <p class="question">{{ item.question }}</p>
-        <ul v-if="item.options.length">
-          <li v-for="(option, at) in item.options" :key="at">
-            {{ option.label }}
-            <span v-if="option.description" class="description">{{ option.description }}</span>
-          </li>
-        </ul>
-      </template>
+    <h2>{{ heading }}</h2>
+    <template v-for="(item, index) in request.questions" :key="index">
+      <p class="question">{{ item.question }}</p>
+      <ul v-if="item.options.length">
+        <li v-for="(option, at) in item.options" :key="at">
+          {{ option.label }}
+          <span v-if="option.description" class="description">{{ option.description }}</span>
+        </li>
+      </ul>
     </template>
     <p class="there">{{ t.files.reading.answerThere }}</p>
   </section>
