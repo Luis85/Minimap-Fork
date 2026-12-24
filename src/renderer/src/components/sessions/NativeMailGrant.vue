@@ -9,7 +9,7 @@ const props = defineProps<{ mail: NativeMail; snapshot: NativeSnapshot; cwd: str
 const { sessionId, rows, loading, unavailable, state, busy, act, close } = props.mail
 const messages = useMessages()
 /** Der Anbieter als Wort; ein weiteres Konto trägt sonst seine Kennung. */
-const provider = (id: string) => providerName(id, messages.value.providerSettings)
+const provider = (id: string | undefined) => id && providerName(id, messages.value.providerSettings)
 const t = computed(() => messages.value.nativeMail)
 const grant = computed(() => state.value?.grant)
 const ids = ref<SessionId[]>([...(grant.value?.targets ?? [])])

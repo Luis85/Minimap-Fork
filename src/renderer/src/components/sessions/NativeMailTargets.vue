@@ -10,7 +10,7 @@ const props = defineProps<{ mail: NativeMail }>()
 const { sessionId, rows, query, mode, loading, chosen, unavailable, include, remove, open, close } = props.mail
 const messages = useMessages()
 /** Der Anbieter als Wort; ein weiteres Konto trägt sonst seine Kennung. */
-const provider = (id: string) => providerName(id, messages.value.providerSettings)
+const provider = (id: string | undefined) => id && providerName(id, messages.value.providerSettings)
 const t = computed(() => messages.value.nativeMail)
 const index = ref(0)
 const search = useTemplateRef('search')
