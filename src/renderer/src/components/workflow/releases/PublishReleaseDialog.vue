@@ -15,10 +15,9 @@ import { useToday } from '../../../composables/use-today'
 import { useReleasesStore, type ReleaseChangeInput } from '../../../stores/releases'
 import { ticketReference, ticketWord } from '../../../workflow/releases-view'
 import WorkflowDialog from '../WorkflowDialog.vue'
+import PublishTickets from './PublishTickets.vue'
 import ReleaseDiffDialog from './ReleaseDiffDialog.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
-import ScopeRow from './ScopeRow.vue'
-import ScopeTicketState from './ScopeTicketState.vue'
 
 const props = defineProps<{ fileName: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -32,6 +31,7 @@ const files = computed(() => releases.folder?.files ?? [])
 const release = computed(() => releases.lists.open.find((one) => one.fileName === props.fileName)?.release)
 const title = computed(() => words.value.publish.title(props.fileName.replace(/\.md$/, '')))
 const progress = computed(() => release.value && source.value && releaseProgress(release.value, source.value))
+const empty = computed(() => (release.value?.scope.length ? words.value.noTickets : words.value.noScope))
 
 const targets = computed(() => publishTargets(files.value, props.fileName))
 /** Je Ticket `<bereich>/NN` die gewählte Datei; `null`: weglassen. Ohne Wahl gilt das erste andere Release. */
@@ -64,7 +64,8 @@ function readDate(): void {
   unfinished.value = dateField.value.validity.badInput
   date.value = dateField.value.value
 }
-const ready = computed(() => !!release.value && !!source.value && !unfinished.value && isReleaseDay(date.value))
+const validDate = computed(() => !unfinished.value && isReleaseDay(date.value))
+const ready = computed(() => !!release.value && !!source.value && validDate.value)
 
 /** Dieselbe Liste, solange sich an den Dateien nichts anderes ergibt: Das Board meldet sich auch ohne Änderung neu. */
 const changes = computed<readonly ReleaseChangeInput[]>((before) => {
@@ -100,11 +101,7 @@ watch(
     @close="emit('close')"
   />
   <WorkflowDialog v-else :title="title" wide @close="emit('close')" @submit="showDiff">
-    <ReleaseProgress
-      v-if="progress"
-      :progress="progress"
-      :empty="release?.scope.length ? words.noTickets : words.noScope"
-    />
+    <ReleaseProgress v-if="progress" :progress="progress" :empty="empty" />
     <label class="field">
       <span class="caption">{{ words.page.released }}</span>
       <input
@@ -113,44 +110,12 @@ watch(
         required
         autofocus
         :value="date"
-        :aria-invalid="unfinished || !isReleaseDay(date)"
+        :aria-invalid="!validDate"
         @input="readDate"
         @blur="readDate"
       />
     </label>
-    <section v-if="rows.length" class="unfinished" aria-labelledby="publish-unfinished">
-      <h2 id="publish-unfinished">{{ words.publish.unfinished(rows.length) }}</h2>
-      <div v-if="rows.length > 1" class="all" role="group" :aria-label="words.publish.all">
-        <span aria-hidden="true">{{ words.publish.all }}</span>
-        <button
-          v-for="{ fileName: target, version } in targets"
-          :key="target"
-          type="button"
-          class="button small"
-          @click="chooseAll(target)"
-        >
-          {{ words.planning.moveTo(version) }}
-        </button>
-        <button type="button" class="button small" @click="chooseAll(null)">{{ words.publish.drop }}</button>
-      </div>
-      <ul>
-        <li v-for="row in rows" :key="row.path">
-          <ScopeRow :reference="row.reference" :title="row.title">
-            <ScopeTicketState :state="row.state" />
-            <select
-              :value="row.target ?? ''"
-              :aria-label="`${row.reference} ${row.title}`"
-              @change="choose(row.id, ($event.target as HTMLSelectElement).value || null)"
-            >
-              <option v-for="{ fileName: target, version } in targets" :key="target" :value="target">
-                {{ words.planning.moveTo(version) }}
-              </option>
-              <option value="">{{ words.publish.drop }}</option>
-            </select>
-          </ScopeRow>
-        </li>
-      </ul>
-    </section>
+    <PublishTickets v-if="rows.length" :rows="rows" :targets="targets" @choose="choose" @choose-all="chooseAll" />
     <template #actions="{ keys }">
       <button type="button" class="button quiet" @click="emit('close')">
         {{ t.workflow.cancel }} <kbd>{{ keys.cancel }}</kbd>
@@ -161,32 +126,3 @@ watch(
     </template>
   </WorkflowDialog>
 </template>
-
-<style scoped>
-.unfinished {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.all {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.unfinished ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
-.unfinished li + li {
-  border-top: 1px solid var(--line);
-}
-</style>

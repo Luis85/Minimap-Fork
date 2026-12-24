@@ -1,0 +1,27 @@
+<script setup lang="ts">
+/** Die Dialoge der Releases, höchstens einer ist offen (`dialogs.open`): anlegen, speichern und veröffentlichen. */
+import { computed, defineAsyncComponent } from 'vue'
+import { useWorkflowDialogsStore } from '../../../stores/workflow-dialogs'
+import NewReleaseDialog from './NewReleaseDialog.vue'
+import SaveReleaseDialog from './SaveReleaseDialog.vue'
+import SaveReleasesDialog from './SaveReleasesDialog.vue'
+
+// Erst bei „Veröffentlichen …“ (releases/05).
+const PublishReleaseDialog = defineAsyncComponent(() => import('./PublishReleaseDialog.vue'))
+
+const dialogs = useWorkflowDialogsStore()
+const kind = computed(() => dialogs.current?.kind)
+/** Die Datei des Releases, von dessen Seite „Speichern …“ oder „Veröffentlichen …“ kommt. */
+const pageDialog = computed(() => {
+  const open = dialogs.current
+  if (open?.kind === 'save-release') return { is: SaveReleaseDialog, fileName: open.fileName }
+  if (open?.kind === 'publish-release') return { is: PublishReleaseDialog, fileName: open.fileName }
+  return undefined
+})
+</script>
+
+<template>
+  <NewReleaseDialog v-if="kind === 'new-release'" @close="dialogs.close" />
+  <SaveReleasesDialog v-else-if="kind === 'save-releases'" @close="dialogs.close" />
+  <component :is="pageDialog.is" v-else-if="pageDialog" :file-name="pageDialog.fileName" @close="dialogs.close" />
+</template>
