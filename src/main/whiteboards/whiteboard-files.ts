@@ -42,6 +42,16 @@ type KnownFile = { stamp: string; found: ListedFile }
 
 const byteLength = (text: string): number => Buffer.byteLength(text, 'utf8')
 
+/** Nimmt einen Fund in die Liste auf, mit seinem Ordner, wenn er nicht am Speicherort liegt. */
+function addTo(result: WhiteboardList, found: ListedFile, folder: string | undefined): void {
+  const place = folder === undefined ? {} : { folder }
+  if ('listed' in found) result.files.push({ ...found.listed, ...place })
+  else result.unreadable.push({ ...found.unreadable, ...place })
+}
+
+/** Ein Lesefehler kann beim nächsten Mal vorbei sein, ohne dass sich die Datei ändert. */
+const mayPass = (found: ListedFile): boolean => 'unreadable' in found && found.unreadable.reason === 'failed'
+
 export function createWhiteboardFiles({ files }: { files: Files }) {
   /** Je Umgebung, was die letzten Listen lasen, mit dem Stempel der Datei: Nur Geändertes wird neu gelesen. */
   const known = new Map<AbsolutePath, ReadonlyMap<EntryPath, KnownFile>>()
@@ -97,12 +107,8 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
       )
       for (const { path, stamp, folder, found } of batch) {
         if (!found) continue
-        const place = folder === undefined ? {} : { folder }
-        if ('listed' in found) result.files.push({ ...found.listed, ...place })
-        else result.unreadable.push({ ...found.unreadable, ...place })
-        // Ein Lesefehler kann beim nächsten Mal vorbei sein, ohne dass sich die Datei ändert.
-        if (stamp !== undefined && !('unreadable' in found && found.unreadable.reason === 'failed'))
-          now.set(path, { stamp, found })
+        addTo(result, found, folder)
+        if (stamp !== undefined && !mayPass(found)) now.set(path, { stamp, found })
       }
     }
     known.set(environment, now)
