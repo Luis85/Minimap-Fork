@@ -81,6 +81,7 @@ flowchart TB
     catalog["Operationskatalog"]
     events["Ereignisstrom mit Journal"]
     sessions["Session-Kern"]
+    settings["Einstellungen"]
     host["Plugin-Host und Host-Dienste"]
   end
   subgraph plugins["Kern-Plugins"]
@@ -113,6 +114,7 @@ flowchart TB
   harness --> agentbackend
   harness --> modelbackend
   terminal --> pty
+  plugins -->|"Definitionen"| settings
 ```
 
 | Schicht | Inhalt | Regel |
@@ -415,6 +417,8 @@ Kein PR wartet auf die Harness-Laufzeit oder den Session-Kern; beide sind nicht 
 | #279 Agenten nach außen | refinement | ADR-Nummer 0041 ist auf `main` vergeben. | Die erzeugten Kopien werden Teil des Projekt-Kits. |
 | #297 Workflow-Skill über die Agenten-API | ideation, blockiert | Unverändert; hängt an #351. | – |
 | #336 Azure DevOps | in-development | Keine Änderung. | Vorbild: Ein Plugin erfüllt einen Port des Kerns als Fähigkeit. |
+
+Kommentare mit diesem Stand stehen seit dem 24. Dezember 2026 an den PRs [#344](https://github.com/MichaelKayos/Minimap/pull/344#issuecomment-8028413781), [#351](https://github.com/MichaelKayos/Minimap/pull/351#issuecomment-8028417710), [#115](https://github.com/MichaelKayos/Minimap/pull/115#issuecomment-8028420784), [#333](https://github.com/MichaelKayos/Minimap/pull/333#issuecomment-8028424266), [#343](https://github.com/MichaelKayos/Minimap/pull/343#issuecomment-8028427052), [#110](https://github.com/MichaelKayos/Minimap/pull/110#issuecomment-8028429327), [#352](https://github.com/MichaelKayos/Minimap/pull/352#issuecomment-8028430964) und [#279](https://github.com/MichaelKayos/Minimap/pull/279#issuecomment-8028433644). Sie nennen den Katalog für jede Tür noch „Vorschlag“; bestätigt wurde er danach.
 
 ## ADRs
 

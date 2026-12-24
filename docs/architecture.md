@@ -49,10 +49,9 @@ flowchart LR
   K --> P["Agentenprogramme"]
 ```
 
-- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
+- Der Kern bleibt im Hauptprozess, ohne eigenen Kern-Prozess und ohne Daemon; neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md); prüft: niemand).
 - Der Kern läuft auch ohne Fenster und bietet dabei seine API an; je Profil läuft genau einer, Clients verbinden sich mit ihm oder starten ihn (Nutzer, 24.12.2026; löst [ADR 0030](adr/0030-minimap-ohne-fenster.md) in „keine Verbindung von außen“ ab; prüft: niemand).
 - HTTP lauscht ab Werk nur auf Loopback, im LAN nur nach Kopplung; Prompts senden verlangt die Stufe `control` (Nutzer, 24.12.2026; löst ADR 0024 in „kein TCP“ ab; prüft: niemand).
-- Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
 - Ein Operationskatalog trägt jede Tür, auch das Fenster ruft Fachliches darüber; im Vertrag bleibt, was nur ein Fenster kann (Nutzer, 24.12.2026; prüft: niemand).
@@ -138,9 +137,8 @@ flowchart LR
 - Beim Agent-Backend bleibt die Schleife beim Hersteller, beim Modell-Backend führt Minimap sie (Nutzer, 24.12.2026; erweitert [ADR 0029](adr/0029-ollama-als-eigener-anbieter.md) über Ollama hinaus; prüft: niemand).
 - ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit, nicht der Vertrag ihres Ports (Nutzer, 24.12.2026; [ADR 0020](adr/0020-agent-provider.md) bleibt; prüft: niemand).
 - Terminal-Sessions bleiben der Pro-Modus: nur erweitert, nie eingeschränkt (Nutzer, 24.12.2026; prüft: niemand).
-- Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
+- Jeder Aufruf einer CLI steht im Katalog und startet über einen Port; ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
 - Was einen Anbieter ausmacht, steht einmal in der Tabelle der Anbieter; Auswahllisten und Typen leiten sich daraus ab (ADR 0045).
-- Ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich (ADR 0045).
 - Jeder Prompttext kommt aus einem Modul mit einem Schutzsatz ([ADR 0046](adr/0046-ein-modul-fuer-alle-prompts.md)).
 
 **Einstellungen**
@@ -199,7 +197,7 @@ flowchart LR
 | Session-Kern | Schreibreservierungen zentral, sonst mindestens sieben Ablagen ohne gemeinsamen Eintrag | geplant | kein Ticket |
 | Sessions, Terminal, Board als feste Kern-Erweiterungen | Routen direkt in `routes/all.ts` | geplant | kein Ticket |
 | Projekt-Kit | Dateien und Skills im Ordner; kein Werkzeug ohne die App | geplant | kein Ticket |
-| Einstellungen als Schicht, deklarativ je Erweiterung | ein Schema, ein Schreiber und ein Port für `settings.json` stehen (app-rahmen/50, architecture/147); zwei Formate (Valibot im Kern, Daten im Manifest) und zwei Ablagen; Seite und Suchindex von Hand; keine Prüfung im Hauptprozess und kein Ereignis für Nutzer-Erweiterungen | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
+| Einstellungen als Schicht, deklarativ je Erweiterung | Schema, Schreiber und Port für `settings.json` stehen; zwei Formate und zwei Ablagen; Seite und Suchindex von Hand ([Plan](../.scratch/architecture/specs/zielarchitektur.md#einstellungen)) | geplant | kein Ticket; das Sonderrecht `core.settings`: erweiterungen/38 |
 
 ### Offen
 
