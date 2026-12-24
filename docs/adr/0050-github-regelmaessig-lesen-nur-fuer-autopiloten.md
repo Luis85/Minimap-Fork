@@ -32,3 +32,5 @@
 - Ein Durchgang liest höchstens 1000 offene Pull Requests; darüber gilt er als nicht erreichbar, statt halb zu melden.
 
 **Ergänzt am 24. Dezember 2026:** „Nur lesen“ hat eine Ausnahme: die Markierung des Anspruchs ([ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md)). Gelesen wird sie über die REST-API, weil GraphQL sie nicht zeigt.
+
+**Ergänzt am 24. Dezember 2026:** Der Abstand ist einstellbar, 1 bis 60 Minuten, Vorgabe 5 (workflows/86). Die Pause nach Fehlern wächst weiter bis auf 30 Minuten und ist nie kürzer als der Abstand.

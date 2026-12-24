@@ -351,6 +351,11 @@ Der Vorrang eines Features oder Pull Requests vor den übrigen, von einem Mensch
 _Avoid_: Eilig, Express, Priorität (das ist die Reihenfolge im Feature Backlog)
 _English_: Fastlane
 
+**Stapel**:
+Was bei den Autopiloten eines Rechners auf seinen Start wartet, in der Reihenfolge, in der es dran ist: *Fastlane*, Priorität (Label `P0` bis `P3`), Alter. Er steht in den Aktivierungen und übersteht einen Neustart. Wie viele Pull Requests der Rechner daraus zugleich beansprucht, begrenzt „Pull Requests zugleich“.
+_Avoid_: Queue, Warteschlange (die der Prüfläufe auf einem Rechner), Backlog
+_English_: Stack
+
 **Priorität** (Feature Backlog):
 Die Reihenfolge der Epics und der Features darin, die der Nutzer im Feature Backlog per Ziehen oder Tastatur festlegt; Features ohne Epic haben eine eigene Liste nach allen Epics. Sie gilt im Feature Backlog und für den *Autopilot*. Gespeichert in der Workflow-Konfiguration (`epics[].features`, `looseFeatures`). Plan in `.scratch/always-on-agents/specs/rechneruebergreifend.md`.
 _Avoid_: Rang, Ranking, Dringlichkeit (das ist die Sortierung nach „braucht dich“)
