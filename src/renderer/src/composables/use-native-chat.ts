@@ -14,6 +14,7 @@ import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useWorkContextSessionsStore } from '../stores/work-context-sessions'
 import { useNativeContinuationStore } from '../stores/native-continuation'
+import { useAccountOff } from './use-account-off'
 import { queueActions } from './use-native-draft'
 import { useConversation } from './use-native-conversation'
 import { useNativeText } from './use-native-text'
@@ -86,6 +87,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     try {
       const result = await api.native.capabilities(state.providerId)
       if ('reason' in result) {
+        if (result.reason === 'account-off') reason.value = result.reason
         refused.value = true
         return
       }
@@ -244,11 +246,19 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   // Rückfrage und Bitte um Darstellung (native-agent-sessions/47): nur Text, nur lesend, nur bei freier Session.
   const free = () => available() && status.value === 'free'
   const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
-  async function resume() {
-    if (feed.observing.value || busy.value || status.value !== 'ended') return
+  const resume = async () => {
+    if (status.value === 'ended') await reopen(store.resume)
+  }
+  /** Der Klick des Nutzers nach einer geänderten Anmeldung (mehrere-konten/20); der Entwurf bleibt und geht nicht mit. */
+  const acceptLogin = () => {
+    pause()
+    return reopen(store.acceptLogin)
+  }
+  async function reopen(request: typeof store.resume) {
+    if (feed.observing.value || busy.value) return
     busy.value = true
     try {
-      const result = await store.resume(sessionId)
+      const result = await request(sessionId)
       reason.value = 'reason' in result ? result.reason : undefined
       refused.value = 'reason' in result
       if ('value' in result) {
@@ -281,6 +291,12 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     await feed.sync()
     await loadOptions()
   }
+  // Ist das Konto wieder an, geht es ohne weiteren Klick weiter (mehrere-konten/19).
+  const accountOff = useAccountOff()
+  watch(
+    () => !!snapshot.value && accountOff({ kind: 'native', providerId: snapshot.value.providerId }),
+    (off) => void (!off && reason.value === 'account-off' && retry())
+  )
   return {
     snapshot,
     draftConflict: feed.persisted.conflict,
@@ -302,6 +318,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     implement: () => submit(true),
     sendText,
     resume,
+    acceptLogin,
     interrupt,
     retry
   }

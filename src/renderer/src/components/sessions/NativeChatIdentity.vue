@@ -6,6 +6,7 @@ import TicketLink from '../workflow/TicketLink.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import { statusClass } from '../../sessions/status'
 import { useAccountsStore } from '../../stores/accounts'
+import { useAccountOff } from '../../composables/use-account-off'
 import { providerLabel } from '../../sessions/session-identity'
 import type { SessionStatus } from '../../../../shared/session'
 const props = defineProps<{
@@ -16,6 +17,8 @@ const props = defineProps<{
 }>()
 const messages = useMessages()
 const accounts = useAccountsStore()
+const accountOff = useAccountOff()
+const off = computed(() => !!props.providerId && accountOff({ kind: 'native', providerId: props.providerId }))
 const statusWord = computed(() =>
   props.status ? messages.value.status.session[props.status] : messages.value.nativeChat.loading
 )
@@ -36,6 +39,7 @@ const sessionKind = computed(() => {
         <span class="status-word">{{ statusWord }}</span>
       </span>
       <TicketLink :session-id="sessionId" :status="status" />
+      <span v-if="off" class="account-off fact">{{ messages.failures.refusals['account-off'] }}</span>
       <span class="kind fact" :title="sessionKind">{{ sessionKind }}</span>
     </div>
   </div>

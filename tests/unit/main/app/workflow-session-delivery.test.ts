@@ -20,6 +20,7 @@ function accountsOf({ signedOut = false, hold = undefined as AccountHold | undef
   const accounts = workflowAccounts(
     {
       of: () => (standard ? arbeit : undefined),
+      isOn: () => true,
       hold: async (account) => (!account ? { reason: 'account-missing' } : account === arbeit ? hold : undefined)
     },
     {

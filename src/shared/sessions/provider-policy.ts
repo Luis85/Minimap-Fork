@@ -26,6 +26,11 @@ export interface ProviderUse {
   profile?: v.InferOutput<typeof profile> | undefined
   // Nur Angebot oder Öffnen eines leeren Chats. Vor dem Senden gilt die konkrete Auswahl.
   preview?: boolean
+  /**
+   * Laufende Arbeit oder das Lesen einer bestehenden Session: Welche Konten im Projekt an sind, gilt dafür nicht
+   * (mehrere-konten/19, D20). Alle anderen Regeln gelten weiter.
+   */
+  existing?: boolean
 }
 
 function permitsTarget(rule: EnvironmentPolicy, use: ProviderUse, provider: string) {

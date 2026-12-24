@@ -312,7 +312,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { files, dialog, scopeOf, sessionTools: capabilities, contributions, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
-  const chat = registeredChat(providers, nativeProvider.id, policy.allows)
+  const chat = { ...registeredChat(providers, nativeProvider.id, policy.allows), accountOn: policy.accountOn }
   const nativeSessions = own(
     chats.nativeRegistry(chat, profile.history, git.nativeFolders, parts, ownership, sessions, prompts)
   )

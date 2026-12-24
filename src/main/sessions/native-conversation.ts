@@ -30,6 +30,16 @@ type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
 /** Ereignisse bis zur Bestätigung der Wiederanbindung, unabhängig vom Puffer für die Ansicht. */
 const recoveryBufferSize = 128
 
+/** Ob die Regeln eine Handlung des Gesprächs erlauben, und warum nicht. */
+interface NativeAccess {
+  allows: (
+    root: string,
+    cwd: string,
+    options?: Partial<Pick<NativeDraft['options'], 'model' | 'profile'>> & { existing?: boolean }
+  ) => boolean
+  refusal: (root: string, cwd: string) => { reason: 'account-off' | 'permission-required' }
+}
+
 export type NativeConversation = ReturnType<typeof createNativeConversation>
 export function createNativeConversation(
   entry: NativeEntry,
@@ -40,10 +50,13 @@ export function createNativeConversation(
   ownership: SessionOwnership,
   contextFiles?: ContextFiles,
   index?: NativeIndex,
-  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean,
+  access?: NativeAccess,
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
+  const allowed = (options?: Parameters<NativeAccess['allows']>[2]) =>
+    !access || access.allows(entry.environment, entry.cwd, options)
+  const denied = () => access?.refusal(entry.environment, entry.cwd) ?? ({ reason: 'permission-required' } as const)
   const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
@@ -71,10 +84,12 @@ export function createNativeConversation(
     attached: () => attached,
     resume,
     idle: () => !running() && !binding && !closing && !changes.modifying,
+    refusal: () => (allowed() ? undefined : denied()),
     save: () => save()
   })
+  /** Ein laufender Auftrag endet normal, auch wenn sein Konto inzwischen aus ist (mehrere-konten/19). */
   const approvalAllowed = (state: NativeSnapshot) =>
-    state.phase === 'active' && (!allowed || allowed(entry.environment, entry.cwd, state.config))
+    state.phase === 'active' && allowed({ model: state.config.model, profile: state.config.profile, existing: true })
   const answers = nativeAnswers({
     current,
     provider,
@@ -198,7 +213,7 @@ export function createNativeConversation(
     inspection,
     current,
     attached: () => attached,
-    permitted: () => !allowed || allowed(entry.environment, entry.cwd),
+    permitted: () => allowed({ existing: true }),
     claim: () => claim(false),
     resume
   })
@@ -222,7 +237,7 @@ export function createNativeConversation(
   }
   async function resume(): Promise<NativeReply<Conversation>> {
     if (current().providerId !== provider.id) return { reason: 'unsupported' }
-    if (allowed && !allowed(entry.environment, entry.cwd)) return { reason: 'permission-required' }
+    if (!allowed()) return denied()
     if (binding || closing || changes.modifying) return { reason: 'busy' }
     binding = true
     try {
@@ -231,6 +246,27 @@ export function createNativeConversation(
     } finally {
       binding = false
     }
+  }
+  /**
+   * Der Nutzer setzt mit der Anmeldung fort, die das Konto jetzt hat (mehrere-konten/20, D22). Die neue Kennung gilt
+   * erst, wenn der Anbieter den Thread mit ihr fortsetzt; sonst fragt der Chat wieder.
+   */
+  async function acceptLogin(): Promise<NativeReply<Conversation>> {
+    if (!allowed()) return denied()
+    const access = await provider.connection()
+    if (access.state !== 'ready') return { reason: access.reason }
+    const { accountId } = current()
+    if (access.accountId === accountId) return attached ? { value: entry.conversation } : resume()
+    if (running() || binding || closing || changes.modifying) return { reason: 'busy' }
+    // Der Prozess der alten Anmeldung endet zuerst; seine Belegung gilt der alten Kennung.
+    if (attached) {
+      const closed = await close()
+      if ('reason' in closed) return closed
+    }
+    refresh({ ...current(), accountId: access.accountId })
+    const resumed = await resume()
+    if ('reason' in resumed) refresh({ ...current(), accountId })
+    return resumed
   }
   async function bindThread(): Promise<NativeReply<Conversation>> {
     const checked = await claim(false)
@@ -269,7 +305,7 @@ export function createNativeConversation(
         const result = await resume()
         if ('reason' in result) return result
       }
-      if (allowed && !allowed(entry.environment, entry.cwd, draft.options)) return { reason: 'permission-required' }
+      if (!allowed(draft.options)) return denied()
       const result = await startAllowed(provider, current(), draft.options)
       if ('reason' in result) return result
       const checked = await claim(draft.options.profile !== 'read-only', attended)
@@ -304,9 +340,9 @@ export function createNativeConversation(
       return { reason: 'connection-lost' } as const
     }
     const permitted = !currentPermission || currentPermission()
-    if (!permitted || !acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
+    if (!permitted || !acceptsPlan(entry, draft) || !allowed(options)) {
       release()
-      return { reason: 'permission-required' } as const
+      return allowed(options) ? { reason: 'permission-required' } : denied()
     }
     expected = parse(runId, randomUUID())
     const sent = recordPrompt(history, draft)
@@ -399,10 +435,11 @@ export function createNativeConversation(
     ...reads,
     start,
     resume,
+    acceptLogin,
     answer: answers.answer,
     grants: answers.grants,
-    steer: (input: NativeSteer) =>
-      steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
+    steer: async (input: NativeSteer): Promise<NativeReply<true>> =>
+      allowed() ? steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())) : denied(),
     interrupt,
     compact: compactions.request,
     compactionDone: compactions.done,

@@ -60,7 +60,7 @@ export function createProviderPolicy(
    */
   const namesProvider = ({ instanceId, kind }: ProviderUse) => kind === 'terminal' && instanceId === backgroundId
   const permitted = (root: string, use: ProviderUse, cwd = root) =>
-    ruled(root, use, cwd) && (namesProvider(use) || accountOn(root, use.instanceId, cwd))
+    ruled(root, use, cwd) && (!!use.existing || namesProvider(use) || accountOn(root, use.instanceId, cwd))
   const allows = (root: string, use: ProviderUse, cwd = root) => developmentReady() && permitted(root, use, cwd)
   const terminal = (root: string, cwd = root, model?: string, instanceId = backgroundId) =>
     allows(root, { instanceId, kind: 'terminal', model }, cwd)
