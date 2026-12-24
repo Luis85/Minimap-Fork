@@ -133,7 +133,7 @@ flowchart LR
   TS["Terminal-Session"] --> CA
 ```
 
-- Jeder Lauf zum Modell aus Composer, Workflow, Autopilot, Inbox oder von einem Agenten kreuzt die Harness-Laufzeit; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen und greift nur an festen Punkten ein, jeder Eingriff steht im Journal (Nutzer, 24.12.2026; prüft: niemand).
+- Jeder Lauf zum Modell aus Composer, Workflow, Autopilot, Inbox oder von einem Agenten kreuzt die Harness-Laufzeit, außer in Terminal-Sessions; sie umschließt den Aufruf des Modells mit Zeitleiste, Werkzeugen, Freigaben und Grenzen und greift nur an festen Punkten ein, jeder Eingriff steht im Journal (Nutzer, 24.12.2026; prüft: niemand).
 - Beim Agent-Backend bleibt die Schleife beim Hersteller, beim Modell-Backend führt Minimap sie (Nutzer, 24.12.2026; erweitert [ADR 0029](adr/0029-ollama-als-eigener-anbieter.md) über Ollama hinaus; prüft: niemand).
 - Über der Harness-Laufzeit führt die Agent-Runtime die Agenten (Profil, Mini-Brain, Journal); ein Agent erreicht Minimap nur über Katalog, Ereignisse und Tor (Nutzer, 24.12.2026; [Plan](../.scratch/architecture/specs/zielarchitektur.md#agent-runtime-und-harness); prüft: niemand).
 - ACP wird ein weiteres Agent-Backend unter der Harness-Laufzeit, nicht der Vertrag ihres Ports (Nutzer, 24.12.2026; [ADR 0020](adr/0020-agent-provider.md) bleibt; prüft: niemand).

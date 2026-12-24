@@ -22,7 +22,7 @@ Ticket [69](../issues/69-grilling-minimap-agenten.md), [ADR 0034](../../../docs/
 
 - **M1** ist ersetzt (E27): Agent-Runtime und Harness sind ein Modul mit zwei Ebenen. Auch Composer, Workflows und Autopilot starten ihre Läufe über die untere Ebene.
 - **M3** ist bestätigt und erweitert (E25): Mit einem Abo ist das Big-Brain das unveränderte Programm des Herstellers; mit API-Schlüssel oder Ollama führt Minimap die Schleife.
-- **M4** ist für native Sessions gelockert (E26): Der Harness darf an festen Punkten eingreifen, jeder Eingriff steht im Journal. Das Mini-Brain erteilt weiter keine Freigaben, und Grenzen werden nur enger.
+- **M4** gilt weiter: Das Mini-Brain erteilt keine Freigaben, und Grenzen werden nur enger. Neu ist nur, dass der Harness in nativen Sessions an festen Punkten eingreifen darf, jeder Eingriff im Journal (E26). Wer einen Eingriff entscheidet (Regeln des Harness, die Person oder das Mini-Brain), ist offen.
 - **M7, M10** gelten auch für Werkzeuge, die ein Agent schreibt (E29).
 - Neu: Sub-Sessions und direkte Sessions zwischen Agenten als Operationen mit Stufe, Tiefengrenze und Kostenzähler (E30). Offen für ein eigenes Grilling: Backlog, Inbox, Arbeitsordner, Autopilot und Workflows je Agent.
 
