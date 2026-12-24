@@ -90,6 +90,11 @@ describe('fitPadding', () => {
     expect(fitPadding(0).top).toBe(`${FIT_MARGIN}px`)
     expect(fitPadding(-5).top).toBe(`${FIT_MARGIN}px`)
   })
+
+  it('hält links frei, was eine senkrechte Leiste belegt; ohne sie bleibt der Rand', () => {
+    expect(fitPadding(48, 54.4)).toEqual({ ...fitPadding(48), left: `${55 + FIT_MARGIN}px` })
+    expect(fitPadding(48, 0)).toEqual(fitPadding(48))
+  })
 })
 
 describe('visiblePaths', () => {

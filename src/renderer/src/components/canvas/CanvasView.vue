@@ -173,6 +173,7 @@ onBeforeUnmount(sync.stop)
           :controller="controller"
           :node-types="nodeTypes"
           :edge-types="edgeTypes"
+          :extent="ink.extent"
           @dblclick="bars.onDoubleClick"
           @node-double-click="bars.onNodeDoubleClick"
           v-on="menus"

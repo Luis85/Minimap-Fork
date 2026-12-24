@@ -20,7 +20,7 @@ import {
 import { extensionWritable } from '../../../shared/canvas/minimap-extension'
 import type { CanvasDoc } from '../../../shared/canvas/model'
 import { addStroke, moveStrokes, removeStrokes, strokesOf, type PenTool } from '../../../shared/canvas/strokes'
-import { erasedBy, farEnough, type PenStyle } from '../canvas/ink'
+import { drawnExtent, erasedBy, farEnough, type PenStyle } from '../canvas/ink'
 import { keyBelongsHere } from '../canvas/interaction'
 import { useCanvasPensStore, type InkTool } from '../stores/canvas-pens'
 import { isTypingTarget } from '../util/typing-target'
@@ -297,6 +297,8 @@ export function useCanvasInk({ canvas, controller, bars, root, active, tools }: 
     strokes,
     writable,
     transform,
+    /** Karten und Striche zusammen, fürs erste Einpassen. */
+    extent: () => drawnExtent(canvas.doc.value),
     choosing,
     chosen: choice.chosen,
     toggleChoice: choice.toggle,

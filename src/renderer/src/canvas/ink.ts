@@ -3,8 +3,10 @@
  * Pinsel und Textmarker beginnen. Wie ein Strich aussieht, steht in `shared/whiteboard/stroke-shape.ts`. Rein, ohne
  * Oberfläche.
  */
-import type { PenTool } from '../../../shared/canvas/strokes'
-import { hitsStroke, type Pair } from '../../../shared/whiteboard/stroke-shape'
+import type { Box } from '../../../shared/canvas/geometry'
+import type { CanvasDoc } from '../../../shared/canvas/model'
+import { strokesOf, type PenTool } from '../../../shared/canvas/strokes'
+import { hitsStroke, strokeBox, type Pair } from '../../../shared/whiteboard/stroke-shape'
 import type { Stroke, StrokeTip } from '../../../shared/whiteboard/stroke'
 import { INK_COLORS } from './colors'
 
@@ -51,6 +53,18 @@ export function erasedBy(
     }
   }
   return hit
+}
+
+/** Das Rechteck um alle Karten und Striche; ohne Striche keines, dann passt Vue Flow die Karten selbst ein. */
+export function drawnExtent(doc: CanvasDoc | undefined): Box | undefined {
+  const strokes = doc ? strokesOf(doc) : []
+  if (!doc || strokes.length === 0) return undefined
+  const boxes: Box[] = [...doc.nodes, ...strokes.map(strokeBox)]
+  const left = Math.min(...boxes.map((box) => box.x))
+  const top = Math.min(...boxes.map((box) => box.y))
+  const right = Math.max(...boxes.map((box) => box.x + box.width))
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height))
+  return { x: left, y: top, width: right - left, height: bottom - top }
 }
 
 /** Ob ein neuer Punkt weit genug vom letzten liegt, um ihn aufzunehmen (in Canvas-Einheiten). */

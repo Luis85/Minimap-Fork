@@ -3,12 +3,15 @@ import { Background, VueFlow, type EdgeMouseEvent, type Node, type NodeMouseEven
 import '@xyflow/vue/dist/base.css'
 import { computed, ref, type Component } from 'vue'
 import type { useCanvasSurface } from '../../composables/use-canvas-surface'
+import type { Box } from '../../../../shared/canvas/geometry'
 import { createFirstFit, fitPadding } from '../../canvas/flow'
 
 const props = defineProps<{
   controller: ReturnType<typeof useCanvasSurface>
   nodeTypes: Record<string, Component>
   edgeTypes: Record<string, Component>
+  /** Was außer den Knoten zum ersten Einpassen zählt, samt ihnen: auf einer Canvas die Striche. */
+  extent?: () => Box | undefined
 }>()
 const emit = defineEmits<{
   nodeDoubleClick: [event: { node: Node }]
@@ -20,12 +23,24 @@ const { onConnectStart, onConnect, onConnectEnd, onReconnectStart, onReconnect, 
 const editable = computed(props.controller.editable)
 const firstFit = createFirstFit()
 const bars = ref<HTMLElement>()
-/** Das erste Einpassen hält oben frei, was die schwebenden Leisten belegen. */
-function onNodesInitialized(): void {
-  if (!firstFit.nodesInitialized()) return
+/** Das erste Einpassen hält oben und links frei, was die schwebenden Leisten belegen. */
+function fit(box: Box | undefined): void {
   const area = surface.value?.getBoundingClientRect()
   const strip = bars.value?.getBoundingClientRect()
-  void flow.fitView({ padding: fitPadding(area && strip ? strip.bottom - area.top : 0) })
+  const tools = surface.value?.querySelector('.palette')?.getBoundingClientRect()
+  const padding = fitPadding(area && strip ? strip.bottom - area.top : 0, area && tools ? tools.right - area.left : 0)
+  void (box ? flow.fitBounds(box, { padding }) : flow.fitView({ padding }))
+}
+
+function onNodesInitialized(): void {
+  if (firstFit.nodesInitialized()) fit(props.extent?.())
+}
+
+/** Ohne Knoten meldet Vue Flow keine Vermessung: Dann passen sich die Striche gleich ein. */
+function onInit(): void {
+  firstFit.paneReady(nodes.value.length)
+  const box = nodes.value.length === 0 ? props.extent?.() : undefined
+  if (box) fit(box)
 }
 </script>
 <template>
@@ -48,7 +63,7 @@ function onNodesInitialized(): void {
       :only-render-visible-elements="true"
       :min-zoom="0.05"
       :max-zoom="4"
-      @init="firstFit.paneReady(nodes.length)"
+      @init="onInit"
       @nodes-initialized="onNodesInitialized"
       @connect-start="onConnectStart"
       @connect="onConnect"

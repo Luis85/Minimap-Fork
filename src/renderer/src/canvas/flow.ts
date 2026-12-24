@@ -92,11 +92,16 @@ export const FIT_MARGIN = 24
 
 /**
  * Der Rand fürs erste Einpassen. Die Leisten schweben oben über der Fläche; was sie bis `barsBottom`
- * (px ab Oberkante der Fläche) belegen, bleibt zusätzlich frei, sonst lägen die obersten Knoten darunter.
+ * (px ab Oberkante der Fläche) belegen, bleibt zusätzlich frei, sonst lägen die obersten Knoten darunter. Ebenso links
+ * bis `toolsRight` (px ab linker Kante), wo auf einem Whiteboard die senkrechte Werkzeugleiste steht.
  */
-export function fitPadding(barsBottom: number): Record<'top' | 'right' | 'bottom' | 'left', `${number}px`> {
+export function fitPadding(
+  barsBottom: number,
+  toolsRight = 0
+): Record<'top' | 'right' | 'bottom' | 'left', `${number}px`> {
   const margin = `${FIT_MARGIN}px` as const
-  return { top: `${Math.max(0, Math.ceil(barsBottom)) + FIT_MARGIN}px`, right: margin, bottom: margin, left: margin }
+  const beside = (taken: number) => `${Math.max(0, Math.ceil(taken)) + FIT_MARGIN}px` as const
+  return { top: beside(barsBottom), right: margin, bottom: margin, left: beside(toolsRight) }
 }
 
 /** Ein Rechteck in Canvas-Koordinaten. */

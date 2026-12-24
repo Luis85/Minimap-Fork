@@ -24,7 +24,7 @@ afterEach(() => {
 
 const FileSearchStub = defineComponent({ name: 'FileSearch', setup: () => () => h('div', { class: 'file-search' }) })
 
-async function openBoard() {
+async function openBoard(text = TEXT) {
   const save = vi.fn(() => Promise.resolve<CanvasSaveResult>({ kind: 'saved', hash: 'h2' }))
   const mounted = mountWithApp(CanvasView, {
     props: { path: 'plan.canvas', scope: 'project', active: true, name: 'Release planen', headingId: 'kopf' },
@@ -37,7 +37,7 @@ async function openBoard() {
   mounted.api.emit('whiteboardLibrary.update', {
     scope: 'project',
     path: 'plan.canvas',
-    state: { kind: 'text', text: TEXT, hash: HASH }
+    state: { kind: 'text', text, hash: HASH }
   })
   await flushPromises()
   return { ...mounted, save: mounted.api.canvas.save, vueFlow: () => mounted.wrapper.getComponent({ name: 'VueFlow' }) }
@@ -163,5 +163,35 @@ describe('CanvasView als Board', () => {
     await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
     const text = (save.mock.calls.at(-1) as unknown as [{ text: string }])[0].text
     expect((JSON.parse(text) as { nodes: { id: string }[] }).nodes.map((n) => n.id)).toEqual(['b'])
+  })
+})
+
+describe('Erstes Einpassen eines Boards', () => {
+  const metadata = { minimap: { version: 1, strokes: [{ id: 's', points: [500, 500, 900, 700], width: 10 }] } }
+
+  it('nur mit Strichen passt es sie ein, sobald die Fläche steht; ein leeres Board bleibt, wo es ist', async () => {
+    flow.fitBounds.mockClear()
+    const empty = await openBoard(JSON.stringify({ nodes: [], edges: [] }))
+    empty.vueFlow().vm.$emit('init')
+    expect(flow.fitBounds).not.toHaveBeenCalled()
+    boards.splice(0).forEach((wrapper) => wrapper.unmount())
+    const { vueFlow } = await openBoard(JSON.stringify({ nodes: [], edges: [], metadata }))
+    vueFlow().vm.$emit('init')
+    expect(flow.fitBounds).toHaveBeenCalledExactlyOnceWith(
+      { x: 495, y: 495, width: 410, height: 210 },
+      { padding: expect.objectContaining({ bottom: '24px' }) }
+    )
+  })
+
+  it('hält links die Werkzeugleiste frei, und Striche zählen mit', async () => {
+    flow.fitBounds.mockClear()
+    const { vueFlow, wrapper } = await openBoard(JSON.stringify({ ...JSON.parse(TEXT), metadata }))
+    vi.spyOn(wrapper.get('.palette').element, 'getBoundingClientRect').mockReturnValue({ right: 54 } as DOMRect)
+    vueFlow().vm.$emit('init')
+    vueFlow().vm.$emit('nodesInitialized')
+    expect(flow.fitBounds).toHaveBeenCalledExactlyOnceWith(
+      { x: 0, y: 0, width: 905, height: 705 },
+      { padding: expect.objectContaining({ left: '78px' }) }
+    )
   })
 })

@@ -9,6 +9,7 @@ export async function flowState() {
   const { ref } = await import('vue')
   return {
     fitView: vi.fn(),
+    fitBounds: vi.fn(),
     selectedNodes: ref<{ id: string }[]>([]),
     selectedEdges: ref<{ id: string }[]>([]),
     viewport: ref({ x: 0, y: 0, zoom: 1 }),
@@ -64,6 +65,7 @@ export async function xyflowModule(flow: FlowState) {
     }),
     setupVueFlow: () => ({
       fitView: flow.fitView,
+      fitBounds: flow.fitBounds,
       setCenter: vi.fn(),
       setViewport: vi.fn(),
       screenToFlowPosition: (point: { x: number; y: number }) => point,
