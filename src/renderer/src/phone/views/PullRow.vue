@@ -1,18 +1,21 @@
 <script setup lang="ts">
 /** Eine Zeile der Liste: Titel, Nummer, Projekt, Zustände und letzte Änderung. */
+import { useTemplateRef } from 'vue'
 import type { RemotePull } from '../../../../shared/remote-pulls'
 import { usePrMessages } from '../../composables/use-pr-messages'
 import { useRemoteText } from '../composables/use-remote-text'
+import { useRowFocus } from '../composables/use-view-focus'
 import { stateWords } from '../pull-words'
 import AgeWord from './AgeWord.vue'
 
-defineProps<{ pull: RemotePull }>()
+const props = defineProps<{ pull: RemotePull }>()
 const t = useRemoteText()
 const messages = usePrMessages()
+useRowFocus(useTemplateRef('button'), () => props.pull.id)
 </script>
 
 <template>
-  <button type="button" class="row-button">
+  <button ref="button" type="button" class="row-button">
     <span class="row-title">{{ pull.title }}</span>
     <span class="row-meta">
       <span>{{ pull.number === undefined ? pull.project : `#${pull.number} ${pull.project}` }}</span>
@@ -26,13 +29,3 @@ const messages = usePrMessages()
     </span>
   </button>
 </template>
-
-<style scoped>
-.bad {
-  color: var(--red);
-}
-
-.age {
-  margin-left: auto;
-}
-</style>

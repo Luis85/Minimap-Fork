@@ -1,3 +1,5 @@
+import { sessionStart } from './session-start'
+
 export const remote = {
   tool: 'Tool',
   notification: 'A session needs your attention.',
@@ -67,7 +69,7 @@ export const remote = {
   code: 'Access code',
   connect: 'Connect',
   send: 'Send',
-  placeholder: 'Message the agent',
+  placeholder: sessionStart.placeholder,
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
@@ -109,15 +111,15 @@ export const remote = {
   off: 'Off',
   right: {
     read: 'Read sessions',
-    send: 'Send prompts',
+    send: 'Send tasks',
     control: 'Approvals and terminal input',
     start: 'Start sessions'
   },
   interruptRun: 'Interrupt',
   newSession: 'New session',
-  prompt: 'Prompt',
+  prompt: sessionStart.prompt,
   folder: 'Working folder',
-  folders: { main: 'Main folder', worktree: 'New worktree', pull: 'Pull request worktree' },
+  folders: { main: sessionStart.mainFolder, worktree: 'New worktree', pull: 'Pull request worktree' },
   provider: 'Provider',
   providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
   noProvider: 'No provider enabled',
@@ -125,8 +127,8 @@ export const remote = {
   loading: 'Loading …',
   unread: 'Options could not be read',
   retry: 'Try again',
-  startSession: 'Start session',
-  starting: 'Starting …',
+  startSession: sessionStart.start,
+  starting: sessionStart.starting,
   startProblem: {
     right: 'Device not enabled.',
     closed: 'Project not open.',
@@ -137,9 +139,9 @@ export const remote = {
     setup: 'Setup commands need approval on the PC.',
     worktree: 'Worktree could not be prepared.',
     failed: 'Session could not be started.',
-    empty: 'Prompt missing.',
-    'too-large': 'Prompt too long.',
-    'no-history': 'History could not be read.',
+    empty: `${sessionStart.reasons.empty}.`,
+    'too-large': `${sessionStart.reasons['too-large']}.`,
+    'no-history': `${sessionStart.reasons['no-history']}.`,
     'no-pull': 'Pull request no longer available.',
     'no-worktree': 'Pull request without a worktree.',
     unconfirmed: 'Start unconfirmed.'

@@ -9,7 +9,7 @@ import type { Session } from '../../../../shared/session'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { useReadingHistory } from '../../composables/use-reading-history'
-import { groupHistory, isAtEnd, waitingRequest } from '../../sessions/reading'
+import { besideRequest, groupHistory, isAtEnd, waitingRequest } from '../../sessions/reading'
 import AppIcon from '../ui/AppIcon.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
@@ -42,12 +42,7 @@ const toEnd = (): void => scroller.value?.scrollTo({ top: scroller.value.scrollH
 const shown = computed(() => (failure.value ? [] : history.value))
 // Erst mit dem Verlauf: Sonst stünde kurz der Grund da, wo gleich die Frage steht.
 const request = computed(() => shown.value && waitingRequest(props.session, shown.value))
-/** Was die Karte fragt, zählt nicht noch einmal als Werkzeug. */
-const shownRows = computed(() => {
-  const entries = shown.value ?? []
-  const asked = !!request.value?.questions.length
-  return groupHistory(asked ? entries.filter((entry) => entry.kind !== 'tool' || !entry.questions) : entries)
-})
+const shownRows = computed(() => groupHistory(besideRequest(shown.value ?? [], request.value)))
 // Die Karte kommt und geht auch mit dem Status, ohne neuen Verlauf. Läuft vor dem Zeichnen, damit die Stelle stimmt.
 watch(request, () => void keepPlace())
 </script>

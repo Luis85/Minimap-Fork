@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /** Remote Control auf dem Handy: links bzw. zuerst der gewählte Reiter, daneben oder darüber das Geöffnete. */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useConnection } from './composables/use-connection'
 import { useNewSession } from './composables/use-new-session'
 import { usePulls } from './composables/use-pulls'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
+import { useViewFocus } from './composables/use-view-focus'
 import { useWide } from './composables/use-wide'
 import type { PullFilter } from './pull-list'
 import type { Route } from './route'
@@ -26,6 +27,7 @@ const t = useRemoteText()
 const { paired, pairing, unsaved, device } = useConnection()
 const route = ref<Route>({ tab: 'sessions' })
 const wide = useWide()
+const settleFocus = useViewFocus(useTemplateRef('panes'))
 // Hier statt in der Ansicht: Der Browser bietet den Dialog gleich nach dem Laden an.
 const { installed, needsHelp, install } = useInstall()
 // Über einer Session fragt nur das Formular nichts von selbst: Dann merkt die Liste, dass der Rechner wieder antwortet.
@@ -87,11 +89,13 @@ const notice = computed(() => {
   return unsaved.value ? t.value.unsaved : undefined
 })
 
-function go(next: Route): void {
+/** `from`: die Kennung der Zeile, zu der es zurückgeht. */
+function go(next: Route, from?: string): void {
   // Im Formular steht der Grund schon; endet der Start erst danach, sagt ihn die Liste.
   if (problemHere.value) start.problem.value = undefined
   route.value = next
   news.value = undefined
+  void settleFocus(from)
 }
 /** Woher man eine Session öffnete: der Pull Request oder die Liste. */
 function origin(): Route {
@@ -137,7 +141,7 @@ watch(paired, (now) => {
     <template v-else>
       <DisconnectedBanner />
       <NoticeLine :text="banner" />
-      <div class="panes" :class="{ detail }">
+      <div ref="panes" class="panes" :class="{ detail }">
         <div class="master">
           <NoticeLine :text="notice" />
           <SessionList
@@ -182,7 +186,7 @@ watch(paired, (now) => {
           :draft="draftOf(session.id)"
           :delivered="clearDraft"
           @update:draft="drafts.set(session.id, $event)"
-          @back="go(origin())"
+          @back="go(origin(), session.id)"
           @device="go({ tab: 'device' })"
           @continue="go({ ...origin(), session, form: true, from: $event })"
           @gone="leave"
@@ -196,7 +200,7 @@ watch(paired, (now) => {
           @open="go({ tab: 'pulls', pull, session: $event })"
           @start="go({ tab: 'pulls', pull, form: true, into: $event })"
           @ci="pulls.noteCi(pull.id, $event)"
-          @back="go({ tab: 'pulls' })"
+          @back="go({ tab: 'pulls' }, pull.id)"
           @gone="leavePull"
         />
       </div>

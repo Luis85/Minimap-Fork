@@ -44,8 +44,4 @@ li {
   font-size: var(--text-m);
   font-variant-numeric: tabular-nums;
 }
-
-.bad {
-  color: var(--red);
-}
 </style>

@@ -32,10 +32,6 @@ b {
   color: var(--text);
 }
 
-.age {
-  margin-left: auto;
-}
-
 .place {
   font: var(--text-m) / 1.4 var(--mono);
   overflow-wrap: anywhere;
@@ -44,10 +40,5 @@ b {
 .body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.quiet {
-  color: var(--muted);
-  font-size: var(--text-m);
 }
 </style>
