@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Alle laufenden Sessions auf dem Handy
 
 **What to build:** Die Liste auf dem Handy zeigt jede laufende Session dieses Rechners, nach Projekt gruppiert, auch aus Projekten ohne offenes Fenster.

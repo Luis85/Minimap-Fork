@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Am Rechner in neuem Chat fortsetzen
 
 **What to build:** Aus einer Session, die man nur liest, beginnt ein getrennter nativer Chat mit ausgewählten Teilen ihres Verlaufs.

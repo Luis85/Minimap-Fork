@@ -31,3 +31,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 10
   - Prüfung: standard · Test ohne das Feld · manual
 
 ## Comments
+
+- Gebaut in Welle 2 (0fc689397, f4bee5778, aa2f9efb2), Prüfung am Ende.

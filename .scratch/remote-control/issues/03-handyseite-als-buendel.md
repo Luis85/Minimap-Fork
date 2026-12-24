@@ -37,3 +37,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 6
   - Prüfung: standard · kein toter Code laut fallow · manual
 
 ## Comments
+
+- Gebaut in Welle 1 (2a82aeeca, f4c902fc7, 0df6e1c36, 79c9cc366), Prüfung am Ende. Offen: Start aus dem Paket, echtes Handy, WebKit.
