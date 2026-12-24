@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { newSession, type ChatWorktreeRequest } from '@src/shared/contract/new-session'
+import type { PrepareAgain } from '@src/main/ports/git-worktrees'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { chatWorktrees } from '@src/main/ipc/routes/chat-worktree'
 import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc/routes/new-session'
@@ -79,7 +80,11 @@ describe('ohne Dialog, für einen Start vom Handy (remote-control/10)', () => {
     const names = { ...expected, name: 'tree' }
     parts.worktrees.form = async () => ({ bases: ['main'], base: 'main', dirty: false, short: 'a', names })
     const start = { providerId: 'claude', page: parts.sender, current: () => true }
-    return { ...parts, expected, start, trees: chatWorktrees(parts.deps) }
+    const needsApproval = vi.fn(async () => false)
+    const again = vi.fn<PrepareAgain['run']>(async () => ({ ok: true }))
+    const prepareAgain = { isPreparing: () => false, run: again }
+    const trees = chatWorktrees(parts.deps, { needsApproval, prepareAgain, activity: {} as never })
+    return { ...parts, expected, start, needsApproval, again, trees }
   }
 
   it('legt den Ordner mit den freien Namen an und bereitet ihn vor', async () => {
@@ -99,6 +104,47 @@ describe('ohne Dialog, für einen Start vom Handy (remote-control/10)', () => {
     expect(prepare.mock.calls.map(([, , , report]) => report.approved)).toEqual([undefined])
     releaseNewSessionsOf(sender)
   })
+
+  it('legt nichts an, wenn die fehlende Zustimmung schon feststeht', async () => {
+    const { trees, start, create, needsApproval, worktrees, expected, sender } = prepared()
+    needsApproval.mockResolvedValue(true)
+    expect(await trees.create(folder, start)).toEqual({ reason: 'setup' })
+    expect(create).not.toHaveBeenCalled()
+    // Mit offenen Änderungen im Hauptordner kann der neue Worktree andere Befehle nennen.
+    const form = await worktrees.form()
+    worktrees.form = async () => ({ ...form, dirty: true })
+    expect(await trees.create(folder, start)).toEqual(expected)
+    releaseNewSessionsOf(sender)
+  })
+
+  it('nutzt den Worktree eines Versuchs ohne Zustimmung weiter, statt noch einen anzulegen', async () => {
+    const { trees, start, create, again, expected, worktrees, sender } = prepared()
+    vi.mocked(worktrees.prepare).mockResolvedValueOnce({ ok: false, step: 'setup', approval: ['npm ci'] })
+    await trees.create(folder, start)
+    again.mockResolvedValueOnce({ ok: false, reason: 'approval', commands: ['npm ci'] })
+    expect(await trees.create(folder, start)).toEqual({ reason: 'setup', branch: expected.branch })
+    expect(await trees.create(folder, start)).toEqual(expected)
+    expect(create).toHaveBeenCalledOnce()
+    const [root, path, , report] = again.mock.calls[0]!
+    expect([root, path, report.branch, report.approved]).toEqual([folder, expected.path, expected.branch, undefined])
+    // Vergeben: Der nächste Start bekommt wieder einen eigenen.
+    await trees.create(folder, start)
+    expect(create).toHaveBeenCalledTimes(2)
+    releaseNewSessionsOf(sender)
+  })
+
+  it.each(['missing', 'unknown', 'held'] as const)(
+    'legt neu an, wenn der frühere Worktree nicht taugt: %s',
+    async (reason) => {
+      const { trees, start, create, again, expected, worktrees, sender } = prepared()
+      vi.mocked(worktrees.prepare).mockResolvedValueOnce({ ok: false, step: 'setup', approval: ['npm ci'] })
+      await trees.create(folder, start)
+      again.mockResolvedValueOnce({ ok: false, reason })
+      expect(await trees.create(folder, start)).toEqual(expected)
+      expect(create).toHaveBeenCalledTimes(2)
+      releaseNewSessionsOf(sender)
+    }
+  )
 
   it('legt ohne Vertrauen, ohne Recht und ohne Git nichts an', async () => {
     const { trees, start, create, chatAllowed, worktrees } = prepared()

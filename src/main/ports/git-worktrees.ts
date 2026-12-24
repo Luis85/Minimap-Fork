@@ -166,5 +166,7 @@ export interface GitWorktrees {
     report: PrepareReport
   ): Promise<PrepareResult>
   expectsSetup(environmentPath: string): Promise<boolean>
+  /** Fehlt einem neuen Worktree sicher die Zustimmung zu seinen Befehlen? Nur für einen Hauptordner ohne offene Änderungen. */
+  needsApproval(environmentPath: string): Promise<boolean>
   prepareAgain: PrepareAgain
 }
