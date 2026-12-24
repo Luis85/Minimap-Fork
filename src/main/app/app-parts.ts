@@ -222,6 +222,8 @@ export interface AppParts {
   pluginPorts: PluginPorts & import('../pull-requests').PrParts['ports']
   /** Der Pfad in kanonischer Form (realpath), ohne ihn `undefined`: So vergleichen die Tokens je Session Ordner. */
   canonicalPath(path: string): Promise<string | undefined>
+  /** Dasselbe sofort, für die Zuordnung eines Ordners zu seiner Umgebung (`environmentOfRun`). */
+  canonicalPathNow(path: string): string | undefined
   /** Die Dateien für `--mcp-config` der Sessions aus `claude --bg` mit dem Server `minimap` (agenten-zugriff/27). */
   sessionServerFiles?(appFiles: AppFiles): ToolConfigFiles
   /** Der eine Tray der App (ADR 0025); Erweiterungen liefern ihm Abschnitte zu (erweiterungen/05). */

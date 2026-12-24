@@ -1,17 +1,24 @@
 /** Eine Datei der App-Daten als `ProfileDocument`. */
 import type { AppData, AppFile } from '../../ports/app-data'
 import type { ProfileDocument } from '../../ports/profile-document'
-import { usableContent, type StoredRead } from '../../ports/stored-content'
+import { isRecord } from '../../../shared/util/as-object'
+import { contentOf, usableContent, type StoredRead } from '../../ports/stored-content'
 
 export const profileDocument = (data: Pick<AppData, 'read' | 'update'>, file: AppFile): ProfileDocument => ({
   read: () => data.read(file),
   update: (change) => data.update(file, change)
 })
 
+type Table = Record<string, unknown> | undefined
+
+/** Beide Stände als einer: Was nur der frühere hat, bleibt, sonst gilt der neue. */
+const merged = (former: Table, own: Table): Table => (former && own ? { ...former, ...own } : (own ?? former))
+
 /**
- * Eine Datei, die `former` ablöst: Solange es sie nicht gibt, gilt der Inhalt der früheren; das erste Schreiben nimmt
- * ihn mit. Die frühere Datei bleibt, wie sie ist, und zählt danach nicht mehr. Ist sie nicht lesbar, scheitert das
- * erste Schreiben mit dem Grund, statt ihren Inhalt für immer zu verdecken; eine kaputte gilt als leer.
+ * Eine Tabelle, die `former` ablöst: Einträge, die nur die frühere Datei hat, zählen weiter, sonst gewinnt die neue. So
+ * geht nichts verloren, was eine ältere Fassung nach einem Downgrade in die frühere schrieb. Diese bleibt, wie sie ist;
+ * das nächste Schreiben nimmt ihre Einträge mit. Solange es die neue nicht gibt, scheitert es mit dem Grund, wenn die
+ * frühere nicht lesbar ist, statt ihren Inhalt zu verdecken; eine kaputte gilt als leer.
  */
 export function succeedingDocument(
   data: Pick<AppData, 'read' | 'update'>,
@@ -22,12 +29,15 @@ export function succeedingDocument(
   return {
     read() {
       const own = data.read(file)
-      return isMissing(own) ? data.read(former) : own
+      if (!own.ok) return own
+      const before = data.read(former)
+      return isMissing(own) ? before : { ok: true, value: merged(contentOf(before), own.value) }
     },
     update(change) {
-      const inherited = isMissing(data.read(file)) ? usableContent(data.read(former)) : { value: undefined }
-      if (inherited.reason) return { ok: false, reason: inherited.reason }
-      return data.update(file, (current) => change(current ?? inherited.value))
+      const inherited = usableContent(data.read(former))
+      if (inherited.reason && isMissing(data.read(file))) return { ok: false, reason: inherited.reason }
+      const entries = inherited.reason ? undefined : inherited.value
+      return data.update(file, (current) => change(merged(entries, isRecord(current) ? current : undefined)))
     }
   }
 }

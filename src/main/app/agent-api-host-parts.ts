@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
 import { FIRST_ACCOUNT } from '../../shared/accounts/account'
 import type { AppFiles } from '../host'
@@ -27,16 +28,31 @@ function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platf
   return tokens ? withPrintSessionTokens(platform, tokens) : platform
 }
 
+function canonicalPathNow(path: string): string | undefined {
+  try {
+    return realpathSync.native(path)
+  } catch {
+    return undefined
+  }
+}
+
 /** Die Teile der Agenten-API auf dem echten System (agenten-zugriff/07, 11, 15): Tokens, Tür, Blick und Server. */
 export function agentApiHostParts(
   system: PlatformId,
   mainEntry: string
 ): Pick<
   AppParts,
-  'canonicalPath' | 'clientTokenFile' | 'agentDoorHost' | 'windowCapture' | 'agentApiServer' | 'sessionServerFiles'
+  | 'canonicalPath'
+  | 'canonicalPathNow'
+  | 'clientTokenFile'
+  | 'agentDoorHost'
+  | 'windowCapture'
+  | 'agentApiServer'
+  | 'sessionServerFiles'
 > {
   return {
     canonicalPath: (path) => realpath(path).catch(() => undefined),
+    canonicalPathNow,
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles: AppFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
     agentDoorHost: (appFiles, id) => agentDoorHost(agentDoorOptions(appFiles.file(...AGENT_DOOR_FILE), id)),

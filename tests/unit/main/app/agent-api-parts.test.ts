@@ -4,7 +4,7 @@
  * (Ticket 15) erkennt `nobodyCalls` niemanden. Die Überwachung führt den Grund.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { composeAgentApi, nobodyCalls } from '@src/main/app/agent-api-parts'
+import { composeAgentApi, gateWhileOn, minimapSwitch, nobodyCalls } from '@src/main/app/agent-api-parts'
 import { callerScope, createContributedOperations } from '@src/main/agent-api'
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
@@ -72,7 +72,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
   })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
-  return { api, endpoint, http, set, admit, check }
+  return { api, endpoint, http, set, admit, check, settings }
 }
 
 describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', () => {
@@ -147,5 +147,66 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
       'extension-off',
       'probe-gone'
     ])
+  })
+})
+
+describe('Schalter an der lokalen Tür (agenten-zugriff/14, 29)', () => {
+  async function door() {
+    const operations = createContributedOperations([look])
+    const given = await setup(true, { operations })
+    const started = vi.fn()
+    operations.add({
+      handlers: {
+        'probe.look': {
+          scope: callerScope,
+          run: async ({ signal }) => {
+            started()
+            await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))
+            return { reason: 'probe-gone' }
+          }
+        }
+      },
+      enabled: () => true
+    })
+    const gate = gateWhileOn(given.api.gate, minimapSwitch(given.settings))
+    const caller = { ...ownAgent, environment: absolutePath('/u') }
+    const ask = (signal?: AbortSignal) => gate.answer({ operation: 'probe.look', caller, input: {}, signal })
+    return { ...given, gate, caller, ask, started }
+  }
+
+  it('aus: ein wartender Aufruf bricht ab, jeder weitere ebenso server-disabled', async () => {
+    const { ask, set, started } = await door()
+    const waiting = ask()
+    await vi.waitFor(() => expect(started).toHaveBeenCalledOnce())
+    set(false)
+    await expect(waiting).resolves.toEqual({ reason: 'server-disabled' })
+    await expect(ask()).resolves.toEqual({ reason: 'server-disabled' })
+    expect(started).toHaveBeenCalledOnce()
+  })
+
+  it('aus: Die Liste ist leer; jeder Wechsel meldet sie neu, bis niemand mehr hört', async () => {
+    const { gate, caller, set } = await door()
+    const changed = vi.fn()
+    const watched = gate.onAvailableChange(changed)
+    expect(gate.available(caller).map(({ id }) => id)).toContain('probe.look')
+    set(false)
+    expect(changed).toHaveBeenCalledTimes(1)
+    expect(gate.available(caller)).toEqual([])
+    expect(gate.instructions(caller)).toBeUndefined()
+    set(true)
+    expect(changed).toHaveBeenCalledTimes(2)
+    expect(gate.available(caller)).not.toEqual([])
+    watched.dispose()
+    set(false)
+    expect(changed).toHaveBeenCalledTimes(2)
+  })
+
+  it('bricht der Client selbst ab, bleibt der Grund des Aufrufs', async () => {
+    const { ask, started } = await door()
+    const stop = new AbortController()
+    const waiting = ask(stop.signal)
+    await vi.waitFor(() => expect(started).toHaveBeenCalledOnce())
+    stop.abort()
+    await expect(waiting).resolves.toEqual({ reason: 'probe-gone' })
   })
 })

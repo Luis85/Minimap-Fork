@@ -20,13 +20,14 @@
  * dessen Fuse `runAsNode` aus ist (security/03). Beim Entwickeln steht das
  * Hauptbündel vorne, das Electron laden soll.
  */
-import { chmod, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { absolutePath, type AbsolutePath } from '../../../shared/brands'
 import { mcpServerArguments, type McpServerKind } from '../../../shared/mcp/server-switch'
 import type { StudioServerCommand } from '../../../shared/studio/studio-tool'
 import type { StudioPipeListener, StudioPipePeer, LocalToolHost, ToolConfigFiles } from '../../ports/studio-tool'
 import { listenForLines } from '../pipe-lines'
+import { renameWithRetry } from '../rename-with-retry'
 
 /** Länger darf eine Zeile an der Pipe nicht werden; sonst endet die Verbindung. */
 const MAX_LINE = 1024 * 1024
@@ -88,7 +89,7 @@ export function toolConfigFiles(folder: AbsolutePath): ToolConfigFiles {
         const partial = `${path}.part`
         await writeFile(partial, text, { mode: 0o600 })
         await chmod(partial, 0o600)
-        await rename(partial, path)
+        await renameWithRetry(partial, path)
         return absolutePath(path)
       } catch {
         return { reason: 'failed' }

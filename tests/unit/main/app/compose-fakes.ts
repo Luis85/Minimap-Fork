@@ -280,6 +280,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
   }
   return {
     canonicalPath: async (path: string) => path,
+    canonicalPathNow: (path: string) => path,
     system,
     pty: vi.fn(() => pty),
     platform,

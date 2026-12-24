@@ -26,12 +26,13 @@ export function toldOperations(catalog: OperationCatalog, list: OperationList, c
 
   async function watch(): Promise<void> {
     while (!list.ended.aborted) {
-      const now = await list.ask(told, list.ended)
+      const now = await list.ask(told, list.ended).catch(() => undefined)
       if (list.ended.aborted) return
       if (!now) await pause(RETRY_MS, undefined, { signal: list.ended, ref: false })
       else if (!sameList(now, told)) {
         told = now
-        await changed()
+        // Scheitert eine Meldung, gilt die nächste Änderung trotzdem.
+        await changed().catch(() => undefined)
       }
     }
   }

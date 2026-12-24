@@ -94,6 +94,8 @@ interface EndpointAppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die kanonische Form eines Ordners: Das Token eines Laufs gilt nur aus seinem (agenten-zugriff/25). */
   canonicalPath(path: string): Promise<string | undefined>
+  /** Dasselbe sofort: Zu welcher Umgebung ein Ordner gehört, fragt der Start einer PTY. */
+  canonicalPathNow(path: string): string | undefined
 }
 
 /**
@@ -150,7 +152,7 @@ export function composeMcpEndpoint(
   const rootsOf: RunPlaces['rootsOf'] = (environment) => later().places().rootsOf(environment)
   const sessionTokens = createSessionTokens(undefined, { canonical, platform, rootsOf })
   own({ dispose: () => sessionTokens.dispose() })
-  const environmentOf = (cwd: string) => environmentOfRun(cwd, later().places(), platform)
+  const environmentOf = (cwd: string) => environmentOfRun(cwd, later().places(), platform, parts.canonicalPathNow)
   const tokens = sessionVariables(sessionTokens, environmentOf)
   const tokenOfSession: SessionVariables = (session) => {
     const issued = tokens(session)

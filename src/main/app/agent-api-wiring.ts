@@ -38,7 +38,7 @@ import { agentDoor as agentDoorContract } from '../../shared/contract/agent-door
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import { clientTokenRowsIn } from '../ipc/routes/client-tokens'
 import { composeAccess } from './access-parts'
-import { composeAgentApi, gateWhileOn } from './agent-api-parts'
+import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
 
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'>
@@ -140,7 +140,7 @@ export function composeAgentApiWiring(
     sources.own(
       composeAgentDoor({
         // Die Tür folgt dem Schalter `mcpServerMinimap` bei jedem Aufruf, wie der Server am Endpunkt.
-        gate: gateWhileOn(gate, () => sources.settings.get('mcpServerMinimap')),
+        gate: gateWhileOn(gate, minimapSwitch(sources.settings)),
         sessions: api.sessionTokens,
         clients,
         userData: doorAt.userData,

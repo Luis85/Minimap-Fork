@@ -103,6 +103,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       {
         platform: { id: 'linux' },
         canonicalPath: async (path) => path,
+        canonicalPathNow: (path) => path,
         pty: () => rawPty,
         mcpEndpoint: () => ({ http, tokenFile: memoryTokenFile('mm_' + 'Z'.repeat(43)) })
       },
@@ -141,6 +142,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       {
         platform: { id: 'linux' },
         canonicalPath: async (path) => path,
+        canonicalPathNow: (path) => path,
         pty: () => rawPty,
         mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() })
       },
@@ -165,7 +167,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     expect(operationsIn('/u-worktree/src')).toEqual(['view.show /u'])
     expect(operationsIn('/anderswo')).toEqual([])
     expect(door()).toBe('tuer-1')
-    expect(tokenOfSession({ cwd: '/u/src', provider: 'claude', file: 'session-1' })?.variables).toEqual({
+    expect(tokenOfSession({ cwd: '/u/src', provider: 'claude', lasting: true })?.variables).toEqual({
       MINIMAP_AGENT_DOOR: 'tuer-1',
       MINIMAP_AGENT_TOKEN: expect.stringMatching(/^mma_/)
     })
