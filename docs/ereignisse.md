@@ -97,6 +97,10 @@ Keine Ereignisse.
 | --- | --- | --- | --- | --- |
 | `canvas.saved` | The app saved a canvas file of an environment. | `environment`: Kennung<br>`canvas`: Kennung | `{"environment":"/projects/demo","canvas":"docs/flow.canvas"}` | `src/main/ipc/plugins/canvas/index.ts` |
 
+### `diagrams`
+
+Keine Ereignisse.
+
 ### `worktrees`
 
 | Ereignis | Was geschah | Nutzlast | Beispiel der Nutzlast | Herkunft |

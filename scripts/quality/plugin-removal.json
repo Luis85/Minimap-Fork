@@ -535,6 +535,20 @@
       }
     ]
   },
+  "diagrams": {
+    "files": [
+      "src/shared/plugins/diagrams/**",
+      "src/main/ipc/plugins/diagrams/**",
+      "src/renderer/src/plugins/diagrams/**",
+      "src/shared/i18n/*/diagram-view.ts",
+      "src/renderer/src/diagrams/**",
+      "src/renderer/src/components/diagrams/**",
+      "src/renderer/src/composables/use-diagram-story.ts",
+      "tests/unit/shared/plugins/diagrams.test.ts",
+      "tests/unit/main/ipc/plugins/diagrams.test.ts",
+      "tests/unit/renderer/src/components/diagrams/**"
+    ]
+  },
   "worktrees": {
     "files": [
       "src/renderer/src/components/work-contexts/WorktreeGroup.vue",

@@ -14,6 +14,7 @@
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
+import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { HandoverInbox } from '../../ports/handover-inbox'
@@ -59,6 +60,8 @@ export interface MainContributions {
   workflowDecisions?: WorkflowDecisions
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
   decisionWaits?(wait: InteractionWait): void
+  /** Stellt dem Nutzer die Rückfrage eines Autopilot-Laufs (Inbox, agent-inbox/13). */
+  askAutopilotQuestion?: AskAutopilotQuestion
   /**
    * Bereitet einen nativen Claude-Lauf für den MCP-Server `minimap-interactions` vor (Interaktionsseiten); ohne
    * Beitrag startet der Lauf ohne ihn.
@@ -166,6 +169,13 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
+    /** Stellt gerade eine Erweiterung Rückfragen (die Inbox ist an)? */
+    asksAutopilotQuestions: (): boolean => each().some((one) => one.askAutopilotQuestion),
+    /** Die erste Erweiterung, die Rückfragen stellt; ohne eine `unavailable`: Der Lauf endet mit *Frage offen*. */
+    askAutopilotQuestion: (async (root, ask) =>
+      each()
+        .find((one) => one.askAutopilotQuestion)
+        ?.askAutopilotQuestion?.(root, ask) ?? 'unavailable') satisfies AskAutopilotQuestion,
     /**
      * Die Vorbereitung eines Laufs der ersten Erweiterung, die eine bietet; ohne eine `undefined`, der Lauf startet
      * ohne MCP-Server wie vorher.

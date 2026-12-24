@@ -663,6 +663,8 @@ export default tseslint.config(
       'out out-e2e out-e2e-real dist release artifacts coverage .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
         .split(' ')
         .map((folder) => `${folder}/**`)
+        // Erzeugt mit `npm run diagrams:build`.
+        .concat('.claude/skills/explain-system/diagrams.mjs')
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

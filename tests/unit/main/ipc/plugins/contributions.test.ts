@@ -113,3 +113,12 @@ describe('Beitrag der Erweiterung zum Wecken (R5, Rückfall des Kerns)', () => {
     expect(otherwise).not.toHaveBeenCalled()
   })
 })
+
+it('stellt Rückfragen des Autopiloten nur, solange eine Erweiterung dafür an ist (agent-inbox/13)', () => {
+  const all = createPluginContributions({ error: vi.fn() })
+  expect(all.asksAutopilotQuestions()).toBe(false)
+  const added = all.add('inbox', { askAutopilotQuestion: async () => 'asked' })
+  expect(all.asksAutopilotQuestions()).toBe(true)
+  added.dispose()
+  expect(all.asksAutopilotQuestions()).toBe(false)
+})

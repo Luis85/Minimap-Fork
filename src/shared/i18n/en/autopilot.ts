@@ -60,6 +60,10 @@ export const autopilot: AutopilotMessages = {
     'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
     marker +
     ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.',
+  questionNote: (marker: string) =>
+    'If you cannot go on without the user, do not wait. In the ticket under ## Comments write a new line starting with ' +
+    marker +
+    ' (exactly these words) followed by the question and end your turn. The answer comes as the next message.',
   remoteClaim: 'On another computer',
   runningHeadless: 'running without a window',
   syncProblem: { offline: 'offline', dirty: 'unsaved changes', diverged: 'diverged' },
@@ -88,6 +92,7 @@ export const autopilot: AutopilotMessages = {
     starting: 'starting',
     fresh: 'just now',
     worktreeMissing: 'Worktree missing',
+    toQuestion: 'Go to question',
     output: 'Output',
     retry: 'Start again',
     retrying: 'Starting …',
@@ -113,6 +118,7 @@ export const autopilot: AutopilotMessages = {
       'checkout-busy': 'Working directory busy or unavailable. Retry when it is free.',
       'workspace-trust': 'folder not trusted',
       'not-found': 'session not found',
+      'not-installed': 'program missing',
       'too-large': 'prompt too long',
       'flag-locked': 'flag locked',
       'flag-unknown': 'flag unknown',

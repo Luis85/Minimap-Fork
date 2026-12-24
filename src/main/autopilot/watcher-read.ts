@@ -3,6 +3,7 @@ import { DEFAULT_REVIEW_LIMIT } from '../../shared/autopilot/config'
 import { sessionPrint } from '../../shared/autopilot/session-print'
 import type { AutopilotDependencies } from './watcher-dependencies'
 import type { Look } from './start-selection'
+import { questionAsks } from './ask-questions'
 import type { syncReader, syncSchedule } from './sync'
 import { pendingReviews } from './owned-worktrees'
 
@@ -17,9 +18,32 @@ async function readPlan(deps: AutopilotDependencies, root: AbsolutePath, tickets
   if (increments) return { increments }
 }
 
-/** Der Fingerabdruck einer Lesung: die Sessions und wer auf eine Entscheidung wartet (Q94, I9). */
-export const printOf = (sessions: Parameters<typeof sessionPrint>[0], deciding: readonly string[]): string =>
-  `${sessionPrint(sessions)}|${deciding.join(',')}`
+/** Wer wartet, was nicht hinausging und welche Rückfragen gestellt sind (Q94, cli-aufrufe/53, agent-inbox/13). */
+export async function waitsOf(
+  deps: Pick<AutopilotDependencies, 'decidingSessions' | 'unsentDecisions' | 'askedQuestions' | 'resumedSessions'>,
+  root: AbsolutePath
+) {
+  const [deciding = [], unsent = [], asked = [], resumed = []] = await Promise.all([
+    deps.decidingSessions?.(root),
+    deps.unsentDecisions?.(root),
+    deps.askedQuestions?.(root),
+    deps.resumedSessions?.(root)
+  ])
+  return { deciding, unsent, asked, resumed }
+}
+
+/** Der Fingerabdruck einer Lesung: die Sessions und worauf ihre Läufe warten (Q94, I9). */
+export const printOf = (
+  sessions: Parameters<typeof sessionPrint>[0],
+  { deciding, unsent, asked, resumed }: Awaited<ReturnType<typeof waitsOf>>
+): string =>
+  [
+    sessionPrint(sessions),
+    deciding.join(','),
+    unsent.map(({ id }) => id).join(','),
+    asked.map(({ messageId, state }) => `${messageId}:${state}`).join(','),
+    resumed.map(({ sessionId, until }) => `${sessionId}:${until}`).join(',')
+  ].join('|')
 
 /** Auch die letzte Startprüfung und ein manueller Versuch sehen dieselben Ansprüche und Git-Probleme. */
 export function watcherRead(
@@ -27,11 +51,12 @@ export function watcherRead(
   remember: (root: string, print: string | undefined) => void,
   folder: (root: string) => FolderSync | undefined
 ) {
+  const askQuestions = questionAsks(deps)
   return async function look(environmentPath: AbsolutePath): Promise<Look | undefined> {
     const seenSince = deps.now()
     const sessions = await deps.sessionsOf(environmentPath)
-    const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
-    remember(environmentPath, printOf(sessions, deciding))
+    const before = await waitsOf(deps, environmentPath)
+    remember(environmentPath, printOf(sessions, before))
     if (!sessions) return undefined
     const workflow = await deps.workflowConfigOf(environmentPath)
     // Unmittelbar vor dem Board: Es liest die Worktrees, die es in diesem Augenblick kennt.
@@ -39,6 +64,11 @@ export function watcherRead(
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
+    // Erst fragen, dann lesen, wer wartet: Diese Lesung beurteilt den Lauf schon mit seiner Anmeldung.
+    const reading = { workflow, sessions, seenSince, tickets: snapshot.tickets, asked: before.asked }
+    const { any, asking } = await askQuestions(environmentPath, reading)
+    const waits = any ? await waitsOf(deps, environmentPath) : before
+    if (waits !== before) remember(environmentPath, printOf(sessions, waits))
     const plan = await readPlan(deps, environmentPath, snapshot.tickets)
     if (!plan) return
     return {
@@ -55,7 +85,8 @@ export function watcherRead(
       snapshot,
       worktrees,
       sessions,
-      deciding
+      ...waits,
+      asking
     }
   }
 }
