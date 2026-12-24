@@ -157,7 +157,7 @@ Der Chat bekäme also mehr Rechte als heute. Darum bleibt er bei seiner eigenen 
 
 Entscheidungen des Nutzers vom 24. Dezember 2026, nach dem Merge von Pull Request 267.
 
-**D19 · Auswahl je Projekt:** Für jedes Projekt lässt sich wählen, welche Konten darin gelten, auch das von Codex. Ohne Auswahl gelten alle. Mit Auswahl gelten nur die gewählten; ein später eingetragenes Konto ist dort aus, bis der Nutzer es erlaubt. Die Auswahl liegt wie das Standardkonto (Q15) nur in den App-Daten und gilt auch in Unterordnern und Worktrees des Projekts. Eine unlesbare Auswahl erlaubt kein Konto.
+**D19 · Auswahl je Projekt:** Für jedes Projekt lässt sich wählen, welche Konten darin gelten, auch das von Codex. Ohne Auswahl gelten alle. Mit Auswahl gelten nur die gewählten; ein später eingetragenes Konto ist dort aus, bis der Nutzer es erlaubt. Die Auswahl liegt wie das Standardkonto (Q15) nur in den App-Daten und gilt auch in Unterordnern und Worktrees des Projekts. Das gilt auch, wenn ein Unterordner oder ein Worktree unter `<Projekt>.worktrees` als eigene Umgebung offen ist; ändern lässt sie sich nur im Projekt selbst. Eine unlesbare Auswahl erlaubt kein Konto.
 
 **D20 · Bestehende Sessions:** Sessions eines ausgeschalteten Kontos bleiben im Raster und lesbar und nennen den Grund „Konto in diesem Projekt aus“. Eine laufende endet normal. Neue Nachrichten und Fortsetzen sind gesperrt, bis das Konto wieder an ist. Ist das Standardkonto aus, starten Dialog, Autopilot, Inbox und Workflows nicht und nennen den Grund; ein anderes Konto nehmen sie nie (Q3).
 
