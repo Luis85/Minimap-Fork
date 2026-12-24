@@ -135,8 +135,18 @@ describe('Rechte', () => {
     const fake = scripted([])
     await run(fake, { managedMcp: { handle: 'a'.repeat(64) } })
     expect(toolsOf(fake.requests[0])).not.toContain('claim_message')
+    expect(fake.servers).toMatchObject([
+      { name: 'minimap-inbox', transport: { type: 'stdio', env: { MINIMAP_INBOX_TURN: 'a'.repeat(64) } } }
+    ])
     expect(JSON.stringify(fake.requests)).not.toContain('a'.repeat(64))
     expect(fake.alive()).toBe(0)
+  })
+
+  it('ruft ein Werkzeug der Inbox über deren Programm auf', async () => {
+    const fake = scripted([call('get_inbox_info', {})])
+    const events = await run(fake, { managedMcp: { handle: 'a'.repeat(64) } })
+    expect(fake.inbox.calls).toMatchObject([{ server: 'minimap-inbox', name: 'get_inbox_info' }])
+    expect(events.at(-1)).toMatchObject({ kind: 'result' })
   })
 
   it('beginnt ohne das Programm der Inbox keinen Turn in Version 2', async () => {

@@ -6,8 +6,8 @@ import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { parentEntry, targetEntry } from './paths'
 
-const FOLDERS = new Set(['.git', '.claude', '.codex', '.agents', '.gemini', '.vscode', '.idea', '.husky'])
-const FILES = new Set(['.gitconfig', '.gitmodules', '.mcp.json', '.claude.json', '.ripgreprc'])
+const FOLDERS = ['.git', '.claude', '.codex', '.agents', '.gemini', '.vscode', '.idea', '.husky']
+const FILES = ['.gitconfig', '.gitmodules', '.mcp.json', '.claude.json', '.ripgreprc']
 
 /** Ein Name, wie Windows ihn öffnet: ohne Groß und klein, ohne Punkte und Leerzeichen am Ende, ohne Datenstrom. */
 const plainName = (name: string) =>
@@ -18,12 +18,12 @@ const plainName = (name: string) =>
 
 /** Der Anfang des Kurznamens, unter dem Windows einen langen Namen auch öffnet: `.git` ist auch `GIT~1`. */
 const shortStart = (name: string) => name.replace(/^\./, '').replace(/\..*$/, '').slice(0, 6)
-const SHORT = new Set([...FOLDERS, ...FILES].map(shortStart))
-const isShort = (name: string) => /~\d/.test(name) && SHORT.has(name.replace(/~\d.*$/, ''))
+const SHORT = [...FOLDERS, ...FILES].map(shortStart)
+const isShort = (name: string) => /~\d/.test(name) && SHORT.includes(name.replace(/~\d.*$/, ''))
 
 function isProtected(entry: string): boolean {
   const names = entry.split('/').map(plainName)
-  return names.some((name) => FOLDERS.has(name) || isShort(name)) || FILES.has(names.at(-1) ?? '')
+  return names.some((name) => FOLDERS.includes(name) || isShort(name)) || FILES.includes(names.at(-1) ?? '')
 }
 
 /** Ob `entry` geschützt ist, wie genannt oder am Ziel seiner Verweise. */

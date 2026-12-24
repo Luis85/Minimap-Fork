@@ -9,6 +9,7 @@ import { ripgrepFolderSearch } from '@src/main/adapters/ripgrep/folder-search'
 import { turnTools } from '@src/main/local-agent'
 import type { OllamaCapability, OllamaChatRequest, OllamaReason, OllamaToolCall } from '@src/main/ports/ollama-api'
 import { managedInboxTools } from '@src/shared/agent-provider'
+import type { McpServer } from '@src/shared/local-agent/mcp-servers'
 import { fakeMcpClients } from './mcp-clients'
 
 export interface OllamaAnswer {
@@ -47,13 +48,16 @@ export function memoryStore() {
 export function fakeOllamaTurns(options: FakeTurnOptions, patch: Partial<OllamaTurnsDeps> = {}) {
   const requests: OllamaChatRequest[] = []
   const { contexts, store } = memoryStore()
-  const inbox = fakeMcpClients(() =>
-    [...managedInboxTools, 'claim_message'].map((name) => ({
+  /** Womit der Turn das Programm der Inbox startet. */
+  const servers: McpServer[] = []
+  const inbox = fakeMcpClients((server) => {
+    servers.push(server)
+    return [...managedInboxTools, 'claim_message'].map((name) => ({
       name,
       description: name,
       inputSchema: { type: 'object' }
     }))
-  )
+  })
   let alive = 0
   const api: OllamaTurnsDeps['api'] = {
     async show() {
@@ -91,5 +95,5 @@ export function fakeOllamaTurns(options: FakeTurnOptions, patch: Partial<OllamaT
     contextLength: () => 8192,
     ...patch
   })
-  return { turns, requests, contexts, inbox, alive: () => alive + inbox.openCount() }
+  return { turns, requests, contexts, servers, inbox, alive: () => alive + inbox.openCount() }
 }
