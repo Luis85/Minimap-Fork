@@ -84,10 +84,11 @@ function capacity(
   // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
   if (queue && !follows && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
   if (activeChains && !follows) {
+    const running = rows.filter((r) => r.status === 'running')
+    const known = running.some((r) => r.correlationId === row.correlationId)
     // Ein Turn mit mehreren Ketten belegt einen Platz, den seiner führenden Nachricht.
-    const turns = rows.filter((r) => r.status === 'running' && r.bundle === undefined)
-    const running = new Set(turns.map((r) => r.correlationId))
-    if (!running.has(row.correlationId) && running.size >= activeChains) return 'active-limit'
+    const slots = new Set(running.filter((r) => r.bundle === undefined).map((r) => r.correlationId))
+    if (!known && slots.size >= activeChains) return 'active-limit'
   }
   if (!hourly && !perAgent) return
   let total = 0

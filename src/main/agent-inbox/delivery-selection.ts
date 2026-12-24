@@ -69,9 +69,9 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     const others = runtime.bundling ? choices.filter((other) => !refusal(other, true)) : []
     const at = now()
     const end = turnDeadline(row, journal, at).at
-    // Wessen Kette früher endet, verkürzte den Turn aller; er läuft danach allein.
-    const lasting = others.filter((other) => turnDeadline(other, journal, at).at >= end)
-    const items = lasting.flatMap((other) => item(other) ?? [])
+    // Die früheste Frist gilt für den ganzen Turn: Nur wer genauso viel Zeit hat, läuft mit, sonst verlöre einer davon.
+    const alike = others.filter((other) => turnDeadline(other, journal, at).at === end)
+    const items = alike.flatMap((other) => item(other) ?? [])
     return planBundle(anchor, items, profile, runtime.bundling, at)
   }
 

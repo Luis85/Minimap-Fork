@@ -66,4 +66,8 @@ describe('Gleichzeitige Ketten', () => {
     expect(await limit([...turn, waiting], { activeChains: 2 })).toBeUndefined()
     expect(await limit([...turn, waiting], { activeChains: 1 })).toBe('active-limit')
   })
+  it('hält eine Kette nicht an, die im laufenden Turn schon mitläuft', async () => {
+    const turn = [running(1, { bundle: uid(102) }), running(2)]
+    expect(await limit([...turn, { ...waiting, correlationId: uid(1) }], { activeChains: 1 })).toBeUndefined()
+  })
 })

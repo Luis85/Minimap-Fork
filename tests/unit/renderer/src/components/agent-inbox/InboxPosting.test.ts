@@ -129,6 +129,8 @@ describe('Nachrichten veröffentlichen', () => {
     expect(wrapper.find('input,textarea,select').element.tagName).toBe('TEXTAREA')
     expect(wrapper.get('.activation').text()).toContain('Nur Postfach')
     await wrapper.get('textarea').setValue('Bitte gegenlesen')
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter', ctrlKey: true, repeat: true })
+    expect(api.inbox.createChat).not.toHaveBeenCalled()
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(api.inbox.createChat).toHaveBeenCalledWith(

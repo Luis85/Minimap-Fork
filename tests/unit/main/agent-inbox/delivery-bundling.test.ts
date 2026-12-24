@@ -110,6 +110,20 @@ describe('Gebündelte Zustellung', () => {
     expect(engine.snapshot().chains?.[0]).toMatchObject({ activations: 1 })
   })
 
+  it('nimmt in den Turn einer fast abgelaufenen Kette keinen neuen Auftrag mit', async () => {
+    await open()
+    await observe(message(1))
+    await pass(20_000)
+    const { chainMinutes, turnMinutes } = defaultDeliverySettings
+    await pass(chainMinutes * 60_000 - 60_000)
+    const old = message(2, { ...chain, body: 'Aus der alten Kette.' })
+    await observe(message(1), old, message(3, { body: 'Aus der neuen.' }))
+    await pass(20_000)
+    expect(inputs).toHaveLength(3)
+    const fresh = inputs.find(({ prompt }) => prompt.includes('Aus der neuen.') && !prompt.includes('1/2'))
+    expect(fresh?.deadline).toBe(Date.now() + turnMinutes * 60_000)
+  })
+
   it('verkürzt einen neuen Auftrag nicht um eine Kette, deren Zeit fast um ist', async () => {
     await open()
     await observe(message(1))
