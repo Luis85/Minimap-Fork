@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-feature-zielarchitektur-umbau-36991ce"
 title: "Zielarchitektur: der Umbau in Tickets"
 stage: "refinement"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T16:58:14.498Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/zielarchitektur-umbau-tickets"
 base: "feature/architektur-soll-ist"
 worktree: ".claude/worktrees/feature-zielarchitektur-umbau-tickets"
 created_at: "2026-12-24T16:58:14.498Z"
-updated_at: "2026-12-24T16:58:14.498Z"
-github: null
+updated_at: "2026-12-24T17:34:37.147Z"
+github:
+  number: 369
+  url: "https://github.com/MichaelKayos/Minimap/pull/369"
+  node_id: "PR_kwDOWAAyNc8AAAABZ45iDA"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:refinement"
+  milestone: null
+  head_sha: "08bc362ec6cc20f4f87d9ece7572a59674f99a93"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 3840
+  deletions: 113
+  changed_files: 122
+  commits: 21
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T17:34:33Z"
+  updated_at: "2026-12-24T17:34:36Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T17:34:37.147Z"
 ---
 
 # Zielarchitektur: der Umbau in Tickets
 
-`pr-feature-zielarchitektur-umbau-36991ce` · noch nicht auf GitHub · Stufe: refinement
+`pr-feature-zielarchitektur-umbau-36991ce` · [#369](https://github.com/MichaelKayos/Minimap/pull/369) · Stufe: refinement
 
 ## Worum es geht
 
@@ -80,5 +118,9 @@ nichts
 - **Überschneidung mit bestehenden Tickets:** nur nach Titeln abgeglichen (`app-rahmen/50`, `84` bis `90`, `sessions/57` bis `62`, `agent-harness/03`, `04`: gebaut, Stufe `verify`), nicht Kriterium für Kriterium.
 - **Vorschlag ohne Bestätigung:** „Wird das Terminal von `minimap serve` geschlossen, endet der Kern“ (A25) bestätigt oder ändert die Abnahme von `agenten-zugriff/33`.
 - Die Beschreibung von PR #344 und die Erklärseite sind älter als dieser Stand.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-feature-zielarchitektur-umbau-36991ce -->
 
 ## Kommentare
