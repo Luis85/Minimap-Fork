@@ -21,9 +21,10 @@
   - Prüfung: standard · Zählung im Kommentar · manual
 - [ ] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
   - Prüfung: standard · Diff der Tests zeigt nur Importe und Store-Namen · manual
-- [ ] `npm run check` und der E2E-Kern sind grün; `npm run quality:change` meldet nichts Neues.
+- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf des Pull Requests ist grün.
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
 
 - 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `stores/terminals.ts` hat 602 Zeilen; die genannten Wege (`open` ab `:348`, `backToGrid`, `closePane`, `switchSession`) und `resume` (`:458`) stehen weiter dort. Die Zeilennummern im Befund sind um wenige Zeilen verschoben, der Befund gilt. Blockiert oberflaechen-architektur/34.
+- 2026-12-24, für den Autopilot nachgeführt: Prüfweg nach `AGENTS.md` (schnelle Schleife lokal, CI am Pull Request).

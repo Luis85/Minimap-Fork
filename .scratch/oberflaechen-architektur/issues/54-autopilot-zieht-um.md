@@ -24,8 +24,8 @@ Größe: 8 Dateien im Bereich, 12 der 40 fachlichen Dialoge. Muster: Ticket 31 (
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Die 12 Dialoge öffnen und antworten wie vorher.
   - Prüfung: standard · Bestehende Tests des Autopiloten grün · test
-- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `autopilot`, und `npm run probe:remove -- autopilot` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
-  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `autopilot`, und `npm run probe:remove -- autopilot` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

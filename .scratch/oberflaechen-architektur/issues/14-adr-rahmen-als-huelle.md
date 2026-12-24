@@ -6,7 +6,7 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarbeit · Entscheidungen 1, 2, 17, 18, 19, 26, 36, 40, 58
 
@@ -28,3 +28,4 @@ Skill: `target-architecture`. Die nächste freie ADR-Nummer gilt beim Schreiben 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-24, Person: Der ADR entsteht mit `target-architecture` in einer Sitzung mit dem Nutzer, im Anschluss an Ticket 13.

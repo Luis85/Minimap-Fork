@@ -20,8 +20,8 @@ Größe: 14 Dateien im Bereich, 2 davon importieren den Store `view`. Der Umzug 
   - Prüfung: standard · Erlaubnisliste aus Ticket 17: keine Zeile mehr für `explorer`, außer den in Ticket 65 genannten · test
 - [ ] Die Dateien des Bereichs, die den Store `view` importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
-- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `explorer`, und `npm run probe:remove -- explorer` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
-  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `explorer`, und `npm run probe:remove -- explorer` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] `docs/howto/neue-kern-erweiterung.md` beschreibt den Umzug eines bestehenden Bereichs an diesem Beispiel, mit der Probe als letztem Schritt.
   - Prüfung: standard · Rezept gegen den Diff abgeglichen · manual
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.

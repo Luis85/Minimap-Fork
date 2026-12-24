@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Blocked by:** 76
+
 **Status:** ready-for-agent
 
 ## Befund
@@ -15,13 +17,13 @@
 
 ## Abnahmekriterien
 
-- [ ] Der Schnitt steht vor dem Bauen als Kommentar im Ticket: Stores, Mitglieder je Store, wer wen kennt, ohne Kreis.
+- [ ] Der Store ist nach dem Entwurf aus Ticket 76 geteilt (`research/schnitt-store-view.md`): Stores, Mitglieder je Store, wer wen kennt, ohne Kreis.
   - Prüfung: standard · Schnitt nennt jedes Mitglied des `return` genau einmal · manual
 - [ ] Kein Store aus dem Schnitt gibt mehr als etwa 30 Mitglieder zurück, keine Datei liegt über 300 Codezeilen.
   - Prüfung: standard · Zählung der Mitglieder und Codezeilen je neuer Datei im Kommentar · manual
 - [ ] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
   - Prüfung: standard · Diff der Tests zeigt nur Importe und Store-Namen · manual
-- [ ] `npm run check` und der E2E-Kern sind grün; `npm run quality:change` meldet nichts Neues.
+- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf des Pull Requests ist grün.
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 - [ ] `docs/architecture.md` (Abschnitt „Was der Hauptbereich zeigt“) und das Rezept `docs/howto/ansicht-im-hauptbereich.md` nennen die neuen Stores.
   - Prüfung: standard · Text gegen die neuen Dateien abgeglichen · manual
@@ -29,3 +31,4 @@
 ## Comments
 
 - 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `stores/view.ts` hat 565 Zeilen und gibt rund 74 Mitglieder zurück (grob gezählt; im Befund 72). 108 Dateien unter `src/renderer/src/` importieren den Store (im Befund 83). Seit #277 liegen Tabs und Verlauf schon in `stores/view-tabs.ts` und `stores/view-history.ts`; der Schnitt zählt sie mit. Die Zeilennummern im Befund sind veraltet, der Befund selbst gilt. Blockiert oberflaechen-architektur/25.
+- 2026-12-24, für den Autopilot nachgeführt: Prüfweg nach `AGENTS.md` (schnelle Schleife lokal, CI am Pull Request); der Schnitt entsteht vorher in Ticket 76, das der Nutzer liest und schließt.

@@ -26,8 +26,8 @@ Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/
   - Prüfung: standard · Komponententest gegen den Clickdummy `#eingeklappt&fehlgeschlagen` · test
 - [ ] Die Gruppe ist mit der Tastatur bedienbar (Tab zur Überschrift, Enter öffnet), und der Zustand steht als Wort da.
   - Prüfung: standard · Komponententest oder E2E der Tasten · test
-- [ ] `npm run probe:remove -- --list` nennt die 15 neuen Erweiterungen, und die Probe besteht für jede von ihnen, solange sie nur Hülle ist.
-  - Prüfung: standard · Ausgabe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
+- [ ] `scripts/quality/plugin-removal.mjs --list` nennt die 15 neuen festen Erweiterungen (die Ausnahme für `git` aus architecture/130 bleibt), und die Probe besteht für jede von ihnen, solange sie nur Hülle ist.
+  - Prüfung: standard · Ausgabe von `--list` im Kommentar; der Job „Probe Entfernen“ am Pull Request ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

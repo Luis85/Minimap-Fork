@@ -26,8 +26,8 @@ Größe: 18 der 40 fachlichen Dialoge. Muster: Ticket 31 (Explorer) und das Reze
   - Prüfung: standard · Der Wirt importiert keinen dieser Dialoge · manual
 - [ ] Jeder Dialog öffnet, antwortet und gibt den Fokus zurück wie vorher.
   - Prüfung: standard · Bestehende Tests der Dialoge grün; E2E `--affected` · test
-- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `sessions`, und `npm run probe:remove -- sessions` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
-  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `sessions`, und `npm run probe:remove -- sessions` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** –
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 10, 12, 17, 37, 49
 
@@ -28,3 +28,4 @@ Der Code wird verworfen; es zählt der Befund. Er steht vor dem Einfrieren der H
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-24, Person: Typ `prototype` holt der Autopilot nicht; der Versuch läuft in einer Sitzung mit dem Nutzer (Entscheidung 70).

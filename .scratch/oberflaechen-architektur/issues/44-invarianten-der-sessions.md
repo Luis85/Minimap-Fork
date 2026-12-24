@@ -6,7 +6,7 @@
 
 **Blocked by:** 39
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidung 26
 
@@ -26,3 +26,4 @@ Der Rahmen setzt nur „ein Zuhause je Inhalt“ im Register durch (Ticket 23). 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-24, Person: Typ `research` holt der Autopilot nicht; die Invarianten bestätigt der Nutzer in einer Sitzung (Entscheidung 70).

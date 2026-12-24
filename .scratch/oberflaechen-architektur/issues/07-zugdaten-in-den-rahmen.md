@@ -19,10 +19,11 @@
 - [ ] Die Marken der letzten Züge liegen an einer Stelle mit Besitzer (Store `drag` oder eine Fabrik, die ein Store hält); kein `let` mehr auf Modulebene in diesem Modul.
   - Prüfung: standard · Modul ohne Zustand auf Modulebene, Tests ohne Rücksetzen über Fälle hinweg · manual
 - [ ] Ziehen aus Explorer, Raster-Popup, Seitenleiste und Kopfzeile eines Feldes wirkt wie vorher.
-  - Prüfung: standard · vier Wege in der echten App gezogen · manual
-- [ ] `npm run check` und der E2E-Kern sind grün; `npm run quality:change` meldet nichts Neues.
+  - Prüfung: standard · vier Wege in der echten App gezogen (`npm run live`, eigenes Profil) · manual
+- [ ] `npm run check:fast`, die betroffenen E2E (`node tests/e2e/run.mjs --affected`) und `npm run quality:change` sind grün, ohne neuen Befund; der CI-Lauf des Pull Requests ist grün.
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
 
 - 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `explorer/file-drag.ts` hält weiter die fünf `let` auf Modulebene (`:13`, `:65`, `:66`, `:83`, `:95`); 16 Dateien unter `src/renderer/src/` importieren das Modul. Der Befund gilt unverändert. Das Modul gehört nach Entscheidung 60 des Plans „App-Rahmen als reine Hülle“ zum Rahmen. Blockiert oberflaechen-architektur/63.
+- 2026-12-24, für den Autopilot nachgeführt: Prüfweg nach `AGENTS.md` (schnelle Schleife lokal, CI am Pull Request).

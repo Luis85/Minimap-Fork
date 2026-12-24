@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 2, 3, 5, 22, 51, 54, 71
 
-**Anforderungen:** A3, A20, A21
+**Anforderungen:** A3, A9, A20, A21
 
 **Geteilte Dateien:** `src/shared/plugins/define.ts`, `src/shared/plugins/registry.ts`, `src/shared/plugins/manifest-to-plugin.ts`, `src/renderer/src/plugins/define.ts`, `packages/extension-api` (erzeugte Typen).
 
@@ -20,6 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Unit-Tests für Anmelden und Nachschlagen · test
 - [ ] Zwei gleiche Typ-IDs lassen den Start der zweiten Erweiterung scheitern, mit einem Grund aus der geschlossenen Menge; die erste läuft weiter.
   - Prüfung: standard · Unit-Test mit zwei Erweiterungen derselben ID · test
+- [ ] Eine Ansicht erklärt in ihren Daten, ob sie gleich geladen wird; das darf nur eine Kern-Erweiterung. Ein Test hält die Liste der gleich geladenen Ansichten: Eine neue braucht dort eine Zeile.
+  - Prüfung: standard · Unit-Test: Ein Manifest mit dieser Angabe wird abgelehnt; die Liste im Test ist nach diesem Ticket leer · test
 - [ ] Ein Manifest-Beispiel mit `views` übersetzt `manifestToPlugin` in dieselben Daten wie die Kern-Form.
   - Prüfung: standard · Unit-Test vergleicht beide Formen · test
 - [ ] Die Beiträge sind in `@minimap/extension-api` als `unstable` markiert; die erzeugten Typen des Pakets stimmen.

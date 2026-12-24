@@ -6,7 +6,7 @@
 
 **Blocked by:** 12
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarbeit · Entscheidungen 20, 36, 40, 58, 59, 60, 65, 66
 
@@ -28,3 +28,4 @@ Skills: `technical-discovery`, danach `target-architecture` in Ticket 14. Grundl
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
+- 2026-12-24, Person: Der Entwurf braucht Urteile des Nutzers und läuft in einer Sitzung mit ihm (Entscheidung 70).

@@ -6,7 +6,7 @@
 
 **Blocked by:** 67
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
 Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidungen 5, 6, 7, 8, 9
 
@@ -30,3 +30,4 @@ Skill: `frame-problem`. Befunde 2 bis 14 der [Prüfung](../../../docs/review/pla
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „Komponenten-Bibliothek des Rahmens“.
+- 2026-12-24, Person: Problem, Ziel und Alternativen schärft der Nutzer mit `frame-problem` in einer Sitzung.

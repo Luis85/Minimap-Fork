@@ -148,9 +148,12 @@ Nuxt UI nach seiner Dokumentation (ui.nuxt.com, gelesen am 24.12.2026), als Vorb
 5. **Erst Wegfindung, dann Bau** (Luis, 24.12.2026). Geschnitten sind nur die Tickets bis zu den Anforderungen: der Befund in der laufenden App (67), der Versuch mit Nuxt UI (68, entfällt mit Entscheidung 9), das Nachschärfen von Problem und Ziel nach der Prüfung (69), das Urteil zu G1 und G2 (70) und die Anforderungen (71). Bau-Tickets folgen danach. Nachtrag: Der Umbau des Rahmens wartet nicht mehr auf Ticket 71 (Entscheidung 10).
 6. **„Enterprise-Software“ heißt hier drei Dinge** (Luis, 24.12.2026): Die Meldungen einer Ansicht (Fehler, leer, laden, Hinweis) sehen gleich aus und werden gleich angesagt; alles ist mit der Tastatur bedienbar; der Fokus kehrt nach einem Dialog zurück. Tabellen, ein Formular-Framework und Rechte gehören nicht dazu. `PRODUCT.md` gilt weiter: heutiges Niveau der Barrierefreiheit, kein formaler Standard.
 7. **Keine Toasts** (Luis, 24.12.2026). `DESIGN.md` („Don't add notifications“) gilt; Hinweise bleiben in der Ansicht oder laufen über die bestehenden Hinweise des Rahmens.
-8. **Erst der Befund, dann alles andere** (Luis, 24.12.2026). Ticket 67 läuft zuerst und allein. Findet es nichts, was ein Nutzer merkt, endet der Plan nach G2, und es bleiben zwei kleine Tickets: `return-focus` als Vorgabe in `ui/ModalDialog.vue` und `LoadingNotice` ins Rezept.
+8. **Erst der Befund, dann alles andere** (Luis, 24.12.2026). Ticket 67 läuft zuerst und allein. Findet es nichts, was ein Nutzer merkt, endet der Plan nach G2, und es bleiben zwei kleine Tickets: `return-focus` als Vorgabe in `ui/ModalDialog.vue` und `LoadingNotice` ins Rezept. Nachtrag: Die beiden Tickets sind schon geschnitten (Entscheidung 12).
 9. **Nuxt UI wird keine Abhängigkeit** (Luis, 24.12.2026). Es bleibt Vorbild für Architektur und Aufbau: ein Wirt, Dienste für Überlagerungen, Props und benannte Slots. Der Versuch (Ticket 68) entfällt; das schließt Entscheidung 2 (dort Entscheidung 68).
 10. **Herausgabe und Umstellung gehören in diesen Plan** (Luis, 24.12.2026). Die Herausgabe über `@minimap/extension-api` ist nicht mehr Teil des Schwesterplans (dort Entscheidung 63). Die Umzüge dort warten nicht auf die Bibliothek (dort Entscheidung 62); stellt sie um, schneidet sie je Bereich ein eigenes Ticket. Das ersetzt Entscheidung 3.
+11. **Die Rolle eines Fehlertexts folgt seinem Anlass** (Luis, 24.12.2026). Ein Fehler, der eine Aktion des Nutzers beantwortet, trägt `alert`; was im Hintergrund geschieht, trägt `status`. Die Regel kommt in `DESIGN.md` und in die Rezepte, auch wenn der Plan nach G2 endet (Ticket 73).
+12. **Zwei kleine Tickets laufen sofort** (Luis, 24.12.2026), unabhängig vom Ausgang: `return-focus` als Vorgabe in `ui/ModalDialog.vue`, mit dem Befund aus der laufenden App zuerst (Ticket 74), und `LoadingNotice` in die Rezepte und in `AGENTS.md` (Ticket 75).
+
 
 ## Gates
 
@@ -165,16 +168,16 @@ Profil `komplex` (neuer Vertrag in der Erweiterungs-API, mehr als zwei Bereiche,
 
 Die Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md)) nennt 3 Befunde P0, 8 P1 und 3 P2 und empfiehlt G1 und G2 als nicht erfüllt. Sie widerspricht der „Einschätzung“ oben in zwei Punkten: Ein Schaden ist nicht beobachtet, und für die Komponente gegen die billigeren Wege (gemeinsame Klasse mit Prüfung, Vorgabe und Rezept, Zustand als Daten) nennt der Plan keinen Grund. Nichts davon ist in Problem, Hypothese, Ziel und Umfang eingearbeitet; das ist Ticket 69. Aus der Prüfung offen:
 
-- Welche Ansage gehört dem Rahmen (A8 des Schwesterplans) und welche der Komponente in der Ansicht?
-- Welche der 12 Dateien in `components/ui/` sind Basis-Komponenten im Sinn von A22, und wo liegen die neuen?
+- Welche Ansage gehört dem Rahmen (A8 des Schwesterplans) und welche der Komponente in der Ansicht? Für Fehler beantwortet mit Entscheidung 11; der Rest: Ticket 69.
+- Welche der 12 Dateien in `components/ui/` sind Basis-Komponenten im Sinn von A22, und wo liegen die neuen? Beantwortet Ticket 71.
 - `DESIGN.md` sagt „Don't add notifications“; das Vorbild `useToast` steht dagegen. Beantwortet mit Entscheidung 7: keine Toasts.
-- Vorhandene Wege, die der Plan nicht nennt: `use-announcer`, die Regel in `stores/notices.ts`, die Regel in `.impeccable/design-full.md`, `PaneViewMode` mit `notice`.
+- Vorhandene Wege, die der Plan nicht nennt: `use-announcer`, die Regel in `stores/notices.ts`, die Regel in `.impeccable/design-full.md`, `PaneViewMode` mit `notice`. Beantwortet Ticket 69.
 
 Aus dem Entwurf offen:
 
-- Der erste Bereich: `git-bar` (Vorschlag) oder Kosten?
+- Der erste Bereich: `git-bar` (Vorschlag) oder Kosten? Beantwortet Ticket 71.
 - Was heißt „Enterprise-Software“ als Maß: welche Eigenschaften soll die Bibliothek sichern (Barrierefreiheit, Tastatur, Formulare, Tabellen, Rechte)? Beantwortet mit Entscheidung 6.
-- Wie verhält sich eine Basis-Komponente zum CSS des Design-Systems: Sie nutzt dessen Klassen, oder sie ersetzt sie?
+- Wie verhält sich eine Basis-Komponente zum CSS des Design-Systems: Sie nutzt dessen Klassen, oder sie ersetzt sie? Beantwortet Ticket 71.
 - Nuxt UI als Abhängigkeit: Größe des Bündels gegen das Budget des Einstiegs, Tailwind neben den eigenen CSS-Modulen, die Regeln aus `DESIGN.md`. Beantwortet mit Entscheidung 9: keine Abhängigkeit.
-- Welche Dienste gibt der Rahmen heraus (Dialog öffnen und Ergebnis erwarten, Hinweis zeigen, Fehler melden), und wie verhalten sie sich zu `stores/dialogs.ts`, `stores/notices.ts` und `stores/overlays.ts`?
+- Welche Dienste gibt der Rahmen heraus (Dialog öffnen und Ergebnis erwarten, Hinweis zeigen, Fehler melden), und wie verhalten sie sich zu `stores/dialogs.ts`, `stores/notices.ts` und `stores/overlays.ts`? Beantwortet Ticket 71.
 - Entscheidung 3 nennt Stufe 5 des Schwesterplans als Zeitpunkt des Umstellens. `git-bar` zieht nicht um; gilt für Bereiche, die schon Kern-Erweiterung sind, „jederzeit“? Beantwortet mit Entscheidung 10.

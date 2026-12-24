@@ -24,8 +24,8 @@ Größe: 10 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
 - [ ] Die Importseite verhält sich wie vorher.
   - Prüfung: standard · Bestehende Tests des Imports grün · test
-- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `outside-import`, und `npm run probe:remove -- outside-import` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
-  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `outside-import`, und `npm run probe:remove -- outside-import` besteht oder scheitert nur an Importen, die noch als Zeile auf der Erlaubnisliste aus Ticket 17 stehen.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; jede gemeldete Datei steht auf der Erlaubnisliste · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

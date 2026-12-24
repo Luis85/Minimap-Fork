@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 7 · Entscheidungen 1, 4
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 7 · Entscheidungen 1, 4, 67
 
 **Anforderungen:** A1, A2, A12
 
@@ -20,6 +20,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Kein Schritt nennt mehr `MainPages.vue` oder `frame/pages.ts` als Ort zum Eintragen · manual
 - [ ] `docs/architecture.md` beschreibt Regionen, Ansichtsregister, die drei Klassen und das Werkzeug je Regel als Ist-Stand; der Abschnitt „Zielarchitektur“ nennt, was davon erreicht ist.
   - Prüfung: standard · Text gegen A1, A2 und A13 abgeglichen · manual
+- [ ] `npm run probe:remove` besteht für jede feste Kern-Erweiterung ohne Ausnahme (Entscheidung 67).
+  - Prüfung: standard · Der Job „Probe Entfernen“ am Pull Request ist grün · test
 - [ ] Die Tabelle „Ziel“ des Plans trägt die Endwerte.
   - Prüfung: standard · Plan nachgeführt · manual
 
