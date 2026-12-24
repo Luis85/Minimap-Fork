@@ -10,7 +10,7 @@ import { fastlaneLooks, withFastlane } from '../../shared/pr-labels'
 import type { PrReason, PullRequest } from '../../shared/pull-requests'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { PullRequestGit } from '../ports/pull-request-git'
-import { updateRemote, type ProjectState } from './state'
+import { relabel, type ProjectState } from './state'
 
 const definitions = childEntry(ROOT_ENTRY, '.minimap', 'pr-labels.json')
 
@@ -32,6 +32,6 @@ export async function setFastlane(
   const looks = fastlaneLooks('text' in file ? file.text : '')
   const reply = await remote.fastlane(root, pr, { on, looks })
   if ('reason' in reply) return reply.reason
-  updateRemote(state, pr, { ...pr.github, labels: withFastlane(pr.github.labels, on) })
+  relabel(state, { ...pr, github: pr.github }, (labels) => withFastlane(labels, on))
   return undefined
 }

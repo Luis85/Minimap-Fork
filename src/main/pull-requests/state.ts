@@ -89,14 +89,22 @@ function linkKey(p: PullRequest) {
 }
 
 /**
- * Merkt sich den Stand auf GitHub, wie ihn der Abgleich ablegt; `combine` zieht ihn dem Datensatz vor. Vor dem ersten
- * Abgleich entsteht der Eintrag hier, ohne Privates: Das steht unter `personal`.
+ * Ändert die Labels im gemerkten Stand von GitHub, den `combine` dem Datensatz vorzieht; alles andere darin bleibt. Vor dem
+ * ersten Abgleich entsteht der Eintrag hier aus `p`, ohne Privates: Das steht unter `personal`.
  */
-export function updateRemote(state: ProjectState, p: PullRequest, github: PrGithub) {
-  const key = linkKey({ ...p, github })
-  if (state.remote.some((other) => linkKey(other) === key))
-    state.remote = state.remote.map((other) => (linkKey(other) === key ? { ...other, github } : other))
-  else state.remote.push({ ...p, github, local: false, worktree: null, favorite: false, notes: [], approval: null })
+export function relabel(
+  state: ProjectState,
+  p: PullRequest & { github: PrGithub },
+  change: (labels: readonly string[]) => string[]
+) {
+  const changed = (github: PrGithub): PrGithub => ({ ...github, labels: change(github.labels) })
+  const key = linkKey(p)
+  const known = state.remote.find((other) => linkKey(other) === key)
+  if (known?.github) known.github = changed(known.github)
+  else {
+    const github = changed(p.github)
+    state.remote.push({ ...p, github, local: false, worktree: null, favorite: false, notes: [], approval: null })
+  }
 }
 
 export function remember(state: ProjectState, p: PullRequest) {
