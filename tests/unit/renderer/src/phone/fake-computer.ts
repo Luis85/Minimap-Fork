@@ -1,5 +1,5 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
-import type { RemoteAction, RemoteRow, RemoteView } from '@src/shared/remote'
+import type { RemoteAction, RemoteOffer, RemoteProject, RemoteRow, RemoteStarted, RemoteView } from '@src/shared/remote'
 
 export interface Sent {
   path: string
@@ -11,7 +11,12 @@ export function fakeComputer() {
   const views = new Map<string, RemoteView>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
-  const state = { online: true, invitation: 'einmal', token: 'zugang', control: false, refuse: false }
+  const state = { online: true, invitation: 'einmal', token: 'zugang', control: false, start: false, refuse: false }
+  const projects: RemoteProject[] = []
+  /** Angebot je Projekt; ohne Eintrag ist es nicht (mehr) offen. */
+  const offers = new Map<string, RemoteOffer>()
+  /** Antworten auf den nächsten Start der Reihe nach; `pending`: Der Rechner arbeitet noch daran. */
+  const starts: (RemoteStarted | 'pending' | 'lost')[] = []
 
   function events(signal: AbortSignal | null | undefined): Response {
     const body = new ReadableStream<Uint8Array>({
@@ -24,7 +29,11 @@ export function fakeComputer() {
       }
     })
     return new Response(body, {
-      headers: { 'X-Minimap-Device': 'a7f31c', 'X-Minimap-Control': String(state.control) }
+      headers: {
+        'X-Minimap-Device': 'a7f31c',
+        'X-Minimap-Control': String(state.control),
+        'X-Minimap-Start': String(state.start)
+      }
     })
   }
   function pair(token: string | undefined): Response {
@@ -34,14 +43,30 @@ export function fakeComputer() {
   }
   function receive(path: string, body: unknown): Response {
     sent.push({ path, body })
+    if (path === '/start') {
+      const answer = state.start ? starts.shift() : undefined
+      if (answer === 'lost') throw new TypeError('Failed to fetch')
+      if (answer === 'pending') return new Response('', { status: 202 })
+      return answer ? Response.json(answer) : new Response('', { status: 403 })
+    }
     return new Response(null, { status: state.refuse ? 409 : 204 })
   }
   function read(path: string): Response {
     if (path === '/sessions') return Response.json(rows)
+    if (path === '/projects') return state.start ? Response.json(projects) : new Response('', { status: 403 })
+    if (path.startsWith('/offer/')) {
+      const offer = offers.get(path.slice('/offer/'.length))
+      return offer ? Response.json(offer) : new Response('', { status: 404 })
+    }
     const view = views.get(path.slice('/chat/'.length))
     if (!view) return new Response('', { status: 404 })
-    const { requests, ...rest } = view
-    return Response.json({ ...rest, control: state.control, ...(state.control && requests && { requests }) })
+    const { requests, runId, ...rest } = view
+    return Response.json({
+      ...rest,
+      control: state.control,
+      ...(state.control && requests && { requests }),
+      ...((state.control || state.start) && runId && { runId })
+    })
   }
 
   async function fetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -58,6 +83,9 @@ export function fakeComputer() {
     views,
     sent,
     state,
+    projects,
+    offers,
+    starts,
     fetch,
     add(row: Partial<RemoteRow> & { id: string }, view: Partial<RemoteView> = {}): void {
       const full: RemoteRow = {

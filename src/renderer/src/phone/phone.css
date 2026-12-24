@@ -39,7 +39,7 @@
 }
 
 /* Fingerbreite Ziele und Felder ab 16 px: Darunter vergrößert iOS die Seite beim Tippen. */
-.remote .button {
+.remote :is(.button, .segmented > button) {
   min-height: 44px;
 }
 

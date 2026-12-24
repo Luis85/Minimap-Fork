@@ -30,7 +30,9 @@ const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { view, busy, refused, prompt, decide, reply, press, type } = useSession(props.session.id, () => emit('gone'))
+const { view, busy, refused, prompt, decide, reply, interrupt, press, type } = useSession(props.session.id, () =>
+  emit('gone')
+)
 
 const status = computed(() => view.value?.status ?? props.session.status)
 const provider = computed(() => providerOf(props.session))
@@ -122,8 +124,10 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       v-model="draft"
       :writable="view.writable"
       :running="view.status === 'running'"
+      :interruptible="!!view.runId"
       :locked="locked"
       @send="sendDraft(prompt)"
+      @interrupt="view.runId && interrupt(view.runId)"
     />
     <ReadOnlyDock
       v-else-if="dock === 'right' || dock === 'place' || dock === 'closed'"
