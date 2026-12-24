@@ -15,6 +15,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboard-library'
 import { groupPathText, groupTree } from '../../../../shared/whiteboards/group-tree'
 import { useMessages } from '../../composables/use-i18n'
+import { useLibraryBoards } from '../../composables/use-library-boards'
 import { useNewWhiteboard } from '../../composables/use-new-whiteboard'
 import { useDrawerStore } from '../../stores/drawer'
 import { useWhiteboardLibraryStore } from '../../stores/whiteboard-library'
@@ -54,11 +55,10 @@ watch(
   { immediate: true }
 )
 
-/** Die Bibliothek des gewählten Bereichs; bis sie geladen ist, keine. */
-const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
+const { current, boards } = useLibraryBoards()
 /** Die Ansicht, die gilt: eine verschwundene Gruppe zeigt „Alle Whiteboards“. */
 const shown = computed(() => shownView(overview.view, current.value?.groups ?? []))
-const result = computed(() => overviewResult(current.value?.boards ?? [], { query: overview.query, view: shown.value }))
+const result = computed(() => overviewResult(boards.value, { query: overview.query, view: shown.value }))
 const tileGroups = useTemplateRef('tileGroups')
 
 const title = computed(() =>
@@ -135,6 +135,7 @@ watch(
         />
         <p v-else-if="result.kind === 'noMatch'" class="notice empty">{{ t.whiteboards.noMatch }}</p>
         <p v-else class="notice empty">{{ t.whiteboards.empty }}</p>
+        <p v-if="current?.truncated" class="notice">{{ t.whiteboard.truncated }}</p>
       </div>
     </section>
     <WhiteboardTileGroups ref="tileGroups" />

@@ -49,8 +49,12 @@ const emit = defineEmits<{ toggle: [] }>()
   text-overflow: ellipsis;
 }
 
+/* Ein langes Wort, etwa ein Ordner, lässt dem Titel die Hälfte. */
 .meta {
   flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted);
   font-size: var(--text-s);
 }

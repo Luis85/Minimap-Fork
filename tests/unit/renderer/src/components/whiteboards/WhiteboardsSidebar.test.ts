@@ -38,9 +38,9 @@ const library: WhiteboardLibrary = {
   truncated: false
 }
 
-function mount() {
+function mount(shown = library) {
   const api = createFakeApi()
-  api.answer(contract.whiteboardLibrary.library, () => library)
+  api.answer(contract.whiteboardLibrary.library, () => shown)
   const { wrapper } = mountWithApp(WhiteboardsPanel, { api, attach: true })
   mounted = wrapper
   return wrapper
@@ -185,7 +185,7 @@ describe('Kopfzeile der Whiteboards', () => {
 
   async function heading() {
     const api = createFakeApi()
-    api.answer(contract.whiteboardLibrary.library, () => library)
+    api.answer(contract.whiteboardLibrary.library, () => shown)
     const { wrapper } = mountWithApp(Host, { api, attach: true })
     mounted = wrapper
     await flushPromises()
@@ -225,4 +225,21 @@ describe('Kopfzeile der Whiteboards', () => {
     expect(wrapper.get('.heading-link').attributes('aria-current')).toBe('page')
     unregister()
   })
+})
+
+it('gleichnamige Boards nennen in Baum, „Angeheftet“ und Suche ihren Ordner, auch vorgelesen', async () => {
+  const twin = { id: 'zwei', path: 'docs/alt/plan.canvas', name: 'Plan', archived: false }
+  const views = { all: { pinned: ['zwei'], order: [] } }
+  const wrapper = mount({ ...library, boards: [...library.boards, twin], views })
+  await flushPromises()
+  const row = (key: string) => wrapper.get(`li[data-key="${key}"]`)
+  for (const key of ['board:zwei', 'pin:zwei']) {
+    expect(row(key).get('.meta').text()).toBe('docs/alt')
+    expect(row(key).attributes('aria-label')).toBe('Plan, docs/alt')
+  }
+  expect(row('board:skizze').find('.meta').exists()).toBe(false)
+  const search = useWhiteboardSideSearchStore()
+  search.query = 'plan'
+  await flushPromises()
+  expect(row('board:zwei').get('.meta').text()).toBe('docs/alt')
 })

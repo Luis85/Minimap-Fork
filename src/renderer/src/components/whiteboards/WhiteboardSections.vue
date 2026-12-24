@@ -11,7 +11,7 @@ import { useWhiteboardPriority } from '../../composables/use-whiteboard-priority
 import AppIcon from '../ui/AppIcon.vue'
 import WhiteboardTile from './WhiteboardTile.vue'
 
-type Board = WhiteboardLibrary['boards'][number]
+type Board = WhiteboardLibrary['boards'][number] & { folder?: string }
 
 const props = defineProps<{
   scope: WhiteboardScope

@@ -41,6 +41,8 @@ export interface TreeBoard {
   name: string
   archived: boolean
   group?: string | undefined
+  /** Nur bei gleichnamigen Boards (`namesakes.ts`). */
+  folder?: string | undefined
 }
 
 interface GroupRowsInput {
@@ -68,6 +70,7 @@ export const boardRow = (board: TreeBoard, openBoard: string | undefined, depth 
   icon: 'canvas',
   title: board.name,
   current: board.id === openBoard,
+  ...(board.folder ? { meta: board.folder } : {}),
   ...(depth ? { depth } : {})
 })
 

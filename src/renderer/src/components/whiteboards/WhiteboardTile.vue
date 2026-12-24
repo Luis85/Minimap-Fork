@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Eine Kachel der Whiteboard-Übersicht (whiteboards/03, Clickdummy `tile`): Vorschau, Name und
- * darunter die Gruppe. Die Vorschau liest die Kachel erst, wenn sie ins Bild kommt. Kann sie ihr
+ * darunter die Gruppe, bei gleichnamigen Boards davor der Ordner. Die Vorschau liest die Kachel erst, wenn sie ins Bild kommt. Kann sie ihr
  * Board nicht lesen, zeigt nur sie den Grund; die anderen Kacheln bleiben, wie sie sind.
  * Oben rechts heftet der Pin das Board in der gezeigten Ansicht an oder löst es (whiteboards/05,
  * Spec Entscheidung 12); die Kachel lässt sich ziehen, die Übersicht ordnet sie dann um. Das
@@ -17,7 +17,8 @@ import WhiteboardPreview from './WhiteboardPreview.vue'
 
 const props = defineProps<{
   scope: WhiteboardScope
-  board: { id: string; path: string; name: string }
+  /** `folder` nur, wenn ein anderes Board genauso heißt. */
+  board: { id: string; path: string; name: string; folder?: string }
   /** Die Gruppe als Wort: ihr Name oder „Ohne Gruppe“. */
   group: string
   /** In der gezeigten Ansicht angeheftet. */
@@ -39,7 +40,8 @@ const problem = computed(() =>
 const pinLabel = computed(() =>
   (props.pinned ? t.value.whiteboards.priority.unpinBoard : t.value.whiteboards.priority.pinBoard)(props.board.name)
 )
-const spoken = computed(() => [props.board.name, problem.value, props.group].filter(Boolean).join(' · '))
+const place = computed(() => [props.board.folder, props.group].filter(Boolean).join(' · '))
+const spoken = computed(() => [props.board.name, problem.value, place.value].filter(Boolean).join(' · '))
 </script>
 
 <template>
@@ -47,7 +49,7 @@ const spoken = computed(() => [props.board.name, problem.value, props.group].fil
     <button type="button" class="tile-open" :title="board.name" :aria-label="spoken" @click="emit('open')">
       <WhiteboardPreview :preview="preview" />
       <span class="tile-name cut">{{ board.name }}</span>
-      <span class="tile-meta cut">{{ group }}</span>
+      <span class="tile-meta cut">{{ place }}</span>
     </button>
     <button
       type="button"

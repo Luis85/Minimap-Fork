@@ -4,18 +4,17 @@
  * „Vorlagen“, darunter „Angeheftet“ mit den angehefteten Boards der gezeigten Ansicht, fest
  * zwei Zeilen hoch, und der Gruppenbaum mit den Boards. Während der Suche stehen statt dessen
  * nur die Treffer da. Genau eine Zeile ist aktuell: ein offenes, angeheftetes Board unter
- * „Angeheftet“, sonst seine Zeile im Baum, ohne Board die gezeigte Ansicht.
+ * „Angeheftet“, sonst seine Zeile im Baum, ohne Board die gezeigte Ansicht. Gleichnamige Boards tragen rechts ihren Ordner.
  */
 import { computed } from 'vue'
 import { groupTree } from '../../../shared/whiteboards/group-tree'
 import type { SideListGroup } from '../frame/sidebar-lists'
-import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardOverviewStore } from '../stores/whiteboard-overview'
-import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
 import { useWhiteboardSideSearchStore } from '../stores/whiteboard-side-search'
-import { boardOfKey, groupRows, viewOfKey } from '../whiteboards/group-rows'
+import { boardOfKey, boardRow, groupRows, viewOfKey } from '../whiteboards/group-rows'
 import { searchRows } from '../whiteboards/search-rows'
 import { useMessages } from './use-i18n'
+import { useLibraryBoards } from './use-library-boards'
 import { useWhiteboardNavigation } from './use-whiteboard-navigation'
 import { useWhiteboardPriority } from './use-whiteboard-priority'
 
@@ -28,15 +27,12 @@ const PIN_ROWS = 2
 
 export function useWhiteboardSidebar() {
   const t = useMessages()
-  const scope = useWhiteboardScopeStore()
-  const library = useWhiteboardLibraryStore()
   const overview = useWhiteboardOverviewStore()
   const search = useWhiteboardSideSearchStore()
   const nav = useWhiteboardNavigation()
   const priority = useWhiteboardPriority()
 
-  const current = computed(() => (library.library?.scope === scope.scope ? library.library : undefined))
-  const boards = computed(() => current.value?.boards ?? [])
+  const { current, boards } = useLibraryBoards()
   const groupList = computed(() => current.value?.groups ?? [])
   /** Das offene Board des gewählten Bereichs. */
   const openId = computed(() => boards.value.find((board) => nav.isOpen(board.path))?.id)
@@ -65,11 +61,12 @@ export function useWhiteboardSidebar() {
         heading: words.priority.pinned,
         empty: words.priority.noPins,
         fixedRows: PIN_ROWS,
-        rows: priority.pinnedBoards.value.map((board) => ({
-          key: `${PIN_KEY}${board.id}`,
-          icon: 'canvas' as const,
-          title: board.name,
-          current: board.id === openId.value
+        rows: priority.pinnedBoards.value.map(({ id }) => ({
+          ...boardRow(
+            boards.value.find((board) => board.id === id)!,
+            openId.value
+          ),
+          key: `${PIN_KEY}${id}`
         }))
       },
       {

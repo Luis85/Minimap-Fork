@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
@@ -186,5 +187,32 @@ describe('Übersicht Whiteboards: Kacheln', () => {
     )
     // Gelesen, nie geschrieben: Die Übersicht hat keine Nebenwirkung auf die Dateien.
     expect(api.whiteboardLibrary.save).not.toHaveBeenCalled()
+  })
+})
+
+describe('Gleichnamige Boards', () => {
+  const at = (path: string, name: string) => ({ id: path, path, name, archived: false })
+  const same: WhiteboardLibrary = {
+    ...library,
+    boards: [at('docs/Plan.canvas', 'Plan'), at('plan.canvas', 'plan'), at('docs/Retro.canvas', 'Retro')]
+  }
+
+  it('nennen ihren Ordner, sichtbar und vorgelesen; ein einzelnes nicht', async () => {
+    const { wrapper } = mount(defaultRead, same)
+    useEnvironmentStore().environment = { name: 'Shop', path: 'C:/shop' } as never
+    await flushPromises()
+    const seen = (id: string) => [
+      tile(wrapper, id).get('.tile-meta').text(),
+      tile(wrapper, id).get('.tile-open').attributes('aria-label')
+    ]
+    expect(seen('docs/Plan.canvas')).toEqual(['docs · Ohne Gruppe', 'Plan · docs · Ohne Gruppe'])
+    expect(seen('plan.canvas')).toEqual(['Shop · Ohne Gruppe', 'plan · Shop · Ohne Gruppe'])
+    expect(seen('docs/Retro.canvas')).toEqual(['Ohne Gruppe', 'Retro · Ohne Gruppe'])
+  })
+
+  it('eine gekürzte Bibliothek sagt es', async () => {
+    const { wrapper } = mount(defaultRead, { ...same, truncated: true })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Liste gekürzt')
   })
 })
