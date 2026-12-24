@@ -50,6 +50,7 @@ const inherited = {
   LC_ALL: 'de_DE.UTF-8',
   OPENAI_API_KEY: 'fremd',
   ACCESS_TOKEN: 'fremd',
+  CLAUDE_CODE_SESSION_ID: 'fremd',
   HOME: '/home/nutzer'
 }
 const endpoint = { MINIMAP_MCP_TOKEN: 'mcp-token', MINIMAP_MCP_PORT: '4711' }
@@ -245,7 +246,7 @@ it.each([
   expectRecorded('codex-terminal/' + name, { file, args, env: sorted(env) })
 })
 
-it('Kontingent wie aufgezeichnet: erbt die ganze Umgebung, Anfragen auf stdin', async () => {
+it('Kontingent wie aufgezeichnet: erbt die Umgebung ohne fremde Kennungen, Anfragen auf stdin', async () => {
   const quota = child()
   spawn.mockReturnValueOnce(quota)
   const signal = new AbortController()
@@ -254,8 +255,10 @@ it('Kontingent wie aufgezeichnet: erbt die ganze Umgebung, Anfragen auf stdin', 
   const stdin = String(quota.stdin.read())
   signal.abort()
   expect(await answer).toEqual([])
-  // Der Start nennt die geerbte Umgebung jetzt ausdrücklich (cli-aufrufe/52); aufgezeichnet ist sie als „erbt alles“.
+  // Der Start nennt die geerbte Umgebung jetzt ausdrücklich (cli-aufrufe/52); aufgezeichnet ist sie als „erbt alles“;
+  // die Kennung einer fremden Session fehlt (security/12).
   const { env, ...rest } = recorded(spawn.mock.calls[0])
-  expect(env).toEqual(sorted(inherited))
+  const { CLAUDE_CODE_SESSION_ID: _foreign, ...own } = inherited
+  expect(env).toEqual(sorted(own))
   expectRecorded('codex-quota/konto', { ...rest, inheritsAll: true, stdin })
 })

@@ -1,6 +1,7 @@
 import { absolutePathSchema, eventIdSchema } from '../../shared/brands'
 import { PAUSE_REASONS } from '../../shared/contract/workflow-runs'
 import * as v from 'valibot'
+import { confirmationSchema } from '../../shared/workflows/confirmation'
 import { usageSchema } from '../../shared/workflows/effects'
 import { triggerSchema } from '../../shared/workflows/triggers'
 import { workflowRunSchema } from '../../shared/workflows/journal'
@@ -8,11 +9,12 @@ import type { AtomicStore } from './atomic-store'
 import { renameStored } from '../../shared/util/rename-stored'
 
 const text = v.pipe(v.string(), v.nonEmpty())
+/** Eine Freigabe in ihrer gespeicherten Form: `file` ist das Ziel der Bestätigung, `keys` sind ihre Rechte. */
 const grant = v.strictObject({
-  file: text,
-  keys: v.array(text),
+  file: confirmationSchema.entries.target,
+  keys: v.unwrap(confirmationSchema.entries.rights),
   testRun: v.optional(text),
-  expiresAt: v.optional(v.pipe(v.number(), v.safeInteger()))
+  expiresAt: confirmationSchema.entries.expiresAt
 })
 const entry = v.strictObject({
   runId: text,

@@ -48,6 +48,8 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
+  /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */
+  autopilotRunCounts: 'autopilot-run-counts.json',
   /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */
   autopilotDecisions: 'autopilot-decisions.json',
   /** Die Rückfragen des Autopiloten aus den Tickets (agent-inbox/13). */

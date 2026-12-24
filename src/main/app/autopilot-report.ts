@@ -1,4 +1,5 @@
 import type { AutopilotView, AutopilotRunView, RunOutcome } from '../../shared/autopilot/runs'
+import { runWord } from '../../shared/autopilot/run-word'
 import type { AccountStop } from '../../shared/cli-calls/types'
 import { localeOf } from '../../shared/i18n'
 import { messages, processLanguage } from '../../shared/i18n/current'
@@ -25,6 +26,8 @@ export interface CommandEvent {
   event: EventName
   ticket?: string
   result?: RunOutcome
+  /** Welche Grenze den Lauf beendete, nur mit `limit-stopped` (laufgrenzen/05). */
+  limit?: AutopilotRunView['limit']
   /** Bei `limited`: bis wann das Limit des Kontos gilt (ms seit 1970); ohne Zeitpunkt fehlt es (mehrere-konten/10). */
   until?: number
   /** Bei `auth`: Es liegt am Standardkonto des Ordners selbst, nicht an seiner Anmeldung (mehrere-konten/08). */
@@ -45,7 +48,7 @@ export function eventLine(value: CommandEvent, json: boolean) {
   return [
     value.account ? failures.refusals[value.account] : words.autopilotCli[value.event],
     value.ticket?.replace(/[\r\n]/g, ' '),
-    value.result && words.autopilotRun[value.result],
+    value.result && runWord(words, { result: value.result, limit: value.limit }),
     value.event === 'limited' && limitText(value.until)
   ]
     .filter(Boolean)
@@ -79,9 +82,9 @@ function reportChange(
   announced: Set<string>,
   emit: (event: CommandEvent) => void
 ) {
-  const { ticket, result } = run
+  const { ticket, result, limit } = run
   if (!old) reportStart(run, announced, emit)
-  if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result })
+  if (old?.result !== result && result !== 'running') emit({ event: 'result', ticket, result, ...(limit && { limit }) })
   if (run.cleanedAt !== old?.cleanedAt && run.cleanedAt !== undefined) emit({ event: 'cleaned', ticket })
 }
 

@@ -94,7 +94,7 @@ Daraus folgt:
 - **Die Laufzeit nutzt die API wie jeder Agent.** Das Mini-Brain ruft dieselben Operationen wie ein fremder Agent, mit dem Aufrufer `minimap-agent`. Es gibt keinen Seitenweg.
 - **Andere Bereiche erfahren von Agenten nur über Ereignisse** (ADR 0027, Katalog `agent.*`). Sie importieren nichts aus dem Agenten-Modul.
 - **Der Gedankenaufbau (`agents/thought`) ist im Agenten-Modul**, kein eigener Harness-Rahmen (Z1); „Harness“ behält die Bedeutung aus #115 (das Ganze um die Schleifen der Anbieter). Er stellt zusammen, was ein Gedanke bekommt: Kontextpaket, Werkzeuge (Agenten-API über MCP mit `MINIMAP_AGENT_TOKEN`), Grenzen (laufgrenzen in #115) und die erste Nachricht.
-- **Abgrenzung zu #115:** Das Schema des Kontextpakets gehört agent-inbox/51, die Laufereignisse gehören native-agent-sessions/57 und agent-harness/03; das Journal der Agenten liest nur den Katalog (ADR 0027). Die Wahl per Baum statt GOAP ist in M2 entschieden; agents-actors-and-personas/49 geht im Spike 70 auf. Die Erweiterung des Aktionsraums (M4) über H2 aus agent-harness hinaus braucht die Bestätigung in aap/69.
+- **Abgrenzung zu #115:** Das Schema des Kontextpakets gehört agent-inbox/58, die Laufereignisse gehören native-agent-sessions/101 und agent-harness/03; das Journal der Agenten liest nur den Katalog (ADR 0027). Die Wahl per Baum statt GOAP ist in M2 entschieden; agents-actors-and-personas/49 geht im Spike 70 auf. Die Erweiterung des Aktionsraums (M4) über H2 aus agent-harness hinaus braucht die Bestätigung in aap/69.
 
 ## Deterministisch und ereignisgetrieben
 
