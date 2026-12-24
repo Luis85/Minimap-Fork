@@ -118,17 +118,24 @@ export function bereicheAus(pfade: readonly string[], basis: string): string[] {
   return [...anzahl].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).map(([bereich]) => bereich)
 }
 
+/** Nummer und Titel eines Merges. Zusammengeführt steht der Titel in der Beschreibung, gequetscht im Betreff. */
+function prAus(betreff: string, beschreibung: readonly string[]): { pr: number; titel: string } | undefined {
+  const gequetscht = /^(.*) \(#(\d+)\)$/.exec(betreff)
+  if (gequetscht) return { pr: Number(gequetscht[2]), titel: gequetscht[1] ?? '' }
+  const zusammen = /^Merge pull request #(\d+) /.exec(betreff)
+  if (!zusammen) return undefined
+  const titel = beschreibung.map((zeile) => zeile.trim()).find(Boolean)
+  return { pr: Number(zusammen[1]), titel: titel ?? betreff.replace(/^.* from [^/]+\//, '') }
+}
+
 /** Ein Eintrag aus `git log`: Tag, Betreff und Text, dahinter die geänderten Pfade. Ohne Nummer ist er kein Merge. */
 export function mergeAus(eintrag: string, basis: string, worum: ReadonlyMap<number, string>): Merge | undefined {
   const [kopf = '', pfade = ''] = eintrag.split('\x1f')
   const [tag = '', betreff = '', ...beschreibung] = kopf.split('\n')
-  const zusammen = /^Merge pull request #(\d+) /.exec(betreff)
-  const gequetscht = /^(.*) \(#(\d+)\)$/.exec(betreff)
-  const pr = Number(zusammen?.[1] ?? gequetscht?.[2] ?? 0)
-  if (!pr) return undefined
-  const titel =
-    gequetscht?.[1] ?? beschreibung.find((zeile) => zeile.trim())?.trim() ?? betreff.replace(/^.* from [^/]+\//, '')
-  return { pr, titel, tag, bereiche: bereicheAus(pfade.split('\n').filter(Boolean), basis), worum: worum.get(pr) ?? '' }
+  const gefunden = prAus(betreff, beschreibung)
+  if (!gefunden) return undefined
+  const bereiche = bereicheAus(pfade.split('\n').filter(Boolean), basis)
+  return { ...gefunden, tag, bereiche, worum: worum.get(gefunden.pr) ?? '' }
 }
 
 /** Die Merges nach `ref`, der neueste zuerst. `bereich`: ein Bereich von Commits wie `v1..origin/main`. */

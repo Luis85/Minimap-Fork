@@ -102,15 +102,18 @@ interface Bestand {
   gibtEs: (pfad: string) => boolean
 }
 
+function verweisFehler(v: Verweis, { epics, bereiche }: Bestand): string[] {
+  if (v.art === 'epic') return epics.has(v.id) ? [] : [`unbekanntes Epic ${v.id}`]
+  if (v.art === 'bereich') return bereiche.has(v.id) ? [] : [`unbekannter Bereich ${v.id}`]
+  return []
+}
+
 function vorhabenFehler({ titel, warum, fertigWenn, entschieden, horizont, verweise }: Vorhaben, bestand: Bestand) {
   const fehler: string[] = []
   if (!warum) fehler.push('ohne „Warum“')
   if (!fertigWenn && horizont !== 'Nicht') fehler.push('ohne „Fertig, wenn“')
   if (entschieden && !istTag(entschieden)) fehler.push(`„Entschieden“ ist kein Datum: ${entschieden}`)
-  for (const v of verweise) {
-    if (v.art === 'epic' && !bestand.epics.has(v.id)) fehler.push(`unbekanntes Epic ${v.id}`)
-    if (v.art === 'bereich' && !bestand.bereiche.has(v.id)) fehler.push(`unbekannter Bereich ${v.id}`)
-  }
+  fehler.push(...verweise.flatMap((v) => verweisFehler(v, bestand)))
   return fehler.map((text) => `${titel}: ${text}`)
 }
 

@@ -155,6 +155,28 @@ function lies(args: string[]) {
   }
 }
 
+interface Werte {
+  seit?: string | undefined
+  woche?: string | undefined
+  json: boolean
+}
+
+/** Liest den Bestand und zeigt ihn in der Ansicht von `befehl`. `seit` und `woche` gelten nur für `neu`. */
+async function zeige(root: string, haupt: Haupt, befehl: string, { seit, woche, json }: Werte): Promise<Ergebnis> {
+  const von = plusTage(haupt.tag, -TAGE)
+  const neu = befehl === 'neu'
+  const anfang = neu ? (seit ?? plusTage(haupt.tag, -WOCHE)) : von
+  const raum = await zeitraum(root, haupt, anfang, neu ? woche : undefined)
+  if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
+  const bestand = await leseBestand(root, raum)
+  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${woche ?? anfang}`, exitCode: 1 }
+  const ordner = await ausgecheckt(root, haupt.ref)
+  const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined, ordner }
+  const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
+  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, '', herkunftZeile(herkunft)].join('\n')
+  return { out, err: '', exitCode: 0 }
+}
+
 export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
   const gelesen = lies(args)
   const [befehl = 'stand', ...zuViel] = gelesen?.positionals ?? []
@@ -164,15 +186,5 @@ export async function ueberblick(args: string[], root: string): Promise<Ergebnis
   const haupt = await hauptzweig(root)
   if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }
   if (befehl === 'pruefen') return pruefe(root, haupt, json)
-  const von = plusTage(haupt.tag, -TAGE)
-  const anfang = befehl === 'neu' ? (seit ?? plusTage(haupt.tag, -WOCHE)) : von
-  const raum = await zeitraum(root, haupt, anfang, befehl === 'neu' ? woche : undefined)
-  if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
-  const bestand = await leseBestand(root, raum)
-  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${woche ?? anfang}`, exitCode: 1 }
-  const ordner = await ausgecheckt(root, haupt.ref)
-  const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined, ordner }
-  const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
-  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, '', herkunftZeile(herkunft)].join('\n')
-  return { out, err: '', exitCode: 0 }
+  return zeige(root, haupt, befehl, { seit, woche, json })
 }
