@@ -9,7 +9,7 @@ import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { workflowDefinitionSchema } from '../workflows/model'
 import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
-import { MOST_PARALLEL } from '../workflows/autopilots/limits'
+import { MOST_PARALLEL, MOST_STARTS_PER_DAY } from '../workflows/autopilots/limits'
 import { interceptorIdSchema } from '../workflows/intercept'
 
 /** Ein Anbieter, der jetzt eine Session starten kann; `unattended`, wenn auch ohne Menschen (workflows/77). */
@@ -113,6 +113,8 @@ export const PAUSE_REASONS = [
   'provider'
 ] as const
 export const parallelRuns = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
+/** So oft startet ein Autopilot durch Pull Requests in 24 Stunden höchstens (workflows/86). */
+export const dailyStarts = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_STARTS_PER_DAY))
 /**
  * Warum das letzte Ereignis keinen Lauf startete (workflows/28): `held`, der Autopilot oder ein anderer Lauf hält das
  * Ticket, `remote`, ein anderer Rechner; das Ereignis ist verbraucht. `unknown`, das ist noch nicht bekannt, `headless`,
@@ -127,6 +129,10 @@ const activation = v.object({
   status: v.picklist(['waiting', 'active', 'paused']),
   reason: v.optional(v.picklist(PAUSE_REASONS)),
   parallel: parallelRuns,
+  /** Fehlt sie, gilt die Vorgabe `STARTS_PER_DAY`. */
+  startsPerDay: v.optional(dailyStarts),
+  /** Die schon passenden Pull Requests kommen noch in den Stapel, sobald GitHub gelesen ist (workflows/86). */
+  existing: v.optional(v.literal(true)),
   /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
   queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
@@ -136,7 +142,13 @@ const activation = v.object({
   missed: v.number()
 })
 const activate = v.pipe(
-  v.object({ ...startFields, parallel: v.optional(parallelRuns) }),
+  v.object({
+    ...startFields,
+    parallel: v.optional(parallelRuns),
+    startsPerDay: v.optional(dailyStarts),
+    /** „Vorhandene aufnehmen“ (workflows/86). */
+    existing: v.optional(v.boolean())
+  }),
   v.check((value) => bounded(value))
 )
 const triggerStatus = v.object({ actor: key, entries: v.array(activation) })

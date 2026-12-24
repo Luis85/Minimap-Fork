@@ -14,6 +14,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import { taskEffect } from '../../../shared/workflows/effects'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import { STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
 import type { Deferred } from './deferred'
 import type { Activation } from './storage'
@@ -21,9 +22,8 @@ import type { Activation } from './storage'
 type Admission = 'start' | 'wait' | 'drop' | 'loop'
 
 const DAY = 24 * 60 * 60_000
-/** So oft startet ein Autopilot je Pull Request in 24 Stunden, und so oft insgesamt durch Pull Requests. */
+/** So oft startet ein Autopilot je Pull Request in 24 Stunden; wie oft insgesamt, steht in der Aktivierung. */
 const STARTS_PER_PULL = 3
-const STARTS_PER_DAY = 20
 
 const ENDED: readonly string[] = ['completed', 'stopped', 'cancelled']
 const OPEN: readonly string[] = ['running', 'waiting', 'unknown']
@@ -107,7 +107,7 @@ function looping({ row, item, runs, now }: Asked): boolean {
       occurrence && pull && definition.id === row.id && (checkpoints[0]?.at ?? 0) >= Math.max(since, now - DAY)
   )
   const same = recent.filter((run) => run.pull?.number === item.pull?.number)
-  return same.length >= STARTS_PER_PULL || recent.length >= STARTS_PER_DAY
+  return same.length >= STARTS_PER_PULL || recent.length >= (row.startsPerDay ?? STARTS_PER_DAY)
 }
 
 export function admission(asked: Asked): Admission {

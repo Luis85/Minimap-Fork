@@ -67,7 +67,12 @@ interface Setup {
   readonly step?: Record<string, unknown>
   readonly on?: Record<string, unknown>
   readonly parallel?: number
+  readonly startsPerDay?: number
+  /** „Vorhandene aufnehmen“ (workflows/86). */
+  readonly existing?: boolean
   readonly settings?: Partial<Pick<SettingValues, 'pullRequestsAtOnce'>>
+  /** Das erste Lesen scheitert. */
+  readonly offline?: boolean
   readonly unattended?: boolean
 }
 const workflow = ({ step, on }: Setup): WorkflowDefinition => ({
@@ -131,6 +136,7 @@ export async function setUp(options: Setup = {}) {
   // Wie das Register der App: Ein geschlossenes Fenster steht nirgends mehr.
   const pages = () => (world.gone ? [] : [{ page, environment: shown }])
   const watched = vi.fn<PullRequestGit['watched']>(async (_root, known) => {
+    if (options.offline) return { reason: 'offline' }
     // Wie GitHub: einen geschlossenen nennt es nur, wenn er neu ist oder jemand nach ihm fragt.
     const named = ({ open, number }: WatchedPull) =>
       open || (!!known && (known.open.includes(number) || number > known.highest))
@@ -234,9 +240,10 @@ export async function setUp(options: Setup = {}) {
   const active = app.monitor.triggers.status()
   const on = 'reason' in active ? [] : active.entries.map(({ id }) => id)
   const activated = []
-  const { parallel } = options
+  const { parallel, startsPerDay, existing } = options
   for (const { id } of definitions)
-    if (!on.includes(id)) activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel }))
+    if (!on.includes(id))
+      activated.push(await app.monitor.triggers.activate({ ...(await inputOf(id)), parallel, startsPerDay, existing }))
   await settled()
   /** Der nächste Durchgang liest diese Pull Requests; danach ist jedes Ereignis verarbeitet. */
   async function read(...pulls: WatchedPull[]) {

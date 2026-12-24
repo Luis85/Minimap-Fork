@@ -1,8 +1,9 @@
-/** Der Stapel des Rechners (workflows/86) vom Lesen auf GitHub bis zum Lauf: Reihenfolge und Grenze. */
+/** Der Stapel des Rechners (workflows/86) vom Lesen auf GitHub bis zum Lauf: Reihenfolge, Grenze, vorhandene, Tagesgrenze. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { labels, pull } from '@tests/fakes/watched-pulls'
 import { only } from './chain-harness'
-import { setUp } from './harness'
+import { machine, setUp } from './harness'
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }))
 afterEach(() => void vi.useRealTimers())
@@ -74,4 +75,63 @@ describe('Pull Requests zugleich', () => {
     await context.read(...Array.from({ length: 120 }, (_, index) => ready(index + 2)))
     expect(context.row()).toMatchObject({ status: 'active', queued: 119 })
   })
+})
+
+describe('Vorhandene aufnehmen', () => {
+  const pulls = [ready(2), pull(3), pull(4, { ...ready(4), assignees: ['alex'] }), pull(5, { ...ready(5), fork: true })]
+
+  it('nimmt beim Einschalten nur, was mit allen Prüfungen passt, und jeden genau einmal, auch nach einem Neustart', async () => {
+    const context = await setUp({ pulls, existing: true, parallel: 3 })
+    const { tick, read, cancel, restart, row, world } = context
+    expect(row()).toMatchObject({ existing: true })
+    await tick()
+    expect(started(context)).toEqual(['2'])
+    expect(row()?.existing).toBeUndefined()
+    await cancel()
+    restart()
+    await read(...world.pulls)
+    await tick()
+    expect(started(context)).toEqual(['2'])
+  })
+
+  it('nimmt sie auch nach einem Neustart vor dem ersten Lesen', async () => {
+    const known = machine()
+    const first = await setUp({ pulls, existing: true, machine: known, offline: true })
+    await first.tick()
+    expect(first.row()).toMatchObject({ existing: true, queued: 0 })
+    first.quit()
+    const second = await setUp({ pulls, machine: known, github: first.github })
+    await second.tick()
+    expect(started(second)).toEqual(['2'])
+  })
+
+  it('nimmt ohne den Schalter nichts auf', async () => {
+    const context = await setUp({ pulls })
+    await context.read(...pulls)
+    await context.tick()
+    expect(started(context)).toEqual([])
+  })
+
+  it('nimmt nach dem Speichern ohne den Schalter nichts noch einmal auf', async () => {
+    const context = await setUp({ pulls, existing: true })
+    await context.tick()
+    await context.cancel()
+    vi.setSystemTime(Date.now() + 1000)
+    await context.app.monitor.triggers.activate({ ...context.input, existing: false })
+    await context.tick()
+    expect(started(context)).toEqual(['2'])
+  })
+
+  it('lehnt ihn ab, wo der Stand nicht reicht', async () => {
+    const context = await setUp({ on: { event: 'pull-requests.merged', where: undefined }, existing: true })
+    expect(context.activated).toEqual([{ reason: 'invalidDefinition' }])
+  })
+})
+
+it('setzt nach so vielen Starts am Tag aus, wie der Autopilot erlaubt', async () => {
+  const context = await setUp({ parallel: 5, startsPerDay: 2, github: fakeGitHubClaims() })
+  await context.read(ready(2), ready(3), ready(4))
+  await context.tick()
+  expect(started(context)).toEqual(['2', '3'])
+  expect(context.row()).toMatchObject({ status: 'paused', reason: 'loop', startsPerDay: 2 })
 })

@@ -96,14 +96,40 @@ it('behält zugesagte Termine neben dem nächsten und setzt erst bei zu vielen a
   expect(queued({ deferred: [...promised, ...again] }, timed, [next])).toBeUndefined()
 })
 
-it('liest eine Aktivierung ohne `parallel` als höchstens einen Lauf zugleich', async () => {
+it('liest eine Aktivierung ohne `parallel` und die Felder aus workflows/86 mit den Vorgaben', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'admission-'))
   onTestFinished(() => rmSync(directory, { recursive: true, force: true }))
   const context = harness(directory, { kind: 'event', event: 'ticket.moved' })
   ok(await context.activate())
   const [entry] = ok(context.fresh().triggers.status()).entries
   expect(entry).toMatchObject({ status: 'active', parallel: 1 })
+  expect(entry).not.toHaveProperty('startsPerDay')
+  expect(entry).not.toHaveProperty('existing')
 })
+
+it.each([
+  [undefined, 19, 'start'],
+  [undefined, 20, 'loop'],
+  [3, 2, 'start'],
+  [3, 3, 'loop'],
+  [100, 60, 'start']
+] as const)(
+  'zählt mit der Tagesgrenze %s nach %i Starts an anderen Pull Requests: %s',
+  (startsPerDay, count, expected) => {
+    const own = definition({ kind: 'event', event: 'ticket.moved' })
+    const runs = Array.from({ length: count }, (_, index) => ({
+      definition: own,
+      occurrence: { key: 'r' + index, lineage: [] },
+      pull: originOf(String(index + 10)),
+      checkpoints: [{ at: 0, state: { status: 'completed', pending: [] } }]
+    })) as unknown as WorkflowRun[]
+    const item: Deferred = { key: 'b', lineage: [], values: {}, pull: origin, closed: true }
+    const row = { id: own.id, parallel: 5, startsPerDay } as Activation
+    expect(
+      admission({ row, item, runs, facts: undefined, environment, now: 1, idle: new Set(), definition: own })
+    ).toBe(expected)
+  }
+)
 
 it.each([
   ['wait', 'failed', 'running'],

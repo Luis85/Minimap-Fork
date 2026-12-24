@@ -5,6 +5,7 @@ import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
+import { takesExisting } from '../../../shared/workflows/autopilots/existing'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
 import { sameJson } from '../../../shared/interactions/canonical-json'
@@ -15,6 +16,7 @@ import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import { createCollector } from './collect'
 import { queued } from './deferred'
 import { valuesBefore } from './event-inputs'
+import { existingPulls } from './existing-pulls'
 import { createPullClaims } from './pull-claim'
 import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
@@ -62,7 +64,7 @@ export function createTriggers(parts: Parts) {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
     const entries = state.entries.map((row) => {
-      const { file, id, version, status, reason, parallel, deferred, next, missed } = row
+      const { file, id, version, status, reason, parallel, startsPerDay, existing, deferred, next, missed } = row
       return {
         file,
         id,
@@ -72,6 +74,8 @@ export function createTriggers(parts: Parts) {
         ...tickets.word(id),
         ...claims.word(row),
         parallel: parallel ?? 1,
+        ...(startsPerDay && { startsPerDay }),
+        ...(existing && { existing }),
         queued: deferred?.length ?? 0,
         next,
         missed
@@ -101,6 +105,7 @@ export function createTriggers(parts: Parts) {
     if ('reason' in doc || doc.file !== file || (await verifier.outdated({ id, version }))) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
     if (!trigger || trigger.kind === 'manual' || unwatchedPath(trigger)) return { reason: 'invalidDefinition' }
+    if (input.existing && !takesExisting(trigger)) return { reason: 'invalidDefinition' }
     if (!(await verifier.acyclic(doc.definition, state.entries))) return { reason: 'loop' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!valuesBefore(doc.definition) || Object.keys(input.values).length) return { reason: 'inputs' }
@@ -110,8 +115,6 @@ export function createTriggers(parts: Parts) {
     if (!initial) return { reason: 'unavailable' }
     const grant = await approveActivation(input, doc.definition)
     if ('reason' in grant) return grant
-    // Wer die Zahl nicht nennt (Editor), ändert sie nicht.
-    const parallel = input.parallel ?? state.entries.find((entry) => entry.id === id)?.parallel
     const row: Activation = {
       id,
       version,
@@ -125,7 +128,7 @@ export function createTriggers(parts: Parts) {
       status: 'active',
       unattended: true,
       since: source.now(),
-      ...(parallel ? { parallel } : {}),
+      ...chosen(input, trigger, state.entries),
       ...carried(state.entries, doc.definition, trigger),
       nonce: crypto.randomUUID()
     }
@@ -133,6 +136,22 @@ export function createTriggers(parts: Parts) {
     tickets.forget(id)
     parts.changed('')
     return { ok: true }
+  }
+
+  /** Was ein Mensch im Dialog wählt. Wer es nicht nennt (Editor), ändert es nicht. */
+  function chosen(
+    input: RunActivation,
+    trigger: Activation['trigger'],
+    rows: readonly Activation[]
+  ): Pick<Activation, 'parallel' | 'startsPerDay' | 'existing'> {
+    const before = rows.find((entry) => entry.id === input.plan.id)
+    const { parallel = before?.parallel, startsPerDay = before?.startsPerDay } = input
+    const existing = input.existing ?? (before?.existing && takesExisting(trigger))
+    return {
+      ...(parallel && { parallel }),
+      ...(startsPerDay && { startsPerDay }),
+      ...(existing && { existing: true as const })
+    }
   }
 
   /**
@@ -226,10 +245,17 @@ export function createTriggers(parts: Parts) {
   let late: Array<CoreEvent | 'open'> = []
 
   /**
-   * Bietet jeder Aktivierung an, was noch offen ist. Konnte eine etwas nicht übernehmen, bekommt sie auch das Spätere
+   * Bietet jeder Aktivierung an, was noch offen ist, und nimmt danach auf, was schon passte. Konnte eine etwas nicht übernehmen, bekommt sie auch das Spätere
    * erst beim nächsten Mal: Ihr Cursor darf das Frühere nicht überspringen. Für die übrigen ist es dann schon bekannt.
    */
   async function settleLate(page?: WindowConnection) {
+    if (late.length) await offerLate(page)
+    if (late.length) return
+    for (const row of active(page) ?? [])
+      if (row.existing) await settle(row, page, (all) => existingPulls(row, environment, parts.facts?.(), source, all))
+  }
+
+  async function offerLate(page?: WindowConnection) {
     const behind = new Set<string>()
     const kept: typeof late = []
     for (const cause of late) {
