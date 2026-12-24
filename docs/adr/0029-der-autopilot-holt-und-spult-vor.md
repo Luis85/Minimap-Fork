@@ -30,3 +30,5 @@ Entschieden im Grilling vom 19. Dezember 2026 (Q85–Q112, hier Q88, Q89, Q90, Q
 - ADR 0017, 0022 und 0025 bekommen je einen Verweis auf diese Ausnahme; `PRODUCT.md` („no fetch in the background“) nennt sie.
 - Der Git-Port bekommt benannte Operationen für Holen, Vorspulen und das Lesen von Remote-Branches; kein freier Git-Befehl.
 - Ein Rennen zweier Rechner im selben Augenblick bleibt möglich; das Ergebnis sind zwei PRs für ein Ticket, nichts geht verloren.
+
+**Ergänzt am 24. Dezember 2026:** Für Pull Requests beansprucht Minimap die Arbeit selbst, mit einer Markierung auf GitHub ([ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md)). Für Tickets bleibt es beim Remote-Branch, den die Session pusht.

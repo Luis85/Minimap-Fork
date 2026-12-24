@@ -21,6 +21,11 @@ Vorhanden: Auslöser `kind: 'event'` mit Filter (`src/shared/workflows/triggers.
 | Technische Ereignisnamen, Filter als freier Text | `TriggerEvent.vue` | [75](../issues/75-ereignis-auswaehlen.md) |
 | Keine Übersicht und keine Vorlagen | – | [76](../issues/76-ansicht-autopiloten.md), [77](../issues/77-drei-vorlagen.md) |
 | Agenten erreichen Workflows nicht | `src/shared/agent-api/catalog.ts` | [78](../issues/78-agent-schlaegt-autopilot-vor.md) |
+| Eine angehaltene Session lässt sich nicht ohne Klick mit einem Auftrag fortsetzen | `background-options.ts`, `workflow-session-delivery.ts` | [84](../issues/84-lauf-anhalten-und-fortsetzen.md) |
+| Mit demselben Konto starten mehrere Rechner denselben Pull Request | `claimOf` in `triggers/admission.ts` | [85](../issues/85-anspruch-je-rechner.md) |
+| Jeder Autopilot wartet für sich, schon markierte Pull Requests bleiben liegen | `deferred.ts`, `watch-compare.ts` | [86](../issues/86-stapel-des-rechners.md) |
+| Kein Vorrang | – | [87](../issues/87-fastlane-markieren.md), [88](../issues/88-fastlane-haelt-andere-arbeit-an.md), [89](../issues/89-fastlane-und-ticket-autopilot.md) |
+| Stapel, Anspruch und Fastlane sind nicht zu sehen | `lines.ts` | [90](../issues/90-ansicht-stapel-und-fastlane.md) |
 
 ## Entscheidungen
 
@@ -52,10 +57,14 @@ Vom Nutzer am 24.12.2026 entschieden (Fastlane und mehrere Rechner):
 18. Nur der Rechner, der den Pull Request beansprucht, hält seine Arbeit an. Die übrigen arbeiten ihren Stapel weiter ab.
 19. Ein Autopilot fragt GitHub regelmäßig nach passenden Pull Requests. Was ein Rechner beansprucht, steht in seinem Stapel; einer oder mehrere seiner Autopiloten arbeiten ihn ab. Leitfall: Auf Rechner A entstehen Entwürfe, B, C und D holen sie ab.
 20. Fastlane, Stapel und Anspruch je Rechner kommen in denselben Pull Request wie die Autopiloten.
+21. Ein Rechner beansprucht einen Pull Request mit einer versteckten Markierung auf GitHub ([ADR 0052](../../../docs/adr/0052-ein-rechner-beansprucht-einen-pull-request.md)). Der Name des Rechners ist vorgegeben und änderbar.
+22. Wartet der Pull Request der Fastlane auf einen Menschen, geht die angehaltene Arbeit weiter. Nimmt ein Autopilot ihn wieder auf, hält sie erneut an.
+23. Ein Feature der Fastlane gilt als abgenommen, wenn alle seine Tickets in der Prüfspalte stehen.
+24. Die Vorlage „Review“ prüft streng nach `DEFINITION_OF_DONE.md`: Liegt der Branch hinter seiner Basis, geht der Pull Request zurück in den Entwurf.
 
 ## Reihenfolge
 
-71 und 72 zuerst, daneben 75. Dann 73 und 74, darauf 76 und 77. 78 zuletzt.
+71 und 72 zuerst, daneben 75. Dann 73 und 74, darauf 76 und 77. 78 zuletzt. Danach 84 und 85 nebeneinander, dann 86 und 87, darauf 88, 89 und 90.
 
 ## Festlegungen für den Bau
 
@@ -74,3 +83,16 @@ Damit die Tickets nebeneinander entstehen können:
 - **Geheimnisse (74):** Ein Start durch ein Ereignis prüft die Werte wie ein Start von Hand.
 
 Reihenfolge, ein Schreiber zur Zeit: 71, 72, 75, 76, 73, 74, 77, 78. 73 und 74 warten auf PR 335, der dieselben Dateien ändert.
+
+Fastlane, Stapel und Anspruch (84 bis 90):
+
+- **Anhalten (84):** Reihenfolge: Lauf pausieren, Halt speichern, Session beenden. Der Halt nennt Lauf, Session, Grund und Zeitpunkt und übersteht einen Neustart. Nur was der Halt nennt, setzt Minimap fort; von Hand Pausiertes bleibt pausiert. Fristen verschieben sich um die Dauer des Halts.
+- **Fortsetzen (84):** dieselbe Session mit ihren gespeicherten Optionen und einem kurzen Auftrag: zuerst den Stand des Worktrees prüfen, dann weiterarbeiten. Gelingt es nicht, „braucht dich“ der Lauf.
+- **Was nie anhält:** Sessions des Nutzers, eine vom Nutzer übernommene Session und die Läufe am Pull Request der Fastlane selbst.
+- **Zwei auf der Fastlane:** nacheinander, der ältere Eintrag zuerst.
+- **Stapel (86):** eine Reihenfolge für alle Autopiloten des Rechners: Fastlane, dann Priorität, dann Alter.
+- **Nachweis über Rechner hinweg:** zwei Profile mit eigener Kennung auf einem Rechner. Das ist eine Nachstellung, kein Lauf auf zwei Rechnern, und so steht es im Ergebnis.
+
+## Offen
+
+- Ein Pull Request, der einem anderen Konto zugewiesen ist, startet weiter nichts (Entscheidung 9). `start-pr` weist den Verfasser zu. Mit einem Konto auf allen Rechnern stört das nicht; mit verschiedenen Konten muss der Verfasser ihn vorher freigeben (`release-pr`).

@@ -146,6 +146,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Minimap schreibt von selbst auf GitHub, nur die Markierung eines Anspruchs je Rechner (Nutzer, [ADR 0052](adr/0052-ein-rechner-beansprucht-einen-pull-request.md)). Weg dorthin: [workflows/85](../.scratch/workflows/issues/85-anspruch-je-rechner.md).
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
 - 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).

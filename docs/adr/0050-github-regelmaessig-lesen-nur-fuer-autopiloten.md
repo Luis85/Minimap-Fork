@@ -30,3 +30,5 @@
 - `PRODUCT.md` nennt die Ausnahme.
 - Was zwischen zwei Blicken hin und zurück geht (ein Label gesetzt und wieder entfernt), meldet Minimap nicht. Ein Label, das entfernt und neu gesetzt wurde, meldet es einmal: GitHub nennt, wann es zuletzt gesetzt wurde. Fehlt diese Zeit, im Stand oder auf GitHub, bleibt es dabei still. Ein Ereignis kommt bis zu 5 Minuten später.
 - Ein Durchgang liest höchstens 1000 offene Pull Requests; darüber gilt er als nicht erreichbar, statt halb zu melden.
+
+**Ergänzt am 24. Dezember 2026:** „Nur lesen“ hat eine Ausnahme: die Markierung des Anspruchs ([ADR 0052](0052-ein-rechner-beansprucht-einen-pull-request.md)). Gelesen wird sie über die REST-API, weil GraphQL sie nicht zeigt.
