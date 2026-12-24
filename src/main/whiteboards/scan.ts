@@ -1,14 +1,15 @@
 /**
- * Findet die Boards eines Bereichs (Entscheidung 2): jede `*.canvas` unter der
+ * Findet die Boards eines Bereichs, für „Whiteboard öffnen“ und für die Bibliothek (gemeinsames-system.md,
+ * Entscheidung 4): jede `*.canvas` unter der
  * Wurzel, an ihrem Ort, ohne sie zu verschieben oder zu lesen. Verweisen folgt
  * die Suche nicht (sie führen hinaus oder im Kreis). Ausgelassen werden
  * `node_modules` und verborgene Ordner außer `.minimap`. Die Suche hat Grenzen;
  * wer sie erreicht, bekommt `truncated`. Den Speicherort neuer Boards findet sie
  * immer.
  */
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../../../shared/brands'
-import { isCanvasName } from '../../../../../shared/whiteboard/file-name'
-import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { isCanvasName } from '../../shared/whiteboard/file-name'
+import type { EnvironmentFiles } from '../ports/environment-files'
 
 /** So viele Boards und Ordner nimmt die Suche höchstens. */
 const MAX_BOARDS = 2_000

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findBoards } from '@src/main/ipc/plugins/canvas/library/scan'
+import { findBoards } from '@src/main/whiteboards'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { memoryFiles } from '@tests/fakes/memory-files'
 

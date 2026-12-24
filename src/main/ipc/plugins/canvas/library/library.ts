@@ -30,14 +30,13 @@ import { inTemplateFolder } from '../../../../../shared/whiteboards/template-pat
 import { readCanvas, saveCanvas } from '../file'
 import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
-import { createCanvasFile, whiteboardLocation } from '../../../../whiteboards'
+import { createCanvasFile, findBoards, whiteboardLocation } from '../../../../whiteboards'
 import { parseIndexText, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
 import { whiteboardTemplateUse } from './library-template-use'
 import { whiteboardTemplates } from './library-templates'
 import { whiteboardTransfer } from './library-transfer'
-import { findBoards } from './scan'
 import { forgetInViews, setView, viewsOf } from './views'
 
 /** Der Ordner der persönlichen Boards im Profil. */
