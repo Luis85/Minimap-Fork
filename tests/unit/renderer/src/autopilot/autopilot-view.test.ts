@@ -72,6 +72,11 @@ describe('autopilotSummary', () => {
     expect(summary).toMatchObject({ tone: 'paused', reason: '3 Starts gescheitert' })
   })
 
+  it('angehalten nach Grenzstopps nennt die Läufe (laufgrenzen/05)', () => {
+    const summary = autopilotSummary(view({ paused: { reason: 'limit-stops', at: 1 } }), columns)
+    expect(summary).toMatchObject({ tone: 'paused', reason: '3 Läufe an Grenze gestoppt' })
+  })
+
   it('wartet auf das Limit des Kontos statt die Spalte zu nennen, ohne Zeitpunkt bis „Fortsetzen“ (mehrere-konten/10)', () => {
     const until = new Date().setHours(23, 59, 0, 0)
     const waiting = view({ limit: { until }, running: 1, pickable: [{ ticket: path('02') }] })

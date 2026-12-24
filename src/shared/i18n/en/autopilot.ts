@@ -74,7 +74,10 @@ export const autopilot: AutopilotMessages = {
   cleaned: 'Worktree removed',
   waitingLimit: (limit: string) => `waiting · ${limit}`,
   waitingReview: (count: number) => `waiting for review (${count})`,
-  pausedReason: (count: number) => `${count} starts failed`,
+  pausedReason: {
+    'start-failures': (count: number) => `${count} starts failed`,
+    'limit-stops': (count: number) => `${count} runs stopped at limit`
+  },
   running: (running: number, concurrency: number) => `${running} of ${concurrency} running`,
   inColumn: (count: number, column: string) => `${count} in ${column}`,
   columnEmpty: (column: string) => `${column} empty`,
@@ -93,6 +96,14 @@ export const autopilot: AutopilotMessages = {
     none: 'None.',
     starting: 'starting',
     fresh: 'just now',
+    stopFailed: (reason: string) => `Limit reached · stop failed · ${reason}`,
+    stopReasons: {
+      busy: 'session busy',
+      elsewhere: 'not in background',
+      'cli-failed': 'Claude reports an error',
+      'path-unsupported': 'not possible from here',
+      unexpected: 'reason unknown'
+    },
     worktreeMissing: 'Worktree missing',
     toQuestion: 'Go to question',
     output: 'Output',
@@ -103,7 +114,10 @@ export const autopilot: AutopilotMessages = {
       'no-window': 'no window open',
       working: 'session working',
       unknown: 'status unknown',
-      'worktree-missing': 'Worktree missing'
+      diverged: 'diverged',
+      'worktree-missing': 'Worktree missing',
+      workflow: 'held by a workflow',
+      journal: 'workflow run journal unreadable'
     },
     causes: {
       'ticket-unreadable': 'ticket unreadable',
@@ -142,6 +156,8 @@ export const autopilot: AutopilotMessages = {
     pick: 'Pick up',
     column: 'From column',
     concurrency: 'At once',
+    timeLimit: 'Time limit per run',
+    minutes: (count: number) => `${count} minutes`,
     features: 'Features',
     all: 'All',
     picked: 'Selected',

@@ -316,7 +316,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   )
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const mode = { locks, headless, local }
-  const { autopilot } = own(
+  const { autopilot, ticketClaims } = own(
     autopilotWiring(
       {
         automation: gitService.automation,
@@ -342,12 +342,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         questionAsks: contributions,
         nativeFolders: git.nativeFolders,
         gitCli: parts.gitCli,
-        callOverrides,
-        prompts,
+        ...{ callOverrides, prompts, workflows: profile.workflows },
         ...mode,
         changed: tray.refresh
       },
-      { board, sessions, nativeSessions, worktrees: git.worktrees },
+      { board, sessions, nativeSessions, actions, worktrees: git.worktrees },
       parts.exposeUnattendedStart
     )
   )
@@ -419,6 +418,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       startReport,
       tray,
       autopilot,
+      ticketClaims,
       contributions,
       guests,
       trackActivity: runtimes.trackActivity,

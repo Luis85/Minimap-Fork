@@ -49,7 +49,7 @@ function environmentEntries(t: Messages): SettingEntry[] {
   const words = t.environmentFile
   return [
     { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
-    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+    ...each(['name', 'docs', 'backlog', 'whiteboards', 'setup'] as const, (key) => ({
       label: words.fields[key],
       section: 'environment-file',
       setting: 'environment-file'
@@ -151,6 +151,7 @@ function folderEntries(t: Messages): SettingEntry[] {
     { label: t.settingsPage.groups.autopilot, section: 'autopilot', setting: 'autopilot-column' },
     { label: autopilot.column, section: 'autopilot', setting: 'autopilot-column' },
     { label: autopilot.concurrency, section: 'autopilot', setting: 'autopilot-concurrency' },
+    { label: autopilot.timeLimit, section: 'autopilot', setting: 'autopilot-time-limit' },
     { label: autopilot.features, section: 'autopilot', setting: 'autopilot-features' },
     { label: autopilot.templates, section: 'autopilot', setting: 'autopilot-auto-ticket' },
     { label: autopilot.model, section: 'autopilot', setting: 'autopilot-model' },
