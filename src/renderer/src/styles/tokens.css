@@ -180,6 +180,8 @@
   --text-base: 14px;
   --text-reader: 15px;
   --text-l: 16px;
+  /* Seitenüberschrift auf dem Handy: 29 px sind dort zu breit, 16 px trägt schon der Kopf des Geöffneten. */
+  --text-page: 20px;
   --text-display: 29px;
   --radius-s: 4px;
   --radius-m: 7px;

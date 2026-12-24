@@ -283,7 +283,8 @@ describe('Anbieter eines Auftrags', () => {
     const { sessionId } = await execute(definition)
     const read = { native: nativeSessions, cwdInEnvironment: vi.fn(), historyOf: vi.fn() }
     const history = await historyInEnvironment(read, environment, sessionId!)
-    expect(proposedValues(promptNode(definition), history)).toEqual(new Map([['fazit', 'gut']]))
+    if ('reason' in history) throw Error(history.reason)
+    expect(proposedValues(promptNode(definition), history.value)).toEqual(new Map([['fazit', 'gut']]))
     expect(read.historyOf).not.toHaveBeenCalled()
   })
   it('führt eine native Session nach der Bestätigung mit den Rechten ihres letzten Laufs weiter', async () => {

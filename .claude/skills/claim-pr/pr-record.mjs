@@ -21,6 +21,7 @@ import {
   FIELDS,
   STAGES,
   addLine,
+  emptyDescription,
   findRecord,
   idFromBody,
   mirrorOf,
@@ -86,7 +87,7 @@ function create() {
   if (!args.title || !args.branch) fail('--new braucht --title und --branch')
   const meta = newMeta({ ...options(), title: args.title, branch: args.branch, base: args.base, stage: args.stage ?? 'ideation' })
   const template = join(args.dir ?? '.', 'PULL_REQUEST_TEMPLATE.md')
-  const description = existsSync(template) ? readFileSync(template, 'utf8').replace(/<!--[\s\S]*?-->\n*/g, '').trim() : ''
+  const description = existsSync(template) ? emptyDescription(readFileSync(template, 'utf8')) : ''
   return write(meta, description, '', '', null)
 }
 

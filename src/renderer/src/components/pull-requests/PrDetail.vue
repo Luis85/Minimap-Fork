@@ -18,6 +18,11 @@ const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
 const tabs = ['overview', 'development', 'changes', 'discussion', 'review', 'history'] as const
+/** Ein anderer Stand auf GitHub ist bei lokaler Arbeit normal und kein Fehler. */
+const problem = computed(() => {
+  const remote = store.inspection?.remoteProblem
+  return store.inspectionProblem ?? (remote === 'differs' ? undefined : remote)
+})
 const prompt = ref('')
 const focusReview = ref<HTMLElement>()
 async function prepare(text: string) {
@@ -48,7 +53,7 @@ async function switchTab(tab: (typeof tabs)[number]) {
     </button>
   </nav>
   <p v-if="store.inspecting" role="status">{{ m.loading }}</p>
-  <p v-if="store.inspectionProblem" class="pr-warning" role="alert">{{ m.errors[store.inspectionProblem] }}</p>
+  <p v-if="problem" class="pr-warning" role="alert">{{ m.errors[problem] }}</p>
   <template v-if="store.tab === 'overview'">
     <PrNextStep :pr="pr" @prepare="prepare" />
     <PrOverview :pr="pr" />
