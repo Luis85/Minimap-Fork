@@ -19,3 +19,5 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md)
 
 - 24.12.2026, Nutzer: „der composer sollte immer unten stehen, wir nehmen auch alle drei, passt so weit“. Danach impeccable-Review mit Verbesserung und Politur.
 - [Clickdummy](../prototype/ausbau/README.md)
+- 24.12.2026, impeccable-Review vor der Überarbeitung (zwei getrennte Prüfer): Nielsen 20 von 40, kein P0, 12 P1. Umgesetzt im Entwurf: F1 bis F6, F8 bis F25 und F29 bis F33. An der gebauten Seite: F26 bis F28 in 17. Offen: F7 (Zurück-Geste, Neuladen) in 18.
+- Danach gemessen bei 320, 390 und 1000 px: kein seitlicher Überlauf, jedes Ziel mindestens 44 px, Composer schließt unten ab; sieben Abläufe im Browser durchgeklickt. Die Bewertung selbst ist nicht wiederholt. Nicht geprüft: echte Bildschirmtastatur, Safari, Screenreader.
