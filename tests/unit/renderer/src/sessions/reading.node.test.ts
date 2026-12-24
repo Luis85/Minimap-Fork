@@ -194,6 +194,10 @@ describe('groupHistory', () => {
     })
   })
 
+  it('zählt die Schlüssel ab der Stelle des Ausschnitts, damit Älteres davor sie nicht verschiebt', () => {
+    expect(groupHistory([message('a'), tool('Read')], 7).map((row) => row.key)).toEqual([7, 8])
+  })
+
   it('lässt Nachrichten unberührt und gibt für nichts nichts', () => {
     expect(groupHistory([])).toEqual([])
     expect(groupHistory([message('a'), message('b')]).map((row) => row.kind)).toEqual(['message', 'message'])

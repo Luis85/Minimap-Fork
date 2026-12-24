@@ -95,6 +95,7 @@ export const remote = {
   allProjects: 'All projects',
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',

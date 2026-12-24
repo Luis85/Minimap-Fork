@@ -101,12 +101,12 @@ describe('Sessionliste', () => {
 
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
     computer.state.control = true
-    const turns = [{ prompt: 'Lies', answer: 'Zuletzt' }]
-    computer.add({ id: ID, status: 'running', closed: true }, { status: 'running', closed: true, turns })
+    computer.add({ id: ID, status: 'running', closed: true, place: 'chat' }, { status: 'running', closed: true })
+    computer.histories.set(ID, [{ kind: 'message', role: 'assistant', text: 'Zuletzt' }])
     const page = await pairedPage()
     await open(page)
     expect(page.text()).toContain('Zuletzt')
-    expect(page.get('footer').text()).toContain('Projekt nicht geöffnet')
+    expect(page.get('footer').text()).toContain('Chat · Projekt nicht geöffnet')
     expect(page.find('footer button, textarea').exists()).toBe(false)
   })
 
@@ -260,11 +260,12 @@ describe('Terminal', () => {
   })
 
   it('liest ein fremdes Terminal nur', async () => {
-    computer.add({ id: ID, kind: 'terminal' }, { turns: [{ prompt: '', answer: 'Zuletzt' }] })
+    computer.add({ id: ID, kind: 'terminal', place: 'external' })
+    computer.histories.set(ID, [{ kind: 'message', role: 'assistant', text: 'Zuletzt' }])
     const page = await pairedPage()
     await open(page)
     expect(page.text()).toContain('Zuletzt')
-    expect(page.get('footer').text()).toContain('Nur lesen')
+    expect(page.get('footer').text()).toBe('Nur lesenIm Terminal')
     expect(page.find('textarea').exists()).toBe(false)
   })
 })
