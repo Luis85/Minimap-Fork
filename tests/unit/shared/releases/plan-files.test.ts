@@ -7,7 +7,7 @@ import { entryPath } from '@src/shared/brands'
 import type { Release } from '@src/shared/releases/model'
 import { readRelease } from '@src/shared/releases/read'
 import { resolveEntries, resolveTickets, type ReleaseBoard } from '@src/shared/releases/scope'
-import { featureInfo, readTicket } from '@src/shared/workflow/markdown'
+import { featureInfo, readTicket, ticketLocation } from '@src/shared/workflow/markdown'
 
 const root = join(__dirname, '../../../..')
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
@@ -27,27 +27,27 @@ const ticketIds = ({ scope, criteria, shipped, followUps }: Release): string[] =
   ...followUps
 ]
 
-/** Die Tickets eines Bereichs; ein Bereich ohne `issues/` hat keine. */
-function ticketsIn(area: string): ReleaseBoard['tickets'] {
-  const issues = `.scratch/${area}/issues`
+/** Die genannten Tickets eines Bereichs; nur ihre Dateien werden gelesen. */
+function ticketsIn(area: string, named: ReadonlySet<string>): ReleaseBoard['tickets'] {
   if (!folders(`.scratch/${area}`).includes('issues')) return []
-  return names(issues).flatMap((file) => {
-    if (!file.endsWith('.md')) return []
-    const path = `${issues}/${file}`
+  return names(`.scratch/${area}/issues`).flatMap((file) => {
+    const path = `.scratch/${area}/issues/${file}`
+    const location = ticketLocation(path)
+    if (!location || !named.has(`${area}/${location.number}`)) return []
     return readTicket(entryPath(path), read(path), '') ?? []
   })
 }
 
-/** Das Board, soweit das Release es braucht: alle Features und Epics, Tickets nur aus den genannten Bereichen. */
+/** Das Board, soweit das Release es braucht: alle Features und Epics, nur die genannten Tickets. */
 function boardFor(release: Release): ReleaseBoard {
   const areas = folders('.scratch')
-  const named = new Set(ticketIds(release).map((id) => id.slice(0, id.indexOf('/'))))
+  const named = new Set(ticketIds(release))
   return {
     features: areas.map((id) => {
       const spec = names(`.scratch/${id}`).includes('spec.md') ? read(`.scratch/${id}/spec.md`) : undefined
       return { id, ...featureInfo(id, spec) }
     }),
-    tickets: areas.filter((area) => named.has(area)).flatMap(ticketsIn),
+    tickets: areas.flatMap((area) => ticketsIn(area, named)),
     epics: v.parse(Workflow, JSON.parse(read('.minimap/workflow.json'))).epics
   }
 }
