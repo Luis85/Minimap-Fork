@@ -115,7 +115,7 @@ Am 24.12.2026 im echten Build gemessen, danach zurückgenommen (Stand `a708aa129
 
 ## Entscheidungen
 
-Der Nutzer hat am 24.12.2026 die Empfehlungen der Recherche übernommen (1 bis 3). 4 bis 6 sind Vorschläge dieses Plans und gelten mit G3 und G5.
+Der Nutzer hat am 24.12.2026 zuerst die Empfehlungen der Recherche übernommen (1 bis 3), dann 4 bis 6 bestätigt.
 
 1. Die Texte werden nach Zeitpunkt geteilt, nicht nach Sprache · Grund: Nur so hört der Einstieg auf, mit jedem Bereich zu wachsen · betrifft A1, A2
 2. Das Budget läuft in Stufen von 25.000 · Grund: 3 statt 13 Änderungen seit dem 21.12., gleiche Werte ohne Konflikt. Preis: bis zu 25.000 Bytes Zuwachs fallen nicht auf · betrifft A4
@@ -143,6 +143,6 @@ Der Nutzer hat am 24.12.2026 die Empfehlungen der Recherche übernommen (1 bis 3
 | --- | --- | --- | --- | --- |
 | G1 | 2026-12-24 | erfüllt | Luis85 | [Recherche](../research/einstieg-verkleinern/bericht.md), Empfehlungen vom Nutzer übernommen |
 | G2 | 2026-12-24 | erfüllt | Luis85 | Versuch A im echten Build, Empfehlungen vom Nutzer übernommen |
-| G3 | – | offen | – | Anforderungen warten auf Durchsicht |
+| G3 | 2026-12-24 | erfüllt | Luis85 | A1 bis A10 im Gespräch bestätigt; keine unabhängige Prüfung mit `review-plan` |
 | G4 | 2026-12-24 | übersprungen | Claude | Keine Änderung an der Oberfläche |
-| G5 | – | offen | – | Entscheidungen 4 bis 6 warten auf Bestätigung |
+| G5 | 2026-12-24 | erfüllt | Luis85 | Entscheidungen 4 bis 6 im Gespräch bestätigt, Probelauf im echten Build |

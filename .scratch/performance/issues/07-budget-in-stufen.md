@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Einstieg der Oberfläche verkleinern](../specs/einstieg-verkleinern.md) · Entscheidungen 2
 
@@ -14,7 +14,6 @@ Plan: [Einstieg der Oberfläche verkleinern](../specs/einstieg-verkleinern.md) �
 
 - `scripts/lib/entry-budget.mjs`: Stufe berechnen, Meldung um den neuen Wert ergänzen, einen Wert neben einer Stufe als Verstoß melden.
 - Der heutige Wert 903.000 wird 925.000. Ticket 12 senkt ihn wieder.
-- Der Vorrang bei Konflikten steht in der Meldung: Es gilt der höhere Wert, dann neu messen.
 
 ## Abnahmekriterien
 

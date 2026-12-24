@@ -5,7 +5,7 @@ import { entryBudgetProblems, type EntryBudget } from '../../../scripts/lib/entr
 import { toolingDependencies, unlistedBundledPackages } from '../../../scripts/lib/bundled-packages.mjs'
 import { entryReport } from '../../../scripts/quality/entry-report.mjs'
 
-const budget: EntryBudget = { eagerBytes: 1000, tolerance: 0.1, forbiddenPackages: ['@xyflow/vue', 'shiki'] }
+const budget: EntryBudget = { eagerBytes: 25_000, tolerance: 0.1, forbiddenPackages: ['@xyflow/vue', 'shiki'] }
 const report = (eagerBytes: number, eagerPackages: string[] = ['pinia']) => ({
   entry: 'assets/index-abc.js',
   eagerBytes,
@@ -14,12 +14,38 @@ const report = (eagerBytes: number, eagerPackages: string[] = ['pinia']) => ({
 
 describe('entryBudgetProblems', () => {
   it('lässt den Stand und die Toleranz durch', () => {
-    expect(entryBudgetProblems(report(1000), budget)).toEqual([])
-    expect(entryBudgetProblems(report(1100), budget)).toEqual([])
+    expect(entryBudgetProblems(report(25_000), budget)).toEqual([])
+    expect(entryBudgetProblems(report(27_500), budget)).toEqual([])
   })
 
   it('meldet einen gebauten Einstieg über der Toleranz', () => {
-    expect(entryBudgetProblems(report(1101), budget)).toEqual([expect.stringContaining('1101 Bytes')])
+    expect(entryBudgetProblems(report(27_501), budget)).toEqual([expect.stringContaining('27501 Bytes')])
+  })
+
+  it.each([
+    [27_501, 50_000],
+    [55_000, 50_000],
+    [55_001, 75_000],
+    [1_000_818, 925_000]
+  ])('nennt für %i Bytes die Stufe %i, und sie reicht', (bytes, step) => {
+    expect(entryBudgetProblems(report(bytes), budget)).toEqual([
+      expect.stringContaining(`eagerBytes auf ${step} setzen`)
+    ])
+    expect(entryBudgetProblems(report(bytes), { ...budget, eagerBytes: step })).toEqual([])
+    expect(entryBudgetProblems(report(bytes), { ...budget, eagerBytes: step - 25_000 })).not.toEqual([])
+  })
+
+  it('nennt für verschiedene Größen derselben Stufe denselben Wert', () => {
+    const named = [993_000, 1_000_818, 1_017_500].map(
+      (bytes) => /eagerBytes auf (\d+) setzen/.exec(entryBudgetProblems(report(bytes), budget).join())?.[1]
+    )
+    expect(named).toEqual(['925000', '925000', '925000'])
+  })
+
+  it.each([26_000, 24_999, 0])('meldet %i als Wert neben einer Stufe', (eagerBytes) => {
+    expect(entryBudgetProblems(report(100), { ...budget, eagerBytes })).toContainEqual(
+      expect.stringContaining('nur Vielfache von 25000')
+    )
   })
 
   it('meldet @xyflow/vue im Einstieg', () => {
