@@ -74,7 +74,8 @@ describe('takeTurn', { timeout: 30_000 }, () => {
   afterEach(() => {
     for (const child of children) child.kill('SIGKILL')
     children = []
-    rmSync(dir, { recursive: true, force: true })
+    // Windows gibt den Ordner erst frei, wenn die beendeten Prozesse wirklich weg sind.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
   })
 
   const claims = () => readdirSync(dir).filter((file) => file.endsWith('.json'))
