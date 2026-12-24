@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 29: Doku und E2E für den einen Server `minimap`
 
 **What to build:** Journeys, Fakes, Tests und Doku, die `minimap-interactions` nennen, gehen auf `minimap` über; ADR 0034 bekommt einen Nachtrag zu `claudeSafeMode`, ADR 0047 wird nach Abnahme „Angenommen“ ([ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md)).
@@ -10,8 +14,9 @@
 
 ## Abnahmekriterien
 
-- [ ] Die E2E-Journeys `jobs/02-sehen-wo-ich-gebraucht-werde/eigene-komponente-beantworten.e2e.mjs` und `jobs/03-mit-einer-session-arbeiten/interaktiv-darstellen.e2e.mjs` mit ihren `job.md` laufen über `minimap`; Ersatzkonto `tests/e2e/build/mail-provider.ts` (`MINIMAP_E2E_INTERACTIONS`), `tests/support/interactions-mcp-entry.ts`, `tests/fakes/mcp-agent.ts` und `tests/fakes/codex-app-server.ts` nennen den neuen Server und die neuen Namen.
+- [x] Die E2E-Journeys `jobs/02-sehen-wo-ich-gebraucht-werde/eigene-komponente-beantworten.e2e.mjs` und `jobs/03-mit-einer-session-arbeiten/interaktiv-darstellen.e2e.mjs` mit ihren `job.md` laufen über `minimap`; Ersatzkonto `tests/e2e/build/mail-provider.ts` (`MINIMAP_E2E_INTERACTIONS`), `tests/support/interactions-mcp-entry.ts`, `tests/fakes/mcp-agent.ts` und `tests/fakes/codex-app-server.ts` nennen den neuen Server und die neuen Namen.
   - Prüfung: standard · Journeys grün in der CI des Pull Requests · manual
+  - Beleg: CI-Lauf 51661902136 auf `7d9c972b4`: E2E 1/2 124 bestanden, 2/2 130 bestanden, darin beide Journeys und `dev-browser-fassung`. `tests/support/interactions-mcp-entry.ts` fiel mit 28 weg.
 - [x] Unit-Tests der Interaktionen über den einen Server: `tests/unit/main/ipc/plugins/interactions/parts.{two-sessions,codex}.test.ts`, `tests/unit/main/sessions/new-session.interactions.test.ts`, `tests/unit/main/adapters/claude-native/{interactions,interactions-support,output-servers}.test.ts`, `tests/unit/main/adapters/codex/{interactions,process}.test.ts`, `tests/unit/main/app/mcp-server-mode.test.ts`; Tests unter `tests/unit/main/interaction-mcp/` und `tests/unit/main/adapters/interactions-mcp/` umgezogen oder mit dem Code entfernt; `tests/lint/core-glieder-erlaubt.ts` nachgeführt.
   - Prüfung: standard · Kein Test nennt `minimap-interactions` außer Migrationstests · manual
   - Beleg: `grep -rn minimap-interactions tests`: übrig sind der Umzug (`session-server-files.test.ts`, `update.test.ts`), die Abweisung des früheren Servers (`claude-native/session-server.test.ts`), der Name des Skills (Q49) und Namen von Temp-Ordnern. Die früheren Testordner zogen mit 26 bis 28 um.
