@@ -68,7 +68,7 @@ async function setup() {
   const attach = () =>
     terminals.attachSession(sessionId, { cols: 80, rows: 24 }, page, {
       lookUp: async () => attachId,
-      check: async () => ({ id: sessionId, attachId })
+      check: async () => ({ id: sessionId, attachId, cwd })
     })
   const session = { listed: running('free') }
   const background: BackgroundTurnControl = {

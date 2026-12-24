@@ -21,7 +21,6 @@ import type { Connection, WindowConnection } from '../ports/connection'
 import type { AttachSessionResult, ShellKept, TerminalScreen, TerminalSize } from '../../shared/terminal'
 import { keptShellsOf } from './shell-queries'
 import type { AttachId } from '../adapters/claude-cli'
-import type { RenameTerminal } from '../rename'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
@@ -54,8 +53,7 @@ import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
 import { terminalOwnership, typingAccess } from './terminal-ownership'
 import { terminalControl } from './terminal-control'
-import { showsEmptyInput } from '../../shared/rename/prompt-screen'
-import { createTypedInput } from './typed-input'
+import { createSessionInput } from './session-input'
 import { terminalToShowOf, terminalTreesOf } from './terminal-trees'
 
 /** Ein Fortsetzen, bis sein Ergebnis da ist. */
@@ -118,7 +116,6 @@ export function createTerminals({
   const stops = new Map<string, Promise<StopSessionResult>>()
   const screens = createScreenRequests()
   const directCommands = createDirectCommands()
-  const typed = createTypedInput()
 
   const perform = accessPerformers(runtimes, attempts, resumes, (exitedId) => changed(exitedId))
 
@@ -133,16 +130,9 @@ export function createTerminals({
     for (const effect of step.effects)
       (perform[effect.kind] as (effect: AccessEffect, spawn?: Spawn) => void)(effect, spawn)
     forgetUnknown(runtimes, state.terminals)
-    noteTyped(event, step.effects)
+    input.note(event, step.effects)
     if (event.type !== 'terminal' || event.event.type === 'exit') writers.reconcile()
     return step.effects
-  }
-
-  /** Was der Nutzer selbst eingab und ankam; mit dem Ende der Session ist auch ihr Entwurf fort. */
-  function noteTyped(event: AccessEvent, effects: readonly AccessEffect[]): void {
-    if (event.type === 'stop-done' && event.stopped) typed.forget(event.sessionId)
-    if (event.type !== 'terminal' || event.event.type !== 'write' || event.event.automated) return
-    if (effects.some(({ kind }) => kind === 'write')) typed.note(event.event.sessionId, event.event.data)
   }
 
   const dispatchTerminal = (event: LifecycleEvent, spawn?: Spawn): readonly AccessEffect[] =>
@@ -171,6 +161,8 @@ export function createTerminals({
     const open = state.terminals.attached[sessionId]
     return open && runtimes.get(open.pty)
   }
+
+  const input = createSessionInput({ attachedRuntime, screens, dispatchTerminal })
 
   const isAttached = (sessionId: SessionId): boolean => sessionId in state.terminals.attached
   const isDirectTerminal = (sessionId: SessionId): boolean =>
@@ -376,26 +368,6 @@ export function createTerminals({
     return backgroundLeases.run(id, free, () => writers.withBackgroundLease(id, work))
   }
 
-  /**
-   * Das `attach` der Session für die automatisierte Eingabe. Lesen und Tippen gelten nur diesem:
-   * Ist es durch ein anderes ersetzt, geschieht nichts mehr.
-   */
-  function terminalForInput(sessionId: SessionId): (RenameTerminal & { identity?: string }) | undefined {
-    const attachment = attachedRuntime(sessionId)
-    if (!attachment) return undefined
-    const isCurrent = (): boolean => attachedRuntime(sessionId) === attachment
-    return {
-      identity: attachment.terminalId,
-      screen: async () => (isCurrent() ? screens.ask(attachment.owner, sessionId, attachment.connection) : undefined),
-      // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
-      write(data) {
-        if (!isCurrent()) return false
-        const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
-        return dispatchTerminal(event).some((effect) => effect.kind === 'write')
-      }
-    }
-  }
-
   const keptShells = (owner: WindowConnection): ShellKept[] => keptShellsOf(state.terminals.shells, runtimes, owner)
 
   return {
@@ -477,13 +449,7 @@ export function createTerminals({
     terminalScreenReceived(requestId: number, screen: TerminalScreen, from: WindowConnection): void {
       screens.received(requestId, screen, from)
     },
-    terminalForInput,
-    /** Tippt der Nutzer gerade in die Session, oder steht dort ein noch nicht gesendeter Entwurf (`typed-input.ts`)? */
-    isTyping: (sessionId: SessionId): boolean =>
-      typed.isTyping(sessionId, async () => {
-        const screen = await terminalForInput(sessionId)?.screen()
-        return !!screen && showsEmptyInput(screen)
-      }),
+    ...input.access,
 
     terminalsEnded,
     /**

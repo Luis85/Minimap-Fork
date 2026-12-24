@@ -30,7 +30,7 @@ import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
 import { printOf, waitsOf, watcherRead } from './watcher-read'
-import { queueFor, selectedSettings, type Look } from './start-selection'
+import { heldSessions, queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { observedRuns, runsView, startedRun, type AutopilotView } from '../../shared/autopilot/runs'
@@ -197,13 +197,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
-    wake(environmentPath, [
-      ...settling,
-      ...waiting,
-      ...(queue.remote ?? []),
-      ...(found.resumed ?? []),
-      ...(found.asking ?? [])
-    ])
+    wake(environmentPath, [...settling, ...waiting, ...(queue.remote ?? []), ...heldSessions(found)])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
         ...found,

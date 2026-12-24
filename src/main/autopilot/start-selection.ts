@@ -33,7 +33,11 @@ export interface Look {
   asking?: readonly HeldSession[] | undefined
 }
 
-const heldIds = (held: readonly HeldSession[] = []) => held.map(({ sessionId }) => sessionId)
+/** Eben fortgesetzt oder gleich gefragt: Auch sie halten ihr Ticket, ohne dass die Session gerade arbeitet. */
+export const heldSessions = ({ resumed = [], asking = [] }: Pick<Look, 'resumed' | 'asking'>): HeldSession[] => [
+  ...resumed,
+  ...asking
+]
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
 export function queueFor(
@@ -52,8 +56,7 @@ export function queueFor(
     doneInMain: snapshot.doneInMain,
     worktrees,
     sessions,
-    // Eben fortgesetzt oder gleich gefragt: Auch sie halten ihr Ticket, ohne dass die Session gerade arbeitet.
-    deciding: [...(held.deciding ?? []), ...heldIds(held.resumed), ...heldIds(held.asking)]
+    deciding: [...(held.deciding ?? []), ...heldSessions(held).map(({ sessionId }) => sessionId)]
   })
   const limit = autopilot.reviewLimit ?? DEFAULT_REVIEW_LIMIT
   if (limit > 0 && owned.length >= limit) {
