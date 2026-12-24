@@ -6,7 +6,7 @@ import { overlaps } from '../interactions/c4/route'
 import { READABLE_WIDTH, type Scene } from './scene'
 import { segmentRects } from './segments'
 
-export interface SceneHint {
+interface SceneHint {
   rule: 'text_cut' | 'word_broken' | 'label_over_line' | 'too_wide'
   /** Das Teil; fehlt es, gilt der Hinweis der ganzen Sicht. */
   target?: string

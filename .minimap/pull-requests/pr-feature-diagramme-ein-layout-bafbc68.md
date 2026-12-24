@@ -63,12 +63,17 @@ github:
 
 ## Worum es geht
 
-Minimap zeichnet den Systemkontext und den Ablauf überall gleich, in der App, im Export und über die Kommandos. Ein Diagramm sagt, wenn sich der Code hinter seinen Belegen geändert hat.
+Minimap zeichnet C4-Sichten überall gleich: in der App, im Export und über die Kommandos. `check` sagt, wenn sich der Code hinter einem Beleg geändert hat, zeigt jede belegte Zeile und meldet Mängel im Bild. Der neue Skill `eli5` erklärt jemandem ohne Vorwissen eine Sache mit einem einfachen Bild und einem Vergleich; die häufigen Fragen zu Software und Produktentwicklung bringen die Diagramme fertig mit.
 
 ## Tickets
 
 - `.scratch/agent-driven-interactions/issues/73-app-nutzt-neue-layouts.md`: offen
 - `.scratch/agent-driven-interactions/issues/75-veraltete-belege-erkennen.md`: offen
+- `.scratch/agent-driven-interactions/issues/76-check-meldet-bildmaengel.md`: offen
+- `.scratch/agent-driven-interactions/issues/77-belege-pruefbar.md`: offen
+- `.scratch/agent-driven-interactions/issues/78-fokus-blendet-ab.md`: offen
+- `.scratch/agent-driven-interactions/issues/79-fehler-und-anleitung.md`: offen
+- `.scratch/agent-driven-interactions/issues/81-skill-eli5.md`: offen
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
