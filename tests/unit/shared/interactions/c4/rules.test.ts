@@ -105,9 +105,9 @@ describe('C4-Modell: Hinweise', () => {
     expect(read).toEqual({ model: expect.anything(), hints: [{ hint: 'relation_cycle', relations: ['ipc', 'back'] }] })
   })
 
-  it('meldet auch eine Beziehung eines Elements auf sich selbst', () => {
+  it('hält einen Aufruf an sich selbst nicht für einen Zyklus', () => {
     const self = { id: 'retry', from: 'cli', to: 'cli', label: 'wiederholt', protocol: 'Aufruf' }
     const read = readC4Model(changed([{ pointer: '/relations/-', value: self }]))
-    expect(read).toEqual({ model: expect.anything(), hints: [{ hint: 'relation_cycle', relations: ['retry'] }] })
+    expect(read).toEqual({ model: expect.anything(), hints: [] })
   })
 })

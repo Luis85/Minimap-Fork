@@ -2,14 +2,17 @@
  * Der Typ `c4`: ein Modell, viele Detailstufen. Elemente und Beziehungen stehen einmal darin, jede Sicht zeigt einen
  * Ausschnitt davon, vom Systemkontext bis zum Code. Gelesen und geprüft wird es wie im Baustein `architecture`.
  */
+import * as v from 'valibot'
 import { c4Evidence } from '../../../interactions/c4/evidence'
 import { c4Findings } from '../../../interactions/c4/findings'
-import type { C4Model } from '../../../interactions/c4/model'
+import { c4ModelSchema, type C4Model } from '../../../interactions/c4/model'
 import { readC4Model } from '../../../interactions/c4/read'
 import { resolveC4View, type C4ResolvedView } from '../../../interactions/c4/resolve'
 import { diagramProblem, type DiagramType, type DiagramWords, type OpenDiagram } from '../../diagram-type'
+import { formProblem } from '../../form-problem'
 import type { Scene } from '../../scene'
 import { contextScene } from './context-scene'
+import { explained } from './explain'
 import { sequenceScene, stepId } from './sequence-scene'
 import { tierScene } from './tier-scene'
 
@@ -71,9 +74,10 @@ export const c4Diagram: DiagramType = {
     'source is "path/in/project:line" and proves the element. Leave it out when nothing in the project proves it; the picture then says "assumption".',
     'Relations: {id, from, to, label, protocol, source?}. source is the line that makes the call; without it the line is dashed as an assumption. label is the action in the words of the domain ("sends the invoice"), not "uses".',
     'Views: {id, kind, title, scope?, environment?, members, links}. members and links are ids. Every kind but landscape needs scope: a system for context and container, a container for component, a component for code.',
+    'What a view shows of its own level lies directly in its scope: in component the components of that container, in code the code of that component. In dynamic, components are only allowed with their container as scope; with a system as scope show containers.',
     'Reuse the same elements and relations across views, so a story can zoom in without changing names.',
     'In a dynamic view links are the steps in order, and focus can name one as "step:3".',
-    'Keep a view under about 12 members; make another view for more.'
+    'At most 8 parts in a view and 7 participants in a dynamic view; make another view for more. Give the first step, the overview, no focus.'
   ],
   example: {
     elements: [
@@ -140,9 +144,13 @@ export const c4Diagram: DiagramType = {
       }
     ]
   },
+  exampleStep: { view: 'containers', focus: ['orders'] },
   open(content, context) {
-    const read = readC4Model({ title: context.title, revision: context.revision, ...content })
-    if ('reason' in read) return diagramProblem(read.path, read.rule)
+    const value = { title: context.title, revision: context.revision, ...content }
+    const form = v.safeParse(c4ModelSchema, value)
+    if (!form.success) return formProblem(c4ModelSchema, form.issues)
+    const read = readC4Model(value)
+    if ('reason' in read) return explained(read, form.output)
     return opened(read.model) ?? diagramProblem('/views', 'form')
   }
 }

@@ -74,6 +74,8 @@ export interface Scene {
 
 /** Schriftgrößen und Innenabstand der Kästen, so groß, dass ein Bild auch auf 800 Pixel verkleinert lesbar bleibt. */
 export const TEXT = { kind: 13, label: 18, focus: 24, note: 13, body: 15, padX: 14, padY: 13 }
+/** Bis zu dieser Breite bleibt der Text eines auf 800 Pixel verkleinerten Bilds mindestens 8 Pixel groß. */
+export const READABLE_WIDTH = 1500
 /** Zeilenhöhen zu `TEXT`; `edge` gilt für Beschriftungen der Linien, `gap` steht nach Name und Technik. */
 export const LINE = { kind: 19, label: 24, focus: 31, note: 19, body: 20, edge: 19, gap: 4 }
 

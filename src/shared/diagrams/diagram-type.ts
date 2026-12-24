@@ -4,6 +4,7 @@
  * (Rezept: docs/howto/neuer-diagrammtyp.md).
  */
 import type { C4Rule } from '../interactions/c4/model'
+import type { InputRule } from '../interactions/reasons'
 import type { InteractionArchitectureMessages } from '../i18n/de/interaction-architecture'
 import type { Scene } from './scene'
 import type { DiagramTheme } from './theme'
@@ -20,13 +21,21 @@ type DocumentRule =
   | 'unknown_part'
   /** Der Quelltext eines Diagramms ist ungültig; `line` nennt die Zeile. */
   | 'syntax'
+  /** Die Form stimmt nicht; dieselben Regeln wie bei den Werkzeugen der Interaktionen. */
+  | InputRule
 
-/** Ein abgewiesener Inhalt: Stelle als JSON-Pointer und verletzte Regel, nie der Inhalt selbst. */
+/** Ein abgewiesener Inhalt: Stelle als JSON-Pointer, verletzte Regel und, was dort gültig wäre. */
 export interface DiagramProblem {
   reason: 'invalid_input'
   path: string
   rule: C4Rule | DocumentRule
   line?: number
+  /** Bei `unknown_field` der Name des Felds. */
+  field?: string
+  /** Die gültigen Werte oder Felder an dieser Stelle. */
+  allowed?: readonly string[]
+  /** Bei `outside_boundary` die Grenze der Sicht und die, in der das Teil liegt. */
+  boundary?: { view: string; part: string }
 }
 
 export const diagramProblem = (path: string, rule: DiagramProblem['rule'], line?: number): DiagramProblem => ({
@@ -96,6 +105,8 @@ export interface DiagramType {
   rules: readonly string[]
   /** Ein vollständiger, gültiger Inhalt zum Abschreiben. */
   example: Readonly<Record<string, unknown>>
+  /** Eine Stelle des Beispiels für einen Schritt der Story mit Sicht und Fokus. */
+  exampleStep?: { view: string; focus: readonly string[] }
   /** Liest fremde Daten; Pfade eines Problems beginnen am Inhalt. */
   open(content: Readonly<Record<string, unknown>>, context: DiagramContext): OpenDiagram | DiagramProblem
 }

@@ -6,6 +6,7 @@ import { dirname, extname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DIAGRAM_FORMAT, readDiagramDocument, targetOf } from '../../src/shared/diagrams/document.ts'
 import { drawPicture } from '../../src/shared/diagrams/picture.ts'
+import { sceneHints } from '../../src/shared/diagrams/scene-hints.ts'
 import { storyPage } from '../../src/shared/diagrams/story-page.ts'
 import { DIAGRAM_THEMES } from '../../src/shared/diagrams/theme.ts'
 import { DIAGRAM_TYPES } from '../../src/shared/diagrams/types/index.ts'
@@ -32,7 +33,12 @@ const exampleOf = (type) => ({
   revision: 'abc1234',
   language: 'en',
   diagrams: { main: { type: type.id, ...type.example } },
-  story: [{ title: 'The big picture', text: 'What the reader should see here.', diagram: 'main' }]
+  story: [
+    { title: 'The big picture', text: 'What the reader should see here.', diagram: 'main' },
+    ...(type.exampleStep
+      ? [{ title: 'One thought about a detail', text: 'Why it matters.', diagram: 'main', ...type.exampleStep }]
+      : [])
+  ]
 })
 
 function docs(id) {
@@ -58,19 +64,25 @@ async function readDocument(file) {
   return 'reason' in document ? bad(document) : { document }
 }
 
-/** Zeichnet jede Sicht einmal: Erst dabei fällt auf, wenn der Quelltext eines Mermaid-Diagramms nicht stimmt. */
-async function drawingProblem(document) {
-  for (const [id, diagram] of document.diagrams)
-    for (const view of diagram.views) {
-      const drawn = await diagram.draw(view.id, { words: DIAGRAM_WORDS.en.picture, theme: 'light' })
-      if ('reason' in drawn) return { ...drawn, path: `/diagrams/${id}${drawn.path}` }
+/**
+ * Zeichnet jede Sicht einmal: Erst dabei fällt auf, wenn der Quelltext eines Mermaid-Diagramms nicht stimmt oder Text
+ * nicht in seinen Kasten passt.
+ */
+async function drawingHints(document) {
+  const { picture: words } = DIAGRAM_WORDS[document.language]
+  const hints = []
+  for (const [diagram, { views, draw }] of document.diagrams)
+    for (const { id: view } of views) {
+      const drawn = await draw(view, { words, theme: 'light' })
+      if ('reason' in drawn) return { ...drawn, path: `/diagrams/${diagram}${drawn.path}` }
+      if ('scene' in drawn) hints.push(...sceneHints(drawn.scene).map((hint) => ({ diagram, view, ...hint })))
     }
-  return undefined
+  return hints
 }
 
 async function check(document, root, changesOf) {
-  const problem = await drawingProblem(document)
-  if (problem) return bad(problem)
+  const pictureHints = await drawingHints(document)
+  if ('reason' in pictureHints) return bad(pictureHints)
   const evidence = await checkSources(document, root, changesOf)
   const diagrams = [...document.diagrams].map(([id, { views, hints, sources }]) => ({
     id,
@@ -80,7 +92,7 @@ async function check(document, root, changesOf) {
   }))
   // Ein veralteter Beleg ist ein Hinweis: Eine geänderte Datei macht das Diagramm nicht falsch, nur prüfenswert.
   const ok = evidence.missingSources.length === 0
-  return { exitCode: ok ? 0 : 1, result: { ok, diagrams, steps: document.story.length, ...evidence } }
+  return { exitCode: ok ? 0 : 1, result: { ok, diagrams, steps: document.story.length, pictureHints, ...evidence } }
 }
 
 /** Schreibt das Bild als PNG, ohne Browser als SVG daneben. */

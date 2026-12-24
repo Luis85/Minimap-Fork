@@ -65,6 +65,28 @@ describe('Diagramm-Kommandos', () => {
     })
   })
 
+  it('check nennt Mängel im Bild mit Sicht und Teil, ohne daran zu scheitern', async () => {
+    const example = JSON.parse(await readFile(file, 'utf8'))
+    const { main } = example.diagrams
+    main.elements[3].description = 'Sehr lange Beschreibung, die nie im Leben in drei Zeilen passt. '.repeat(4).trim()
+    main.elements[4].label = 'Bestellschnittstellenverwaltung'
+    const many = Array.from({ length: 6 }, (_none, index) => ({ ...main.elements[2], id: `s${index}` }))
+    main.elements.push(...many)
+    main.views[2].members.push(...many.map(({ id }) => id))
+    const wide = join(folder, 'wide.json')
+    await writeFile(wide, JSON.stringify(example))
+    const { code, result } = await run('check', wide, '--root', folder)
+    expect(code).toBe(0)
+    expect(result['pictureHints']).toEqual([
+      { diagram: 'main', view: 'containers', rule: 'text_cut', target: 'web' },
+      { diagram: 'main', view: 'containers', rule: 'word_broken', target: 'api' },
+      { diagram: 'main', view: 'order', rule: 'too_wide' },
+      { diagram: 'main', view: 'order', rule: 'text_cut', target: 'web' },
+      { diagram: 'main', view: 'order', rule: 'word_broken', target: 'api' }
+    ])
+    expect((await run('check', file, '--root', folder)).result['pictureHints']).toEqual([])
+  })
+
   it('check zeigt den Text jeder belegten Zeile und merkt eine ohne Wörter an', async () => {
     const { result } = await run('check', file, '--root', folder)
     expect(result['sources']).toEqual([
@@ -100,7 +122,7 @@ describe('Diagramm-Kommandos', () => {
     expect(drawn).toEqual({ code: 0, result: { ok: true, file: join(out, 'a.svg'), png: 'no_browser' } })
     const told = await run('story', file, '--out', out)
     expect(told).toMatchObject({ code: 0, result: { ok: true, page: join(out, 'index.html') } })
-    expect((await readdir(out)).sort()).toEqual(['a.svg', 'index.html', 'step-01.svg'])
+    expect((await readdir(out)).sort()).toEqual(['a.svg', 'index.html', 'step-01.svg', 'step-02.svg'])
   })
 
   it('nennt einen Fehler der Datei mit Exit 1 und einen falschen Aufruf mit Exit 2', async () => {
@@ -136,7 +158,8 @@ describe('Änderungen seit dem Stand eines Diagramms', () => {
     } finally {
       await rm(repo, { recursive: true, force: true })
     }
-  })
+    // Viele Git-Aufrufe nacheinander; auf einem ausgelasteten Rechner reichen 5 Sekunden nicht.
+  }, 30_000)
 })
 
 describe('Browser für PNG', () => {

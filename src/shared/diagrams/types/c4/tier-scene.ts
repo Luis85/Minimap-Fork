@@ -7,11 +7,12 @@ import type { C4ResolvedView } from '../../../interactions/c4/resolve'
 import { overlaps, type C4Rect } from '../../../interactions/c4/route'
 import type { DiagramWords } from '../../diagram-type'
 import { LINE, TEXT, type Scene, type SceneGroup } from '../../scene'
+import { segmentRects } from '../../segments'
 import { textWidth, wrapText } from '../../wrap-text'
 import { cardHeight, cardOf, linkText, type Card } from './card'
 import { framed } from './framed'
 import { BOX_WIDTH, tierGrid, type Grid } from './tier-grid'
-import { placeLabels, segmentRects } from './tier-labels'
+import { placeLabels } from './tier-labels'
 import { routeTiers } from './tier-route'
 
 const LABEL_WIDTH = 146
@@ -26,7 +27,7 @@ function labelText(relation: { label: string; protocol: string }) {
   return { action, protocol, size: { width, height: rows.length * LINE.edge } }
 }
 
-/** Die Köpfe der Grenzen; einer, durch den links eine Linie läuft, steht rechts. */
+/** Die Köpfe der Grenzen; einer, durch den links eine Linie läuft, steht rechts, sonst an der ersten freien Stelle. */
 function groupsOf(grid: Grid, rects: readonly C4Rect[], lines: readonly C4Rect[], words: DiagramWords): SceneGroup[] {
   return grid.groups.map(({ element }, index) => {
     const rect = rects[index]!
@@ -36,7 +37,11 @@ function groupsOf(grid: Grid, rects: readonly C4Rect[], lines: readonly C4Rect[]
     const width = textWidth(label, TEXT.body, true) + tail
     const [left, right] = [rect.x + HEAD_PAD, rect.x + rect.width - HEAD_PAD - width]
     const isFree = (x: number) => !lines.some((line) => overlaps(line, { x, y: rect.y + 6, width, height: LINE.label }))
-    const headX = Math.round(!isFree(left) && isFree(right) ? right : left)
+    const between = Array.from(
+      { length: Math.max(0, Math.floor((right - left) / 8)) },
+      (_none, step) => left + step * 8
+    )
+    const headX = Math.round([left, right, ...between].find(isFree) ?? left)
     return { id: element.id, ...rect, label, kind, headX }
   })
 }
