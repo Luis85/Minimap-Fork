@@ -21,10 +21,11 @@ const reply = ref<number | null>(null)
 const preview = ref<PrRemote>()
 const notice = ref('')
 const remote = computed(() => store.inspection?.discussion)
-/** Ohne Angaben der Plattform; bei Azure DevOps kommt das Schreiben erst mit azure-devops/10. */
-const unconfirmed = computed(
-  () => !store.inspection || store.inspection.onlyLocal || props.pr.platform?.kind === 'github'
-)
+/** Der Stand der Plattform ist da, nur das Konto fehlt: Lesen geht, schreiben nicht. */
+const noAccount = computed(() => {
+  const info = store.inspection
+  return !!info && !info.onlyLocal && info.description !== undefined && info.login === undefined
+})
 const suggestions = computed(() =>
   store.items.filter(
     (p) =>
@@ -72,8 +73,8 @@ function prepare(op: PrRemote['op']) {
   } else if (current) prepareDiscussion(op, current)
 }
 function prepareDiscussion(op: PrRemote['op'], current: NonNullable<typeof remote.value>) {
-  const { repository, number: prNumber, head, login } = current
-  const version = { repository, number: prNumber, head, login }
+  const { repository, number: prNumber, head, login, account } = current
+  const version = { repository, number: prNumber, head, login, ...(account !== undefined && { account }) }
   if (op === 'comment') preview.value = { ...version, op, reply: reply.value, body: draft.value }
   if (op === 'push' || op === 'pull')
     preview.value = { ...version, op, previous: current.description, local: props.pr.description }
@@ -118,7 +119,7 @@ async function confirm() {
         v-model:reply="reply"
         @prepare="prepare"
       />
-      <p v-else-if="unconfirmed">{{ m.offline(name) }}</p>
+      <p v-else>{{ noAccount ? t.pullRequests.noAccount : m.offline(name) }}</p>
     </template>
     <template v-else-if="activeRepo">
       <h3>{{ m.pair(name) }}</h3>

@@ -276,6 +276,55 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
     await answer({ value: { ...inspected, signals } })
     expect(store.items.map((pr) => pr.platform?.signals?.unresolved)).toEqual([2, undefined])
   })
+  it('fragen vor dem Senden nach, mit Konto und Text, und nennen dabei das Konto aus der Rückfrage', async () => {
+    const { wrapper, changes, press, open, answer } = await page(kind, {}, { local: true, description: 'Lokal' })
+    const { repository } = platforms[kind]
+    const account = kind === 'github' ? {} : { account: 'konto-1' }
+    const version = { repository, number: 12, head, login: 'Kim', ...account }
+    const discussion = { ...version, description: 'Fern', threads: [{ id: 5, title: '#5 · Alex · Frage' }] }
+    await open()
+    await answer({ value: { ...inspected, login: 'Kim', discussion } })
+    await press('Diskussion')
+    await wrapper.get(`textarea[aria-label="Kommentar auf ${names[kind]}"]`).setValue('@datei')
+    await wrapper.get('select[aria-label="Antwort auf Review-Kommentar"]').setValue('5')
+    await wrapper.get(`textarea[aria-label="Kommentar auf ${names[kind]}"]`).setValue('@datei')
+    await press('Kommentar vorschauen')
+    expect(wrapper.text()).toContain('Anmeldung · Kim')
+    expect(changes).toEqual([])
+    await press(`Auf ${names[kind]} senden`)
+    expect(changes).toEqual([
+      { kind: 'remote', id: 'eins', request: { ...version, op: 'comment', body: '@datei', reply: 5 } }
+    ])
+    await press('Lokale Beschreibung veröffentlichen')
+    expect(changes).toHaveLength(1)
+    await press('Vorschau bestätigen')
+    expect(changes[1]).toEqual({
+      kind: 'remote',
+      id: 'eins',
+      request: { ...version, op: 'push', previous: 'Fern', local: 'Lokal' }
+    })
+  })
+  it('behalten bei unbekanntem Ausgang Text und Vorschau zum erneuten Senden', async () => {
+    const { wrapper, api, button, press, open, answer } = await page(kind)
+    const version = { repository: platforms[kind].repository, number: 12, head, login: 'Kim', account: 'k' }
+    await open()
+    await answer({ value: { ...inspected, login: 'Kim', discussion: { ...version, description: '', threads: [] } } })
+    await press('Diskussion')
+    await wrapper.get(`textarea[aria-label="Kommentar auf ${names[kind]}"]`).setValue('Hallo')
+    await press('Kommentar vorschauen')
+    for (const reply of [
+      () => ({ reason: 'maybe-written' as const }),
+      () => {
+        throw Error('Verbindung weg')
+      }
+    ]) {
+      api.answer(pullRequests.change, reply)
+      await press(`Auf ${names[kind]} senden`)
+      expect(wrapper.text()).toContain('Ausgang unbekannt. Erneut senden prüft zuerst nach.')
+      expect(wrapper.text()).toContain('Hallo')
+      expect(button(`Auf ${names[kind]} senden`)).toBeDefined()
+    }
+  })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })
     await open()
@@ -295,6 +344,17 @@ it('nennt unter „Meine“, dass das Konto fehlt', async () => {
   store.filter = 'mine'
   await flushPromises()
   expect(wrapper.text()).toContain('Kein angemeldetes Konto ermittelt')
+})
+it('nennt statt des Formulars, dass das Konto oder der Stand der Plattform fehlt', async () => {
+  const { wrapper, press, open, answer, store } = await page('azure-devops')
+  await open()
+  await answer({ value: inspected })
+  await press('Diskussion')
+  expect(wrapper.text()).toContain('Kein angemeldetes Konto ermittelt')
+  expect(wrapper.find('textarea[aria-label="Kommentar auf Azure DevOps"]').exists()).toBe(false)
+  store.inspection = { ...inspected, onlyLocal: true }
+  await flushPromises()
+  expect(wrapper.text()).toContain('Kein bestätigter Stand von Azure DevOps')
 })
 it('bietet bei fehlendem Diff „Commits holen“ an und liest danach neu; bis dahin keine Freigabe', async () => {
   const { wrapper, online, fetchCommits, button, press, open, answer } = await page('azure-devops')
