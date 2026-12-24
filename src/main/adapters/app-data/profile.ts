@@ -45,7 +45,7 @@ export function jsonProfile(data: AppData, log: Pick<Logger, 'error'>, paths: Pa
     editor: jsonEditor(data),
     worktrees: jsonWorktrees(data),
     workflows: jsonWorkflows(data),
-    providers: jsonProviderProfile(data),
+    providers: jsonProviderProfile(data, paths),
     boardConfig: jsonBoardConfig(data),
     autopilot: {
       store: createAutopilotStore(data, log, paths),

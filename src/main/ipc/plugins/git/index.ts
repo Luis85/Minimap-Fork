@@ -69,7 +69,7 @@ export function bindGit(internals: GitInternals) {
       nativeSessions: { claimWriter: true },
       worktreeHolds: true,
       claudeCalls: true,
-      unattendedAccount: { of: true },
+      unattendedAccount: { of: true, isOn: true },
       prompts: { filled: true }
     } satisfies CoreFields<GitCore>,
     // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der

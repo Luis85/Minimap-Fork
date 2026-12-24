@@ -10,6 +10,8 @@ const unclear = { reason: 'unclear' } as const
 const notSent = { reason: 'not-sent' } as const
 type ResumeParts = {
   automation: ((root: string, cwd: string) => boolean) | undefined
+  /** Ob das Konto der Session in diesem Projekt an ist (mehrere-konten/19). */
+  accountOn(root: string, run: Pick<AutopilotQuestionRun, 'sessionId' | 'cwd'>): boolean
   sessions(): Pick<Sessions, 'sessionIdOfAttachId'>
   background: BackgroundTurnControl
   inspect: AutopilotQuestionSessions['inspect']
@@ -67,12 +69,14 @@ async function confirmResume(
  */
 export function resumeQuestion({
   automation,
+  accountOn,
   background,
   sessions,
   inspect
 }: ResumeParts): AutopilotQuestionSessions['resume'] {
   return async (root, run, live) => {
-    const allowed = () => !automation || automation(root, run.cwd)
+    const allowed = () => (!automation || automation(root, run.cwd)) && accountOn(root, run)
+    if (!accountOn(root, run)) return { reason: 'account-off' }
     if (!allowed()) return notSent
     const { stoppedId, answer } = run
     if (!answer || !stoppedId) return unclear
