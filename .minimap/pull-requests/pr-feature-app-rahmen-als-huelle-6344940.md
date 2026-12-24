@@ -74,7 +74,8 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Plan `.scratch/oberflaechen-architektur/specs/app-rahmen-als-huelle.md`: Befund mit Zahlen, Anforderungen A1 bis A21, Entwurf mit Einteilung je Ordner, Entscheidungen 1 bis 31, Entscheidungen, Stufen, Gates
 - `.scratch/oberflaechen-architektur/spec.md`: Plan gelistet
 - `.scratch/erweiterungen/spec.md`: Querverweis auf den Plan
-- `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md`: unabhängige Prüfung des Plans für G1 bis G3, unverändert
+- `docs/review/plan-app-rahmen-als-huelle-2026-12-24.md` und `…-2026-12-24-2.md`: zwei unabhängige Prüfungen des Plans für G1 bis G3, unverändert
+- `.scratch/oberflaechen-architektur/prototype/feste-erweiterungen/`: Clickdummy für G4, Einstellungen › Erweiterungen mit den festen Zeilen in vier Fassungen
 - `GLOSSARY.md`: „Ansicht (Oberfläche)“ und „Region“
 
 ## Prüfung
@@ -93,8 +94,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 
 - Profil `komplex` und Einstieg `loesung` bestätigt (24.12.2026)
 - Prüfung des Plans (24.12.2026): G1 erfüllt; G2 und G3 nicht erfüllt, 4 P0 und 10 P1. Alle im Grilling am selben Tag beantwortet (Entscheidungen 8 bis 31, Anforderungen A15 bis A21)
-- G4 offen und in dieser Phase fällig: ein Clickdummy von Einstellungen › Erweiterungen mit den festen Zeilen
-- Nächster Schritt: zweite Prüfung für G2 und G3, dann der Clickdummy für G4
+- Zweite Prüfung (24.12.2026, auf `7616f25fd`): G1 trägt, G2 und G3 weiter nicht erfüllt, 5 P0, 15 P1, 2 P2; alle 14 Befunde der ersten Prüfung gelten als teilweise beantwortet. Noch nicht eingearbeitet
+- G4 offen: Der Clickdummy liegt vor, die Entscheidung über Zeilen, Gruppe oder eingeklappte Gruppe steht aus
+- Nächster Schritt: Entscheidung, ob der Umfang schrumpft (Wahl und Tausch beim Ersetzen in den Plan der Nutzer-Erweiterungen) oder eine weitere Runde die fünf P0 klärt
 - G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
 

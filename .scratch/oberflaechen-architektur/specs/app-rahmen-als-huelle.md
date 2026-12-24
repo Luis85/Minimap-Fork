@@ -1,6 +1,6 @@
 # App-Rahmen als reine Hülle
 
-Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Prüfung: [24.12.2026](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)
+Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Prüfungen: [erste](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md), [zweite](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md), beide vom 24.12.2026
 
 Der Plan beschreibt ein Zielbild und seine Stufen. Der Abschnitt „Entwurf“ ist ein Vorschlag für G5, kein beschlossener Vertrag.
 
@@ -183,7 +183,7 @@ Die Seite einer Kern-Erweiterung steht schon heute in ihren Daten (`docs/howto/n
 
 1. **Kernbereiche sind feste Kern-Erweiterungen** (Luis, 24.12.2026). Sessions, Board, Explorer, Workflows, Einstellungen und Kosten melden sich über die Plugin-API an wie Git. Das schärft Q11 aus dem Plan Erweiterungen: „fest“ heißt nicht abschaltbar, nicht „außerhalb der API“. · betrifft A1, A4
 2. **Ersetzen je Ansichtstyp** (Luis, 24.12.2026). Keine Übernahme ganzer Regionen. · betrifft A3, A5
-3. **Erst Kern, dann Nutzer** (Luis, 24.12.2026). Das Modell entsteht an den Kern-Erweiterungen und gilt als `unstable`. Nutzer-Erweiterungen folgen nach #289. Nachtrag: #289 ist seit dem 21.12.2026 gemergt; der Auslöser ist neu zu bestimmen (siehe „Offene Fragen“). · betrifft Umfang
+3. **Erst Kern, dann Nutzer** (Luis, 24.12.2026). Das Modell entsteht an den Kern-Erweiterungen und gilt als `unstable`. Nutzer-Erweiterungen folgen nach #289. Nachtrag: #289 ist seit dem 21.12.2026 gemergt; den neuen Auslöser nennt Entscheidung 21. · betrifft Umfang
 4. **Kein Umzug nach `features/`.** architecture/76 gilt weiter. Die Grenze entsteht über Zonen, nicht über Ordner. · betrifft A1
 5. **Erweiterungen schreiben nur in Behälter des Hosts.** ADR 0021 gilt weiter. · betrifft A8
 6. **Die Zuordnung von Stores und Composables ist eine gepflegte Liste** (Luis, 24.12.2026): Datei → Bereich oder Rahmen, von fallow gelesen. Keine Unterordner in `stores/` und `composables/`: Ein Umzug von rund 570 Dateien träfe jeden offenen Pull Request, aus demselben Grund wie in architecture/76. · betrifft A1, A13
@@ -225,7 +225,7 @@ Vorschlag für den Schnitt. Tickets entstehen erst nach G5.
 | 3 | Inhalte der Felder aus dem Register; `Content` wird offen | A10, A6 | Stufe 1, oberflaechen-architektur/03 |
 | 4 | Statusleiste aus Beiträgen; Quellen der Suche als Beitrag der Bereiche; ein Wirt des Rahmens für den Behälter `dialogs` | A2, A4 | Stufe 1 |
 | 5 | Übrige Kernbereiche umziehen: Sessions und Workspace, Terminal, Board, Workflows, Arbeitsstände, Projektkarte, Einstellungen und die übrigen Erweiterungen der „Einteilung“; vorher das Ticket zu den Invarianten der Sessions (Entscheidung 26) | A4, A11, A17 | Stufen 2 bis 4 |
-| 6 | Behälter nach Maß in Fähigkeiten der Bereiche; Ersetzen je Typ mit Anzeige und Wahl, Tausch bei offener Arbeit | A5, A7, A19 | Stufe 5, #305 |
+| 6 | Behälter nach Maß in Fähigkeiten der Bereiche; Ersetzen je Typ mit Anzeige und Wahl, Tausch bei offener Arbeit | A5, A7, A19 | Stufe 5 |
 | 7 | Rezepte und `docs/architecture.md` nachführen; Erlaubnisliste aus Stufe 0 ist leer | A1, A12 | Stufe 6 |
 
 Berührte Arbeit: #289 (Erweiterungs-Architektur, gemergt am 21.12.2026), #305 (Core Plugin Isolation, gemergt am 22.12.2026) und #277 (Tabs im Hauptbereich, gemergt am 23.12.2026) liegen in `main` und in der Basis dieses Plans. Stufe 1 wartet auf keinen von ihnen.
@@ -237,12 +237,14 @@ Profil `komplex`, Einstieg in der Phase `loesung`; beides vom Nutzer bestätigt 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
 | G1 | 2026-12-24 | erfüllt | Luis85 | `review-plan problem`: Der Befund ist nachgezählt und trägt ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)) |
-| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 und drei P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beantwortet mit den Entscheidungen 10 bis 12 und 21 und dem Abschnitt „Verworfen“; die Größe je Stufe fehlt noch; die zweite Prüfung steht aus |
-| G3 | 2026-12-24 | offen | – | `review-plan anforderungen`: nicht erfüllt, zwei P0 und sieben P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beantwortet mit den Entscheidungen 8, 9 und 13 bis 31 und den Anforderungen A15 bis A21; die zweite Prüfung steht aus |
-| G4 | 2026-12-24 | offen | – | In dieser Phase fällig: ein Clickdummy von Einstellungen › Erweiterungen mit den Zeilen der festen Kern-Erweiterungen (Entscheidungen 8 und 25). Ein zweiter für die Wahl des Anbieters folgt vor Stufe 6 |
+| G2 | 2026-12-24 | offen | – | `review-plan problem`: nicht erfüllt, zwei P0 und drei P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beantwortet mit den Entscheidungen 10 bis 12 und 21 und dem Abschnitt „Verworfen“; die Größe je Stufe fehlt noch. Zweite Prüfung auf `7616f25fd`: weiter nicht erfüllt, zwei P0 und fünf P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md)): Die Ergebniszeile des Ziels ist schon heute 0, und die Terminal-Probe ist in Stufe 2 nicht entscheidbar |
+| G3 | 2026-12-24 | offen | – | `review-plan anforderungen`: nicht erfüllt, zwei P0 und sieben P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)); beantwortet mit den Entscheidungen 8, 9 und 13 bis 31 und den Anforderungen A15 bis A21. Zweite Prüfung auf `7616f25fd`: weiter nicht erfüllt, drei P0 und zehn P1 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md)): Das Kriterium aus A13 entscheidet Stores und Composables nicht, A6 steht an Titelzeile, Statusleiste und den schaltbaren Zeilen gegen A1 und A2, und die Zeilen der Erweiterungen stehen nicht fest |
+| G4 | 2026-12-24 | offen | – | Der Clickdummy von Einstellungen › Erweiterungen liegt vor ([README](../prototype/feste-erweiterungen/README.md)): heute, Zeilen, Gruppe, eingeklappte Gruppe, in beiden Sprachen und mit Tastatur. Die Entscheidung steht aus; die Zeilen selbst sind ein Vorschlag (zweite Prüfung, `anforderungen` 3). Ein zweiter für die Wahl des Anbieters folgt vor Stufe 6 |
 | G5 | 2026-12-24 | offen | – | Abschnitt „Entwurf“; `review-quality-attributes plan` und ein ADR stehen aus |
 
 ## Offene Fragen
+
+Die zweite Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24-2.md)) nennt 5 Befunde P0, 15 P1 und 2 P2 und wertet alle 14 Befunde der ersten als „teilweise“ beantwortet. Ihre Befunde sind hier noch nicht eingearbeitet; sie brauchen Entscheidungen. Die fünf P0: Die Ergebniszeile des Ziels misst nichts Neues (A14); die Terminal-Probe ist in Stufe 2 nicht entscheidbar; A13 hat kein Kriterium für Stores und Composables; A1, A2 und A6 sind an Titelzeile und Statusleiste zusammen nicht erfüllbar; Zahl, Kennungen und Namen der neuen Zeilen stehen nicht fest, und die drei schaltbaren sind eine sichtbare Änderung.
 
 Die Prüfung vom 24.12.2026 ([Bericht](../../../docs/review/plan-app-rahmen-als-huelle-2026-12-24.md)) nannte 4 Befunde P0, 10 P1 und 4 P2. Die P0 und P1 sind mit den Entscheidungen 8 bis 31 beantwortet; eine zweite Prüfung für G2 und G3 steht aus. Offen für G5:
 
