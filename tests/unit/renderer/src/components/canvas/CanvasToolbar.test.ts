@@ -89,7 +89,8 @@ describe('CanvasToolbar', () => {
     wrapper.unmount()
   })
   it('steht im Board senkrecht mit Symbolen, Auswahl, Rückgängig und Wiederholen (whiteboard-canvas/07)', async () => {
-    const { wrapper } = mountWithApp(CanvasToolbar, { props: { disabled: false, vertical: true }, attach: true })
+    const props = { disabled: false, vertical: true, canUndo: true, canRedo: true }
+    const { wrapper } = mountWithApp(CanvasToolbar, { props, attach: true })
     const bar = wrapper.get('[role=toolbar]')
     expect(bar.attributes('aria-label')).toBe('Zeichenwerkzeuge')
     expect(bar.attributes('aria-orientation')).toBe('vertical')

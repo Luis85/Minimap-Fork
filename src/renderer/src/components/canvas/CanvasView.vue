@@ -195,9 +195,8 @@ onBeforeUnmount(sync.stop)
               :view="view"
               :ink="ink"
               :editable="editable"
+              :canvas="canvas"
               @file="bars.searching = true"
-              @undo="canvas.undo()"
-              @redo="canvas.redo()"
             />
           </template>
         </CanvasSurface>

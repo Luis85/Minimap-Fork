@@ -3,7 +3,7 @@
  * eigener Stand, Speichern, Zusammenführen mit Änderungen von außen und
  * Rückgängig. Je Hälfte eine Instanz.
  */
-import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, ref, shallowReactive, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { mergeCanvas } from '../../../shared/canvas/merge'
 import { extensionWritable } from '../../../shared/canvas/minimap-extension'
 import {
@@ -53,6 +53,9 @@ interface CanvasDocument {
   restoreOverwritten(): void // eigene Werte der überschriebenen Felder zurück, als normaler Schritt
   undo(): void
   redo(): void
+  /** Ob es einen Schritt gibt, solange sich etwas ändern lässt. */
+  readonly canUndo: ComputedRef<boolean>
+  readonly canRedo: ComputedRef<boolean>
   restore(): Promise<void> // nach „gelöscht“: mit create neu anlegen
   flush(): Promise<boolean> // sofort schreiben (Schließen); false = gescheitert
   dispose(): void
@@ -112,8 +115,8 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
   /** Speichern ruht: Datei ungültig oder gelöscht. Nur lesen steht in `mode`. */
   const halt = ref<'invalid' | 'deleted' | undefined>()
   const canEdit = computed(() => mode.value === 'edit' && !halt.value)
-  const undoStack: Step[] = []
-  let redoStack: Step[] = []
+  const undoStack = shallowReactive<Step[]>([])
+  const redoStack = shallowReactive<Step[]>([])
   let cancelTimer: (() => void) | undefined
   let disposed = false
   /** Ein `save` ist unterwegs; Stände vom Wächter warten so lange, nur der neueste zählt. */
@@ -400,7 +403,7 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     const last = undoStack.at(-1)
     if (group !== undefined && last?.group === group) last.after = after
     else undoStack.push({ before, after, group })
-    redoStack = []
+    redoStack.length = 0
     setMine(after)
     edited()
   }
@@ -411,6 +414,8 @@ export function createCanvasDocument(deps: CanvasDocumentDeps): CanvasDocument {
     notice,
     dirty,
     canEdit,
+    canUndo: computed(() => canEdit.value && undoStack.length > 0),
+    canRedo: computed(() => canEdit.value && redoStack.length > 0),
 
     receive(state) {
       if (disposed) return

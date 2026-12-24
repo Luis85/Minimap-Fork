@@ -15,6 +15,9 @@ const props = defineProps<{
   /** Im Whiteboard: Zeichenmodus an (whiteboard-canvas/03); `drawDisabled`: Zeichnen gesperrt. */
   drawing?: boolean
   drawDisabled?: boolean
+  /** Im Whiteboard: ob es einen Schritt zum Zurücknehmen oder Wiederholen gibt. */
+  canUndo?: boolean
+  canRedo?: boolean
 }>()
 const emit = defineEmits<{
   text: []
@@ -140,7 +143,7 @@ function confirmLink(): void {
       <button
         type="button"
         class="button quiet tool"
-        :disabled="disabled"
+        :disabled="!canUndo"
         :aria-label="t.whiteboardEditor.undo"
         :title="t.whiteboardEditor.undo"
         @click="emit('undo')"
@@ -150,7 +153,7 @@ function confirmLink(): void {
       <button
         type="button"
         class="button quiet tool"
-        :disabled="disabled"
+        :disabled="!canRedo"
         :aria-label="t.whiteboardEditor.redo"
         :title="t.whiteboardEditor.redo"
         @click="emit('redo')"

@@ -5,18 +5,22 @@
  */
 import type { UnwrapNestedRefs } from 'vue'
 import type { useCanvasBoard } from '../../composables/use-canvas-board'
+import type { createCanvasDocument } from '../../composables/use-canvas-document'
 import type { useCanvasEditing } from '../../composables/use-canvas-editing'
 import type { CanvasInk } from '../../composables/use-canvas-ink'
 import CanvasQuickBar from './CanvasQuickBar.vue'
 import CanvasToolbar from './CanvasToolbar.vue'
 
-defineProps<{
+const props = defineProps<{
+  /** Der Verlauf des Boards; eine Ansicht behält ihr Dokument, solange sie steht. */
+  canvas: Pick<ReturnType<typeof createCanvasDocument>, 'undo' | 'redo' | 'canUndo' | 'canRedo'>
   bars: UnwrapNestedRefs<ReturnType<typeof useCanvasEditing>>
   view: UnwrapNestedRefs<ReturnType<typeof useCanvasBoard>>
   ink: CanvasInk
   editable: boolean
 }>()
-const emit = defineEmits<{ file: []; undo: []; redo: [] }>()
+const emit = defineEmits<{ file: [] }>()
+const { undo, redo, canUndo, canRedo } = props.canvas
 </script>
 
 <template>
@@ -26,6 +30,8 @@ const emit = defineEmits<{ file: []; undo: []; redo: [] }>()
     :disabled="!editable"
     :drawing="ink.drawing"
     :draw-disabled="!ink.writable"
+    :can-undo="canUndo"
+    :can-redo="canRedo"
     @select="ink.finish()"
     @sticky="ink.sticky()"
     @draw="ink.draw()"
@@ -33,8 +39,8 @@ const emit = defineEmits<{ file: []; undo: []; redo: [] }>()
     @file="emit('file')"
     @link="bars.addLink"
     @group="bars.addGroup"
-    @undo="emit('undo')"
-    @redo="emit('redo')"
+    @undo="undo()"
+    @redo="redo()"
   />
   <CanvasQuickBar
     v-if="editable && bars.hasSelection"
