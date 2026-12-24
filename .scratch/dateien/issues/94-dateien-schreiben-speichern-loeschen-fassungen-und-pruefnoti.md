@@ -6,9 +6,9 @@
 
 **Blocked by:** agenten-zugriff/54, workflow-board/68, 97
 
-**Status:** needs-info — welche Rolle (`user` oder `agent`) hat ein Aufrufer der Art `external` bei `preview.saveReviewNote`?
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 116, 126, 97, 107, 172
 
 **Anforderungen:** A2, A4, A11
 
@@ -28,7 +28,7 @@ Einträge (6): `explorer.delete`, `preview.exportDiagram`, `preview.markdownHist
   - Prüfung: critical · Test mit Pfaden nach außen, mit einem Link und mit veraltetem `expectedHash` · manual
 - [ ] `preview.markdownHistory` wird je Aktion eine Operation (E116): `list` und `open` lesen ab `see`; `checkpoint`, `name`, `restore` und `remove` schreiben mit `control`.
   - Prüfung: standard · Test je Aktion und Stufe · manual
-- [ ] `preview.saveReviewNote` nimmt die Rolle (`user` oder `agent`) vom Aufrufer, nie aus einem Argument: `owner` schreibt als `user`, ein `minimap-agent` als `agent` und darf damit nur den Status `review` setzen. Für `external` gilt die Antwort auf die Frage im Status.
+- [ ] `preview.saveReviewNote` nimmt die Rolle (`user` oder `agent`) vom Aufrufer, nie aus einem Argument: `owner` schreibt als `user`, ein `minimap-agent` als `agent` und darf damit nur den Status `review` setzen. `external` schreibt als `user` mit seiner Stufe (E172).
   - Prüfung: critical · Test je Art von Aufrufer · manual
 
 ## Comments

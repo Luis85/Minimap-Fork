@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 92, 100, 117
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 5 · Entscheidungen 92, 100, 117, 177
 
 **Anforderungen:** A4, A8, A11, A24
 

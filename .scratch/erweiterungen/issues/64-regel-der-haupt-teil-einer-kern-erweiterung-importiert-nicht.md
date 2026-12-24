@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Die Erhebung nennt die Fläche in Abschnitt 8: `publish` und `broadcaster`, `WindowPart`, `environmentPathIn`, Funktionen aus `src/main/explorer`, `src/main/studio` und `src/main/workflow`, `windowQuestions`, `startCancels`. Grob gezählt beim Schnitt: rund 190 Importpfade (git 47, inbox 37, interactions 31, design-studio 23, studio-assistants 13, canvas 11, extension-development 11, system-monitor 8, pull-requests 5, harness-details 4, worktrees 3); die Liste dieses Tickets ist die genaue Zahl. Die Liste leeren 88, 89, 90, 91 und 92.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

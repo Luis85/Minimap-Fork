@@ -8,13 +8,13 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 140
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 10 · Entscheidungen 86, 140, 182
 
 **Anforderungen:** A10
 
-Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Offene Frage (F4 der [Erhebung zu den offenen Pull Requests](../../architecture/research/einordnung/i-ueberschneidung-prs.md)): Pull Request #357 lässt Komponenten, Stores und Composables flach und begrenzt sie über Zonen (seine Entscheidungen 4 und 6); sein Ticket 26 trägt 15 Erweiterungen in die vier Listen ein. Empfehlung der Erhebung: ein Ordner für Daten- und Haupt-Teil, der Fenster-Teil bleibt, wo #357 ihn hinlegt; das Kriterium zum Beispiel-Plugin gilt dann für diese zwei Teile.
+Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Entschieden mit E182 (Frage F4 der [Erhebung zu den offenen Pull Requests](../../architecture/research/einordnung/i-ueberschneidung-prs.md)): Der Ordner trägt Daten und Haupt-Teil; der Fenster-Teil bleibt im Renderer, wo Pull Request #357 ihn hinlegt.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 
@@ -24,7 +24,7 @@ Kein Eintrag der Erlaubnisliste; die Liste fällt in 93. Offene Frage (F4 der [E
   - Prüfung: standard · Test vergleicht die erzeugte Reihenfolge mit der heutigen · manual
 - [ ] `scripts/quality/plugin-removal.json` entsteht aus dem Ordner; die Probe „Entfernen“ läuft für jede Erweiterung.
   - Prüfung: standard · `npm run probe:remove -- <id>` je Kennung aus `--list` · manual
-- [ ] Ein Beispiel-Plugin in einem einzigen Ordner wird ohne weiteren Listeneintrag geladen.
+- [ ] Ein Beispiel-Plugin, dessen Daten und Haupt-Teil in einem einzigen Ordner liegen, wird ohne weiteren Listeneintrag geladen; sein Fenster-Teil liegt im Renderer (E182).
   - Prüfung: review · Test mit einem Plugin unter `fixtures/` · manual
 - [ ] `docs/architecture.md` und `docs/howto/neue-kern-erweiterung.md` sind nachgezogen.
   - Prüfung: standard · Dokumente im Diff · manual

@@ -8,11 +8,11 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 75, 76, 114, 146, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 75, 76, 114, 146, 97, 107, 178, 186
 
 **Anforderungen:** A2, A4, A11
 
-Einträge (8): `sessions.archive`, `native.archive`, `native.unarchive`, `native.fork`, `native.compact`, `native.compactAgain`, `native.compactionDone`, `native.deleteHistory`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe keine (dort „außerhalb“, Hinweis H5). Die Erhebung führt die acht Einträge als „außerhalb“ (E75); E114 macht sie zu eigenen Operationen in Schritt 9, außerhalb des Session-Kerns. Für das Zurücksetzen einer Session (`revert` in E114) hat der Fenstervertrag keinen Eintrag (`native.changeFile` mit `revert` nimmt eine Datei zurück, nicht eine Session); dieses Ticket baut dafür keine Operation. E114 nennt für das Löschen das Merkmal „zerstörend“; agenten-zugriff/40 führt nur drei andere Merkmale. Fehlt das Feld an `defineOperation` beim Bau noch, ergänzt dieses Ticket es dort als viertes Merkmal.
+Einträge (8): `sessions.archive`, `native.archive`, `native.unarchive`, `native.fork`, `native.compact`, `native.compactAgain`, `native.compactionDone`, `native.deleteHistory`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/b-sessions.md), Gruppe keine (dort „außerhalb“, Hinweis H5). Die Erhebung führt die acht Einträge als „außerhalb“ (E75); E114 macht sie zu eigenen Operationen in Schritt 9, außerhalb des Session-Kerns. Ein Zurücksetzen einer Session gibt es nicht (E178 nimmt `revert` aus E114 heraus): Der Fenstervertrag hat dafür keinen Eintrag (`native.changeFile` mit `revert` nimmt eine Datei zurück, nicht eine Session); dieses Ticket baut dafür keine Operation. Das Merkmal „zerstörend“ bringt agenten-zugriff/40 (E114, E186).
 
 ## Abnahmekriterien
 

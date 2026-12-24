@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Einordnung der vier Einträge: [Tabelle](../../architecture/research/einordnung/c-erweiterungen.md), Frage E3. Die zehn übrigen `extensionApi.*`-Einträge rufen Operationen anderer Bereiche; das ist ein eigenes Ticket des Bereichs.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

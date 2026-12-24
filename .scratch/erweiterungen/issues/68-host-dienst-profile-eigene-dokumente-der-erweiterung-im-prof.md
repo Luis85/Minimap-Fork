@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (9 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `git`: `reviewProfile`; `extension-development`: `extensionProfile`; `design-studio`: `studioProfile`; `studio-assistants`: `research`; `inbox`: `inboxProfile`, `autopilotDecisions`, `autopilotQuestions`; `interactions`: `interactionProfile`; `pull-requests`: `prProfile`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). erweiterungen/40 entscheidet vorher, ob der Port `autopilotQuestions` bleibt. Dass `inbox` das Dokument `reviewProfile` und `interactions` das Dokument `studioProfile` mitliest, lösen 81 und 83 über Operationen. Die Erhebung hat nicht geprüft, ob jede der neun Dateien ohne Umzug unter den Dienst passt; passt eine nicht, steht das unter `## Comments`.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

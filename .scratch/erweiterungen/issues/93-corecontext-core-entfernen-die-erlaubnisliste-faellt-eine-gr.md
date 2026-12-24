@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die mit der Liste fallen (7 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `system-monitor`: `ports.processMetrics`, `ports.systemProcesses`; `design-studio`: `ports.captureStore`; `inbox`: `ports.inboxHost`, `ports.inboxJournal`; `pull-requests`: `ports.pullRequestGit`, `ports.prPersonalGit`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Sie bleiben eigene Ports. Gemeint ist die Liste `tests/lint/core-glieder-erlaubt.ts`; Pull Request #357 führt eine eigene „Erlaubnisliste“ der Importe des Rahmens (seine Tickets 17 und 63), die dieses Ticket nicht berührt. Kommt mit Pull Request #333 das Glied `machine` von `pull-requests` dazu, braucht es vor diesem Ticket ein Ziel.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

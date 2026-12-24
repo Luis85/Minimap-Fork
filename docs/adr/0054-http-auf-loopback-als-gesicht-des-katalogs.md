@@ -1,6 +1,6 @@
 # HTTP auf Loopback als Gesicht des Katalogs
 
-24. Dezember 2026 · Vorgeschlagen, nach den Entscheidungen E4, E71, E148 bis E150 und E167 bis E171 im Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md). Erhebung: [HTTP und Remote Control](../../.scratch/architecture/research/einordnung/f-http.md). Erste Prüfung: [Bericht](../../.scratch/architecture/research/einordnung/j-pruefung-http-remote-control.md); der Stand je Befund steht in Teil 18 der Erhebung. Tickets: agenten-zugriff/49, 51 bis 53 und 55 bis 63.
+24. Dezember 2026 · Vorgeschlagen, nach den Entscheidungen E4, E71, E148 bis E150, E167 bis E171, E187 und E188 im Plan [Zielarchitektur](../../.scratch/architecture/specs/zielarchitektur.md). Erhebung: [HTTP und Remote Control](../../.scratch/architecture/research/einordnung/f-http.md). Erste Prüfung: [Bericht](../../.scratch/architecture/research/einordnung/j-pruefung-http-remote-control.md); der Stand je Befund steht in Teil 18 der Erhebung. Tickets: agenten-zugriff/49, 51 bis 53 und 55 bis 63.
 
 **Ausgangslage.** Der Katalog der Operationen hat drei Gesichter: das Fenster, die CLI über die lokale Tür und MCP. Ein Skript ohne die CLI erreicht ihn nicht. Auf `127.0.0.1:47615` läuft schon ein Endpunkt für MCP über HTTP, ab Werk aus ([Nachtrag zu ADR 0024](0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)). Remote Control hat einen eigenen Server im privaten Netz; ihn regelt ADR `0053` aus Pull Request #358.
 
@@ -91,6 +91,8 @@ Für `/mcp/*` bleibt die Prüfung, wie sie ist. Ob MCP-Clients aus einer Browser
 - **Benannte Folge (E167).** Ein Auftrag in eine freie Terminal-Session geht mit bloßer Kopplung. In einer Session ohne Rückfragen führt er Befehle im Konto des Nutzers aus; davor stehen der Einmalcode der Kopplung und das Gerätetoken. Er zählt als Eingabe des Nutzers, nicht als autonomer Lauf.
 - **Schreibreservierung (E168).** Ein Gerät zählt wie der Besitzer.
 - **Gerätebestand (E169).** Er liegt im Profil und wird beim Start gegen das Journal der Kopplungen abgeglichen: Ein Eintrag ohne Kopplung im Journal gilt nicht. Die Frist ist beim Lesen auf 90 Tage ab der Kopplung begrenzt. Der Abgleich liest auch die gedrehten Dateien des Journals.
+- **Umzug des Bestands (E187).** Nach dem Umzug ins Profil wird jedes Gerät einmal neu gekoppelt; alte Einträge werden nicht ins Journal übernommen.
+- **Protokoll und Zertifikat (E188).** Handlungen eines Geräts mit Wirkung stehen in einem eigenen Protokoll, nie ihr Inhalt. Wechselt das Zertifikat von Remote Control, ohne dass Minimap es erneuert hat, startet der Server erst nach der Bestätigung des Besitzers.
 - **Grenzwerte des Servers im LAN** bleiben, wie sie sind: dieselben Zahlen wie oben, dazu 5 s für den TLS-Handschlag, fünf Fehlversuche je Einladung und 90 Tage je Kopplung (ADR `0053`).
 
 **Warum.** HTTP ist der Weg, den jedes Skript und jede Sprache ohne Minimaps CLI spricht. Ein Listener hält Prüfungen, Zustand und Schalter an einer Stelle. Dieselbe Hülle wie die CLI hält den Leitsatz, dass ein Gesicht keinen eigenen Code neben dem Katalog braucht (E97). Die Rechte bleiben am Tor: HTTP bringt keinen Aufrufer, den es nicht schon gibt. Gegen Browser trägt vor allem, dass die Anmeldung nur eine Kopfzeile ist, die keine fremde Seite setzen kann; die übrigen Regeln schließen die Wege, auf denen ein Browser ohne `Origin` anfragt.
@@ -119,7 +121,6 @@ Für `/mcp/*` bleibt die Prüfung, wie sie ist. Ob MCP-Clients aus einer Browser
 - der Exitcode von `serve --http` gegen einen laufenden Kern, die Wörter des Zustands und der neue Grund `connection-reset`;
 - dass ein Aufruf nach dem Abbruch der Verbindung zu Ende läuft;
 - die zwei Adressen `/projects` und `/offer` der Handyseite unter „Sessions starten“ (E148 nennt sie nicht);
-- dass nach dem Umzug des Gerätebestands jedes Gerät einmal neu koppelt und dass ein Recht ohne Zeile im Journal als aus gilt (Erhebung, Teil 14);
-- ob ein Wechsel des Zertifikats von Remote Control eine Bestätigung braucht (Teil 15) und ob Handlungen eines Geräts protokolliert werden (Teil 16);
+- dass ein Recht ohne Zeile im Journal als aus gilt (Erhebung, Teil 14);
 - eine Grenze für Aufträge und Starts je Gerät und Zeit; heute gibt es keine;
 - welcher ADR E148 und E149 trägt. Vorschlag: dieser die Seite des Tors, ADR `0053` Server, Kopplung und Adressen.

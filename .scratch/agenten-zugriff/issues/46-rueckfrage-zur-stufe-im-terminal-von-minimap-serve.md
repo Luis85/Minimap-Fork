@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 33, 35, 45
+**Blocked by:** 33, 35, 45, 30
 
 **Status:** ready-for-agent
 
@@ -12,7 +12,9 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A3, A11, A23, A25
 
-Strg+C und das Schließen des Terminals regelt 33. Geteilte Dateien mit 32 bis 35: `src/main/app/minimap-cli.ts`, `src/main/app/agent-door-parts.ts`.
+Strg+C und das Schließen des Terminals regelt 33. Geteilte Dateien mit 32 bis 35: `src/main/app/minimap-cli.ts`, `src/main/app/agent-door-parts.ts`. Dazu `src/shared/agent-api/door-frames.ts`: Die Rückfrage ist ein weiterer Rahmen der Tür neben Aufruf und `list` (`readDoorRequest`), wie `stop` (33) und die Verwaltung der Tokens (35). Für die Frage des `serve`-Prozesses nach offenen Anfragen gibt es seit Pull Request #351 zwei Vorbilder an der Tür: die lange Abfrage des Rahmens `list` (`offered` in `src/main/agent-api/door.ts`, `LIST_WAIT_MS`) und Aufrufe mit `id`, `cancel` und `longestWaitMs` (agenten-zugriff/30). Das Ticket nimmt eines davon oder einen Strom aus 38, keinen weiteren Weg. Dem Aufrufer antwortet das Register weiter sofort mit `access-pending` (`check` in `src/main/agent-api/access-register.ts`).
+
+**Wartet auf:** Pull Request #351 in `main` (E109, E143)
 
 ## Abnahmekriterien
 

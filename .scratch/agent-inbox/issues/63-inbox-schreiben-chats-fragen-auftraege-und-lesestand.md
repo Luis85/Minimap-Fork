@@ -6,9 +6,9 @@
 
 **Blocked by:** agenten-zugriff/54, workflow-board/68, 62
 
-**Status:** needs-info — als wer schreibt ein Aufrufer der Art `external` in die Inbox, und gelten für einen `minimap-agent` die Zugriffe und Regeln des Inbox-Servers (`/mcp/inbox`)?
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 99, 116, 122, 125, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 99, 116, 122, 125, 97, 107, 172, 173
 
 **Anforderungen:** A2, A4, A11
 
@@ -26,8 +26,8 @@ Einträge (12): `inbox.askReview`, `inbox.discardReview`, `inbox.defer`, `inbox.
   - Prüfung: critical · Test im Zusammenbau ohne Fenster und mit zwei Ordnern · manual
 - [ ] Lesende Operationen verlangen die Stufe der Tabelle, schreibende `control` im Ordner der Wirkung; ein Fehler antwortet mit einem geschlossenen Grund, und nichts bleibt halb geschrieben.
   - Prüfung: critical · Test je Art von Aufrufer und Stufe; Test mit einem Abbruch mitten im Schreiben · manual
-- [ ] Absender und Autor kommen vom Aufrufer, nie aus einem Argument (E125): `owner` schreibt als `human:owner`, ein `minimap-agent` nur als der Agent aus der Bindung seiner Session. Für `external` gilt die Antwort auf die Frage im Status.
-  - Prüfung: critical · Test je Art von Aufrufer: Absender der geschriebenen Nachricht · manual
+- [ ] Absender und Autor kommen vom Aufrufer, nie aus einem Argument (E125): `owner` schreibt als `human:owner`, ein `minimap-agent` nur als der Agent aus der Bindung seiner Session. `external` schreibt als der Nutzer (`human:owner`) mit seiner Stufe (E172). Für einen `minimap-agent` gelten an diesen Operationen dieselben Zugriffe und Regeln wie am Inbox-Server (`InboxAccess`, `InboxRules`): ein Regelsatz für beide Wege (E173).
+  - Prüfung: critical · Test je Art von Aufrufer: Absender der geschriebenen Nachricht; Test: Ein Agent, den der Inbox-Server abweist, wird an der Operation mit demselben Grund abgewiesen · manual
 - [ ] `inbox.answerQuestion` hat die Grenze von `sessions.answer` (E99, E125): Wer `sessions.answer` rufen darf, darf auch diese Operation rufen; `external` braucht `control`, und ein `minimap-agent` wird immer abgewiesen, auch für eine Rückfrage der eigenen Session.
   - Prüfung: critical · Test je Art von Aufrufer, auch mit einer Freigabe (`approval`) als Rückfrage · manual
 - [ ] `inbox.updateView` wird geteilt (E122): Lesestand, Anheftung, Labels und gespeicherte Ansichten (`read`, `pin`, `labels`, `saved`) sind Operationen: schreiben mit `control`, lesen ab `see`, wirksam für alle Fenster und Aufrufer. `preferences` und `position` bleiben beim Fenster; `archiveDays` und `notices` bleiben in diesem Ticket beim Eintrag des Fensters.

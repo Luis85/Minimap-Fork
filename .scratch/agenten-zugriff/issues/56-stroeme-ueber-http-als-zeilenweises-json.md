@@ -8,18 +8,24 @@
 
 **Status:** needs-info — wartet auf die zweite Prüfung des Entwurfs
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 150
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 11 · Entscheidungen 150, 171
 
 **Anforderungen:** A5, A11
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+Form und Gründe: ADR `0054`. Lebenszeichen und Leerlauf wie der Server von Remote Control heute (`src/main/adapters/remote-control/stream.ts`, `index.ts`). Vorschlag des Entwurfs, vom Nutzer nicht eigens entschieden: der neue Grund `connection-reset` in Kriterium 3. Stand je Befund der ersten Prüfung: [Erhebung](../../architecture/research/einordnung/f-http.md), Teil 18.
+
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/j-pruefung-http-remote-control.md), Befunde P1-1 bis P1-7. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 
 - [ ] Die Antwort ist `application/x-ndjson`: zuerst die Momentaufnahme, dann die Änderungen, mit denselben Rahmen wie die CLI mit `--json`; `since` in der Eingabe gibt ab einer Folgenummer wieder.
   - Prüfung: standard · Test: gleicher Strom über CLI und HTTP, gleiche Zeilen · manual
-- [ ] Ein Rahmen als Lebenszeichen hält die Verbindung; endet Erteilung, Token oder Schalter, ist die letzte Zeile ein geschlossener Grund, und kein weiteres Element kommt an.
-  - Prüfung: critical · Test: Token widerrufen, Strom endet · manual
+- [ ] Alle 5 s kommt ein Rahmen als Lebenszeichen; er hält die Verbindung unter der Leerlaufgrenze von 15 s.
+  - Prüfung: standard · Test: Ein Strom ohne Änderung bleibt 20 s offen · manual
+- [ ] Das Tor beendet den Strom mit einem geschlossenen Grund als letzter Zeile, und danach kommt kein Element mehr an: `access-revoked`, wenn Erteilung oder Token enden; `server-disabled` nach Stoppen des Endpunkts oder Ausschalten des Schalters; `connection-reset` (neu) nach „Token erneuern“ (E171).
+  - Prüfung: critical · Test je Auslöser: letzte Zeile und Ende der Verbindung · manual
+- [ ] Ein Strom zählt zu den höchstens 64 offenen Aufrufen von `/api/v1` aus 55; der nächste wird mit einem geschlossenen Grund abgewiesen.
+  - Prüfung: standard · Test mit 64 offenen Strömen und einem weiteren · manual
 - [ ] Trennt der Aufrufer die Verbindung, hält der Kern keinen Abonnenten mehr.
   - Prüfung: standard · Test: Zahl der Abonnenten ist nach dem Trennen 0 · manual
 

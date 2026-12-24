@@ -6,13 +6,13 @@
 
 **Blocked by:** agenten-zugriff/54, agenten-zugriff/38, workflow-board/68, 32
 
-**Status:** needs-info — Entscheidung zu Frage S4 fehlt: Darf das Lesen der Designsysteme `tokens.css` und Token-Blöcke nachziehen, oder zieht der Kern sie getrennt vom Lesen nach?
+**Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 127, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 127, 97, 107, 175
 
 **Anforderungen:** A2, A4, A5
 
-Einträge (1): `studioDesignSystems.show`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-studio.md), Gruppe ST-1 (Frage S4). Seitenast der Kette: Keine andere Gruppe wartet darauf. Der Eintrag trägt im Vertrag bewusst kein `reads`: Das Lesen erzeugt heute `tokens.css` und Token-Blöcke. E127 nennt Frage S4 nicht.
+Einträge (1): `studioDesignSystems.show`. Einordnung je Eintrag: [Tabelle](../../architecture/research/einordnung/c-studio.md), Gruppe ST-1 (Frage S4). Seitenast der Kette: Keine andere Gruppe wartet darauf. Der Eintrag trägt im Vertrag heute bewusst kein `reads`: Das Lesen erzeugt `tokens.css` und Token-Blöcke. Frage S4 ist mit E175 entschieden: Das Nachziehen wandert in den Kern, das Lesen schreibt nichts.
 
 ## Abnahmekriterien
 
@@ -26,7 +26,7 @@ Einträge (1): `studioDesignSystems.show`. Einordnung je Eintrag: [Tabelle](../.
   - Prüfung: standard · Test je Art von Aufrufer und Stufe · manual
 - [ ] Was heute nur als Ereignis antwortet, antwortet als Ergebnis oder als Strom mit Momentaufnahme; ein Paar aus Beobachten und Abbestellen wird ein Strom.
   - Prüfung: standard · Test je betroffener Operation · manual
-- [ ] `tokens.css` und die Token-Blöcke werden so nachgezogen, wie die Entscheidung zu Frage S4 der Tabelle es nennt; die Entscheidung steht mit Nummer im Plan.
-  - Prüfung: critical · Entscheidung im Plan; Test nach ihrem Wortlaut · manual
+- [ ] `studioDesignSystems.show` ist ein lesender Strom ab `see` und schreibt nichts (E175). `tokens.css` und die Token-Blöcke zieht der Kern nach: beim Öffnen der Umgebung und wenn sich die `DESIGN.md` ändert, auch ohne Fenster und ohne Leser.
+  - Prüfung: critical · Test: Lesen ändert keine Datei im Ordner; Test: Eine geänderte `DESIGN.md` zieht `tokens.css` nach, ohne dass jemand liest · manual
 
 ## Comments

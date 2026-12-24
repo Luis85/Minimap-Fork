@@ -4,13 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 32, 35
+**Blocked by:** 32, 35, 25
 
 **Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 80
 
 **Anforderungen:** A1, A4
+
+Stand nach Pull Request #351 (agenten-zugriff/25): `placesOf` nimmt schon die Seiten offener Fenster (`registry.environmentPages()`), die zuletzt geöffneten Umgebungen (`opener.recentEnvironments()`) und je Umgebung ihre Worktrees; verdrahtet in `src/main/app/phases/base.ts`. Offen ist ohne Fenster nur noch ein Ordner, der nie in einem Fenster offen war. Den Vergleich in kanonischer Form (Verweise aufgelöst, unter macOS etwa `/tmp`) macht `environmentOfRun` nur für `places.open`. Die Umgebung eines Aufrufers kommt aus seinem Token (`src/main/agent-api/callers.ts`); `--folder` eines Aufrufs ändert sie nicht (`src/shared/agent-api/door-frames.ts`).
+
+**Wartet auf:** Pull Request #351 in `main` (E109, E143)
 
 ## Abnahmekriterien
 
@@ -20,7 +24,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · Test: Aufruf mit falschem Token, danach ist keine Umgebung offen · manual
 - [ ] Ohne offene Umgebung antworten nur die Operationen für das ganze Profil; alle anderen mit einem geschlossenen Grund.
   - Prüfung: standard · Test gegen `core.status` und eine Operation eines Ordners · manual
-- [ ] Tokens je Session hängen ohne Fenster an diesen Ordnern statt an den Seiten der Fenster (`WindowRegistry.environmentPages()`).
-  - Prüfung: review · Test: Token für einen Ordner ohne Fenster wird ausgestellt und vom Tor angenommen · manual
+- [ ] Die Ordner aus `serve --folder` und aus Client-Tokens sind eine weitere Quelle in `placesOf` (`src/main/agent-api/environment-of.ts`): Eine Session, die der Kern dort startet, bekommt ihr Token je Session, auch wenn kein Fenster offen ist und der Ordner nicht unter den zuletzt geöffneten steht. Sie zählen dabei wie die Umgebungen offener Fenster (`open`), damit der Vergleich in kanonischer Form auch für sie gilt.
+  - Prüfung: review · Test mit einem Ordner, der nie in einem Fenster offen war und über einen Verweis erreicht wird: Das Token wird ausgestellt und vom Tor angenommen · manual
 
 ## Comments

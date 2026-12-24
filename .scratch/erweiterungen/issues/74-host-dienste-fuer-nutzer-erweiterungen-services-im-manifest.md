@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Kein Eintrag der Erlaubnisliste. Offene Frage: API v1 gibt heute jeder Erweiterung die ganze Fläche (`files`, `settings`, `data`, `logger`). Behält ein Manifest ohne `services` diese Fläche, oder muss jede bestehende Erweiterung ihre Dienste nennen? Empfehlung: Ein Manifest ohne `services` behält genau die Fläche von heute, und die Vertrauensfrage nennt sie; neue Dienste (`profile`, `windows`, `platform`, Dialoge, `settings.watch`) gibt es nur über `services`. `loadData`, `saveData`, `log` und `publish` baut 75 (E128).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

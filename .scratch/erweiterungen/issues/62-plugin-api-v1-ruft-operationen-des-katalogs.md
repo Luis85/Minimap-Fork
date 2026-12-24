@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge (10): `extensionApi.active`, `extensionApi.readFile`, `extensionApi.updateFile`, `extensionApi.sessions`, `extensionApi.startSession`, `extensionApi.tickets`, `extensionApi.writeTicket`, `extensionApi.settings`, `extensionApi.setSetting`, `extensionApi.gitState`. Ziel je Eintrag: [Tabelle](../../architecture/research/einordnung/c-erweiterungen.md), Gruppe ER-4 und Frage E2. `extensionApi.runCommand` bleibt ein Dienst der Plugin-API am Fenster. `extensionApi.loadData`, `saveData`, `log` und `extensionEvents.publish` werden Host-Dienste (57) und gehören nicht hierher. Die `navigate`-Operation „Dialog Neue Session öffnen“ baut kein Ticket der Sessions; dieses Ticket legt sie an (`sessions.*`, E146).
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

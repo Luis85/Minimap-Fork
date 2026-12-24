@@ -14,7 +14,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 Einträge, die dieses Ticket entfernt (3 von 122 in `tests/lint/core-glieder-erlaubt.ts`): `system-monitor`: `terminals`; `design-studio`: `terminals`; `inbox`: `terminals`. Ziel je Eintrag: [Tabelle der Einordnung](../../architecture/research/einordnung/e-host-dienste.md). Offene Frage: Die Tabelle nennt als Ziel Operationen des Bereichs Terminal. Nach E92 schreibt keine Operation in ein Terminal, nach E117 bleiben alle 17 Einträge von Terminal und Shell beim Fenster, und für das Leasing nennt der Plan kein Ticket. Empfehlung: Prozessbaum, Fenster und Feld als lesende Felder des Session-Registers; Leasing als Schreibreservierung der Sessions (A24); Tippen als Operation, die das Tor nur annimmt, wenn der Aufruf der Erweiterung aus einem Aufruf der Art `owner` stammt.
 
-**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien dieses Tickets werden nach der Überarbeitung des Entwurfs berichtigt.
+**Wartet auf die zweite Prüfung des Entwurfs:** erster [Bericht](../../architecture/research/einordnung/k-pruefung-host-dienste.md), Befunde 1 bis 14. Die Kriterien folgen dem überarbeiteten Entwurf; gebaut wird erst nach der zweiten Prüfung.
 
 ## Abnahmekriterien
 

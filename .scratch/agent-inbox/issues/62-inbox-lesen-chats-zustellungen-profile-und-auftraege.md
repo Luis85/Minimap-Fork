@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 122, 125, 97, 107
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 9 · Entscheidungen 76, 122, 125, 97, 107, 173
 
 **Anforderungen:** A2, A4, A5
 
@@ -34,5 +34,7 @@ Einträge (15): `inbox.reviewThread`, `inbox.reviewThreads`, `inbox.deferrals`, 
   - Prüfung: critical · Test ohne Fenster; Test: Fenster wechselt den Ordner während des Wartens · manual
 - [ ] `inbox.search` wertet den Filter `is:unread` gegen den gemeinsamen Lesestand aus (E122), gleich für jeden Aufrufer; `inbox.transcript` liefert nur den Verlauf einer Session, die der Zustellung gehört.
   - Prüfung: standard · Test gegen eine Inbox unter `fixtures/` · manual
+- [ ] Für einen `minimap-agent` gelten an den lesenden Operationen dieselben Zugriffe und Regeln wie am Inbox-Server (E173): Er liest über den Katalog nur, was er dort lesen dürfte.
+  - Prüfung: critical · Test: Derselbe Agent liest über beide Wege dieselben Chats · manual
 
 ## Comments

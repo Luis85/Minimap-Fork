@@ -12,7 +12,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
 
 **Anforderungen:** A1, A2, A4
 
-Die Erhebungen unter `.scratch/architecture/research/einordnung/` zeigen: Kein Eintrag des Fenstervertrags nimmt die Umgebung als Argument, alle lesen sie aus dem rufenden Fenster.
+Die Erhebungen unter `.scratch/architecture/research/einordnung/` zeigen: Kein Eintrag des Fenstervertrags nimmt die Umgebung als Argument, alle lesen sie aus dem rufenden Fenster. Stand nach Pull Request #351: Die Handler der Kern-Erweiterungen findet das Tor schon je Umgebung (`handlerFor(operation, environment)` in `src/main/agent-api/contributed-operations.ts`); die Handler des Kerns bekommen ihre Teile einmal aus der Fabrik (`AgentApiHandlerParts` in `src/main/agent-api/handlers.ts`), ohne Umgebung. Das Rezept `docs/howto/neue-operation-der-agenten-api.md` hat #351 um die Operationen der Kern-Erweiterungen ergänzt; dieses Ticket schreibt es fort.
 
 ## Abnahmekriterien
 

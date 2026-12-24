@@ -4,13 +4,17 @@
 
 **Type:** task
 
-**Blocked by:** 43
+**Blocked by:** 43, 24
 
 **Status:** ready-for-agent
 
 Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 3 · Entscheidungen 84
 
 **Anforderungen:** A3
+
+Stand nach Pull Request #351: Die Gesichter sind der Server am Endpunkt (`src/main/agent-api/mcp-server.ts`), die Tür (`src/main/agent-api/door.ts`) und hinter ihr das Programm der CLI (`src/main/app/minimap-cli.ts`) und der stdio-Server (`src/main/adapters/agent-api-stdio/`). Handler liegen an zwei Orten: die des Kerns in `src/main/agent-api/handlers.ts`, die der Kern-Erweiterungen in deren Haupt-Teil (`operations` in `defineMainPlugin`, etwa `src/main/ipc/plugins/interactions/operations.ts`), gesammelt in `src/main/agent-api/contributed-operations.ts`. Die Regel deckt beide Orte.
+
+**Wartet auf:** Pull Request #351 in `main` (E109, E143)
 
 ## Abnahmekriterien
 

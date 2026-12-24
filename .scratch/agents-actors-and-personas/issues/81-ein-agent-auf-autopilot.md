@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 39, 51, 72, 90, 105, 151
+Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 8 · Entscheidungen 39, 51, 72, 90, 105, 151, 176
 
 **Anforderungen:** A20, A23, A25
 
@@ -24,5 +24,7 @@ Plan: [Zielarchitektur](../../architecture/specs/zielarchitektur.md) · Schritt 
   - Prüfung: critical · Test mit `unclear`-Lauf und mit erreichter Grenze · manual
 - [ ] Die Läufe sind native Läufe über den Harness (E72).
   - Prüfung: standard · Test: Eintrag im Register mit Herkunft Autopilot · manual
+- [ ] Läuft im selben Ordner auch der Autopilot je Ordner, laufen beide nebeneinander als zwei Zeilen derselben Liste, jede mit ihren Grenzen (E176, E151); eine Session hat weiter höchstens einen Schreiber (A24).
+  - Prüfung: critical · Test mit beiden Zeilen an: Jede hält ihre Grenzen, keine Session bekommt zwei Schreiber · manual
 
 ## Comments
