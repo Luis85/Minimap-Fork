@@ -65,15 +65,21 @@ function response(args: string[], stdout: string): unknown {
 
 export const systemGh: GitHubCall = async (args) => {
   try {
-    const path = executable()
-    if (!path) return
-    return response(args, await run(path, args))
+    const stdout = await runGh(args)
+    return stdout === undefined ? undefined : response(args, stdout)
   } catch {
     return undefined
   }
 }
 
-const failure = v.object({
+/** Führt `gh` aus und wirft wie `execFile`; `undefined`, wenn es nicht installiert ist. */
+export async function runGh(args: string[]): Promise<string | undefined> {
+  const path = executable()
+  return path && run(path, args)
+}
+
+/** Was `execFile` zu einem gescheiterten Aufruf nennt. */
+export const cliFailure = v.object({
   code: v.fallback(v.unknown(), undefined),
   killed: v.fallback(v.boolean(), false),
   stdout: v.fallback(v.string(), ''),
@@ -83,24 +89,31 @@ const OFFLINE =
   /error connecting|could not resolve|no such host|dial tcp|timeout|network is unreachable|connection (refused|reset)|\bEOF\b/i
 
 /** Der Grund aus dem Ende von `gh`; seine Meldungen sind immer englisch, Code 4 heißt „nicht angemeldet“. */
+export function failureReason({ code, killed, stderr }: Omit<v.InferOutput<typeof cliFailure>, 'stdout'>) {
+  if (/rate limit/i.test(stderr)) return 'rate-limit'
+  if (code === 4 || /HTTP 401|gh auth login/i.test(stderr)) return 'signed-out'
+  return killed || OFFLINE.test(stderr) ? 'offline' : 'unavailable'
+}
+
+/** Wie `failureReason`, aber eine Antwort mit Daten und Fehlern zugleich bleibt eine Antwort. */
 export function ghFailure(error: unknown): { value: unknown } | { reason: PrWatchReason } {
-  const parsed = v.safeParse(failure, error)
+  const parsed = v.safeParse(cliFailure, error)
   if (!parsed.success) return { reason: 'unavailable' }
-  const { code, killed, stdout, stderr } = parsed.output
   // GraphQL antwortet mit Daten und Fehlern zugleich; `gh` endet dann mit 1.
-  const answer = v.safeParse(v.pipe(v.string(), v.parseJson(), v.looseObject({ errors: v.array(v.unknown()) })), stdout)
+  const answer = v.safeParse(
+    v.pipe(v.string(), v.parseJson(), v.looseObject({ errors: v.array(v.unknown()) })),
+    parsed.output.stdout
+  )
   if (answer.success) return { value: answer.output }
-  if (/rate limit/i.test(stderr)) return { reason: 'rate-limit' }
-  if (code === 4 || /HTTP 401|gh auth login/i.test(stderr)) return { reason: 'signed-out' }
-  return { reason: killed || OFFLINE.test(stderr) ? 'offline' : 'unavailable' }
+  return { reason: failureReason(parsed.output) }
 }
 
 /** Wie `systemGh`, aber mit dem Grund, warum es keine Antwort gibt. */
 export const askGh: GitHubAsk = async (args) => {
-  const path = executable()
-  if (!path) return { reason: 'unavailable' }
   try {
-    const value: unknown = JSON.parse(await run(path, args))
+    const stdout = await runGh(args)
+    if (stdout === undefined) return { reason: 'unavailable' }
+    const value: unknown = JSON.parse(stdout)
     return { value }
   } catch (error) {
     return ghFailure(error)

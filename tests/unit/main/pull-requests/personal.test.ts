@@ -78,7 +78,13 @@ async function repo(path: string) {
     workContexts,
     ports: {
       prPersonalGit,
-      pullRequestGit: { inspect: unavailable, run: unavailable, sync: unavailable, watched: unavailable }
+      pullRequestGit: {
+        inspect: unavailable,
+        run: unavailable,
+        sync: unavailable,
+        watched: unavailable,
+        claims: unavailable
+      }
     }
   }
   const service = createPullRequests(parts)

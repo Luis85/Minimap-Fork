@@ -116,6 +116,10 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
         return { reason: 'unavailable' }
       }
     },
+    async claims(env) {
+      const origin = await remote(run, env)
+      return origin ? { value: gh.claims(origin.repository) } : { reason: 'no-repository' }
+    },
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }

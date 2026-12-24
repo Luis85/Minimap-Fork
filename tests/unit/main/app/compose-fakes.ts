@@ -272,6 +272,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       inspect: async () => ({ reason: 'unavailable' as const }),
       sync: async () => ({ reason: 'offline' as const }),
       watched: async () => ({ reason: 'offline' as const }),
+      claims: async () => ({ reason: 'offline' as const }),
       run: async () => ({ reason: 'unsupported' as const })
     },
     processMetrics: fakeProcessMetrics(),
@@ -332,6 +333,14 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       nativeAction: async () => ({ reason: 'failed' as const }),
       list: async () => ({ reason: 'offline' as const }),
       watched: async () => ({ reason: 'offline' as const }),
+      claims: (repository: string) => ({
+        repository,
+        list: async () => ({ reason: 'offline' as const }),
+        read: async () => ({ reason: 'offline' as const }),
+        create: async () => ({ reason: 'offline' as const }),
+        remove: async () => ({ reason: 'offline' as const }),
+        closedAt: async () => ({ reason: 'offline' as const })
+      }),
       inspect: async () => ({ reason: 'offline' as const }),
       publish: async () => ({ reason: 'offline' as const }),
       merge: async () => ({ reason: 'offline' as const }),

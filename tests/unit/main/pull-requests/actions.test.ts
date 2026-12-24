@@ -60,6 +60,7 @@ function setup(overrides: Partial<PullRequest> = {}) {
     inspect: async () => ({ value: { ...info } }),
     sync: async () => ({ value: { login: 'ann', items: [{ ...pr, github, id: 'foreign', local: false }] } }),
     watched: async () => ({ reason: 'unavailable' }),
+    claims: async () => ({ reason: 'unavailable' }),
     interact: async (_root, item, req) => ({ value: { ...item, github: req.op === 'unpair' ? null : github } }),
     run: async (_root, item, action) => ({ value: action.kind === 'publish' ? { ...item, github } : item })
   }
