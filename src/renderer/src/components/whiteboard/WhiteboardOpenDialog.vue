@@ -13,6 +13,8 @@ const MAX_ROWS = 1_000
 const props = defineProps<{
   files: readonly ListedWhiteboard[]
   unreadable: readonly UnreadableWhiteboard[]
+  /** Die Suche fand nicht alles. */
+  truncated?: boolean
   /** Name der Umgebung: So heißt der Ordner einer Datei, die direkt in ihr liegt. */
   root: string
 }>()
@@ -62,6 +64,7 @@ const rows = computed(() => {
         </li>
       </ul>
       <p v-else class="none">{{ t.whiteboard.none }}</p>
+      <p v-if="truncated" class="truncated">{{ t.whiteboard.truncated }}</p>
     </div>
   </WhiteboardDialog>
 </template>
@@ -121,6 +124,10 @@ button.file:hover {
 
 .none {
   height: 260px;
+}
+
+.none,
+.truncated {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-s);

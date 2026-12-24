@@ -57,10 +57,11 @@ export interface UnreadableWhiteboard extends Placed {
   reason: WhiteboardReason
 }
 
-/** Alles am Speicherort oder im ganzen Projekt, nach Pfad. */
+/** Alles am Speicherort oder im ganzen Projekt, nach Pfad; `truncated`: Die Suche im Projekt fand nicht alles. */
 export interface WhiteboardList {
   files: ListedWhiteboard[]
   unreadable: UnreadableWhiteboard[]
+  truncated?: true
 }
 
 /**

@@ -8,6 +8,7 @@
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
 import type { WhiteboardScope } from '../contract/whiteboard-library'
 import { isWhiteboardName, WHITEBOARD_EXTENSION } from '../whiteboard/file-name'
+import { isInFolder } from '../whiteboard/path-match'
 import { PROJECT_TEMPLATE_FOLDER } from '../whiteboard/template-folder'
 
 /** Der Ordner der Vorlagen relativ zur Wurzel des Bereichs. */
@@ -23,9 +24,9 @@ export function newTemplatePath(scope: WhiteboardScope, name: string): EntryPath
   return childEntry(TEMPLATE_FOLDER[scope], `${trimmed}${WHITEBOARD_EXTENSION}`)
 }
 
-/** Ob der Pfad im Ordner der Vorlagen liegt; Groß- und Kleinschreibung zählt nicht, wie auf Windows. */
+/** Ob der Pfad im Ordner der Vorlagen liegt (`isInFolder`). */
 export function inTemplateFolder(scope: WhiteboardScope, path: string): boolean {
-  return path.toLowerCase().startsWith(`${TEMPLATE_FOLDER[scope].toLowerCase()}/`)
+  return isInFolder(TEMPLATE_FOLDER[scope], path)
 }
 
 /** Ob der Name unter den Vorlagen schon vergeben ist, ohne Unterschied der Groß- und Kleinschreibung. */

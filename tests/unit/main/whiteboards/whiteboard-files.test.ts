@@ -374,6 +374,12 @@ describe('Whiteboards des ganzen Projekts (gemeinsames-system.md, Entscheidung 4
     expect(read).toEqual(['docs/b.canvas'])
   })
 
+  it('sagt, wenn die Suche an ihre Grenze stieß', async () => {
+    const many = Object.fromEntries(Array.from({ length: 2_001 }, (_, at) => [`docs/n${at}.canvas`, '{']))
+    expect(await setUp(many).whiteboards.listProject(ROOT)).toMatchObject({ truncated: true })
+    expect(await setUp({ 'docs/a.canvas': text }).whiteboards.listProject(ROOT)).not.toHaveProperty('truncated')
+  })
+
   it('lässt sich der Speicherort nicht lesen, nennt die Liste den Grund', async () => {
     const { files } = setUp({ 'docs/b.canvas': text })
     const whiteboards = createWhiteboardFiles({

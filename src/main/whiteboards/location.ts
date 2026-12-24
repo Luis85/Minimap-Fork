@@ -3,6 +3,7 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import { DEFAULT_WHITEBOARDS, ENVIRONMENT_FILE } from '../../shared/environment-file/model'
 import { readEnvironmentText } from '../../shared/environment-file/read'
 import type { FileReason, Refused } from '../../shared/file-problem'
+import { samePath } from '../../shared/whiteboard/path-match'
 import { relativePath } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
@@ -20,7 +21,7 @@ async function asOnDisk(files: Files, environment: AbsolutePath, folder: EntryPa
   for (const named of folder.split('/')) {
     const entries = await files.list(environment, found)
     const names = Array.isArray(entries) ? entries.filter(({ kind }) => kind !== 'file').map(({ name }) => name) : []
-    const name = names.includes(named) ? named : names.find((one) => one.toLowerCase() === named.toLowerCase())
+    const name = names.includes(named) ? named : names.find((one) => samePath(one, named))
     const next = childEntry(found, name ?? named)
     if (!next) return folder
     found = next

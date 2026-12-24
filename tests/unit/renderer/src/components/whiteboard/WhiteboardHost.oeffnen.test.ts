@@ -169,6 +169,14 @@ describe('Whiteboard öffnen (app-whiteboards/06)', () => {
     expect(wrapper.get('dialog .unreadable').text()).toContain('Groß')
   })
 
+  it.each([true, undefined])('steht „Liste gekürzt“ da, wenn die Suche nicht alles fand (%s)', async (truncated) => {
+    const listed = { files: [entry('Plan')], unreadable: [], ...(truncated && { truncated }) }
+    const { wrapper, button } = await withFiles(files(), { listProject: () => Promise.resolve(listed) })
+    await button('Whiteboard öffnen').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('dialog').text().includes('Liste gekürzt')).toBe(truncated === true)
+  })
+
   it('zeigt höchstens 1.000 Zeilen; die Suche findet auch die übrigen', async () => {
     const many = Object.fromEntries(
       Array.from({ length: 1_005 }, (_, at) => {

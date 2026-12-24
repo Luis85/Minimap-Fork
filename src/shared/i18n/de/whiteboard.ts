@@ -15,6 +15,8 @@ export const whiteboard = {
   openInEditor: 'Im Editor öffnen',
   search: 'Suchen',
   none: 'Keine Whiteboards',
+  /** Die Suche nach Dateien stieß an ihre Grenze; auch in der Bibliothek. */
+  truncated: 'Liste gekürzt',
   /** Die Art in der Liste: gehört zu einer Seite der App. */
   page: 'Seite',
   /** Was die Datei enthält, aber nur der Editor zeigt. */

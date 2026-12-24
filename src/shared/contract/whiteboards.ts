@@ -47,7 +47,8 @@ const drawing = { board, cards: v.exactOptional(count) }
 const opened = v.object({ file: listed, ...drawing })
 const saved = v.object({ ...file.entries, merged: v.exactOptional(v.object(drawing)) })
 const problem = v.object({ reason })
-const list = v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem])
+const found = { files: v.array(listed), unreadable: v.array(unreadable), truncated: v.exactOptional(v.literal(true)) }
+const list = v.union([v.object(found), problem])
 
 export const whiteboards = {
   /** Die Whiteboards am Speicherort; was sich nicht lesen lässt, steht mit seinem Grund daneben. Für die Datei einer Seite. */

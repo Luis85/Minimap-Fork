@@ -136,8 +136,9 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
   async function listProject(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
     const here = await boardsAtLocation(files, environment)
     if ('reason' in here) return here
-    const elsewhere = await boardsElsewhere(files, environment, here.location)
-    return listed(environment, [...here.found, ...elsewhere], () => true)
+    const { found, truncated } = await boardsElsewhere(files, environment, here.location)
+    const list = await listed(environment, [...here.found, ...found], () => true)
+    return truncated ? { ...list, truncated } : list
   }
 
   async function write(

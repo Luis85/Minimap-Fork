@@ -4,11 +4,13 @@
  * Wurzel, an ihrem Ort, ohne sie zu verschieben oder zu lesen. Verweisen folgt
  * die Suche nicht (sie führen hinaus oder im Kreis). Ausgelassen werden
  * `node_modules` und verborgene Ordner außer `.minimap`. Die Suche hat Grenzen;
- * wer sie erreicht, bekommt `truncated`. Den Speicherort neuer Boards findet sie
+ * sie liest mehrere Ordner zugleich, wertet sie aber der Reihe nach aus. Wer eine Grenze erreicht, bekommt `truncated`. Den Speicherort neuer Boards findet sie
  * immer.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { isCanvasName } from '../../shared/whiteboard/file-name'
+import { isInFolder, samePath } from '../../shared/whiteboard/path-match'
+import { PARALLEL_READS } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 type Files = Pick<EnvironmentFiles, 'list'>
@@ -35,14 +37,15 @@ interface Found {
   folders: Folder[]
 }
 
-/** Ob der Speicherort `entry` ist (`there`) oder darunter liegt; Groß und klein zählt nicht, wie auf Windows. */
+/** Ob der Speicherort `entry` ist (`there`) oder darunter liegt. */
 function towards(location: EntryPath | undefined, entry: EntryPath): 'there' | 'on-the-way' | undefined {
-  const [to, at] = [location?.toLowerCase(), entry.toLowerCase()]
-  if (to === at) return 'there'
-  return to?.startsWith(`${at}/`) ? 'on-the-way' : undefined
+  if (location === undefined) return undefined
+  if (samePath(location, entry)) return 'there'
+  return isInFolder(entry, location) ? 'on-the-way' : undefined
 }
 
-type Entry = Exclude<Awaited<ReturnType<Files['list']>>, { reason: unknown }>[number]
+type Listed = Awaited<ReturnType<Files['list']>>
+type Entry = Exclude<Listed, { reason: unknown }>[number]
 
 /** Der Ordner auf dem Weg zum Speicherort oder er selbst; `passage`, wenn die Suche ihn sonst ausließe. */
 function wayTo(location: EntryPath | undefined, entry: EntryPath, { name, kind }: Entry, inPassage: boolean) {
@@ -53,13 +56,7 @@ function wayTo(location: EntryPath | undefined, entry: EntryPath, { name, kind }
 }
 
 /** Nimmt aus einem Ordner die Boards und die Unterordner für die weitere Suche. */
-async function collect(
-  files: Files,
-  root: AbsolutePath,
-  { folder, location }: { folder: Folder; location: EntryPath | undefined },
-  found: Found
-): Promise<void> {
-  const entries = await files.list(root, folder.entry)
+function collect(entries: Listed, folder: Folder, location: EntryPath | undefined, found: Found): void {
   if (!Array.isArray(entries)) return
   const inPassage = folder.passage === true
   for (const one of entries) {
@@ -85,11 +82,20 @@ function sortIn(found: Found, entry: EntryPath, { name, kind }: Entry): void {
 export async function findBoards(files: Files, root: AbsolutePath, location?: EntryPath): Promise<FoundBoards> {
   const found: Found = { paths: [], folders: [{ entry: ROOT_ENTRY }] }
   let visited = 0
+  /** Was schon gelesen wird: der Ordner, der dran ist, und die nächsten in der Schlange. */
+  const reading = new Map<EntryPath, ReturnType<Files['list']>>()
+  const readAhead = (): void => {
+    for (const { entry } of found.folders.slice(0, PARALLEL_READS))
+      if (!reading.has(entry)) reading.set(entry, files.list(root, entry))
+  }
   while (visited < MAX_FOLDERS && found.paths.length < MAX_BOARDS) {
+    readAhead()
     const folder = found.folders.shift()
-    if (!folder) break
+    const entries = folder && (await reading.get(folder.entry))
+    if (!entries) break
+    reading.delete(folder.entry)
     visited++
-    await collect(files, root, { folder, location }, found)
+    collect(entries, folder, location, found)
   }
   const truncated = found.folders.length > 0 || found.paths.length > MAX_BOARDS
   return { paths: found.paths.slice(0, MAX_BOARDS).sort(), truncated }

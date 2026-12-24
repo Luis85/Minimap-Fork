@@ -5,10 +5,8 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason, Refused } from '../../shared/file-problem'
 import { isWhiteboardName, WHITEBOARD_EXTENSION } from '../../shared/whiteboard/file-name'
+import { foldedPath } from '../../shared/whiteboard/path-match'
 import type { EnvironmentFiles } from '../ports/environment-files'
-
-/** Windows und macOS unterscheiden Groß und klein meist nicht; hier gilt das überall als derselbe Name. */
-const folded = (name: string): string => name.normalize('NFC').toLowerCase()
 
 interface NewFile {
   folder: EntryPath
@@ -29,7 +27,7 @@ async function takenNames(
   const made = folder === ROOT_ENTRY ? undefined : await files.makeFolder(root, folder, { parents: true })
   if (typeof made === 'object') return made
   const entries = await files.list(root, folder)
-  return 'reason' in entries ? entries : new Set(entries.map(({ name }) => folded(name)))
+  return 'reason' in entries ? entries : new Set(entries.map(({ name }) => foldedPath(name)))
 }
 
 /**
@@ -48,7 +46,7 @@ export async function createCanvasFile(
     const file = `${name}${WHITEBOARD_EXTENSION}`
     const entry = isWhiteboardName(name) ? childEntry(folder, file) : undefined
     if (!entry) break
-    if (taken.has(folded(file))) continue
+    if (taken.has(foldedPath(file))) continue
     // Entstand sie eben erst, sagt es das Schreiben.
     const written = await files.update(root, entry, () => text, { expect: 'absent' })
     if (!('reason' in written)) return { entry, version: written.version }

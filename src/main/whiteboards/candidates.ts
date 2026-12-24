@@ -5,6 +5,7 @@
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason, Refused } from '../../shared/file-problem'
 import { isCanvasName } from '../../shared/whiteboard/file-name'
+import { isInFolder } from '../../shared/whiteboard/path-match'
 import { PROJECT_TEMPLATE_FOLDER } from '../../shared/whiteboard/template-folder'
 import { PARALLEL_READS } from '../environment'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -22,10 +23,6 @@ export interface Candidate {
 }
 
 const parentOf = (path: EntryPath): EntryPath => childEntry(ROOT_ENTRY, ...path.split('/').slice(0, -1)) ?? ROOT_ENTRY
-
-/** Ob `path` unter `folder` liegt; Groß und klein zählt nicht, wie auf Windows. */
-const isUnder = (folder: EntryPath, path: EntryPath): boolean =>
-  path.toLowerCase().startsWith(`${folder.toLowerCase()}/`)
 
 /** Die Canvas-Dateien direkt in `folder`; ohne Ordner keine. */
 async function boardsIn(
@@ -56,17 +53,18 @@ export async function boardsAtLocation(
 
 /**
  * Die Dateien des Projekts außerhalb des Speicherorts, ohne die Vorlagen. Stempel holt sie nur aus Ordnern mit Boards,
- * nicht aus jedem, durch den die Suche kommt.
+ * nicht aus jedem, durch den die Suche kommt. `truncated`: Sie stieß an ihre Grenze (`scan.ts`).
  */
 export async function boardsElsewhere(
   files: Files,
   environment: AbsolutePath,
   location: EntryPath
-): Promise<Candidate[]> {
-  const { paths } = await findBoards(files, environment, location)
+): Promise<{ found: Candidate[]; truncated: boolean }> {
+  const { paths, truncated } = await findBoards(files, environment, location)
   const wanted = new Set(
     paths.filter(
-      (path) => parentOf(path) !== location && (isUnder(location, path) || !isUnder(PROJECT_TEMPLATE_FOLDER, path))
+      (path) =>
+        parentOf(path) !== location && (isInFolder(location, path) || !isInFolder(PROJECT_TEMPLATE_FOLDER, path))
     )
   )
   const folders = [...new Set([...wanted].map(parentOf))]
@@ -81,5 +79,5 @@ export async function boardsElsewhere(
     // Die Grenze der Suche gilt auch für einen Ordner, aus dem sie nicht mehr alles nahm.
     found.push(...batch.flat().filter(({ path }) => wanted.has(path)))
   }
-  return found
+  return { found, truncated }
 }

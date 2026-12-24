@@ -5,6 +5,7 @@
  */
 import { childEntry, type EntryPath } from '../brands'
 import { isWhiteboardName, WHITEBOARD_EXTENSION } from '../whiteboard/file-name'
+import { samePath } from '../whiteboard/path-match'
 
 /** Warum ein Name nicht geht: leer, kein gültiger Dateiname, oder im Bereich schon vergeben. */
 type BoardNameProblem = 'empty' | 'invalid' | 'exists'
@@ -22,8 +23,8 @@ export function boardTarget(folder: EntryPath | undefined, name: string): string
 }
 
 /**
- * Ob ein Name für ein neues Board taugt. `existing` sind die Pfade der Boards des Bereichs; gleich ist ein Pfad ohne
- * Unterschied der Groß- und Kleinschreibung, wie auf Windows und macOS. Ohne `folder` prüft das Anlegen, ob er frei ist.
+ * Ob ein Name für ein neues Board taugt. `existing` sind die Pfade der Boards des Bereichs; gleich ist ein Pfad nach
+ * `samePath`. Ohne `folder` prüft das Anlegen, ob er frei ist.
  */
 export function boardNameProblem(
   folder: EntryPath | undefined,
@@ -32,6 +33,6 @@ export function boardNameProblem(
 ): BoardNameProblem | undefined {
   if (!name.trim()) return 'empty'
   if (!isWhiteboardName(name.trim())) return 'invalid'
-  const taken = folder === undefined ? undefined : newBoardPath(folder, name)?.toLowerCase()
-  return existing.some((other) => other.toLowerCase() === taken) ? 'exists' : undefined
+  const path = folder === undefined ? undefined : newBoardPath(folder, name)
+  return path !== undefined && existing.some((other) => samePath(other, path)) ? 'exists' : undefined
 }

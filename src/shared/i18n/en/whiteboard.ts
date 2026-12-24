@@ -15,6 +15,7 @@ export const whiteboard: WhiteboardMessages = {
   openInEditor: 'Open in editor',
   search: 'Search',
   none: 'No whiteboards',
+  truncated: 'List truncated',
   page: 'Page',
   cards: (count) => (count === 1 ? '1 card' : `${count} cards`),
   saved: 'Saved',
