@@ -52,7 +52,6 @@ interface Parts extends Checks, FactSources {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
-  owns?: ((page: WindowConnection | undefined) => boolean) | undefined
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
   approve: ReturnType<typeof createConsent>['approve']
@@ -182,7 +181,8 @@ export function createTriggers(parts: Parts) {
     const doc = update.events.length ? await verifier.read(row) : undefined
     if (doc && 'wait' in doc) return 'late'
     if (doc && 'paused' in doc) return pause(row, doc.paused)
-    if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
+    // Ohne Fenster bleibt der Anlass: Cursor und Zustand rücken erst vor, wenn er übernommen ist.
+    if (parts.owns && !parts.owns(page)) return 'late'
     const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
     const deferred = queued(row, row.trigger, fresh)
@@ -280,7 +280,7 @@ export function createTriggers(parts: Parts) {
     const idle = await idleOf(row)
     const early = before && refused(row, item, admitted(row, item, before, idle, page))
     if (early) return early
-    const current = await verifier.verify(row)
+    const current = await verifier.verify(row, page)
     if ('wait' in current) return current
     if ('paused' in current) return pause(row, current.paused)
     const { definition, plan } = current
@@ -341,9 +341,9 @@ export function createTriggers(parts: Parts) {
     return storage.replace(struck, { deferred }) ? doubt : { reason: 'conflict' }
   }
 
-  /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
+  /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist oder das Fenster fehlt; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
   function active(page?: WindowConnection) {
-    if (parts.owns && !parts.owns(page)) return []
+    if (parts.owns && !parts.owns(page)) return undefined
     return storage.read()?.entries.filter((entry) => {
       if (entry.status !== 'active' || !unwatchedPath(entry.trigger)) return entry.status === 'active'
       if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
@@ -433,7 +433,7 @@ export function createTriggers(parts: Parts) {
       if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
       if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
       else {
-        const checked = await verifier.verify(entry)
+        const checked = await verifier.verify(entry, page)
         if ('paused' in checked) pause(entry, checked.paused)
       }
     }
@@ -444,7 +444,7 @@ export function createTriggers(parts: Parts) {
   async function catchUp(input: CatchUp, page?: WindowConnection): Promise<Outcome> {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
-    const checked = await verifier.verify(row)
+    const checked = await verifier.verify(row, page)
     if ('paused' in checked) return pause(row, checked.paused)
     const settled = 'wait' in checked ? 'late' : await settle(row, page, () => scheduled(row, source, input.decision))
     return settled === 'late' ? { reason: 'unavailable' } : settled
