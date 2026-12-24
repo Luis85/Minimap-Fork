@@ -100,6 +100,8 @@ export async function setUp(options: Setup = {}) {
     gone: false,
     /** Vor jedem Lesen der Definitionen, etwa um dabei das Fenster zu schließen. */
     reading: (): void => undefined,
+    /** Die Fassung steht nicht mehr in ihrer Datei. */
+    missing: false,
     /** Was die jüngste Session tut; jede frühere bleibt, wie sie war. */
     set session(activity: 'working' | 'asking' | 'resting') {
       machinery.sessions.set(activity)
@@ -172,7 +174,7 @@ export async function setUp(options: Setup = {}) {
         async version({ id }) {
           world.reading()
           const definition = definitions.find((one) => one.id === id)
-          if (!definition) return { reason: 'missing', entry: id }
+          if (!definition || world.missing) return { reason: 'missing', entry: id }
           return { definition, file: id + '.bpmn', revision: 'r1', metadata: { targetNamespace: 't' } }
         }
       },

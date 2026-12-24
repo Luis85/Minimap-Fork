@@ -95,12 +95,12 @@ async function line(files: EnvironmentFiles, input: WorkflowExecution, action: S
 async function runCommand(
   input: WorkflowExecution,
   retries: number,
-  invoke: () => Promise<SetupRun>,
-  output: () => string
+  { invoke, output, withheld }: { invoke: () => Promise<SetupRun>; output: () => string; withheld: () => boolean }
 ): Promise<Performed> {
   for (let attempt = 0; ; attempt++) {
     if (!(await allowed(input))) return refused(input)
     const result = await invoke()
+    if (withheld()) return refused(input)
     const data = output()
     if (!('reason' in result)) return result.exitCode === 0 && data.length <= maxOutput ? { data } : { kind: 'unknown' }
     if (result.reason !== 'missing' || data) return { kind: 'unknown' }
@@ -123,17 +123,21 @@ export async function launch(
   const env: Record<string, string> = { MINIMAP_INPUTS: inputs }
   for (const [name, value] of input.secrets) env['MINIMAP_SECRET_' + name] = value
   let data = ''
+  // Unmittelbar vor dem Start fragt die Shell noch einmal; danach nicht mehr.
+  let withheld = false
+  const { stillAllowed } = input
+  const canLaunch = stillAllowed && (async () => !(withheld = !(await stillAllowed())))
   const invoke = () =>
     shell.run(command, {
       cwd,
       env,
       signal: input.signal,
       waitForClose: true,
-      canLaunch: input.stillAllowed,
+      canLaunch,
       timeoutMs: action.timeoutMs,
       output(chunk) {
         if (data.length <= maxOutput) data += chunk.slice(0, maxOutput + 1 - data.length)
       }
     })
-  return runCommand(input, retries, invoke, () => data)
+  return runCommand(input, retries, { invoke, output: () => data, withheld: () => withheld })
 }

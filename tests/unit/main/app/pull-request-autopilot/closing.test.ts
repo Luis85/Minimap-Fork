@@ -107,6 +107,18 @@ describe('Das Fenster schließt beim Lesen vor dem Senden', () => {
   })
 })
 
+it('setzt auch dann nicht aus, wenn die Fassung beim Lesen ohne Fenster fehlt', async () => {
+  const app = await setUp()
+  app.world.reading = () => {
+    app.world.gone = true
+    app.world.missing = true
+  }
+  await app.read(ready)
+  expect(app.row()).toMatchObject({ status: 'active' })
+  Object.assign(app.world, { gone: false, missing: false, reading: () => undefined })
+  await startsOnce(app)
+})
+
 describe('Ein Termin', () => {
   beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'] }))
   afterEach(() => void vi.useRealTimers())

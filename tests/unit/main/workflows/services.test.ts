@@ -301,3 +301,24 @@ it.each([
   expect(shell.calls).toHaveLength(0)
   expect(files.contents().has('out/new.md')).toBe(false)
 })
+
+it('unterscheidet ein Fenster, das unmittelbar vor dem Start der Shell fehlt, von einem Abbruch danach', async () => {
+  let open = true
+  const execute = (before: () => void) => {
+    open = true
+    const run = vi.fn<WorkflowExecutionShell>(async (_command, { canLaunch }) => {
+      before()
+      await canLaunch?.()
+      open = false
+      return { reason: 'cancelled' }
+    })
+    const service = createServiceExecutor({ files: memoryFiles({}), shell: { run } })
+    const input = execution({ kind: 'command', target: 'build' }, { rights: 'full' })
+    return service.execute({ ...input, stillAllowed: async () => open, windowGone: () => !open })
+  }
+  const closing = () => {
+    open = false
+  }
+  expect(await execute(closing)).toEqual({ value: { kind: 'reject', blockedBy: 'window' } })
+  expect(await execute(() => undefined)).toEqual({ value: { kind: 'unknown' } })
+})

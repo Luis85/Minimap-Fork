@@ -7,7 +7,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { GitWorkflow } from '../../ports/git'
 
 /** Die Antwort von `events.since`: die Ereignisse nach dem Cursor, oder `expired`. */
-export type JournalPage = { events: CoreEvent[]; more: boolean } | { reason: 'expired' }
+type JournalPage = { events: CoreEvent[]; more: boolean } | { reason: 'expired' }
 
 type Since = (cursor: EventId | undefined, keep?: (event: CoreEvent) => boolean) => Promise<JournalPage>
 

@@ -183,10 +183,9 @@ export function createTriggers(parts: Parts) {
     if (update === 'unreadable') return 'late'
     if (!update) return { ok: true }
     const doc = update.events.length ? await verifier.read(row) : undefined
-    if (doc && 'wait' in doc) return 'late'
-    if (doc && 'paused' in doc) return pause(row, doc.paused)
     // Ohne Fenster bleibt der Anlass: Cursor und Zustand rücken erst vor, wenn er übernommen ist.
-    if (parts.owns && !parts.owns(page)) return 'late'
+    if ((doc && 'wait' in doc) || (parts.owns && !parts.owns(page))) return 'late'
+    if (doc && 'paused' in doc) return pause(row, doc.paused)
     const fresh = doc ? collected(update.events, doc.definition, all.runs) : []
     if ('paused' in fresh) return pause(row, fresh.paused, update.patch)
     const deferred = queued(row, row.trigger, fresh)
