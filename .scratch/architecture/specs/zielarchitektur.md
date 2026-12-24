@@ -194,7 +194,8 @@ SessionRecord {
 
 | Für alle Gesichter | Nur das Fenster, bis ein ADR es ändert |
 |---|---|
-| `sessions.list`, `get`, `watch`, `start`, `send`, `interrupt`, `end`, `rename`, `read` (Text des Bildschirms oder der Zeitleiste) | `attach`, `observe` (Byteströme eines Terminals; ADR `0024`, Q5) |
+| `sessions.list` (mit Cursor und Filtern), `get`, `watch`, `start`, `send`, `interrupt`, `end`, `rename`, `read` (Text des Bildschirms oder der Zeitleiste) | `attach`, `observe` (Byteströme eines Terminals; ADR `0024`, Q5) |
+| Nur native Sessions: `sessions.timeline` (Strom mit Wiedergabe), `answer` (Freigaben), `steer`; je Backend nach Fähigkeit `fork`, `archive`, `compact`, `revert` | |
 
 **Naht für den Umbau:** `src/main/providers/ownership.ts` und `src/main/sessions/session-events.ts` werden das Register. `createTerminals` und die nativen Sessions werden Backends, die an es melden. Aliasindex, automatische Sessions und „gestartet aus“ werden Felder des Eintrags.
 
@@ -239,7 +240,7 @@ Die Harness-Laufzeit ist der eine Port, den jede native Session kreuzt. Ihr geh�
 
 **Grenze beim Agent-Backend:** Minimap kontrolliert, was um die Schleife liegt, nicht ihr Inneres. Ein Wechsel des Backends mitten im Gespräch bleibt eine neue, verknüpfte Session (ADR `0020-agent-provider`).
 
-**Bedingungen der Hersteller:** Die Agent-SDK-Dokumentation von Anthropic erlaubt Dritten ohne Genehmigung nicht, die Anmeldung von claude.ai oder deren Limits im eigenen Produkt anzubieten. Der Weg über das unveränderte Programm `claude -p` ist dort nicht geregelt. Für `codex app-server` ist der Wortlaut nicht geprüft. Beides ist vor einer Veröffentlichung zu klären (Ticket).
+**Bedingungen der Hersteller:** Die Agent-SDK-Dokumentation von Anthropic erlaubt Dritten ohne Genehmigung nicht, die Anmeldung von claude.ai oder deren Limits im eigenen Produkt anzubieten. Der Weg über das unveränderte Programm `claude -p` ist dort nicht geregelt. Die Dokumentation des App-Servers von Codex lässt lokalen und quelloffenen Apps die Anmeldung über den App-Server und schließt sie für kommerzielle oder gehostete Dienste aus; empfohlen ist „Sign in with ChatGPT“. Ob Minimap damit auf beiden Wegen gedeckt ist, entscheidet der Nutzer vor einer Veröffentlichung (Ticket).
 
 ### Wege zum Modell
 
@@ -262,6 +263,35 @@ Der Composer ist ein Client der Harness-Laufzeit: Er baut `PromptInput` und ruft
 - **Der Kern ist das Programm der App.** Ohne Fenster läuft er wie heute `minimap autopilot` (`composeHeadless`), künftig mit Router, Tor und Türen. Ein Kern unter reinem Node ist keine Voraussetzung; der Graph von `compose.ts` importiert `electron` zur Laufzeit nicht, ein Node-Einstieg bleibt möglich.
 - **Die CLI** verbindet sich mit dem laufenden Kern oder startet ihn ohne Fenster. Es gibt ein Programm `minimap` (heute zwei: das SEA `bin/minimap` und das Electron-Programm für `minimap autopilot`).
 - **Lebensdauer:** Der Kern lebt, solange ein Fenster offen ist, der Tray ihn hält, eine Session läuft oder ein Client verbunden ist.
+
+## Vorbild: der App-Server von Codex
+
+Untersucht am 24. Dezember 2026 an `rust-v0.180.0` (Minimap qualifiziert 0.175.0, `src/main/adapters/codex/protocol.ts`). Der App-Server ist die Schnittstelle, über die Codex seine eigenen Oberflächen betreibt: JSON-RPC, ab Werk über stdio, mit dem Modell Thread → Turn → Item.
+
+**Übernommen, nach Wert geordnet**
+
+| | Konzept | Was es hier ändert | Erster Schritt |
+|---|---|---|---|
+| 1 | **Item als Einheit der Zeitleiste.** `started`, Deltas, `completed`; der Abschluss gilt. Live und Verlauf liefern dasselbe Item. | Harness-Laufzeit: `nativeEvent` bekommt eine Item-Kennung. Folge und Lückenprüfung des heutigen Reducers bleiben; sie sind strenger als Codex' Wiedergabe. | Eine Tabelle, die Codex-Item, Block von `claude -p` und ACP-Aktualisierung auf ein Item mit `id`, `kind`, `status` abbildet. |
+| 2 | **Ströme mit Wiedergabe.** Wer wieder einsteigt, bekommt die unfertigen Items erneut. | Operationskatalog: Strom als Operationsart. Nicht im Journal (ADR `0027` erlaubt dort nur Kennungen). | `sessions.timeline` mit Cursor. |
+| 3 | **Freigaben als Zustand über jedes Gesicht.** | Harness-Laufzeit, Tor: Eine Anfrage ist Zustand der Session (`requested`, `resolved`), beantwortet mit `sessions.answer`; HTTP und CLI kennen keinen Aufruf vom Server zum Client. Dazu `availableDecisions`, ein Ereignis, wenn ein Turn die Anfrage erledigt, und Ablehnen, wenn kein Client antworten kann. | `sessions.answer`. |
+| 4 | **Stabil oder experimentell je Operation und Feld; Schema erzeugt.** | Operationskatalog: Attribut `stability` in `defineOperation`, Grund `experimental` in der geschlossenen Menge; JSON Schema und Typen je Build erzeugt, in der CI gegen die veröffentlichte Fassung geprüft (so auch herdr-core). | `stability` am Eintrag. |
+| 5 | **Handschlag je Verbindung** mit Identität und Fähigkeiten des Clients. | Tor: für lokale Tür, HTTP und MCP. | `clientInfo` an der lokalen Tür. |
+| 6 | **Operationen auf einer Session:** `fork`, `archive`, `compact`, `revert`, `steer` mit erwarteter Lauf-Kennung. | Session-Kern: als `sessions.*`, je Backend nur, wenn es die Fähigkeit bestätigt. | `sessions.steer` mit Vorbedingung. |
+| 7 | **Liste mit Cursor und Filtern** (`cwd`, Anbieter, archiviert, Herkunft). | Session-Kern: `sessions.list`. | – |
+| 8 | **Geschlossene Gründe `overloaded` und `shutting-down`.** | Tor und Headless. | – |
+
+**Nicht übernommen**
+
+- Schreiben in die Konfiguration des Werkzeugs (`config/value/write`, `skills/config/write`, `plugin/install`): verletzt L8.
+- `thread/shellCommand`, `process/spawn`: laufen außerhalb der Sandbox; Terminals bleiben ein eigenes Plugin.
+- `thread/inject_items`: nimmt rohe Elemente eines Anbieters.
+- Fehler als freier Text: `src/main/adapters/codex/rpc.ts` muss heute die Zeichenkette `no rollout found` erkennen. Minimap bleibt bei geschlossenen Gründen.
+- Entladen 60 s nach dem letzten Abonnenten: Eine Session lebt im Kern, nicht in ihren Betrachtern.
+- WebSocket ohne Anmeldung außerhalb von Loopback: widerspricht E4.
+- JSON-RPC als einziges Gesicht: Der Katalog bedient fünf.
+
+Quellen: `learn.chatgpt.com/docs/app-server`, `github.com/openai/codex` (`codex-rs/app-server/README.md`, `codex-rs/app-server-protocol`), `openai.com/index/unlocking-the-codex-harness`. Nicht belegt: ob zwei Verbindungen zugleich `turn/start` auf einem Thread rufen dürfen.
 
 ## Projekt-Kit: das Projekt ohne Minimap
 
@@ -344,7 +374,8 @@ Noch nicht entschieden. G5 (Architektur) trifft der Nutzer nach der Prüfung die
 
 ## Offen
 
-- Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter.
+- Bedingungen der Hersteller für `claude -p` und `codex app-server` in einem Produkt Dritter: Einordnung von Minimap (lokal und quelloffen) und was für `claude -p` gilt.
+- ACP (E8) und die acht Konzepte aus dem App-Server von Codex sind Vorschläge aus den Untersuchungen; der Nutzer bestätigt sie mit G5.
 - Welche Einträge des Fenster-Vertrags fachlich sind und welche privat bleiben: Zählung je Bereich.
 - Ob Terminals über andere Gesichter als das Fenster geschrieben werden dürfen (ADR `0024`, Q5 sagt nein), und ob CLI, MCP und HTTP Byteströme (`attach`, `observe`) bekommen oder nur `read`, `send`, `interrupt`.
 - Ob native Läufe, direkte PTYs von Codex und Gemini und Shells das Beenden der App überdauern sollen. Heute überdauern nur die Terminal-Sessions von Claude. Ja hieße: ein Halterprozess für die PTYs (Muster herdr-core) und ein Emulator im Kern (`@xterm/headless`), mit eigenem ADR.
