@@ -9,10 +9,11 @@ import { useConnection } from '../composables/use-connection'
 import { usePull } from '../composables/use-pull'
 import { usePullSessions } from '../composables/use-pull-sessions'
 import { useRemoteText } from '../composables/use-remote-text'
-import { ciOf, stateWords } from '../pull-words'
-import { pullTabs, type PullTab } from '../route'
+import { ciOf, pullTabWord, stateWords } from '../pull-words'
+import type { PullTab } from '../route'
 import PullPanel from './PullPanel.vue'
 import PullSessions from './PullSessions.vue'
+import PullTabs from './PullTabs.vue'
 
 const props = defineProps<{
   /** Die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
@@ -35,8 +36,6 @@ const { sessions, noWorktree, startIn } = usePullSessions(props.pull.id, () => p
 const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
 
 const tab = ref<PullTab>('overview')
-const { pullRequests } = messages.value
-const tabWord = (name: PullTab): string => (name === 'checks' ? pullRequests.checks : pullRequests.tabs[name])
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
 const checked = computed(() => ciOf(view.value?.checks))
@@ -67,23 +66,12 @@ const problem = computed(() => {
       <span v-for="word in states" :key="word.text" :class="{ bad: word.bad }">{{ word.text }}</span>
       <span v-if="noWorktree">{{ t.pulls.noWorktree }}</span>
     </p>
-    <div class="pull-tabs" role="tablist">
-      <button
-        v-for="name in pullTabs"
-        :key="name"
-        type="button"
-        role="tab"
-        :aria-selected="tab === name"
-        @click="tab = name"
-      >
-        {{ tabWord(name) }}
-      </button>
-    </div>
+    <PullTabs v-model="tab" />
     <div v-if="problem" class="notice problem" role="status">
       <span>{{ problem }}</span>
       <button type="button" class="button" :disabled="loading" @click="load">{{ t.retry }}</button>
     </div>
-    <div :key="tab" class="scroll" role="tabpanel" tabindex="0" :aria-label="tabWord(tab)">
+    <div :key="tab" class="scroll" role="tabpanel" tabindex="0" :aria-label="pullTabWord(tab, messages.pullRequests)">
       <PullSessions v-if="tab === 'overview' && sessions.length" :sessions="sessions" @open="$emit('open', $event)" />
       <p v-if="!view && loading" class="empty" role="status">{{ t.loading }}</p>
       <PullPanel v-else-if="view" :tab="tab" :view="view" :project="row.project" />
@@ -107,35 +95,6 @@ const problem = computed(() => {
   color: var(--muted);
   font-size: var(--text-m);
   overflow-wrap: anywhere;
-}
-
-.pull-tabs {
-  display: flex;
-  flex: none;
-  padding: 0 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.pull-tabs button {
-  flex: 1 1 auto;
-  min-height: 44px;
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: var(--text-m);
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-}
-
-.pull-tabs button[aria-selected='true'] {
-  color: var(--text);
-  font-weight: 650;
-  border-bottom-color: var(--accent);
-}
-
-.pull-tabs button:focus-visible {
-  outline-offset: -2px;
 }
 
 .start {

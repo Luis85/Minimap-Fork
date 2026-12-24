@@ -4,6 +4,7 @@ import type { RemotePull } from '../../../shared/remote-pulls'
 import type { RemoteText } from '../../../shared/i18n/remote'
 import type { PullRequestsMessages } from '../../../shared/i18n/de/pull-requests'
 import { m } from '../composables/use-i18n'
+import type { PullTab } from './route'
 
 type Ci = NonNullable<RemotePull['ci']>
 
@@ -33,6 +34,10 @@ export function stateWords(
     ...(pull.blocked ? [{ text: pull.blockers.length ? blockedBy(pull.blockers.join(', ')) : blocked }] : [])
   ]
 }
+
+/** Wie ein Reiter des Pull Requests heißt. */
+export const pullTabWord = (tab: PullTab, words: PullRequestsMessages): string =>
+  tab === 'checks' ? words.checks : words.tabs[tab]
 
 /** `45 s`, `2 min 30 s`, `1 h 4 min`: genauer als `formatDuration` der Kosten, das ab einer Minute die Sekunden weglässt. */
 export function durationWord(ms: number): string {
