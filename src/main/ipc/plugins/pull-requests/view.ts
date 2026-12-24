@@ -3,9 +3,7 @@
  * auf dem Rechner, erst `read` fragt GitHub.
  */
 import type { ImplOf } from '../../../../shared/capabilities'
-import type { createPullRequests, PrParts } from '../../../pull-requests'
-import { prTickets } from '../../../pull-requests/checks'
-import { glanceOf, MAX_TICKETS, viewOf } from '../../../pull-requests/view'
+import { glanceOf, MAX_TICKETS, prTickets, viewOf, type createPullRequests, type PrParts } from '../../../pull-requests'
 import { workflowConfigOf } from '../../../workflow'
 import type { PackageSources } from '../../routes/package-sources'
 

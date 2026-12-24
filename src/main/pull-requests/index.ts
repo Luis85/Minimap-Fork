@@ -38,6 +38,8 @@ import {
 } from './state'
 
 export { ensurePersonal } from './personal'
+export { prTickets } from './checks'
+export { glanceOf, MAX_TICKETS, viewOf } from './view'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
