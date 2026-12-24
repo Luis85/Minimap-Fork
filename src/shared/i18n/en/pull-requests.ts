@@ -83,6 +83,7 @@ export const pullRequests: PullRequestsMessages = {
   dirty: 'Uncommitted changes present',
   clean: 'Clean worktree',
   emptyDiff: 'No differences at this revision',
+  incompleteDiff: 'Diff incomplete, approval not possible',
   checks: 'Checks',
   emptyChecks: 'No evidence available',
   notes: 'Private notes',
@@ -164,6 +165,7 @@ export const pullRequests: PullRequestsMessages = {
     unapproved: 'Approval required.',
     stale: 'Review is outdated. Please reload.',
     forbidden: 'Permission denied.',
+    'signed-out': 'Not signed in to GitHub.',
     unsupported: 'Action unavailable.'
   },
   actions: 'Actions',

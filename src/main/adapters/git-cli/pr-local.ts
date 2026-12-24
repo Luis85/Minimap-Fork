@@ -61,6 +61,9 @@ async function integratedHead(run: GitCall, env: string, head: string, base: str
   return head !== base && (await run(env, ['merge-base', '--is-ancestor', head, base])) === ''
 }
 
+// Feste Vorsätze: Eigene Einstellungen des Nutzers (`diff.noprefix`) ändern sonst die Pfade im Diff.
+const DIFF = ['--no-ext-diff', '--no-textconv', '--no-color', '--src-prefix=a/', '--dst-prefix=b/']
+
 export async function compare(run: GitCall, env: string, pr: BranchPair): Promise<PrReply<PrInspection>> {
   const [head, base, folder, origin] = await Promise.all([
     resolve(run, env, pr.branch),
@@ -72,7 +75,7 @@ export async function compare(run: GitCall, env: string, pr: BranchPair): Promis
   if (folder === undefined) return { reason: 'busy' }
   const [integrated, diff, log, dirty] = await Promise.all([
     integratedHead(run, env, head, base),
-    run(env, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', base + '...' + head, '--']),
+    run(env, ['diff', ...DIFF, base + '...' + head, '--']),
     run(env, ['log', '--no-show-signature', '--format=%h %s', '-100', base + '..' + head, '--']),
     folder === null ? false : clean(run, folder).then((ok) => !ok)
   ])

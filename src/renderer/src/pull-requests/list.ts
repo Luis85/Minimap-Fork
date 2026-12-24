@@ -1,4 +1,5 @@
 import type { PullRequest } from '../../../shared/pull-requests'
+import { isBlocked, isInReview, isMine } from '../../../shared/pull-request-view'
 
 export function shift(ids: readonly string[], id: string, to: number): string[] | undefined {
   const from = ids.indexOf(id)
@@ -38,11 +39,11 @@ type FilterRule = (p: PullRequest, login: string | null) => boolean
 const filtersByName: Record<Filter, FilterRule> = {
   all: () => true,
   favorites: (p) => p.favorite,
-  mine: (p, login) => login !== null && (p.assignees.includes(login) || p.github?.author === login),
+  mine: isMine,
   participating: (p, login) => login !== null && !!p.github?.labels.includes('contributor:' + login),
-  review: (p) => p.stage === 'in-review' || !!p.github?.labels.includes('ready-for-feedback'),
+  review: isInReview,
   local: (p) => !p.github,
-  blocked: (p) => p.blockers.length > 0 || !!p.github?.labels.includes('blocked')
+  blocked: isBlocked
 }
 
 export function matchesFilter(p: PullRequest, filter: Filter, login: string | null) {

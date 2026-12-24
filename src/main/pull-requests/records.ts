@@ -15,6 +15,7 @@ const recordSchema = v.looseObject({
   branch: nullable,
   base: nullable,
   arbeitsstand: nullable,
+  updated_at: v.fallback(nullable, null),
   blocked_by: v.optional(v.array(v.looseObject({ ref: v.string() })), []),
   github: v.nullish(
     v.looseObject({
@@ -113,6 +114,7 @@ export function parseRecord(source: string): RecordContent | undefined {
   const sections = split < 0 ? '' : content.slice(split)
   const github = meta.github ? githubOf(meta.github) : null
   const merged = isMerged(meta)
+  const updatedAt = Date.parse(meta.updated_at ?? '')
   const item: PullRequest = {
     id: meta.id,
     title: meta.title,
@@ -132,7 +134,8 @@ export function parseRecord(source: string): RecordContent | undefined {
     tickets: ticketsIn(body),
     notes: [],
     favorite: false,
-    approval: null
+    approval: null,
+    ...(!Number.isNaN(updatedAt) && { updatedAt })
   }
   return { meta, item, sections, body }
 }

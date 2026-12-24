@@ -12,6 +12,8 @@ import type { CapabilitySpec, SideImpl } from './define'
 import { designStudioTabs } from './design-studio-tabs'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName, OFFERED_BY } from './names'
+import { pullRequestSessions } from './pull-request-sessions'
+import { pullRequestView } from './pull-request-view'
 import { reviewThreads } from './review-threads'
 import { sessionTools } from './session-tools'
 import { trustExemption } from './trust-exemption'
@@ -26,7 +28,9 @@ export const capabilities = {
   'trust-exemption': trustExemption,
   'session-tools': sessionTools,
   'visual-check': visualCheck,
-  'design-studio.tabs': designStudioTabs
+  'design-studio.tabs': designStudioTabs,
+  'pull-request-view': pullRequestView,
+  'pull-request-sessions': pullRequestSessions
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities
