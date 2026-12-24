@@ -36,6 +36,7 @@ flowchart LR
   F["Fenster mit Preload"] <-->|"Vertrag"| K["Kern im Hauptprozess"]
   X["Erweiterungs-Host (im Bau)"] <-->|"Vertrag"| K
   L["Lokale Clients: CLI und MCP-Server (im Bau)"] <-->|"Agenten-API"| K
+  H["Handyseite im Browser"] <-->|"HTTPS im lokalen Netz"| K
   K --> W["Helfer: SQLite-Worker, PTY-Helfer"]
   K --> P["Agentenprogramme"]
 ```
@@ -44,6 +45,7 @@ flowchart LR
 - Neue Prozesse entstehen nur als Client oder als Helfer hinter einem Port (ADR 0024; prüft: niemand).
 - Der Router prüft bei jeder Nachricht erst die Art der Verbindung, dann die Eingabe (ADR 0024; prüft: Router).
 - Lokale Clients sprechen nur die versionierte Agenten-API, nie den internen Vertrag; ein neuer Fall wird eine Operation im Katalog (ADR 0034; Nutzer, 23.12.2026; prüft: lokale Tür).
+- Das Handy erreicht den Kern nur im lokalen Netz und nur während der Freigabe, mit Rechten je Gerät, die der Hauptprozess prüft ([ADR 0053](adr/0053-fernzugriff-vom-handy-im-lokalen-netz.md); Nutzer, 24.12.2026; prüft: Tests des Servers).
 - Agenten bekommen einen einzigen Server `minimap` ([ADR 0047](adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md); Nutzer, 22.12.2026; prüft: niemand).
 
 ### Ebene 3: Schichten im Kern und im Fenster
@@ -142,10 +144,12 @@ flowchart LR
 | Frage | Empfehlung | Entscheidet |
 | --- | --- | --- |
 | Welche der drei Git-Funktionen darf welche nutzen, und was wird aus der Kern-Erweiterung „Worktrees“? | Im Ticket klären, bevor der Umbau beginnt | kern-und-ports/08 |
+| Behält das Handy sein eigenes Protokoll, oder spricht es die Agenten-API? | Eigenes behalten, solange die Handyseite mit der App ausgeliefert wird | Nutzer |
 | Baut der Vertrag auf der Domäne auf und nie umgekehrt? | Ja | geteilte-domaene/04 |
 
 ### Verlauf
 
+- 2026-12-24: Das Handy als Client in Ebene 2 (ADR 0053). Offen bleibt, ob es sein eigenes Protokoll behält.
 - 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
 - 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
