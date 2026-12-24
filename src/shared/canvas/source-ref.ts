@@ -10,7 +10,7 @@
 import * as v from 'valibot'
 import type { CanvasNode } from './model'
 
-export type SourceRef = { kind: 'ticket' } | { kind: 'session'; id: string }
+type SourceRef = { kind: 'ticket' } | { kind: 'session'; id: string }
 
 /** So lang darf eine Session-ID im Bezug sein; länger ist es keine. */
 const MAX_SESSION_ID = 200

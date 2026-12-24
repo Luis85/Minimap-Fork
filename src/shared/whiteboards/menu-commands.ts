@@ -6,7 +6,7 @@
 import type { Group } from '../command-types'
 
 /** Was das Menü weiß. */
-export interface WhiteboardMenuState {
+interface WhiteboardMenuState {
   /** Es geht um die Auswahl, nicht um das Board. */
   selection: boolean
   /** Das Board lässt sich gerade ändern. */
@@ -24,4 +24,4 @@ export const whiteboardMenuCommands = {
   }
 } as const satisfies Group<string, WhiteboardMenuState>
 
-export type WhiteboardMenuCommandId = keyof typeof whiteboardMenuCommands
+type WhiteboardMenuCommandId = keyof typeof whiteboardMenuCommands

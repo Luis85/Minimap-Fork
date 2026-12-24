@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, ref } from 'vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
@@ -173,16 +174,26 @@ describe('Suche in der Seitenleiste', () => {
 })
 
 describe('Kopfzeile der Whiteboards', () => {
-  function heading() {
+  /** Kopfzeile und Liste zusammen, verbunden wie in `SidePanel.vue`: Lupe und Weg zur Übersicht gibt die Liste. */
+  const Host = defineComponent(() => {
+    const list = ref<InstanceType<typeof WhiteboardsPanel>>()
+    return () => [
+      h(SidebarHeading, { area: 'whiteboards', search: list.value?.search, overviewLink: list.value?.overviewLink }),
+      h(WhiteboardsPanel, { ref: list })
+    ]
+  })
+
+  async function heading() {
     const api = createFakeApi()
     api.answer(contract.whiteboardLibrary.library, () => library)
-    const { wrapper } = mountWithApp(SidebarHeading, { api, attach: true, props: { area: 'whiteboards' } })
+    const { wrapper } = mountWithApp(Host, { api, attach: true })
     mounted = wrapper
+    await flushPromises()
     return wrapper
   }
 
   it('die Lupe schaltet die Suche und sagt, ob sie offen ist', async () => {
-    const wrapper = heading()
+    const wrapper = await heading()
     const lupe = wrapper.get('[data-action="search"]')
     expect(lupe.attributes()).toMatchObject({ 'aria-label': 'Whiteboards und Gruppen suchen', 'aria-pressed': 'false' })
 
@@ -192,7 +203,7 @@ describe('Kopfzeile der Whiteboards', () => {
   })
 
   it('aus dem Editor führt der Name nach der Rückfrage zu „Alle Whiteboards“', async () => {
-    const wrapper = heading()
+    const wrapper = await heading()
     await useViewStore().navigate([{ type: 'page', kind: 'whiteboards' }])
     const overview = useWhiteboardOverviewStore()
     overview.show('g-konzept')

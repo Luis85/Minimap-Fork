@@ -20,4 +20,4 @@ export const whiteboardTransferCommands = {
   }
 } as const satisfies Group<string, WhiteboardTransferMenuState>
 
-export type WhiteboardTransferCommandId = keyof typeof whiteboardTransferCommands
+type WhiteboardTransferCommandId = keyof typeof whiteboardTransferCommands

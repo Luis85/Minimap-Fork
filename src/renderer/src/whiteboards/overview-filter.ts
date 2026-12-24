@@ -30,7 +30,7 @@ interface FilterableBoard {
   group?: string | undefined
 }
 
-export interface OverviewFilter {
+interface OverviewFilter {
   query: string
   view: OverviewView
 }
@@ -39,7 +39,7 @@ export interface OverviewFilter {
  * Was die Übersicht zeigt: Kacheln, keine Boards im Bereich (`empty`) oder Boards, von denen
  * Suche und Ansicht keines übrig lassen (`noMatch`). So bleiben beide Fälle unterscheidbar.
  */
-export type OverviewResult<B> = { kind: 'boards'; boards: B[] } | { kind: 'empty' } | { kind: 'noMatch' }
+type OverviewResult<B> = { kind: 'boards'; boards: B[] } | { kind: 'empty' } | { kind: 'noMatch' }
 
 /** Ob das Board in der Ansicht steht; archivierte prüft `overviewResult`. */
 export const inView = (board: FilterableBoard, view: OverviewView): boolean =>

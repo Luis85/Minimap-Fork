@@ -36,4 +36,4 @@ export const whiteboardTileCommands = {
   }
 } as const satisfies Group<string, WhiteboardTileMenuState>
 
-export type WhiteboardGroupCommandId = keyof typeof whiteboardGroupCommands | keyof typeof whiteboardTileCommands
+type WhiteboardGroupCommandId = keyof typeof whiteboardGroupCommands | keyof typeof whiteboardTileCommands

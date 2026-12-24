@@ -20,7 +20,7 @@ import { isRecord } from '../util/as-object'
  * Regeln, laufende Sessions und Aufträge. Spätere Tickets, die solche Felder anlegen (etwa
  * whiteboard-canvas/16, 17, 31), tragen ihren Schlüssel hier ein.
  */
-export const NOT_CARRIED: ReadonlySet<string> = new Set([
+const NOT_CARRIED: ReadonlySet<string> = new Set([
   'outputs',
   'approvals',
   'permissions',
@@ -41,7 +41,7 @@ export interface ReferencePolicy {
 }
 
 /** Das Ergebnis: das neue Board und die IDs der Knoten, die neutrale Platzhalter wurden. */
-export interface CarriedBoard {
+interface CarriedBoard {
   doc: CanvasDoc
   neutral: string[]
 }

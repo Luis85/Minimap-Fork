@@ -92,7 +92,7 @@ export function sessionState(
 }
 
 /** Die Wörter für die Zustände ohne Quelle; `found` hat keins, die Karte zeigt dann die Quelle. */
-export interface SourceStateWords {
+interface SourceStateWords {
   loading: string
   moved: string
   missing: string

@@ -17,6 +17,4 @@ export const whiteboardTemplateCommands = {
   'whiteboard-template-remove': { title: (m) => m.whiteboardTemplates.removeMenu, section: 'remove', danger: true }
 } as const satisfies Group<string, void>
 
-export type WhiteboardTemplateCommandId =
-  | keyof typeof whiteboardSaveTemplateCommands
-  | keyof typeof whiteboardTemplateCommands
+type WhiteboardTemplateCommandId = keyof typeof whiteboardSaveTemplateCommands | keyof typeof whiteboardTemplateCommands

@@ -89,7 +89,7 @@ export type WhiteboardFromTemplateResult = WhiteboardCreateResult | TemplateGone
 export type WhiteboardTemplatePreview = { text: string; neutral: string[] } | FileProblem | TemplateGone
 
 /** Der Stand eines im Editor offenen Boards, vom Wächter des Fensters (whiteboard-canvas/01). */
-export interface WhiteboardUpdate {
+interface WhiteboardUpdate {
   scope: WhiteboardScope
   path: string
   state: CanvasState

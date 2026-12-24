@@ -15,7 +15,7 @@ export type InspectorSubject =
   | { kind: 'edge'; edge: CanvasEdge; from: CanvasNode | undefined; to: CanvasNode | undefined }
 
 /** Eine Verbindung eines Elements mit dem Knoten am anderen Ende. */
-export interface NodeLink {
+interface NodeLink {
   edge: CanvasEdge
   other: CanvasNode | undefined
 }

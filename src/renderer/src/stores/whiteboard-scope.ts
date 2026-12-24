@@ -8,7 +8,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { WHITEBOARD_SCOPES, type WhiteboardScope } from '../../../shared/contract/whiteboard-library'
 
-export { WHITEBOARD_SCOPES, type WhiteboardScope }
+export { WHITEBOARD_SCOPES }
 
 export const useWhiteboardScopeStore = defineStore('whiteboard-scope', () => {
   const scope = ref<WhiteboardScope>('project')

@@ -27,7 +27,7 @@ const MIN_LABEL_CHARS = 3
 /** Warum eine Kachel keine Vorschau hat: Datei fehlt, außerhalb, nicht lesbar, zu groß, kein gültiges Canvas. */
 export type PreviewProblem = 'missing' | 'outside' | 'unreadable' | 'tooLarge' | 'invalid'
 
-export interface PreviewBox {
+interface PreviewBox {
   key: string
   x: number
   y: number
@@ -40,7 +40,7 @@ export interface PreviewBox {
   label: string
 }
 
-export interface PreviewLine {
+interface PreviewLine {
   key: string
   x1: number
   y1: number
