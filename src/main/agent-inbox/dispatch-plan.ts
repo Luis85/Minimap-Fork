@@ -279,7 +279,8 @@ export function project(candidate: Candidate, context: Projection, old?: Deliver
     bundle: claim.bundle,
     ...executionHistory(now, old),
     sender: message.from,
-    updatedAt: now,
+    // Seit wann er in diesem Zustand steht: Ein Commit im Hauptordner ändert nur den Beleg, nicht die Wartezeit.
+    updatedAt: old && old.status === state.status && old.reason === state.reason ? old.updatedAt : now,
     ...state
   }
 }
