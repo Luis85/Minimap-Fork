@@ -84,10 +84,8 @@ export function nativeComputer({
       listedAfresh: async () => undefined,
       sessionInEnvironment: async () => true,
       cwdInEnvironment: async (root) => root,
-      sessionHistory: async (_id, authorize) => {
-        await authorize?.()
-        return []
-      }
+      sessionHistory: async (_id, authorize) =>
+        authorize && !(await authorize()) ? { reason: 'denied' } : { value: [] }
     },
     terminals: {
       observeOutput: () => undefined,

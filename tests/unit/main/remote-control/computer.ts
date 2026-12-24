@@ -82,8 +82,9 @@ export async function computer(options: Parameters<typeof shareable>[0] = {}) {
   sources.list.runningElsewhere = async () =>
     isOpen() ? [] : rows.map((session) => ({ project: absolutePath('/other'), session }))
   const sessionHistory = vi.fn<typeof sources.list.sessionHistory>(async (id, authorize) => {
-    await authorize?.()
-    return transcripts.get(id) ?? []
+    if (authorize && !(await authorize())) return { reason: 'denied' }
+    const value = transcripts.get(id)
+    return value ? { value } : { reason: 'missing' }
   })
   sources.list.sessionHistory = sessionHistory
   await (await open()).start()

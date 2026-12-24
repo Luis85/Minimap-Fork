@@ -6,6 +6,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { RemoteStart, RemoteStartRefusal } from '../../shared/remote'
 import { sessionHandover } from '../sessions'
+import { steadyHistory } from './history'
 import type { RemoteSources } from './sources'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
 
@@ -40,11 +41,12 @@ export function remoteContinuation(
     const target = targetOf(session)
     const refused = await refusal(target, root)
     if (refused || !target) return refused ?? { reason: 'no-history' }
-    const deps = { cwdInEnvironment: list.cwdInEnvironment, historyOf: list.sessionHistory, promptText }
-    const read = () => sessionHandover(deps, root, { sessionId: target.session.id, prompt, parts })
-    const first = await read()
-    // Leer ist der Verlauf auch, wenn die Datei beim Lesen wuchs: dann einmal neu.
-    const text = 'reason' in first && first.reason === 'no-history' ? await read() : first
+    const deps = {
+      cwdInEnvironment: list.cwdInEnvironment,
+      historyOf: steadyHistory(list.sessionHistory),
+      promptText
+    }
+    const text = await sessionHandover(deps, root, { sessionId: target.session.id, prompt, parts })
     return (await refusal(target, root)) ?? text
   }
 }

@@ -112,7 +112,7 @@ describe('Verlauf aus der Datei', () => {
   it('liest die ganze Datei, und nichts bei einer fehlenden', async () => {
     const file = join(folder, 'chat.jsonl')
     writeFileSync(file, transcript(lines.userString, lines.assistantText))
-    expect(await readHistoryFile(file)).toHaveLength(2)
-    expect(await readHistoryFile(join(folder, 'fehlt.jsonl'))).toEqual([])
+    expect(await readHistoryFile(file)).toEqual({ value: [expect.anything(), expect.anything()] })
+    expect(await readHistoryFile(join(folder, 'fehlt.jsonl'))).toEqual({ reason: 'unreadable' })
   })
 })

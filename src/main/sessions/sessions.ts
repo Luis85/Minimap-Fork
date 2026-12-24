@@ -3,7 +3,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessions as contract } from '../../shared/contract/sessions'
 import { publish } from '../page/publish'
 import { createStateSource } from '../page/state-source'
-import type { HistoryEntry, Session, SessionList, SessionOverviews } from '../../shared/session'
+import type { Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
 import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
@@ -308,9 +308,8 @@ export function createSessions({
     return !!(await watched.summaryOf(sessionId, { fresh: true })).lastTurnInterrupted
   }
 
-  async function sessionHistory(...args: Parameters<TranscriptIndex['historyOf']>): Promise<HistoryEntry[]> {
-    return (await watchedTranscripts()).historyOf(...args)
-  }
+  const sessionHistory: TranscriptIndex['historyOf'] = async (...args) =>
+    (await watchedTranscripts()).historyOf(...args)
 
   /** Womit jede Liste entsteht: Inventar, Transkripte, Archiv und der letzte Stand der Abfrage. */
   async function readings(inventory: () => Promise<LocatedSession[]> = sessionList.read) {

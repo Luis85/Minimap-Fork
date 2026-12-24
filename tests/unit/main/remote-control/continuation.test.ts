@@ -129,7 +129,7 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     let allowed = true
     sessionHistory.mockImplementationOnce(async () => {
       allowed = false
-      return history
+      return { value: history }
     })
     expect(await begin({ folder: 'worktree' }, () => allowed)).toEqual({ reason: 'right' })
     expect([chats(), create.mock.calls]).toEqual([[], []])
@@ -180,20 +180,22 @@ describe('lehnt ab und legt dabei weder Chat noch Worktree an', () => {
     const { begin, rows, sessionHistory, chats } = await outside()
     sessionHistory.mockImplementationOnce(async () => {
       rows.length = 0
-      return history
+      return { value: history }
     })
     expect(await begin()).toEqual({ reason: 'no-history' })
     expect(chats()).toEqual([])
   })
 
-  it('ohne lesbaren Verlauf, nach einem zweiten Versuch', async () => {
-    const { begin, transcripts, sessionHistory, chats, create } = await outside()
-    transcripts.set('a', [])
-    sessionHistory.mockClear()
-    expect(await begin({ folder: 'worktree' })).toEqual({ reason: 'no-history' })
-    expect(sessionHistory).toHaveBeenCalledTimes(2)
+  it('ohne lesbaren Verlauf; nur eine Datei, die gerade wuchs, liest er ein zweites Mal', async () => {
+    const { begin, sessionHistory, chats, create } = await outside()
+    for (const reason of ['missing', 'unreadable'] as const) {
+      sessionHistory.mockClear()
+      sessionHistory.mockResolvedValueOnce({ reason })
+      expect(await begin({ folder: 'worktree' })).toEqual({ reason: 'no-history' })
+      expect(sessionHistory).toHaveBeenCalledTimes(1)
+    }
     expect([chats(), create.mock.calls]).toEqual([[], []])
-    sessionHistory.mockResolvedValueOnce([]).mockResolvedValueOnce(history)
+    sessionHistory.mockResolvedValueOnce({ reason: 'changed' }).mockResolvedValueOnce({ value: history })
     expect(await begin()).toHaveProperty('row')
   })
 })

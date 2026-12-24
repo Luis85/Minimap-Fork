@@ -100,7 +100,7 @@ describe('geminiProvider', () => {
     const history = await provider.catalogue.historyOf(index, sessionId)
     expect(history).toEqual({
       ok: true,
-      value: [{ kind: 'message', role: 'user', text: 'Erste Nachricht' }]
+      value: { value: [{ kind: 'message', role: 'user', text: 'Erste Nachricht' }] }
     })
     index.close()
 

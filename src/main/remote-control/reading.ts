@@ -4,13 +4,12 @@
  * Anbieter (`permitted`) sperren nur Start und Eingabe, nicht den Verlauf, wie in der App (`providers/policy.ts`).
  */
 import type { RemoteHistory, RemoteView } from '../../shared/remote'
-import { Failed } from '../../shared/failure'
-import { messages } from '../../shared/i18n/current'
 import type { HistoryEntry, Session } from '../../shared/session'
 import { nativeStatus } from '../../shared/sessions/native-session'
 import { historyInEnvironment, type NativeSessions } from '../sessions'
 import { chatHistory } from '../../shared/remote/chat-history'
 import { historyPage } from '../../shared/remote/history-page'
+import { steadyHistory } from './history'
 import type { NativeItem, RemoteSources } from './sources'
 import { stateOf } from '../../shared/remote/rows'
 import type { remoteSessions, RemoteTarget } from './visible-sessions'
@@ -27,6 +26,7 @@ export function remoteReading(
   { list, promptText, clock }: RemoteSources,
   remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen' | 'latest'>
 ) {
+  const sessionHistory = steadyHistory((...args) => list.sessionHistory(...args))
   const rests = new Map<string, number>()
   /** Laufende Lesungen von Transkripten, je Session und Stand. */
   const running = new Map<string, Promise<HistoryEntry[] | undefined>>()
@@ -42,23 +42,18 @@ export function remoteReading(
     rests.set(id, now + Math.min(REST_MS.most, Math.max(REST_MS.least, REST_FACTOR * (now - began))))
   }
 
-  /** Der ganze Verlauf aus dem Transkript; ohne Zugang nichts. */
-  async function transcript(target: RemoteTarget): Promise<HistoryEntry[]> {
+  /** Der ganze Verlauf aus dem Transkript. Nichts, wenn er leer ist oder sich gerade nicht lesen lässt. */
+  async function transcript(target: RemoteTarget): Promise<HistoryEntry[] | undefined> {
     const { id } = target.session
-    const { cwdInEnvironment, sessionHistory } = list
     const read = target.open
-      ? historyInEnvironment({ cwdInEnvironment, historyOf: sessionHistory }, target.environment.path, id)
-      : sessionHistory(id, async () => {
-          if (!(await remote.latest(target))) throw new Failed('gone', messages().failures.resume.noHistory)
-        })
-    return read.catch(() => [])
-  }
-
-  /** Leer ist er auch, wenn die Datei beim Lesen wuchs: dann einmal neu. Bleibt er leer, ist er gerade unbekannt. */
-  async function readKnown(target: RemoteTarget): Promise<HistoryEntry[] | undefined> {
-    const read = await transcript(target)
-    const history = read.length ? read : await transcript(target)
-    return history.length ? history : undefined
+      ? historyInEnvironment(
+          { cwdInEnvironment: list.cwdInEnvironment, historyOf: sessionHistory },
+          target.environment.path,
+          id
+        )
+      : sessionHistory(id, async () => !!(await remote.latest(target)))
+    const history = await read.catch(() => undefined)
+    return history && 'value' in history && history.value.length ? history.value : undefined
   }
 
   /**
@@ -71,7 +66,7 @@ export function remoteReading(
     const key = JSON.stringify([latest.id, open, environment.path, latest.lastActivity, latest.status])
     const shared = running.get(key)
     if (shared) return shared
-    const read = readKnown(target).finally(() => running.delete(key))
+    const read = transcript(target).finally(() => running.delete(key))
     running.set(key, read)
     return read
   }

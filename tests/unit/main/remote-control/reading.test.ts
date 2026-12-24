@@ -84,7 +84,7 @@ describe.each([
     for (const read of [() => chat.read(id), () => chat.earlier(id, 1)]) {
       sessionHistory.mockImplementationOnce(async () => {
         await shares.change({ enabled: false })
-        return said('Geheim')
+        return { value: said('Geheim') }
       })
       expect(await read()).toBeUndefined()
     }
@@ -98,7 +98,7 @@ describe.each([
     expect((await phone.get(paths[0]!)).data).toContain('Geheim')
     sessionHistory.mockImplementationOnce(async () => {
       await phone.remove()
-      return said('Geheim')
+      return { value: said('Geheim') }
     })
     for (const path of [...paths, paths[0]!]) expect(await phone.get(path)).toEqual({ status: 401, data: '' })
   })
@@ -121,7 +121,7 @@ describe('gleichzeitige Abrufe derselben Session', () => {
     const waiting = new Promise<void>((resolve) => (release = resolve))
     sessionHistory.mockImplementationOnce(async () => {
       await waiting
-      return said(text)
+      return { value: said(text) }
     })
     return () => release()
   }
@@ -168,10 +168,14 @@ describe('gleichzeitige Abrufe derselben Session', () => {
 
 it('liest einmal neu, wenn die Datei beim Lesen wuchs, und sagt sonst, dass der Verlauf gerade unbekannt ist', async () => {
   const { chat, id, sessionHistory } = await outside(said('Eins'))
-  sessionHistory.mockResolvedValueOnce([])
+  sessionHistory.mockResolvedValueOnce({ reason: 'changed' })
   expect((await chat.read(id))?.history?.entries).toEqual(said('Eins'))
-  sessionHistory.mockResolvedValue([])
-  const view = await chat.read(id)
-  expect(view).toMatchObject({ status: 'needs-you', waitingFor: 'input needed' })
-  expect(view?.history).toBeUndefined()
+  for (const reason of ['missing', 'unreadable', 'denied'] as const) {
+    sessionHistory.mockClear()
+    sessionHistory.mockResolvedValueOnce({ reason })
+    expect(await chat.read(id)).not.toHaveProperty('history')
+    expect(sessionHistory).toHaveBeenCalledTimes(1)
+  }
+  sessionHistory.mockResolvedValue({ reason: 'changed' })
+  expect(await chat.read(id)).not.toHaveProperty('history')
 })
