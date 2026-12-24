@@ -13,6 +13,7 @@ export const azureDevOpsPlugin = definePlugin({
   title: (m) => m.azureDevOps.title,
   messages: { de: { azureDevOps: de }, en: { azureDevOps: en } },
   settings: {},
+  capabilities: ['pull-request-source'],
   menuCommands: {},
   events: [],
   pages: { azureDevOps: { title: (m) => m.azureDevOps.title } },

@@ -12,6 +12,7 @@ const absent: Requests = {
   inspect: unavailable,
   change: unavailable,
   sync: unavailable,
+  fetchCommits: unavailable,
   cancel: async () => undefined
 }
 

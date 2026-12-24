@@ -6,10 +6,13 @@
 import { homedir } from 'node:os'
 import * as v from 'valibot'
 import { checkedConnection, organizationUrl, type AzureConnection } from '../../../shared/azure-devops/connection'
-import type { AzureAnswer, AzureDevOps } from '../../ports/azure-devops'
+import { isSafeRefName } from '../../../shared/git/ref-name'
+import { isRepository } from '../../../shared/azure-devops/origin'
+import { PULL_REQUESTS_AT_ONCE, type AzureAnswer, type AzureDevOps } from '../../ports/azure-devops'
 import type { PlatformId } from '../../ports/host-platform'
 import { createBodyFiles } from './body-file'
 import { azEnvironment, azProgram, type AzProgram } from './program'
+import { accountAnswer, pullRequestAnswer, pullRequestsAnswer, threadsAnswer, tipAnswer } from './pull-requests'
 import { refusalOf } from './refusal'
 import { runAz } from './run'
 import { createSlots } from './slots'
@@ -39,6 +42,7 @@ export interface AzureCliOptions {
   timeoutMs?: number
 }
 
+const NO_DETECT = ['--detect', 'false']
 const versionSchema = v.looseObject({ extensions: v.optional(v.record(v.string(), v.unknown()), {}) })
 const projectAnswer = v.object({ id: v.string(), name: v.string() })
 
@@ -115,6 +119,26 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     return (await withBody(call.body, post)) ?? { reason: 'unavailable' }
   }
 
+  /** Ein lesender Aufruf von `az devops invoke` außerhalb der Work Items; Bereich und Ressource stehen fest im Adapter. */
+  function invoke<S extends v.GenericSchema>(
+    org: string,
+    area: 'git' | 'Location',
+    resource: 'pullRequestThreads' | 'ConnectionData',
+    route: readonly string[],
+    answer: S,
+    signal: AbortSignal
+  ) {
+    const args = ['devops', 'invoke', org, `--area=${area}`, `--resource=${resource}`, ...route]
+    return read([...args, `--api-version=${API_VERSION}`, ...NO_DETECT], answer, signal)
+  }
+
+  /** `az repos …` in einem Repository; `undefined`, wenn dessen Name die Regeln verletzt. */
+  function repositoryArgs(connection: AzureConnection, repository: string): string[] | undefined {
+    const at = target(connection)
+    if (!at || !isRepository(repository)) return undefined
+    return [at.org, `--project=${at.project}`, `--repository=${repository}`, ...NO_DETECT]
+  }
+
   return {
     async project(connection, signal) {
       const at = target(connection)
@@ -134,6 +158,33 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     workItems: (connection, ids, texts, signal) =>
       workItemCall(connection, 'workItemsBatch', { body: batchBody(ids, texts) }, itemsAnswer, signal),
     workItemStandings: (connection, ids, signal) =>
-      workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal)
+      workItemCall(connection, 'workItemsBatch', { body: standingsBody(ids) }, standingsAnswer, signal),
+    async pullRequests(connection, repository, { status, skip }, signal) {
+      const at = repositoryArgs(connection, repository)
+      if (!at) return { reason: 'unavailable' }
+      const page = [`--status=${status}`, `--top=${PULL_REQUESTS_AT_ONCE}`, `--skip=${skip}`]
+      return read(['repos', 'pr', 'list', ...at, ...page], pullRequestsAnswer, signal)
+    },
+    async pullRequest(connection, number, signal) {
+      const at = target(connection)
+      if (!at) return { reason: 'unavailable' }
+      return read(['repos', 'pr', 'show', at.org, `--id=${number}`, ...NO_DETECT], pullRequestAnswer, signal)
+    },
+    async pullRequestThreads(connection, repository, number, signal) {
+      const at = target(connection)
+      if (!at || !isRepository(repository)) return { reason: 'unavailable' }
+      const route = [`project=${at.project}`, `repositoryId=${repository}`, `pullRequestId=${number}`]
+      return invoke(at.org, 'git', 'pullRequestThreads', ['--route-parameters', ...route], threadsAnswer, signal)
+    },
+    async branchTip(connection, repository, branch, signal) {
+      const at = repositoryArgs(connection, repository)
+      if (!at || !isSafeRefName(branch)) return { reason: 'unavailable' }
+      return read(['repos', 'ref', 'list', ...at, `--filter=heads/${branch}`], tipAnswer(branch), signal)
+    },
+    async account(connection, signal) {
+      const at = target(connection)
+      if (!at) return { reason: 'unavailable' }
+      return invoke(at.org, 'Location', 'ConnectionData', [], accountAnswer, signal)
+    }
   }
 }

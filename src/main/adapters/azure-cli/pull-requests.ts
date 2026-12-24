@@ -1,0 +1,102 @@
+/**
+ * Pull Requests lesen (azure-devops/06): die Antworten des Dienstes. Nach der Dokumentation von Microsoft gebaut, am
+ * echten Dienst nicht geprüft (ADR 0050).
+ */
+import * as v from 'valibot'
+import type { AzurePerson, AzurePullRequest, AzureThread } from '../../ports/azure-devops'
+
+const commit = v.optional(v.nullable(v.object({ commitId: v.optional(v.string()) })))
+const text = v.nullish(v.string(), '')
+const person = v.pipe(
+  v.object({ id: v.string(), displayName: text }),
+  v.transform(({ id, displayName }): AzurePerson => ({ id, name: displayName }))
+)
+
+export const pullRequestAnswer = v.pipe(
+  v.object({
+    pullRequestId: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+    title: v.string(),
+    description: text,
+    status: v.picklist(['active', 'completed', 'abandoned']),
+    isDraft: v.nullish(v.boolean(), false),
+    sourceRefName: v.string(),
+    targetRefName: v.string(),
+    lastMergeSourceCommit: commit,
+    lastMergeTargetCommit: commit,
+    closedDate: v.nullish(v.string()),
+    createdBy: person,
+    reviewers: v.nullish(v.array(v.object({ id: v.string(), vote: v.nullish(v.number(), 0) })), []),
+    labels: v.nullish(v.array(v.object({ name: v.string(), active: v.nullish(v.boolean(), true) })), []),
+    repository: v.object({ name: v.string(), project: v.nullish(v.object({ name: v.optional(v.string()) })) })
+  }),
+  v.transform((row): AzurePullRequest => ({
+    number: row.pullRequestId,
+    title: row.title,
+    description: row.description,
+    status: row.status,
+    draft: row.isDraft,
+    source: row.sourceRefName,
+    target: row.targetRefName,
+    head: row.lastMergeSourceCommit?.commitId,
+    mergedInto: row.lastMergeTargetCommit?.commitId,
+    closedAt: row.closedDate ?? undefined,
+    author: row.createdBy,
+    reviewers: row.reviewers,
+    labels: row.labels.filter(({ active }) => active).map(({ name }) => name),
+    repository: row.repository.name,
+    project: row.repository.project?.name
+  }))
+)
+export const pullRequestsAnswer = v.array(pullRequestAnswer)
+
+export const threadsAnswer = v.pipe(
+  v.object({
+    value: v.array(
+      v.object({
+        status: v.nullish(v.string()),
+        isDeleted: v.nullish(v.boolean(), false),
+        comments: v.nullish(
+          v.array(
+            v.object({
+              commentType: v.nullish(v.string()),
+              isDeleted: v.nullish(v.boolean(), false),
+              content: text,
+              author: v.nullish(v.object({ displayName: text }))
+            })
+          ),
+          []
+        )
+      })
+    )
+  }),
+  v.transform(({ value }) =>
+    value.flatMap((thread): AzureThread[] => {
+      const comments = thread.comments
+        .filter((one) => !one.isDeleted && one.commentType !== 'system' && one.content.trim())
+        .map(({ author, content }) => ({ author: author?.displayName ?? '', text: content }))
+      if (thread.isDeleted || comments.length === 0) return []
+      return [{ open: thread.status === 'active' || thread.status === 'pending', comments }]
+    })
+  )
+)
+
+/** Der Filter des Dienstes meint den Anfang des Namens; hier zählt nur der ganze. */
+export const tipAnswer = (branch: string) =>
+  v.pipe(
+    v.array(v.object({ name: v.string(), objectId: v.string() })),
+    v.transform((refs) => refs.find(({ name }) => name === `refs/heads/${branch}`)?.objectId ?? null)
+  )
+
+export const accountAnswer = v.pipe(
+  v.object({
+    authenticatedUser: v.object({
+      id: v.string(),
+      customDisplayName: v.nullish(v.string()),
+      providerDisplayName: v.nullish(v.string())
+    })
+  }),
+  v.transform(({ authenticatedUser: { id, customDisplayName, providerDisplayName } }): AzurePerson => ({
+    id,
+    name: customDisplayName || providerDisplayName || ''
+  }))
+)

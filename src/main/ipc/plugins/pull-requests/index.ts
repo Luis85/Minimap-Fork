@@ -6,11 +6,13 @@ import type { CoreFields } from '../core-fields'
  */
 import { pullRequestsWithContract } from '../../../../shared/plugins/pull-requests/contract'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
+import type { AbsolutePath } from '../../../../shared/brands'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
 import type { Autopilot } from '../../../autopilot'
-import { createPullRequests, createReads, ensurePersonal, type PrParts } from '../../../pull-requests'
+import { createPullRequests, createReads, ensurePersonal, sourcePlatform, type PrParts } from '../../../pull-requests'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
+import type { Capabilities } from '../capabilities'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { whileOpen, type ConnectionScopes } from '../../../page/connection-scope'
@@ -28,9 +30,18 @@ interface PullRequestsCore {
   autopilot: Pick<Autopilot, 'touch'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopes: Pick<ConnectionScopes, 'scopeOf'>
+  capabilities?: Pick<Capabilities, 'get'>
 }
 
 type Context = CoreContext<PullRequestsCore, Record<never, never>, typeof pullRequestsWithContract>
+
+/** GitHub und die Plattform einer Erweiterung; deren Anbieter fragt jeder Aufruf neu. */
+function everyPlatform({ ports, capabilities }: PullRequestsCore): PrParts['ports']['pullRequestGit'] {
+  const source = () => capabilities?.get('pull-request-source')
+  return (
+    ports.pullRequestGit.withPlatform?.((env) => sourcePlatform(source, env as AbsolutePath)) ?? ports.pullRequestGit
+  )
+}
 
 export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
   fields: {
@@ -44,11 +55,13 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     ports: { pullRequestGit: true, prPersonalGit: true },
     autopilot: { touch: true },
     registry: { environmentOf: true },
-    scopes: { scopeOf: true }
+    scopes: { scopeOf: true },
+    capabilities: { get: true }
   } satisfies CoreFields<PullRequestsCore>,
   provides: ({ core, own }: Context) => ({
     service: createPullRequests({
       ...core,
+      ports: { ...core.ports, pullRequestGit: everyPlatform(core) },
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     }),
     reads: own(createReads())
@@ -77,10 +90,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const path = root(sender)
           return path ? service.list(path) : Promise.resolve(absent)
         },
-        inspect: ({ id, call }, sender) => {
+        fetchCommits: ({ id }, sender) => {
+          const path = root(sender)
+          return path ? service.fetchCommits(path, id) : Promise.resolve(absent)
+        },
+        inspect: ({ id, call, local }, sender) => {
           const path = root(sender)
           return path
-            ? reading(sender, 'inspect ' + call, (signal) => service.inspect(path, id, signal))
+            ? reading(sender, 'inspect ' + call, (signal) => service.inspect(path, id, signal, local))
             : Promise.resolve(absent)
         },
         sync: async (_, sender) => {

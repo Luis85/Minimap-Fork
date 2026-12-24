@@ -1,6 +1,7 @@
 /**
  * Die Liste der Plattform, wie sie im Profil steht (ADR 0052): dort heißt das Feld weiter `github`, damit auch eine
- * ältere Fassung von Minimap das Profil liest. Nur hier wird zwischen `github` und `platform` übersetzt.
+ * ältere Fassung von Minimap das Profil liest. Nur hier wird zwischen `github` und `platform` übersetzt. PRs einer anderen
+ * Plattform stehen in einer eigenen Liste daneben: In `remote` hielte eine ältere Fassung sie für lose PRs von GitHub.
  */
 import * as v from 'valibot'
 import { githubOf, prPlatformSchema } from '../../shared/pr-platform'
@@ -19,12 +20,21 @@ export const storedRemote = v.pipe(
   )
 )
 
-export function remoteToStore(remote: readonly PullRequest[]): StoredPullRequest[] {
-  return remote.map((pr) => {
-    const { platform: _platform, ...rest } = pr
+/** Neben `remote` im Profil; fehlt in älteren Ständen. Unlesbar gilt sie als leer und kommt mit dem nächsten Abgleich. */
+export const storedOthers = v.fallback(v.optional(v.array(pullRequestSchema), []), [])
+
+export function remoteToStore(remote: readonly PullRequest[]): { remote: StoredPullRequest[]; others: PullRequest[] } {
+  const others: PullRequest[] = []
+  const rows = remote.flatMap((pr): StoredPullRequest[] => {
     const github = githubOf(pr)
-    if (!github) return { ...rest, github: null }
+    if (pr.platform && !github) {
+      others.push(pr)
+      return []
+    }
+    const { platform: _platform, ...rest } = pr
+    if (!github) return [{ ...rest, github: null }]
     const { kind: _kind, ...fields } = github
-    return { ...rest, github: fields }
+    return [{ ...rest, github: fields }]
   })
+  return { remote: rows, others }
 }

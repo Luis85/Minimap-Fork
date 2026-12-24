@@ -4,7 +4,8 @@ import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-
 import { git, ready } from './publish-access'
 import type { GitHubClient } from '../../ports/github-client'
 import type { PullRequestPlatform } from '../../ports/pull-request-platform'
-import { compare, localMerge, paired, remote } from './pr-local'
+import { changesBetween, compare, compareKnown, localMerge, paired, remote } from './pr-local'
+import { fetchCommits, NETWORK } from './pr-commits'
 import { interact } from './pr-interact'
 
 import type { GitCall } from './publish-status'
@@ -31,16 +32,9 @@ async function push(
     return { reason: 'forbidden' }
   if (!action.login || (await platform.account(repository)) !== action.login) return { reason: 'forbidden' }
   const result = await run(env, [
-    '-c',
-    'credential.interactive=false',
+    ...NETWORK,
     '-c',
     'push.autoSetupRemote=false',
-    '-c',
-    'protocol.allow=never',
-    '-c',
-    'protocol.https.allow=always',
-    '-c',
-    'protocol.ssh.allow=always',
     'push',
     '--porcelain',
     '--no-follow-tags',
@@ -52,15 +46,26 @@ async function push(
   return result === undefined ? { reason: 'unavailable' } : { value: pr }
 }
 
-export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh: GitHubClient): PullRequestGit {
+export function createPullRequestGit(
+  platform: Pick<HostPlatform, 'runGit'>,
+  gh: GitHubClient,
+  other?: (env: string) => PullRequestPlatform
+): PullRequestGit {
   const run = git(platform)
   const policy = git(platform, true)
+  const platforms = (env: string) => (other ? [gh, other(env)] : [gh])
+  const originOf = (env: string) => remote(run, env, platforms(env))
   async function inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>> {
-    const local = pr.local && paired(pr) ? await compare(run, env, pr, gh) : undefined
-    if (!pr.platform) return localAccount(gh, local)
-    const origin = await remote(run, env, gh)
-    if (!origin) return local ?? { reason: 'unsupported' }
-    return gh.inspect(origin.repository, pr, local && 'value' in local ? local.value : undefined, signal)
+    const local = pr.local && paired(pr) ? await compare(run, env, pr, platforms(env)) : undefined
+    const origin = await originOf(env)
+    if (!pr.platform) return localAccount(origin?.platform, local)
+    if (origin?.platform.kind !== pr.platform.kind) return local ?? { reason: 'unsupported' }
+    const known = local && 'value' in local ? local.value : undefined
+    const online = await origin.platform.inspect(origin.repository, pr, known, signal)
+    if ('reason' in online || !online.value.diffMissing) return online
+    const { diffMissing: _missing, ...rest } = online.value
+    const changes = await changesBetween(run, env, rest.head, rest.base)
+    return changes ? { value: { ...rest, ...changes } } : online
   }
   function blocked(pr: PullRequest) {
     return pr.closed || pr.merged
@@ -69,7 +74,7 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
     if (action.id !== pr.id || !paired(pr)) return { reason: 'invalid' }
     if (blocked(pr)) return { reason: 'blocked' }
     if (!pr.local) return remoteOnly(env, pr, action)
-    const fresh = await compare(run, env, pr, gh)
+    const fresh = await compare(run, env, pr, platforms(env))
     if ('reason' in fresh) return fresh
     const refusal = inspectWrite(fresh.value, action)
     if (refusal) return refusal
@@ -86,28 +91,40 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
     action: PrWrite,
     repository?: string
   ): Promise<PrReply<PullRequest>> {
-    const origin = await remote(run, env, gh)
+    const origin = await originOf(env)
     if (!origin || origin.repository !== action.repository || origin.repository !== repository)
       return { reason: 'forbidden' }
-    if (action.kind === 'merge') return gh.merge(origin.repository, pr, action)
+    // Azure DevOps schreibt erst mit azure-devops/11; bis dahin verlässt auch kein Push den Rechner.
+    if (origin.platform.kind !== 'github') return { reason: 'unsupported' }
+    if (action.kind === 'merge') return origin.platform.merge(origin.repository, pr, action)
     if (pr.platform) return { reason: 'unsupported' }
-    if (action.kind === 'push') return push(run, policy, env, origin, pr, action, gh)
-    return gh.publish(origin.repository, pr, action)
+    if (action.kind === 'push') return push(run, policy, env, origin, pr, action, origin.platform)
+    return origin.platform.publish(origin.repository, pr, action)
   }
   return {
     workflows: (env, input) =>
       guard(async () => {
-        const origin = await remote(run, env, gh)
+        const origin = await remote(run, env, [gh])
         if (!gh.workflows || origin?.repository !== input.repository) return { reason: 'forbidden' }
         return gh.workflows(origin.repository, input)
       }),
-    interact: (env, pr, request) => guard(() => interact(run, gh, env, pr, request)),
+    interact: (env, pr, request) => guard(() => interact(run, platforms(env), env, pr, request)),
     inspect: (env, pr, signal) => guard(() => inspect(env, pr, signal)),
-    sync: (env, signal) =>
+    sync: (env, signal, numbers) =>
       guard(async () => {
-        const origin = await remote(run, env, gh)
-        return origin ? gh.list(origin.repository, signal) : { reason: 'unsupported' }
+        const origin = await originOf(env)
+        return origin ? origin.platform.list(origin.repository, signal, numbers) : { reason: 'unsupported' }
       }),
+    local: (env, pr) =>
+      guard(() => (pr.local && paired(pr) ? compare(run, env, pr, platforms(env)) : compareKnown(run, env, pr))),
+    fetchCommits: (env, pr) =>
+      guard(async () => {
+        const origin = await originOf(env)
+        if (!origin || origin.platform.kind !== pr.platform?.kind) return { reason: 'unsupported' }
+        return fetchCommits(run, env, origin.url, pr)
+      }),
+    platform: async (env) => (await originOf(env))?.platform.kind,
+    withPlatform: (added) => createPullRequestGit(platform, gh, added),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
 }
@@ -120,11 +137,11 @@ function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWr
 }
 
 async function localAccount(
-  platform: PullRequestPlatform,
+  platform: PullRequestPlatform | undefined,
   local?: PrReply<PrInspection>
 ): Promise<PrReply<PrInspection>> {
   if (!local) return { reason: 'invalid' }
-  if ('reason' in local || !local.value.repository) return local
+  if ('reason' in local || !local.value.repository || !platform) return local
   const login = await platform.account(local.value.repository)
   return login ? { value: { ...local.value, login } } : local
 }

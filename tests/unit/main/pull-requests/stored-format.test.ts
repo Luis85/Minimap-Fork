@@ -130,6 +130,21 @@ describe('Gespeichertes Profil', () => {
     expect(saveState(profile, 'projekt', loadState(profile, 'projekt')!)).toBe(true)
     expect(profile.records.read()).toEqual({ value: { projekt: { ...stored, revision: 5 } } })
   })
+  it('hält PRs von Azure DevOps vor der vorigen Fassung verborgen und liest sie selbst wieder', () => {
+    const profile = profileWith(stored)
+    const state = loadState(profile, 'projekt')!
+    const { signals: _signals, ...fields } = github
+    const azure = {
+      ...state.remote[0]!,
+      id: 'azure',
+      platform: { ...fields, kind: 'azure-devops' as const, repository: 'nordlicht/App/app', own: true }
+    }
+    expect(saveState(profile, 'projekt', { ...state, remote: [...state.remote, azure] })).toBe(true)
+    const read = profile.records.read()
+    const written = 'value' in read ? read.value?.['projekt'] : undefined
+    expect(v.parse(previousState, written).remote.map((pr) => pr.id)).toEqual([remote.id, 'ohne'])
+    expect(loadState(profile, 'projekt')?.remote).toEqual([...state.remote, azure])
+  })
   it('bleibt für die vorige Fassung lesbar', () => {
     const profile = profileWith(stored)
     saveState(profile, 'projekt', loadState(profile, 'projekt')!)

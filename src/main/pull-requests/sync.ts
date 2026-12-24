@@ -13,7 +13,7 @@ type List = Extract<Fetched, { value: unknown }>['value']
 
 export function createSync(parts: {
   lock: ReturnType<typeof createProjectLock>
-  fetch: (root: AbsolutePath, signal: AbortSignal) => Promise<Fetched>
+  fetch: (root: AbsolutePath, project: string, signal: AbortSignal) => Promise<Fetched>
   store: (root: AbsolutePath, project: string, list: List) => Promise<PrResult<PrSnapshot>>
 }) {
   const running = new Set<string>()
@@ -22,7 +22,7 @@ export function createSync(parts: {
 
   async function run(root: AbsolutePath, project: string, signal: AbortSignal): Promise<PrResult<PrSnapshot>> {
     const before = count(project)
-    const list = await parts.fetch(root, signal)
+    const list = await parts.fetch(root, project, signal)
     if (signal.aborted) return { reason: 'cancelled' }
     if ('reason' in list) return list
     return parts.lock.next(project, async () =>

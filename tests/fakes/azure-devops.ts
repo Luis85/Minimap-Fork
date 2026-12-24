@@ -11,6 +11,11 @@ export function fakeAzureDevOps() {
     openWorkItemIds: vi.fn<AzureDevOps['openWorkItemIds']>(missing),
     workItemTextFields: vi.fn<AzureDevOps['workItemTextFields']>(missing),
     workItems: vi.fn<AzureDevOps['workItems']>(missing),
-    workItemStandings: vi.fn<AzureDevOps['workItemStandings']>(missing)
+    workItemStandings: vi.fn<AzureDevOps['workItemStandings']>(missing),
+    pullRequests: vi.fn<AzureDevOps['pullRequests']>(missing),
+    pullRequest: vi.fn<AzureDevOps['pullRequest']>(missing),
+    pullRequestThreads: vi.fn<AzureDevOps['pullRequestThreads']>(missing),
+    branchTip: vi.fn<AzureDevOps['branchTip']>(missing),
+    account: vi.fn<AzureDevOps['account']>(missing)
   } satisfies AzureDevOps
 }

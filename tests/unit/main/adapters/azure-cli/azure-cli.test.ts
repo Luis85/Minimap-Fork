@@ -73,7 +73,12 @@ describe('Port AzureDevOps über az (azure-devops/02)', () => {
       'openWorkItemIds',
       'workItemTextFields',
       'workItems',
-      'workItemStandings'
+      'workItemStandings',
+      'pullRequests',
+      'pullRequest',
+      'pullRequestThreads',
+      'branchTip',
+      'account'
     ])
   })
 

@@ -29,10 +29,16 @@ export const pullRequests = {
     in: prCreateSchema,
     out: v.union([v.object({ value: pullRequestSchema }), refusal])
   }),
+  /** `local`: nur der Vergleich aus lokalen Commits. */
   inspect: request('pull-requests.inspect', {
-    in: v.object({ id: v.string(), call: v.exactOptional(call) }),
+    in: v.object({ id: v.string(), call: v.exactOptional(call), local: v.exactOptional(v.boolean()) }),
     out: v.union([v.object({ value: prInspectionSchema }), refusal]),
     reads: true
+  }),
+  /** Holt die Commits eines PRs mit Git; kein Branch ändert sich. */
+  fetchCommits: request('pull-requests.fetch-commits', {
+    in: v.object({ id: v.string() }),
+    out: v.union([v.object({ value: v.literal(true) }), refusal])
   }),
   /** Liste und Stand bei der Plattform holen; währenddessen bleibt jeder PR änderbar. */
   sync: request('pull-requests.sync', { in: none, out: snapshot }),

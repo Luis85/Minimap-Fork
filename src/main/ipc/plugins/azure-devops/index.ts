@@ -11,6 +11,7 @@ import { azureDevOpsWithContract } from '../../../../shared/plugins/azure-devops
 import {
   createAzureBacklog,
   createAzureConnections,
+  createAzurePullRequests,
   createBacklogWatch,
   createConfirmations,
   createFetchLog,
@@ -90,6 +91,13 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         }
       })
     )
+    const pullRequests = own(
+      createAzurePullRequests({
+        azure,
+        readOrigin: core.ports.azureOrigin,
+        confirmed: (root) => connections.confirmed(root)
+      })
+    )
     const watches = own(new WindowPart<BacklogWatch>())
     const { watcher, log } = core
     /** Der Wächter der Dateien für dieses Fenster; er endet mit ihm. */
@@ -102,7 +110,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
           busy: (root) => backlog.busy(root)
         })
       )
-    return { connections, backlog, questions, viewed, watchOf }
+    return { connections, backlog, pullRequests, questions, viewed, watchOf }
   },
   routes(router, { core }, { provided: { connections, backlog, questions, viewed, watchOf } }) {
     const root = (sender: Connection): AbsolutePath | undefined => core.registry.environmentOf(sender)?.path
@@ -159,5 +167,6 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
         }
       })
     }
-  }
+  },
+  capabilities: { 'pull-request-source': ({ provided }) => provided.pullRequests }
 })

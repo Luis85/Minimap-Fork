@@ -17,7 +17,12 @@ export interface PullRequestPlatform {
   /** Spitze eines Branches beim Dienst; `undefined`, wenn er dort fehlt oder nicht lesbar ist. */
   tip(repository: string, branch: string): Promise<string | undefined>
   /** `signal` beendet auch das Programm der Plattform. */
-  list(repository: string, signal?: AbortSignal): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
+  /** `numbers`: gekoppelte PRs, die einzeln nachzulesen sind, wenn die Liste sie nicht enthält. */
+  list(
+    repository: string,
+    signal?: AbortSignal,
+    numbers?: readonly number[]
+  ): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
   inspect(
     repository: string,
     pr: PullRequest,

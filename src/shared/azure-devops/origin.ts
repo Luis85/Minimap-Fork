@@ -3,9 +3,21 @@
  * zählen, der Host muss genau passen, und Zugangsdaten in der Adresse gehen verloren. Das Ergebnis ist ein Vorschlag;
  * es verbindet nichts.
  */
+import * as v from 'valibot'
 import { checkedConnection, type AzureConnection } from './connection'
 
-interface AzureOrigin extends AzureConnection {
+/** Der Name geht als Argument an `az`: kein `@` am Anfang, kein Trenner und nichts Unsichtbares. */
+const repositorySchema = v.pipe(
+  v.string(),
+  v.maxLength(64),
+  v.regex(/^[^/\\:*?"<>|#{}[\]\p{C}\p{Zl}\p{Zp}]+$/u),
+  v.regex(/^[^@\s]/),
+  v.regex(/\S$/)
+)
+
+export const isRepository = (name: string): boolean => v.is(repositorySchema, name)
+
+export interface AzureOrigin extends AzureConnection {
   repository: string
 }
 
@@ -23,7 +35,7 @@ function decoded(path: string): string[] | undefined {
 
 function checked(organization: string, project: string, repository: string): AzureOrigin | undefined {
   const connection = checkedConnection({ organization, project })
-  return connection && repository ? { ...connection, repository } : undefined
+  return connection && isRepository(repository) ? { ...connection, repository } : undefined
 }
 
 /** `{projekt}/_git/{repo}` oder die Kurzform `_git/{repo}`: Dann heißt das Projekt wie das Repository. */
@@ -57,3 +69,7 @@ function sshOrigin(url: string): AzureOrigin | undefined {
 export function azureOrigin(url: string | undefined): AzureOrigin | undefined {
   return url ? (httpsOrigin(url) ?? sshOrigin(url)) : undefined
 }
+
+/** So heißt ein Repository von Azure DevOps bei Pull Requests: `organisation/projekt/repository`. */
+export const azureRepository = ({ organization, project, repository }: AzureOrigin): string =>
+  [organization, project, repository].join('/')

@@ -18,14 +18,14 @@ async function pair(
   input: Extract<PrRemote, { op: 'pair' }>
 ): Promise<PrReply<PullRequest>> {
   if (!pr.local || pr.platform || !paired(pr) || pr.closed || pr.merged) return { reason: 'forbidden' }
-  const local = await compare(run, env, pr, platform)
+  const local = await compare(run, env, pr, [platform])
   if ('reason' in local) return local
   if (local.value.head !== input.head || local.value.base !== input.base) return { reason: 'stale' }
   return platform.pair(pr, input)
 }
 export async function interact(
   run: GitCall,
-  platform: PullRequestPlatform,
+  platforms: readonly PullRequestPlatform[],
   env: string,
   pr: PullRequest,
   input: PrRemote
@@ -34,9 +34,9 @@ export async function interact(
     if (!pr.local || !matches(pr, input)) return { reason: 'forbidden' }
     return { value: { ...pr, platform: null, approval: null } }
   }
-  const origin = await remote(run, env, platform)
+  const origin = await remote(run, env, platforms)
   if (!origin || origin.repository !== input.repository) return { reason: 'forbidden' }
-  if (input.op === 'pair') return pair(run, platform, env, pr, input)
-  if (!matches(pr, input)) return { reason: 'stale' }
-  return platform.interact(pr, input)
+  if (input.op === 'pair') return pair(run, origin.platform, env, pr, input)
+  if (!matches(pr, input) || pr.platform?.kind !== origin.platform.kind) return { reason: 'stale' }
+  return origin.platform.interact(pr, input)
 }

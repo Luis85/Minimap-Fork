@@ -43,6 +43,9 @@ describe('Vorschlag aus origin (azure-devops/02)', () => {
     'https://dev.azure.com/nordlicht/app/_git/app/pullrequest/1',
     'git@evil.example:v3/nordlicht/app/app',
     'git@ssh.dev.azure.com:v3/nordlicht/@geheim/app',
+    'https://dev.azure.com/nordlicht/app/_git/%40geheim.txt',
+    'https://dev.azure.com/nordlicht/app/_git/a%2Fb',
+    'https://dev.azure.com/nordlicht/app/_git/a%0Ab',
     '../lokal'
   ])('schlägt aus %j nichts vor', (url) => {
     expect(azureOrigin(url)).toBeUndefined()

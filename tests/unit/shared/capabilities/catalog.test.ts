@@ -29,6 +29,7 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     for (const spec of specs) expect(spec.main ?? spec.renderer).toBeDefined()
     expect(capabilityRules).toEqual({
       'message-delivery': 'one',
+      'pull-request-source': 'one',
       'agent-directory': 'one',
       'worktree-view': 'one',
       'review-threads': 'one',

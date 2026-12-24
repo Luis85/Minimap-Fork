@@ -38,6 +38,7 @@ import { open, type PrParts, type Workspace } from './workspace'
 export { ensurePersonal } from './personal'
 export type { PrParts } from './workspace'
 export { createReads } from './reads'
+export { sourcePlatform } from './source-platform'
 export { incrementReader, prTarget } from './automatic'
 
 function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
@@ -95,7 +96,7 @@ export function createPullRequests(parts: PrParts) {
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
     const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
-    const catalog = await scan(files, root, git)
+    const [catalog, platform] = await Promise.all([scan(files, root, git), remote.platform?.(root)])
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
     const fingerprint = JSON.stringify([
       project,
@@ -107,7 +108,7 @@ export function createPullRequests(parts: PrParts) {
       state,
       records.map((r) => r.item)
     )
-    const view = snapshot(state, items, catalog.invalid, revision)
+    const view = { ...snapshot(state, items, catalog.invalid, revision), ...(platform && { platform }) }
     for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view } }
   }
@@ -165,6 +166,7 @@ export function createPullRequests(parts: PrParts) {
     if ('reason' in checked) return checked.reason
     if (checked.value.head !== action.head || checked.value.base !== action.base) return 'stale'
     if (checked.value.dirty) return 'dirty'
+    if (checked.value.diffMissing) return 'no-diff'
     if (p.platform && !checked.value.checksPassed) return 'blocked'
     if (!passed(await prChecks(parts, w.root, p, action.head))) return 'blocked'
     p.approvedAt = Date.now()
@@ -266,7 +268,15 @@ export function createPullRequests(parts: PrParts) {
   }
   const synchronize = createSync({
     lock,
-    fetch: (root, signal) => remote.sync(root, signal),
+    async fetch(root, project, signal) {
+      const w = await read(root, project)
+      const linked = 'value' in w ? w.value.view.items.filter((p) => p.local) : []
+      return remote.sync(
+        root,
+        signal,
+        linked.flatMap((p) => p.platform?.number ?? [])
+      )
+    },
     async store(root, project, list) {
       const w = await read(root, project)
       if ('reason' in w) return w
@@ -274,6 +284,18 @@ export function createPullRequests(parts: PrParts) {
       return save(w.value)
     }
   })
+
+  function found(w: Workspace, id: string): PrResult<PullRequest> {
+    const pr = w.view.items.find((item) => item.id === id)
+    if (!pr) return { reason: 'missing' }
+    return w.catalog.conflicts.has(id) ? { reason: 'conflict' } : { value: pr }
+  }
+
+  async function comparedLocally(root: AbsolutePath, pr: PullRequest): Promise<PrResult<PrInspection>> {
+    const compared = await remote.local?.(root, pr)
+    if (!compared) return { reason: 'no-diff' }
+    return 'reason' in compared || !pr.platform ? compared : { value: { ...compared.value, onlyLocal: true } }
+  }
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
@@ -304,12 +326,13 @@ export function createPullRequests(parts: PrParts) {
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
-    inspect: (root: AbsolutePath, id: string, signal?: AbortSignal) =>
+    /** `local`: nur der Vergleich aus lokalen Commits, ohne auf die Plattform zu warten. */
+    inspect: (root: AbsolutePath, id: string, signal?: AbortSignal, local = false) =>
       using<PrInspection>(root, false, async (w) => {
-        const pr = w.view.items.find((item) => item.id === id)
-        if (!pr) return { reason: 'missing' }
-        if (w.catalog.conflicts.has(id)) return { reason: 'conflict' }
-        const result = await remote.inspect(root, pr, signal)
+        const hit = found(w, id)
+        if ('reason' in hit) return hit
+        const pr = hit.value
+        const result = local ? await comparedLocally(root, pr) : await remote.inspect(root, pr, signal)
         if (signal?.aborted) return { reason: 'cancelled' }
         if ('reason' in result) return result
         const workflows = await prChecks(parts, root, pr, result.value.head)
@@ -320,6 +343,12 @@ export function createPullRequests(parts: PrParts) {
       guarded<PrSnapshot>(async () => {
         const bound = await workContexts.projectId(root)
         return 'value' in bound ? synchronize.run(root, bound.value, signal) : { reason: 'unavailable' }
+      }),
+    /** Ändert nichts am Stand von Minimap und hält darum keine Sperre. */
+    fetchCommits: (root: AbsolutePath, id: string) =>
+      using<true>(root, false, async (w) => {
+        const hit = found(w, id)
+        return 'reason' in hit ? hit : ((await remote.fetchCommits?.(root, hit.value)) ?? { reason: 'unsupported' })
       }),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),

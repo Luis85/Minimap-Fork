@@ -11,7 +11,7 @@ const NOT_FOUND = /\b(?:TF200016|TF401232|VS800075)\b|returned a 40[34] status c
 const SIGNED_OUT =
   /need to run the login command|\baz (?:devops )?login\b|requires user authentication|returned a 401 status code|\b(?:TF400813|AADSTS\d+)\b/i
 
-const EXTENSION = /'devops' is misspelled or not recognized|requires the extension azure-devops/i
+const EXTENSION = /'(?:devops|repos|pipelines)' is misspelled or not recognized|requires the extension azure-devops/i
 
 export function refusalOf(stderr: string): AzureReason {
   if (NOT_FOUND.test(stderr)) return 'not-found-or-denied'

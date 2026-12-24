@@ -54,6 +54,46 @@ export interface WorkItemStanding {
   state?: string | undefined
 }
 
+export type AzurePullRequestStatus = 'active' | 'completed' | 'abandoned'
+
+/** Ein Pull Request, wie der Dienst ihn liefert: Alle Texte sind fremd und ungefiltert. */
+export interface AzurePullRequest {
+  number: number
+  title: string
+  /** In der Liste auf 400 Zeichen gekürzt. */
+  description: string
+  status: AzurePullRequestStatus
+  draft: boolean
+  /** Volle Namen, etwa `refs/heads/main`. */
+  source: string
+  target: string
+  head?: string | undefined
+  /** Spitze des Ziels beim letzten Merge-Versuch, nicht die jetzige. */
+  mergedInto?: string | undefined
+  closedAt?: string | undefined
+  author: AzurePerson
+  reviewers: { id: string; vote: number }[]
+  labels: string[]
+  repository: string
+  project?: string | undefined
+}
+
+/** `name` kann eine Mailadresse sein. */
+export interface AzurePerson {
+  id: string
+  name: string
+}
+
+export interface AzureThread {
+  /** Ein offener Thread; ohne Zustand vom Dienst `false`. */
+  open: boolean
+  /** Ohne die Meldungen des Systems und ohne Gelöschtes. */
+  comments: { author: string; text: string }[]
+}
+
+/** So viele Pull Requests liest ein Aufruf von `pullRequests` höchstens. */
+export const PULL_REQUESTS_AT_ONCE = 100
+
 /** So viele Work Items liest ein Aufruf von `workItems` oder `workItemStandings` höchstens. */
 export const WORK_ITEMS_AT_ONCE = 200
 
@@ -93,6 +133,30 @@ export interface AzureDevOps {
     ids: readonly number[],
     signal: AbortSignal
   ): Promise<AzureAnswer<WorkItemStanding[]>>
+  /** Eine Seite mit höchstens `PULL_REQUESTS_AT_ONCE`, ab `skip`. */
+  pullRequests(
+    connection: AzureConnection,
+    repository: string,
+    page: { status: AzurePullRequestStatus; skip: number },
+    signal: AbortSignal
+  ): Promise<AzureAnswer<AzurePullRequest[]>>
+  /** Mit voller Beschreibung. Die Nummer gilt für die ganze Organisation: Repository und Projekt prüft der Aufrufer. */
+  pullRequest(connection: AzureConnection, number: number, signal: AbortSignal): Promise<AzureAnswer<AzurePullRequest>>
+  pullRequestThreads(
+    connection: AzureConnection,
+    repository: string,
+    number: number,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<AzureThread[]>>
+  /** Spitze eines Branches; `null`, wenn es ihn nicht gibt. */
+  branchTip(
+    connection: AzureConnection,
+    repository: string,
+    branch: string,
+    signal: AbortSignal
+  ): Promise<AzureAnswer<string | null>>
+  /** Das angemeldete Konto. Ob `az` es über diesen Weg nennt, ist am echten Dienst nicht geprüft. */
+  account(connection: AzureConnection, signal: AbortSignal): Promise<AzureAnswer<AzurePerson>>
 }
 
 /** Ob ein Work Item mit diesem Zustand erledigt ist; ein unbekannter Zustand gilt als offen. */

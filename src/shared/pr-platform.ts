@@ -20,6 +20,8 @@ export const prPlatformSchema = v.object({
   head: v.string(),
   labels: v.array(v.string()),
   author: v.string(),
+  /** Ob das angemeldete Konto ihn angelegt hat; ohne Angabe entscheidet der Name in `author`. */
+  own: v.exactOptional(v.boolean()),
   repository: v.string()
 })
 export type PrPlatform = v.InferOutput<typeof prPlatformSchema>

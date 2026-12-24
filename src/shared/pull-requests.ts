@@ -3,6 +3,7 @@ import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
 import { prCheckSchema } from './pr-checks'
 import { prPlatformSchema } from './pr-platform'
+import { prSourceReasons } from './pr-source'
 import { prDiscussionSchema, prRemoteSchema } from './pr-remote'
 
 export const prStages = ['ideation', 'design', 'refinement', 'in-development', 'in-review'] as const
@@ -20,7 +21,9 @@ export const prReasons = [
   'stale',
   'forbidden',
   'unsupported',
-  'cancelled'
+  ...prSourceReasons,
+  'switched-off',
+  'no-diff'
 ] as const
 export type PrReason = (typeof prReasons)[number]
 export type PrResult<T> = { value: T } | Refused<PrReason>
@@ -78,6 +81,8 @@ export const prSnapshotSchema = v.object({
   revision: v.number(),
   syncedAt: v.nullable(v.number()),
   invalid: v.number(),
+  /** Die Plattform, zu der `origin` gehört; fehlt sie, gibt es keine oder sie ist nicht ermittelt. */
+  platform: v.exactOptional(prPlatformSchema.entries.kind),
   login: optionalText
 })
 export type PrSnapshot = v.InferOutput<typeof prSnapshotSchema>
@@ -85,6 +90,12 @@ export const prInspectionSchema = v.object({
   head: v.string(),
   base: v.string(),
   diff: v.string(),
+  /** Commits fehlen lokal, und die Plattform liefert keinen Diff. Ohne Diff gibt es keine Freigabe. */
+  diffMissing: v.exactOptional(v.literal(true)),
+  /** Nur der Vergleich aus lokalen Commits; die Angaben der Plattform fehlen noch. */
+  onlyLocal: v.exactOptional(v.literal(true)),
+  /** Die volle Beschreibung bei der Plattform, wenn die Liste sie kürzt. */
+  description: v.exactOptional(v.string()),
   dirty: v.boolean(),
   integrated: v.exactOptional(v.boolean()),
   login: v.exactOptional(v.string()),
