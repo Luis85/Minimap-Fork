@@ -4,7 +4,7 @@
 // Das Profil muss vor app.whenReady() gesetzt sein. Die Messung für `--affected` zählt ab dem ersten Modul.
 import './impact'
 import './profile'
-import { azureDevOpsE2E } from './azure-cli'
+import { azurePortsE2E } from './azure-cli'
 import { observableBrowserHost } from './browser-host'
 import { accountChat } from './account-chat'
 import { mailProvider } from './mail-provider'
@@ -49,7 +49,7 @@ const prPersonalGit: PersonalGit = {
   advance: async () => ({ reason: 'unavailable' })
 }
 // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
-const pluginPorts = { ...parts.pluginPorts, prPersonalGit, azureDevOps: azureDevOpsE2E }
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit, ...azurePortsE2E }
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)

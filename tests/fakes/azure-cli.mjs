@@ -1,7 +1,9 @@
 /**
  * Ersatz für `az` in Tests (azure-devops/02): Er spricht mit keinem Dienst. Seine Antworten stehen in `az.json` im
  * Arbeitsordner, je Befehl eine; jeden Aufruf schreibt er mit Argumenten, Arbeitsordner und Umgebung in `calls.jsonl`.
- * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, `az rest` die nach `/_apis/` in der Adresse, sonst zählt das erste Argument. `items` antwortet mit den
+ * Ein Aufruf mit `--resource=<name>` nimmt die Antwort `<name>`, `az rest` die nach `/_apis/` in der Adresse
+ * (bei `/_apis/git/` das letzte Wort des Pfads, etwa `threads`, `comments` oder `pullRequests`), sonst zählt das erste
+ * Argument. `items` antwortet mit den
  * Work Items, deren Nummern im Body stehen, mit `errorPolicy: 'omit'` steht `null` für jede fehlende Nummer; der Body
  * steht mit im Aufruf.
  * `hang` startet ein Kind, nennt dessen Nummer in `child.pid` und endet nicht von selbst.
@@ -11,11 +13,12 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 const args = process.argv.slice(2)
 const valueOf = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)
-const bodyFile = valueOf('in-file')
+const bodyFile = valueOf('in-file') ?? valueOf('body')?.replace(/^@/, '')
 const body = bodyFile && JSON.parse(readFileSync(bodyFile, 'utf8'))
 appendFileSync('calls.jsonl', `${JSON.stringify({ args, body, cwd: process.cwd(), env: process.env })}\n`)
 const answers = JSON.parse(readFileSync('az.json', 'utf8'))
-const restName = valueOf('url')?.match(/\/_apis\/(\w+)/)?.[1]
+const words = valueOf('url')?.match(/\/_apis\/([^?]+)/)?.[1].split('/').filter((word) => /^[a-z]+$/i.test(word))
+const restName = words?.[0] === 'git' ? words.at(-1) : words?.[0]
 const answer = answers[restName ?? valueOf('resource') ?? args[0]] ?? {}
 
 if (answer.hang) {

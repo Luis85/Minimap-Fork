@@ -3,7 +3,6 @@
  * Vorgang hat feste Argumente. Die Adresse entsteht nur aus dem geprüften Namen; `az` schickt die Anmeldung an jede
  * Adresse, die es als `--org` bekommt. Es installiert nichts und meldet niemanden an.
  */
-import { homedir } from 'node:os'
 import * as v from 'valibot'
 import { checkedConnection, organizationUrl, type AzureConnection } from '../../../shared/azure-devops/connection'
 import { isSafeRefName } from '../../../shared/git/ref-name'
@@ -16,12 +15,10 @@ import {
   type AzureDevOps
 } from '../../ports/azure-devops'
 import type { PlatformId } from '../../ports/host-platform'
-import { createBodyFiles } from './body-file'
-import { azEnvironment, azProgram, type AzProgram } from './program'
 import * as answers from './pull-requests'
 import { refusalOf } from './refusal'
-import { runAz } from './run'
-import { createSlots } from './slots'
+import { API_VERSION, AZURE_DEVOPS_RESOURCE, createAzRunner, parsedJson } from './runner'
+import type { AzRunner, AzureCliOptions } from './runner'
 import {
   batchBody,
   idsAnswer,
@@ -33,34 +30,11 @@ import {
   typesAnswer
 } from './work-items'
 
-/** Je Aufruf. */
-const TIMEOUT_MS = 90_000
-const CALLS_AT_ONCE = 2
-const API_VERSION = '7.1'
-/** Azure DevOps als Empfänger des Tokens, für `az rest`; dieselbe Kennung nutzt die Erweiterung. */
-const AZURE_DEVOPS_RESOURCE = '499b84ac-1321-427f-aa17-267ca6975798'
-
-export interface AzureCliOptions {
-  /** Ein eigener Ordner unter den App-Daten für die Bodys von `invoke`; sein Inhalt gehört nur diesem Adapter. */
-  bodyFolder: string
-  env?: Readonly<Record<string, string | undefined>>
-  home?: string
-  /** Im Test der Ersatz für `az`. */
-  program?: () => AzProgram | undefined
-  timeoutMs?: number
-}
+export type { AzureCliOptions } from './runner'
 
 const NO_DETECT = ['--detect', 'false']
 const versionSchema = v.looseObject({ extensions: v.optional(v.record(v.string(), v.unknown()), {}) })
 const projectAnswer = v.object({ id: v.string(), name: v.string() })
-
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
-}
 
 /**
  * Die Argumente der Verbindung, oder `undefined`: `az` ersetzt einen Wert, der mit `@` beginnt, durch den Inhalt der
@@ -73,11 +47,11 @@ function target(connection: AzureConnection): { org: string; project: string } |
   return { org: `--org=${organizationUrl(checked.organization)}`, project: checked.project }
 }
 
-export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureDevOps {
-  const { env = process.env, home = homedir(), timeoutMs = TIMEOUT_MS } = options
-  const program = options.program ?? (() => azProgram(system, env, home))
-  const slot = createSlots(CALLS_AT_ONCE)
-  const withBody = createBodyFiles(options.bodyFolder)
+export const azureCliOn = (system: PlatformId, options: AzureCliOptions): AzureDevOps =>
+  azureCliWith(createAzRunner(system, options))
+
+export function azureCliWith(runner: AzRunner): AzureDevOps {
+  const { withBody } = runner
 
   /** Ein Aufruf mit JSON als Antwort. */
   async function read<S extends v.GenericSchema>(
@@ -85,15 +59,10 @@ export function azureCliOn(system: PlatformId, options: AzureCliOptions): AzureD
     answer: S,
     signal: AbortSignal
   ): Promise<AzureAnswer<v.InferOutput<S>>> {
-    const az = program()
-    if (!az) return { reason: 'program-missing' }
-    const run = await slot(signal, () =>
-      runAz(az, [...args, '--output', 'json'], { system, cwd: home, env: azEnvironment(env), signal, timeoutMs })
-    )
-    if (!run) return { reason: 'cancelled' }
-    if ('reason' in run) return run
+    const run = await runner.run(args, signal)
+    if ('reason' in run) return { reason: run.reason }
     if (run.exitCode !== 0) return { reason: refusalOf(run.stderr) }
-    const value = v.safeParse(answer, parsed(run.stdout))
+    const value = v.safeParse(answer, parsedJson(run.stdout))
     return value.success ? { value: value.output } : { reason: 'unavailable' }
   }
 

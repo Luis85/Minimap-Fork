@@ -39,7 +39,9 @@ export const pullRequestAnswer = v.pipe(
       id: v.optional(v.string()),
       name: v.string(),
       project: v.nullish(v.object({ name: v.optional(v.string()) }))
-    })
+    }),
+    /** Der Dienst nennt ihn nur bei einem PR aus einem Fork. */
+    forkSource: v.nullish(v.unknown())
   }),
   v.transform((row): AzurePullRequest => ({
     number: row.pullRequestId,
@@ -58,7 +60,8 @@ export const pullRequestAnswer = v.pipe(
     labels: row.labels.filter(({ active }) => active).map(({ name }) => name),
     repository: row.repository.name,
     repositoryId: row.repository.id,
-    project: row.repository.project?.name
+    project: row.repository.project?.name,
+    fork: row.forkSource != null
   }))
 )
 export const pullRequestsAnswer = v.array(pullRequestAnswer)
@@ -67,15 +70,17 @@ export const threadsAnswer = v.pipe(
   v.object({
     value: v.array(
       v.object({
+        id: v.pipe(v.number(), v.safeInteger()),
         status: v.nullish(v.string()),
         isDeleted: v.nullish(v.boolean(), false),
         comments: v.nullish(
           v.array(
             v.object({
+              id: v.pipe(v.number(), v.safeInteger()),
               commentType: v.nullish(v.string()),
               isDeleted: v.nullish(v.boolean(), false),
               content: text,
-              author: v.nullish(v.object({ displayName: text }))
+              author: v.nullish(v.object({ id: text, displayName: text }))
             })
           ),
           []
@@ -87,9 +92,13 @@ export const threadsAnswer = v.pipe(
     value.flatMap((thread): AzureThread[] => {
       const comments = thread.comments
         .filter((one) => !one.isDeleted && one.commentType !== 'system' && one.content.trim())
-        .map(({ author, content }) => ({ author: author?.displayName ?? '', text: content }))
+        .map(({ id, author, content }) => ({
+          id,
+          author: { id: author?.id ?? '', name: author?.displayName ?? '' },
+          text: content
+        }))
       if (thread.isDeleted || comments.length === 0) return []
-      return [{ open: thread.status === 'active' || thread.status === 'pending', comments }]
+      return [{ id: thread.id, open: thread.status === 'active' || thread.status === 'pending', comments }]
     })
   )
 )

@@ -79,6 +79,8 @@ export interface AzurePullRequest {
   repository: string
   repositoryId?: string | undefined
   project?: string | undefined
+  /** Der Quell-Branch liegt in einem Fork. */
+  fork: boolean
 }
 
 /** Unbekannte Werte des Dienstes in `status`, `result` und `state` bleiben, wie sie sind. */
@@ -119,10 +121,11 @@ export interface AzurePerson {
 }
 
 export interface AzureThread {
+  id: number
   /** Ein offener Thread; ohne Zustand vom Dienst `false`. */
   open: boolean
-  /** Ohne die Meldungen des Systems und ohne Gelöschtes. */
-  comments: { author: string; text: string }[]
+  /** Ohne die Meldungen des Systems und ohne Gelöschtes; auf den ersten antwortet, wer im Thread antwortet. */
+  comments: { id: number; author: AzurePerson; text: string }[]
 }
 
 /** So viele Pull Requests liest ein Aufruf von `pullRequests` höchstens. */

@@ -366,6 +366,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Lesende Vorgänge über `az` (ADR 0050); Programme startet die API v1 nicht.'
     },
     {
+      member: 'ports.azurePullRequestWrites',
+      reason: 'Die benannten schreibenden Vorgänge an Pull Requests über `az` (ADR 0052); wie `ports.azureDevOps`.'
+    },
+    {
       member: 'ports.azureOrigin',
       reason: 'Die Adresse von `origin` für den Vorschlag; `api.git` nennt keine Remotes.'
     },

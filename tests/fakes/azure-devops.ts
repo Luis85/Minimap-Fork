@@ -1,6 +1,7 @@
-/** Der Port `AzureDevOps` für Unit-Tests. */
+/** Die Ports `AzureDevOps` und `AzurePullRequestWrites` für Unit-Tests. */
 import { vi } from 'vitest'
 import type { AzureDevOps } from '@src/main/ports/azure-devops'
+import type { AzurePullRequestWrites } from '@src/main/ports/azure-pull-request-writes'
 
 /** Ohne eigene Antwort fehlt `az`. */
 export function fakeAzureDevOps() {
@@ -22,4 +23,14 @@ export function fakeAzureDevOps() {
     branchTip: vi.fn<AzureDevOps['branchTip']>(missing),
     account: vi.fn<AzureDevOps['account']>(missing)
   } satisfies AzureDevOps
+}
+
+/** Ohne eigene Antwort fehlt `az`: nichts geschrieben. */
+export function fakeAzureWrites() {
+  const missing = async () => ({ reason: 'program-missing' }) as const
+  return {
+    comment: vi.fn<AzurePullRequestWrites['comment']>(missing),
+    reply: vi.fn<AzurePullRequestWrites['reply']>(missing),
+    describe: vi.fn<AzurePullRequestWrites['describe']>(missing)
+  } satisfies AzurePullRequestWrites
 }

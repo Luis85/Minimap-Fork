@@ -27,7 +27,7 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeGitCli } from '@tests/fakes/git-cli'
 import { sandboxFolders } from '@src/main/adapters/node-files/sandbox-folders'
 import { fakeSandboxGit } from '@tests/fakes/sandbox-git'
-import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
+import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakeSetupShell } from '@tests/fakes/setup-shell'
 import type { HostPlatform, PlatformId } from '@src/main/ports/host-platform'
 import type { PtyPort } from '@src/main/ports/pty'
@@ -275,6 +275,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
       run: async () => ({ reason: 'unsupported' as const })
     },
     azureDevOps: () => fakeAzureDevOps(),
+    azurePullRequestWrites: () => fakeAzureWrites(),
     azureOrigin: async () => undefined,
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },

@@ -66,7 +66,8 @@ const shown = {
   labels: ['stage:design'],
   repository: 'app',
   repositoryId: 'r1',
-  project: 'Übersicht Süd'
+  project: 'Übersicht Süd',
+  fork: false
 }
 const end = ['--detect', 'false', '--output', 'json']
 
@@ -82,24 +83,32 @@ it('liest eine Seite und einen einzelnen PR mit voller Beschreibung', async () =
     ['repos', 'pr', 'show', '--org=https://dev.azure.com/nordlicht', '--id=12', ...end]
   ])
 })
+it('erkennt einen PR aus einem Fork', async () => {
+  const azure = client({ repos: { ...answer, forkSource: { name: 'refs/heads/x', repository: { id: 'f' } } } })
+  expect(await azure.pullRequest(connection, 12, signal)).toMatchObject({ value: { fork: true } })
+  expect(await client({ repos: { ...answer, forkSource: null } }).pullRequest(connection, 12, signal)).toEqual({
+    value: shown
+  })
+})
 it('liest Threads ohne Meldungen des Systems und ohne Gelöschtes', async () => {
   const text = (content: string, more = {}) => ({
+    id: 1,
     content,
     commentType: 'text',
-    author: { displayName: 'Kim' },
+    author: { id: 'k', displayName: 'Kim' },
     ...more
   })
   const value = [
-    { status: 'active', comments: [text('Bitte prüfen'), text('weg', { isDeleted: true })] },
-    { status: 'fixed', comments: [text('Fertig')] },
-    { comments: [text('Kim hat abgestimmt', { commentType: 'system' })] },
-    { status: 'active', isDeleted: true, comments: [text('gelöscht')] }
+    { id: 3, status: 'active', comments: [text('weg', { isDeleted: true }), text('Bitte prüfen', { id: 2 })] },
+    { id: 4, status: 'fixed', comments: [text('Fertig')] },
+    { id: 5, comments: [text('Kim hat abgestimmt', { commentType: 'system' })] },
+    { id: 6, status: 'active', isDeleted: true, comments: [text('gelöscht')] }
   ]
   const azure = client({ pullRequestThreads: { value } })
   expect(await azure.pullRequestThreads(connection, 'app', 12, signal)).toEqual({
     value: [
-      { open: true, comments: [{ author: 'Kim', text: 'Bitte prüfen' }] },
-      { open: false, comments: [{ author: 'Kim', text: 'Fertig' }] }
+      { id: 3, open: true, comments: [{ id: 2, author: { id: 'k', name: 'Kim' }, text: 'Bitte prüfen' }] },
+      { id: 4, open: false, comments: [{ id: 1, author: { id: 'k', name: 'Kim' }, text: 'Fertig' }] }
     ]
   })
   expect(calls()[0]).toEqual([

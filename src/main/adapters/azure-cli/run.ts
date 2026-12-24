@@ -17,9 +17,10 @@ interface AzRunOptions {
   timeoutMs: number
 }
 
-type AzRun =
+/** `started`: Der Prozess lief schon, als er endete; was er bis dahin beim Dienst bewirkt hat, ist unbekannt. */
+export type AzRun =
   | { exitCode: number; stdout: string; stderr: string }
-  | { reason: 'program-missing' | 'timeout' | 'cancelled' | 'unavailable' }
+  | { reason: 'program-missing' | 'timeout' | 'cancelled' | 'unavailable'; started?: true }
 
 type StopReason = 'timeout' | 'cancelled' | 'unavailable'
 
@@ -75,7 +76,7 @@ export function runAz(program: AzProgram, args: readonly string[], options: AzRu
       if (stopped) return
       stopped = reason
       killTree(system, child, env['SystemRoot'])
-      grace = setTimeout(() => finish({ reason }), STOP_GRACE_MS)
+      grace = setTimeout(() => finish({ reason, started: true }), STOP_GRACE_MS)
     }
     const cancel = (): void => stop('cancelled')
     const timer = setTimeout(() => stop('timeout'), timeoutMs)
@@ -85,7 +86,7 @@ export function runAz(program: AzProgram, args: readonly string[], options: AzRu
       if (child.pid === undefined) finish(notStarted(error))
     })
     child.on('close', (exitCode) => {
-      if (stopped) finish({ reason: stopped })
+      if (stopped) finish({ reason: stopped, started: true })
       else finish({ exitCode: exitCode ?? 1, stdout: text('stdout'), stderr: text('stderr') })
     })
   })
