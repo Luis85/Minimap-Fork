@@ -2,56 +2,64 @@
 /**
  * Ein Eintrag im Umfang als Karte einer Bahn (D14): ein Epic mit seinen Features zum Aufklappen, ein Feature mit seinem
  * Fortschritt, ein Ticket mit seinem Zustand als Wort. Fehlt das Ziel, steht seine Kennung mit „nicht gefunden“ da.
+ * Ziehen verschiebt die Karte in ein anderes Release (D15); ⋯ bietet dasselbe ohne Ziehen.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
+import { scopeKey } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
+import { usePlanDrag } from '../../../composables/use-plan-drag'
+import type { PlanMenuPlace } from '../../../composables/use-plan-menu'
+import { useReleasePlanningStore } from '../../../stores/release-planning'
 import type { ScopeCard } from '../../../workflow/releases-view'
-import AppIcon from '../../ui/AppIcon.vue'
+import PlanMoreButton from './PlanMoreButton.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
-import ScopeTicketState from './ScopeTicketState.vue'
+import ScopeCardFacts from './ScopeCardFacts.vue'
+import ScopeCardHead from './ScopeCardHead.vue'
 
-const props = defineProps<{ card: ScopeCard }>()
+const props = defineProps<{
+  card: ScopeCard
+  /** Der Dateiname des Releases, in dessen Bahn die Karte steht. */
+  from: string
+  menuOpen: boolean
+}>()
+const emit = defineEmits<{ menu: [place: PlanMenuPlace] }>()
 
+const planning = useReleasePlanningStore()
 const t = useMessages()
-const words = computed(() => t.value.workflow.releases)
 const open = ref(false)
-const ticket = computed(() => (props.card.kind === 'ticket' ? props.card.tickets[0] : undefined))
-const icon = computed(() => (!props.card.found ? 'warning' : props.card.kind === 'ticket' ? 'ticket' : 'board'))
+const more = useTemplateRef('more')
+const entry = computed(() => ({ kind: props.card.kind, id: props.card.id }))
+const drag = usePlanDrag(() => props.from)
+const unsaved = computed(() => planning.isUnsaved(props.from, props.card))
+const lifted = computed(() => {
+  const card = planning.dragged
+  return card?.from === props.from && scopeKey(card.entry) === scopeKey(props.card)
+})
 </script>
 
 <template>
-  <li class="scope-card" :class="card.kind">
-    <button
-      v-if="card.kind === 'epic' && card.found"
-      type="button"
-      class="top"
-      :aria-expanded="open"
-      @click="open = !open"
-    >
-      <AppIcon name="layers" class="kind-icon" />
-      <span class="name">
-        <strong>{{ card.title }}</strong>
-        <span class="kind">{{ words.kind.epic }} · {{ words.featureCount(card.members.length) }}</span>
-      </span>
-      <AppIcon name="down" class="chevron" :class="{ open }" />
-    </button>
-    <div v-else class="top">
-      <AppIcon :name="icon" class="kind-icon" />
-      <span class="name">
-        <span v-if="ticket" class="reference">{{ ticket.reference }}</span>
-        <strong :class="{ id: !card.found }">{{ card.title }}</strong>
-        <span v-if="!card.found" class="kind">{{ words.kind[card.kind] }}</span>
-      </span>
+  <li
+    class="scope-card plan-item"
+    :class="[card.kind, { unsaved, lifted }]"
+    draggable="true"
+    @dragstart="drag.start($event, entry, card.title)"
+    @dragend="drag.end"
+    @contextmenu.prevent="more?.openAt($event)"
+  >
+    <div class="head">
+      <ScopeCardHead v-model:open="open" :card="card" />
+      <PlanMoreButton ref="more" :title="card.title" :open="menuOpen" @menu="emit('menu', $event)" />
     </div>
-
-    <p v-if="!card.found" class="fact"><span class="quiet-badge">{{ words.notFound }}</span></p>
-    <p v-else-if="ticket" class="fact"><ScopeTicketState :state="ticket.state" /></p>
-    <ReleaseProgress v-else :progress="card.progress" :empty="words.noTickets" />
-
+    <ReleaseProgress
+      v-if="card.found && card.kind !== 'ticket'"
+      :progress="card.progress"
+      :empty="t.workflow.releases.noTickets"
+    />
+    <ScopeCardFacts :card="card" :unsaved="unsaved" />
     <ul v-if="open && card.members.length" class="members">
       <li v-for="member in card.members" :key="member.id">
         <strong>{{ member.title }}</strong>
-        <ReleaseProgress :progress="member.progress" :empty="words.noTickets" />
+        <ReleaseProgress :progress="member.progress" :empty="t.workflow.releases.noTickets" />
       </li>
     </ul>
   </li>
@@ -75,74 +83,20 @@ const icon = computed(() => (!props.card.found ? 'warning' : props.card.kind ===
   border-color: var(--line-strong);
 }
 
-.top {
+/* Geplant, aber noch nicht gespeichert; das Wort steht daneben. */
+.scope-card.unsaved {
+  border-style: dashed;
+  border-color: var(--line-accent);
+}
+
+.head {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
+  gap: 4px;
 }
 
-button.top {
-  cursor: pointer;
-}
-
-.kind-icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  color: var(--muted);
-}
-
-.name {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.name strong {
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.name strong.id,
-.reference {
-  font-family: var(--mono);
-  font-size: var(--text-s);
-  font-weight: 400;
-}
-
-.kind,
-.reference {
-  color: var(--muted);
-  font-size: var(--text-s);
-  overflow-wrap: anywhere;
-}
-
-.chevron {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  color: var(--muted);
-  transform: rotate(-90deg);
-}
-
-.chevron.open {
-  transform: none;
-}
-
-.fact {
-  margin: 0;
+.head .plan-more {
+  margin: -2px -4px 0 0;
 }
 
 .members {

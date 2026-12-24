@@ -1,15 +1,20 @@
 <script setup lang="ts">
 /**
  * Die Bahn eines offenen Releases (D14): Version, Name, Status, Zieldatum und Fortschritt als Wort, darunter die
- * Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases.
+ * Einträge des Umfangs als Karten. Die Version öffnet die Seite des Releases. Eine Karte hier ablegen plant sie ein oder
+ * verschiebt sie hierher (D15).
  */
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { releaseProgress } from '../../../../../shared/releases/scope'
 import { useMessages } from '../../../composables/use-i18n'
+import { usePlanDrop } from '../../../composables/use-plan-drag'
+import { usePlanMenu } from '../../../composables/use-plan-menu'
 import { formatDay } from '../../../costs/format'
+import { useReleasePlanningStore } from '../../../stores/release-planning'
 import { useWorkflowNavigationStore } from '../../../stores/workflow-navigation'
 import { emptyWord, scopeCards, type ReleaseSource, type ShownRelease } from '../../../workflow/releases-view'
 import AppIcon from '../../ui/AppIcon.vue'
+import ContextMenu from '../../ui/ContextMenu.vue'
 import ReleaseProblems from './ReleaseProblems.vue'
 import ReleaseProgress from './ReleaseProgress.vue'
 import ScopeCard from './ScopeCard.vue'
@@ -17,6 +22,7 @@ import ScopeCard from './ScopeCard.vue'
 const props = defineProps<{ entry: ShownRelease; source: ReleaseSource }>()
 
 const navigation = useWorkflowNavigationStore()
+const planning = useReleasePlanningStore()
 const t = useMessages()
 const release = computed(() => props.entry.release)
 const cards = computed(() => scopeCards(release.value, props.source))
@@ -26,13 +32,29 @@ const date = computed(() =>
     ? formatDay(release.value.plannedReleaseDate, 'long')
     : t.value.workflow.releases.noDate
 )
+const version = useTemplateRef('version')
+const drop = usePlanDrop(() => props.entry.fileName)
+/** Die Karte, die hier landet, solange sie über der Bahn schwebt. */
+const landing = computed(() => (drop.over.value ? planning.dragged?.title : undefined))
+const { menu, row, items, label, open, close } = usePlanMenu({
+  rows: () => cards.value.map(({ key, kind, id, title }) => ({ id: key, entry: { kind, id }, title })),
+  from: () => props.entry.fileName,
+  fallback: () => version.value
+})
 </script>
 
 <template>
-  <section class="release-lane" :aria-label="[release.version, release.name].filter(Boolean).join(' ')">
+  <section
+    class="release-lane"
+    :class="{ accepting: drop.accepting(), over: drop.over.value }"
+    :aria-label="[release.version, release.name].filter(Boolean).join(' ')"
+    @dragover="drop.dragOver"
+    @dragleave="drop.dragLeave"
+    @drop="drop.drop"
+  >
     <header>
       <div class="first">
-        <button type="button" class="version" @click="navigation.showRelease(entry.fileName)">
+        <button ref="version" type="button" class="version" @click="navigation.showRelease(entry.fileName)">
           {{ release.version }}<AppIcon name="arrow" class="go" />
         </button>
         <span class="status">{{ t.workflow.releases.status[release.status] }}</span>
@@ -42,11 +64,30 @@ const date = computed(() =>
       <ReleaseProgress :progress="progress" :empty="emptyWord(cards)" />
       <ReleaseProblems :problems="entry.problems" />
     </header>
-    <ul v-if="cards.length" class="cards">
-      <ScopeCard v-for="card in cards" :key="card.key" :card="card" />
+    <ul v-if="cards.length || landing" class="cards">
+      <ScopeCard
+        v-for="card in cards"
+        :key="card.key"
+        :card="card"
+        :from="entry.fileName"
+        :menu-open="row?.id === card.key"
+        @menu="open(card.key, $event)"
+      />
+      <li v-if="landing" class="landing" aria-hidden="true">{{ landing }}</li>
     </ul>
+    <ContextMenu
+      v-if="menu && row"
+      :key="menu.id"
+      :items="items"
+      :x="menu.x"
+      :y="menu.y"
+      :label="label"
+      @close="close"
+    />
   </section>
 </template>
+
+<style scoped src="./plan-drop.css"></style>
 
 <style scoped>
 .release-lane {
@@ -132,5 +173,15 @@ header p {
   padding: 10px;
   overflow-y: auto;
   border-top: 1px solid var(--line);
+}
+
+.landing {
+  padding: 10px 12px;
+  color: var(--accent);
+  font-size: var(--text-m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  border: 1px dashed var(--line-accent);
+  border-radius: var(--radius-m);
 }
 </style>

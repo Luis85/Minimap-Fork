@@ -1,0 +1,134 @@
+/**
+ * Die Planungsfläche der Releases (releases/07, D15, D16): die gesammelten Züge über dem gelesenen Stand, die Karte, die
+ * gerade gezogen wird, und was der Backlog daneben zeigt. Nichts davon ist geschrieben; das tut `releases.save` nach dem
+ * Diff. Die Züge überstehen einen Wechsel der Ansicht, nicht den der Umgebung.
+ */
+import { defineStore } from 'pinia'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
+import type { ReleaseFile } from '../../../shared/releases/change'
+import type { ScopeEntry } from '../../../shared/releases/model'
+import {
+  plannedFiles,
+  planTargets,
+  releaseChanges,
+  settledMoves,
+  withMove,
+  type PlanMove
+} from '../../../shared/releases/planning'
+import { openVersions, scopeKey, type ReleaseBoard } from '../../../shared/releases/scope'
+import { releaseLists } from '../workflow/releases-view'
+import { useEnvironmentStore } from './environment'
+import { useReleasesStore } from './releases'
+import { useWorkflowStateStore } from './workflow-state'
+
+/** Eine Karte, die gezogen wird. */
+interface DraggedEntry {
+  readonly entry: ScopeEntry
+  readonly title: string
+  /** Das Release, aus dem sie kommt; `null`: aus dem Backlog. */
+  readonly from: string | null
+}
+
+const NO_FILES: readonly ReleaseFile[] = []
+
+export const useReleasePlanningStore = defineStore('release-planning', () => {
+  const environment = useEnvironmentStore()
+  const releases = useReleasesStore()
+  const state = useWorkflowStateStore()
+
+  const moves = shallowRef<readonly PlanMove[]>([])
+  const dragged = shallowRef<DraggedEntry>()
+  /** Suche, Filter und aufgeklappte Zeilen des Backlogs. */
+  const query = ref('')
+  const unplannedOnly = ref(false)
+  const expanded = reactive(new Set<string>())
+
+  /** Erst mit Stand und Konfiguration: Vorher gäbe es keine Karte, und jeder Zug fiele weg. */
+  const board = computed<ReleaseBoard | undefined>(() =>
+    state.snapshot && state.config
+      ? { features: state.features, tickets: state.tickets, epics: state.config.epics }
+      : undefined
+  )
+  const read = computed(() => releases.folder?.files ?? NO_FILES)
+  const files = computed(() => plannedFiles(read.value, moves.value))
+  /** Die Listen wie im Store `releases`, mit dem geplanten Umfang. */
+  const lists = computed(() => releaseLists(files.value))
+  /** Was „Speichern …“ schreibt; dieselbe Liste, solange sich weder Züge noch Dateien ändern. */
+  const changes = computed(() => releaseChanges(read.value, moves.value))
+  /** In welchen offenen Releases ein Eintrag nach den Zügen steht. */
+  const versionsOf = computed(() =>
+    openVersions(
+      lists.value.open.map(({ release }) => release),
+      { features: state.features }
+    )
+  )
+
+  /** Die Releases, die den Eintrag aufnehmen, nach SemVer. */
+  function targetsOf(entry: ScopeEntry): { fileName: string; version: string }[] {
+    if (!board.value) return []
+    const names = new Set(planTargets(files.value, entry, board.value).map(({ fileName }) => fileName))
+    return lists.value.open
+      .filter(({ fileName }) => names.has(fileName))
+      .map(({ fileName, release }) => ({ fileName, version: release.version }))
+  }
+
+  const dropTargets = computed(
+    () => new Set(dragged.value ? targetsOf(dragged.value.entry).map(({ fileName }) => fileName) : [])
+  )
+
+  /** Ob das Release die gezogene Karte nimmt. */
+  const accepts = (fileName: string): boolean => dropTargets.value.has(fileName)
+
+  /** Sammelt einen Zug; ein Release, das die Karte nicht nimmt, ändert nichts. */
+  function move(step: PlanMove): void {
+    if (step.to !== null && !targetsOf(step.entry).some(({ fileName }) => fileName === step.to)) return
+    moves.value = withMove(moves.value, step)
+  }
+
+  /** Ob der Eintrag im geplanten Umfang dieses Releases noch nicht gespeichert ist. */
+  const isUnsaved = (fileName: string, entry: ScopeEntry): boolean =>
+    moves.value.some(({ entry: moved, to }) => to === fileName && scopeKey(moved) === scopeKey(entry))
+
+  /** „Verwerfen“: zurück zum gelesenen Stand. */
+  function discard(): void {
+    moves.value = []
+  }
+
+  function toggle(key: string): void {
+    if (!expanded.delete(key)) expanded.add(key)
+  }
+
+  // Ein neuer Stand der Dateien oder des Boards: Nach dem Speichern enthält er die Züge schon, und sie fallen weg (D8).
+  watch([() => releases.folder, board], ([folder, shown]) => {
+    if (!folder || folder.problem || !shown || !moves.value.length) return
+    moves.value = settledMoves(moves.value, folder.files, shown)
+  })
+
+  watch(
+    () => environment.environment?.path,
+    () => {
+      discard()
+      dragged.value = undefined
+      query.value = ''
+      unplannedOnly.value = false
+      expanded.clear()
+    }
+  )
+
+  return {
+    moves,
+    dragged,
+    query,
+    unplannedOnly,
+    expanded,
+    lists,
+    changes,
+    versionsOf,
+    targetsOf,
+    accepts,
+    move,
+    isUnsaved,
+    discard,
+    toggle
+  }
+})

@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07). */
 import type { ReleaseFolderProblem, ReleaseWriteReason } from '../../../releases/change'
 import type { ReleaseField, ReleaseInvalidReason, ReleaseStatus, ScopeEntry } from '../../../releases/model'
 
@@ -84,5 +84,33 @@ export const releases = {
       refused: 'Ordner liegt außerhalb der Umgebung',
       failed: 'Anlegen fehlgeschlagen'
     } satisfies Record<ReleaseWriteReason, string>
+  },
+  planning: {
+    backlog: 'Backlog',
+    unplannedOnly: 'nicht eingeplant',
+    search: 'Backlog durchsuchen',
+    looseFeatures: 'Weitere Features',
+    noMatches: 'Nichts gefunden',
+    allPlanned: 'Alles eingeplant',
+    /** „0.1.0 +1“: die kleinste Version und wie viele es noch sind. */
+    badge: (version: string, more: number) => (more ? `${version} +${more}` : version),
+    menu: (title: string) => `Aktionen für ${title}`,
+    planIn: (version: string) => `Einplanen in ${version}`,
+    moveTo: (version: string) => `Nach ${version} verschieben`,
+    alsoIn: (version: string) => `Auch in ${version} einplanen`,
+    remove: 'Aus dem Release nehmen',
+    unsaved: 'ungespeichert',
+    inReleases: (count: number) => `in ${count} Releases`,
+    changes: (count: number) => (count === 1 ? '1 Änderung' : `${count} Änderungen`),
+    files: (count: number) => (count === 1 ? '1 Datei' : `${count} Dateien`),
+    discard: 'Verwerfen',
+    save: 'Speichern …'
+  },
+  save: {
+    title: 'Änderungen speichern',
+    confirm: 'Speichern',
+    empty: 'Keine Änderung',
+    failed: 'Speichern fehlgeschlagen',
+    written: (files: string) => `Geschrieben: ${files}`
   }
 }

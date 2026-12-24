@@ -70,5 +70,14 @@ describe('useReleasesStore', () => {
     const release = { version: '0.1.0', name: null, plannedReleaseDate: null }
     expect(await useReleasesStore().previewCreate(release)).toEqual({ reason: 'failed' })
     expect(await useReleasesStore().create(release)).toEqual({ reason: 'failed' })
+    api.answer(contract.releases.preview, () => {
+      throw new Error('weg')
+    })
+    api.answer(contract.releases.save, () => {
+      throw new Error('weg')
+    })
+    const changes = [{ fileName: '0.1.0.md', hash: 'h', fields: { scope: [] } }]
+    expect(await useReleasesStore().preview(changes)).toEqual({ reason: 'failed', fileName: null })
+    expect(await useReleasesStore().save(changes)).toEqual({ reason: 'failed', fileName: null, written: [] })
   })
 })

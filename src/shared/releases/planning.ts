@@ -122,13 +122,18 @@ function writeRank(moves: readonly PlanMove[], fileName: string): number {
   return moves.some(({ from }) => from === fileName) ? 1 : 0
 }
 
+/** Eine Änderung nur am Umfang; die Liste ist eine eigene Kopie, wie der Vertrag sie nimmt. */
+export interface ScopeChange extends ReleaseChange {
+  readonly fields: { readonly scope: ScopeEntry[] }
+}
+
 /**
  * Je betroffener Datei die Änderung am gelesenen Stand, in der Folge zum Schreiben: erst die Releases, die nur
  * aufnehmen, zuletzt die, die nur abgeben. Bricht das Schreiben ab, steht ein Eintrag eher in zwei als in keinem
  * (Festlegung 8).
  */
-export function releaseChanges(files: readonly ReleaseFile[], moves: readonly PlanMove[]): ReleaseChange[] {
-  const changes = files.flatMap((file): ReleaseChange[] => {
+export function releaseChanges(files: readonly ReleaseFile[], moves: readonly PlanMove[]): ScopeChange[] {
+  const changes = files.flatMap((file): ScopeChange[] => {
     const release = plannable(file)
     if (!release || file.hash === null || !touches(moves, file.fileName)) return []
     const { fileName, hash } = file

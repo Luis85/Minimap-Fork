@@ -16,6 +16,7 @@ import FeatureList from './FeatureList.vue'
 import NewFeatureDialog from './NewFeatureDialog.vue'
 import NewTicketDialog from './NewTicketDialog.vue'
 import NewReleaseDialog from './releases/NewReleaseDialog.vue'
+import SaveReleasesDialog from './releases/SaveReleasesDialog.vue'
 import ReleasesView from './releases/ReleasesView.vue'
 import StartQuestionDialog from './StartQuestionDialog.vue'
 import SunsetFeatureDialog from './SunsetFeatureDialog.vue'
@@ -72,6 +73,7 @@ watch(
     <EditFeatureDialog v-else-if="dialog === 'edit-feature'" @close="workflowDialogs.close" />
     <RequirementsImport v-else-if="dialog === 'import'" @close="workflowDialogs.close" />
     <NewReleaseDialog v-else-if="dialog === 'new-release'" @close="workflowDialogs.close" />
+    <SaveReleasesDialog v-else-if="dialog === 'save-releases'" @close="workflowDialogs.close" />
     <EpicDialogs />
     <StartQuestionDialog
       v-if="workflow.startQuestion"

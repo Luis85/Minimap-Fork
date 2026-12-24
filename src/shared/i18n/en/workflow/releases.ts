@@ -1,4 +1,4 @@
-/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04). */
+/** Texte der Ansicht „Releases“ im Feature Backlog (releases/04, 07). */
 import type { Messages } from '../../de'
 
 export const releases: Messages['workflow']['releases'] = {
@@ -77,5 +77,32 @@ export const releases: Messages['workflow']['releases'] = {
       refused: 'Folder is outside the environment',
       failed: 'Creating failed'
     }
+  },
+  planning: {
+    backlog: 'Backlog',
+    unplannedOnly: 'not planned',
+    search: 'Search backlog',
+    looseFeatures: 'Other features',
+    noMatches: 'Nothing found',
+    allPlanned: 'Everything planned',
+    badge: (version, more) => (more ? `${version} +${more}` : version),
+    menu: (title) => `Actions for ${title}`,
+    planIn: (version) => `Plan in ${version}`,
+    moveTo: (version) => `Move to ${version}`,
+    alsoIn: (version) => `Also plan in ${version}`,
+    remove: 'Remove from release',
+    unsaved: 'unsaved',
+    inReleases: (count) => `in ${count} releases`,
+    changes: (count) => (count === 1 ? '1 change' : `${count} changes`),
+    files: (count) => (count === 1 ? '1 file' : `${count} files`),
+    discard: 'Discard',
+    save: 'Save …'
+  },
+  save: {
+    title: 'Save changes',
+    confirm: 'Save',
+    empty: 'No change',
+    failed: 'Saving failed',
+    written: (files) => `Written: ${files}`
   }
 }

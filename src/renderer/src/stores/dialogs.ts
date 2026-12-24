@@ -19,6 +19,8 @@ export type BoardDialog =
   | { kind: 'import' }
   /** „Neues Release …“ (releases/04). */
   | { kind: 'new-release' }
+  /** „Speichern …“ auf der Planungsfläche: der Diff der betroffenen Release-Dateien (releases/07). */
+  | { kind: 'save-releases' }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

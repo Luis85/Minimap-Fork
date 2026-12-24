@@ -13,7 +13,7 @@ import {
   type ScopeEntry
 } from '../../../shared/releases/model'
 import { isReleaseVersion } from '../../../shared/releases/read'
-import { countProgress, releaseEntries, type TicketProgress } from '../../../shared/releases/scope'
+import { countProgress, releaseEntries, scopeKey, type TicketProgress } from '../../../shared/releases/scope'
 import { releaseFileName } from '../../../shared/releases/write'
 import { compareVersions } from '../../../shared/util/semver'
 import { isArchived, isDone, isOpenWork, openBlockers, type TicketSessionState } from '../../../shared/workflow/board'
@@ -101,9 +101,8 @@ interface ScopeTicket {
 }
 
 /** Ein Eintrag im Umfang mit seinem Ziel. Ohne `found` ist `title` die Kennung aus der Datei. */
-export interface ScopeCard {
+export interface ScopeCard extends ScopeEntry {
   readonly key: string
-  readonly kind: ScopeEntry['kind']
   readonly title: string
   readonly found: boolean
   readonly progress: TicketProgress
@@ -127,14 +126,19 @@ function titleOf({ kind, id }: ScopeEntry, tickets: readonly Ticket[], source: R
 
 /** Die Einträge, die für das Release gelten (`releaseEntries`), in der Reihenfolge der Datei. */
 export function scopeCards(release: Release, source: ReleaseSource): ScopeCard[] {
-  return releaseEntries(release, source).map((entry, index) => {
+  const seen = new Map<string, number>()
+  return releaseEntries(release, source).map((entry) => {
+    const { kind, id, found } = entry
+    // Von Hand kann derselbe Eintrag zweimal dastehen.
+    const again = seen.get(scopeKey(entry)) ?? 0
+    seen.set(scopeKey(entry), again + 1)
     const members = entry.kind === 'epic' ? source.features.filter((feature) => feature.epic === entry.id) : []
     return {
-      // Von Hand kann derselbe Eintrag zweimal dastehen.
-      key: `${index}:${entry.kind}:${entry.id}`,
-      kind: entry.kind,
+      key: again ? `${scopeKey(entry)}:${again}` : scopeKey(entry),
+      kind,
+      id,
       title: titleOf(entry, entry.tickets, source),
-      found: entry.found,
+      found,
       progress: countProgress(entry.tickets, source),
       tickets: entry.tickets.map((ticket) => scopeTicket(ticket, source)),
       members: members.map(({ id, title }) => ({

@@ -13,6 +13,10 @@ import { releaseLists } from '../workflow/releases-view'
 import { useEnvironmentStore } from './environment'
 
 type Refused = { reason: ReleaseWriteReason }
+/** Eine Änderung, wie der Vertrag sie nimmt: `ReleaseChange` mit eigenen, veränderlichen Listen. */
+type ChangeInput = Parameters<typeof api.releases.save>[0][number]
+/** `fileName`: die Datei, an der es lag; `null`, wenn es an keiner einzelnen lag. */
+type FileRefused = Refused & { fileName: string | null }
 
 export const useReleasesStore = defineStore('releases', () => {
   const environment = useEnvironmentStore()
@@ -78,5 +82,27 @@ export const useReleasesStore = defineStore('releases', () => {
     }
   }
 
-  return { folder, lists, watch, exists, previewCreate, create }
+  /** Je Datei der Diff, wenn diese Änderungen geschrieben würden; schreibt nichts. */
+  async function preview(
+    changes: readonly ChangeInput[]
+  ): Promise<{ diffs: { fileName: string; diff: DiffView }[] } | FileRefused> {
+    try {
+      return await api.releases.preview([...changes])
+    } catch (error) {
+      reportError('Releases vergleichen', error)
+      return { reason: 'failed', fileName: null }
+    }
+  }
+
+  /** Schreibt nach dem gezeigten Diff alle Dateien, oder keine, wenn sich eine geändert hat. */
+  async function save(changes: readonly ChangeInput[]): Promise<{ ok: true } | (FileRefused & { written: string[] })> {
+    try {
+      return await api.releases.save([...changes])
+    } catch (error) {
+      reportError('Releases speichern', error)
+      return { reason: 'failed', fileName: null, written: [] }
+    }
+  }
+
+  return { folder, lists, watch, exists, previewCreate, create, preview, save }
 })
