@@ -6,10 +6,10 @@
 import type { WhiteboardScope } from '../../../../../shared/contract/whiteboard-library'
 import { whiteboardLibrary } from '../../../../../shared/contract/whiteboard-library'
 import type { AppFiles } from '../../../../host'
-import type { AppData } from '../../../../ports/app-data'
 import type { Disposable } from '../../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import type { Connection } from '../../../../ports/connection'
+import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { WindowRegistry } from '../../../../ports/window-registry'
 import { createWhiteboardLibrary, PERSONAL_FOLDER, type WhiteboardPlace, type WhiteboardWatch } from './index'
 import type { AppRouter } from '../../../sender'
@@ -17,7 +17,7 @@ import { environmentPathIn } from '../../../routes/window'
 
 interface WhiteboardParts {
   files: EnvironmentFiles
-  appData: AppData
+  stored: WhiteboardProfile
   appFiles: Pick<AppFiles, 'file'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Der Wächter des Boards, das der Editor eines Fensters zeigt (whiteboard-canvas/01). */
@@ -25,11 +25,11 @@ interface WhiteboardParts {
 }
 
 export function routeWhiteboardLibrary(router: AppRouter, parts: WhiteboardParts): Disposable {
-  const { files, appData, appFiles, registry, watch } = parts
+  const { files, stored, appFiles, registry, watch } = parts
   const environmentPathOf = environmentPathIn(registry)
   const library = createWhiteboardLibrary({
     files,
-    appData,
+    stored,
     profile: { folder: appFiles.file(), boards: appFiles.file(PERSONAL_FOLDER) }
   })
   const placeOf = (scope: WhiteboardScope, sender: Pick<Connection, 'id'>): WhiteboardPlace =>

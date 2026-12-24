@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
 import { changeViews } from '@src/main/ipc/plugins/canvas/library/views'
@@ -26,7 +27,7 @@ function profile(name: string) {
   let next = 0
   const library = createWhiteboardLibrary({
     files: environmentFiles,
-    appData,
+    stored: jsonWhiteboards(appData),
     profile: { folder: absolutePath(folder), boards: absolutePath(join(folder, 'whiteboards')) },
     newId: () => `${name}-g${++next}`
   })
@@ -97,7 +98,7 @@ describe('Anheften und Reihenfolge der Whiteboards', () => {
     const newer = { ...appData, readChecked: () => ({ ok: false as const, reason: 'unsupported-version' as const }) }
     const update = vi.spyOn(newer, 'update')
 
-    expect(changeViews(newer, { scope: 'personal' }, (views) => views)).toEqual({
+    expect(changeViews(jsonWhiteboards(newer).views, { scope: 'personal' }, (views) => views)).toEqual({
       reason: 'read-only',
       entry: 'whiteboard-views.json'
     })

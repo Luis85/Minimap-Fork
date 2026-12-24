@@ -31,7 +31,7 @@ import { isRecord } from '../../../../../shared/util/as-object'
 import { NEW_BOARD_FOLDER, newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { carryReferences } from '../../../../../shared/whiteboards/references'
 import { replacedReferences } from '../../../../../shared/whiteboards/transfer'
-import type { AppData } from '../../../../ports/app-data'
+import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import { readIndex, sorted, withBoard } from './index-file'
 import { hasGroup } from './index-groups'
@@ -46,7 +46,7 @@ type Place = Parameters<IndexStore['change']>[0]
 
 interface TransferParts {
   files: EnvironmentFiles
-  appData: AppData
+  stored: WhiteboardProfile
   store: IndexStore
   rootOf(place: Place): AbsolutePath
   /** Legt den Ordner neuer Boards an; die Wurzel des Bereichs oder warum nicht. */
@@ -96,14 +96,14 @@ function indexes(raw: unknown, board: { id: string; path: string }): boolean {
 const environmentOf = (place: Place): AbsolutePath | undefined =>
   place.scope === 'project' ? place.environment : undefined
 
-export function whiteboardTransfer({ files, appData, store, rootOf, folderOf, rawIndexOf }: TransferParts) {
+export function whiteboardTransfer({ files, stored, store, rootOf, folderOf, rawIndexOf }: TransferParts) {
   /** Nimmt das Board aus jeder Ansicht des Bereichs: keine Anheftung, kein Platz in einer Reihenfolge. */
   function forgetEverywhere(place: Place, id: string): void {
-    const views = viewsOf(appData, place.scope, environmentOf(place))
+    const views = viewsOf(stored.views, place.scope, environmentOf(place))
     const listed = Object.values(views).some((view) => view.pinned.includes(id) || view.order.includes(id))
     if (!listed) return
     const without = (ids: readonly string[]) => ids.filter((other) => other !== id)
-    changeViews(appData, place, (current) =>
+    changeViews(stored.views, place, (current) =>
       Object.fromEntries(
         Object.entries(current).map(([name, view]) => [
           name,

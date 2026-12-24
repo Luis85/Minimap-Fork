@@ -4,20 +4,7 @@
  * Oberfläche: Ebene, laufender Strich, Vorschau der Palette und Knöpfe der Spitzen zeichnen dasselbe.
  */
 import type { Stroke, StrokeTip, StrokeTool } from '../../../shared/canvas/strokes'
-
-/** Die zehn Farben der Palette: Weiß, Schwarz, Blau, Türkis, Grün, Gelb, Orange, Rot, Rosa, Violett. */
-export const INK_COLORS = [
-  '#eef2fa',
-  '#171c24',
-  '#97baff',
-  '#47d7c1',
-  '#91d773',
-  '#ffd15c',
-  '#ff9555',
-  '#ff747d',
-  '#ef95cd',
-  '#be99ff'
-] as const
+import { INK_COLORS } from './colors'
 
 /** Die Einstellung eines Werkzeugs, wie ein neuer Strich sie übernimmt. */
 export interface PenStyle {

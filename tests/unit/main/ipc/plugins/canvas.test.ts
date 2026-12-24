@@ -13,6 +13,7 @@ import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
@@ -24,7 +25,7 @@ afterEach(() => scopes.dispose())
 
 /** Was die Whiteboard-Bibliothek braucht: leere App-Daten und der Ordner des Profils. */
 const whiteboardParts = {
-  ports: { whiteboardData: () => fakeAppData() },
+  ports: { whiteboardProfile: () => jsonWhiteboards(fakeAppData()) },
   appFiles: { file: (...parts: string[]) => absolutePath(`/daten/${parts.join('/')}`) }
 }
 

@@ -12,9 +12,9 @@ import type { AbsolutePath, EntryPath } from '../../../../shared/brands'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { ImageResources } from '../../../page/image-resources'
 import type { AppFiles } from '../../../host'
-import type { AppData } from '../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Logger } from '../../../ports/logger'
+import type { WhiteboardProfile } from '../../../ports/whiteboard-profile'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { createWhiteboardWatch } from './library'
 import { routeWhiteboardLibrary } from './library/routes'
@@ -26,7 +26,7 @@ import { defineMainPlugin } from '../define'
 
 /** Der Port der Erweiterung (`AppParts.pluginPorts`): Index und Ansichten der Whiteboards im Profil (whiteboards/06). */
 interface CanvasPorts {
-  whiteboardData(file: AppFiles['file'], log: Logger): AppData
+  whiteboardProfile(file: AppFiles['file'], log: Logger): WhiteboardProfile
 }
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -48,7 +48,7 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
     registry: { environmentOf: true },
     scopes: { scopeOf: true },
     log: true,
-    ports: { whiteboardData: true },
+    ports: { whiteboardProfile: true },
     appFiles: { file: true }
   } satisfies CoreFields<CanvasCore>,
   // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
@@ -81,7 +81,7 @@ export const canvasMain = defineMainPlugin(canvasWithContract, {
     canvas: routeCanvas(router, core.files, core.registry, core.scopes.scopeOf, core.log, provided),
     whiteboardLibrary: routeWhiteboardLibrary(router, {
       files: core.files,
-      appData: core.ports.whiteboardData(core.appFiles.file, core.log),
+      stored: core.ports.whiteboardProfile(core.appFiles.file, core.log),
       appFiles: core.appFiles,
       registry: core.registry,
       watch: provided.boards

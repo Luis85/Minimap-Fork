@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library/routes'
 import type { Connection } from '@src/main/ports/connection'
@@ -29,7 +30,7 @@ function route() {
   const harness = routeHarness<Connection>((router) =>
     routeWhiteboardLibrary(router, {
       files: environmentFiles,
-      appData,
+      stored: jsonWhiteboards(appData),
       appFiles: { file: (...parts) => absolutePath(join(folder, ...parts)) },
       registry: { environmentOf: () => ({ path: project }) as never },
       watch: { show: vi.fn(), watchFiles: vi.fn() } as never

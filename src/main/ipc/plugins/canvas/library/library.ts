@@ -26,7 +26,7 @@ import { fileProblem, type FileReason, type Refused } from '../../../../../share
 import { newBoardPath } from '../../../../../shared/whiteboards/board-name'
 import { inTemplateFolder, TEMPLATE_FOLDER } from '../../../../../shared/whiteboards/template-path'
 import { readCanvas, saveCanvas } from '../file'
-import { APP_FILES, type AppData } from '../../../../ports/app-data'
+import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
 import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
@@ -50,7 +50,8 @@ export type WhiteboardPlace =
 
 interface LibraryParts {
   files: EnvironmentFiles
-  appData: AppData
+  /** Index und Ansichten im Profil. */
+  stored: WhiteboardProfile
   /** Das Profil (Nutzerdatenordner) und darin `whiteboards/`, die Wurzel der persönlichen Boards. */
   profile: { folder: AbsolutePath; boards: AbsolutePath }
   /** Vergibt die ID einer neuen Gruppe; Tests geben feste IDs. */
@@ -60,8 +61,8 @@ interface LibraryParts {
 /** Was ein neues Board enthält: eine leere JSON Canvas. */
 const EMPTY_BOARD = `${JSON.stringify({ nodes: [], edges: [] }, null, 2)}\n`
 
-export function createWhiteboardLibrary({ files, appData, profile, newId = () => crypto.randomUUID() }: LibraryParts) {
-  const indexStore = createIndexStore({ files, appData })
+export function createWhiteboardLibrary({ files, stored, profile, newId = () => crypto.randomUUID() }: LibraryParts) {
+  const indexStore = createIndexStore({ files, stored })
   const rootOf = (place: WhiteboardPlace): AbsolutePath =>
     place.scope === 'project' ? place.environment : profile.boards
 
@@ -70,11 +71,7 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
       const read = await files.readText(place.environment, PROJECT_INDEX)
       return parseIndexText('text' in read ? read.text : undefined)
     }
-    try {
-      return appData.read(APP_FILES.whiteboardsPersonal)
-    } catch {
-      return {}
-    }
+    return stored.index.read() ?? {}
   }
 
   async function library(place: WhiteboardPlace): Promise<WhiteboardLibrary> {
@@ -102,7 +99,7 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
       groups: index.groups,
       // Auch eine Vorlage ohne Datei steht da: Ihre Kachel nennt den Grund, Entfernen gibt den Namen frei.
       templates: index.templates,
-      views: viewsOf(appData, place.scope, place.scope === 'project' ? place.environment : undefined),
+      views: viewsOf(stored.views, place.scope, place.scope === 'project' ? place.environment : undefined),
       truncated: found.truncated
     }
   }
@@ -169,14 +166,14 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
 
   /** Anheftungen und Reihenfolge einer Ansicht (whiteboards/05): nur im Profil, nie im Projekt. */
   const setBoardView = (place: WhiteboardPlace, view: string, value: WhiteboardView): WhiteboardMetaResult =>
-    setView(appData, place, view, value)
+    setView(stored.views, place, view, value)
 
   const groups = whiteboardGroups(indexStore, newId, {
     // Spec Entscheidung 14: Im Ziel ohne Pin, aus der alten Ansicht ganz heraus, „Alle“ bleibt.
     boardMoved: (place, board, from, to) =>
-      void forgetInViews(appData, place, { boards: [board], unorder: [from], unpin: [to] }),
+      void forgetInViews(stored.views, place, { boards: [board], unorder: [from], unpin: [to] }),
     groupDissolved: (place, group, boards) =>
-      void forgetInViews(appData, place, { boards, drop: [group], unpin: ['ungrouped'] })
+      void forgetInViews(stored.views, place, { boards, drop: [group], unpin: ['ungrouped'] })
   })
 
   return {
@@ -194,6 +191,6 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
       boardFolder,
       templatesOf: async (place) => readIndex(await rawIndex(place)).templates
     }),
-    ...whiteboardTransfer({ files, appData, store: indexStore, rootOf, folderOf: boardFolder, rawIndexOf: rawIndex })
+    ...whiteboardTransfer({ files, stored, store: indexStore, rootOf, folderOf: boardFolder, rawIndexOf: rawIndex })
   }
 }

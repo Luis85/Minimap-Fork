@@ -10,9 +10,8 @@
 import type { AbsolutePath } from '../../../../../shared/brands'
 import type { WhiteboardGroupReason } from '../../../../../shared/contract/whiteboard-library'
 import { fileProblem, type FileProblem } from '../../../../../shared/file-problem'
-import { asObject } from '../../../../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../../ports/environment-files'
+import type { WhiteboardProfile } from '../../../../ports/whiteboard-profile'
 import { indexText, isIndexText, isNewerIndex, parseIndexText, PROJECT_FOLDER, PROJECT_INDEX } from './index-file'
 import type { IndexChange } from './index-groups'
 
@@ -22,7 +21,7 @@ export type IndexWrite = { ok: true } | FileProblem | { refused: WhiteboardGroup
 /** Ein Bereich: das Projekt einer Umgebung oder das Profil. */
 type IndexPlace = { scope: 'project'; environment: AbsolutePath } | { scope: 'personal' }
 
-export function createIndexStore({ files, appData }: { files: EnvironmentFiles; appData: AppData }) {
+export function createIndexStore({ files, stored }: { files: EnvironmentFiles; stored: WhiteboardProfile }) {
   /**
    * Ändert den Index des Bereichs mit `change`. `entry` nennt den Eintrag eines Fehlers im
    * Profil; im Projekt ist es immer der Index.
@@ -43,13 +42,8 @@ export function createIndexStore({ files, appData }: { files: EnvironmentFiles; 
     }
     if (place.scope === 'personal') {
       // Eine Datei einer neueren App lässt der Adapter stehen, ohne `apply` zu rufen.
-      const checked = appData.readChecked(APP_FILES.whiteboardsPersonal)
-      if (!checked.ok) return fileProblem(checked.reason === 'io' ? 'failed' : 'read-only', entry)
-      try {
-        appData.update(APP_FILES.whiteboardsPersonal, (current) => apply(asObject(current)))
-      } catch {
-        return fileProblem('failed', entry)
-      }
+      const written = stored.index.change(apply)
+      if ('reason' in written) return fileProblem(written.reason, entry)
       if (refusal) return refusal
       return kept ? fileProblem('read-only', entry) : { ok: true }
     }

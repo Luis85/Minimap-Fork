@@ -47,7 +47,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       ports: {
         inboxJournal: () => async () => ({ reason: 'unavailable' }),
         captureStore: () => ({}),
-        whiteboardData: () => ({}),
+        whiteboardProfile: () => ({}),
         interactionStore: () => ({}),
         canonicalPath: async (path: string) => path
       },

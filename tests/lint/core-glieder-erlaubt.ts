@@ -83,8 +83,8 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter je Fenster.' },
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     {
-      member: 'ports.whiteboardData',
-      reason: 'Index und Ansichten der Whiteboards in den lokalen App-Daten (whiteboards/06); Dateien aus `APP_FILES`.'
+      member: 'ports.whiteboardProfile',
+      reason: 'Index und Ansichten der Whiteboards in den lokalen App-Daten (whiteboards/06).'
     },
     { member: 'appFiles', reason: 'Ordner der persönlichen Whiteboards im Profil; die API v1 kennt keinen.' }
   ],

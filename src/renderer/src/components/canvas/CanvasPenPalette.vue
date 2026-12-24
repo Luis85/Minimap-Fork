@@ -6,7 +6,8 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import { STROKE_OPACITY, STROKE_TIPS, STROKE_WIDTH } from '../../../../shared/canvas/strokes'
-import { INK_COLORS, SAMPLE_POINTS, TIP_POINTS, type PenStyle } from '../../canvas/ink'
+import { INK_COLORS } from '../../canvas/colors'
+import { SAMPLE_POINTS, TIP_POINTS, type PenStyle } from '../../canvas/ink'
 import { useMessages } from '../../composables/use-i18n'
 import { useCanvasPensStore, type InkTool } from '../../stores/canvas-pens'
 import AppIcon from '../ui/AppIcon.vue'

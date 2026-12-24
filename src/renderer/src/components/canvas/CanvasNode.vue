@@ -209,7 +209,7 @@ const backgroundStyle = computed(() => groupBackgroundStyle(background.value, no
 
 /* Haftnotiz (whiteboard-canvas/03): liegt sichtbar auf der Fläche. */
 .sticky {
-  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 28%));
+  filter: drop-shadow(0 2px 4px var(--sticky-shadow));
 }
 
 /* Gruppe: Rahmen mit Beschriftung, der Inhalt liegt als eigene Knoten darüber. */

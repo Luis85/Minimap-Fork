@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
@@ -25,7 +26,7 @@ function setup(files: EnvironmentFiles = environmentFiles) {
   let next = 0
   return createWhiteboardLibrary({
     files,
-    appData,
+    stored: jsonWhiteboards(appData),
     profile: { folder: absolutePath(profileFolder), boards: absolutePath(join(profileFolder, 'whiteboards')) },
     newId: () => `g${++next}`
   })

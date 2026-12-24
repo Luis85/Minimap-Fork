@@ -25,7 +25,7 @@ import type {
 import { MAX_PATH } from '../../../../../shared/contract/values'
 import { fileProblem } from '../../../../../shared/file-problem'
 import { asObject, isRecord } from '../../../../../shared/util/as-object'
-import { APP_FILES, type AppData } from '../../../../ports/app-data'
+import type { WhiteboardDocument } from '../../../../ports/whiteboard-profile'
 
 /** So viele Ansichten und IDs je Ansicht liest die App höchstens. */
 const MAX_VIEWS = 1_000
@@ -49,19 +49,15 @@ function readViews(value: unknown): Record<string, WhiteboardView> {
 
 /** Die Ansichten eines Bereichs; im Projekt die der Umgebung. Ohne lesbare Datei keine. */
 export function viewsOf(
-  appData: AppData,
+  stored: WhiteboardDocument,
   scope: WhiteboardScope,
   environment: AbsolutePath | undefined
 ): Record<string, WhiteboardView> {
-  try {
-    const all = appData.read(APP_FILES.whiteboardViews)
-    if (!isRecord(all)) return {}
-    if (scope === 'personal') return readViews(all['personal'])
-    const projects = all['project']
-    return environment !== undefined && isRecord(projects) ? readViews(projects[environment]) : {}
-  } catch {
-    return {}
-  }
+  const all = stored.read()
+  if (!isRecord(all)) return {}
+  if (scope === 'personal') return readViews(all['personal'])
+  const projects = all['project']
+  return environment !== undefined && isRecord(projects) ? readViews(projects[environment]) : {}
 }
 
 /** Wessen Ansichten: die einer Umgebung im Projekt oder die persönlichen. */
@@ -79,36 +75,28 @@ const withoutEmpty = (views: Views): Views =>
  * Datei bleibt stehen (`read-only`), ein Fehler beim Schreiben heißt `failed`.
  */
 export function changeViews(
-  appData: AppData,
+  stored: WhiteboardDocument,
   place: ViewsPlace,
   change: (views: Views) => Views
 ): WhiteboardMetaResult {
-  const entry = APP_FILES.whiteboardViews
-  const checked = appData.readChecked(entry)
-  if (!checked.ok) return fileProblem(checked.reason === 'io' ? 'failed' : 'read-only', entry)
-  try {
-    appData.update(entry, (current) => {
-      const all = asObject(current)
-      if (place.scope === 'personal') return { ...all, personal: withoutEmpty(change(readViews(all['personal']))) }
-      const projects = asObject(all['project'])
-      const next = withoutEmpty(change(readViews(projects[place.environment])))
-      const others = Object.fromEntries(Object.entries(projects).filter(([key]) => key !== place.environment))
-      return { ...all, project: Object.keys(next).length > 0 ? { ...others, [place.environment]: next } : others }
-    })
-  } catch {
-    return fileProblem('failed', entry)
-  }
-  return { ok: true }
+  const written = stored.change((all) => {
+    if (place.scope === 'personal') return { ...all, personal: withoutEmpty(change(readViews(all['personal']))) }
+    const projects = asObject(all['project'])
+    const next = withoutEmpty(change(readViews(projects[place.environment])))
+    const others = Object.fromEntries(Object.entries(projects).filter(([key]) => key !== place.environment))
+    return { ...all, project: Object.keys(next).length > 0 ? { ...others, [place.environment]: next } : others }
+  })
+  return 'reason' in written ? fileProblem(written.reason, stored.name) : written
 }
 
 /** Ersetzt Anheftungen und Reihenfolge einer Ansicht; leer fällt sie weg. */
 export const setView = (
-  appData: AppData,
+  stored: WhiteboardDocument,
   place: ViewsPlace,
   view: string,
   value: WhiteboardView
 ): WhiteboardMetaResult =>
-  changeViews(appData, place, (views) => ({
+  changeViews(stored, place, (views) => ({
     ...views,
     [view]: { pinned: [...new Set(value.pinned)], order: [...new Set(value.order)] }
   }))
@@ -120,7 +108,7 @@ const without = (list: readonly string[], gone: ReadonlySet<string>): string[] =
  * Anheftung, `unorder` zusätzlich ihren Platz; `drop` fallen ganz weg. Andere Ansichten bleiben.
  */
 export function forgetInViews(
-  appData: AppData,
+  stored: WhiteboardDocument,
   place: ViewsPlace,
   change: {
     boards: readonly string[]
@@ -130,7 +118,7 @@ export function forgetInViews(
   }
 ): WhiteboardMetaResult {
   const gone = new Set(change.boards)
-  return changeViews(appData, place, (views) => {
+  return changeViews(stored, place, (views) => {
     const next = { ...views }
     for (const name of change.drop ?? []) delete next[name]
     for (const name of new Set([...(change.unpin ?? []), ...(change.unorder ?? [])])) {

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { claudeAccounts } from '@src/main/adapters/claude-account'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/app-parts'
@@ -277,7 +278,7 @@ export function parts(id: PlatformId = 'linux', given: Partial<HostPlatform> = {
     systemProcesses: { list: async () => undefined },
     inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
     captureStore: () => fakeCaptureStore(),
-    whiteboardData: createAppData,
+    whiteboardProfile: (...parts: Parameters<typeof createAppData>) => jsonWhiteboards(createAppData(...parts)),
     canonicalPath: async (path: string) => path
   }
   return {
