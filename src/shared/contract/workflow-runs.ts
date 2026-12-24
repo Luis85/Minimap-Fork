@@ -90,8 +90,8 @@ export type ServiceTest = v.InferOutput<typeof serviceTest>
  * denen niemand zugestimmt hat (workflows/76); `sensitive`, ein Wert des Ereignisses sieht aus wie ein Geheimnis; `loop`, er
  * lief in kurzer Zeit zu oft; `backlog`, zu viele Ereignisse warten; `unattended`, der Anbieter eines Agentenschritts kann nicht
  * unbeaufsichtigt starten; `unassigned`, der Workflow ist jemand anderem zugewiesen; `missing`, die Fassung oder eine, die sie
- * aufruft, gibt es nicht mehr; `provider`, der Anbieter eines Agentenschritts ist nicht bereit (workflows/74). Ohne Grund stehen
- * nur ältere Aktivierungen: Fassung prüfen.
+ * aufruft, gibt es nicht mehr; `provider`, der Anbieter eines Agentenschritts ist nicht bereit (workflows/74). Jede
+ * neue Pause nennt ihren Grund; ohne einen sind nur Aktivierungen aus älteren Versionen der App gespeichert.
  */
 export const PAUSE_REASONS = [
   'unwatched-path',
