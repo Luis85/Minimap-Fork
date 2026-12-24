@@ -53,6 +53,6 @@ Done when: the user has the link.
 
 A request to open a PR for the findings runs `start-pr` (stage `ideation`), with the findings as `docs/review/<topic>-<YYYY-MM-DD>.md`: the result first, the layers as Mermaid, the findings as a table with links to code, tickets and ADRs. Commit the document together with the record. The artifact is private, so the document stands on its own.
 
-Fill the PR description from the document: tickets with their state, checks not run left unticked, open decisions under "Offen". "Bearbeite ich ein andermal" ends the work there: leave worktree and draft in place and name `continue-pr`.
+Fill the PR description from the document, in the form of `PULL_REQUEST_TEMPLATE.md`: **Was**, **Nutzen** and **Outcome** first, then the map as picture (`docs/howto/bild-im-pull-request.md`), tickets with their state, checks not run left unticked, open decisions under "Offen". "Bearbeite ich ein andermal" ends the work there: leave worktree and draft in place and name `continue-pr`.
 
 Done when: every relative link in the document resolves, and the draft shows its labels, its assignee and the pushed head.
