@@ -100,6 +100,34 @@ describe('Bezüge behalten oder neutralisieren', () => {
     expect(carried.doc.nodes[1]).toMatchObject({ background: 'docs/plan.md', backgroundStyle: 'cover' })
   })
 
+  it('macht Datei- und Linkknoten ohne Pfad oder Adresse zu Platzhaltern', () => {
+    const doc = board([node('f', { type: 'file' }), node('l', { type: 'link' })])
+    const carried = carryReferences(doc, { file: (path) => path, link: () => true })
+    expect(carried.neutral).toEqual(['f', 'l'])
+    expect(carried.doc.nodes).toEqual([node('f', { text: '' }), node('l', { text: '' })])
+  })
+
+  it('nimmt Links und Gruppen den Bezug und lässt ihre übrige Erweiterung', () => {
+    const minimap = { ref: { kind: 'ticket' }, style: 'x' }
+    const doc = board([
+      node('l', { type: 'link', url: 'https://example.org', minimap }),
+      node('g', { type: 'group', label: 'Plan', minimap })
+    ])
+    const carried = carryReferences(doc, policy)
+    expect(carried.neutral).toEqual([])
+    expect(carried.doc.nodes).toEqual([
+      node('l', { type: 'link', url: 'https://example.org', minimap: { style: 'x' } }),
+      node('g', { type: 'group', label: 'Plan', minimap: { style: 'x' } })
+    ])
+  })
+
+  it('lässt von einem unerreichbaren Ticket weder Pfad noch Bezug stehen', () => {
+    const doc = board([node('k', { type: 'file', file: 'fehlt.md', minimap: { ref: { kind: 'ticket' }, style: 'x' } })])
+    const carried = carryReferences(doc, policy)
+    expect(carried.neutral).toEqual(['k'])
+    expect(carried.doc.nodes).toEqual([node('k', { text: '', minimap: { style: 'x' } })])
+  })
+
   it('verändert das Board der Quelle nicht', () => {
     const doc = board([node('s', { text: 'x', minimap: { ref: { kind: 'session', id: 'id' } } })])
     const before = structuredClone(doc)
