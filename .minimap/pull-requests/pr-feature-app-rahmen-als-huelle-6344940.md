@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-app-rahmen-als-huelle-6344940"
 title: "App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API"
-stage: "design"
+stage: "refinement"
 claim:
   status: "claimed"
   since: "2026-12-24T10:07:28.115Z"
@@ -13,7 +13,7 @@ branch: "feature/app-rahmen-als-huelle"
 base: "main"
 worktree: ".claude/worktrees/feature-app-rahmen-als-huelle"
 created_at: "2026-12-24T10:07:28.115Z"
-updated_at: "2026-12-24T10:18:40.100Z"
+updated_at: "2026-12-24T15:35:04.985Z"
 github:
   number: 357
   url: "https://github.com/MichaelKayos/Minimap/pull/357"
@@ -25,7 +25,7 @@ github:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:design"
+    - "stage:refinement"
   milestone: null
   head_sha: "5bcd642176148ea05aa0afdf13ad7aab69c86c1c"
   head_repository: "MichaelKayos/Minimap"
@@ -59,7 +59,7 @@ github:
 
 # App-Rahmen als reine Hülle: Regionen, Ansichten und Beiträge über die Plugin-API
 
-`pr-feature-app-rahmen-als-huelle-6344940` · [#357](https://github.com/MichaelKayos/Minimap/pull/357) · Stufe: design
+`pr-feature-app-rahmen-als-huelle-6344940` · [#357](https://github.com/MichaelKayos/Minimap/pull/357) · Stufe: refinement
 
 ## Worum es geht
 
