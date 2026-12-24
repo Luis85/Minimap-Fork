@@ -2,66 +2,10 @@
  * Sessions aus Projekten ohne offenes Fenster (remote-control/08): Das Handy sieht sie, der Rechner nimmt für sie nichts
  * an, auch nicht über die Route mit gültigem Zugang und allen Rechten.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { RemoteChat } from '@src/main/ports/remote-control'
+import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { native } from '@src/shared/contract/native'
-import type { RemoteRow, RemoteView } from '@src/shared/remote'
-import type { Session } from '@src/shared/session'
-import { sid } from '@tests/fakes/session-id'
-import { pairedDevice } from '../../adapters/remote-control/paired-device'
-import { setup } from './native-harness'
-
-const cleanups: (() => unknown)[] = []
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
-})
-
-const inTerminal = (id: string, part: Partial<Session> = {}): Session => ({
-  id: sid(id),
-  cwd: '/other',
-  title: id,
-  archived: false,
-  lastActivity: 1,
-  status: 'free',
-  location: 'app',
-  recentMessages: ['Eins', 'Zwei'],
-  ...part
-})
-
-/** Ein Rechner mit den Projekten `/root` (Fenster a und b) und `/other` (Fenster other). */
-async function computer(mode: 'complete' | 'question' = 'complete') {
-  const host = vi.fn(async (_chat: RemoteChat) => ({
-    url: '',
-    code: 'test',
-    remembered: () => false,
-    forget: async () => {},
-    dispose: () => {}
-  }))
-  const parts = setup(mode, undefined, undefined, undefined, undefined, undefined, undefined, undefined, host)
-  const { windows, other, sources, call, a, open } = parts
-  /** Die Sessions der CLI in `/other`: ohne Fenster kommen sie aus dem Stand des Rechners. */
-  const rows: Session[] = []
-  const isOpen = () => windows.includes(other)
-  sources.list.environmentList = async (root) => ({ revision: 1, sessions: root === '/other' ? rows : [] })
-  sources.list.runningElsewhere = async () =>
-    isOpen() ? [] : rows.map((session) => ({ project: absolutePath('/other'), session }))
-  const draft = await open()
-  await call(native.snapshot, draft.sessionId, a)
-  await call(native.start, draft, a)
-  await call(native.remote, { enabled: true }, a)
-  return { ...parts, rows, chat: host.mock.calls[0]![0] }
-}
-
-/** Die Route des lokalen Servers mit einem gekoppelten Gerät, das alles darf. */
-async function route(chat: RemoteChat) {
-  const { call } = await pairedDevice(chat, cleanups, { control: true, start: true })
-  return {
-    rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
-    read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),
-    post: async (path: '/prompt' | '/action', body: object) => (await call(path, body)).status
-  }
-}
+import type { RemoteRow } from '@src/shared/remote'
+import { computer, inTerminal, route, said } from './remote-harness'
 
 const answers = [
   { decision: 'interrupt' },
@@ -115,7 +59,12 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     const pages = windows.splice(0, 2)
     const prompt = { id, sequence, prompt: 'Weiter' }
     expect(await phone.post('/prompt', prompt)).toBe(409)
-    expect(await phone.read(id)).toMatchObject({ closed: true, writable: false, turns: [{ prompt: 'Test' }] })
+    expect(await phone.read(id)).toMatchObject({
+      closed: true,
+      writable: false,
+      place: 'chat',
+      history: { from: 0, entries: [{ role: 'user', text: 'Test' }, { role: 'assistant' }] }
+    })
     expect(await phone.post('/prompt', prompt)).toBe(409)
     expect(start).not.toHaveBeenCalled()
     windows.push(...pages)
@@ -124,7 +73,8 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
   })
 
   it.each(inputs)('sendet einem Terminal ohne Fenster nichts: %o', async (action) => {
-    const { chat, windows, other, sources, rows } = await computer()
+    const { chat, windows, other, sources, rows, transcripts } = await computer()
+    transcripts.set('a', said('Eins', 'Zwei'))
     const write = vi.fn(() => true)
     const line = '─'.repeat(30)
     const screen = { rows: [line, '❯ ', line].map((text) => ({ text, solid: text })), cursorRow: 1, cursorColumn: 2 }
@@ -144,7 +94,7 @@ describe('die Route mit gültigem Zugang und allen Rechten', () => {
     windows.splice(windows.indexOf(other), 1)
     expect(await phone.post('/action', { id, sequence, ...action })).toBe(409)
     const view = await phone.read(id)
-    expect(view).toMatchObject({ closed: true, writable: false, turns: [{ prompt: '', answer: 'Eins\nZwei' }] })
+    expect(view).toMatchObject({ closed: true, writable: false, history: { from: 0, entries: said('Eins', 'Zwei') } })
     expect(view.terminal).toBeUndefined()
     for (const version of [sequence, view.sequence]) {
       expect(await phone.post('/action', { id, sequence: version, ...action })).toBe(409)

@@ -20,18 +20,17 @@ const keys = {
 }
 const frame = (identity: string | undefined, screen: TerminalScreen) =>
   JSON.stringify([identity, screen.cursorRow, screen.cursorColumn, screen.rows])
-/** Die letzten Nachrichten einer Session, die hier nur zu lesen ist, als ein Beitrag. */
-export function recentTurns(session: Session): RemoteView['turns'] {
-  const answer = session.recentMessages?.join('\n') || session.lastMessage || ''
-  return [{ prompt: '', answer: answer.slice(-16000) }]
-}
 function acceptsInput(
   listed: import('../../../shared/sessions/listed-activity').ListedNow | undefined,
   screen: TerminalScreen
 ) {
   return listed?.location === 'background' && listed.status === 'free' && showsEmptyPrompt(screen, listed.name)
 }
-export function terminalAccess({ registry, list, terminals, permitted }: RemoteSources) {
+/** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`remote-reading.ts`). */
+export function terminalAccess(
+  { registry, list, terminals, permitted }: RemoteSources,
+  readOnly: (session: Session, environment: OpenEnvironment) => Promise<RemoteView | undefined>
+) {
   let sequence = 0
   const tickets = new Map<string, { sequence: number; frame: string; writable: boolean }>()
   return (session: Session, environment: OpenEnvironment, live: () => boolean) => {
@@ -58,7 +57,9 @@ export function terminalAccess({ registry, list, terminals, permitted }: RemoteS
       if (!live() || (screen && !current())) return
       if (!screen || !connection) {
         tickets.delete(key)
-        return { sequence: 0, status, writable: false, turns: recentTurns(session) }
+        const view = await readOnly(session, environment)
+        // Das Lesen dauert: Inzwischen kann die Freigabe enden oder das Projekt zugehen.
+        return live() ? view : undefined
       }
       const writable = acceptsInput(listed, screen)
       return rendered(screen, connection.identity, writable, status)

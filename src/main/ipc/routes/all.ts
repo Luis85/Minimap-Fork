@@ -217,6 +217,7 @@ export function routeAll(
           permitted: parts.policy?.terminal ?? (() => false),
           start: { account: parts.unattendedAccount.of, worktrees: chatWorktrees(newSessionParts) },
           pulls: () => parts.capabilities?.get('pull-request-view'),
+          promptText,
           host: parts.remote
         },
         parts.agentAccess?.glance,

@@ -64,7 +64,8 @@ describe('ReadingView', () => {
     const messages = wrapper.findAll('.message')
     expect(messages.map((message) => message.get('.author').text())).toEqual(['Du', 'Claude'])
     expect(messages.map((message) => message.get('.message-body').text())).toEqual(['Hallo', 'Guten Tag'])
-    expect(messages[0]!.classes()).toEqual(expect.arrayContaining(['user', 'plain']))
+    expect(messages[0]!.classes()).toContain('user')
+    expect(messages[0]!.get('.message-body').classes()).toContain('plain')
   })
 
   it('zeigt dargestelltes Markdown statt des Textes', async () => {

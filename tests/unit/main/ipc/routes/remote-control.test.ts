@@ -83,7 +83,10 @@ it('sperrt geschlossene Projekte sofort, zeigt sie nur noch lesbar und l√§sst R√
   expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
   windows.splice(0, 2)
   expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
-  expect(await chat.read(id)).toEqual({ ...state, closed: true, requests: undefined, runId: undefined })
+  const closed = await chat.read(id)
+  expect(closed).toMatchObject({ status: 'needs-you', writable: false, closed: true })
+  expect(closed?.requests).toBeUndefined()
+  expect(closed?.runId).toBeUndefined()
   expect(await chat.list()).toMatchObject([{ id, closed: true, status: 'needs-you' }])
 })
 

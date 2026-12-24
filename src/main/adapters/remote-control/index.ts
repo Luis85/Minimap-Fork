@@ -128,41 +128,51 @@ function changes(response: ServerResponse, id: string, { devices, token, finish,
 /** Unterbrechen darf, wer Sessions starten oder laufende bedienen darf. */
 const mayInterrupt = ({ devices, token }: RequestScope) => devices.controls(token) || devices.starts(token)
 
-async function readSession(id: string, scope: RequestScope) {
-  const { chat, allowed, devices, token, finish } = scope
-  const view = await chat.read(id)
+/** Antwortet mit dem Gelesenen. Der Zugang kann während des Lesens enden: Dann geht nichts davon hinaus. */
+function reply({ allowed, finish }: RequestScope, value: unknown) {
   if (!allowed()) return finish(401)
-  if (!view) return finish(404)
+  if (value === undefined) return finish(404)
+  finish(200, JSON.stringify(value), 'application/json')
+}
+
+/** Die Session, wie dieses Gerät sie sehen darf. */
+function shownTo(scope: RequestScope, view: RemoteView): RemoteView {
+  const { devices, token } = scope
   const control = devices.controls(token)
   const shown: RemoteView = { ...view, control }
   if (!control) delete shown.requests
   if (!mayInterrupt(scope)) delete shown.runId
-  finish(200, JSON.stringify(shown), 'application/json')
+  if (!devices.starts(token)) delete shown.continueIn
+  return shown
+}
+
+async function readSession(id: string, scope: RequestScope) {
+  const view = await scope.chat.read(id)
+  reply(scope, view && shownTo(scope, view))
 }
 
 /** Projekte und Angebote für eine neue Session: nur mit dem Recht dazu. */
-async function readStarts(url: string, { chat, allowed, devices, token, finish }: RequestScope) {
+async function readStarts(url: string, scope: RequestScope) {
+  const { chat, allowed, devices, token, finish } = scope
   const { starts } = chat
   if (!starts || !devices.starts(token)) return finish(403)
-  if (url === '/projects') return finish(200, JSON.stringify(starts.projects()), 'application/json')
+  if (url === '/projects') return reply(scope, starts.projects())
   const offer = await soon(starts.offer(url.slice('/offer/'.length)))
   if (!allowed()) return finish(401)
   if (!devices.starts(token)) return finish(403)
   if (!offer) return finish(202)
-  if (!offer.value) return finish(404)
-  finish(200, JSON.stringify(offer.value), 'application/json')
+  reply(scope, offer.value)
 }
 
 /** Die Pull Requests der offenen Projekte. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
-async function readPulls(url: string, { chat, allowed, finish }: RequestScope) {
-  const { pulls } = chat
-  if (!pulls?.available()) return finish(404)
+async function readPulls(url: string, scope: RequestScope) {
+  const { pulls } = scope.chat
+  if (!pulls?.available()) return scope.finish(404)
   const work: Promise<object | undefined> = url === '/pulls' ? pulls.list() : pulls.read(url.slice('/pull/'.length))
   const answer = await soon(work)
-  if (!allowed()) return finish(401)
-  if (!answer) return finish(202)
-  if (!answer.value || !pulls.available()) return finish(404)
-  finish(200, JSON.stringify(answer.value), 'application/json')
+  if (!answer && scope.allowed()) return scope.finish(202)
+  // Die Erweiterung kann während des Lesens ausgehen.
+  reply(scope, pulls.available() ? answer?.value : undefined)
 }
 
 async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
@@ -176,15 +186,21 @@ async function start(input: unknown, { chat, allowed, devices, token, finish }: 
   finish(200, JSON.stringify(started.value), 'application/json')
 }
 
+/** `/history/<Session>/<Eintrag>`: was im Verlauf davor steht. */
+async function readEarlier(path: string, scope: RequestScope) {
+  const [, id, before] = path.match(/^([0-9a-f-]{36})\/(\d{1,9})$/) ?? []
+  if (!id || !before) return scope.finish(400)
+  reply(scope, await scope.chat.earlier?.(id, Number(before)))
+}
+
 async function read(url: string, response: ServerResponse, scope: RequestScope) {
   if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
   if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
+  if (url.startsWith('/history/')) return readEarlier(url.slice(9), scope)
   if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
   if (url === '/pulls' || url.startsWith('/pull/')) return readPulls(url, scope)
   if (url !== '/sessions') return scope.finish(404)
-  const rows = await scope.chat.list()
-  if (!scope.allowed()) return scope.finish(401)
-  scope.finish(200, JSON.stringify(rows), 'application/json')
+  reply(scope, await scope.chat.list())
 }
 
 async function act(input: unknown, scope: RequestScope) {

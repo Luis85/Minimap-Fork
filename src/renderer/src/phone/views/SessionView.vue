@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Eine Session auf dem Handy: oben Name und Status, darunter Chat oder Bildschirm des Terminals. Der untere Rand sagt,
+ * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -17,26 +17,36 @@ import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
-import { dockOf } from '../session-dock'
+import type { Continuation } from '../route'
+import { dockOf, readOnlyReason } from '../session-dock'
 import { providerOf } from '../session-groups'
 import ChatHistory from './ChatHistory.vue'
 import RequestCard from './RequestCard.vue'
+import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
 
 const props = defineProps<{ session: RemoteRow }>()
-const emit = defineEmits<{ back: []; gone: []; device: [] }>()
+const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation] }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { view, busy, refused, prompt, decide, reply, interrupt, press, type } = useSession(props.session.id, () =>
-  emit('gone')
-)
+const atEnd = ref(true)
+const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, interrupt, press, type } =
+  useSession(
+    props.session.id,
+    () => emit('gone'),
+    () => atEnd.value
+  )
 
 const status = computed(() => view.value?.status ?? props.session.status)
 const provider = computed(() => providerOf(props.session))
 const dock = computed(() => view.value && dockOf(props.session.kind, view.value))
+const readOnly = computed(() => readOnlyReason(dock.value))
+const place = computed(() => view.value?.place ?? props.session.place)
+/** Ein Chat, den der Rechner bedient. Alles andere liest das Handy nur, als Verlauf. */
+const writes = computed(() => props.session.kind === 'native' && !view.value?.closed)
 const locked = computed(() => busy.value || !online.value)
 /** Anfragen kommen nacheinander: Nach der Antwort steht die nächste da. */
 const request = computed(() => (view.value?.control ? view.value.requests?.[0] : undefined))
@@ -49,7 +59,6 @@ const problem = computed(() => {
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const card = useTemplateRef<{ $el: HTMLElement }>('card')
-const atEnd = ref(true)
 function onScroll(): void {
   if (scroller.value) atEnd.value = isAtEnd(scroller.value)
 }
@@ -62,6 +71,14 @@ watch(view, async (now, before) => {
   await nextTick()
   if (!now?.terminal && follows) toEnd()
 })
+// Älteres kommt oben dazu: Was man gerade liest, bleibt an seiner Stelle.
+watch(history, async (now, before) => {
+  const box = scroller.value
+  if (!box || !now || !before || now.from >= before.from) return
+  const below = box.scrollHeight - box.scrollTop
+  await nextTick()
+  box.scrollTop = box.scrollHeight - below
+})
 watch(requestKey, async () => {
   answer.value = ''
   await nextTick()
@@ -69,6 +86,13 @@ watch(requestKey, async () => {
   const element = card.value?.$el
   if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
 })
+
+/** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
+const continueIn = computed(() => view.value?.continueIn)
+function continueChat(): void {
+  const live = status.value === 'running' || status.value === 'needs-you'
+  if (continueIn.value) emit('continue', { projectId: continueIn.value, live })
+}
 
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -93,7 +117,15 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <div class="body">
       <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
         <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
-        <ChatHistory v-else-if="view" :turns="view.turns" :provider="provider" />
+        <ChatHistory v-else-if="view && writes" :turns="view.turns" :provider="provider" />
+        <SessionHistory
+          v-else-if="view"
+          :view="view"
+          :history="history"
+          :loading="loading"
+          :provider="provider"
+          @earlier="loadEarlier"
+        />
         <RequestCard v-if="request" ref="card" :key="requestKey" v-model="answer" :request="request" />
       </div>
       <button v-if="!atEnd" type="button" class="button to-end" @click="toEnd">
@@ -130,9 +162,13 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       @interrupt="view.runId && interrupt(view.runId)"
     />
     <ReadOnlyDock
-      v-else-if="dock === 'right' || dock === 'place' || dock === 'closed'"
-      :reason="dock"
+      v-else-if="readOnly"
+      :reason="readOnly"
+      :place="place"
+      :continuable="!!continueIn"
+      :locked="!online"
       @device="$emit('device')"
+      @continue="continueChat"
     />
   </article>
 </template>

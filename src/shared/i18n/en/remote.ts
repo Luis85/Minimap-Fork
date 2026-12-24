@@ -95,6 +95,7 @@ export const remote = {
   allProjects: 'All projects',
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
@@ -136,6 +137,9 @@ export const remote = {
     setup: 'Setup commands need approval on the PC.',
     worktree: 'Worktree could not be prepared.',
     failed: 'Session could not be started.',
+    empty: 'Prompt missing.',
+    'too-large': 'Prompt too long.',
+    'no-history': 'History could not be read.',
     unconfirmed: 'Start unconfirmed.'
   },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,

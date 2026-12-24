@@ -46,6 +46,12 @@ function quoted(text: string, limit: number): string {
   }
 }
 
+/** Nur der Auftrag einer ersten Nachricht aus `composeHandover`, ohne die Zitate; jeder andere Text bleibt, wie er ist. */
+export function handoverTask(message: string, text: PromptTextOf): string {
+  const quotes = message.indexOf(`\n\n${text('handover.frame')}\n\n`)
+  return quotes < 0 ? message : message.slice(0, quotes)
+}
+
 /** Auftrag und Teile als ein Text unter `MAX_PROMPT`; ohne vorhandene Teile nur der Auftrag. */
 export function composeHandover(
   prompt: string,

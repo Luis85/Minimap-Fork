@@ -1,6 +1,7 @@
 import type {
   RemoteAction,
   RemoteDetails,
+  RemoteHistory,
   RemoteOffer,
   RemoteProject,
   RemoteRow,
@@ -35,6 +36,8 @@ export interface RemoteChat {
   current(): boolean
   list(): Promise<RemoteRow[]>
   read(id: string): Promise<RemoteView | undefined>
+  /** Der Verlauf vor dem Eintrag `before`, für Sessions, die das Handy nur liest. */
+  earlier?(id: string, before: number): Promise<RemoteHistory | undefined>
   send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<boolean>
   act?(input: RemoteAction, authorized: () => boolean): Promise<boolean>
   starts?: RemoteStarts

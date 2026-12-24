@@ -213,3 +213,87 @@ describe('Pull Request', () => {
     expect(computer.sent).toEqual([])
   })
 })
+
+describe('Navigation über alle Bereiche', () => {
+  const foreign = { provider: 'Claude', place: 'external', kind: 'terminal' } as const
+  function shared() {
+    computer.state.start = true
+    computer.projects.push({ id: 'p', name: 'minimap' })
+    computer.offers.set('p', { worktree: true, providers: [] })
+    computer.add({ id: 's', title: 'Suchindex', ...foreign }, { continueIn: 'p' })
+    csv()
+  }
+  const back = async (page: Awaited<ReturnType<typeof pairedPage>>) => {
+    await page.get('.view .back').trigger('click')
+    await settle()
+  }
+
+  it('führt aus Fortsetzen über die Session zur Liste und aus dem Pull Request zu seiner', async () => {
+    shared()
+    const page = await pairedPage()
+    await open(page)
+    await click(page, 'In neuem Chat fortsetzen')
+    expect(page.find('textarea[rows="4"]').exists()).toBe(true)
+    await back(page)
+    expect(page.find('textarea[rows="4"]').exists()).toBe(false)
+    expect(page.get('.view h1').text()).toBe('Suchindex')
+    await back(page)
+    expect(page.find('.view').exists()).toBe(false)
+    await click(page, 'Pull Requests')
+    await open(page)
+    expect(page.get('.view h1').text()).toBe('CSV-Export')
+    await back(page)
+    expect(page.find('.view').exists()).toBe(false)
+    expect(page.get('.master h1').text()).toBe('Pull Requests')
+    await click(page, 'Gerät')
+    expect(page.get('.master h1').text()).toBe('Gerät')
+    await click(page, 'Sessions')
+    expect(titles(page)).toEqual(['Suchindex'])
+  })
+
+  it('behält den Auftrag des Formulars auf dem Weg über einen Pull Request', async () => {
+    shared()
+    const page = await pairedPage()
+    await click(page, 'Neue Session')
+    await page.get('textarea').setValue('Bau den Export')
+    await back(page)
+    await click(page, 'Pull Requests')
+    await open(page)
+    await back(page)
+    await click(page, 'Sessions')
+    await click(page, 'Neue Session')
+    expect(page.get('textarea').element.value).toBe('Bau den Export')
+  })
+
+  it('nennt über der Liste der Pull Requests, warum ein Start scheiterte, und springt nicht weg', async () => {
+    shared()
+    computer.offers.set('p', {
+      worktree: true,
+      providers: [
+        {
+          id: 'claude',
+          state: 'ready',
+          models: [{ id: 'opus', efforts: ['high'], defaultEffort: 'high' }],
+          profiles: ['read-only']
+        }
+      ]
+    })
+    computer.starts.push({ reason: 'setup' })
+    // Der Start dauert, bis das Formular zu ist.
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+      if (path === '/start') await new Promise((resolve) => setTimeout(resolve, 1_000))
+      return computer.fetch(path, init)
+    })
+    const page = await pairedPage()
+    await click(page, 'Neue Session')
+    await page.get('textarea').setValue('Bau den Export')
+    await page.get('form.view').trigger('submit')
+    await settle()
+    await back(page)
+    await click(page, 'Pull Requests')
+    expect(page.find('.master .notice').exists()).toBe(false)
+    await settle(2_000)
+    expect(page.get('.master h1').text()).toBe('Pull Requests')
+    expect(page.find('.master .notice').exists()).toBe(true)
+  })
+})

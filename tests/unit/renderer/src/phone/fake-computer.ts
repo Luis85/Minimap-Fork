@@ -1,5 +1,13 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
-import type { RemoteAction, RemoteOffer, RemoteProject, RemoteRow, RemoteStarted, RemoteView } from '@src/shared/remote'
+import type {
+  RemoteAction,
+  RemoteHistory,
+  RemoteOffer,
+  RemoteProject,
+  RemoteRow,
+  RemoteStarted,
+  RemoteView
+} from '@src/shared/remote'
 import type { RemotePull, RemotePullAnswer, RemotePullList } from '@src/shared/remote-pulls'
 
 export interface Sent {
@@ -7,9 +15,14 @@ export interface Sent {
   body: unknown
 }
 
+/** So viele Einträge schickt dieser Rechner auf einmal. */
+export const PAGE = 4
+
 export function fakeComputer() {
   const rows: RemoteRow[] = []
   const views = new Map<string, RemoteView>()
+  /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
+  const histories = new Map<string, RemoteHistory['entries']>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = {
@@ -72,10 +85,19 @@ export function fakeComputer() {
     if (view === 'pending') return new Response('', { status: 202 })
     return view ? Response.json(view) : new Response('', { status: 404 })
   }
+  function page(id: string, before?: number): RemoteHistory | undefined {
+    const all = histories.get(id)
+    if (!all) return undefined
+    const end = before ?? all.length
+    const from = Math.max(0, end - PAGE)
+    return { from, entries: all.slice(from, end) }
+  }
   function read(path: string): Response {
     reads.push(path)
     if (path.startsWith('/pull')) return readPulls(path)
     if (path === '/sessions') return Response.json(rows)
+    const [, id = '', before] = path.match(/^\/history\/([^/]+)\/(\d+)$/) ?? []
+    if (id) return Response.json(page(id, Number(before)))
     if (path === '/projects') return state.start ? Response.json(projects) : new Response('', { status: 403 })
     if (path.startsWith('/offer/')) {
       const offer = offers.get(path.slice('/offer/'.length))
@@ -83,12 +105,15 @@ export function fakeComputer() {
     }
     const view = views.get(path.slice('/chat/'.length))
     if (!view) return new Response('', { status: 404 })
-    const { requests, runId, ...rest } = view
+    const { requests, runId, continueIn, ...rest } = view
+    const history = page(path.slice('/chat/'.length))
     return Response.json({
       ...rest,
+      ...(history && { history }),
       control: state.control,
       ...(state.control && requests && { requests }),
-      ...((state.control || state.start) && runId && { runId })
+      ...((state.control || state.start) && runId && { runId }),
+      ...(state.start && continueIn && { continueIn })
     })
   }
 
@@ -115,6 +140,7 @@ export function fakeComputer() {
   return {
     rows,
     views,
+    histories,
     sent,
     state,
     projects,
