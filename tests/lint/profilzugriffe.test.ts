@@ -19,6 +19,8 @@ function accesses(source: string) {
 function excludeInfrastructure(file: string, hits: Record<string, number>) {
   // Fremde Konfiguration, gemeinsame Projektdatei und die beiden Einstiegspunkte.
   if (file === 'shared/extension-tools/api-surface.ts') delete hits['localStorage']
+  // Die Handyseite läuft im Browser des Handys und hat keine App-Daten; nur ihr Zugang liegt dort (remote-control/03).
+  if (file === 'renderer/src/phone/token-store.ts') delete hits['localStorage']
   if (file === 'shared/sessions/native-inventory.ts' || file === 'main/mcp-endpoint/project/gemini-settings.ts')
     delete hits['settings.json']
   if (file === 'shared/workflow/model.ts') delete hits['workflow.json']
