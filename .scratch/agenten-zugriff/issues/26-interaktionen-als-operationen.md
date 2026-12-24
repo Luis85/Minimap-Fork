@@ -43,3 +43,5 @@ Offene Fragen 2 (Namen) und 3 (Stufe, fremde Clients) der ADR vor dem Bau kläre
 - Das Werkzeug heißt innen weiter wie bisher: Der Name gehört zur Idempotenz des `requestKey`, ein wiederholter Aufruf findet so über beide Server dieselbe Seite.
 - Doku und Beschreibungen stehen einmal da und werden für `minimap` übersetzt; `minimap-interactions` nennt bis 28 die alten Namen. Inhalte und Vorlagen des Nutzers bleiben unverändert.
 - Die Anweisung kommt nur über stdio, dem Weg der eigenen Sessions. Der Server am HTTP-Endpunkt nennt keine. Sie steht beim Verbinden fest; ein späterer Schalter des Skills wirkt ab dem nächsten Start.
+
+2026-12-24 (Entscheidung, vom Koordinator weitergegeben): Der Nutzer hat die dreizehn Namen der Operationen `interactions.*` bestätigt („passt“). Damit ist die offene Frage 2 der ADR 0047 entschieden; am Code ändert sich nichts.
