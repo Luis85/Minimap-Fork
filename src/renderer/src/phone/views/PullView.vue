@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Ein Pull Request zum Lesen: Stand, Beschreibung mit Tickets, Änderungen, Prüfungen und Diskussion. */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { RemotePull } from '../../../../shared/remote-pulls'
 import AppIcon from '../../components/ui/AppIcon.vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
@@ -14,7 +14,7 @@ import PullOverview from './PullOverview.vue'
 
 /** `pull`: die Zeile der Liste; sie steht da, bis die Einzelheiten geladen sind, und auch ohne sie. */
 const props = defineProps<{ pull: RemotePull }>()
-const emit = defineEmits<{ back: []; gone: [] }>()
+const emit = defineEmits<{ back: []; gone: []; ci: [ci: NonNullable<RemotePull['ci']>] }>()
 const t = useRemoteText()
 const messages = usePrMessages()
 const { answer, loading, failed, load } = usePull(props.pull.id, () => emit('gone'))
@@ -26,8 +26,13 @@ const { pullRequests } = messages.value
 const tabWord = (name: PullTab): string => (name === 'checks' ? pullRequests.checks : pullRequests.tabs[name])
 const row = computed(() => answer.value?.row ?? props.pull)
 const view = computed(() => answer.value?.view)
+const checked = computed(() => ciOf(view.value?.checks))
+// Die Liste zeigt danach dasselbe Wort.
+watch(answer, () => {
+  if (checked.value) emit('ci', checked.value)
+})
 const states = computed(() => {
-  const ci = ciOf(view.value?.checks) ?? row.value.ci
+  const ci = checked.value ?? row.value.ci
   return stateWords({ ...row.value, ...(ci && { ci }) }, messages.value.pullRequests, t.value.pulls)
 })
 const problem = computed(() => {

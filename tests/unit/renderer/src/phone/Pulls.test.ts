@@ -105,6 +105,24 @@ describe('Liste', () => {
     expect(titles(page)).toEqual([])
   })
 
+  it('zeigt nach dem Laden der Einzelheiten deren CI, bis der Rechner wieder abgleicht', async () => {
+    csv()
+    const page = await openPull()
+    const lists = () => computer.reads.filter((path) => path === '/pulls').length
+    const before = lists()
+    await page.get('.back').trigger('click')
+    expect(page.get('.row-meta').text()).toContain('CI rot')
+    expect(lists()).toBe(before)
+    // Der Rechner nennt weiter seinen älteren Stand.
+    await settle(61_000)
+    expect(lists()).toBeGreaterThan(before)
+    expect(page.get('.row-meta').text()).toContain('CI rot')
+    computer.pulls.projects[0] = { name: 'minimap', syncedMs: 0 }
+    await settle(61_000)
+    expect(page.get('.row-meta').text()).toContain('CI läuft')
+    expect(computer.reads.filter((path) => path === '/pull/a')).toHaveLength(1)
+  })
+
   it('sagt, wenn nichts da ist oder sich nichts lesen ließ, und versucht es erneut', async () => {
     computer.pulls.projects.push({ name: 'minimap', problem: 'busy' })
     const page = await pairedPage()

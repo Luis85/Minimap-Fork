@@ -95,7 +95,7 @@ watch(
   () => device.value.pulls,
   (offered) => {
     if (offered) return
-    pulls.list.value = undefined
+    pulls.reset()
     if (route.value.tab === 'pulls') go({ tab: 'sessions' })
   }
 )
@@ -103,7 +103,7 @@ watch(paired, (now) => {
   if (now) return
   go({ tab: 'sessions' })
   rows.value = undefined
-  pulls.list.value = undefined
+  pulls.reset()
   drafts.clear()
   start.reset()
 })
@@ -167,6 +167,7 @@ watch(paired, (now) => {
           :key="pull.id"
           class="view"
           :pull="pull"
+          @ci="pulls.noteCi(pull.id, $event)"
           @back="go({ tab: 'pulls' })"
           @gone="leavePull"
         />
