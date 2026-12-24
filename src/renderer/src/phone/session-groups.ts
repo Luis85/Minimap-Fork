@@ -17,6 +17,3 @@ export const projectsOf = (rows: readonly RemoteRow[]): string[] =>
 /** Ob der Ort der Session oder ihr geschlossenes Projekt nur Lesen erlaubt, egal welche Rechte das Handy hat. */
 export const isReadOnly = ({ closed, place }: Pick<RemoteRow, 'closed' | 'place'>): boolean =>
   closed === true || (place !== undefined && place !== 'chat' && place !== 'terminal')
-
-/** Die ID des Anbieters; Zeichen und Name hängen an ihr. */
-export const providerOf = ({ provider }: Pick<RemoteRow, 'provider'>): string => provider

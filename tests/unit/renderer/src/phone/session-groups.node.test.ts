@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { RemoteRow } from '@src/shared/remote'
-import { isReadOnly, projectsOf, providerOf, sessionGroups } from '@src/renderer/src/phone/session-groups'
+import { isReadOnly, projectsOf, sessionGroups } from '@src/renderer/src/phone/session-groups'
 
 const row = (id: string, status: RemoteRow['status']): RemoteRow => ({
   id,
@@ -32,9 +32,4 @@ it('erkennt, wo sich nur lesen lässt', () => {
   ])
   expect((['external', 'background', 'vscode', 'desktop'] as const).every((place) => isReadOnly({ place }))).toBe(true)
   expect(isReadOnly({ place: 'chat', closed: true })).toBe(true)
-})
-
-it('nimmt den Anbieter als Kennung, wie der Rechner ihn nennt', () => {
-  expect(providerOf({ provider: 'claude' })).toBe('claude')
-  expect(providerOf({ provider: 'codex' })).toBe('codex')
 })

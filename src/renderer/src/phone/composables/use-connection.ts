@@ -3,6 +3,7 @@
  * je Seite gebaut (`main.ts`), jede Ansicht holt sie mit `useConnection`.
  */
 import { computed, inject, ref, type InjectionKey } from 'vue'
+import { remotePaths } from '../../../../shared/remote'
 import { follow, request, type Answer } from '../api/client'
 import { storedToken, storeToken } from '../token-store'
 
@@ -56,7 +57,7 @@ export function createConnection(scope: string) {
     if (pairing.value) return
     pairing.value = true
     problem.value = undefined
-    const answer = await request(code, '/pair', {})
+    const answer = await request(code, remotePaths.pair, {})
     pairing.value = false
     heard(answer)
     if ('reason' in answer) {
