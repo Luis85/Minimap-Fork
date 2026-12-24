@@ -1,5 +1,6 @@
-import { win32 } from 'node:path'
+import { posix, win32 } from 'node:path'
 import type { CliCalls } from '../../ports/agent-cli'
+import type { PlatformId } from '../../ports/host-platform'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { stopReasonOf } from '../../../shared/cli-calls/types'
 import { terminalArgument } from '../../../shared/prompts/encode/terminal'
@@ -7,17 +8,25 @@ import { terminalArgument } from '../../../shared/prompts/encode/terminal'
 type Settings = () => { enabled: boolean }
 type Direct = Extract<NonNullable<ProviderInstance['terminal']>, { strategy: 'direct' }>
 
-/** Nur eine `codex.exe`: keine Batchdatei und keine Auflösung relativ zum Projekt. */
-const isCodex = (file: string | undefined): file is string =>
-  file !== undefined && win32.isAbsolute(file) && win32.basename(file).toLowerCase() === 'codex.exe'
+/**
+ * Nie eine Auflösung relativ zum Projekt. Unter Windows nur eine `codex.exe`, keine Batchdatei; unter macOS und Linux
+ * startet jede ausführbare Datei direkt, auch der Umschalter einer Versionsverwaltung oder ein Programm mit anderem Namen.
+ */
+function isCodex(file: string | undefined, system: PlatformId): file is string {
+  if (file === undefined) return false
+  if (system !== 'win32') return posix.isAbsolute(file)
+  return win32.isAbsolute(file) && win32.basename(file).toLowerCase() === 'codex.exe'
+}
 
 /**
  * Interaktive CLI: Den Aufruf des Wegs `codex.terminal` bereitet der Startdienst vor (cli-aufrufe/52), mit Programm und
- * der Umgebung des Terminals. Keine Einstellungen des nativen Servers übernehmen.
+ * der Umgebung des Terminals (unter macOS und Linux die der Login-Shell). Keine Einstellungen des nativen Servers
+ * übernehmen: Die CLI nutzt wie von selbst `~/.codex`. `settings`: ob Codex als Anbieter an ist.
  */
 export function codexTerminal(
   settings: Settings,
-  { prepare, programs }: Pick<CliCalls, 'prepare' | 'programs'>
+  { prepare, programs }: Pick<CliCalls, 'prepare' | 'programs'>,
+  system: PlatformId
 ): Direct {
   const disabled = { reason: 'unavailable' } as const
   const incompatible = { reason: 'program-incompatible' } as const
@@ -28,7 +37,7 @@ export function codexTerminal(
       const found = await programs.locate('codex')
       if (!settings().enabled) return disabled
       if ('reason' in found) return { reason: stopReasonOf(found.reason) }
-      return isCodex(found.file) ? { value: { models: [] } } : incompatible
+      return isCodex(found.file, system) ? { value: { models: [] } } : incompatible
     },
     async launch(cwd, options, prompt = '', worktree) {
       // Der Schutzsatz aller Argument-Wege (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt,
@@ -42,7 +51,7 @@ export function codexTerminal(
       const plan = await prepare('codex.terminal', { values: {}, input, ...(worktree && { worktree }) }, cwd)
       if (!settings().enabled) return disabled
       if ('reason' in plan) return { reason: stopReasonOf(plan.reason) }
-      if (!isCodex(plan.program)) return incompatible
+      if (!isCodex(plan.program, system)) return incompatible
       return { value: { file: plan.program, args: [...plan.args], env: { ...plan.environment }, startMarker: null } }
     }
   }

@@ -34,7 +34,11 @@ const id = aid
  * Der Zusammenbau für einen Fall: echte Bausteine, Attrappen nur für die Ports. Der Befehl von `claude attach`
  * entsteht über den Startdienst, wie im Zusammenbau.
  */
-export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'], given?: CliCalls) {
+export function world(
+  terminalAllowed?: TerminalDependencies['terminalAllowed'],
+  given?: CliCalls,
+  attachPlace?: TerminalDependencies['attachPlace']
+) {
   const scopes = createConnectionScopes(vi.fn())
   const ptys = fakePtyPort()
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }
@@ -77,7 +81,8 @@ export function world(terminalAllowed?: TerminalDependencies['terminalAllowed'],
     log,
     pty: ptys.port,
     claudeCalls,
-    ...(terminalAllowed && { terminalAllowed })
+    ...(terminalAllowed && { terminalAllowed }),
+    ...(attachPlace && { attachPlace })
   }
   const route = routeHarness<Page>((router) => routeTerminal(router, dependencies))
 

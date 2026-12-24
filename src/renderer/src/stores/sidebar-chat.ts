@@ -10,6 +10,8 @@ import {
   providerId as providerSchema,
   type NativeReason
 } from '../../../shared/sessions/native-values'
+import { defaultAccountOf } from '../../../shared/accounts/instance'
+import { targets } from '../../../shared/provider-settings'
 import { api } from '../app/api'
 import type { ReferenceCatalog } from '../composables/use-native-references'
 import { nextOptions } from '../sessions/native-options'
@@ -56,7 +58,12 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
   let generation = 0
 
   const target = computed(() => draftTarget(providers.preferred, providers.current?.disabled ?? []))
-  const provider = computed(() => target.value.instanceId)
+  /** Claude Code startet im Standardkonto des Ordners (mehrere-konten/08). */
+  const provider = computed(() => {
+    const { instanceId } = target.value
+    const claude = instanceId === targets.claudeChat.instanceId
+    return claude && providers.current ? defaultAccountOf(providers.current) : instanceId
+  })
   /** Für das Optionsmenü, das den Anbieter als Marke kennt. */
   const providerId = computed(() => parse(providerSchema, provider.value))
   const draft = computed(() => chat.draftFor(draftId.value))
@@ -83,7 +90,10 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     problem.value = undefined
     try {
       if (!providers.current) await providers.load().catch(() => undefined)
-      const result = await api.native.capabilities(provider.value)
+      const instance = await providers.startInstance(target.value.instanceId)
+      if (current !== generation) return
+      if (!instance) return void applyCapabilities({ reason: 'unavailable' })
+      const result = await api.native.capabilities(instance)
       if (current !== generation) return
       applyCapabilities(result)
     } catch {
@@ -142,11 +152,11 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
   async function send(): Promise<void> {
     if (!canSend.value) return
     const chosen = target.value
-    const id = chosen.instanceId
     starting.value = true
     problem.value = undefined
     try {
-      const sessionId = await open(id)
+      const id = await providers.startInstance(chosen.instanceId)
+      const sessionId = id && (await open(id))
       if (!sessionId) return void (problem.value ??= 'start-failed')
       // Codex kennt einen Skill erst, nachdem die Session ihren Katalog gelesen hat.
       if (draft.value.references.some((item) => item.kind === 'skill')) await api.native.skills(sessionId)

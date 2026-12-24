@@ -22,6 +22,8 @@ export const failures = {
   },
   common: {
     launchDenied: 'Die Startfreigabe gilt nicht mehr.',
+    signedOut: 'Nicht angemeldet. Melde das Konto unter Einstellungen → Konten an.',
+    accountUnread: 'Die Sessions dieses Kontos sind gerade nicht lesbar.',
     removingWorktree: 'Der Worktree ist zum Entfernen reserviert. Die Session kann dort nicht starten.',
     /** Ein Fehler ohne Text. */
     unknown: 'Unbekannter Fehler.',

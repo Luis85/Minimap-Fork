@@ -38,6 +38,10 @@ export const workflowMonitor = {
     event: 'Event',
     where: 'Filter',
     unwatchedPath: 'Paused – path outside the watcher',
+    ticketHeld: 'Active – run not started, ticket already in progress',
+    ticketRemote: 'Active – run not started, ticket is on another computer',
+    ticketHeadless: 'Active – run waits briefly, Autopilot without a window may be starting the ticket',
+    ticketUnknown: 'Active – run waits until the status of the sessions is known',
     schedule: 'Schedule',
     skip: 'Skip',
     latest: 'Run once',
@@ -166,6 +170,13 @@ export const workflowMonitor = {
   errors: {
     rejected: 'Rejected',
     interceptor: 'Check failed',
+    'signed-out': 'Needs you: Claude Code is signed out. Sign in and retry the step.',
+    'rate-limited': 'Needs you: the folder’s default account has reached its limit. Retry the step afterwards.',
+    'account-missing':
+      'Needs you: the folder’s default account has been removed. Choose another one in the settings and retry the step.',
+    'account-duplicate':
+      'Needs you: the folder’s default account is a duplicate. Choose another one in the settings and retry the step.',
+    'account-unreachable': 'Needs you: the account’s folder cannot be reached. Make it accessible and retry the step.',
     'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',
@@ -186,6 +197,9 @@ export const workflowMonitor = {
     missing: 'Run not found.',
     exists: 'The run already exists.',
     corrupt: 'The run journal is damaged.',
-    inputs: 'Check the input values.'
+    inputs: 'Check the input values.',
+    held: 'The ticket is already in progress.',
+    'ticket-remote': 'The ticket is in progress on another computer.',
+    'ticket-unknown': 'Whether someone is already working on the ticket is not known yet. Please try again shortly.'
   }
 }

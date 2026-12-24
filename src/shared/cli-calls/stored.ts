@@ -12,7 +12,7 @@
 import * as v from 'valibot'
 import { asObject, isRecord } from '../util/as-object'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
-import { entryProblem, extraProblems, variableProblem } from './compose'
+import { entryProblem, extraProblems, storedVariableProblem } from './compose'
 import { profileEntryProblem, profileKey, profileRow, profileTable } from './profile-overrides'
 import {
   PROFILE_IDS,
@@ -85,7 +85,7 @@ function readEnv(pathId: string, stored: unknown, invalid: Invalid): readonly Ex
   if (!Array.isArray(stored)) return void invalid.push({ path: pathId, part: 'env', reason: 'shape' })
   const kept: ExtraVariable[] = []
   for (const item of stored) {
-    const problem = v.is(variable, item) ? variableProblem(item) : 'shape'
+    const problem = v.is(variable, item) ? storedVariableProblem(item) : 'shape'
     if (problem) invalid.push({ path: pathId, part: 'env', reason: problem })
     else kept.push(item)
   }

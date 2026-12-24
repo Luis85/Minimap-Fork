@@ -6,6 +6,7 @@ import { processLanguage } from '../../shared/i18n/current'
 import * as v from 'valibot'
 import type { JobCommand, JobDecision } from '../../shared/agent-inbox/jobs'
 import type { AbsolutePath } from '../../shared/brands'
+import { deliveryReceipt } from '../../shared/util/delivery-receipt'
 import type { InboxRoot } from './inbox-root'
 import type { InboxCoordinator } from './coordinator'
 import {
@@ -130,12 +131,11 @@ async function reconcile(claims: Claims, root: InboxRoot, proof: Proof, now: num
   }
 }
 
-function replay(claims: Claims, row: InboxClaimRow, key: string, content: string): ClaimResult | undefined {
-  const previous = claims.receipts.get(key)
-  if (!previous) return
-  if (previous.operation?.content !== content) return conflict
-  if (previous.row.claimId !== row.claimId || row.decision) return expired
-  if (row.state === 'uncertain') return { reason: 'uncertain' }
+function replay(claims: Claims, row: InboxClaimRow, key: string, content: string) {
+  const answer = deliveryReceipt(key, content, (id) => claims.receipts.get(id))
+  if (!('known' in answer)) return answer
+  if (answer.known.row.claimId !== row.claimId || row.decision) return expired
+  if (row.state === 'uncertain') return { reason: 'uncertain' } as const
   return { value: row }
 }
 
@@ -293,7 +293,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
       const key = proof.hash(JSON.stringify([request.actor, request.idempotencyKey]))
       const content = proof.hash(JSON.stringify(request))
       const prior = replay(claims, row, key, content)
-      if (prior) return prior
+      if (!('fresh' in prior)) return prior
       // Über ein Bündel entscheidet nur seine führende Zustellung.
       if ('phase' in request && row.bundle) return conflict
       const refused = await checkSource(root, context, row, request, entry.holder === holder)
@@ -315,7 +315,7 @@ export function createInboxClaims(coordinator: InboxCoordinator, now: () => numb
               bundle: row.deliveryId,
               revision: member.revision + 1
             }))
-      return claims.append(await withSummary(claims, root, proof, next), holder, { key, content }, members)
+      return claims.append(await withSummary(claims, root, proof, next), holder, prior.fresh, members)
     })
   }
 

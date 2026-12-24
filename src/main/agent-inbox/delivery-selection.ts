@@ -32,6 +32,9 @@ export function createWindowTimer(run: () => Promise<unknown>) {
   }
 }
 
+/** Hebt der Nutzer ein Limit für eine der Nachrichten auf, läuft der eine Turn ohnehin, und die übrigen gehen mit. */
+export const approval = (rows: readonly DeliveryRecord[]) => ({ approved: rows.some(({ approved }) => approved) })
+
 interface Parts {
   root: AbsolutePath
   journal: DeliveryJournal
@@ -105,5 +108,8 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     return runtime.dispatch?.begin(root, rows, deadline(rows, at).at, live)
   }
 
-  return { refusal, around, item, refreshed, current, running, expired, deadline, begin }
+  const kindOf = (row: DeliveryRecord): AgentProfile['provider'] =>
+    input().profile(row.recipient)?.provider ?? 'claude-code'
+
+  return { kindOf, refusal, around, item, refreshed, current, running, expired, deadline, begin }
 }

@@ -33,6 +33,7 @@ import SessionOverviewTable from './SessionOverviewTable.vue'
 import TerminalOverviewTable from './TerminalOverviewTable.vue'
 import ShellTile from '../terminal/ShellTile.vue'
 import OverviewFilterRow from './OverviewFilterRow.vue'
+import UnreadAccounts from './UnreadAccounts.vue'
 import { useSessionFilters } from '../../stores/session-filters'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -157,6 +158,7 @@ defineExpose({
       @show-all="showAll"
     />
     <OverviewFilterRow v-if="showFilterRow" :without-grouping="!!worktreeShown" @cleared="rasterTop?.focusHeading()" />
+    <UnreadAccounts />
     <component :is="item" v-for="(item, index) in attentionItems" :key="index" />
     <div class="raster" :class="{ empty: onlyCard, 'table-mode': tableMode }" @keydown="moveInRaster">
       <!-- Die neue Session steht sofort im Raster, dort, wo sie nach dem Start steht (T16). -->

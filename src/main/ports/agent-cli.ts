@@ -8,13 +8,17 @@
 import type { Refused } from '../../shared/file-problem'
 import type { ProgramProvider } from '../../shared/cli-calls/providers'
 import type {
+  AccountStop,
   CallPlan,
   PerCall,
   CallValues,
   ChosenProfile,
   CliCallReason,
-  PathOverrides
+  PathOverrides,
+  StartRefusal
 } from '../../shared/cli-calls/types'
+import type { Account } from '../../shared/accounts/account'
+import type { Failure } from '../../shared/failure'
 import type { SessionId } from '../../shared/brands'
 import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { TerminalCommand } from './agent-provider'
@@ -152,6 +156,55 @@ export interface AgentCli {
   terminal?(plan: PreparedCall): TerminalCommand
 }
 
+/** Eine gelesene Anmeldung; ohne `accountId`: abgemeldet, oder die CLI nennt das Konto nicht (API-Zugang, D14). */
+export interface AccountLogin {
+  accountId?: string
+}
+
+/** Ein Start, nach dessen Konto gefragt wird, bevor er läuft (`CliCalls.checkStart`). */
+export interface StartCheck {
+  path: string
+  cwd: string
+  /** Ein Lauf ohne Nutzer (Autopilot, Workflow): Er startet abgemeldet nicht, denn niemand kann sich dort anmelden. */
+  unattended?: boolean
+  /** Das Konto des Starts (mehrere-konten/08), wo mehrere hinter derselben Frage stehen; ohne Angabe das erste. */
+  account?: string | undefined
+}
+
+/** Die Konten, wie der Startdienst sie braucht; umgesetzt in `providers/accounts.ts`. */
+export interface AccountGate {
+  /** Der Konfigurationsordner; `inherited`: das erste Konto, das die Umgebung erbt (D12). */
+  accessOf(id: string): { folder: string; inherited: boolean; accountId?: string } | undefined
+  admit(id: string, login: AccountLogin | undefined): AccountStop | undefined
+  readable(id: string): Readable
+  /** Ob der Konfigurationsordner zugänglich ist (mehrere-konten/08); beim ersten Konto auch, wenn er noch fehlt. */
+  reachable(id: string): Promise<boolean>
+}
+
+/**
+ * Ob Minimap das Kontingent eines Kontos lesen darf (mehrere-konten/09). Eine Funktion: erst nach dem Blick auf die
+ * Anmeldung, die das Register sich dabei merkt; so fragt Minimap dieselbe Anmeldung nicht zweimal.
+ */
+export type Readable = boolean | ((login: AccountLogin) => boolean)
+
+/** Der Startdienst je Konto (mehrere-konten/04): Er nennt `prepare` den Ordner und prüft den Zugang vor dem Start. */
+export interface ClaudeAccounts {
+  /** Verbindet das Register der Konten, sobald es steht. */
+  bind(gate: AccountGate): void
+  calls(calls: CliCalls, id: string): CliCalls
+  readable: AccountGate['readable']
+  /**
+   * Ob der Ordner des Kontos angemeldet ist (mehrere-konten/06), gelesen mit seinem Startdienst `calls`; das Register
+   * merkt sich die Kennung. `undefined`: nicht lesbar.
+   */
+  signIn(calls: CliCalls, id: string): Promise<'signed-in' | 'signed-out' | undefined>
+  /** Der Konfigurationsordner eines weiteren Kontos; `undefined`: das erste (D12) oder keins. */
+  folderOf(id: string): string | undefined
+}
+
+/** Ein weiteres Konto, wie seine Bausteine es brauchen. */
+export type AccountPlace = Pick<Account, 'id' | 'folder'>
+
 /** Der Startdienst, wie ein Anbieter ihn sieht; der Zusammenbau gibt ihn dem Anbieter. */
 export interface CliCalls {
   /** Ob `start` einen Prozess starten kann. */
@@ -170,7 +223,7 @@ export interface CliCalls {
    * Prüfung gegen die Hilfe, Zusammensetzen, Programm und Umgebung; oder der Grund, aus dem nichts startet. Für die
    * Adapter, die selbst starten; `start` und `run` gehen über dieselbe Vorbereitung.
    */
-  prepare(path: string, request: PerCall, cwd?: string): Promise<PreparedCall | Refused<CliCallReason>>
+  prepare(path: string, request: PerCall, cwd?: string): Promise<PreparedCall | Refused<StartRefusal>>
   /**
    * Bereitet den Aufruf vor und startet ihn mit stdin und stdout: Wege `pipe` und Wege `run`, die nur die Allowlist
    * erben (bei Claude `claude -p`); ein Grund, wenn er sich nicht zusammensetzen lässt oder der Weg anders startet.
@@ -180,9 +233,25 @@ export interface CliCalls {
     request: PerCall,
     options: AgentCliOptions,
     stdout: (text: string) => void
-  ): Promise<AgentCliResult | Refused<CliCallReason>>
+  ): Promise<AgentCliResult | Refused<StartRefusal>>
   /** Führt einen Weg `run`, der die ganze Umgebung erbt, einmal aus; ohne `run` am Port `path-unsupported`. */
-  run(path: string, request: PerCall, options?: AgentRunOptions): Promise<ShellResult | Refused<CliCallReason>>
+  run(path: string, request: PerCall, options?: AgentRunOptions): Promise<ShellResult | Refused<StartRefusal>>
+  /**
+   * Ob das Konto starten darf (mehrere-konten/04, D14), für Wege, die die Anmeldung in der Umgebung ihres Starts selbst
+   * lesen (Chat, Turns). Das Register übernimmt die gelesene Kennung; `undefined`: Sie war nicht lesbar, und es ändert
+   * nichts. Fehlt es, gehört der Startdienst zu keinem Konto.
+   */
+  admit?(login: AccountLogin | undefined): AccountStop | undefined
+  /** Die Kennungen des Kontos für den Chat: `own` fest je Instanz und Ordner, `known` die zuletzt gelesene, gehasht. */
+  accountIds?(): { own: string; known?: string }
+  /**
+   * Ob das Konto vor einem Start mit der Umgebung der Shell (Terminal, Hintergrund, Autopilot, Wecken) dagegen spricht:
+   * entfernt, doppelt eingetragen oder, ohne Nutzer, abgemeldet (D14). Ein Fehler heißt: nicht starten. Ist die
+   * Anmeldung nicht lesbar, startet es. Bei nur einem Konto fragt ein Start des Nutzers nichts ab.
+   */
+  checkStart?(start: StartCheck): Promise<Failure | undefined>
+  /** Derselbe Startdienst für ein anderes Konto (mehrere-konten/04); nur einer mit Konto kennt die übrigen. */
+  forAccount?(id: string): CliCalls
   /** Der Befehl für die PTY aus einem vorbereiteten Aufruf eines Wegs `terminal`; ohne Warten. */
   terminal(plan: PreparedCall): TerminalCommand | Refused<CliCallReason>
 }

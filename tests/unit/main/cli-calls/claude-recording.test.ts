@@ -11,6 +11,7 @@ import { expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { printCall } from '@src/main/adapters/claude-native/request'
 import { createCliCalls } from '@src/main/cli-calls'
+import { accountCalls } from '@src/main/adapters/claude-account'
 import type { CallPlan } from '@src/shared/cli-calls/types'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { pipeOnly } from '@tests/fakes/cli-calls'
@@ -82,15 +83,27 @@ function expectRecorded(name: string, value: unknown) {
 }
 
 /** Startet über den Startdienst und hält den Aufruf am Port fest, statt einen Prozess zu starten. */
-async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item: Case) {
+async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item: Case, folder?: string) {
   const plans: CallPlan[] = []
-  const calls = createCliCalls(
+  const plain = createCliCalls(
     pipeOnly(async (plan) => {
       plans.push(plan)
       return { exitCode: 0, stderr: '' }
     }),
     item.safeMode ? safeStored : undefined
   )
+  const calls = folder
+    ? accountCalls(
+        plain,
+        {
+          accessOf: () => ({ folder, inherited: false }),
+          admit: () => undefined,
+          readable: () => true,
+          reachable: async () => true
+        },
+        'konto'
+      )
+    : plain
   const { path, request } = printCall(start, item.resume ?? false, item.sealed, serversOf(item), {
     kind: 'stream-json',
     value: '<prompt>'
@@ -114,4 +127,11 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item)
   expect(env).toEqual({})
   expectRecorded(path.replace('.', '-') + '/' + name, { path, args, stdin })
   if (!item.safeMode) expect(printArgs(start, item.resume ?? false, item.sealed, serversOf(item))).toEqual(args)
+})
+
+it.each([{}, { sealed: true }])('Aufruf in einem weiteren Konto nennt seinen Ordner: %o', async (item: Case) => {
+  const start = parse(nativeStart, { sessionId, runId: 'lauf', config, prompt: 'Text', references: [] })
+  const { path, args, stdin, env } = await started(start, item, '/konten/arbeit')
+  expect(env).toEqual({ CLAUDE_CONFIG_DIR: '/konten/arbeit' })
+  expectRecorded(path.replace('.', '-') + '/konto', { path, args, env, stdin })
 })

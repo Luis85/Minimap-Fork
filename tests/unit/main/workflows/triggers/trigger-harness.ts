@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { createAppData } from '@src/main/adapters/app-data'
 import { createRunMonitor, type WorkflowExecutor } from '@src/main/workflows'
 import type { EventSink } from '@src/main/ports/event-sink'
+import type { ClaimTicket } from '@src/main/ports/ticket-claims'
 import { absolutePath } from '@src/shared/brands'
 import { eventOwner, type CoreEvent, type CoreEventName } from '@src/shared/contract/events'
 import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
@@ -63,6 +64,10 @@ export function harness(
     execute: vi.fn(async () => ({ value: { kind: 'complete' as const } }))
   }
   const source = { refreshTickets: vi.fn(), now: 1_000_000, stamp: 'baseline', fingerprint: 'allowed', reads: 0 }
+  /** Der Anschluss, der ein Ticket reserviert (workflows/28); ab Werk frei. */
+  const claims = {
+    claim: vi.fn(async (_ticket: string): ReturnType<ClaimTicket> => ({ dispose: vi.fn() }))
+  }
   const sink = recordingEvents()
   const journal = memoryJournal()
   const record = () => {
@@ -85,6 +90,7 @@ export function harness(
       events,
       authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: source.fingerprint }),
       changed: vi.fn(),
+      claimTicket: (ticket) => claims.claim(ticket),
       triggers: {
         now: () => source.now,
         read: async () => {
@@ -117,5 +123,5 @@ export function harness(
     return event
   }
   const list = () => ok(monitor.list()).items
-  return { monitor, fresh, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
+  return { monitor, fresh, claims, source, actor, document, plan, activate, list, sink, journal, happen, deliver }
 }

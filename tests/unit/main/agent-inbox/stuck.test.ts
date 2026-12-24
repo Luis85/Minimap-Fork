@@ -10,7 +10,9 @@ import {
   type Delivery,
   type DeliverySnapshot
 } from '@src/shared/agent-inbox/delivery'
+import type { ProviderAuthStatus } from '@src/shared/agent-provider'
 import { inboxAttention } from '@src/shared/agent-inbox/questions'
+import { ACCOUNT_HOLDS } from '@src/shared/cli-calls/types'
 import { isStuck } from '@src/shared/agent-inbox/stuck'
 import { fixtureRuntime, message, snapshot, uid } from './delivery-fixture'
 
@@ -32,14 +34,23 @@ describe('Wann ein Auftrag hängt', () => {
   ] as const)('%s wegen %s erst nach 15 Minuten', (status, reason) => {
     expect([stuck(status, reason, 14), stuck(status, reason, 15)]).toEqual([false, true])
   })
-  it.each(['hour-limit', 'recipient-busy', 'received', 'claimed', 'chain-ended'] as const)('%s nie', (reason) => {
-    expect(stuck('blocked', reason, 600)).toBe(false)
-  })
+  it.each([...ACCOUNT_HOLDS, 'hour-limit', 'recipient-busy', 'received', 'claimed', 'chain-ended'] as const)(
+    '%s nie',
+    (reason) => {
+      expect(stuck('blocked', reason, 600)).toBe(false)
+    }
+  )
   it('liest Einstellungen ohne Frist mit 15 Minuten', () => {
     const { stuckMinutes: _, ...old } = defaultDeliverySettings
     expect(v.parse(deliverySettingsSchema, old)).toEqual(defaultDeliverySettings)
   })
 })
+
+function withStatus(status: ProviderAuthStatus) {
+  const runtime = fixtureRuntime()
+  runtime.provider.authStatus.mockResolvedValue(status)
+  return runtime
+}
 
 async function start(runtime = fixtureRuntime()) {
   const clock = { now: 10_000 }
@@ -58,12 +69,7 @@ async function start(runtime = fixtureRuntime()) {
 
 describe('Die Zustellung meldet hängende Aufträge', () => {
   it('ohne Provider nach der eingestellten Frist, ohne neues Ereignis; Abbrechen löst ihn', async () => {
-    const runtime = fixtureRuntime()
-    const signedOut = {
-      ...runtime,
-      provider: { ...runtime.provider, authStatus: vi.fn(async () => 'signed-out' as const) }
-    }
-    const { engine, clock, published } = await start(signedOut as unknown as typeof runtime)
+    const { engine, clock, published } = await start(withStatus('unavailable'))
     const input = snapshot([message(1)])
     await engine.configure({ ...defaultDeliverySettings, stuckMinutes: 5 })
     await engine.observe(input)
@@ -80,6 +86,20 @@ describe('Die Zustellung meldet hängende Aufträge', () => {
     expect(published).toHaveLength(count)
     await engine.control({ id: published.at(-1)!.deliveries[0]!.id, action: 'cancel' })
     expect(attention()).toEqual([])
+  })
+
+  it('ein nicht bereites Konto nur mit seinem eigenen Wort, auch nach der Frist', async () => {
+    const { engine, clock, published } = await start(withStatus('signed-out'))
+    const input = snapshot([message(1)])
+    await engine.observe(input)
+    clock.now += 60 * minute
+    await engine.refresh()
+    const [row] = engine.snapshot().deliveries
+    expect(row).toMatchObject({ status: 'blocked', reason: 'signed-out' })
+    expect(row?.stuck).toBeFalsy()
+    const attention = inboxAttention(input, published.at(-1))
+    expect(attention).toMatchObject([{ kind: 'signed-out' }])
+    expect(attention[0]?.stuck).toBeUndefined()
   })
 
   it('eine Wiederholung sofort; Abbrechen löst sie', async () => {

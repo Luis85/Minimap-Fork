@@ -140,7 +140,7 @@ export const sendersOf = (items: readonly Pick<BundleItem, 'message'>[]): string
  */
 export function reserveBundle(
   items: readonly BundleItem[],
-  run: { sessionId: SessionId; runId: string },
+  run: Required<Pick<DeliveryRecord, 'account'>> & { sessionId: SessionId; runId: string },
   now: number
 ): ReservedItem[] {
   const lead = items.at(-1)?.row.id

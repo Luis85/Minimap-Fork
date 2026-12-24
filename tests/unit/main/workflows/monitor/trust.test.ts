@@ -1,3 +1,4 @@
+import { freeTickets } from '@tests/fakes/ticket-claims'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { afterEach, beforeEach, it, expect, vi } from 'vitest'
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs'
@@ -61,6 +62,7 @@ function setup() {
   }))
   const fresh = (storage: WorkflowCipher = cipher) =>
     createRunMonitor({
+      claimTicket: freeTickets,
       data: jsonWorkflows(data),
       environment: absolutePath('/projekt'),
       cipher: storage,

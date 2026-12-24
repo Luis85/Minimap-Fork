@@ -14,6 +14,8 @@ import type { TicketStartSettings } from './start-ticket'
 /** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 export interface Look {
   increments?: IncrementPlan | undefined
+  /** Der Inkrementplan war nicht lesbar: genug für die Zeitgrenze, nicht für einen Start. */
+  planMissing?: true
   claims?: RemoteClaim[] | undefined
   /** Eigene Worktrees, deren Stand noch nicht in HEAD steckt. */
   owned?: readonly WorktreeView[]

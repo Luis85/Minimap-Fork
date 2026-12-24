@@ -144,6 +144,11 @@
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
       { "name": "view", "patterns": ["src/main/view/**"], "publicFiles": ["src/main/view/index.ts"] },
+      {
+        "name": "whiteboards",
+        "patterns": ["src/main/whiteboards/**"],
+        "publicFiles": ["src/main/whiteboards/index.ts"]
+      },
       { "name": "windows", "patterns": ["src/main/windows/**"], "publicFiles": ["src/main/windows/index.ts"] },
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
@@ -251,6 +256,8 @@
       { "from": "setup", "allow": ["workflow"] },
       { "from": "sandbox", "allow": ["setup"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
+      // Whiteboards (app-whiteboards/05): Dateien über den Port, mit derselben Grenze je Lesen wie die Ordnerliste.
+      { "from": "whiteboards", "allow": ["environment"] },
       { "from": "windows", "allow": ["host", "i18n", "page", "view"] },
       // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
       // derselben Grenze wie `app.openExternal` (windows: `LINKS_PER_WINDOW`).
@@ -407,6 +414,7 @@
           "setup",
           "system-monitor",
           "terminal",
+          "whiteboards",
           "windows",
           "workflow",
           "workflows",

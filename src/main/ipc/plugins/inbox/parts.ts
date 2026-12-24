@@ -36,6 +36,7 @@ import type { Terminals } from '../../../terminal'
 import type { Prompts } from '../../../prompts'
 import { appAutopilotDecisions, appAutopilotQuestions } from './autopilot'
 import type { ProviderRegistry, ProviderPolicy } from '../../../providers'
+import type { UnattendedAccount } from '../../../ports/unattended-account'
 import { inboxTurnContext } from './turn-context'
 
 import type { InboxProfile } from '../../../ports/inbox-profile'
@@ -56,6 +57,7 @@ type Parts = {
   appFiles: AppFiles
   agentProvider: AgentProvider
   providers?: ProviderRegistry | undefined
+  unattendedAccount?: UnattendedAccount | undefined
   platform: PlatformId
   terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
@@ -157,8 +159,8 @@ export function createAppInbox(
   const wrapTurns = (provider: Pick<AgentProvider, 'id' | 'turns' | 'authStatus'>) =>
     provider.turns ? { ...provider, turns: parts.policy.turns(provider.turns, provider.id) } : provider
   const providerFor = parts.providers
-    ? (kind: ProfileProvider) => {
-        const id = inboxProviderId(kind)
+    ? (kind: ProfileProvider, account?: string) => {
+        const id = account ?? inboxProviderId(kind)
         const found = id ? parts.providers?.agent(id) : undefined
         return found ? wrapTurns(found) : undefined
       }
@@ -170,6 +172,7 @@ export function createAppInbox(
     watchInbox: inbox.subscribe,
     provider: wrapTurns(agentProvider),
     ...(providerFor ? { providerFor } : {}),
+    accounts: parts.unattendedAccount,
     ...turnContext,
     promptText: (id) => parts.prompts.filled(id),
     bundling: parts.bundling ?? inboxBundling,

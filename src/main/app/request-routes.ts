@@ -5,9 +5,11 @@
  */
 import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
+import { accountTurns } from '../providers'
 import type { ScopeOf } from '../page/connection-scope'
 import type { Broadcast } from '../page/publish'
 import type { AppCommands } from '../ports/menu-host'
+import type { TicketClaims } from '../ports/ticket-claims'
 import type { Sessions } from '../sessions'
 import type { AppWindows } from '../windows'
 import type { AppParts } from './app-parts'
@@ -18,6 +20,7 @@ import type { createLifecycle } from './lifecycle'
 import type { localToolsOf } from './offered'
 import { profileRoutes } from './route-resources'
 import type { schemeParts } from './scheme-parts'
+import { workflowTicketClaim } from './ticket-claims'
 import { wireReviews } from './wire-reviews'
 import { workContextParts, type workContextStorage } from './work-context-parts'
 import { withWorkflowActors } from './workflow-actors'
@@ -41,9 +44,11 @@ type DirectRoutes = Pick<
   | 'preview'
   | 'providers'
   | 'preferences'
+  | 'unattendedAccount'
   | 'policy'
   | 'ownership'
   | 'ollama'
+  | 'accounts'
   | 'gitFiles'
   | 'git'
   | 'trackActivity'
@@ -80,7 +85,7 @@ type DirectRoutes = Pick<
   | 'autopilot'
   | 'contributions'
   | 'guests'
->
+> & { ticketClaims: TicketClaims }
 
 /** Was die Routen aus dem Zusammenbau erst ableiten oder unter anderem Namen bekommen. */
 interface RouteWiring {
@@ -113,12 +118,14 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
   const { files, nativeSessions, registry, board } = direct
   const { reviews: reviewProfile, boardConfig } = profile
   const { agentProvider, policy } = direct
+  const reviewer = direct.unattendedAccount.of
   const dependencies: RouteDependencies = {
     ...direct,
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
     automaticReview: own(
-      wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
+      wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })
     ),
+    claimTicket: workflowTicketClaim(direct.ticketClaims, direct.autopilot, direct.claudeStatus),
     imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
     sessionIdOf: wiring.sessions.sessionIdOfAttachId,
@@ -146,7 +153,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       textSearch: parts.textSearch
     }),
     assistantProvider: agentProvider.turns
-      ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
+      ? { ...agentProvider, turns: accountTurns(direct.unattendedAccount, (id) => direct.providers.agent(id), policy) }
       : agentProvider,
     ...parts.workflowPorts,
     menus: parts.menus,

@@ -30,7 +30,6 @@ const SILENT = [
   'src/main/ports/pull-request-git.ts',
   'src/main/ports/remote-control.ts',
   'src/main/ports/research-profile.ts',
-  'src/main/ports/session-origins.ts',
   'src/main/ports/studio-profile.ts',
   'src/main/ports/workflow-cipher.ts',
   'src/main/providers/index.ts',

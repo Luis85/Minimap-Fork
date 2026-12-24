@@ -78,6 +78,8 @@ describe('Zustellungen in der Inbox', () => {
     ['awaiting_approval', 'permission-contact-unavailable', false, ['Abbrechen']],
     ['awaiting_approval', 'manual', false, ['Ausführen', 'Abbrechen']],
     ['blocked', 'provider-unavailable', false, ['Erneut ausführen', 'Abbrechen']],
+    ['blocked', 'signed-out', false, ['Erneut ausführen', 'Abbrechen']],
+    ['blocked', 'signed-out', true, ['Klären']],
     ['blocked', 'cycle', false, ['Abbrechen']],
     ['uncertain', 'unclear', false, ['Erneut ausführen', 'Abbrechen']],
     ['completed', undefined, false, []],
@@ -232,7 +234,7 @@ describe('Zustellungen in der Inbox', () => {
     await flushPromises()
     expect(wrapper.get('.delivery-button').text()).toContain('gescheitert')
     await wrapper.get('.delivery-button').trigger('click')
-    expect(wrapper.get('tbody tr').text()).toContain('Rate limit')
+    expect(wrapper.get('tbody tr').text()).toContain('Limit erreicht')
     const retry = wrapper.findAll('tbody button').find((button) => button.text() === 'Erneut ausführen')!
     await retry.trigger('click')
     expect(api.inbox.controlDelivery).toHaveBeenLastCalledWith({ id: recipientId, action: 'retry' })

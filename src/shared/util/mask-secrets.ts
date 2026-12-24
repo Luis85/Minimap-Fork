@@ -1,10 +1,14 @@
+import { masked } from './credentials'
+
+/** `API_KEY`, `apiKey`, `DEPLOY_KEY`; ein `sortKey =` oder `key =` im Quelltext bleibt lesbar. */
+const upperName = /[A-Z0-9]_$/
+const secretName = /(?:api|private|access|secret|auth|signing|encryption)[-_]?$/i
+
 /** Häufige Schlüsselformate vor der Anzeige ausblenden. Kein vollständiger Schutz für fremde Ausgaben. */
 export function maskText(value: string) {
-  return value
-    .replace(
-      /(Bearer\s+|(?:api[-_]?key|token|password|secret|authorization)["']?\s*[:=]\s*["']?)(?:Bearer\s+)?[^\s"',;]+/gi,
-      '$1•••'
-    )
-    .replace(/\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{10,}/g, '•••')
-    .replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g, '•••')
+  return masked(value, {
+    sign: '•••',
+    secretKey: (before) => upperName.test(before) || secretName.test(before),
+    secretField: () => true
+  })
 }

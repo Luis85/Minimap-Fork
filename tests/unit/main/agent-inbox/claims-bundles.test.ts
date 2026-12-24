@@ -77,6 +77,15 @@ describe('Ein Anspruch für ein Bündel', () => {
     expect(await ledgerLines()).toBe(before + 3)
   })
 
+  it('beantwortet denselben Befehl mit demselben Beleg und schreibt ihn nicht noch einmal', async () => {
+    const claim = accepted(await reserve())
+    const before = await ledgerLines()
+    expect(accepted(await reserve())).toEqual(claim)
+    expect(await ledgerLines()).toBe(before)
+    // Gleicher Schlüssel, anderer Inhalt: ein Konflikt, auch wenn nur ein Mitglied anders ist.
+    expect(await reserve({ revision: member.revision + 1 })).toEqual({ reason: 'conflict' })
+  })
+
   it('belegt nichts, wenn eine Zustellung inzwischen anders steht', async () => {
     expect(await reserve({ revision: member.revision + 1 })).toEqual({ reason: 'conflict' })
     expect((await rows()).map(({ state }) => state)).toEqual(['queued', 'queued'])
