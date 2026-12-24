@@ -39,6 +39,7 @@ afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.replaceChildren()
   vi.doUnmock('@src/shared/plugins')
+  vi.doUnmock('@src/shared/plugins/messages')
 })
 
 const api = {

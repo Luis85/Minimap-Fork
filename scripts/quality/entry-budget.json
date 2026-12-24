@@ -1,5 +1,5 @@
 {
-  "eagerBytes": 925000,
+  "eagerBytes": 375000,
   "tolerance": 0.1,
   "startTexts": [
     "call-refusals.ts",
