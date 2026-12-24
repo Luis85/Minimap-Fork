@@ -39,9 +39,7 @@ export function cardOf(
     body: wrapText(element.description, room.width, TEXT.body, room.body),
     assumed: element.source === undefined,
     centered: false,
-    title: [element.label, element.technology, element.description, element.source]
-      .filter((part) => part !== undefined)
-      .join(' · ')
+    title: [element.label, element.technology, element.description, element.source].filter(Boolean).join(' · ')
   }
 }
 

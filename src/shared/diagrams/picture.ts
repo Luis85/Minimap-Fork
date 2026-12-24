@@ -50,8 +50,10 @@ function legendOf(scene: Scene, words: DiagramWords, theme: DiagramTheme): { mar
     ...(scene.boxes.some(({ assumed }) => assumed)
       ? [{ mark: swatch(color.frame.system, ASSUMED_DASH), label: words.assumption }]
       : []),
-    ...(scene.groups.length ? [{ mark: swatch(color.boundary, '3 4'), label: words.legendBoundary }] : []),
-    ...(scene.lines.length ? [{ mark: arrow(), label: words.legendLink }] : []),
+    ...(scene.groups.some(({ kind }) => kind)
+      ? [{ mark: swatch(color.boundary, '3 4'), label: words.legendBoundary }]
+      : []),
+    ...(scene.lines.some(({ label }) => label.protocol.length) ? [{ mark: arrow(), label: words.legendLink }] : []),
     ...(scene.lines.some(({ assumed }) => assumed)
       ? [{ mark: arrow(' stroke-dasharray="4 3"'), label: words.legendAssumedLink }]
       : [])

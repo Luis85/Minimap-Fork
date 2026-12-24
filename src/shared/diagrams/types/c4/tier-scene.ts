@@ -32,7 +32,7 @@ function groupsOf(grid: Grid, rects: readonly C4Rect[], lines: readonly C4Rect[]
   return grid.groups.map(({ element }, index) => {
     const rect = rects[index]!
     const kind = words.elementKind[element.kind]
-    const tail = textWidth(` · ${kind}`, TEXT.body)
+    const tail = kind ? textWidth(` · ${kind}`, TEXT.body) : 0
     const [label = ''] = wrapText(element.label, rect.width - 2 * HEAD_PAD - tail, TEXT.body, 1, true)
     const width = textWidth(label, TEXT.body, true) + tail
     const [left, right] = [rect.x + HEAD_PAD, rect.x + rect.width - HEAD_PAD - width]

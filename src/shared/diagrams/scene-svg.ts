@@ -8,6 +8,7 @@
 import {
   boxTextHeight,
   labelType,
+  hasKindRow,
   LINE,
   strongIn,
   TEXT,
@@ -67,17 +68,22 @@ export function sceneSvg(
       return drawn
     }
     const mark = box.assumed
-      ? `<tspan fill="${isStrong ? color.assumption : color.text}"> · ${escapeXml(assumption)}</tspan>`
+      ? `<tspan fill="${isStrong ? color.assumption : color.text}">${box.kind && ' · '}${escapeXml(assumption)}</tspan>`
       : ''
     const kind = `<text x="${x}" y="${baseline(top, LINE.kind, TEXT.kind)}" fill="${isStrong ? color.tone[box.tone] : color.text}" font-size="${TEXT.kind}"${anchor}>${escapeXml(box.kind)}${mark}</text>`
-    top += LINE.kind
+    if (hasKindRow(box)) top += LINE.kind
     const name = box.label.map((body) => row(body, line, size, color.text, ' font-weight="600"'))
     // Abgeblendet wäre der leise Ton zu blass zum Lesen; die Deckkraft stuft ihn schon ab.
     const quiet = isStrong ? color.muted : color.text
     const note =
       box.note === undefined ? '' : row(box.note, LINE.note, TEXT.note, quiet, ` font-family="${DIAGRAM_MONO}"`)
     top += LINE.gap
-    return [kind, ...name, note, ...box.body.map((body) => row(body, LINE.body, TEXT.body, quiet))].join('')
+    return [
+      hasKindRow(box) ? kind : '',
+      ...name,
+      note,
+      ...box.body.map((body) => row(body, LINE.body, TEXT.body, quiet))
+    ].join('')
   }
 
   function drawBox(box: SceneBox): string {
@@ -141,7 +147,7 @@ export function sceneSvg(
     return groupIsStrong(group) ? frame : dimmed(FAINT.shape, frame)
   }
   const groupHead = (group: SceneGroup) => {
-    const head = `<text x="${group.headX}" y="${group.y + 22}" fill="${color.text}" font-size="${TEXT.body}" font-weight="600">${escapeXml(group.label)}<tspan fill="${color.muted}" font-weight="400"> · ${escapeXml(group.kind)}</tspan></text>`
+    const head = `<text x="${group.headX}" y="${group.y + 22}" fill="${color.text}" font-size="${TEXT.body}" font-weight="600">${escapeXml(group.label)}${group.kind && `<tspan fill="${color.muted}" font-weight="400"> · ${escapeXml(group.kind)}</tspan>`}</text>`
     return groupIsStrong(group) ? head : dimmed(FAINT.text, head)
   }
 

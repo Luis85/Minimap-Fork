@@ -91,6 +91,7 @@ export function shopDiagram(kind: C4ViewKind, title: string, members: readonly s
   for (const id of [scope, ...members]) add(id)
   return {
     type: 'c4',
+    plain: true,
     elements: ELEMENTS.filter(({ id }) => shown.has(id)),
     relations: RELATIONS.filter(({ id }) => links.includes(id)),
     views: [{ id: 'main', kind, title, scope, ...(kind === 'deployment' && { environment: 'Live' }), members, links }]

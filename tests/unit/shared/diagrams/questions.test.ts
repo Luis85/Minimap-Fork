@@ -31,6 +31,11 @@ describe('häufige Fragen', () => {
       if ('reason' in picture) throw new Error(`${picture.rule} an ${picture.path}, Zeile ${picture.line}`)
       const drawn = await step.diagram.draw(step.view.id, { words, theme: 'light' })
       expect('scene' in drawn ? sceneHints(drawn.scene) : []).toEqual([])
+      // Fachwörter, die der Zeichner sonst von sich aus dazuschreibt.
+      expect(picture.svg).not.toMatch(
+        />(?:Container|System|Node|Person|Instance)(?:<| ·|:)|Connection: action|HTTPS|PostgreSQL/
+      )
+      expect(step.diagram.hints.filter(({ rule }) => rule !== 'assumption')).toEqual([])
     }
   )
 

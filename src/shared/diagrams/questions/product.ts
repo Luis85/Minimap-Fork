@@ -100,6 +100,24 @@ export const PRODUCT_QUESTIONS: readonly DiagramQuestion[] = [
     }
   },
   {
+    id: 'why-is-it-done-this-way',
+    area: 'product',
+    question: 'Why is it done this way?',
+    read: 'Decision records, rules and process docs, then the pull request that brought it. A reason nobody wrote down is your guess: say so.',
+    show: 'What the rule prevents: the way with it and the way without it, each to its end.',
+    example: {
+      title: 'We count the money before the parcel leaves, because parcels do not come back',
+      text: 'Like a ticket check at the door: checking later is too late.',
+      diagram: mermaid(
+        'With and without the rule',
+        'flowchart LR',
+        '  order[Order arrives] --> rule{Wait for the money?}',
+        '  rule -->|yes, our rule| safe([Paid, then sent])',
+        '  rule -->|no| sent[Sent at once] --> lost([Some never pay])'
+      )
+    }
+  },
+  {
     id: 'what-does-this-change-do',
     area: 'product',
     question: 'What does this change do for me?',

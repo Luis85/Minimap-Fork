@@ -10,7 +10,7 @@ export type SceneTone = 'focus' | 'person' | 'system' | 'inner'
 export interface SceneBox extends C4Rect {
   id: string
   tone: SceneTone
-  /** Die Art über dem Namen, etwa „Container“. */
+  /** Die Art über dem Namen, etwa „Container“; leer in einem Bild ohne Fachwörter. */
   kind: string
   label: readonly string[]
   /** Die Technik unter dem Namen. */
@@ -83,9 +83,12 @@ export const LINE = { kind: 19, label: 24, focus: 31, note: 19, body: 20, edge: 
 export const labelType = (tone: SceneTone): { size: number; line: number } =>
   tone === 'focus' ? { size: TEXT.focus, line: LINE.focus } : { size: TEXT.label, line: LINE.label }
 
+/** Ob über dem Namen eine Zeile steht: die Art, das Wort für eine Annahme oder beides. */
+export const hasKindRow = ({ kind, assumed }: Pick<SceneBox, 'kind' | 'assumed'>): boolean => kind !== '' || assumed
+
 /** Die Höhe des Textes in einem Kasten, ohne Innenabstand. */
-export const boxTextHeight = (box: Pick<SceneBox, 'tone' | 'label' | 'note' | 'body'>): number =>
-  LINE.kind +
+export const boxTextHeight = (box: Pick<SceneBox, 'tone' | 'kind' | 'assumed' | 'label' | 'note' | 'body'>): number =>
+  (hasKindRow(box) ? LINE.kind : 0) +
   box.label.length * labelType(box.tone).line +
   (box.note === undefined ? 0 : LINE.note) +
   LINE.gap +

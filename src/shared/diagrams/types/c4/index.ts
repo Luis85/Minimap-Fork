@@ -11,8 +11,12 @@ import { resolveC4View, type C4ResolvedView } from '../../../interactions/c4/res
 import { diagramProblem, type DiagramType, type OpenDiagram } from '../../diagram-type'
 import { formProblem } from '../../form-problem'
 import { explained } from './explain'
+import { plainView, plainWords } from './plain'
 import { c4Scene } from './scene'
 import { stepId } from './sequence-scene'
+
+/** Neben dem Modell nimmt der Inhalt `plain`: das Bild ohne Arten, Technik und Protokoll. */
+const plainSchema = v.optional(v.boolean(), false)
 
 function partsOf(shown: C4ResolvedView): string[] {
   return [
@@ -21,16 +25,25 @@ function partsOf(shown: C4ResolvedView): string[] {
   ]
 }
 
+/** Hinweise, die in einer Erklärung nichts zu tun geben: Ein Geltungsbereich steht als Rahmen da, eine Antwort läuft zurück. */
+function isNoise(model: C4Model, { kind, target }: { kind: string; target: string }): boolean {
+  if (kind === 'unchecked_path' || kind === 'relation_cycle') return true
+  if (kind !== 'unused_element') return false
+  return (
+    model.views.some(({ scope }) => scope === target) ||
+    model.elements.some(({ parent, ref }) => parent === target || ref === target)
+  )
+}
+
 /** Ein schon geprüftes Modell als Diagramm; auch der Export der App zeichnet darüber. */
-export function openC4Model(model: C4Model): OpenDiagram | undefined {
+export function openC4Model(model: C4Model, plain = false): OpenDiagram | undefined {
   const [first, ...rest] = model.views.map(({ id, kind, title }) => ({ id, kind, title }))
   if (!first) return undefined
   const names = new Map(model.elements.map(({ id, label }) => [id, label]))
   return {
     views: [first, ...rest],
-    // Ob ein Beleg stimmt, prüft das Kommando am Projekt; „ungeprüft“ wäre hier nur Rauschen.
     hints: c4Findings(model, c4Evidence(model, undefined))
-      .filter(({ kind }) => kind !== 'unchecked_path')
+      .filter((finding) => !isNoise(model, finding))
       .map(({ kind, target }) => ({ rule: kind, target })),
     sources: [
       ...model.elements.map(({ id, label, source }) => ({ id, label, source })),
@@ -48,6 +61,7 @@ export function openC4Model(model: C4Model): OpenDiagram | undefined {
       const shown = resolveC4View(model, viewId)
       if (!shown) return diagramProblem('/view', 'unknown_view')
       const { kind, title, environment } = shown.view
+      if (plain) return { title, subtitle: '', scene: c4Scene(model, plainView(shown), plainWords(words)) }
       const subtitle =
         environment === undefined ? words.viewKind[kind] : `${words.viewKind[kind]} · ${words.environment(environment)}`
       return { title, subtitle, scene: c4Scene(model, shown, words) }
@@ -66,6 +80,7 @@ export const c4Diagram: DiagramType = {
     'Relations: {id, from, to, label, protocol, source?}. source is the line that makes the call; without it the line is dashed as an assumption. label is the action in the words of the domain ("sends the invoice"), not "uses".',
     'Views: {id, kind, title, scope?, environment?, members, links}. members and links are ids. Every kind but landscape needs scope: a system for context and container, a container for component, a component for code, a system or container for dynamic, the outermost node for deployment, which also needs environment ("production").',
     'What a view shows of its own level lies directly in its scope: in component the components of that container, in code the code of that component. In dynamic, components are only allowed with their container as scope; with a system as scope show containers.',
+    'plain: true next to elements draws the picture for readers without the background: no kinds, technology or protocols. Fill those fields truthfully all the same.',
     'Reuse the same elements and relations across views, so a story can zoom in without changing names.',
     'In a dynamic view links are the steps in order, and focus can name one as "step:3".',
     'At most 8 parts in a view and 7 participants in a dynamic view; make another view for more. Give the first step, the overview, no focus.'
@@ -136,12 +151,14 @@ export const c4Diagram: DiagramType = {
     ]
   },
   exampleStep: { view: 'containers', focus: ['orders'] },
-  open(content, context) {
+  open({ plain: wanted, ...content }, context) {
+    const plain = v.safeParse(plainSchema, wanted)
+    if (!plain.success) return diagramProblem('/plain', 'form')
     const value = { title: context.title, revision: context.revision, ...content }
     const form = v.safeParse(c4ModelSchema, value)
     if (!form.success) return formProblem(c4ModelSchema, form.issues)
     const read = readC4Model(value)
     if ('reason' in read) return explained(read, form.output)
-    return openC4Model(read.model) ?? diagramProblem('/views', 'form')
+    return openC4Model(read.model, plain.output) ?? diagramProblem('/views', 'form')
   }
 }

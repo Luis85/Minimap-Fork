@@ -43,7 +43,7 @@ export const SOFTWARE_QUESTIONS: readonly DiagramQuestion[] = [
     id: 'what-happens-when',
     area: 'software',
     question: 'What happens when I click this?',
-    read: 'The handler of the button or command, then each call it makes until the user sees a result.',
+    read: 'The handler of the button or command, then the hand-overs until the user sees a result. One line that proves each arrow is enough.',
     show: 'The steps in order, at most five participants. Only the good case; name the bad case in the text.',
     example: {
       title: 'One click travels through three hands',
