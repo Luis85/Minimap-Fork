@@ -331,9 +331,9 @@ function unrelated(path) {
   return UNRELATED.some((prefix) => path.startsWith(prefix)) || (path.endsWith('.md') && !path.startsWith('src/'))
 }
 
-/** So viele Teile hat die erste Stufe in der CI höchstens, wie bei einem bereiten Pull Request. */
-export const CI_PARTS = 3
-/** Gemessene Sekunden je Teil in der CI: Die ganze Stufe (etwa 480 s) füllt drei Teile, der Kern (etwa 140 s) einen. */
+/** So viele Teile hat die erste Stufe im Entwurf höchstens (testarchitektur/99); ein bereiter Pull Request nimmt drei. */
+export const CI_PARTS = 2
+/** Gemessene Sekunden, ab denen ein weiterer Teil dazukommt: Der Kern (etwa 140 s) passt in einen. */
 export const CI_PART_SECONDS = 160
 
 /**

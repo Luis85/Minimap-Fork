@@ -15,7 +15,7 @@ Ein Gate stützt sich auf Belege, nicht auf Zustimmung. Vier Arten von Nachweis,
 | **G4** Lösung validiert | entfällt | `review-plan loesung` am Clickdummy | Ja, oder Entwurf | Plan, Clickdummy |
 | **G5** Architektur tragfähig | entfällt | `review-quality-attributes plan` | Ja, oder Technik | Plan, ADR |
 | **G6** Work Items bereit | Kein Muss ohne Ticket | `trace-value`, `ready-for-orchestrator` gegen `DEFINITION_OF_READY.md` | Bereit, oder neu schneiden | Tickets |
-| **G7** Implementierung abgeschlossen | `CI grün` auf dem letzten Commit | `integration-review` | Fertig, oder Nacharbeit | Pull Request |
+| **G7** Implementierung abgeschlossen | `Entwurf grün` oder `CI grün` auf dem letzten Commit | `integration-review` | Fertig, oder Nacharbeit | Pull Request |
 | **G8** Akzeptanzkriterien verifiziert | `wertstrom:spur --belegt`: jedes Kriterium mit gültigem Beleg | `prove-pr-done` | Fertig, oder Nacharbeit | Tickets |
 | **G9** Qualitätsanforderungen erfüllt | `CI grün`, `npm run quality:change` | `review-quality-attributes aenderung`, `prove-pr-done` gegen `DEFINITION_OF_DONE.md` | Fertig, oder Nacharbeit | Pull Request |
 | **G10** Release freigegeben | CI, Nachtlauf, Prüfsummen | `review-quality-attributes`, `release-readiness` | Freigeben, Nacharbeit, verschieben | Plan, Release |

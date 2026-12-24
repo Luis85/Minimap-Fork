@@ -69,7 +69,7 @@ async function claudeStdin(language: Language) {
   return stdin
 }
 
-/** Das Argument `--print=…`, abgegriffen am Ersatz für den Prozess, wie `gemini-provider/turns.test.ts`. */
+/** Das Argument `--print=…`, abgegriffen am Ersatz für den Prozess, wie `gemini-provider/turns.platform.test.ts`. */
 async function agyPrintArgument(language: Language) {
   const calls: (readonly string[])[] = []
   const print: GeminiPrintRunner = async (_binary, args) => {
