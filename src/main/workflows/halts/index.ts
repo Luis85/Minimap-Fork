@@ -38,7 +38,7 @@ interface Parts extends Pick<FactSources, 'sessionActivity'> {
  * `failed` und `taken-over` kann ein Teil der Familie angehalten sein: Was noch zu wecken ist, sagt nur `list`.
  * `paused`: von Hand pausiert. `resting`: Er wartet nur auf einen Menschen.
  */
-export type HaltRefusal =
+type HaltRefusal =
   | 'missing'
   | 'ended'
   | 'paused'
@@ -49,10 +49,10 @@ export type HaltRefusal =
   | 'unavailable'
   | 'failed'
 /** `halting`: Etwas ist noch unterwegs; der Takt hält an, sobald es geantwortet hat. Ein neuer Aufruf nennt den Stand. */
-export type HaltResult = { state: 'halted' | 'halting' } | Refused<HaltRefusal>
+type HaltResult = { state: 'halted' | 'halting' } | Refused<HaltRefusal>
 /** `later`: Der Halt bleibt, ein neuer Versuch ist sicher. `failed`: Der Lauf braucht dich und nennt den Grund. */
-export type ResumeResult = { state: 'resumed' } | Refused<'missing' | 'not-halted' | 'later' | 'failed'>
-export interface HaltedRun {
+type ResumeResult = { state: 'resumed' } | Refused<'missing' | 'not-halted' | 'later' | 'failed'>
+interface HaltedRun {
   runId: string
   reason: HaltReason
   /** Seit wann, in Millisekunden seit 1970. */
