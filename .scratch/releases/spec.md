@@ -23,11 +23,11 @@ Drei Bereiche haben ähnliche Namen und sind getrennt:
 Aus dem Grilling vom 2026-12-20.
 
 - **D1 Eine Datei je Release.** Jedes Release ist eine Datei `.scratch/releases/plan/<version>.md`. Die Dateien liegen unter `plan/`, damit sie weder als Feature noch als Ticket gelten. Frontmatter: `schema_version: 1`, `version`, `name`, `planned_release_date`, `release_date`, `status`, `scope` und nach dem Veröffentlichen `shipped`. Darunter freier Markdown-Text.
-- **D2 Nur Plan und Nachweis.** Ein Release in Minimap hält Umfang, Daten und Status fest. Minimap baut, taggt und veröffentlicht vorerst nichts auf GitHub. Die Verbindung zum Release-Workflow kommt mit `release-workflow/04`.
+- **D2 Nur Plan und Nachweis.** Ein Release in Minimap hält Umfang, Daten und Status fest. Minimap baut, taggt und veröffentlicht vorerst nichts auf GitHub. Die Verbindung zum Release-Workflow kommt mit `release-workflow/04`. Geändert durch D19: Minimap löst den Release-Workflow aus und zeigt seinen Stand.
 - **D3 Umfang nur in der Release-Datei.** `scope` ist eine Liste aus `- epic: <id>`, `- feature: <bereich>` und `- ticket: <bereich>/NN`. Tickets und `spec.md` werden dafür nicht geändert.
 - **D4 Version, Status und Fortschritt.** Die Version ist SemVer mit Vorabversionen (`0.2.0-beta.1`), eindeutig und gleich dem Dateinamen. Den Status setzt man von Hand: geplant, in Arbeit, veröffentlicht, abgesagt. Der Fortschritt kommt aus den Tickets und steht als Wort da („12 von 30 Tickets erledigt“). Ab „veröffentlicht“ ist `release_date` Pflicht.
 - **D5 Offener Umfang, dann fest.** Solange das Release offen ist, gelten Epics und Features im Umfang lebendig: Neue Tickets darin gehören dazu. Bei „Veröffentlichen …“ schreibt Minimap nach einem Diff die Liste der erledigten Tickets als `shipped`. Danach ist das Release fest.
-- **D6 Ansicht im Feature Backlog.** Eine Ansicht „Releases“ im Feature Backlog zeigt die Liste, die Seite eines Releases und die Auswahl des Umfangs. Es gibt keinen neuen Ribbon-Bereich. Zuerst kommt ein Clickdummy.
+- **D6 Ansicht im Feature Backlog.** Eine Ansicht „Releases“ im Feature Backlog zeigt die Liste, die Seite eines Releases und die Auswahl des Umfangs. Es gibt keinen neuen Ribbon-Bereich. Zuerst kommt ein Clickdummy. Die Liste ist seit D14 eine Planungsfläche mit Bahnen.
 - **D7 Erstes Release 0.1.0.** Der Umfang aus `release/spec.md` wird das erste Release `0.1.0`, mit den dort genannten Tickets als Umfang. Der Bereich `release` bleibt für seine Freigabekriterien.
 - **D8 Schreiben mit Diff gegen den gelesenen Stand.** Änderungen auf der Seite eines Releases schreiben Frontmatter und Umfang erst nach einem Diff, und nur auf den Stand, den Minimap gelesen hat (`expect`, wie bei `ENVIRONMENT.md` in `src/main/environment/environment-file.ts`). Dafür braucht es keine zusätzlichen Rechte.
 - **D9 Veröffentlichen mit offenen Tickets.** „Veröffentlichen …“ listet die Tickets im Umfang, die nicht erledigt sind. Jedes wird in ein anderes offenes Release verschoben oder weggelassen. Nur erledigte kommen in `shipped`. Ein veröffentlichtes Release öffnet die Oberfläche nicht wieder; das geht nur von Hand in der Datei.
@@ -49,6 +49,49 @@ Diese Punkte haben die Entscheidungen offen gelassen; sie sind hier festgelegt, 
 7. **Nach dem Veröffentlichen** lesen Seite und Fortschritt `shipped`, nicht mehr den lebendigen Umfang. `scope` bleibt als Plan stehen.
 8. **Zwei Dateien beim Verschieben (D9).** Verschiebt „Veröffentlichen …“ Tickets in ein anderes Release, zeigt der Diff alle betroffenen Dateien. Vor dem Schreiben prüft Minimap den gelesenen Stand jeder Datei; hat sich eine geändert, schreibt es keine. Es schreibt erst die Ziel-Releases, zuletzt das veröffentlichte. Bricht es dazwischen ab, steht ein Ticket höchstens in zwei Releases, was D10 erlaubt.
 9. **Text und unbekannte Schlüssel bleiben.** Schreiben ändert nur die Felder, die sich ändern; Markdown-Text, unbekannte Schlüssel, Kommentare, Reihenfolge, BOM und Zeilenenden bleiben (wie bei `ENVIRONMENT.md`).
+
+## Release-Planung
+
+Entscheidungen vom 2026-12-24, vor dem Clickdummy. Konzeptseite mit Use Cases, User-Flow und Drahtmodellen: [Release-Planung Konzept](https://claude.ai/artifact/7qr9TFF471r7funNJGVqm4) (privat). D14 und D16 bis D21 hat der Nutzer entschieden; D15 ist ein Vorschlag, den der Clickdummy zeigt.
+
+- **D14 Planungsfläche mit Bahnen.** Die Ansicht „Releases“ im Feature Backlog (D6 bleibt) ist eine Planungsfläche: links der Backlog als Baum aus Epics, Features und Tickets, rechts je Release eine Bahn in der Reihenfolge der Versionen. Eine Karte auf eine Bahn ziehen heißt ein Eintrag in `scope` (D3 bleibt); es gibt keine Positionen und keine zweite Datei. Die Bahn ersetzt die Liste der Releases aus D6. Eine freie Fläche (Canvas mit Rahmen je Release) gibt es hier nicht.
+- **D15 Ziehen verschiebt (Vorschlag).** Eine Karte von einem Release in ein anderes ziehen verschiebt sie; „Auch in … einplanen“ im Menü der Karte lässt sie in beiden (D10). Zurück in den Backlog nimmt sie aus dem Umfang. Veröffentlichte und abgesagte Releases nehmen nichts auf.
+- **D16 Sammeln, dann Diff.** Züge auf der Planungsfläche schreiben nicht einzeln. „n Änderungen · Speichern …“ zeigt einmal den Diff aller betroffenen Release-Dateien und schreibt dann nach Festlegung 8 (D8 bleibt).
+- **D17 Tickets im Release anlegen.** „Neues Ticket …“ auf einer Bahn legt ein Ticket an und nimmt es in den Umfang. Ein Feature ist dabei möglich, aber nicht nötig: Ein Ticket darf nur zum Release gehören. Wo ein Ticket ohne Feature liegt, ist offen (Offen 3).
+- **D18 Freigabe prüfen.** Die Seite eines Releases zeigt Freigabekriterien mit Stand und die Risiken des Releases: Zieldatum überschritten, blockierte Tickets, Tickets in zwei Releases.
+- **D19 Pipeline auslösen.** Aus einem Release lässt sich der Release-Workflow starten (Entwurf, Pakete, Tag); die Seite zeigt seinen Stand. Das ändert D2: Minimap plant und dokumentiert nicht mehr nur. Gebaut wird weiter in `pakete.yml` (`release-workflow`).
+- **D20 Release Notes.** Aus den ausgelieferten Tickets entsteht ein Entwurf der Release Notes im Text der Release-Datei.
+- **D21 Nachbeobachtung.** Die Seite eines veröffentlichten Releases zeigt, was danach zu ihm gemeldet wurde (Fehler, Nachtläufe).
+
+Einzelheiten zu D17 bis D21 (Felder, Dateiformat, Ablage) legen die Runden am Clickdummy fest; bis dahin gelten Dateiformat und Tickets 02 bis 06 nur für D1 bis D13.
+
+### Use Cases
+
+| Nr. | Use Case | Ergebnis | Entscheidung |
+|---|---|---|---|
+| UC1 | Release anlegen | Version, Name, Zieldatum; eine leere Bahn | D1, D4 |
+| UC2 | Umfang einplanen | Epic, Feature oder Ticket aus dem Backlog auf eine Bahn gezogen | D14 |
+| UC3 | Umplanen | Karte in ein anderes Release oder zurück in den Backlog | D15 |
+| UC4 | Fortschritt sehen | je Release, Epic und Feature: erledigt, läuft, braucht dich, blockiert | D4, D12 |
+| UC5 | Risiken erkennen | Datum überschritten, blockiert, nicht eingeplant, in 2 Releases | D10, D18 |
+| UC6 | Freigabe prüfen | Freigabekriterien mit Stand | D18 |
+| UC7 | Veröffentlichen | offene Tickets verschoben oder weggelassen, `shipped` geschrieben | D5, D9 |
+| UC8 | Pipeline auslösen | Release-Workflow gestartet, Stand sichtbar | D19 |
+| UC9 | Release Notes ableiten | Entwurf im Text der Release-Datei | D20 |
+| UC10 | Nachsehen und nachbeobachten | was drin war, was danach gemeldet wurde | D7, D21 |
+| UC11 | Ticket im Release anlegen | neues Ticket im Umfang, mit oder ohne Feature | D17 |
+
+### User-Flow
+
+1. Im Feature Backlog auf „Releases“ wechseln: links der Backlog, rechts die Bahnen.
+2. „Neues Release …“: Version, Name, Zieldatum.
+3. Karten aus dem Backlog auf die Bahn ziehen; der Filter „nicht eingeplant“ zeigt, was keinem offenen Release gehört. „Neues Ticket …“ auf der Bahn legt eines an.
+4. „n Änderungen · Speichern …“: Diff aller betroffenen Release-Dateien, dann schreiben.
+5. Verfolgen: Die Bahn nennt den Stand als Wort und Balken; ein Epic oder Feature öffnet sein Board.
+6. Umplanen: Karten ins nächste Release ziehen, Zieldatum auf der Seite des Releases ändern.
+7. Freigabe prüfen auf der Seite des Releases: offene Tickets, Freigabekriterien, Risiken.
+8. „Veröffentlichen …“: offene Tickets verschieben oder weglassen, Diff, `shipped`; danach Pipeline und Release Notes.
+9. Nachsehen: Veröffentlichte Releases stehen eingeklappt am Ende und lassen sich nur lesen.
 
 ## Dateiformat
 
@@ -111,8 +154,9 @@ Ein Ticket, das über mehrere Einträge kommt, zählt einmal. Ein Eintrag, der a
 
 ## Nicht in diesem Bereich
 
-- Pakete bauen, Tags setzen, GitHub-Releases anlegen oder veröffentlichen (D2; `release-workflow`).
-- Changelog oder Release Notes erzeugen (`release-workflow/05`).
+- Pakete bauen, Tags setzen, GitHub-Releases anlegen: Das tut weiter `pakete.yml` (`release-workflow`); dieser Bereich löst es nur aus und zeigt den Stand (D19).
+- Das Changelog der Pakete (`release-workflow/05`); der Entwurf der Release Notes gehört hierher (D20).
+- Eine freie Fläche mit Positionen, Notizen und Pfeilen (D14; Epic Whiteboards).
 - Felder in Tickets oder `spec.md` für Releases (D3, ADR 0042).
 - Ein veröffentlichtes Release in der Oberfläche wieder öffnen (D9).
 - Ein eigener Ribbon-Bereich (D6).
@@ -121,6 +165,8 @@ Ein Ticket, das über mehrere Einträge kommt, zählt einmal. Ein Eintrag, der a
 
 1. **Anbindung an die Pipeline** (`release-workflow/04`): ob „Veröffentlichen …“ den Release-Entwurf startet oder auf ihn wartet, und ob Tag und Commit in die Release-Datei kommen.
 2. **Release am Ticket**: ob Board und Ticketdetails zeigen, in welchem Release ein Ticket steht.
+3. **Ablage eines Tickets ohne Feature (D17)**: Ein Ticket ist heute eine Datei `issues/NN-slug.md` in einem Feature. Für ein Ticket, das nur zum Release gehört, braucht es einen Ort (etwa `releases/plan/<version>/issues/`) und einen Glossareintrag.
+4. **Freigabekriterien (D18)**: ob sie in der Release-Datei stehen oder aus Tickets eines Bereichs kommen (wie `release` für 0.1.0).
 
 ## Tickets
 

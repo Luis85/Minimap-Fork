@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-claude-releases-22f8fff"
 title: "Releases: Spec, ADR 0042 und Tickets"
-stage: "refinement"
+stage: "design"
 claim:
   status: "open"
   since: null
@@ -13,7 +13,7 @@ branch: "claude/releases"
 base: "main"
 worktree: null
 created_at: "2026-12-20T12:25:54Z"
-updated_at: "2026-12-21T08:06:14.530Z"
+updated_at: "2026-12-24T07:36:36.711Z"
 github:
   number: 284
   url: "https://github.com/MichaelKayos/Minimap/pull/284"
@@ -23,14 +23,14 @@ github:
   author: "Luis85"
   assignees: []
   labels:
-    - "stage:refinement"
+    - "stage:design"
   milestone: null
   head_sha: "d18146085923bd911c73dc641e539811e5fca34c"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
-  mergeable: "mergeable"
-  merge_state: "clean"
+  mergeable: "conflicting"
+  merge_state: "dirty"
   auto_merge: false
   review_decision: null
   review_requests: []
@@ -48,16 +48,16 @@ github:
   comments: 0
   closing_issues: []
   created_at: "2026-12-20T12:25:54Z"
-  updated_at: "2026-12-21T08:06:12Z"
+  updated_at: "2026-12-24T07:36:35Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T08:06:14.530Z"
+  synced_at: "2026-12-24T07:36:36.711Z"
 ---
 
 # Releases: Spec, ADR 0042 und Tickets
 
-`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: refinement
+`pr-claude-releases-22f8fff` · [#284](https://github.com/MichaelKayos/Minimap/pull/284) · Stufe: design
 
 Entwurf des Features **Releases** aus dem Grilling: Releases planen und festhalten (Version, Name, geplantes und tatsächliches Datum, Status) und ihren Umfang aus Epics, Features und Tickets bilden.
 
@@ -71,3 +71,7 @@ Nur Dokumente, kein App-Code. Bauen, Tags und GitHub-Releases bleiben in der Pak
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 ## Übergaben
+
+## Kommentare
+
+- 2026-12-24 · Luis85 · Fortgesetzt: design, Use Cases, User-Flow und Clickdummy der Release-Planung (D14 bis D21)

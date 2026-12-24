@@ -6,6 +6,8 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1
 
 **Type:** task
 
+**Blocked by:** 01
+
 **Status:** ready-for-agent
 
 ## Abnahmekriterien
@@ -34,3 +36,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
 
 - 2026-12-20 · Übergabe an den Autopilot.
+
+- 2026-12-24 · Wartet auf 01: D17 bis D21 erweitern das Dateiformat (Tickets ohne Feature, Freigabekriterien, Stand der Pipeline).

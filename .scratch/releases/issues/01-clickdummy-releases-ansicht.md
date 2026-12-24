@@ -1,8 +1,8 @@
 # 01: Clickdummy der Releases-Ansicht
 
-**What to build:** Ein klickbarer Prototyp der Ansicht „Releases“ im Feature Backlog aus den echten Komponenten der App (Clickdummy-Werkbank): Liste, Seite eines Releases, Umfang wählen und „Veröffentlichen …“, zum Abnehmen vor den Tickets 04 und 05.
+**What to build:** Ein klickbarer Prototyp der Ansicht „Releases“ im Feature Backlog aus den echten Komponenten der App (Clickdummy-Werkbank): Planungsfläche mit Backlog und Bahnen je Release (D14), Seite eines Releases mit Freigabe, Pipeline, Release Notes und Nachbeobachtung (D18 bis D21), „Neues Ticket …“ im Release (D17) und „Veröffentlichen …“, zum Abnehmen vor den Tickets 04 und 05.
 
-Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11; Festlegungen 1, 2, 7.
+Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11, D14 bis D21; Festlegungen 1, 2, 7; Use Cases UC1 bis UC11.
 
 **Type:** prototype
 
@@ -14,7 +14,7 @@ Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11; Festlegungen 1, 2, 7.
   - Prüfung: standard · Werkbank startet ohne Fehler in der Konsole, Bau als eine HTML-Datei gelingt · manual
 - [ ] Die Ansicht ist im Feature Backlog erreichbar, nicht als eigener Ribbon-Bereich (D6).
   - Prüfung: standard · Weg vom Feature Backlog zur Liste der Releases ist klickbar · manual
-- [ ] Zustände mit Hash-Link: leere Liste, Liste mit offenen und veröffentlichten Releases, Seite eines offenen Releases, Umfang wählen (Epic, Feature, Ticket), Seite eines veröffentlichten Releases, ungültige Datei mit Grund, Diff vor dem Speichern, „Veröffentlichen …“ mit offenen Tickets (verschieben oder weglassen, D9).
+- [ ] Zustände mit Hash-Link: keine Releases, Planungsfläche mit offenen und veröffentlichten Releases, Karte aus dem Backlog auf eine Bahn ziehen (Epic, Feature, Ticket; D14), gesammelte Änderungen mit Diff vor dem Speichern (D16), „Neues Ticket …“ im Release ohne Feature (D17), Seite eines offenen Releases mit Freigabe und Risiken (D18), Pipeline und Release Notes (D19, D20), Seite eines veröffentlichten Releases mit Nachbeobachtung (D21), ungültige Datei mit Grund, „Veröffentlichen …“ mit offenen Tickets (verschieben oder weglassen, D9).
   - Prüfung: standard · jeder Zustand öffnet sich über seinen Hash · manual
 - [ ] Status, Fortschritt und Mehrfachzuordnung stehen als Wort: „geplant“, „in Arbeit“, „veröffentlicht“, „abgesagt“, „12 von 30 Tickets erledigt“, „in 2 Releases“, „nicht gefunden“ (D4, D10); keine Erklärtexte.
   - Prüfung: standard · jedes Wort ist im passenden Zustand zu sehen, auch ohne Farbe · manual
@@ -28,3 +28,4 @@ Plan: [Releases](../spec.md), D4, D5, D6, D9, D10, D11; Festlegungen 1, 2, 7.
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+- 2026-12-24, Umfang erweitert nach den Entscheidungen D14 bis D21 (Planungsfläche mit Bahnen statt Liste).
