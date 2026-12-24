@@ -15,6 +15,7 @@ import {
   themaBefunde
 } from './dokumente.ts'
 import {
+  ausgecheckt,
   commitVor,
   hauptzweig,
   leseBereiche,
@@ -33,14 +34,15 @@ interface Ergebnis {
   exitCode: 0 | 1 | 2
 }
 
-export const AUFRUF = `Aufruf: npm run ueberblick [-- <befehl>] [--json]
+const AUFRUF = `Aufruf: npm run ueberblick [-- <befehl>] [--json]
   (ohne)                       Roadmap und Epics mit ihrem Stand, Merges der letzten 14 Tage
-  neu --seit <Datum|Ref>       jeder Merge seitdem
+  neu [--seit <Datum|Ref>]     jeder Merge seitdem, sonst der letzten 7 Tage
   neu --woche <2026-W52>       jeder Merge dieser Woche
   entscheidungen               was auf den Nutzer wartet
   pruefen                      Fehler und Veraltetes in docs/ueberblick/ (Exit-Code 1 bei Fehlern)`
 
 const TAGE = 14
+const WOCHE = 7
 const falsch = (text: string): Ergebnis => ({ out: '', err: `${text}\n\n${AUFRUF}`, exitCode: 2 })
 
 interface Zeitraum {
@@ -138,7 +140,10 @@ function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): 
   const epics = nachEpic(bestand)
   if (befehl === 'neu') return { daten: epics, zeilen: [`# ${titel}`, ...neuText(epics)] }
   const vorhaben = nachVorhaben(bestand)
-  return { daten: { vorhaben, epics }, zeilen: ['# Wo stehen wir?', ...roadmapText(vorhaben), ...epicText(epics, von)] }
+  return {
+    daten: { vorhaben, epics },
+    zeilen: ['# Wo stehen wir?', ...roadmapText(vorhaben, von), ...epicText(epics, von)]
+  }
 }
 
 function lies(args: string[]) {
@@ -160,11 +165,13 @@ export async function ueberblick(args: string[], root: string): Promise<Ergebnis
   if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }
   if (befehl === 'pruefen') return pruefe(root, haupt, json)
   const von = plusTage(haupt.tag, -TAGE)
-  const raum = await zeitraum(root, haupt, befehl === 'neu' ? seit : von, befehl === 'neu' ? woche : undefined)
-  if (!raum) return falsch('`neu` braucht `--seit <Datum|Ref>` oder `--woche <Jahr-Wnn>`.')
+  const anfang = befehl === 'neu' ? (seit ?? plusTage(haupt.tag, -WOCHE)) : von
+  const raum = await zeitraum(root, haupt, anfang, befehl === 'neu' ? woche : undefined)
+  if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
   const bestand = await leseBestand(root, raum)
-  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${seit ?? woche ?? von}`, exitCode: 1 }
-  const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined }
+  if (!bestand) return { out: '', err: `Git kennt den Anfang nicht: ${woche ?? anfang}`, exitCode: 1 }
+  const ordner = await ausgecheckt(root, haupt.ref)
+  const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined, ordner }
   const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
   const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, '', herkunftZeile(herkunft)].join('\n')
   return { out, err: '', exitCode: 0 }

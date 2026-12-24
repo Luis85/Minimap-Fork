@@ -104,10 +104,11 @@ describe('Roadmap', () => {
   })
 
   it('nennt ein Vorhaben ohne Entscheidung einen Vorschlag', () => {
-    const text = roadmapText(nachVorhaben(bestand)).join('\n')
+    const text = roadmapText(nachVorhaben(bestand), '2026-12-10').join('\n')
     expect(text).toContain('### Suche (Vorschlag)')
     expect(text).toContain('### Release\n')
     expect(text).toContain('- Editor: Gibt es schon.')
+    expect(text).toContain('- Tickets: 1 gebaut, nicht abgenommen · 1 abgenommen\n- Bei dir: 1 abnehmen')
   })
 
   it('meldet unbekannte Verweise, fremde Abschnitte und ein falsches Datum', () => {
@@ -129,11 +130,12 @@ describe('Stand', () => {
       merges: [{ pr: 3 }],
       offen: [{ pr: 8 }, { pr: 7 }],
       spalten: [
-        { titel: 'Verify', anzahl: 1 },
-        { titel: 'Closed', anzahl: 1 }
+        { rolle: 'abnahme', anzahl: 1 },
+        { rolle: 'fertig', anzahl: 1 }
       ]
     })
-    expect(suche).toMatchObject({ merges: [{ pr: 3 }], offen: [{ pr: 9 }] })
+    // PR 3 berührt auch „suche“, zählt aber nur in seinem ersten Bereich.
+    expect(suche).toMatchObject({ merges: [], offen: [{ pr: 9 }] })
   })
 
   it('zählt jeden Pull Request bei den Epics genau einmal', () => {

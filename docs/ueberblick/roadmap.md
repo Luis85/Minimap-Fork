@@ -6,19 +6,19 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum u
 
 ### Gebautes abnehmen
 
-**Warum:** Rund 990 Tickets sind gebaut und warten auf deine Abnahme, 334 sind geschlossen (24.12.2026). Solange das so ist, weiß niemand, was wirklich fertig ist.
+**Warum:** Agenten bauen schneller, als du abnimmst. Solange der Stapel wächst, weiß niemand, was wirklich fertig ist.
 
-**Fertig, wenn:** Der Stapel in „Verify“ schrumpft jede Woche, und Neues kommt nur dazu, wenn du es zeitnah prüfen kannst.
+**Fertig, wenn:** Weniger als 200 Tickets warten auf deine Abnahme.
 
-**Gehört dazu:** `epic:pruefen-und-abnehmen`
+**Gehört dazu:** `alle`
 
 ### Erster öffentlicher Release
 
-**Warum:** Bisher gibt es nur Betas, die letzte vom 16.12.2026. Erst mit einem Release erfahren wir von fremden Nutzern, ob Minimap ihnen hilft.
+**Warum:** Bisher gibt es nur Betas. Erst mit einem Release erfahren wir von fremden Nutzern, ob Minimap ihnen hilft.
 
 **Fertig, wenn:** Jemand, der Minimap nicht kennt, installiert es ohne Hilfe und startet die erste Session.
 
-**Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`, #284
+**Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`
 
 ### Agenten und Mensch arbeiten über Minimap zusammen
 
@@ -40,17 +40,17 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum u
 
 ### Von unterwegs weiterarbeiten
 
-**Warum:** Lange Läufe enden selten dann, wenn du am Rechner sitzt.
+**Warum:** Lange Läufe enden oft, wenn du nicht am Rechner sitzt. Laufende Sessions bedienst du schon vom Handy; neue startest du dort noch nicht.
 
 **Fertig, wenn:** Du siehst vom Handy aus, was auf dich wartet, und kannst antworten.
 
-**Gehört dazu:** #358
+**Gehört dazu:** #306, #358
 
 ### Mehrere Konten je Projekt
 
-**Warum:** Wer beruflich und privat mit Agenten arbeitet, braucht je Projekt das richtige Konto.
+**Warum:** Das Konto wählst du schon je Session oder Ordner. Wer beruflich und privat arbeitet, will es je Projekt nur einmal festlegen.
 
-**Fertig, wenn:** Ein Ordner merkt sich sein Konto, und jede neue Session nutzt es.
+**Fertig, wenn:** Ein Projekt merkt sich sein Konto, und jede neue Session nutzt es.
 
 **Gehört dazu:** `mehrere-konten`, #356
 
@@ -80,4 +80,4 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum u
 
 ### Sessions in der Cloud
 
-**Warum:** Alles läuft auf deinem Rechner (PRODUCT.md).
+**Warum:** In Version 1 läuft alles auf deinem Rechner (PRODUCT.md).

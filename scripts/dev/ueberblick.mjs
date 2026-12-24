@@ -1,4 +1,4 @@
-// npm run ueberblick [-- neu --seit <Datum|Ref> | neu --woche <Jahr-Wnn> | entscheidungen | pruefen] [--json]
+// npm run ueberblick [-- neu [--seit <Datum|Ref>] | neu --woche <Jahr-Wnn> | entscheidungen | pruefen] [--json]
 // Wo steht das Projekt, was ist neu, was wartet auf den Nutzer (projektkarte/10, 11)? Liest nur.
 // Exit 0, 1 bei Fehlern in docs/ueberblick/ oder ohne Git, 2 bei falschem Aufruf.
 // Die Module der App importieren ohne Endung; darum bündelt rolldown den Befehl wie `workflows`.

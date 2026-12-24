@@ -98,6 +98,15 @@ export async function hauptzweig(root: string): Promise<{ ref: string; commit: s
   return undefined
 }
 
+/** Der ausgecheckte Branch und wie viele Commits von `ref` ihm fehlen. */
+export async function ausgecheckt(root: string, ref: string): Promise<{ branch: string; fehlen: number }> {
+  const [branch, fehlen] = await Promise.all([
+    git(root, 'rev-parse', '--abbrev-ref', 'HEAD'),
+    git(root, 'rev-list', '--count', '--first-parent', `HEAD..${ref}`)
+  ])
+  return { branch: branch?.trim() ?? 'HEAD', fehlen: Number(fehlen ?? 0) }
+}
+
 /** Bereiche nach der Zahl ihrer geänderten Dateien, bei Gleichstand nach Namen. */
 export function bereicheAus(pfade: readonly string[], basis: string): string[] {
   const anzahl = new Map<string, number>()
@@ -117,7 +126,8 @@ export function mergeAus(eintrag: string, basis: string, worum: ReadonlyMap<numb
   const gequetscht = /^(.*) \(#(\d+)\)$/.exec(betreff)
   const pr = Number(zusammen?.[1] ?? gequetscht?.[2] ?? 0)
   if (!pr) return undefined
-  const titel = gequetscht?.[1] ?? beschreibung.find((zeile) => zeile.trim())?.trim() ?? betreff
+  const titel =
+    gequetscht?.[1] ?? beschreibung.find((zeile) => zeile.trim())?.trim() ?? betreff.replace(/^.* from [^/]+\//, '')
   return { pr, titel, tag, bereiche: bereicheAus(pfade.split('\n').filter(Boolean), basis), worum: worum.get(pr) ?? '' }
 }
 

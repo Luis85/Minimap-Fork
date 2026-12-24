@@ -39,6 +39,14 @@ Kommando, Roadmap, Themen, Wochenrückblick, Skill. Nicht enthalten: neue Ansich
 6. Themen tragen `revision` und `sources` wie Diagramme; geändert heißt: seit `revision` hat sich eine Quelle geändert · betrifft A5
 7. Ein Unit-Test prüft nur, was allein vom Arbeitsordner abhängt: Verweise gibt es, Pflichtangaben sind da. „Veraltet“ meldet das Kommando, es macht keine fremde CI rot · betrifft A5
 8. Bilder sind Mermaid im Markdown: Minimap und GitHub zeigen beide sie ohne Zutun · betrifft A7
+9. Ein Pull Request zählt nur in seinem ersten Bereich, dem mit den meisten geänderten Dateien; ein Vorhaben kann ihn ausdrücklich nennen. Sonst zählte ein Aufräumen überall mit · betrifft A1
+10. Die Zeile „Stand“ nennt getrennt, woher Merges und woher Tickets kommen, und wie weit der ausgecheckte Branch zurückliegt · betrifft A2
+11. Die Ausgabe nennt Spalten in Worten („gebaut, nicht abgenommen“) und je Vorhaben, was davon beim Nutzer liegt · betrifft A1
+12. In der Roadmap stehen keine Zahlen über den Stand: Sie wären am nächsten Tag falsch · betrifft A4
+
+## Erprobung
+
+24.12.2026, ein Agent ohne Vorwissen mit dem Satz des Nutzers. Er fand allein aus Kommando und Roadmap: Nichts ist entschieden, 990 Tickets warten, mehr als die Hälfte der Merges gehört zu keinem Epic. Seine Mängel führten zu den Entscheidungen 9 bis 12 und zu klareren Regeln für die drei Fragen. Für den Wortlaut zweier Rückfragen öffnete er Tickets; das erlaubt der Skill jetzt. Nicht erprobt: die geänderte Fassung, ob der Satz den Skill von selbst auslöst, und das Eintragen der Antworten.
 
 ## Gates
 

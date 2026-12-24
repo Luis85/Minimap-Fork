@@ -10,7 +10,7 @@ npm run ueberblick
 | --- | --- |
 | Was kommt jetzt, was danach, was nicht? | [Roadmap](roadmap.md) |
 | Wo stehen wir? | `npm run ueberblick` |
-| Was ist neu, seit ich weg war? | `npm run ueberblick -- neu --seit 2026-12-17` |
+| Was ist neu, seit ich weg war? | `npm run ueberblick -- neu` (sieben Tage, sonst `--seit <Datum>`) |
 | Was wartet auf mich? | `npm run ueberblick -- entscheidungen` |
 | Was war letzte Woche? | [Wochen](wochen/) |
 | Wie funktioniert dieser Teil? | [Themen](themen/) |

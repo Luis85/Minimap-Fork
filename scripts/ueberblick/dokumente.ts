@@ -5,8 +5,8 @@ export const ORDNER = 'docs/ueberblick'
 export const HORIZONTE = ['Jetzt', 'Danach', 'Später', 'Nicht'] as const
 type Horizont = (typeof HORIZONTE)[number]
 
-/** Wozu ein Vorhaben gehört: ein Epic, ein Bereich unter `.scratch/` oder ein Pull Request. */
-export type Verweis = { art: 'epic' | 'bereich'; id: string } | { art: 'pr'; id: number }
+/** Wozu ein Vorhaben gehört: ein Epic, ein Bereich unter `.scratch/`, ein Pull Request oder alle Tickets (`alle`). */
+export type Verweis = { art: 'epic' | 'bereich'; id: string } | { art: 'pr'; id: number } | { art: 'alle' }
 
 export interface Vorhaben {
   titel: string
@@ -33,6 +33,7 @@ export interface Befund {
 }
 
 function verweis(text: string): Verweis {
+  if (text === 'alle') return { art: 'alle' }
   const pr = /^#(\d+)$/.exec(text)
   if (pr) return { art: 'pr', id: Number(pr[1]) }
   const epic = /^epic:(.+)$/.exec(text)
@@ -106,9 +107,9 @@ function vorhabenFehler({ titel, warum, fertigWenn, entschieden, horizont, verwe
   if (!warum) fehler.push('ohne „Warum“')
   if (!fertigWenn && horizont !== 'Nicht') fehler.push('ohne „Fertig, wenn“')
   if (entschieden && !istTag(entschieden)) fehler.push(`„Entschieden“ ist kein Datum: ${entschieden}`)
-  for (const { art, id } of verweise) {
-    if (art === 'epic' && !bestand.epics.has(id)) fehler.push(`unbekanntes Epic ${id}`)
-    if (art === 'bereich' && !bestand.bereiche.has(id)) fehler.push(`unbekannter Bereich ${id}`)
+  for (const v of verweise) {
+    if (v.art === 'epic' && !bestand.epics.has(v.id)) fehler.push(`unbekanntes Epic ${v.id}`)
+    if (v.art === 'bereich' && !bestand.bereiche.has(v.id)) fehler.push(`unbekannter Bereich ${v.id}`)
   }
   return fehler.map((text) => `${titel}: ${text}`)
 }
