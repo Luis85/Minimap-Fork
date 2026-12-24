@@ -38,3 +38,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 5
   - Prüfung: critical · Test: keine schreibende Route · manual
 
 ## Comments
+
+- Gebaut in Welle 5 (b3f430272, acac711c2, 1e64f4124, 1f234d97e, 0074c42f4, 0885f8afe, 6d37246f0, 95be404d3), Prüfung am Ende. Offen: Probe „Entfernen“ für pull-requests aus der CI (lokal ohne Ergebnis abgebrochen).
