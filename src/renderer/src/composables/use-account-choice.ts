@@ -5,7 +5,7 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-target'
 import { accountReadiness, stateWord } from '../settings/accounts'
 import { useAccountsStore } from '../stores/accounts'
 import { useProviderSettingsStore } from '../stores/provider-settings'
-import { currentLocale, useMessages } from './use-i18n'
+import { useMessages } from './use-i18n'
 
 type Id = AccountView['id']
 
@@ -45,7 +45,7 @@ export function useAccountChoice(selected: Ref<ProviderTarget | undefined>) {
   /** Warum der Start gesperrt ist, als Wort. */
   const reason = computed(() => {
     if (readiness.value !== 'blocked') return undefined
-    if (account.value) return stateWord(t.value.accounts, account.value.state, currentLocale())
+    if (account.value) return stateWord(t.value.accounts, account.value.state)
     // Ohne lesbares Standardkonto ist keins vorbelegt; der Nutzer wählt.
     return id.value && t.value.accounts.removed
   })

@@ -44,8 +44,6 @@ export const accounts: typeof de = {
     'signed-in': 'signed in',
     'signed-out': 'signed out',
     unreachable: 'unreachable',
-    limited: (time) => `limit until ${time}`,
-    limitedOpen: 'limit reached',
     duplicate: (name) => `same account as “${name}”`
   },
   reasons: {

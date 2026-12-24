@@ -8,19 +8,19 @@ import type { Messages } from '../../../shared/i18n'
 import type { QuotaWindow } from '../../../shared/provider-quota'
 import type { accounts as contract } from '../../../shared/contract/accounts'
 import type { OutputOf } from '../../../shared/contract/define'
-import { timeWord } from '../util/limit-word'
+import { limitWord } from '../util/limit-word'
 
 type Words = Messages['accounts']
 type QuotaWords = Messages['providerSettings']['quotaPanel']
 
 /** Der Kontozustand als Wort; leer, solange ihn niemand gelesen hat. */
-export function stateWord(words: Words, state: AccountState | undefined, locale: string, now = Date.now()): string {
+export function stateWord(words: Words, state: AccountState | undefined, now = Date.now()): string {
   const states = words.states
   switch (state?.kind) {
     case undefined:
       return ''
     case 'limited':
-      return state.until === undefined ? states.limitedOpen : states.limited(timeWord(state.until, now, locale))
+      return limitWord(state, now)
     case 'duplicate':
       return states.duplicate(state.name)
     case 'signed-in':

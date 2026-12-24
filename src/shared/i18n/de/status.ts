@@ -24,7 +24,7 @@ export const status = {
     stopped: 'beendet',
     limited: 'wartet'
   },
-  /** Das Limit des Kontos als Grund neben „braucht dich“ und „wartet“ (mehrere-konten/10). */
+  /** Das Limit des Kontos, auch als Kontozustand und neben „braucht dich“ und „wartet“ (mehrere-konten/10). */
   limit: {
     until: (time: string): string => `Limit bis ${time}`,
     open: 'Limit erreicht'

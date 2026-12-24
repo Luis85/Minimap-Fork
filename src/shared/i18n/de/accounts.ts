@@ -50,9 +50,6 @@ export const accounts = {
     'signed-in': 'angemeldet',
     'signed-out': 'abgemeldet',
     unreachable: 'nicht erreichbar',
-    limited: (time: string) => `Limit bis ${time}`,
-    /** Der Anbieter nennt keinen Zeitpunkt. */
-    limitedOpen: 'Limit erreicht',
     duplicate: (name: string) => `gleiches Konto wie „${name}“`
   },
   reasons: {

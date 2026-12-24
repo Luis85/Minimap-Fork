@@ -35,7 +35,7 @@ const account = computed(() => props.accounts.find(({ id }) => id === picked.val
 const label = (item: AccountView): string =>
   accountReadiness(item) === 'ready'
     ? item.name
-    : [item.name, stateWord(t.value.accounts, item.state, currentLocale())].filter(Boolean).join(' · ')
+    : [item.name, stateWord(t.value.accounts, item.state)].filter(Boolean).join(' · ')
 /** Die Kontingentfenster, auch am Limit; ein Konto ohne gelesene Fenster hat keine Zeile. */
 const detail = computed(() => {
   if (!account.value) return ''
