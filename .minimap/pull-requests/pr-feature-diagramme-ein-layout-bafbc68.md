@@ -2,7 +2,7 @@
 schema_version: 3
 id: "pr-feature-diagramme-ein-layout-bafbc68"
 title: "Diagramme: ein Layout überall, veraltete Belege erkennen"
-stage: "in-development"
+stage: "in-review"
 claim:
   status: "claimed"
   since: "2026-12-24T07:55:54.564Z"
@@ -13,53 +13,53 @@ branch: "feature/diagramme-ein-layout-und-veraltete-belege"
 base: "main"
 worktree: ".claude/worktrees/feature-diagramme-ein-layout-und-veraltete-belege"
 created_at: "2026-12-24T07:55:54.564Z"
-updated_at: "2026-12-24T08:16:41.474Z"
+updated_at: "2026-12-24T16:13:54.568Z"
 github:
   number: 353
   url: "https://github.com/MichaelKayos/Minimap/pull/353"
   node_id: "PR_kwDOWAAyNc8AAAABZviBTQ"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees:
     - "Luis85"
   labels:
     - "claimed"
-    - "stage:in-development"
+    - "stage:in-review"
   milestone: null
-  head_sha: "7f182e3ded7e2c18c651b5378c691477c8206be6"
+  head_sha: "692b123592db2ffebd0c14bd7052781387636207"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
   mergeable: "mergeable"
-  merge_state: "unstable"
+  merge_state: "clean"
   auto_merge: false
   review_decision: null
   review_requests: []
   reviews: []
   checks:
-    passing: 9
+    passing: 16
     failing: 0
-    pending: 1
-    skipped: 14
+    pending: 0
+    skipped: 39
     failing_names: []
-  additions: 182
-  deletions: 0
-  changed_files: 8
-  commits: 3
+  additions: 2046
+  deletions: 565
+  changed_files: 82
+  commits: 22
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T07:56:06Z"
-  updated_at: "2026-12-24T08:16:40Z"
+  updated_at: "2026-12-24T16:13:52Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T08:16:41.474Z"
+  synced_at: "2026-12-24T16:13:54.568Z"
 ---
 
 # Diagramme: ein Layout überall, veraltete Belege erkennen
 
-`pr-feature-diagramme-ein-layout-bafbc68` · [#353](https://github.com/MichaelKayos/Minimap/pull/353) · Stufe: in-development
+`pr-feature-diagramme-ein-layout-bafbc68` · [#353](https://github.com/MichaelKayos/Minimap/pull/353) · Stufe: in-review
 
 ## Worum es geht
 
@@ -85,10 +85,11 @@ Minimap zeichnet C4-Sichten überall gleich: in der App, im Export und über die
 
 ## Prüfung
 
-- [x] `Entwurf grün` auf `d71048570`, mit den betroffenen Unit-Tests und E2E unter Linux
-- [x] `npm run quality:change`: kein neuer Befund
-- [ ] `npm run check:fast`: Typen und oxlint grün; auf dem ausgelasteten Rechner scheiterten 12 von 2720 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
-- [ ] `CI grün` auf dem letzten Commit
+- [x] `CI grün` auf `692b12359`: alle Unit-Tests, E2E unter Linux, Coverage und Typen (danach nur Tickets und Beschreibung)
+- [x] `npm run quality:change`: kein neuer Befund (auf `d71048570`)
+- [x] Regeln aus `DEFINITION_OF_DONE.md` erfüllt
+
+Lokal scheiterten in `check:fast` 12 von 2720 Testdateien auf dem ausgelasteten Rechner; in der CI sind alle grün.
 
 ## Von Hand prüfen
 
