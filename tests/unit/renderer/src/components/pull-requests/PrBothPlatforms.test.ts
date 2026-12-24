@@ -134,6 +134,22 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
     await press('PR freigeben')
     expect(changes.at(-1)).toEqual({ kind: 'approve', id: 'eins', head, base })
   })
+  it('nehmen Befunde auf und lassen sich vom Arbeitsstand lösen', async () => {
+    const { wrapper, changes, press, open, answer } = await page(kind, {}, { contextId: 'alt' })
+    await open()
+    await answer({ value: inspected })
+    await wrapper
+      .findAll('select')
+      .find((one) => one.find('option[value=alt]').exists())!
+      .setValue('')
+    await press('Zuordnen')
+    expect(changes).toEqual([{ kind: 'assign', id: 'eins', contextId: null }])
+    await press('Diskussion')
+    await wrapper.get('form textarea[required]').setValue('Bitte umbenennen')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(changes.at(-1)).toMatchObject({ kind: 'note', id: 'eins', head, text: 'Bitte umbenennen', resolved: false })
+  })
   it('lassen sich mit denselben Knöpfen im Rang verschieben und nach Stufe filtern', async () => {
     const { wrapper, changes, press, store } = await page(kind)
     await wrapper
