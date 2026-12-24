@@ -17,6 +17,7 @@ import ComposeDock from '../docks/ComposeDock.vue'
 import DecisionDock from '../docks/DecisionDock.vue'
 import ReadOnlyDock from '../docks/ReadOnlyDock.vue'
 import TerminalDock from '../docks/TerminalDock.vue'
+import type { Continuation } from '../route'
 import { dockOf, readOnlyReason } from '../session-dock'
 import { providerOf } from '../session-groups'
 import ChatHistory from './ChatHistory.vue'
@@ -25,7 +26,7 @@ import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
 
 const props = defineProps<{ session: RemoteRow }>()
-const emit = defineEmits<{ back: []; gone: []; device: [] }>()
+const emit = defineEmits<{ back: []; gone: []; device: []; continue: [from: Continuation] }>()
 /** Der nicht abgeschickte Text; er überlebt den Wechsel zur Liste. */
 const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
@@ -85,6 +86,13 @@ watch(requestKey, async () => {
   const element = card.value?.$el
   if (box && element) box.scrollTop += element.getBoundingClientRect().top - box.getBoundingClientRect().top - 12
 })
+
+/** Das Projekt, in dem ein neuer Chat weiterführt, was man hier nur liest. */
+const continueIn = computed(() => view.value?.continueIn)
+function continueChat(): void {
+  const live = status.value === 'running' || status.value === 'needs-you'
+  if (continueIn.value) emit('continue', { projectId: continueIn.value, live })
+}
 
 async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void> {
   const text = draft.value
@@ -153,7 +161,15 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
       @send="sendDraft(prompt)"
       @interrupt="view.runId && interrupt(view.runId)"
     />
-    <ReadOnlyDock v-else-if="readOnly" :reason="readOnly" :place="place" @device="$emit('device')" />
+    <ReadOnlyDock
+      v-else-if="readOnly"
+      :reason="readOnly"
+      :place="place"
+      :continuable="!!continueIn"
+      :locked="!online"
+      @device="$emit('device')"
+      @continue="continueChat"
+    />
   </article>
 </template>
 

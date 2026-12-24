@@ -4,13 +4,16 @@ import type { RemoteOffer, RemoteProject } from '../../../../shared/remote'
 import { listProjects, readOffer } from '../api/starts'
 import { useConnection } from './use-connection'
 
-export function useOffer() {
+/** `fixed`: nur dieses Projekt, sonst wählt der Nutzer. */
+export function useOffer(fixed?: string) {
   const { send, device } = useConnection()
   /** `undefined`, bis der Rechner geantwortet hat. */
   const projects = shallowRef<RemoteProject[]>()
   const project = ref('')
   const offer = shallowRef<RemoteOffer>()
   const failed = ref(false)
+  /** Das feste Projekt ist nicht mehr geöffnet. */
+  const closed = computed(() => !!fixed && !!projects.value && !project.value)
   const allowed = computed(() => device.value.start)
   let round = 0
 
@@ -25,7 +28,9 @@ export function useOffer() {
       return
     }
     projects.value = listed
-    if (!listed.some(({ id }) => id === project.value)) project.value = listed[0]?.id ?? ''
+    const wanted = fixed ?? project.value
+    const other = fixed ? undefined : listed[0]
+    project.value = (listed.find(({ id }) => id === wanted) ?? other)?.id ?? ''
     if (!project.value) return
     const read = await readOffer(send, project.value)
     if (own !== round) return
@@ -44,5 +49,5 @@ export function useOffer() {
     project.value = id
     void load()
   }
-  return { allowed, projects, project, offer, failed, load, choose }
+  return { allowed, projects, project, closed, offer, failed, load, choose }
 }
