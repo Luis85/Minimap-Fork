@@ -8,7 +8,7 @@
 import { priorityOf, type InboxMessage, type InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { SessionId } from '../../shared/brands'
-import { reservedTask } from './chain-controls'
+import { chosen, reservedTask } from './chain-controls'
 import type { DeliveryRecord } from './delivery-journal'
 
 export interface BundlePolicy {
@@ -68,7 +68,7 @@ function sharesAnswer(anchor: BundleItem, item: BundleItem, allowedTargets: read
 
 function readyAt(items: readonly BundleItem[], policy: BundlePolicy): number {
   // Dringendes, eine Freigabe und ein erneuter Versuch warten nicht; ohne Zeitpunkt ist das Fenster längst vorbei.
-  const now = ({ row }: BundleItem) => row.approved || row.attempt > 0 || row.receivedAt === undefined
+  const now = ({ row }: BundleItem) => chosen(row) || row.attempt > 0 || row.receivedAt === undefined
   if (items.length >= policy.count || items.some((item) => urgent(item) || now(item))) return 0
   const times = items.map(({ row }) => row.receivedAt ?? 0)
   return Math.min(Math.max(...times) + policy.quietMs, Math.min(...times) + policy.longestMs)

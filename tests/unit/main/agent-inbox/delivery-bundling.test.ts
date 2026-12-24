@@ -110,6 +110,23 @@ describe('Gebündelte Zustellung', () => {
     expect(engine.snapshot().chains?.[0]).toMatchObject({ activations: 1 })
   })
 
+  it('verkürzt einen neuen Auftrag nicht um eine Kette, deren Zeit fast um ist', async () => {
+    await open()
+    await observe(message(1))
+    await pass(20_000)
+    expect(inputs).toHaveLength(1)
+    const { chainMinutes, turnMinutes } = defaultDeliverySettings
+    await pass(chainMinutes * 60_000 - 60_000)
+    const old = message(3, { ...chain, body: 'Aus der alten Kette.' })
+    await observe(message(1), message(2, { body: 'Aus der neuen.' }), old)
+    await pass(20_000)
+    expect(inputs).toHaveLength(3)
+    expect(inputs[1]?.prompt).not.toContain('2/2')
+    expect(inputs[1]?.deadline).toBe(Date.now() + turnMinutes * 60_000)
+    expect(inputs[2]?.prompt).toContain('Aus der alten Kette.')
+    expect(rows().map(({ status }) => status)).toEqual(['completed', 'completed', 'completed'])
+  })
+
   it('beendet das Ruhefenster auch, wenn die Uhr des Rechners zurückspringt', async () => {
     await open()
     await observe(message(1))

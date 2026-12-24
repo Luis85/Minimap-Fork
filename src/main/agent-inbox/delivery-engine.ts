@@ -12,7 +12,7 @@ import { createSteadyClock } from './steady-clock'
 import { DeliveryInput } from './delivery-input'
 import { deliveryProviders } from './delivery-providers'
 import {
-  approval,
+  liftsLimit,
   createDeliverySelection,
   createWindowTimer,
   leading,
@@ -252,7 +252,7 @@ export class DeliveryEngine {
     // Für V2 gibt es keinen Nachweis über geerbte Startoptionen. Der Kontext kommt aus dem Verlauf.
     const previous = lead.managed ? undefined : previousSession(lead, this.journal.deliveries.values())
     const place = this.providers.placeOf(this.select.kindOf(lead), previous)
-    const ready = await this.providers.ready(place, approval(rows))
+    const ready = await this.providers.ready(place, liftsLimit(rows))
     if ('turns' in ready) return { ...ready, account: place.account, bound: previous?.sessionId }
     const { reason } = ready
     const changed = rows.filter((row) => row.status !== 'blocked' || row.reason !== reason)
@@ -368,7 +368,7 @@ export class DeliveryEngine {
     // Die neue Session ist ein neuer Start: Das ganze Bündel nimmt das Standardkonto, auch wenn die verlorene in einem
     // anderen lief.
     const place = this.providers.placeOf(this.select.kindOf(turn.row))
-    const ready = await this.providers.ready(place, approval(rows))
+    const ready = await this.providers.ready(place, liftsLimit(rows))
     const id = sessionIdFrom(this.runtime.uuid())
     if (!id || !('turns' in ready)) return undefined
     const template = await turnTemplate(this.runtime, this.root, turn.profile)

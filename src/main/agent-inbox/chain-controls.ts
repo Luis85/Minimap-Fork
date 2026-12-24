@@ -60,6 +60,9 @@ export function waiting(row: DeliveryRecord) {
   if (isProviderStop(row.reason) || temporary.includes(row.reason)) return true
   return row.attempt === 0 && isChainLimit(row.reason)
 }
+/** Was der Nutzer selbst gestartet hat, geht vor und wartet nicht. */
+export const chosen = ({ approved, limitLifted }: DeliveryRecord) => approved || limitLifted === true
+
 export function held(journal: DeliveryJournal, row: DeliveryRecord) {
   const rule = journal.chains.get(row.correlationId)
   return journal.pausedAgents.includes(row.recipient) || (rule?.paused === true && !rule.ended)
@@ -80,8 +83,10 @@ function capacity(
   const { hourly, perAgent, queue, activeChains } = settings
   // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
   if (queue && !follows && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
-  if (activeChains) {
-    const running = new Set(rows.filter((r) => r.status === 'running').map((r) => r.correlationId))
+  if (activeChains && !follows) {
+    // Ein Turn mit mehreren Ketten belegt einen Platz, den seiner führenden Nachricht.
+    const turns = rows.filter((r) => r.status === 'running' && r.bundle === undefined)
+    const running = new Set(turns.map((r) => r.correlationId))
     if (!running.has(row.correlationId) && running.size >= activeChains) return 'active-limit'
   }
   if (!hourly && !perAgent) return
@@ -127,7 +132,11 @@ export function additionalLimit(
   const rows = [...journal.deliveries.values()]
   const reason = capacity(journal.settings, rows, row, now, follows)
   if (reason || !message || !row.delegated || row.approved) return reason
-  const prior = rows.filter((r) => r.id !== row.id && r.correlationId === row.correlationId && r.attempt > 0)
+  // Was im selben Lauf lief, ist kein früherer Auftrag.
+  const together = (r: DeliveryRecord) => row.runId !== undefined && r.runId === row.runId
+  const prior = rows.filter(
+    (r) => r.id !== row.id && r.correlationId === row.correlationId && r.attempt > 0 && !together(r)
+  )
   return repetition(prior, row, message)
 }
 
