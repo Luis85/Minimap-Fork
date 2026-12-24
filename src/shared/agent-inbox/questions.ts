@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { isAccountHold, type AccountHoldReason } from '../cli-calls/types'
 import { isChainLimit, type Delivery, type DeliverySnapshot } from './delivery'
 import { inboxIdSchema, type InboxMessage, type InboxSnapshot } from './model'
 import { openQuestions, REVIEW_OWNER } from '../workflow/review-thread'
@@ -31,7 +32,15 @@ export interface InboxAttentionItem {
   id: string
   threadId: string
   messageId: string
-  kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
+  kind:
+    | 'question'
+    | 'decision_request'
+    | 'permission-required'
+    | 'failed'
+    | 'uncertain'
+    | 'approval'
+    | 'limit'
+    | AccountHoldReason
   priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
 }
@@ -73,6 +82,8 @@ function deliveryAttentionKind({
     return reason === 'permission-required' ? undefined : 'approval'
   }
   if (status === 'blocked' && isChainLimit(reason)) return 'limit'
+  // Ist das Standardkonto nicht bereit, weicht nichts aus (mehrere-konten/08); erst der Nutzer oder die Zeit löst es.
+  if (status === 'blocked' && isAccountHold(reason)) return reason
   if ((attempt > 0 || coordinated) && needsIntervention(status, reason)) return status
   return undefined
 }

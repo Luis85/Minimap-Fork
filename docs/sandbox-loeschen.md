@@ -40,7 +40,7 @@ Wer sie loswerden will, löscht sie dort selbst. Jede Sandbox hat einen neuen Na
 | `codex/threads/<Konto>/` | der Verlauf der Codex-Chats in Minimap; Format und Dateien gehören Codex |
 | `interaction-packages/` | eingefrorene Seiten je Frage, ohne Pfad |
 | `checkout-writers/` | Belege laufender Prozesse, räumen sich selbst auf |
-| `started-from.json`, `automatic-sessions.json`, `direct-aliases.json`, `interaction-links.json`, `interaction-pins.json` | nur Kennungen von Sessions und Fragen |
+| `started-from.json`, `automatic-sessions.json`, `direct-aliases.json`, `session-accounts.json`, `interaction-links.json`, `interaction-pins.json` | nur Kennungen von Sessions und Fragen |
 
 ## Wann Minimap nicht löscht
 

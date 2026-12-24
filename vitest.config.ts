@@ -56,6 +56,7 @@ const ioSuites = [
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',
   'adapters/mcp-client/client.platform',
+  'app/account-folders',
   'app/mcp-server-mode.platform',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',

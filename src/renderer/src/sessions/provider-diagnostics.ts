@@ -1,4 +1,4 @@
-import { targets } from '../../../shared/provider-settings'
+import { isClaudeInstance } from '../../../shared/accounts/instance'
 import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { Messages } from '../../../shared/i18n'
 import type { RuntimeReport } from '../../../shared/sessions/native-runtime'
@@ -55,7 +55,7 @@ export function failureHint(t: Messages, provider: string | undefined, reason: N
   const shared = sharedHint(t, reason)
   if (shared) return shared
   const labels = t.sessionDialogs.newSession.native
-  const claude = provider === targets.claudeChat.instanceId
+  const claude = isClaudeInstance(provider)
   if (reason === 'rate-limited') return claude ? labels.claude.quota : labels.quota
   if (reason === 'expired') return claude ? t.nativeChat.claudeExpired : labels.expired
   if (reason === 'signed-out' || reason === 'revoked' || reason === 'not-entitled')

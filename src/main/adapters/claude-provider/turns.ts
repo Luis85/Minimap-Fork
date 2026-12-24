@@ -7,10 +7,10 @@ import type { CliCalls } from '../../ports/agent-cli'
 import { ClaudeTurnOutput } from './turn-output'
 import { composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
 import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
-import { claudePrintAuth } from './auth'
+import { loginStop } from '../claude-native/access'
 import type { ClaudeTurnSettings } from './turn-settings'
 
-type Calls = Pick<CliCalls, 'start'>
+type Calls = Pick<CliCalls, 'start'> & Partial<Pick<CliCalls, 'admit'>>
 /**
  * Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); sonst der Grund: `too-large` über
  * der Grenze des Turns (P6), jeder andere als `invalid-input`.
@@ -51,9 +51,9 @@ export function claudeTurns(
         yield { kind: 'failure', reason: 'permission-required' }
         return
       }
-      const auth = await claudePrintAuth(calls, { cwd, deadline, signal }).catch(() => 'failed' as const)
-      if (auth !== 'signed-in') {
-        yield { kind: 'failure', reason: auth === 'unsupported' ? 'not-installed' : auth }
+      const stop = await loginStop(calls, { cwd, deadline, signal })
+      if (stop) {
+        yield { kind: 'failure', reason: stop }
         return
       }
       const permissions = input.capabilityProfile === 'full' ? await policy.permissions().catch(() => undefined) : {}

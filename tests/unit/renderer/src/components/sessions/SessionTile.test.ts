@@ -10,7 +10,9 @@ import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import SessionTile from '@src/renderer/src/components/sessions/SessionTile.vue'
+import { FURTHER, twoAccounts } from '../../accounts.testutil'
 import { sid, sids } from '@tests/fakes/session-id'
 
 /** Eine Kachel mit eigenem Store, den der Test vorher füllt. */
@@ -317,5 +319,34 @@ describe('SessionTile', () => {
     const geminiBadge = geminiTile.get('.provider-badge')
     expect(geminiBadge.get('.provider-name').text()).toBe('Gemini')
     expect(geminiBadge.get('.provider-icon').text()).toBe('✦')
+  })
+})
+
+describe('Kontoname auf der Kachel (mehrere-konten/14)', () => {
+  const badge = (wrapper: ReturnType<typeof tile>['wrapper']) => wrapper.get('.tile-meta .provider-badge')
+
+  it('steht hinter dem Anbieter, sobald der Anbieter mehr als ein Konto hat, und folgt dem neuen Namen', async () => {
+    const { wrapper } = tile({ ...running, account: FURTHER })
+    expect(badge(wrapper).get('.provider-name').text()).toBe('Claude')
+    const accounts = useAccountsStore()
+    accounts.accounts = twoAccounts
+    await flushPromises()
+    expect(badge(wrapper).get('.provider-name').text()).toBe('Claude · Arbeit')
+    // Gekürzt trägt der Tooltip den ganzen Namen; die Kennung steht nirgends.
+    expect(badge(wrapper).attributes('title')).toBe('Claude · Arbeit')
+    expect(wrapper.html()).not.toContain(FURTHER)
+    accounts.accounts = [twoAccounts[0]!, { ...twoAccounts[1]!, name: 'Kunde' }]
+    await flushPromises()
+    expect(badge(wrapper).text()).toContain('Claude · Kunde')
+    accounts.accounts = [twoAccounts[0]!]
+    await flushPromises()
+    expect(badge(wrapper).get('.provider-name').text()).toBe('Claude')
+  })
+
+  it('nennt ein Konto, das wie der Anbieter heißt, nicht doppelt', async () => {
+    const { wrapper } = tile(running)
+    useAccountsStore().accounts = [{ ...twoAccounts[0]!, name: 'Claude' }, twoAccounts[1]!]
+    await flushPromises()
+    expect(badge(wrapper).get('.provider-name').text()).toBe('Claude')
   })
 })

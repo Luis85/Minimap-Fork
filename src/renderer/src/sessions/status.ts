@@ -7,6 +7,7 @@ import type { Origin, Session, SessionStatus, Subagent, SubagentStatus } from '.
 import type { StopPhase } from '../../../shared/session-progress'
 import { sessionTitle } from '../../../shared/session-title'
 import { m } from '../composables/use-i18n'
+import { limitWord } from '../util/limit-word'
 
 export function stopPhaseLabel(phase: StopPhase): string {
   return m().status.stopPhase[phase]
@@ -49,16 +50,19 @@ export function statusHint(status: SessionStatus | undefined): string | undefine
   return status && m().status.sessionHint[status]
 }
 
+type Waiting = Pick<Session, 'status' | 'waitingFor' | 'limitUntil'>
+
 /** Worauf eine Session wartet, die dich braucht. Sonst nichts. */
-export function waitingWord(session: Pick<Session, 'status' | 'waitingFor'> | undefined): string | undefined {
+export function waitingWord(session: Waiting | undefined): string | undefined {
   if (session?.status !== 'needs-you' || !session.waitingFor) return undefined
+  if (session.waitingFor === 'rate-limited') return limitWord({ until: session.limitUntil })
   const words = m().status.waitingFor
   const known = words[session.waitingFor as keyof typeof words]
   return typeof known === 'string' ? known : words.other(session.waitingFor)
 }
 
 /** Der Tooltip am Status: der Satz aus dem Glossar, bei *braucht dich* dazu der Grund. */
-export function sessionStatusTitle(session: Pick<Session, 'status' | 'waitingFor'>): string | undefined {
+export function sessionStatusTitle(session: Waiting): string | undefined {
   const hint = statusHint(session.status)
   const waiting = waitingWord(session)
   return hint && waiting ? `${hint}\n${waiting}` : hint

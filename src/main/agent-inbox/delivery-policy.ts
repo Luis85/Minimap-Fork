@@ -2,14 +2,16 @@ import { effectiveLimits, held, waiting } from './chain-controls'
 import { managedPrompt } from './managed-context'
 import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
 import { assignmentInput, legacyInboxPrompt } from '../../shared/prompts/inbox'
-import type {
-  DeliveryChain,
-  DeliverySnapshot,
-  DeliveryControl,
-  DeliveryReason,
-  DeliverySettings,
-  DeliveryStatus
+import {
+  isProviderStop,
+  type DeliveryChain,
+  type DeliverySnapshot,
+  type DeliveryControl,
+  type DeliveryReason,
+  type DeliverySettings,
+  type DeliveryStatus
 } from '../../shared/agent-inbox/delivery'
+import type { ProviderAuthStatus } from '../../shared/agent-provider'
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import { deliveryView, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
@@ -198,12 +200,23 @@ export function controlledDelivery(
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
     return transition({ ...row, approved: true }, 'queued', now)
-  if (action === 'retry' && canRetry(row)) return transition(row, 'queued', now)
+  // Am Limit ohne Zeitpunkt entscheidet der Nutzer mit dem erneuten Ausführen (mehrere-konten/08).
+  const limited = row.reason === 'rate-limited' && { approved: true }
+  if (action === 'retry' && canRetry(row)) return transition({ ...row, ...limited }, 'queued', now)
   return undefined
 }
 
+/** Was der Anbieter gegen einen Start sagt. Bei Claude hält eine nicht lesbare Anmeldung nichts auf (D14). */
+export function providerStop(
+  kind: AgentProfile['provider'],
+  status: ProviderAuthStatus = 'unavailable'
+): DeliveryReason | undefined {
+  if (status === 'signed-in' || (status === 'unknown' && kind === 'claude-code')) return undefined
+  return status === 'signed-out' ? status : 'provider-unavailable'
+}
+
 function canRetry({ status, reason }: DeliveryRecord): boolean {
-  return status === 'failed' || status === 'uncertain' || (status === 'blocked' && reason === 'provider-unavailable')
+  return status === 'failed' || status === 'uncertain' || (status === 'blocked' && isProviderStop(reason))
 }
 
 export function interruptedDeliveries(rows: Iterable<DeliveryRecord>, now: number): DeliveryRecord[] {
