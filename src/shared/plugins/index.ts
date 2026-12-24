@@ -10,6 +10,7 @@
  */
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
+import { diagramsPlugin } from './diagrams'
 import { designStudioPlugin } from './design-studio'
 import { studioAssistantsPlugin } from './studio-assistants'
 import { extensionDevelopmentPlugin } from './extension-development'
@@ -32,6 +33,7 @@ export const corePlugins = checkedPlugins([
   harnessDetailsPlugin,
   inboxPlugin,
   canvasPlugin,
+  diagramsPlugin,
   worktreesPlugin,
   interactionsPlugin,
   pullRequestsPlugin,
