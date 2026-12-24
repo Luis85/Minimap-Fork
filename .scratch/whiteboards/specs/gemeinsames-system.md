@@ -45,5 +45,5 @@ Abgeleitet aus den Entscheidungen 1 bis 3 und 6, am Code geprüft. Alles Gemeins
 
 1. `main` einmergen und die Bibliothek in die Kern-Erweiterung `canvas` legen.
 2. Format, Dateimodul und Ablage vereinheitlichen (Entscheidungen 1 bis 3).
-3. Übergänge zwischen beiden Arten: „Im Editor öffnen“, gemeinsame Liste (Entscheidungen 4 und 5).
+3. Übergänge zwischen beiden Arten: „Im Editor öffnen“, gemeinsame Liste (Entscheidungen 4 und 5). Dazu zeichnet die Vorschau der Bibliothek die Striche, bis 400 je Board, und das schnelle Zeichnen nennt die Karten, die es nicht zeigt.
 4. Prüfung, Review und Abnahme der 14 Tickets.
