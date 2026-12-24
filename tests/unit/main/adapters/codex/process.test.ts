@@ -50,9 +50,9 @@ const server = () => localServer('win32', root, search())()
 
 const kill = vi.fn(() => true)
 const real = process
-/** Der Prozess von Minimap auf diesem System; ein Signal an eine Gruppe erreicht nie einen echten Prozess. */
-function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }, platform: NodeJS.Platform = 'win32') {
-  const own = { arch: { value: arch }, env: { value: env }, platform: { value: platform }, kill: { value: kill } }
+/** Der Prozess von Minimap; ein Signal an eine Gruppe erreicht nie einen echten Prozess. */
+function host(arch = 'x64', env: NodeJS.ProcessEnv = { PATH: bin }) {
+  const own = { arch: { value: arch }, env: { value: env }, kill: { value: kill } }
   vi.stubGlobal('process', Object.create(real, own))
 }
 
@@ -154,7 +154,7 @@ it('meldet eine fehlgeschlagene Versionsprüfung getrennt von einer fehlenden In
 })
 
 it.each(['win32', 'linux'] as const)('beendet unter %s auch, was der App Server startete', async (platform) => {
-  host('x64', { PATH: bin, SystemRoot: 'C:\\Windows' }, platform)
+  host('x64', { PATH: bin, SystemRoot: 'C:\\Windows' })
   const child = Object.assign(new EventEmitter(), {
     ...{ pid: 123, exitCode: null, signalCode: null, kill: vi.fn(() => true) },
     stdin: new PassThrough(),
@@ -162,7 +162,7 @@ it.each(['win32', 'linux'] as const)('beendet unter %s auch, was der App Server 
   })
   spawn.mockReturnValueOnce(child).mockReturnValueOnce(Object.assign(new EventEmitter(), { unref: vi.fn() }))
   const plan = { args: ['app-server'], environment: {} } as never
-  const pipe = connect({ plan, file: codex, home: root }, 'codex', undefined)
+  const pipe = connect({ plan, file: codex, home: root, platform }, 'codex', undefined)
   pipe.close()
   pipe.close()
   expect(spawn.mock.calls[0]![2]).toMatchObject({ detached: platform === 'linux' })

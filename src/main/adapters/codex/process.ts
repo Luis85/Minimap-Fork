@@ -7,6 +7,7 @@ import { claimThread } from './thread-owner'
 import { killGroup, killWindowsTree } from '../platform/claude-print-process'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
+import type { PlatformId } from '../../ports/host-platform'
 import type { SessionId } from '../../../shared/brands'
 import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
@@ -117,7 +118,7 @@ export function localServer(
             minimap?.end()
             return plan
           }
-          return connect({ plan, file, home, ...(minimap && { minimap }) }, account, owners)
+          return connect({ plan, file, home, platform, ...(minimap && { minimap }) }, account, owners)
         }
       }
     } catch {
@@ -144,16 +145,17 @@ export interface ServerStart {
   plan: PreparedCall
   file: string
   home: string
+  platform: PlatformId
   minimap?: IssuedSessionServer
 }
 
 /** Startet den vorbereiteten Aufruf des App Servers (`codex.chat`, `codex.turn`) mit stehenden Pipes. */
 export function connect(
-  { plan, file, home, minimap }: ServerStart,
+  { plan, file, home, platform, minimap }: ServerStart,
   account: string,
   owners: CheckoutOwners | undefined
 ): Pipe {
-  const windows = process.platform === 'win32'
+  const windows = platform === 'win32'
   const child = started(minimap, () =>
     spawn(file, [...plan.args], {
       cwd: home,

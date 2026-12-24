@@ -18,12 +18,12 @@ interface FolderRun {
   signal: AbortSignal
 }
 
-export interface FileRun extends FolderRun {
+interface FileRun extends FolderRun {
   /** Ein Muster wie `*.ts` oder `src/` mit Sternen und Klammern, relativ zu `root`. */
   glob: string
 }
 
-export interface LineRun extends FolderRun {
+interface LineRun extends FolderRun {
   /** Ein regulärer Ausdruck in der Schreibweise von ripgrep. */
   pattern: string
   ignoreCase: boolean

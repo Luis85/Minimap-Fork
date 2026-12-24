@@ -199,7 +199,7 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     )
     if (!made) return { reason: 'failed' }
     const folder = codexNeedsFolderTools(input.capabilityProfile) ? folderServer(cwd) : undefined
-    return { input, text: composed.value, start: { plan, file: plan.program, home }, own: { inbox, folder } }
+    return { input, text: composed.value, start: { plan, file: plan.program, home, platform }, own: { inbox, folder } }
   }
 
   return {

@@ -40,11 +40,11 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
 
   it('setzt nach einem Fehler vor dem Start keine Session fort, die es nie gab', async () => {
     const kinds: string[] = []
-    let real: AgentTurns | undefined
+    const installed: { turns?: AgentTurns } = {}
     const turns: AgentTurns = {
       async *startTurn(input, signal) {
         kinds.push(input.session.kind)
-        if (real) yield* real.startTurn(input, signal)
+        if (installed.turns) yield* installed.turns.startTurn(input, signal)
         else yield { kind: 'failure', reason: 'signed-out' }
       }
     }
@@ -53,7 +53,7 @@ describe.each(inboxProviders)('Zustellung über $provider', (provider) => {
     await observe([1])
     await reaches({ status: 'failed', reason: 'signed-out' })
     expect(engine.snapshot().deliveries[0]!.sessionId).toBeUndefined()
-    real = cli.turns
+    installed.turns = cli.turns
     await observe([1, 2])
     await reaches({ status: 'completed' }, 1)
     expect(kinds).toEqual(['new', 'new'])
