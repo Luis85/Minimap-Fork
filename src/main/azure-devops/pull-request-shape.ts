@@ -79,6 +79,12 @@ export function shownPullRequest(
 /** Der Name zum Zeigen: Ist er selbst eine Mailadresse, steht nur, dass es ein Konto gibt. */
 export const loginOf = (me: AzurePerson | undefined): string | null => (me ? plainName(me.name) || '–' : null)
 
+/**
+ * Der Anfang der Kennung, wenn die Rückfrage das Konto sonst nicht nennen könnte. Nur zum Zeigen: `loginOf` bleibt beim
+ * Strich, damit `own` und die Liste nicht davon abhängen.
+ */
+export const shortAccount = (id: string): string => (/^[\w-]{9,}$/.test(id) ? id.slice(0, 8) + '…' : '–')
+
 export async function baseOf(
   azure: Pick<AzureDevOps, 'branchTip'>,
   origin: AzureOrigin,

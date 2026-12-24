@@ -24,7 +24,7 @@ import type { Disposable } from '../ports/disposable'
 import { cleaned, oneLine, plainName } from './outside-text'
 import { readChecks } from './pull-request-checks'
 import { createInteractions } from './pull-request-interactions'
-import { baseOf, belongs, loginOf, refused, shownPullRequest, type Answer } from './pull-request-shape'
+import { baseOf, belongs, loginOf, refused, shortAccount, shownPullRequest, type Answer } from './pull-request-shape'
 
 /** So viele abgeschlossene und verworfene PRs stehen in der Liste. */
 const CLOSED_LIMIT = 200
@@ -51,8 +51,8 @@ function discussionOf(
   me: AzurePerson | undefined,
   threads: readonly AzureThread[]
 ): PrDiscussion | undefined {
-  const login = loginOf(me)
-  if (!me || !login || !head) return
+  if (!me || !head) return
+  const login = plainName(me.name) || shortAccount(me.id)
   const discussion: PrDiscussion = {
     repository: azureRepository(origin),
     number,

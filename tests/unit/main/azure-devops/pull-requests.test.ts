@@ -139,6 +139,16 @@ describe('Pull Requests aus Azure DevOps', () => {
     azure.pullRequestThreads.mockResolvedValue({ value: [{ ...said(true, 'Kim', 'Hier'), place: 'src/a.ts:7' }] })
     expect((await inspect(1)).messages).toEqual([{ author: 'Kim', body: 'Hier', place: 'src/a.ts:7' }])
   })
+  it('nennt in der Rückfrage ein Konto ohne brauchbaren Namen mit dem Anfang seiner Kennung', async () => {
+    const { azure, inspect, list } = setup([row(1, { head: 'a'.repeat(40), author: { id: 'x', name: 'Alex' } })])
+    const id = '1a2b3c4d-0000-4000-8000-000000000000'
+    azure.account.mockResolvedValue({ value: { id, name: 'kim@example.invalid' } })
+    const { pr, login, discussion } = await inspect(1)
+    expect(discussion).toMatchObject({ login: '1a2b3c4d…', account: id })
+    expect([login, pr.platform?.own, (await list()).login]).toEqual(['–', false, '–'])
+    azure.account.mockResolvedValue({ value: { id: 'kimnordlicht@example.invalid', name: '' } })
+    expect((await inspect(1)).discussion?.login).toBe('–')
+  })
 
   it('übersetzt Zustand, Labels, Stimmen und Threads nach der Tabelle „Felder“', async () => {
     const labels = ['stage:design', 'blocked']
