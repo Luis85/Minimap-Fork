@@ -11,15 +11,19 @@
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
 import { prSourceReasons } from '../pr-source'
-import { pullRequestSchema } from '../pull-requests'
+import type { PullRequest } from '../pull-requests'
+import { isRecord } from '../util/as-object'
 import { defineCapability, method } from './define'
 
 const environment = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
 const call = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
 const number = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 
+/** Nur der Typ: Der Katalog liegt im Einstieg des Renderers, und der Anbieter ist immer der Kern im selben Prozess. */
+const pullRequest = v.custom<PullRequest>(isRecord)
+
 const details = v.object({
-  pr: pullRequestSchema,
+  pr: pullRequest,
   /** Spitze des Ziel-Branches beim Dienst; bei einem abgeschlossenen PR die beim Abschluss. */
   base: v.string(),
   comments: v.array(v.string()),
@@ -34,7 +38,7 @@ export const pullRequestSource = defineCapability({
     methods: {
       list: method({
         input: v.object({ environment, call, numbers: v.array(number) }),
-        output: v.object({ items: v.array(pullRequestSchema), login: v.nullable(v.string()) }),
+        output: v.object({ items: v.array(pullRequest), login: v.nullable(v.string()) }),
         reasons: prSourceReasons,
         sync: false
       }),

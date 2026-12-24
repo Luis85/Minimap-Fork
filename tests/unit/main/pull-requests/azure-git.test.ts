@@ -7,7 +7,7 @@ import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { sourcePlatform } from '@src/main/pull-requests'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { PullRequest } from '@src/shared/pull-requests'
-import { repository } from './native-publish.testutil'
+import { repository } from '../adapters/git-cli/native-publish.testutil'
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 const AZURE = 'https://dev.azure.com/nordlicht/App/_git/app'
