@@ -107,6 +107,9 @@ async function pair({ headers }: IncomingMessage, { chat, devices, token, finish
   finish(200, credential)
 }
 
+/** Ob es den Bereich Pull Requests gibt: nur, solange eine Erweiterung sie anbietet. */
+const hasPulls = ({ pulls }: RemoteChat) => pulls?.available() ?? false
+
 function changes(response: ServerResponse, id: string, { devices, token, finish, chat, allowed }: RequestScope) {
   if (id && !v.is(v.pipe(v.string(), v.uuid()), id)) return finish(400)
   response.setHeader('X-Minimap-Device', devices.label(token) ?? '')
@@ -115,7 +118,10 @@ function changes(response: ServerResponse, id: string, { devices, token, finish,
   const start = devices.starts(token)
   response.setHeader('X-Minimap-Control', String(control))
   response.setHeader('X-Minimap-Start', String(start))
-  const unchanged = () => devices.controls(token) === control && devices.starts(token) === start
+  const pulls = hasPulls(chat)
+  response.setHeader('X-Minimap-Pulls', String(pulls))
+  const unchanged = () =>
+    devices.controls(token) === control && devices.starts(token) === start && hasPulls(chat) === pulls
   return stream(response, chat, id, () => allowed() && unchanged())
 }
 
@@ -147,6 +153,18 @@ async function readStarts(url: string, { chat, allowed, devices, token, finish }
   finish(200, JSON.stringify(offer.value), 'application/json')
 }
 
+/** Die Pull Requests der offenen Projekte. Lesen darf sie jedes gekoppelte Gerät, wie die Sessions. */
+async function readPulls(url: string, { chat, allowed, finish }: RequestScope) {
+  const { pulls } = chat
+  if (!pulls?.available()) return finish(404)
+  const work: Promise<object | undefined> = url === '/pulls' ? pulls.list() : pulls.read(url.slice('/pull/'.length))
+  const answer = await soon(work)
+  if (!allowed()) return finish(401)
+  if (!answer) return finish(202)
+  if (!answer.value || !pulls.available()) return finish(404)
+  finish(200, JSON.stringify(answer.value), 'application/json')
+}
+
 async function start(input: unknown, { chat, allowed, devices, token, finish }: RequestScope) {
   const order = v.safeParse(remoteStart, input)
   if (!order.success) return finish(400)
@@ -162,6 +180,7 @@ async function read(url: string, response: ServerResponse, scope: RequestScope) 
   if (url.startsWith('/events/')) return changes(response, url.slice(8), scope)
   if (url.startsWith('/chat/')) return readSession(url.slice(6), scope)
   if (url === '/projects' || url.startsWith('/offer/')) return readStarts(url, scope)
+  if (url === '/pulls' || url.startsWith('/pull/')) return readPulls(url, scope)
   if (url !== '/sessions') return scope.finish(404)
   const rows = await scope.chat.list()
   if (!scope.allowed()) return scope.finish(401)

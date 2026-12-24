@@ -69,6 +69,7 @@ export function setup(
       account: () => 'claude',
       worktrees: { available: async () => true, create: async () => ({ reason: 'worktree' }) }
     },
+    pulls: () => undefined,
     list: {
       environmentList: async () => ({ revision: 1, sessions: [] }),
       runningElsewhere: async () => [],

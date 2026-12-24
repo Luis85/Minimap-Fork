@@ -17,7 +17,7 @@ const note = v.object({
   original_line: v.nullish(v.number())
 })
 // Bei Bildern und zu großen Dateien lässt GitHub `patch` weg.
-const patch = v.object({ filename: v.string(), patch: v.nullish(v.string(), ''), additions: count, deletions: count })
+const changed = v.object({ filename: v.string(), patch: v.nullish(v.string(), ''), additions: count, deletions: count })
 const commit = v.object({ sha, commit: v.object({ message: v.string() }) })
 const run = v.object({
   id,
@@ -114,7 +114,7 @@ function messageOf({ user, body, created_at, path, line, original_line }: v.Infe
   }
 }
 
-function fileOf({ filename, patch, additions, deletions }: v.InferOutput<typeof patch>): PrFile {
+function fileOf({ filename, patch, additions, deletions }: v.InferOutput<typeof changed>): PrFile {
   const lines = patch ? patch.split('\n') : []
   const count = (sign: string) => lines.filter((line) => line.startsWith(sign)).length
   const complete = patch.startsWith('@@ ') && count('+') === additions && count('-') === deletions
@@ -126,7 +126,7 @@ const sum = (files: PrFile[], key: 'added' | 'removed') => files.reduce((total, 
 export async function remoteDiff(read: Read, path: string, row: unknown) {
   if (!v.is(counts, row)) return
   const [files, history] = await Promise.all([
-    collection(read, path + '/files', patch, (f) => f.filename, row.changed_files, 3000),
+    collection(read, path + '/files', changed, (f) => f.filename, row.changed_files, 3000),
     collection(read, path + '/commits', commit, (c) => c.sha, row.commits, 250)
   ])
   if (!files || !history) return

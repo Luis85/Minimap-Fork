@@ -13,6 +13,7 @@ import { nativeStatus } from '../../../shared/sessions/native-session'
 import { isUnattended } from '../../../shared/sessions/native-values'
 import { recentTurns, terminalAccess } from './remote-terminal'
 import { identityOf, remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
+import { remotePulls, type PullSource } from './remote-pulls'
 import { remoteStarts, type RemoteStartSources } from './remote-starts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -26,6 +27,8 @@ export interface RemoteSources {
   permitted(root: string, cwd: string, model?: string): boolean
   /** Was ein Start vom Handy braucht (remote-control/10). */
   start: RemoteStartSources
+  /** Wer die Pull Requests anbietet (remote-control/12), bei jeder Frage neu gelesen; ohne Anbieter nichts. */
+  pulls: PullSource
   list: Partial<Pick<Sessions, 'onListed'>> &
     Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'environmentList' | 'runningElsewhere' | 'listedAfresh'>
   terminals: Partial<Pick<Terminals, 'observeOutput'>> &
@@ -280,6 +283,7 @@ function directory(
     list,
     read,
     starts: remoteStarts({ sessions, sources, remote, current, gate, begun }),
+    pulls: remotePulls({ source: sources.pulls, remote, current }),
     watch(id, changed) {
       const target = targets.get(id)
       if (target) {

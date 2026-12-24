@@ -1,0 +1,182 @@
+/**
+ * Ein Pull Request zum Lesen für andere Teile (`shared/pull-request-view.ts`): Zeile und Einzelheiten, in der Größe
+ * begrenzt. Was gekürzt ist, steht dabei. Rein; Lesen und Netz liegen bei `index.ts` und beim Anbieter der Fähigkeit.
+ */
+import { cappedPatch } from '../../shared/git/diff-lines'
+import {
+  isBlocked,
+  isInReview,
+  isMine,
+  type PrCheckState,
+  type PrFileView,
+  type PrGlance,
+  type PrView,
+  type PrViewProblem
+} from '../../shared/pull-request-view'
+import type { PrInspection, PrMessage, PrReason, PrResult, PullRequest } from '../../shared/pull-requests'
+import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
+import { columnOf } from '../../shared/workflow/board'
+import { changedFiles, type ChangedFile } from './changed-files'
+
+/** So viele Tickets liest und zeigt die Ansicht höchstens. */
+export const MAX_TICKETS = 100
+const MAX_NAME = 500
+const MAX_DESCRIPTION = 20_000
+const MAX_CHECKS = 300
+const MAX_COMMENTS = 100
+const MAX_COMMENT = 4_000
+const MAX_FILES = 300
+const MAX_FILE_LINES = 400
+const MAX_FILE_CHARS = 20_000
+const MAX_DIFF_CHARS = 300_000
+/** So viele Commits nennt der lokale Vergleich höchstens (`compare`). */
+const LOCAL_COMMITS = 100
+
+const name = (text: string): string => text.slice(0, MAX_NAME)
+
+export function glanceOf(pr: PullRequest, login: string | null): PrGlance {
+  const { github, updatedAt } = pr
+  const ci = github?.signals?.ci
+  return {
+    id: pr.id,
+    ...(github && { number: github.number }),
+    title: name(pr.title),
+    stage: pr.stage,
+    draft: github?.draft ?? false,
+    mine: isMine(pr, login),
+    review: isInReview(pr),
+    blocked: isBlocked(pr),
+    // Ohne Datensatz steht nur das Label da, nicht der Grund.
+    blockers: pr.blockers
+      .filter((ref) => ref !== 'blocked')
+      .slice(0, 5)
+      .map(name),
+    ...(ci && ci !== 'unknown' && { ci }),
+    ...(updatedAt !== undefined && { updatedAt })
+  }
+}
+
+const STATES: Record<string, PrCheckState> = {
+  success: 'passed',
+  failure: 'failed',
+  error: 'failed',
+  timed_out: 'failed',
+  startup_failure: 'failed',
+  action_required: 'failed',
+  queued: 'running',
+  in_progress: 'running',
+  pending: 'running',
+  waiting: 'running',
+  requested: 'running',
+  skipped: 'skipped',
+  neutral: 'skipped',
+  cancelled: 'cancelled'
+}
+
+function checksOf({ runs }: PrInspection): Pick<PrView, 'checks'> {
+  if (!runs) return {}
+  return {
+    checks: runs.slice(0, MAX_CHECKS).map(({ name: title, result, ms }) => ({
+      name: name(title),
+      state: STATES[result] ?? 'unknown',
+      ...(ms !== undefined && { ms })
+    }))
+  }
+}
+
+function commentsOf(messages: PrMessage[] | undefined): Pick<PrView, 'comments'> {
+  if (!messages) return {}
+  const items = [...messages]
+    .sort((a, b) => (a.at ?? 0) - (b.at ?? 0))
+    .slice(-MAX_COMMENTS)
+    .map(({ author, body, at, place }) => ({
+      author: name(author),
+      body: body.slice(0, MAX_COMMENT),
+      ...(body.length > MAX_COMMENT && { cut: true as const }),
+      ...(at !== undefined && { at }),
+      ...(place && { place: name(place) })
+    }))
+  return { comments: { items, total: messages.length } }
+}
+
+/** Höchstens so viele Zeilen und Zeichen, bis zum Ende der letzten ganzen Zeile. */
+function shortPatch(patch: string): string {
+  const lines = cappedPatch(patch, MAX_FILE_LINES).patch
+  return lines.length > MAX_FILE_CHARS ? lines.slice(0, lines.lastIndexOf('\n', MAX_FILE_CHARS) + 1) : lines
+}
+
+function fileView({ path, added, removed, patch, complete }: ChangedFile, room: number): PrFileView {
+  const file = { path: name(path), added, removed }
+  if (!patch) return { ...file, patch, ...(!complete && { gap: 'none' as const }) }
+  const shown = shortPatch(patch)
+  if (shown.length > room) return { ...file, patch: '', gap: 'large' }
+  return { ...file, patch: shown, ...((!complete || shown.length < patch.length) && { gap: 'cut' as const }) }
+}
+
+function filesOf({ diff, files }: PrInspection): Pick<PrView, 'files'> {
+  const all = changedFiles(diff, files)
+  const sum = (key: 'added' | 'removed') => all.reduce((total, file) => total + file[key], 0)
+  let room = MAX_DIFF_CHARS
+  const items = all.slice(0, MAX_FILES).map((file) => {
+    const shown = fileView(file, room)
+    room -= shown.patch.length
+    return shown
+  })
+  return { files: { items, total: all.length, added: sum('added'), removed: sum('removed') } }
+}
+
+const NAMED: Partial<Record<PrReason, PrViewProblem>> = {
+  offline: 'offline',
+  'signed-out': 'signed-out',
+  stale: 'stale',
+  missing: 'missing',
+  conflict: 'conflict',
+  busy: 'busy',
+  unsupported: 'unsupported'
+}
+
+function inspected(result: PrResult<PrInspection>): Partial<PrView> {
+  if ('reason' in result) return { problem: NAMED[result.reason] ?? 'unavailable' }
+  const { commits, files, remoteProblem, messages } = result.value
+  return {
+    commits: { count: commits.length, more: !files && commits.length >= LOCAL_COMMITS },
+    ...filesOf(result.value),
+    ...checksOf(result.value),
+    ...commentsOf(messages),
+    ...(remoteProblem && { problem: remoteProblem })
+  }
+}
+
+interface PrTicket {
+  path: string
+  ticket: Ticket | undefined
+}
+
+/** `mehrere-konten/21 Konto je Projekt`; ohne lesbares Ticket der Name seiner Datei. */
+function ticketView({ path, ticket }: PrTicket, config: WorkflowConfig): PrView['tickets']['items'][number] {
+  if (!ticket) return { name: name(path.replace(/^.*?([^/]+)\/issues\/([^/]+)\.md$/, '$1/$2')) }
+  const column = columnOf(ticket, config)
+  return {
+    name: name(`${ticket.feature}/${ticket.number} ${ticket.title}`),
+    state: config.columns.find(({ id }) => id === column)?.title ?? column
+  }
+}
+
+export function viewOf(
+  pr: PullRequest,
+  tickets: readonly PrTicket[],
+  config: WorkflowConfig,
+  result: PrResult<PrInspection>
+): PrView {
+  const { description, assignees, branch, base, github } = pr
+  return {
+    description: description.slice(0, MAX_DESCRIPTION),
+    ...(description.length > MAX_DESCRIPTION && { descriptionCut: true as const }),
+    author: name(github?.author ?? ''),
+    assignees: assignees.slice(0, 20).map(name),
+    branch,
+    base,
+    tickets: { items: tickets.map((ticket) => ticketView(ticket, config)), total: pr.tickets.length },
+    ...inspected(result)
+  }
+}

@@ -5,6 +5,8 @@ import { definePlugin } from '../define'
 export const pullRequestsPlugin = definePlugin({
   id: 'pull-requests',
   title: (m) => m.pullRequests.title,
+  // Lesen für die Fernsteuerung (remote-control/12).
+  capabilities: ['pull-request-view'],
   events: [],
   // Die Fachtexte lädt usePrMessages erst mit der jeweiligen Ansicht.
   messages: { de: { pullRequests: de }, en: { pullRequests: en } },

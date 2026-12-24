@@ -8,6 +8,7 @@ import type {
   RemoteStarted,
   RemoteView
 } from '../../shared/remote'
+import type { RemotePullAnswer, RemotePullList } from '../../shared/remote-pulls'
 
 /** Neue Sessions vom Handy (remote-control/10). Das Recht dazu prüft der Server je Gerät, alles andere der Hauptprozess. */
 export interface RemoteStarts {
@@ -15,6 +16,14 @@ export interface RemoteStarts {
   /** Ohne offenes Projekt mit dieser Kennung nichts. */
   offer(project: string): Promise<RemoteOffer | undefined>
   start(input: RemoteStart, authorized: () => boolean): Promise<RemoteStarted>
+}
+/** Die Pull Requests der offenen Projekte (remote-control/12). Nur Lesen: Einen Weg zum Ändern gibt es nicht. */
+export interface RemotePulls {
+  /** Ob eine Erweiterung sie anbietet; ohne sie gibt es den Bereich auf dem Handy nicht. */
+  available(): boolean
+  list(): Promise<RemotePullList>
+  /** Ohne diesen Pull Request in einem offenen Projekt nichts. */
+  read(id: string): Promise<RemotePullAnswer | undefined>
 }
 /** Die Rechte, die ein Gerät einzeln bekommt; anfangs hat es keines. */
 export interface RemoteRights {
@@ -29,6 +38,7 @@ export interface RemoteChat {
   send(id: string, prompt: string, sequence: number, authorized?: () => boolean): Promise<boolean>
   act?(input: RemoteAction, authorized: () => boolean): Promise<boolean>
   starts?: RemoteStarts
+  pulls?: RemotePulls
   watch?(id: string, changed: () => void): { dispose(): void }
 }
 export interface RemoteShare {
