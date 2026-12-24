@@ -15,7 +15,9 @@ const stored = v.object({
   draft: v.boolean(),
   labels: v.array(labelName),
   checks: v.nullable(v.picklist(['running', ...CHECK_RESULTS])),
-  reviews: v.array(v.string())
+  reviews: v.array(v.string()),
+  /** Wann welches Label zuletzt gesetzt wurde; ein Stand von früher nennt es nicht, und dann meldet es nichts. */
+  labeledAt: v.fallback(v.optional(v.array(v.tuple([v.string(), v.number()]))), undefined)
 })
 type Stored = v.InferOutput<typeof stored>
 
@@ -46,8 +48,27 @@ export function readWatchedState(value: unknown): WatchedState | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
-function remembered({ branch, base, commit, draft, labels, checks, reviews }: WatchedPull): Stored {
-  return { branch, base, commit, draft, labels, checks, reviews: reviews.map(({ id }) => id) }
+/** Ob GitHub ein späteres Setzen nennt als der vorige Stand; ohne beide Zeiten nicht. */
+const setAgain = (known: ReadonlyMap<string, number>, { labeledAt }: WatchedPull, label: string) =>
+  (labeledAt.get(label) ?? 0) > (known.get(label) ?? Infinity)
+
+/**
+ * Die Zeiten für den nächsten Vergleich. Eine fehlende oder ältere überschreibt keine bekannte. Nennt GitHub ein neues
+ * Label noch mit seiner alten Zeit, bleibt diese weg: Sonst meldete die nachgereichte dasselbe Setzen ein zweites Mal.
+ */
+function labelTimes(before: Stored | undefined, now: WatchedPull): [string, number][] {
+  const times = new Map(before?.labeledAt)
+  const added = now.labels.filter((label) => before && !before.labels.includes(label))
+  const late = added.filter((label) => times.has(label) && !setAgain(times, now, label))
+  for (const [label, at] of now.labeledAt) if (at > (times.get(label) ?? -1)) times.set(label, at)
+  for (const label of late) times.delete(label)
+  return [...times]
+}
+
+function remembered(before: Stored | undefined, now: WatchedPull): Stored {
+  const { branch, base, commit, draft, labels, checks, reviews } = now
+  const labeledAt = labelTimes(before, now)
+  return { branch, base, commit, draft, labels, checks, reviews: reviews.map(({ id }) => id), labeledAt }
 }
 
 function checksChange(pull: PullIds, before: Stored | undefined, { commit, checks }: WatchedPull): PullChange[] {
@@ -68,7 +89,8 @@ function changesOf(before: Stored | undefined, now: WatchedPull): PullChange[] {
   const { branch, base, commit } = now
   const pull = { number: v.parse(pullRequestNumber, String(now.number)), branch, base, commit }
   const labels = new Set(before?.labels)
-  const added = now.labels.filter((label) => !labels.has(label))
+  const times = new Map(before?.labeledAt)
+  const added = now.labels.filter((label) => !labels.has(label) || setAgain(times, now, label))
   return [
     ...(before ? [] : [{ kind: 'opened' as const, pull }]),
     ...(!now.draft && before?.draft !== false ? [{ kind: 'ready-for-review' as const, pull }] : []),
@@ -84,14 +106,17 @@ function changesSince(previous: WatchedState, now: WatchedPull): PullChange[] {
   if (before) return changesOf(before, now)
   if (now.number > previous.highest) return changesOf(undefined, now)
   // Bekannt, aber nicht lesbar: Sicher ist nur, dass er offen war. Unbekannt und älter: wieder geöffnet, nichts gilt als neu.
-  return before === null ? changesOf(remembered(now), now) : []
+  return before === null ? changesOf(remembered(undefined, now), now) : []
 }
 
 export function comparePulls(previous: WatchedState | undefined, read: PullsRead, at: number) {
   const { repository, highest } = read
   const known = previous?.repository === repository ? previous : undefined
   const own = read.pulls.filter(({ fork }) => !fork).sort((a, b) => a.number - b.number)
-  const pulls = Object.fromEntries(own.filter(({ open }) => open).map((now) => [String(now.number), remembered(now)]))
+  const open = own.filter((now) => now.open)
+  const pulls = Object.fromEntries(
+    open.map((now) => [String(now.number), remembered(known?.pulls[now.number] ?? undefined, now)])
+  )
   const state: WatchedState = { repository, at, highest: Math.max(highest, known?.highest ?? 0), pulls }
   return { state, changes: known ? own.flatMap((now) => changesSince(known, now)) : [] }
 }

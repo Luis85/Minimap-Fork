@@ -60,6 +60,53 @@ describe('Vergleich der Pull Requests', () => {
     expect(again.changes).toEqual([])
   })
 
+  describe('mit den Zeiten der Labels', () => {
+    /** Das Label steht (oder nicht), zuletzt gesetzt um `time`. */
+    const labeled = (time?: number, on = true) =>
+      pull(3, { labels: on ? labels('a') : [], labeledAt: new Map(time === undefined ? [] : [['a', time]]) })
+    /** Was jedes Lesen nach dem ersten meldet, der Reihe nach und über die Ablage. */
+    function reads(...pulls: WatchedPull[]) {
+      let state: ReturnType<typeof readWatchedState>
+      return pulls.map((now, index) => {
+        const result = comparePulls(state, pullsRead([now]).value, index)
+        state = readWatchedState(JSON.parse(JSON.stringify(result.state)))
+        return result.changes.length
+      })
+    }
+
+    it.each<[string, WatchedPull[], number[]]>([
+      ['meldet ein entferntes und neu gesetztes Label einmal', [labeled(1), labeled(2), labeled(2)], [0, 1, 0]],
+      ['meldet jedes weitere Setzen', [labeled(1), labeled(2), labeled(3)], [0, 1, 1]],
+      [
+        'bleibt still, wenn die Zeit fehlt oder zurückspringt',
+        [labeled(2), labeled(), labeled(1), labeled(2)],
+        [0, 0, 0, 0]
+      ],
+      ['bleibt still, wenn die Zeit erst später bekannt wird', [labeled(), labeled(5), labeled(5)], [0, 0, 0]],
+      [
+        'meldet nicht doppelt, wenn die Zeit hinter dem Label herkommt',
+        [labeled(1, false), labeled(1), labeled(2)],
+        [0, 1, 0]
+      ],
+      [
+        'meldet nicht doppelt, wenn die Zeit dem Label vorausgeht',
+        [labeled(1), labeled(2, false), labeled(2)],
+        [0, 0, 1]
+      ],
+      ['bleibt still bei einer unlesbaren Zeit', [labeled(NaN), labeled(5), labeled(NaN), labeled(5)], [0, 0, 0, 0]]
+    ])('%s', (_name, pulls, changes) => {
+      expect(reads(...pulls)).toEqual(changes)
+    })
+
+    it('meldet beim ersten Vergleich mit einem Stand ohne Zeiten nichts', () => {
+      const { state } = comparePulls(undefined, pullsRead([labeled(1)]).value, 1)
+      const { labeledAt: _, ...old } = state.pulls[3] as object & { labeledAt?: unknown }
+      const stored = readWatchedState({ ...state, pulls: { 3: old } })
+      expect(stored?.pulls[3]).toMatchObject({ labels: ['a'] })
+      expect(comparePulls(stored, pullsRead([labeled(9)]).value, 2).changes).toEqual([])
+    })
+  })
+
   it('meldet einen neuen Pull Request ohne Entwurf als offen und bereit, mit Label und Merge der Reihe nach', () => {
     expect(compare([pull(1)], [pull(1), pull(2)]).kinds).toEqual(['opened'])
     expect(compare([pull(1)], [pull(1), pull(2, { draft: false })]).kinds).toEqual(['opened', 'ready-for-review'])
