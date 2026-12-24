@@ -63,6 +63,8 @@ export interface ActivityWatch {
    * Er bleibt auch nach dem Ende der Session.
    */
   firstStartOf(sessionId: SessionId): number | undefined
+  /** Alle gelisteten Sessions des Rechners aus der letzten Abfrage, nach der ID der Session. */
+  listed(): [SessionId, ListedDetails][]
   /** Die gelisteten Sessions im Hintergrund, nach der ID der Session. */
   inBackground(): [SessionId, ListedDetails][]
   /**
@@ -476,6 +478,7 @@ export function watchActivity(
       starting.set(attachId, { sessionId, until: Date.now() + STARTING_HOLD_MS })
     },
     firstStartOf: (sessionId) => firstStarts.get(sessionId),
+    listed: () => [...(sessions?.keys() ?? [])].map((sessionId) => [sessionId, detailsOf(sessionId)]),
     inBackground: () =>
       [...(sessions ?? [])]
         .filter(([, { location }]) => location === 'background')
