@@ -26,6 +26,16 @@ Vom Agenten getroffen, im Review zu bestätigen:
 - PNG über einen installierten Chrome, Edge oder Chromium. Ohne Browser bleibt es beim SVG, und die Ausgabe sagt es.
 - Belege dürfen überall im Projekt liegen, nicht nur unter `src/`. Das gilt auch für den Baustein `architecture`; `..`, absolute Pfade und Laufwerke bleiben abgewiesen.
 
+## Erprobung
+
+Am 24. Dezember 2026 haben zwei Agenten ohne Vorwissen mit dem Skill je ein fremdes Projekt erklärt: `miniflux/v2` (Go, Stand 95c8062, 6 Schritte) und `excalidraw/excalidraw` (TypeScript-Monorepo, Stand c2afe49, 7 Schritte). Beide kamen ohne Installation von einem flachen Klon zu einer gültigen Story mit PNG (Windows, Edge).
+
+- Gut: Systemkontext in beiden Projekten, dazu die meisten übrigen Bilder.
+- Schwach: je eine Sicht mit verdeckten Linien oder Rahmen, Abläufe mit 9 Beteiligten zu breit (4912 Pixel).
+- Belege: Von 16 Stichproben trugen 9 die Aussage ganz, 7 nur teilweise. `check` prüft nur, ob es die Zeile gibt.
+- In beiden Projekten gleich: Belege an Verbindungen abgewiesen (Ticket 77), Mängel erst im Bild sichtbar (76), leere Kästen neben dem Fokus (78), Fehler ohne Abhilfe (79).
+- Nur mit Text zu erklären: Wege durch mehrere Pakete, Bedingungen und Gleichzeitiges im Ablauf (80).
+
 ## Offen
 
 - Der Skill liegt in diesem Repository. Andere Projekte bekommen ihn noch nicht über „Projekt einrichten …“ (Ticket 72).
