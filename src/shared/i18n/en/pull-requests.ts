@@ -204,7 +204,7 @@ export const pullRequests: PullRequestsMessages = {
   remoteActions: {
     heading: (platform) => `${platform} · Discussion`,
     pair: (platform) => `Link PR on ${platform}`,
-    unpair: 'Unlink GitHub PR',
+    unpair: 'Unlink PR',
     comment: (platform) => `Comment on ${platform}`,
     preview: 'Preview comment',
     send: (platform) => `Send to ${platform}`,

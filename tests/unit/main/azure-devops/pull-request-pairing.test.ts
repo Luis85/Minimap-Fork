@@ -9,7 +9,7 @@ import type { AbsolutePath } from '@src/shared/brands'
 import type { PrRemote } from '@src/shared/pr-remote'
 import type { PrAction } from '@src/shared/pull-requests'
 import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
-import { exec, ok, repo } from './repo'
+import { exec, ok, repo } from '../pull-requests/repo'
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 })
 const AZURE = 'https://dev.azure.com/nordlicht/App/_git/app'
