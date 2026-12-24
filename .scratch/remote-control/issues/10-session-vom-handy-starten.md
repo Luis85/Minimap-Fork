@@ -37,3 +37,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 3, 4
   - Prüfung: critical · Test · manual
 
 ## Comments
+
+- Gebaut in Welle 2 (5e88d1643, 8dbd35e5e, 12177c54b, d7f8468f9, c685b33f9, 63b011e82), Prüfung am Ende. Von Hand offen: ein Start vom Handy in der echten App.

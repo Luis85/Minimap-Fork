@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Pull Requests auf dem Handy
 
 **What to build:** Das Handy zeigt alle offenen Pull Requests der offenen Projekte mit Beschreibung, Tickets, Prüfungen, Dateien und Diskussion.
