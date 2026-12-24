@@ -92,7 +92,7 @@ export function ticketWord(ticket: Ticket, source: ReleaseSource): TicketWord {
 }
 
 /** Ein Ticket im Umfang. */
-export interface ScopeTicket {
+interface ScopeTicket {
   readonly path: EntryPath
   /** „alpha #04“. */
   readonly reference: string
