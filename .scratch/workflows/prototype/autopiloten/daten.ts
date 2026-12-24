@@ -1,5 +1,5 @@
 /** Erfundene Autopiloten und die drei Vorlagen (Plan, Entscheidungen 1–12). */
-export type Status = 'waiting' | 'running' | 'needs-you' | 'off'
+export type Status = 'waiting' | 'running' | 'needs-you' | 'halted' | 'off'
 
 export interface Autopilot {
   id: string

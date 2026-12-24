@@ -6,7 +6,9 @@ export const states = {
   einrichten: 'Aus Vorlage einrichten',
   ereignis: 'Ereignis wählen',
   eigener: 'Eigener Workflow',
-  vorschlag: 'Vorschlag eines Agenten'
+  vorschlag: 'Vorschlag eines Agenten',
+  stapel: 'Stapel des Rechners',
+  fastlane: 'Fastlane läuft, andere Arbeit ruht'
 }
 
 export const edgeCases: Record<string, EdgeCase> = {

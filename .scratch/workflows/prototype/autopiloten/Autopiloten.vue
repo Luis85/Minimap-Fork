@@ -7,9 +7,13 @@ import AutopilotDialog from './AutopilotDialog.vue'
 import AutopilotZeile from './AutopilotZeile.vue'
 import { many, proposal, running, templates, workflows, type Autopilot } from './daten'
 import { describe } from './katalog'
+import StapelListe from './StapelListe.vue'
+import { fremde, mitFastlane, stapel, vieleEintraege, type Eintrag, type Fremd } from './stapel'
 
 const { state, load, isOn } = useClickdummy()
 const items = ref<Autopilot[]>([])
+const stack = ref<Eintrag[]>([])
+const others = ref<Fremd[]>([])
 const editing = shallowRef<{ item: Autopilot; existing: boolean; picking?: boolean }>()
 const open = templates[0]!
 const own: Autopilot = { ...open, id: 'eigener', name: '', where: {}, finish: ['Workflow beendet'], workflow: workflows[3]! }
@@ -20,6 +24,14 @@ watch(
     editing.value = undefined
     if (name === 'leer' || name === 'einrichten' || name === 'ereignis') items.value = []
     else items.value = load ? [...many] : [...running]
+    const stacked = name === 'stapel' || name === 'fastlane'
+    stack.value = stacked ? structuredClone(load ? vieleEintraege : name === 'fastlane' ? mitFastlane : stapel) : []
+    others.value = stacked ? [...fremde] : []
+    if (name === 'fastlane')
+      items.value = [
+        { ...running[0]!, run: 'PR 352 · Absturz beim Öffnen großer Dateien · 3 Min.' },
+        ...running.slice(1)
+      ]
     if (name === 'einrichten') editing.value = { item: open, existing: false }
     if (name === 'ereignis') editing.value = { item: open, existing: false, picking: true }
     if (name === 'eigener') editing.value = { item: own, existing: false, picking: true }
@@ -45,6 +57,15 @@ function remove(id: string) {
 }
 function toggle(item: Autopilot, on: boolean) {
   item.status = on ? 'waiting' : 'off'
+}
+/** Der Vorrang ordnet neu; angehalten wird erst, wenn ein Autopilot ihn aufnimmt. */
+function setFastlane(number: number, on: boolean) {
+  const changed = stack.value.map((item) => (item.number === number ? { ...item, fastlane: on } : item))
+  stack.value = [...changed.filter((item) => item.fastlane), ...changed.filter((item) => !item.fastlane)]
+}
+function release(number: number) {
+  stack.value = stack.value.filter((item) => item.number !== number)
+  others.value = others.value.filter((item) => item.number !== number)
 }
 const setUp = (item: Autopilot) => (editing.value = { item, existing: false })
 </script>
@@ -72,6 +93,13 @@ const setUp = (item: Autopilot) => (editing.value = { item, existing: false })
           @toggle="toggle(item, $event)"
         />
       </ul>
+      <StapelListe
+        v-if="stack.length || others.length"
+        :items="stack"
+        :others="others"
+        @fastlane="setFastlane"
+        @release="release"
+      />
       <section v-if="missing.length" aria-labelledby="templates-title">
         <h2 id="templates-title">Vorlagen</h2>
         <ul class="cards">

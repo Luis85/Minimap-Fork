@@ -6,7 +6,7 @@ import { describe } from './katalog'
 
 const props = defineProps<{ item: Autopilot }>()
 defineEmits<{ open: []; toggle: [on: boolean] }>()
-const words = { waiting: 'wartet', running: 'läuft', 'needs-you': 'braucht dich', off: '' }
+const words = { waiting: 'wartet', running: 'läuft', 'needs-you': 'braucht dich', halted: 'angehalten', off: '' }
 const status = computed(() => (props.item.proposedBy ? 'Vorschlag von ' + props.item.proposedBy : words[props.item.status]))
 const tone = computed(() => (['running', 'needs-you'].includes(props.item.status) ? 'status-' + props.item.status : ''))
 </script>

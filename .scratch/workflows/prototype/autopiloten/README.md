@@ -16,6 +16,8 @@ Entwurf zum Plan [Autopiloten](../../specs/autopiloten.md), Ticket [70](../../is
 | `#ereignis` | Auswahl des Ereignisses offen |
 | `#eigener` | Eigener Workflow, noch ohne Label |
 | `#vorschlag` | Vorschlag eines Agenten |
+| `#stapel` | Stapel des Rechners und Ansprüche anderer (Ticket 90) |
+| `#fastlane` | Fastlane läuft, andere Arbeit ist angehalten |
 | `&last` | Zwölf Autopiloten |
 | `&offline`, `&abgemeldet` | GitHub nicht erreichbar, nicht angemeldet |
 
