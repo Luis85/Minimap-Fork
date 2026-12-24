@@ -71,9 +71,10 @@ Wer den Überblick verloren hat, bekommt ihn mit einer Frage zurück. `npm run u
 
 - `.scratch/projektkarte/issues/10-kommando-ueberblick.md`: Nachprüfen
 - `.scratch/projektkarte/issues/11-roadmap-und-themen.md`: Nachprüfen
-- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: gebaut, Belege fehlen noch
+- `.scratch/projektkarte/issues/12-skill-keep-overview.md`: Nachprüfen, Kriterium 4 offen
 - `.scratch/projektkarte/issues/13-roadmap-in-der-app.md`: neu, wartet
 - `.scratch/projektkarte/issues/14-sammelabnahme.md`: neu
+- `.scratch/projektkarte/issues/15-ueberblick-genauer-zuordnen.md`: neu
 
 ## Änderungen
 
@@ -87,9 +88,11 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 
 ## Prüfung
 
-- [x] `CI grün` auf `d37aa5df6`, mit Unit-Tests und E2E unter Linux (danach nur Tickets und Beschreibung)
-- [x] `npm run quality:change`: kein neuer Befund (auf `a7746eb23`)
-- [x] Skill einmal mit einem Agenten ohne Vorwissen erprobt, Kritik eingebaut
+- [x] `npm run check:push` auf `7e03cb1e6`
+- [x] Skill zweimal mit einem Agenten ohne Vorwissen erprobt, Kritik eingebaut
+- [ ] `npm run check:fast`: Typen und oxlint grün; auf dem ausgelasteten Rechner scheiterten 3 von 3390 Testdateien, die erkennbaren Ursachen sind Zeitüberschreitungen. Es gilt die CI.
+- [ ] `npm run quality:change`: für den letzten Stand nicht gelaufen (zuletzt ohne neuen Befund auf `a7746eb23`)
+- [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
@@ -99,7 +102,8 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 ## Offen
 
 - Kein bisheriger Pull Request nennt ein Vorhaben. Bis sie es tun, zählen fast alle als neben der Roadmap.
-- Die überarbeitete Fassung des Skills ist nicht erneut erprobt.
+- Ticket 12, Kriterium 4: Der Agent las in der Erprobung 44 Beschreibungen einzeln. Das Kommando liefert sie jetzt mit, erneut erprobt ist das nicht.
+- Ob der Satz „Ich habe den Überblick verloren“ den Skill von selbst auslöst, ist nicht geprüft.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
