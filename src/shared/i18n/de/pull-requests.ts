@@ -160,6 +160,7 @@ export const pullRequests = {
     offline: 'GitHub nicht erreichbar.',
     dirty: 'Ungesicherte Änderungen verhindern den Vorgang.',
     blocked: 'Der PR ist noch blockiert.',
+    'unsafe-config': 'Die Git-Konfiguration des Projekts startet eigene Programme.',
     unapproved: 'Die Freigabe fehlt.',
     stale: 'Prüfstand veraltet. Bitte neu laden.',
     forbidden: 'Berechtigung fehlt.',

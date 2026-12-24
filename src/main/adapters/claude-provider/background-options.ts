@@ -10,7 +10,11 @@ const jobSchema = v.object({
   cwd: v.string(),
   sessionId: v.string(),
   resumeSessionId: v.optional(v.string()),
-  state: v.literal('stopped'),
+  // Eine fertige Session bleibt nach `claude stop` bei `done` (agent-inbox/62). Dass sie steht, prüft der Aufrufer
+  // unmittelbar davor an der Liste (`stillStopped`).
+  state: v.picklist(['stopped', 'done']),
+  pid: v.optional(v.undefined()),
+  status: v.optional(v.undefined()),
   respawnFlags: v.array(v.string()),
   providerEnv: v.optional(v.strictObject({ CLAUDE_BG_SESSION_CREDENTIAL: v.optional(v.unknown()) }))
 })

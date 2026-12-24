@@ -151,9 +151,15 @@ export function createAutopilotDecisions(deps: Dependencies) {
     await hold.takeOver(root, run, live)
   }
 
+  /** Beendet einen Lauf, dessen Session sich nicht anhalten lässt, mit dem Grund, wenn schon der Aufruf nicht ging. */
+  async function giveUp(root: AbsolutePath, run: AutopilotDecisionRun) {
+    const end = hold.gaveUp(run)
+    if (end && (await runs.update(root, run, end))) hold.forget(run)
+  }
+
   async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     // Lässt sie sich auch nach mehreren Versuchen nicht anhalten, endet der Lauf, statt still zu warten.
-    if (run.phase === 'active' && hold.gaveUp(run)) return void (await runs.update(root, run, { phase: 'uncertain' }))
+    if (run.phase === 'active' && hold.gaveUp(run)) return giveUp(root, run)
     if (run.phase === 'active') return holdWhenFree(root, run, live)
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
@@ -196,6 +202,8 @@ export function createAutopilotDecisions(deps: Dependencies) {
         return true
       }
       if (!(await sessions.lease(listed.sessionId, () => step(advance)))) await step(advanceAttached)
+      // Ging schon der Aufruf zum Anhalten nicht, lief nichts, und ein weiterer Versuch ginge ebenso wenig.
+      if (hold.gaveUp(listed)?.failure) await step(giveUp)
     }
   }
 

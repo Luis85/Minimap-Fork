@@ -97,6 +97,13 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     expect(print.mock.calls.at(-1)?.[1]).toMatchObject({ cwd, stdin: '' })
   })
 
+  it('setzt auch eine Session fort, deren Datensatz nach dem Stopp auf done bleibt (agent-inbox/62)', async () => {
+    await save({ state: 'done' })
+    expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toHaveProperty('value')
+    expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => false)).toEqual({ reason: 'failed' })
+    expect(print.mock.calls.filter(([args]) => args.includes('--bg'))).toHaveLength(1)
+  })
+
   it.each([
     { job: { respawnFlags: undefined }, label: 'fehlenden Startoptionen' },
     { job: { respawnFlags: [...savedFlags, '--permission-mode', 'acceptEdits'] }, label: 'doppeltem Freigabemodus' },
@@ -106,7 +113,10 @@ describe('Fortsetzen der Claude-Hintergrundsession mit Ersatz-CLI', () => {
     { job: { providerEnv: { ANTHROPIC_BASE_URL: 'https://example.invalid' } }, label: 'anderem Anbieter' },
     { job: { sessionId: '00000000-0000-4000-8000-000000000001' }, label: 'fremder Session-ID' },
     { job: { cwd: tmpdir() }, label: 'anderem Arbeitsordner' },
-    { job: { state: 'working' }, label: 'laufender Session' }
+    { job: { state: 'working' }, label: 'laufender Session' },
+    { job: { state: 'blocked' }, label: 'wartender Session' },
+    { job: { state: 'done', pid: 7 }, label: 'fertiger Session mit Prozess' },
+    { job: { state: 'done', status: 'idle' }, label: 'fertiger Session mit Status' }
   ])('sendet keine Antwort bei $label', async ({ job: patch }) => {
     await save(patch)
     expect(await adapter().resume(sessionId, attachId, cwd, answer, async () => true)).toEqual({ reason: 'failed' })
