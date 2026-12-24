@@ -24,12 +24,17 @@ function waitsOn(run: WorkflowRun, prefix: string) {
   })
 }
 
+/** Ob ein eingeschalteter Autopilot auf den Bereich hört; nur dann schreibt Minimap von selbst auf GitHub (ADR 0052). */
+export const autopilotListens = (data: WorkflowProfile, environment: AbsolutePath, prefix: string): boolean =>
+  !!createActivations(data, environment)
+    .read()
+    ?.entries.some(
+      ({ status, trigger }) => status === 'active' && trigger.kind === 'event' && trigger.event.startsWith(prefix)
+    )
+
 export function awaitsEvent(data: WorkflowProfile, environment: AbsolutePath, prefix: string): boolean | undefined {
+  if (autopilotListens(data, environment, prefix)) return true
   const activations = createActivations(data, environment).read()
-  const active = activations?.entries.some(
-    ({ status, trigger }) => status === 'active' && trigger.kind === 'event' && trigger.event.startsWith(prefix)
-  )
-  if (active) return true
   const listed = createWorkflowRuns(data, environment).list()
   if ('reason' in listed) return undefined
   if (listed.runs.some((run) => waitsOn(run, prefix))) return true

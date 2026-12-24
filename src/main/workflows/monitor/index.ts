@@ -6,6 +6,7 @@ import { createActivations } from '../triggers/storage'
 import { waitExecutor } from '../triggers/wait'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { createFactsWait, type FactSources } from '../triggers/facts-wait'
+import type { ClaimSource } from '../triggers/pull-claim'
 import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import { claimedControl } from '../triggers/ticket-runs'
 import type { TriggerSources } from '../triggers/sources'
@@ -40,7 +41,7 @@ import type { Interceptors } from '../intercept/registry'
 import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
 type Library = ReturnType<typeof createWorkflowLibrary>
-interface Parts extends FactSources {
+interface Parts extends FactSources, ClaimSource {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
   claimTicket: ClaimTicket

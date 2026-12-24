@@ -21,11 +21,13 @@ function setUp(memory = memoryAppData()) {
   const read = vi.fn(async (_root: string, _known?: KnownPulls) => world.reply)
   const changes: PullChange[] = []
   const states: PrWatchState[] = []
+  const tidy = vi.fn(async (_root: string, _wanted: () => boolean) => undefined)
   const store = jsonPullRequestWatch(memory.appData)
   const watch = createPullRequestWatch({
     read,
     store,
     needed: () => world.needed,
+    tidy,
     publish: (_root, change) => void changes.push(change),
     changed: (_root, state) => void states.push(state),
     later(ms, run) {
@@ -52,6 +54,7 @@ function setUp(memory = memoryAppData()) {
     read,
     changes,
     states,
+    tidy,
     store,
     watch,
     timers,
@@ -88,6 +91,32 @@ describe('Regelmäßiges Lesen der Pull Requests', () => {
     await tick()
     expect(kinds()).toEqual(['label-added'])
     expect(read).toHaveBeenLastCalledWith(root, { repository, highest: 1, open: [1] })
+  })
+
+  it('räumt höchstens einmal am Tag auf, auch über einen Neustart, und nur nach einem gelungenen Lesen', async () => {
+    const day = 24 * 60 * 60_000
+    const first = setUp()
+    first.world.time = 2 * day
+    first.world.reply = { reason: 'offline' }
+    const opened = first.watch.open(root)
+    await first.settled()
+    expect(first.tidy).not.toHaveBeenCalled()
+    first.world.reply = pullsRead([pull(1)])
+    await first.tick()
+    await first.tick()
+    expect(first.tidy).toHaveBeenCalledTimes(1)
+    const [, wanted] = first.tidy.mock.calls[0] ?? []
+    expect(wanted?.()).toBe(true)
+    opened.dispose()
+    expect(wanted?.()).toBe(false)
+    const second = setUp(first.memory)
+    second.world.time = 3 * day - 1
+    second.watch.open(root)
+    await second.settled()
+    expect(second.tidy).not.toHaveBeenCalled()
+    second.world.time = 3 * day
+    await second.tick()
+    expect(second.tidy).toHaveBeenCalledTimes(1)
   })
 
   it('gibt das letzte Lesen für Bedingungen heraus, auch das gescheiterte, und vergisst es ohne Zuhörer', async () => {

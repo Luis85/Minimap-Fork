@@ -14,6 +14,7 @@ import { comparePulls, readWatchedState, type PullChange, type WatchedState } fr
 /** Der Takt wie beim Holen des Autopiloten (ADR 0029), nach Fehlern seltener. */
 export const PULLS_INTERVAL = 5 * 60_000
 export const PULLS_LONGEST = 30 * 60_000
+const TIDY_INTERVAL = 24 * 60 * 60_000
 
 interface PullRequestWatchParts {
   read(root: AbsolutePath, known: KnownPulls | undefined): Promise<PullsReply>
@@ -21,6 +22,8 @@ interface PullRequestWatchParts {
   /** Ob in der Umgebung etwas auf Pull Requests hört; `undefined`, wenn es sich gerade nicht sagen lässt. */
   needed(root: AbsolutePath): boolean | undefined
   publish(root: AbsolutePath, change: PullChange): void
+  /** Höchstens einmal am Tag nach einem gelungenen Lesen; `wanted` wird falsch, sobald nichts mehr zuhört. */
+  tidy?(root: AbsolutePath, wanted: () => boolean): Promise<void>
   /** Der Stand für die Ansicht ist anders als der zuletzt gesagte (workflows/76). */
   changed(root: AbsolutePath, state: PrWatchState): void
   /** Zeitgeber und Uhr, im Test ersetzt. */
@@ -120,9 +123,12 @@ export function createPullRequestWatch(parts: PullRequestWatchParts) {
       'reason' in reply ? { at, reason: reply.reason } : { at, pulls: reply.value.pulls, login: reply.value.login }
     if ('reason' in reply) return reply.reason
     const { state, changes } = comparePulls(previous, reply.value, now())
-    if (!store.write(root, state)) return 'unavailable'
+    const { tidied = 0 } = previous ?? {}
+    const due = !!parts.tidy && now() - tidied >= TIDY_INTERVAL
+    if (!store.write(root, { ...state, tidied: due ? now() : tidied })) return 'unavailable'
     entry.fresh = false
     for (const change of changes) parts.publish(root, change)
+    if (due) await parts.tidy?.(root, () => entry.generation === generation)
     return undefined
   }
 

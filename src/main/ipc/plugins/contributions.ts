@@ -27,6 +27,7 @@ import type {
   PreparedInteractions
 } from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
+import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
@@ -62,6 +63,8 @@ export interface MainContributions {
   workflowDecisions?: WorkflowDecisions
   /** Der gelesene Stand der Pull Requests für die Bedingungen eines Workflowschritts (Pull Requests, workflows/73). */
   pullRequestFacts?: PullRequestFacts
+  /** Die Ansprüche dieses Rechners auf Pull Requests (Pull Requests, workflows/85); ohne sie startet dort kein Autopilot. */
+  pullRequestClaims?: PullRequestClaims
   /** Ihre Vorlagen für Autopiloten, damit ein Agent eine vorschlagen kann (Pull Requests, workflows/78). */
   autopilotTemplates?: { readonly of: AutopilotTemplatesOf }
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
@@ -175,6 +178,9 @@ export function createPluginContributions(log: Pick<Logger, 'error'>, fallbacks:
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
     /** Der Stand der Pull Requests der ersten Erweiterung, die ihn liest; ohne eine gilt keine Bedingung als erfüllt. */
     pullRequestFacts: (): PullRequestFacts | undefined => each().find((one) => one.pullRequestFacts)?.pullRequestFacts,
+    /** Die Ansprüche der ersten Erweiterung, die sie hält; ohne eine startet an einem Pull Request nichts. */
+    pullRequestClaims: (): PullRequestClaims | undefined =>
+      each().find((one) => one.pullRequestClaims)?.pullRequestClaims,
     /** Die Vorlagen aller laufenden Erweiterungen, die welche mitbringen. */
     autopilotTemplates: (): readonly AutopilotTemplatesOf[] =>
       each().flatMap((one) => one.autopilotTemplates?.of ?? []),
@@ -225,6 +231,7 @@ export type CoreContributions = Pick<
   | 'handoverInbox'
   | 'workflowDecisions'
   | 'pullRequestFacts'
+  | 'pullRequestClaims'
   | 'autopilotTemplates'
   | 'decisionWaits'
   | 'interactionSessions'

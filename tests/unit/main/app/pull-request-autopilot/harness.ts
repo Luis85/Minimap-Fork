@@ -23,6 +23,7 @@ import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGit } from '@tests/fakes/git'
+import { fakeGitHubClaims } from '@tests/fakes/github-claims'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { commitOf, labels, pull, pullsRead } from '@tests/fakes/watched-pulls'
 import { routeHarness } from '@tests/support/route-harness'
@@ -43,8 +44,10 @@ const trigger = {
 const job = { prompt: 'Setze PR {{start.pr}} um', rights: 'workspace', completion: 'confirmation' }
 
 /** Was einen Neustart der App übersteht: ihre Ablage, das Journal der Ereignisse und die Worktrees von Git. */
-export const machine = () => ({
+export const machine = (label = 'Büro') => ({
   ...memoryAppData(),
+  /** Kennung und Name für seine Ansprüche (workflows/85). */
+  identity: { machineId: 'id-' + label, label },
   journal: [] as CoreEvent[],
   boots: 0,
   trees: new Map<string, AbsolutePath>()
@@ -55,6 +58,8 @@ interface Setup {
   readonly definitions?: readonly WorkflowDefinition[]
   /** Derselbe Rechner nach einem Neustart: Was schon eingeschaltet ist, bleibt es. */
   readonly machine?: ReturnType<typeof machine>
+  /** GitHub mit den Ansprüchen; zwei Rechner teilen sich eines. */
+  readonly github?: ReturnType<typeof fakeGitHubClaims>
   /** Was das erste Lesen auf GitHub findet. */
   readonly pulls?: WatchedPull[]
   /** Einstellungen des Agentenschritts, die von `job` abweichen. */
@@ -130,13 +135,16 @@ export async function setUp(options: Setup = {}) {
     const highest = Math.max(known?.highest ?? 0, ...world.pulls.map(({ number }) => number))
     return pullsRead(world.pulls.filter(named), highest, world.login)
   })
+  const github = options.github ?? fakeGitHubClaims()
+  const remote = github.remote()
   const parts = {
     git: fakeGit(),
     files: memoryFiles({}),
     prProfile: jsonPullRequests(appData),
     workflows,
     workContexts: { projectId: async () => ({ value: 'project' }) },
-    ports: { pullRequestGit: { watched } },
+    ports: { pullRequestGit: { watched, claims: async () => ({ value: remote }) } },
+    machine: { identity: () => known.identity },
     autopilot: { touch: vi.fn() },
     registry: { environmentOf: () => shown, environmentPages: pages }
   }
@@ -195,6 +203,7 @@ export async function setUp(options: Setup = {}) {
         accepts: () => world.accepting
       },
       facts: () => contributions.pullRequestFacts(),
+      claims: () => contributions.pullRequestClaims(),
       owns: (sender) => sender === page && !world.gone,
       unattended: (asked) => (options.unattended ?? true) && actors.unattended?.(root, asked) === true,
       checking: actors.checking,
@@ -264,6 +273,8 @@ export async function setUp(options: Setup = {}) {
   }
   return {
     world,
+    github,
+    route,
     app,
     page,
     watched,

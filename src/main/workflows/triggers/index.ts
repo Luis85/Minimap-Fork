@@ -1,6 +1,5 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
-import type { PullOrigin } from '../../../shared/workflows/pull-origin'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
@@ -16,10 +15,11 @@ import { runTrigger, type createWorkflowRuns } from '../runs'
 import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
 import type { createDispatch } from '../monitor/dispatch'
-import { admission, claimOf } from './admission'
-import { deferredOf, queued, without, type Deferred } from './deferred'
-import { valuesBefore, valuesOf } from './event-inputs'
-import { opensPull } from './own-pull'
+import { admission } from './admission'
+import { createCollector } from './collect'
+import { queued, without, type Deferred } from './deferred'
+import { valuesBefore } from './event-inputs'
+import { createPullClaims, type ClaimSource } from './pull-claim'
 import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
 import { createSignals } from './signals'
@@ -33,7 +33,7 @@ import { startsAlone } from '../with-calls'
 import type { createFactsWait, FactSources } from './facts-wait'
 import { idleRuns } from './idle'
 import type { DecisionSource } from './decision-wait'
-import { baseline, observe, scheduled, type Found, type Update } from './events'
+import { baseline, observe, scheduled, type Found } from './events'
 import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
 
 type Outcome = { ok: true } | Failure
@@ -50,7 +50,7 @@ interface Ready {
 }
 /** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist; bei mehr liest sie danach nach. */
 const MOST_LATE = 500
-interface Parts extends Checks, FactSources, Claiming {
+interface Parts extends Checks, FactSources, Claiming, ClaimSource {
   environment: AbsolutePath
   data: WorkflowProfile
   ready?: Promise<void> | undefined
@@ -74,24 +74,30 @@ export function createTriggers(parts: Parts) {
   const verifier = createVerifier(parts, storage)
   const signals = createSignals()
   const tickets = createTicketStarts(parts)
+  const claims = createPullClaims(parts)
+  const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
   const cursors = createCursors(storage)
 
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, reason, parallel, deferred, next, missed }) => ({
-      file,
-      id,
-      version,
-      status,
-      ...(reason ? { reason } : {}),
-      ...tickets.word(id),
-      parallel: parallel ?? 1,
-      queued: deferred?.length ?? 0,
-      next,
-      missed
-    }))
+    const entries = state.entries.map((row) => {
+      const { file, id, version, status, reason, parallel, deferred, next, missed } = row
+      return {
+        file,
+        id,
+        version,
+        status,
+        ...(reason ? { reason } : {}),
+        ...tickets.word(id),
+        ...claims.word(row),
+        parallel: parallel ?? 1,
+        queued: deferred?.length ?? 0,
+        next,
+        missed
+      }
+    })
     return { actor: state.actor, entries }
   }
 
@@ -201,36 +207,6 @@ export function createTriggers(parts: Parts) {
     return drain(reserved, page)
   }
 
-  /** Das Vorkommnis an einem Pull Request, wenn es zählt; `closed`, sobald sein Merge gelesen ist. */
-  function claimed(item: Deferred, pull: PullOrigin, definition: WorkflowDefinition, all: readonly WorkflowRun[]) {
-    if (opensPull(definition, all, pull)) return undefined
-    const claim = claimOf(pull, parts.facts?.(), environment, source.now())
-    if (claim === 'drop') return undefined
-    return claim === 'start' && pull.mergedInto ? { ...item, closed: true as const } : item
-  }
-
-  /**
-   * Die Vorkommnisse mit ihren Werten; ohne passende Daten oder mit einem Geheimnis darin startet nichts, und am
-   * eigenen Pull Request des Autopiloten auch nicht.
-   */
-  function collected(
-    events: Update['events'],
-    definition: WorkflowDefinition,
-    all: readonly WorkflowRun[]
-  ): Deferred[] | { paused: 'event-inputs' | 'sensitive' } {
-    const items: Deferred[] = []
-    for (const event of events) {
-      const values = valuesOf(definition, event.signal)
-      const fields = values && inputs(definition, values)
-      if (!fields) return { paused: 'event-inputs' }
-      if (parts.secret(fields)) return { paused: 'sensitive' }
-      const item = deferredOf(event, values)
-      const kept = item.pull ? claimed(item, item.pull, definition, all) : item
-      if (kept) items.push(kept)
-    }
-    return items
-  }
-
   /** Startet, was wartet und jetzt darf, das älteste zuerst; der Rest bleibt für den nächsten Takt. */
   async function drain(row: Activation, page: WindowConnection | undefined): Promise<Outcome> {
     let current = row
@@ -260,7 +236,9 @@ export function createTriggers(parts: Parts) {
     const all = runs.list()
     if ('reason' in all || !usable(page)) return 'wait'
     const facts = parts.facts?.()
-    return admission({ row, item, runs: all.runs, facts, environment, now: source.now(), idle, definition })
+    const verdict = admission({ row, item, runs: all.runs, facts, environment, now: source.now(), idle, definition })
+    // Ein geschlossener Pull Request verfällt auch mit fremdem Anspruch.
+    return verdict === 'drop' ? verdict : (claims.verdict(item.pull) ?? verdict)
   }
 
   /** Streicht ein Wartendes; wie viele noch warten, steht in der Ansicht. */
@@ -321,7 +299,10 @@ export function createTriggers(parts: Parts) {
     return refused(row, item, admit()) ?? { definition, plan, fields, admit }
   }
 
-  /** Das letzte Stück eines Starts: Eingreifer fragen, dann noch einmal zulassen, streichen und starten. */
+  /**
+   * Das letzte Stück eines Starts: Eingreifer fragen, an einem Pull Request den Anspruch holen, dann noch einmal zulassen,
+   * streichen und starten.
+   */
   async function launch(
     row: Activation,
     page: WindowConnection | undefined,
@@ -334,10 +315,19 @@ export function createTriggers(parts: Parts) {
     const from = trigger === 'completion' ? item.key : undefined
     const subject = { definition, runId, origin: 'start' as const, trigger, source: from, values: fields }
     const verdict = await parts.beforeRun?.(subject)
-    if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
-      return { reason: 'conflict' }
+    const halted = (): Next | undefined => {
+      if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
+        return { reason: 'conflict' }
+      return refused(row, item, revoked(row, item) ? 'drop' : admit())
+    }
+    if (item.pull) {
+      const early = halted()
+      if (early) return early
+      const claim = await claims.take(item.pull)
+      if (claim) return refused(row, item, claim) ?? { row }
+    }
     // Ab hier ohne Unterbrechung, so startet nichts doppelt.
-    const late = refused(row, item, revoked(row, item) ? 'drop' : admit())
+    const late = halted()
     if (late) return late
     tickets.forget(row.id)
     const struck = strike(row, item)
@@ -379,7 +369,9 @@ export function createTriggers(parts: Parts) {
   /** Was wartet, bekommt bei jedem Takt und beim Öffnen eine neue Chance. */
   async function drainAll(page?: WindowConnection) {
     for (const entry of active(page) ?? []) if (entry.deferred?.length) await drain(entry, page)
-    signals.prune(storage.read()?.entries ?? [])
+    const rows = storage.read()?.entries ?? []
+    signals.prune(rows)
+    claims.tell(rows)
   }
 
   /** Ereignisse und das Öffnen (`open`), die noch nicht jede Aktivierung übernehmen konnte, in ihrer Reihenfolge. */

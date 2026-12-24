@@ -131,7 +131,11 @@ async function bind(
       git: { workflow: { head: async () => ({ reason: 'failed' }) } },
       workflowActors:
         kind === 'wait' ? undefined : { executors: [{ available: () => true, execute }], authority: () => authority },
-      contributions: { workflowDecisions: () => decisions, pullRequestFacts: () => facts?.port }
+      contributions: {
+        workflowDecisions: () => decisions,
+        pullRequestFacts: () => facts?.port,
+        pullRequestClaims: () => undefined
+      }
     })
   })
   const source = { id: definition.id, version: 'v1', file: published.file }

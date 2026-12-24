@@ -7,6 +7,7 @@ import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
 import { workflowDefinitionSchema } from '../workflows/model'
+import { claimWaitSchema } from '../pull-request-claim'
 import { providerTarget } from '../sessions/provider-target'
 import { MOST_PARALLEL } from '../workflows/autopilots/limits'
 import { interceptorIdSchema } from '../workflows/intercept'
@@ -129,6 +130,8 @@ const activation = v.object({
   /** Wie viele Ereignisse oder Termine auf ihren Start warten (workflows/74). */
   queued: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   notStarted: v.optional(v.picklist(NOT_STARTED_REASONS)),
+  /** Welcher Pull Request auf den Anspruch dieses Rechners wartet und warum (workflows/85). */
+  claim: v.optional(claimWaitSchema),
   next: v.number(),
   missed: v.number()
 })

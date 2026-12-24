@@ -26,7 +26,9 @@ const stateSchema = v.object({
   repository: v.pipe(v.string(), v.nonEmpty()),
   at: v.number(),
   highest: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  pulls: v.record(v.pipe(v.string(), v.regex(/^[1-9][0-9]*$/)), v.fallback(v.nullable(stored), null))
+  pulls: v.record(v.pipe(v.string(), v.regex(/^[1-9][0-9]*$/)), v.fallback(v.nullable(stored), null)),
+  /** Wann zuletzt alte Ansprüche aufgeräumt wurden (workflows/85). */
+  tidied: v.fallback(v.optional(v.number()), undefined)
 })
 export type WatchedState = v.InferOutput<typeof stateSchema>
 

@@ -9,6 +9,7 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
+import { CLAIM_REASONS, claimRelease, claimTarget, pullClaimSchema } from '../pull-request-claim'
 import { prWatchStateSchema } from '../pull-request-watch'
 import { event, none, request } from './define'
 
@@ -31,6 +32,17 @@ export const pullRequests = {
   watchChanged: event('pull-requests.watch-changed', prWatchStateSchema, { role: 'state' }),
   /** Jetzt lesen statt im Takt; hört nichts auf Pull Requests, liest es nicht. */
   readNow: request('pull-requests.read-now', { in: none, out: watchState }),
+  /** Welcher Rechner den Pull Request beansprucht (workflows/85), frisch von GitHub; `null`: keiner. */
+  claim: request('pull-requests.claim', {
+    in: claimTarget,
+    out: v.union([v.object({ value: v.nullable(pullClaimSchema) }), v.object({ reason: v.picklist(CLAIM_REASONS) })]),
+    reads: true
+  }),
+  /** Gibt den gezeigten Anspruch frei, auch einen fremden; `stale`, wenn inzwischen ein anderer oder keiner dort steht. */
+  releaseClaim: request('pull-requests.release-claim', {
+    in: claimRelease,
+    out: v.union([v.object({ value: v.null() }), v.object({ reason: v.picklist([...CLAIM_REASONS, 'stale']) })])
+  }),
   create: request('pull-requests.create', {
     in: prCreateSchema,
     out: v.union([v.object({ value: pullRequestSchema }), refusal])

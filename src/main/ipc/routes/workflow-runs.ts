@@ -12,6 +12,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ClaimTicket } from '../../ports/ticket-claims'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
+import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import { publish } from '../../page/publish'
 import type { Sessions } from '../../sessions'
@@ -68,10 +69,15 @@ interface Options {
   /**
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
    * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
-   * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt.
+   * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt. Die Ansprüche auf Pull Requests
+   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot.
    */
   contributions?:
-    | { workflowDecisions(): WorkflowDecisions | undefined; pullRequestFacts(): PullRequestFacts | undefined }
+    | {
+        workflowDecisions(): WorkflowDecisions | undefined
+        pullRequestFacts(): PullRequestFacts | undefined
+        pullRequestClaims(): PullRequestClaims | undefined
+      }
     | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
@@ -178,6 +184,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       },
       decisions: () => parts.contributions?.workflowDecisions(),
       facts: () => parts.contributions?.pullRequestFacts(),
+      claims: () => parts.contributions?.pullRequestClaims(),
       sessionActivity: parts.workflowActors?.sessionActivity,
       haltSessions: parts.workflowActors?.haltSessions,
       unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,

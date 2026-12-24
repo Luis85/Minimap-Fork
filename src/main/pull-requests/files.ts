@@ -111,3 +111,9 @@ export async function persist(
   if ('reason' in result) return failure(result.reason)
   return { value: item }
 }
+
+/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
+export async function projectPullRequests(files: Files, root: AbsolutePath, git: Git) {
+  const catalog = await scan(files, root, git)
+  return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
+}

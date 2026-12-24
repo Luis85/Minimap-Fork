@@ -10,7 +10,8 @@ import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
 import type { Autopilot } from '../../../autopilot'
-import { createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
+import type { MachineLabels } from '../../../costs'
+import { createPullRequestClaims, createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
 import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
@@ -27,6 +28,8 @@ interface PullRequestsCore {
   boardConfig: PackageSources['boardConfig']
   ports: { pullRequestGit: PrParts['ports']['pullRequestGit']; prPersonalGit?: PrParts['ports']['prPersonalGit'] }
   autopilot: Pick<Autopilot, 'touch'>
+  /** Wer dieser Rechner ist (workflows/85). */
+  machine: Pick<MachineLabels, 'identity'>
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
 }
 
@@ -43,6 +46,7 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     boardConfig: true,
     ports: { pullRequestGit: true, prPersonalGit: true },
     autopilot: { touch: true },
+    machine: { identity: true },
     registry: { environmentOf: true, environmentPages: true }
   } satisfies CoreFields<PullRequestsCore>,
   provides(context: Context) {
@@ -51,7 +55,11 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
       ...core,
       packageTickets: (root, target, id) => packageTickets(core, root, target, id)
     })
-    return { ...service, watch: createPullRequestEvents(core, context) }
+    const claims = createPullRequestClaims({
+      remote: (root) => core.ports.pullRequestGit.claims(root),
+      machine: () => core.machine.identity()
+    })
+    return { ...service, claims, watch: createPullRequestEvents(core, context, claims) }
   },
   routes(router, { core }, { provided: service }) {
     const root = (sender: Connection) => core.registry.environmentOf(sender)?.path
@@ -81,6 +89,14 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
           const path = root(sender)
           return path ? { value: await service.watch.readNow(path) } : absent
         },
+        claim: async (input, sender) => {
+          const path = root(sender)
+          return path ? service.claims.read(path, input) : absent
+        },
+        releaseClaim: async (input, sender) => {
+          const path = root(sender)
+          return path ? service.claims.release(path, input) : absent
+        },
         inspect: ({ id }, sender) => {
           const path = root(sender)
           return path ? service.inspect(path, id) : Promise.resolve(absent)
@@ -106,6 +122,8 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsWithContract, {
     environmentOpened: ({ provided }, root) => provided.watch.open(root),
     // Die Bedingungen eines Workflowschritts am Pull Request (workflows/73).
     pullRequestFacts: ({ provided }) => provided.watch.facts,
+    // Der Anspruch vor dem Start eines Autopiloten (workflows/85).
+    pullRequestClaims: ({ provided }) => provided.claims.port,
     // Dieselben Vorlagen wie in der Ansicht (Slot `autopilotTemplates`), für Vorschläge der Agenten (workflows/78).
     autopilotTemplates: () => ({ of: autopilotTemplates })
   }

@@ -40,6 +40,8 @@ import {
 export { ensurePersonal } from './personal'
 export { incrementReader, prTarget } from './automatic'
 export { createPullRequestWatch } from './watch'
+export { createPullRequestClaims } from './claims'
+export { projectPullRequests } from './files'
 export type { PullChange } from './watch-compare'
 export interface PrParts {
   packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
@@ -409,10 +411,4 @@ export function createPullRequests(parts: PrParts) {
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),
     create: (root: AbsolutePath, input: PrCreate) => using<PullRequest>(root, true, (w) => create(w, input))
   }
-}
-
-/** Lokale, konfliktfreie PR-Dateien für die Projektkarte. Keine Projektbindung, kein Netz. */
-export async function projectPullRequests(files: EnvironmentFiles, root: AbsolutePath, git: Git) {
-  const catalog = await scan(files, root, git)
-  return [...catalog.records.values()].filter(({ item }) => !catalog.conflicts.has(item.id)).map(({ item }) => item)
 }

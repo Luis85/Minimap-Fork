@@ -11,6 +11,8 @@ const absent: Requests = {
   watchState: unavailable,
   onWatchChanged: () => () => {},
   readNow: unavailable,
+  claim: unavailable,
+  releaseClaim: unavailable,
   create: unavailable,
   inspect: unavailable,
   change: unavailable
