@@ -1,75 +1,52 @@
-import type { AbsolutePath } from '../../../shared/brands'
+/**
+ * Die Auslöser einer Umgebung: ein- und ausschalten, Vorkommnisse übernehmen und dem Start geben (`start-run.ts`).
+ */
 import type { RunActivation, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
-import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import { unwatchedPath } from '../../../shared/workflows/trigger-events'
 import type { CoreEvent } from '../../../shared/contract/events'
-import type { EngineValues } from '../../../shared/workflows/engine'
 import { sameJson } from '../../../shared/interactions/canonical-json'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
-import { runTrigger, type createWorkflowRuns } from '../runs'
-import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createConsent, Refusal as Failure } from '../monitor/consent'
-import type { createDispatch } from '../monitor/dispatch'
-import { admission } from './admission'
 import { createCollector } from './collect'
-import { queued, without, type Deferred } from './deferred'
+import { queued } from './deferred'
 import { valuesBefore } from './event-inputs'
-import { createPullClaims, type ClaimSource } from './pull-claim'
+import { createPullClaims } from './pull-claim'
 import { createQueue } from './queue'
 import { caughtUp, createCursors } from './replay'
 import { createSignals } from './signals'
-import { createTicketStarts, type Claiming } from './ticket-start'
+import { createStarts, type StartParts } from './start-run'
+import { createTicketStarts } from './ticket-start'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { createWaits } from './waits'
-import { usable } from './window-wait'
 import { inputs } from '../monitor/inputs'
 import { startsAlone } from '../with-calls'
-import type { createFactsWait, FactSources } from './facts-wait'
-import { idleRuns } from './idle'
+import type { createFactsWait } from './facts-wait'
 import type { DecisionSource } from './decision-wait'
 import { baseline, observe, scheduled, type Found } from './events'
-import { allOf, assigned, createVerifier, doubtOf, type Checks } from './verify'
+import { allOf, assigned, createVerifier, type Checks } from './verify'
 
 type Outcome = { ok: true } | Failure
-/** Womit es nach einem Vorkommnis weitergeht. */
-type Next = { row: Activation } | { wait: true } | Failure
 /** `late`: Gerade war etwas nicht lesbar; das Vorkommnis ist nicht verloren, der nächste Takt versucht es wieder. */
 type Settled = Outcome | 'late'
-/** Ein geprüfter Start: die Fassung mit ihren Rechten und Eingaben; `admit` fragt noch einmal, ob er jetzt darf. */
-interface Ready {
-  definition: WorkflowDefinition
-  plan: EffectPlan
-  fields: EngineValues
-  admit: () => ReturnType<typeof admission>
-}
 /** So viele Anlässe merkt sich die Umgebung höchstens, während etwas nicht lesbar ist; bei mehr liest sie danach nach. */
 const MOST_LATE = 500
-interface Parts extends Checks, FactSources, Claiming, ClaimSource {
-  environment: AbsolutePath
+interface Parts extends Checks, StartParts {
   data: WorkflowProfile
   ready?: Promise<void> | undefined
-  runs: ReturnType<typeof createWorkflowRuns>
-  accept: ReturnType<typeof createDispatch>['accept']
   approve: ReturnType<typeof createConsent>['approve']
-  source: TriggerSources
   decisions: DecisionSource
   resumeFacts: ReturnType<typeof createFactsWait>['resume']
-  changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
-  /** Dieselbe Prüfung auf Geheimnisse wie beim Start von Hand (`monitor/index.ts`). */
-  secret: (values: EngineValues) => boolean
-  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
-  beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
 
 export function createTriggers(parts: Parts) {
-  const { data, environment, source, runs, accept } = parts
+  const { data, environment, source, runs } = parts
   const storage = createActivations(data, environment, parts.events)
   const verifier = createVerifier(parts, storage)
   const signals = createSignals()
@@ -78,6 +55,7 @@ export function createTriggers(parts: Parts) {
   const collected = createCollector({ ...parts, now: () => source.now() })
   const waits = createWaits(parts)
   const cursors = createCursors(storage)
+  const { startOne } = createStarts(parts, { storage, verifier, signals, tickets, claims, pause })
 
   function status() {
     const state = storage.identify()
@@ -217,143 +195,6 @@ export function createTriggers(parts: Parts) {
       current = next.row
     }
     return { ok: true }
-  }
-
-  /** Die Läufe, die gerade nur auf einen Menschen warten; einer, der seitdem begann, fehlt und zählt als arbeitend. */
-  async function idleOf({ id }: Activation) {
-    const all = runs.list()
-    if ('reason' in all) return new Set<string>()
-    return idleRuns(all.runs, id, environment, source.now(), parts.sessionActivity)
-  }
-
-  function admitted(
-    row: Activation,
-    item: Deferred,
-    definition: WorkflowDefinition,
-    idle: ReadonlySet<string>,
-    page?: WindowConnection
-  ) {
-    const all = runs.list()
-    if ('reason' in all || !usable(page)) return 'wait'
-    const facts = parts.facts?.()
-    const verdict = admission({ row, item, runs: all.runs, facts, environment, now: source.now(), idle, definition })
-    // Ein geschlossener Pull Request verfällt auch mit fremdem Anspruch.
-    return verdict === 'drop' ? verdict : (claims.verdict(item.pull) ?? verdict)
-  }
-
-  /** Streicht ein Wartendes; wie viele noch warten, steht in der Ansicht. */
-  function strike(row: Activation, item: Deferred) {
-    const struck = storage.replace(row, { deferred: without(row, item) })
-    if (struck) parts.changed('')
-    return struck
-  }
-
-  /** Was ohne Start zu tun ist; `undefined` heißt starten. Streichen und Aussetzen stehen danach in der Ablage. */
-  function refused(row: Activation, item: Deferred, verdict: ReturnType<typeof admitted>): Next | undefined {
-    if (verdict === 'start') return undefined
-    if (verdict === 'wait') return { row }
-    if (verdict === 'loop') return pause(row, 'loop')
-    const struck = strike(row, item)
-    return struck ? { row: struck } : { reason: 'conflict' }
-  }
-
-  /** Ob die Erweiterung des Ereignisses inzwischen aus ist. Nach einem Neustart fehlt es; dann zählt nur der Anspruch. */
-  function revoked({ id }: Activation, { key }: Deferred) {
-    const signal = signals.of(id, key)
-    return !!signal && source.accepts?.(signal) === false
-  }
-
-  /**
-   * Startet einen Lauf für ein wartendes Vorkommnis und streicht es davor; ein Grund heißt: hier aufhören. Ein Ticket
-   * wird dazwischen reserviert, danach zählt nur, was dann noch gilt. Steht der Lauf im Journal, hält er das Ticket
-   * (`ticketInJournal`).
-   */
-  async function startOne(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Next> {
-    const ready = await prepare(row, page, item)
-    if (!('admit' in ready)) return ready
-    if (row.trigger.kind !== 'ticket') return launch(row, page, item, ready)
-    const claim = await tickets.reserve(row.id, row.trigger, item)
-    if (typeof claim === 'string') return refused(row, item, claim) ?? { row }
-    try {
-      const still = await prepare(row, page, item)
-      return 'admit' in still ? await launch(row, page, item, still) : still
-    } finally {
-      claim.dispose()
-    }
-  }
-
-  /** Prüft Fassung, Rechte, Eingaben und Zulassung: bereit zum Start, oder was sonst gilt. */
-  async function prepare(row: Activation, page: WindowConnection | undefined, item: Deferred): Promise<Ready | Next> {
-    const before = verifier.known(row)
-    const idle = await idleOf(row)
-    const early = before && refused(row, item, admitted(row, item, before, idle, page))
-    if (early) return early
-    const current = await verifier.verify(row, page)
-    if ('wait' in current) return current
-    if ('paused' in current) return pause(row, current.paused)
-    const { definition, plan } = current
-    const fields = inputs(definition, item.values)
-    if (!fields) return pause(row, 'event-inputs')
-    if (parts.secret(fields)) return pause(row, 'sensitive')
-    const admit = () => admitted(row, item, definition, idle, page)
-    return refused(row, item, admit()) ?? { definition, plan, fields, admit }
-  }
-
-  /**
-   * Das letzte Stück eines Starts: Eingreifer fragen, an einem Pull Request den Anspruch holen, dann noch einmal zulassen,
-   * streichen und starten.
-   */
-  async function launch(
-    row: Activation,
-    page: WindowConnection | undefined,
-    item: Deferred,
-    { definition, plan, fields, admit }: Ready
-  ): Promise<Next> {
-    const runId = crypto.randomUUID()
-    const occurrence = { key: item.key, lineage: item.lineage }
-    const trigger = runTrigger({ definition, occurrence })
-    const from = trigger === 'completion' ? item.key : undefined
-    const subject = { definition, runId, origin: 'start' as const, trigger, source: from, values: fields }
-    const verdict = await parts.beforeRun?.(subject)
-    const halted = (): Next | undefined => {
-      if (!storage.read()?.entries.some((e) => e.nonce === row.nonce) || (parts.owns && !parts.owns(page)))
-        return { reason: 'conflict' }
-      return refused(row, item, revoked(row, item) ? 'drop' : admit())
-    }
-    if (item.pull) {
-      const early = halted()
-      if (early) return early
-      const claim = await claims.take(item.pull)
-      if (claim) return refused(row, item, claim) ?? { row }
-    }
-    // Ab hier ohne Unterbrechung, so startet nichts doppelt.
-    const late = halted()
-    if (late) return late
-    tickets.forget(row.id)
-    const struck = strike(row, item)
-    if (!struck) return { reason: 'conflict' }
-    const values = verdict?.values ?? fields
-    const result = accept(
-      runs.start(definition, runId, {
-        values,
-        approved: plan,
-        occurrence,
-        gate: verdict?.gate,
-        pull: item.pull,
-        unattended: true
-      }),
-      page
-    )
-    if ('reason' in result) return restored(struck, row, result.reason)
-    return { row: struck }
-  }
-
-  /** Der Lauf steht nicht im Journal: Das Vorkommnis kommt zurück und startet später, oder die Aktivierung setzt aus. */
-  function restored(struck: Activation, row: Activation, reason: Failure['reason']): Next {
-    const doubt = doubtOf(reason)
-    const { deferred } = row
-    if ('paused' in doubt) return pause(struck, doubt.paused, { deferred })
-    return storage.replace(struck, { deferred }) ? doubt : { reason: 'conflict' }
   }
 
   /** Aktive Aktivierungen, `undefined`, wenn die Ablage gerade nicht lesbar ist oder das Fenster fehlt; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
