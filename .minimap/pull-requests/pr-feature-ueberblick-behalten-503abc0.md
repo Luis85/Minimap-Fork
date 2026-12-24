@@ -65,17 +65,21 @@ github:
 
 Wer den Überblick verloren hat, bekommt ihn mit einer Frage zurück. `npm run ueberblick` berechnet, wo das Projekt steht, was neu ist und was auf den Nutzer wartet. Der Skill `keep-overview` erklärt es in einfachen Worten, stellt höchstens drei Fragen und hält die Antworten in einer Roadmap fest.
 
+**Vorhaben:** neben der Roadmap
+
 ## Tickets
 
 - `.scratch/projektkarte/issues/10-kommando-ueberblick.md`: Nachprüfen
 - `.scratch/projektkarte/issues/11-roadmap-und-themen.md`: Nachprüfen
 - `.scratch/projektkarte/issues/12-skill-keep-overview.md`: gebaut, Belege fehlen noch
-- `.scratch/projektkarte/issues/13-roadmap-in-der-app.md`: neues Ticket, was in der App fehlt
+- `.scratch/projektkarte/issues/13-roadmap-in-der-app.md`: neu, wartet
+- `.scratch/projektkarte/issues/14-sammelabnahme.md`: neu
 
 ## Änderungen
 
 - `scripts/ueberblick/`, `scripts/dev/ueberblick.mjs`: das Kommando, nur lesend
-- `docs/ueberblick/`: Einstieg, Roadmap (Entwurf, jedes Vorhaben ein Vorschlag), erstes Thema, Rückblick auf Woche 51
+- `PULL_REQUEST_TEMPLATE.md`, `start-pr`, `update-pr`, `continue-pr`: Zeile „Vorhaben“ und der Überblick in einer Zeile
+- `docs/ueberblick/`: Einstieg, Roadmap (sechs Einträge entschieden am 24.12.2026), erstes Thema, Rückblick auf Woche 51
 - `.claude/skills/keep-overview/`: der Skill
 - Plan und Entscheidungen: `.scratch/projektkarte/specs/ueberblick-behalten.md`
 
@@ -90,11 +94,11 @@ Baut auf [PR 353](https://github.com/MichaelKayos/Minimap/pull/353) auf (`eli5` 
 
 ## Von Hand prüfen
 
-- Die Roadmap: Stimmen die Vorhaben, ihre Reihenfolge und ihr „Fertig, wenn“?
+- Die Roadmap: Stimmt bei jedem Vorhaben das „Fertig, wenn“?
 
 ## Offen
 
-- Kein Vorhaben der Roadmap ist entschieden. Das kann nur der Nutzer.
+- Kein bisheriger Pull Request nennt ein Vorhaben. Bis sie es tun, zählen fast alle als neben der Roadmap.
 - Die überarbeitete Fassung des Skills ist nicht erneut erprobt.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

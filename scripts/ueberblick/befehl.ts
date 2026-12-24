@@ -3,7 +3,17 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { changedSince } from '../diagrams/sources.mjs'
-import { type Herkunft, befundText, epicText, herkunftZeile, neuText, roadmapText, wartetText } from './ausgabe.ts'
+import {
+  type Herkunft,
+  befundText,
+  danebenText,
+  epicText,
+  herkunftZeile,
+  kurzText,
+  neuText,
+  roadmapText,
+  wartetText
+} from './ausgabe.ts'
 import {
   type Befund,
   ORDNER,
@@ -18,14 +28,14 @@ import {
   ausgecheckt,
   commitVor,
   hauptzweig,
+  leseAngaben,
   leseBereiche,
   leseConfig,
   leseDokumente,
   leseMerges,
-  leseOffene,
-  leseWorum
+  leseOffene
 } from './lesen.ts'
-import { type Bestand, nachEpic, nachVorhaben, wartet } from './stand.ts'
+import { type Bestand, nachEpic, nachVorhaben, nebenDerRoadmap, wartet } from './stand.ts'
 import { plusTage, tageDer, wocheVon } from './zeit.ts'
 
 interface Ergebnis {
@@ -39,6 +49,7 @@ const AUFRUF = `Aufruf: npm run ueberblick [-- <befehl>] [--json]
   neu [--seit <Datum|Ref>]     jeder Merge seitdem, sonst der letzten 7 Tage
   neu --woche <2026-W52>       jeder Merge dieser Woche
   entscheidungen               was auf den Nutzer wartet
+  kurz                         das Wichtigste in einer Zeile, Merges der letzten 7 Tage
   pruefen                      Fehler und Veraltetes in docs/ueberblick/ (Exit-Code 1 bei Fehlern)`
 
 const TAGE = 14
@@ -73,13 +84,13 @@ async function zeitraum(root: string, haupt: Haupt, seit?: string, woche?: strin
 /** Alles, was die Ansichten brauchen. `undefined`: Den Anfang des Zeitraums kennt Git nicht. */
 async function leseBestand(root: string, { commits, bis }: Zeitraum): Promise<Bestand | undefined> {
   const config = await leseConfig(root)
-  const [{ bereiche, tickets }, worum, offen, { roadmap }] = await Promise.all([
+  const [{ bereiche, tickets }, angaben, offen, { roadmap }] = await Promise.all([
     leseBereiche(root, config.root),
-    leseWorum(root),
+    leseAngaben(root),
     leseOffene(root, config.root),
     leseDokumente(root)
   ])
-  const merges = await leseMerges(root, commits, config.root, worum)
+  const merges = await leseMerges(root, commits, config.root, angaben)
   if (!merges) return undefined
   return {
     config,
@@ -137,12 +148,17 @@ function ansicht(befehl: string, bestand: Bestand, titel: string, von: string): 
     const wartendes = wartet(bestand)
     return { daten: wartendes, zeilen: ['# Das wartet auf dich', ...wartetText(wartendes)] }
   }
+  const daneben = nebenDerRoadmap(bestand)
+  if (befehl === 'kurz') {
+    const zeile = kurzText(bestand.roadmap, daneben, bestand.merges.length, wartet(bestand))
+    return { daten: zeile, zeilen: [zeile] }
+  }
   const epics = nachEpic(bestand)
   if (befehl === 'neu') return { daten: epics, zeilen: [`# ${titel}`, ...neuText(epics)] }
   const vorhaben = nachVorhaben(bestand)
   return {
-    daten: { vorhaben, epics },
-    zeilen: ['# Wo stehen wir?', ...roadmapText(vorhaben, von), ...epicText(epics, von)]
+    daten: { vorhaben, daneben, epics },
+    zeilen: ['# Wo stehen wir?', ...roadmapText(vorhaben, von), ...danebenText(daneben, von), ...epicText(epics, von)]
   }
 }
 
@@ -163,9 +179,9 @@ interface Werte {
 
 /** Liest den Bestand und zeigt ihn in der Ansicht von `befehl`. `seit` und `woche` gelten nur für `neu`. */
 async function zeige(root: string, haupt: Haupt, befehl: string, { seit, woche, json }: Werte): Promise<Ergebnis> {
-  const von = plusTage(haupt.tag, -TAGE)
   const neu = befehl === 'neu'
-  const anfang = neu ? (seit ?? plusTage(haupt.tag, -WOCHE)) : von
+  const von = plusTage(haupt.tag, neu || befehl === 'kurz' ? -WOCHE : -TAGE)
+  const anfang = (neu && seit) || von
   const raum = await zeitraum(root, haupt, anfang, neu ? woche : undefined)
   if (!raum) return falsch('Den Zeitraum verstehe ich nicht.')
   const bestand = await leseBestand(root, raum)
@@ -173,15 +189,17 @@ async function zeige(root: string, haupt: Haupt, befehl: string, { seit, woche, 
   const ordner = await ausgecheckt(root, haupt.ref)
   const herkunft: Herkunft = { ...haupt, github: bestand.offen !== undefined, ordner }
   const { daten, zeilen } = ansicht(befehl, bestand, raum.titel, von)
-  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, '', herkunftZeile(herkunft)].join('\n')
+  const ende = befehl === 'kurz' ? [] : ['', herkunftZeile(herkunft)]
+  const out = json ? JSON.stringify({ herkunft, daten }, null, 2) : [...zeilen, ...ende].join('\n')
   return { out, err: '', exitCode: 0 }
 }
+
+const BEFEHLE = ['stand', 'neu', 'entscheidungen', 'kurz', 'pruefen']
 
 export async function ueberblick(args: string[], root: string): Promise<Ergebnis> {
   const gelesen = lies(args)
   const [befehl = 'stand', ...zuViel] = gelesen?.positionals ?? []
-  if (!gelesen || zuViel.length || !['stand', 'neu', 'entscheidungen', 'pruefen'].includes(befehl))
-    return falsch('Das verstehe ich nicht.')
+  if (!gelesen || zuViel.length || !BEFEHLE.includes(befehl)) return falsch('Das verstehe ich nicht.')
   const { seit, woche, json = false } = gelesen.values
   const haupt = await hauptzweig(root)
   if (!haupt) return { out: '', err: 'Hier gibt es kein Git-Repository mit Commits.', exitCode: 1 }

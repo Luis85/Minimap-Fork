@@ -5,7 +5,7 @@ import type { Feature, Ticket, WorkflowConfig } from '../../src/shared/workflow/
 import type { Verweis, Vorhaben } from './dokumente.ts'
 
 export type Bereich = Pick<Feature, 'id' | 'title' | 'epic'>
-export type TicketStand = Pick<Ticket, 'path' | 'feature' | 'title' | 'status' | 'stage'>
+export type TicketStand = Pick<Ticket, 'path' | 'feature' | 'title' | 'type' | 'status' | 'stage'>
 
 export interface Merge {
   pr: number
@@ -15,6 +15,8 @@ export interface Merge {
   bereiche: string[]
   /** Der erste Absatz aus „Worum es geht“, leer ohne Datensatz. */
   worum: string
+  /** Die Zeile „Vorhaben“ der Beschreibung, leer ohne Angabe. */
+  vorhaben: string
 }
 
 export interface OffenerPr {
@@ -24,6 +26,8 @@ export interface OffenerPr {
   entwurf: boolean
   labels: string[]
   bereiche: string[]
+  /** Wie bei `Merge`. */
+  vorhaben: string
 }
 
 export interface Bestand {
@@ -67,8 +71,11 @@ export interface VorhabenStand extends Ausschnitt {
   vorhaben: Vorhaben
 }
 
-function spaltenVon({ config, tickets }: Bestand, gehoertDazu: (bereich: string) => boolean): Ausschnitt['spalten'] {
-  const eigene = tickets.filter(({ feature }) => gehoertDazu(feature)).map((ticket) => columnOf(ticket, config))
+function spaltenVon(
+  { config, tickets }: Bestand,
+  gehoertDazu: (ticket: TicketStand) => boolean
+): Ausschnitt['spalten'] {
+  const eigene = tickets.filter(gehoertDazu).map((ticket) => columnOf(ticket, config))
   return config.columns
     .map(({ id, title }) => ({
       titel: title,
@@ -80,8 +87,8 @@ function spaltenVon({ config, tickets }: Bestand, gehoertDazu: (bereich: string)
 
 /**
  * Je Epic ein Ausschnitt, in der Reihenfolge des Feature Backlogs, danach die Bereiche ohne Epic. Ein Pull Request zählt
- * hier wie bei den Vorhaben nur in seinem ersten Bereich, dem mit den meisten geänderten Dateien: Sonst zählte ein
- * Aufräumen quer durch alle Bereiche überall mit.
+ * nur in seinem ersten Bereich, dem mit den meisten geänderten Dateien: Sonst zählte ein Aufräumen quer durch alle
+ * Bereiche überall mit.
  */
 export function nachEpic(bestand: Bestand): Gruppe[] {
   const epics = [...bestand.config.epics, { id: '', title: 'Ohne Epic' }]
@@ -92,7 +99,7 @@ export function nachEpic(bestand: Bestand): Gruppe[] {
     titel: title,
     merges: bestand.merges.filter((merge) => heimat(merge) === id),
     offen: (bestand.offen ?? []).filter((pr) => heimat(pr) === id),
-    spalten: spaltenVon(bestand, (bereich) => (epicVon.get(bereich) ?? '') === id)
+    spalten: spaltenVon(bestand, ({ feature }) => (epicVon.get(feature) ?? '') === id)
   }))
 }
 
@@ -106,22 +113,51 @@ function bereicheVon(verweise: readonly Verweis[], bereiche: readonly Bereich[])
   )
 }
 
-function vorhabenStand(bestand: Bestand, vorhaben: Vorhaben): VorhabenStand {
-  const { verweise } = vorhaben
-  const prs = new Set(verweise.flatMap((v) => (v.art === 'pr' ? [v.id] : [])))
-  const eigene = bereicheVon(verweise, bestand.bereiche)
-  const alle = verweise.some(({ art }) => art === 'alle')
-  const passt = ({ pr, bereiche }: { pr: number; bereiche: string[] }) => prs.has(pr) || eigene.has(bereiche[0] ?? '')
-  return {
-    vorhaben,
-    merges: bestand.merges.filter(passt),
-    offen: (bestand.offen ?? []).filter(passt),
-    spalten: spaltenVon(bestand, (bereich) => alle || eigene.has(bereich))
-  }
+/** Ob ein Ticket zu den Verweisen gehört. */
+function ticketsVon(verweise: readonly Verweis[], bereiche: readonly Bereich[]): (ticket: TicketStand) => boolean {
+  const eigene = bereicheVon(verweise, bereiche)
+  const ohne = new Set(verweise.flatMap((v) => (v.art === 'ohne' ? [v.id] : [])))
+  const hat = (art: Verweis['art']) => verweise.some((v) => v.art === art)
+  const [alle, bugs] = [hat('alle'), hat('bugs')]
+  return ({ feature, type }) => !ohne.has(feature) && (alle || (bugs && type === 'bug') || eigene.has(feature))
 }
 
-export const nachVorhaben = (bestand: Bestand): VorhabenStand[] =>
-  bestand.roadmap.map((vorhaben) => vorhabenStand(bestand, vorhaben))
+type Zugeordnet = Pick<Merge, 'pr' | 'vorhaben'>
+
+/**
+ * Das Vorhaben eines Pull Requests: das seiner Zeile „Vorhaben“, sonst das erste, das ihn in der Roadmap nennt. Aus
+ * seinen Dateien wird es nicht geraten; `undefined` heißt neben der Roadmap.
+ */
+function vorhabenVon({ pr, vorhaben }: Zugeordnet, roadmap: readonly Vorhaben[]): Vorhaben | undefined {
+  if (vorhaben) return roadmap.find(({ titel }) => titel.toLowerCase() === vorhaben.toLowerCase())
+  return roadmap.find(({ verweise }) => verweise.some((v) => v.art === 'pr' && v.id === pr))
+}
+
+export function nachVorhaben(bestand: Bestand): VorhabenStand[] {
+  const { roadmap, merges, offen = [], bereiche } = bestand
+  return roadmap.map((vorhaben) => ({
+    vorhaben,
+    merges: merges.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
+    offen: offen.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
+    spalten: spaltenVon(bestand, ticketsVon(vorhaben.verweise, bereiche))
+  }))
+}
+
+/** Pull Requests ohne Vorhaben. `ohneAngabe`: wie viele davon keine Zeile „Vorhaben“ haben. */
+export interface Daneben {
+  merges: Merge[]
+  offen: OffenerPr[]
+  ohneAngabe: number
+}
+
+export function nebenDerRoadmap({ roadmap, merges, offen = [] }: Bestand): Daneben {
+  const daneben = {
+    merges: merges.filter((pr) => !vorhabenVon(pr, roadmap)),
+    offen: offen.filter((pr) => !vorhabenVon(pr, roadmap))
+  }
+  const ohneAngabe = [...daneben.merges, ...daneben.offen].filter(({ vorhaben }) => !vorhaben).length
+  return { ...daneben, ohneAngabe }
+}
 
 export interface Wartendes {
   vorschlaege: Vorhaben[]
@@ -146,12 +182,12 @@ function stapel({ tickets, config }: Bestand): Wartendes['abnahme'] {
 /** Was auf den Nutzer wartet. */
 export function wartet(bestand: Bestand): Wartendes {
   const { roadmap, offen = [], tickets, bereiche } = bestand
-  const jetzt = bereicheVon(
-    roadmap.filter(({ horizont }) => horizont === 'Jetzt').flatMap(({ verweise }) => verweise),
-    bereiche
-  )
+  // Ein Vorhaben mit `alle` zählt hier nicht: Sonst stünde jede Rückfrage unter „Jetzt“.
+  const jetzt = roadmap
+    .filter(({ horizont, verweise }) => horizont === 'Jetzt' && !verweise.some(({ art }) => art === 'alle'))
+    .map(({ verweise }) => ticketsVon(verweise, bereiche))
   const fragen = tickets.filter(({ status }) => status === 'needs-info')
-  const rueckfragen = fragen.filter(({ feature }) => jetzt.has(feature))
+  const rueckfragen = fragen.filter((ticket) => jetzt.some((passt) => passt(ticket)))
   const blockiert = offen.filter(({ labels }) => labels.includes('blocked'))
   return {
     vorschlaege: roadmap.filter(({ entschieden }) => !entschieden),

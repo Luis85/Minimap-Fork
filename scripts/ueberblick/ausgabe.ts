@@ -1,6 +1,6 @@
 // Der Text des Kommandos als Markdown: lesbar im Terminal, im Chat und in einem Dokument.
-import { type Befund, HORIZONTE } from './dokumente.ts'
-import type { Gruppe, Merge, OffenerPr, Rolle, VorhabenStand, Wartendes } from './stand.ts'
+import { type Befund, HORIZONTE, type Vorhaben } from './dokumente.ts'
+import type { Daneben, Gruppe, Merge, OffenerPr, Rolle, VorhabenStand, Wartendes } from './stand.ts'
 
 const zahl = (anzahl: number, einzahl: string, mehrzahl: string): string =>
   `${anzahl} ${anzahl === 1 ? einzahl : mehrzahl}`
@@ -21,19 +21,21 @@ const WORTE: Record<Exclude<Rolle, ''>, string> = {
 const spaltenText = (spalten: Gruppe['spalten']): string =>
   spalten.map(({ titel, rolle, anzahl }) => `${anzahl} ${rolle ? WORTE[rolle] : titel}`).join(' · ') || 'keine Tickets'
 
-const AUFGABEN: [Rolle, string][] = [
-  ['klaeren', 'mit Rückfrage'],
-  ['einordnen', 'einordnen'],
-  ['abnahme', 'abnehmen']
-]
+/** Was nur der Nutzer tun kann. */
+const AUFGABEN: Partial<Record<Rolle, string>> = {
+  klaeren: 'mit Rückfrage',
+  einordnen: 'einordnen',
+  abnahme: 'abnehmen'
+}
 
-/** Was an einem Vorhaben nur der Nutzer tun kann: Daran hängt es von seiner Seite. */
-function beiDir(spalten: Gruppe['spalten']): string {
-  const teile = AUFGABEN.flatMap(([rolle, wort]) => {
-    const anzahl = spalten.find((spalte) => spalte.rolle === rolle)?.anzahl
-    return anzahl ? [`${anzahl} ${wort}`] : []
-  })
-  return teile.join(' · ') || 'nichts'
+/** Die Tickets eines Vorhabens: erst, was beim Nutzer liegt, dann der Rest. Jede Zahl steht nur einmal da. */
+function ticketZeilen(spalten: Gruppe['spalten']): string[] {
+  const beimNutzer = spalten.flatMap(({ rolle, anzahl }) => (AUFGABEN[rolle] ? [`${anzahl} ${AUFGABEN[rolle]}`] : []))
+  const rest = spalten.filter(({ rolle }) => !AUFGABEN[rolle])
+  return [
+    ...(beimNutzer.length ? [`- Bei dir: ${beimNutzer.join(' · ')}`] : []),
+    ...(rest.length ? [`- Übrige Tickets: ${spaltenText(rest)}`] : [])
+  ]
 }
 
 const absatz = (titel: string, zeilen: string[]): string[] => (zeilen.length ? ['', titel, '', ...zeilen] : [])
@@ -64,12 +66,8 @@ function vorhabenText({ vorhaben, merges, offen, spalten }: VorhabenStand, von: 
     warum,
     ...(fertigWenn ? ['', `Fertig, wenn: ${fertigWenn}`] : []),
     '',
-    // Zu „alle“ Tickets gehört jeder Pull Request; hier eine Null zu nennen, wäre falsch.
-    ...(vorhaben.verweise.some(({ art }) => art === 'alle')
-      ? []
-      : [`- Seit ${von} gemergt: ${merges.length}, offen: ${offen.length}`]),
-    `- Tickets: ${spaltenText(spalten)}`,
-    `- Bei dir: ${beiDir(spalten)}`,
+    `- Seit ${von} gemergt: ${merges.length}, offen: ${offen.length}`,
+    ...ticketZeilen(spalten),
     ...offen.map(prZeile)
   ]
 }
@@ -82,6 +80,25 @@ export function roadmapText(staende: readonly VorhabenStand[], von: string): str
     if (horizont !== 'Nicht') return ['', `## ${horizont}`, ...eigene.flatMap((stand) => vorhabenText(stand, von))]
     return ['', '## Nicht', '', ...eigene.map(({ vorhaben }) => `- ${vorhaben.titel}: ${vorhaben.warum}`)]
   })
+}
+
+/** Arbeit ohne Vorhaben: sichtbar, nicht verboten. */
+export function danebenText({ merges, offen, ohneAngabe }: Daneben, von: string): string[] {
+  if (!merges.length && !offen.length) return []
+  const zeilen = [`- Seit ${von} gemergt: ${merges.length}, offen: ${offen.length}`]
+  if (ohneAngabe) zeilen.push(`- Davon ohne Angabe eines Vorhabens: ${ohneAngabe}`)
+  return ['', '## Neben der Roadmap', '', ...zeilen]
+}
+
+/** Der Überblick in einer Zeile, für Skills, die ihn nebenbei zeigen. */
+export function kurzText(roadmap: readonly Vorhaben[], daneben: Daneben, gemergt: number, wartendes: Wartendes) {
+  const jetzt = roadmap.filter(({ horizont }) => horizont === 'Jetzt').map(({ titel }) => titel)
+  const abnahme = wartendes.abnahme.reduce((bisher, { anzahl }) => bisher + anzahl, 0)
+  return [
+    `Jetzt: ${jetzt.join(', ') || 'nichts'}`,
+    `letzte 7 Tage: ${zahl(gemergt, 'Merge', 'Merges')}, davon ${daneben.merges.length} ohne Vorhaben`,
+    `warten auf Abnahme: ${zahl(abnahme, 'Ticket', 'Tickets')}`
+  ].join(' · ')
 }
 
 export function epicText(gruppen: readonly Gruppe[], von: string): string[] {

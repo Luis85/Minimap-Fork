@@ -1,38 +1,54 @@
 # Roadmap
 
-Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum unter „Entschieden“ hat; ohne ist es ein Vorschlag. Den Fortschritt zeigt `npm run ueberblick`.
+Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald unter „Entschieden“ steht, wann und von wem; ohne ist es ein Vorschlag. Den Fortschritt zeigt `npm run ueberblick`.
 
 ## Jetzt
 
+### Minimap rund machen
+
+**Warum:** Wer Minimap baut, soll gern damit arbeiten. Erst wenn es im eigenen Alltag trägt, lohnt es sich, Fremde einzuladen.
+
+**Fertig, wenn:** Luis85 und MichaelKayos arbeiten eine Woche nur mit Minimap, ohne wegen eines Fehlers ins Terminal oder in einen Editor auszuweichen.
+
+**Entschieden:** 2026-12-24 · Luis85
+
+**Gehört dazu:** `bugs`, `ohne:testarchitektur`
+
 ### Gebautes abnehmen
 
-**Warum:** Agenten bauen schneller, als du abnimmst. Solange der Stapel wächst, weiß niemand, was wirklich fertig ist.
+**Warum:** Agenten bauen schneller, als jemand abnimmt. Solange der Stapel wächst, weiß niemand, was wirklich fertig ist.
 
-**Fertig, wenn:** Weniger als 200 Tickets warten auf deine Abnahme.
+**Fertig, wenn:** Weniger als 200 Tickets warten auf Abnahme.
+
+**Entschieden:** 2026-12-24 · Luis85
 
 **Gehört dazu:** `alle`
 
-### Erster öffentlicher Release
-
-**Warum:** Bisher gibt es nur Betas. Erst mit einem Release erfahren wir von fremden Nutzern, ob Minimap ihnen hilft.
-
-**Fertig, wenn:** Jemand, der Minimap nicht kennt, installiert es ohne Hilfe und startet die erste Session.
-
-**Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`
-
 ### Agenten und Mensch arbeiten über Minimap zusammen
 
-**Warum:** Agenten sollen zeigen, fragen und erklären können, wo du ohnehin arbeitest, statt in langen Texten im Terminal.
+**Warum:** Agenten sollen dort zeigen, fragen und erklären, wo der Mensch ohnehin arbeitet, statt in langen Texten im Terminal. Begonnenes läuft zu Ende; Neues beginnt erst, wenn Minimap rund ist.
 
-**Fertig, wenn:** Ein Agent zeigt dir etwas in Minimap, stellt eine Frage und bekommt die Antwort, bei jedem unterstützten Anbieter.
+**Fertig, wenn:** Die vier genannten Pull Requests sind gemergt.
 
-**Gehört dazu:** `agenten-zugriff`, `agent-inbox`, `agent-driven-interactions`, #351, #352, #343
+**Entschieden:** 2026-12-24 · Luis85
+
+**Gehört dazu:** `agenten-zugriff`, `agent-inbox`, `agent-driven-interactions`, #343, #351, #352, #353
 
 ## Danach
 
+### Erster öffentlicher Release
+
+**Warum:** Bisher gibt es nur Betas. Erst mit einem Release zeigt sich, ob Minimap fremden Nutzern hilft.
+
+**Fertig, wenn:** Jemand, der Minimap nicht kennt, installiert es ohne Hilfe und startet die erste Session.
+
+**Entschieden:** 2026-12-24 · Luis85
+
+**Gehört dazu:** `epic:early-access-release`, `epic:releasing-and-publishing`
+
 ### Der Autopilot übernimmt mehr
 
-**Warum:** Freigegebene Arbeit soll ohne Klick bis zur Prüfung laufen. Das lohnt sich erst, wenn du mit dem Abnehmen nachkommst.
+**Warum:** Freigegebene Arbeit soll ohne Klick bis zur Prüfung laufen. Das lohnt sich erst, wenn das Abnehmen nachkommt.
 
 **Fertig, wenn:** Mehrere Autopiloten arbeiten nebeneinander, ohne sich zu stören, und ein Ereignis an einem Pull Request startet die passende Arbeit.
 
@@ -40,15 +56,15 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum u
 
 ### Von unterwegs weiterarbeiten
 
-**Warum:** Lange Läufe enden oft, wenn du nicht am Rechner sitzt. Laufende Sessions bedienst du schon vom Handy; neue startest du dort noch nicht.
+**Warum:** Lange Läufe enden oft, wenn niemand am Rechner sitzt. Laufende Sessions lassen sich schon vom Handy bedienen, neue dort noch nicht starten.
 
-**Fertig, wenn:** Du siehst vom Handy aus, was auf dich wartet, und kannst antworten.
+**Fertig, wenn:** Vom Handy aus ist zu sehen, was wartet, und eine Antwort ist möglich.
 
 **Gehört dazu:** #306, #358
 
 ### Mehrere Konten je Projekt
 
-**Warum:** Das Konto wählst du schon je Session oder Ordner. Wer beruflich und privat arbeitet, will es je Projekt nur einmal festlegen.
+**Warum:** Das Konto lässt sich schon je Session oder Ordner wählen. Wer beruflich und privat arbeitet, will es je Projekt nur einmal festlegen.
 
 **Fertig, wenn:** Ein Projekt merkt sich sein Konto, und jede neue Session nutzt es.
 
@@ -76,8 +92,12 @@ Was Minimap als Nächstes besser macht. Ein Vorhaben gilt, sobald es ein Datum u
 
 ### Ein vollständiger Code-Editor
 
-**Warum:** Minimap steuert Agenten; zum Programmieren von Hand gibt es Editoren (PRODUCT.md).
+**Warum:** Minimap steuert Agenten; zum Programmieren von Hand gibt es Editoren (PRODUCT.md). Das gilt dauerhaft.
+
+**Entschieden:** 2026-12-24 · Luis85
 
 ### Sessions in der Cloud
 
-**Warum:** In Version 1 läuft alles auf deinem Rechner (PRODUCT.md).
+**Warum:** In Version 1 läuft alles auf dem eigenen Rechner (PRODUCT.md). Danach ist es wieder offen.
+
+**Entschieden:** 2026-12-24 · Luis85

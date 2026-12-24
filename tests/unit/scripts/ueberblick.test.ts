@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
-import { neuText, roadmapText, wartetText } from '../../../scripts/ueberblick/ausgabe.ts'
+import { danebenText, kurzText, neuText, roadmapText, wartetText } from '../../../scripts/ueberblick/ausgabe.ts'
 import { dokumentFehler, ueberblick } from '../../../scripts/ueberblick/befehl.ts'
 import {
   geaenderteQuellen,
@@ -11,8 +11,15 @@ import {
   roadmapBefunde,
   themaBefunde
 } from '../../../scripts/ueberblick/dokumente.ts'
-import { bereicheAus, mergeAus, worumAus } from '../../../scripts/ueberblick/lesen.ts'
-import { type Bestand, type OffenerPr, nachEpic, nachVorhaben, wartet } from '../../../scripts/ueberblick/stand.ts'
+import { angabenAus, bereicheAus, mergeAus } from '../../../scripts/ueberblick/lesen.ts'
+import {
+  type Bestand,
+  type OffenerPr,
+  nachEpic,
+  nachVorhaben,
+  nebenDerRoadmap,
+  wartet
+} from '../../../scripts/ueberblick/stand.ts'
 import { plusTage, tageDer, wocheVon } from '../../../scripts/ueberblick/zeit.ts'
 
 const roadmap = `# Roadmap
@@ -26,7 +33,7 @@ es ausprobieren.
 
 **Fertig, wenn:** Es läuft.
 
-**Entschieden:** 2026-12-24
+**Entschieden:** 2026-12-24 · Luis85
 
 **Gehört dazu:** \`epic:start\`, #7
 
@@ -34,7 +41,7 @@ es ausprobieren.
 
 **Warum:** Man findet nichts.
 **Fertig, wenn:** Man findet es.
-**Gehört dazu:** \`suche\`
+**Gehört dazu:** \`suche\`, \`bugs\`, \`ohne:doku\`
 
 ## Nicht
 
@@ -48,10 +55,11 @@ const config = {
   ...defaultConfig(titel, '', '', ''),
   epics: [{ id: 'start', title: 'Start', description: '', features: ['paket', 'doku'] }]
 }
-const ticket = (feature: string, status: string, stage = '') => ({
+const ticket = (feature: string, status: string, stage = '', type = 'task') => ({
   path: `.scratch/${feature}/issues/01-x.md` as Ticket['path'],
   feature,
   title: `Frage zu ${feature}`,
+  type,
   status,
   stage
 })
@@ -61,7 +69,8 @@ const pr = (nummer: number, bereiche: string[], stufe = 'in-development', labels
   stufe,
   entwurf: true,
   labels,
-  bereiche
+  bereiche,
+  vorhaben: ''
 })
 const bestand: Bestand = {
   config,
@@ -74,13 +83,22 @@ const bestand: Bestand = {
     ticket('doku', 'resolved'),
     ticket('paket', 'ready-for-agent', 'verify'),
     ticket('suche', 'needs-info'),
-    ticket('fremd', 'needs-info')
+    ticket('fremd', 'needs-info'),
+    ticket('fremd', 'resolved', '', 'bug'),
+    ticket('doku', 'resolved', '', 'bug')
   ],
   merges: [
-    { pr: 3, titel: 'Paket', tag: '2026-12-20', bereiche: ['paket', 'suche'], worum: 'Es gibt ein Paket.' },
-    { pr: 2, titel: 'Pflege', tag: '2026-12-19', bereiche: [], worum: '' }
+    {
+      pr: 3,
+      titel: 'Paket',
+      tag: '2026-12-20',
+      bereiche: ['paket', 'suche'],
+      worum: 'Es gibt ein Paket.',
+      vorhaben: 'release'
+    },
+    { pr: 2, titel: 'Pflege', tag: '2026-12-19', bereiche: ['suche'], worum: '', vorhaben: 'neben der Roadmap' }
   ],
-  offen: [pr(9, ['suche'], 'in-review'), pr(8, ['paket'], 'design', ['blocked']), pr(7, [])],
+  offen: [{ ...pr(9, ['paket'], 'in-review'), vorhaben: 'Suche' }, pr(8, ['paket'], 'design', ['blocked']), pr(7, [])],
   roadmap: leseRoadmap(roadmap)
 }
 
@@ -92,7 +110,7 @@ describe('Roadmap', () => {
         horizont: 'Jetzt',
         warum: 'Fremde sollen es ausprobieren.',
         fertigWenn: 'Es läuft.',
-        entschieden: '2026-12-24',
+        entschieden: '2026-12-24 · Luis85',
         verweise: [
           { art: 'epic', id: 'start' },
           { art: 'pr', id: 7 }
@@ -108,43 +126,73 @@ describe('Roadmap', () => {
     expect(text).toContain('### Suche (Vorschlag)')
     expect(text).toContain('### Release\n')
     expect(text).toContain('- Editor: Gibt es schon.')
-    expect(text).toContain('- Tickets: 1 gebaut, nicht abgenommen · 1 abgenommen\n- Bei dir: 1 abnehmen')
+    expect(text).toContain('- Bei dir: 1 abnehmen\n- Übrige Tickets: 2 abgenommen')
   })
 
   it('meldet unbekannte Verweise, fremde Abschnitte und ein falsches Datum', () => {
-    const kaputt = `${roadmap.replace('2026-12-24', 'bald')}\n## Bald\n`
+    const kaputt = `${roadmap.replace(' · Luis85', '')}\n## Bald\n`
     const befunde = roadmapBefunde(kaputt, { epics: new Set(), bereiche: new Set(), gibtEs: () => true })
     expect(befunde.map(({ text }) => text)).toEqual([
       expect.stringContaining('unbekannter Abschnitt „Bald“'),
-      'Release: „Entschieden“ ist kein Datum: bald',
+      'Release: „Entschieden“ braucht Tag und Konto wie „2026-12-24 · name“: 2026-12-24',
       'Release: unbekanntes Epic start',
-      'Suche: unbekannter Bereich suche'
+      'Suche: unbekannter Bereich suche',
+      'Suche: unbekannter Bereich doku'
     ])
   })
 })
 
 describe('Stand', () => {
-  it('rechnet einem Vorhaben die Bereiche seiner Epics und seine Pull Requests zu', () => {
+  it('rechnet einem Vorhaben seine Tickets und die Pull Requests zu, die es nennen', () => {
     const [release, suche] = nachVorhaben(bestand)
     expect(release).toMatchObject({
       merges: [{ pr: 3 }],
-      offen: [{ pr: 8 }, { pr: 7 }],
+      offen: [{ pr: 7 }],
       spalten: [
         { rolle: 'abnahme', anzahl: 1 },
+        { rolle: 'fertig', anzahl: 2 }
+      ]
+    })
+    // Der Bug in „doku“ ist ausgenommen, der in „fremd“ zählt.
+    expect(suche).toMatchObject({
+      merges: [],
+      offen: [{ pr: 9 }],
+      spalten: [
+        { rolle: 'klaeren', anzahl: 1 },
         { rolle: 'fertig', anzahl: 1 }
       ]
     })
-    // PR 3 berührt auch „suche“, zählt aber nur in seinem ersten Bereich.
-    expect(suche).toMatchObject({ merges: [], offen: [{ pr: 9 }] })
+  })
+
+  it('rät kein Vorhaben aus den geänderten Dateien', () => {
+    const daneben = nebenDerRoadmap(bestand)
+    expect(daneben).toMatchObject({ merges: [{ pr: 2 }], offen: [{ pr: 8 }], ohneAngabe: 1 })
+    expect(danebenText(daneben, '2026-12-10')).toContain('- Davon ohne Angabe eines Vorhabens: 1')
+    expect(kurzText(bestand.roadmap, daneben, 2, wartet(bestand))).toBe(
+      'Jetzt: Release, Suche · letzte 7 Tage: 2 Merges, davon 1 ohne Vorhaben · warten auf Abnahme: 1 Ticket'
+    )
   })
 
   it('zählt jeden Pull Request bei den Epics genau einmal', () => {
     const gruppen = nachEpic(bestand)
     expect(gruppen.map(({ titel: name, merges, offen }) => [name, merges.length, offen.length])).toEqual([
-      ['Start', 1, 1],
-      ['Ohne Epic', 1, 2]
+      ['Start', 1, 2],
+      ['Ohne Epic', 1, 1]
     ])
     expect(neuText(gruppen).join('\n')).toContain('- **Paket** (#3, 2026-12-20): Es gibt ein Paket.')
+  })
+
+  it('lässt Rückfragen aus einem ausgenommenen Bereich weg', () => {
+    const verweise = [{ art: 'alle' as const }, { art: 'bugs' as const }, { art: 'ohne' as const, id: 'doku' }]
+    const [release] = bestand.roadmap
+    const mit = (auswahl: typeof verweise) =>
+      wartet({
+        ...bestand,
+        roadmap: [{ ...release!, verweise: auswahl }],
+        tickets: [ticket('doku', 'needs-info', '', 'bug'), ticket('paket', 'needs-info', '', 'bug')]
+      }).rueckfragen.map(({ feature }) => feature)
+    expect(mit(verweise.slice(1))).toEqual(['paket'])
+    expect(mit(verweise)).toEqual([])
   })
 
   it('nennt, was auf den Nutzer wartet', () => {
@@ -163,29 +211,34 @@ describe('Stand', () => {
 
 describe('Lesen', () => {
   it('erkennt Merges und zusammengefasste Commits, sonst nichts', () => {
-    const worum = new Map([[5, 'Kurz.']])
+    const angaben = new Map([[5, { worum: 'Kurz.', vorhaben: 'Suche' }]])
     const pfade = '\x1f\n\n.scratch/b/issues/01.md\n.scratch/b/spec.md\n.scratch/a/spec.md\nsrc/x.ts\n'
-    expect(mergeAus(`2026-12-24\nMerge pull request #5 from x/y\n\nTitel\n${pfade}`, '.scratch', worum)).toEqual({
+    expect(mergeAus(`2026-12-24\nMerge pull request #5 from x/y\n\nTitel\n${pfade}`, '.scratch', angaben)).toEqual({
       pr: 5,
       titel: 'Titel',
       tag: '2026-12-24',
       bereiche: ['b', 'a'],
-      worum: 'Kurz.'
+      worum: 'Kurz.',
+      vorhaben: 'Suche'
     })
-    expect(mergeAus('2026-12-24\nKurz gefasst (#6)\n\x1f', '.scratch', worum)).toMatchObject({
+    expect(mergeAus('2026-12-24\nKurz gefasst (#6)\n\x1f', '.scratch', angaben)).toMatchObject({
       pr: 6,
       titel: 'Kurz gefasst'
     })
-    expect(mergeAus('2026-12-24\nTippfehler\n\x1f', '.scratch', worum)).toBeUndefined()
+    expect(mergeAus('2026-12-24\nTippfehler\n\x1f', '.scratch', angaben)).toBeUndefined()
   })
 
   it('ordnet gleich oft genannte Bereiche nach Namen', () => {
     expect(bereicheAus(['.scratch/b/x', '.scratch/a/x', 'docs/c/x'], '.scratch')).toEqual(['a', 'b'])
   })
 
-  it('nimmt den ersten Absatz aus „Worum es geht“', () => {
-    expect(worumAus('## Worum es geht\n\nEins\nzwei.\n\nDrei.\n\n## Tickets\n')).toBe('Eins zwei.')
-    expect(worumAus('## Tickets\n')).toBe('')
+  it('nimmt den ersten Absatz und das Vorhaben aus „Worum es geht“', () => {
+    const kopf = '## Worum es geht\r\n\r\n<!-- Hinweis -->\r\n\r\n**Vorhaben:** Suche\r\n\r\n'
+    expect(angabenAus(`${kopf}Eins\nzwei.\n\nDrei.\n\n## Tickets\n`)).toEqual({
+      worum: 'Eins zwei.',
+      vorhaben: 'Suche'
+    })
+    expect(angabenAus('## Worum es geht\n\n**Vorhaben:**\n\n## Tickets\n')).toEqual({ worum: '', vorhaben: '' })
   })
 })
 

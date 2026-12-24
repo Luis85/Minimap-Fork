@@ -70,19 +70,33 @@ export async function leseBereiche(root: string, basis: string) {
   return { bereiche: alle.map(({ bereich }) => bereich), tickets: alle.flatMap(({ tickets }) => tickets) }
 }
 
-/** Der erste Absatz unter „Worum es geht“. */
-export function worumAus(beschreibung: string): string {
-  const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(beschreibung)?.[1] ?? ''
-  return (abschnitt.trim().split(/\n\s*\n/, 1)[0] ?? '').replace(/\s+/g, ' ')
+/** Was die Beschreibung eines Pull Requests über ihn sagt. */
+export interface Angaben {
+  /** Der erste Absatz unter „Worum es geht“. */
+  worum: string
+  /** Die Zeile „Vorhaben“: ein Titel aus der Roadmap oder „neben der Roadmap“, leer ohne Angabe. */
+  vorhaben: string
 }
 
-/** „Worum es geht“ je Pull Request, aus den Datensätzen. */
-export async function leseWorum(root: string): Promise<Map<number, string>> {
+export function angabenAus(beschreibung: string): Angaben {
+  const text = beschreibung.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  const abschnitt = /^## Worum es geht\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text)?.[1] ?? ''
+  const zeile = /^\*\*Vorhaben:\*\*(.*)$/m
+  const worum =
+    abschnitt
+      .replace(zeile, '')
+      .trim()
+      .split(/\n\s*\n/, 1)[0] ?? ''
+  return { worum: worum.replace(/\s+/g, ' '), vorhaben: zeile.exec(abschnitt)?.[1]?.trim() ?? '' }
+}
+
+/** Die Angaben je Pull Request, aus den Datensätzen. */
+export async function leseAngaben(root: string): Promise<Map<number, Angaben>> {
   const ordner = join(root, '.minimap/pull-requests')
   const eintraege = await Promise.all(
     (await namen(ordner)).map(async (name) => {
       const inhalt = (await text(join(ordner, name))) ?? ''
-      return [Number(/^ {2}number: (\d+)$/m.exec(inhalt)?.[1] ?? 0), worumAus(inhalt)] as const
+      return [Number(/^ {2}number: (\d+)$/m.exec(inhalt)?.[1] ?? 0), angabenAus(inhalt)] as const
     })
   )
   return new Map(eintraege.filter(([nummer]) => nummer))
@@ -129,13 +143,13 @@ function prAus(betreff: string, beschreibung: readonly string[]): { pr: number; 
 }
 
 /** Ein Eintrag aus `git log`: Tag, Betreff und Text, dahinter die geänderten Pfade. Ohne Nummer ist er kein Merge. */
-export function mergeAus(eintrag: string, basis: string, worum: ReadonlyMap<number, string>): Merge | undefined {
+export function mergeAus(eintrag: string, basis: string, angaben: ReadonlyMap<number, Angaben>): Merge | undefined {
   const [kopf = '', pfade = ''] = eintrag.split('\x1f')
   const [tag = '', betreff = '', ...beschreibung] = kopf.split('\n')
   const gefunden = prAus(betreff, beschreibung)
   if (!gefunden) return undefined
   const bereiche = bereicheAus(pfade.split('\n').filter(Boolean), basis)
-  return { ...gefunden, tag, bereiche, worum: worum.get(gefunden.pr) ?? '' }
+  return { ...gefunden, tag, bereiche, ...(angaben.get(gefunden.pr) ?? { worum: '', vorhaben: '' }) }
 }
 
 /** Die Merges nach `ref`, der neueste zuerst. `bereich`: ein Bereich von Commits wie `v1..origin/main`. */
@@ -143,7 +157,7 @@ export async function leseMerges(
   root: string,
   bereich: string,
   basis: string,
-  worum: ReadonlyMap<number, string>
+  angaben: ReadonlyMap<number, Angaben>
 ): Promise<Merge[] | undefined> {
   const format = '--format=%x1e%cs%n%s%n%b%x1f'
   const args = ['log', '--first-parent', '-m', '--name-only', '--no-renames', format, bereich, '--']
@@ -151,7 +165,7 @@ export async function leseMerges(
   return ausgabe
     ?.split('\x1e')
     .slice(1)
-    .flatMap((eintrag) => mergeAus(eintrag, basis, worum) ?? [])
+    .flatMap((eintrag) => mergeAus(eintrag, basis, angaben) ?? [])
 }
 
 /** Der jüngste Commit vor einem Tag, als Anfang für `leseMerges`; `undefined`, wenn es keinen gibt. */
@@ -187,6 +201,7 @@ export async function leseOffene(root: string, basis: string): Promise<OffenerPr
         stufe: worte.find((name) => name.startsWith('stage:'))?.slice(6) ?? '',
         entwurf: isDraft,
         labels: worte,
+        vorhaben: angabenAus(body).vorhaben,
         bereiche: bereicheAus(pfade, basis)
       }
     })

@@ -11,6 +11,7 @@ The user directs many agents at once and sees only part of what they do. **Orien
 npm run ueberblick                                  # roadmap and epics with their progress
 npm run ueberblick -- neu [--seit <date|ref>]       # every merge since, seven days by default; --woche 2026-W52 for one week
 npm run ueberblick -- entscheidungen                # what waits for the user
+npm run ueberblick -- kurz                          # one line, for a skill that shows it in passing
 npm run ueberblick -- pruefen                       # broken and stale documents
 ```
 
@@ -20,14 +21,14 @@ Take the branch that fits; several may apply.
 
 ## The user has lost the overview
 
-1. Run the first three commands side by side, `neu` since they last looked if they said when.
+1. Run the first three commands and `pruefen` side by side, `neu` since they last looked if they said when.
 2. Answer in the chat, on one screen, in the user's language:
    - one sentence: where the project stands;
    - one picture as Mermaid in the chat, seven boxes at most: the undertakings of `Jetzt` and `Danach`, each with what holds it up (its line "Bei dir", else the stage of its pull requests), arrows only where one really waits for another. If the client does not draw Mermaid, render it (skill `explain-system`, type `mermaid`);
    - three to five things that changed, by what the user can do now, not by pull request;
-   - what waits for them, the largest pile first, and how much was merged under "Ohne Epic", outside every large topic.
+   - what waits for them, the largest pile first, and how much was merged beside the roadmap (section "Neben der Roadmap").
 3. Ask at most three questions, one decision each, with your recommendation first and what follows from it. One question of each kind, as far as it applies: do the undertakings of `Jetzt` stand as they are, in this order (one yes decides each one you named); which of two that compete for the same time goes first; how to clear a pile only the user can clear.
-4. Write each answer into the roadmap at once (next section).
+4. Write each answer into the roadmap at once (next section), and the missing weekly review if `pruefen` names one.
 
 Done when: every question is answered or put off by the user, and the roadmap says what they decided.
 
@@ -40,18 +41,18 @@ Sections `## Jetzt`, `## Danach`, `## Später`, `## Nicht`; one `###` per undert
 
 **Warum:** …
 **Fertig, wenn:** … (something one can see happen)
-**Entschieden:** 2026-12-24
-**Gehört dazu:** `epic:early-access-release`, `release-workflow`, #284
+**Entschieden:** 2026-12-24 · <GitHub login>
+**Gehört dazu:** `epic:early-access-release`, `release-workflow`
 ```
 
-(a blank line between the fields.) `Gehört dazu` takes epics (`epic:<id>`), areas (folder under `.scratch/`), pull requests and `alle` (every ticket). Read what a pull request does before you link it: its title can mislead. Keep numbers out of the text; the command computes the progress from it.
+(a blank line between the fields.) `Gehört dazu` selects the tickets: epics (`epic:<id>`), areas (folder under `.scratch/`), `alle` (every ticket), `bugs` (every bug ticket), minus `ohne:<area>`. A pull request belongs to the undertaking its description names (`**Vorhaben:** <title>`); list `#<n>` here only for one that names none, after reading what it does. Renaming an undertaking means correcting the open pull requests that name it. Keep numbers out of the text; the command computes the progress. The documents are for everyone who works on the project: they address nobody as "du". The chat does.
 
-- `Entschieden` is the day the user decided this undertaking in this conversation. You propose without it; then it shows as "Vorschlag".
+- `Entschieden` is the day the user decided this undertaking in this conversation and their login (`gh api user --jq .login`). You propose without it; then it shows as "Vorschlag".
 - A changed goal, reason or section needs a new decision; wording and `Gehört dazu` do not.
 - `Jetzt` holds three undertakings at most. One more means the user picks which one moves.
-- Large work without an undertaking (see "Ohne Epic" and the merges): propose one, or name it as work beside the roadmap.
+- Large work beside the roadmap: propose an undertaking for it, or say that it stays beside. Nothing is blocked by it.
 
-Done when: `pruefen` shows no error and every date in the file goes back to an answer of the user.
+Done when: `pruefen` shows no error and every decision in the file goes back to an answer of the user.
 
 ## A topic that stays: `docs/ueberblick/themen/<slug>.md`
 

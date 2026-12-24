@@ -12,7 +12,7 @@ Wir glauben, dass eine kurze, vom Nutzer entschiedene Roadmap und ein berechnete
 
 ## Ziel
 
-Ein Agent ohne Vorwissen beantwortet die Frage des Nutzers allein aus Roadmap und Kommando, ohne ein Ticket zu öffnen. Ausgangswert: nicht möglich.
+Ein Agent ohne Vorwissen beantwortet die Frage des Nutzers allein aus Roadmap und Kommando, höchstens mit den wenigen Tickets, die das Kommando nennt. Ausgangswert: nicht möglich.
 
 ## Umfang
 
@@ -39,10 +39,21 @@ Kommando, Roadmap, Themen, Wochenrückblick, Skill. Nicht enthalten: neue Ansich
 6. Themen tragen `revision` und `sources` wie Diagramme; geändert heißt: seit `revision` hat sich eine Quelle geändert · betrifft A5
 7. Ein Unit-Test prüft nur, was allein vom Arbeitsordner abhängt: Verweise gibt es, Pflichtangaben sind da. „Veraltet“ meldet das Kommando, es macht keine fremde CI rot · betrifft A5
 8. Bilder sind Mermaid im Markdown: Minimap und GitHub zeigen beide sie ohne Zutun · betrifft A7
-9. Ein Pull Request zählt nur in seinem ersten Bereich, dem mit den meisten geänderten Dateien; ein Vorhaben kann ihn ausdrücklich nennen. Sonst zählte ein Aufräumen überall mit · betrifft A1
+9. Bei den Epics zählt ein Pull Request nur in seinem ersten Bereich, dem mit den meisten geänderten Dateien. Sonst zählte ein Aufräumen überall mit · betrifft A1
 10. Die Zeile „Stand“ nennt getrennt, woher Merges und woher Tickets kommen, und wie weit der ausgecheckte Branch zurückliegt · betrifft A2
 11. Die Ausgabe nennt Spalten in Worten („gebaut, nicht abgenommen“) und je Vorhaben, was davon beim Nutzer liegt · betrifft A1
 12. In der Roadmap stehen keine Zahlen über den Stand: Sie wären am nächsten Tag falsch · betrifft A4
+
+Vom Nutzer entschieden im Gespräch am 24.12.2026:
+
+13. Minimap wird zuerst für Luis85 und MichaelKayos rund, danach kommt der Release · betrifft A3
+14. Ein Pull Request nennt sein Vorhaben in der Zeile „Vorhaben“ seiner Beschreibung. Ohne sie zählt er als neben der Roadmap; blockiert wird nichts · betrifft A1
+15. Neben dem Tag einer Entscheidung steht das GitHub-Konto. Nur eine ausdrückliche Antwort entscheidet · betrifft A3
+16. Die Dokumente sind auch für neue Mitwirkende und sprechen niemanden mit „du“ an · betrifft A6
+17. Der Überblick erscheint auch von selbst: als Wochenrückblick, sobald `pruefen` ihn vermisst, und als Zeile in `continue-pr` · betrifft A6
+18. Für eine Antwort darf der Skill die wenigen Tickets öffnen, die das Kommando nennt · betrifft A6
+19. Altbestand wird je Bereich gesammelt abgenommen, wenn alle Kriterien abgehakt sind und der Code auf `main` liegt, auch ohne Belegzeile. Neue Tickets brauchen eine · Ticket 14
+20. Die Roadmap in der App (Ticket 13) wartet, bis Kommando und Skill einige Wochen genutzt wurden · betrifft A8
 
 ## Erprobung
 

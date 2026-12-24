@@ -5,15 +5,21 @@ export const ORDNER = 'docs/ueberblick'
 export const HORIZONTE = ['Jetzt', 'Danach', 'Später', 'Nicht'] as const
 type Horizont = (typeof HORIZONTE)[number]
 
-/** Wozu ein Vorhaben gehört: ein Epic, ein Bereich unter `.scratch/`, ein Pull Request oder alle Tickets (`alle`). */
-export type Verweis = { art: 'epic' | 'bereich'; id: string } | { art: 'pr'; id: number } | { art: 'alle' }
+/**
+ * Was zu einem Vorhaben gehört: ein Epic, ein Bereich unter `.scratch/`, ein Pull Request, alle Tickets (`alle`) oder
+ * alle Bug-Tickets (`bugs`). `ohne:<bereich>` nimmt einen Bereich davon aus.
+ */
+export type Verweis =
+  | { art: 'epic' | 'bereich' | 'ohne'; id: string }
+  | { art: 'pr'; id: number }
+  | { art: 'alle' | 'bugs' }
 
 export interface Vorhaben {
   titel: string
   horizont: Horizont
   warum: string
   fertigWenn: string
-  /** Der Tag, an dem der Nutzer entschieden hat; leer heißt Vorschlag. */
+  /** Der Tag der Entscheidung und das GitHub-Konto, das sie traf; leer heißt Vorschlag. */
   entschieden: string
   verweise: Verweis[]
 }
@@ -33,11 +39,11 @@ export interface Befund {
 }
 
 function verweis(text: string): Verweis {
-  if (text === 'alle') return { art: 'alle' }
+  if (text === 'alle' || text === 'bugs') return { art: text }
   const pr = /^#(\d+)$/.exec(text)
   if (pr) return { art: 'pr', id: Number(pr[1]) }
-  const epic = /^epic:(.+)$/.exec(text)
-  return epic?.[1] ? { art: 'epic', id: epic[1] } : { art: 'bereich', id: text }
+  const [, art, id] = /^(epic|ohne):(.+)$/.exec(text) ?? []
+  return art && id ? { art: art === 'epic' ? 'epic' : 'ohne', id } : { art: 'bereich', id: text }
 }
 
 /** `**Label:** Wert` bis zum Ende des Absatzes. */
@@ -56,7 +62,11 @@ function abschnitte(text: string, ebene: string): { titel: string; block: string
     .map((teil) => ({ titel: (teil.split('\n', 1)[0] ?? '').trim(), block: teil.slice(teil.indexOf('\n') + 1) }))
 }
 
-const istTag = (text: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
+/** `2026-12-24 · Luis85`: Tag und GitHub-Konto. */
+function istEntscheidung(text: string): boolean {
+  const tag = /^(\d{4}-\d{2}-\d{2}) · [\w-]+$/.exec(text)?.[1]
+  return tag !== undefined && !Number.isNaN(Date.parse(tag))
+}
 
 function vorhabenAus(horizont: Horizont, { titel, block }: { titel: string; block: string }): Vorhaben {
   return {
@@ -104,7 +114,7 @@ interface Bestand {
 
 function verweisFehler(v: Verweis, { epics, bereiche }: Bestand): string[] {
   if (v.art === 'epic') return epics.has(v.id) ? [] : [`unbekanntes Epic ${v.id}`]
-  if (v.art === 'bereich') return bereiche.has(v.id) ? [] : [`unbekannter Bereich ${v.id}`]
+  if (v.art === 'bereich' || v.art === 'ohne') return bereiche.has(v.id) ? [] : [`unbekannter Bereich ${v.id}`]
   return []
 }
 
@@ -112,7 +122,8 @@ function vorhabenFehler({ titel, warum, fertigWenn, entschieden, horizont, verwe
   const fehler: string[] = []
   if (!warum) fehler.push('ohne „Warum“')
   if (!fertigWenn && horizont !== 'Nicht') fehler.push('ohne „Fertig, wenn“')
-  if (entschieden && !istTag(entschieden)) fehler.push(`„Entschieden“ ist kein Datum: ${entschieden}`)
+  if (entschieden && !istEntscheidung(entschieden))
+    fehler.push(`„Entschieden“ braucht Tag und Konto wie „2026-12-24 · name“: ${entschieden}`)
   fehler.push(...verweise.flatMap((v) => verweisFehler(v, bestand)))
   return fehler.map((text) => `${titel}: ${text}`)
 }

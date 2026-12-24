@@ -19,3 +19,7 @@ Heute liest man `docs/ueberblick/roadmap.md` als Markdown und startet `npm run u
 ## Offene Fragen
 
 - Eigener Platz auf der Projektkarte, oder Teil des Projekt-Dashboards aus PR 60?
+
+## Comments
+
+- 2026-12-24, Luis85: Wartet, bis Kommando und Skill einige Wochen genutzt wurden.
