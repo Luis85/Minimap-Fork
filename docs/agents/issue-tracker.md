@@ -89,6 +89,45 @@ Tickets use tracker lines in the body, not frontmatter, for their own data. This
 - Criteria are `- [ ]` / `- [x]` items before `## Comments`, under `## Abnahmekriterien` (the tickets in this repo are German; the board writes the heading in the app's language). Checklists under `## Comments` or inside code blocks are not criteria, and a `Status:` there is not the ticket's status.
 - Do not write the same field twice: never add `status`, `type`, `title` or `blocked_by` to the frontmatter of a ticket that has the line, because the frontmatter wins and the line goes stale.
 
+### Release: `releases/plan/<version>.md`
+
+One Markdown file per release, by default under `.scratch/releases/plan/` (ADR `docs/adr/0042-releases-als-markdown-dateien-im-backlog.md`; full format in `.scratch/releases/spec.md`, "Dateiformat"). The files are neither features nor tickets. The scope of a release stands only here: never add a release field to a ticket or `spec.md`.
+
+```markdown
+---
+schema_version: 1
+version: "0.2.0-beta.1"
+name: "Releases im Backlog"
+planned_release_date: "2027-01-15"
+release_date: ""
+status: "in-progress"
+scope:
+  - epic: "releasing-and-publishing"
+  - feature: "updates"
+  - ticket: "workflow-board/88"
+criteria:
+  - title: "Pakete veröffentlichen"
+    ticket: "release/02"
+  - title: "Lizenzhinweise geprüft"
+    done: true
+---
+
+# 0.2.0-beta.1: Releases im Backlog
+
+## Release Notes
+```
+
+- `version` is SemVer 2.0.0 with pre-releases, without a `v` prefix and without build metadata, and equals the file name without `.md`.
+- `planned_release_date` and `release_date` are `YYYY-MM-DD`. `release_date` may stay empty until the release is `released`, then it is required.
+- `status`: `planned`, `in-progress`, `released` or `cancelled`; without a valid one the release counts as `planned`. Planned and in-progress releases are open.
+- `scope`: entries with exactly one key, `epic: <id>` (every feature whose `spec.md` carries that `epic`), `feature: <area>` or `ticket: <area>/NN`. While the release is open, new tickets of an epic or feature belong to it automatically.
+- `shipped`: the ticket IDs `<area>/NN` that were done when the release was published. From then on it counts instead of `scope`, which stays as the plan.
+- `criteria`: release criteria with a `title` and either `ticket: "<area>/NN"` (its state comes from the ticket) or `done: true|false` (ticked by hand; without it the criterion is open), never both.
+- `follow_ups`: ticket IDs `<area>/NN` reported against the release after it was published.
+- `## Release Notes` in the body holds the release notes, up to the next heading of the same level. The rest of the body is free text.
+
+Write versions, dates and IDs in double quotes. An invalid field or entry counts as not set and the others stay; without readable frontmatter or a valid `version` the whole file is invalid. Unknown keys are ignored.
+
 ### Fields the board manages
 
 The board adds these to a ticket's frontmatter. Leave them as they are, and keep them when you edit the file:
