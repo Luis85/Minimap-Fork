@@ -106,7 +106,7 @@ Diese Entscheidungen gehören nicht zum ersten Inkrement und haben kein Gate (E1
 | E43 | Für fremde Aufrufer bleibt das Register mit Frist (E22). Für eigene Agenten trägt die Aktivierung auf diesem Rechner (M10) auch die Stufe: Das Profil nennt den Wunsch, der Nutzer gibt beim Aktivieren frei, wirksam ist die Schnittmenge; sie gilt für diese Revision bis zum Widerruf und überdauert einen Neustart des Kerns. | Nutzer, 24.12. (Q36) | – |
 | E44 | Richtung: Das Weltbild eines Agenten entsteht aus Abfragen und Ereignissen (E31), und das ECS gibt ihm die Form: Tickets, Sessions, Agenten und Dateien sind Entitäten mit Komponenten; die Bedingungen des Mini-Brains lesen daraus. Zuerst kommen die `ecs.*`-Operationen in den Katalog (studio-ecs/33, 35), dann ein Spike: ein Agent, ein Takt, drei Tatsachen aus der Sicht. Bis der Spike trägt, bleibt es ein Vorschlag. | Nutzer, 24.12. (Q37), Richtung | – |
 | E45 | Die Agent-Runtime führt nur Agenten. Menschen sind Akteure und Adressen in der Inbox, kein Eintrag der Runtime. Eine simulierte Persona ist ein Agent mit Persona-Profil. | Nutzer, 24.12. (Q38) | – |
-| E46 | Schritt 4 entsteht in sechs Teilen, jeder für sich nutzbar: (1) Harness als Port über den heutigen Adaptern, Inbox, Autopilot und Review laufen darüber; (2) der mitgelieferte Agent „Minimap“ antwortet im Composer, mit eigener Kennung, Ordner, Takt und Journal; (3) Inbox-Adressen und Backlog als Sicht; (4) Autopilot als Schalter je Agent; (5) Sub-Sessions und Sessions zwischen Agenten; (6) Modell-Backend mit API-Schlüssel. Teil 6 hängt nur an Teil 1 und kann früher kommen. | Nutzer, 24.12. (Q39) | – |
+| E46 | Schritt 4 entsteht in sechs Teilen, jeder für sich nutzbar: (1) Harness als Port über den heutigen Adaptern, die Wege über `AgentTurns` laufen darüber (berichtigt am 24.12. nach der Erhebung: Das sind Inbox, Autopilot mit einem anderen Anbieter als der Vorgabe und Antworten ohne Schreibrecht; die unabhängige Prüfung nutzt `NativeAgentProvider.review`); (2) der mitgelieferte Agent „Minimap“ antwortet im Composer, mit eigener Kennung, Ordner, Takt und Journal; (3) Inbox-Adressen und Backlog als Sicht; (4) Autopilot als Schalter je Agent; (5) Sub-Sessions und Sessions zwischen Agenten; (6) Modell-Backend mit API-Schlüssel. Teil 6 hängt nur an Teil 1 und kann früher kommen. | Nutzer, 24.12. (Q39) | – |
 | E47 | Die Zuweisung steht im Kopf des Tickets als Feld `agent: "<id>"`, wie `epic` und `studio`. Ein Ticket hat höchstens einen Agenten; das Board zeigt ihn als Wort. Ein Feld für Menschen kommt erst mit Teams. | Nutzer, 24.12. (Q40) | – |
 | E48 | Minimap liest beide Formen des Profils, `.minimap/agents/<id>.md` und `.minimap/agents/<id>/profile.md`. Neue und angepasste Agenten entstehen als Ordner. Bestehende Dateien verschiebt Minimap nie von selbst. | Nutzer, 24.12. (Q41) | – |
 | E49 | Die Tiefe von Sub-Sessions ist ab Werk 1; das Profil kann bis 3 erlauben. Kosten und Schritte einer Sub-Session zählen auf die Grenze des Elternlaufs. | Nutzer, 24.12. (Q42) | – |
@@ -372,11 +372,25 @@ Die Harness-Laufzeit ist der eine Port, den jede native Session kreuzt. Ihr geh�
 | Weg | Heute | Ziel |
 |---|---|---|
 | Native Session aus dem Composer | `native.start` → `NativeAgentProvider` | Harness |
-| Inbox, Autopilot, Review | `AgentTurns` | Harness, als Session mit einem Turn |
+| Inbox; Autopilot mit einem anderen Anbieter als der Vorgabe; Antworten ohne Schreibrecht (Interview, Ideation, Workflow-Assistent) | `AgentTurns` (`startTurn`) | Harness, als Session mit einem Turn |
+| Unabhängige Prüfung | `NativeAgentProvider.review` | Harness |
+| Autopilot mit der Vorgabe (Claude), Zustellung aus Workflows | CLI-Sessions im Hintergrund (`AgentSessions.startInBackground`) | offen: Harness oder Terminal-Session (A8) |
+| Commit-Vorschläge | direkt über `CliCalls`, an beiden Ports vorbei | offen |
 | Antworten der Interaktionsseiten (PR #343) | `InteractionReach`, heute `NO_REACH` | Harness, über `sessions.send` |
 | Remote Control | eigener Pfad `/prompt` | Harness, über `sessions.send` |
 | Terminal-Session: Startprompt, Einfügen in die PTY | `deliver-prompt.ts` | bleibt, Pro-Modus |
 | Tippen im Terminal | PTY | bleibt |
+
+### Ist-Stand der Wege zum Modell
+
+Erhoben am 24. Dezember 2026 auf diesem Branch, von einem Recherche-Agenten mit Fundstellen; nicht jede Stelle ist ein zweites Mal gelesen.
+
+- **Zwei Ports, darunter ein Startdienst:** `NativeAgentProvider` (`src/main/ports/native-agent-provider.ts`; `open`, `resume`, `start`, `interrupt`, `answer`, `close`, Ergebnisse als `NativeEvent`) mit den Adaptern `claude-native`, `codex` und `ollama`; Gemini hat keinen. `AgentTurns` (`src/main/ports/agent-provider.ts`; `startTurn`) mit den Adaptern `claude-provider` und `gemini-provider`. Beide liegen über `CliCalls` (`src/main/cli-calls/`); Ollama spricht HTTP.
+- **Wer nativ startet:** das Fenster (`native.start` → `sessions/native-conversation.ts`), Remote Control, `native-team`, `native-verification` und die Zustellung aus Workflows. `sessions/native-sessions.ts` hält die Gespräche und ihre Zeitleiste.
+- **Eigene Schleife:** `runLoop` liegt im Adapter (`src/main/adapters/ollama/run.ts`), das Werkzeugregister in `src/main/local-agent/registry.ts`; `OllamaApi` hat Typen von Ollama.
+- **Grenzen:** Schritte nur bei Ollama (25), Zeit je Weg verschieden (Claude nativ 30 Minuten, Antworten ohne Schreibrecht 120 Sekunden), keine Kostengrenze für native Sessions; `usage.costUSD` wird nur gemeldet.
+- **Es fehlt:** ein Eingriffspunkt vor dem Prompt oder nach dem Turn (am nächsten liegen die Interzeptoren der Workflows und der Umschlag `providers/policy.ts`), das Schwärzen von Prompts und Ausgaben, eine Laufkennung an `session.run-finished`, `agent.run-*`-Ereignisse.
+- **Agenten:** `src/shared/agents/` und `src/main/agents/` gibt es nicht. Der Composer adressiert immer eine Anbieter-Instanz; `NativeDraft` hat kein Feld für einen Agenten. Profile erlauben als Anbieter nur `claude-code`, `gemini` und `mailbox`. Läufe über `AgentTurns` bekommen kein `MINIMAP_AGENT_TOKEN`.
 
 ## Agent-Runtime und Harness
 
@@ -652,3 +666,4 @@ G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-p
 - Ob Minimap das Agent SDK mit einem Abo nutzen darf; bis dahin `claude -p` (E25).
 - Ob ein Agent, der taktet, `minimap stop` hält wie eine laufende Session (E23).
 - Die Einträge „Agenten-Laufzeit“ und „Harness-Laufzeit“ im Glossar (E54) schreibt das Ticket, das den Bau beginnt.
+- Ob CLI-Sessions im Hintergrund (Autopilot mit Claude, Zustellung aus Workflows) und Commit-Vorschläge den Harness kreuzen (E27) oder als Terminal-Sessions unberührt bleiben (A8).

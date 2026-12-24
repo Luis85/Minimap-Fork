@@ -192,7 +192,7 @@ flowchart LR
 | Kern ohne Fenster mit API | ohne Fenster läuft nur `minimap autopilot`, ohne Türen; im Spike läuft dieser Kern samt lokaler Tür auch unter reinem Node | geplant | agenten-zugriff/31 bis 37 |
 | CLI kann, was die App kann | Client der Agenten-API mit 3 Operationen, dazu `minimap autopilot` | im Bau | kein Ticket |
 | HTTP auf Loopback über die API | MCP über HTTP auf Loopback; Remote Control mit eigenen Pfaden im LAN | geplant | kein Ticket |
-| Harness-Laufzeit für jede native Session | drei Laufzeiten; Inbox, Autopilot und Review gehen über `AgentTurns` daran vorbei | geplant | kein Ticket |
+| Harness-Laufzeit für jede native Session | zwei Ports (`NativeAgentProvider`, `AgentTurns`) über einem Startdienst; Inbox, Antworten ohne Schreibrecht und der Autopilot mit einem anderen Anbieter als der Vorgabe gehen über `AgentTurns` | geplant | kein Ticket |
 | Agent-Runtime über der Harness-Laufzeit | Minimap-Agenten entworfen (M1 bis M11), nichts gebaut | geplant | kein Ticket |
 | Modell-Backend mit API-Schlüssel | eigene Schleife nur für Ollama | geplant | kein Ticket |
 | ACP als Agent-Backend | kein Adapter; Spike gegen `agy acp` steht aus | geplant | native-agent-sessions/14 |
