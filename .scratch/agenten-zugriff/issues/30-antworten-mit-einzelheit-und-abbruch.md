@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Aus der Architekturprüfung vom 2026-12-23: `minimap-interactions` antwortet heute mit `path`, `rule`, `check` und Verweis auf die Doku (`src/shared/interactions/reasons.ts:86-92`), die Hülle der Agenten-API nur mit `reason` (`src/shared/agent-api/mcp-face.ts:40-50,96-98`). Ohne diese Angaben könnte ein Agent eine abgelehnte Seite nicht gezielt korrigieren.
 

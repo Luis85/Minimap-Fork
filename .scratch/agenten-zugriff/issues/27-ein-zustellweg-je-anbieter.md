@@ -6,7 +6,7 @@
 
 **Blocked by:** 23, 26, cli-aufrufe/03, cli-aufrufe/04, cli-aufrufe/06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Hier ist [20](20-claude-nativ-bekommt-minimap-per-mcp-config.md) aufgegangen (Weg über stdin statt `--mcp-config`). Braucht das Aufrufmodul aus #315 (`feature/cli-aufrufe`); wo das Ticket gebaut wird, hängt an offener Frage 1 der ADR.
 

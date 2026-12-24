@@ -6,7 +6,7 @@
 
 **Blocked by:** 23, 24, 25, 30
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Offene Fragen 2 (Namen) und 3 (Stufe, fremde Clients) der ADR vor dem Bau klären. `minimap-interactions` läuft bis 28 daneben weiter.
 

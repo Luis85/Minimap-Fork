@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Baut auf #280 (`feature/agenten-zugriff`) auf, als Folgearbeit nach dessen Merge. Vorbild: Ereignisse je Erweiterung nach [ADR 0033](../../../docs/adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md) (`definePlugin` → `events`, `eventOwner`). Offene Frage 4 der ADR (Grund für einen Aufruf bei ausgeschalteter Erweiterung) vor dem Bau klären.
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 28
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

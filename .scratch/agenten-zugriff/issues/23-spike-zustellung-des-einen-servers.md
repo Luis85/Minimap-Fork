@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [ADR 0047](../../../docs/adr/0047-ein-server-minimap-fuer-agenten-api-und-interaktionen.md) · übernimmt die offenen Live-Prüfungen aus [20](20-claude-nativ-bekommt-minimap-per-mcp-config.md). Ergebnis unter `research/ein-server/`. Baut auf #280 (`feature/agenten-zugriff`) auf.
 
