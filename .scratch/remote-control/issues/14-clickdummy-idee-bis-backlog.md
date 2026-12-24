@@ -12,9 +12,10 @@ Plan: [Von der Idee zum Backlog](../specs/idee-bis-pr.md)
 
 ## Abnahmekriterien
 
-- [ ] Der Nutzer hat den Entwurf angenommen.
-- [ ] Die Vorschläge 5 bis 9 des Plans sind entschieden und stehen dort.
+- [x] Der Nutzer hat den Entwurf angenommen.
+- [x] Die Vorschläge 5 bis 9 des Plans sind entschieden und stehen dort.
 
 ## Comments
 
+- 24.12.2026, Nutzer: „der composer sollte immer unten stehen, wir nehmen auch alle drei, passt so weit“. Danach impeccable-Review mit Verbesserung und Politur.
 - [Clickdummy](../prototype/ausbau/README.md)

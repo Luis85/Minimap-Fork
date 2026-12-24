@@ -26,15 +26,28 @@ Vom Nutzer am 24.12.2026.
 3. **Anlegen auf GitHub:** Den Draft-PR legt Minimap an, erst auf Antippen. Repository und Sichtbarkeit (öffentlich, privat) stehen davor da.
 4. **Jedes Projekt:** Minimap bringt den Ablauf mit, unabhängig von Skills im Repository.
 
-## Vorschläge im Clickdummy, noch zu entscheiden
+## Entschieden am Clickdummy
+
+Vom Nutzer am 24.12.2026 angenommen („wir nehmen auch alle drei, passt so weit“).
 
 [Clickdummy](../prototype/ausbau/README.md), Zustände `#idee` bis `#pr-frage`.
 
-5. **Startseite:** Die Handyseite öffnet mit „Was soll entstehen?“. Unten stehen Idee, Sessions, Backlog und Gerät. Ein Feld für Idee und Ergebnis, keine Auswahl der Art.
+5. **Startseite:** Die Handyseite öffnet mit „Was soll entstehen?“. Oben stehen die Reiter Idee, Sessions, Backlog und Gerät (Entscheidung 13 im [Ausbau](ausbau.md)). Ein Feld für Idee und Ergebnis, keine Auswahl der Art.
 6. **Eine Frage nach der anderen:** mit Empfehlung, Antworten zum Antippen und Freitext. Der Entwurf daneben zeigt Ergebnis, nummerierte Entscheidungen, offene Fragen und Tickets.
 7. **Backlog nach Geschehen:** Braucht dich, Autopilot arbeitet, Wartet auf Autopilot, Zur Prüfung, In Arbeit. Ersetzt die Filter der Liste im Ausbau.
 8. **Fortschritt:** erledigte von allen Tickets, dazu Stufe und CI, aus GitHub gelesen. Der Abgleich läuft nur, solange die Liste offen ist.
 9. **Frage des Autopiloten:** Sie steht am Pull Request. „Frage klären“ beginnt auf diesem Rechner eine Session dazu; das Handy schreibt keinen Kommentar.
+
+10. **Composer immer unten:** Auf der Startseite, im Gespräch, bei Fragen, in Chats und am Pull Request steht dasselbe Eingabefeld am unteren Rand. Freitext zu einer Frage gehört dorthin, nicht in die Karte.
+11. **Der Composer der App:** Handy und Rechner nutzen dieselbe Darstellung (Rahmen, Feld, Leiste, runder Sendeknopf, Zugriffs- und Modellwahl). Am Handy entfällt, was dort nicht geht: Dateien, Skills, Mail, Kontextanzeige.
+
+## Befehle in nativen Chats
+
+Vom Nutzer am 24.12.2026 entschieden; gilt am Rechner und für Chats, die das Handy beginnt.
+
+12. **Bash mit Rückfrage:** Jeder neue Befehl fragt. „Für diese Session erlauben“ gilt für genau denselben Befehl und endet mit dem Chat; gespeichert wird es nie. Löst „Befehle bleiben einmalig“ (G2) ab.
+13. **Vorgabe „Erst fragen“:** Neue native Chats dürfen Dateien ändern und Befehle ausführen, jeweils nach Freigabe. „Nur lesen“ bleibt wählbar. Kann ein Anbieter keine Befehle freigeben, gilt „Mit Dateifreigabe“, sonst „Nur lesen“.
+14. **Am Handy** stehen „Nur lesen“ und „Erst fragen“ zur Wahl. Ergänzt Entscheidung 4 im [Ausbau](ausbau.md); „Arbeitsordner freigeben“ und „Ohne Rückfragen“ bleiben am Rechner. Freigeben kann das Handy nur mit dem Recht „Freigaben und Terminaleingaben“.
 
 ## Beim Bau zu klären
 
