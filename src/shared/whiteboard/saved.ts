@@ -23,18 +23,23 @@ export interface WhiteboardFile {
   version: string
 }
 
-export interface ListedWhiteboard extends WhiteboardFile {
+/** Wo eine Datei liegt: `folder` nur, wenn es nicht der Speicherort ist; `''` ist die Umgebung selbst. */
+interface Placed {
+  folder?: string
+}
+
+export interface ListedWhiteboard extends WhiteboardFile, Placed {
   page?: WhiteboardPage
 }
 
-/** Eine `.canvas` am Speicherort, die sich nicht als Whiteboard lesen lässt. Es gibt sie, sie ist nicht gelöscht. */
-export interface UnreadableWhiteboard {
+/** Eine `.canvas`, die sich nicht als Whiteboard lesen lässt. Es gibt sie, sie ist nicht gelöscht. */
+export interface UnreadableWhiteboard extends Placed {
   path: EntryPath
   name: string
   reason: WhiteboardReason
 }
 
-/** Alles am Speicherort, nach Namen. */
+/** Alles am Speicherort oder im ganzen Projekt, nach Pfad. */
 export interface WhiteboardList {
   files: ListedWhiteboard[]
   unreadable: UnreadableWhiteboard[]

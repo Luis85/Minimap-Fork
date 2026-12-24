@@ -17,12 +17,14 @@ export const page = (kind: 'grid' | 'archive') => ({
 export const entry = (name: string, more: object = {}) =>
   ({ path: `Whiteboards/${name}.canvas`, name, version: 'v1', ...more }) as ListedWhiteboard
 
-/** Das Whiteboard mit diesen Dateien am Speicherort; `unreadable` steht daneben, `more` ersetzt Aufrufe. */
+/** Das Whiteboard mit diesen Dateien, ohne `folder` am Speicherort; `unreadable` steht daneben, `more` ersetzt Aufrufe. */
 export async function withFiles(files: Record<string, DiskFile>, more: Record<string, unknown> = {}) {
   const disk = new Map(Object.entries(files))
   const unreadable: UnreadableWhiteboard[] = []
+  const all = () => [...disk.values()].map(({ file }) => file)
   const board = await mountInFolder({
-    list: () => Promise.resolve({ files: [...disk.values()].map(({ file }) => file), unreadable }),
+    list: () => Promise.resolve({ files: all().filter(({ folder }) => folder === undefined), unreadable }),
+    listProject: () => Promise.resolve({ files: all(), unreadable }),
     open: ({ path }: { path: string }) =>
       Promise.resolve([...disk.values()].find(({ file }) => file.path === path) ?? { reason: 'missing' }),
     ...more

@@ -35,6 +35,9 @@ Abgeleitet aus den Entscheidungen 1 bis 3 und 6, am Code geprüft. Alles Gemeins
 ## Grenzen
 
 - Das schnelle Zeichnen zeigt Striche und Haftnotizen. Karten, Dateien, Gruppen und Kanten zeigt nur der Editor; beim schnellen Speichern bleiben sie erhalten.
+- „Whiteboard öffnen“ zeigt dieselben Projektdateien wie die Bibliothek, mit deren Suche und Grenzen. Den Ordner nennt eine Zeile nur, wenn die Datei nicht am Speicherort liegt; der Ordner der Vorlagen fehlt. Liegt der Speicherort selbst in ihm, zeigt die Schnellliste dort alles, die Bibliothek nimmt eingetragene Vorlagen aus: Den Index kennt nur sie.
+- Beim Seitenwechsel sucht die App das Whiteboard einer Seite weiter nur am Speicherort. Ein von anderswo geöffnetes bleibt in seiner Datei; nach einem Neustart erscheint es nicht von selbst.
+- Lässt sich der Speicherort nicht lesen, nennt „Whiteboard öffnen“ den Grund, die Bibliothek zeigt weiter, was sie findet. Schreibt `ENVIRONMENT.md` den Ordner anders groß oder klein als die Platte, gilt die Platte.
 - Persönliche Boards öffnet nur die Bibliothek, denn das schnelle Zeichnen liest nur in der Umgebung.
 
 ## Schritte

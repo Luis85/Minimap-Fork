@@ -8,10 +8,11 @@
 import { childEntry, ROOT_ENTRY, type EntryPath } from '../brands'
 import type { WhiteboardScope } from '../contract/whiteboard-library'
 import { isWhiteboardName, WHITEBOARD_EXTENSION } from '../whiteboard/file-name'
+import { PROJECT_TEMPLATE_FOLDER } from '../whiteboard/template-folder'
 
 /** Der Ordner der Vorlagen relativ zur Wurzel des Bereichs. */
 export const TEMPLATE_FOLDER: Readonly<Record<WhiteboardScope, EntryPath>> = {
-  project: childEntry(ROOT_ENTRY, '.minimap', 'whiteboards', 'templates'),
+  project: PROJECT_TEMPLATE_FOLDER,
   personal: childEntry(ROOT_ENTRY, 'templates')
 }
 

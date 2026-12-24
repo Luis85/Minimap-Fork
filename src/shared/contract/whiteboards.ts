@@ -24,8 +24,9 @@ const page = schemaOf<WhiteboardPage>()(pageSchema)
 const reason = v.picklist(WHITEBOARD_REASONS)
 
 const file = schemaOf<WhiteboardFile>()(v.object({ path: filledEntry, name: v.string(), version }))
-const listed = schemaOf<ListedWhiteboard>()(v.object({ ...file.entries, page: v.exactOptional(page) }))
-const unreadable = schemaOf<UnreadableWhiteboard>()(v.object({ path: filledEntry, name: v.string(), reason }))
+const folder = v.exactOptional(v.string())
+const listed = schemaOf<ListedWhiteboard>()(v.object({ ...file.entries, folder, page: v.exactOptional(page) }))
+const unreadable = schemaOf<UnreadableWhiteboard>()(v.object({ path: filledEntry, name: v.string(), folder, reason }))
 
 const target = schemaOf<WhiteboardTarget>()(
   v.variant('kind', [
@@ -41,14 +42,13 @@ const target = schemaOf<WhiteboardTarget>()(
 )
 
 const problem = v.object({ reason })
+const list = v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem])
 
 export const whiteboards = {
-  /** Die Whiteboards am Speicherort, nach Namen; was sich nicht lesen lässt, steht mit seinem Grund daneben. */
-  list: request('whiteboards.list', {
-    in: none,
-    out: v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem]),
-    reads: true
-  }),
+  /** Die Whiteboards am Speicherort; was sich nicht lesen lässt, steht mit seinem Grund daneben. Für die Datei einer Seite. */
+  list: request('whiteboards.list', { in: none, out: list, reads: true }),
+  /** Ebenso die des ganzen Projekts, ohne Vorlagen: dieselben Dateien wie in der Bibliothek. Für „Whiteboard öffnen“. */
+  listProject: request('whiteboards.list-project', { in: none, out: list, reads: true }),
   /** Ein gespeichertes Whiteboard mit seiner Zeichnung. */
   open: request('whiteboards.open', {
     in: v.object({ path: filledEntry }),

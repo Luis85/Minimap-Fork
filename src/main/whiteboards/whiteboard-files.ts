@@ -11,7 +11,6 @@ import { readWhiteboard, whiteboardText, type ReadWhiteboard } from '../../share
 import {
   canvasEntry,
   countedName,
-  isCanvasName,
   isWhiteboardName,
   nameFromTitle,
   whiteboardNameOf
@@ -28,6 +27,7 @@ import {
 } from '../../shared/whiteboard/saved'
 import { PARALLEL_READS } from '../environment'
 import type { EnvironmentFiles, UpdateOptions } from '../ports/environment-files'
+import { boardsAtLocation, boardsElsewhere, type Candidate } from './candidates'
 import { createCanvasFile } from './create-file'
 import { whiteboardLocation } from './location'
 
@@ -37,12 +37,13 @@ const MAX_COUNT = 1_000
 type Files = Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder'>
 type Problem = { reason: WhiteboardReason }
 type ListedFile = { listed: ListedWhiteboard } | { unreadable: UnreadableWhiteboard }
+type KnownFile = { stamp: string; found: ListedFile }
 
 const byteLength = (text: string): number => Buffer.byteLength(text, 'utf8')
 
 export function createWhiteboardFiles({ files }: { files: Files }) {
-  /** Je Umgebung, was die letzte Liste las, mit dem Stempel der Datei: Nur Geändertes wird neu gelesen. */
-  const known = new Map<AbsolutePath, ReadonlyMap<EntryPath, { stamp: string; found: ListedFile }>>()
+  /** Je Umgebung, was die letzten Listen lasen, mit dem Stempel der Datei: Nur Geändertes wird neu gelesen. */
+  const known = new Map<AbsolutePath, ReadonlyMap<EntryPath, KnownFile>>()
 
   async function read(
     environment: AbsolutePath,
@@ -77,42 +78,30 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
       : { unreadable: { path, name: whiteboardNameOf(path), reason: found.reason } }
   }
 
-  /** Die Dateien am Speicherort, die ein Whiteboard sein können, mit ihrem Stempel; ohne Ordner keine. */
-  async function candidates(
-    environment: AbsolutePath
-  ): Promise<{ path: EntryPath; stamp: string | undefined }[] | Problem> {
-    const folder = await whiteboardLocation(files, environment)
-    if (typeof folder === 'object') return folder
-    const entries = await files.list(environment, folder, { stamps: true })
-    if ('reason' in entries) return entries.reason === 'missing' ? [] : entries
-    return entries
-      .filter(({ name, kind }) => kind === 'file' && isCanvasName(name))
-      .flatMap(({ name, stamp }) => {
-        const path = childEntry(folder, name)
-        return path ? [{ path, stamp }] : []
-      })
-      .sort((a, b) => a.path.localeCompare(b.path))
-  }
-
-  /** Alle Whiteboards am Speicherort. Was sich nicht lesen lässt, steht mit seinem Grund daneben. */
-  async function list(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
-    const wanted = await candidates(environment)
-    if ('reason' in wanted) return wanted
-    const before = known.get(environment)
-    const now = new Map<EntryPath, { stamp: string; found: ListedFile }>()
+  /** Liest die Dateien, soweit sie sich seit der letzten Liste geändert haben; `covers`: welche Pfade gefragt waren. */
+  async function listed(
+    environment: AbsolutePath,
+    candidates: readonly Candidate[],
+    covers: (path: EntryPath) => boolean
+  ): Promise<WhiteboardList> {
+    const wanted = candidates.toSorted((a, b) => a.path.localeCompare(b.path))
+    const before = known.get(environment) ?? new Map<EntryPath, KnownFile>()
+    // Was diese Liste nicht umfasst, bleibt bekannt: Speicherort und Projekt wechseln sich ab.
+    const now = new Map([...before].filter(([path]) => !covers(path)))
     const result: WhiteboardList = { files: [], unreadable: [] }
     for (let next = 0; next < wanted.length; next += PARALLEL_READS) {
       const batch = await Promise.all(
-        wanted.slice(next, next + PARALLEL_READS).map(async ({ path, stamp }) => {
-          const cached = before?.get(path)
-          const found = cached && cached.stamp === stamp ? cached.found : await listedFile(environment, path)
-          return { path, stamp, found }
+        wanted.slice(next, next + PARALLEL_READS).map(async (candidate) => {
+          const cached = before.get(candidate.path)
+          const fresh = !cached || cached.stamp !== candidate.stamp
+          return { ...candidate, found: fresh ? await listedFile(environment, candidate.path) : cached.found }
         })
       )
-      for (const { path, stamp, found } of batch) {
+      for (const { path, stamp, folder, found } of batch) {
         if (!found) continue
-        if ('listed' in found) result.files.push(found.listed)
-        else result.unreadable.push(found.unreadable)
+        const place = folder === undefined ? {} : { folder }
+        if ('listed' in found) result.files.push({ ...found.listed, ...place })
+        else result.unreadable.push({ ...found.unreadable, ...place })
         // Ein Lesefehler kann beim nächsten Mal vorbei sein, ohne dass sich die Datei ändert.
         if (stamp !== undefined && !('unreadable' in found && found.unreadable.reason === 'failed'))
           now.set(path, { stamp, found })
@@ -120,6 +109,26 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     }
     known.set(environment, now)
     return result
+  }
+
+  /** Alle Whiteboards am Speicherort. Was sich nicht lesen lässt, steht mit seinem Grund daneben. */
+  async function list(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
+    const here = await boardsAtLocation(files, environment)
+    if ('reason' in here) return here
+    const inLocation = `${here.location}/`
+    return listed(
+      environment,
+      here.found,
+      (path) => path.startsWith(inLocation) && !path.slice(inLocation.length).includes('/')
+    )
+  }
+
+  /** Alle Whiteboards des Projekts, dieselben Dateien wie in der Bibliothek; Vorlagen gehören nicht dazu. */
+  async function listProject(environment: AbsolutePath): Promise<WhiteboardList | Problem> {
+    const here = await boardsAtLocation(files, environment)
+    if ('reason' in here) return here
+    const elsewhere = await boardsElsewhere(files, environment, here.location)
+    return listed(environment, [...here.found, ...elsewhere], () => true)
   }
 
   async function write(
@@ -201,7 +210,7 @@ export function createWhiteboardFiles({ files }: { files: Files }) {
     }
   }
 
-  return { list, open, save }
+  return { list, listProject, open, save }
 }
 
 export type WhiteboardFiles = ReturnType<typeof createWhiteboardFiles>

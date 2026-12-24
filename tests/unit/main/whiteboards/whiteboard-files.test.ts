@@ -246,6 +246,79 @@ describe('Whiteboards auflisten: Kosten und Grenzen', () => {
   })
 })
 
+describe('Whiteboards des ganzen Projekts (gemeinsames-system.md, Entscheidung 4)', () => {
+  const text = '{"metadata":{"minimap":{"version":1,"strokes":[]}}}'
+  const at = (folder: string) => `---\nversion: 1\nwhiteboards: ${folder}\n---\n`
+  const places = async (whiteboards: ReturnType<typeof setUp>['whiteboards']) => {
+    const list = await whiteboards.listProject(ROOT)
+    if ('reason' in list) throw new Error(list.reason)
+    return list.files.map(({ path, folder }) => [path, folder])
+  }
+
+  it('findet jede Datei; wer nicht am Speicherort liegt, nennt seinen Ordner; Vorlagen fehlen', async () => {
+    const { whiteboards } = setUp({
+      'Whiteboards/plan.canvas': text,
+      'Whiteboards/alt/plan.canvas': text,
+      'docs/plan.canvas': text,
+      'docs/kaputt.canvas': '{',
+      'oben.canvas': text,
+      '.minimap/whiteboards/frueher.canvas': text,
+      '.minimap/whiteboards/templates/Retro.canvas': text,
+      'node_modules/x/fremd.canvas': text
+    })
+    expect(await places(whiteboards)).toEqual([
+      ['.minimap/whiteboards/frueher.canvas', '.minimap/whiteboards'],
+      ['docs/plan.canvas', 'docs'],
+      ['oben.canvas', ''],
+      ['Whiteboards/alt/plan.canvas', 'Whiteboards/alt'],
+      ['Whiteboards/plan.canvas', undefined]
+    ])
+    expect(await whiteboards.listProject(ROOT)).toMatchObject({
+      unreadable: [{ path: 'docs/kaputt.canvas', folder: 'docs', reason: 'not-a-whiteboard' }]
+    })
+    // Für die Zuordnung einer Seite zählt weiter nur der Speicherort.
+    expect(await whiteboards.list(ROOT)).toMatchObject({ files: [{ path: 'Whiteboards/plan.canvas' }], unreadable: [] })
+  })
+
+  it.each(['.minimap/whiteboards/templates', '.minimap/Whiteboards/Templates/meine'])(
+    'liegt der Speicherort im Ordner der Vorlagen (%s), stehen seine Dateien da',
+    async (folder) => {
+      const { whiteboards } = setUp({ 'ENVIRONMENT.md': at(folder), [`${folder}/a.canvas`]: text })
+      expect(await places(whiteboards)).toEqual([[`${folder}/a.canvas`, undefined]])
+    }
+  )
+
+  it('liest nur Geändertes neu, auch wenn dazwischen nur der Speicherort gefragt war', async () => {
+    const { files } = setUp({ 'Whiteboards/a.canvas': text, 'docs/b.canvas': text })
+    const read: string[] = []
+    const whiteboards = createWhiteboardFiles({
+      files: {
+        ...files,
+        readText: (root, path, options) => {
+          if (path.endsWith('.canvas')) read.push(path)
+          return files.readText(root, path, options)
+        }
+      }
+    })
+    await whiteboards.listProject(ROOT)
+    expect(read.splice(0)).toHaveLength(2)
+    await whiteboards.list(ROOT)
+    await whiteboards.listProject(ROOT)
+    expect(read).toEqual([])
+    await files.writeText(ROOT, entryPath('docs/b.canvas'), `${text} `, 'any')
+    await whiteboards.listProject(ROOT)
+    expect(read).toEqual(['docs/b.canvas'])
+  })
+
+  it('lässt sich der Speicherort nicht lesen, nennt die Liste den Grund', async () => {
+    const { files } = setUp({ 'docs/b.canvas': text })
+    const whiteboards = createWhiteboardFiles({
+      files: { ...files, readText: () => Promise.resolve({ reason: 'failed' as const }) }
+    })
+    expect(await whiteboards.listProject(ROOT)).toEqual({ reason: 'failed' })
+  })
+})
+
 describe('Speicherort der Whiteboards (app-whiteboards/07)', () => {
   const at = (folder: string) => `---\nversion: 1\nwhiteboards: ${folder}\n---\n`
 

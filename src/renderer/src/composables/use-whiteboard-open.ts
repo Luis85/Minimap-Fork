@@ -1,5 +1,5 @@
 /**
- * „Whiteboard öffnen“ (app-whiteboards/06): die Liste und der Weg zur gewählten Datei. Das Whiteboard einer Seite öffnet
+ * „Whiteboard öffnen“ (app-whiteboards/06): die Liste, dieselben Projektdateien wie in der Bibliothek, und der Weg zur gewählten Datei. Das Whiteboard einer Seite öffnet
  * sich auf ihr, ein leeres und eines ohne erreichbare Seite auf der leeren Fläche.
  */
 import { shallowRef } from 'vue'
@@ -28,7 +28,7 @@ export function useWhiteboardOpen(
   async function openList(): Promise<void> {
     const drawing = shown()
     const stillHere = environments.staysHere()
-    const found = await api.whiteboards.list().catch(() => ({ reason: 'failed' as const }))
+    const found = await api.whiteboards.listProject().catch(() => ({ reason: 'failed' as const }))
     if (!stillHere()) return
     drawing.loadProblem = 'reason' in found ? found.reason : undefined
     if (!('reason' in found)) listed.value = found

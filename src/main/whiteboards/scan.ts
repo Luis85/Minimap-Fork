@@ -11,6 +11,8 @@ import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../..
 import { isCanvasName } from '../../shared/whiteboard/file-name'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
+type Files = Pick<EnvironmentFiles, 'list'>
+
 /** So viele Boards und Ordner nimmt die Suche höchstens. */
 const MAX_BOARDS = 2_000
 const MAX_FOLDERS = 10_000
@@ -40,7 +42,7 @@ function towards(location: EntryPath | undefined, entry: EntryPath): 'there' | '
   return to?.startsWith(`${at}/`) ? 'on-the-way' : undefined
 }
 
-type Entry = Exclude<Awaited<ReturnType<EnvironmentFiles['list']>>, { reason: unknown }>[number]
+type Entry = Exclude<Awaited<ReturnType<Files['list']>>, { reason: unknown }>[number]
 
 /** Der Ordner auf dem Weg zum Speicherort oder er selbst; `passage`, wenn die Suche ihn sonst ausließe. */
 function wayTo(location: EntryPath | undefined, entry: EntryPath, { name, kind }: Entry, inPassage: boolean) {
@@ -52,7 +54,7 @@ function wayTo(location: EntryPath | undefined, entry: EntryPath, { name, kind }
 
 /** Nimmt aus einem Ordner die Boards und die Unterordner für die weitere Suche. */
 async function collect(
-  files: EnvironmentFiles,
+  files: Files,
   root: AbsolutePath,
   { folder, location }: { folder: Folder; location: EntryPath | undefined },
   found: Found
@@ -80,11 +82,7 @@ function sortIn(found: Found, entry: EntryPath, { name, kind }: Entry): void {
  * Die Canvas-Dateien unter `root`, sortiert; eine fehlende Wurzel hat keine. `location` ist der Speicherort neuer
  * Boards: Er wird immer durchsucht, auch verborgen oder hinter einem Verweis, sonst verschwände ein eben angelegtes.
  */
-export async function findBoards(
-  files: EnvironmentFiles,
-  root: AbsolutePath,
-  location?: EntryPath
-): Promise<FoundBoards> {
+export async function findBoards(files: Files, root: AbsolutePath, location?: EntryPath): Promise<FoundBoards> {
   const found: Found = { paths: [], folders: [{ entry: ROOT_ENTRY }] }
   let visited = 0
   while (visited < MAX_FOLDERS && found.paths.length < MAX_BOARDS) {
