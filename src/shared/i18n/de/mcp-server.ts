@@ -193,6 +193,7 @@ export const mcpServer = {
       'invalid-filter': 'Filter ungültig',
       'invalid-inputs': 'Zuordnung ungültig',
       'missing-inputs': 'Eingabe fehlt',
+      'invalid-pull-options': 'Angabe passt nicht zum Ereignis',
       'invalid-workflow': 'Workflow ungültig',
       'not-unattended': 'startet nicht unbeaufsichtigt',
       'could-loop': 'könnte sich selbst auslösen',

@@ -36,6 +36,7 @@ export const agentCli: Messages['agentCli'] = {
     'invalid-filter': 'Invalid filter',
     'invalid-inputs': 'Invalid mapping',
     'missing-inputs': 'Input missing',
+    'invalid-pull-options': 'Option does not fit the event',
     'invalid-workflow': 'Invalid workflow',
     'not-unattended': 'Does not start unattended',
     'could-loop': 'Could trigger itself',

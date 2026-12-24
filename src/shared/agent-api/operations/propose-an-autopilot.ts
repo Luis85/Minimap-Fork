@@ -8,7 +8,13 @@
  * verlangen die Stufe Steuern, weil sie etwas ins Fenster des Menschen legen. Rein, ohne den Ereigniskatalog.
  */
 import * as v from 'valibot'
-import { MOST_PARALLEL, MOST_PROPOSALS, PROPOSAL_SIZE } from '../../workflows/autopilots/limits'
+import {
+  MOST_PARALLEL,
+  MOST_PROPOSALS,
+  MOST_STARTS_PER_DAY,
+  PROPOSAL_SIZE,
+  STARTS_PER_DAY
+} from '../../workflows/autopilots/limits'
 import { defineOperation } from '../define-operation'
 
 /** Die eigenen Gründe des Anwendungsfalls; wie der Agent sie behebt, steht in der Beschreibung von `propose`. */
@@ -18,6 +24,7 @@ export const AUTOPILOT_REASONS = [
   'invalid-filter',
   'invalid-inputs',
   'missing-inputs',
+  'invalid-pull-options',
   'invalid-workflow',
   'not-unattended',
   'could-loop',
@@ -35,6 +42,7 @@ const useCase = 'propose-an-autopilot'
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 const text = v.pipe(v.string(), v.maxLength(500))
 const parallel = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_PARALLEL))
+const startsPerDay = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MOST_STARTS_PER_DAY))
 const where = v.record(v.string(), v.union([text, v.strictObject({ prefix: text })]))
 const inputs = v.record(v.string(), v.string())
 /** Locker in Namen und Werten, damit ein falsches Feld seinen eigenen Grund bekommt statt `invalid-input`. */
@@ -98,6 +106,7 @@ export const autopilotList = defineOperation({
         reason: v.optional(v.string()),
         trigger: anyTrigger,
         parallel: v.number(),
+        startsPerDay: v.optional(v.number()),
         doneWhen
       })
     ),
@@ -112,7 +121,9 @@ export const autopilotList = defineOperation({
         template: v.optional(v.string()),
         workflow: v.optional(v.string()),
         trigger: anyTrigger,
-        parallel: v.number()
+        parallel: v.number(),
+        startsPerDay: v.optional(v.number()),
+        existing: v.optional(v.boolean())
       })
     )
   }),
@@ -135,9 +146,17 @@ export const autopilotPropose = defineOperation({
     workflow: v.optional(short),
     trigger: v.optional(trigger),
     parallel: v.optional(parallel),
+    startsPerDay: v.optional(startsPerDay),
+    existing: v.optional(v.boolean()),
     proposal: v.optional(short)
   }),
-  output: v.strictObject({ proposal: v.string(), trigger: anyTrigger, parallel: v.number() }),
+  output: v.strictObject({
+    proposal: v.string(),
+    trigger: anyTrigger,
+    parallel: v.number(),
+    startsPerDay: v.optional(v.number()),
+    existing: v.optional(v.boolean())
+  }),
   reasons: AUTOPILOT_REASONS,
   description:
     'Proposes an autopilot to the human. Nothing starts: only the human can switch it on, after seeing its trigger ' +
@@ -145,11 +164,14 @@ export const autopilotPropose = defineOperation({
     'Without "trigger" the source keeps its own; with it you set all of {event, where, inputs}: "event" from ' +
     'autopilots_events, "where" maps a payload field to a value or {"prefix": "…"}, "inputs" maps a start field to ' +
     `a payload field (same names map by themselves). "parallel" is the most runs at once, 1 to ${MOST_PARALLEL}, ` +
-    'default 1. With "proposal" (an id of your own) it replaces that proposal completely. ' +
+    'default 1. Two options only for an event of a pull request: "startsPerDay", the most starts in 24 hours, 1 to ' +
+    `${MOST_STARTS_PER_DAY}, default ${STARTS_PER_DAY}; "existing": true also takes the open pull requests that match ` +
+    'already (not for merged or review-submitted). With "proposal" (an id of your own) it replaces that proposal completely. ' +
     'Refusals: unknown-source: not exactly one source, or no such id. unknown-event: no such event, its extension ' +
     'is off, or the source starts on no event and you gave none. invalid-filter: a field or value the event does not ' +
     'have. invalid-inputs: a start field or payload field that does not exist or has another type. missing-inputs: a ' +
-    'required start field has no payload field; map it or pick another event. invalid-workflow: the workflow has ' +
+    'required start field has no payload field; map it or pick another event. invalid-pull-options: ' +
+    '"startsPerDay" or "existing" does not fit the event. invalid-workflow: the workflow has ' +
     'errors the human must fix. not-unattended: no agent provider here starts without a human. could-loop: its own ' +
     'work could trigger it again; pick another event. sensitive: remove what looks like a secret. invalid-name: not ' +
     'usable as a file name. name-taken: pick another name. ' +

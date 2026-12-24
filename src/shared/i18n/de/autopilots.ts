@@ -38,6 +38,8 @@ export interface AutopilotTexts {
   readonly save: string
   readonly remove: string
   readonly parallel: string
+  readonly takeExisting: string
+  readonly startsPerDay: string
   readonly cancel: string
   readonly tickets: string
   readonly states: Readonly<Record<'waiting' | 'running' | 'needs-you' | 'paused' | 'off', string>>
@@ -98,6 +100,8 @@ export const autopilots: AutopilotTexts = {
   save: 'Speichern',
   remove: 'Entfernen',
   parallel: 'Gleichzeitig',
+  takeExisting: 'Vorhandene aufnehmen',
+  startsPerDay: 'Starts am Tag',
   cancel: 'Abbrechen',
   tickets: 'Ticket-Autopilot',
   states: { waiting: 'wartet', running: 'läuft', 'needs-you': 'braucht dich', paused: 'ausgesetzt', off: 'aus' },

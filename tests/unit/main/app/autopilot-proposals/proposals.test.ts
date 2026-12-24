@@ -109,6 +109,33 @@ describe('Vorschlagen', () => {
   })
 })
 
+describe('Angaben an Pull Requests (workflows/86)', () => {
+  const labeled = { ...own, trigger: { event: 'pull-requests.label-added', where: { label: 'ready-for-dev' } } }
+
+  it('trägt Tagesgrenze und „Vorhandene aufnehmen“ bis in den Dialog und in die Liste', async () => {
+    const all = proposalHarness()
+    const options = { startsPerDay: 50, existing: true }
+    expect(await all.propose({ ...labeled, ...options })).toMatchObject({ value: options })
+    expect(await all.listed()).toMatchObject([options])
+    expect(await all.answer('autopilots.list')).toMatchObject({ value: { proposals: [options] } })
+    expect(all.activations()).toEqual([])
+  })
+
+  it('lehnt ab, was nicht zum Ereignis oder zur Grenze passt', async () => {
+    const all = proposalHarness()
+    const merged = { ...own, trigger: { event: 'pull-requests.merged' } }
+    for (const input of [
+      { ...own, startsPerDay: 5 },
+      { ...own, existing: true },
+      { ...merged, existing: true }
+    ])
+      expect(await all.propose(input)).toMatchObject(refusal('invalid-pull-options'))
+    for (const startsPerDay of [0, 101, 1.5])
+      expect(await all.propose({ ...labeled, startsPerDay })).toMatchObject(refusal('invalid-input'))
+    expect(await all.propose({ ...merged, startsPerDay: 5 })).toMatchObject({ ok: true })
+  })
+})
+
 describe('Wem ein Vorschlag gehört', () => {
   it('weist fremde Umgebung, fremden Agenten und unbekannte Kennung ab', async () => {
     const all = proposalHarness()

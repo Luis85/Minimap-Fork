@@ -30,6 +30,8 @@ export const autopilots: AutopilotTexts = {
   save: 'Save',
   remove: 'Remove',
   parallel: 'Parallel runs',
+  takeExisting: 'Take existing ones',
+  startsPerDay: 'Starts per day',
   cancel: 'Cancel',
   tickets: 'Ticket autopilot',
   states: { waiting: 'waiting', running: 'running', 'needs-you': 'needs you', paused: 'paused', off: 'off' },

@@ -11,7 +11,9 @@ import type { Refused } from '../../../shared/file-problem'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
 import { withAgent } from '../../../shared/workflows/autopilots/agent'
 import { buildDefinition, missingFields, startFields, withInputs } from '../../../shared/workflows/autopilots/form'
+import { takesExisting } from '../../../shared/workflows/autopilots/existing'
 import { freeFile, usableWorkflows } from '../../../shared/workflows/autopilots/library'
+import { listensToPulls } from '../../../shared/workflows/autopilots/list'
 import type { AutopilotProposal, EventTrigger } from '../../../shared/workflows/autopilots/proposal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { isCoreName } from '../../../shared/workflows/trigger-events'
@@ -103,6 +105,10 @@ function triggerFor(
   return missingFields({ trigger, source: definition }).length ? refuse('missing-inputs') : trigger
 }
 
+/** Beide Angaben gelten nur an Pull Requests; der Dialog zeigt sie sonst nicht. */
+const optionsFit = ({ startsPerDay, existing }: ProposalInput, trigger: EventTrigger) =>
+  (startsPerDay === undefined || listensToPulls(trigger)) && (!existing || takesExisting(trigger))
+
 async function definitionProblem(
   definition: WorkflowDefinition,
   { library, unattended, active }: CheckParts
@@ -124,6 +130,7 @@ export async function checkProposal(input: ProposalInput, parts: CheckParts): Pr
   if ('reason' in found) return found
   const trigger = triggerFor(input.trigger, found.definition, parts.accepts)
   if ('reason' in trigger) return trigger
+  if (!optionsFit(input, trigger)) return refuse('invalid-pull-options')
   const definition = buildDefinition({ name, trigger, source: found.definition }, 'workflow-proposal')
   const problem = await definitionProblem(definition, parts)
   return problem ? refuse(problem) : { name, source: found.source, trigger }

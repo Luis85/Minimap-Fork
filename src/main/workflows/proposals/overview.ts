@@ -44,9 +44,9 @@ function sourceOf(id: string, name: string, definition: WorkflowDefinition): Aut
 }
 
 function proposalRow(entry: StoredProposal, holder: AccessHolder): AutopilotOverview['proposals'][number] {
-  const { id, name, proposer, trigger, parallel, source } = entry
+  const { id, name, proposer, trigger, parallel, startsPerDay, existing, source } = entry
   const own = entry.holder === holderKey(holder)
-  return { id, name, proposer, own, [source.kind]: source.id, trigger, parallel }
+  return { id, name, proposer, own, [source.kind]: source.id, trigger, parallel, startsPerDay, existing }
 }
 
 export async function autopilotOverview(
@@ -78,6 +78,7 @@ export async function autopilotOverview(
         ...(reason && { reason }),
         trigger,
         parallel: activation?.parallel ?? 1,
+        startsPerDay: activation?.startsPerDay,
         doneWhen: definition ? doneWhen(definition) : []
       }
     }),

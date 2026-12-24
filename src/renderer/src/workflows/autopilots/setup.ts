@@ -43,12 +43,15 @@ type Target = Pick<EffectPlan, 'id' | 'version' | 'file'>
 const refused = (problem: SetupProblem, id?: string): SetupOutcome => ({ ok: false, problem, id })
 const inLibrary = (problem: LibraryProblem): SetupProblem => ({ kind: 'library', problem })
 
+/** Was neben den Rechten in der Aktivierung steht. */
+type Choices = Pick<AutopilotForm, 'parallel' | 'startsPerDay' | 'existing'>
+
 /** Schaltet genau diese Fassung ein, nur mit den Rechten, die der Mensch gesehen hat. */
 async function enable(
   { workflowRuns }: SetupPorts,
   { file, definition }: WorkflowDocument,
   shown: readonly ShownRight[],
-  parallel?: number
+  { parallel, startsPerDay, existing }: Choices
 ): Promise<SetupOutcome> {
   const { id, version = '' } = definition
   const target: Target = { id, version, file }
@@ -64,7 +67,9 @@ async function enable(
     keys: keysOf(plan),
     calls: open,
     values: {},
-    ...(parallel && { parallel })
+    ...(parallel && { parallel }),
+    ...(startsPerDay && { startsPerDay }),
+    ...(existing !== undefined && { existing })
   })
   if (!('reason' in done)) return { ok: true, id }
   return refused(done.reason === 'loop' ? { kind: 'loop' } : { kind: 'run', reason: done.reason }, id)
@@ -97,7 +102,7 @@ export async function createAutopilot(
     await ports.workflows.remove(baseOf(draft))
     return refused(inLibrary(published))
   }
-  return enable(ports, published, shown, form.parallel)
+  return enable(ports, published, shown, form)
 }
 
 /** Der Entwurf in dem Stand, aus dem die nächste Fassung entsteht; `undo` stellt den vorigen wieder her. */
@@ -167,7 +172,7 @@ export async function changeAutopilot(
   const current = await ports.workflows.open({ file: entry.file })
   if ('reason' in current) return refused(inLibrary(current), id)
   const next = buildDefinition(form, id)
-  if (sameContent(next, current.definition)) return enable(ports, current, shown, form.parallel)
+  if (sameContent(next, current.definition)) return enable(ports, current, shown, form)
   if (!validateWorkflow(next).canPublish) return refused(inLibrary({ reason: 'invalid', entry: entry.file }), id)
   const prepared = await prepareDraft(ports.workflows, draft, current.definition, next)
   if ('kind' in prepared) return refused(prepared, id)
@@ -176,7 +181,7 @@ export async function changeAutopilot(
     await prepared.undo()
     return refused(inLibrary(published), id)
   }
-  return enable(ports, published, shown, form.parallel)
+  return enable(ports, published, shown, form)
 }
 
 export async function disableAutopilot(

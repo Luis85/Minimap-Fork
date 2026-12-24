@@ -53,7 +53,7 @@ export interface ClaimsReading {
  * Ob dieser Rechner einen Pull Request noch nehmen darf (workflows/86): `full`, er beansprucht schon so viele wie erlaubt, oder
  * ein wichtigerer wartet auf den Platz; `unread`, eine offene Umgebung hat ihre Ansprüche noch nicht gelesen.
  */
-export type ClaimPlace = 'free' | 'full' | 'unread'
+type ClaimPlace = 'free' | 'full' | 'unread'
 
 /**
  * Der Anspruch vor dem Start eines Autopiloten. Die Erweiterung Pull Requests bietet ihn an; ohne sie startet an einem Pull

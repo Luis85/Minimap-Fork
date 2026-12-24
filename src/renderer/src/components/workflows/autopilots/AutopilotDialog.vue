@@ -13,6 +13,7 @@ import AppIcon from '../../ui/AppIcon.vue'
 import ModalDialog from '../../ui/ModalDialog.vue'
 import MissedOccurrences from '../triggers/MissedOccurrences.vue'
 import AutopilotPoints from './AutopilotPoints.vue'
+import AutopilotPulls from './AutopilotPulls.vue'
 import AutopilotStart from './AutopilotStart.vue'
 
 /** Autopilot einrichten, ändern, einschalten und entfernen (workflows/76); was er darf, steht vor dem Klick da. */
@@ -21,6 +22,7 @@ const emit = defineEmits<{ close: []; definitions: [] }>()
 const store = useWorkflowAutopilotsStore()
 const form = useAutopilotForm(props.subject)
 const { existing, name, trigger, chosen, parallel, source, rights, problem, options, missing, open, ready } = form
+const { startsPerDay, takeExisting, pulls } = form
 const { open: proposal, outdated } = form.proposal
 const t = useMessages()
 const l = computed(texts)
@@ -87,6 +89,12 @@ async function finish(step: () => Promise<boolean>) {
           </select></label
         >
       </div>
+      <AutopilotPulls
+        v-if="pulls.daily"
+        v-model:starts="startsPerDay"
+        v-model:existing="takeExisting"
+        :readable="pulls.existing"
+      />
       <AutopilotPoints id="autopilot-done" :title="l.doneWhen" :points="done" />
       <AutopilotPoints id="autopilot-rights" :title="l.rights" :points="rightTexts(rights, t)" />
       <p v-if="alert" id="autopilot-alert" class="error" role="alert">{{ alert }}</p>

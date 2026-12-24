@@ -92,7 +92,9 @@ export function createAutopilotProposals(parts: Parts) {
       active: others
     })
     if ('reason' in checked) return checked
-    const draft = { ...checked, parallel: input.parallel ?? 1, proposer, environment, holder: holderKey(holder) }
+    const { parallel = 1, startsPerDay, existing } = input
+    const options = { parallel, startsPerDay, existing }
+    const draft = { ...checked, ...options, proposer, environment, holder: holderKey(holder) }
     const stored = storage.put(draft, input.proposal)
     return announced(environment, 'reason' in stored ? stored : visible(stored))
   }

@@ -10,7 +10,12 @@ it('hat genau diese Operationen, Stufen und Eingaben', () => {
   expect(operations.map(({ id, access, effect, input }) => [id, access, effect, Object.keys(input.entries)])).toEqual([
     ['autopilots.events', 'view', 'read', []],
     ['autopilots.list', 'view', 'read', []],
-    ['autopilots.propose', 'control', 'write', ['name', 'template', 'workflow', 'trigger', 'parallel', 'proposal']],
+    [
+      'autopilots.propose',
+      'control',
+      'write',
+      ['name', 'template', 'workflow', 'trigger', 'parallel', 'startsPerDay', 'existing', 'proposal']
+    ],
     ['autopilots.withdraw', 'control', 'write', ['proposal']]
   ])
 })

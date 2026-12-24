@@ -3,7 +3,7 @@
  * nennt nur seine Quelle, nie eine Definition oder Rechte: Beides liest erst der Dialog, in dem ein Mensch einschaltet.
  */
 import * as v from 'valibot'
-import { parallelRuns } from '../../contract/workflow-runs'
+import { dailyStarts, parallelRuns } from '../../contract/workflow-runs'
 import { triggerSchema, type Trigger } from '../triggers'
 
 export type EventTrigger = Extract<Trigger, { kind: 'event' }>
@@ -23,6 +23,9 @@ export const proposalSchema = v.strictObject({
   name: text,
   source: v.strictObject({ kind: v.picklist(['template', 'workflow']), id: text }),
   trigger: eventTrigger,
-  parallel: parallelRuns
+  parallel: parallelRuns,
+  startsPerDay: v.optional(dailyStarts),
+  /** „Vorhandene aufnehmen“ (workflows/86): Ohne den Klick eines Menschen gilt es nicht. */
+  existing: v.optional(v.boolean())
 })
 export type AutopilotProposal = v.InferOutput<typeof proposalSchema>

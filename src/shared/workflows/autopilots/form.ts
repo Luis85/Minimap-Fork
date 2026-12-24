@@ -16,6 +16,10 @@ export interface AutopilotForm {
   readonly source: WorkflowDefinition
   /** So viele Läufe arbeiten höchstens zugleich (workflows/74); er steht in der Aktivierung, nicht in der Fassung. */
   readonly parallel?: number
+  /** Starts am Tag; nur an Pull Requests (workflows/86). */
+  readonly startsPerDay?: number
+  /** „Vorhandene aufnehmen“; fehlt es, bleibt, was die Aktivierung sagt. */
+  readonly existing?: boolean
 }
 
 export function startFields({ settings }: Pick<WorkflowDefinition, 'settings'>): WorkflowField[] {

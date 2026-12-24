@@ -74,9 +74,11 @@ export function autopilotWorld() {
         if ('reason' in live) return live
         if (live.plan.permissions.some(({ key }) => !input.keys.includes(key))) return { reason: 'denied' as const }
         const { id, version, file } = input.plan
+        const { parallel = 1, startsPerDay, existing } = input
+        const options = { ...(startsPerDay && { startsPerDay }), ...(existing && { existing: true as const }) }
         state.entries = [
           ...state.entries.filter((row) => row.id !== id),
-          { id, version, file, status: 'active', parallel: input.parallel ?? 1, queued: 0, next: 0, missed: 0 }
+          { id, version, file, status: 'active', parallel, ...options, queued: 0, next: 0, missed: 0 }
         ]
         return { ok: true as const }
       },

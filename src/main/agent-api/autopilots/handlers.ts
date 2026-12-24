@@ -51,7 +51,8 @@ export function autopilotHandlers({ proposals, nameOf }: AutopilotHandlerParts) 
       const made = await proposals()?.propose(caller.environment, proposerOf(caller), input)
       if (!made) return unavailable
       if ('reason' in made) return made
-      return { ok: true, value: { proposal: made.id, trigger: made.trigger, parallel: made.parallel } }
+      const { id, trigger, parallel, startsPerDay, existing } = made
+      return { ok: true, value: { proposal: id, trigger, parallel, startsPerDay, existing } }
     }
   }
   const withdraw: OperationHandler<typeof autopilotWithdraw> = {

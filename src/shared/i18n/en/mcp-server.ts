@@ -156,6 +156,7 @@ export const mcpServer: McpServerMessages = {
       'invalid-filter': 'invalid filter',
       'invalid-inputs': 'invalid mapping',
       'missing-inputs': 'input missing',
+      'invalid-pull-options': 'option does not fit the event',
       'invalid-workflow': 'invalid workflow',
       'not-unattended': 'does not start unattended',
       'could-loop': 'could trigger itself',

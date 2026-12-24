@@ -14,7 +14,9 @@ import { api } from '../app/api'
 import { useWorkflowAutopilotsStore } from '../stores/workflow-autopilots'
 import { useWorkflowsStore } from '../stores/workflows'
 import { missingFields, patchTrigger, withInputs } from '../../../shared/workflows/autopilots/form'
-import type { Autopilot } from '../../../shared/workflows/autopilots/list'
+import { takesExisting } from '../../../shared/workflows/autopilots/existing'
+import { MOST_STARTS_PER_DAY, STARTS_PER_DAY } from '../../../shared/workflows/autopilots/limits'
+import { listensToPulls, type Autopilot } from '../../../shared/workflows/autopilots/list'
 import { liveRights, plannedRights, type ShownRight } from '../workflows/autopilots/rights'
 import { withAgent } from '../../../shared/workflows/autopilots/agent'
 import type { SetupOutcome, SetupProblem } from '../workflows/autopilots/setup'
@@ -38,13 +40,16 @@ const FIRST: Trigger = { kind: 'event', event: 'ticket.moved' }
 function opening({ autopilot, template, proposal }: AutopilotSubject) {
   const own = template && { name: template.name, trigger: triggerOf(template.definition) }
   const shown = autopilot
-    ? { name: autopilot.entry.name, trigger: autopilot.trigger, parallel: autopilot.activation?.parallel }
+    ? { ...autopilot.activation, name: autopilot.entry.name, trigger: autopilot.trigger }
     : { ...own, ...proposal }
   const workflow = proposal?.source.kind === 'workflow' ? proposal.source.id : ''
   return {
     name: shown.name ?? '',
     trigger: shown.trigger ?? FIRST,
     parallel: shown.parallel ?? 1,
+    startsPerDay: shown.startsPerDay ?? STARTS_PER_DAY,
+    // Bei einem eingeschalteten nur, solange es noch aussteht: Speichern nimmt nichts ein zweites Mal auf.
+    existing: shown.existing ?? false,
     source: autopilot?.id ?? (template ? TEMPLATE : workflow)
   }
 }
@@ -60,6 +65,9 @@ export function useAutopilotForm(subject: AutopilotSubject) {
   const trigger = shallowRef<Trigger>(start.trigger)
   const chosen = ref('')
   const parallel = ref(start.parallel)
+  /** Ein leeres Zahlenfeld gibt Text. */
+  const startsPerDay = ref<number | string>(start.startsPerDay)
+  const takeExisting = ref(start.existing)
   const source = shallowRef<WorkflowDefinition>()
   const rights = shallowRef<readonly ShownRight[]>([])
   const problem = shallowRef<SetupProblem>()
@@ -71,13 +79,25 @@ export function useAutopilotForm(subject: AutopilotSubject) {
     return template ? [{ value: TEMPLATE, label: template.name }, ...workflows] : workflows
   })
   const missing = computed(() => (source.value ? missingFields({ trigger: trigger.value, source: source.value }) : []))
+  /** „Starts am Tag“ und „Vorhandene aufnehmen“, wo der Auslöser sie kennt. */
+  const pulls = computed(() => ({ daily: listensToPulls(trigger.value), existing: takesExisting(trigger.value) }))
+  const daily = computed(() => {
+    const count = Number(startsPerDay.value)
+    return Number.isInteger(count) && count >= 1 && count <= MOST_STARTS_PER_DAY ? count : undefined
+  })
   /** Was noch auszufüllen ist, bevor der Knopf geht; jeden anderen Grund nennt die Meldung. */
   const open = computed(() => {
     if (!chosen.value) return options.value.length ? 'workflow' : 'none'
     return name.value.trim() ? undefined : 'name'
   })
   const ready = computed(
-    () => !store.busy && !proposal.outdated.value && !open.value && !!source.value && !missing.value.length
+    () =>
+      !store.busy &&
+      !proposal.outdated.value &&
+      !open.value &&
+      !!source.value &&
+      !missing.value.length &&
+      (!pulls.value.daily || !!daily.value)
   )
 
   function use(definition: WorkflowDefinition, shown: readonly ShownRight[]) {
@@ -147,7 +167,9 @@ export function useAutopilotForm(subject: AutopilotSubject) {
       name: name.value,
       trigger: trigger.value,
       source: source.value,
-      parallel: parallel.value
+      parallel: parallel.value,
+      ...(pulls.value.daily && daily.value && { startsPerDay: daily.value }),
+      ...(pulls.value.existing && { existing: takeExisting.value })
     }
     const current = existing.value
     const done = take(
@@ -171,6 +193,9 @@ export function useAutopilotForm(subject: AutopilotSubject) {
     trigger,
     chosen,
     parallel,
+    startsPerDay,
+    takeExisting,
+    pulls,
     source,
     rights,
     problem,
