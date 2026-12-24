@@ -69,6 +69,10 @@ export const autopilot = {
     'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
     marker +
     ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.',
+  questionNote: (marker: string) =>
+    'Kannst du ohne den Nutzer nicht weiter, warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
+    marker +
+    ' und der Frage und beende deinen Zug. Die Antwort kommt als nächste Nachricht.',
   remoteClaim: 'Auf anderem Rechner',
   runningHeadless: 'läuft ohne Fenster',
   syncProblem: { offline: 'offline', dirty: 'ungespeicherte Änderungen', diverged: 'auseinandergelaufen' },
@@ -109,6 +113,8 @@ export const autopilot = {
     fresh: 'gerade',
     /** Ein Ticket der Auslöserspalte, dessen Worktree fehlt (Q37): rot, wie im Reiter „Worktrees“. */
     worktreeMissing: 'Worktree fehlt',
+    /** Am Ticket, dessen Lauf auf eine Rückfrage wartet (agent-inbox/13). */
+    toQuestion: 'Zur Frage',
     output: 'Ausgabe',
     retry: 'Erneut starten',
     retrying: 'Startet …',

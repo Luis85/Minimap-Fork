@@ -6,14 +6,12 @@
 import { computed, watch, type Ref } from 'vue'
 import { targets } from '../../../shared/provider-settings'
 import { useAccountsStore } from '../stores/accounts'
-import { useAccounts } from './use-accounts'
 
 export function useCodexSignedOut(chosen: Ref<boolean>) {
-  const { accounts } = useAccounts()
-  const { check } = useAccountsStore()
+  const store = useAccountsStore()
   const id = targets.direct.instanceId
-  watch(chosen, (now) => now && check(id), { immediate: true })
+  watch(chosen, (now) => now && store.check(id), { immediate: true })
   return computed(
-    () => chosen.value && accounts.value.some((account) => account.id === id && account.state?.kind === 'signed-out')
+    () => chosen.value && store.accounts.some((account) => account.id === id && account.state?.kind === 'signed-out')
   )
 }

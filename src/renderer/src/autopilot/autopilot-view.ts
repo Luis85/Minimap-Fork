@@ -11,6 +11,7 @@ import {
   type AutopilotView,
   type RunOutcome
 } from '../../../shared/autopilot/runs'
+import type { RunQuestion } from '../../../shared/autopilot/run-waits'
 import { ticketClaim } from '../../../shared/autopilot/queue'
 import { isAccountStop } from '../../../shared/cli-calls/types'
 import { startCause } from '../../../shared/autopilot/unattended-start'
@@ -175,6 +176,8 @@ export interface WorkingRow {
   session: Session | undefined
   /** Warum die freigegebene Entscheidung nicht hinausging, als Wort (`unsentWord`). */
   cause?: string | undefined
+  /** Die offene Rückfrage in der Inbox, auf die der Lauf wartet (agent-inbox/13). */
+  question?: RunQuestion | undefined
   fresh: boolean
 }
 
@@ -240,10 +243,13 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
   return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
 }
 
-/** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
+/**
+ * Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), *braucht dich* nach einer Frage oder
+ * Entscheidung ohne Fortsetzen (I9, agent-inbox/13), sonst *hängengeblieben*.
+ */
 function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
   const result = view.runs.findLast((run) => run.ticket === ticket)?.result
-  return result === 'question-open' || result === 'check-red' ? result : 'stuck'
+  return result === 'question-open' || result === 'check-red' || result === 'needs-you' ? result : 'stuck'
 }
 
 /** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */
@@ -340,7 +346,7 @@ function workingRows(
     if (!status) return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
-    return [{ label, status, worktree: run.worktree, session, cause: unsentWord(run), fresh }]
+    return [{ label, status, worktree: run.worktree, session, cause: unsentWord(run), question: run.question, fresh }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
   rows.push(...assignedRows(view, tickets, find, listed))

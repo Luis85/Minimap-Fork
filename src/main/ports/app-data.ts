@@ -50,6 +50,8 @@ export const APP_FILES = {
   autopilotRuns: 'autopilot-runs.json',
   /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */
   autopilotDecisions: 'autopilot-decisions.json',
+  /** Die Rückfragen des Autopiloten aus den Tickets (agent-inbox/13). */
+  autopilotQuestions: 'autopilot-questions.json',
   inboxDeferrals: 'inbox-deferrals.json',
   inboxBackground: 'inbox-background.json',
   inboxView: 'inbox-view.json',

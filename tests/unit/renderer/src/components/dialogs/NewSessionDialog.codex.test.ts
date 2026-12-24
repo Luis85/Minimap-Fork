@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { CODEX_ACCOUNT } from '@src/shared/accounts/account'
 import { de } from '@src/shared/i18n/de'
 import { targets } from '@src/shared/provider-settings'
+import { useAccountsStore } from '@src/renderer/src/stores/accounts'
 import { mountDialog, startButton } from './new-session-dialog-fakes'
 
 const all = async () => Object.values(targets)
@@ -26,6 +27,8 @@ it('nennt eine abgemeldete Codex-CLI mit dem nächsten Schritt, der Start bleibt
     { name: '', prompt: 'Test', target: targets.background },
     { providers: { targets: all }, accounts: { list, check } }
   )
+  // In der App folgt das Fenster der Liste (`App.vue`).
+  useAccountsStore().follow()
   expect(check).not.toHaveBeenCalled()
   await wrapper.get('select.session-provider').setValue('codex')
   await flushPromises()

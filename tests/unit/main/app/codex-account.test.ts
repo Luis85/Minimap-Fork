@@ -47,7 +47,8 @@ function setup() {
         targets: () => [{ instanceId: 'codex', kind: 'native' }] as never,
         accounts: { sync: vi.fn(), agentOf: () => undefined },
         quota: { forget, limitOf: () => undefined, onRead: vi.fn() }
-      }
+      },
+      preferences: { defaultAccount: () => undefined }
     },
     { accounts: storedFile(data.appData, APP_FILES.accounts) },
     () => ({

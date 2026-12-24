@@ -114,7 +114,6 @@ it('bindet einen neuen Auftrag an das Standardkonto des Ordners (mehrere-konten/
       primary: targets.background,
       folder: null,
       last: null,
-      direct: false,
       remember: false,
       disabled: [],
       file: null,

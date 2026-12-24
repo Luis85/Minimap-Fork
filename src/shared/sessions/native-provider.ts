@@ -92,7 +92,17 @@ export function permittedNativeProfiles({ profiles, features }: NativeCapabiliti
 
 export const nativeOpen = v.strictObject({ sessionId, accountId, cwd })
 export type NativeOpen = v.InferOutput<typeof nativeOpen>
-export const nativeResume = v.strictObject({ ...nativeOpen.entries, threadId, sequence, lastRun })
+/**
+ * `empty`: Minimap kennt zu diesem Gespräch keinen Auftrag. Nur dann darf der Anbieter einen Thread, zu dem auch er
+ * keinen Verlauf hat, durch einen neuen ersetzen und dessen `threadId` zurückgeben (cli-aufrufe/58).
+ */
+export const nativeResume = v.strictObject({
+  ...nativeOpen.entries,
+  threadId,
+  sequence,
+  lastRun,
+  empty: v.optional(v.literal(true))
+})
 export type NativeResume = v.InferOutput<typeof nativeResume>
 
 const line = v.pipe(v.number(), v.safeInteger(), v.minValue(1))

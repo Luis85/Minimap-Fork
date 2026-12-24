@@ -107,7 +107,7 @@ describe('Aufträge am PR', () => {
     const { api, store, draft, links } = setup()
     const preferences = (account: string) => () => ({
       value: {
-        ...{ primary: targets.background, folder: null, last: null, direct: false, remember: false },
+        ...{ primary: targets.background, folder: null, last: null, remember: false },
         ...{ disabled: [], file: null, policy: null, folderAccount: parse(instanceId, account) }
       }
     })

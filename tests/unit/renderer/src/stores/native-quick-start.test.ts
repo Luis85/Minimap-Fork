@@ -96,7 +96,6 @@ describe('Nativer Schnellstart rechts ohne Dialog (Ticket 58, D47)', () => {
         primary: targets.claudeChat,
         folder: null,
         last: null,
-        direct: false,
         remember: false,
         disabled: [],
         file: null,

@@ -283,7 +283,7 @@ export const CLAUDE_RUN_PATHS: readonly CallPath[] = [
     safeMode,
     isolated,
     flag('--strict-mcp-config', policy('strict-mcp-config', 'own-servers')),
-    flag('--mcp-config', policy('mcp-config', false, { value: JSON.stringify({ mcpServers: {} }) })),
+    flag('--mcp-config', policy('mcp-config', 'own-servers', { value: JSON.stringify({ mcpServers: {} }) })),
     flag('-p', { ...protocol('print'), help: '--print' }),
     flag('--no-session-persistence', protocol('no-session-persistence')),
     flag('--verbose', protocol('verbose')),

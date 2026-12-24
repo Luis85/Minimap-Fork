@@ -63,7 +63,7 @@ async function setup(accounts: AccountView[], { defaults = {}, target = targets.
       providers: {
         preferences: async () => ({
           value: {
-            ...{ primary: target, folder: null, last: null, direct: false, remember: false, disabled: [] },
+            ...{ primary: target, folder: null, last: null, remember: false, disabled: [] },
             ...{ file: null, policy: null, ...stored }
           }
         }),
