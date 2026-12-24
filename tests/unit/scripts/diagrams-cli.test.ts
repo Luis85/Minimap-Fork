@@ -8,13 +8,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { findBrowser } from '../../../scripts/diagrams/browser.mjs'
 import { BUNDLE, bundleDiagrams } from '../../../scripts/diagrams/bundle.mjs'
 import { runDiagrams } from '../../../scripts/diagrams/cli.mjs'
+import { changedSince, type Changes } from '../../../scripts/diagrams/sources.mjs'
 
 let folder: string
 let file: string
 
+/** Was sich seit dem Stand der Datei geändert hat; die Tests hängen so nicht am Git dieses Klons. */
+let changes: Changes = { state: 'no_git' }
+
 /** Im Prozess und ohne Browser: Die Bilder bleiben SVG. */
 async function run(...args: string[]): Promise<{ code: number; result: Record<string, unknown> }> {
-  const { exitCode, result } = await runDiagrams(args, null)
+  const { exitCode, result } = await runDiagrams(args, null, async () => changes)
   return { code: exitCode, result }
 }
 
@@ -41,7 +45,7 @@ describe('Diagramm-Kommandos', () => {
   it('check nennt Belege, die es im Projekt nicht gibt, und wird mit ihnen gut', async () => {
     const before = await run('check', file, '--root', folder)
     expect(before.code).toBe(1)
-    expect(before.result['sources']).toEqual([
+    expect(before.result['missingSources']).toEqual([
       { diagram: 'main', id: 'shop', source: 'README.md:1', problem: 'no_file' },
       { diagram: 'main', id: 'web', source: 'web/main.ts:1', problem: 'no_file' },
       { diagram: 'main', id: 'api', source: 'api/server.ts:12', problem: 'no_file' }
@@ -50,17 +54,42 @@ describe('Diagramm-Kommandos', () => {
     await writeFile(join(folder, 'README.md'), '# Shop\n')
     await writeFile(join(folder, 'web/main.ts'), '1\n')
     await writeFile(join(folder, 'api/server.ts'), '1\n'.repeat(11))
-    expect((await run('check', file, '--root', folder)).result['sources']).toMatchObject([
+    expect((await run('check', file, '--root', folder)).result['missingSources']).toMatchObject([
       { id: 'api', problem: 'no_such_line' }
     ])
     await writeFile(join(folder, 'api/server.ts'), '1\n'.repeat(12))
-    expect(await run('check', file, '--root', folder)).toMatchObject({ code: 0, result: { ok: true, sources: [] } })
+    expect(await run('check', file, '--root', folder)).toMatchObject({
+      code: 0,
+      result: { ok: true, missingSources: [], checkedSources: 3 }
+    })
+  })
+
+  it('check zeigt den Text jeder belegten Zeile und merkt eine ohne Wörter an', async () => {
+    const { result } = await run('check', file, '--root', folder)
+    expect(result['sources']).toEqual([
+      { diagram: 'main', id: 'shop', source: 'README.md:1', text: '# Shop' },
+      { diagram: 'main', id: 'web', source: 'web/main.ts:1', text: '1', hint: 'line_without_words' },
+      { diagram: 'main', id: 'api', source: 'api/server.ts:12', text: '1', hint: 'line_without_words' }
+    ])
+  })
+
+  it('check meldet Belege in seither geänderten Dateien als Hinweis und sagt, wenn es das nicht weiß', async () => {
+    changes = { state: 'known', paths: new Set(['README.md', 'other.md']) }
+    expect(await run('check', file, '--root', folder)).toMatchObject({
+      code: 0,
+      result: { changes: { state: 'known' }, staleSources: [{ diagram: 'main', id: 'shop', source: 'README.md:1' }] }
+    })
+    changes = { state: 'unknown_revision' }
+    expect((await run('check', file, '--root', folder)).result).toMatchObject({
+      changes: { since: 'abc1234', state: 'unknown_revision' },
+      staleSources: []
+    })
   })
 
   // Gewollt: Zieht eine belegte Datei um, ist die Story veraltet, und dieser Test nennt die Stelle.
   it('die Story über Minimap ist gültig und jeder Beleg steht im Projekt', async () => {
     const checked = await run('check', resolve('docs/diagramme/minimap.diagrams.json'), '--root', resolve('.'))
-    expect(checked).toMatchObject({ code: 0, result: { sources: [] } })
+    expect(checked).toMatchObject({ code: 0, result: { missingSources: [] } })
   })
 
   it('render und story schreiben ohne Browser SVG und sagen es', async () => {
@@ -77,6 +106,34 @@ describe('Diagramm-Kommandos', () => {
     expect(wrong).toMatchObject({ code: 1, result: { problem: { path: '/view', rule: 'unknown_view' } } })
     for (const args of [[], ['render', file], ['check'], ['docs', 'x'], ['story', file, '--out', 'o', '--theme', 'x']])
       expect((await run(...args)).code, args.join(' ')).toBe(2)
+  })
+})
+
+describe('Änderungen seit dem Stand eines Diagramms', () => {
+  it('nennt geänderte und neue Dateien ab dem Projektordner, sonst was fehlt', async () => {
+    const repo = await mkdtemp(join(tmpdir(), 'minimap-diagrams-git-'))
+    const git = async (...args: string[]) =>
+      (await promisify(execFile)('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])).stdout
+    try {
+      expect(await changedSince(repo, 'abc1234')).toEqual({ state: 'no_git' })
+      await git('init', '-q')
+      await mkdir(join(repo, 'app'))
+      for (const name of ['app/ä.ts', 'app/same.ts', 'top.ts']) await writeFile(join(repo, name), 'a\n')
+      await git('add', '.')
+      await git('commit', '-q', '-m', 'x')
+      const revision = (await git('rev-parse', '--short', 'HEAD')).trim()
+      for (const name of ['app/ä.ts', 'app/new.ts', 'top.ts']) await writeFile(join(repo, name), 'changed\n')
+      const paths = new Set(['app/ä.ts', 'app/new.ts', 'top.ts'])
+      expect(await changedSince(repo, revision)).toEqual({ state: 'known', paths })
+      expect(await changedSince(join(repo, 'app'), revision)).toEqual({
+        state: 'known',
+        paths: new Set(['ä.ts', 'new.ts'])
+      })
+      for (const unknown of ['0123456', '--output=x'])
+        expect(await changedSince(repo, unknown)).toEqual({ state: 'unknown_revision' })
+    } finally {
+      await rm(repo, { recursive: true, force: true })
+    }
   })
 })
 
