@@ -38,3 +38,10 @@ Baut auf #280 auf. Offene Frage 5 der ADR (Neustart des MCP-Prozesses mitten im 
 - Den Arbeitsordner als Bereich bekommen nur Läufe, die Minimap selbst führt: Claude nativ und Codex. Sessions im Terminal bleiben ohne Einschränkung (Pro-Modus).
 - Folge für Claude nativ und Codex: Ein Aufruf der CLI nach `cd` aus dem Arbeitsordner hinaus oder mit `--folder` auf einen fremden Ordner ist jetzt abgewiesen.
 - Dauerhafte Tokens (`file`) ersetzt nur ein neues für dieselbe Datei; ein Turn derselben Session beendet sie nicht, und umgekehrt.
+
+2026-12-24 (Korrektur, Claude): Der Arbeitsordner als Grenze gilt nur noch für Operationen nur für eigene Läufe (`callers: 'own-runs'`, die Interaktionsseiten).
+
+- Für alle übrigen Operationen eines Laufs ist die Grenze seine Umgebung samt ihren Worktrees, auch denen neben ihr; gefragt wird die Liste der Worktrees bei jedem Aufruf. Ein Agent, der in einem Worktree arbeitet oder ihn mit `--folder` nennt, behält so seinen Zugang. Eine fremde Umgebung bleibt `outside-scope`. Damit ist die oben genannte Folge für Claude nativ und Codex aufgehoben.
+- Ein dauerhaftes Token (`file`, Session im Terminal) ist nur für die Interaktionsseiten auf seinen Arbeitsordner beschränkt, sonst gar nicht (Pro-Modus).
+- `innermostEnvironment` und `environmentOfRun` sind jetzt eine Funktion (`src/main/agent-api/environment-of.ts`). Neu bekommen dadurch auch Sessions in einem Worktree neben der Umgebung und in zuletzt geöffneten Umgebungen ohne Fenster ein Token; sonst verlöre eine im Hintergrund geweckte Session ihren Server. Ein Worktree, der selbst als Umgebung offen ist, gehört zu sich.
+- Beleg: `token-hold.test.ts` (Umgebung, Worktree daneben, fremde Umgebung, Pro-Modus), `environment-of.test.ts`, `mcp-endpoint-parts.test.ts`: bestanden.

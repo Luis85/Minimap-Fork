@@ -111,7 +111,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
         settings: { get: <K extends SettingKey>(key: K) => stored[key] },
         broadcast: vi.fn(),
         events: recordingEvents(),
-        openEnvironments: () => [],
+        places: () => ({ environments: [], rootsOf: () => [] }),
         doorVariables: () => ({})
       })
     )
@@ -148,7 +148,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
         settings: { get: <K extends SettingKey>(key: K) => settingDefaults()[key] },
         broadcast: vi.fn(),
         events: recordingEvents(),
-        openEnvironments: () => [absolutePath('/u')],
+        places: () => ({ environments: [absolutePath('/u')], rootsOf: () => ['/u-worktree'] }),
         doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' })
       })
     )
@@ -156,6 +156,9 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     pty.spawn({ ...request, cwd: '/u/src', agentSession: v.parse(sessionIdSchema, 's1') })
     pty.spawn({ ...request, cwd: '/u' })
     pty.spawn({ ...request, cwd: '/anderswo', agentSession: v.parse(sessionIdSchema, 's2') })
+    // Ein Worktree neben der Umgebung gehört zu ihr (agenten-zugriff/25).
+    pty.spawn({ ...request, cwd: '/u-worktree/src', agentSession: v.parse(sessionIdSchema, 's3') })
+    expect(sessionTokens.recognize(spawned[3]?.env['MINIMAP_AGENT_TOKEN'] ?? '')).toMatchObject({ environment: '/u' })
     const token = spawned[0]?.env['MINIMAP_AGENT_TOKEN']
     expect(token).toBeDefined()
     expect(sessionTokens.recognize(token!)).toEqual({ agentId: 'minimap', environment: '/u', sessionId: 's1' })

@@ -8,7 +8,7 @@
  * bleibt `no-caller`.
  *
  * Ein Token kann enger sein als seine Session (agenten-zugriff/25, `./token-hold.ts`): mit Lauf gilt es nur aus dessen
- * Arbeitsordner, und mit Datei (`file`, Start mit `claude --bg`) ist es dauerhaft: vergeben ohne Session, `bind` nennt
+ * Arbeitsordner oder Umgebung, und mit Datei (`file`, Start mit `claude --bg`) ist es dauerhaft: vergeben ohne Session, `bind` nennt
  * sie nach, und erst ein neues Token für dieselbe Datei oder `end` beendet es.
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -28,7 +28,7 @@ interface SessionBinding {
   readonly agentId: AgentId
   readonly environment: AbsolutePath
   readonly sessionId?: SessionId
-  /** Der Lauf, auf dessen Arbeitsordner das Token beschränkt ist; ohne gilt es aus jedem Ordner. */
+  /** Der Lauf, dessen Ordner das Token beschränken (`token-hold.ts`); ohne gilt es aus jedem Ordner. */
   readonly run?: CallerRun
 }
 
@@ -130,7 +130,7 @@ export type SessionTokens = ReturnType<typeof createSessionTokens>
 
 /**
  * Was die Starter der Sessions fragen (`withSessionTokens`, `withPrintSessionTokens` in `mcp-endpoint`): zum Ordner
- * des Starts die Umgebung (`environmentOf`, die innerste offene); ohne sie kein Token. Jede Session, die Minimap
+ * des Starts die Umgebung (`environmentOf`, `environmentOfRun`); ohne sie kein Token. Jede Session, die Minimap
  * startet, gilt als der Agent `agentId`, bis es eigene Minimap-Agenten gibt (`SESSION_AGENT_ID`). Mit `provider` ist
  * das Token auf diesen Lauf und seinen Ordner beschränkt, mit `file` dauerhaft (`createSessionTokens`).
  */

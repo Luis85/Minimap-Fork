@@ -16,10 +16,9 @@ import {
   createBookController,
   createInteractionGateway,
   createInteractionLaunch,
-  createInteractionSettings,
-  environmentOfRun,
-  type RunPlaces
+  createInteractionSettings
 } from '@src/main/interaction-mcp'
+import { environmentOfRun, type RunPlaces } from '@src/main/agent-api'
 import type { PreparedInteractions } from '@src/main/ports/interaction-launch'
 import type { PathPlatform } from '@src/shared/path-containment'
 import { memoryAppData } from '../../../fakes/app-data'

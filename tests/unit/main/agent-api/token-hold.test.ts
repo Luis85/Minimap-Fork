@@ -19,26 +19,29 @@ import { AGENT_TOKEN_VARIABLE } from '@src/shared/agent-api/caller-tokens'
 import { absolutePath } from '@src/shared/brands'
 import { pathPlatformFor, type PathPlatform } from '@src/shared/path-containment'
 import { sid } from '@tests/fakes/session-id'
-import { EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
+import { echo, EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
 
-type Example = typeof EXAMPLE_OPERATIONS
+/** Wie `demo.echo`, aber nur für eigene Läufe (wie die Interaktionsseiten). */
+const own = { ...echo, id: 'demo.own', callers: 'own-runs' } as const
+const OPERATIONS = [...EXAMPLE_OPERATIONS, own] as const
+type Example = typeof OPERATIONS
 type Canonical = (path: string) => Promise<string | undefined>
 
 /** Tor und Tokens; `peek` wartet, bis sein Signal abbricht. */
 function world({
   canonical = async (path) => path,
-  platform = 'posix'
-}: { canonical?: Canonical; platform?: PathPlatform } = {}) {
+  platform = 'posix',
+  worktrees = []
+}: { canonical?: Canonical; platform?: PathPlatform; worktrees?: readonly string[] } = {}) {
   const callers: Caller[] = []
   const waits = vi.fn()
+  const echoed = async ({ caller, input }: { caller: Caller; input: { text: string } }) => {
+    callers.push(caller)
+    return { ok: true, value: { said: input.text } } as const
+  }
   const handlers: OperationHandlers<Example> = {
-    'demo.echo': {
-      scope: callerScope,
-      run: async ({ caller, input }) => {
-        callers.push(caller)
-        return { ok: true, value: { said: input.text } }
-      }
-    },
+    'demo.echo': { scope: callerScope, run: echoed },
+    'demo.own': { scope: callerScope, run: echoed },
     'demo.peek': {
       scope: callerScope,
       run: async ({ signal }) => {
@@ -49,18 +52,18 @@ function world({
     }
   }
   const check = vi.fn(() => ({ ok: true, level: 'see' }) as const)
-  const gate = createAgentApiGate({ operations: EXAMPLE_OPERATIONS, handlers, access: { check } })
-  const tokens = createSessionTokens(undefined, { canonical, platform })
+  const gate = createAgentApiGate({ operations: OPERATIONS, handlers, access: { check } })
+  const tokens = createSessionTokens(undefined, { canonical, platform, rootsOf: () => worktrees })
   const clients = { recognize: () => undefined }
   const issue = (session: Parameters<ReturnType<typeof sessionVariables>>[0]) => {
     const issued = sessionVariables(tokens, () => U)(session)!
     return { ...issued, token: issued.variables[AGENT_TOKEN_VARIABLE]! }
   }
-  const ask = (token: string, folder?: string, operation = 'demo.echo', signal?: AbortSignal) =>
+  const ask = (token: string, folder?: string, operation = 'demo.own', signal?: AbortSignal) =>
     gate.answer({
       operation,
       caller: callerOfTokens({ sessions: tokens, clients }, { agentToken: token }, 'cli'),
-      input: operation === 'demo.echo' ? { text: 'hi' } : {},
+      input: operation === 'demo.peek' ? {} : { text: 'hi' },
       folder,
       signal
     })
@@ -71,7 +74,7 @@ const said = { ok: true, value: { said: 'hi' } }
 const outside = { reason: 'outside-scope' }
 const revoked = { reason: 'access-revoked' }
 
-describe('Token mit Lauf: nur aus seinem Arbeitsordner', () => {
+describe('Token mit Lauf, Operation nur für eigene Läufe: nur aus seinem Arbeitsordner', () => {
   it('ein fremder Ordner ist abgewiesen, ohne das Token zu beenden; ohne Ordner ebenso', async () => {
     const { ask, issue, check } = world()
     const { token } = issue({ cwd: '/u/work', sessionId: sid('s1'), provider: 'claude' })
@@ -106,7 +109,7 @@ describe('Token mit Lauf: nur aus seinem Arbeitsordner', () => {
   it('ein Token ohne Lauf (Session im Terminal) gilt aus jedem Ordner', async () => {
     const { ask, issue } = world()
     const { token } = issue({ cwd: '/u/work', sessionId: sid('s1') })
-    await expect(ask(token, '/ganz/anders')).resolves.toEqual(said)
+    await expect(ask(token, '/ganz/anders', 'demo.echo')).resolves.toEqual(said)
   })
 
   describe('mit echten Ordnern', () => {
@@ -129,6 +132,35 @@ describe('Token mit Lauf: nur aus seinem Arbeitsordner', () => {
       await expect(ask(token, join(root, 'work', 'hinaus'))).resolves.toEqual(outside)
       await expect(ask(token, join(root, 'gibt-es-nicht'))).resolves.toEqual(outside)
     })
+  })
+})
+
+describe('Token mit Lauf, übrige Operationen: aus der Umgebung samt Worktrees', () => {
+  const session = { cwd: '/u/work', sessionId: sid('s1'), provider: 'claude' } as const
+
+  it('der Ordner der Umgebung und ein Worktree neben ihr zählen, eine fremde Umgebung und kein Ordner nicht', async () => {
+    const { ask, issue, check } = world({ worktrees: ['/u-worktree'] })
+    const { token } = issue(session)
+    const echoed = (folder?: string) => ask(token, folder, 'demo.echo')
+    await expect(echoed('/v')).resolves.toEqual(outside)
+    await expect(echoed()).resolves.toEqual(outside)
+    expect(check).not.toHaveBeenCalled()
+    await expect(echoed('/u/anders')).resolves.toEqual(said)
+    await expect(echoed('/u-worktree/src')).resolves.toEqual(said)
+    await expect(ask(token, '/u-worktree/src')).resolves.toEqual(outside)
+  })
+
+  it('der Lauf in einem Worktree neben der Umgebung behält seinen Ordner, auch wenn die Liste ihn nicht mehr nennt', async () => {
+    const { ask, issue } = world()
+    const { token } = issue({ ...session, cwd: '/u-worktree' })
+    await expect(ask(token, '/u-worktree/src', 'demo.echo')).resolves.toEqual(said)
+  })
+
+  it('eine Session aus claude --bg bleibt dafür ohne Einschränkung (Pro-Modus)', async () => {
+    const { ask, issue } = world()
+    const { token } = issue({ ...session, file: 'session-a' })
+    await expect(ask(token, '/ganz/anders', 'demo.echo')).resolves.toEqual(said)
+    await expect(ask(token, '/ganz/anders')).resolves.toEqual(outside)
   })
 })
 
@@ -176,7 +208,7 @@ describe('Start mit claude --bg: dauerhaft, die Session kommt nach', () => {
     const { ask, issue } = world()
     const { token, end } = issue(start)
     const stop = new AbortController()
-    const cancelled = ask(token, '/u', 'demo.echo', stop.signal)
+    const cancelled = ask(token, '/u', 'demo.own', stop.signal)
     const open = ask(token, '/u')
     stop.abort()
     await expect(cancelled).resolves.toEqual({ reason: 'operation-failed' })

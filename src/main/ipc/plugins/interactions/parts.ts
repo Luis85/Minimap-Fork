@@ -38,12 +38,11 @@ import {
   createDocs,
   createLiveState,
   createStoredController,
-  environmentOfRun,
   type Publication,
-  type RunPlaces,
   type StoredController,
   type TemplateLibrary
 } from '../../../interaction-mcp'
+import { environmentOfRun, type RunPlaces } from '../../../agent-api'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
 import type { BrowserHost } from '../../../ports/browser-host'
@@ -109,22 +108,6 @@ type Own = PluginScope['own']
 
 /** Eine Kennung nach `ID_PATTERN` aus einer zufälligen UUID, mit Vorsilbe. */
 const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-', '')}`
-
-/** Woher die Umgebungen eines Laufs kommen: offene Fenster, die Liste der letzten und ihre Worktrees. */
-interface PlaceSources {
-  registry: { environmentPages(): readonly { environment: { path: AbsolutePath } }[] }
-  opener: { recentEnvironments(): readonly { path: AbsolutePath }[] }
-  worktrees: { rootsOf(environmentPath: string): readonly string[] }
-}
-
-/** Die Umgebungen, unter denen ein Lauf seine sucht (`environmentOfRun`). */
-export const placesOf = ({ registry, opener, worktrees }: PlaceSources): RunPlaces => ({
-  environments: [
-    ...registry.environmentPages().map(({ environment }) => environment.path),
-    ...opener.recentEnvironments().map(({ path }) => path)
-  ],
-  rootsOf: (environmentPath) => worktrees.rootsOf(environmentPath)
-})
 
 /** Controller, Gateway und Vorbereitung je Lauf; vor den Anbietern gebaut, weil der native Claude-Adapter sie braucht. */
 export function composeInteractions(

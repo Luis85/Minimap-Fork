@@ -15,7 +15,6 @@
 import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE, presentedToken } from '../../shared/agent-api/caller-tokens'
 import type { AgentId, Caller } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
-import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { McpToolAsker } from '../ports/mcp-endpoint'
 import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
@@ -80,15 +79,4 @@ export function createCallerOf(parts: CallerParts): CallerOf {
 /** Das Mini-Brain ruft das Tor ohne Session: ein `minimap-agent` mit Kennung, ohne `sessionId`. */
 export function minimapAgentCaller(agentId: AgentId, environment: AbsolutePath): Caller {
   return { kind: 'minimap-agent', agentId, environment }
-}
-
-/**
- * Die innerste offene Umgebung, die den Ordner eines Starts enthält; synchron, ohne das Dateisystem zu fragen (für
- * `sessionVariables`). Ein Worktree neben der Umgebung zählt nicht; dann bekommt die Session kein Token.
- */
-export function innermostEnvironment(open: () => readonly AbsolutePath[], platform: PathPlatform) {
-  return (cwd: string): AbsolutePath | undefined =>
-    open()
-      .filter((environment) => containsPath(environment, cwd, platform))
-      .sort((a, b) => b.length - a.length)[0]
 }

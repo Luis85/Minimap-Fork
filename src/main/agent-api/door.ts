@@ -5,7 +5,7 @@
  * Operation, Eingabe, Ziel und Zugriff prüft. Die Tür spricht nur den Katalog, nie den internen Vertrag.
  *
  * `folder` aus dem Rahmen ändert die Umgebung des Aufrufers nicht; die kommt aus dem Token. Das Tor vergleicht ihn
- * nur mit dem Arbeitsordner eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
+ * nur mit den Ordnern eines Tokens mit Lauf (agenten-zugriff/25). Kein Token erscheint in
  * einer Antwort. Die Tür wirft nie.
  */
 import { doorReplyOf, readDoorRequest, refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'

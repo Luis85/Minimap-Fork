@@ -44,14 +44,14 @@ interface SpawnedSession {
   readonly sessionId?: SessionId
   /**
    * Nur für einen Lauf, den Minimap selbst führt (Claude nativ, Codex): Sein Token gilt nur aus diesem Ordner
-   * (agenten-zugriff/25). Eine Session im Terminal nennt keinen und bleibt uneingeschränkt.
+   * oder seiner Umgebung (agenten-zugriff/25). Eine Session im Terminal nennt keinen und bleibt uneingeschränkt.
    */
   readonly provider?: RunProvider
 }
 
 /**
  * Das Token je Session für einen Start (`MINIMAP_AGENT_TOKEN`), mit seinem Ende; `undefined`, wenn die Session keines
- * bekommt (etwa ein Ordner außerhalb jeder offenen Umgebung). Die Agenten-API gibt es dem Zusammenbau.
+ * bekommt (etwa ein Ordner außerhalb jeder Umgebung). Die Agenten-API gibt es dem Zusammenbau.
  */
 export type SessionVariables = (
   session: SpawnedSession

@@ -13,7 +13,13 @@ import { mcpEndpoint as contract } from '../../shared/contract/mcp-endpoint'
 import type { McpEndpointState } from '../../shared/mcp/endpoint'
 import type { AppFiles } from '../host'
 import { outsideRequests } from '../diagnostics'
-import { createSessionTokens, innermostEnvironment, sessionVariables, type SessionTokens } from '../agent-api'
+import {
+  createSessionTokens,
+  environmentOfRun,
+  sessionVariables,
+  type RunPlaces,
+  type SessionTokens
+} from '../agent-api'
 import {
   createMcpEndpoint,
   withEnvironment,
@@ -21,7 +27,6 @@ import {
   type McpEndpoint,
   type SessionVariables
 } from '../mcp-endpoint'
-import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { PlatformId } from '../ports/host-platform'
 import type { Broadcast } from '../page/publish'
@@ -106,7 +111,8 @@ export function composeMcpEndpoint(
     settings: Pick<Settings, 'get'>
     broadcast: Broadcast
     events: Pick<EventSink, 'publish'>
-    openEnvironments(): readonly AbsolutePath[]
+    /** Die Umgebungen und ihre Worktrees, in denen eine Session ein Token bekommt (`environmentOfRun`). */
+    places(): RunPlaces
     /** Die Adresse der lokalen Tür (`MINIMAP_AGENT_DOOR`, agenten-zugriff/16), neben dem Token je Session. */
     doorVariables(): Readonly<Record<string, string>>
   }
@@ -115,7 +121,7 @@ export function composeMcpEndpoint(
   pty: PtyPort
   sessionTokens: SessionTokens
   tokenOfSession: SessionVariables
-  /** Bekäme eine Session in diesem Ordner ein Token (er liegt in einer offenen Umgebung)? */
+  /** Bekäme eine Session in diesem Ordner ein Token (er gehört zu einer Umgebung)? */
   inEnvironment(cwd: string): boolean
 } {
   const mcpEndpoint = createAppMcpEndpoint({
@@ -133,9 +139,10 @@ export function composeMcpEndpoint(
   // Die Tokens je Session gelten nur im Speicher und enden mit der App (agenten-zugriff/15).
   const platform = pathPlatformFor(parts.platform.id)
   const canonical = (path: string) => parts.pluginPorts.canonicalPath(path)
-  const sessionTokens = createSessionTokens(undefined, { canonical, platform })
+  const rootsOf: RunPlaces['rootsOf'] = (environment) => later().places().rootsOf(environment)
+  const sessionTokens = createSessionTokens(undefined, { canonical, platform, rootsOf })
   own({ dispose: () => sessionTokens.dispose() })
-  const environmentOf = innermostEnvironment(() => later().openEnvironments(), platform)
+  const environmentOf = (cwd: string) => environmentOfRun(cwd, later().places(), platform)
   const tokens = sessionVariables(sessionTokens, environmentOf)
   const tokenOfSession: SessionVariables = (session) => {
     const issued = tokens(session)

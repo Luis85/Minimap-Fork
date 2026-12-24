@@ -23,6 +23,7 @@ import { composeContributions } from './contribution-parts'
 import { settingsParts } from './prompt-parts'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
+import { placesOf } from '../agent-api'
 import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
@@ -78,13 +79,12 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9),
-  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre offene Umgebung.
-  const openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path)
+  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre Umgebung.
   const endpointParts = composeMcpEndpoint(parts, { appFiles, log, own, headless: !!headless }, () => ({
     settings,
     broadcast,
     events,
-    openEnvironments,
+    places: () => placesOf({ registry, opener, worktrees: git.worktrees }),
     doorVariables: () => agentApi.doorVariables()
   }))
   const { mcpEndpoint, pty, sessionTokens } = endpointParts

@@ -5,8 +5,9 @@
  * 1. Operation im Katalog finden (`unknown-operation`),
  * 2. Aufrufer erkannt (`no-caller`, für ein beendetes Token je Session `access-revoked`; erkannt wird er vor dem Tor,
  *    `CallerOf`, Ticket 15),
- *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): ein Aufruf aus einem fremden Ordner ist
- *    `outside-scope`, und ein Token aus `claude --bg` wartet hier auf seine Session,
+ *    dann der Bereich eines Tokens mit Lauf (agenten-zugriff/25): Operationen nur für eigene Läufe gelten aus seinem
+ *    Arbeitsordner, die übrigen aus seiner Umgebung samt Worktrees; ein fremder Ordner ist `outside-scope`. Ein Token
+ *    aus `claude --bg` wartet hier auf seine Session,
  *    dann, bei einer Operation nur für eigene Läufe (`callers`), ob er einer ist (`no-access`, ohne Anfrage),
  *    dann, bei einer Operation einer Kern-Erweiterung, ob diese für seine Umgebung an ist (`extension-off`,
  *    agenten-zugriff/24); vor dem Handler noch einmal, denn der Schalter wirkt sofort,
@@ -139,12 +140,14 @@ function explained(operation: AgentOperation, input: unknown, refused: { reason:
 
 /** Der Aufrufer mit seiner Session, sobald der Halt seines Tokens den Aufruf zulässt, sonst der Grund. */
 async function admitted(
+  { callers }: AgentOperation,
   { hold, ...caller }: RecognizedCaller,
   folder: string | undefined,
   signal: AbortSignal
 ): Promise<Caller | { reason: AgentApiReason }> {
   if (!hold || caller.kind !== 'minimap-agent') return caller
-  if (!(await hold.inside(folder))) return hold.ended.aborted ? revoked : foreign
+  if (!(await hold.inside(folder, callers === 'own-runs' ? 'run' : 'environment')))
+    return hold.ended.aborted ? revoked : foreign
   const session = await hold.session(signal)
   if (hold.ended.aborted) return revoked
   return session ? { ...caller, ...session } : failed
@@ -255,7 +258,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       const asked = call.signal ?? new AbortController().signal
       const signal = ended ? AbortSignal.any([asked, ended]) : asked
       try {
-        const caller = await admitted(call.caller, call.folder, signal)
+        const caller = await admitted(operation, call.caller, call.folder, signal)
         if ('reason' in caller) return caller
         if (!open(operation, caller)) return notYours
         if (!handlerFor(operation.id, caller.environment)) return off

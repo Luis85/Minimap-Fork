@@ -7,7 +7,7 @@ import {
   createCallerOf,
   createClientTokens,
   createSessionTokens,
-  innermostEnvironment,
+  environmentOfRun,
   sessionVariables
 } from '@src/main/agent-api'
 import { withPrintSessionTokens, withSessionTokens } from '@src/main/mcp-endpoint'
@@ -25,9 +25,8 @@ const U = absolutePath('/u')
 function setup() {
   const sessions = createSessionTokens()
   const clients = createClientTokens({ file: memoryClientTokenFile(), endAllOf: () => {}, now: () => 0 })
-  const issue = sessionVariables(
-    sessions,
-    innermostEnvironment(() => [U], 'posix')
+  const issue = sessionVariables(sessions, (cwd) =>
+    environmentOfRun(cwd, { environments: [U], rootsOf: () => [] }, 'posix')
   )
   const callerOf = createCallerOf({ sessions, clients })
   const callerFor = (token: string | undefined) =>
