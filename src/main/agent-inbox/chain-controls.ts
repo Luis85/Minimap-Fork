@@ -106,8 +106,10 @@ function taskKey(message: InboxMessage) {
 function repetition(prior: DeliveryRecord[], row: DeliveryRecord, message: InboxMessage): DeliveryReason | undefined {
   const task = taskKey(message)
   const sameAgent = prior.filter((r) => r.recipient === row.recipient)
-  // Ein gescheitertes Bündel ist ein Fehler, nicht einer je Nachricht.
-  const failures = sameAgent.filter((r) => r.status === 'failed').map((r) => r.runId ?? r.id)
+  // Ein gescheitertes Bündel ist ein Fehler, nicht einer je Nachricht. Eine Unterbrechung ist keiner.
+  const failures = sameAgent
+    .filter((r) => r.status === 'failed' && r.reason !== 'interrupted')
+    .map((r) => r.runId ?? r.id)
   if (new Set(failures).size >= 2) return 'repeated-failure'
   if (sameAgent.some((r) => r.task === task)) return 'repeated-task'
   const predecessors = prior.filter((r) => r.task === task && r.delegated)

@@ -19,6 +19,9 @@ type Controls = {
   markUncertain(active: ActiveTurn): void
   saveChanges(changes: Parameters<DeliveryJournal['append']>[0]): Command
 }
+const inChain = ({ row, members }: ActiveTurn, chain: string) =>
+  [row, ...members].some(({ correlationId }) => correlationId === chain)
+
 export function createDeliveryControls(parts: Controls) {
   const { journal, active: turns, threads, now, serial, markUncertain, saveChanges } = parts
   function abort(turn: ActiveTurn, cause: Stop): void {
@@ -26,13 +29,20 @@ export function createDeliveryControls(parts: Controls) {
     turn.controller.abort()
   }
 
+  /** Beendet einen laufenden Turn; mit `chain` nimmt er nur deren Aufträge zurück. */
+  function cancel(turn: ActiveTurn, chain?: string): void {
+    if (!chain) turn.canceled = 'all'
+    else if (turn.canceled !== 'all') turn.canceled = new Set(turn.canceled).add(chain)
+    abort(turn, 'user')
+    // Nach der Prozessbestätigung bleibt Zeit für die Rückmeldung des Workers.
+    turn.grace ??= setTimeout(() => markUncertain(turn), 5_000)
+    turn.grace.unref()
+  }
+
   function control({ id, action }: DeliveryControl): Promise<DeliveryCommandResult> {
     const active = turns.get(id) ?? [...turns.values()].find(({ members }) => members.some((row) => row.id === id))
     if (action === 'stop' && active) {
-      abort(active, 'user')
-      // Nach der Prozessbestätigung bleibt Zeit für die Rückmeldung des Workers.
-      active.grace ??= setTimeout(() => markUncertain(active), 5_000)
-      active.grace.unref()
+      cancel(active)
       return Promise.resolve({ ok: true })
     }
     return serial(async () => {
@@ -52,12 +62,9 @@ export function createDeliveryControls(parts: Controls) {
       const changes = controlChanges(journal, command, now())
       if (!changes) return { reason: 'invalid-transition' }
       const result = await saveChanges(changes)
-      if (command.action === 'emergency' || command.action === 'end') {
-        for (const [id, { row, members }] of turns) {
-          const chains = [row, ...members].map(({ correlationId }) => correlationId)
-          if (command.action === 'emergency' || chains.includes(command.correlationId))
-            void control({ id, action: 'stop' })
-        }
+      for (const turn of turns.values()) {
+        if (command.action === 'emergency') cancel(turn)
+        else if (command.action === 'end' && inChain(turn, command.correlationId)) cancel(turn, command.correlationId)
       }
       return result
     })

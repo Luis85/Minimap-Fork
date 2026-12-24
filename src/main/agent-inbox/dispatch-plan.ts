@@ -123,6 +123,13 @@ function confirmedStop(claim: InboxClaimRow, old?: DeliveryRecord) {
   )
 }
 
+// Endete im gemeinsamen Turn eine andere Kette, ist auch dieser Anspruch beendet. Der Grund bleibt lesbar und zählt
+// nicht als Fehler des Auftrags.
+function interruptedTogether(claim: InboxClaimRow, old?: DeliveryRecord): State | undefined {
+  const interrupted = claim.state === 'failed' && !claim.decision && !!claim.claimId && old?.runId === claim.claimId
+  return interrupted && old.reason === 'interrupted' ? { status: 'failed', reason: 'interrupted' } : undefined
+}
+
 const settled: Partial<Record<InboxClaimRow['state'], State>> = {
   completed: { status: 'completed' },
   failed: { status: 'failed' },
@@ -141,7 +148,12 @@ function settledState({ state, decision }: InboxClaimRow): State | undefined {
 function projectState(candidate: Candidate, trust: InboxAccessSnapshot['trust'], old?: DeliveryRecord): State {
   const { claim } = candidate
   if (confirmedStop(claim, old)) return { status: 'canceled', reason: 'canceled' }
-  return settledState(claim) ?? activeState(claim, old) ?? queuedState(candidate, trust, old)
+  return (
+    interruptedTogether(claim, old) ??
+    settledState(claim) ??
+    activeState(claim, old) ??
+    queuedState(candidate, trust, old)
+  )
 }
 
 // Eine Postfachübernahme läuft außerhalb des Desktops. Nur bei einem

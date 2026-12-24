@@ -19,7 +19,7 @@ import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
 import { absolutePath } from '@src/shared/brands'
-import { inboxProviders, type ProviderBench } from '@tests/fakes/provider-turns'
+import { inboxProviders, type ModelStep, type ProviderBench } from '@tests/fakes/provider-turns'
 import { accepted, actor, claimsBench, live, owner, type ClaimsBench } from './claims.testutil'
 import { fixtureRuntime } from './delivery-fixture'
 
@@ -28,9 +28,11 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
   let cli: ProviderBench
   let service: DeliveryEngine
   let now: number
+  let step: ModelStep
   beforeEach(async () => {
     bench = await claimsBench()
-    cli = cliOf(() => ({ kind: 'reply', body: 'Beides geprüft' }))
+    step = { kind: 'reply', body: 'Beides geprüft' }
+    cli = cliOf(() => step)
     now = Date.now()
     bench.clock.now = now
   })
@@ -152,5 +154,27 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     await vi.waitFor(() => expect(service.snapshot().deliveries[1]?.status).toBe('completed'), 15_000)
     expect(cli.seen).toHaveLength(1)
     expect(service.snapshot().deliveries[0]).toMatchObject({ attempt: 0 })
+  }, 60_000)
+
+  it('beendet mit einer Kette nur deren Auftrag; der andere bleibt sichtbar mit dem Grund der Unterbrechung', async () => {
+    step = 'hang'
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    await pass(20_000)
+    await vi.waitFor(() => expect(cli.seen).toHaveLength(1), 15_000)
+    const [ended] = service.snapshot().deliveries
+    await service.manage({ action: 'end', correlationId: ended!.correlationId! })
+    const states = () => service.snapshot().deliveries.map(({ status, reason }) => [status, reason])
+    await vi.waitFor(() => expect(states()[0]).toEqual(['canceled', 'canceled']), 15_000)
+    // Der gemeinsame Anspruch ist beendet, darum heißt der Stand nach dem Abgleich „fehlgeschlagen“.
+    for (const _ of [1, 2]) {
+      await pass(1_000)
+      expect(states()).toEqual([
+        ['canceled', 'canceled'],
+        ['failed', 'interrupted']
+      ])
+    }
   }, 60_000)
 })

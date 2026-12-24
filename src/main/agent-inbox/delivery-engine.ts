@@ -24,6 +24,7 @@ import { deliverySnapshot, interruptedDeliveries, stuckIds, transition } from '.
 import {
   noteSession,
   runInboxTurn,
+  settledRows,
   completeTurn,
   prepareTurnInput,
   sourceIsCurrent,
@@ -32,6 +33,7 @@ import {
   type ActiveTurn,
   type DeliveryRuntime,
   type RebuiltTurn,
+  type SettledRow,
   type TurnOutcome
 } from './delivery-turn'
 
@@ -407,20 +409,21 @@ export class DeliveryEngine {
       live: () => this.select.current([...members, row], profile)
     })
     if (!result) return
-    // Jede Nachricht nennt die gemeinsame Antwort als ihr Ergebnis.
-    const { responseId } = result.row
-    const settled = result.status === 'completed' ? members.map((member) => ({ ...member, responseId })) : members
-    await this.setAll([...settled, result.row], result.status, result.reason)
+    await this.settle(settledRows(turn, members, result))
   }
 
   private set(row: DeliveryRecord, status: DeliveryRecord['status'], reason?: DeliveryReason) {
     return this.setAll([row], status, reason)
   }
 
+  private setAll(rows: readonly DeliveryRecord[], status: DeliveryRecord['status'], reason?: DeliveryReason) {
+    return this.settle(rows.map((row) => ({ row, status, reason })))
+  }
+
   /** Eine Zeile im Journal für alle: Nach einem Absturz gilt der neue Zustand für jede oder für keine. */
-  private async setAll(rows: readonly DeliveryRecord[], status: DeliveryRecord['status'], reason?: DeliveryReason) {
+  private async settle(rows: readonly SettledRow[]) {
     const now = this.now()
-    const next = rows.flatMap((row) => transition(row, status, now, reason) ?? [])
+    const next = rows.flatMap(({ row, status, reason }) => transition(row, status, now, reason) ?? [])
     const saved = next.length === rows.length && (await this.journal.append({ deliveries: next }))
     this.changed()
     return saved

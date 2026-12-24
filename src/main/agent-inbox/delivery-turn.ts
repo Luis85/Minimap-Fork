@@ -250,8 +250,30 @@ export type ActiveTurn = {
   deadline: TurnDeadline
   boundSessionId?: SessionId
   stop?: Stop
+  /** Wessen Aufträge ein Stopp zurücknimmt: die aller Nachrichten oder nur die der beendeten Ketten. */
+  canceled?: ReadonlySet<string> | 'all'
   grace?: NodeJS.Timeout
   completion?: Promise<void>
+}
+
+/** Was mit einer Zeile des Turns geschieht; ein Bündel endet nicht immer für alle gleich. */
+export type SettledRow = { row: DeliveryRecord } & FinalTurn
+
+/**
+ * Der Ausgang je Nachricht. Endete nur eine Kette, ist der gemeinsame Turn für die übrigen unterbrochen, nicht
+ * zurückgenommen: Sie bleiben sichtbar und lassen sich wiederholen. Nach einem Erfolg nennt jede die gemeinsame Antwort.
+ */
+export function settledRows(
+  { canceled }: Pick<ActiveTurn, 'canceled'>,
+  members: readonly DeliveryRecord[],
+  { row, ...result }: SettledRow
+): SettledRow[] {
+  const { responseId } = row
+  return [...members, row].map((entry) => {
+    if (result.status === 'completed') return { ...result, row: { ...entry, responseId } }
+    const interrupted = result.status === 'canceled' && canceled instanceof Set && !canceled.has(entry.correlationId)
+    return { row: entry, ...(interrupted ? { status: 'uncertain', reason: 'interrupted' } : result) }
+  })
 }
 
 function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
