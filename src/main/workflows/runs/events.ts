@@ -207,6 +207,7 @@ export function runEvents(environment: AbsolutePath, run: WorkflowRun, known: nu
   const result: RunEvent[] = []
   let phase: Phase = { kind: 'active' }
   let begun = false
+  let halted = false
   run.checkpoints.forEach((point, index) => {
     const held = point.kind === 'intercepted'
     const first = !held && !begun
@@ -214,7 +215,9 @@ export function runEvents(environment: AbsolutePath, run: WorkflowRun, known: nu
       begun = true
       phase = { kind: 'active' }
     }
-    const next = held ? heldPhase(point) : phaseOf(run, point, phase)
+    // Ein Halt wartet auf niemanden (workflows/84): Der Lauf behält seine Phase.
+    halted = point.state.status === 'paused' && (halted || !!point.halt)
+    const next = held ? heldPhase(point) : halted ? phase : phaseOf(run, point, phase)
     if (index >= known) {
       if (first) result.push(started(environment, run))
       result.push(...tasksEnded(environment, run, run.checkpoints[index - 1], point))

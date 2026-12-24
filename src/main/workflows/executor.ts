@@ -14,6 +14,8 @@ export interface WorkflowExecution {
   stillAllowed?: (() => Promise<boolean>) | undefined
   /** Ob einem unbeaufsichtigten Schritt das Fenster fehlt. Zu fragen nur, solange sicher nichts gesendet ist (workflows/74). */
   windowGone?: (() => boolean) | undefined
+  /** So lange war der Lauf seit diesem Zeitpunkt angehalten (workflows/84): Fristen verschieben sich darum. */
+  haltedFor?: ((since: number) => number) | undefined
   environment: AbsolutePath
   cwd?: AbsolutePath | undefined
   run: WorkflowRun

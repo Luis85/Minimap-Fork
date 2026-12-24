@@ -20,6 +20,9 @@ import {
 import { serviceAction } from '../../shared/workflows/service'
 import { createWorkflowInteractive } from './workflow-interactive'
 import { sessionActivity } from './workflow-session-activity'
+import { workflowSessionHalt } from './workflow-session-halt'
+import { autopilotSessions } from './autopilot-parts'
+import { workflowAccounts } from './workflow-account'
 import { workflowAgents, type WorkflowAgents } from './workflow-agents'
 import { lendWriter } from '../sessions'
 
@@ -154,6 +157,7 @@ export function withWorkflowActors(
     model,
     id = targets.background.instanceId
   ) => parts.policy.allows(root, { instanceId: id, kind: 'terminal', autonomous: true, model }, cwd)
+  const resume = { ...parts.sessions.resume, terminalAllowed, holdBackground: list?.holdBackground }
   const interactive = createWorkflowInteractive({
     agents,
     autoHidden: async (folder) => {
@@ -181,11 +185,7 @@ export function withWorkflowActors(
       gitCli: parts.gitCli,
       callOverrides: parts.callOverrides
     },
-    resume: {
-      ...parts.sessions.resume,
-      terminalAllowed,
-      holdBackground: list?.holdBackground
-    },
+    resume,
     dialog: parts.system.dialog,
     list,
     terminals,
@@ -201,6 +201,15 @@ export function withWorkflowActors(
     message: (input) => localMessage(parts, input),
     workflow: async (input) => (input.callChild ? input.callChild(input) : { kind: 'reject' })
   })
+  const haltSessions = workflowSessionHalt({
+    stop: parts.sessions.stop,
+    resume: { ...resume, terminals },
+    terminals,
+    sessionsOf: autopilotSessions(list, parts.nativeSessions?.overview).sessionsOf,
+    claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
+    accounts: parts.unattendedAccount && workflowAccounts(parts.unattendedAccount, resume.cli),
+    text: (id) => parts.prompts.filled(id)
+  })
   const actors = [interactive, services, git.executor]
   if (http) actors.push(createExternalExecutor(http, (text) => files.hash.sha256OfText(text)))
   return {
@@ -212,6 +221,7 @@ export function withWorkflowActors(
       agents: agents.offered,
       checking: parts.claudeReady.checking,
       unattended: agents.unattended,
+      haltSessions,
       sessionActivity: sessionActivity(list, parts.nativeSessions?.overview)
     }
   }

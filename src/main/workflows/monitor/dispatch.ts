@@ -1,4 +1,5 @@
-import { caller, inheritedEnd, descendants } from '../runs/family'
+import { caller, inheritedEnd, descendants, openCalls } from '../runs/family'
+import { haltedFor } from '../../../shared/workflows/halt'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
@@ -76,7 +77,10 @@ function watchWindow(owns: Delivery['owns'], page: Owner | undefined) {
 export function createDispatch(parts: Delivery) {
   const { environment, executors, runs, policy, changed } = parts
   const paused = new Map<string, EngineCommand[]>()
-  const controllers = new Map<string, Set<AbortController>>()
+  /** Je Lauf die Aufträge unterwegs, mit ihrer Nummer. */
+  const controllers = new Map<string, Map<AbortController, number>>()
+  /** Läufe vor einem Halt (workflows/84): Ergebnisse, die weitere Aufträge auslösen können, warten auf ihn. */
+  const draining = new Map<string, (() => void)[]>()
 
   /**
    * Direkt vor der Ausführung einer Aufgabe, nach allen Prüfungen (architecture/128): meldet `workflow.task-started`,
@@ -188,6 +192,10 @@ export function createDispatch(parts: Delivery) {
           cwd: folder.cwd,
           callChild: parts.callChild,
           stillAllowed,
+          haltedFor(since) {
+            const read = runs.get(run.runId)
+            return haltedFor('run' in read ? read.run : run, since, Date.now())
+          },
           windowGone: () => waits && window.gone(),
           signal,
           page,
@@ -205,6 +213,8 @@ export function createDispatch(parts: Delivery) {
 
   function finish(command: EngineCommand, reply: Reply, page?: Owner) {
     const { runId, invocationId, revision } = command
+    const kept = 'value' in reply && !['ask', 'unknown'].includes(reply.value.kind) && draining.get(runId)
+    if (kept) return void kept.push(() => finish(command, reply, page))
     const read = runs.get(runId)
     if ('reason' in read) return
     const checkpoint = read.run.checkpoints.at(-1)
@@ -232,8 +242,8 @@ export function createDispatch(parts: Delivery) {
   async function launch(command: EngineCommand, page?: Owner) {
     const { runId } = command
     const controller = new AbortController()
-    const active = controllers.get(runId) ?? new Set<AbortController>()
-    controllers.set(runId, active.add(controller))
+    const active = controllers.get(runId) ?? new Map<AbortController, number>()
+    controllers.set(runId, active.set(controller, command.invocationId))
     try {
       for (;;) {
         const read = runs.get(runId)
@@ -262,7 +272,7 @@ export function createDispatch(parts: Delivery) {
   }
   function stop(runId: string) {
     paused.delete(runId)
-    for (const controller of controllers.get(runId) ?? []) controller.abort()
+    for (const controller of controllers.get(runId)?.keys() ?? []) controller.abort()
   }
   // Das Abbruchsignal fordert nur das Ende an. Erst nach Rückkehr des
   // Ausführers entfernt launch den zugehörigen Controller.
@@ -275,7 +285,22 @@ export function createDispatch(parts: Delivery) {
     if (children.some(unresolved)) return { reason: 'unsafeRestart' } as const
     return undefined
   }
-  return { accept, resume, stop, interruption }
+  /** Ab jetzt löst kein Ergebnis des Laufs weitere Aufträge aus, bis `settle` (workflows/84). */
+  function drain(runId: string) {
+    if (!draining.has(runId)) draining.set(runId, [])
+  }
+  /** Schreibt die zurückgehaltenen Ergebnisse; ein pausierter Lauf nimmt sie an, ohne weiterzugehen. */
+  function settle(runId: string) {
+    const kept = draining.get(runId) ?? []
+    draining.delete(runId)
+    for (const deliver of kept) deliver()
+  }
+  /** Ob ein Auftrag unterwegs ist, etwa ein Start ohne bekannte Session. Ein aufgerufener Lauf zählt für sich. */
+  function underway(run: WorkflowRun, all: WorkflowRun[]) {
+    const open = openCalls(run, all)
+    return [...(controllers.get(run.runId)?.values() ?? [])].some((invocationId) => !open.has(invocationId))
+  }
+  return { accept, resume, stop, interruption, drain, settle, underway }
 }
 
 function unresolved(run: WorkflowRun) {

@@ -20,6 +20,7 @@ import {
   type HoldReason
 } from '../../../shared/workflows/journal'
 import type { Intervention } from '../../../shared/workflows/intercept'
+import type { RunHalt } from '../../../shared/workflows/halt'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
@@ -34,6 +35,7 @@ interface Options {
 }
 type Step =
   | EngineEvent
+  | { kind: 'pause'; halt: RunHalt }
   | { kind: 'blocked'; blockedBy: HoldReason; invocationId: number }
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
 type Origin = Pick<
@@ -107,6 +109,7 @@ function record(
     at,
     kind: step.kind,
     blockedBy: step.kind === 'blocked' ? step.blockedBy : undefined,
+    halt: 'halt' in step ? step.halt : undefined,
     ...(interventions.length ? { interventions } : {}),
     state,
     issued: commands.map((cmd) => cmd.invocationId),
@@ -341,6 +344,32 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     return storage.commit(record(run, run.checkpoints, now(), { kind }, transition, gate.interventions), expected)
   }
 
+  /** Pausiert den Lauf für einen Halt oder schreibt dessen nächste Phase (workflows/84). */
+  function halt(runId: string, expected: number, halt: RunHalt): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    const { run, state } = last
+    const paused = advanceWorkflow(run.definition, state, { kind: 'pause', runId, revision: state.revision })
+    return storage.commit(record(run, run.checkpoints, now(), { kind: 'pause', halt }, paused), expected)
+  }
+
+  /**
+   * Nach einem gescheiterten Halt (workflows/84): Der Auftrag wartet auf einen Menschen, mit dem Grund. Geprüfte
+   * Bedingungen werden dieselbe Frage an ihn (`humanQuestion`).
+   */
+  function needHuman(runId: string, expected: number, invocationId: number, blockedBy: HoldReason): Change {
+    const last = latest(runId, expected)
+    if ('reason' in last) return last
+    const state = structuredClone(last.state)
+    const pending = state.pending.find((p) => p.invocationId === invocationId)
+    if (pending?.status !== 'waiting') return { reason: 'stale' }
+    const facts = readFactsMarker(pending.questionId)
+    if (facts) pending.questionId = humanQuestion({ ...facts, invocationId })
+    state.status = 'blocked'
+    const step: Step = { kind: 'blocked', invocationId, blockedBy }
+    return storage.commit(record(last.run, last.run.checkpoints, now(), step, { state, commands: [] }), expected)
+  }
+
   function block(
     runId: string,
     expected: number,
@@ -374,6 +403,8 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     start,
     test,
     hold: block,
+    halt,
+    needHuman,
     apply,
     recover,
     restart,

@@ -2,7 +2,8 @@ import { caller } from '../runs/family'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { EngineValues } from '../../../shared/workflows/engine'
 import { serviceAction, serviceInputs, serviceOutputs, workflowCall } from '../../../shared/workflows/service'
-import { serviceTiming } from '../services/timing'
+import { haltedFor } from '../../../shared/workflows/halt'
+import { serviceTiming, startDeadline } from '../services/timing'
 import type { WorkflowExecution, WorkflowOutcome } from '../executor'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowPolicy } from '../policy'
@@ -131,7 +132,12 @@ export function createChildCalls(parts: Parts) {
     const issued = call?.run.checkpoints.find((point) => point.issued.includes(call.address.invocationId))
     if (!limit || !issued) return
     deadlines.add(child.runId)
-    setTimeout(() => cancel(child.runId, page), Math.max(0, issued.at + limit - Date.now())).unref()
+    const parent = call.run
+    const halted = (since: number) => {
+      const read = parts.runs.get(parent.runId)
+      return haltedFor('run' in read ? read.run : parent, since, Date.now())
+    }
+    startDeadline({ since: issued.at, ms: limit, haltedFor: halted }, () => cancel(child.runId, page))
   }
 
   /** Beim Öffnen eines Fensters: Ergebnisse und Fristen der Aufrufe, auf die nach einem Neustart niemand wartet. */

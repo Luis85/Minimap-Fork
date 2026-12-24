@@ -24,6 +24,7 @@ import {
   type WorkflowAuthority,
   type PrepareWorkspace,
   type SessionActivity,
+  type HaltSessions,
   type TriggerSources
 } from '../../workflows'
 import type { AppRouter } from '../sender'
@@ -45,6 +46,8 @@ export interface RunActors {
   agents?: ((environment: AbsolutePath) => StartableAgent[]) | undefined
   /** Ob die Session eines geprüften Schritts noch arbeitet (workflows/73). */
   sessionActivity?: ((environment: AbsolutePath, session: SessionId) => Promise<SessionActivity>) | undefined
+  /** Beendet und weckt die Sessions angehaltener Läufe (workflows/84). */
+  haltSessions?: HaltSessions | undefined
   /** Ob die Anbieter noch geprüft werden (workflows/74). */
   checking?: (() => boolean) | undefined
   /** Ob jeder Agentenschritt ohne Menschen starten kann (workflows/74). */
@@ -176,6 +179,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       decisions: () => parts.contributions?.workflowDecisions(),
       facts: () => parts.contributions?.pullRequestFacts(),
       sessionActivity: parts.workflowActors?.sessionActivity,
+      haltSessions: parts.workflowActors?.haltSessions,
       unattended: (definitions) => parts.workflowActors?.unattended?.(environment, definitions) === true,
       checking: parts.workflowActors?.checking,
       owns: (page) => !closed && !!page && windowStillIn(parts.registry, page, environment),

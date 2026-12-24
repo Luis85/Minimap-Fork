@@ -6,6 +6,7 @@
  * Eine Bestätigung fragt Minimap schon, während die Session noch arbeitet; so lange zählt der Lauf weiter.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import { haltOf } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { automaticQuestion } from '../../../shared/workflows/triggers'
 import { questionSession } from '../settled-sessions'
@@ -32,9 +33,16 @@ async function works(
   return !doing || doing === 'working' || (doing === 'unlisted' && since < LISTED)
 }
 
-async function idle(run: WorkflowRun, environment: AbsolutePath, now: number, activity: Activity): Promise<boolean> {
+/** Ob der Lauf nur noch auf einen Menschen wartet. Ein angehaltener geht von selbst weiter und behält seinen Platz. */
+export async function idle(
+  run: WorkflowRun,
+  environment: AbsolutePath,
+  now: number,
+  activity: Activity
+): Promise<boolean> {
   const last = run.checkpoints.at(-1)
   if (!last) return true
+  if (haltOf(run)) return false
   const { state, at } = last
   // Fehlt nur das Fenster, geht der Lauf von selbst weiter.
   if (state.status === 'running' || awaitingWindow(run).length) return false

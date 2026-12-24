@@ -15,6 +15,8 @@
  *   braucht er dich.
  * - Lässt sich nicht sagen, ob die Session arbeitet, endet der Schritt nur mit erfüllten Bedingungen oder der Frist.
  * - Mit der Frist liest Minimap noch einmal: Gilt alles, ist er fertig, sonst braucht er dich.
+ * - Hielt Minimap den Lauf an (workflows/84), verschiebt sich die Frist um die Dauer, und die Ruhe der Session zählt
+ *   erst ab dem Fortsetzen. Beginn und Commit des Schritts bleiben: Ein frisches Label gilt weiter.
  *
  * „Braucht dich“ ist dieselbe Frage wie bei einer Bestätigung (`humanQuestion`): abschließen, ablehnen und wiederholen
  * oder beenden. Bis dahin nimmt der Monitor keine Antwort von außen an, und auch die eigene zählt nicht als Wort: Vor
@@ -23,6 +25,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { factsOf, humanQuestion, readFactsMarker, type FactsMarker } from '../../../shared/workflows/facts'
+import { haltedFor, haltEndedAt } from '../../../shared/workflows/halt'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WindowConnection } from '../../ports/connection'
 import type { FactsReading, PullRequestFacts } from '../../ports/pull-request-facts'
@@ -59,6 +62,8 @@ interface Memory {
   read?: { from: number; done: boolean } | undefined
   /** Nach dem Ende der Session lief nur noch die CI. */
   awaitingChecks: boolean
+  /** Der Halt, nach dem dies gemerkt ist; nach einem weiteren beginnt es neu. */
+  halt?: number | undefined
 }
 
 function standing(run: WorkflowRun, marker: FactsMarker, reading: FactsReading | undefined) {
@@ -108,8 +113,8 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     return 'pending'
   }
 
-  function atDeadline(memory: Memory, environment: AbsolutePath, run: WorkflowRun, marker: FactsMarker) {
-    const reading = fresh(memory, environment, marker.due)
+  function atDeadline(memory: Memory, environment: AbsolutePath, run: WorkflowRun, marker: FactsMarker, due: number) {
+    const reading = fresh(memory, environment, due)
     if (reading === 'pending') return undefined
     return standing(run, marker, reading) === 'met' ? MET : OPEN
   }
@@ -129,7 +134,8 @@ export function createFactsWait(sources: FactSources, now: () => number) {
     marker: FactsMarker
   ): Promise<Verdict | undefined> {
     const at = now()
-    if (at >= marker.due) return atDeadline(memory, environment, run, marker)
+    const due = marker.due + haltedFor(run, marker.since, at)
+    if (at >= due) return atDeadline(memory, environment, run, marker, due)
     const activity = await sources.sessionActivity?.(environment, marker.sessionId).catch(() => undefined)
     if (activity !== 'asking') memory.askingSince = undefined
     else memory.askingSince ??= at
@@ -161,7 +167,9 @@ export function createFactsWait(sources: FactSources, now: () => number) {
       const marker = markerOf(run, pending)
       if (!marker || !pending.questionId) continue
       const key = run.runId + ':' + String(pending.invocationId)
-      const memory = memories.get(key) ?? { awaitingChecks: false }
+      const halt = haltEndedAt(run)
+      const known = memories.get(key)
+      const memory: Memory = known && known.halt === halt ? known : { awaitingChecks: false, halt }
       memories.set(key, memory)
       const verdict = await verdictOf(memory, environment, run, marker)
       if (!owns()) return

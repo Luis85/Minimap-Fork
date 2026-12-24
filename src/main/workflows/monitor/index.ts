@@ -1,5 +1,5 @@
 import { createServiceTests } from './service-tests'
-import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
+import type { RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers } from '../triggers'
 import { assigned } from '../triggers/verify'
 import { createActivations } from '../triggers/storage'
@@ -14,9 +14,12 @@ import type { CalledWorkflow, RunControl, RunStart, MonitoredRun } from '../../.
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import { inputs } from './inputs'
+import { knownCheck } from './known-check'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import { controlEvent } from './control-event'
+import { createHalts } from '../halts'
+import type { HaltSessions } from '../halts/sessions'
 import { createConsent, type Refusal as Problem } from './consent'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
@@ -54,6 +57,8 @@ interface Parts extends FactSources {
   unattended?: ((definitions: readonly WorkflowDefinition[]) => boolean) | undefined
   /** Ob die Anbieter noch geprüft werden (workflows/74): Bis dahin sagt eine fehlende Freigabe nichts. */
   checking?: (() => boolean) | undefined
+  /** Beendet und weckt die Sessions angehaltener Läufe (workflows/84); ohne sie hält kein Lauf an. */
+  haltSessions?: HaltSessions | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
@@ -71,7 +76,11 @@ export function createRunMonitor(parts: Parts) {
   const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors.map(facts.guard)]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
-  const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains, events: parts.events })
+  const runs = createWorkflowRuns(data, environment, {
+    now: () => source.now(),
+    containsSecret: secrets.contains,
+    events: parts.events
+  })
   const policy = createWorkflowPolicy({
     ...parts,
     runs,
@@ -180,17 +189,6 @@ export function createRunMonitor(parts: Parts) {
     return delivery.accept(runs.start(doc.definition, runId, { values, approved: ready.plan, gate }), page)
   }
 
-  function existing(input: RepeatInput, automatic: boolean): Changed | undefined {
-    const journal = runs.list()
-    if ('reason' in journal) return journal
-    for (const run of journal.runs.reverse()) {
-      if (run.source || !run.review) continue
-      if (!sameCheck(run.review, input)) continue
-      if (automatic || runningReview(run, input.path)) return { runId: run.runId }
-    }
-    return
-  }
-
   /** Eine Wiederholung darf nie selbst Freigaben erteilen. Nach der letzten
    * asynchronen Prüfung den aktuellen Stand der lokalen Rechte lesen. */
   async function repeat(
@@ -217,7 +215,7 @@ export function createRunMonitor(parts: Parts) {
     if (!(await current())) return { reason: 'changed' }
     if (!policy.granted(plan)) return { reason: 'denied' }
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
-    const known = existing(input, automatic)
+    const known = knownCheck(runs, input, automatic)
     if (known) return known
     const started = delivery.accept(
       runs.start(doc.definition, runId, { values, approved: plan, review: input, gate }),
@@ -360,6 +358,11 @@ export function createRunMonitor(parts: Parts) {
     const blocked = interruption(kind, current.run)
     if (blocked) return blocked
     if (kind === 'restart') return restart(current.run, sequence, page)
+    if (kind === 'resume') {
+      const resumed = await halts.resume(runId, page)
+      if (!('reason' in resumed) || resumed.reason === 'failed') return { runId }
+      if (resumed.reason !== 'not-halted') return { reason: 'unavailable' }
+    }
     const event = controlEvent(input, last.state.revision)
     if (!event) return { reason: 'invalidTransition' }
     const changed = delivery.accept(runs.apply(event, sequence), page)
@@ -383,12 +386,26 @@ export function createRunMonitor(parts: Parts) {
     beforeRun,
     secret
   })
+  const halts = createHalts({
+    environment,
+    runs,
+    delivery,
+    sessions: parts.haltSessions,
+    sessionActivity: parts.sessionActivity,
+    now: () => source.now(),
+    usable: (page) => (!parts.owns || parts.owns(page)) && !parts.checking?.(),
+    catchUp: triggers.open
+  })
   return {
     triggers,
+    /** Läufe der Autopiloten anhalten und fortsetzen (workflows/84); der Halt steht im Laufjournal. */
+    halts: { halt: halts.halt, resume: halts.resume, list: halts.list },
     ready,
     tick: async (page?: WindowConnection) => {
       await ready
-      if (secrets.available()) await triggers.tick(page)
+      if (!secrets.available()) return
+      await halts.tick(page)
+      await triggers.tick(page)
     },
     /** Ein Ereignis des Katalogs weckt Auslöser und Warteknoten (architecture/129). */
     wake: async (event: CoreEvent, page?: WindowConnection) => {
@@ -414,15 +431,4 @@ export function createRunMonitor(parts: Parts) {
     saveSecret,
     revoke: policy.revoke
   }
-}
-
-function sameCheck(left: RepeatInput, right: RepeatInput) {
-  return (
-    left.path === right.path &&
-    left.hash === right.hash &&
-    left.index === right.index &&
-    left.id === right.id &&
-    left.version === right.version &&
-    left.head === right.head
-  )
 }
