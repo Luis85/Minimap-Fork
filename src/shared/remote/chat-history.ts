@@ -9,6 +9,7 @@ import type { PromptTextOf } from '../prompts/text-of'
 import type { RemoteView } from './index'
 import type { HistoryEntry } from '../session'
 import { toolTarget } from '../sessions/tool-target'
+import { endOf } from '../util/cut-text'
 import { withoutFullPaths } from './history-page'
 
 /** Vom Chat genügen sein Ordner und seine Beiträge. */
@@ -77,19 +78,24 @@ export function chatHistory({ entry }: Item, promptText: PromptTextOf): HistoryE
   return rows.flat()
 }
 
+/** So viele Beiträge zeigt ein bedienbarer Chat, und so viel von jedem. */
+const RECENT_TURNS = 12
+const PROMPT_CHARS = 4_000
+const ANSWER_CHARS = 16_000
+
 /** Die letzten Beiträge. Was ein Chat aus einer anderen Session übernahm, bleibt am Rechner; hier steht der Auftrag. */
 export function recentTurns(item: Item, promptText: PromptTextOf) {
   const turns: RemoteView['turns'] = []
-  for (const turn of item.entry.conversation.history.slice(-12)) {
-    let row = { prompt: handoverTask(turn.prompt, promptText).slice(-4000), answer: '' }
+  for (const turn of item.entry.conversation.history.slice(-RECENT_TURNS)) {
+    let row = { prompt: endOf(handoverTask(turn.prompt, promptText), PROMPT_CHARS), answer: '' }
     turns.push(row)
     for (const event of turn.events) {
-      if (event.kind === 'text-delta') row.answer = (row.answer + event.text).slice(-16000)
+      if (event.kind === 'text-delta') row.answer = endOf(row.answer + event.text, ANSWER_CHARS)
       if (event.kind === 'steered') {
-        row = { prompt: event.text.slice(-4000), answer: '' }
+        row = { prompt: endOf(event.text, PROMPT_CHARS), answer: '' }
         turns.push(row)
       }
     }
   }
-  return turns.slice(-12)
+  return turns.slice(-RECENT_TURNS)
 }

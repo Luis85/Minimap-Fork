@@ -4,6 +4,7 @@
  */
 import type { RemoteHistory } from './index'
 import type { HistoryEntry } from '../session'
+import { shortened } from '../util/cut-text'
 
 /** So viele Einträge und Zeichen (als JSON) hat eine Seite höchstens; ein Eintrag allein darf darüber liegen. */
 export const PAGE_ENTRIES = 100
@@ -44,9 +45,7 @@ const shownTarget = (name: string, target: string): string =>
 
 function shown(entry: HistoryEntry): HistoryEntry {
   if (entry.kind === 'tool') return entry.target ? { ...entry, target: shownTarget(entry.name, entry.target) } : entry
-  if (entry.text.length <= MESSAGE_CHARS) return entry
-  // Kein halbes Zeichenpaar vor der Auslassung.
-  return { ...entry, text: entry.text.slice(0, MESSAGE_CHARS - 1).replace(/[\ud800-\udbff]$/, '') + '…' }
+  return { ...entry, text: shortened(entry.text, MESSAGE_CHARS) }
 }
 
 /** Die Seite, die vor dem Eintrag `before` endet, ohne Angabe die letzte. `from` zählt ab dem Anfang des Verlaufs. */
