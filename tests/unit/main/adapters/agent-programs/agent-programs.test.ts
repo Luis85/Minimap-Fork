@@ -79,11 +79,17 @@ describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
     expect(await programs.find('codex')).toEqual({ file: vendored })
   })
 
-  it('Codex unter macOS und Linux: im PATH und in ~/.local/bin', async ({ skip }) => {
-    skip(process.platform === 'win32', posixOnly)
-    const local = program('home', '.local', 'bin', 'codex')
-    expect(await agentPrograms(platformWith('darwin', []), home).find('codex')).toEqual({ file: local })
-  })
+  it.for(['darwin', 'linux'] as const)(
+    'Codex unter %s: im PATH der Login-Shell und in ~/.local/bin',
+    async (id, { skip }) => {
+      skip(process.platform === 'win32', posixOnly)
+      const inPath = program('nvm', 'bin', 'codex')
+      const programs = agentPrograms(platformWith(id, ['relativ', join(root, 'nvm', 'bin')]), home)
+      expect(await programs.find('codex')).toEqual({ file: inPath })
+      const local = program('home', '.local', 'bin', 'codex')
+      expect(await agentPrograms(platformWith(id, []), home).find('codex')).toEqual({ file: local })
+    }
+  )
 
   it('ohne Fund: nichts', async () => {
     const programs = agentPrograms(platformWith('win32', []), home)

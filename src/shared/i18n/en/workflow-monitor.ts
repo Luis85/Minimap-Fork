@@ -182,6 +182,13 @@ export const workflowMonitor = {
     window: "Waiting for the project's window.",
     unattended: "An agent step's provider cannot start unattended.",
     loop: 'The workflow would start itself again.',
+    'signed-out': 'Needs you: Claude Code is signed out. Sign in and retry the step.',
+    'rate-limited': 'Needs you: the folder’s default account has reached its limit. Retry the step afterwards.',
+    'account-missing':
+      'Needs you: the folder’s default account has been removed. Choose another one in the settings and retry the step.',
+    'account-duplicate':
+      'Needs you: the folder’s default account is a duplicate. Choose another one in the settings and retry the step.',
+    'account-unreachable': 'Needs you: the account’s folder cannot be reached. Make it accessible and retry the step.',
     'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',

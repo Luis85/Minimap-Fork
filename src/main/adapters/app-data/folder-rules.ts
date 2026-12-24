@@ -52,9 +52,14 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,
+  accounts: {
+    fate: 'kept',
+    because: 'nennt nur Konfigurationsordner der Anbieter; ein Konto entfernt nur der Nutzer (ADR 0037)'
+  },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
   directAliases: BY_SESSION,
+  sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
   interactionPins: BY_SESSION,
   inboxBackground: {

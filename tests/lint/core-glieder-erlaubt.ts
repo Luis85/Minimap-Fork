@@ -18,6 +18,7 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   'git-control-center': [],
   'github-control-center': [],
+  diagrams: [],
   git: [
     {
       member: 'registry',
@@ -52,6 +53,11 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Regel der Anbieter, ob die Vorbereitung Befehle ausführt (Q34); Provider-Port.'
     },
     { member: 'previews', reason: 'Vorschauen der Dateien im Worktree; Innenleben des Kerns.' },
+    {
+      member: 'unattendedAccount',
+      reason:
+        'Das Standardkonto des Ordners für den Commit-Vorschlag (mehrere-konten/08); die API v1 kennt keine Konten.'
+    },
     {
       member: 'claudeCalls',
       reason: 'Der Startdienst für den Commit-Vorschlag mit Claude (cli-aufrufe/02); die API v1 kennt keine Aufrufe.'
@@ -216,6 +222,10 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
     { member: 'agentProvider', reason: 'Turns der Agenten; Provider-Port schließt Q21 aus.' },
     { member: 'providers', reason: 'Instanzen der Anbieter; Provider-Port schließt Q21 aus.' },
+    {
+      member: 'unattendedAccount',
+      reason: 'Konto und Kontozustand einer Zustellung (mehrere-konten/08); die API v1 kennt keine Konten.'
+    },
     { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
     { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },
     {

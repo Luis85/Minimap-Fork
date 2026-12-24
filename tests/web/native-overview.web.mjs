@@ -18,7 +18,7 @@ test('Claude Code bleibt beim Anbieterwechsel für Anmeldung und Abrechnung zust
   await modal.locator('input[type=text]').first().fill('Lokale Analyse')
   await provider.selectOption('claude')
   await expect(modal.locator('select.session-kind')).toHaveValue('native:claude')
-  await expect(options.getByRole('status')).toContainText('Melde dich in Claude Code')
+  await expect(options.getByRole('status')).toContainText('Melde das Konto an')
   await expect(options.locator('.sign-in, .sign-out')).toHaveCount(0)
   await expect(options.locator('.claude-hint')).toContainText('Abrechnung')
   await expect(modal.locator('.start')).toBeDisabled()
@@ -44,7 +44,6 @@ test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstelle
   // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
   await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
   const settings = page.locator('.settings-page[data-section="providers"]')
-  await settings.getByRole('checkbox', { name: /Codex im Terminal/ }).check()
   await settings.locator('[data-setting="default-provider"] select').selectOption({ label: 'Codex · Chat' })
   // Das Programm je Anbieter steht im Abschnitt „Aufruf“ (cli-aufrufe/10).
   await page.locator('#sidebar-panel-settings button[data-section="calls"]').click()

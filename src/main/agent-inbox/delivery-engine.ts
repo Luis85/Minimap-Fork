@@ -1,6 +1,6 @@
 import { createDeliveryControls } from './delivery-controls'
 import { additionalLimit, effectiveLimits, reservedTask } from './chain-controls'
-import type { ProviderAuthStatus, TurnInput } from '../../shared/agent-provider'
+import type { TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import {
   type DeliveryCommandResult,
@@ -13,6 +13,7 @@ import type { AgentTurns } from '../ports/agent-provider'
 import { previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 import { createMigration } from './migration'
 import { DeliveryInput } from './delivery-input'
+import { deliveryProviders } from './delivery-providers'
 import {
   chainDeadline,
   chainLimit,
@@ -26,14 +27,13 @@ import {
   runInboxTurn,
   completeTurn,
   prepareTurnInput,
-  readProviderStatus,
-  resolveDeliveryProvider,
   sourceIsCurrent,
   sameTurnProfile,
   turnTemplate,
   withinTurnDeadline,
   type ActiveTurn,
   type DeliveryRuntime,
+  type RebuiltTurn,
   type TurnOutcome
 } from './delivery-turn'
 
@@ -44,8 +44,6 @@ export class DeliveryEngine {
   private active = new Map<string, ActiveTurn>()
   private input = emptyInput
   private revision = 0
-  private authStatus: ProviderAuthStatus = 'unknown'
-  private authByProvider = new Map<AgentProfile['provider'], ProviderAuthStatus>()
   private enabled = false
   private lastThread: string | undefined
   private wallClock = 0
@@ -55,6 +53,7 @@ export class DeliveryEngine {
   private readonly runtime: DeliveryRuntime
   private readonly publish: (snapshot: DeliverySnapshot) => void
 
+  private readonly providers: ReturnType<typeof deliveryProviders>
   private readonly controls: ReturnType<typeof createDeliveryControls>
   readonly control
   readonly configure
@@ -70,6 +69,7 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.providers = deliveryProviders(runtime, root, () => this.changed())
     this.controls = createDeliveryControls({
       journal,
       active: this.active,
@@ -104,7 +104,7 @@ export class DeliveryEngine {
   }
 
   snapshot(): DeliverySnapshot {
-    return deliverySnapshot(this.journal, this.active, this.revision, this.authStatus, this.now())
+    return deliverySnapshot(this.journal, this.active, this.revision, this.providers.shown(), this.now())
   }
 
   readonly runningCount = () => this.active.size
@@ -172,7 +172,7 @@ export class DeliveryEngine {
 
   private async pump(): Promise<void> {
     const inspected = new Set<string>()
-    const authChecked = new Set<AgentProfile['provider']>()
+    this.providers.renew()
     while (this.hasCapacity()) {
       const row = nextCandidate(
         this.journal,
@@ -186,11 +186,6 @@ export class DeliveryEngine {
       if (refusal) {
         if (row.reason !== refusal) await this.set(row, refusal === 'source-changed' ? 'canceled' : 'blocked', refusal)
         continue
-      }
-      const kind = this.input.profile(row.recipient)?.provider ?? 'claude-code'
-      if (!authChecked.has(kind)) {
-        authChecked.add(kind)
-        await this.refreshAuthStatus(kind)
       }
       await this.tryStart(row)
     }
@@ -215,32 +210,18 @@ export class DeliveryEngine {
     )
   }
 
-  private async refreshAuthStatus(kind: AgentProfile['provider']): Promise<void> {
-    const current = await readProviderStatus(resolveDeliveryProvider(this.runtime, kind))
-    this.authByProvider.set(kind, current)
-    if (this.authStatus === current) return
-    if (
-      kind === 'claude-code' ||
-      !this.runtime.providerFor ||
-      this.authStatus === 'unknown' ||
-      current === 'signed-in' ||
-      !this.authByProvider.has('claude-code')
-    ) {
-      this.authStatus = current
-      this.changed()
-    }
+  private kindOf(row: DeliveryRecord): AgentProfile['provider'] {
+    return this.input.profile(row.recipient)?.provider ?? 'claude-code'
   }
 
   private async tryStart(original: DeliveryRecord): Promise<void> {
     const candidate = await this.startable(original)
     if (!candidate) return
-    const { row, turns, profile, source } = candidate
-    // Für V2 gibt es keinen Nachweis über geerbte Startoptionen. Der Kontext kommt aus dem Verlauf.
-    const bound = row.managed ? undefined : previousSession(row, this.journal.deliveries.values())
+    const { row, turns, profile, source, bound } = candidate
     if (!(await this.canStart(row, profile, bound))) return
     const id = bound ?? sessionIdFrom(this.runtime.uuid())
     if (!id) return
-    const reservation = await this.reserve(row, id)
+    const reservation = await this.reserve(row, id, candidate.account)
     // Den Grund, etwa einen belegten Empfänger, kennt nur der gemeinsame Anspruch.
     if (!reservation) return this.reproject(!!row.managed)
     const template = !bound ? await turnTemplate(this.runtime, this.root, profile) : undefined
@@ -260,20 +241,21 @@ export class DeliveryEngine {
     return this.isCurrent(row, profile)
   }
 
-  private async readyProvider(
-    original: DeliveryRecord,
-    kind: AgentProfile['provider']
-  ): Promise<AgentTurns | undefined> {
-    const turns = resolveDeliveryProvider(this.runtime, kind)?.turns
-    if (turns && this.authByProvider.get(kind) === 'signed-in') return turns
-    if (original.status !== 'blocked') await this.set(original, 'blocked', 'provider-unavailable')
+  /** Womit der Auftrag läuft; spricht etwas dagegen, wartet er mit dem Grund. */
+  private async readyProvider(original: DeliveryRecord) {
+    // Für V2 gibt es keinen Nachweis über geerbte Startoptionen. Der Kontext kommt aus dem Verlauf.
+    const previous = original.managed ? undefined : previousSession(original, this.journal.deliveries.values())
+    const place = this.providers.placeOf(this.kindOf(original), previous)
+    const ready = await this.providers.ready(place, original)
+    if ('turns' in ready) return { ...ready, account: place.account, bound: previous?.sessionId }
+    const { reason } = ready
+    if (original.status !== 'blocked' || original.reason !== reason) await this.set(original, 'blocked', reason)
     return undefined
   }
 
   private async startable(original: DeliveryRecord) {
-    const kind = this.input.profile(original.recipient)?.provider ?? 'claude-code'
-    const turns = await this.readyProvider(original, kind)
-    if (!turns) return undefined
+    const ready = await this.readyProvider(original)
+    if (!ready) return undefined
     const row = original.status === 'blocked' ? await this.set(original, 'queued') : original
     if (!row) return undefined
     const profile = this.input.profile(row.recipient)
@@ -283,7 +265,7 @@ export class DeliveryEngine {
       await this.set(row, 'awaiting_approval', 'manual')
       return undefined
     }
-    return { row, turns, profile, source }
+    return { ...ready, row, profile, source }
   }
 
   private isCurrent(row: DeliveryRecord, profile: AgentProfile): boolean {
@@ -294,7 +276,7 @@ export class DeliveryEngine {
     )
   }
 
-  private async reserve(row: DeliveryRecord, sessionId: SessionId) {
+  private async reserve(row: DeliveryRecord, sessionId: SessionId, account: DeliveryRecord['account']) {
     const now = this.now()
     const source = this.input.source(row)
     if (!source) return
@@ -313,7 +295,7 @@ export class DeliveryEngine {
         )
       : this.runtime.uuid()
     if (!runId) return
-    const run = { sessionId, runId, ...reservedTask(source.message, row, now) }
+    const run = { sessionId, account, runId, ...reservedTask(source.message, row, now) }
     const saved = await this.set(
       { ...row, ...run, attempt: row.attempt + 1, firstStartedAt: row.firstStartedAt ?? now },
       'running'
@@ -372,24 +354,27 @@ export class DeliveryEngine {
     })
   }
 
-  private async rebuild(turn: ActiveTurn, input: TurnInput): Promise<TurnInput | undefined> {
+  private async rebuild(turn: ActiveTurn, input: TurnInput): Promise<RebuiltTurn | undefined> {
     const row = this.journal.deliveries.get(turn.row.id)
     if (!row || !this.canRebuild(row, turn, input)) return undefined
     const source = this.input.source(row)
     if (!source) return undefined
+    // Die neue Session ist ein neuer Start: Sie nimmt das Standardkonto, auch wenn die verlorene in einem anderen lief.
+    const place = this.providers.placeOf(this.kindOf(row))
+    const ready = await this.providers.ready(place, row)
     const id = sessionIdFrom(this.runtime.uuid())
-    if (!id) return undefined
+    if (!id || !('turns' in ready)) return undefined
     const template = await turnTemplate(this.runtime, this.root, turn.profile)
     if (turn.profile.template && template === undefined) return undefined
     const live = () =>
       !turn.controller.signal.aborted && this.now() < input.deadline && this.isCurrent(row, turn.profile)
     if (!(await sourceIsCurrent(this.runtime, this.root, row, live))) return undefined
-    const reservation = await this.reserve(row, id)
+    const reservation = await this.reserve(row, id, place.account)
     if (!reservation) return undefined
     turn.row = reservation
     if (!live()) return undefined
     const timing = { kind: 'new', deadline: input.deadline, template, text: this.runtime.promptText } as const
-    return prepareTurnInput(this.root, reservation, turn.profile, source, timing)
+    return { ...ready, input: prepareTurnInput(this.root, reservation, turn.profile, source, timing) }
   }
 
   private canRebuild(row: DeliveryRecord, turn: ActiveTurn, input: TurnInput): boolean {

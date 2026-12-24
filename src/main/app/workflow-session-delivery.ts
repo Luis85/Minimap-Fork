@@ -2,8 +2,10 @@ import * as v from 'valibot'
 import { terminal } from '../../shared/contract/terminal'
 import { UNATTENDED_DENIED } from '../../shared/cli-calls/claude-runs'
 import { ptyText } from '../../shared/prompts/encode/terminal'
+import { targets } from '../../shared/provider-settings'
+import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { CLI_CALL_STOPS } from '../../shared/cli-calls/types'
+import { CLI_CALL_STOPS, isAccountHold } from '../../shared/cli-calls/types'
 import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
 import { publish } from '../page/publish'
@@ -11,8 +13,9 @@ import { lendWriter, type StartInput } from '../sessions'
 import type { StartSessionResult, ResumeSessionResult } from '../../shared/session'
 import type { PromptRequest } from '../workflows'
 import type { NativeFolders } from '../ports/native-folders'
-import { providerTarget, type ProviderTarget } from '../../shared/sessions/provider-target'
+import { instanceId, providerTarget, type ProviderTarget } from '../../shared/sessions/provider-target'
 import type { NativePrompts } from './workflow-native-delivery'
+import type { WorkflowAccounts } from './workflow-account'
 import { deliverPrompt } from './workflow-prompt'
 import { confirmSession, resolveSession, stillSelected, type ConsentParts } from './workflow-session-consent'
 
@@ -27,6 +30,8 @@ interface Parts extends ConsentParts {
   native?: NativePrompts | undefined
   start: (request: PromptRequest, input: StartInput) => Promise<StartSessionResult>
   resume: (request: PromptRequest, id: SessionId) => Promise<ResumeSessionResult>
+  /** Das Konto des Auftrags und warum er darauf wartet (mehrere-konten/08); ohne Angabe gibt es nur eines. */
+  accounts?: WorkflowAccounts | undefined
   scopeOf: (page: WindowConnection) => { alive: boolean }
   project: (page: WindowConnection) => AbsolutePath | undefined
 }
@@ -62,6 +67,26 @@ async function allowed(request: PromptRequest, current: Current) {
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof resolveSession>>>
 
+/** Warum das Konto einer bestehenden Session wartet; ein anderer Anbieter als Claude prüft seines selbst. */
+async function holdOf(
+  { accounts }: Pick<Parts, 'accounts'>,
+  request: PromptRequest,
+  account = targets.background.instanceId as string,
+  id?: SessionId
+) {
+  const parsed = v.safeParse(instanceId, account)
+  return parsed.success && isClaudeInstance(account) ? accounts?.stop(request, parsed.output, id) : undefined
+}
+
+/** Weckt die Session; ein Grund heißt, sie läuft nicht oder ihr Stand ist offen. */
+async function wake(parts: Parts, request: PromptRequest, { id, account }: Resolved) {
+  const reason = await holdOf(parts, request, account, id)
+  if (reason) return { reason }
+  const { outcome } = await parts.resume(request, id)
+  if (outcome === 'resumed') return undefined
+  return outcome === 'elsewhere' ? failed : uncertain
+}
+
 async function sendExisting(parts: Parts, request: PromptRequest, session: Resolved, text: string, current: Current) {
   const { id } = session
   const { page } = request
@@ -72,8 +97,8 @@ async function sendExisting(parts: Parts, request: PromptRequest, session: Resol
   const approved = async () => (await stillSelected(parts, request, session)) && (await allowed(request, current))
   if (!current() || !(await approved())) return failed
   if (!original) {
-    const result = await parts.resume({ ...request, stillAllowed: approved }, id)
-    if (result.outcome !== 'resumed') return result.outcome === 'elsewhere' ? failed : uncertain
+    const stopped = await wake(parts, { ...request, stillAllowed: approved }, session)
+    if (stopped) return stopped
   }
   if (!(await allowed(request, current))) return uncertain
   publish(page, terminal.show, id)
@@ -134,6 +159,8 @@ async function rightsOf(parts: Parts, request: PromptRequest): Promise<Pick<Star
  * Argument oder den Ordner, dem Claude Code noch nicht vertraut.
  */
 function notStarted(kind: FailureKind) {
+  // Zwischen Prüfung und Start kann das Konto seinen Zustand wechseln.
+  if (isAccountHold(kind)) return { reason: kind }
   if (kind === 'flag-locked' || kind === 'workspace-trust') return { reason: kind }
   return neverStarted.includes(kind) ? failed : uncertain
 }
@@ -146,11 +173,14 @@ async function startTerminal(
   prompt: string,
   alive: Current
 ) {
+  const ready = await parts.accounts?.start(request, target.instanceId)
+  if (ready && 'reason' in ready) return ready
   if (!(await parts.accepts(request, target))) return failed
   const { model, effort, page } = request
   const result = await parts.start(request, {
     folder: '',
     providerId: target.instanceId,
+    account: ready?.account,
     model,
     effort,
     prompt,
@@ -175,9 +205,13 @@ async function sendNative(
   alive: Current
 ) {
   if (!native) return failed
+  const started = session ? undefined : await parts.accounts?.start(request, target.instanceId)
+  if (started && 'reason' in started) return started
+  const reason = session && (await holdOf(parts, request, target.instanceId))
+  if (reason) return { reason }
   const result = session
     ? await native.reuse(session, request, prompt, alive, (shown) => confirmSession(parts, request, shown, prompt))
-    : await native.start(request, target, prompt, alive)
+    : await native.start(request, started?.account ?? target.instanceId, prompt, alive)
   if ('sessionId' in result) publish(request.page, terminal.show, result.sessionId)
   return result
 }

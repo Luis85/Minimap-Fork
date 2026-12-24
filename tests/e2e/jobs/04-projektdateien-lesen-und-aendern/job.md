@@ -234,3 +234,22 @@ Datei: `ordner-importieren.e2e.mjs`
 2. Überschreiben wählen und das Ergebnis im Verlauf prüfen.
 3. Eine neue Datei bearbeiten, Minimap neu starten und den Verlauf öffnen.
 4. Rückgängig machen. Die frühere Fassung der überschriebenen Datei und die lokale Bearbeitung sind vorhanden, das Protokoll ist entfernt. Die Quelle bleibt unverändert.
+
+## 9. Ein Diagramm als Story lesen
+
+Datei: `diagramm-als-story-lesen.e2e.mjs`
+
+- **Auslöser:** Klick auf eine Datei auf `.diagrams.json` im Explorer; die Datei ändert sich von außen; ein Beleg wird angeklickt; die Kern-Erweiterung „Diagramme“ geht aus oder an.
+- **Ergebnis:** Das Feld zeigt die Schritte der Story mit Bild, ein Beleg öffnet seine Quelle an der Zeile. Ist die Erweiterung aus, öffnet die Datei als Text.
+- **Grenzen:** Vorschau aus dem Hauptprozess, Dateiwächter, CSP des Fensters (Bild als `blob:`), Schalter der Erweiterungen.
+
+### Journey: Eine Diagrammdatei zeigt ihre Schritte in Bildern, ein Beleg öffnet seine Zeile; abgeschaltet steht der Text da
+
+1. `nordlicht.diagrams.json` und `beleg.ts` in Nordlicht, Umgebung öffnen → die Datei im Explorer.
+2. Die Datei öffnen → Schritt 1 mit seinem Bild.
+3. „Weiter“ → Schritt 2 mit seinem Bild.
+4. Die Datei ändert sich von außen → die neue Überschrift, weiter Schritt 2.
+5. „Belege“, die Stelle anklicken → die Quelle im Editor, die Schreibmarke in Zeile 40.
+6. „Einstellungen“, „Erweiterungen“, „Diagramme“ abhaken → „aus“.
+7. Die Datei öffnen → ihr Text im Editor, keine Story.
+8. „Diagramme“ anhaken, die Datei öffnen → wieder Schritt 1 mit seinem Bild.

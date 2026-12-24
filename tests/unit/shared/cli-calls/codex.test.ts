@@ -14,8 +14,8 @@ const chat = cliCallPath('codex.chat')!
 const rpcItems = { kind: 'rpc-items', value: '' } as const
 const onWindows = { values: codexServerValues(true), input: rpcItems, system: 'win32-x64' }
 
-it('führt die vier Wege von Codex', () => {
-  for (const id of ['codex.chat', 'codex.probe', 'codex.terminal', 'codex.quota'])
+it('führt die Wege von Codex', () => {
+  for (const id of ['codex.chat', 'codex.probe', 'codex.terminal', 'codex.quota', 'codex.account', 'codex.sign-in'])
     expect(cliCallPath(id), id).toMatchObject({ provider: 'codex' })
 })
 

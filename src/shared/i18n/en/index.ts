@@ -1,6 +1,7 @@
 /** Der englische Katalog. Fehlt ein Eintrag aus `de`, scheitert die Typprüfung. */
 import type { Messages } from '../de'
 import { providerSettings } from './provider-settings'
+import { accounts } from './accounts'
 import { documents } from './documents'
 import { autopilot } from './autopilot'
 import { dialogs } from './dialogs'
@@ -66,6 +67,7 @@ export const en: Messages = {
   nativeGit,
   nativeReferences,
   providerSettings,
+  accounts,
   agentMessages,
   nativePlan,
   nativeOptions,

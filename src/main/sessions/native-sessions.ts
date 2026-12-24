@@ -1,3 +1,4 @@
+import { isClaudeInstance } from '../../shared/accounts/instance'
 import { createRunLogs } from './native-run-logs'
 import type { HandoffRequest } from '../../shared/sessions/native-handoff'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
@@ -13,7 +14,6 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import { nativeSessionId as sessionId } from '../../shared/sessions/native-values'
 import type { ProviderUse } from '../../shared/sessions/provider-policy'
 import type { NativeCapabilities } from '../../shared/sessions/native-provider'
-import { targets } from '../../shared/provider-settings'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { NativeFolders } from '../ports/native-folders'
@@ -42,6 +42,8 @@ interface NativeExtras {
   sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
   /** Die Texte des Katalogs für die unabhängige Prüfung (cli-aufrufe/16). */
   promptText?: PromptTextOf | undefined
+  /** Anbieter, die zur Laufzeit kommen und gehen: die weiteren Konten (mehrere-konten/04). */
+  laterProvider?: ((id: string) => NativeAgentProvider | undefined) | undefined
 }
 
 export function createNativeSessions(
@@ -52,11 +54,11 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  { index, readInventory, readFolderFacts, sessions, promptText }: NativeExtras = {}
+  { index, readInventory, readFolderFacts, sessions, promptText, laterProvider }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
-  const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
+  const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
   function accessFor(instanceId: NativeSnapshot['providerId']) {
     return (root: string, cwd: string, options?: Pick<ProviderUse, 'profile' | 'model'>) =>
       !disposed && (!allows || allows(root, { instanceId, kind: 'native', preview: !options, ...options }, cwd))
@@ -81,10 +83,12 @@ export function createNativeSessions(
     return store.replace(Array.from(loaded.value.values(), (item) => retainTimings(item.entry, keep)))
   }
 
+  const conversationOf = (...args: Parameters<typeof createNativeConversation>) =>
+    overview.tracked(createNativeConversation(...args))
   // Ein gespeicherter Thread bleibt an seinen Anbieter gebunden. Ohne Adapter
   // bleibt er lesbar, reconnectThread verweigert eine abweichende Anbieter-ID.
   const restore = (entry: NativeEntry): NativeConversation =>
-    createNativeConversation(
+    conversationOf(
       restored(entry),
       providerFor(entry.conversation.snapshot.providerId) ?? primary,
       save,
@@ -202,12 +206,13 @@ export function createNativeSessions(
     return result
   }
 
-  function claudeIds(): SessionId[] {
+  /** `localId`: der Name einer Session in der App, wenn zwei Konten dieselbe ID haben (mehrere-konten/03). */
+  function claudeIds(localId: (account: string, id: SessionId) => SessionId = (_account, id) => id): SessionId[] {
     const all = registry()
     if ('reason' in all) return []
     return Array.from(all.value.values())
-      .filter((item) => String(item.snapshot.providerId) === targets.background.instanceId)
-      .map((item) => item.snapshot.sessionId)
+      .filter((item) => isClaudeInstance(item.snapshot.providerId))
+      .map(({ snapshot }) => localId(snapshot.providerId, snapshot.sessionId))
   }
   async function open(root: AbsolutePath, key?: string, providerId = primary.id): Promise<NativeReply<Current>> {
     const provider = providerFor(providerId)
@@ -286,7 +291,7 @@ export function createNativeSessions(
   ): Promise<NativeReply<Current>> {
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
-    const item = createNativeConversation(
+    const item = conversationOf(
       newEntry({ environment: root, cwd, folder, conversation }, !!provider.supportsMail?.(id), seed),
       provider,
       save,
@@ -385,7 +390,7 @@ export function createNativeSessions(
     runningCount,
     ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
-    ...nativeFolderCatalog(providers, accessFor, files),
+    ...nativeFolderCatalog(providerFor, () => [...providers.values()], accessFor, files),
     overview,
     providerFor,
     mailProviders: Array.from(providers.values()),

@@ -143,6 +143,7 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'extension-extension-development',
         // Seit erweiterungen/36 eine Kern-Erweiterung mit Schalter, frisch an.
         'extension-design-studio',
+        'extension-diagrams',
         // Seit erweiterungen/31 eine Kern-Erweiterung mit Schalter, frisch an.
         'extension-studio-assistants',
         'mcp-with-app',
@@ -186,6 +187,7 @@ describe('Seite Einstellungen ohne Gliederung (app-rahmen/84, Entscheidung 3)', 
       'Dokumente',
       'Ordner',
       'Anbieter › Vorgaben',
+      'Anbieter › Konten',
       'Anbieter › Verbindungen und Diagnose',
       'Anbieter › Aufruf',
       'Anbieter › Ollama',

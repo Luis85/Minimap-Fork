@@ -164,6 +164,7 @@ export function withWorkflowActors(
       }
     },
     allows: parts.policy.allows,
+    accounts: parts.unattendedAccount,
     native: parts.nativeSessions,
     claimWriter: (...args) => parts.nativeSessions.claimWriter(...args),
     start: {

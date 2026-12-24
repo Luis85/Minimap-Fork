@@ -9,6 +9,7 @@
 import type { Refused } from '../file-problem'
 import { CLI_CALL_PATHS, cliCallPath } from './catalog'
 import { profileOverridesProblem, effectiveProfile } from './profile-overrides'
+import { isConfigFolderVariable } from './config-folder'
 import { layeredVariables } from './environment'
 import { extraArgsProblem } from './extras'
 import { fillExtras } from './template'
@@ -216,6 +217,16 @@ export function variableProblem({ name, value }: { name: string; value: string }
 }
 
 /**
+ * Wie `variableProblem`, für schon gespeicherte Zusatzvariablen: Ein `CLAUDE_CONFIG_DIR` von vor den Konten
+ * (mehrere-konten/04) bleibt gültig, damit das erste Konto nicht still in einem anderen Ordner startet. Neu setzen lässt
+ * es sich nicht, und ein weiteres Konto legt seinen Ordner als Protokollvariable darüber.
+ */
+export const storedVariableProblem = (variable: { name: string; value: string }): CliCallReason | undefined => {
+  const problem = variableProblem(variable)
+  return problem === 'flag-locked' && isConfigFolderVariable(variable.name) ? undefined : problem
+}
+
+/**
  * Die Variablen des Aufrufs, an dieser einen Stelle geschichtet: Worktree, Zusatzvariablen, Protokoll. Jede Schreibung
  * bleibt in dieser Folge stehen; ob `Path` und `PATH` dieselbe sind, entscheidet der Start (`launchEnvironment`).
  */
@@ -228,7 +239,7 @@ function environment(
   const fixed = new Set(variables.map((entry) => entry.name.toUpperCase()))
   if (Object.values(worktree).some((value) => value.includes('\0'))) return refuse('value-invalid')
   for (const variable of overrides.env ?? []) {
-    const problem = variableProblem(variable)
+    const problem = storedVariableProblem(variable)
     if (problem) return refuse(problem)
   }
   // Protokollvariablen zuletzt: nur die, die der Weg nennt.

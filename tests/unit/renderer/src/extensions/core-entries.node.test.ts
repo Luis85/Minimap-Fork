@@ -96,6 +96,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
       { id: 'inbox', name: { de: 'Inbox', en: 'Inbox' }, origin: 'core', state: { kind: 'on' }, parts: 'main' },
       { id: 'canvas', name: { de: 'Canvas', en: 'Canvas' }, origin: 'core', state: { kind: 'on' }, parts: 'main' },
       {
+        id: 'diagrams',
+        name: { de: 'Diagramme', en: 'Diagrams' },
+        origin: 'core',
+        state: { kind: 'on' },
+        parts: 'main'
+      },
+      {
         id: 'worktrees',
         name: { de: 'Worktrees', en: 'Worktrees' },
         origin: 'core',

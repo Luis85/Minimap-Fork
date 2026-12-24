@@ -6,9 +6,9 @@
  */
 import type { Failure } from '../failure'
 import { messages } from '../i18n/current'
-import { stopReasonOf, type CallRefusal, type CliCallReason } from './types'
+import { stopReasonOf, type CallRefusal, type StartRefusal } from './types'
 
-export function refusalFailure(given: CliCallReason | CallRefusal): Failure {
+export function refusalFailure(given: StartRefusal | CallRefusal): Failure {
   const { failures } = messages()
   if (given === 'too-large') return { kind: given, message: failures.newSession.promptTooLong }
   const reason = given === 'not-installed' ? given : stopReasonOf(given)

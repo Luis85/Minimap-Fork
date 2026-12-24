@@ -1,4 +1,5 @@
 import type { AbsolutePath } from '../../shared/brands'
+import type { AccountHoldReason } from '../../shared/cli-calls/types'
 import type { EngineCommand, EngineValues } from '../../shared/workflows/engine'
 import type { WorkflowUsage } from '../../shared/workflows/effects'
 import type { HoldReason, WorkflowRun } from '../../shared/workflows/journal'
@@ -44,7 +45,7 @@ export type WorkflowOutcome =
   | { kind: 'complete'; outputs?: EngineValues }
   | { kind: 'ask'; questionId: string }
   | { kind: 'fail' | 'unknown' | 'timeout' }
-  | { kind: 'reject'; blockedBy?: BlockedBefore | undefined }
+  | { kind: 'reject'; blockedBy?: BlockedBefore | AccountHoldReason | undefined }
   | { kind: 'revise'; targetId: string; safeToRepeat: true }
 
 /** Abgewiesen, bevor etwas geschah. Fehlt nur das Fenster, wartet der Schritt darauf (`triggers/window-wait.ts`). */

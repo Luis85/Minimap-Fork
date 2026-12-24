@@ -5,6 +5,7 @@ import { useMessages } from '../../composables/use-i18n'
 import TicketLink from '../workflow/TicketLink.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import { statusClass } from '../../sessions/status'
+import { useAccountsStore } from '../../stores/accounts'
 import { providerLabel } from '../../sessions/session-identity'
 import type { SessionStatus } from '../../../../shared/session'
 const props = defineProps<{
@@ -14,14 +15,17 @@ const props = defineProps<{
   providerId: string | undefined
 }>()
 const messages = useMessages()
+const accounts = useAccountsStore()
 const statusWord = computed(() =>
   props.status ? messages.value.status.session[props.status] : messages.value.nativeChat.loading
 )
-const sessionKind = computed(() =>
-  props.providerId
-    ? providerLabel({ kind: 'native', providerId: props.providerId }, messages.value.providerSettings)
-    : messages.value.providerSettings.native
-)
+/** Anbieter und Art, bei mehreren Konten des Anbieters mit dem Kontonamen dazwischen (mehrere-konten/14). */
+const sessionKind = computed(() => {
+  const words = messages.value.providerSettings
+  if (!props.providerId) return words.native
+  const session = { kind: 'native', providerId: props.providerId } as const
+  return providerLabel(session, words, accounts.nameOf(session))
+})
 </script>
 <template>
   <div class="identity">
@@ -32,7 +36,7 @@ const sessionKind = computed(() =>
         <span class="status-word">{{ statusWord }}</span>
       </span>
       <TicketLink :session-id="sessionId" :status="status" />
-      <span class="kind fact">{{ sessionKind }}</span>
+      <span class="kind fact" :title="sessionKind">{{ sessionKind }}</span>
     </div>
   </div>
 </template>

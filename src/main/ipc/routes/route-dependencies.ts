@@ -40,6 +40,7 @@ import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionToolAnswers } from '../plugins/extension-tool-answers'
 import type { CoreApiClient } from '../plugins/core-context'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { UnattendedAccount } from '../../ports/unattended-account'
 import type { Imports } from '../../outside-file-sync'
 import type { McpAccess, WorkContexts } from '../../work-contexts'
 import type { UserExtensions } from '../plugins/user-extensions'
@@ -156,9 +157,13 @@ export interface RouteDependencies
   appFiles: AppFiles
   nativeSessions: NativeSessions
   providers: ProviderRegistry
+  /** Das Konto für Starts ohne Wahl im Dialog (mehrere-konten/08): das Standardkonto des Ordners. */
+  unattendedAccount: UnattendedAccount
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Die Konten der Anbieter (mehrere-konten/02). */
+  accounts: import('./accounts').Accounts
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
   ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions

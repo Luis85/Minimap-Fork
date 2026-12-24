@@ -5,6 +5,7 @@
  */
 import { createImports } from '../outside-file-sync'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
+import { accountTurns } from '../providers'
 import type { ScopeOf } from '../page/connection-scope'
 import type { Broadcast } from '../page/publish'
 import type { AppCommands } from '../ports/menu-host'
@@ -41,9 +42,11 @@ type DirectRoutes = Pick<
   | 'preview'
   | 'providers'
   | 'preferences'
+  | 'unattendedAccount'
   | 'policy'
   | 'ownership'
   | 'ollama'
+  | 'accounts'
   | 'gitFiles'
   | 'git'
   | 'trackActivity'
@@ -114,11 +117,12 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
   const { files, nativeSessions, registry, board } = direct
   const { reviews: reviewProfile, boardConfig } = profile
   const { agentProvider, policy } = direct
+  const reviewer = direct.unattendedAccount.of
   const dependencies: RouteDependencies = {
     ...direct,
     ...(parts.imports && { imports: own(createImports(parts.imports(direct.appFiles.file('outside-file-sync')))) }),
     automaticReview: own(
-      wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git })
+      wireReviews({ board, boardConfig, reviewProfile, nativeSessions, files, registry, events, log, git, reviewer })
     ),
     imageNetwork: parts.imageNetwork,
     gitCli: parts.gitCli,
@@ -147,7 +151,7 @@ export function routeRequests(direct: DirectRoutes, wiring: RouteWiring): void {
       textSearch: parts.textSearch
     }),
     assistantProvider: agentProvider.turns
-      ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
+      ? { ...agentProvider, turns: accountTurns(direct.unattendedAccount, (id) => direct.providers.agent(id), policy) }
       : agentProvider,
     ...parts.workflowPorts,
     menus: parts.menus,

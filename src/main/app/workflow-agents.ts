@@ -2,6 +2,7 @@
  * Der Anbieter eines Auftrags im Workflow (workflows/82): aus dem Register, nie aus einer Liste hier. Ein neu
  * registrierter Anbieter steht damit ohne Änderung an den Workflows zur Wahl.
  */
+import { isFurtherAccount } from '../../shared/accounts/instance'
 import type { AbsolutePath } from '../../shared/brands'
 import type { StartableAgent } from '../../shared/contract/workflow-runs'
 import { models } from '../../shared/new-session'
@@ -34,8 +35,9 @@ export function workflowAgents(parts: Parts) {
     const terminal = target.kind === 'terminal' && parts.providers.resolve(target.instanceId)?.terminal
     return !!terminal && terminal.strategy === 'background' && terminal.unattended === true
   }
+  /** Claude steht einmal da und meint das Standardkonto des Ordners: Eine Workflow-Datei nennt nie ein Konto (Q15). */
   const list = (environment: AbsolutePath) =>
-    parts.providers.targets().filter((target) => startable(environment, target))
+    parts.providers.targets().filter((target) => !isFurtherAccount(target.instanceId) && startable(environment, target))
 
   const offered = (environment: AbsolutePath) =>
     list(environment).map((target): StartableAgent => (alone(target) ? { ...target, unattended: true } : target))
