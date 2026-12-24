@@ -35,6 +35,42 @@ describe('Der Branchname im Auftrag', () => {
     }
   )
 
+  it.each(['restart', 'fork'] as const)(
+    'sendet ihn auch nicht, wenn ein Mensch den Lauf wiederholt (%s)',
+    async (kind) => {
+      const { app, page, read, run, runs, start, cancel } = await listening()
+      await read(named('a;id'))
+      await vi.waitFor(() => expect(run('implement')?.checkpoints.at(-1)?.blockedBy).toBe('branch-name'))
+      const held = run('implement')
+      if (!held) throw new Error('Lauf fehlt')
+      // Neu starten geht erst nach dem Abbrechen.
+      if (kind === 'restart') await cancel()
+      const sequence = run('implement')?.checkpoints.length ?? 0
+      const again = await app.monitor.control({ kind, runId: held.runId, sequence }, page)
+      if ('reason' in again) throw new Error(again.reason)
+      const copy = () =>
+        runs()
+          .find(({ runId }) => runId === again.runId)
+          ?.checkpoints.at(-1)
+      const failed = copy()?.state.pending.find(({ status }) => status === 'failed')
+      // Die Abzweigung übernimmt den abgewiesenen Schritt; ein Mensch wiederholt ihn.
+      if (kind === 'fork' && failed && copy()) {
+        const { invocationId } = failed
+        const retry = { kind: 'retry', runId: again.runId, sequence: copy()?.sequence ?? 0, invocationId } as const
+        expect(await app.monitor.control(retry, page)).not.toHaveProperty('reason')
+      }
+      await vi.waitFor(() => expect(copy()).toMatchObject({ kind: 'blocked', blockedBy: 'branch-name' }))
+      expect(start).not.toHaveBeenCalled()
+    }
+  )
+
+  it('prüft nach dem Merge auch den Zielbranch, den „Retro“ bekommt', async () => {
+    const { read, run, start } = await chain({ definitions: only('retro'), pulls: [pull(2)] })
+    await read(pull(2, { open: false, merged: true, base: v.parse(branchName, 'a;id') }))
+    await vi.waitFor(() => expect(run('retro')?.checkpoints.at(-1)?.blockedBy).toBe('branch-name'))
+    expect(start).not.toHaveBeenCalled()
+  })
+
   it('hält andere Pull Requests nicht auf', async () => {
     const { read, sent, start } = await listening()
     await read(named('a;id'), pull(3, { labels: dev }))
