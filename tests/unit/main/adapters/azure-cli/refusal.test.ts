@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { refusalOf } from '@src/main/adapters/azure-cli/refusal'
+import { refusalOf, writeRefusalOf } from '@src/main/adapters/azure-cli/refusal'
 
 it.each([
   ['TF200016: The following project does not exist: Nordlicht.', 'not-found-or-denied'],
@@ -24,4 +24,19 @@ it.each([
   ['', 'unavailable']
 ])('aus dem Fehlertext „%s“ wird %s (azure-devops/02)', (text, reason) => {
   expect(refusalOf(text)).toBe(reason)
+})
+
+it.each([
+  ['ERROR: Unauthorized', 'signed-out'],
+  ['ERROR: Forbidden\r\n', 'not-found-or-denied'],
+  ['ERROR: Not Found\nweitere Zeile', 'not-found-or-denied'],
+  ['ERROR: Conflict({"message":"x"})', 'unavailable'],
+  ['ERROR: Please run az login', 'signed-out'],
+  ['ERROR: Request Timeout', 'maybe-written'],
+  ['ERROR: Internal Server Error', 'maybe-written'],
+  ['ERROR: Bad Gateway(az login)', 'maybe-written'],
+  ['ERROR: Unauthorized access to the proxy', 'maybe-written'],
+  ['', 'maybe-written']
+])('beim Schreiben wird aus „%s“ %s, auch ohne Body (azure-devops/10)', (text, reason) => {
+  expect(writeRefusalOf(text)).toBe(reason)
 })

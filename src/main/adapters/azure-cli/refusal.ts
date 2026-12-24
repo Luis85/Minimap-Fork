@@ -19,8 +19,8 @@ export function refusalOf(stderr: string): AzureReason {
   return EXTENSION.test(stderr) ? 'extension-missing' : 'unavailable'
 }
 
-/** So nennt `az rest` eine Antwort des Dienstes mit Fehlerstatus: `ERROR: <Text des Status>(<Body>)`. */
-const HTTP = /^\s*ERROR: ([A-Z][A-Za-z' -]*)\(/
+/** So nennt `az rest` eine Antwort des Dienstes mit Fehlerstatus: `ERROR: <Text des Status>(<Body>)`, ohne Body nur der Text. */
+const HTTP = /^\s*ERROR: ([A-Z][A-Za-z' -]*)(\(|\r?\n|$)/
 /** 4xx: abgelehnt, also nichts geschrieben. `Request Timeout` fehlt mit Absicht. */
 const REFUSED: Readonly<Record<string, AzureReason>> = {
   'Bad Request': 'unavailable',
@@ -40,9 +40,9 @@ const THREAD_MISSING = /"typeKey"\s*:\s*"CommentThreadNotFoundException"/
 
 /** Aus dem Fehlertext eines schreibenden `az rest`: nur, was sicher nichts geschrieben hat, ist ein anderer Grund. */
 export function writeRefusalOf(stderr: string): AzureReason | 'maybe-written' {
-  const status = HTTP.exec(stderr)?.[1]
+  const [, status = '', end] = HTTP.exec(stderr) ?? []
+  if (Object.hasOwn(REFUSED, status)) return REFUSED[status]!
   // Ohne Status kam keine Antwort; nur eine fehlende Anmeldung fällt sicher vor dem Senden auf.
-  if (status === undefined) return SIGNED_OUT.test(stderr) ? 'signed-out' : 'maybe-written'
-  if (status === 'Internal Server Error' && THREAD_MISSING.test(stderr)) return 'not-found-or-denied'
-  return Object.hasOwn(REFUSED, status) ? REFUSED[status]! : 'maybe-written'
+  if (end !== '(') return SIGNED_OUT.test(stderr) ? 'signed-out' : 'maybe-written'
+  return status === 'Internal Server Error' && THREAD_MISSING.test(stderr) ? 'not-found-or-denied' : 'maybe-written'
 }
