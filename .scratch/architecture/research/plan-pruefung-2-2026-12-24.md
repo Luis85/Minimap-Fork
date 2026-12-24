@@ -110,3 +110,51 @@ Empfehlung: nicht erfüllt — Drei P0: A27 ist ein Muss ohne Schritt, das Aufru
 - `src/main/app/compose.ts:82` (`environmentPages()`), `:232` (ohne Fenster keine Tür).
 - `src/shared/contract/workflow.ts:382`: `startSession` ist nur eine Option von `workflow.create-feature`.
 - Neu: Den Bildschirm eines Terminals liefert heute ein Fenster (`src/main/terminal/screen-requests.ts`, `WindowConnection`); `terminal-replay.ts` nennt `@xterm/headless` als nicht eingebaut. `sessions.read` ohne Fenster hängt damit am offenen Punkt.
+
+## Modus „anforderungen“ (G3)
+
+Empfehlung: nicht erfüllt — Ein Muss (A27) hat keinen Schritt, der Widerlegungstest der Hypothese liegt außerhalb des Inkrements, das ihn prüfen soll, und mehrere Muss-Anforderungen widersprechen ihrer Notiz oder dem Abschnitt „Offen“.
+
+| # | Stufe | Stelle | Befund | Folge | Klärt sich durch |
+| --- | --- | --- | --- | --- | --- |
+| 1 | P0 | A27, A21; E46; Reihenfolge 5, 7; Tabelle „Anforderungen ohne Ticket“ | Werkzeuge mit Code stehen in keinem der sechs Teile und in keinem Schritt; A27 fehlt in der Zuordnung. | Muss ohne Ticket (G6). | Teil benennen oder im Umfang ausschließen. |
+| 2 | P0 | Hypothese; Umfang, E67; Schritte 3, 4 | Der Test verlangt „Session starten“. `sessions.start` kommt erst in Schritt 4 und braucht `control`, das `token create` nicht erteilt (E85). Das prüfende Inkrement endet mit Schritt 3. | Nach Schritt 3 per Bauart widerlegt; E67 hat keinen Stopp-Punkt. | Folge oder Inkrement angleichen; „Status“ benennen. |
+| 3 | P1 | A23, A3; E13, E87, E88; Schichten („Keiner hat einen Weg am Tor vorbei“); agenten-zugriff/35, Kriterium 4 | „Abschließend“ trägt nicht: E88 sagt „mindestens“, die Zählung nennt `git.revokeSetupApproval`, `sessions.answer` gilt für „alle Gesichter mit `control`“. `token` und `stop` gehen nicht durch das Tor; A3 nennt die Ausnahme nicht. „Terminal von `minimap serve`“ widerspricht E13 (jedes interaktive Terminal). | Ein Agent beantwortet eigene Freigaben; Kriterien widersprechen sich. | Merkmal je Operation; Ausnahme in A3; Freigaben entscheiden. |
+| 4 | P1 | A24, A9; E74; „Offen“ | „Besitzer“ ist undefiniert (`owner`, `holder`, `writer.by`). Unterbricht der Nutzer die Session eines Agenten (A12, E42), wäre das `not-owner`. Session-Kern: „`send` in ein Terminal wartet“. „Offen“ führt Übernahme und `holder: 'external'` weiter. | Zwei Register-Tickets. | Falltabelle je Aufruferart; „Offen“ bereinigen. |
+| 5 | P1 | A17, A6, A7, A22 | A17 verweist auf eine Tabelle nach Punkten, nicht Verben („soweit der Vertrag“). A6 („im Composer zeigt“) schließt Ein-Turn-Läufe aus. Zustellung aus Workflows: Terminal (E72), „nativ“ (Ist-Stand), Harness (E27). Welche Schlüssel-Anbieter Muss sind, fehlt. A22 („kennt seine Umgebung“) hat kein Minimum, solange E44 Vorschlag ist. | Schritt 5 doppelt schneidbar. | Minimum je Verb und Backend. |
+| 6 | P1 | A11; Session-Kern; Einstellungen „Zugang“; E91 | „Schreiben“ undefiniert: `rename` ohne `control`; `settings.set` mit Geltung `app` wirkt profilweit trotz „Erteilung je Ordner“; `/prompt` offen. | Stufe wird geraten. | Stufe je Wirkung und Geltung. |
+| 7 | P1 | A1, A2, A4; E76; Zählung | „Den ganzen Katalog“ gegen E19, E80, E87. Erweiterungen (18), MCP und Agenten-API (20), App (10), Übrige (10) haben keinen Schritt; A4 erbt das. | Nicht abnehmbar. | Notiz an A1; Bereiche zuordnen. |
+| 8 | P1 | A13; E68; Projekt-Kit | Satz („Datei-Operationen des Katalogs“) gegen Notiz („ohne Tor“). Leseumfang an drei Stellen verschieden. „Hängt an –“ gegen „dieselben Handler“ und `needsCore`. | Verschiedene Kits. | Eine Liste; Abhängigkeit nennen. |
+| 9 | P1 | A14, A15, A10 | Geltung `profile`/`environment`, „nie beides“, Werte im Projektordner gegen E82 („dieselbe Datei“). A15 unverändert gegen `settingsSection`. A10 „keine“, Ziel „Restliste“. | Ablage unklar. | Abschnitt an E82 angleichen. |
+| 10 | P1 | A25; Codex-Tabelle, Zeile 3; Menge | „Bleibt offen“ gegen „Ablehnen, wenn kein Client antworten kann“. Erzwungenes Ende und geschlossenes Terminal fehlen. Kein Muss für gleichzeitiges Schreiben an Tickets (Schritt 3). | Verlorene Änderungen, hängende Läufe. | Fälle ergänzen. |
+| 11 | P2 | A26, A12, A5, A16; E84; E68, E46; „Offen“ | A26: sechs Grenzen in einer Kennung, ohne Messbedingung und Kosten; Sicherung bei Migration nur „soll“. A12: Regeln vor dem Prompt offen. A5, A16 nennen weiter die Lösung. Journal der Erteilungen ohne Kennung. Schrittnummern und „Offen“ (Grenzen aus A27) veraltet. | Falsche Verweise. | Teilen, nachziehen. |
+
+**Befunde der ersten Prüfung** (am alten Befund gemessen; Neues steht oben)
+
+1. beantwortet – Abschnitte und Gates-Tabelle stehen.
+2. beantwortet – Schritt 11, nur lesend.
+3. teilweise – gezählt; 67 unklar.
+4. teilweise – A23 nicht abschließend.
+5. beantwortet – A24 mit Fällen und Gründen.
+6. teilweise – ungeteilt, „Schreiben“ undefiniert.
+7. teilweise – Wege entschieden; A17 ohne Minimum.
+8. teilweise – vor dem Prompt offen.
+9. beantwortet – kein zweiter Bestand.
+10. beantwortet – A27 als Muss.
+11. beantwortet – A25 nennt alle vier Fälle.
+12. teilweise – Kosten fehlen.
+13. teilweise – E80, E84, E90, Ströme, `stability` fehlen.
+14. teilweise – Abschnitt, A15 nicht angeglichen.
+15. teilweise – A5, A16 unverändert.
+
+**Offene Fragen**
+
+- Darf ein Aufrufer mit `control` Freigaben beantworten, auch die der eigenen Session?
+- Welcher Teil aus E46 liefert weitere Agenten und einen Agenten nur mit Mini-Brain (A16)?
+- Gilt A1 unter Linux als Muss, wenn agenten-zugriff/36 scheitert (E20)?
+
+**Geprüft ohne Befund**
+
+- Rang und Quelle an A1 bis A27.
+- A8 gegen E72 und E92; A18 bis A20 gegen E37 bis E40, E49, E50, E90.
+- Für die P0 selbst geöffnet: Plan, `docs/wertstrom/gates.md`, agenten-zugriff/35.
