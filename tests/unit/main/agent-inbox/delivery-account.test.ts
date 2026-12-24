@@ -183,6 +183,8 @@ describe('Bündel im Standardkonto (agent-inbox/55)', () => {
       ['blocked', reason],
       ['blocked', reason]
     ])
+    // Noch lief nichts, also führt keine Nachricht: Jede wartende steht für sich, keine zusätzlich als hängend.
+    expect(inboxAttention(snapshot(both), engine.snapshot()).map(({ kind }) => kind)).toEqual([reason, reason])
     expect(turns).toEqual([])
     state.holds.clear()
     state.status.clear()
