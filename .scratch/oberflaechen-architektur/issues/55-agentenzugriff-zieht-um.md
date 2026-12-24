@@ -4,17 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 39, 71
+**Blocked by:** 39
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 29, 44, 58
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 27, 29, 58, 62, 67
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
-**Offen:** Worauf der Bereich beim Umzug umstellt (Entscheidung 44), steht erst mit den Anforderungen der Bibliothek fest (Ticket 71); endet die Bibliothek nach G2, entscheidet der Nutzer, ob der Umzug ohne Umstellung läuft.
-
-Größe: 18 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Die Kriterien unten beschreiben nur den Umzug; die Kriterien der Umstellung trägt Ticket 71 nach.
+Größe: 18 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Der Umzug läuft ohne Umstellung auf Basis-Komponenten (Entscheidung 62): Aussehen und Markup bleiben.
 
 **Geteilte Dateien:** Erlaubnisliste (Ticket 17), Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
 
@@ -24,8 +22,10 @@ Größe: 18 Dateien im Bereich; 1 Store unter den Importen des Rahmens. Muster: 
   - Prüfung: standard · Diff der Erlaubnisliste zeigt nur Streichungen · test
 - [ ] Die Dateien des Bereichs, die einen Rahmen-Store importieren, nutzen die schmale API und sind von der Liste aus Ticket 18 gestrichen; eine Ansicht des Bereichs spricht keine andere direkt an.
   - Prüfung: standard · Diff der Liste zeigt die Streichungen · test
-- [ ] Freigaben und Tokens verhalten sich wie vorher. `OperationStack.vue` → `agent-access/AccessRequests.vue` bleibt auf der Erlaubnisliste, bis Ticket 66 die Art des Beitrags nennt.
+- [ ] Freigaben und Tokens verhalten sich wie vorher. `OperationStack.vue` → `agent-access/AccessRequests.vue` löst Ticket 72 (Stapel des Fensters).
   - Prüfung: critical · Bestehende Tests der Freigaben grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `agent-access`, und `npm run probe:remove -- agent-access` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

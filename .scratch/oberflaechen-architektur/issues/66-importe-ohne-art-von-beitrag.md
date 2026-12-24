@@ -14,7 +14,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne S
 
 **Offen:** Die Art des Beitrags je Import nennt der Entwurf aus Ticket 13.
 
-Nach der Nachzählung: `OperationStack.vue` → `agent-access/AccessRequests.vue` und `sessions/status`; `App.vue` → `WhiteboardHost`; `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue`; `frame/view-transitions.ts` → `explorer/edit-guard`; `frame/workspace-view.ts` → `sessions/start-steps`; `stores/view.ts` → `frame/worktree-here.ts` (Worktrees); `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` (Design-Studio).
+Nach der Nachzählung: `OperationStack.vue` → `sessions/status` (die Freigabe-Anfragen löst Ticket 72); `App.vue` → `WhiteboardHost`; `EnvironmentRightSidebar.vue` → `workflow/ReviewChat.vue`; `frame/view-transitions.ts` → `explorer/edit-guard`; `frame/workspace-view.ts` → `sessions/start-steps`; `stores/view.ts` → `frame/worktree-here.ts` (Worktrees); `frame/plugin-slots.ts` → `frame/studio-sidebar-follow.ts` (Design-Studio).
 
 ## Abnahmekriterien
 
@@ -22,7 +22,7 @@ Nach der Nachzählung: `OperationStack.vue` → `agent-access/AccessRequests.vue
   - Prüfung: review · Verweis auf Ticket 13 · manual
 - [ ] Keiner der genannten Importe steht mehr auf der Erlaubnisliste.
   - Prüfung: standard · Erlaubnisliste ohne diese Zeilen · test
-- [ ] Stapel des Fensters, Whiteboard, Prüf-Chat und die Rückfrage beim Wechsel verhalten sich wie vorher.
+- [ ] Whiteboard, Prüf-Chat und die Rückfrage beim Wechsel verhalten sich wie vorher.
   - Prüfung: standard · Bestehende Tests grün; E2E `--affected` · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual

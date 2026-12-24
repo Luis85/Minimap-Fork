@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 8, 32, 34, 35, 46, 47, 56, 58
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 1 · Entscheidungen 1, 8, 32, 34, 35, 46, 47, 56, 58, 67
 
 **Anforderungen:** A4, A6, A21
 
@@ -26,8 +26,8 @@ Abgenommener Clickdummy: [feste-erweiterungen](../prototype/feste-erweiterungen/
   - Prüfung: standard · Komponententest gegen den Clickdummy `#eingeklappt&fehlgeschlagen` · test
 - [ ] Die Gruppe ist mit der Tastatur bedienbar (Tab zur Überschrift, Enter öffnet), und der Zustand steht als Wort da.
   - Prüfung: standard · Komponententest oder E2E der Tasten · test
-- [ ] `npm run probe:remove -- --list` nennt die neuen Erweiterungen nicht als entfernbar, oder der Kommentar sagt, wie die Probe mit festen umgeht.
-  - Prüfung: review · Ausgabe im Kommentar · manual
+- [ ] `npm run probe:remove -- --list` nennt die 15 neuen Erweiterungen, und die Probe besteht für jede von ihnen, solange sie nur Hülle ist.
+  - Prüfung: standard · Ausgabe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E, außer für die Gruppe „Immer an“; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

@@ -4,17 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 35, 36, 39, 71
+**Blocked by:** 35, 36, 39
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 44, 57, 58
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 10, 12, 27, 37, 57, 58, 62, 67
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
-**Offen:** Worauf der Bereich beim Umzug umstellt (Entscheidung 44), steht erst mit den Anforderungen der Bibliothek fest (Ticket 71); endet die Bibliothek nach G2, entscheidet der Nutzer, ob der Umzug ohne Umstellung läuft.
-
-Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Die Kriterien unten beschreiben nur den Umzug; die Kriterien der Umstellung trägt Ticket 71 nach.
+Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Der Umzug läuft ohne Umstellung auf Basis-Komponenten (Entscheidung 62): Aussehen und Markup bleiben.
 
 **Geteilte Dateien:** Erlaubnisliste (Ticket 17), Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
 
@@ -30,6 +28,8 @@ Größe: 36 Dateien im Bereich, dazu 1 Dialog. Muster: Ticket 31 (Explorer) und 
   - Prüfung: critical · Bestehende Tests des Terminals grün; E2E `--affected`; Film aus `npm run live` · test
 - [ ] `use-terminal-slots` entfällt.
   - Prüfung: standard · Datei entfällt · manual
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `terminal`, und `npm run probe:remove -- terminal` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

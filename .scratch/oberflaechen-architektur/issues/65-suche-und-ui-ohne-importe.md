@@ -8,13 +8,13 @@
 
 **Status:** needs-info
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 28, 42, 60
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · ohne Stufe · Entscheidungen 28, 60
 
-**Anforderungen:** A1, A21, A22
+**Anforderungen:** A1, A21
 
 **Offen:** Der Plan nennt keine Stufe; Ticket 13 legt den Weg fest.
 
-Nach der Nachzählung: `search` → `explorer/FileGlyph.vue` (3), `terminal/mention` (1); `ui/DiffBody.vue` → `git-bar/diff-fold`, `ui/DiffTable.vue` und `ui/GitDiffNumbers.vue` → `git-bar/review-files`, dazu 2 Importe aus `shared/git/diff-lines`. Mit A22 wird `ui/` Host-API und darf keine Kern-Erweiterung importieren.
+Nach der Nachzählung: `search` → `explorer/FileGlyph.vue` (3), `terminal/mention` (1); `ui/DiffBody.vue` → `git-bar/diff-fold`, `ui/DiffTable.vue` und `ui/GitDiffNumbers.vue` → `git-bar/review-files`, dazu 2 Importe aus `shared/git/diff-lines`. `ui/` gehört zum Rahmen (Entscheidung 9) und darf keinen Bereich importieren.
 
 ## Abnahmekriterien
 

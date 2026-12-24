@@ -1,18 +1,18 @@
 # 43: Ein Wirt des Rahmens für Dialoge, Hinweise und Fehler
 
-**What to build:** Der Rahmen hält genau einen Wirt für Dialoge, Hinweise und Fehler; Erweiterungen bekommen die Dienste und Basis-Komponenten über `@minimap/extension-api`.
+**What to build:** Der Rahmen hält genau einen Wirt für Dialoge, Hinweise und Fehler, und `stores/notices.ts` kennt keine fachlichen Arten mehr.
 
 **Type:** task
 
-**Blocked by:** 39, 71
+**Blocked by:** 39
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 4 · Entscheidungen 27, 42, 45
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 4 · Entscheidungen 27, 42, 63
 
 **Anforderungen:** A21, A22
 
-**Offen:** Welche Dienste und Komponenten es gibt, regelt der Plan der Komponenten-Bibliothek; seine Anforderungen fehlen (Ticket 71).
+Die Herausgabe von Diensten und Komponenten über `@minimap/extension-api` gehört in den Plan der Komponenten-Bibliothek (Entscheidung 63) und ist nicht Teil dieses Tickets.
 
 **Geteilte Dateien:** `stores/notices.ts`, `stores/dialogs.ts`, `components/dialogs/EnvironmentDialogs.vue`, `EnvironmentQuestions.vue`, `components/frame/OperationStack.vue`.
 
@@ -22,8 +22,8 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 
   - Prüfung: standard · Importe des Wirts in Bereiche: 0 · manual
 - [ ] `stores/notices.ts` kennt keine fachlichen Arten (`window`, `stop`, `ticket`, `board`, `link-failed`) und importiert keinen Bereich; jeder Hinweis erscheint weiter an seinem Ort mit derselben Ansage.
   - Prüfung: standard · Bestehende Tests der Hinweise grün · test
-- [ ] Dienste und Basis-Komponenten stehen in `@minimap/extension-api` als `unstable`; eine Erweiterung baut keinen eigenen Wirt.
-  - Prüfung: standard · Lint-Test der erzeugten Typen; Probe nutzt den Dienst · test
+- [ ] Eine Kern-Erweiterung meldet eine neue Art von Hinweis über ihre Daten an, ohne `stores/notices.ts` zu ändern.
+  - Prüfung: standard · Unit-Test mit der Probe-Erweiterung · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

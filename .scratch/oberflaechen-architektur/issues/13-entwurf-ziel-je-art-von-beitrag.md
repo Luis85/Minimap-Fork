@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarbeit · Entscheidungen 20, 36, 40, 58, 59, 60
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarbeit · Entscheidungen 20, 36, 40, 58, 59, 60, 65, 66
 
 **Anforderungen:** A2, A7
 
@@ -20,9 +20,9 @@ Skills: `technical-discovery`, danach `target-architecture` in Ticket 14. Grundl
   - Prüfung: review · Jede Art genau einmal, keine ohne Ziel · manual
 - [ ] Der Ansichts-Vertrag steht als TypeScript-Skizze im Plan: Daten einer Ansicht (Typ-ID, Lader, Schema der Angaben, ersetzbar, Lebensdauer, alter Name) und was die Ansicht vom Rahmen bekommt und ihm meldet (Fokus, Esc, Verlauf, Name im Tab, Ansage, Rückfrage, „braucht dich“).
   - Prüfung: review · Skizze deckt A3, A5, A8, A15, A16, A18 · manual
-- [ ] Für jeden Import, den die Nachzählung unter „keine Stufe“ und „Stufe unklar“ führt, steht der Weg fest: welches Ticket ihn löst oder welche Art von Beitrag er braucht. Die Tickets 37, 43, 62, 64, 65 und 66 sind danach nachgeführt und verlassen `needs-info`, oder der Kommentar sagt, was fehlt.
+- [ ] Für jeden Import, den die Nachzählung unter „keine Stufe“ und „Stufe unklar“ führt, steht der Weg fest: welches Ticket ihn löst oder welche Art von Beitrag er braucht. Die Tickets 62, 64, 65 und 66 sind danach nachgeführt und verlassen `needs-info`, oder der Kommentar sagt, was fehlt.
   - Prüfung: review · Liste Import → Ticket, 48 Zeilen · manual
-- [ ] Offene Fragen zu G5 aus dem Plan sind beantwortet oder dem Nutzer als Frage gestellt: das Whiteboard als Überlagerung, das Statuswort eines Inhalts im Vertrag, `OperationStack.vue` → `agent-access/AccessRequests.vue`.
+- [ ] Offene Fragen zu G5 aus dem Plan sind beantwortet oder dem Nutzer als Frage gestellt: das Whiteboard als Überlagerung, Einrichtung und Start, die Bausteine der Suche und die Diff-Komponenten in `ui/`. Titel und Statuswort (Entscheidung 65) und der Behälter für den Stapel des Fensters (Entscheidung 66) stehen in der Skizze.
   - Prüfung: review · Abschnitt „Offene Fragen“ des Plans nachgeführt · manual
 
 ## Comments

@@ -6,9 +6,9 @@
 
 **Blocked by:** –
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
-Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidungen 2, 5
+Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidungen 2, 5, 9
 
 Steht vor dem ersten Bau-Ticket (Befund 9 der Prüfung): Wird Nuxt UI Abhängigkeit, sind die Komponenten und „bei gleichem Aussehen“ neu zu entscheiden. Der Code wird verworfen.
 
@@ -26,3 +26,4 @@ Steht vor dem ersten Bau-Ticket (Befund 9 der Prüfung): Wird Nuxt UI Abhängigk
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „Komponenten-Bibliothek des Rahmens“.
+- 2026-12-24, entfällt: Nuxt UI wird keine Abhängigkeit, es bleibt Vorbild für Architektur und Aufbau (Luis, Entscheidung 9).

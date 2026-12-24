@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 24, 29, 58
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 2 · Entscheidungen 24, 29, 58, 67
 
 **Anforderungen:** A4, A5, A6, A21
 
@@ -22,6 +22,8 @@ Größe: 59 Dateien im Bereich, 4 davon importieren den Store `view`.
   - Prüfung: standard · Diff beider Listen zeigt nur Streichungen · test
 - [ ] Die Seite öffnet mit ihrem Umfang wie vorher, auch aus einem gemerkten Tab.
   - Prüfung: standard · Bestehende Tests der Kosten grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `costs`, und `npm run probe:remove -- costs` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

@@ -4,17 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 39, 71
+**Blocked by:** 39
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 23, 27, 34, 44, 52, 58, 61
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 5 · Entscheidungen 1, 9, 23, 27, 34, 52, 58, 61, 62, 67
 
 **Anforderungen:** A4, A6, A11, A17, A21
 
-**Offen:** Worauf der Bereich beim Umzug umstellt (Entscheidung 44), steht erst mit den Anforderungen der Bibliothek fest (Ticket 71); endet die Bibliothek nach G2, entscheidet der Nutzer, ob der Umzug ohne Umstellung läuft.
-
-Größe: 75 Dateien im Bereich, dazu 2 in `environment-file`. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Die Kriterien unten beschreiben nur den Umzug; die Kriterien der Umstellung trägt Ticket 71 nach. Kein Clickdummy für den Ausfall (Entscheidung 61).
+Größe: 75 Dateien im Bereich, dazu 2 in `environment-file`. Muster: Ticket 31 (Explorer) und das Rezept in `docs/howto/neue-kern-erweiterung.md`. Der Umzug läuft ohne Umstellung auf Basis-Komponenten (Entscheidung 62): Aussehen und Markup bleiben. Kein Clickdummy für den Ausfall (Entscheidung 61).
 
 **Geteilte Dateien:** Erlaubnisliste (Ticket 17), Zuordnung (Ticket 16) und Liste der Importeure (Ticket 18): nur die eigenen Zeilen ändern.
 
@@ -30,6 +28,8 @@ Größe: 75 Dateien im Bereich, dazu 2 in `environment-file`. Muster: Ticket 31 
   - Prüfung: standard · Bestehende Tests des abgesicherten Starts grün · test
 - [ ] Abschnitte anderer Erweiterungen in den Einstellungen erscheinen wie vorher.
   - Prüfung: standard · Bestehende Tests der Abschnitte grün · test
+- [ ] `scripts/quality/plugin-removal.json` führt die Dateien des Bereichs als eigene der Erweiterung `settings`, und `npm run probe:remove -- settings` besteht: Ohne die Erweiterung prüfen die Typen des Rests.
+  - Prüfung: standard · Ausgabe der Probe im Kommentar; der Nachtlauf „Probe Entfernen“ ist grün · test
 - [ ] Gegenüber `main` ist keine `expect(`-Zeile in bestehenden Tests entfernt oder geändert, in Unit-Tests und E2E; erlaubt sind Importpfade und Mocks der Listen.
   - Prüfung: standard · `git diff main -- tests` zeigt keine entfernte oder geänderte `expect(`-Zeile · manual
 

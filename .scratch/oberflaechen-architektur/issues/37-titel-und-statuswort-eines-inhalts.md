@@ -4,22 +4,20 @@
 
 **Type:** task
 
-**Blocked by:** 13, 17, 35, 36
+**Blocked by:** 17, 35, 36
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 36, 60
+Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Stufe 3 · Entscheidungen 36, 60, 65
 
 **Anforderungen:** A8, A16, A21
-
-**Offen:** Der Ansichts-Vertrag kennt kein Statuswort; Ticket 13 legt fest, wie die Ansicht es meldet.
 
 Betroffen nach der Nachzählung: 12 Importe von `sessions/status`, `sessions/session-facts` und `terminal/shell-facts` in `RightSidebarContent.vue` (3), `RightSidebarEmpty.vue` (2), `MovePaneDialog.vue` (1), `SidebarWorkspaceList.vue` (2) und `frame/pane-announcement.ts` (4).
 
 ## Abnahmekriterien
 
-- [ ] Der Vertrag aus Ticket 13 nennt, wie eine Ansicht Titel und Statuswort ihres Inhalts meldet; der Status steht immer auch als Wort da.
-  - Prüfung: review · Verweis auf den Abschnitt im Plan · manual
+- [ ] Eine Ansicht meldet über den Vertrag den Titel und das Statuswort ihres Inhalts (Text und Art); der Rahmen zeichnet beides, und der Status steht immer auch als Wort da.
+  - Prüfung: standard · Komponententest an der Probe-Ansicht: Titel und Statuswort erscheinen in Tab, Kopf und Ansage · test
 - [ ] Die genannten fünf Dateien des Rahmens importieren `sessions/status`, `sessions/session-facts` und `terminal/shell-facts` nicht mehr.
   - Prüfung: standard · Erlaubnisliste aus Ticket 17 um 12 Zeilen kürzer · test
 - [ ] Ansagen, Titel der Tabs und die Liste der Workspaces lauten wie vorher.

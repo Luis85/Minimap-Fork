@@ -4,11 +4,11 @@
 
 **Type:** task
 
-**Blocked by:** 67, 68
+**Blocked by:** 67
 
 **Status:** ready-for-agent
 
-Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidung 5
+Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidungen 5, 6, 7, 8, 9
 
 Skill: `frame-problem`. Befunde 2 bis 14 der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md).
 

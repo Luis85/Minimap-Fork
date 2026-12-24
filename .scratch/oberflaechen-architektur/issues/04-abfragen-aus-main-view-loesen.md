@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Befund
 
@@ -24,3 +24,5 @@
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
+
+- 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `frame/main-view.ts` hat 564 Zeilen; `advance` steht bei `:476`, `leavingOf` bei `:505`, die Abfragen `terminalOf` bis `fileOf` bei `:522` bis `:562`. Der Befund gilt, die Zeilennummern sind verschoben. Blockiert oberflaechen-architektur/27.

@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Befund
 
@@ -24,3 +24,5 @@
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
+
+- 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `explorer/file-drag.ts` hält weiter die fünf `let` auf Modulebene (`:13`, `:65`, `:66`, `:83`, `:95`); 16 Dateien unter `src/renderer/src/` importieren das Modul. Der Befund gilt unverändert. Das Modul gehört nach Entscheidung 60 des Plans „App-Rahmen als reine Hülle“ zum Rahmen. Blockiert oberflaechen-architektur/63.

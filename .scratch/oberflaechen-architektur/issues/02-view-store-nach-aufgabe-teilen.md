@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Befund
 
@@ -16,7 +16,7 @@
 ## Abnahmekriterien
 
 - [ ] Der Schnitt steht vor dem Bauen als Kommentar im Ticket: Stores, Mitglieder je Store, wer wen kennt, ohne Kreis.
-  - Prüfung: standard · Schnitt nennt jedes der 72 Mitglieder genau einmal · manual
+  - Prüfung: standard · Schnitt nennt jedes Mitglied des `return` genau einmal · manual
 - [ ] Kein Store aus dem Schnitt gibt mehr als etwa 30 Mitglieder zurück, keine Datei liegt über 300 Codezeilen.
   - Prüfung: standard · Zählung der Mitglieder und Codezeilen je neuer Datei im Kommentar · manual
 - [ ] Verhalten unverändert: Tests ändern sich nur in Importen und im Store, an dem ein Mitglied hängt.
@@ -27,3 +27,5 @@
   - Prüfung: standard · Text gegen die neuen Dateien abgeglichen · manual
 
 ## Comments
+
+- 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `stores/view.ts` hat 565 Zeilen und gibt rund 74 Mitglieder zurück (grob gezählt; im Befund 72). 108 Dateien unter `src/renderer/src/` importieren den Store (im Befund 83). Seit #277 liegen Tabs und Verlauf schon in `stores/view-tabs.ts` und `stores/view-history.ts`; der Schnitt zählt sie mit. Die Zeilennummern im Befund sind veraltet, der Befund selbst gilt. Blockiert oberflaechen-architektur/25.

@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidung 5
+Plan: [Komponenten-Bibliothek des Rahmens](../specs/komponenten-bibliothek.md) · Discovery · Entscheidungen 5, 8
 
-Antwort auf Befund 1 (P0) der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md). Mit `npm run live`; nie in eine Session des Nutzers schreiben.
+Läuft zuerst und allein (Entscheidung 8): Findet es nichts, was ein Nutzer merkt, endet der Plan nach G2. Antwort auf Befund 1 (P0) der [Prüfung](../../../docs/review/plan-komponenten-bibliothek-2026-12-24.md). Mit `npm run live`; nie in eine Session des Nutzers schreiben.
 
 ## Abnahmekriterien
 

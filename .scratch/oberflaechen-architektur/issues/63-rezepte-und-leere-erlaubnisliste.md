@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** 07, 62, 64, 65, 66
+**Blocked by:** 07, 62, 64, 65, 66, 72
 
 **Status:** ready-for-agent
 

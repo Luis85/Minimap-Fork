@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Befund
 
@@ -25,3 +25,5 @@
   - Prüfung: standard · Ergebnis der Läufe im Kommentar · manual
 
 ## Comments
+
+- 2026-12-24, nachgeprüft auf `abbbc1c12` und auf `ready-for-agent` gesetzt (Luis: nachprüfen und freigeben). `stores/terminals.ts` hat 602 Zeilen; die genannten Wege (`open` ab `:348`, `backToGrid`, `closePane`, `switchSession`) und `resume` (`:458`) stehen weiter dort. Die Zeilennummern im Befund sind um wenige Zeilen verschoben, der Befund gilt. Blockiert oberflaechen-architektur/34.
