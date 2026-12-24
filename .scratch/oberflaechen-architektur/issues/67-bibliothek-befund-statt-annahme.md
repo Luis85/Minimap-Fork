@@ -24,4 +24,4 @@ Läuft zuerst und allein (Entscheidung 8): Findet es nichts, was ein Nutzer merk
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „Komponenten-Bibliothek des Rahmens“.
-- 2026-12-24, Person: Typ `research` holt der Autopilot nicht; der Befund entsteht in einer Sitzung mit dem Nutzer (Entscheidung 70 des Schwesterplans).
+- 2026-12-24, Person: Der Befund entsteht in einer Sitzung mit dem Nutzer, nicht im Lauf des Orchestrators (Entscheidungen 70 und 75 des Schwesterplans).

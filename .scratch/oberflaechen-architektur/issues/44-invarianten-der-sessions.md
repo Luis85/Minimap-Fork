@@ -26,4 +26,4 @@ Der Rahmen setzt nur „ein Zuhause je Inhalt“ im Register durch (Ticket 23). 
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-24, Person: Typ `research` holt der Autopilot nicht; die Invarianten bestätigt der Nutzer in einer Sitzung (Entscheidung 70).
+- 2026-12-24, Person: Die Invarianten bestätigt der Nutzer in einer Sitzung, nicht im Lauf des Orchestrators (Entscheidungen 70 und 75).

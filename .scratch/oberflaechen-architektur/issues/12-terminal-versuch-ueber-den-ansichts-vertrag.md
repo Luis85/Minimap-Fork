@@ -28,4 +28,4 @@ Der Code wird verworfen; es zählt der Befund. Er steht vor dem Einfrieren der H
 ## Comments
 
 - 2026-12-24, geschnitten mit `slice-tickets` aus dem Plan „App-Rahmen als reine Hülle“.
-- 2026-12-24, Person: Typ `prototype` holt der Autopilot nicht; der Versuch läuft in einer Sitzung mit dem Nutzer (Entscheidung 70).
+- 2026-12-24, Person: Der Versuch läuft in einer Sitzung mit dem Nutzer, nicht im Lauf des Orchestrators (Entscheidungen 70 und 75).

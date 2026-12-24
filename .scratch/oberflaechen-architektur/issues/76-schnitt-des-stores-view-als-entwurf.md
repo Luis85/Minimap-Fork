@@ -12,7 +12,7 @@ Plan: [App-Rahmen als reine Hülle](../specs/app-rahmen-als-huelle.md) · Vorarb
 
 **Anforderungen:** A17
 
-Blockiert Ticket 02, das Ticket 25 (schmale API) blockiert. Der Nutzer liest den Entwurf, wenn er das Ticket schließt; erst dann holt der Autopilot Ticket 02. Vorbild: oberflaechen-architektur/11.
+Blockiert Ticket 02, das Ticket 25 (schmale API) blockiert. Der Nutzer liest den Entwurf nach Lauf 1; Ticket 02 gehört deshalb erst in Lauf 2 (Entscheidung 75). Vorbild: oberflaechen-architektur/11.
 
 ## Abnahmekriterien
 
