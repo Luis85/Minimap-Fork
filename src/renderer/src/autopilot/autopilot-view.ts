@@ -12,6 +12,7 @@ import {
   type RunOutcome
 } from '../../../shared/autopilot/runs'
 import { sameRun } from '../../../shared/autopilot/run-limit'
+import type { RunQuestion } from '../../../shared/autopilot/run-waits'
 import type { FailureKind } from '../../../shared/failure'
 import type { HoldReason } from '../../../shared/autopilot/queue'
 import { ticketClaim } from '../../../shared/workflow/ticket-claim'
@@ -24,6 +25,7 @@ import {
   type HeldStart,
   type RetryOutcome
 } from '../../../shared/autopilot/watch'
+import { isCallRefusal } from '../../../shared/cli-calls/types'
 import type { Session } from '../../../shared/session'
 import { blockerLabel, openBlockers, sessionLookup } from '../../../shared/workflow/board'
 import { ticketLocation } from '../../../shared/workflow/markdown'
@@ -169,7 +171,7 @@ export interface StuckRow {
   /** Das Ergebnis als Wort (Q33): *Vorbereitung gescheitert*, *Start gescheitert*, sonst wie `stuckResult`. */
   result: RunOutcome
   limit?: AutopilotRunView['limit']
-  /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`). */
+  /** Nach einem Fehlstart seine Ursache als Wort aus dem Katalog (Q78, `causeWord`), sonst `unsentWord`. */
   cause: string | undefined
   /** Die Befehle oder Dateien, die die Ursache betrifft (Q82), als Liste unter dem Wort. */
   affected: string[] | undefined
@@ -189,6 +191,10 @@ export interface WorkingRow {
   assigned?: true
   worktree: string | undefined
   session: Session | undefined
+  /** Warum die freigegebene Entscheidung nicht hinausging, als Wort (`unsentWord`). */
+  cause?: string | undefined
+  /** Die offene Rückfrage in der Inbox, auf die der Lauf wartet (agent-inbox/13). */
+  question?: RunQuestion | undefined
   fresh: boolean
   /** Der Lauf ist über der Zeitgrenze, sein Stopp scheiterte: der Satz mit Grund (laufgrenzen/05). */
   stopFailed?: string
@@ -265,8 +271,8 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
   return view.runs.findLast((run) => run.ticket === ticket && run.end !== undefined)?.end
 }
 
-/** Die Ergebnisse, die ein hängengebliebenes Ticket statt *hängengeblieben* nennt. */
-const STUCK_RESULTS: readonly RunOutcome[] = ['question-open', 'check-red', 'limit-stopped']
+/** Die Ergebnisse, die ein hängengebliebenes Ticket statt *hängengeblieben* nennt; *braucht dich* nach einer Frage oder Entscheidung ohne Fortsetzen (I9, agent-inbox/13). */
+const STUCK_RESULTS: readonly RunOutcome[] = ['question-open', 'check-red', 'needs-you', 'limit-stopped']
 
 /** Das Ergebnis ohne Fehlstart: das des letzten Laufs, wenn es zu `STUCK_RESULTS` gehört (Q41), sonst *hängengeblieben*. */
 function stuckResult(view: AutopilotView, ticket: string): Pick<StuckRow, 'result' | 'limit'> {
@@ -284,12 +290,24 @@ export function causeWord(failed: FailedStart): string | undefined {
   return words.autopilot.tickets.causes[startCause({ ...failed, reason: failed.reason })]
 }
 
+/** Warum die freigegebene Entscheidung des letzten Laufs nicht hinausging, als Wort (cli-aufrufe/53). */
+function unsentWord(run: AutopilotRunView | undefined): string | undefined {
+  if (run?.result !== 'needs-you' && run?.result !== 'stuck') return undefined
+  return isCallRefusal(run.failure) ? m().failures.refusals[run.failure] : undefined
+}
+
+/** Die Ursache einer hängengebliebenen Zeile: das Problem mit Git, der Fehlstart, sonst die nicht gesendete Entscheidung. */
+function stuckCause(view: AutopilotView, { ticket, failed, syncProblem }: AutopilotView['stuck'][number]) {
+  if (syncProblem) return m().autopilot.syncProblem[syncProblem]
+  return failed ? causeWord(failed) : unsentWord(view.runs.findLast((run) => run.ticket === ticket))
+}
+
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
   return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     ...(failed ? { result: failedResult(failed.reason) } : stuckResult(view, ticket)),
-    cause: syncProblem ? m().autopilot.syncProblem[syncProblem] : failed && causeWord(failed),
+    cause: stuckCause(view, { ticket, failed, syncProblem }),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output
@@ -363,7 +381,8 @@ function workingRows(
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
     const stopFailed = stopFailedWord(view, run)
-    return [{ label, status, worktree: run.worktree, session, fresh, ...(stopFailed && { stopFailed }) }]
+    const waits = { cause: unsentWord(run), question: run.question }
+    return [{ label, status, worktree: run.worktree, session, ...waits, fresh, ...(stopFailed && { stopFailed }) }]
   })
   const listed = new Set([...skip, ...rows.map(({ label }) => label.path)])
   rows.push(...assignedRows(view, tickets, find, listed))

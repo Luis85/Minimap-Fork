@@ -10,15 +10,14 @@ import { ollamaE2E, withFakeOllamaPort } from './ollama'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeAgentCli } from '../../../src/main/adapters/platform/agent-cli'
-import { createCliCalls } from '../../../src/main/cli-calls'
+import { callPreparation, createCliCalls, noPrograms } from '../../../src/main/cli-calls'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
 import { codexTerminal } from '../../../src/main/adapters/codex/terminal'
 import { compose } from '../../../src/main/app/compose'
 import { hostParts, hostShell } from '../../../src/main/app/host-parts'
 import { exposedAppTray } from '../../fakes/app-tray'
-import { fakeAutopilotQuestionRuns } from '../../fakes/autopilot-questions'
 import type { PersonalGit } from '../../../src/main/ports/personal-git'
-import { fixtureRoot, platform, terminalFixture } from '../../fakes/platform'
+import { platform, terminalFixture } from '../../fakes/platform'
 import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
 import { exposeInteractionGuests } from './interaction-guests'
@@ -46,7 +45,7 @@ const prPersonalGit: PersonalGit = {
   advance: async () => ({ reason: 'unavailable' })
 }
 // Die normalen Journeys simulieren ein Projekt ohne persönliches Git-Ziel (`prPersonalGit`).
-const pluginPorts = { ...parts.pluginPorts, prPersonalGit, autopilotQuestions: fakeAutopilotQuestionRuns(fixtureRoot) }
+const pluginPorts = { ...parts.pluginPorts, prPersonalGit }
 // Wie `src/main/index.ts`: Startet ein Agent die App als MCP-Prozess (Datei für `--mcp-config`, der nachgebaute Agent
 // in `tests/fakes/mcp-agent.ts`), läuft nur der stdio-Server, kein zweiter Zusammenbau auf demselben Profil.
 const mcpServer = mcpServerKind(process.argv)
@@ -76,18 +75,16 @@ else
       directTerminal(settings) {
         // Dieselbe Argumentaufbereitung wie in der App, ohne Suche nach einer echten Installation.
         const shell = platform.shellTerminal()
-        const terminal = codexTerminal(
-          settings,
-          async () => ({ value: shell.file }),
-          () => shell.env
-        )
+        const programs = { ...noPrograms, locate: async () => ({ file: 'C:/minimap-e2e/codex.exe' }) }
+        const shellPlatform = { id: platform.id, agentEnvironment: async () => shell.env }
+        const terminal = codexTerminal(settings, callPreparation({ programs, platform: shellPlatform }))
         const script = resolve(import.meta.dirname, '../../tests/e2e/fixtures/direct-agent.cjs')
         return {
           ...terminal,
-          async launch(cwd, options, prompt) {
-            const result = await terminal.launch(cwd, options, prompt)
+          async launch(cwd, options, prompt, env) {
+            const result = await terminal.launch(cwd, options, prompt, env)
             if ('reason' in result) return result
-            return { value: { ...result.value, args: [script, ...result.value.args] } }
+            return { value: { ...result.value, file: shell.file, args: [script, ...result.value.args] } }
           }
         }
       },

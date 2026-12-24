@@ -9,8 +9,6 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { expect, it, vi } from 'vitest'
-import type { PlatformId } from '@src/main/ports/host-platform'
-import { launchEnvironment } from '@src/shared/cli-calls/environment'
 
 const started = vi.hoisted(() => [] as { file: string; args: readonly string[]; options: Record<string, unknown> }[])
 
@@ -25,8 +23,10 @@ vi.mock('node:child_process', async (original) => {
   return { ...actual, execFile }
 })
 
+const { agyCalls } = await import('@tests/fakes/agy-calls')
 const { accountQuotas } = await import('@src/main/adapters/quota')
 
+const environment = { PATH: '/usr/bin' }
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 
 function expectRecorded(name: string, value: unknown) {
@@ -46,7 +46,7 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas(async () => ({ file: binary }), process.platform as PlatformId).find(
+    const source = accountQuotas(agyCalls({ file: binary, environment: { ...environment, CLAUDECODE: '1' } })).find(
       (item) => item.id === 'antigravity'
     )
     const signal = new AbortController().signal
@@ -55,9 +55,9 @@ it('Kontingent wie aufgezeichnet', async () => {
     const [{ file, args, options }] = started as [(typeof started)[number]]
     expect(file).toBe(binary)
     const { cwd, signal: given, env, ...rest } = options
-    // Die geerbte Umgebung hängt vom Rechner ab; nur fremde Kennungen fehlen darin (security/12).
-    expect(env).toEqual(launchEnvironment({ path: 'antigravity.quota', env: {} }, process.env))
     expect(given).toBe(signal)
+    // Die Aufzeichnung nennt nur, was zur Grundumgebung dazukommt: nichts; fremde Kennungen fehlen (security/12).
+    expect(env).toEqual(environment)
     expectRecorded('antigravity-quota/nutzung', { args, cwd: cwd === tmpdir() ? '<tmp>' : cwd, options: rest })
   } finally {
     vi.unstubAllEnvs()

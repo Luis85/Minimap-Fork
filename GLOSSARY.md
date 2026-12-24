@@ -333,7 +333,7 @@ _Avoid_: fremd, remote (allein)
 _English_: On another machine
 
 **Frage offen**:
-Ergebnis eines Laufs des *Autopilots* ohne Fenster: Der *Orchestrator* hat eine Frage als `**Frage:**` ins Ticket geschrieben, gepusht und geendet, statt zu warten.
+Ergebnis eines Laufs des *Autopilots*, dessen Frage niemand in der Inbox beantworten kann, etwa ohne Fenster oder mit abgeschalteter Inbox: Der *Orchestrator* hat sie als `**Frage:**` ins Ticket geschrieben und geendet, statt zu warten. Sonst stellt Minimap die Frage in der Inbox, und der Lauf *wartet auf Entscheidung*, bis die Antwort ihn fortsetzt.
 _Avoid_: blockiert (das ist ein offener Blocker)
 _English_: Question open
 

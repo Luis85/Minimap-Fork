@@ -19,6 +19,22 @@ export function checkRedCount(comments: string): number {
 export function questionCount(comments: string): number {
   return markerCount(comments, QUESTION_LINE)
 }
+/**
+ * Der Text je Zeile `**Frage:**`, vom Anfang bis zur nächsten Leerzeile oder Frage (agent-inbox/13); leer, wenn der
+ * Agent nichts dahinter schrieb.
+ */
+export function questionTexts(comments: string): string[] {
+  const texts: string[][] = []
+  let current: string[] | undefined
+  for (const line of comments.split('\n').map((one) => one.trimEnd())) {
+    if (line.trimStart().startsWith(QUESTION_LINE)) {
+      current = [line.trimStart().slice(QUESTION_LINE.length).trim()]
+      texts.push(current)
+    } else if (!line) current = undefined
+    else current?.push(line)
+  }
+  return texts.map((lines) => lines.join('\n').trim())
+}
 function markerCount(comments: string, marker: string): number {
   return comments.split('\n').filter((line) => line.trimStart().startsWith(marker)).length
 }

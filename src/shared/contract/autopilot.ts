@@ -99,7 +99,8 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
     reason: v.optional(v.picklist(UNATTENDED_START_REASONS)),
     ...runFacts,
     pullRequest: v.optional(prBinding),
-    manual: v.optional(v.literal(true))
+    manual: v.optional(v.literal(true)),
+    question: v.optional(v.object({ threadId: v.string(), messageId: v.string() }))
   })
 )
 

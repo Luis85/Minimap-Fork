@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import type { Refused } from '../../../shared/file-problem'
 import type { TerminalId } from '../../../shared/brands'
 import type { PaneId } from '../../../shared/pane'
+import { isCallRefusal, type CallRefusal } from '../../../shared/cli-calls/types'
 import type { PtyExit, ShellKept, ShellOpened } from '../../../shared/terminal'
 import { cleanShellName } from '../../../shared/terminal/shell-name'
 import type { ShellProgram } from '../../../shared/terminal/shell-program'
@@ -89,6 +91,10 @@ function keptStart(folder: string, root: string | undefined): ShellStart | undef
   if (startIn) return startIn
   return root !== undefined && folder !== root ? { worktree: folder } : undefined
 }
+
+/** Der direkte Start einer CLI: Er steht, oder ein Grund mit eigenem Wort (cli-aufrufe/53), sonst `unavailable`. */
+export type DirectStart = { value: true } | Refused<CallRefusal | 'unavailable'>
+const notStarted = { reason: 'unavailable' } as const
 
 export const useShellsStore = defineStore('shells', () => {
   const view = useViewStore()
@@ -224,16 +230,17 @@ export const useShellsStore = defineStore('shells', () => {
     prompt: string
     folder?: string | undefined
     name?: string | undefined
-  }): Promise<boolean> {
+  }): Promise<DirectStart> {
     const { name, folder, instanceId, prompt } = input
     const choice = folder ? undefined : await usePersonalTargetStore().destination()
-    if (choice === null) return false
+    if (choice === null) return notStarted
     const location = choice && choice.path !== environment.environment?.path ? { worktree: choice.path } : {}
     const result = await api.shell
       .startAgent({ instanceId, prompt, ...location, ...(folder && { folder }) })
       .catch(() => undefined)
-    if (!result || 'reason' in result) return false
-    return attachAgent(result.value, name, folder)
+    if (!result) return notStarted
+    if ('reason' in result) return isCallRefusal(result.reason) ? { reason: result.reason } : notStarted
+    return (await attachAgent(result.value, name, folder)) ? { value: true } : notStarted
   }
   async function attachAgent(
     result: { shellId: string; folder: string; agent: string },

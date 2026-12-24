@@ -236,8 +236,8 @@ describe('compose', () => {
     const host = { ...parts(), fixedLanguage: () => 'de' as const }
     const composed = compose(host, shell)
     try {
-      const prompts = host.logged.mock.calls[0]?.at(5) as (() => { text(id: 'turn.decision'): string }) | undefined
-      expect(prompts?.().text('turn.decision')).toBe(PROMPT_CATALOGUE.texts.de['turn.decision'])
+      const prompts = host.logged.mock.calls[0]?.at(5) as (() => { filled(id: 'turn.decision'): string }) | undefined
+      expect(prompts?.().filled('turn.decision')).toBe(PROMPT_CATALOGUE.texts.de['turn.decision'])
     } finally {
       composed.dispose()
     }

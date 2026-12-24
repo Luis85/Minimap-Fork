@@ -12,12 +12,11 @@ import type { DirectRun, LoginShell } from '@src/main/adapters/platform/unix'
 import { claudeEnvironment } from '@src/main/adapters/platform/win32-launch'
 import { launchEnvironment } from '@src/shared/cli-calls/environment'
 import { CLI_CALL_PATHS } from '@src/shared/cli-calls/catalog'
-import { PROBE_PATHS } from '@src/shared/cli-calls/overrides'
 import { createGeminiCli } from '@src/main/adapters/gemini-provider/cli'
 import { createGeminiDirectTerminal } from '@src/main/adapters/gemini-provider/interactive'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { absolutePath } from '@src/shared/brands'
-import { cliCallsOn } from '@tests/fakes/cli-calls'
+import { agyCalls } from '@tests/fakes/agy-calls'
 
 // Die Kennungen einer fremden Claude-Code-Session (security/12) fehlen in jeder Umgebung, mit der Minimap `claude`
 // startet; Anmeldung beim Anbieter und Minimaps eigene Variablen bleiben. Die Suite kann selbst in einer Session von
@@ -97,6 +96,15 @@ describe.each([
     expectClean(platform.claudeTerminal(['attach', 'abc']).env, { ...KEPT, TERM: 'screen' })
   })
 
+  it('gewähltes Programm, während die Login-Shell scheitert: Start, Terminal und Grundumgebung ohne sie', async () => {
+    const platform = create(async () => Promise.reject(new Error('keine Shell')), direct)
+    await platform.runClaude(['--bg'], { program: '/eigene/claude', env: OWN })
+    expect(direct.mock.lastCall![0]).toBe('/eigene/claude')
+    expectClean(direct.mock.lastCall![2], { ...KEPT, ...OWN })
+    expectClean(platform.claudeTerminal(['attach', 'abc'], '/eigene/claude').env)
+    expectClean((await platform.agentEnvironment(false)) ?? FOREIGN)
+  })
+
   it('Terminal über die Login-Shell: Sie erbt die Kennungen nicht', () => {
     vi.stubEnv('TERM', 'screen')
     const terminal = create(shell, direct).claudeTerminal(['attach', 'abc'])
@@ -144,20 +152,20 @@ it('withoutForeignSession: auf jedem System in jeder Schreibweise', () => {
 })
 
 it('die Proben von claude (--version, --help) erben sie nicht', () => {
-  const env = launchEnvironment({ path: PROBE_PATHS.claude, env: OWN }, process.env)
+  const env = launchEnvironment({ path: 'claude.probe', env: OWN }, process.env, false)
   expectClean(env, { CLAUDE_CONFIG_DIR: KEPT.CLAUDE_CONFIG_DIR, ...OWN })
 })
 
 describe('das Aufrufmodul lässt sie auf jedem Weg weg (ADR 0045)', () => {
   it.each(CLI_CALL_PATHS.map(({ id }) => id))('%s', (path) => {
     const lower = Object.fromEntries(Object.entries(FOREIGN).map(([name, value]) => [name.toLowerCase(), value]))
-    const env = launchEnvironment({ path, env: OWN }, { ...process.env, ...lower })
+    const env = launchEnvironment({ path, env: OWN }, { ...process.env, ...lower }, false)
     expectClean(env, OWN)
     expect(Object.keys(env).filter((name) => name.toUpperCase() in FOREIGN)).toEqual([])
   })
 
   it('wer alles erbt, behält jede andere Variable', () => {
-    expect(launchEnvironment({ path: 'codex.quota', env: {} }, { ...FOREIGN, ...KEPT, Path: 'bin' })).toEqual({
+    expect(launchEnvironment({ path: 'codex.quota', env: {} }, { ...FOREIGN, ...KEPT, Path: 'bin' }, true)).toEqual({
       ...KEPT,
       Path: 'bin'
     })
@@ -176,6 +184,8 @@ describe('agy und das Kontingent als echte Prozesse', () => {
   })
   afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
+  /** Der Startdienst über einer Plattform, die alles Geerbte weitergibt. */
+  const calls = () => agyCalls({ file: program, environment: { ...process.env }, id: 'linux' })
   /** Die Umgebung, die das Programm zuletzt bekam. */
   const received = () =>
     Object.fromEntries(
@@ -186,22 +196,18 @@ describe('agy und das Kontingent als echte Prozesse', () => {
     )
 
   it('das Terminal von agy', async () => {
-    const direct = createGeminiDirectTerminal(
-      async () => program,
-      () => folder,
-      'linux'
-    )
+    const direct = createGeminiDirectTerminal(calls(), () => folder, 'linux')
     const started = await direct.startCommand({ folder: '', prompt: 'x' }, absolutePath(folder), OWN)
     expectClean(started.ok ? started.value.env : FOREIGN, { ...KEPT, ...OWN })
   })
 
   it('die Probe von agy', async () => {
-    await createGeminiCli({ findBinary: async () => program }).authStatus()
+    await createGeminiCli(calls()).authStatus()
     expectClean(received())
   })
 
   it.each(['antigravity', 'codex'])('das Kontingent von %s', async (id) => {
-    const quota = accountQuotas(async () => ({ file: program }), 'linux', cliCallsOn({})).find((one) => one.id === id)
+    const quota = accountQuotas(calls()).find((one) => one.id === id)
     await quota?.read(new AbortController().signal).catch(() => [])
     expectClean(received())
   })

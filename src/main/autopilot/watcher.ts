@@ -30,8 +30,8 @@ import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { createPrSelection } from './pr-selection'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
 import { adoptSelection } from './adopt-selection'
-import { printOf, watcherRead } from './watcher-read'
-import { queueFor, selectedSettings, type Look } from './start-selection'
+import { printOf, waitsOf, watcherRead } from './watcher-read'
+import { heldSessions, queueFor, selectedSettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { manualRetry } from './retry'
 import { timeLimit } from './time-limit'
@@ -167,7 +167,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     // Auch den Schalter: Die Sperre kann der Stopp an der Grenze genommen haben, bevor `store.watch` ihre Freigabe sah.
     if (folder) Object.assign(folder, { failing: false, on: config.on })
-    const { workflow, snapshot, sessions, seenSince, deciding } = found
+    const { snapshot, sessions, seenSince } = found
     // Erst die an der Grenze gestoppten Tickets zurückhalten: Sie sollen keinen Platz ihres PRs belegen.
     const before = deps.runs.runs(environmentPath)
     const queue = limitQueue(holdAtLimit(queueFor(found, config), before), found.increments, before, starting)
@@ -176,16 +176,14 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const waiting = stillWaiting(starts.waiting, queue, now())
     starts.waiting = waiting
     starts.held = starts.held.filter(({ until }) => now() < until)
-    if (folder) wake.set(folder, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? [])])
+    if (folder)
+      wake.set(folder, [...settling, ...waiting, ...starts.held, ...(queue.remote ?? []), ...heldSessions(found)])
     deps.runs.update(environmentPath, (runs) =>
       observedRuns(runs, {
-        workflow,
+        ...found,
         tickets: snapshot.tickets,
-        sessions,
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
         stuck: queue.stuck.map(({ ticket }) => ticket.path),
-        deciding,
-        seenSince,
         now: now()
       })
     )
@@ -356,8 +354,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /**
    * Die Sessions wurden neu gelesen (`sessions.onListed`, etwa alle 250 ms,
-   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehören die Sessions mit
-   * offener Entscheidungsanmeldung: Endet eine ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
+   * solange Agents arbeiten): neu lesen nur bei geändertem Fingerabdruck (Q47). Zu ihm gehört, worauf ihre
+   * Läufe warten (`waitsOf`): Endet ein Warten ohne Fortsetzen, bleibt die Liste gleich, der Lauf aber nicht (I9).
    */
   async function sessionsListed(environmentPath: string): Promise<void> {
     const folder = folders.get(keyOf(environmentPath))
@@ -365,7 +363,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     let print: string
     try {
       const sessions = await deps.sessionsOf(folder.environmentPath)
-      print = printOf(sessions, (await deps.decidingSessions?.(folder.environmentPath)) ?? [])
+      print = printOf(sessions, await waitsOf(deps, folder.environmentPath))
     } catch {
       // Die Lesung scheitert dann ebenso und meldet es (`failed`); die nächste gelungene Abfrage liest wieder.
       folder.print = undefined

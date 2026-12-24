@@ -272,9 +272,13 @@ interface AutoParts {
   report: string
 }
 
-/** Auch eigene Vorlagen bekommen den Hinweis, wenn niemand im Fenster antworten kann (Q99). */
-export function headlessNote(language: Language) {
-  return messagesFor(language).autopilot.headlessNote(QUESTION_LINE)
+/**
+ * Wie der Agent eines Starts ohne Klick fragt; auch eigene Vorlagen bekommen den Hinweis. Ohne Fenster kann niemand
+ * antworten, der Lauf endet mit der Frage (Q99); mit Fenster wartet er auf die Antwort aus der Inbox (agent-inbox/13).
+ */
+export function questionNote(language: Language, withoutWindow = false) {
+  const { headlessNote, questionNote } = messagesFor(language).autopilot
+  return (withoutWindow ? headlessNote : questionNote)(QUESTION_LINE)
 }
 
 const autoParts: Record<Language, AutoParts> = {

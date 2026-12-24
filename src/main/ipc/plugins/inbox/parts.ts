@@ -17,7 +17,7 @@ import type { ProfileProvider } from '../../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import type { AppFiles } from '../../../host'
 import type { AgentProvider } from '../../../ports/agent-provider'
-import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
+import type { AutopilotQuestionRun, AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { WorkflowDecisions } from '../../../ports/workflow-decisions'
 import type { AutopilotDecisionRuns } from '../../../ports/autopilot-decisions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -53,13 +53,15 @@ type Parts = {
   agentProvider: AgentProvider
   providers?: ProviderRegistry | undefined
   platform: PlatformId
-  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease'>
+  terminals: Pick<Terminals, 'isAttached' | 'withBackgroundLease' | 'stopSession' | 'closeTerminal' | 'isTyping'>
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
   /** Rahmen und Abschnitte der Turns in der Sprache der App, bei jedem Turn gefragt (cli-aufrufe/18). */
   prompts: Pick<Prompts, 'filled'>
   /** Die Entscheidungen der Interaktionsseiten für wartende Autopilot-Läufe (agent-driven-interactions/22). */
   decisions?: (() => WorkflowDecisions | undefined) | undefined
+  /** Ist der Lauf des Autopiloten zu einer Rückfrage zu Ende (agent-inbox/13)? */
+  ended?: ((root: AbsolutePath, run: AutopilotQuestionRun) => boolean) | undefined
   /** Die Entscheidungsläufe des Autopiloten im Profil (`AutopilotProfile.decisions`). */
   decisionRuns: AutopilotDecisionRuns
 }
@@ -108,7 +110,7 @@ export function createAppInbox(
   parts: Parts,
   openJournal: OpenInboxJournal,
   sessions: () => Sessions,
-  runs?: AutopilotQuestionRuns
+  runs: AutopilotQuestionRuns
 ) {
   const { files, watcher, log, gitFiles, appFiles, agentProvider, terminals } = parts
   /** Der volle HEAD, sobald er feststeht: `undefined` solange nicht, `null` außerhalb eines Repositorys. */

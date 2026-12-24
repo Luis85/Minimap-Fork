@@ -3,7 +3,7 @@
  * Lauf auf *läuft*, der länger als die eingestellte Zeit gearbeitet hat, und
  * schreibt *an Grenze gestoppt* in den Verlauf, bevor der Wächter entscheidet;
  * sonst sähe er die beendete Session und schriebe *hängengeblieben*. Ein Lauf auf
- * *braucht dich* oder vor einer Entscheidung wartet schon mit einem Wort und
+ * *braucht dich*, vor einer Entscheidung oder mit einer Rückfrage wartet schon mit einem Wort und
  * bleibt; seine Uhr steht. Das gilt auch ausgeschaltet, solange ein Fenster den
  * Ordner zeigt. Wer von außen mit `claude attach` zusieht, wird in v1 nicht
  * erkannt. Die Regeln stehen rein in `src/shared/autopilot/run-limit.ts` und
@@ -19,6 +19,7 @@ import { sessionLookup } from '../../shared/workflow/board'
 import type { guardStore } from './guard-store'
 import type { Look } from './start-selection'
 import type { AutopilotDependencies } from './watcher-dependencies'
+import { waitsOf } from './watcher-read'
 
 /** Ein Lauf über der Grenze mit der Session, die ihn gerade ausführt (nach `/bg` unter neuer ID). */
 interface Overdue {
@@ -28,8 +29,9 @@ interface Overdue {
 
 type Deps = Pick<
   AutopilotDependencies,
-  'runs' | 'stopSession' | 'noteLimit' | 'sessionsOf' | 'boardOf' | 'decidingSessions' | 'now' | 'log'
->
+  'runs' | 'stopSession' | 'noteLimit' | 'sessionsOf' | 'boardOf' | 'now' | 'log'
+> &
+  Parameters<typeof waitsOf>[0]
 
 /** Der Wächter, dessen Lesung die Grenze durchsetzt. */
 interface Watching {
@@ -49,21 +51,21 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
   const { log, now, runs } = deps
 
   /** Stellt die Uhren der offenen Läufe nach dieser Lesung. */
-  function keepClocks(root: AbsolutePath, { sessions, deciding = [], seenSince }: Look, watchedSince: number): void {
+  function keepClocks(root: AbsolutePath, found: Look, watchedSince: number): void {
+    const { sessions, seenSince, asking = [] } = found
+    // Auch eine Rückfrage, die sich gerade nicht stellen ließ, hält die Uhr an (agent-inbox/13).
+    const deciding = [...(found.deciding ?? []), ...asking.map(({ sessionId }) => sessionId)]
     const reading = { sessions, deciding, seenSince, watchedSince, limit: limitMs(store.config(root)), now: now() }
     runs.update(root, (current) => clockedRuns(current, reading))
   }
 
   /** Die Läufe, wie diese Lesung sie sieht: Prüfung, Frage und Check rot gehen der Grenze vor. */
-  const observed = (root: AbsolutePath, { workflow, snapshot, sessions, deciding, seenSince }: Look) =>
+  const observed = (root: AbsolutePath, found: Look) =>
     observedRuns(runs.runs(root), {
-      workflow,
-      tickets: snapshot.tickets,
-      sessions,
-      pending: snapshot.unreadable,
+      ...found,
+      tickets: found.snapshot.tickets,
+      pending: found.snapshot.unreadable,
       stuck: [],
-      deciding,
-      seenSince,
       now: now()
     })
 
@@ -175,14 +177,14 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
     store.saveMemory(root, { ...memory, stopFailures: [...(memory.stopFailures ?? []), ...failures] })
   }
 
-  /** Board, Entscheidungen und zuletzt die Sessions neu gelesen, unmittelbar vor einem Stopp; `undefined`, wenn etwas unbekannt ist. */
+  /** Board, Entscheidungen und Rückfragen und zuletzt die Sessions neu gelesen, unmittelbar vor einem Stopp; `undefined`, wenn etwas unbekannt ist. */
   async function reread(root: AbsolutePath, found: Look): Promise<Look | undefined> {
     const seenSince = now()
     try {
       const snapshot = await deps.boardOf(root, found.workflow.root)
-      const deciding = (await deps.decidingSessions?.(root)) ?? []
+      const waits = await waitsOf(deps, root)
       const sessions = await deps.sessionsOf(root, true)
-      return sessions && !snapshot.problem ? { ...found, snapshot, deciding, sessions, seenSince } : undefined
+      return sessions && !snapshot.problem ? { ...found, snapshot, ...waits, sessions, seenSince } : undefined
     } catch (error) {
       log.error('Autopilot liest vor dem Stopp an der Zeitgrenze', error)
       return undefined

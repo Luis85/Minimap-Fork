@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
+import type { ProgramSearch } from '@src/main/ports/agent-cli'
 import type { PlatformId } from '@src/main/ports/host-platform'
 
 let root: string
@@ -28,7 +29,8 @@ function platformWith(id: PlatformId, path: string[]) {
   return {
     id,
     shellVariables: async <Name extends string>() => ({ PATH: path.join(separator) }) as Partial<Record<Name, string>>,
-    locateClaude: vi.fn(async (chosen?: string) => ({ file: chosen ?? '/auto/claude' }))
+    locateClaude: vi.fn(async (_search?: ProgramSearch) => ({ file: '/auto/claude' })),
+    agentEnvironment: async () => ({ ...process.env })
   }
 }
 
@@ -36,12 +38,13 @@ const home = () => join(root, 'home')
 const posixOnly = 'nur unter macOS und Linux: braucht das Ausführrecht der Datei'
 
 describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
-  it('Claude: die Plattform sucht, ein gewählter Pfad geht an sie', async () => {
+  it('Claude: die Plattform sucht, neu nur auf Wunsch (cli-aufrufe/48)', async () => {
     const platform = platformWith('linux', [])
     const programs = agentPrograms(platform, home)
     expect(await programs.find('claude')).toEqual({ file: '/auto/claude' })
-    expect(await programs.find('claude', '/opt/claude')).toEqual({ file: '/opt/claude' })
-    expect(platform.locateClaude).toHaveBeenLastCalledWith('/opt/claude')
+    expect(platform.locateClaude).toHaveBeenLastCalledWith(undefined)
+    await programs.find('claude', { fresh: true })
+    expect(platform.locateClaude).toHaveBeenLastCalledWith({ fresh: true })
   })
 
   it('agy: erst der PATH, dann der eigene Ordner von Antigravity', async ({ skip }) => {
@@ -82,11 +85,8 @@ describe('Programmsuche je Anbieter (cli-aufrufe/07)', () => {
     expect(await agentPrograms(platformWith('darwin', []), home).find('codex')).toEqual({ file: local })
   })
 
-  it('ein gewählter Pfad gilt nur als vorhandene Datei; sonst und ohne Fund: nichts', async () => {
-    const chosen = program('tools', 'codex.exe')
+  it('ohne Fund: nichts', async () => {
     const programs = agentPrograms(platformWith('win32', []), home)
-    expect(await programs.find('codex', chosen)).toEqual({ file: chosen })
-    expect(await programs.find('codex', join(root, 'tools', 'fehlt.exe'))).toBeUndefined()
     expect(await programs.find('antigravity')).toBeUndefined()
   })
 

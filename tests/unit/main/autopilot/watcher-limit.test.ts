@@ -82,6 +82,31 @@ describe('Zeitgrenze: Stopp bei Ablauf', () => {
   })
 
   it.each([
+    ['gestellten', 0],
+    ['noch nicht gestellten', 99]
+  ])('stoppt nicht mit einer %s Rückfrage an die Inbox, auch wenn die Session noch arbeitet', async (_name, held) => {
+    const w = await running()
+    Object.assign(w.inbox, { on: true, held })
+    w.board.tickets = w.board.tickets.map((one) => ({ ...one, comments: '**Frage:** x' }))
+    await after(w, LIMIT_MS)
+    expect(w.askQuestion).toHaveBeenCalled()
+    expect(w.stop).not.toHaveBeenCalled()
+    expect(runsOf(w)).toEqual([expect.not.objectContaining({ end: expect.any(Number) })])
+  })
+
+  it('stoppt an der Grenze, wenn die Session nach der Antwort weiterarbeitet', async () => {
+    const w = await running()
+    w.inbox.on = true
+    w.board.tickets = w.board.tickets.map((one) => ({ ...one, comments: '**Frage:** x' }))
+    await after(w, 60_000)
+    w.inbox.asked[0]!.state = 'finished'
+    await after(w, 60_000)
+    await after(w, LIMIT_MS)
+    expect(w.stop).toHaveBeenCalledTimes(1)
+    expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
+  })
+
+  it.each([
     ['in-review', { stage: 'verify' }],
     ['check-red', { comments: '**Check rot:** x' }],
     ['question-open', { comments: '**Frage:** x' }]
