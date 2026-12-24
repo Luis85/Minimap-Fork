@@ -40,9 +40,9 @@ export function providerLimits(
   { provider, capabilityProfile }: Pick<InboxProfileFields, 'provider' | 'capabilityProfile'>,
   t: Messages
 ): string[] {
-  if (provider !== 'codex') return []
-  const { folderOnly, ownRules, silentSandbox } = t.inboxProfile.codexLimits
-  return [...(capabilityProfile === 'full' ? [folderOnly] : []), ownRules, silentSandbox]
+  if (provider !== 'codex' || capabilityProfile !== 'full') return []
+  const { readsOutside, silentSandbox } = t.inboxProfile.codexLimits
+  return [readsOutside, silentSandbox]
 }
 
 const ownModels = (provider: ProfileProvider | undefined) => provider === 'codex' || provider === 'gemini'

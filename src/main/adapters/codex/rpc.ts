@@ -19,16 +19,32 @@ const lost = { reason: 'connection-lost' } as const
 /** Codex kennt zu einem Thread keinen Verlauf (gemessen mit 0.175.0, `research/codex-thread-profil.md`). */
 const noRollout = v.object({ code: v.literal(-32600), message: v.pipe(v.string(), v.startsWith('no rollout found')) })
 
+/** Der Nutzer hat den Thread archiviert; für einen Turn ist er so gut wie weg (gemessen mit 0.175.0). */
+const archived = v.object({ code: v.literal(-32600), message: v.pipe(v.string(), v.regex(/^session \S+ is archived/)) })
 /** Ein anderer Prozess schreibt schon in den Thread; Codex sperrt ihn selbst (gemessen mit 0.175.0). */
 const activeWriter = v.object({ code: v.literal(-32600), message: v.pipe(v.string(), v.includes('active writer')) })
 function resumeProblem(error: unknown): NativeReason | undefined {
-  if (v.is(noRollout, error)) return 'missing'
+  if (v.is(noRollout, error) || v.is(archived, error)) return 'missing'
   return v.is(activeWriter, error) ? 'busy' : undefined
+}
+
+/** Die Fehler, bei denen Codex die Antwort des Dienstes nennt; ohne Statuscode kam keine. */
+const CONNECTION_ERRORS = [
+  'httpConnectionFailed',
+  'responseStreamConnectionFailed',
+  'responseStreamDisconnected',
+  'responseTooManyFailedAttempts'
+]
+/** Was ein Verbindungsfehler über den Dienst sagt; `undefined`, wenn es keiner ist. */
+export function connectionError(error: unknown): { status: unknown } | undefined {
+  const info = asObject(asObject(error)['codexErrorInfo'])
+  const name = CONNECTION_ERRORS.find((key) => info[key] !== undefined)
+  return name === undefined ? undefined : { status: asObject(info[name])['httpStatusCode'] }
 }
 
 export function classify(error: unknown): NativeReason {
   const info = asObject(error)['codexErrorInfo']
-  const code = asObject(asObject(info)['httpConnectionFailed'])['httpStatusCode']
+  const code = connectionError(error)?.status
   if (info === 'usageLimitExceeded' || info === 'rateLimitExceeded' || code === 429) return 'rate-limited'
   if (info === 'unauthorized' || code === 401) return 'expired'
   if (code === 403) return 'not-entitled'
@@ -57,7 +73,7 @@ export function createRpc(pipe: Pipe, observe: Observer) {
       return false
     }
   }
-  /** `thread/resume` ergibt ohne Verlauf `missing`, bei belegtem Thread `busy`, sonst den Grund aus `classify`. */
+  /** `thread/resume` ergibt ohne Verlauf `missing`, auch archiviert, bei belegtem Thread `busy`, sonst den Grund aus `classify`. */
   function call(method: string, params: unknown, reading = false): Promise<Response> {
     if (closed) return Promise.resolve(lost)
     return new Promise((resolve) => {

@@ -4,6 +4,8 @@
  * (`codexTurns`), damit die Vertragstests der Inbox Codex prüfen und nicht einen Ersatz seines Ports. Den Chat
  * simuliert `codex-app-server.ts`.
  */
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ServerStart, Pipe } from '@src/main/adapters/codex/process'
 import { codexTurns, type CodexTurnsDeps } from '@src/main/adapters/codex/agent-turns'
 import { qualified } from '@src/main/adapters/codex/protocol'
@@ -29,6 +31,8 @@ type Turn = {
   notify(method: string, params?: Params): void
   /** Eine Anfrage an den Client und seine Antwort. */
   ask(method: string, params?: Params): Promise<Params>
+  /** Ein Aufruf eines Ordnerwerkzeugs, das den Pfad außerhalb abweist, wie Codex ihn meldet. */
+  reachOutside(server?: string): void
   /** Die Antwort des Modells, erst als Teile, dann ganz. */
   say(text: string): void
   complete(error?: Params): void
@@ -46,6 +50,8 @@ export interface FakeTurnServerOptions {
   /** Schichten aus `config/read`; ohne Angabe die des Nutzers und des Projekts nach Codex' eigener Vertrauensregel. */
   layers?: Params[]
   servers?: Record<string, Params>
+  /** `CODEX_HOME`, wie `initialize` es nennt. */
+  codexHome?: string
   /** Der Prozess beendet sich nicht. */
   hangs?: boolean
 }
@@ -63,6 +69,10 @@ export const CODEX_PROJECT_LAYER = {
 /** So schreibt Codex unter Windows den Schlüssel in `projects`: nur A bis Z klein (gemessen mit `Übung`). */
 const trustKey = (cwd: string) => cwd.replaceAll('/', '\\').replace(/[A-Z]/g, (letter) => letter.toLowerCase())
 
+/** Der leere Startordner der Turns und der Server der Ordnerwerkzeuge; er startet hier nie. */
+export const FAKE_HOME = join(tmpdir(), 'minimap-codex-turn-start')
+export const FOLDER_SERVER = { command: '/opt/minimap', args: ['--minimap-mcp-server=folder'] }
+
 export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
   /** Die Verläufe der CLI, geteilt von allen Prozessen, und wer gerade schreibt. */
   const threads = new Set<string>()
@@ -71,6 +81,8 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
   const starts: ServerStart[] = []
   /** Ordner, die Codex selbst als vertraut in `config.toml` des Nutzers eintrug. */
   const trusted = new Set<string>()
+  /** Vom Nutzer archivierte Verläufe. */
+  const archived = new Set<string>()
   let count = 0
   let alive = 0
 
@@ -124,7 +136,7 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
     }
 
     const methods: Record<string, (params: Params) => Params> = {
-      initialize: () => ({ codexHome: '/codex', platformOs: 'linux', platformFamily: 'unix' }),
+      initialize: () => ({ codexHome: options.codexHome ?? '/codex', platformOs: 'linux', platformFamily: 'unix' }),
       'account/read': () => ({ account: options.account === undefined ? { type: 'chatgpt' } : options.account }),
       'config/read': (params) => ({
         config: { mcp_servers: options.servers ?? {} },
@@ -142,6 +154,10 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
       },
       'thread/resume'(params) {
         const id = String(params['threadId'])
+        if (archived.has(id)) {
+          const message = `session ${id} is archived. Run \`codex unarchive ${id}\` to unarchive it first.`
+          throw { code: -32600, message }
+        }
         if (!threads.has(id)) throw { code: -32600, message: `no rollout found for thread id ${id}` }
         if (writers.has(id)) throw { code: -32600, message: `thread ${id} already has an active writer` }
         return openThread(params, id)
@@ -162,6 +178,11 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
               answers.set(id, resolve)
               emit({ id, method, params: { threadId, turnId, itemId: 'item', ...extra } })
             }),
+          reachOutside(server = 'minimap_folder') {
+            const result = { isError: true, content: [], structuredContent: { reason: 'outside' } }
+            const item = { type: 'mcpToolCall', id: 'ruf', server, tool: 'read_file', status: 'failed', result }
+            turn.notify('item/completed', { item })
+          },
           say(text) {
             const itemId = 'nachricht-' + ++count
             for (const part of text.match(/[\s\S]{1,7}/g) ?? [])
@@ -237,11 +258,13 @@ export function fakeCodexTurnServer(options: FakeTurnServerOptions = {}) {
     received,
     starts,
     trusted,
+    archived,
     /** Laufende Prozesse; nach jedem Turn keine. */
     alive: () => alive,
     paramsOf: (method: string) => received.filter((call) => call.method === method).map((call) => call.params),
     /** Der echte Adapter über diesem Server und dem echten Startdienst. */
-    turns: (deps: Partial<CodexTurnsDeps> = {}) => codexTurns({ calls: installed(), platform: 'win32', open, ...deps })
+    turns: (deps: Partial<CodexTurnsDeps> = {}) =>
+      codexTurns({ calls: installed(), platform: 'win32', open, home: FAKE_HOME, folderServer: FOLDER_SERVER, ...deps })
   }
 }
 

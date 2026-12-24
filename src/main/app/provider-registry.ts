@@ -228,7 +228,7 @@ export function composeProviders(
     parts.directTerminal?.(preferences.codexTerminal, calls),
     chatOf && own(chatOf()),
     claudeCalls && parts.accountQuotas?.(claudeCalls),
-    codexAgentOf(parts, calls, promptText)
+    codexAgentOf(parts, calls, promptText, appFiles)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)

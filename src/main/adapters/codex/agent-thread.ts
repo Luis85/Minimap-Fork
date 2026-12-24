@@ -3,20 +3,23 @@
  * prüft das Konto, dass keine Schicht des Projekts gilt, und dass Codex Sandbox und Freigaben so meldet, wie Minimap
  * sie verlangt. Stimmt etwas nicht, beginnt kein Turn.
  */
+import { access } from 'node:fs/promises'
+import { join } from 'node:path'
 import * as v from 'valibot'
 import type { TurnFailureReason, TurnInput } from '../../../shared/agent-provider'
 import { sessionIdSchema, type SessionId } from '../../../shared/brands'
-import { codexThreadAnswer } from '../../../shared/cli-calls/codex'
+import type { CodexThreadPolicy } from '../../../shared/cli-calls/codex'
 import {
   CODEX_TURN_PROVIDER,
   codexInboxPolicy,
   codexTurnServers,
-  type CodexInboxServer
+  type CodexTurnServers
 } from '../../../shared/cli-calls/codex-turn'
 import type { Refused } from '../../../shared/file-problem'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { asObject } from '../../../shared/util/as-object'
 import type { Rpc } from './rpc'
+import { policyAnswer } from './thread-answer'
 
 type Stop = Refused<TurnFailureReason>
 
@@ -24,14 +27,14 @@ const layers = v.object({
   config: v.unknown(),
   layers: v.array(v.object({ name: v.object({ type: v.string() }), disabledReason: v.nullish(v.string()) }))
 })
-const threadReply = v.object({
-  model: v.string(),
-  modelProvider: v.literal(CODEX_TURN_PROVIDER),
-  approvalPolicy: v.string(),
-  approvalsReviewer: v.literal('user'),
-  sandbox: v.object({ type: v.string(), networkAccess: v.optional(v.boolean(), false) }),
-  thread: v.object({ id: sessionIdSchema })
-})
+const threadReply = (policy: CodexThreadPolicy) =>
+  v.object({
+    ...policyAnswer(policy),
+    model: v.string(),
+    modelProvider: v.literal(CODEX_TURN_PROVIDER),
+    approvalsReviewer: v.literal('user'),
+    thread: v.object({ id: sessionIdSchema })
+  })
 const modelList = v.object({
   data: v.array(
     v.object({ model: v.string(), supportedReasoningEfforts: v.array(v.object({ reasoningEffort: v.string() })) })
@@ -54,6 +57,19 @@ async function accountStop(rpc: Rpc): Promise<Stop | undefined> {
   const read = await rpc.call('account/read', { refreshToken: false })
   if ('reason' in read) return { reason: turnReason(read.reason) }
   return asObject(asObject(read.value)['account'])['type'] === 'chatgpt' ? undefined : { reason: 'signed-out' }
+}
+
+/**
+ * `environments.toml` neben der Anmeldung startet beim Öffnen eines Threads ihr eigenes Programm (gemessen mit
+ * 0.175.0). Abschalten ließe es sich nur über die experimentelle Schnittstelle; so beginnt kein Turn.
+ */
+async function runsForeignProgram(initialized: unknown): Promise<boolean> {
+  const home = asObject(initialized)['codexHome']
+  if (typeof home !== 'string') return true
+  return access(join(home, 'environments.toml')).then(
+    () => true,
+    () => false
+  )
 }
 
 /** So nennt Codex 0.175.0 eine Schicht, die Minimap ausdrücklich nicht vertraut; eine bloß unentschiedene heißt anders. */
@@ -91,8 +107,8 @@ async function effortStop(rpc: Rpc, model: string, effort: TurnInput['effort']):
 export async function openThread(
   rpc: Rpc,
   input: TurnInput,
-  inbox: CodexInboxServer | undefined
-): Promise<{ threadId: SessionId } | Stop> {
+  own: CodexTurnServers
+): Promise<{ threadId: SessionId; folderServer: string | undefined } | Stop> {
   const { cwd, session, model } = input
   const ready = await rpc.call('initialize', {
     clientInfo: { name: 'Minimap', title: 'Minimap', version: '1' },
@@ -100,36 +116,31 @@ export async function openThread(
   })
   if ('reason' in ready) return { reason: turnReason(ready.reason) }
   rpc.send({ method: 'initialized' })
+  if (await runsForeignProgram(ready.value)) return incompatible
   const signedOut = await accountStop(rpc)
   if (signedOut) return signedOut
   const servers = await foreignServers(rpc, cwd)
   if ('reason' in servers) return servers
+  const { config, folder: folderServer } = codexTurnServers(servers.names, own)
   const { thread: policy } = codexInboxPolicy(input.capabilityProfile, cwd)
   const params = {
     cwd,
     ...policy,
     approvalsReviewer: 'user',
     modelProvider: CODEX_TURN_PROVIDER,
-    config: codexTurnServers(servers.names, inbox),
+    config,
     ...(model && { model })
   }
   const opened = await (session.kind === 'new'
     ? rpc.call('thread/start', params)
     : rpc.call('thread/resume', { ...params, threadId: session.id, excludeTurns: true }))
   if ('reason' in opened) return { reason: turnReason(opened.reason) }
-  const reply = v.safeParse(threadReply, opened.value)
+  const reply = v.safeParse(threadReply(policy), opened.value)
   if (!reply.success) return incompatible
-  const { thread, sandbox, approvalPolicy } = reply.output
-  const expected = codexThreadAnswer(policy)
-  if (
-    approvalPolicy !== expected.approvalPolicy ||
-    sandbox.type !== expected.sandbox.type ||
-    sandbox.networkAccess ||
-    (session.kind === 'resume' && thread.id !== session.id)
-  )
-    return incompatible
+  const { thread } = reply.output
+  if (session.kind === 'resume' && thread.id !== session.id) return incompatible
   // Das Öffnen des Threads darf am Vertrauen nichts geändert haben.
   const after = await foreignServers(rpc, cwd)
   if ('reason' in after) return after
-  return (await effortStop(rpc, reply.output.model, input.effort)) ?? { threadId: thread.id }
+  return (await effortStop(rpc, reply.output.model, input.effort)) ?? { threadId: thread.id, folderServer }
 }

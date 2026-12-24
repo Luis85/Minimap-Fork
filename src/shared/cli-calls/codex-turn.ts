@@ -10,6 +10,7 @@
 import { managedInboxTools } from '../agent-provider'
 import { appServer, configEntry, inherit, parsed, rpc } from './codex'
 import { CODEX_TURN_PROFILES, profileValues } from './profiles'
+import { FOLDER_SERVER_NAME } from '../mcp/folder-server'
 import type { CallPath, CallValues, ProfileId } from './types'
 import { variable } from './values'
 
@@ -73,6 +74,12 @@ export function codexInboxPolicy(profile: ProfileId, cwd: string) {
   }
 }
 
+/** Ob das Profil ohne Shell läuft und darum Minimaps Ordnerwerkzeuge braucht. */
+export function codexNeedsFolderTools(profile: ProfileId): boolean {
+  const shell = profileValues(CODEX_TURN_PROFILES, { id: profile })?.['config.features.shell_tool']
+  return shell !== undefined && parsed(shell) === false
+}
+
 /** Der Ordner und alle darüber; Codex sucht das Vertrauen je Ordner zuerst unter dessen eigenem Pfad. */
 function foldersUpward(cwd: string): string[] {
   const folders: string[] = []
@@ -101,6 +108,8 @@ export function codexTurnValues(folders: readonly string[], windows: boolean): C
 
 const off = (label: Parameters<typeof configEntry>[0], name: string) =>
   configEntry(label, 'features.' + name, 'protocol', false)
+/** Ein Schalter, den nur das Profil setzt; ohne ihn gilt die Vorgabe von Codex. */
+const byProfile = (label: Parameters<typeof configEntry>[0], name: string) => configEntry(label, name, 'call')
 const readOnly = codexInboxPolicy('read-only', '')
 
 export const CODEX_TURN_PATH: CallPath = {
@@ -118,13 +127,22 @@ export const CODEX_TURN_PATH: CallPath = {
     configEntry('notify', 'notify', 'protocol', []),
     // Den Beleg des Inbox-Turns bekommt nur der Server der Inbox, kein Befehl der Shell.
     configEntry('shell-environment-exclude', 'shell_environment_policy.exclude', 'protocol', ['MINIMAP_INBOX_TURN']),
+    configEntry('unified-exec', 'features.unified_exec', 'policy', false, false),
+    configEntry('shell-snapshot', 'features.shell_snapshot', 'policy', false, false),
     off('codex-hooks', 'hooks'),
     off('codex-apps', 'apps'),
     off('codex-plugins', 'plugins'),
+    byProfile('shell-tool', 'features.shell_tool'),
+    byProfile('codex-view-image', 'features.view_image'),
+    byProfile('codex-image-generation', 'features.image_generation'),
+    byProfile('codex-goals', 'features.goals'),
+    byProfile('codex-agents', 'agents.enabled'),
+    byProfile('codex-skills', 'skills.include_instructions'),
+    byProfile('codex-bundled-skills', 'skills.bundled.enabled'),
     configEntry('project-trust', 'projects', 'call'),
     rpc('thread-sandbox', 'thread/start.sandbox', 'call', readOnly.thread.sandbox),
     rpc('thread-approval-policy', 'thread/start.approvalPolicy', 'call', readOnly.thread.approvalPolicy),
-    // Schaltet die MCP-Server des Nutzers ab und nennt in V2 den der Inbox (`codexTurnServers`).
+    // Schaltet die MCP-Server des Nutzers ab und nennt Minimaps eigene (`codexTurnServers`).
     rpc('thread-config', 'thread/start.config', 'call'),
     rpc('turn-approval-policy', 'turn/start.approvalPolicy', 'call', readOnly.turn.approvalPolicy),
     rpc('turn-sandbox-policy', 'turn/start.sandboxPolicy', 'call', readOnly.turn.sandboxPolicy),
@@ -134,23 +152,50 @@ export const CODEX_TURN_PATH: CallPath = {
   profiles: CODEX_TURN_PROFILES
 }
 
-/** Der Server der Inbox für einen Turn in V2 (`inboxServerEntry`); seinen Beleg erbt er aus der Umgebung. */
-export interface CodexInboxServer {
+/** Ein eigener MCP-Server von Minimap für diesen Turn. */
+export interface CodexTurnServer {
   readonly command: string
   readonly args: readonly string[]
+  readonly env?: Readonly<Record<string, string>>
 }
 
-/** `config` des Threads: jeder Server aus der Konfiguration des Nutzers aus, dazu nur der der Inbox. */
-export function codexTurnServers(names: readonly string[], inbox?: CodexInboxServer) {
+/** `inbox`: die Werkzeuge der Inbox in V2, sein Beleg kommt aus der Umgebung; `folder`: die Ordnerwerkzeuge. */
+export interface CodexTurnServers {
+  readonly inbox?: CodexTurnServer | undefined
+  readonly folder?: CodexTurnServer | undefined
+}
+
+/** Der Name, wenn der Nutzer ihn nicht schon vergeben hat: Codex legte beide Einträge sonst zusammen. */
+function freeName(name: string, taken: readonly string[]): string {
+  let free = name
+  for (let count = 2; taken.includes(free); count++) free = `${name}_${count}`
+  return free
+}
+
+/** `required`: Startet der Server nicht, öffnet Codex den Thread nicht, statt ohne die Werkzeuge zu laufen. */
+const ownServer = ({ command, args, env }: CodexTurnServer) => ({
+  command,
+  args: [...args],
+  ...(env && { env: { ...env } }),
+  enabled: true,
+  required: true,
+  startup_timeout_sec: 15,
+  default_tools_approval_mode: 'approve'
+})
+
+/**
+ * `config` des Threads: jeder Server aus der Konfiguration des Nutzers aus, dazu nur Minimaps eigene. `folder` ist der
+ * Name, unter dem Codex die Aufrufe der Ordnerwerkzeuge meldet.
+ */
+export function codexTurnServers(names: readonly string[], { inbox, folder }: CodexTurnServers = {}) {
   const servers: Record<string, unknown> = Object.fromEntries(names.map((name) => [name, { enabled: false }]))
   if (inbox)
-    servers['minimap_inbox'] = {
-      command: inbox.command,
-      args: [...inbox.args],
+    servers[freeName('minimap_inbox', names)] = {
+      ...ownServer(inbox),
       env_vars: ['MINIMAP_INBOX_TURN'],
-      enabled: true,
-      enabled_tools: [...managedInboxTools],
-      default_tools_approval_mode: 'approve'
+      enabled_tools: [...managedInboxTools]
     }
-  return { mcp_servers: servers }
+  const folderName = folder && freeName(FOLDER_SERVER_NAME, names)
+  if (folder && folderName) servers[folderName] = ownServer(folder)
+  return { config: { mcp_servers: servers }, folder: folderName }
 }

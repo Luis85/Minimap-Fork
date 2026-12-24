@@ -6,8 +6,7 @@
  * Codex vergibt die ID der Session und sperrt sie selbst gegen einen zweiten Schreiber. Ein Abbruch unterbricht erst
  * den Turn und beendet dann den Prozess; ohne bestätigtes Prozessende heißt das Ergebnis `unclear`.
  */
-import { realpath } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, realpath } from 'node:fs/promises'
 import * as v from 'valibot'
 import {
   callRefusalReason,
@@ -17,7 +16,14 @@ import {
   type TurnInput
 } from '../../../shared/agent-provider'
 import { identifier } from '../../../shared/sessions/native-values'
-import { codexInboxPolicy, codexTurnValues, type CodexInboxServer } from '../../../shared/cli-calls/codex-turn'
+import {
+  codexInboxPolicy,
+  codexNeedsFolderTools,
+  codexTurnValues,
+  type CodexTurnServer,
+  type CodexTurnServers
+} from '../../../shared/cli-calls/codex-turn'
+import { FOLDER_SERVER_VARIABLE } from '../../../shared/mcp/folder-server'
 import type { Refused } from '../../../shared/file-problem'
 import { inboxServerEntry } from '../../../shared/mcp/inbox-server'
 import { CODEX_DECISION_SCHEMA, composeTurnPrompt, turnRefusal } from '../../../shared/prompts/compose'
@@ -28,13 +34,17 @@ import type { PlatformId } from '../../ports/host-platform'
 import { failure, turnEvents, type TurnEvents } from '../turn-events'
 import { openThread, turnReason } from './agent-thread'
 import { watchTurn } from './agent-watch'
-import { connect, type Pipe, type ServerStart } from './process'
+import { connect, SEARCH_REASONS, settlesWithin, type Pipe, type ServerStart } from './process'
 import { createRpc, type Rpc } from './rpc'
 
 export interface CodexTurnsDeps {
   /** Der Startdienst: Er bereitet den Aufruf vor und kennt das Programm und seine Version. */
   calls: Pick<CliCalls, 'prepare' | 'programs'>
   platform: PlatformId
+  /** Ein eigener leerer Ordner, in dem der App Server startet; Minimap legt ihn an. */
+  home: string
+  /** Der Server der Ordnerwerkzeuge (`--minimap-mcp-server=folder`) für Profile ohne Shell. */
+  folderServer: CodexTurnServer
   /** Das Programm der Inbox-Werkzeuge für Turns in V2. */
   inboxProgram?: (() => Promise<string | undefined>) | undefined
   /** Die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne sie die englischen Vorgaben. */
@@ -46,30 +56,17 @@ export interface CodexTurnsDeps {
 
 /** So lange darf Codex einen Turn selbst beenden, und so lange danach sein Prozess; unter der Frist der Inbox (5 s). */
 const INTERRUPT_MS = 1500
-const EXIT_MS = 2000
+const EXIT_MS = 3000
 
-const within = async <T>(work: Promise<T>, ms: number): Promise<T | undefined> => {
-  let timer: NodeJS.Timeout | undefined
-  const late = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => resolve(undefined), ms)
-  })
-  return Promise.race([work, late]).finally(() => clearTimeout(timer))
-}
-
-/** Der Grund der Programmsuche als Grund des Turns; `unanswered`: Die Frage nach der Version lief nicht durch. */
-const SEARCHED = {
-  'program-missing': 'not-installed',
-  'program-incompatible': 'program-incompatible',
-  unsupported: 'path-unsupported',
-  unanswered: 'failed'
-} as const
+/** Der Grund der Programmsuche als Grund des Turns; nur der fehlende Weg heißt hier anders als im Chat. */
+const SEARCHED = { ...SEARCH_REASONS, unsupported: 'path-unsupported' } as const
 
 interface Prepared {
   input: TurnInput
   /** Entscheidung und Prompt aus dem Prompt-Modul. */
   text: string
   start: ServerStart
-  inbox: CodexInboxServer | undefined
+  own: CodexTurnServers
 }
 
 /** Schickt den Turn ab; danach kann das Modell schon arbeiten. */
@@ -99,7 +96,8 @@ async function runTurn(
   signal: AbortSignal
 ): Promise<TurnEvent> {
   const { input } = prepared
-  const watch = watchTurn(events, now)
+  const { type: sandbox } = codexInboxPolicy(input.capabilityProfile, input.cwd).turn.sandboxPolicy
+  const watch = watchTurn(events, now, sandbox === 'workspaceWrite')
   const rpc = createRpc(open(prepared.start), watch.observe)
   let running: { threadId: string; turnId: string } | undefined
   let stopped: 'canceled' | 'timeout' | undefined
@@ -108,7 +106,7 @@ async function runTurn(
   async function interrupt() {
     if (running) {
       void rpc.call('turn/interrupt', running, true)
-      await within(watch.ended, INTERRUPT_MS)
+      await settlesWithin(watch.ended, INTERRUPT_MS)
     }
     rpc.close()
   }
@@ -123,10 +121,10 @@ async function runTurn(
   if (signal.aborted) cancel()
 
   async function turn(): Promise<TurnEvent> {
-    const thread = await openThread(rpc, input, prepared.inbox)
+    const thread = await openThread(rpc, input, prepared.own)
     if ('reason' in thread) return failure(thread.reason)
-    const { threadId } = thread
-    watch.follow(threadId, rpc)
+    const { threadId, folderServer } = thread
+    watch.follow(threadId, rpc, folderServer)
     if (stopped) return failure(stopped)
     events.emit({ kind: 'session-bound', sessionId: threadId })
     const sent = await sendTurn(rpc, prepared, threadId)
@@ -140,13 +138,10 @@ async function runTurn(
     const outcome = await turn()
     await interrupting
     rpc.close()
-    const exited =
-      (await within(
-        rpc.exited.then(() => true),
-        EXIT_MS
-      )) === true
-    if (!stopped) return outcome
-    return failure(exited ? stopped : 'unclear')
+    const exited = await settlesWithin(rpc.exited, EXIT_MS)
+    // Läuft Codex nach einem begonnenen Turn weiter, kann er noch wirken; auch eine Antwort gilt dann nicht.
+    if (!exited && (stopped || running)) return failure('unclear')
+    return stopped ? failure(stopped) : outcome
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', cancel)
@@ -155,22 +150,22 @@ async function runTurn(
 }
 
 export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
-  const { calls, platform } = deps
+  const { calls, platform, home } = deps
   const now = deps.now ?? Date.now
   const open = deps.open ?? ((start: ServerStart) => connect(start, 'codex', undefined))
   const promptText = deps.promptText ?? catalogueTexts('en')
 
   /** Das Programm der Inbox mit seinem Aufruf; nur für eine neue Session, wie bei Claude. */
-  async function inboxServer({
-    managedMcp,
-    session,
-    cwd
-  }: TurnInput): Promise<{ server?: CodexInboxServer } | undefined> {
-    if (!managedMcp) return {}
+  async function inboxServer({ session, cwd }: TurnInput): Promise<CodexTurnServer | undefined> {
     const program = await deps.inboxProgram?.().catch(() => undefined)
-    const server = program && session.kind === 'new' ? inboxServerEntry(program, cwd) : undefined
-    return server && { server }
+    return program && session.kind === 'new' ? inboxServerEntry(program, cwd) : undefined
   }
+
+  /** Der Server der Ordnerwerkzeuge, auf diesen Arbeitsordner begrenzt. */
+  const folderServer = (cwd: string): CodexTurnServer => ({
+    ...deps.folderServer,
+    env: { ...deps.folderServer.env, [FOLDER_SERVER_VARIABLE]: cwd }
+  })
 
   async function prepare(candidate: TurnInput): Promise<Prepared | Refused<TurnFailureReason>> {
     const read = v.safeParse(turnInputSchema, candidate)
@@ -179,8 +174,8 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     if (input.deadline <= now()) return { reason: 'timeout' }
     const composed = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'rpc-items')
     if ('reason' in composed) return { reason: turnRefusal(composed) }
-    const inbox = await inboxServer(input)
-    if (!inbox) return { reason: 'invalid-input' }
+    const inbox = input.managedMcp && (await inboxServer(input))
+    if (input.managedMcp && !inbox) return { reason: 'invalid-input' }
     const found = await calls.programs.version('codex')
     if ('reason' in found) return { reason: SEARCHED[found.reason] }
     const { cwd } = input
@@ -197,8 +192,14 @@ export function codexTurns(deps: CodexTurnsDeps): AgentTurns {
     )
     if ('reason' in plan) return { reason: callRefusalReason(plan.reason) }
     if (plan.program === undefined) return { reason: 'not-installed' }
-    // Der Prozess läuft außerhalb des Projekts; den Arbeitsordner nennt der Thread.
-    return { input, text: composed.value, start: { plan, file: plan.program, home: tmpdir() }, inbox: inbox.server }
+    // Der Prozess läuft außerhalb des Projekts in einem Ordner, in den niemand schreibt; den Arbeitsordner nennt der Thread.
+    const made = await mkdir(home, { recursive: true, mode: 0o700 }).then(
+      () => true,
+      () => false
+    )
+    if (!made) return { reason: 'failed' }
+    const folder = codexNeedsFolderTools(input.capabilityProfile) ? folderServer(cwd) : undefined
+    return { input, text: composed.value, start: { plan, file: plan.program, home }, own: { inbox, folder } }
   }
 
   return {

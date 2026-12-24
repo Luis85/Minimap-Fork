@@ -213,6 +213,28 @@ export const CODEX_CHAT_PROFILES: readonly ProfileEntry[] = fixed([
   ...workspaceTurn('full')
 ])
 
+/**
+ * `read-only` und `workspace` ohne Shell (agent-inbox/17): Erlaubnisregeln des Nutzers führten Befehle außerhalb der
+ * Sandbox aus, und die Sandbox von Codex begrenzt das Lesen nicht. Lesen, Finden und Suchen gibt stattdessen der
+ * MCP-Server „folder“, nur im Ordner. Auch ab, was Claude in diesen Profilen nicht hat: Unteragenten, Ziele, Bilder
+ * erzeugen, Skills (sie liegen außerhalb des Ordners).
+ */
+const folderToolsOnly = (profile: ProfileId) =>
+  rows(
+    profile,
+    Object.fromEntries(
+      [
+        'features.shell_tool',
+        'features.view_image',
+        'features.image_generation',
+        'features.goals',
+        'agents.enabled',
+        'skills.include_instructions',
+        'skills.bundled.enabled'
+      ].map((name) => ['config.' + name, json(false)])
+    )
+  )
+
 /** Der Thread liest immer nur: Öffnet er schreibend, trägt Codex den Ordner beim Nutzer als vertraut ein (gemessen). */
 const inboxSandbox = (profile: ProfileId, turn: object) =>
   rows(profile, {
@@ -225,12 +247,15 @@ const inboxSandbox = (profile: ProfileId, turn: object) =>
 /**
  * Agenten-Turn Codex (`codex.turn`, agent-inbox/17): `read-only`, `workspace`, `full`, stets ohne Netz und mit
  * Sandbox. Codex fragt, sobald es die Sandbox verlassen will; niemand antwortet, darum lehnt Minimap ab und der Turn
- * endet mit `permission-required`. `full` ist wie `workspace`: Eine Stufe ohne Sandbox gibt es für Turns ohne Aufsicht
- * nicht. Fest, weil Codex die Werte zurückmelden muss.
+ * endet mit `permission-required`. `full` hat die Shell und die Regeln des Nutzers aus Codex, wie `full` bei Claude die
+ * aus dessen Einstellungen; eine Stufe ohne Sandbox gibt es für Turns ohne Aufsicht nicht. Fest, weil Codex die Werte
+ * zurückmelden muss.
  */
 export const CODEX_TURN_PROFILES: readonly ProfileEntry[] = fixed([
   ...inboxSandbox('read-only', readOnlySandbox),
+  ...folderToolsOnly('read-only'),
   ...inboxSandbox('workspace', writeSandbox),
+  ...folderToolsOnly('workspace'),
   ...inboxSandbox('full', writeSandbox)
 ])
 

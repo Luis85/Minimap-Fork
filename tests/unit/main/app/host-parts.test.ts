@@ -67,13 +67,15 @@ describe('Bausteine je Plattform', () => {
     (id, arch) => {
       const settings = () => ({ enabled: true })
       const calls = {} as never
-      expect(directTerminalOn(platformOf(id), arch).directTerminal?.(settings, calls)).toEqual({ kind: 'codex' })
+      expect(directTerminalOn(platformOf(id), 'index.js', arch).directTerminal?.(settings, calls)).toEqual({
+        kind: 'codex'
+      })
       expect(fake.codexTerminal).toHaveBeenLastCalledWith(settings, calls, id)
     }
   )
 
   it('unter Windows auf anderen Prozessoren gibt es Codex im Terminal nicht', () => {
-    expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
+    expect(directTerminalOn(platformOf('win32'), 'index.js', 'arm64')).toEqual({})
   })
 
   it('fragt nur unter Linux den StatusNotifierWatcher am DBus', async () => {

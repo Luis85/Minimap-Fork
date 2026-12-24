@@ -5,7 +5,12 @@
 import { expect, it } from 'vitest'
 import { composeCall } from '@src/shared/cli-calls/compose'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
-import { codexInboxPolicy, codexTurnServers, codexTurnValues } from '@src/shared/cli-calls/codex-turn'
+import {
+  codexInboxPolicy,
+  codexNeedsFolderTools,
+  codexTurnServers,
+  codexTurnValues
+} from '@src/shared/cli-calls/codex-turn'
 import { launchEnvironment } from '@src/shared/cli-calls/environment'
 import { previewCall } from '@src/shared/cli-calls/preview'
 
@@ -80,19 +85,58 @@ it('bietet drei Profile, alle mit Sandbox und ohne Netz; full schreibt nur im Or
     expect(JSON.stringify(previewCall('codex.turn', {}, { id: profile }))).not.toContain('danger')
 })
 
-it('schaltet die MCP-Server des Nutzers ab und nennt in V2 nur den der Inbox mit seinen Werkzeugen', () => {
-  expect(codexTurnServers(['eigener'])).toEqual({ mcp_servers: { eigener: { enabled: false } } })
-  expect(codexTurnServers(['eigener'], { command: '/inbox', args: ['inbox'] })).toEqual({
-    mcp_servers: {
-      eigener: { enabled: false },
-      minimap_inbox: {
-        command: '/inbox',
-        args: ['inbox'],
-        env_vars: ['MINIMAP_INBOX_TURN'],
-        enabled: true,
-        enabled_tools: ['get_inbox_info', 'list_agents', 'read_thread', 'send_message'],
-        default_tools_approval_mode: 'approve'
-      }
-    }
+const own = { enabled: true, required: true, startup_timeout_sec: 15, default_tools_approval_mode: 'approve' }
+const inboxEntry = {
+  ...own,
+  command: '/inbox',
+  args: ['inbox'],
+  env_vars: ['MINIMAP_INBOX_TURN'],
+  enabled_tools: ['get_inbox_info', 'list_agents', 'read_thread', 'send_message']
+}
+const inbox = { command: '/inbox', args: ['inbox'] }
+const folder = { command: '/minimap', args: ['--minimap-mcp-server=folder'], env: { MINIMAP_TURN_FOLDER: '/repo' } }
+
+it('schaltet die MCP-Server des Nutzers ab und nennt nur Minimaps eigene, die laufen müssen', () => {
+  expect(codexTurnServers(['eigener']).config).toEqual({ mcp_servers: { eigener: { enabled: false } } })
+  expect(codexTurnServers(['eigener'], { inbox, folder })).toEqual({
+    config: {
+      mcp_servers: { eigener: { enabled: false }, minimap_inbox: inboxEntry, minimap_folder: { ...own, ...folder } }
+    },
+    folder: 'minimap_folder'
   })
+})
+
+it('legt seine Server nicht mit gleichnamigen des Nutzers zusammen', () => {
+  const taken = ['minimap_inbox', 'minimap_folder', 'minimap_folder_2']
+  const { config, folder: name } = codexTurnServers(taken, { inbox, folder })
+  expect(name).toBe('minimap_folder_3')
+  expect(config.mcp_servers).toMatchObject({ minimap_inbox: { enabled: false }, minimap_folder: { enabled: false } })
+  expect(config.mcp_servers).toMatchObject({ minimap_inbox_2: inboxEntry, minimap_folder_3: { ...own, ...folder } })
+  expect(config.mcp_servers['minimap_inbox']).toEqual({ enabled: false })
+})
+
+const WITHOUT_SHELL = [
+  'features.shell_tool=false',
+  'features.view_image=false',
+  'features.image_generation=false',
+  'features.goals=false',
+  'agents.enabled=false',
+  'skills.include_instructions=false',
+  'skills.bundled.enabled=false'
+]
+it.each([
+  ['read-only', true],
+  ['workspace', true],
+  ['full', false]
+] as const)('%s: ohne Shell und mit Ordnerwerkzeugen: %s', (id, folderTools) => {
+  const plan = composeCall('codex.turn', {}, { values: codexTurnValues(['/repo'], false), input, profile: { id } })
+  if ('reason' in plan) throw new Error(plan.reason)
+  expect(plan.args.filter((arg) => WITHOUT_SHELL.includes(arg))).toEqual(folderTools ? WITHOUT_SHELL : [])
+  expect(plan.args).toEqual(expect.arrayContaining(['features.unified_exec=false', 'features.shell_snapshot=false']))
+  expect(codexNeedsFolderTools(id)).toBe(folderTools)
+  const loosened = { entries: { 'config.features.shell_tool': { value: 'true' } } }
+  if (folderTools)
+    expect(composeCall('codex.turn', loosened, { values: {}, input, profile: { id } })).toEqual({
+      reason: 'flag-locked'
+    })
 })

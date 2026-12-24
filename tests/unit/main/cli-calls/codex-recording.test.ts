@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { codexCalls } from '@tests/fakes/codex-calls'
+import { FAKE_HOME, FOLDER_SERVER } from '@tests/fakes/codex-turn-server'
 import { programsOver } from '@tests/fakes/programs'
 import { localServer } from '@src/main/adapters/codex/process'
 import { probeProtocol } from '@src/main/adapters/codex/protocol'
@@ -73,6 +74,7 @@ function placeholders(text: string) {
     [codex, '<codex>'],
     [bin, '<bin>'],
     [root, '<root>'],
+    [FAKE_HOME, '<start>'],
     [tmpdir(), '<tmp>']
   ]
   return known.reduce((result, [value, name]) => result.split(JSON.stringify(value).slice(1, -1)).join(name), text)
@@ -107,12 +109,15 @@ function child() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal('process', Object.create(process, { arch: { value: 'x64' }, env: { value: { ...inherited } } }))
+  // Kein Signal an eine Prozessgruppe erreicht einen echten Prozess: Die Kinder hier sind erfunden.
+  const own = { arch: { value: 'x64' }, env: { value: { ...inherited } }, kill: { value: () => true } }
+  vi.stubGlobal('process', Object.create(process, own))
   access.mockImplementation(async (file: string) => {
     if (file !== codex) throw new Error('fehlt')
   })
   stat.mockResolvedValue({ ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1, isFile: () => true })
   execFile.mockImplementation((_file, _args, _options, done) => done(null, { stdout: 'codex-cli 0.175.0\r\n' }))
+  mkdir.mockResolvedValue(undefined)
   spawn.mockImplementation(() => child())
 })
 
@@ -247,6 +252,8 @@ it.each(['read-only', 'workspace', 'full'] as const)(
     const turns = codexTurns({
       calls: calls({ programs }),
       platform: 'win32',
+      home: FAKE_HOME,
+      folderServer: FOLDER_SERVER,
       inboxProgram: async () => 'C:\\Minimap\\minimap-inbox.exe'
     })
     const abort = new AbortController()

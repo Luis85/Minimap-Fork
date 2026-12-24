@@ -2,6 +2,9 @@
  * Der Agenten-Turn von Codex (agent-inbox/17): Anmeldung, Isolation, Rechte, Session, Abbruch und Fehler, über dem
  * simulierten App Server mit den gemessenen Antworten von `codex` 0.175.0.
  */
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath, sessionIdFrom } from '@src/shared/brands'
@@ -9,6 +12,8 @@ import { codexCalls } from '@tests/fakes/codex-calls'
 import {
   CODEX_PROJECT_LAYER,
   decides,
+  FAKE_HOME,
+  FOLDER_SERVER,
   fakeCodexTurnServer,
   type FakeTurnServerOptions
 } from '@tests/fakes/codex-turn-server'
@@ -67,7 +72,9 @@ it('startet einen Thread, bindet seine ID und liest die Entscheidung', async () 
 it('läuft außerhalb des Projekts, nennt den Ordner nicht vertraut und schaltet fremde MCP-Server ab', async () => {
   const { server } = await run({ model: decides({ kind: 'no_reply' }), servers: { eigener: { command: 'x' } } })
   const [start] = server.starts
-  expect(start!.home).not.toContain('Projekt')
+  // Ein eigener leerer Ordner: Was im Temp-Ordner liegt, beeinflusst den Prozess nicht.
+  expect(start!.home).toBe(FAKE_HOME)
+  expect(await readdir(FAKE_HOME)).toEqual([])
   expect(start!.plan.args.join(' ')).toContain('"c:\\\\repo\\\\projekt" = { trust_level = "untrusted" }')
   expect(server.paramsOf('thread/start')[0]).toMatchObject({
     cwd: 'C:/Repo/Projekt',
@@ -181,6 +188,74 @@ it.each(['workspace', 'full'] as const)('%s schreibt nur im Ordner, ohne Netz', 
   })
 })
 
+it.each(['read-only', 'workspace'] as const)(
+  '%s bekommt die Ordnerwerkzeuge für genau diesen Ordner',
+  async (profile) => {
+    const { server } = await run(
+      { model: decides({ kind: 'no_reply' }), servers: { minimap_folder: { command: 'fremd' } } },
+      { capabilityProfile: profile }
+    )
+    expect(server.paramsOf('thread/start')[0]).toMatchObject({
+      config: {
+        mcp_servers: {
+          minimap_folder: { enabled: false },
+          minimap_folder_2: { ...FOLDER_SERVER, env: { MINIMAP_TURN_FOLDER: 'C:/Repo/Projekt' }, required: true }
+        }
+      }
+    })
+    expect(server.starts[0]!.plan.args).toContain('features.shell_tool=false')
+  }
+)
+
+it('full hat die Shell und die Regeln des Nutzers statt der Ordnerwerkzeuge', async () => {
+  const { server } = await run({ model: decides({ kind: 'no_reply' }) }, { capabilityProfile: 'full' })
+  expect(server.paramsOf('thread/start')[0]).toMatchObject({ config: { mcp_servers: {} } })
+  expect(server.starts[0]!.plan.args).not.toContain('features.shell_tool=false')
+})
+
+it('ein Pfad außerhalb endet wie bei Claude als fehlende Berechtigung; ein fremder Server zählt nicht', async () => {
+  const model = (server?: string) => (turn: Parameters<ReturnType<typeof decides>>[0]) => {
+    turn.reachOutside(server)
+    decides({ kind: 'reply', body: 'ohne' })(turn)
+  }
+  const { last, events } = await run({ model: model() })
+  expect(events).toContainEqual({ kind: 'permission-required' })
+  expect(last).toEqual({ kind: 'failure', reason: 'permission-required' })
+  expect((await run({ model: model('anderer') })).last).toMatchObject({ kind: 'result' })
+})
+
+it('lehnt die Rückfrage eines MCP-Servers ab und verlangt die Berechtigung', async () => {
+  const { last } = await run({
+    async model(turn) {
+      expect(await turn.ask('mcpServer/elicitation/request')).toEqual({ action: 'decline', content: null, _meta: null })
+      decides({ kind: 'no_reply' })(turn)
+    }
+  })
+  expect(last).toEqual({ kind: 'failure', reason: 'permission-required' })
+})
+
+it.each([
+  ['read-only', { kind: 'result' }],
+  ['workspace', { kind: 'failure', reason: 'permission-required' }],
+  ['full', { kind: 'failure', reason: 'permission-required' }]
+] as const)('eine abgelehnte Dateiänderung in %s ergibt %o', async (capabilityProfile, end) => {
+  // Nur lesend gibt es das Werkzeug wie bei Claude nicht: abgelehnt, und der Turn antwortet weiter.
+  const model: FakeTurnServerOptions['model'] = async (turn) => {
+    expect(await turn.ask('item/fileChange/requestApproval')).toEqual({ decision: 'decline' })
+    decides({ kind: 'reply', body: 'nicht geändert' })(turn)
+  }
+  expect((await run({ model }, { capabilityProfile })).last).toMatchObject(end)
+})
+
+it('ein eigenes Programm in environments.toml startet nicht', async () => {
+  const codexHome = await mkdtemp(join(tmpdir(), 'minimap-codex-home-'))
+  await writeFile(join(codexHome, 'environments.toml'), '')
+  const { server, last } = await run({ codexHome })
+  await rm(codexHome, { recursive: true })
+  expect(last).toEqual({ kind: 'failure', reason: 'program-incompatible' })
+  expect(server.paramsOf('thread/start')).toEqual([])
+})
+
 it('lehnt jede Freigabe ab, lässt den Turn auslaufen und verlangt dann die Berechtigung', async () => {
   const replies: unknown[] = []
   const { last, events } = await run({
@@ -220,6 +295,13 @@ it('setzt die Session fort; eine fehlende und eine belegte nennt sie beim Namen'
     kind: 'failure',
     reason: 'session-busy'
   })
+  server.writers.clear()
+  // Ein archivierter Verlauf wird wie ein fehlender neu aufgebaut, statt das Gespräch für immer zu blockieren.
+  server.archived.add(session.id)
+  expect((await collect(turns.startTurn(turnInput({ session }), signal))).at(-1)).toEqual({
+    kind: 'failure',
+    reason: 'session-not-found'
+  })
   const lost = turnInput({ session: { kind: 'resume', id: NEW } })
   expect((await collect(turns.startTurn(lost, signal))).at(-1)).toEqual({
     kind: 'failure',
@@ -241,6 +323,11 @@ it('ein Prozess, der nicht endet, ergibt unclear', async () => {
   expect(last).toEqual({ kind: 'failure', reason: 'unclear' })
 })
 
+it('eine Antwort gilt nicht, solange der Prozess weiterläuft', async () => {
+  const { last } = await run({ hangs: true, model: decides({ kind: 'reply', body: 'Fertig' }) })
+  expect(last).toEqual({ kind: 'failure', reason: 'unclear' })
+})
+
 it('hält die Frist ein, auch vor dem Turn', async () => {
   expect((await run({}, { deadline: Date.now() + 60 })).last).toEqual({ kind: 'failure', reason: 'timeout' })
   expect((await run({}, { deadline: Date.now() - 1 })).events).toEqual([{ kind: 'failure', reason: 'timeout' }])
@@ -252,6 +339,10 @@ it.each([
   ['unauthorized', 'signed-out', false],
   [{ httpConnectionFailed: { httpStatusCode: null } }, 'offline', false],
   [{ responseStreamConnectionFailed: { httpStatusCode: 500 } }, 'failed', false],
+  [{ responseStreamConnectionFailed: { httpStatusCode: 429 } }, 'rate-limited', false],
+  [{ responseStreamDisconnected: { httpStatusCode: 401 } }, 'signed-out', false],
+  [{ responseTooManyFailedAttempts: { httpStatusCode: 429 } }, 'rate-limited', false],
+  [{ responseTooManyFailedAttempts: { httpStatusCode: null } }, 'offline', false],
   ['other', 'failed', false]
 ])('Fehler %o heißt %s', async (codexErrorInfo, reason, limited) => {
   const resetsAt = Math.floor(Date.now() / 1000) + 3600

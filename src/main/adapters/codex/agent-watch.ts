@@ -9,7 +9,7 @@ import { asObject } from '../../../shared/util/as-object'
 import { failure, type TurnEvents } from '../turn-events'
 import { turnReason } from './agent-thread'
 import { readableText, readDecision } from './decision-text'
-import { classify, type Message, type Rpc } from './rpc'
+import { classify, connectionError, type Message, type Rpc } from './rpc'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const usage = v.object({ last: v.object({ inputTokens: tokens, outputTokens: tokens }) })
@@ -24,24 +24,40 @@ const usedUp = v.object({
   resetsAt: v.pipe(v.number(), v.minValue(1))
 })
 
-/** Anfragen mit der Antwort `decline`; die nach weiteren Rechten kennt keine Ablehnung und wird zurückgewiesen. */
-const DECLINABLE = ['item/commandExecution/requestApproval', 'item/fileChange/requestApproval']
+const FILE_CHANGE = 'item/fileChange/requestApproval'
+const decision = { decision: 'decline' }
+/** Anfragen mit ihrer Ablehnung; die nach weiteren Rechten kennt keine und wird zurückgewiesen. */
+const DECLINED: Readonly<Record<string, object>> = {
+  'item/commandExecution/requestApproval': decision,
+  [FILE_CHANGE]: decision,
+  'mcpServer/elicitation/request': { action: 'decline', content: null, _meta: null }
+}
+/** Ein Ordnerwerkzeug wies einen Pfad außerhalb ab: dasselbe, was Claude als verweigerte Berechtigung meldet. */
+const outsideCall = v.object({
+  type: v.literal('mcpToolCall'),
+  server: v.string(),
+  result: v.object({ structuredContent: v.object({ reason: v.literal('outside') }) })
+})
 
 /** Der Turn ist zu Ende (`turn`) oder die Verbindung (`lost`). */
 type WatchedEnd = 'turn' | 'lost'
 
 /** Codex erreichte den Dienst nicht: Verbindungsfehler ohne Antwort eines Servers. */
 function offline(error: unknown): boolean {
-  const info = asObject(asObject(error)['codexErrorInfo'])
-  const failed = info['httpConnectionFailed'] ?? info['responseStreamConnectionFailed']
-  return failed !== undefined && typeof asObject(failed)['httpStatusCode'] !== 'number'
+  const failed = connectionError(error)
+  return failed !== undefined && typeof failed.status !== 'number'
 }
 
 const failureOf = (error: unknown): TurnFailureReason => (offline(error) ? 'offline' : turnReason(classify(error)))
 
-export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => number) {
+/**
+ * `writes`: Das Profil darf Dateien ändern. Sonst gilt eine Änderung wie ein Werkzeug, das es nicht gibt: abgelehnt, und
+ * der Turn antwortet weiter, wie Claude ohne Edit und Write (Codex kann `apply_patch` nicht abschalten).
+ */
+export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => number, writes: boolean) {
   let rpc: Pick<Rpc, 'send'> | undefined
   let threadId: string | undefined
+  let folderServer: string | undefined
   let denied = false
   let last: string | undefined
   let turn: v.InferOutput<typeof finished> | undefined
@@ -55,10 +71,14 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
 
   /** Auch Anfragen von Unteragenten des Turns, die einen eigenen Thread haben. */
   function decline({ id, method }: Message): boolean {
-    if (!method.endsWith('/requestApproval')) return false
+    const result = DECLINED[method]
+    if (!result && !method.endsWith('/requestApproval')) return false
+    if (writes || method !== FILE_CHANGE) deny()
+    return !!result && !!rpc?.send({ id, result })
+  }
+  function deny() {
     if (!denied) events.emit({ kind: 'permission-required' })
     denied = true
-    return DECLINABLE.includes(method) && !!rpc?.send({ id, result: { decision: 'decline' } })
   }
 
   function limits(params: unknown) {
@@ -81,7 +101,9 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
   function notice(method: string, params: Record<string, unknown>) {
     if (method === 'item/agentMessage/delta') return show(params)
     if (method === 'item/completed') {
-      if (v.is(answer, params['item'])) last = params['item'].text
+      const { item } = params
+      if (v.is(answer, item)) last = item.text
+      else if (v.is(outsideCall, item) && item.server === folderServer) deny()
     } else if (method === 'thread/tokenUsage/updated') {
       const read = v.safeParse(usage, params['tokenUsage'])
       if (!read.success) return
@@ -117,9 +139,10 @@ export function watchTurn(events: Pick<TurnEvents, 'emit' | 'text'>, now: () => 
       else if (threadId !== undefined && params['threadId'] === threadId) notice(method, params)
       return true
     },
-    /** Ab jetzt zählt nur dieser Thread. */
-    follow(thread: string, connection: Pick<Rpc, 'send'>) {
+    /** Ab jetzt zählt nur dieser Thread; `folder` ist der Name des Servers der Ordnerwerkzeuge. */
+    follow(thread: string, connection: Pick<Rpc, 'send'>, folder: string | undefined) {
       threadId = thread
+      folderServer = folder
       rpc = connection
     },
     /** Das Ende des Turns, nachdem `ended` `turn` gemeldet hat; `undefined`: unterbrochen. */

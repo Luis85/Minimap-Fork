@@ -36,10 +36,10 @@ it('bietet Codex mit den Modellen der CLI an; vorbelegt bleibt Claude Code', asy
   await wrapper.get('[name=agent-provider]').setValue('codex')
   await wrapper.get('form').trigger('submit')
   await flushPromises()
-  const limits = () => wrapper.get('[data-provider-limits]').text()
-  expect(limits()).toBe('Codex-Regeln gelten · Sperren ohne Rückfrage')
+  const limits = () => wrapper.find('[data-provider-limits]')
+  expect(limits().exists()).toBe(false)
   await wrapper.get('[name=inbox-capability][value=full]').setValue(true)
-  expect(limits()).toBe('Nur im Ordner · Codex-Regeln gelten · Sperren ohne Rückfrage')
+  expect(limits().text()).toBe('Liest auch außerhalb · Sperren ohne Rückfrage')
   // `full` fragt vor dem Speichern noch einmal nach; das prüft `InboxProfileDialogs.test.ts`.
   await wrapper.get('[name=inbox-capability][value=read-only]').setValue(true)
   const model = wrapper.get('option[value="codex-modell"]').element.parentElement as HTMLSelectElement
@@ -53,7 +53,7 @@ it('bietet Codex mit den Modellen der CLI an; vorbelegt bleibt Claude Code', asy
 })
 
 it.each([
-  ['codex', 'Codex · Codex-Regeln gelten · Sperren ohne Rückfrage'],
+  ['codex', 'Codex'],
   ['claude-code', 'Claude Code'],
   ['gemini', 'Gemini']
 ] as const)('nennt in den Zustelldetails %s als „%s“', async (provider, label) => {

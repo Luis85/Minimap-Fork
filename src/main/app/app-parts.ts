@@ -115,7 +115,8 @@ export interface AppParts {
   /** Codex für Agenten-Turns der Inbox (agent-inbox/17), mit der Anmeldung der CLI; ohne: Codex nimmt keine an. */
   codexAgent?: (
     calls: CallPreparation,
-    promptText: import('../../shared/prompts/text-of').PromptTextOf | undefined
+    promptText: import('../../shared/prompts/text-of').PromptTextOf | undefined,
+    appFiles: AppFiles
   ) => Required<Pick<AgentProvider, 'authStatus' | 'turns'>>
   imports?: (root: string) => ImportParts
   imageNetwork: ImageNetwork

@@ -73,6 +73,13 @@ function claudeBench(model: Model): ProviderBench {
   return { turns, seen, forget: () => sessions.clear(), alive: () => alive }
 }
 
+/** Was Codex in diesem Turn abweist: in V2 eine Rückfrage eines MCP-Servers, ohne Shell ein Pfad außerhalb, sonst ein Befehl. */
+async function refused(turn: Parameters<ReturnType<typeof decides>>[0]) {
+  if (turn.env['MINIMAP_INBOX_TURN']) await turn.ask('mcpServer/elicitation/request')
+  else if (JSON.stringify(turn.thread).includes('minimap_folder')) turn.reachOutside()
+  else await turn.ask('item/commandExecution/requestApproval')
+}
+
 function codexBench(model: Model): ProviderBench {
   const seen: SeenTurn[] = []
   const known = new Set<string>()
@@ -88,7 +95,7 @@ function codexBench(model: Model): ProviderBench {
       else if (step === 'rate-limited') turn.complete({ message: 'x', codexErrorInfo: 'usageLimitExceeded' })
       else if (step === 'signed-out') turn.complete({ message: 'x', codexErrorInfo: 'unauthorized' })
       else if (step === 'permission') {
-        await turn.ask('item/fileChange/requestApproval')
+        await refused(turn)
         decides({ kind: 'no_reply' })(turn)
       } else decides(step)(turn)
     }

@@ -9,14 +9,15 @@ import type { PlatformId } from '../../ports/host-platform'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { inboxProgram } from '../inbox-program'
 import { codexAccount } from './account'
-import { codexTurns } from './agent-turns'
+import { codexTurns, type CodexTurnsDeps } from './agent-turns'
 
 type CodexAgent = Required<Pick<AgentProvider, 'authStatus' | 'turns'>>
 
 export function codexAgent(
   calls: Pick<CliCalls, 'prepare' | 'programs'>,
   platform: PlatformId,
-  promptText: PromptTextOf | undefined
+  promptText: PromptTextOf | undefined,
+  place: Pick<CodexTurnsDeps, 'home' | 'folderServer'>
 ): CodexAgent {
   const account = codexAccount(calls)
   return {
@@ -24,6 +25,6 @@ export function codexAgent(
       const state = await account.signIn()
       return state === 'unreachable' ? 'unavailable' : (state ?? 'unknown')
     },
-    turns: codexTurns({ calls, platform, promptText, inboxProgram: () => inboxProgram(platform) })
+    turns: codexTurns({ ...place, calls, platform, promptText, inboxProgram: () => inboxProgram(platform) })
   }
 }

@@ -115,6 +115,7 @@ import type { AppParts } from './app-parts'
 import { claimCache } from './autopilot-cache'
 import { promptsOf } from './call-host-parts'
 import { agentApiHostParts } from './agent-api-host-parts'
+import { codexTurnPlace } from './codex-turn-place'
 import { claudeAgentsOn, quotaParts } from './claude-host-parts'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -145,7 +146,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
     agentPrograms: (appFiles) => agentPrograms(platform, undefined, appFiles.file('codex')),
-    ...directTerminalOn(platform),
+    ...directTerminalOn(platform, mainEntry),
     ...(host === systemPlatform && quotaParts(accounts)),
     imports: (root) => ({ store: createImportStore(root), files: outsideFiles(), git: importGit(platform) }),
     imageNetwork,
@@ -261,12 +262,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
  */
 export function directTerminalOn(
   platform: HostPlatform,
+  mainEntry: string,
   arch: string = process.arch
 ): Pick<AppParts, 'directTerminal' | 'codexAgent'> {
   if (platform.id === 'win32' && arch !== 'x64') return {}
   return {
     directTerminal: (settings, calls) => codexTerminal(settings, calls, platform.id),
-    codexAgent: (calls, promptText) => codexAgent(calls, platform.id, promptText)
+    codexAgent: (calls, promptText, appFiles) =>
+      codexAgent(calls, platform.id, promptText, codexTurnPlace(appFiles, platform.id, mainEntry))
   }
 }
 

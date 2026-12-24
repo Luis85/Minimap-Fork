@@ -76,8 +76,7 @@ export const inboxProfile = {
   provider: 'Anbieter',
   claude: 'Claude Code',
   codexLimits: {
-    folderOnly: 'Nur im Ordner',
-    ownRules: 'Codex-Regeln gelten',
+    readsOutside: 'Liest auch außerhalb',
     silentSandbox: 'Sperren ohne Rückfrage'
   },
   providerModel: (provider: string, model: string) => `${provider} · ${model}`,

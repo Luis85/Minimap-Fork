@@ -15,6 +15,10 @@
     "-c",
     "shell_environment_policy.exclude=[\"MINIMAP_INBOX_TURN\"]",
     "-c",
+    "features.unified_exec=false",
+    "-c",
+    "features.shell_snapshot=false",
+    "-c",
     "features.hooks=false",
     "-c",
     "features.apps=false",
@@ -23,7 +27,7 @@
     "-c",
     "projects={ \"c:\\\\repo\\\\projekt\" = { trust_level = \"untrusted\" }, \"c:\\\\repo\" = { trust_level = \"untrusted\" }, \"c:\\\\\" = { trust_level = \"untrusted\" } }"
   ],
-  "cwd": "<tmp>",
+  "cwd": "<start>",
   "inheritsAll": false,
   "env": {
     "HOME": "/home/nutzer",

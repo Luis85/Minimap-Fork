@@ -4,6 +4,7 @@ import { mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
 import { claimThread } from './thread-owner'
+import { killGroup, killWindowsTree } from '../platform/claude-print-process'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
@@ -29,7 +30,7 @@ export interface Pipe {
 }
 
 /** Der Grund der Programmsuche als Grund der Prüfung; `unanswered` heißt, die Probe der Version lief nicht durch. */
-const SEARCH_REASONS = {
+export const SEARCH_REASONS = {
   'program-missing': 'not-installed',
   'program-incompatible': 'program-incompatible',
   unsupported: 'incompatible',
@@ -44,6 +45,15 @@ async function installed({ programs }: Calls) {
 }
 
 const failed = { reason: 'failed' } as const
+
+/** Ob `work` in dieser Zeit fertig wird. Danach läuft es weiter. */
+export async function settlesWithin(work: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), ms)
+  })
+  return Promise.race([work.then(() => true), late]).finally(() => clearTimeout(timer))
+}
 
 /** Was der App Server vom Startdienst braucht (cli-aufrufe/52): den vorbereiteten Aufruf, Programm und Version. */
 type Calls = Pick<CliCalls, 'prepare' | 'programs'>
@@ -143,11 +153,14 @@ export function connect(
   account: string,
   owners: CheckoutOwners | undefined
 ): Pipe {
+  const windows = process.platform === 'win32'
   const child = started(minimap, () =>
     spawn(file, [...plan.args], {
       cwd: home,
       env: plan.environment,
       windowsHide: true,
+      // Unter Unix eine eigene Gruppe, damit `close` auch Befehle und MCP-Server des App Servers trifft.
+      detached: !windows,
       stdio: ['pipe', 'pipe', 'ignore']
     })
   )
@@ -158,6 +171,7 @@ export function connect(
       if (child.pid === undefined) resolve()
     })
   })
+  let closed = false
   // Das Token je Session gilt, solange der Prozess lebt (agenten-zugriff/11).
   if (minimap) void exited.then(() => minimap.end())
   return {
@@ -168,8 +182,12 @@ export function connect(
       child.stdin.write(line + '\n')
     },
     close() {
+      if (closed) return
+      closed = true
       child.stdin.end()
-      child.kill()
+      // Den ganzen Baum: Endet nur `codex`, laufen seine Befehle unter Windows weiter (gemessen mit 0.175.0).
+      if (windows) void killWindowsTree(child, process.env['SystemRoot']).catch(() => child.kill())
+      else if (child.exitCode === null && child.signalCode === null) killGroup(child)
     },
     listen(line, end) {
       child.once('error', end)
