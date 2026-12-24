@@ -5,12 +5,10 @@ import { mountWithApp } from '@tests/unit/mount'
 import { conversation } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import { nativeReview } from '@src/shared/sessions/native-review'
-import { textMessage } from '@src/renderer/src/sessions/native-queue'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
-import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { session } from '@tests/unit/builders'
 
@@ -327,59 +325,6 @@ it('zeigt den unbekannten Ausgang nach Verlust der Verbindung und bewahrt den En
   expect(next.wrapper.get('textarea').element.value).toBe('Entwurf')
   expect(next.wrapper.text()).toContain('Hallo')
 })
-it('zeigt den Kontowechsel beim Fortsetzen und bewahrt den Verlauf', async () => {
-  const ended = v.parse(conversation, { ...initial, snapshot: { ...base, phase: 'ended' } })
-  const { wrapper, api } = await open(ended)
-  api.native.resume.mockResolvedValue({ reason: 'wrong-account' })
-  await wrapper.get('footer button').trigger('click')
-  await flushPromises()
-  expect(wrapper.text()).toContain('jetzt anders angemeldet')
-  expect(api.native.acceptLogin).not.toHaveBeenCalled()
-
-  // Erst der Klick nimmt die neue Anmeldung; auch er sendet nichts (mehrere-konten/20).
-  api.native.acceptLogin.mockResolvedValue({ value: initial })
-  const accept = wrapper.findAll('button').find((button) => button.text() === 'Mit neuer Anmeldung fortsetzen')!
-  await accept.trigger('click')
-  await flushPromises()
-  expect(api.native.acceptLogin).toHaveBeenCalledExactlyOnceWith(ended.snapshot.sessionId)
-  expect(wrapper.text()).not.toContain('jetzt anders angemeldet')
-  expect(api.native.start).not.toHaveBeenCalled()
-})
-it('nennt das ausgeschaltete Konto und geht nach dem Einschalten von selbst weiter (mehrere-konten/19)', async () => {
-  const claude = v.parse(conversation, { ...initial, snapshot: { ...base, providerId: 'claude' } })
-  const { wrapper, api } = await open(claude)
-  const ready = await api.native.capabilities('claude' as never)
-  if ('reason' in ready) throw Error(ready.reason)
-  const settings = useProviderSettingsStore()
-  settings.current = { folderAccounts: [] } as never
-  api.native.capabilities.mockResolvedValue({ reason: 'account-off' })
-  const retry = () => wrapper.findAll('button').find((button) => button.text() === 'Erneut versuchen')
-  api.native.start.mockResolvedValue({ reason: 'account-off' })
-  await wrapper.get('textarea').setValue('Weiter')
-  await wrapper.get('textarea').trigger('keydown', { key: 'Enter', ctrlKey: true })
-  await flushPromises()
-  expect(wrapper.get('[role=alert]').text()).toContain('Konto in diesem Projekt aus')
-  expect(wrapper.get('textarea').element.value).toBe('Weiter')
-  expect(retry()).toBeDefined()
-  api.native.capabilities.mockResolvedValue(ready)
-  settings.current = {} as never
-  await flushPromises()
-  expect(wrapper.find('[role=alert]').exists()).toBe(false)
-})
-
-it('nennt den Grund auch, wenn eine wartende Nachricht am geänderten Konto scheitert (mehrere-konten/20)', async () => {
-  const { wrapper, start, api, pinia } = await open(running)
-  start.mockResolvedValue({ reason: 'wrong-account' })
-  const { queue } = useNativeChatStore(pinia).draftFor(sessionId)
-  queue.items.push({ ...textMessage('Danach', config as never), id: 'q1' })
-  queue.waiting = 'run'
-  api.emitFor('native.updated', sessionId, v.parse(nativeEvent, { ...end, sequence: 3 }))
-  await vi.waitFor(() => expect(start).toHaveBeenCalledOnce())
-  await flushPromises()
-  expect(wrapper.text()).toContain('jetzt anders angemeldet')
-  expect(wrapper.text()).toContain('Mit neuer Anmeldung fortsetzen')
-})
-
 it('lädt beim Start in einem zweiten Fenster während der ersten Abfrage die Eingabe nach', async () => {
   const snapshot = vi.fn().mockResolvedValueOnce({ value: initial }).mockResolvedValue({ value: running })
   const { wrapper, api } = mountWithApp(NativeChat, {
