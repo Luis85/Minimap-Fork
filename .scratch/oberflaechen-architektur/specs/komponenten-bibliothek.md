@@ -1,6 +1,6 @@
 # Komponenten-Bibliothek des Rahmens
 
-Stand 24.12.2026 · Profil: komplex (empfohlen, noch nicht bestätigt) · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Schwesterplan: [App-Rahmen als reine Hülle](app-rahmen-als-huelle.md)
+Stand 24.12.2026 · Profil: komplex · Pull Request: `pr-feature-app-rahmen-als-huelle-6344940` · Schwesterplan: [App-Rahmen als reine Hülle](app-rahmen-als-huelle.md)
 
 Der Plan ist am 24.12.2026 über `intake-work` angelegt. Er hält nur, was der Nutzer gesagt hat und was gezählt ist; Hypothese, Ziel, Anforderungen und Entwurf entstehen in der Phase `discovery`.
 
@@ -46,7 +46,7 @@ Nuxt UI nach seiner Dokumentation (ui.nuxt.com, gelesen am 24.12.2026), als Vorb
 
 ## Gates
 
-Empfohlen: Profil `komplex` (neuer Vertrag in der Erweiterungs-API, mehr als zwei Bereiche, eine Regel aus `docs/architecture.md` ändert sich), Einstieg in der Phase `discovery` (G1 und G2 sind nicht belegt). Vom Nutzer noch nicht bestätigt.
+Profil `komplex` (neuer Vertrag in der Erweiterungs-API, mehr als zwei Bereiche, eine Regel aus `docs/architecture.md` ändert sich), Einstieg in der Phase `discovery` (G1 und G2 sind nicht belegt); beides vom Nutzer bestätigt am 24.12.2026. Der Plan läuft auf dem Pull Request des Schwesterplans weiter (#357).
 
 | Gate | Datum | Urteil | Wer | Beleg |
 | --- | --- | --- | --- | --- |
@@ -60,4 +60,3 @@ Empfohlen: Profil `komplex` (neuer Vertrag in der Erweiterungs-API, mehr als zwe
 - Wie verhält sich eine Basis-Komponente zum CSS des Design-Systems: Sie nutzt dessen Klassen, oder sie ersetzt sie?
 - Nuxt UI als Abhängigkeit: Größe des Bündels gegen das Budget des Einstiegs, Tailwind neben den eigenen CSS-Modulen, die Regeln aus `DESIGN.md`.
 - Welche Dienste gibt der Rahmen heraus (Dialog öffnen und Ergebnis erwarten, Hinweis zeigen, Fehler melden), und wie verhalten sie sich zu `stores/dialogs.ts`, `stores/notices.ts` und `stores/overlays.ts`?
-- Eigener Pull Request für diesen Plan oder weiter auf dem Pull Request des Schwesterplans?
