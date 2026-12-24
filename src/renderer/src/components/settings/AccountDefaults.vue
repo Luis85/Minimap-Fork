@@ -6,7 +6,6 @@
  */
 import { computed, ref, watch } from 'vue'
 import type { AccountView } from '../../../../shared/accounts/account'
-import type { AccountDefaults } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
 import { reportError } from '../../errors/report-error'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -36,7 +35,7 @@ async function attempt(run: () => Promise<boolean>): Promise<void> {
   }))
   saving.value = false
 }
-function save(scope: keyof AccountDefaults, event: Event): void {
+function save(scope: 'account' | 'folderAccount', event: Event): void {
   const select = event.target as HTMLSelectElement
   const id = find(select.value)?.id
   void attempt(() => store.saveDefaultAccount(scope, id)).then(() => {

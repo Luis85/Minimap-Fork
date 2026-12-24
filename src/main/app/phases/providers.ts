@@ -88,7 +88,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
   })
   // Die Konten (mehrere-konten/02); was gerade läuft, fragt erst „Entfernen“.
   const { accounts, claudeCalls, unattendedAccount } = composeAccounts(
-    { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences },
+    { ...parts, ...loggedParts, claudeCalls: plainCalls, log, providers, preferences, policy },
     profile,
     () => ({
       registry: late.get('windows').registry,

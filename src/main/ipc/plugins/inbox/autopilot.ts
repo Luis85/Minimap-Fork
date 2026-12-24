@@ -4,6 +4,7 @@ import { takeOverFromTerminal } from './take-over'
 import type { AttachId } from '../../../../shared/claude/claude-cli'
 import type { ListedNow } from '../../../../shared/sessions/listed-activity'
 import { sameFolder, pathPlatformFor } from '../../../../shared/path-containment'
+import { targets } from '../../../../shared/provider-settings'
 import { messages } from '../../../../shared/i18n/current'
 import {
   createAutopilotDecisions,
@@ -23,6 +24,8 @@ import type { Terminals } from '../../../terminal'
 
 type Parts = {
   automation?: (root: string, cwd: string) => boolean
+  /** Ob das Konto in diesem Projekt an ist (mehrere-konten/19). */
+  accountOn: (root: string, account: string, cwd?: string) => boolean
   runs: AutopilotQuestionRuns
   providerSessions?: AgentSessions | undefined
   files: Pick<EnvironmentFiles, 'folderAt'>
@@ -109,11 +112,11 @@ function liveBackgroundState(listed: ListedNow): BackgroundState {
     : { state: 'busy' }
 }
 
-type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation'>
+type SessionParts = Pick<Parts, 'files' | 'platform' | 'sessions' | 'terminals' | 'automation' | 'accountOn'>
 
 function backgroundSessions(
-  { files, platform, sessions, terminals, automation }: SessionParts,
-  provider: Pick<AgentSessions, 'listAgents'>,
+  { files, platform, sessions, terminals, automation, accountOn }: SessionParts,
+  provider: Pick<AgentSessions, 'listAgents' | 'accountOf'>,
   background: BackgroundTurnControl
 ): AutopilotQuestionSessions {
   const inspect: AutopilotQuestionSessions['inspect'] = async (root, run) => {
@@ -131,7 +134,14 @@ function backgroundSessions(
     async stop(run, attachId) {
       return 'value' in (await background.stop(attachId, run.cwd))
     },
-    resume: resumeQuestion({ sessions, automation, inspect, background })
+    resume: resumeQuestion({
+      sessions,
+      automation,
+      inspect,
+      background,
+      accountOn: (root, { sessionId, cwd }) =>
+        accountOn(root, provider.accountOf?.(sessionId) ?? targets.background.instanceId, cwd)
+    })
   }
 }
 

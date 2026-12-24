@@ -10,16 +10,21 @@ import type { UnattendedAccount } from '../ports/unattended-account'
 export function createUnattendedAccount({
   defaultAccount,
   stopOf,
-  limitOf
+  limitOf,
+  accountOn
 }: {
   defaultAccount: UnattendedAccount['of']
   stopOf(id: string): Promise<AccountStop | undefined>
   limitOf(id: InstanceId): AccountLimit | undefined
+  /** Ob das Konto in diesem Projekt an ist (mehrere-konten/18). */
+  accountOn(root: string, id: string): boolean
 }): UnattendedAccount {
   return {
     of: defaultAccount,
-    async hold(account) {
+    isOn: (root, account) => accountOn(root, account),
+    async hold(account, root) {
       if (!account) return { reason: 'account-missing' }
+      if (!accountOn(root, account)) return { reason: 'account-off' }
       const stop = await stopOf(account)
       if (stop) return { reason: stop }
       const limit = limitOf(account)

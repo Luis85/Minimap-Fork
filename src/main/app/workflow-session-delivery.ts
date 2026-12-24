@@ -3,7 +3,6 @@ import { terminal } from '../../shared/contract/terminal'
 import { ptyText } from '../../shared/prompts/encode/terminal'
 import { isAccountHold } from '../../shared/cli-calls/types'
 import { targets } from '../../shared/provider-settings'
-import { isClaudeInstance } from '../../shared/accounts/instance'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { FailureKind } from '../../shared/failure'
 import type { WindowConnection } from '../ports/connection'
@@ -65,7 +64,7 @@ async function holdOf(
   id?: SessionId
 ) {
   const parsed = v.safeParse(instanceId, account)
-  return parsed.success && isClaudeInstance(account) ? accounts?.stop(request, parsed.output, id) : undefined
+  return parsed.success ? accounts?.stop(request, parsed.output, id) : undefined
 }
 
 /** Weckt die Session; ein Grund heißt, sie läuft nicht oder ihr Stand ist offen. */
