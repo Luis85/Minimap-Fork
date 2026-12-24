@@ -791,6 +791,7 @@ Wer ein von Minimap verwaltetes Projekt klont und Minimap nicht installiert hat,
 - **Was das Kit nicht kann:** schreiben, und Sessions, Terminals, Harness, Autopilot, alles mit Zustand außerhalb des Ordners. Dafür nennt es als Wort, dass Minimap nötig ist.
 - **Minimap schreibt das Kit nur auf Klick und nach einem Diff** (L8, wie die eigenen MCP-Einträge, ADR `0028`). Das Kit trägt seine Fassung; ein neueres Minimap bietet die Aktualisierung an.
 - **Ohne Abhängigkeiten im Projekt:** eine Datei, kein `npm install`.
+- **Form (E141):** `.minimap/kit.mjs`, lesbar statt minifiziert, Lizenzen im Kopf, Ausgabe als Text und mit `--json`, zwölf lesende Befehle. Gemessen sind 234 KB minifiziert und 515 KB lesbar für alle Abfragen ([Erhebung](../research/einordnung/g-projekt-kit.md)). ADR `0055-projekt-kit-als-datei-im-projekt` hält fest, dass Minimap damit eine ausführbare Datei ins Projekt schreibt.
 
 ## ACP
 
@@ -848,7 +849,7 @@ Abzulösen oder zu ergänzen, je mit eigenem ADR nach dieser Spec. Je Zeile steh
 - `0019-ein-vertrag-fuer-agent-provider`: Modell-Backends mit Schlüssel.
 - `0029-ollama-als-eigener-anbieter`: die eigene Schleife gilt für jedes Modell-Backend.
 - `0021-eine-plugin-api-fuer-kern-und-nutzer`: bleibt, wird erfüllt (A10).
-- Neu: ein ADR für Werkzeug-Code aus dem Projekt (Abweichung von H3, siehe „Werkzeuge mit Code“). ADR `0028` und `0035` bleiben.
+- Neu, als Entwurf („Vorgeschlagen“) in diesem Pull Request: `0054-http-auf-loopback-als-gesicht-des-katalogs` (E150, löst die zwei Sätze in `0024` ab), `0055-projekt-kit-als-datei-im-projekt` (E141) und `0056-werkzeuge-von-agenten-mit-code-aus-dem-projekt` (E156, Abweichung von H3). ADR `0028` und `0035` bleiben. Die Nummern `0052` und `0053` halten die Pull Requests #333 und #358 (E146).
 - Die ADR-Nummern sind mehrfach vergeben (`0020`, `0024`, `0027`, `0029`, `0045` u. a.); neue ADRs brauchen freie Nummern, Verweise nennen den Dateinamen.
 
 ## Reihenfolge
@@ -862,12 +863,12 @@ Zwölf Schritte (E77, E107), mit dem, woran jeder hängt, und wie er geschnitten
 | 3 | Aufrufermodell und Rückfrage | die Arten `owner`, `device` und `plugin` am Tor; das Fenster ruft durch das Tor; Abweisung nach A23; Journal der Erteilungen (E84); Rückfrage im Terminal von `serve` (E85); Umgebungen ohne Fenster (E80) | 2 | Tickets |
 | 4 | Board im Katalog | zuerst die drei Operationen der Hypothese (E97), dann Board und Workflows | 1, 2, 3 | Tickets |
 | 5 | Session-Kern | ein Register für alle Sessions mit Liste, Zustand, Besitz, Start und Ende (E75, E100); Abgleich nach einem Absturz (E105); der Autopilot läuft im Kern (E73, E98) | 1 (Ströme für `watch`), 2, 3 | Tickets |
-| 6 | Harness, Teile 1 und 2 | (1) Harness als Port über den heutigen Adaptern mit `send`, `answer`, `steer`, `interrupt`, `timeline`; (2) der mitgelieferte Agent im Composer, mit Aktivierung | 5; Teil 2 dazu 3 | Teil 1: Tickets. Teil 2: zuerst ein Ticket für den Nutzer zum Schema des Agenten-Ordners |
+| 6 | Harness, Teile 1 und 2 | (1) Harness als Port über den heutigen Adaptern mit `send`, `answer`, `steer`, `interrupt`, `timeline`; (2) der mitgelieferte Agent im Composer, mit Aktivierung | 5; Teil 2 dazu 3 | Tickets; das Schema des Agenten-Ordners steht in E154 |
 | 7 | Einstellungen als Schicht | ein Format für Kern und Plugins, Prüfung und Ereignis im Kern, Seite und Suche aus den Definitionen, Schlüsselbund (E82, E88, E101) | 1 (Strom für `settings.watch`), 3 (Besitzer für das, was Rechte trägt) | Tickets |
-| 8 | Harness, Teile 3 bis 7 | (3) Inbox-Adressen und Backlog als Sicht; (4) Autopilot je Agent; (5) Sub-Sessions und Sessions zwischen Agenten; (6) Modell-Backend mit Schlüssel; (7) Werkzeuge mit Code | 6. Teil 3: dazu Board (4) und die Inbox-Operationen aus 9. Teil 6: nur Teil 1 und der Schlüsselbund aus 7. Teil 7: Teil 2 | Tickets; Teil 4 wartet auf die offene Frage zum Autopilot je Ordner (E39) |
-| 9 | Übrige Bereiche in den Katalog | Git, Dateien, Inbox, Arbeitsstände, Anbieter und Kosten, Studio (darin `ecs.*` über studio-ecs/33 und 35), Autopilot, Erweiterungen, MCP und Agenten-API, App, Übrige (E76, E107) | 1, 2, 3 | je Bereich: Einordnung für den Nutzer, dann lesend, dann schreibend |
-| 10 | `core`-Sonderrechte abbauen | Host-Dienste entwerfen und bauen, dann erweiterungen/38 | 4 bis 7 und 9 für das Fachliche | zuerst ein Ticket für den Entwurf der Host-Dienste; Bautickets warten darauf |
-| 11 | HTTP als Gesicht | HTTP auf Loopback für Skripte; Remote Control auf dem Katalog mit fester Liste von Operationen je Gerät (E91, E95) | 3, 5, 6 | zuerst ein Ticket für den Entwurf; Bautickets warten darauf |
+| 8 | Harness, Teile 3 bis 7 | (3) Inbox-Adressen und Backlog als Sicht; (4) Autopilot je Agent; (5) Sub-Sessions und Sessions zwischen Agenten; (6) Modell-Backend mit Schlüssel; (7) Werkzeuge mit Code | 6. Teil 3: dazu Board (4) und die Inbox-Operationen aus 9. Teil 6: nur Teil 1 und der Schlüsselbund aus 7. Teil 7: Teil 2 | Tickets; Teil 4 wartet auf Pull Request #333 (E151), Teil 7 auf die Annahme von ADR `0056` |
+| 9 | Übrige Bereiche in den Katalog | Git, Dateien, Inbox, Arbeitsstände, Anbieter und Kosten, Studio (darin `ecs.*` über studio-ecs/33 und 35), Autopilot, Erweiterungen, MCP und Agenten-API, App, Übrige (E76, E107) | 1, 2, 3 | je Bereich: zuerst die Bindung an das Fenster lösen, dann Gruppen von Operationen (lesend, schreibend, nur der Mensch); die Einordnung je Eintrag steht unter `research/einordnung/` (E114 bis E130) |
+| 10 | `core`-Sonderrechte abbauen | Host-Dienste entwerfen und bauen, dann erweiterungen/38 | 4 bis 7 und 9 für das Fachliche | Tickets; der Entwurf steht in E137 bis E140 |
+| 11 | HTTP als Gesicht | HTTP auf Loopback für Skripte; Remote Control auf dem Katalog mit fester Liste von Operationen je Gerät (E91, E95) | 3, 5, 6 | Tickets; der Entwurf steht in E148 bis E150; Remote Control wartet auf Pull Request #358 (E143) |
 | 12 | Projekt-Kit | ein Skript für Node im Projekt, das nur liest (A13, E68) | – | Tickets |
 
 Die Schritte 7, 9 und 12 können neben den Schritten 5 und 6 laufen.
@@ -883,7 +884,7 @@ Die Schritte 7, 9 und 12 können neben den Schritten 5 und 6 laufen.
 | [agenten-zugriff/33](../../agenten-zugriff/issues/33-ein-kern-je-profil.md) | Ein Kern je Profil, Fenster im selben Prozess, `minimap stop` | 32 |
 | [agenten-zugriff/34](../../agenten-zugriff/issues/34-core-status-ohne-fenster.md) | Operation `core.status`; `view.*` ohne Fenster | 24, 32 |
 | [agenten-zugriff/35](../../agenten-zugriff/issues/35-client-tokens-an-der-cli.md) | `minimap token create`, `list`, `revoke` | 25, 32, 34 |
-| [agenten-zugriff/36](../../agenten-zugriff/issues/36-linux-ohne-anzeige.md) | Befund: `minimap serve` unter Linux ohne Anzeige | 34 |
+| [agenten-zugriff/36](../../agenten-zugriff/issues/36-linux-ohne-anzeige.md) | CI-Job: `minimap serve` unter Linux ohne Anzeige (E157) | 34 |
 | [agenten-zugriff/37](../../agenten-zugriff/issues/37-sicherungen-fuer-den-node-kern.md) | Regel „`electron` nur in `adapters/electron`“, Lauf `kern` in der CI | – |
 
 Zu 35: `minimap token create` erteilt höchstens `see` (E85). Eine Stufe hängt nicht am Token, sondern an einer Erteilung im Register mit Frist (`15m`, `1h`, bis zum Ende der App; `src/shared/agent-api/access.ts`) oder ohne Frist in `agentApiAccess`. `--level see` legt eine Erteilung bis zum Ende des Kerns an und schreibt nie `agentApiAccess` (E70).
@@ -1091,20 +1092,17 @@ Recherche vom 24. Dezember 2026 (agent-harness/19), mit Quellen und Abrufdatum i
 - ACP (E8): der Spike gegen `agy acp` steht aus (native-agent-sessions/14).
 - Zugriff ohne Fenster: Wie ein Aufrufer ohne interaktives Terminal (Container, CI) zu einem Token kommt, ist offen (E13).
 
-- Wann der Kern unter Node gebaut wird (E15: später); ob Electron unter Linux ohne Anzeige läuft (agenten-zugriff/36).
-- PR #72 (Multiplayer) plant einen bezahlten Teamdienst. Die Dokumentation des App-Servers von Codex schließt die Anmeldung über den App-Server für kommerzielle oder gehostete Dienste aus.
+- Wann der Kern unter Node gebaut wird (E15: später). Ob Electron unter Linux ohne Anzeige läuft, belegt der CI-Job aus agenten-zugriff/36 (E157).
 - Ob native Läufe, direkte PTYs von Codex und Gemini und Shells das Beenden der App überdauern sollen. Heute überdauern nur die Terminal-Sessions von Claude. Ja hieße: ein Halterprozess für die PTYs (Muster herdr-core) und ein Emulator im Kern (`@xterm/headless`), mit eigenem ADR.
 - Ob der Status über OSC 7501 neu bewertet wird (sessions/57 entschied am 10. Dezember dagegen). Seitdem gibt es eine öffentliche Spezifikation; herdr-core verlässt sich allein darauf. Die Antwort auf die Probe ändert, was Claude zeichnet.
 
 - Ob der Kern als Dienst mit dem System startet.
-- Agent-Runtime: die Namen der Operationen für Inbox, Backlog und Sub-Sessions, das Schema des Agenten-Ordners (Ticket für den Nutzer vor Teil 2), Team-Adressen (E38), wann der Autopilot je Ordner ein mitgelieferter Agent wird (E39).
-- Werkzeuge mit Code: die Schnittstelle, die ein Werkzeug von Minimap bekommt, wann Pakete von außen erlaubt werden (E58), und der Weg zu anderen Agenten (agentenwerkzeuge/02).
+- Agent-Runtime: die Namen der Operationen für Inbox, Backlog und Sub-Sessions (legen ihre Tickets fest) und Team-Adressen (E38).
+- Werkzeuge mit Code: ob der `utilityProcess` `tool.ts` trägt (E156, belegt das Bauticket), wann Pakete von außen erlaubt werden (E58), und der Weg zu anderen Agenten (agentenwerkzeuge/02).
 - ECS als Weltbild (E44): Der Spike steht aus, und er setzt die `ecs.*`-Operationen im Katalog voraus (studio-ecs/33, 35); ob die gemeinsame Sicht (`createEcsProjection`, heute nur in Tests) dafür gebaut wird.
 - Ob das Ereignisprotokoll der Backends AG-UI wird oder der eigene Ereigniskatalog bleibt (ADR `0027`); eigener Vergleich (E33).
 - Ob Minimap das Agent SDK mit einem Abo nutzen darf; bis dahin `claude -p` (E25).
 - Ob ein Agent, der taktet, `minimap stop` hält wie eine laufende Session (E23).
 - Die Einträge „Agenten-Laufzeit“ und „Harness-Laufzeit“ im Glossar (E54) schreibt das Ticket, das den Bau beginnt.
 - Rechte: die Form des Journals der Erteilungen (E84) und die Rückfrage im Terminal von `minimap serve` im Einzelnen (E85), beides in den Tickets von Schritt 3.
-- Entwürfe, die vor dem Bau fehlen: die Host-Dienste für Schritt 10 und das HTTP-Gesicht mit der festen Liste je Gerät für Schritt 11.
-- Welcher Anbieter über API-Schlüssel der erste ist (A7).
-- Welche Regeln ein Nutzer vor dem Prompt setzen kann (A12).
+- Regeln mit eigenem Code des Nutzers vor dem Prompt: nicht im ersten Schnitt (E153).
