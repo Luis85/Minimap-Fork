@@ -5,24 +5,13 @@
  */
 import { overlaps, type C4Point, type C4Rect } from '../../../interactions/c4/route'
 import type { SceneLabel } from '../../scene'
+import { segmentRects } from '../../segments'
 
 /** Abstand von der eigenen Linie. */
 const AWAY = 10
 
 type Spot = Pick<SceneLabel, 'area' | 'place'>
 type Size = Pick<C4Rect, 'width' | 'height'>
-
-/** Ein Stück einer Linie als Fläche, mit etwas Luft. */
-export const segmentRects = (points: readonly C4Point[]): C4Rect[] =>
-  points.slice(1).map(([bx, by], index) => {
-    const [ax, ay] = points[index]!
-    return {
-      x: Math.min(ax, bx) - 3,
-      y: Math.min(ay, by) - 3,
-      width: Math.abs(bx - ax) + 6,
-      height: Math.abs(by - ay) + 6
-    }
-  })
 
 /** Die Stellen neben einem Stück, die beste zuerst. */
 function spotsAt([ax, ay]: C4Point, [bx, by]: C4Point, { width, height }: Size): Spot[] {
@@ -42,8 +31,9 @@ function spotsAt([ax, ay]: C4Point, [bx, by]: C4Point, { width, height }: Size):
   }
   const [left, right] = [Math.min(ax, bx), Math.max(ax, bx)]
   if (right - left < width) return []
-  return [0.5, 0.25, 0.75].flatMap((part) => {
-    const x = Math.min(right - width, Math.max(left, left + (right - left) * part - width / 2))
+  const slack = right - left - width
+  return [0.5, 0.375, 0.625, 0.25, 0.75, 0.125, 0.875, 0, 1].flatMap((part) => {
+    const x = left + slack * part
     return [at(x, ay - height - 5, 'center'), at(x, ay + 5, 'center')]
   })
 }
@@ -77,7 +67,10 @@ export function placeLabels(
     const others = lines.flatMap((rects, line) => (line === index ? [] : rects))
     const open = spots.filter((spot) => clear(spot, solid) && clear(spot, placed))
     const best = open.find((spot) => clear(spot, soft) && clear(spot, others))
-    const spot = best ?? open[0] ?? { area: { x: 0, y: spill, ...size }, place: 'beside' as const }
+    // Der Rahmen einer Grenze ist das kleinere Übel als eine Linie, die im Text endet.
+    const spot = best ??
+      open.find((each) => clear(each, others)) ??
+      open[0] ?? { area: { x: 0, y: spill, ...size }, place: 'beside' as const }
     if (!best && !open.length) spill += size.height + 8
     placed.push(spot.area)
     return { ...spot, backdrop: !best }
