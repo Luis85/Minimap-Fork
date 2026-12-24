@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Releases sehen: Bahnen, „Abgeschlossen“, Seite und „Neues Release …“
 
 **What to build:** Die Ansicht „Releases“ im Feature Backlog nach dem abgenommenen Clickdummy, lesend: offene Releases als Bahnen mit Umfang und Fortschritt, veröffentlichte und abgesagte unter „Abgeschlossen“, die Seite eines Releases, und „Neues Release …“ nach dem Diff.
@@ -50,3 +53,5 @@ Einstieg: `src/renderer/src/components/workflow/WorkflowView.vue` und `FeatureLi
 - 2026-12-20 · Übergabe an den Autopilot.
 
 - 2026-12-24 · Neu geschnitten nach Runde 1 des Clickdummys: Die Liste ist eine Planungsfläche (D14, D24). Dieses Ticket zeigt nur; Einplanen ist 07, Bearbeiten 08. Wartet nicht mehr auf 01.
+
+- 2026-12-24 · gebaut in Welle 3 (Commits 5930f99c8 bis 100f28137), Prüfung am Ende. `quality:change` und `check:push` grün auf 100f28137; `check:fast -- 382d4cfaa`: 22481 bestanden, 1 Zeitüberschreitung unter Last in `tests/unit/main/work-contexts/mcp-process.test.ts` (allein 3 von 3 grün). Danach `origin/main` hereingeholt (bde90b7be): die Frage, ob es ein Release noch gibt, steht jetzt in `composables/use-page-exists.ts`. Abweichungen vom Clickdummy: Karten zeigen den Fortschritt nach D12 statt eigener Zähler; leerer Zustand nur mit Knopf; Seite listet alle Tickets je Eintrag; ungültige Dateien stehen über beiden Listen; Schließen des Dialogs verwirft die Eingabe ohne Nachfrage. Offen: Live-Prüfung mit Screenshots, CI.
