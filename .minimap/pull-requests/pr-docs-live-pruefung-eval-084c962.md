@@ -3,25 +3,63 @@ schema_version: 3
 id: "pr-docs-live-pruefung-eval-084c962"
 title: "Live-Prüfung: Was der Befehl eval annimmt"
 stage: "in-development"
-assignees:
-  - "Luis85"
-collaborators: []
 claim:
   status: "claimed"
   since: "2026-12-24T03:31:42.961Z"
+collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "docs/live-pruefung-eval"
 base: "main"
 worktree: null
 created_at: "2026-12-24T03:31:42.961Z"
-updated_at: "2026-12-24T03:31:42.961Z"
-github: null
+updated_at: "2026-12-24T03:32:05.812Z"
+github:
+  number: 349
+  url: "https://github.com/MichaelKayos/Minimap/pull/349"
+  node_id: "PR_kwDOWAAyNc8AAAABZrzC6A"
+  state: "open"
+  draft: true
+  author: "Luis85"
+  assignees:
+    - "Luis85"
+  labels:
+    - "claimed"
+    - "stage:in-development"
+  milestone: null
+  head_sha: "971ad3e422e46415e7811ecd5507b8547d91adef"
+  head_repository: "MichaelKayos/Minimap"
+  cross_repository: false
+  maintainer_can_modify: false
+  mergeable: "mergeable"
+  merge_state: "unstable"
+  auto_merge: false
+  review_decision: null
+  review_requests: []
+  reviews: []
+  checks:
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 0
+    failing_names: []
+  additions: 57
+  deletions: 0
+  changed_files: 1
+  commits: 1
+  comments: 0
+  closing_issues: []
+  created_at: "2026-12-24T03:32:02Z"
+  updated_at: "2026-12-24T03:32:05Z"
+  closed_at: null
+  merged_at: null
+  merged_by: null
+  synced_at: "2026-12-24T03:32:05.812Z"
 ---
 
 # Live-Prüfung: Was der Befehl eval annimmt
 
-`pr-docs-live-pruefung-eval-084c962` · noch nicht auf GitHub · Stufe: in-development
+`pr-docs-live-pruefung-eval-084c962` · [#349](https://github.com/MichaelKayos/Minimap/pull/349) · Stufe: in-development
 
 ## Worum es geht
 
@@ -53,5 +91,9 @@ Zu tun:
 ## Offen
 
 - nichts
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+<!-- minimap-pr: pr-docs-live-pruefung-eval-084c962 -->
 
 ## Kommentare
