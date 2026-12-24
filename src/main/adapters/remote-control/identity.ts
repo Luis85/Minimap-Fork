@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { generate } from 'selfsigned'
 import * as v from 'valibot'
+import type { RemoteRights } from '../../ports/remote-control'
 
 export function privateAddress(ip: string) {
   return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
@@ -63,7 +64,9 @@ const device = v.strictObject({
   ...legacy.entries,
   id: v.pipe(v.string(), v.uuid()),
   name: v.pipe(v.string(), v.maxLength(60)),
-  control: v.boolean()
+  control: v.boolean(),
+  // Fehlt in Dateien von vor remote-control/10: Das Gerät bleibt gekoppelt und hat das Recht nicht.
+  start: v.optional(v.boolean(), false)
 })
 const saved = v.pipe(v.string(), v.parseJson(), v.union([legacy, v.array(device)]))
 type Device = v.InferOutput<typeof device>
@@ -75,7 +78,7 @@ export async function pairing(folder: string, id: string) {
     ? []
     : Array.isArray(stored.output)
       ? stored.output
-      : [{ ...stored.output, id: randomUUID(), name: '', control: false }]
+      : [{ ...stored.output, id: randomUUID(), name: '', control: false, start: false }]
   let code = '',
     expiry = 0
   const active = () => phones.filter((phone) => Date.now() < phone.until)
@@ -112,7 +115,8 @@ export async function pairing(folder: string, id: string) {
     allows: (token: string) => !!find(token),
     label: (token: string) => find(token)?.id.slice(0, 6),
     controls: (token: string) => !!find(token)?.control,
-    devices: () => active().map(({ id, name, until, control }) => ({ id, name, until, control })),
+    starts: (token: string) => !!find(token)?.start,
+    devices: () => active().map(({ id, name, until, control, start }) => ({ id, name, until, control, start })),
     async exchange(input: string, name = '') {
       if (!input || input !== invitation() || active().length >= 16) return
       code = ''
@@ -121,17 +125,18 @@ export async function pairing(folder: string, id: string) {
         id: randomUUID(),
         name: name.slice(0, 60),
         control: false,
+        start: false,
         hash: digest(token),
         until: Date.now() + 90 * 86400_000
       }
       await update((items) => [...items, entry])
       return token
     },
-    async manage(id: string, control?: boolean) {
+    async manage(id: string, rights?: Partial<RemoteRights>) {
       await update((items) =>
-        control === undefined
-          ? items.filter((phone) => phone.id !== id)
-          : items.map((phone) => (phone.id === id ? { ...phone, control } : phone))
+        rights
+          ? items.map((phone) => (phone.id === id ? { ...phone, ...rights } : phone))
+          : items.filter((phone) => phone.id !== id)
       )
     },
     async forget() {

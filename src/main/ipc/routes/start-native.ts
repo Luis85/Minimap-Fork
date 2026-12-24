@@ -12,7 +12,9 @@ export async function startNative(
   current: () => boolean,
   permission?: () => boolean,
   /** Der Blick des eigenen Fensters für einen Verweis „Bild“ im vorbereiteten Auftrag (agenten-zugriff/11). */
-  glanceOf?: (draft: NativeDraft) => GlanceSource | undefined
+  glanceOf?: (draft: NativeDraft) => GlanceSource | undefined,
+  /** Ob ein Mensch die Belegung des Ordners sah; nur er teilt ihn mit anderen Schreibern (ADR 0024). */
+  attended = !input.after
 ) {
   // Der Grundkontext (M15, Ticket 58) entsteht im selben Schritt wie der Auftrag und wird dort geprüft.
   const prepared = gate ? await gate.prepare(item, input) : withoutContext(input)
@@ -32,7 +34,7 @@ export async function startNative(
     const handover = () => {
       handedOver = true
     }
-    reply = await item.start(prepared.draft, alive, !input.after, permission, handover, glanceOf?.(prepared.draft))
+    reply = await item.start(prepared.draft, alive, attended, permission, handover, glanceOf?.(prepared.draft))
     if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
     return reply
   } finally {

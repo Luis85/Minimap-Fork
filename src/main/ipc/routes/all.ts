@@ -29,6 +29,7 @@ import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
+import { chatWorktrees } from './chat-worktree'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -214,6 +215,7 @@ export function routeAll(
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
+          start: { account: parts.unattendedAccount.of, worktrees: chatWorktrees(newSessionParts) },
           host: parts.remote
         },
         parts.agentAccess?.glance,

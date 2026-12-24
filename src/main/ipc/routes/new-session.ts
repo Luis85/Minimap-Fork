@@ -3,7 +3,6 @@ import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../../../shared/agent
 import { isClaudeInstance } from '../../../shared/accounts/instance'
 import type { AbsolutePath } from '../../../shared/brands'
 import { refusalFailure } from '../../../shared/cli-calls/refusal'
-import { messages } from '../../../shared/i18n/current'
 import { newSession } from '../../../shared/contract/new-session'
 import {
   models,
@@ -19,7 +18,6 @@ import type { SessionChoices } from '../../ports/session-choices'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { listFolders, resolveFolder } from '../../environment'
 import {
-  provisionChatWorktree,
   startNewSession,
   type NewSessionDependencies,
   type RunInTerminal,
@@ -44,6 +42,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { CopyNote, StartPhase } from '../../../shared/session-progress'
 import { environmentPathIn, reportSessionProgress, windowStillIn } from './window'
 import { startCancels } from './start-cancels'
+import { provisionShown } from './chat-worktree'
 import { manualReservation, type ManualCheckout } from './manual-reservation'
 
 /** So oft geht die Ausgabe der Vorbereitung höchstens an die Seite. */
@@ -221,22 +220,9 @@ export function routeNewSession(router: AppRouter, dependencies: NewSessionRoute
         windowStillIn(dependencies.registry, sender, root) &&
         path === worktree.expected.path &&
         !!dependencies.chatAllowed?.(root, path, providerId)
-      if (!permitted(worktree.expected.path))
-        return { ok: false, failure: { kind: 'invalid-input', message: messages().failures.common.executionDenied } }
       const running = cancels.begin(sender, requestId)
       try {
-        const form = await dependencies.worktrees.form(root, { ticket: worktree.ticket, feature: worktree.feature })
-        if (!form.bases.includes(worktree.base) || !permitted(worktree.expected.path) || running.signal.aborted)
-          return {
-            ok: false,
-            failure: {
-              kind: 'invalid-input',
-              message: messages().failures.newSession.worktreeFailed(
-                messages().failures.newSession.worktreeReasons.unavailable
-              )
-            }
-          }
-        return await provisionChatWorktree(dependencies, root, worktree, sender, running.signal, permitted)
+        return await provisionShown(dependencies, root, { worktree, page: sender, signal: running.signal, permitted })
       } finally {
         running.end()
       }
