@@ -1,32 +1,30 @@
 import { startNative } from './start-native'
 import type { ContextGate } from '../../work-contexts'
-import type { RemoteAction, RemoteRow, RemoteSettings, RemoteView } from '../../../shared/remote'
+import type { RemoteAction, RemoteSettings, RemoteView } from '../../../shared/remote'
 import type { RemoteChat, RemoteControl, RemoteShare } from '../../ports/remote-control'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
-import type { OpenEnvironment, WindowRegistry } from '../../ports/window-registry'
-import type { Session } from '../../../shared/session'
+import type { WindowRegistry } from '../../ports/window-registry'
+import type { Environment } from '../../../shared/environment'
 import { sessionRank } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { isUnattended } from '../../../shared/sessions/native-values'
-import { terminalAccess } from './remote-terminal'
+import { recentTurns, terminalAccess } from './remote-terminal'
+import { remoteSessions, rowOf, type RemoteTarget } from './remote-sessions'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 export interface RemoteSources {
   host?: RemoteControl | undefined
   profile: string
   registry: Pick<WindowRegistry, 'environmentPages'>
+  /** Die zuletzt geöffneten Projekte, für die Namen der geschlossenen. */
+  recentEnvironments(): readonly Environment[]
   permitted(root: string, cwd: string, model?: string): boolean
   list: Partial<Pick<Sessions, 'onListed'>> &
-    Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'environmentList' | 'listedAfresh'>
+    Pick<Sessions, 'sessionInEnvironment' | 'listedNow' | 'environmentList' | 'runningElsewhere' | 'listedAfresh'>
   terminals: Partial<Pick<Terminals, 'observeOutput'>> &
     Pick<Terminals, 'terminalForInput' | 'terminalOwner' | 'beginPrompt' | 'endPrompt' | 'isChanging'>
 }
-interface Target {
-  environment: OpenEnvironment
-  session: Session
-}
-
 async function optionsFor(item: Item, sessions: NativeSessions) {
   const state = item.snapshot
   const config = state.phase === 'active' ? state.config : state.lastRun?.config
@@ -173,65 +171,43 @@ function directory(
   current: () => boolean,
   gate?: ContextGate
 ): RemoteChat {
-  const targets = new Map<string, Target>()
+  const targets = new Map<string, RemoteTarget>()
   const keys = new Map<string, string>()
-  const open = () => sources.registry.environmentPages().filter(({ page }) => !page.isClosed())
+  const remote = remoteSessions(sessions, sources)
   const terminal = terminalAccess(sources)
-  function live(environment: OpenEnvironment) {
-    return current() && open().some((row) => row.environment.path === environment.path)
-  }
-  function visible(session: Session) {
-    return (
-      !session.archived &&
-      session.status !== 'ended' &&
-      session.location !== 'nowhere' &&
-      !session.worktreeRemoved &&
-      !!(session.status || session.location)
-    )
-  }
-  function append(session: Session, environment: OpenEnvironment, rows: RemoteRow[], seen: Set<string>) {
-    if (!visible(session)) return
-    const { path: root } = environment
-    const kind = session.kind ?? 'terminal'
-    const identity = JSON.stringify([root, kind, session.id])
-    if (seen.has(identity)) return
-    seen.add(identity)
-    const id = keys.get(identity) ?? crypto.randomUUID()
-    keys.set(identity, id)
-    targets.set(id, { environment, session })
-    rows.push({
-      id,
-      kind,
-      project: environment.name,
-      provider: session.providerId ?? 'Claude',
-      status: session.status ?? 'running',
-      title: session.title || session.lastMessage?.slice(0, 100) || session.id.slice(0, 8)
-    })
+  /** Nur dann darf vom Handy etwas ankommen: Die Freigabe läuft, und das Projekt der Session hat ein Fenster. */
+  function writable({ open, environment }: RemoteTarget) {
+    return open && current() && remote.isOpen(environment.path)
   }
   async function list() {
-    const roots = new Map(open().map(({ environment }) => [environment.path, environment]))
-    const rows: RemoteRow[] = []
-    const seen = new Set<string>()
-    for (const environment of roots.values()) {
-      const root = environment.path
-      const other = await sources.list.environmentList(root).catch(() => undefined)
-      if (!live(environment)) continue
-      for (const session of [...sessions.overview.list(root).sessions, ...(other?.sessions ?? [])]) {
-        append(session, environment, rows, seen)
-      }
-    }
-    for (const [identity, id] of keys)
-      if (!seen.has(identity)) {
+    // Was erst während des Lesens dazukommt, stammt aus einem neueren Lesen und bleibt.
+    const before = [...keys]
+    const found = await remote.collect()
+    if (!current()) return []
+    for (const [identity, id] of before)
+      if (!found.has(identity)) {
         keys.delete(identity)
         targets.delete(id)
       }
-    return rows.sort((a, b) => sessionRank[a.status] - sessionRank[b.status])
+    const shown = [...found].map(([identity, target]) => {
+      const id = keys.get(identity) ?? crypto.randomUUID()
+      keys.set(identity, id)
+      targets.set(id, target)
+      return { id, target }
+    })
+    return shown
+      .sort((a, b) => b.target.session.lastActivity - a.target.session.lastActivity)
+      .map(({ id, target }) => rowOf(id, target))
+      .sort((a, b) => sessionRank[a.status] - sessionRank[b.status])
   }
   function select(id: string, authorized = () => true) {
     const target = targets.get(id)
-    if (!target || !live(target.environment)) return
+    if (!target || !writable(target)) return
     const { session, environment } = target
-    const valid = () => authorized() && live(environment) && targets.get(id)?.session.id === session.id
+    function valid() {
+      const latest = targets.get(id)
+      return authorized() && !!latest && writable(latest) && latest.environment.path === environment.path
+    }
     if (session.kind !== 'native') return terminal(session, environment, valid)
     const find = () => sessions.find(environment.path, session.id)
     const found = find()
@@ -247,16 +223,39 @@ function directory(
       gate
     )
   }
+  /** Eine Session eines geschlossenen Projekts: Dieser Weg liest nur, es gibt keinen zum Schreiben. */
+  async function readClosed(target: RemoteTarget): Promise<RemoteView | undefined> {
+    const { environment, session } = target
+    const shown = { closed: true, writable: false } as const
+    if (session.kind === 'native') {
+      const found = sessions.find(environment.path, session.id)
+      if (remote.isOpen(environment.path) || 'reason' in found || found.value.snapshot.phase === 'ended') return
+      const item = found.value
+      return { ...shown, sequence: messageVersion(item), status: nativeStatus(item.snapshot), turns: history(item) }
+    }
+    const latest = await remote.closedSession(target)
+    return latest && { ...shown, sequence: 0, status: latest.status ?? 'running', turns: recentTurns(latest) }
+  }
+  function readNow(id: string) {
+    const target = targets.get(id)
+    return target?.open === false ? readClosed(target) : select(id)?.read()
+  }
+  async function read(id: string) {
+    if (!current()) return
+    const view = await readNow(id)
+    if (view || !targets.has(id)) return current() ? view : undefined
+    // Das Projekt kann inzwischen auf- oder zugegangen sein: Die Session behält ihre Kennung.
+    await list()
+    return current() ? readNow(id) : undefined
+  }
   return {
     id: 'minimap-app:' + sources.profile,
     current,
     list,
-    async read(id) {
-      return select(id)?.read()
-    },
+    read,
     watch(id, changed) {
       const target = targets.get(id)
-      if (target && live(target.environment)) {
+      if (target) {
         if (target.session.kind === 'native') {
           const found = sessions.find(target.environment.path, target.session.id)
           if ('value' in found) return found.value.subscribe(changed, changed)

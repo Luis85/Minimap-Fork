@@ -75,15 +75,16 @@ it('schaltet einmal frei und trennt Nachrichten auch bei gleichem Stand', async 
   expect(dispose).toHaveBeenCalledOnce()
   expect(await chat.read(id)).toBeUndefined()
 })
-it('sperrt geschlossene Projekte sofort und lässt Rückfragen am Rechner', async () => {
+it('sperrt geschlossene Projekte sofort, zeigt sie nur noch lesbar und lässt Rückfragen am Rechner', async () => {
   const { chat, id, windows, leave } = await share('question')
   leave()
   const state = await chat.read(id)
   expect(state).toMatchObject({ status: 'needs-you', writable: false })
   expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
   windows.splice(0, 2)
-  expect(await chat.read(id)).toBeUndefined()
-  expect(await chat.list()).toEqual([])
+  expect(await chat.send(id, 'Weiter', state!.sequence)).toBe(false)
+  expect(await chat.read(id)).toEqual({ ...state, closed: true, requests: undefined })
+  expect(await chat.list()).toMatchObject([{ id, closed: true, status: 'needs-you' }])
 })
 
 it('reicht eine Nachricht an den laufenden Auftrag weiter, ohne ihn neu zu starten', async () => {

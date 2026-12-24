@@ -26,8 +26,10 @@ it('sendet nur an die noch geöffnete Eingabe und lehnt Befehle und doppelte Ein
     profile: 'test',
     registry: { environmentPages: () => [{ page: owner, environment }] },
     permitted: () => true,
+    recentEnvironments: () => [],
     list: {
       environmentList: async () => ({ sessions: [], revision: 0 }),
+      runningElsewhere: async () => [],
       listedNow: listed,
       listedAfresh: listed,
       sessionInEnvironment: async () => true

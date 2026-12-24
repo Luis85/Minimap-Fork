@@ -60,7 +60,16 @@ const remoteRow = v.object({
   project: v.string(),
   provider: v.string(),
   status,
-  kind: v.picklist(['native', 'terminal'])
+  kind: v.picklist(['native', 'terminal']),
+  /** Wo sie läuft; fehlt, solange es nicht feststeht. */
+  place: v.optional(v.picklist(['chat', 'terminal', 'external', 'background', 'vscode', 'desktop'])),
+  /** Ihr Projekt ist in keinem Fenster offen: Der Rechner nimmt für sie nichts an. */
+  closed: v.optional(v.literal(true)),
+  /** Worauf sie wartet und bis wann ihr Limit gilt, wie in `Session`. */
+  waitingFor: v.optional(v.string()),
+  limitUntil: v.optional(v.number()),
+  /** So lange liegt ihre letzte Aktivität zurück, in Millisekunden. */
+  quietMs: v.optional(v.pipe(v.number(), v.minValue(0)))
 })
 export type RemoteRow = v.InferOutput<typeof remoteRow>
 export const remoteRows = v.array(remoteRow)
@@ -95,6 +104,8 @@ export const remoteView = v.object({
   status,
   turns: v.array(remoteTurn),
   writable: v.boolean(),
+  /** Wie in der Zeile; gilt, auch wenn die Liste gerade nicht mitliest. */
+  closed: v.optional(v.literal(true)),
   terminal: v.optional(remoteFrame),
   requests: v.optional(v.array(remoteRequest)),
   /** Ob dieses Gerät Freigaben erteilen und Terminals bedienen darf; der Server setzt es je Gerät. */

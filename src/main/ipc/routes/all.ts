@@ -209,6 +209,7 @@ export function routeAll(
         {
           profile: appFiles.file('remote-control'),
           registry,
+          recentEnvironments: parts.opener.recentEnvironments,
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),

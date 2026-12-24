@@ -12,6 +12,7 @@ import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
+import type { RemoteSources } from '@src/main/ipc/routes/remote-control'
 import type { NativeIndex } from '@src/main/ports/native-index'
 import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 
@@ -58,12 +59,14 @@ export function setup(
     }
   )
   const windows = [a, b, other]
-  const sources = {
+  const sources: Omit<RemoteSources, 'host'> = {
     profile: 'test',
+    recentEnvironments: () => [],
     registry: { environmentPages: () => windows.map((page) => ({ page, environment: registry.environmentOf(page)! })) },
     permitted: () => true,
     list: {
       environmentList: async () => ({ revision: 1, sessions: [] }),
+      runningElsewhere: async () => [],
       listedNow: async () => undefined,
       listedAfresh: async () => undefined,
       sessionInEnvironment: async () => true
@@ -86,7 +89,7 @@ export function setup(
       undefined,
       undefined,
       undefined,
-      { ...sources, host: remote },
+      Object.assign(sources, { host: remote }),
       glance,
       promptText
     )
@@ -103,7 +106,7 @@ export function setup(
       prompt: 'Test'
     }
   }
-  return { windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
+  return { sources, windows, a, b, other, data, provider, open, call, send, scopes, sessions, claude }
 }
 
 /** Wie `setup('complete')`, mit einem Leser für Repository und Gedächtnis (native-agent-sessions/57). */
