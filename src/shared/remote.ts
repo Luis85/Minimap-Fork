@@ -128,7 +128,6 @@ export type RemoteView = v.InferOutput<typeof remoteView>
 /** Mit welchen Berechtigungen eine Session vom Handy beginnt; die weiteren vergibt nur der Rechner. */
 export const remoteProfiles = ['read-only', 'approval'] as const
 const remoteProfile = v.picklist(remoteProfiles)
-export type RemoteProfile = v.InferOutput<typeof remoteProfile>
 
 const name = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
 

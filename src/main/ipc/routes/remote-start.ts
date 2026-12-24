@@ -17,9 +17,9 @@ import { offers, type remoteProviders, type RemoteChoice } from './remote-offer'
 import { startNative } from './start-native'
 
 /** Wo die Session arbeitet; `existing`: ein Worktree des Projekts, den es schon gibt. */
-export type StartPlace = { kind: 'main' } | { kind: 'new-worktree' } | { kind: 'existing'; path: string }
+type StartPlace = { kind: 'main' } | { kind: 'new-worktree' } | { kind: 'existing'; path: string }
 
-export interface SessionStart extends RemoteChoice {
+interface SessionStart extends RemoteChoice {
   /** Die Kennung des Aufrufs. Dieselbe beginnt nie eine zweite Session, auch nicht nach einem Neustart der App. */
   request: string
   root: AbsolutePath

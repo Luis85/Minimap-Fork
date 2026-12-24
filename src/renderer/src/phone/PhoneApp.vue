@@ -28,6 +28,7 @@ const session = computed(() => {
   const open = route.value.session
   return open && (rows.value?.find((row) => row.id === open.id) ?? open)
 })
+const detail = computed(() => !!session.value || !!route.value.form)
 const ended = ref(false)
 /** Nicht abgeschickte Texte je Session, bis die Seite neu lädt. */
 const drafts = reactive(new Map<string, string>())
@@ -65,7 +66,7 @@ watch(paired, (now) => {
     <PairingView v-if="!paired || pairing" />
     <template v-else>
       <DisconnectedBanner v-if="!online" :seen-at="seenAt" />
-      <div class="panes" :class="{ detail: session || route.form }">
+      <div class="panes" :class="{ detail }">
         <div class="master">
           <p v-if="notice" class="notice" role="status">{{ notice }}</p>
           <SessionList

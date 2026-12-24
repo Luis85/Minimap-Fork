@@ -57,12 +57,18 @@ const valueOf = (event: Event): string => (event.target instanceof HTMLSelectEle
 </template>
 
 <style scoped>
+/* Auf schmalen Geräten untereinander: Die Kennung eines Modells muss lesbar bleiben. */
 .pair {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  column-gap: 12px;
 }
 
 .pair > * {
-  flex: 1;
+  flex: 1 1 110px;
+}
+
+.pair > :first-child {
+  flex-basis: 190px;
 }
 </style>
