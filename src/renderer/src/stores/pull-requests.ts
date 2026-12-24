@@ -19,6 +19,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const inspecting = ref(false)
   const saving = ref(false)
   const syncing = ref(false)
+  const fetching = ref(false)
   const problem = ref<PrReason>()
   const inspectionProblem = ref<PrReason>()
   const filter = ref<Filter>('all')
@@ -48,12 +49,22 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     inspection.value = undefined
     inspectionProblem.value = undefined
   }
+  /** Der Vergleich aus lokalen Commits steht da, bis die Plattform antwortet, und bleibt, wenn sie es nicht tut. */
+  async function compareLocally(target: string, version: number) {
+    try {
+      const reply = await requestClient(api).inspect({ id: target, call: version, local: true })
+      if (version === inspectionRead && !inspection.value && 'value' in reply) inspection.value = reply.value
+    } catch (error) {
+      reportError('Lokaler Vergleich', error)
+    }
+  }
   async function inspect() {
     clearInspection()
     const target = id.value
     if (!target) return
     const version = inspectionRead
     inspecting.value = true
+    if (selected.value?.platform) void compareLocally(target, version)
     try {
       const reply = await requestClient(api).inspect({ id: target, call: version })
       if (version !== inspectionRead) return
@@ -125,6 +136,22 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       saving.value = false
     }
   }
+  /** Holt fehlende Commits des offenen PRs mit Git und vergleicht neu. */
+  async function fetchCommits() {
+    const target = id.value
+    if (!target || fetching.value) return
+    fetching.value = true
+    try {
+      const reply = await requestClient(api).fetchCommits({ id: target })
+      if (id.value !== target) return
+      if ('reason' in reply) inspectionProblem.value = reply.reason
+      else void inspect()
+    } catch {
+      if (id.value === target) inspectionProblem.value = 'unavailable'
+    } finally {
+      fetching.value = false
+    }
+  }
   function open(next: string) {
     creating.value = false
     if (id.value === next) {
@@ -156,6 +183,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     loading,
     saving,
     syncing,
+    fetching,
+    fetchCommits,
     sync,
     cancelSync: () => cancel({ read: 'sync' }),
     cancelInspection: clearInspection,

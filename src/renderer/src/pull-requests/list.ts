@@ -39,12 +39,16 @@ type FilterRule = (p: PullRequest, login: string | null) => boolean
 const filtersByName: Record<Filter, FilterRule> = {
   all: () => true,
   favorites: (p) => p.favorite,
-  mine: (p, login) => login !== null && (p.assignees.includes(login) || p.platform?.author === login),
+  mine: (p, login) =>
+    login !== null && (p.assignees.includes(login) || (p.platform?.own ?? p.platform?.author === login)),
   participating: (p, login) => login !== null && !!p.platform?.labels.includes('contributor:' + login),
   review: (p) => p.stage === 'in-review' || !!p.platform?.labels.includes('ready-for-feedback'),
   local: (p) => !p.platform,
   blocked: (p) => p.blockers.length > 0 || !!p.platform?.labels.includes('blocked')
 }
+
+/** Das GitHub-Kontrollzentrum zeigt und zählt keine PRs einer anderen Plattform; unveröffentlichte gehören dazu. */
+export const forGithub = (p: PullRequest): boolean => !p.platform || p.platform.kind === 'github'
 
 export function matchesFilter(p: PullRequest, filter: Filter, login: string | null) {
   return filtersByName[filter](p, login)

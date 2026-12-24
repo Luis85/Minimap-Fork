@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { usePluginStates } from '../../composables/use-plugin-states'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrPlatform } from '../../composables/use-pr-platform'
 import { currentLocale } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePullRequestsStore } from '../../stores/pull-requests'
@@ -16,6 +17,7 @@ const store = usePullRequestsStore()
 const actions = useSidebarActions()
 const messages = usePrMessages()
 const words = computed(() => messages.value.pullRequests)
+const platform = usePrPlatform()
 const enabled = computed(() => running.value.has('pull-requests'))
 const branch = computed(() => requestBranch(props.revision, props.branch))
 const matching = computed(() => store.items.filter((pr) => active(pr) && (!branch.value || pr.branch === branch.value)))
@@ -38,7 +40,9 @@ async function open(id?: string) {
       <button class="button small" @click="open()">{{ words.allPullRequests }}</button>
       <PluginPageLink page="githubControlCenter" />
       <button v-if="store.syncing" class="button small" @click="store.cancelSync()">{{ words.cancel }}</button>
-      <button v-else class="button small" :disabled="!store.snapshot" @click="store.sync()">{{ words.sync }}</button>
+      <button v-else class="button small" :disabled="!store.snapshot" @click="store.sync()">
+        {{ words.sync(platform) }}
+      </button>
     </div>
     <small v-if="store.snapshot?.syncedAt"
       >{{ words.synced }} · {{ new Date(store.snapshot.syncedAt).toLocaleString(currentLocale()) }}</small

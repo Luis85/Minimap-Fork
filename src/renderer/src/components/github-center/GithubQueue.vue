@@ -2,7 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useGithubMessages } from '../../composables/use-github-messages'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { active, filters, matchesRequest, nameOf, prState } from '../../pull-requests/list'
+import { active, filters, matchesRequest, nameOf, prState, forGithub } from '../../pull-requests/list'
 import { attention, inboxFilters, matchesQueue, type QueueFilter } from '../../pull-requests/attention'
 import type { PullRequest } from '../../../../shared/pull-requests'
 const selected = defineModel<QueueFilter>({ required: true })
@@ -11,11 +11,12 @@ const messages = useGithubMessages()
 const c = computed(() => messages.value.githubCenter)
 const words = computed(() => messages.value.pullRequests)
 const store = usePullRequestsStore()
+const items = computed(() => store.items.filter(forGithub))
 const query = ref('')
 const closed = ref(false)
 const input = useTemplateRef<HTMLInputElement>('input')
 const rows = computed(() =>
-  store.items.filter(
+  items.value.filter(
     (item) =>
       (closed.value || active(item)) &&
       matchesQueue(item, selected.value, store.snapshot?.login ?? null) &&
@@ -23,7 +24,7 @@ const rows = computed(() =>
   )
 )
 const inboxCount = computed(
-  () => store.items.filter((pr) => matchesQueue(pr, 'inbox', store.snapshot?.login ?? null)).length
+  () => items.value.filter((pr) => matchesQueue(pr, 'inbox', store.snapshot?.login ?? null)).length
 )
 function openInbox() {
   resetSearch()
@@ -77,7 +78,7 @@ defineExpose({ focus: () => input.value?.focus(), resetSearch })
       </div>
     </div>
     <div class="list">
-      <p v-if="!store.items.length && !store.loading">{{ c.empty }}</p>
+      <p v-if="!items.length && !store.loading">{{ c.empty }}</p>
       <p v-else-if="!rows.length">
         {{ words.noResults }} <button class="button small" @click="reset">{{ words.reset }}</button>
       </p>

@@ -45,7 +45,7 @@ function item(id: string, platform: PrPlatform | null): PullRequest {
 async function page(language: 'de' | 'en') {
   const api = createFakeApi()
   const items = [item('Eins', github), item('Zwei', azure), item('Drei', null)]
-  const snapshot: PrSnapshot = { items, revision: 1, syncedAt: null, invalid: 0, login: null }
+  const snapshot: PrSnapshot = { items, revision: 1, syncedAt: null, invalid: 0, login: null, platform: 'github' }
   const cancel = vi.fn(() => undefined)
   api.answer(pullRequests.list, () => ({ value: snapshot }))
   api.answer(pullRequests.sync, () => new Promise<PrResult<PrSnapshot>>(() => {}))

@@ -142,7 +142,7 @@ describe('PR-Details und bestätigte GitHub-Aktionen', () => {
       request: { op: 'comment', login: 'Ada', body: 'Antwort', reply: 78 }
     })
     expect([...store.drafts.values()]).not.toContain('Antwort')
-    await press(view, 'GitHub-Beschreibung verwenden')
+    await press(view, 'Beschreibung von GitHub verwenden')
     expect(view.findAll('pre').map((p) => p.text())).toEqual(['Lokal', 'Remote'])
     await press(view, 'Vorschau bestätigen')
     expect(changes[1]).toMatchObject({ request: { op: 'pull', local: 'Lokal', previous: 'Remote' } })

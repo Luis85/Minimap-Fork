@@ -10,10 +10,14 @@ const props = defineProps<{ pr: PullRequest; preview: PrRemote; busy: boolean }>
 /** Koppeln lässt sich bis azure-devops/10 nur mit GitHub. */
 const kind = computed(() => props.pr.platform?.kind ?? 'github')
 const platform = computed(() => t.value.pullRequests.platforms[kind.value])
+const title = computed(() => {
+  const label = m.value[props.preview.op]
+  return typeof label === 'string' ? label : label(platform.value)
+})
 const emit = defineEmits<{ cancel: []; confirm: [] }>()
 </script>
 <template>
-  <h3>{{ m[preview.op] }}</h3>
+  <h3>{{ title }}</h3>
   <p>{{ platform }} · {{ preview.repository }} {{ prReference({ kind, number: preview.number }) }}</p>
   <p v-if="'login' in preview">{{ m.account }} · {{ preview.login }}</p>
   <code v-if="'head' in preview">{{ preview.head }}</code>
@@ -21,7 +25,7 @@ const emit = defineEmits<{ cancel: []; confirm: [] }>()
   <template v-if="preview.op === 'comment'">
     <p v-if="preview.reply">{{ m.reply }} #{{ preview.reply }}</p>
     <pre>{{ preview.body }}</pre>
-    <p>{{ m.shared }}</p>
+    <p>{{ m.shared(platform) }}</p>
   </template>
   <template v-if="'previous' in preview">
     <h4>{{ m.local }}</h4>
@@ -32,7 +36,7 @@ const emit = defineEmits<{ cancel: []; confirm: [] }>()
   <div class="pr-row">
     <button class="button" :disabled="busy" @click="emit('cancel')">{{ m.cancel }}</button>
     <button class="button primary" :disabled="busy" @click="emit('confirm')">
-      {{ preview.op === 'comment' ? m.send : m.confirm }}
+      {{ preview.op === 'comment' ? m.send(platform) : m.confirm }}
     </button>
   </div>
 </template>

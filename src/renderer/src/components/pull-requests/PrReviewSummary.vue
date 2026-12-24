@@ -21,7 +21,7 @@ const date = computed(() => (props.pr.approvedAt ? new Date(props.pr.approvedAt)
     <h3>{{ m.result }}</h3>
     <p>{{ m.accept }} · {{ accepted }} · {{ m.unresolved }} · {{ pending }} · {{ m.followUp }} · {{ later.length }}</p>
     <p v-for="note in later" :key="note.createdAt">{{ note.text }}</p>
-    <p v-if="pr.platform">{{ inspection.checksPassed ? m.ciReady : m.ciOpen }}</p>
+    <p v-if="pr.platform && !inspection.onlyLocal">{{ inspection.checksPassed ? m.ciReady : m.ciOpen }}</p>
     <p v-if="pr.platform?.labels.includes('done')">{{ m.completed }}</p>
     <p v-if="stale" class="pr-warning">{{ m.recheck }}</p>
     <p v-if="approved" role="status">{{ m.approved }} · {{ date }} · <code>{{ inspection.head }}</code></p>

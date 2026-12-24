@@ -1,0 +1,222 @@
+/** PRs verhalten sich gleich, egal von welcher Plattform (azure-devops/06): dieselben Erwartungen für beide. */
+import { flushPromises } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import PrComposer from '@src/renderer/src/components/pull-requests/PrComposer.vue'
+import PullRequestsPage from '@src/renderer/src/components/pull-requests/PullRequestsPage.vue'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
+import { pullRequests } from '@src/shared/contract/pull-requests'
+import type { PrPlatform } from '@src/shared/pr-platform'
+import type { PrAction, PrInspection, PrReason, PrResult, PrSnapshot, PullRequest } from '@src/shared/pull-requests'
+import { deferred } from '@tests/support/deferred'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { mountWithApp } from '@tests/unit/mount'
+
+const head = 'a'.repeat(40)
+const base = 'b'.repeat(40)
+const HTML = '<img src=x onerror="alert(1)">'
+const platforms = {
+  github: { kind: 'github', repository: 'nordlicht/app' },
+  'azure-devops': { kind: 'azure-devops', repository: 'nordlicht/App/app' }
+} as const
+const names = { github: 'GitHub', 'azure-devops': 'Azure DevOps' }
+const inspected: PrInspection = {
+  head,
+  base,
+  dirty: false,
+  diff: '+neu',
+  commits: ['abc CSV'],
+  checks: [],
+  checksPassed: true,
+  comments: ['Alex · Bitte prüfen'],
+  description: 'Der volle Text'
+}
+
+type Reply = PrResult<PrInspection>
+
+async function page(kind: PrPlatform['kind'], snapshot: Partial<PrSnapshot> = {}, more: Partial<PullRequest> = {}) {
+  const platform: PrPlatform = {
+    ...platforms[kind],
+    number: 12,
+    url: '',
+    draft: false,
+    head,
+    labels: ['stage:design'],
+    author: 'Alex'
+  }
+  const pr: PullRequest = {
+    id: 'eins',
+    title: 'CSV',
+    description: 'Kurz',
+    stage: 'design',
+    assignees: [],
+    branch: 'feature/csv',
+    base: 'main',
+    worktree: null,
+    contextId: null,
+    platform,
+    merged: false,
+    closed: false,
+    blockers: [],
+    tickets: [],
+    favorite: false,
+    notes: [],
+    approval: null,
+    local: false,
+    ...more
+  }
+  const mine = { ...pr, id: 'meiner', title: 'Meiner', platform: { ...platform, number: 13, author: 'Kim' } }
+  const state: PrSnapshot = { items: [pr, mine], revision: 1, syncedAt: 5, invalid: 0, login: 'Kim', platform: kind }
+  const current = { ...state, ...snapshot }
+  const changes: PrAction[] = []
+  const details = deferred<Reply>()
+  const local = vi.fn((): Reply => ({ reason: 'no-diff' }))
+  const online = vi.fn((): Reply | Promise<Reply> => details.promise)
+  const fetchCommits = vi.fn((): PrResult<true> => ({ value: true }))
+  const api = createFakeApi()
+  api.answer(pullRequests.list, () => ({ value: current }))
+  api.answer(pullRequests.inspect, (input) => (input.local ? local() : online()))
+  api.answer(pullRequests.cancel, () => undefined)
+  api.answer(pullRequests.fetchCommits, fetchCommits)
+  api.answer(pullRequests.change, ({ action }) => {
+    changes.push(action)
+    return { value: current }
+  })
+  const { wrapper } = mountWithApp(PullRequestsPage, { api, language: 'de' })
+  await flushPromises()
+  const button = (label: string) => wrapper.findAll('button').find((one) => one.text() === label)
+  const press = async (label: string) => {
+    expect(button(label), label).toBeDefined()
+    await button(label)!.trigger('click')
+    await flushPromises()
+  }
+  const open = async () => press((kind === 'github' ? '#' : '!') + '12 CSV')
+  const answer = async (reply: Reply) => {
+    details.resolve(reply)
+    await flushPromises()
+  }
+  return {
+    wrapper,
+    api,
+    changes,
+    local,
+    online,
+    fetchCommits,
+    button,
+    press,
+    open,
+    answer,
+    store: usePullRequestsStore()
+  }
+}
+
+describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
+  it('haben dieselben sechs Reiter und lokalen Aktionen', async () => {
+    const { wrapper, changes, press, open, answer } = await page(kind)
+    expect(wrapper.text()).toContain(names[kind] + ' abgleichen')
+    await open()
+    await answer({ value: inspected })
+    const tabs = wrapper.findAll('nav button').map((tab) => tab.text())
+    expect(tabs).toEqual(['Übersicht', 'Entwicklung', 'Änderungen', 'Diskussion', 'Review', 'Historie'])
+    expect(wrapper.get('.description').text()).toBe('Der volle Text')
+    await press('☆')
+    await wrapper.get('.meta select').setValue('in-review')
+    await flushPromises()
+    expect(changes).toEqual([
+      { kind: 'favorite', id: 'eins' },
+      { kind: 'stage', id: 'eins', stage: 'in-review' }
+    ])
+    await press('Änderungen')
+    expect(wrapper.text()).toContain('+neu')
+    await press('Diskussion')
+    expect(wrapper.text()).toContain('Kommentare auf ' + names[kind])
+    expect(wrapper.text()).toContain('Alex · Bitte prüfen')
+    await press('Review')
+    await press('PR freigeben')
+    expect(changes.at(-1)).toEqual({ kind: 'approve', id: 'eins', head, base })
+  })
+  it('stehen unter „Meine“ und in der Suche nach Autor, Nummer und Repository', async () => {
+    const { wrapper, store } = await page(kind)
+    const shown = async () => {
+      await flushPromises()
+      return wrapper.findAll('.pr-title').map((title) => title.text().slice(1))
+    }
+    store.filter = 'mine'
+    expect(await shown()).toEqual(['13 Meiner'])
+    store.filter = 'all'
+    for (const [query, found] of [
+      ['alex', ['12 CSV']],
+      [kind === 'github' ? '#13' : '!13', ['13 Meiner']],
+      [platforms[kind].repository, ['12 CSV', '13 Meiner']],
+      ['nirgends', []]
+    ] as const) {
+      store.query = query
+      expect(await shown()).toEqual(found)
+    }
+  })
+  it('zeigen den lokalen Vergleich, bevor die Plattform antwortet, und behalten ihn bei einem Fehler', async () => {
+    const { wrapper, local, press, open, answer } = await page(kind)
+    local.mockReturnValue({ value: { ...inspected, diff: '+lokal', onlyLocal: true, comments: [] } })
+    await open()
+    await press('Änderungen')
+    expect(wrapper.text()).toContain('+lokal')
+    expect(wrapper.text()).toContain('Lädt')
+    await answer({ reason: 'timeout' })
+    expect(wrapper.text()).toContain('Zeitüberschreitung.')
+    expect(wrapper.text()).toContain('+lokal')
+  })
+  it('bereiten einen Review ohne Arbeitskopie vor', async () => {
+    const { wrapper, press, open, answer } = await page(kind)
+    await open()
+    await answer({ value: inspected })
+    await press('Review')
+    await press('Auftrag im Composer vorbereiten')
+    const text = wrapper.getComponent(PrComposer).props('prompt')
+    expect(text).toContain('feature/csv → main')
+    expect(text).toContain('12 CSV')
+    expect(text).toContain(head)
+  })
+  it.each(['timeout', 'offline', 'signed-out', 'program-missing', 'switched-off'] as PrReason[])(
+    'behalten den letzten Stand, wenn der Abgleich an „%s“ scheitert',
+    async (reason) => {
+      const { wrapper, api, press } = await page(kind)
+      api.answer(pullRequests.sync, () => ({ reason }))
+      await press(names[kind] + ' abgleichen')
+      expect(wrapper.findAll('.pr-title')).toHaveLength(2)
+      expect(wrapper.text()).toContain('Letzter Abgleich')
+      expect(wrapper.get('[role="alert"]').text()).not.toBe('')
+    }
+  )
+  it('zeigen fremde Texte nur als Text', async () => {
+    const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })
+    await open()
+    await answer({ value: { ...inspected, description: HTML, comments: [HTML] } })
+    expect(wrapper.get('.description').text()).toBe(HTML)
+    for (const tab of wrapper.findAll('nav button')) {
+      await tab.trigger('click')
+      await flushPromises()
+      expect(wrapper.find('img').exists()).toBe(false)
+    }
+  })
+})
+
+it('nennt unter „Meine“, dass das Konto fehlt', async () => {
+  const { wrapper, store } = await page('azure-devops', { login: null })
+  expect(wrapper.text()).not.toContain('Kein angemeldetes Konto ermittelt')
+  store.filter = 'mine'
+  await flushPromises()
+  expect(wrapper.text()).toContain('Kein angemeldetes Konto ermittelt')
+})
+it('bietet bei fehlendem Diff „Commits holen“ an und liest danach neu; bis dahin keine Freigabe', async () => {
+  const { wrapper, online, fetchCommits, button, press, open, answer } = await page('azure-devops')
+  await open()
+  await answer({ value: { ...inspected, diff: '', commits: [], diffMissing: true } })
+  await press('Review')
+  expect(button('PR freigeben')?.attributes('disabled')).toBeDefined()
+  await press('Änderungen')
+  expect(wrapper.text()).toContain('Diff nicht verfügbar.')
+  online.mockReturnValue({ value: inspected })
+  await press('Commits holen')
+  expect(fetchCommits).toHaveBeenCalledOnce()
+  expect(wrapper.text()).toContain('+neu')
+  expect(wrapper.text()).not.toContain('Diff nicht verfügbar.')
+})

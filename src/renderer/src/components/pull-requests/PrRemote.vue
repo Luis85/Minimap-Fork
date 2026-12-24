@@ -7,17 +7,24 @@ import { computed, ref, watch } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import type { PrRemote } from '../../../../shared/pr-remote'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrPlatform } from '../../composables/use-pr-platform'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 
 const props = defineProps<{ pr: PullRequest }>()
 const store = usePullRequestsStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests.remoteActions)
+const platform = usePrPlatform(() => props.pr)
+const name = computed(() => platform.value ?? '')
 const number = ref<number>()
 const reply = ref<number | null>(null)
 const preview = ref<PrRemote>()
 const notice = ref('')
 const remote = computed(() => store.inspection?.discussion)
+/** Ohne Angaben der Plattform; bei Azure DevOps kommt das Schreiben erst mit azure-devops/10. */
+const unconfirmed = computed(
+  () => !store.inspection || store.inspection.onlyLocal || props.pr.platform?.kind === 'github'
+)
 const suggestions = computed(() =>
   store.items.filter(
     (p) =>
@@ -89,7 +96,7 @@ async function confirm() {
 </script>
 <template>
   <section>
-    <h2>{{ m.heading }}</h2>
+    <h2>{{ m.heading(name) }}</h2>
     <p v-if="notice" role="status">{{ notice }}</p>
     <PrRemotePreview
       v-if="preview"
@@ -111,10 +118,10 @@ async function confirm() {
         v-model:reply="reply"
         @prepare="prepare"
       />
-      <p v-else>{{ m.offline }}</p>
+      <p v-else-if="unconfirmed">{{ m.offline(name) }}</p>
     </template>
     <template v-else-if="activeRepo">
-      <h3>{{ m.pair }}</h3>
+      <h3>{{ m.pair(name) }}</h3>
       <p>{{ activeRepo }} · {{ pr.branch }} → {{ pr.base }}</p>
       <button v-for="p in suggestions" :key="p.id" class="button" @click="number = p.platform?.number">
         {{ nameOf(p) }}
@@ -126,8 +133,10 @@ async function confirm() {
         </button>
       </div>
     </template>
-    <p v-else>{{ m.offline }}</p>
-    <button v-if="!preview" class="button quiet" :disabled="busy" @click="store.inspect()">{{ m.refresh }}</button>
+    <p v-else>{{ m.offline(name) }}</p>
+    <button v-if="!preview" class="button quiet" :disabled="busy" @click="store.inspect()">
+      {{ m.refresh(name) }}
+    </button>
   </section>
 </template>
 <style scoped>

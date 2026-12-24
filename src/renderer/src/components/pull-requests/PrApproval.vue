@@ -16,6 +16,7 @@ const unavailable = computed(
     busy.value ||
     props.pr.notes.some((n) => !n.resolved) ||
     props.inspection.dirty ||
+    !!props.inspection.diffMissing ||
     (props.pr.platform !== null && !props.inspection.checksPassed) ||
     !!props.pr.blockers.length ||
     !passed(props.inspection.workflows ?? [])

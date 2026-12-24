@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { usePrMessages } from '../../composables/use-pr-messages'
+import { usePrPlatform } from '../../composables/use-pr-platform'
 import PrFinding from './PrFinding.vue'
 import PrApproval from './PrApproval.vue'
 import PrNotes from './PrNotes.vue'
@@ -22,6 +23,7 @@ const store = usePullRequestsStore()
 const workflow = useWorkflowStateStore()
 const t = usePrMessages()
 const m = computed(() => t.value.pullRequests)
+const platform = usePrPlatform(() => props.pr)
 const inspection = computed(() => store.inspection)
 
 const head = computed(() => inspection.value?.head ?? props.pr.platform?.head ?? '')
@@ -77,9 +79,9 @@ async function prepare() {
     :current="current"
   />
   <template v-if="store.tab === 'discussion'">
-    <h2>{{ m.remote }}</h2>
+    <h2 v-if="platform">{{ m.remote(platform) }}</h2>
     <p v-for="(text, i) in inspection?.comments" :key="i" class="body">{{ text }}</p>
-    <p v-if="!inspection?.comments.length">{{ m.noNotes }}</p>
+    <p v-if="!inspection?.comments.length && !store.inspecting">{{ m.noNotes }}</p>
   </template>
   <h2>{{ store.tab === 'history' ? m.history : m.notes }}</h2>
   <PrFinding

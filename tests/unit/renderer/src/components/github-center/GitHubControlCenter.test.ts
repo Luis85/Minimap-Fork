@@ -55,11 +55,11 @@ async function page(
   const pinia = createPinia()
   setActivePinia(pinia)
   useWorkContextsStore().loaded = true
-  const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0 }
+  const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0, platform: 'github' }
   const change = vi.fn((_input: { revision: number; action: PrAction }) => ({ value: snapshot }))
   const sync = vi.fn(() => ({ value: snapshot }))
   api.answer(pullRequests.sync, sync)
-  const inspect = vi.fn(() => ({
+  const inspect = vi.fn((_input: { id: string; local?: boolean }) => ({
     value: {
       head,
       base,
@@ -161,7 +161,8 @@ describe('GitHub-Kontrollzentrum', () => {
     await button('Discussion').trigger('click')
     expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', 'Feedback')
     expect(change).not.toHaveBeenCalled()
-    expect(inspect).toHaveBeenCalledTimes(1)
+    const fetched = () => inspect.mock.calls.filter(([input]) => !input.local)
+    expect(fetched()).toHaveLength(1)
     await button('Preview comment').trigger('click')
     expect(wrapper.text()).toContain('Anyone with access can read this on GitHub')
     expect(change).not.toHaveBeenCalled()
@@ -183,8 +184,19 @@ describe('GitHub-Kontrollzentrum', () => {
         }
       }
     })
-    expect(inspect).toHaveBeenCalledTimes(2)
+    expect(fetched()).toHaveLength(2)
     expect(wrapper.get('textarea[maxlength="10000"]').element).toHaveProperty('value', '')
+  })
+  it('zeigt und zählt keine PRs von Azure DevOps', async () => {
+    const platform = { ...github, kind: 'azure-devops' as const, repository: 'org/projekt/repo' }
+    const azure = { ...item, id: 'azure', title: 'Aus Azure', branch: 'azure', platform }
+    const only = await page([item])
+    const both = await page([item, azure])
+    expect(both.wrapper.text()).toBe(only.wrapper.text())
+    both.store.open('azure')
+    await flushPromises()
+    expect(both.store.id).toBeUndefined()
+    expect(both.wrapper.text()).not.toContain('Aus Azure')
   })
   it('zeigt auch ohne PR den Entwurf und erlaubt die Rückkehr zur Liste', async () => {
     const { wrapper, store, button } = await page([])
