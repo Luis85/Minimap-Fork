@@ -10,10 +10,10 @@ collaborators: []
 blocked_by: []
 arbeitsstand: null
 branch: "feature/zielarchitektur-umbau-tickets"
-base: "feature/architektur-soll-ist"
+base: "main"
 worktree: ".claude/worktrees/feature-zielarchitektur-umbau-tickets"
 created_at: "2026-12-24T16:58:14.498Z"
-updated_at: "2026-12-24T17:34:37.147Z"
+updated_at: "2026-12-24T18:09:27.176Z"
 github:
   number: 369
   url: "https://github.com/MichaelKayos/Minimap/pull/369"
@@ -27,7 +27,7 @@ github:
     - "claimed"
     - "stage:refinement"
   milestone: null
-  head_sha: "08bc362ec6cc20f4f87d9ece7572a59674f99a93"
+  head_sha: "8b1e8e39f1bf4d111e7ac19fcb0ee30dcecec785"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -41,20 +41,20 @@ github:
     passing: 0
     failing: 0
     pending: 2
-    skipped: 0
+    skipped: 9
     failing_names: []
-  additions: 3840
+  additions: 3882
   deletions: 113
   changed_files: 122
-  commits: 21
+  commits: 24
   comments: 0
   closing_issues: []
   created_at: "2026-12-24T17:34:33Z"
-  updated_at: "2026-12-24T17:34:36Z"
+  updated_at: "2026-12-24T18:08:42Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-24T17:34:37.147Z"
+  synced_at: "2026-12-24T18:09:27.176Z"
 ---
 
 # Zielarchitektur: der Umbau in Tickets
