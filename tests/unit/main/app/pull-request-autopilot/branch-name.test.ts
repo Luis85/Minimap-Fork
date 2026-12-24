@@ -8,6 +8,29 @@ import { chain, dev, only } from './chain-harness'
 const named = (name: string) => pull(2, { branch: v.parse(branchName, name), labels: dev })
 const listening = () => chain({ definitions: only('implement'), pulls: [pull(2)] })
 
+/** Ein Lauf, der am Branchnamen angehalten hat, und der Eingriff eines Menschen in ihn. */
+async function holding() {
+  const { app, page, read, run, runs, start, cancel } = await listening()
+  await read(named('a;id'))
+  await vi.waitFor(() => expect(run('implement')?.checkpoints.at(-1)?.blockedBy).toBe('branch-name'))
+  const held = run('implement')?.runId
+  if (!held) throw new Error('Lauf fehlt')
+  return {
+    held,
+    start,
+    cancel,
+    last: (id: string) =>
+      runs()
+        .find(({ runId }) => runId === id)
+        ?.checkpoints.at(-1),
+    async control(input: Parameters<typeof app.monitor.control>[0]) {
+      const result = await app.monitor.control(input, page)
+      if ('reason' in result) throw new Error(result.reason)
+      return result.runId
+    }
+  }
+}
+
 describe('Der Branchname im Auftrag', () => {
   it.each(['a$(id)', 'a`id`', 'a;id', 'a|id', 'a&id', '(a)', 'a>b', 'a<b', "a'b", 'a"b', 'a%PATH%', '{a,b}', 'a’b'])(
     'sendet nichts mit %s und nennt den Grund',
@@ -35,34 +58,27 @@ describe('Der Branchname im Auftrag', () => {
     }
   )
 
-  it.each(['restart', 'fork'] as const)(
-    'sendet ihn auch nicht, wenn ein Mensch den Lauf wiederholt (%s)',
-    async (kind) => {
-      const { app, page, read, run, runs, start, cancel } = await listening()
-      await read(named('a;id'))
-      await vi.waitFor(() => expect(run('implement')?.checkpoints.at(-1)?.blockedBy).toBe('branch-name'))
-      const held = run('implement')
-      if (!held) throw new Error('Lauf fehlt')
-      // Neu starten geht erst nach dem Abbrechen.
-      if (kind === 'restart') await cancel()
-      const sequence = run('implement')?.checkpoints.length ?? 0
-      const again = await app.monitor.control({ kind, runId: held.runId, sequence }, page)
-      if ('reason' in again) throw new Error(again.reason)
-      const copy = () =>
-        runs()
-          .find(({ runId }) => runId === again.runId)
-          ?.checkpoints.at(-1)
-      const failed = copy()?.state.pending.find(({ status }) => status === 'failed')
-      // Die Abzweigung übernimmt den abgewiesenen Schritt; ein Mensch wiederholt ihn.
-      if (kind === 'fork' && failed && copy()) {
-        const { invocationId } = failed
-        const retry = { kind: 'retry', runId: again.runId, sequence: copy()?.sequence ?? 0, invocationId } as const
-        expect(await app.monitor.control(retry, page)).not.toHaveProperty('reason')
-      }
-      await vi.waitFor(() => expect(copy()).toMatchObject({ kind: 'blocked', blockedBy: 'branch-name' }))
-      expect(start).not.toHaveBeenCalled()
-    }
-  )
+  it('sendet ihn auch nicht, wenn ein Mensch den Lauf neu startet', async () => {
+    const { control, held, last, cancel, start } = await holding()
+    // Neu starten geht erst nach dem Abbrechen.
+    await cancel()
+    const again = await control({ kind: 'restart', runId: held, sequence: last(held)?.sequence ?? 0 })
+    await vi.waitFor(() => expect(last(again)).toMatchObject({ kind: 'blocked', blockedBy: 'branch-name' }))
+    expect(start).not.toHaveBeenCalled()
+  })
+
+  it('sendet ihn auch nicht, wenn ein Mensch den Lauf abzweigt und den Schritt wiederholt', async () => {
+    const { control, held, last, start } = await holding()
+    const copy = await control({ kind: 'fork', runId: held, sequence: last(held)?.sequence ?? 0 })
+    // Die Abzweigung übernimmt den abgewiesenen Schritt.
+    const failed = last(copy)?.state.pending.find(({ status }) => status === 'failed')
+    if (!failed) throw new Error('Abgewiesener Schritt fehlt')
+    const sequence = last(copy)?.sequence ?? 0
+    await control({ kind: 'retry', runId: copy, sequence, invocationId: failed.invocationId })
+    await vi.waitFor(() => expect(last(copy)).toMatchObject({ kind: 'blocked', blockedBy: 'branch-name' }))
+    expect(last(copy)?.sequence).toBeGreaterThan(sequence)
+    expect(start).not.toHaveBeenCalled()
+  })
 
   it('prüft nach dem Merge auch den Zielbranch, den „Retro“ bekommt', async () => {
     const { read, run, start } = await chain({ definitions: only('retro'), pulls: [pull(2)] })
