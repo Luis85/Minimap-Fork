@@ -67,6 +67,27 @@ describe('Whiteboard speichern: nichts geht verloren', () => {
     expect(await whiteboards.open(ROOT, file.path)).toMatchObject({ board })
   })
 
+  it('Pinsel und Textmarker des Editors behalten ihren Stil, neu angelegt wie nach dem Löschen der Datei', async () => {
+    const { whiteboards, files, text } = setUp()
+    const styled: Board = {
+      strokes: [
+        { id: 'm', tool: 'marker', points: [0, 0, 9, 9], color: '#ffd15c', width: 22, opacity: 42, tip: 'flat' },
+        { id: 'b', tool: 'brush', points: [1, 1], width: 12, opacity: 80, tip: 'taper' },
+        { id: 'u', points: [2, 2, 3, 3], width: 6, opacity: 90, tip: 'chisel' }
+      ],
+      notes: []
+    }
+    const file = await whiteboards.save(ROOT, { board: styled, target: { kind: 'new', name: 'Skizze' } })
+    if ('reason' in file) throw new Error(file.reason)
+    expect(await whiteboards.open(ROOT, file.path)).toEqual({ file, board: styled })
+    const first = text(file.path)
+    await files.remove(ROOT, entryPath('Whiteboards'), { recursive: true })
+    const target = { kind: 'file', path: file.path, version: null } as const
+    expect(await whiteboards.save(ROOT, { board: styled, target })).toMatchObject({ path: file.path })
+    expect(text(file.path)).toBe(first)
+    expect(await whiteboards.open(ROOT, file.path)).toMatchObject({ board: styled })
+  })
+
   it('ein gescheitertes Schreiben nennt den Grund, die Datei bleibt', async () => {
     const { files, text } = setUp()
     const file = await saved(createWhiteboardFiles({ files }))
