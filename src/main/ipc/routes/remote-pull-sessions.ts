@@ -76,7 +76,8 @@ export function pullSessionAccess(parts: PullSessionsParts) {
     if ('reason' in place) return place.reason === 'missing' ? undefined : { sessions: [] }
     const known = 'value' in listed ? listed.value : []
     // Nur ein Ordner, den der Rechner selbst als Worktree dieses Projekts kennt.
-    const tree = known.find(({ path }) => path === place.value.worktree)?.path
+    const { worktree } = place.value
+    const tree = worktree === null ? undefined : known.find(({ path }) => sameFolder(path, worktree, platform))?.path
     const linked = new Set(place.value.sessions)
     const belongs = (session: Session) =>
       [session.id, ...(session.replaces ?? [])].some((one) => linked.has(one)) ||
