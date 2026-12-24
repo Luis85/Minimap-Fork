@@ -94,6 +94,7 @@ export const remote = {
   allProjects: 'Alle Projekte',
   closedProject: 'Projekt nicht geöffnet',
   readOnly: 'Nur lesen',
+  earlier: 'Ältere laden',
   checkThere: 'Session am Rechner prüfen',
   noRight: 'Gerät nicht freigeschaltet',
   toDevice: 'Rechte ansehen',

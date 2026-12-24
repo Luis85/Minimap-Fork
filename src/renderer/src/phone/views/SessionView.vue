@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Eine Session auf dem Handy: oben Name und Status, darunter Chat oder Bildschirm des Terminals. Der untere Rand sagt,
+ * Eine Session auf dem Handy: oben Name und Status, darunter Chat, Bildschirm des Terminals oder Verlauf. Der untere Rand sagt,
  * was hier geht: schreiben, entscheiden, Tasten senden oder nur lesen.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -21,6 +21,7 @@ import { dockOf } from '../session-dock'
 import { providerOf } from '../session-groups'
 import ChatHistory from './ChatHistory.vue'
 import RequestCard from './RequestCard.vue'
+import SessionHistory from './SessionHistory.vue'
 import TerminalScreen from './TerminalScreen.vue'
 
 const props = defineProps<{ session: RemoteRow }>()
@@ -30,7 +31,12 @@ const draft = defineModel<string>('draft', { required: true })
 const t = useRemoteText()
 const messages = useMessages()
 const { online } = useConnection()
-const { view, busy, refused, prompt, decide, reply, press, type } = useSession(props.session.id, () => emit('gone'))
+const atEnd = ref(true)
+const { view, history, loading, loadEarlier, busy, refused, prompt, decide, reply, press, type } = useSession(
+  props.session.id,
+  () => emit('gone'),
+  () => atEnd.value
+)
 
 const status = computed(() => view.value?.status ?? props.session.status)
 const provider = computed(() => providerOf(props.session))
@@ -47,7 +53,6 @@ const problem = computed(() => {
 
 const scroller = useTemplateRef<HTMLElement>('scroller')
 const card = useTemplateRef<{ $el: HTMLElement }>('card')
-const atEnd = ref(true)
 function onScroll(): void {
   if (scroller.value) atEnd.value = isAtEnd(scroller.value)
 }
@@ -59,6 +64,14 @@ watch(view, async (now, before) => {
   const follows = !before || atEnd.value
   await nextTick()
   if (!now?.terminal && follows) toEnd()
+})
+// Älteres kommt oben dazu: Was man gerade liest, bleibt an seiner Stelle.
+watch(history, async (now, before) => {
+  const box = scroller.value
+  if (!box || !now || !before || now.from >= before.from) return
+  const below = box.scrollHeight - box.scrollTop
+  await nextTick()
+  box.scrollTop = box.scrollHeight - below
 })
 watch(requestKey, async () => {
   answer.value = ''
@@ -91,7 +104,19 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <div class="body">
       <div ref="scroller" class="scroll" tabindex="0" :aria-label="session.title" @scroll.passive="onScroll">
         <TerminalScreen v-if="view?.terminal" :frame="view.terminal" />
-        <ChatHistory v-else-if="view" :turns="view.turns" :provider="provider" />
+        <ChatHistory
+          v-else-if="view && session.kind === 'native' && !view.closed"
+          :turns="view.turns"
+          :provider="provider"
+        />
+        <SessionHistory
+          v-else-if="view"
+          :view="view"
+          :history="history"
+          :loading="loading"
+          :provider="provider"
+          @earlier="loadEarlier"
+        />
         <RequestCard v-if="request" ref="card" :key="requestKey" v-model="answer" :request="request" />
       </div>
       <button v-if="!atEnd" type="button" class="button to-end" @click="toEnd">
@@ -128,6 +153,7 @@ async function sendDraft(send: (text: string) => Promise<boolean>): Promise<void
     <ReadOnlyDock
       v-else-if="dock === 'right' || dock === 'place' || dock === 'closed'"
       :reason="dock"
+      :place="view?.place ?? session.place"
       @device="$emit('device')"
     />
   </article>

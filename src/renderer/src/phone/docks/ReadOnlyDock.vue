@@ -1,16 +1,21 @@
 <script setup lang="ts">
-/** Statt eines gesperrten Feldes: dass man hier nur liest, und warum. */
+/** Statt eines gesperrten Feldes: dass man hier nur liest, und warum oder wo die Session läuft. */
 import { computed } from 'vue'
 import { Lock } from '@lucide/vue'
+import type { RemoteRow } from '../../../../shared/remote'
 import { useRemoteText } from '../composables/use-remote-text'
 import type { ReadOnlyReason } from '../session-dock'
 
-const props = defineProps<{ reason: ReadOnlyReason }>()
+const props = defineProps<{ reason: ReadOnlyReason; place?: RemoteRow['place'] }>()
 defineEmits<{ device: [] }>()
 const t = useRemoteText()
-const why = computed(
-  () => ({ right: t.value.noRight, place: t.value.checkThere, closed: t.value.closedProject })[props.reason]
-)
+const why = computed(() => {
+  const place = props.place && t.value.place[props.place]
+  if (props.reason === 'right') return t.value.noRight
+  if (props.reason === 'closed') return place ? `${place} · ${t.value.closedProject}` : t.value.closedProject
+  // Ein Chat, der gerade nichts annimmt: Sein Ort erklärt das nicht.
+  return place && props.place !== 'chat' ? place : t.value.checkThere
+})
 </script>
 
 <template>

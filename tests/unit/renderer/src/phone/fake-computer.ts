@@ -1,14 +1,19 @@
 /** Der Rechner aus Sicht der Handyseite: beantwortet `fetch` wie `src/main/adapters/remote-control`. */
-import type { RemoteAction, RemoteRow, RemoteView } from '@src/shared/remote'
+import type { RemoteAction, RemoteHistory, RemoteRow, RemoteView } from '@src/shared/remote'
 
 export interface Sent {
   path: string
   body: unknown
 }
 
+/** So viele Einträge schickt dieser Rechner auf einmal. */
+export const PAGE = 4
+
 export function fakeComputer() {
   const rows: RemoteRow[] = []
   const views = new Map<string, RemoteView>()
+  /** Der ganze Verlauf je Session; davon geht wie am Rechner nur ein Ausschnitt hinaus. */
+  const histories = new Map<string, RemoteHistory['entries']>()
   const sent: Sent[] = []
   const streams = new Set<ReadableStreamDefaultController<Uint8Array>>()
   const state = { online: true, invitation: 'einmal', token: 'zugang', control: false, refuse: false }
@@ -36,12 +41,27 @@ export function fakeComputer() {
     sent.push({ path, body })
     return new Response(null, { status: state.refuse ? 409 : 204 })
   }
+  function page(id: string, before?: number): RemoteHistory | undefined {
+    const all = histories.get(id)
+    if (!all) return undefined
+    const end = before ?? all.length
+    const from = Math.max(0, end - PAGE)
+    return { from, entries: all.slice(from, end) }
+  }
   function read(path: string): Response {
     if (path === '/sessions') return Response.json(rows)
+    const [, id = '', before] = path.match(/^\/history\/([^/]+)\/(\d+)$/) ?? []
+    if (id) return Response.json(page(id, Number(before)))
     const view = views.get(path.slice('/chat/'.length))
     if (!view) return new Response('', { status: 404 })
     const { requests, ...rest } = view
-    return Response.json({ ...rest, control: state.control, ...(state.control && requests && { requests }) })
+    const history = page(path.slice('/chat/'.length))
+    return Response.json({
+      ...rest,
+      ...(history && { history }),
+      control: state.control,
+      ...(state.control && requests && { requests })
+    })
   }
 
   async function fetch(path: string, init: RequestInit = {}): Promise<Response> {
@@ -56,6 +76,7 @@ export function fakeComputer() {
   return {
     rows,
     views,
+    histories,
     sent,
     state,
     fetch,
