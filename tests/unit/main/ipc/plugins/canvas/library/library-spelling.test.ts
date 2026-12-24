@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { jsonWhiteboards } from '@src/main/adapters/app-data/whiteboard-profile'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createWhiteboardLibrary } from '@src/main/ipc/plugins/canvas/library'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, entryPath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 
 let root: string
@@ -25,6 +25,6 @@ it('ein neues Board bleibt in seiner Gruppe, auch wenn ENVIRONMENT.md den Ordner
   await library.createGroup(place, { name: 'Ideen' })
   const made = await library.create(place, 'Neu')
   if (!('board' in made)) throw new Error(made.reason)
-  await library.setBoardGroup(place, made.board, 'g1')
+  await library.setBoardGroup(place, { id: made.board.id, path: entryPath(made.board.path) }, 'g1')
   expect((await library.library(place)).boards).toMatchObject([{ path: 'Skizzen/Neu.canvas', group: 'g1' }])
 })

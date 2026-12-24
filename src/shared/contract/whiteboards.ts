@@ -9,7 +9,6 @@ import type { Board } from '../whiteboard/board'
 import {
   WHITEBOARD_REASONS,
   type ListedWhiteboard,
-  type OpenedWhiteboard,
   type UnreadableWhiteboard,
   type WhiteboardFile,
   type WhiteboardPage,
@@ -43,7 +42,7 @@ const target = schemaOf<WhiteboardTarget>()(
   ])
 )
 
-const opened = schemaOf<OpenedWhiteboard>()(v.object({ file: listed, board, cards: v.exactOptional(count) }))
+const opened = v.object({ file: listed, board, cards: v.exactOptional(count) })
 const problem = v.object({ reason })
 const list = v.union([v.object({ files: v.array(listed), unreadable: v.array(unreadable) }), problem])
 
