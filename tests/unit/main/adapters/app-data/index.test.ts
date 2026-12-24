@@ -107,6 +107,14 @@ describe('App-Daten über JSON-Dateien', () => {
     expect(readdirSync(folder)).toEqual(['settings.json'])
   })
 
+  it('liest eine von Hand mit BOM gespeicherte Datei wie eine ohne und sichert sie nicht als kaputt', () => {
+    writeFileSync(settingsFile(), `\uFEFF${JSON.stringify({ language: 'de' })}`)
+    expect(data.readChecked(APP_FILES.settings)).toEqual({ ok: true, value: { language: 'de' } })
+    data.setKey(APP_FILES.settings, 'autoSave', true)
+    expect(data.read(APP_FILES.settings)).toEqual({ language: 'de', autoSave: true })
+    expect(readdirSync(folder)).toEqual(['settings.json'])
+  })
+
   it('sichert eine kaputte Datei vor dem Setzen eines Schlüssels und nennt sie im Protokoll', () => {
     writeFileSync(settingsFile(), '{')
 

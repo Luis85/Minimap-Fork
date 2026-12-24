@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: App-Daten mit `flush` schreiben und mit BOM lesen
 
 **What to build:** `writeJsonFile` schreibt die Temp-Datei mit `flush` wie der Datei-Port, und `readJsonFileChecked` liest eine Datei mit BOM wie eine ohne.
@@ -21,3 +25,5 @@
   - Prüfung: standard · keine Änderung an bestehenden Erwartungen · manual
 
 ## Comments
+
+- 2026-12-24: Gebaut in Pull Request 344. `writeJsonFile` schreibt den Entwurf mit `flush` und räumt ihn auch weg, wenn schon das Schreiben scheitert; `readJsonFileChecked` überliest ein BOM. Prüfung am Ende des PRs.
