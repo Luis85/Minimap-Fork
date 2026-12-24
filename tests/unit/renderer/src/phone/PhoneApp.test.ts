@@ -294,12 +294,12 @@ describe('Terminal', () => {
     expect(computer.actions()[1]).toEqual({ id: ID, sequence: 1, decision: 'key', key: 'interrupt' })
   })
 
-  it.each(['Enter', 'Strg+C'])('schließt die Rückfrage zu %s, sobald sich der Bildschirm ändert', async (key) => {
+  it('schließt die Rückfrage zu Enter, sobald sich der Bildschirm ändert', async () => {
     computer.state.control = true
     computer.add({ id: ID, kind: 'terminal' }, { sequence: 3, terminal })
     const page = await pairedPage()
     await open(page)
-    await click(page, key)
+    await click(page, 'Enter')
     computer.changed()
     await settle()
     expect(page.text()).toContain('Diese Taste an das laufende Terminal')
@@ -308,9 +308,23 @@ describe('Terminal', () => {
     await settle()
     expect(page.text()).not.toContain('Diese Taste an das laufende Terminal')
     expect(computer.actions()).toEqual([])
-    await click(page, key)
-    await click(page, key)
+    await click(page, 'Enter')
+    await click(page, 'Enter')
     expect(computer.actions()).toMatchObject([{ sequence: 4 }])
+  })
+
+  it('hält die Rückfrage zu Strg+C bei laufender Ausgabe offen und meint den aktuellen Stand', async () => {
+    computer.state.control = true
+    computer.add({ id: ID, kind: 'terminal', status: 'running' }, { status: 'running', sequence: 3, terminal })
+    const page = await pairedPage()
+    await open(page)
+    await click(page, 'Strg+C')
+    Object.assign(computer.views.get(ID)!, { sequence: 4, terminal: { ...terminal, lines: ['Mehr Ausgabe'] } })
+    computer.changed()
+    await settle()
+    expect(page.text()).toContain('Diese Taste an das laufende Terminal')
+    await click(page, 'Strg+C')
+    expect(computer.actions()).toEqual([{ id: ID, sequence: 4, decision: 'key', key: 'interrupt' }])
   })
 
   it('fügt Text ein, ohne ihn abzuschicken', async () => {

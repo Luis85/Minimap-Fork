@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Bedienung eines verbundenen Terminals: Tasten und Text einfügen mit dem Recht dazu, ein ganzer Auftrag nur, wenn die
- * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach; die Rückfrage
- * gilt nur für den Bildschirm, auf dem getippt wurde.
+ * Eingabe von Claude frei und leer ist (`writable`). Enter und Strg+C wirken sofort und fragen vorher nach. Die Rückfrage zu
+ * Enter gilt nur für den Bildschirm, auf dem getippt wurde; Strg+C meint das Laufende und gilt für den aktuellen Stand.
  */
 import { computed, ref, watch } from 'vue'
 import type { RemoteView } from '../../../../shared/remote'
@@ -20,7 +20,9 @@ const steers = computed(() => !!props.view.control && !!props.view.terminal?.int
 const pending = ref<{ key: TerminalKey; label: string; sequence: number }>()
 watch(
   () => props.view.sequence,
-  () => (pending.value = undefined)
+  () => {
+    if (pending.value?.key !== 'interrupt') pending.value = undefined
+  }
 )
 
 function tap(key: TerminalKey, label: string): void {
@@ -29,7 +31,10 @@ function tap(key: TerminalKey, label: string): void {
   else emit('press', key, sequence)
 }
 function confirm(): void {
-  if (pending.value) emit('press', pending.value.key, pending.value.sequence)
+  if (pending.value) {
+    const { key, sequence } = pending.value
+    emit('press', key, key === 'interrupt' ? props.view.sequence : sequence)
+  }
   pending.value = undefined
 }
 </script>
