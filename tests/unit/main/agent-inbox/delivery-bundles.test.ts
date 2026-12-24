@@ -79,13 +79,24 @@ describe('Bündel je Gespräch und Empfänger', () => {
     expect(plan(all, 20_000)).toEqual({ messages: [uid(1)] })
   })
 
-  it('nimmt nur Absender auf, denen der Agent antworten darf', () => {
-    const all = items([
-      { at: 0 },
-      { at: 0, patch: { from: 'agent:tester' } },
-      { at: 0, patch: { from: 'agent:pruefer' } }
-    ])
+  const tester = { from: 'agent:tester' }
+  const pruefer = { from: 'agent:pruefer' }
+  it('nimmt fremde Absender nur auf, wenn der Agent allen antworten darf, auch dem der führenden Nachricht', () => {
+    const all = items([{ at: 0 }, { at: 0, patch: tester }, { at: 0, patch: pruefer }])
     expect(plan(all, 20_000)).toEqual({ messages: [uid(1), uid(2)] })
+    const [first, second, third] = all
+    expect(plan([third!, first!, second!], 20_000)).toEqual({ messages: [uid(3)] })
+  })
+
+  it('bündelt mit gemeinsamem Anspruch nur Nachrichten desselben Absenders', () => {
+    const managed = { inboxId: uid(700), revision: 1, profileHash: 'p', origin: 'verified' as const }
+    const row = { managed }
+    const all = items([
+      { at: 0, row },
+      { at: 0, row, patch: tester },
+      { at: 0, row }
+    ])
+    expect(plan(all, 20_000)).toEqual({ messages: [uid(1), uid(3)] })
   })
 
   it('bündelt bei manueller Aktivierung nur Freigegebenes', () => {

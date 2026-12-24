@@ -56,6 +56,16 @@ function sameTurn(a: DeliveryRecord, b: DeliveryRecord): boolean {
   )
 }
 
+/**
+ * Die eine Antwort geht an alle Absender. In V2 sieht jeder Agent nur, was von ihm oder an ihn ging; dort bekäme er sonst
+ * die Antwort auf die Nachricht eines anderen. Den Prompt aus V1 liest jeder mit dem ganzen Gespräch.
+ */
+function sharesAnswer(anchor: BundleItem, item: BundleItem, allowedTargets: readonly string[]): boolean {
+  const senders = [anchor.message.from, item.message.from]
+  if (senders[0] === senders[1]) return true
+  return !anchor.row.managed && senders.every((sender) => allowedTargets.includes(sender))
+}
+
 function readyAt(items: readonly BundleItem[], policy: BundlePolicy): number {
   // Dringendes, eine Freigabe und ein erneuter Versuch warten nicht; ohne Zeitpunkt ist das Fenster längst vorbei.
   const now = ({ row }: BundleItem) => row.approved || row.attempt > 0 || row.receivedAt === undefined
@@ -104,8 +114,7 @@ export function planBundle(
     item.row.id !== anchor.row.id &&
     sameTurn(anchor.row, item.row) &&
     !alone(item) &&
-    // Die eine Antwort geht an alle Absender.
-    (item.message.from === anchor.message.from || profile.allowedTargets.includes(item.message.from)) &&
+    sharesAnswer(anchor, item, profile.allowedTargets) &&
     (profile.activation !== 'manual' || item.row.approved)
   const joined = others.filter(joins)
   const group = [...joined, anchor]
