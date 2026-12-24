@@ -106,7 +106,9 @@ Der Rahmen der Oberfläche kennt heute seine Fachbereiche: `components/frame/` i
 - Plan `specs/komponenten-bibliothek.md` über `intake-work` angelegt: Profil `komplex`, Einstieg `discovery`, bestätigt am 24.12.2026; er läuft auf diesem Pull Request weiter
 - Bestandsaufnahme der UI-Muster liegt unter `research/` und steht als Tabelle im Plan der Bibliothek (Knopf, Dialog und Feld haben ein genutztes Vokabular; für Hinweis, Fehler mit Ausweg und Leer gibt es keinen Baustein: 702 Ansagen direkt in der Ansicht). Die erste Fassung nannte „584 Klassensätze“ an Knöpfen; das zählte Zeichenketten, gemeinsam sind es 19 Kombinationen
 - Entscheidungen 48 bis 57 (24.12.2026) zu den P1 der zweiten Prüfung: Geltung der Hypothese je Art von Beitrag, A15, `settings.ts` im Umfang, alte Namen, Ausfall der Einstellungen, Sperre ab Stufe 1, Prüfung für A20, Testregel, Konten als Erweiterung, Zuordnung der zwölf unklaren Stores und Composables
-- Nächster Schritt: vier Nachzählungen für den Rahmen-Plan (Zählung nach der „Einteilung“, Grund für die vier Seiten, Größe je Stufe, Stufen gegen Importe); `review-plan problem` für die Bibliothek
+- Nachzählung liegt unter `research/`: 205 Importe der Rahmenseite in Bereiche; für 25 von 89 Importen von Komponenten und Modulen ist keine Stufe zuständig, und 34 der 36 Importe der Stufen 1 bis 4 zeigen in Bereiche, die erst in Stufe 5 Erweiterung werden
+- Auftrag vom 24.12.2026: den ganzen Umbau als Tickets schneiden und den Pull Request `ready-for-dev` setzen; vier Entscheidungen dazu stehen aus (Gates, Anmeldung vor dem Umzug, Tickets der Bibliothek, Clickdummy)
+- Nächster Schritt: `review-plan problem` für die Bibliothek
 - Bibliothek: Problem, Hypothese, Ziel und Umfang als Entwurf nach `frame-problem`; kleinstes Inkrement sind die Meldungen einer Ansicht (Fehler, Leer, Laden, Hinweis) in einem Bereich mit einer Prüfung und dem Versuch mit Nuxt UI; G1 und G2 offen
 - G1 und G4 erfüllt, G2, G3 und G5 offen; ein ADR zu den Entscheidungen 1 und 2 steht aus
 - #277, #305 und #289 sind gemergt; kein Schritt wartet auf sie
