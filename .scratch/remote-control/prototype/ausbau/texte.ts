@@ -2,10 +2,49 @@
  * Texte, die der Katalog noch nicht hat. Beim Bau ziehen sie nach `src/shared/i18n/{de,en}/remote.ts` um; bis dahin nur
  * Deutsch. Was es schon gibt (Statuswörter, PR-Stufen, „In neuem Chat fortsetzen“), kommt aus dem Katalog.
  */
-import type { CheckState, Place } from './modell'
+import type { CheckState, Lane, Place, Progress } from './modell'
 
 export const texte = {
-  tabs: { sessions: 'Sessions', prs: 'Pull Requests', device: 'Gerät' },
+  tabs: { idea: 'Idee', sessions: 'Sessions', prs: 'Backlog', device: 'Gerät' },
+  idea: {
+    heading: 'Was soll entstehen?',
+    placeholder: 'Idee oder gewünschtes Ergebnis',
+    begin: 'Besprechen',
+    talking: 'Im Gespräch',
+    thinking: 'Agent liest das Projekt',
+    ready: 'Entwurf vollständig',
+    decided: (count: number): string => (count === 1 ? '1 Entscheidung' : `${count} Entscheidungen`),
+    talk: 'Gespräch',
+    draft: 'Entwurf',
+    recommended: 'Empfohlen',
+    own: 'Eigene Antwort',
+    answer: 'Antworten',
+    outcome: 'Ergebnis',
+    decisions: 'Entscheidungen',
+    open: 'Offene Fragen',
+    repository: 'Repository',
+    public: 'öffentlich',
+    private: 'privat',
+    local: 'noch nicht angelegt',
+    publish: 'Draft-PR anlegen'
+  },
+  autopilot: {
+    give: 'An Autopilot geben',
+    queued: 'Wartet auf Autopilot',
+    running: 'Autopilot arbeitet',
+    question: 'Autopilot braucht dich',
+    clarify: 'Frage klären'
+  },
+  lane: {
+    question: 'Braucht dich',
+    running: 'Autopilot arbeitet',
+    queued: 'Wartet auf Autopilot',
+    review: 'Zur Prüfung',
+    open: 'In Arbeit'
+  } satisfies Record<Lane, string>,
+  tickets: ({ done, total }: Progress): string => `${done} von ${total} Tickets`,
+  synced: (seconds: number): string => `GitHub vor ${seconds} s`,
+  waiting: (count: number): string => `${count} offen`,
   allProjects: 'Alle Projekte',
   project: 'Projekt',
   newSession: 'Neue Session',

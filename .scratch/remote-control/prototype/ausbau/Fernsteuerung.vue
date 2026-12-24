@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import { statusCountWord } from '@src/renderer/src/sessions/status'
-import { GitPullRequest, Smartphone } from '@lucide/vue'
+import { GitPullRequest, Lightbulb, Smartphone } from '@lucide/vue'
 import { useRemote, type Tab } from './steuerung'
 import SessionListe from './SessionListe.vue'
 import SessionAnsicht from './SessionAnsicht.vue'
@@ -12,14 +12,19 @@ import PrListe from './PrListe.vue'
 import PrAnsicht from './PrAnsicht.vue'
 import NeueSession from './NeueSession.vue'
 import Geraet from './Geraet.vue'
+import IdeeStart from './IdeeStart.vue'
+import IdeeAnsicht from './IdeeAnsicht.vue'
 
 const wide = useClickdummy().isOn('breit')
-const { route, go, waiting, find, prs, offline, texte } = useRemote()
+const { route, go, waiting, find, prs, offline, findIdea, ideas, texte } = useRemote()
+const idea = computed(() => findIdea(route.value.idea))
+const questions = computed(() => ideas.filter((item) => item.open.length).length)
+const stuck = computed(() => prs.filter((item) => item.autopilot === 'question').length)
 const session = computed(() => find(route.value.session))
 const pr = computed(() => prs.find((item) => item.number === route.value.pr))
-const detail = computed(() => !!(route.value.form ?? session.value ?? pr.value))
-const tabs: Tab[] = ['sessions', 'prs', 'device']
-const waitingWord = computed(() => `${waiting.value} ${statusCountWord('needs-you', waiting.value)}`)
+const detail = computed(() => !!(route.value.form ?? idea.value ?? session.value ?? pr.value))
+const tabs: Tab[] = ['idea', 'sessions', 'prs', 'device']
+const count = computed<Record<Tab, number>>(() => ({ idea: questions.value, sessions: waiting.value, prs: stuck.value, device: 0 }))
 </script>
 
 <template>
@@ -30,7 +35,8 @@ const waitingWord = computed(() => `${waiting.value} ${statusCountWord('needs-yo
       </p>
       <div class="panes" :class="{ detail }">
         <div class="master">
-          <SessionListe v-if="route.tab === 'sessions'" />
+          <IdeeStart v-if="route.tab === 'idea'" />
+          <SessionListe v-else-if="route.tab === 'sessions'" />
           <PrListe v-else-if="route.tab === 'prs'" />
           <Geraet v-else />
           <nav class="tabs" aria-label="Remote Control">
@@ -42,18 +48,21 @@ const waitingWord = computed(() => `${waiting.value} ${statusCountWord('needs-yo
               @click="go({ tab })"
             >
               <Smartphone v-if="tab === 'device'" :size="20" :stroke-width="1.5" aria-hidden="true" />
+              <Lightbulb v-else-if="tab === 'idea'" :size="20" :stroke-width="1.5" aria-hidden="true" />
               <GitPullRequest v-else-if="tab === 'prs'" :size="20" :stroke-width="1.5" aria-hidden="true" />
               <AppIcon v-else name="cards" />
-              <span
-                >{{ texte.tabs[tab]
-                }}<small v-if="tab === 'sessions' && waiting" class="status-needs-you status-word">{{
-                  waitingWord
-                }}</small></span
+              <span>{{ texte.tabs[tab] }}</span>
+              <small
+                v-if="count[tab]"
+                class="status-needs-you status-word"
+                :aria-label="`${count[tab]} ${statusCountWord('needs-you', count[tab])}`"
+                >{{ texte.waiting(count[tab]) }}</small
               >
             </button>
           </nav>
         </div>
         <NeueSession v-if="route.form" :key="JSON.stringify(route.form)" class="view" />
+        <IdeeAnsicht v-else-if="idea" :key="idea.id" :idea="idea" class="view" />
         <SessionAnsicht v-else-if="session" :key="session.id" :session="session" class="view" />
         <PrAnsicht v-else-if="pr" :key="pr.number" :pr="pr" class="view" />
       </div>
@@ -149,15 +158,17 @@ const waitingWord = computed(() => `${waiting.value} ${statusCountWord('needs-yo
 
 .tabs button {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 52px;
-  padding: 0 6px;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 6px 2px 4px;
   color: var(--muted);
   font-size: var(--text-m);
-  text-align: left;
+  line-height: 1.2;
   background: transparent;
   border: 0;
   border-radius: var(--radius-m);
@@ -346,6 +357,33 @@ const waitingWord = computed(() => `${waiting.value} ${statusCountWord('needs-yo
 .remote :deep(.facts dd) {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.remote :deep(.progress) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: var(--text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.remote :deep(progress) {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 2px;
+  appearance: none;
+}
+
+.remote :deep(progress::-webkit-progress-bar) {
+  background: var(--line-strong);
+}
+
+.remote :deep(progress::-webkit-progress-value) {
+  background: var(--accent);
 }
 
 /* Die Aktion am unteren Rand, in Reichweite des Daumens. */
