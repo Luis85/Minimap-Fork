@@ -118,13 +118,14 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
     showTab(change.tab, change.type === 'front' ? change.view : undefined)
   }
 
-  async function step(direction: -1 | 1): Promise<void> {
+  /** `false`: Es gab keinen Schritt, oder er kam nicht zustande. */
+  async function step(direction: -1 | 1): Promise<boolean> {
     const attached = host.value
-    if (!attached || restoring) return
+    if (!attached || restoring) return false
     const tab = front.value
     const before = snapshot()
     const target = go(before, direction, resolves)
-    if (!target) return
+    if (!target) return false
     const pending = { before, tab }
     write(tab, target.history)
     restoring = pending
@@ -136,13 +137,14 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
       current = restoring === pending
       if (current) restoring = undefined
     }
-    if (!current) return
+    if (!current) return false
     // Der Wechsel kam nicht zustande, etwa weil eine Datei mit Änderungen „Abbrechen“ hörte: alles bleibt.
     if (!shown) {
       write(tab, before)
-      return
+      return false
     }
     settle(tab, target.view, attached.current(), direction)
+    return true
   }
 
   /** Behalte nur die tatsächlich wiederhergestellten Inhalte und ihre Lesestelle (app-rahmen/44). */
@@ -163,9 +165,9 @@ export const useViewHistoryStore = defineStore('viewHistory', () => {
   }
 
   /** Ein Schritt zurück. */
-  const back = (): Promise<void> => step(-1)
+  const back = (): Promise<boolean> => step(-1)
   /** Ein Schritt vor. */
-  const forward = (): Promise<void> => step(1)
+  const forward = (): Promise<boolean> => step(1)
 
   function reset(): void {
     restoring = undefined

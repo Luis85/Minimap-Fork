@@ -17,7 +17,7 @@ import { de } from '@src/shared/i18n/de'
 import { MCP_REPLY_MAX_BYTES } from '@src/shared/mcp/tool-content'
 import { agentId } from '@tests/support/agent-api-example'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture, solidBitmap, type FakeWindow } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -40,6 +40,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
     preGranted: () => ({})
   })
   const handlers = agentApiHandlers({
+    ...noShow,
     views: view.views,
     capture: shots.capture,
     words: () => words,

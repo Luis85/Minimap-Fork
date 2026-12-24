@@ -65,6 +65,7 @@ export function composeWindowPhase({ parts, shell, headless, late }: Start, base
       sessionTokens: base.sessionTokens,
       clientTokenFile,
       views: windows.views,
+      steering: windows.steering,
       capture: parts.windowCapture,
       log,
       door

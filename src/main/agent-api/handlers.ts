@@ -6,11 +6,15 @@
  */
 import type { KernelOperations } from '../../shared/agent-api/kernel-operations'
 import type { OperationHandlers } from './gate'
+import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 
-/** Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08). */
-export type AgentApiHandlerParts = ViewHandlerParts
+/**
+ * Was die Handler aus dem Kern brauchen: Anwendungsfall 1 den Stand der Ansicht je Fenster (agenten-zugriff/08),
+ * Anwendungsfall 2 dazu den Weg zu einem Fenster, die Dateien und die Namen der Aufrufer (agenten-zugriff/10).
+ */
+export type AgentApiHandlerParts = ViewHandlerParts & ShowHandlerParts
 
 export function agentApiHandlers(parts: AgentApiHandlerParts): OperationHandlers<KernelOperations> {
-  return { ...viewHandlers(parts) }
+  return { ...viewHandlers(parts), ...showHandlers(parts) }
 }

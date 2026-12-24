@@ -72,7 +72,7 @@ describe('minimap', () => {
     })
     expect(asked).toEqual([
       {
-        apiVersion: '1.3',
+        apiVersion: '1.4',
         operation: 'demo.echo',
         input: { text: 'ab', times: 2 },
         tokens: { agent: 'mma_gut' },

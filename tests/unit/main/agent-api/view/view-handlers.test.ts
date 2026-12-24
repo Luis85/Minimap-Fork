@@ -14,7 +14,7 @@ import { de } from '@src/shared/i18n/de'
 import { viewText } from '@src/shared/agent-api/view-text'
 import { agentId } from '@tests/support/agent-api-example'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -34,7 +34,12 @@ function setup() {
     platform: 'posix',
     preGranted: () => ({})
   })
-  const handlers = agentApiHandlers({ views: windows.views, capture: fakeWindowCapture().capture, words: () => words })
+  const handlers = agentApiHandlers({
+    ...noShow,
+    views: windows.views,
+    capture: fakeWindowCapture().capture,
+    words: () => words
+  })
   const gate = createAgentApiGate({ operations: KERNEL_OPERATIONS, handlers, access })
   const show = (caller: Caller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
   return { ...windows, access, gate, show }

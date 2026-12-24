@@ -41,7 +41,8 @@ import { composeAccess } from './access-parts'
 import { composeAgentApi, gateWhileOn, minimapSwitch } from './agent-api-parts'
 import { composeAgentDoor } from './agent-door-parts'
 
-type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'>
+type ShowParts = Parameters<typeof composeAgentApi>[0]['show']
+type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'> & { files: ShowParts['files'] }
 
 interface AgentApiSources {
   endpoint: Pick<McpEndpoint, 'mount'>
@@ -49,6 +50,8 @@ interface AgentApiSources {
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']
+  /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
+  steering: ShowParts['steering']
   log: Pick<Logger, 'error'>
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
@@ -110,9 +113,10 @@ export function composeAgentApiWiring(
     now: () => Date.now()
   })
   const platform = pathPlatformFor(sources.platform)
+  const nameOf = holderNameOf(() => clients.list(), holderId)
   const composed = composeAccess({
     ...sources,
-    nameOf: holderNameOf(() => clients.list(), holderId),
+    nameOf,
     clientsIn: (environment) =>
       clients
         .list()
@@ -131,7 +135,8 @@ export function composeAgentApiWiring(
       callerOf,
       operations,
       views: api.views,
-      capture: api.capture
+      capture: api.capture,
+      show: { steering: api.steering, files: sources.files, nameOf }
     })
   )
   const doorAt = api.door

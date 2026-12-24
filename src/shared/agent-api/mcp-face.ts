@@ -31,7 +31,8 @@ export function operationOfTool<C extends OperationCatalog>(catalog: C, tool: st
 
 const ANNOTATIONS: Readonly<Record<OperationEffect, McpToolAnnotations>> = {
   read: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  navigate: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  // Ohne `readOnlyHint` (agenten-zugriff/10): Zeigen liest nicht nur, zerstört aber nichts.
+  navigate: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
   write: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
 }
 
@@ -79,7 +80,7 @@ function toolOf(operation: AgentOperation): AgentApiTool {
     description: operation.description,
     inputSchema: inputSchemaOf(operation),
     outputSchema: { type: 'object', ...jsonSchema(envelopeOf(operation)) },
-    annotations: ANNOTATIONS[operation.effect]
+    annotations: { ...ANNOTATIONS[operation.effect], ...(operation.idempotent === false && { idempotentHint: false }) }
   }
   tools.set(operation, tool)
   return tool

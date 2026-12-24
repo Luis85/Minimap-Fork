@@ -15,6 +15,7 @@ function useWorkflowLeave() {
   const dialogs = useDialogsStore()
   const store = useWorkflowsStore()
   const t = useMessages()
+  const protects = () => store.dirty || store.busy
   function ask() {
     if (!store.dirty) return Promise.resolve(!store.busy)
     const l = t.value.workflows.library
@@ -23,10 +24,10 @@ function useWorkflowLeave() {
   onScopeDispose(editing.addLeaveCheck(ask))
   onScopeDispose(
     guards.guardPage((next) => {
-      if (!store.dirty && !store.busy) return
+      if (!protects()) return
       if (next.kind === 'workflows' && next.definition === store.base?.file) return
       return ask()
-    })
+    }, protects)
   )
 }
 

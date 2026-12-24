@@ -81,7 +81,7 @@ describe('Verbindung zur lokalen Tür', () => {
   })
 
   it('eine Tür der Fassung 1.1 liest eine Anfrage mit id wie eine ohne', () => {
-    const request = { apiVersion: '1.3', operation: 'demo.echo', input: {}, tokens: {} }
+    const request = { apiVersion: '1.4', operation: 'demo.echo', input: {}, tokens: {} }
     expect(readDoorRequest({ ...request, id: 4 })).toEqual(request)
   })
 

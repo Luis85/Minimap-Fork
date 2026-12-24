@@ -13,7 +13,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.3'
+export const AGENT_API_VERSION = '1.4'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -103,6 +103,8 @@ export interface AgentOperation<
   /** Die Stufe, die der Aufrufer braucht (Ansicht, Sehen, Steuern); „Aus“ verlangt keine Operation. */
   readonly access: GrantLevel
   readonly effect: OperationEffect
+  /** `false`: Ein zweiter gleicher Aufruf wirkt noch einmal (`go.back`), anders als es die Wirkung sonst sagt. */
+  readonly idempotent?: false
   /** Braucht sie die laufende App? Ohne (`false`) kann die CLI sie später allein beantworten. */
   readonly needsApp: boolean
   /** Ein Objekt: MCP verlangt für `inputSchema` den Typ `object`. */

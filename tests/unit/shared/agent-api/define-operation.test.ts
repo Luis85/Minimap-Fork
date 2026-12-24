@@ -37,8 +37,18 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Kern hat Anwendungsfall 1 (agenten-zugriff/08, 09), die Fassung Hauptnummer.Nebennummer', () => {
-    expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show', 'view.capture'])
+  it('der Kern hat Anwendungsfall 1 und 2 (agenten-zugriff/08, 09, 10), die Fassung Hauptnummer.Nebennummer', () => {
+    expect(KERNEL_OPERATIONS.map(({ id }) => id)).toEqual([
+      'view.windows',
+      'view.show',
+      'view.capture',
+      'open.view',
+      'open.file',
+      'open.session',
+      'open.ticket',
+      'go.back',
+      'view.highlight'
+    ])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

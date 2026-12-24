@@ -21,8 +21,8 @@ describe('MCP-Gesicht der Agenten-API (agenten-zugriff/14)', () => {
       outputSchema: { type: 'object' },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
     })
+    // Zeigen: `readOnlyHint` fehlt (agenten-zugriff/10).
     expect(peekTool?.annotations).toEqual({
-      readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
       openWorldHint: false

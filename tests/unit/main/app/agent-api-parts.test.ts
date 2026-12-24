@@ -14,7 +14,7 @@ import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { look } from '@tests/support/operation-probe'
 import { ownAgent } from '@tests/support/agent-api-example'
 import { absolutePath } from '@src/shared/brands'
-import { noViews } from '@tests/fakes/views'
+import { noShow, noViews } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 vi.mock('@src/shared/plugins/contracts', async (original) => {
@@ -67,6 +67,7 @@ async function setup(on = true, more: Partial<Parameters<typeof composeAgentApi>
     access: { check },
     callerOf: nobodyCalls,
     views: noViews,
+    show: noShow,
     capture: fakeWindowCapture().capture,
     ...more
   })
@@ -81,7 +82,17 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect(admit()).toMatchObject({ server: 'minimap' })
     expect(endpoint.monitor().servers.minimap).toMatchObject({
       mounted: true,
-      tools: ['view_windows', 'view_show', 'view_capture']
+      tools: [
+        'view_windows',
+        'view_show',
+        'view_capture',
+        'open_view',
+        'open_file',
+        'open_session',
+        'open_ticket',
+        'go_back',
+        'view_highlight'
+      ]
     })
   })
 

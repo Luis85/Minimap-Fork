@@ -26,6 +26,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'no-window': 'kein Fenster',
   'window-hidden': 'Fenster verborgen',
   'capture-failed': 'Aufnahme fehlgeschlagen',
+  'not-visible': 'Stelle nicht im Bild',
+  'no-previous-view': 'keine Ansicht davor',
   'not-found': 'nicht gefunden',
   'revision-changed': 'Konflikt'
 }

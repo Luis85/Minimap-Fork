@@ -5,12 +5,13 @@
  * weiter (`access-focus.ts`), nie ins Leere (Impeccable-Kritik). Schlägt die Antwort fehl, bleibt die Karte und nennt
  * den Grund.
  */
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import type { AccessDuration, GrantLevel } from '../../../../shared/agent-api/access'
 import { holderKey } from '../../../../shared/agent-api/caller'
 import { useAccessRefocus } from '../../composables/access-focus'
 import { useFollowers } from '../../composables/use-followers'
 import { useAgentAccessStore } from '../../stores/agent-access'
+import { useAgentSteeringStore } from '../../stores/agent-steering'
 import { useEnvironmentStore } from '../../stores/environment'
 import AccessRequest from './AccessRequest.vue'
 
@@ -31,8 +32,23 @@ const failure = computed(() => {
 
 const answer = useAccessRefocus(key)
 
+/**
+ * Rückt eine Karte an die Stelle eines Vorschlags (agenten-zugriff/10), gilt ein Klick, der schon unterwegs war, nicht
+ * „Erteilen“: So führt kein Agent den Nutzer mit „Öffnen“ zu mehr Zugriff.
+ */
+const steering = useAgentSteeringStore()
+const SETTLE_MS = 600
+let settled = -Infinity
+watch(
+  key,
+  () => {
+    if (steering.suggestedWithin(SETTLE_MS)) settled = performance.now() + SETTLE_MS
+  },
+  { flush: 'sync' }
+)
+
 function grant(level: GrantLevel, duration: AccessDuration): void {
-  if (first.value) void answer(store.grant(first.value.holder, level, duration))
+  if (first.value && performance.now() >= settled) void answer(store.grant(first.value.holder, level, duration))
 }
 
 function decline(): void {

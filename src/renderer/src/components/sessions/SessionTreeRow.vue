@@ -19,6 +19,7 @@ import type { TreeNode, TreeRow } from '../../sessions/session-tree'
 import { collapsedSessionActivity } from '../../sessions/tree-activity'
 import { statusClass, sessionStatusWord } from '../../sessions/status'
 import { providerOf } from '../../sessions/session-identity'
+import { useAgentMarksStore } from '../../stores/agent-marks'
 import AppIcon from '../ui/AppIcon.vue'
 import ProviderBadge from './ProviderBadge.vue'
 import SessionTreeChevron from './SessionTreeChevron.vue'
@@ -43,6 +44,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'open-ticket': [path: string]; 'new-terminal': [] }>()
 
 const t = useMessages()
+const marks = useAgentMarksStore()
 
 /** Die Klasse je Art der Zeile, ausgeschrieben: So findet die Prüfung der Stile (fallow) jede. */
 const KIND_CLASS = {
@@ -148,6 +150,7 @@ useHintFit(useTemplateRef<HTMLElement>('title'), useTemplateRef<HTMLElement>('wh
     :aria-expanded="row.expanded"
     :aria-current="ariaCurrent"
     :data-key="node.key"
+    :data-agent-mark="node.kind === 'session' ? marks.session(node.session.id) : undefined"
     :aria-busy="ariaBusy"
     :style="{ '--depth': row.depth }"
   >

@@ -24,7 +24,7 @@ import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
-import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -56,6 +56,7 @@ async function setup() {
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
     handlers: agentApiHandlers({
+      ...noShow,
       views: windows.views,
       capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
       words: () => words
@@ -81,7 +82,17 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
   it('nennt view_windows, view_show und view_capture als nur lesend', async () => {
     const { client } = await setup()
     const { tools } = await client.listTools()
-    expect(tools.map((tool) => tool.name)).toEqual(['view_windows', 'view_show', 'view_capture'])
+    expect(tools.map((tool) => tool.name)).toEqual([
+      'view_windows',
+      'view_show',
+      'view_capture',
+      'open_view',
+      'open_file',
+      'open_session',
+      'open_ticket',
+      'go_back',
+      'view_highlight'
+    ])
     for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   })
 

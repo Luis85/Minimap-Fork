@@ -35,6 +35,8 @@ interface AgentApiWiring {
   views: AgentApiHandlerParts['views']
   /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
   capture: AgentApiHandlerParts['capture']
+  /** Für Anwendungsfall 2 (agenten-zugriff/10): der Weg zu einem Fenster, die Dateien, die Namen der Aufrufer. */
+  show: Pick<AgentApiHandlerParts, 'steering' | 'files' | 'nameOf'>
 }
 
 /** Der Schalter `mcpServerMinimap`: sein Stand und jede Änderung. */
@@ -86,7 +88,7 @@ export function gateWhileOn(gate: AgentApiGate, { on, onChange }: GateSwitch): A
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({
     operations: KERNEL_OPERATIONS,
-    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture }),
+    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture, ...parts.show }),
     access: parts.access,
     contributed: parts.operations
   })
