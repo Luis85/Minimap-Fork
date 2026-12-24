@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import { personalApproval, forwardTargets, type QuestionAction } from '../../../../shared/agent-inbox/questions'
@@ -11,6 +11,7 @@ import InboxQuestionActionDialog from './InboxQuestionActionDialog.vue'
 
 import AppIcon from '../ui/AppIcon.vue'
 import { useInboxPopover } from '../../composables/use-inbox-popover'
+import { useQuestionKeys } from '../../composables/use-question-keys'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxSnooze from './InboxSnooze.vue'
 import { useInboxDeferrals } from '../../stores/inbox-deferrals'
@@ -87,6 +88,18 @@ const priority = computed(() => props.message.question?.priority)
 const nextLabel = computed(() => (isDecision.value ? words.value.decideNext : words.value.answerNext))
 const noteLabel = computed(() => (own.value ? words.value.own : words.value.note))
 const choices = computed(() => (isDecision.value ? options.value : [...options.value, words.value.own]))
+const notesField = useTemplateRef('notesField')
+useQuestionKeys(useTemplateRef('card'), {
+  count: () => (options.value.length ? choices.value.length : 0),
+  async choose(index) {
+    if (busy.value) return
+    option.value = index
+    if (!own.value) return
+    await nextTick()
+    notesField.value?.focus()
+  },
+  send: () => answer(attention.continueReview)
+})
 </script>
 
 <template>
@@ -96,7 +109,7 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
     :message-id="message.id"
     :until="reminders.entries[message.id]"
   />
-  <section v-else-if="!finished" class="inbox-question">
+  <section v-else-if="!finished" ref="card" class="inbox-question">
     <header class="ask-head">
       <strong>{{ heading }}</strong>
       <span v-if="priority">{{ words.priority[priority] }}</span>
@@ -110,9 +123,11 @@ const choices = computed(() => (isDecision.value ? options.value : [...options.v
       <label class="option" v-for="(label, index) in choices" :key="index">
         <input v-model="option" type="radio" :name="'question-' + message.id" :value="index" :disabled="busy" />
         <span>{{ label }}</span>
+        <kbd v-if="index < 9" class="key-hint option-key" aria-hidden="true">{{ index + 1 }}</kbd>
       </label>
     </fieldset>
     <textarea
+      ref="notesField"
       v-model="notes"
       rows="2"
       maxlength="8000"
@@ -239,6 +254,9 @@ p {
 }
 .question-menu {
   border: 1px solid var(--line);
+}
+.option-key {
+  margin-left: auto;
 }
 .option:has(:checked) {
   background: var(--selected);

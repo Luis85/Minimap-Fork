@@ -34,6 +34,24 @@ export interface InboxAttentionItem {
   kind: 'question' | 'decision_request' | 'permission-required' | 'failed' | 'uncertain' | 'approval' | 'limit'
   priority?: 'urgent' | 'normal' | 'low' | undefined
   title: string
+  /** Seit wann der Eintrag wartet: bei einer Frage ihr Absenden, bei einer Zustellung ihr heutiger Zustand. */
+  since: number
+  /** Nur bei Einträgen aus einer Zustellung. */
+  deliveryId?: string | undefined
+}
+
+/** Unter dieser ID merkt sich die Inbox, dass ein Eintrag vertagt ist: die Zustellung, sonst die Nachricht der Frage. */
+export const deferralKey = (item: Pick<InboxAttentionItem, 'deliveryId' | 'messageId'>): string =>
+  item.deliveryId ?? item.messageId
+
+const rank = { urgent: 0, normal: 1, low: 2 }
+
+/** Die Folge in „Braucht dich“: erst die Priorität, dann der am längsten wartende Eintrag. */
+export function compareAttention(
+  a: Pick<InboxAttentionItem, 'priority' | 'since'>,
+  b: Pick<InboxAttentionItem, 'priority' | 'since'>
+): number {
+  return rank[a.priority ?? 'normal'] - rank[b.priority ?? 'normal'] || a.since - b.since
 }
 
 export function forwardTargets(thread: Chat, question: InboxMessage, profiles: InboxSnapshot['profiles']): string[] {
@@ -77,6 +95,7 @@ function deliveryAttentionKind({
   return undefined
 }
 
+/** Was den Menschen braucht, je Eintrag einzeln; `deferred` nennt die vertagten Einträge nach `deferralKey`. */
 export function inboxAttention(
   snapshot: InboxSnapshot,
   delivery?: Pick<DeliverySnapshot, 'deliveries'>,
@@ -94,17 +113,18 @@ export function inboxAttention(
         threadId: thread.id,
         messageId: question.id,
         kind: question.kind === 'decision_request' ? 'decision_request' : 'question',
-        title: thread.title
+        title: thread.title,
+        since: Date.parse(question.createdAt)
       }))
   })
   for (const row of delivery?.deliveries ?? []) {
     const kind = deliveryAttentionKind(row)
-    if (!kind) continue
+    if (!kind || deferred[row.id]) continue
     const { id, threadId, messageId } = row
     const thread = sources.get(messageId)
     if (thread?.id !== threadId) continue
-    items.push({ id: 'delivery:' + id, threadId, messageId, kind, title: thread.title })
+    const { title } = thread
+    items.push({ id: 'delivery:' + id, deliveryId: id, threadId, messageId, kind, title, since: row.updatedAt })
   }
-  const rank = { urgent: 0, normal: 1, low: 2 }
-  return items.sort((a, b) => rank[a.priority ?? 'normal'] - rank[b.priority ?? 'normal'])
+  return items.sort(compareAttention)
 }

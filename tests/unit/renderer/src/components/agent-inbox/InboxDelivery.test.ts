@@ -8,6 +8,7 @@ import { useInboxAttentionStore } from '@src/renderer/src/stores/inbox-attention
 import InboxLiveDelivery from '@src/renderer/src/components/agent-inbox/InboxLiveDelivery.vue'
 import InboxMessageDeliveries from '@src/renderer/src/components/agent-inbox/InboxMessageDeliveries.vue'
 import { useInboxChatOpenStore } from '@src/renderer/src/stores/inbox-chat-open'
+import { useInboxDeferrals } from '@src/renderer/src/stores/inbox-deferrals'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -122,6 +123,33 @@ describe('Zustellungen in der Inbox', () => {
     await decide().trigger('click')
     await flushPromises()
     expect(wrapper.get('.job-dialog').text()).toContain('Erneut beauftragen')
+  })
+  it('vertagt eine gescheiterte Zustellung für sich und holt sie zurück (agent-inbox/57)', async () => {
+    const defer = vi.fn().mockResolvedValue(true)
+    const deferrals = vi.fn().mockResolvedValue({ revision: 0, entries: {} })
+    const { wrapper, pinia, api } = mountWithApp(InboxMessageDeliveries, {
+      props: { message },
+      api: { inbox: { defer, deferrals } }
+    })
+    mounted = wrapper
+    useInboxDeferrals(pinia).follow()
+    useInboxStore(pinia).snapshot = { ...useInboxStore(pinia).snapshot, threads: [thread] }
+    const store = useInboxDelivery(pinia)
+    store.snapshot = { ...snapshot, deliveries: [{ ...row, status: 'completed' }] }
+    await flushPromises()
+    expect(wrapper.find('.defer').exists()).toBe(false)
+    store.snapshot = snapshot
+    await flushPromises()
+    await wrapper.get('.defer').trigger('click')
+    await wrapper.get('[data-delay=half]').trigger('click')
+    await flushPromises()
+    const target = { threadId, messageId, deliveryId: row.id }
+    expect(defer).toHaveBeenCalledWith({ ...target, until: expect.any(Number) })
+    api.emit('inbox.deferralsChanged', { revision: 1, entries: { [row.id]: Date.now() + 60000 } })
+    await flushPromises()
+    expect(useInboxAttentionStore(pinia).items).toEqual([])
+    await wrapper.get('.waiting button').trigger('click')
+    expect(defer).toHaveBeenLastCalledWith({ ...target, until: null })
   })
   it('führt vom wartenden zum belegenden Auftrag', async () => {
     const { wrapper, pinia } = mountWithApp(InboxMessageDeliveries, { props: { message } })

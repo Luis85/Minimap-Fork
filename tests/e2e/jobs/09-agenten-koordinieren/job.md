@@ -104,6 +104,8 @@ Andere Grenze: Fokus im Fenster (Tastatur), schmales Fenster mit einer Spalte.
 7. „Tastaturentwurf“ ins Feld „Nachricht“ → die Tastatur ist dort.
 8. Enter auf „Zurück zur Liste“ → der Chat in der Liste hat den Fokus.
 9. Enter auf den Chat → der Entwurf ist noch da.
+10. Taste 2 auf der Frage → „Später“ ist gewählt.
+11. Enter auf der Frage → die Frage ist zu.
 
 ## 5. Eine Frage vertagen
 

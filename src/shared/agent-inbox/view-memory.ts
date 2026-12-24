@@ -1,6 +1,7 @@
 import * as v from 'valibot'
 import { inboxIdSchema } from './model'
 import { profileIdSchema } from '../agent-profiles/model'
+import { defaultQuietHours, quietHours } from './quiet-hours'
 
 /** Die Reiter der Inbox; „Einstellungen“ führt seit app-rahmen/87 zur Seite Einstellungen und ist kein Reiter mehr. */
 export const inboxTabs = ['messages', 'jobs', 'agents'] as const
@@ -46,7 +47,12 @@ const preference = v.object({
 })
 export const noticeKinds = ['question', 'decision', 'approval', 'failure', 'completed', 'message'] as const
 export type NoticeKind = (typeof noticeKinds)[number]
-const noticeOptions = v.strictObject({ enabled: v.boolean(), kinds: v.array(v.picklist(noticeKinds)) })
+const noticeOptions = v.strictObject({
+  enabled: v.boolean(),
+  kinds: v.array(v.picklist(noticeKinds)),
+  // Eine unlesbare Ruhezeit gilt als aus und verwirft nicht das übrige Gedächtnis.
+  quiet: v.optional(v.fallback(quietHours, defaultQuietHours))
+})
 export const inboxMemory = v.object({
   labels: v.optional(v.record(inboxIdSchema, labels)),
   saved: v.optional(savedViews),
