@@ -1,14 +1,13 @@
 <script setup lang="ts">
 /** Remote Control auf dem Handy: links bzw. zuerst der gewählte Reiter, daneben oder darüber eine geöffnete Session. */
 import { computed, reactive, ref, watch } from 'vue'
-import AppIcon from '../components/ui/AppIcon.vue'
-import { currentLocale } from '../composables/use-i18n'
 import { useConnection } from './composables/use-connection'
 import { useInstall } from './composables/use-install'
 import { useRemoteText } from './composables/use-remote-text'
 import { useSessions } from './composables/use-sessions'
 import { useWide } from './composables/use-wide'
 import type { Route } from './route'
+import DisconnectedBanner from './views/DisconnectedBanner.vue'
 import DeviceView from './views/DeviceView.vue'
 import PairingView from './views/PairingView.vue'
 import SessionList from './views/SessionList.vue'
@@ -33,9 +32,6 @@ const notice = computed(() => {
   if (ended.value) return t.value.gone
   return unsaved.value ? t.value.unsaved : undefined
 })
-const seen = computed(
-  () => seenAt.value && new Intl.DateTimeFormat(currentLocale(), { timeStyle: 'short' }).format(seenAt.value)
-)
 
 function go(next: Route): void {
   route.value = next
@@ -57,9 +53,7 @@ watch(paired, (now) => {
   <div class="remote">
     <PairingView v-if="!paired || pairing" />
     <template v-else>
-      <p v-if="!online" class="offline" role="alert">
-        <AppIcon name="warning" />{{ t.disconnected }}<template v-if="seen"> · {{ t.asOf(seen) }}</template>
-      </p>
+      <DisconnectedBanner v-if="!online" :seen-at="seenAt" />
       <div class="panes" :class="{ detail: session }">
         <div class="master">
           <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -87,17 +81,3 @@ watch(paired, (now) => {
     </template>
   </div>
 </template>
-
-<style scoped>
-.offline {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 16px;
-  color: var(--red);
-  font-size: var(--text-m);
-  background: var(--red-bg);
-  border-bottom: 1px solid var(--red-line);
-}
-</style>

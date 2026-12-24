@@ -1,7 +1,7 @@
 import type { RemoteFrame } from '../../../shared/remote'
 
 /** Eine Zeile des Bildschirms; mit `cursor` geteilt an der Schreibmarke. */
-export interface ScreenLine {
+interface ScreenLine {
   before: string
   cursor?: string
   after: string

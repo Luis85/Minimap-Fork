@@ -12,9 +12,6 @@
     "src/extension-host/index.ts",
     // Renderer: index.html lädt main.ts per <script>, das fallow in der HTML-Datei nicht verfolgt.
     "src/renderer/src/main.ts",
-    // Handyseite von Remote Control (remote-control/03): eigenes Bündel mit vite.config.phone.ts, das phone-bundle.mjs als Pfad nennt.
-    "src/renderer/src/phone/main.ts",
-    "vite.config.phone.ts",
     // Skripte laufen direkt mit node, von Hand oder aus package.json.
     // Nur die Ordner nach Aufgabe, nicht scripts/lib: Dessen Dateien erreichen die Skripte über Importe.
     "scripts/package/*.mjs",

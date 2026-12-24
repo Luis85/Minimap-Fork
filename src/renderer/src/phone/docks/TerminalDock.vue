@@ -9,22 +9,12 @@ import type { TerminalKey } from '../composables/use-session'
 import { useRemoteText } from '../composables/use-remote-text'
 import { canType } from '../session-dock'
 import ConfirmDock from './ConfirmDock.vue'
+import TerminalKeys from './TerminalKeys.vue'
 
 const props = defineProps<{ view: RemoteView; locked: boolean }>()
 const emit = defineEmits<{ press: [key: TerminalKey]; type: []; send: [] }>()
 const draft = defineModel<string>({ required: true })
 const t = useRemoteText()
-const keys = computed<[TerminalKey, string][]>(() => [
-  ['left', '←'],
-  ['up', '↑'],
-  ['down', '↓'],
-  ['right', '→'],
-  ['enter', t.value.enter],
-  ['escape', t.value.escape],
-  ['tab', t.value.tab],
-  ['backspace', t.value.backspace],
-  ['interrupt', t.value.interrupt]
-])
 const steers = computed(() => !!props.view.control && !!props.view.terminal?.interactive)
 const pending = ref<[TerminalKey, string]>()
 
@@ -48,18 +38,7 @@ function confirm(): void {
     @cancel="pending = undefined"
   />
   <div v-else class="dock">
-    <div v-if="steers" class="keys" role="group" :aria-label="t.keys">
-      <button
-        v-for="[key, label] in keys"
-        :key="key"
-        type="button"
-        class="button"
-        :disabled="locked"
-        @click="tap(key, label)"
-      >
-        {{ label }}
-      </button>
-    </div>
+    <TerminalKeys v-if="steers" :locked="locked" @tap="tap" />
     <textarea
       v-model="draft"
       rows="1"
@@ -84,18 +63,6 @@ function confirm(): void {
 </template>
 
 <style scoped>
-.keys {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.keys .button {
-  flex: 1 0 auto;
-  min-width: 44px;
-}
-
 .dock textarea {
   flex-basis: 150px;
 }

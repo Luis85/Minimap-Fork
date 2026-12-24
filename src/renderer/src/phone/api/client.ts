@@ -28,7 +28,7 @@ export async function request(token: string, path: string, body?: unknown): Prom
 }
 
 /** Was der Rechner beim Öffnen des Stroms über dieses Gerät sagt. */
-export interface DeviceInfo {
+interface DeviceInfo {
   label: string
   control: boolean
 }

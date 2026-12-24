@@ -5,7 +5,7 @@ import type { RemoteRow, RemoteView } from '../../../shared/remote'
  * `right`: Das Recht für Freigaben und Terminaleingaben fehlt. `place`: Die Session nimmt hier nichts an, etwa weil sie
  * in einem fremden Terminal läuft.
  */
-export type SessionDock = 'compose' | 'decision' | 'terminal' | 'right' | 'place'
+type SessionDock = 'compose' | 'decision' | 'terminal' | 'right' | 'place'
 
 export function dockOf(kind: RemoteRow['kind'], view: RemoteView): SessionDock {
   if (view.control && view.requests?.length) return 'decision'
