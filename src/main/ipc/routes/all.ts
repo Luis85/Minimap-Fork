@@ -18,7 +18,7 @@ import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './project-map'
 import { routeClipboard } from './clipboard'
-import { costRequestsOf } from './cost-requests-parts'
+import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins } from '../plugins'
@@ -129,11 +129,14 @@ export function routeAll(
   }
   // Der Dienst der Assistenten (erweiterungen/31): für den Workflow-Assistenten und die Assistenten des Studios.
   const assistants = assistantsOf(parts)
+  // Umbenennen in den Kosten gilt so gleich für die Ansprüche auf Pull Requests (workflows/85).
+  const machine = machineLabelsOf(parts)
   const pluginParts = {
     ...parts,
     gitFiles,
     worktreeHolds,
     setupAllowed,
+    machine,
     assistants: { ...assistants, providers: parts.providers, policy: parts.policy, accounts: parts.unattendedAccount }
   }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
@@ -177,7 +180,7 @@ export function routeAll(
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectMap(router, { ...parts, since }, plugins.running),
       routeClipboard(router, system.clipboard, registry, log),
-      routeCosts(router, costRequestsOf(parts), parts.registry),
+      routeCosts(router, costRequestsOf(parts, machine), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
         environmentOf: (sender) => registry.environmentOf(sender)?.path,
