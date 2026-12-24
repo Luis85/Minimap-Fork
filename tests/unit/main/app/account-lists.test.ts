@@ -39,7 +39,7 @@ function folder(name: string, calls: string[], rows: Row[]) {
     startedSessionsOf: async () => [{ attachId }] as never,
     neighboursOf: (ids: SessionId[]) => ids,
     jobOf: async () => attachId as string,
-    historyOf: async (id: SessionId) => [{ text: `${name} ${id}` }] as never,
+    historyOf: async (id: SessionId) => ({ value: [{ text: `${name} ${id}` }] }) as never,
     canReadSingle: async () => true
   }
   const located = ([sessionId, lastModified]: Row) =>
@@ -337,7 +337,7 @@ describe('Wächter über alle Konten', () => {
     const short = second.slice(0, 8)
     expect(await index.summaryOf(second)).toEqual({ lastMessage: `arbeit ${both}`, continuedIn: second })
     expect(await index.summaryOf(both)).toEqual({ lastMessage: `erstes ${both}`, continuedIn: both })
-    expect(await index.historyOf(second)).toEqual([{ text: `arbeit ${both}` }])
+    expect(await index.historyOf(second)).toEqual({ value: [{ text: `arbeit ${both}` }] })
     expect(await index.canReadSingle(second)).toBe(true)
     expect(index.modifiedAt(second)).toBe('arbeit'.length)
     expect(await index.subagentsOf([second])).toEqual([{ id: both }])

@@ -580,7 +580,7 @@ export function findAll(text, within) {
  * Elemente zu finden (docs/e2e-teststrategie.md).
  * @param {Parameters<import('@playwright/test').Page['getByRole']>[0]} role
  * @param {string | RegExp} name
- * @param {import('@playwright/test').Locator} [within]
+ * @param {import('@playwright/test').Locator | import('@playwright/test').Page} [within]
  * @returns {import('@playwright/test').Locator}
  */
 export function byRole(role, name, within) {

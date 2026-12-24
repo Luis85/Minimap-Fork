@@ -63,6 +63,8 @@ const STUDIO = [...BROWSER, 'jobs/16-minimap-einstellen/leiste-anpassen']
 // Die Stores von Studio, Browser und Autopilot laden beim Öffnen jeder Umgebung (gemessen in testarchitektur/71):
 // Sie bleiben bei der ganzen Stufe.
 const AUTOPILOT = ['jobs/07-', 'jobs/09-agenten-koordinieren/autopilot']
+/** Remote Control: Handyseite, Server und was der Rechner vom Handy annimmt. Nur Job 18 schaltet sie ein. */
+const REMOTE = ['jobs/18-']
 /** Die Leiste der Änderungen dient auch der geführten Prüfung im Backlog und den Bereichen im Rahmen. */
 const GIT_BAR = [J06, 'jobs/07-', J13]
 
@@ -172,6 +174,10 @@ export const AREAS = [
   [`${RENDERER}composables/use-studio-`, STUDIO],
   [`${RENDERER}browser/`, BROWSER],
   [`${COMPONENTS}browser/`, BROWSER],
+  [`${RENDERER}phone/`, REMOTE],
+  [`${COMPONENTS}sessions/Remote`, REMOTE],
+  ['src/main/remote-control/', REMOTE],
+  ['src/main/adapters/remote-control/', REMOTE],
   [`${RENDERER}git-bar/`, GIT_BAR],
   [`${RENDERER}autopilot/`, AUTOPILOT],
   [`${COMPONENTS}autopilot/`, AUTOPILOT],
