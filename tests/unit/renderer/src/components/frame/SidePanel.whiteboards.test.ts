@@ -13,10 +13,9 @@ describe('Kopfzeile des Bereichs Whiteboards', () => {
     useWhiteboardScopeStore().choose('personal')
     const plus = heading(wrapper, 'whiteboards').get('[data-action="plus"]')
     expect(plus.attributes('aria-haspopup')).toBe('dialog')
-    // Die Liste lädt nach und bedient das Plus; unter Last kommt sie erst nach den Versprechen.
-    await vi.waitFor(() => expect(region(wrapper, 'whiteboards').find('.contents').exists()).toBe(true), 4000)
+    // Die Liste lädt nach und bedient das Plus, auch einen Klick davor (`use-plugin-lists.ts`).
     await plus.trigger('click')
-    await flushPromises()
+    await vi.waitFor(() => expect(useWhiteboardCreateDialogStore().request).toBeDefined(), 4000)
     expect(useViewStore().page).toBe('whiteboards')
     expect(useWhiteboardCreateDialogStore().request).toEqual({ scope: 'personal' })
   })
