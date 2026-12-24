@@ -5,6 +5,7 @@
  * always-on-agents/08) baut darauf. Der Ordner ist der des Fensters.
  */
 import * as v from 'valibot'
+import { RETRY_REASONS, type RetryOutcome } from '../autopilot/retry'
 import { prOptionRequest, prOptionResult } from '../autopilot/pr-options'
 import { prBatch, prPreview, prOutcome, prBinding } from '../autopilot/pull-request'
 import { agentProviderIdSchema } from '../agent-provider'
@@ -23,15 +24,10 @@ import { MAX_RUNS, RUN_OUTCOMES, type AutopilotRunView, type AutopilotView } fro
 import { AUTOPILOT_LIMITS, stopFailureSchema } from '../autopilot/run-limit'
 import { autopilotProfiles } from '../autopilot/autopilot-profile'
 import { affectedSchema, UNATTENDED_START_REASONS } from '../autopilot/unattended-start'
-import {
-  SYNC_PROBLEMS,
-  pauseSchema,
-  RETRY_REASONS,
-  type AutopilotState,
-  type FailedStart,
-  type RetryOutcome
-} from '../autopilot/watch'
+import { SYNC_PROBLEMS, pauseSchema, type AutopilotState, type FailedStart } from '../autopilot/watch'
 import { ADOPT_REASONS, type AdoptOutcome } from '../autopilot/selection-offer'
+import { accountLimit } from '../provider-quota'
+import { accountNeed } from '../autopilot/account-wait'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, sessionModelSchema } from '../new-session'
@@ -108,6 +104,8 @@ const autopilotState = schemaOf<AutopilotState>()(
   v.object({
     runningHeadless: v.optional(v.boolean()),
     waitingReview: v.optional(v.number()),
+    limit: v.optional(accountLimit),
+    account: v.optional(accountNeed),
     known: v.boolean(),
     syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),

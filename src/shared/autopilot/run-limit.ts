@@ -57,25 +57,25 @@ const beginningStop = v.object({ ticket: v.string(), start: v.number(), minutes:
  * `stopFailures` Läufe über der Grenze, deren Stopp scheiterte, `limitsSince`
  * das letzte „Fortsetzen“; erst Grenzstopps danach zählen zur Reihe.
  */
-export interface LimitMemory {
+export interface RunLimitMemory {
   stopping?: v.InferOutput<typeof beginningStop>[] | undefined
   stopFailures?: StopFailure[] | undefined
   limitsSince?: number | undefined
 }
 
-/** Die gespeicherten Felder von `LimitMemory`. */
+/** Die gespeicherten Felder von `RunLimitMemory`. */
 export const storedLimitMemory = {
   stopping: orUndefined(v.array(v.unknown())),
   stopFailures: orUndefined(v.array(v.unknown())),
   limitsSince: orUndefined(v.number())
 }
 
-/** Liest `LimitMemory`; ein ungültiger Eintrag fällt allein weg, eine leere Liste ganz. */
+/** Liest `RunLimitMemory`; ein ungültiger Eintrag fällt allein weg, eine leere Liste ganz. */
 export function readLimitMemory(stored: {
   stopping?: unknown[] | undefined
   stopFailures?: unknown[] | undefined
   limitsSince?: number | undefined
-}): LimitMemory {
+}): RunLimitMemory {
   const stopping = (stored.stopping ?? []).flatMap((one) => parsedOr(beginningStop, one) ?? [])
   const stopFailures = (stored.stopFailures ?? []).flatMap((one) => parsedOr(stopFailureSchema, one) ?? [])
   return {

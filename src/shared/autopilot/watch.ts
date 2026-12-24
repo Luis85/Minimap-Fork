@@ -17,19 +17,18 @@
 import * as v from 'valibot'
 import type { SelectionOffer } from './selection-offer'
 import type { SessionId } from '../brands'
-import { ticketWorktreeAmong } from '../git/worktree-preselect'
-import type { WorktreeView } from '../git/worktrees'
-import { folderKey, type PathPlatform } from '../path-containment'
 import type { Session } from '../session'
 import { asObject } from '../util/as-object'
 import { orUndefined } from '../util/lenient'
-import { isLiveSession, sessionLookup } from '../workflow/board'
-import { ticketLocation } from '../workflow/markdown'
+import { sessionLookup } from '../workflow/board'
 import { CLAIM_REASONS } from '../workflow/ticket-claim'
 import { MAX_CONCURRENCY, type AutopilotConfig, type TriggerColumn } from './config'
-import { isWorkingSession, type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
-import { limitStreak, readLimitMemory, storedLimitMemory, type LimitMemory, type StopFailure } from './run-limit'
+import { type AutopilotQueue, type RemoteTicket, type HoldReason } from './queue'
+import { limitStreak, readLimitMemory, storedLimitMemory, type RunLimitMemory, type StopFailure } from './run-limit'
 import { occupiedSlots } from './slots'
+import type { AccountLimit } from '../provider-quota'
+import type { AccountNeed } from './account-wait'
+import { continuedLimit, storedLimit, type LimitMemory } from './limit-wait'
 import {
   failureFacts,
   readFailureFacts,
@@ -65,10 +64,11 @@ type AutopilotPause = v.InferOutput<typeof pauseSchema>
 /**
  * Was der Wächter je Ordner gespeichert behält, auch über einen Neustart:
  * die gescheiterten Starts der Automatik hintereinander (`streak`), ob er
- * angehalten hat, und die gescheiterten Starts je Ticket, dazu die Stopps an
- * der Zeitgrenze (`LimitMemory`, laufgrenzen/05).
+ * angehalten hat, die gescheiterten Starts je Ticket, das Warten auf das
+ * Limit des Kontos (`limit-wait.ts`) und die Stopps an der Zeitgrenze der Läufe
+ * (`run-limit.ts`, laufgrenzen/05).
  */
-export interface AutopilotMemory extends LimitMemory {
+export interface AutopilotMemory extends LimitMemory, RunLimitMemory {
   streak: number
   paused?: AutopilotPause | undefined
   failures: FailedStart[]
@@ -97,6 +97,7 @@ const storedMemory = v.object({
   streak: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(0))),
   paused: orUndefined(pauseSchema),
   failures: orUndefined(v.array(v.unknown())),
+  ...storedLimit,
   ...storedLimitMemory
 })
 
@@ -112,10 +113,12 @@ function failedStartOf(stored: unknown): FailedStart | undefined {
 export function readAutopilotMemory(stored: unknown): AutopilotMemory {
   const parsed = v.safeParse(storedMemory, asObject(stored))
   if (!parsed.success) return EMPTY_MEMORY
-  const { streak, paused, failures } = parsed.output
+  const { streak, paused, failures, limit, continuedAt } = parsed.output
   return {
     streak: streak ?? 0,
     ...(paused && { paused }),
+    ...(limit && { limit }),
+    ...(continuedAt !== undefined && { continuedAt }),
     failures: (failures ?? []).map(failedStartOf).filter((one) => one !== undefined),
     ...readLimitMemory(parsed.output)
   }
@@ -136,6 +139,10 @@ export interface WatchFacts {
   running: ReadonlySet<SessionId>
   /** Plätze, die Fehlstarts mit `launched` freihalten, bis ihre Session auftaucht (`reservedSlots`). */
   reserved?: number | undefined
+  /** Das Kontingent des Kontos wird gerade gelesen: Erst danach steht fest, ob es am Limit ist. */
+  limitReading?: boolean | undefined
+  /** Das Konto braucht den Nutzer (`account-wait.ts`). */
+  account?: AccountNeed | undefined
 }
 
 const clamp = (concurrency: number): number =>
@@ -157,11 +164,13 @@ function excluded({ starting, settling, memory, waiting = [], held = [] }: Watch
 /**
  * Die Tickets, die der Wächter jetzt startet, vorn zuerst: abholbare, die er
  * nicht ausnimmt, bis die Gleichzeitigkeit erreicht ist (Q8). Keine, wenn er
- * aus ist (Q20), angehalten hat (Q14) oder keine Auslöserspalte gilt. Was
+ * aus ist (Q20), angehalten hat (Q14), auf das Limit seines Kontos wartet
+ * (mehrere-konten/10), das Konto den Nutzer braucht oder keine Auslöserspalte gilt. Was
  * nichts zu holen hat, startet nichts: kein Modellaufruf (Q28).
  */
 export function ticketsToStart(facts: WatchFacts): string[] {
   const { queue, config, memory } = facts
+  if (memory.limit || facts.limitReading || facts.account) return []
   if (queue.waitingReview || !config.on || memory.paused || queue.trigger.kind === 'none') return []
   const free = clamp(config.concurrency) - occupiedSlots(facts)
   if (free <= 0) return []
@@ -359,7 +368,9 @@ export function afterStart(
     ...pendingCopy(memory, ticket, result),
     ...failureFacts(result)
   }
-  const streak = manual ? memory.streak : memory.streak + 1
+  // Am Limit scheiterte nicht der Start: Der Autopilot wartet ohnehin (mehrere-konten/10).
+  const counts = !manual && result.failure !== 'rate-limited'
+  const streak = counts ? memory.streak + 1 : memory.streak
   const pauses = !memory.paused && streak >= PAUSE_AFTER_FAILURES
   return {
     ...memory,
@@ -379,71 +390,13 @@ export function afterLimitStop(
   return { ...memory, paused: { reason: 'limit-stops', at: now } }
 }
 
-/** „Fortsetzen“: Der Wächter holt wieder, beide Reihen beginnen von vorn. Die gescheiterten Tickets bleiben. */
-export function resumed({ paused: _paused, ...kept }: AutopilotMemory, now: number): AutopilotMemory {
-  return { ...kept, streak: 0, limitsSince: now }
-}
-
 /**
- * Warum „Erneut starten“ nichts startet, bevor es den Start versucht:
- * `starting`, wenn ein Start des Tickets läuft oder gerade gelang (die Session
- * ist noch nicht gelistet); `unknown`, solange die Session-Liste, die Worktrees
- * oder der Status einer Session im Worktree des Tickets unbekannt sind (Q75);
- * `worktree-missing`, wenn Git den Worktree des Tickets führt, sein Ordner aber
- * fehlt (Q77: kein zweiter Worktree); `working`, wenn im Worktree eine Session
- * *läuft* oder *braucht dich*. Neben einer freien startet es: Das Ticket ist
- * dann hängengeblieben (Q13, Q55). `diverged`: Der Branch ist gegenüber dem
- * Remote auseinandergelaufen (Q100, `retry.ts`).
+ * „Fortsetzen“: Der Wächter holt wieder, auch nach einem Limit ohne Zeitpunkt; beide Reihen beginnen von vorn. Die
+ * gescheiterten Tickets bleiben.
  */
-type RetryRefusal = 'starting' | 'unknown' | 'worktree-missing' | 'working' | 'diverged'
-
-/**
- * Wie „Erneut starten“ endet (Q36): die neue Session oder der Grund, warum
- * keine startete (`RetryRefusal`, `workflow` oder `journal` wie in `HeldStart`, oder der Grund des Starts). Ursache, Zeit
- * und Ausgabe eines Fehlstarts stehen danach im Stand (`stuck`).
- */
-export type RetryOutcome =
-  | { sessionId: SessionId }
-  | { reason: UnattendedStartReason | RetryRefusal | HeldStart['reason'] }
-
-/** Die Gründe von `RetryOutcome`, für das Schema im Vertrag; `worktree-missing` ist auch ein Grund des Starts. */
-export const RETRY_REASONS = [
-  ...UNATTENDED_START_REASONS,
-  ...(['starting', 'unknown', 'working', 'diverged'] as const),
-  ...CLAIM_REASONS
-] as const
-
-/**
- * Ob „Erneut starten“ das Ticket jetzt nicht starten darf, und warum;
- * `undefined`: Es darf. `worktrees` und `sessions` fehlen, solange sie
- * unbekannt sind. Pfade plattformfest verglichen (`folderKey`).
- */
-export function retryRefusal(
-  ticket: string,
-  {
-    starting,
-    settling,
-    worktrees,
-    sessions,
-    platform
-  }: Pick<WatchFacts, 'starting' | 'settling'> & {
-    worktrees: readonly Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>[] | undefined
-    sessions: readonly (Parameters<typeof isWorkingSession>[0] & Pick<Session, 'worktree'>)[] | undefined
-    platform: PathPlatform
-  }
-): RetryRefusal | undefined {
-  if (starting.has(ticket) || settling.some((one) => one.ticket === ticket)) return 'starting'
-  if (!worktrees || !sessions) return 'unknown'
-  const location = ticketLocation(ticket)
-  const worktree = location && ticketWorktreeAmong(worktrees, location)
-  if (!worktree) return undefined
-  if (worktree.state?.kind === 'missing') return 'worktree-missing'
-  const key = folderKey(worktree.path, platform)
-  const inside = sessions.filter(
-    (session) => session.worktree !== undefined && folderKey(session.worktree, platform) === key
-  )
-  if (inside.some((session) => isLiveSession(session) && session.status === undefined)) return 'unknown'
-  return inside.some(isWorkingSession) ? 'working' : undefined
+export function resumed(memory: AutopilotMemory, now: number): AutopilotMemory {
+  const { paused: _paused, limit, continuedAt, ...kept } = memory
+  return { ...kept, streak: 0, limitsSince: now, ...continuedLimit({ limit, continuedAt }, now) }
 }
 
 /** Ein hängengebliebenes Ticket (Q13), mit dem gescheiterten Start, wenn es einen gibt (Q33). */
@@ -469,6 +422,10 @@ export interface AutopilotState {
   remote?: RemoteTicket[] | undefined
   syncProblem?: (typeof SYNC_PROBLEMS)[number] | undefined
   waitingReview?: number | undefined
+  /** Das Konto ist am Limit: Der Wächter startet nichts, bis `until` oder „Fortsetzen“ (mehrere-konten/10). */
+  limit?: AccountLimit | undefined
+  /** Das Konto braucht den Nutzer: Der Wächter startet nichts, bis es wieder geht (mehrere-konten/04, 08). */
+  account?: AccountNeed | undefined
   runningHeadless?: boolean | undefined
   known: boolean
   on: boolean
@@ -492,6 +449,10 @@ const pausedFacts = ({ paused, stopFailures }: AutopilotMemory) => ({
   ...(stopFailures && { stopFailures })
 })
 
+/** Das Warten ohne Instanz und Zeit der Meldung: Die Oberfläche braucht nur das Ende. */
+const limitView = ({ limit }: AutopilotMemory): Pick<AutopilotState, 'limit'> =>
+  limit ? { limit: limit.until === undefined ? {} : { until: limit.until } } : {}
+
 /** Der Stand, solange der Wächter Board, Worktrees oder Status noch nicht kennt. */
 export function unknownState(
   config: AutopilotConfig,
@@ -502,6 +463,7 @@ export function unknownState(
     known: false,
     on: config.on,
     ...pausedFacts(memory),
+    ...limitView(memory),
     concurrency: config.concurrency,
     running: starting.size,
     trigger: undefined,
@@ -560,6 +522,7 @@ export function watchState(facts: WatchFacts): AutopilotState {
     ...(queue.waitingReview && { waitingReview: queue.waitingReview }),
     on: config.on,
     ...pausedFacts(memory),
+    ...limitView(memory),
     concurrency: config.concurrency,
     running: occupiedSlots(facts),
     trigger: queue.trigger,

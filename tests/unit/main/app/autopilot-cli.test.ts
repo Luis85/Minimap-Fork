@@ -38,6 +38,17 @@ it('nennt nach einem Grenzstopp die Art der Grenze, als Wort und in der JSON-Zei
   expect(JSON.parse(eventLine(event, true))).toEqual({ version: 1, ...event })
 })
 
+it('meldet das Warten auf das Limit des Kontos einmal je Zeitpunkt, als Wort und mit Zeit (mehrere-konten/10)', () => {
+  const emit = vi.fn()
+  const changed = reportRuns([], emit)
+  const until = new Date(2026, 11, 24, 14, 0).getTime()
+  for (const limit of [{}, {}, { until }, { until }, undefined, {}]) changed({ starting: [], runs: [], limit })
+  expect(emit.mock.calls).toEqual([[{ event: 'limited' }], [{ event: 'limited', until }], [{ event: 'limited' }]])
+  expect(eventLine({ event: 'limited' }, false)).toBe('wartet · Limit erreicht')
+  expect(eventLine({ event: 'limited', until }, false)).toBe('wartet · Limit bis 24.12.26, 14:00')
+  expect(JSON.parse(eventLine({ event: 'limited', until }, true))).toEqual({ version: 1, event: 'limited', until })
+})
+
 useComposeFolder()
 
 it('liest den leeren Stand im eigenen Profil und meldet Eingabefehler ohne Fenster', async () => {
@@ -53,4 +64,15 @@ it('liest den leeren Stand im eigenen Profil und meldet Eingabefehler ohne Fenst
     { version: 1, event: 'invalid' },
     { version: 1, event: 'unavailable' }
   ])
+})
+
+it('meldet einmal, was das Konto vom Nutzer braucht (mehrere-konten/04, 08)', () => {
+  const emit = vi.fn()
+  const changed = reportRuns([], emit)
+  const view = { starting: [], runs: [] }
+  changed({ ...view, account: 'signed-out' })
+  changed({ ...view, account: 'signed-out' })
+  changed({ ...view, account: 'account-missing' })
+  changed(view)
+  expect(emit.mock.calls).toEqual([[{ event: 'auth' }], [{ event: 'auth', account: 'account-missing' }]])
 })

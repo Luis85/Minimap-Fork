@@ -1,6 +1,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { PathPlatform } from '../../shared/path-containment'
-import { retryRefusal, type RetryOutcome, type SettlingStart } from '../../shared/autopilot/watch'
+import { retryRefusal, type RetryOutcome } from '../../shared/autopilot/retry'
+import type { SettlingStart } from '../../shared/autopilot/watch'
 import type { LaunchOutcome } from './folder-starts'
 import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'

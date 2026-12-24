@@ -1,276 +1,159 @@
 import { describe, expect, it } from 'vitest'
-import { createAutopilot } from '@src/main/autopilot/watcher'
-import type { FailureKind } from '@src/shared/failure'
-import {
-  after,
-  ENV,
-  memoryOf,
-  path,
-  running,
-  runsOf,
-  settled,
-  started,
-  ticket,
-  world,
-  type World
-} from './watcher-world'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { ENV, path, settled, started, ticket, world } from './watcher-world'
 
-/** Die Zeitgrenze (laufgrenzen/05): ab Werk 120 Minuten; die Uhr des Laufs prüft `watcher-limit-clock.test.ts`. */
-const LIMIT_MS = 120 * 60_000
+/** Das Konto des Autopiloten am Limit (mehrere-konten/10, Q5, Q14). Die Uhr der Welt beginnt bei 1000. */
 
-describe('Zeitgrenze: Stopp bei Ablauf', () => {
-  it('stellt den Wecker auf die Frist und stoppt dann den Lauf, vor der nächsten Lesung und nie als hängengeblieben', async () => {
-    const w = await running()
-    const wake = w.wakes.findLast(({ cancelled }) => !cancelled)!
-    expect(wake.ms).toBe(LIMIT_MS)
-    w.tick(LIMIT_MS)
-    wake.run()
-    await settled()
-    expect(w.stop.mock.calls).toEqual([['s-01']])
-    const run = { ticket: path('01'), result: 'limit-stopped', limit: 'time', start: 1_000, end: 1_000 + LIMIT_MS }
-    expect(runsOf(w)).toEqual([expect.objectContaining(run)])
-    expect(w.published.flatMap(({ runs }) => runs.map(({ result }) => result))).not.toContain('stuck')
-    expect(w.published.at(-1)!.stuck).toEqual([{ ticket: path('01'), worktree: '/wt/f-01' }])
-    await after(w, 60_000)
-    expect(runsOf(w)).toEqual([expect.objectContaining(run)])
-    expect(w.stop).toHaveBeenCalledTimes(1)
-  })
+const HOUR = 60 * 60_000
+const reached = (at: number, until?: number) => ({ limit: until === undefined ? {} : { until }, at })
+type World = ReturnType<typeof world>
 
-  it('stoppt vor der Frist nicht', async () => {
-    const w = await running()
-    await after(w, LIMIT_MS - 1)
-    expect(w.stop).not.toHaveBeenCalled()
-  })
+async function limited(until?: number, appData = memoryAppData().appData) {
+  const w = world(appData)
+  w.board.tickets = [ticket('01'), ticket('02')]
+  w.account.reached = reached(900, until)
+  w.configure({ on: true })
+  w.open()
+  await settled()
+  return w
+}
+const last = (w: World) => w.published.at(-1)!
+/** Löst den jüngsten Wecker aus, der noch gilt. */
+async function ring(w: World) {
+  w.wakes.findLast(({ cancelled }) => !cancelled)?.run()
+  await settled()
+}
 
-  it('nimmt die eingestellte Zeit, auch für einen schon laufenden Lauf', async () => {
-    const w = await running()
-    w.tick(30 * 60_000)
-    w.configure({ on: true, timeLimit: 30 })
-    await settled()
-    expect(w.stop).toHaveBeenCalledTimes(1)
-    expect(w.noteLimit).toHaveBeenCalledWith('/wt/f-01', path('01'), 30)
-  })
-
-  it('stoppt nach der Frist bei der nächsten Lesung; das Ende ist die Beobachtung', async () => {
-    const before = await running()
-    before.close()
-    const w = world(before.appData)
-    w.board.tickets = before.board.tickets
-    w.worktrees.push(...before.worktrees)
-    w.sessions.push(...before.sessions)
-    w.tick(5 * LIMIT_MS)
-    w.open()
-    await settled()
-    expect(before.stop).not.toHaveBeenCalled()
-    expect(runsOf(w)).toEqual([
-      expect.objectContaining({ result: 'limit-stopped', limit: 'time', end: 1_000 + 5 * LIMIT_MS })
-    ])
-  })
-
-  it.each(['needs-you', 'free'] as const)('stoppt eine Session auf %s nie', async (status) => {
-    const w = await running()
-    w.sessions[0]!.status = status
-    await after(w, LIMIT_MS * 3)
-    expect(w.stop).not.toHaveBeenCalled()
-  })
-
-  it('stoppt eine Session mit offener Entscheidung nicht', async () => {
-    const w = await running()
-    w.deciding.push('s-01')
-    await after(w, LIMIT_MS)
-    expect(w.stop).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['gestellten', 0],
-    ['noch nicht gestellten', 99]
-  ])('stoppt nicht mit einer %s Rückfrage an die Inbox, auch wenn die Session noch arbeitet', async (_name, held) => {
-    const w = await running()
-    Object.assign(w.inbox, { on: true, held })
-    w.board.tickets = w.board.tickets.map((one) => ({ ...one, comments: '**Frage:** x' }))
-    await after(w, LIMIT_MS)
-    expect(w.askQuestion).toHaveBeenCalled()
-    expect(w.stop).not.toHaveBeenCalled()
-    expect(runsOf(w)).toEqual([expect.not.objectContaining({ end: expect.any(Number) })])
-  })
-
-  it('stoppt an der Grenze, wenn die Session nach der Antwort weiterarbeitet', async () => {
-    const w = await running()
-    w.inbox.on = true
-    w.board.tickets = w.board.tickets.map((one) => ({ ...one, comments: '**Frage:** x' }))
-    await after(w, 60_000)
-    w.inbox.asked[0]!.state = 'finished'
-    await after(w, 60_000)
-    await after(w, LIMIT_MS)
-    expect(w.stop).toHaveBeenCalledTimes(1)
-    expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
-  })
-
-  it.each([
-    ['in-review', { stage: 'verify' }],
-    ['check-red', { comments: '**Check rot:** x' }],
-    ['question-open', { comments: '**Frage:** x' }]
-  ])('beendet einen Lauf, der schon %s ist, mit diesem Wort statt an der Grenze', async (result, fields) => {
-    const w = await running()
-    w.board.tickets = w.board.tickets.map((one) => ({ ...one, ...fields }))
-    await after(w, LIMIT_MS)
-    expect(w.stop).not.toHaveBeenCalled()
-    expect(runsOf(w)).toEqual([expect.objectContaining({ result })])
-  })
-
-  it('stoppt nicht, wenn ein anderer Prozess die Sperre hält', async () => {
-    const before = await running()
-    before.close()
-    const locks = { busy: () => true, acquire: () => false, release: () => {}, dispose: () => {} }
-    const w = world(before.appData)
-    w.board.tickets = before.board.tickets
-    w.worktrees.push(...before.worktrees)
-    w.sessions.push(...before.sessions)
-    const pilot = createAutopilot({ ...w.deps, locks })
-    w.tick(LIMIT_MS)
-    const page = w.open()
-    w.close()
-    pilot.dialog(ENV, page, true)
-    await settled()
-    pilot.dispose()
-    expect(w.stop).not.toHaveBeenCalled()
-  })
-
-  it('behält den Grenzstopp, wenn die Zeile im Ticket scheitert, und meldet es im Protokoll', async () => {
-    const w = await running()
-    w.noteLimit.mockResolvedValueOnce({ reason: 'locked' })
-    await after(w, LIMIT_MS)
-    expect(runsOf(w)).toEqual([expect.objectContaining({ result: 'limit-stopped' })])
-    expect(w.log.error.mock.calls).toEqual([[expect.stringContaining(path('01')), 'locked']])
-  })
-})
-
-describe('Zeitgrenze: der Stopp scheitert', () => {
-  it.each<FailureKind>(['busy', 'elsewhere', 'cli-failed'])(
-    'lässt den Lauf bei %s offen, merkt sich den Grund und versucht es nicht noch einmal',
-    async (kind) => {
-      const w = await running()
-      w.stop.mockResolvedValueOnce({ ok: false, failure: { kind, message: 'x' } })
-      await after(w, LIMIT_MS)
-      const failure = { ticket: path('01'), start: 1_000, reason: kind }
-      expect(runsOf(w)[0]).toMatchObject({ result: 'running' })
-      expect(runsOf(w)[0]!.end).toBeUndefined()
-      expect(w.published.at(-1)!.stopFailures).toEqual([failure])
-      await after(w, LIMIT_MS)
-      expect(w.stop).toHaveBeenCalledTimes(1)
-      expect(memoryOf(w).stopFailures).toEqual([failure])
-      expect(w.noteLimit).not.toHaveBeenCalled()
-    }
-  )
-
-  it('vergisst den gescheiterten Stopp, sobald der Lauf endet', async () => {
-    const w = await running()
-    w.stop.mockResolvedValueOnce({ ok: false, failure: { kind: 'busy', message: 'x' } })
-    await after(w, LIMIT_MS)
-    w.sessions.length = 0
-    await after(w, 1)
-    await after(w, 1)
-    expect(runsOf(w)[0]).toMatchObject({ result: 'stuck' })
-    expect(memoryOf(w).stopFailures).toBeUndefined()
-  })
-
-  it('schreibt keinen Grenzstopp, wenn die Session inzwischen zu Ende war', async () => {
-    const w = await running()
-    w.stop.mockImplementationOnce(async () => {
-      w.sessions.length = 0
-      return { ok: true, stopped: false }
-    })
-    await after(w, LIMIT_MS)
-    expect(runsOf(w)[0]).toMatchObject({ result: 'stuck' })
-    expect(memoryOf(w).stopFailures).toBeUndefined()
-  })
-
-  it('nennt es, wenn der Stopp eine arbeitende Session eines anderen Anbieters nicht erreicht', async () => {
-    const w = await running()
-    w.stop.mockResolvedValueOnce({ ok: true, stopped: false })
-    await after(w, LIMIT_MS)
-    expect(runsOf(w)[0]).toMatchObject({ result: 'running' })
-    expect(w.published.at(-1)!.stopFailures).toMatchObject([{ reason: 'path-unsupported' }])
-  })
-
-  it('behandelt einen Wurf wie einen gescheiterten Stopp', async () => {
-    const w = await running()
-    w.stop.mockRejectedValueOnce(new Error('kaputt'))
-    await after(w, LIMIT_MS)
-    expect(w.published.at(-1)!.stopFailures).toMatchObject([{ reason: 'unexpected' }])
-    expect(w.log.error).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('Zeitgrenze: kein Neustart ohne Klick', () => {
-  it('zeigt es auch dann als hängengeblieben, wenn die Liste die beendete Session nicht mehr nennt', async () => {
-    const w = await running()
-    w.board.tickets = [ticket('01', { sessions: w.board.tickets[0]!.sessions })]
-    await after(w, LIMIT_MS)
-    w.sessions.length = 0
-    await after(w, 1)
-    expect(w.published.at(-1)).toMatchObject({ held: [], stuck: [{ ticket: path('01'), worktree: '/wt/f-01' }] })
-  })
-
-  it('zeigt ein Ticket, das noch in der Auslöserspalte steht, als hängengeblieben und holt es erst nach „Erneut starten“', async () => {
-    const w = await running()
-    w.board.tickets = [ticket('01', { sessions: w.board.tickets[0]!.sessions })]
-    await after(w, LIMIT_MS)
-    await after(w, LIMIT_MS)
-    expect(started(w.start)).toEqual([path('01')])
-    expect(w.published.at(-1)).toMatchObject({
-      pickable: [],
-      stuck: [{ ticket: path('01'), worktree: '/wt/f-01' }]
-    })
-    void w.autopilot.retry(ENV, path('01'))
-    await settled()
-    expect(started(w.start)).toEqual([path('01'), path('01')])
-  })
-})
-
-describe('Schutzschalter nach 3 Grenzstopps', () => {
-  /** Holt das nächste Ticket und lässt es an die Grenze laufen. */
-  async function toLimit(w: World, number: string): Promise<void> {
-    if (w.pending.length) w.succeed(number)
-    await settled()
-    await after(w, LIMIT_MS)
-  }
-
-  it('hält nach 3 in Folge an und holt nach „Fortsetzen“ wieder', async () => {
-    const w = await running(['01', '02', '03', '04'])
-    for (const number of ['01', '02', '03']) await toLimit(w, number)
-    expect(w.published.at(-1)).toMatchObject({ on: true, paused: { reason: 'limit-stops' } })
-    expect(started(w.start)).toEqual([path('01'), path('02'), path('03')])
+describe('Der Autopilot am Limit seines Kontos', () => {
+  it('startet nichts, nennt den Zeitpunkt und macht danach von selbst im selben Konto weiter', async () => {
+    const w = await limited(1_000 + HOUR)
+    expect(w.start).not.toHaveBeenCalled()
+    expect(last(w)).toMatchObject({ on: true, limit: { until: 1_000 + HOUR } })
+    // Nur der gespeicherte Zeitpunkt zählt: Vom Konto kommt nichts Neues mehr.
+    delete w.account.reached
+    w.tick(HOUR - 1)
+    const reads = w.reads()
+    await ring(w)
+    expect(w.reads()).toBe(reads)
+    expect(w.start).not.toHaveBeenCalled()
     w.tick(1)
+    await ring(w)
+    expect(started(w.start)).toEqual([path('01')])
+    expect(w.pending[0]!.settings.account).toBeUndefined()
+    expect(last(w).limit).toBeUndefined()
+  })
+
+  it('merkt nach dem Ruhezustand spätestens eine Minute später, dass der Zeitpunkt vorbei ist', async () => {
+    const w = await limited(1_000 + HOUR)
+    expect(w.wakes.filter(({ cancelled }) => !cancelled).map(({ ms }) => ms)).toEqual([60_000])
+    w.tick(5 * HOUR)
+    await ring(w)
+    expect(started(w.start)).toEqual([path('01')])
+  })
+
+  it('wartet nach einem Neustart weiter und startet nach dem Zeitpunkt sofort', async () => {
+    const w = await limited(1_000 + HOUR)
+    w.close()
+    const again = world(w.appData)
+    again.board.tickets = w.board.tickets
+    again.open()
+    await settled()
+    expect(again.start).not.toHaveBeenCalled()
+    expect(last(again).limit).toEqual({ until: 1_000 + HOUR })
+    again.close()
+    const later = world(w.appData)
+    later.board.tickets = w.board.tickets
+    later.tick(2 * HOUR)
+    later.open()
+    await settled()
+    expect(started(later.start)).toEqual([path('01')])
+  })
+
+  it('beachtet einen schon vergangenen Zeitpunkt nicht', async () => {
+    const w = await limited(999)
+    expect(started(w.start)).toEqual([path('01')])
+  })
+
+  it('wartet ohne Zeitpunkt ohne Wecker, auch über einen Neustart, bis der Nutzer fortsetzt', async () => {
+    const first = await limited()
+    expect(first.wakes.filter(({ cancelled }) => !cancelled)).toEqual([])
+    first.close()
+    const w = world(first.appData)
+    w.board.tickets = first.board.tickets
+    w.tick(1_000 * HOUR)
+    w.open()
+    w.refresh()
+    await settled()
+    expect(w.start).not.toHaveBeenCalled()
+    expect(last(w).limit).toEqual({})
+    // Dasselbe Limit hält danach nicht noch einmal an.
+    w.account.reached = reached(900)
     w.autopilot.resume(ENV)
     await settled()
-    expect(w.published.at(-1)!.paused).toBeUndefined()
-    expect(started(w.start).at(-1)).toBe(path('04'))
-    // Die Reihe beginnt von vorn: Der vierte Grenzstopp hält nicht wieder an.
-    await toLimit(w, '04')
-    expect(w.stop).toHaveBeenCalledTimes(4)
-    expect(w.published.at(-1)!.paused).toBeUndefined()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(last(w).limit).toBeUndefined()
   })
 
-  it('ein anderes Ergebnis dazwischen setzt den Zähler zurück', async () => {
-    const w = await running(['01', '02', '03', '04', '05'])
-    await toLimit(w, '01')
-    await toLimit(w, '02')
-    w.succeed('03')
+  it('startet nichts, solange Minimap das Kontingent gerade liest', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.account.reading = true
+    w.configure({ on: true })
+    w.open()
     await settled()
-    w.board.tickets = w.board.tickets.map((one) => (one.number === '03' ? { ...one, stage: 'verify' } : one))
-    w.idle('03')
-    await after(w, 1)
-    await toLimit(w, '04')
-    expect(w.stop).toHaveBeenCalledTimes(3)
-    expect(w.published.at(-1)!.paused).toBeUndefined()
+    expect(w.start).not.toHaveBeenCalled()
+    w.account.reading = false
+    w.autopilot.limitsChanged()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
   })
 
-  it('stoppt auch angehalten einen Lauf, der die Grenze erreicht', async () => {
-    const w = await running(['01'])
-    w.deps.store.saveMemory(ENV, { ...memoryOf(w), paused: { reason: 'start-failures', at: 1 } })
-    await after(w, LIMIT_MS)
-    expect(w.stop).toHaveBeenCalledTimes(1)
-    expect(w.published.at(-1)!.paused).toEqual({ reason: 'start-failures', at: 1 })
+  it('gilt nicht für ein anderes Konto', async () => {
+    const w = await limited()
+    delete w.account.reached
+    w.account.instance = 'claude:b'
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+  })
+})
+
+describe('Ein Ticket, das ans Limit läuft', () => {
+  it('startet nicht erneut; der Autopilot wartet, statt das nächste Ticket zu verbrauchen', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01'), ticket('02')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.pending.pop()!.finish({ reason: 'start-failed', failure: 'rate-limited' })
+    await settled()
+    w.tick(HOUR)
+    w.refresh()
+    await settled()
+    expect(started(w.start)).toEqual([path('01')])
+    expect(last(w)).toMatchObject({
+      limit: {},
+      stuck: [{ ticket: path('01'), failed: { failure: 'rate-limited' } }]
+    })
+    w.autopilot.resume(ENV)
+    await settled()
+    expect(started(w.start)).toEqual([path('01'), path('02')])
+  })
+
+  it('bleibt ohne Fehlstart abholbar, wenn das Limit während der Vorbereitung kommt', async () => {
+    const w = world()
+    w.board.tickets = [ticket('01')]
+    w.configure({ on: true })
+    w.open()
+    await settled()
+    w.account.reached = reached(1_000, 1_000 + HOUR)
+    expect(await w.pending[0]!.settings.selection!.eligible()).toBe(false)
+    w.pending.pop()!.finish({ reason: 'start-failed', failure: 'invalid-input' })
+    await settled()
+    expect(last(w)).toMatchObject({ limit: { until: 1_000 + HOUR }, stuck: [], runs: [] })
+    delete w.account.reached
+    w.tick(HOUR)
+    await ring(w)
+    expect(started(w.start)).toEqual([path('01'), path('01')])
   })
 })

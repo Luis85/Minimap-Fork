@@ -30,7 +30,14 @@ import {
   type UnattendedStart
 } from '../autopilot'
 import { stopRunning, type StopDependencies } from '../quit'
+import type { ProviderRegistry } from '../providers'
 import type { NativeSessions, Sessions } from '../sessions'
+import { startSettingsOf } from '../../shared/autopilot/config'
+import { continuedLimit } from '../../shared/autopilot/limit-wait'
+import { startInstance } from '../../shared/autopilot/unattended-start'
+import { startNeed } from './autopilot-account'
+import type { ClaudeCli } from '../ports/claude-cli'
+import type { Accounts } from '../ipc/routes/accounts'
 import { ticketClaim } from '../../shared/workflow/ticket-claim'
 import { sessionLookup } from '../../shared/workflow/board'
 import type { Ticket } from '../../shared/workflow/model'
@@ -61,6 +68,12 @@ export function incrementsOf(
 interface AutopilotParts {
   /** Dieselbe Instanz wie für die Workflow-Auslöser (workflows/28). */
   ticketClaims: TicketClaims
+  accountLimits: Pick<ProviderRegistry['quota'], 'limitsOf' | 'onRead'>
+  /** Dasselbe Standardkonto wie beim Start (`unattended-start-parts.ts`): Sein Limit hält den Autopiloten an. */
+  accountOf(root: string): ReturnType<UnattendedStartParts['accountOf']>
+  cli: Pick<ClaudeCli, 'checkStart'>
+  /** Jede Änderung an den Konten, etwa eine Anmeldung: Ein wartender Autopilot prüft seines dann neu. */
+  accountsChanged: Accounts['onChanged']
   github: Pick<GitHubClient, 'remotePulls'>
   increments: IncrementReader
   terminals: Pick<import('../terminal').Terminals, 'isStartingIn' | 'isResuming' | 'shellFolders'>
@@ -88,6 +101,10 @@ interface AutopilotParts {
 /** Die Wächter und ihre Anmeldungen; der Abbau meldet ab und beendet jeden Wächter. */
 function autopilotOf({
   ticketClaims,
+  accountLimits,
+  accountOf,
+  cli,
+  accountsChanged,
   github,
   increments,
   terminals,
@@ -111,8 +128,18 @@ function autopilotOf({
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
   const { runs, store } = pilotProfile
+  // Ohne Fenster gibt es kein „Fortsetzen“: Der Aufruf des Nutzers beendet ein Warten ohne Zeitpunkt (mehrere-konten/10).
+  if (headless) {
+    const { limit, continuedAt, ...memory } = store.memory(headless.root)
+    if (limit) store.saveMemory(headless.root, { ...memory, ...continuedLimit({ limit, continuedAt }, Date.now()) })
+  }
   const autopilot = createAutopilot({
     increments,
+    limitOf(root, config) {
+      const instance = startInstance(startSettingsOf(config), accountOf(root))
+      return instance === undefined ? undefined : { instance, ...accountLimits.limitsOf(instance) }
+    },
+    accountNeed: startNeed({ accountOf, cli }),
     merged: automation.merged,
     afterFetch: async (root, remote, active) => {
       const cleanupEnabled = () => active() && (headless?.config ?? store.config(root)).cleanupMerged
@@ -201,6 +228,8 @@ function autopilotOf({
   const listeners: Disposable[] = [
     board.watch.onSnapshot((environmentPath, page) => autopilot.attach(environmentPath, page)),
     worktrees.onViewsChanged((environmentPath) => autopilot.touch(environmentPath)),
+    accountLimits.onRead(autopilot.limitsChanged),
+    accountsChanged(autopilot.accountsChanged),
     // Bei jedem Lesen der Liste; der Wächter liest nur bei geändertem Fingerabdruck (Q47).
     activity.onListed((environmentPath) => void autopilot.sessionsListed(environmentPath))
   ]

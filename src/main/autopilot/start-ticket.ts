@@ -97,7 +97,7 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
    */
   ownerOf(environmentPath: AbsolutePath): Connection | undefined
   /** Blendet die Claude-Konfiguration für diesen Startordner `auto` aus (Q15)? */
-  autoModeHidden(startFolder: string): Promise<boolean>
+  autoModeHidden(startFolder: string, account?: string): Promise<boolean>
 }
 
 /** Nur der Wächter kennt die ausgewählte Revision und kann die Warteschlange erneut prüfen. */
@@ -305,9 +305,9 @@ async function prepared(
 }
 
 /** Ob die Claude-Konfiguration `auto` ausblendet; lässt sie sich nicht lesen, gilt sie als nicht ausblendend. */
-async function autoHidden(deps: Pick<UnattendedStartDependencies, 'autoModeHidden'>, folder: string) {
+async function autoHidden(deps: Pick<UnattendedStartDependencies, 'autoModeHidden'>, folder: string, account?: string) {
   try {
-    return await deps.autoModeHidden(folder)
+    return await deps.autoModeHidden(folder, account)
   } catch {
     return false
   }
@@ -494,11 +494,11 @@ async function launchSession(
     return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }
   // Das Profil des Autopiloten über seinen Weg (Q45); `auto` fällt weg, wenn Claude es ausblendet.
-  const unattended = { autoHidden: await autoHidden(deps, place.path) }
+  const unattended = { autoHidden: await autoHidden(deps, place.path, settings.account) }
   const started = await startNewSession(
     { ...deps, canLaunch },
     environmentPath,
-    { ...plan.input, profile: autopilotProfile(settings.profile), unattended },
+    { ...plan.input, profile: autopilotProfile(settings.profile), account: settings.account, unattended },
     plan.owner,
     (phase) => {
       if (phase === 'discovering') progress.launched = true

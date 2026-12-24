@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { newSession } from '@src/shared/contract/new-session'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { routeNewSession, type NewSessionRouteDependencies } from '@src/main/ipc/routes/new-session'
@@ -70,6 +70,7 @@ it.each(['belegt', 'Umgebung gewechselt', 'Erlaubnis widerrufen'])(
     })
     const dependencies = {
       registry: { environmentOf: () => ({ path }) },
+      unattendedAccount: { of: () => 'claude' },
       checkout: { nativeSessions: { claimWriter } },
       platform: { id: 'linux' },
       files: { kind: async () => 'folder' },
@@ -183,3 +184,49 @@ it.each(['geschlossen', 'gewechselt'])(
     expect(create).not.toHaveBeenCalled()
   }
 )
+
+describe('Konto eines Starts ohne Wahl (mehrere-konten/08)', () => {
+  function setup(standard: string | undefined) {
+    const save = vi.fn()
+    const startInBackground = vi.fn(async (_input: { account?: string }) => ({
+      ok: false as const,
+      failure: { kind: 'not-started' as const, message: '' }
+    }))
+    const dependencies = {
+      registry: { environmentOf: () => ({ path: '/repo' }) },
+      platform: { id: 'linux' },
+      files: { kind: async () => 'folder' },
+      sessionChoices: { load: () => ({ value: { folder: '' } }), save },
+      unattendedAccount: { of: () => standard },
+      cli: { startInBackground },
+      terminals: { beginStart: () => Object.assign(vi.fn(), { hold: vi.fn() }) },
+      log: { error: vi.fn() }
+    } as unknown as NewSessionRouteDependencies
+    const route = routeHarness<Page>((router) => routeNewSession(router, dependencies))
+    const page = { ...fakePage(1), isClosed: () => false, send: vi.fn() } as unknown as Page
+    const start = (input: object) => route.call(newSession.start, { requestId: 1, ...input }, page)
+    return { start, save, accounts: () => startInBackground.mock.calls.map(([input]) => input.account) }
+  }
+  const request = { folder: '', name: '', prompt: '', remember: false }
+
+  it('nimmt beim Schnellstart und ohne Angabe das Standardkonto des Ordners, sonst das gewählte', async () => {
+    const { start, accounts } = setup('claude:arbeit')
+    await start({})
+    await start({ request })
+    await start({ request: { ...request, account: 'claude' } })
+    expect(accounts()).toEqual(['claude:arbeit', 'claude:arbeit', 'claude'])
+  })
+
+  it('merkt sich das im Dialog gewählte Konto nicht', async () => {
+    const { start, save } = setup('claude:arbeit')
+    await start({ request: { folder: '', name: '', prompt: '', account: 'claude:kunde' } })
+    expect(save).toHaveBeenCalledOnce()
+    expect(JSON.stringify(save.mock.calls)).not.toContain('kunde')
+  })
+
+  it('startet nichts, wenn es nicht lesbar ist', async () => {
+    const { start, accounts } = setup(undefined)
+    expect(await start({})).toMatchObject({ ok: false, failure: { kind: 'account-missing' } })
+    expect(accounts()).toEqual([])
+  })
+})

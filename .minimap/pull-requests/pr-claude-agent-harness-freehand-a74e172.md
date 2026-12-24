@@ -89,7 +89,7 @@ Neu für später: `native-agent-sessions/102` (Seite „Harness-Details“ umben
 - **Kennungen fremder Claude-Sessions** (`src/shared/cli-calls/foreign-session.ts`) erben gestartete Agenten nicht mehr; Anmeldungen bleiben.
 - **Zählprotokoll** `autopilot-run-counts.json`: Wochensummen ohne Inhalte, noch ohne Anzeige.
 - Gemeinsame Zustellfunktion der Inbox (`src/shared/util/delivery-receipt.ts`), Bestätigung der Workflows (`src/shared/workflows/confirmation.ts`), Vorlage „Knapp“.
-- Doku: `docs/workflows.md`, `docs/user-flows.md`, `docs/architecture.md`, `GLOSSARY.md`, Specs. Budget des Einstiegs von 891500 auf 893000 Bytes angehoben.
+- Doku: `docs/workflows.md`, `docs/user-flows.md`, `docs/architecture.md`, `GLOSSARY.md`, Specs. Budget des Einstiegs auf 896000 Bytes angehoben (`main`: 893600).
 
 ## Prüfung
 
@@ -122,6 +122,7 @@ Fünf unabhängige Reviews (Kriterien, Zusammenspiel, Projektregeln, Abgleich mi
 
 - 2026-12-23 · Luis85 · Fortgesetzt: in-review, main gemergt und gepusht, danach Prüfung von Hand (laufgrenzen/05, security/12), Blocker: keine, Rückmeldung: noch nicht
 - 2026-12-24 · Luis85 · main erneut gemergt (19 Konflikte, dazu #342 und #347), Gegenprobe zu security/12 wiederholt; Auftrag: bei grüner CI mergen
+- 2026-12-24 · Luis85 · main nach #267 (mehrere-konten) gemergt, 14 Konflikte: Zeitgrenze und Kontolimit nebeneinander
 
 ## Kommentare auf GitHub
 

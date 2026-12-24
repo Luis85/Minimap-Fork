@@ -21,16 +21,16 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
   - Beleg: test · `run-limit.test.ts`, auch alter Verlauf; CI grün, Lauf 51337730037 · 126997e51
 - [x] Der Wächter setzt eine Frist je Lauf, Wanduhr ab `start`, und stoppt bei Ablauf einen Lauf auf *läuft* mit `stopRunning` innerhalb der Lesung. Ein Lauf auf *braucht dich* wird nie gestoppt. Nach gelungenem Stopp steht `limit-stopped` mit `limit: 'time'` und `end` im Verlauf, bevor die nächste Lesung beginnt, und der Lauf wird nie zu `stuck`. Ein `claude attach` von außen (jemand sieht zu) erkennt der Wächter in v1 nicht: Der Lauf wird trotzdem gestoppt; so steht es in der [Spec](../spec.md) unter „Tickets“ bei 05.
   - Prüfung: review · Unit-Test mit Fake-Uhr und Fake-CLI, auch *braucht dich* · manual
-  - Beleg: test · `watcher-limit.test.ts`, `watcher-limit-clock.test.ts`, `run-clock.test.ts`; Arbeitszeit statt Wanduhr nach der Entscheidung vom 23.12.; CI grün, Lauf 51337730037 · 126997e51
+  - Beleg: test · `watcher-time-limit.test.ts`, `watcher-time-limit-clock.test.ts`, `run-clock.test.ts`; Arbeitszeit statt Wanduhr nach der Entscheidung vom 23.12.; CI grün, Lauf 51337730037 · 126997e51
 - [x] Ein gescheiterter Stopp schreibt kein Ergebniswort. Der Lauf bleibt offen, der Dialog zeigt „Grenze erreicht · Stopp gescheitert“ mit Grund (`busy`, `elsewhere`, `cli-failed`), und es gibt keinen automatischen neuen Versuch. Der Wächter merkt sich den gescheiterten Stopp neben dem Verlauf.
   - Prüfung: review · Unit-Test je Grund, kein zweiter Aufruf ohne Klick · manual
-  - Beleg: test · `watcher-limit.test.ts` je Grund, kein zweiter Aufruf; CI grün, Lauf 51337730037 · 126997e51
+  - Beleg: test · `watcher-time-limit.test.ts` je Grund, kein zweiter Aufruf; CI grün, Lauf 51337730037 · 126997e51
 - [x] Die Zeitgrenze ist ab Werk an mit 120 Minuten, im Dialog änderbar und gilt mit „Übernehmen“ (Q31). Sie gilt für den Autopilot allein; es gibt keine Grenze für Turns, Kosten oder Kontext.
   - Prüfung: standard · Komponententest: Vorgabe, Änderung, Übernehmen · manual
   - Beleg: test · Komponententests der Einstellungsseite, dazu in der Live-App gesehen; angepasst: sofort gespeichert, nicht abschaltbar; CI grün, Lauf 51337730037 · 126997e51
 - [x] Nach 3 Läufen in Folge mit `limit-stopped` hält der Autopilot an („angehalten · 3 Läufe an Grenze gestoppt“), wie nach 3 gescheiterten Starts (Q14). Ein anderes Ergebnis dazwischen setzt den Zähler zurück; ein Klick nimmt den Betrieb wieder auf.
   - Prüfung: review · Unit-Test des Schutzschalters mit Zähler und Rücksetzen · manual
-  - Beleg: test · `watcher-limit.test.ts`: drei in Folge, Rücksetzen, Fortsetzen; CI grün, Lauf 51337730037 · 126997e51
+  - Beleg: test · `watcher-time-limit.test.ts`: drei in Folge, Rücksetzen, Fortsetzen; CI grün, Lauf 51337730037 · 126997e51
 - [x] Das Ticket im Worktree bekommt die Zeile `**An Grenze gestoppt:** Zeit, <n> Minuten` in den Kommentaren (wie `**Check rot:**`). Es gibt keinen Neustart ohne Klick; Unterhaltung und Worktree bleiben. Die Warteschlange zeigt das Ticket unter „Hängengeblieben“ (Worktree ohne lebende Session, Q13), der Verlauf mit eigenem Wort. `lateReview` gilt auch für `limit-stopped` (`src/shared/autopilot/runs.ts` `lateReview`): Bringt die Session das Ticket nach „Erneut starten“ doch in die Prüfung, wird der Lauf *in Prüfung*; das Feld `limit` bleibt am Lauf, damit die Zählung den Grenzstopp weiter sieht.
   - Prüfung: review · E2E-Journey im Autopilot-Job mit Fake-Session; Unit-Test von `lateReview` mit `limit-stopped`, `limit` bleibt · manual
   - Beleg: test · E2E-Journey in `tickets-ohne-klick-starten.e2e.mjs`, Unit-Test von `lateReview`; CI grün, Lauf 51337730037 · 126997e51
@@ -39,7 +39,7 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
   - Beleg: manual · Nutzer hat Farbe und Ort in der Live-App angesehen und bestätigt, 2026-12-23 · c05a19059
 - [x] Ohne offenes Fenster greift keine Grenze (Q10, Q27). Bei der nächsten Lesung stoppt der Wächter einen Lauf über der Grenze; `end` ist dann der Zeitpunkt der Beobachtung.
   - Prüfung: standard · Unit-Test mit Fake-Uhr: Lesung nach Ablauf · manual
-  - Beleg: test · `watcher-limit.test.ts`: Stopp bei der nächsten Lesung; CI grün, Lauf 51337730037 · 126997e51
+  - Beleg: test · `watcher-time-limit.test.ts`: Stopp bei der nächsten Lesung; CI grün, Lauf 51337730037 · 126997e51
 
 ## Comments
 
@@ -65,4 +65,5 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
 - 2026-12-23, letzte Befunde des Reviews: Die Grenze gilt auch, wenn die Lesung an der Frist scheitert oder der Inkrementplan fehlt (nach 1 Minute neu), und nach einer zurückgestellten Uhr. Ein Lauf ohne Ticket im Board endet als *hängengeblieben*, sobald seine Session beendet oder fort ist. Offene Läufe fallen nicht aus dem Verlauf. Nach dem Schließen des Fensters stoppt eine laufende Lesung nichts mehr; die Zeile im Ticket steht nur einmal. Tests vorher rot (13), danach grün. Commits cdfea3923, 1fb43ff7a.
 - 2026-12-23, Prüfstand: CI grün, Lauf 51337730037 auf 126997e51. In der Live-App gesehen (Beispielordner, Autopilot aus): „Hängengeblieben“ mit „an Grenze gestoppt · Zeit“ in Rot, Worktree und „Erneut starten“; Einstellung „Zeitgrenze je Lauf“ mit 120 Minuten. Offen ist nur das kritische Kriterium 7: Farbe und Ort sieht der Nutzer selbst an. Schläft der Rechner während der Arbeit, zählt diese Zeit mit.
 - 2026-12-23, Prüfung durch den Nutzer: Kriterium 7 bestätigt. Beispielordner mit zwei erfundenen Läufen, Autopilot aus: „an Grenze gestoppt · Zeit“ in Rot unter „Hängengeblieben“, darunter „hängengeblieben“ in Grau; auch „Letzte Läufe“ führt beide getrennt. In die Prüfspalte.
-- 2026-12-24, Abgleich mit `main` (40fb0ec4e): Seit agent-inbox/13 kann ein Lauf auf eine Antwort in der Inbox warten. Diese Wartezeit zählt nicht gegen die Grenze, und ein Lauf mit offener Frage wird nicht gestoppt; Tests in `watcher-limit.test.ts`. Verschwindet das Ticket vom Board, bleibt der Lauf offen, solange eine Frage wartet oder seine Session gerade fortgesetzt wurde; Tests in `questions.test.ts`.
+- 2026-12-24, Abgleich mit `main` (40fb0ec4e): Seit agent-inbox/13 kann ein Lauf auf eine Antwort in der Inbox warten. Diese Wartezeit zählt nicht gegen die Grenze, und ein Lauf mit offener Frage wird nicht gestoppt; Tests in `watcher-time-limit.test.ts`. Verschwindet das Ticket vom Board, bleibt der Lauf offen, solange eine Frage wartet oder seine Session gerade fortgesetzt wurde; Tests in `questions.test.ts`.
+- 2026-12-24, Abgleich mit `main` nach #267 (mehrere-konten): Zeitgrenze und Warten auf das Limit des Kontos gelten nebeneinander; ein arbeitender Lauf wird auch dann an der Zeitgrenze gestoppt. „Fortsetzen“ setzt beide zurück. Die Tests heißen jetzt `watcher-time-limit.test.ts` und `watcher-time-limit-clock.test.ts`, weil `main` `watcher-limit.test.ts` für das Kontolimit nutzt. „Erneut starten“ steht rein in `src/shared/autopilot/retry.ts`.

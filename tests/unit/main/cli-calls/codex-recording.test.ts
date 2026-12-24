@@ -237,7 +237,8 @@ it.each([
 ])('Terminal %s wie aufgezeichnet', async (name, prompt) => {
   const terminal = codexTerminal(
     () => ({ enabled: true }),
-    calls({ environment: () => ({ ...inherited, CODEX_HOME: 'C:\\Nutzer\\.codex' }) })
+    calls({ environment: () => ({ ...inherited, CODEX_HOME: 'C:\\Nutzer\\.codex' }) }),
+    'win32'
   )
   const launched = await terminal.launch(resolve('projekt') as never, {}, prompt)
   if ('reason' in launched) throw new Error(launched.reason)

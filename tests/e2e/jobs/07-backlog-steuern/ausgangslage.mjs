@@ -211,8 +211,11 @@ export async function autopilotSavedOn() {
   return JSON.parse(text)[await projectKey()]?.config?.on
 }
 
-/** Schaltet den Autopilot für Nordlicht ein, wie ein früherer „Einschalten“; vor `openProject()` aufrufen. */
-export async function autopilotOn() {
+/**
+ * Schaltet den Autopilot für Nordlicht ein, wie ein früherer „Einschalten“; vor `openProject()` aufrufen. `memory`: was
+ * sein Wächter sich gemerkt hat, etwa das Limit des Kontos.
+ */
+export async function autopilotOn(memory) {
   const config = {
     trigger: 'ready',
     scope: { kind: 'all' },
@@ -220,7 +223,7 @@ export async function autopilotOn() {
     concurrency: 1,
     templates: { 'auto-ticket': 'autopilot-ersatz' }
   }
-  await writeFile((await autopilotFiles()).config, JSON.stringify({ [await projectKey()]: { config } }))
+  await writeFile((await autopilotFiles()).config, JSON.stringify({ [await projectKey()]: { config, memory } }))
 }
 
 /** Die Läufe des Autopilots für Nordlicht, wie der Verlauf sie hält. */

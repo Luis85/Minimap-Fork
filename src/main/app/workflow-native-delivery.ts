@@ -4,10 +4,11 @@
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
+import { isAccountHold, type AccountHoldReason } from '../../shared/cli-calls/types'
 import type { SessionId } from '../../shared/brands'
 import { providerId, type NativeProfile } from '../../shared/sessions/native-values'
 import { permittedNativeProfiles } from '../../shared/sessions/native-provider'
-import type { ProviderTarget } from '../../shared/sessions/provider-target'
+import type { InstanceId } from '../../shared/sessions/provider-target'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { NativeSessions } from '../sessions'
 import type { PromptRequest } from '../workflows'
@@ -18,8 +19,14 @@ type Sessions = Pick<
   NativeSessions,
   'relations' | 'find' | 'open' | 'folders' | 'providerFor' | 'permittedOptions' | 'deleteHistory'
 >
-type Outcome = { sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' }
+type Outcome = { sessionId: SessionId } | { reason: 'fail' | 'unknown' | 'checkout-busy' | AccountHoldReason }
 const failed = { reason: 'fail' } as const
+
+/** Ohne begonnenen Lauf: Ein belegter Ordner und ein Konto, das nicht bereit ist, lassen den Schritt warten. */
+const refused = (reason: string): Outcome => {
+  if (isAccountHold(reason)) return { reason }
+  return { reason: reason === 'busy' ? 'checkout-busy' : 'fail' }
+}
 
 /** Was der Mensch vor der Zustimmung sieht und was bis zum Senden gleich bleiben muss. */
 const shown = ({ entry, snapshot }: Conversation) => ({
@@ -27,7 +34,8 @@ const shown = ({ entry, snapshot }: Conversation) => ({
   title: entry.title || entry.conversation.history[0]?.prompt.slice(0, 100),
   cwd: entry.cwd,
   location: 'app' as const,
-  lastActivity: entry.lastActivity ?? 0
+  lastActivity: entry.lastActivity ?? 0,
+  account: snapshot.providerId
 })
 
 export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
@@ -65,11 +73,11 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
     )
     if ('value' in reply) return { sessionId }
     if (handed) return { reason: 'unknown' }
-    return { reason: reply.reason === 'busy' ? 'checkout-busy' : 'fail' }
+    return refused(reply.reason)
   }
 
   /** Modell, Aufwand und Rechte, wie der Anbieter sie gerade anbietet; ohne Modell sein erstes. */
-  async function choose(request: PromptRequest, { instanceId }: ProviderTarget) {
+  async function choose(request: PromptRequest, instanceId: InstanceId) {
     const provider = sessions.providerFor(v.parse(providerId, instanceId))
     const reply = await provider?.capabilities()
     if (!provider || !reply || 'reason' in reply) return undefined
@@ -90,15 +98,15 @@ export function nativePrompts(sessions: Sessions, platform: PathPlatform) {
 
   async function start(
     request: PromptRequest,
-    target: ProviderTarget,
+    instance: InstanceId,
     prompt: string,
     alive: () => boolean
   ): Promise<Outcome> {
-    const chosen = await choose(request, target)
+    const chosen = await choose(request, instance)
     const folder = chosen && (await folderKey(request))
     if (!chosen || !folder || !(await request.stillAllowed())) return failed
     const opened = await sessions.open(request.environment, folder.value, chosen.provider.id)
-    if ('reason' in opened) return { reason: opened.reason === 'busy' ? 'checkout-busy' : 'fail' }
+    if ('reason' in opened) return refused(opened.reason)
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(request.environment, sessionId)
     if ('reason' in found) return failed

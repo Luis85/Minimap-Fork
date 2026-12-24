@@ -1,8 +1,9 @@
+import { claudeLimit } from '../provider-quota'
 import { createMeter } from './meter'
 import * as v from 'valibot'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { SessionId } from '../../../shared/brands'
-import { isCliCallStop } from '../../../shared/cli-calls/types'
+import { isCallStop } from '../../../shared/cli-calls/types'
 import type { NativePrintResult } from './request'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import { INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
@@ -34,7 +35,7 @@ type Outcome =
   | { kind: 'completed' }
   | { kind: 'interrupted' }
   | { kind: 'connection-lost' }
-  | { kind: 'failed'; reason: NativeReason; reusable: boolean }
+  | { kind: 'failed'; reason: NativeReason; reusable: boolean; until?: number }
 const lost = { kind: 'connection-lost' } as const
 
 function failure(result: v.InferOutput<typeof final>): NativeReason {
@@ -57,6 +58,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let finalResult: v.InferOutput<typeof final> | undefined
   let length = 0
   let count = 0
+  let limit: ReturnType<typeof claudeLimit>
   let streamed = 0
   const actions = activities(extra)
   const meter = createMeter()
@@ -121,6 +123,11 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     if (subtype === 'permission_denied') actions.denied(data)
     if (subtype === 'compact_boundary') context.compact(data)
   }
+  /** Die jüngste Meldung gilt: Lief der Turn danach weiter, hebt sie eine Ablehnung auf (mehrere-konten/10). */
+  function quota(data: unknown) {
+    limit = claudeLimit(data) ?? limit
+    extra?.quota?.(data)
+  }
   function parse(line: string) {
     const data = parsedJson(line)
     const read = v.safeParse(header, data)
@@ -131,7 +138,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
       return extra ? extra.control(data) : invalidate()
     if (type === 'control_response') return reply(data)
     if (type === 'system') return system(data, subtype, session_id)
-    if (type === 'rate_limit_event' && bound) return extra?.quota?.(data)
+    if (type === 'rate_limit_event' && bound) return quota(data)
     if (!['stream_event', 'assistant', 'user', 'result'].includes(type)) return
     if (!bound || finalResult || session_id !== id) return invalidate()
     payload(data, type)
@@ -162,7 +169,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   /** Ohne Ausgabe beendet; ein Grund des Startdiensts (cli-aufrufe/08): Es lief nichts, nach einer Änderung wiederholbar. */
   function stopped(reason: Extract<NativePrintResult, { reason: unknown }>['reason']): Outcome {
     if (reason === 'canceled') return { kind: 'interrupted' }
-    return isCliCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
+    return isCallStop(reason) ? { kind: 'failed', reason, reusable: true } : lost
   }
   function confirmed(response: v.InferOutput<typeof final>, exitCode: number): Outcome {
     if (response.usage)
@@ -173,12 +180,16 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
         meter.report(response)
       )
     if (denied(response.permission_denials)) return { kind: 'failed', reason: 'permission-required', reusable: !!extra }
-    if (response.is_error) {
-      return { kind: 'failed', reason: failure(response), reusable: true }
-    }
+    // Nach dem Limit eines einzelnen Modells kann der Turn mit einem anderen gelungen sein.
+    if (response.is_error || (limit?.limited && !limit.model)) return failed(response)
     if (exitCode !== 0 || response.subtype !== 'success') return lost
     if (!content.answered() && response.result) delta(response.result)
     return (streamed || actions.last()) && !invalid ? { kind: 'completed' } : lost
+  }
+  /** Eine Ablehnung wegen des Limits ist der Grund, auch wenn das Ergebnis ihn nicht nennt. */
+  function failed(response: v.InferOutput<typeof final>): Outcome {
+    const reason = limit?.limited ? 'rate-limited' : failure(response)
+    return { kind: 'failed', reason, reusable: true, ...(limit?.until !== undefined && { until: limit.until }) }
   }
   function denied(denials: unknown[]) {
     return actions.last() === 'declined' || (denials.length > 0 && actions.last() !== 'completed')

@@ -22,7 +22,13 @@ export const status = {
     locked: 'Ordner gesperrt',
     unavailable: 'nicht verfügbar',
     invalid: 'ungültige Argumente',
-    stopped: 'beendet'
+    stopped: 'beendet',
+    limited: 'wartet'
+  },
+  /** Das Limit des Kontos, auch als Kontozustand und neben „braucht dich“ und „wartet“ (mehrere-konten/10). */
+  limit: {
+    until: (time: string): string => `Limit bis ${time}`,
+    open: 'Limit erreicht'
   },
   session: {
     'needs-you': 'braucht dich',
@@ -81,6 +87,10 @@ export const status = {
   waitingFor: {
     'permission prompt': 'wartet auf deine Erlaubnis',
     'input needed': 'wartet auf deine Eingabe',
+    /** Das Konto hielt den Start an (mehrere-konten/04). */
+    'account-missing': 'Konto ist nicht mehr eingetragen',
+    'account-duplicate': 'Konto ist doppelt eingetragen',
+    'account-unreachable': 'Ordner des Kontos ist nicht erreichbar',
     /** Ein Grund, den Minimap nicht kennt, in den Worten der CLI. */
     other: (reason: string): string => `wartet auf: ${reason}`
   },

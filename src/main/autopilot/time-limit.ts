@@ -10,7 +10,7 @@
  * `run-clock.ts`.
  */
 import { clockedRuns } from '../../shared/autopilot/run-clock'
-import { limitMinutes, limitMs, overLimit, sameRun, type LimitMemory } from '../../shared/autopilot/run-limit'
+import { limitMinutes, limitMs, overLimit, sameRun, type RunLimitMemory } from '../../shared/autopilot/run-limit'
 import { limitStopped, observedRuns, type AutopilotRun } from '../../shared/autopilot/runs'
 import { afterLimitStop, type AutopilotMemory } from '../../shared/autopilot/watch'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
@@ -89,7 +89,7 @@ export function timeLimit(deps: Deps, store: ReturnType<typeof guardStore>) {
     const memory = store.memory(root)
     const open = runs.runs(root).filter(({ end }) => end === undefined)
     const isOpen = (one: Pick<AutopilotRun, 'ticket' | 'start'>) => open.some((run) => sameRun(run, one))
-    const kept: LimitMemory = {
+    const kept: RunLimitMemory = {
       stopping: memory.stopping?.filter(isOpen),
       stopFailures: memory.stopFailures?.filter(isOpen)
     }

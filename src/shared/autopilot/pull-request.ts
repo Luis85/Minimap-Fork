@@ -23,6 +23,7 @@ const prHolds = [
   'capacity',
   'headless',
   'reviewLimit',
+  'accountLimit',
   'expired'
 ] as const
 const refused = v.object({ reason: v.picklist(prHolds) })

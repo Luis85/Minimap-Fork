@@ -29,6 +29,7 @@ export const autopilot: AutopilotMessages = {
     inherited: 'Inherited',
     headless: 'Headless autopilot is running',
     reviewLimit: 'Review limit reached',
+    accountLimit: 'Account limit reached',
     expired: 'Start window expired',
     parallel: 'Maximum concurrent starts',
     startMinutes: 'Start window in minutes',
@@ -71,6 +72,7 @@ export const autopilot: AutopilotMessages = {
   on: 'on',
   paused: 'paused',
   cleaned: 'Worktree removed',
+  waitingLimit: (limit: string) => `waiting · ${limit}`,
   waitingReview: (count: number) => `waiting for review (${count})`,
   pausedReason: {
     'start-failures': (count: number) => `${count} starts failed`,
@@ -139,6 +141,11 @@ export const autopilot: AutopilotMessages = {
       'value-invalid': 'value invalid',
       'program-incompatible': 'program incompatible',
       'path-unsupported': 'call unavailable',
+      'account-missing': 'account missing',
+      'account-duplicate': 'duplicate account',
+      'account-unreachable': 'account unreachable',
+      'signed-out': 'signed out',
+      'rate-limited': 'limit reached',
       'link-failed': 'could not update ticket'
     },
     open: 'Open',

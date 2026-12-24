@@ -6,7 +6,7 @@
  * von `src/main/autopilot/start-ticket.ts`. Reine Funktionen.
  */
 import * as v from 'valibot'
-import type { AgentProviderId } from '../agent-provider'
+import { DEFAULT_PROVIDER_ID, type AgentProviderId } from '../agent-provider'
 import { sessionIdSchema, type SessionId } from '../brands'
 import { failureSchema, type FailureKind } from '../failure'
 import { NEW_WORKTREE_REASONS, type NewWorktreeReason } from '../git/worktree-preparation'
@@ -15,6 +15,7 @@ import { orUndefined } from '../util/lenient'
 import type { Effort, SessionModel } from '../new-session'
 import type { AutopilotProfile } from './autopilot-profile'
 import { isCallRefusal, type CallRefusal } from '../cli-calls/types'
+import type { InstanceId } from '../sessions/provider-target'
 import type { StartInput } from '../sessions/provider-io'
 import { targets } from '../provider-settings'
 import { acceptsTemplate } from '../workflow/template-agent'
@@ -35,6 +36,8 @@ export type AutopilotTemplates = { [E in AutopilotEntry]?: string | undefined }
  */
 export interface AutopilotStartSettings {
   provider?: AgentProviderId | undefined
+  /** Die Instanz des Kontos: das Standardkonto des Ordners, gesetzt beim Start, nie aus der Konfiguration (Q3). */
+  account?: InstanceId | undefined
   model?: SessionModel | undefined
   effort?: Effort | undefined
   profile?: AutopilotProfile | undefined
@@ -196,6 +199,8 @@ export type StartCause =
   | 'workspace-trust'
   | 'checkout-busy'
   | 'not-found'
+  | 'signed-out'
+  | 'rate-limited'
   | CallRefusal
 
 export function startCause(
@@ -207,9 +212,16 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
-  if (isCallRefusal(failure)) return failure
+  if (failure === 'signed-out' || failure === 'rate-limited' || isCallRefusal(failure)) return failure
   return launched ? 'not-found' : reason
 }
+
+/**
+ * Die Instanz, in der ein Start mit diesen Einstellungen läuft: für Claude `account`, das Standardkonto des Ordners, sonst
+ * der Anbieter. Ihr Limit hält den Autopiloten an (mehrere-konten/10). `undefined`: Das Standardkonto ist nicht lesbar.
+ */
+export const startInstance = ({ provider }: AutopilotStartSettings, account: InstanceId | undefined) =>
+  provider && provider !== DEFAULT_PROVIDER_ID ? provider : account
 
 /** Der Einstieg der Vorlage nach dem Typ des Tickets (Q25); `undefined` für jeden anderen Typ (Q2). */
 export function autopilotEntryOf(type: string): AutopilotEntry | undefined {

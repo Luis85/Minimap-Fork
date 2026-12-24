@@ -52,6 +52,8 @@ export interface NativeAgentProvider {
     signal: AbortSignal
   }): Promise<NativeReply<string>>
   quota?(): import('../../shared/provider-quota').QuotaWindow[]
+  /** Ob der Anbieter den letzten Turn wegen seines Limits ablehnte oder zuließ (mehrere-konten/10). */
+  limit?(): import('../../shared/provider-quota').LimitReport | undefined
   bindMail?(handler: MailToolHandler): Disposable
   supportsMail?(sessionId: SessionId): boolean
   /** Ausschließlich über eine vorhandene Verbindung im isolierten Profil. */

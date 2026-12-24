@@ -157,5 +157,29 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
         await expect(byRole('button', 'Erneut starten', stuck)).toBeVisible()
       })
     })
+
+    // Das gemerkte Warten in `autopilot.json`, wie nach einem Limit vor dem Neustart (mehrere-konten/10). Die Zeiten
+    // prüft tests/unit/main/autopilot/watcher-limit.test.ts mit gestellter Uhr.
+    test('Am Limit ohne Zeitpunkt wartet der Autopilot über den Neustart, bis „Fortsetzen“ ihn weiterholen lässt', async () => {
+      await test.step('Limit des Kontos gemerkt, Minimap neu starten und Nordlicht öffnen', async () => {
+        await autopilotOn({ streak: 0, failures: [], limit: { instance: 'claude', at: Date.now() } })
+        await restartAndOpenProject()
+        await expect(byRole('button', /^Autopilot · wartet · Limit erreicht$/)).toBeVisible()
+      })
+
+      await test.step('Der Dialog nennt den Grund; „Zwei“ ist nicht gestartet', async () => {
+        await byRole('button', /^Autopilot · wartet/).click()
+        await expect(dialog()).toContainText('wartet · Limit erreicht')
+        await expect(byRole('region', /^Als Nächstes/, dialog())).toContainText('Zwei')
+        expect(await autopilotRuns()).toEqual([])
+      })
+
+      await test.step('„Fortsetzen“: „Zwei“ startet im eigenen Worktree', async () => {
+        await byRole('button', 'Fortsetzen', dialog()).click()
+        await expect(byRole('region', /^In Arbeit/, dialog())).toContainText('Zwei')
+        await expect(dialog()).not.toContainText('Limit erreicht')
+        await expectCopyStarted()
+      })
+    })
   })
 })

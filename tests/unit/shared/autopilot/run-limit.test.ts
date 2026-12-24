@@ -10,7 +10,7 @@ import {
   startedRun,
   type AutopilotRun
 } from '@src/shared/autopilot/runs'
-import { readAutopilotMemory } from '@src/shared/autopilot/watch'
+import { readAutopilotMemory, resumed, type AutopilotMemory } from '@src/shared/autopilot/watch'
 import { defaultConfig } from '@src/shared/workflow/config'
 import { sid } from '@tests/fakes/session-id'
 import { ticket } from '../../builders'
@@ -134,6 +134,20 @@ describe('Gedächtnis', () => {
       streak: 0,
       failures: [],
       paused: memory.paused
+    })
+  })
+})
+
+describe('Fortsetzen mit Limit des Kontos und Zeitgrenze', () => {
+  it('behält „Fortsetzen“ ein Limit des Kontos mit Zeitpunkt und die gescheiterten Stopps, ohne Zeitpunkt endet das Warten', () => {
+    const stopFailures = [{ ticket: '.scratch/f/issues/01-t.md', start: 1, reason: 'busy' as const }]
+    const kept: AutopilotMemory = { streak: 0, failures: [], stopFailures, limitsSince: 2 }
+    const timed = { instance: 'claude', at: 3, until: 99 }
+    expect(resumed({ ...kept, limit: timed }, 5)).toEqual({ ...kept, limit: timed, limitsSince: 5 })
+    expect(resumed({ ...kept, limit: { instance: 'claude', at: 3 } }, 5)).toEqual({
+      ...kept,
+      limitsSince: 5,
+      continuedAt: 5
     })
   })
 })

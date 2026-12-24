@@ -20,7 +20,12 @@ export const status: StatusMessages = {
     locked: 'folder locked',
     unavailable: 'unavailable',
     invalid: 'invalid arguments',
-    stopped: 'stopped'
+    stopped: 'stopped',
+    limited: 'waiting'
+  },
+  limit: {
+    until: (time) => `limit until ${time}`,
+    open: 'limit reached'
   },
   session: {
     'needs-you': 'needs you',
@@ -69,6 +74,10 @@ export const status: StatusMessages = {
   waitingFor: {
     'permission prompt': 'waiting for your permission',
     'input needed': 'waiting for your input',
+    /** Das Konto hielt den Start an (mehrere-konten/04). */
+    'account-missing': 'account is no longer registered',
+    'account-duplicate': 'account is registered twice',
+    'account-unreachable': 'account folder is unreachable',
     other: (reason) => `waiting for: ${reason}`
   },
   originHint: {
