@@ -2,7 +2,7 @@
 
 ## Zielarchitektur
 
-<!-- zielarchitektur: stand=914837243 datum=2026-12-23 -->
+<!-- zielarchitektur: stand=3777d5512 datum=2026-12-24 -->
 
 Was noch nicht entschieden ist, steht unter [Offen](#offen). Minimap bleibt eine Desktop-App mit einem Kern im Hauptprozess. Fenster, Erweiterungen und Agenten sind Clients dieses Kerns und erreichen ihn nur über geprüfte Verträge. Alles Fremde oder Langsame liegt hinter Ports. Der Abschnitt gehört dem Skill `target-architecture`.
 
@@ -118,16 +118,18 @@ flowchart LR
 ```
 
 - Jeder Aufruf einer CLI steht im Katalog und startet über einen Port ([ADR 0045](adr/0045-ein-modul-fuer-alle-cli-aufrufe.md)).
+- Was einen Anbieter ausmacht, steht einmal in der Tabelle der Anbieter; Auswahllisten und Typen leiten sich daraus ab (ADR 0045).
+- Ob ein Weg unbeaufsichtigt läuft, steht am Weg und gilt für Vorschau und Start gleich (ADR 0045).
 - Jeder Prompttext kommt aus einem Modul mit einem Schutzsatz ([ADR 0046](adr/0046-ein-modul-fuer-alle-prompts.md)).
 
 ### Weg dorthin
 
 | Ziel | Heute | Stand | Ticket |
 | --- | --- | --- | --- |
-| Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` hat 398 von 400 Codezeilen; `aggregate-sessions.ts` entscheidet selbst | im Bau | prozesse-und-zusammenbau/02 bis 04 |
+| Zusammenbau ohne Fachlogik, ohne Sammeldatei | `compose.ts` hat 399 von 400 Codezeilen; `aggregate-sessions.ts` entscheidet selbst | im Bau | prozesse-und-zusammenbau/02 bis 04 |
 | Routen reichen nur weiter | `routes/workflow.ts` entscheidet; drei Einmal-Freigaben mit eigener Uhr | im Bau | vertrag-und-ipc/04, 05 |
 | Je Aufgabe ein Store | `stores/view.ts` hat rund 73 Glieder und 140 Importeure | im Bau | oberflaechen-architektur/02, 03 |
-| Domäne kennt den Vertrag nicht | 26 Dateien importieren in Gegenrichtung | im Bau | geteilte-domaene/04, 06 |
+| Domäne kennt den Vertrag nicht | 58 Dateien importieren in Gegenrichtung, 26 davon außerhalb der Ordner für Erweiterungen | im Bau | geteilte-domaene/04, 06 |
 | Fachliche Ports je Bestand, sicheres Schreiben | Ports gebaut, Review offen; `json-file.ts` schreibt ohne `flush` | im Bau | architecture/166, daten-und-persistenz/02, 03 |
 | Erweiterungs-Host übersteht Wechsel und Neustart | Host läuft; Lebenszyklus und Status im Fenster offen | im Bau | erweiterungen/48, 49 |
 | API v1 trägt auch die Kern-Erweiterungen | 120 begründete Freigaben auf `core` | im Bau | erweiterungen/38 |
@@ -144,6 +146,7 @@ flowchart LR
 
 ### Verlauf
 
+- 2026-12-24: Aufgefrischt. Neu aus ADR 0045: eine Tabelle der Anbieter und die Angabe „unbeaufsichtigt“ am Weg. Zahl der Gegenrichtungen genauer gefasst.
 - 2026-12-23: Vier Fragen entschieden (Nutzer): Rangfolge der Treiber; Sessions bleiben in JSON, später nur Verläufe in SQLite; `src/main/git/` wird geteilt; lokale Clients bekommen nur die Agenten-API.
 - 2026-12-23: Abschnitt angelegt. Er ersetzt das Zielbild in [spec.md](review/spec.md), Abschnitt 2, soweit spätere ADRs anders entschieden haben: mehrere Anbieter (ADR 0020), Erweiterungen (ADR 0021), weitere Clients (ADR 0024, 0034).
 
