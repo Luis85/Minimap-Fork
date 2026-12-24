@@ -115,6 +115,58 @@ it('liest das Transkript nur für die geöffnete Session und bei dichten Meldung
   expect(sessionHistory).toHaveBeenCalledTimes(2)
 })
 
+describe('gleichzeitige Abrufe derselben Session', () => {
+  /** Hält das nächste Lesen an, bis `release` kommt. */
+  function held({ sessionHistory }: Awaited<ReturnType<typeof outside>>, text: string) {
+    let release = () => {}
+    const waiting = new Promise<void>((resolve) => (release = resolve))
+    sessionHistory.mockImplementationOnce(async () => {
+      await waiting
+      return said(text)
+    })
+    return () => release()
+  }
+
+  it('teilen sich ein laufendes Lesen, auch für Älteres', async () => {
+    const parts = await outside(said('Eins'))
+    const { chat, id, sessionHistory } = parts
+    const release = held(parts, 'Eins')
+    const all = Promise.all([chat.read(id), chat.read(id), chat.earlier!(id, 1)])
+    await expect.poll(() => sessionHistory.mock.calls.length).toBe(1)
+    release()
+    const [first, second, earlier] = await all
+    expect(sessionHistory).toHaveBeenCalledTimes(1)
+    expect(second).toEqual(first)
+    expect(earlier?.entries).toEqual(said('Eins'))
+  })
+
+  it('lesen neu, wenn die Session seit dem Beginn weiterschrieb', async () => {
+    const parts = await outside(said('Eins', 'Zwei'))
+    const { chat, id, rows, sessionHistory } = parts
+    const release = held(parts, 'Eins')
+    const first = chat.read(id)
+    await expect.poll(() => sessionHistory.mock.calls.length).toBe(1)
+    rows[0] = { ...rows[0]!, lastActivity: 2 }
+    expect((await chat.read(id))?.history?.entries).toEqual(said('Eins', 'Zwei'))
+    release()
+    expect((await first)?.history?.entries).toEqual(said('Eins'))
+  })
+
+  it('geben einem inzwischen entfernten Gerät trotzdem nichts', async () => {
+    const parts = await outside(said('Geheim'))
+    const [one, two] = [await route(parts.chat), await route(parts.chat)]
+    const { id } = (await one.rows()).find((row) => row.kind === 'terminal')!
+    const release = held(parts, 'Geheim')
+    const answers = Promise.all([one.get('/chat/' + id), two.get('/chat/' + id)])
+    await expect.poll(() => parts.sessionHistory.mock.calls.length).toBe(1)
+    await one.remove()
+    release()
+    const [removed, kept] = await answers
+    expect(removed).toEqual({ status: 401, data: '' })
+    expect(kept.data).toContain('Geheim')
+  })
+})
+
 it('liest einmal neu, wenn die Datei beim Lesen wuchs, und sagt sonst, dass der Verlauf gerade unbekannt ist', async () => {
   const { chat, id, sessionHistory } = await outside(said('Eins'))
   sessionHistory.mockResolvedValueOnce([])

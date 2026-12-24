@@ -9,7 +9,7 @@ import { Failed } from '../../../shared/failure'
 import { messages } from '../../../shared/i18n/current'
 import { handoverTask } from '../../../shared/prompts/handover'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
-import type { HistoryEntry } from '../../../shared/session'
+import type { HistoryEntry, Session } from '../../../shared/session'
 import { nativeStatus } from '../../../shared/sessions/native-session'
 import { historyInEnvironment, type NativeSessions } from '../../sessions'
 import { historyPage } from './remote-history'
@@ -49,6 +49,8 @@ export function remoteReading(
   remote: Pick<ReturnType<typeof remoteSessions>, 'isOpen' | 'latest'>
 ) {
   const rests = new Map<string, number>()
+  /** Laufende Lesungen von Transkripten, je Session und Stand. */
+  const running = new Map<string, Promise<HistoryEntry[] | undefined>>()
 
   /** Wartet, bis die Session wieder gelesen werden darf. Vor jeder Prüfung, damit danach nichts veraltet. */
   async function rest(id: string): Promise<void> {
@@ -74,10 +76,25 @@ export function remoteReading(
   }
 
   /** Leer ist er auch, wenn die Datei beim Lesen wuchs: dann einmal neu. Bleibt er leer, ist er gerade unbekannt. */
-  async function known(target: RemoteTarget): Promise<HistoryEntry[] | undefined> {
+  async function readKnown(target: RemoteTarget): Promise<HistoryEntry[] | undefined> {
     const read = await transcript(target)
     const history = read.length ? read : await transcript(target)
     return history.length ? history : undefined
+  }
+
+  /**
+   * Wer dieselbe Session liest, wartet auf das laufende Lesen. Schrieb sie seit dessen Beginn weiter (`latest`), liest er
+   * selbst: Sonst fehlte ihm, was die Änderungsmeldung ankündigte. Ob ein Gerät die Antwort noch bekommt, prüft danach
+   * der Server je Gerät.
+   */
+  function known(target: RemoteTarget, latest: Session): Promise<HistoryEntry[] | undefined> {
+    const { open, environment } = target
+    const key = JSON.stringify([latest.id, open, environment.path, latest.lastActivity, latest.status])
+    const shared = running.get(key)
+    if (shared) return shared
+    const read = readKnown(target).finally(() => running.delete(key))
+    running.set(key, read)
+    return read
   }
 
   /** Ein nativer Chat, dessen Projekt kein Fenster hat. */
@@ -110,7 +127,7 @@ export function remoteReading(
     const began = Date.now()
     const latest = await remote.latest(target)
     if (!latest) return
-    const history = await known(target)
+    const history = await known(target, latest)
     tire(id, began)
     return {
       sequence: 0,
@@ -129,8 +146,9 @@ export function remoteReading(
       const item = closedChat(target)
       return item && historyPage(nativeHistory(item, promptText), before)
     }
-    if (!(await remote.latest(target))) return
-    const history = await known(target)
+    const latest = await remote.latest(target)
+    if (!latest) return
+    const history = await known(target, latest)
     return history && historyPage(history, before)
   }
 
