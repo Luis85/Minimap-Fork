@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { defaultQuietHours, inQuietHours } from '@src/shared/agent-inbox/quiet-hours'
-import { initialMemory, inboxMemory } from '@src/shared/agent-inbox/view-memory'
+import { changeMemory, initialMemory, inboxMemory } from '@src/shared/agent-inbox/view-memory'
 
 const at = (time: string) => new Date(`2026-12-24T${time}:00`).getTime()
 const quiet = (from: string, to: string) => ({ enabled: true, from, to })
@@ -24,8 +24,16 @@ describe('Ruhezeit der Hinweise', () => {
   })
   it('liest ein altes Gedächtnis ohne Ruhezeit und ersetzt eine unlesbare', () => {
     const memory = { ...initialMemory(), notices: { enabled: true, kinds: ['question'] } }
-    expect(v.parse(inboxMemory, memory).notices).toEqual(memory.notices)
-    const broken = { ...memory, notices: { ...memory.notices, quiet: { enabled: true, from: '25:00', to: 'x' } } }
-    expect(v.parse(inboxMemory, broken).notices).toEqual({ ...memory.notices, quiet: defaultQuietHours })
+    expect(v.parse(inboxMemory, memory)).toEqual(memory)
+    const broken = { ...memory, quiet: { enabled: true, from: '25:00', to: 'x' } }
+    expect(v.parse(inboxMemory, broken)).toEqual({ ...memory, quiet: defaultQuietHours })
+  })
+  it('bleibt neben den Hinweisen gespeichert, deren Form eine ältere Fassung genau prüft', () => {
+    // So stand es vor der Ruhezeit im Modell; ein unbekanntes Feld darin verwarf das ganze Gedächtnis.
+    const older = v.object({ notices: v.strictObject({ enabled: v.boolean(), kinds: v.array(v.string()) }) })
+    const shown = changeMemory(initialMemory(), { kind: 'notices', value: { enabled: true, kinds: ['question'] } })
+    const memory = changeMemory(shown, { kind: 'quiet', value: quiet('22:00', '07:00') })
+    expect(v.parse(inboxMemory, memory).quiet).toEqual(quiet('22:00', '07:00'))
+    expect(v.is(older, memory)).toBe(true)
   })
 })

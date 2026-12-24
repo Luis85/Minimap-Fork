@@ -17,13 +17,13 @@ const labels = computed(() => messages.value.inboxAlerts)
 const memory = useInboxViewStore()
 const options = computed(() => memory.state.notices ?? { enabled: false, kinds: [...noticeKinds] })
 
-const quiet = computed(() => options.value.quiet ?? defaultQuietHours)
+const quiet = computed(() => memory.state.quiet ?? defaultQuietHours)
 const quietOff = computed(() => !memory.ready || !options.value.enabled)
 
 function setQuiet(change: Partial<QuietHours>) {
   const next = v.safeParse(quietHours, { ...quiet.value, ...change })
   // Ein geleertes Zeitfeld schreibt nichts.
-  if (next.success) memory.update({ kind: 'notices', value: { ...copy(), quiet: next.output } })
+  if (next.success) memory.update({ kind: 'quiet', value: next.output })
 }
 const copy = () => ({ ...options.value, kinds: [...options.value.kinds] })
 const timeOf = (event: Event) => (event.target instanceof HTMLInputElement ? event.target.value : '')

@@ -4,9 +4,9 @@ import type { RoleDifference, RoleBaseline } from '../../../../shared/agent-inbo
 import { storeToRefs } from 'pinia'
 import { useInboxRoles } from '../../stores/inbox-roles'
 import { providerLimits, providerName } from '../../agent-inbox/profiles'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 
-const messages = useMessages()
+const messages = useInboxProfileMessages()
 const text = computed(() => messages.value.inboxProfile)
 const roles = useInboxRoles()
 const { pending, busy, failed } = storeToRefs(roles)

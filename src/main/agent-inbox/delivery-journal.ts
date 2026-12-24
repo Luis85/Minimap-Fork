@@ -36,6 +36,8 @@ const recordSchema = v.object({
   delegated: v.boolean(),
   round: v.boolean(),
   approved: v.boolean(),
+  /** Der Nutzer führt am Limit ohne Zeitpunkt trotzdem aus (mehrere-konten/08); bis zur nächsten Entscheidung am Auftrag. */
+  limitLifted: v.optional(v.boolean()),
   firstStartedAt: v.optional(clock),
   managed: v.optional(
     v.object({

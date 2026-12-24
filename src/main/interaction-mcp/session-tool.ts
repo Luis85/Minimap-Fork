@@ -20,6 +20,7 @@ import { absolutePathSchema, type AbsolutePath, type SessionId } from '../../sha
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
 import { NO_MCP_SERVERS } from '../../shared/mcp/server-switch'
 import type { ProfileDocument } from '../ports/interaction-profile'
+import { contentOf, writeFailure } from '../ports/stored-content'
 import type { InteractionSessions, InteractionSessionStart } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost, StudioPipeListener } from '../ports/studio-tool'
@@ -52,13 +53,8 @@ interface SessionToolParts {
 }
 
 /** Welche Session welche Datei hat; unlesbar keine. */
-function sessionsIn(sessionFiles: Pick<ProfileDocument, 'read'>): Record<string, Entry> {
-  try {
-    return readSessionConfigs(sessionFiles.read(), entrySchema, MAX_SESSIONS)
-  } catch {
-    return {}
-  }
-}
+const sessionsIn = (sessionFiles: Pick<ProfileDocument, 'read'>): Record<string, Entry> =>
+  readSessionConfigs(contentOf(sessionFiles.read()), entrySchema, MAX_SESSIONS)
 
 /**
  * Vor dem Wecken, wenn die Erweiterung aus ist (R5): Die Datei einer Session mit Datei bekommt keinen Server, statt
@@ -86,11 +82,8 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
   const sessions = () => sessionsIn(sessionFiles)
 
   const remember = (session: SessionId, entry: Entry): void => {
-    try {
-      sessionFiles.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS))
-    } catch (error) {
-      log.error('Session mit Server minimap-interactions merken', error)
-    }
+    const failure = writeFailure(sessionFiles.update((now) => withSessionConfig(now, session, entry, MAX_SESSIONS)))
+    if (failure) log.error('Session mit Server minimap-interactions merken', failure)
   }
 
   /** Widerruft den jüngsten Grant der Datei `key`. */

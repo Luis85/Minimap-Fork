@@ -547,7 +547,7 @@ _Avoid_: läuft, frei, fertig (für Zustellungen); Lesebestätigung
 _English_: Delivery: *queued*, *awaiting approval*, *in progress*, *done*, *failed*, *unclear*, *halted*, *canceled*
 
 **Bündel** (Agent Inbox):
-Mehrere kurz aufeinander folgende *Nachrichten* eines Chats an denselben *Agenten*, die der *Zusteller* in einem Turn übergibt. Es startet nach 20 Sekunden Ruhe, spätestens nach 60 Sekunden, ab 20 Nachrichten oder sobald etwas Dringendes dabei ist. Es zählt je Kette als eine Aktivierung; jede Nachricht behält ihre eigene *Zustellung* mit ihrem Ausgang.
+Mehrere kurz aufeinander folgende *Nachrichten* eines Chats an denselben *Agenten*, die der *Zusteller* in einem Turn übergibt. In einem Chat mit gemeinsamem Protokoll (V2) enthält es nur Nachrichten desselben Absenders. Es startet nach 20 Sekunden Ruhe, spätestens nach 60 Sekunden, ab 20 Nachrichten oder sobald etwas Dringendes dabei ist. Es zählt je Kette als eine Aktivierung; jede Nachricht behält ihre eigene *Zustellung* mit ihrem Ausgang.
 _Avoid_: Stapel, Batch, Sammelnachricht
 _English_: Bundle
 

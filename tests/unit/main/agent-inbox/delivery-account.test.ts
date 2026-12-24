@@ -226,7 +226,7 @@ describe('Bündel im Standardkonto (agent-inbox/55)', () => {
     expect(turns).toHaveLength(1)
   })
 
-  it('wiederholt ein am Limit gescheitertes Bündel als Ganzes: freigegeben und neu gebündelt', async () => {
+  it('wiederholt ein am Limit gescheitertes Bündel als Ganzes und neu gebündelt', async () => {
     const { engine, state, turns, row, saved } = await build('claude:arbeit', together)
     state.events.set('claude:arbeit', { kind: 'failure', reason: 'rate-limited' })
     await engine.observe(snapshot(both))
@@ -236,9 +236,10 @@ describe('Bündel im Standardkonto (agent-inbox/55)', () => {
     expect(await engine.control({ id: row()!.id, action: 'retry' })).toEqual({ ok: true })
     await vi.waitFor(() => expect(statesOf(engine)).toEqual([['completed'], ['completed']]))
     expect(turns).toHaveLength(2)
+    // Das aufgehobene Limit ist keine Freigabe des Auftrags.
     expect(saved().map(({ approved, attempt }) => [approved, attempt])).toEqual([
-      [true, 2],
-      [true, 2]
+      [false, 2],
+      [false, 2]
     ])
   })
 

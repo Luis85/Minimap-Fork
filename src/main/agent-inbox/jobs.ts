@@ -19,6 +19,8 @@ import { createInboxScanner, scanProfiles, type InboxScan } from './scan'
 import { messagesFor } from '../../shared/i18n'
 
 type Origin = { thread: InboxScan['threads'][number]; message: InboxScan['threads'][number]['messages'][number] }
+/** Ein Auftrag mit allen Nachrichten, die in seinem Turn steckten; die führende zuletzt. */
+type Order = { origin: Origin; messages: [...Origin['message'][], Origin['message']] }
 type Target = Extract<JobAction, { kind: 'reassign' }>
 const refused = { reason: 'unauthorized' } as const
 const conflict = { reason: 'conflict' } as const
@@ -50,12 +52,18 @@ function permitted(scan: Pick<InboxScan, 'profiles'>, origin: Origin, row: Inbox
   return !!sender?.allowedTargets.includes(action.target)
 }
 
-function notification(inboxId: string, origin: Origin, recipient: string, decision: JobDecision): PublicationRequest {
+/** Die Entscheidung erfahren der Empfänger und alle, deren Nachricht im Auftrag steckt. */
+function notification(
+  inboxId: string,
+  { origin, messages }: Order,
+  recipient: string,
+  decision: JobDecision
+): PublicationRequest {
   const { thread, message } = origin
   const action = decision.action
   const target = action.kind === 'reassign' ? ' → ' + action.target : ''
   const title = messagesFor(decision.language).agentMessages.jobOutcome[action.kind]
-  const to = [...new Set([recipient, message.from])].filter((person) => person !== INBOX_OWNER)
+  const to = [...new Set([recipient, ...messages.map(({ from }) => from)])].filter((person) => person !== INBOX_OWNER)
   return {
     inboxId,
     actor: INBOX_OWNER,
@@ -73,9 +81,10 @@ function notification(inboxId: string, origin: Origin, recipient: string, decisi
 
 function replacement(
   inboxId: string,
-  { thread, message }: Origin,
-  { id, action, order }: { id: string; action: Target; order: Origin['message'] }
+  { origin: { thread, message }, messages }: Order,
+  { id, action }: { id: string; action: Target }
 ): PublicationRequest {
+  const order = bundledMessage(messages)
   const same = thread.participants.includes(action.target)
   const path = '.minimap/chats/' + thread.id + '/' + message.id + '.md'
   return {
@@ -93,14 +102,14 @@ function replacement(
   }
 }
 
-/** Der ganze Auftrag eines gescheiterten Bündels: Ein neuer Auftrag soll keine seiner Nachrichten verlieren. */
-function wholeOrder(scan: InboxScan, rows: readonly InboxClaimRow[], lead: InboxClaimRow, origin: Origin) {
+/** Der ganze Auftrag eines gescheiterten Bündels: Eine Entscheidung soll keine seiner Nachrichten verlieren. */
+function wholeOrder(scan: InboxScan, rows: readonly InboxClaimRow[], lead: InboxClaimRow, origin: Origin): Order {
   const members = rows.filter(
     (row) => row.claimId && row.claimId === lead.claimId && row.bundle === lead.deliveryId && row.state === lead.state
   )
   const ids = new Set(members.flatMap((row) => source(scan, row)?.message.id ?? []))
   const earlier = origin.thread.messages.filter((message) => ids.has(message.id))
-  return bundledMessage([...earlier, origin.message])
+  return { origin, messages: [...earlier, origin.message] }
 }
 
 function refusal(reason: string): Exclude<JobResult, { value: unknown }> {
@@ -157,21 +166,14 @@ export function createInboxJobs(coordinator: InboxCoordinator, claims: InboxClai
       const profiles = await scanProfiles(files, root.value.root)
       return live() && profiles.scan.result.complete && permitted(profiles.scan.result, origin, row, command.action)
     }
-    return publishDecision(
-      context,
-      command,
-      row,
-      { origin, order: wholeOrder(scan, result.value, row, origin) },
-      root.value.id,
-      allowed
-    )
+    return publishDecision(context, command, row, wholeOrder(scan, result.value, row, origin), root.value.id, allowed)
   }
 
   async function publishDecision(
     context: AbsolutePath,
     command: JobCommand,
     row: InboxClaimRow,
-    { origin, order }: { origin: Origin; order: Origin['message'] },
+    order: Order,
     inboxId: string,
     allowed: () => Promise<boolean>
   ): Promise<JobResult> {
@@ -180,11 +182,11 @@ export function createInboxJobs(coordinator: InboxCoordinator, claims: InboxClai
     const event = reserved.value.decision
     if (!event) return conflict
     if (event.notificationId) return { value: reserved.value }
-    const notices = await coordinator.publish(context, notification(inboxId, origin, row.recipient, event), allowed)
+    const notices = await coordinator.publish(context, notification(inboxId, order, row.recipient, event), allowed)
     if ('reason' in notices) return refusal(notices.reason)
     const receipt: JobDecision = { ...event, notificationId: notices.messageId }
     if (command.action.kind === 'reassign') {
-      const transfer = replacement(inboxId, origin, { id: event.id, action: command.action, order })
+      const transfer = replacement(inboxId, order, { id: event.id, action: command.action })
       const next = await coordinator.publish(context, transfer, allowed)
       if ('reason' in next) return refusal(next.reason)
       receipt.replacementId = next.messageId

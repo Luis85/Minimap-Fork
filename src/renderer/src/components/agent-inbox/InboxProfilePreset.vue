@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { profilePresets, type ProfilePreset } from '../../../../shared/agent-inbox/profile-presets'
 import type { InboxProfileFields } from '../../../../shared/agent-inbox/profile-edit'
-import { useMessages } from '../../composables/use-i18n'
-const t = useMessages()
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
+const t = useInboxProfileMessages()
 const fields = defineModel<InboxProfileFields>({ required: true })
 const preset = defineModel<ProfilePreset | ''>('preset', { required: true })
 </script>

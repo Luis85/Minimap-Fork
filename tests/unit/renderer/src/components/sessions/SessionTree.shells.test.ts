@@ -6,6 +6,8 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useShellsStore } from '@src/renderer/src/stores/shells'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewPanesStore } from '@src/renderer/src/stores/view-panes'
 import SessionTree from '@src/renderer/src/components/sessions/SessionTree.vue'
 
 const NOW = Date.now()
@@ -39,8 +41,9 @@ async function tree(sessions: Session[] = [session('a')]) {
 async function twoShells() {
   const shells = useShellsStore()
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
   // Beide im Workspace-Tab (app-rahmen/92): Im losen Tab ersetzte die zweite die erste.
-  await view.showWorkspace()
+  await viewTabs.showWorkspace()
   shells.openNew()
   shells.openNew('src')
   shells.opened('1', { ok: true, shell: 'pwsh', folder: 'C:\\Projekte\\Minimap' })
@@ -109,7 +112,7 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     const workspace = view.arrangement
     await rowOf(wrapper, 'sh:2').trigger('click')
     expect(shells.paneOf('2')).toBe(view.activePane)
-    expect(view.frontTab?.kind).toBe('loose')
+    expect(useViewTabsStore().frontTab?.kind).toBe('loose')
     expect(view.arrangement).toBe(workspace)
   })
 
@@ -120,9 +123,9 @@ describe('SessionTree: Gruppe „Terminals“ (terminal/45)', () => {
     expect(shells.hasKeys('1')).toBe(false)
     await rowOf(wrapper, 'sh:1').trigger('click')
     expect(shells.hasKeys('1')).toBe(true)
-    expect(view.frontTab?.kind).toBe('workspace')
+    expect(useViewTabsStore().frontTab?.kind).toBe('workspace')
     expect(view.activePane).toBe(shells.paneOf('1'))
-    expect(view.arrangementPanes).toHaveLength(2)
+    expect(useViewPanesStore().arrangementPanes).toHaveLength(2)
   })
 
   it('Enter auf der Zeile öffnet sie; Pfeil links klappt die Gruppe zu', async () => {

@@ -19,7 +19,10 @@ export const noPrograms: CallPrograms = missingPrograms
 export function programsOver(programs: Partial<AgentPrograms>, stored?: StoredOverrides): ProgramLookup {
   const log = { info: () => undefined, warn: () => undefined }
   return createProgramLookup({
-    store: createCliCallStore({ read: () => ({ ok: true, value: undefined }), update: () => undefined }, log),
+    store: createCliCallStore(
+      { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) as const },
+      log
+    ),
     legacyCodex: { read: () => undefined, clear: () => undefined },
     programs: {
       find: async () => undefined,

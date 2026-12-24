@@ -8,10 +8,11 @@ import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { AgentTurns } from '../ports/agent-provider'
 import { previousSession, type DeliveryJournal, type DeliveryRecord } from './delivery-journal'
 import { createMigration } from './migration'
+import { createSteadyClock } from './steady-clock'
 import { DeliveryInput } from './delivery-input'
 import { deliveryProviders } from './delivery-providers'
 import {
-  approval,
+  liftsLimit,
   createDeliverySelection,
   createWindowTimer,
   leading,
@@ -25,6 +26,7 @@ import {
   endedSession,
   noteSession,
   runInboxTurn,
+  settledRows,
   completeTurn,
   prepareTurnInput,
   sourceIsCurrent,
@@ -32,9 +34,9 @@ import {
   withinTurnDeadline,
   type ActiveTurn,
   type DeliveryRuntime,
-  type RebuiltTurn,
-  type TurnOutcome
+  type SettledRow
 } from './delivery-turn'
+import type { RebuiltTurn, TurnOutcome } from './turn-outcome'
 
 const emptyInput = new DeliveryInput({ baseline: 0, revision: 0, threads: [], profiles: [], diagnostics: [] })
 export class DeliveryEngine {
@@ -46,8 +48,9 @@ export class DeliveryEngine {
   private readonly select: ReturnType<typeof createDeliverySelection>
   private enabled = false
   private lastThread: string | undefined
-  private wallClock = 0
   private reportedStuck = ''
+  private readonly now: () => number
+  private readonly clock: ReturnType<typeof createSteadyClock>
   private readonly window = createWindowTimer(() => this.serial(() => this.pump()))
 
   private readonly root: AbsolutePath
@@ -71,20 +74,25 @@ export class DeliveryEngine {
     this.journal = journal
     this.runtime = runtime
     this.publish = publish
+    this.clock = createSteadyClock(
+      () => runtime.now(),
+      () => runtime.elapsed?.() ?? runtime.now()
+    )
+    this.now = this.clock.now
     this.select = createDeliverySelection({
       root,
       journal,
       runtime,
       input: () => this.input,
       enabled: () => this.enabled,
-      now: () => this.now()
+      now: this.now
     })
     this.providers = deliveryProviders(runtime, root, () => this.changed())
     this.controls = createDeliveryControls({
       journal,
       active: this.active,
       threads: () => this.input.threads,
-      now: () => this.now(),
+      now: this.now,
       serial: (job) => this.serial(job),
       saveChanges: (change) => this.saveChanges(change),
       markUncertain: (active) => this.markUncertain(active, 'interrupted')
@@ -102,13 +110,8 @@ export class DeliveryEngine {
     return next
   }
 
-  private now(): number {
-    this.wallClock = Math.max(this.wallClock, this.runtime.now())
-    return this.wallClock
-  }
-
   async initialize(): Promise<void> {
-    for (const row of this.journal.deliveries.values()) this.wallClock = Math.max(this.wallClock, row.updatedAt)
+    for (const row of this.journal.deliveries.values()) this.clock.notBefore(row.updatedAt)
     const interrupted = interruptedDeliveries(this.journal.deliveries.values(), this.now())
     if (interrupted.length) await this.journal.append({ deliveries: interrupted })
   }
@@ -250,7 +253,7 @@ export class DeliveryEngine {
     // Für V2 gibt es keinen Nachweis über geerbte Startoptionen. Der Kontext kommt aus dem Verlauf.
     const previous = lead.managed ? undefined : previousSession(lead, this.journal.deliveries.values())
     const place = this.providers.placeOf(this.select.kindOf(lead), previous)
-    const ready = await this.providers.ready(place, approval(rows))
+    const ready = await this.providers.ready(place, liftsLimit(rows))
     if ('turns' in ready) return { ...ready, account: place.account, bound: previous?.sessionId }
     const { reason } = ready
     const changed = rows.filter((row) => row.status !== 'blocked' || row.reason !== reason)
@@ -367,7 +370,7 @@ export class DeliveryEngine {
     // Die neue Session ist ein neuer Start: Das ganze Bündel nimmt das Standardkonto, auch wenn die verlorene in einem
     // anderen lief.
     const place = this.providers.placeOf(this.select.kindOf(turn.row))
-    const ready = await this.providers.ready(place, approval(rows))
+    const ready = await this.providers.ready(place, liftsLimit(rows))
     const id = sessionIdFrom(this.runtime.uuid())
     if (!id || !('turns' in ready)) return undefined
     const template = await turnTemplate(this.runtime, this.root, turn.profile)
@@ -399,7 +402,7 @@ export class DeliveryEngine {
     if (!running) return
     const row = { ...leading(running), ...session }
     const members = running.slice(0, -1).map((member) => ({ ...member, ...session }))
-    const result = await completeTurn(this.runtime, this.journal, row, turn, () => this.now(), {
+    const result = await completeTurn(this.runtime, this.journal, row, turn, this.now, {
       root: this.root,
       members,
       outcome,
@@ -410,20 +413,21 @@ export class DeliveryEngine {
       live: () => this.select.current([...members, row], profile)
     })
     if (!result) return
-    // Jede Nachricht nennt die gemeinsame Antwort als ihr Ergebnis.
-    const { responseId } = result.row
-    const settled = result.status === 'completed' ? members.map((member) => ({ ...member, responseId })) : members
-    await this.setAll([...settled, result.row], result.status, result.reason)
+    await this.settle(settledRows(turn, members, result))
   }
 
   private set(row: DeliveryRecord, status: DeliveryRecord['status'], reason?: DeliveryReason) {
     return this.setAll([row], status, reason)
   }
 
+  private setAll(rows: readonly DeliveryRecord[], status: DeliveryRecord['status'], reason?: DeliveryReason) {
+    return this.settle(rows.map((row) => ({ row, status, ...(reason ? { reason } : {}) })))
+  }
+
   /** Eine Zeile im Journal für alle: Nach einem Absturz gilt der neue Zustand für jede oder für keine. */
-  private async setAll(rows: readonly DeliveryRecord[], status: DeliveryRecord['status'], reason?: DeliveryReason) {
+  private async settle(rows: readonly SettledRow[]) {
     const now = this.now()
-    const next = rows.flatMap((row) => transition(row, status, now, reason) ?? [])
+    const next = rows.flatMap(({ row, status, reason }) => transition(row, status, now, reason) ?? [])
     const saved = next.length === rows.length && (await this.journal.append({ deliveries: next }))
     this.changed()
     return saved

@@ -43,6 +43,6 @@ it('stellt die Ruhezeit mit Von und Bis ein; sie ist zuerst aus und übersteht d
   await box('quiet-to').setValue('')
   await box('alerts').setValue(false)
   await box('alerts').setValue(true)
-  expect(memory.state.notices?.quiet).toEqual({ ...defaultQuietHours, enabled: true, from: '21:30' })
+  expect(memory.state.quiet).toEqual({ ...defaultQuietHours, enabled: true, from: '21:30' })
   wrapper.unmount()
 })

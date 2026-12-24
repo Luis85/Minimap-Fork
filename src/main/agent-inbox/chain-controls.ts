@@ -60,6 +60,9 @@ export function waiting(row: DeliveryRecord) {
   if (isProviderStop(row.reason) || temporary.includes(row.reason)) return true
   return row.attempt === 0 && isChainLimit(row.reason)
 }
+/** Was der Nutzer selbst gestartet hat, geht vor und wartet nicht. */
+export const chosen = ({ approved, limitLifted }: DeliveryRecord) => approved || limitLifted === true
+
 export function held(journal: DeliveryJournal, row: DeliveryRecord) {
   const rule = journal.chains.get(row.correlationId)
   return journal.pausedAgents.includes(row.recipient) || (rule?.paused === true && !rule.ended)
@@ -80,9 +83,12 @@ function capacity(
   const { hourly, perAgent, queue, activeChains } = settings
   // Wer in einem Turn mitläuft, belegt keinen weiteren Platz.
   if (queue && !follows && rows.filter(waiting).indexOf(row) >= queue) return 'queue-limit'
-  if (activeChains) {
-    const running = new Set(rows.filter((r) => r.status === 'running').map((r) => r.correlationId))
-    if (!running.has(row.correlationId) && running.size >= activeChains) return 'active-limit'
+  if (activeChains && !follows) {
+    const running = rows.filter((r) => r.status === 'running')
+    const known = running.some((r) => r.correlationId === row.correlationId)
+    // Ein Turn mit mehreren Ketten belegt einen Platz, den seiner führenden Nachricht.
+    const slots = new Set(running.filter((r) => r.bundle === undefined).map((r) => r.correlationId))
+    if (!known && slots.size >= activeChains) return 'active-limit'
   }
   if (!hourly && !perAgent) return
   let total = 0
@@ -106,8 +112,10 @@ function taskKey(message: InboxMessage) {
 function repetition(prior: DeliveryRecord[], row: DeliveryRecord, message: InboxMessage): DeliveryReason | undefined {
   const task = taskKey(message)
   const sameAgent = prior.filter((r) => r.recipient === row.recipient)
-  // Ein gescheitertes Bündel ist ein Fehler, nicht einer je Nachricht.
-  const failures = sameAgent.filter((r) => r.status === 'failed').map((r) => r.runId ?? r.id)
+  // Ein gescheitertes Bündel ist ein Fehler, nicht einer je Nachricht. Eine Unterbrechung ist keiner.
+  const failures = sameAgent
+    .filter((r) => r.status === 'failed' && r.reason !== 'interrupted')
+    .map((r) => r.runId ?? r.id)
   if (new Set(failures).size >= 2) return 'repeated-failure'
   if (sameAgent.some((r) => r.task === task)) return 'repeated-task'
   const predecessors = prior.filter((r) => r.task === task && r.delegated)
@@ -125,7 +133,11 @@ export function additionalLimit(
   const rows = [...journal.deliveries.values()]
   const reason = capacity(journal.settings, rows, row, now, follows)
   if (reason || !message || !row.delegated || row.approved) return reason
-  const prior = rows.filter((r) => r.id !== row.id && r.correlationId === row.correlationId && r.attempt > 0)
+  // Was im selben Lauf lief, ist kein früherer Auftrag.
+  const together = (r: DeliveryRecord) => row.runId !== undefined && r.runId === row.runId
+  const prior = rows.filter(
+    (r) => r.id !== row.id && r.correlationId === row.correlationId && r.attempt > 0 && !together(r)
+  )
   return repetition(prior, row, message)
 }
 

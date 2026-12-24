@@ -33,7 +33,7 @@ export function createWindowTimer(run: () => Promise<unknown>) {
 }
 
 /** Hebt der Nutzer ein Limit für eine der Nachrichten auf, läuft der eine Turn ohnehin, und die übrigen gehen mit. */
-export const approval = (rows: readonly DeliveryRecord[]) => ({ approved: rows.some(({ approved }) => approved) })
+export const liftsLimit = (rows: readonly DeliveryRecord[]): boolean => rows.some(({ limitLifted }) => limitLifted)
 
 type Step = { refused: DeliveryRecord; reason: DeliveryReason } | { at: number } | { items: Bundle }
 
@@ -67,8 +67,12 @@ export function createDeliverySelection({ root, journal, runtime, input, enabled
     const anchor = item(row)
     if (!profile || !anchor) return undefined
     const others = runtime.bundling ? choices.filter((other) => !refusal(other, true)) : []
-    const items = others.flatMap((other) => item(other) ?? [])
-    return planBundle(anchor, items, profile, runtime.bundling, now())
+    const at = now()
+    const end = turnDeadline(row, journal, at).at
+    // Die früheste Frist gilt für den ganzen Turn: Nur wer genauso viel Zeit hat, läuft mit, sonst verlöre einer davon.
+    const alike = others.filter((other) => turnDeadline(other, journal, at).at === end)
+    const items = alike.flatMap((other) => item(other) ?? [])
+    return planBundle(anchor, items, profile, runtime.bundling, at)
   }
 
   /**

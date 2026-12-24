@@ -77,6 +77,41 @@ describe('Ein Anspruch für ein Bündel', () => {
     expect(await ledgerLines()).toBe(before + 3)
   })
 
+  it('meldet eine Entscheidung allen Absendern des Bündels', async () => {
+    const tester = 'agent:tester'
+    async function offered(from: string, idempotencyKey: string, to: string[], threadId?: string) {
+      const post = await bench.coordinator.publish(
+        bench.context,
+        {
+          inboxId: bench.inboxId,
+          actor: from,
+          idempotencyKey,
+          ...(threadId ? { threadId } : { title: 'Zu dritt' }),
+          to,
+          body: 'Von ' + from,
+          kind: 'assignment',
+          expectsResponse: true,
+          references: []
+        },
+        live
+      )
+      if ('reason' in post) throw new Error(post.reason)
+      const { messageId, fingerprint } = post
+      const source = { threadId: post.threadId, messageId, fingerprint, recipient: actor }
+      return accepted(await bench.claims().offer(bench.context, source))
+    }
+    const { threadId } = await offered(owner, 'beginn', [actor, tester])
+    member = await offered(tester, 'mit', [actor], threadId)
+    lead = await offered(owner, 'führt', [actor], threadId)
+    const claim = accepted(await reserve())
+    accepted(await acknowledge(claim, 'started'))
+    const failed = accepted(await acknowledge(claim, 'failed'))
+    const decided = accepted(await bench.change(failed, { kind: 'complete', note: 'Schon erledigt' }))
+    const name = join(bench.context, '.minimap', 'chats', threadId, decided.decision!.notificationId + '.md')
+    const text = await readFile(name, 'utf8')
+    expect(text).toMatch(/to:\s+- agent:reviewer\s+- agent:tester/)
+  })
+
   it('beantwortet denselben Befehl mit demselben Beleg und schreibt ihn nicht noch einmal', async () => {
     const claim = accepted(await reserve())
     const before = await ledgerLines()

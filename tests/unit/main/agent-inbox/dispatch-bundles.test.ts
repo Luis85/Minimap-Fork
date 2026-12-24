@@ -19,18 +19,24 @@ import { loadDeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { createInboxScanner } from '@src/main/agent-inbox/scan'
 import { inboxSnapshotSchema } from '@src/shared/agent-inbox/model'
 import { absolutePath } from '@src/shared/brands'
-import { inboxProviders, type ProviderBench } from '@tests/fakes/provider-turns'
+import { inboxProviders, type ModelStep, type ProviderBench } from '@tests/fakes/provider-turns'
 import { accepted, actor, claimsBench, live, owner, type ClaimsBench } from './claims.testutil'
 import { fixtureRuntime } from './delivery-fixture'
+
+const minute = 60_000
 
 describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provider', ({ provider, bench: cliOf }) => {
   let bench: ClaimsBench
   let cli: ProviderBench
   let service: DeliveryEngine
   let now: number
+  let step: ModelStep
+  /** Belegt wie die Inbox selbst, ohne dass ihr Journal davon erfährt: der Stand nach einem Absturz dazwischen. */
+  let begin: () => ReturnType<ReturnType<typeof createInboxDispatch>['begin']>
   beforeEach(async () => {
     bench = await claimsBench()
-    cli = cliOf(() => ({ kind: 'reply', body: 'Beides geprüft' }))
+    step = { kind: 'reply', body: 'Beides geprüft' }
+    cli = cliOf(() => step)
     now = Date.now()
     bench.clock.now = now
   })
@@ -90,6 +96,7 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     if ('reason' in journal) throw new Error(journal.reason)
     const runtime = fixtureRuntime(cli.turns)
     const dispatch = createInboxDispatch(coordinator, claims, policy, files)
+    begin = () => dispatch.begin(context, [...journal.deliveries.values()], now + minute, () => true)
     service = new DeliveryEngine(
       context,
       journal,
@@ -152,5 +159,74 @@ describe.each(inboxProviders)('Bündel über den gemeinsamen Anspruch mit $provi
     await vi.waitFor(() => expect(service.snapshot().deliveries[1]?.status).toBe('completed'), 15_000)
     expect(cli.seen).toHaveLength(1)
     expect(service.snapshot().deliveries[0]).toMatchObject({ attempt: 0 })
+  }, 60_000)
+
+  it('startet nach einem Absturz zwischen Protokoll und Journal nicht noch einmal; der Ausgang ist unklar', async () => {
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    await service.close()
+    expect((await begin())?.ids.size).toBe(2)
+    expect(service.snapshot().deliveries.map(({ status }) => status)).toEqual(['queued', 'queued'])
+    await open()
+    await pass(20_000)
+    expect(cli.seen).toHaveLength(0)
+    await pass(minute)
+    await settled('uncertain')
+    await pass(minute)
+    expect(cli.seen).toHaveLength(0)
+  }, 60_000)
+
+  it('gibt einen vor dem Start abgestürzten Anspruch nach seiner Frist frei und stellt das Bündel einmal zu', async () => {
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    await service.close()
+    const [member, lead] = service.snapshot().deliveries.map(({ id }) => id)
+    const rows = accepted(await bench.claims().list(bench.context))
+    const revisionOf = (id?: string) => rows.find(({ deliveryId }) => deliveryId === id)!.revision
+    accepted(
+      await bench.claims().reserve(
+        bench.context,
+        {
+          ...{ actor, via: 'automatic', leaseMs: minute, idempotencyKey: 'absturz', deliveryId: lead! },
+          expectedRevision: revisionOf(lead),
+          members: [{ deliveryId: member!, expectedRevision: revisionOf(member) }]
+        },
+        live
+      )
+    )
+    await open()
+    await pass(20_000)
+    expect(cli.seen).toHaveLength(0)
+    await pass(minute)
+    await pass(20_000)
+    await settled('completed')
+    expect(cli.seen).toHaveLength(1)
+    expect(cli.seen[0]?.text).toContain('Erstens')
+  }, 60_000)
+
+  it('beendet mit einer Kette nur deren Auftrag; der andere bleibt sichtbar mit dem Grund der Unterbrechung', async () => {
+    step = 'hang'
+    const first = await post('Erstens')
+    await post('Zweitens', first.threadId)
+    await open()
+    await observe()
+    await pass(20_000)
+    await vi.waitFor(() => expect(cli.seen).toHaveLength(1), 15_000)
+    const [ended] = service.snapshot().deliveries
+    await service.manage({ action: 'end', correlationId: ended!.correlationId! })
+    const states = () => service.snapshot().deliveries.map(({ status, reason }) => [status, reason])
+    await vi.waitFor(() => expect(states()[0]).toEqual(['canceled', 'canceled']), 15_000)
+    // Der gemeinsame Anspruch ist beendet, darum heißt der Stand nach dem Abgleich „fehlgeschlagen“.
+    for (const _ of [1, 2]) {
+      await pass(1_000)
+      expect(states()).toEqual([
+        ['canceled', 'canceled'],
+        ['failed', 'interrupted']
+      ])
+    }
   }, 60_000)
 })

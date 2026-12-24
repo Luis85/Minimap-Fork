@@ -5,10 +5,10 @@
  * Die jüngste Nachricht führt: Auf sie antwortet der Agent, unter ihrer Zustellung laufen Anspruch und Schreibrecht.
  * Die übrigen folgen ihr (`bundle`) mit demselben Lauf und bekommen denselben Ausgang, jede in ihrer eigenen Zeile.
  */
-import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
+import { priorityOf, type InboxMessage, type InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
 import type { SessionId } from '../../shared/brands'
-import { reservedTask } from './chain-controls'
+import { chosen, reservedTask } from './chain-controls'
 import type { DeliveryRecord } from './delivery-journal'
 
 export interface BundlePolicy {
@@ -37,7 +37,7 @@ export type Bundle = [...BundleItem[], BundleItem]
 /** Eine Zustellung mit dem Lauf, der für sie reserviert ist. */
 export type ReservedItem = BundleItem & { row: DeliveryRecord & { sessionId: SessionId; runId: string } }
 
-const urgent = ({ message }: BundleItem) => message.question?.priority === 'urgent'
+const urgent = ({ message }: BundleItem) => priorityOf(message) === 'urgent'
 
 /** Antworten des Menschen und Fortsetzungen haben einen eigenen Rückweg und starten einzeln und sofort. */
 function alone({ message }: BundleItem): boolean {
@@ -56,9 +56,19 @@ function sameTurn(a: DeliveryRecord, b: DeliveryRecord): boolean {
   )
 }
 
+/**
+ * Die eine Antwort geht an alle Absender. In V2 sieht jeder Agent nur, was von ihm oder an ihn ging; dort bekäme er sonst
+ * die Antwort auf die Nachricht eines anderen. Den Prompt aus V1 liest jeder mit dem ganzen Gespräch.
+ */
+function sharesAnswer(anchor: BundleItem, item: BundleItem, allowedTargets: readonly string[]): boolean {
+  const senders = [anchor.message.from, item.message.from]
+  if (senders[0] === senders[1]) return true
+  return !anchor.row.managed && senders.every((sender) => allowedTargets.includes(sender))
+}
+
 function readyAt(items: readonly BundleItem[], policy: BundlePolicy): number {
   // Dringendes, eine Freigabe und ein erneuter Versuch warten nicht; ohne Zeitpunkt ist das Fenster längst vorbei.
-  const now = ({ row }: BundleItem) => row.approved || row.attempt > 0 || row.receivedAt === undefined
+  const now = ({ row }: BundleItem) => chosen(row) || row.attempt > 0 || row.receivedAt === undefined
   if (items.length >= policy.count || items.some((item) => urgent(item) || now(item))) return 0
   const times = items.map(({ row }) => row.receivedAt ?? 0)
   return Math.min(Math.max(...times) + policy.quietMs, Math.min(...times) + policy.longestMs)
@@ -68,8 +78,8 @@ const position = ({ thread, message }: BundleItem) => thread.messages.findIndex(
 
 type Order = Omit<InboxMessage, 'isNew'>
 
-function section({ from, kind, body, context, question }: Order, index: number, all: readonly unknown[]) {
-  const details = context || question ? '\n' + JSON.stringify({ context, question }) : ''
+function section({ from, kind, body, context, question, priority }: Order, index: number, all: readonly unknown[]) {
+  const details = context || question || priority ? '\n' + JSON.stringify({ context, question, priority }) : ''
   return `${index + 1}/${all.length} · ${from} · ${kind}\n${body}${details}`
 }
 
@@ -104,8 +114,7 @@ export function planBundle(
     item.row.id !== anchor.row.id &&
     sameTurn(anchor.row, item.row) &&
     !alone(item) &&
-    // Die eine Antwort geht an alle Absender.
-    (item.message.from === anchor.message.from || profile.allowedTargets.includes(item.message.from)) &&
+    sharesAnswer(anchor, item, profile.allowedTargets) &&
     (profile.activation !== 'manual' || item.row.approved)
   const joined = others.filter(joins)
   const group = [...joined, anchor]
@@ -125,7 +134,8 @@ export function bundledMessage<M extends Order>(messages: readonly [...M[], M]):
     body: messages.map(section).join('\n\n'),
     references: [...references.values()],
     context: undefined,
-    question: undefined
+    question: undefined,
+    priority: undefined
   }
 }
 

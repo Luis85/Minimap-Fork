@@ -6,6 +6,7 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useEntryMenuStore } from '@src/renderer/src/stores/entry-menu'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
 import { sid } from '@tests/fakes/session-id'
 
 // Das Rechtsklick-Menü eines Eintrags: „Neue Session mit Datei“, Einfügen und Daneben öffnen.
@@ -17,6 +18,7 @@ let store: ReturnType<typeof useTerminalsStore>
 let dialogs: ReturnType<typeof useDialogsStore>
 let entryMenu: ReturnType<typeof useEntryMenuStore>
 let mainView: ReturnType<typeof useViewStore>
+let mainViewTabs: ReturnType<typeof useViewTabsStore>
 beforeEach(() => {
   api = fakeApi()
   vi.clearAllMocks()
@@ -26,6 +28,7 @@ beforeEach(() => {
   dialogs = useDialogsStore()
   entryMenu = useEntryMenuStore()
   mainView = useViewStore()
+  mainViewTabs = useViewTabsStore()
 })
 
 describe('Neue Session mit Datei (session-templates/08 und 10)', () => {
@@ -163,9 +166,9 @@ describe('In neuem Tab öffnen (app-rahmen/92)', () => {
     entryMenu.follow()
     entryMenu.showEntryMenu('docs/plan.md', '@docs/plan.md', true)
     api.emit('explorer.newTabChosen', 'anderes.md')
-    await vi.waitFor(() => expect(mainView.tabList).toHaveLength(1))
+    await vi.waitFor(() => expect(mainViewTabs.tabList).toHaveLength(1))
     api.emit('explorer.newTabChosen', 'docs/plan.md')
-    await vi.waitFor(() => expect(mainView.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
+    await vi.waitFor(() => expect(mainViewTabs.tabList.map(({ kind }) => kind)).toEqual(['loose', 'kept']))
     expect(mainView.contentOf(mainView.activePane)).toEqual({ kind: 'file', path: 'docs/plan.md' })
   })
 })

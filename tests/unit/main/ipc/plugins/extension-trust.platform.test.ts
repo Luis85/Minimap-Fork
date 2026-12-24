@@ -107,13 +107,13 @@ describe('Vertrauen und starten', () => {
   })
 
   it('ein Fehler beim Speichern ist ein Grund, kein Wurf; es bleibt nicht vertraut', async () => {
-    const extensions = loader(failingAppData({ write: new Error('voll') }))
+    const extensions = loader(failingAppData({ write: 'io' }))
     expect(await extensions.trust(first, hashes(await extensions.list(first)))).toEqual({ reason: 'failed' })
     expect(states(await extensions.list(first))).toEqual({ linter: { kind: 'untrusted' }, team: { kind: 'untrusted' } })
   })
 
   it('unlesbares Vertrauen gilt als keins', async () => {
-    const extensions = loader(failingAppData({ read: new Error('gesperrt') }))
+    const extensions = loader(failingAppData({ read: 'io' }))
     expect(states(await extensions.list(first))).toEqual({ linter: { kind: 'untrusted' }, team: { kind: 'untrusted' } })
   })
 })

@@ -25,9 +25,10 @@ function stored() {
   const values: Record<string, unknown> = {}
   return {
     ...fakeAppData(),
-    read: () => values,
+    read: () => ({ ok: true, value: values }) as const,
     setKey: (_file: string, key: string, value: unknown) => {
       values[key] = value
+      return { ok: true } as const
     }
   }
 }

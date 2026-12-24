@@ -51,8 +51,8 @@ Datei: `chat-beginnen.e2e.mjs`
 2. „Neue Unterhaltung“ → Dialog, die Tastatur ist im Textfeld.
 3. „Erste Frage“, Teilnehmer „Prüfer“ → angehakt.
 4. „Senden“ → Chat „Erste Frage“ offen.
-5. „Zweite Frage“ ins Feld „Nachricht“, Strg+Enter → steht im Chat.
-6. Neuer Chat-Ordner → beide Nachrichten, von `human:owner`.
+5. „Zweite Frage“ ins Feld „Nachricht“, Priorität „Dringend“, Strg+Enter → steht im Chat mit „Dringend“, die Auswahl wieder auf „Normal“.
+6. Neuer Chat-Ordner → beide Nachrichten, von `human:owner`, nur die zweite mit `priority: urgent`.
 
 ## 3. Einen Chat abschließen
 

@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { InboxMessage } from '../../../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../../../shared/agent-profiles/model'
-import { personalApproval, forwardTargets, type QuestionAction } from '../../../../shared/agent-inbox/questions'
+import { personalApproval, forwardTargets } from '../../../../shared/agent-inbox/questions'
 import { referenceKey, type InboxThread } from '../../agent-inbox/threads'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxAttentionStore } from '../../stores/inbox-attention'
@@ -11,6 +11,7 @@ import InboxQuestionActionDialog from './InboxQuestionActionDialog.vue'
 
 import AppIcon from '../ui/AppIcon.vue'
 import { useInboxPopover } from '../../composables/use-inbox-popover'
+import { useQuestionAction } from '../../composables/use-question-action'
 import { useQuestionKeys } from '../../composables/use-question-keys'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import InboxSnooze from './InboxSnooze.vue'
@@ -26,11 +27,12 @@ const notes = ref('')
 const option = ref<number>()
 type Dialog = 'forward' | 'dismiss' | 'advice'
 const dialog = ref<Dialog>()
-const busy = ref(false)
-const failed = ref(false)
-/** Der Lauf, der fragte, ist zu Ende: Die Antwort wurde nicht geschrieben (agent-inbox/13). */
-const runEnded = ref(false)
-const finished = ref(false)
+const { busy, failed, runEnded, finished, act } = useQuestionAction(
+  () => ({ threadId: props.thread.id, messageId: props.message.id }),
+  () => {
+    dialog.value = undefined
+  }
+)
 const options = computed(() => props.message.question?.options ?? [])
 const references = computed(() =>
   [...props.message.references, ...props.thread.references].filter(
@@ -67,23 +69,6 @@ function answer(next: boolean) {
   void act({ kind: 'answer', option: own.value ? undefined : option.value, note: notes.value }, next)
 }
 
-async function act(action: QuestionAction['action'], next = false): Promise<void> {
-  if (busy.value || finished.value) return
-  busy.value = true
-  failed.value = false
-  const result = await attention.act({ threadId: props.thread.id, messageId: props.message.id, action })
-  failed.value = 'reason' in result
-  runEnded.value = 'reason' in result && result.reason === 'run-ended'
-  if (!failed.value) {
-    dialog.value = undefined
-    finished.value = action.kind !== 'advice'
-    if (action.kind === 'answer') {
-      attention.continueReview = next
-      if (next) attention.nextAction(props.message.id)
-    }
-  }
-  busy.value = false
-}
 const priority = computed(() => props.message.question?.priority)
 const nextLabel = computed(() => (isDecision.value ? words.value.decideNext : words.value.answerNext))
 const noteLabel = computed(() => (own.value ? words.value.own : words.value.note))
@@ -197,7 +182,7 @@ useQuestionKeys(useTemplateRef('card'), {
       :busy="busy"
       :failed="failed"
       @close="dialog = undefined"
-      @send="act"
+      @send="act($event)"
     />
   </section>
 </template>

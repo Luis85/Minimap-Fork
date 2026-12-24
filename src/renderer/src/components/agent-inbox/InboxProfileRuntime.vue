@@ -6,7 +6,7 @@ import {
   type InboxProfileFields
 } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
-import { useMessages } from '../../composables/use-i18n'
+import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 defineProps<{ templates: SessionTemplate[] }>()
 const fields = defineModel<InboxProfileFields>({ required: true })
 import { useOfferedModels } from '../../composables/use-offered-models'
@@ -16,7 +16,7 @@ const models = computed(() => {
   const { model } = fields.value
   return model === 'default' || offered.value.includes(model) ? offered.value : [model, ...offered.value]
 })
-const t = useMessages()
+const t = useInboxProfileMessages()
 function selectTemplate(event: Event): void {
   if (event.target instanceof HTMLSelectElement) fields.value.template = event.target.value || undefined
 }

@@ -7,6 +7,8 @@ import { feature, session, snapshot, ticket } from '@tests/unit/builders'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewTabsStore } from '@src/renderer/src/stores/view-tabs'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
@@ -53,11 +55,13 @@ async function arrangement() {
     session({ id: 'b', title: 'Tests', status: 'ended' })
   ]
   const view = useViewStore()
+  const viewTabs = useViewTabsStore()
+  const viewOpen = useViewOpenStore()
   // Im Workspace-Tab (app-rahmen/92): Im losen Tab ersetzte jede Öffnung die vorige.
-  await view.showWorkspace()
-  await view.open({ kind: 'session', id: 'a' as SessionId, reading: false })
-  await view.open({ kind: 'session', id: 'b' as SessionId, reading: false })
-  await view.open({ kind: 'file', path: 'docs/plan.md' })
+  await viewTabs.showWorkspace()
+  await viewOpen.open({ kind: 'session', id: 'a' as SessionId, reading: false })
+  await viewOpen.open({ kind: 'session', id: 'b' as SessionId, reading: false })
+  await viewOpen.open({ kind: 'file', path: 'docs/plan.md' })
   await view.navigate({ type: 'grid' })
   await flushPromises()
   return view
@@ -127,7 +131,7 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
 
   it('ein Klick auf einen Workspace öffnet ihn wie im Umschalter, einer auf einen unbenannten Tab zeigt ihn', async () => {
     const wrapper = await panel('workspace')
-    const view = await arrangement()
+    await arrangement()
     const { store, openView } = library()
     await flushPromises()
     await row(wrapper, 'Umsetzung').trigger('click')
@@ -135,7 +139,7 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     expect(openView).toHaveBeenCalledExactlyOnceWith(savedView.id)
     await row(wrapper, 'Workspace').trigger('click')
     await flushPromises()
-    expect(view.frontTab?.kind).toBe('workspace')
+    expect(useViewTabsStore().frontTab?.kind).toBe('workspace')
     expect(openView).toHaveBeenCalledTimes(1)
     // Solange die Bibliothek schreibt, wechselt ein Klick nicht.
     store.pending = true
@@ -145,10 +149,10 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
 
   it('offene Workspaces sagen „offen“, auch ein zweiter unbenannter Tab steht als eigene Zeile', async () => {
     const wrapper = await panel('workspace')
-    const view = await arrangement()
+    await arrangement()
     library()
-    view.linkTab(view.arrangementTab!.id, savedView.id)
-    await view.newWorkspaceTab()
+    useViewTabsStore().linkTab(useViewTabsStore().arrangementTab!.id, savedView.id)
+    await useViewTabsStore().newWorkspaceTab()
     await flushPromises()
     expect(titles(wrapper)[0]).toBe('Workspace 2')
     expect(titles(wrapper).at(-1)).toBe('Umsetzung')
@@ -200,7 +204,7 @@ describe('Seitenleiste Workspace: die Workspaces und die Felder des aktiven (app
     expect(titles(wrapper)).toEqual([])
     mounted?.unmount()
     const english = await panel('workspace', 'en')
-    await useViewStore().newWorkspaceTab()
+    await useViewTabsStore().newWorkspaceTab()
     await flushPromises()
     expect(titles(english)).toEqual(['Workspace', 'Empty pane'])
     expect(rowsOf(english, 'workspace')[0]!.get('.meta').text()).toBe('open · 1 pane')

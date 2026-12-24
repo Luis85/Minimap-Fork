@@ -6,6 +6,7 @@ import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { useViewOpenStore } from '@src/renderer/src/stores/view-open'
 import { settingDefaults, type SettingValues } from '@src/shared/settings'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
 import { session } from '@tests/unit/builders'
@@ -191,11 +192,12 @@ describe('AppRibbon: der Bereich folgt der Seite (app-rahmen/65)', () => {
   it('Arbeitsstände bleiben bei Worktree, Hauptordner, Session und Raster stehen; eine andere Seite wählt ihren Bereich (M15, 74)', async () => {
     await ribbon({ sidebarTabs: { [folder]: 'workContexts' } })
     const view = useViewStore()
+    const viewOpen = useViewOpenStore()
     await view.navigate({ type: 'worktree', path: '/projekte/demo.worktrees/karte' })
     await view.navigate({ type: 'worktree', path: null })
     await flushPromises()
     expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
-    await view.showAlone({ kind: 'session', id: session({ id: 'a' }).id, reading: true })
+    await viewOpen.showAlone({ kind: 'session', id: session({ id: 'a' }).id, reading: true })
     await flushPromises()
     expect(useSidebarStore().areaOf(folder)).toBe('workContexts')
     await view.navigate({ type: 'grid' })
@@ -212,7 +214,8 @@ describe('AppRibbon: Grenzfälle', () => {
     const { wrapper } = await ribbon()
     expect(wrapper.get('nav').isVisible()).toBe(true)
     const mainView = useViewStore()
-    await mainView.showAlone({ kind: 'session', id: session({ id: 'a' }).id, reading: true })
+    const mainViewOpen = useViewOpenStore()
+    await mainViewOpen.showAlone({ kind: 'session', id: session({ id: 'a' }).id, reading: true })
     useDocumentFocusStore().enter(mainView.activePane!)
     await flushPromises()
     expect(wrapper.get('nav').isVisible()).toBe(false)

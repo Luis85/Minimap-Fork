@@ -79,7 +79,8 @@ describe('Desktop-Hinweise für die Inbox', () => {
         to: ['human:owner'],
         question: { reason: 'Grund', options: [], priority }
       })
-    memory.notices = { enabled: true, kinds: ['question'], quiet: { enabled: true, from: '22:00', to: '07:00' } }
+    memory.notices = { enabled: true, kinds: ['question'] }
+    memory.quiet = { enabled: true, from: '22:00', to: '07:00' }
     vi.setSystemTime(new Date(2026, 11, 24, 23, 0))
     observe(asked(1, 'normal'))
     vi.advanceTimersByTime(2000)

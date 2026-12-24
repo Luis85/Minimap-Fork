@@ -1,4 +1,4 @@
-import { effectiveLimits, held, waiting } from './chain-controls'
+import { chosen, effectiveLimits, held, waiting } from './chain-controls'
 import { managedPrompt } from './managed-context'
 import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
 import { assignmentInput, legacyInboxPrompt } from '../../shared/prompts/inbox'
@@ -188,7 +188,7 @@ export function nextCandidate(
   choices: DeliveryRecord[],
   lastThread: string | undefined
 ): DeliveryRecord | undefined {
-  const prioritized = choices.filter(({ approved }) => approved)
+  const prioritized = choices.filter(chosen)
   const group = prioritized.length ? prioritized : choices
   const threadIds = [...new Set(Array.from(journal.deliveries.values(), ({ threadId }) => threadId))]
   const offset = threadIds.indexOf(lastThread ?? '') + 1
@@ -207,10 +207,10 @@ export function controlledDelivery(
   if (row.managed && action !== 'run') return undefined
   if (action === 'cancel' && row.status !== 'running') return transition(row, 'canceled', now)
   if (action === 'run' && row.status === 'awaiting_approval' && row.reason !== 'permission-contact-unavailable')
-    return transition({ ...row, approved: true, bundle: undefined }, 'queued', now)
+    return transition({ ...row, approved: true, limitLifted: undefined, bundle: undefined }, 'queued', now)
   // Am Limit ohne Zeitpunkt entscheidet der Nutzer mit dem erneuten Ausführen (mehrere-konten/08).
-  const limited = row.reason === 'rate-limited' && { approved: true }
-  if (action === 'retry' && canRetry(row)) return transition({ ...row, ...limited, bundle: undefined }, 'queued', now)
+  const limitLifted = row.reason === 'rate-limited' || undefined
+  if (action === 'retry' && canRetry(row)) return transition({ ...row, limitLifted, bundle: undefined }, 'queued', now)
   return undefined
 }
 

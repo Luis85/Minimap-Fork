@@ -62,6 +62,7 @@ describe('Bündel je Gespräch und Empfänger', () => {
 
   it.each([
     ['Dringendes', { patch: urgent }],
+    ['eine dringende Nachricht des Menschen', { patch: { priority: 'urgent' as const } }],
     ['eine Freigabe', { row: { approved: true } }],
     ['ein erneuter Versuch', { row: { attempt: 1 } }],
     ['eine Zeile ohne Zeitpunkt aus einem älteren Journal', { at: undefined }]
@@ -79,18 +80,34 @@ describe('Bündel je Gespräch und Empfänger', () => {
     expect(plan(all, 20_000)).toEqual({ messages: [uid(1)] })
   })
 
-  it('nimmt nur Absender auf, denen der Agent antworten darf', () => {
-    const all = items([
-      { at: 0 },
-      { at: 0, patch: { from: 'agent:tester' } },
-      { at: 0, patch: { from: 'agent:pruefer' } }
-    ])
+  const tester = { from: 'agent:tester' }
+  const pruefer = { from: 'agent:pruefer' }
+  it('nimmt fremde Absender nur auf, wenn der Agent allen antworten darf, auch dem der führenden Nachricht', () => {
+    const all = items([{ at: 0 }, { at: 0, patch: tester }, { at: 0, patch: pruefer }])
     expect(plan(all, 20_000)).toEqual({ messages: [uid(1), uid(2)] })
+    const [first, second, third] = all
+    expect(plan([third!, first!, second!], 20_000)).toEqual({ messages: [uid(3)] })
+  })
+
+  it('bündelt mit gemeinsamem Anspruch nur Nachrichten desselben Absenders', () => {
+    const managed = { inboxId: uid(700), revision: 1, profileHash: 'p', origin: 'verified' as const }
+    const row = { managed }
+    const all = items([
+      { at: 0, row },
+      { at: 0, row, patch: tester },
+      { at: 0, row }
+    ])
+    expect(plan(all, 20_000)).toEqual({ messages: [uid(1), uid(3)] })
   })
 
   it('bündelt bei manueller Aktivierung nur Freigegebenes', () => {
     const all = items([{ at: 0, row: { approved: true } }, { at: 0 }])
     expect(plan(all, 20_000, { ...profile, activation: 'manual' })).toEqual({ messages: [uid(1)] })
+  })
+
+  it('lässt eine niedrige Priorität wie jede andere warten', () => {
+    const all = items([{ at: 1_000, patch: { priority: 'low' } }])
+    expect(plan(all, 20_999)).toEqual({ at: 21_000 })
   })
 
   it('startet Antworten des Menschen einzeln und sofort', () => {
@@ -111,5 +128,11 @@ describe('Bündel je Gespräch und Empfänger', () => {
     expect(text).toMatchObject({ id: second.id, correlationId: second.correlationId })
     expect(text.body).toBe('1/2 · agent:tester · question\nErstens\n\n2/2 · human:owner · question\nZweitens')
     expect(bundledMessage([first])).toBe(first)
+  })
+
+  it('nennt die Priorität an ihrer Nachricht, nicht am ganzen Auftrag', () => {
+    const text = bundledMessage([message(1, { body: 'Erstens' }), message(2, { body: 'Zweitens', priority: 'urgent' })])
+    expect(text.body).toContain('Zweitens\n{"priority":"urgent"}')
+    expect(text.priority).toBeUndefined()
   })
 })

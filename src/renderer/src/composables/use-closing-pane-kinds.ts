@@ -11,7 +11,8 @@ import type { Plugin } from '../../../shared/plugins/define'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import { useNoticesStore } from '../stores/notices'
 import { usePluginRegisterStore } from '../stores/plugin-register'
-import { useViewStore } from '../stores/view'
+import { useViewPanesStore } from '../stores/view-panes'
+import { useViewTabsStore } from '../stores/view-tabs'
 import { currentLanguage, m } from './use-i18n'
 
 /**
@@ -19,10 +20,10 @@ import { currentLanguage, m } from './use-i18n'
  * dem Abschalten, sonst fände `paneKindOf` die eben abgeschaltete nicht mehr. Ohne solches Feld kein Hinweis.
  */
 export function closePaneKindPanes(list: readonly Plugin[], id: string, name: string): void {
-  const view = useViewStore()
+  const viewPanes = useViewPanesStore()
   const shows = (path: string): boolean => paneKindOf(list, path)?.plugin === id
-  if (![...view.filesInPanes].some(shows)) return
-  view.closeDeletedFiles(shows)
+  if (![...useViewTabsStore().filesInPanes].some(shows)) return
+  viewPanes.closeDeletedFiles(shows)
   useNoticesStore().showNotice(m().extensions.panesClosed(name))
 }
 

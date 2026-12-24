@@ -1,8 +1,7 @@
-import * as v from 'valibot'
 import { bundledMessage, type BundlePolicy, type ReservedItem } from './delivery-bundles'
 import type { ManagedInbox } from './managed'
 import type { InboxDispatch } from './dispatch'
-import { turnEventSchema, type TurnDecision, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
+import type { TurnDecision, TurnInput } from '../../shared/agent-provider'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { InboxMessage } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
@@ -10,70 +9,11 @@ import type { DeliveryReason, DeliveryStatus } from '../../shared/agent-inbox/de
 import { efforts } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { turnPrompt, type turnDeadline } from './delivery-policy'
+import { collectTurn, collectWithRebuild, type RebuiltTurn, type TurnOutcome } from './turn-outcome'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 import type { UnattendedAccount } from '../ports/unattended-account'
-
-export type TurnOutcome = { decision: TurnDecision } | { reason: DeliveryReason }
-
-async function collectTurn(
-  turns: AgentTurns,
-  input: TurnInput,
-  signal: AbortSignal,
-  onText: (chunk: string) => void,
-  onSessionBound?: (sessionId: SessionId) => void
-): Promise<TurnOutcome> {
-  try {
-    let permissionRequired = false
-    for await (const candidate of turns.startTurn(input, signal)) {
-      const decoded = v.safeParse(turnEventSchema, candidate)
-      if (!decoded.success) return { reason: 'invalid-result' }
-      const event = decoded.output
-      if (event.kind === 'text-delta' && !signal.aborted) onText(event.text)
-      if (event.kind === 'permission-required') permissionRequired = true
-      if (event.kind === 'session-bound' && input.session.kind === 'new') {
-        onSessionBound?.(event.sessionId)
-        continue
-      }
-      const ended = terminalOutcome(event, input.session.id, permissionRequired)
-      if (ended) return ended
-    }
-  } catch {
-    // Der Prozess könnte bereits begonnen haben. Denselben Auftrag nicht von selbst wiederholen.
-  }
-  return { reason: 'unclear' }
-}
-
-function terminalOutcome(event: TurnEvent, id: SessionId, permissionRequired: boolean): TurnOutcome | undefined {
-  if (event.kind === 'session-bound' && event.sessionId !== id) return { reason: 'unclear' }
-  if (event.kind === 'result') {
-    return permissionRequired ? { reason: 'permission-required' } : { decision: event.decision }
-  }
-  if (event.kind === 'failure') return { reason: event.reason }
-  return undefined
-}
-
-/** Der neue Anlauf ohne die verlorene Session, mit dem Anbieter seines Kontos. */
-export interface RebuiltTurn {
-  turns: AgentTurns
-  input: TurnInput
-}
-
-async function collectWithRebuild(
-  turns: AgentTurns,
-  input: TurnInput,
-  signal: AbortSignal,
-  onText: (chunk: string) => void,
-  rebuild: () => Promise<RebuiltTurn | undefined>,
-  onSessionBound?: (sessionId: SessionId) => void
-): Promise<TurnOutcome> {
-  const outcome = await collectTurn(turns, input, signal, onText, onSessionBound)
-  if (input.session.kind !== 'resume' || !('reason' in outcome) || outcome.reason !== 'session-not-found')
-    return outcome
-  const next = await rebuild()
-  return next && !signal.aborted ? collectTurn(next.turns, next.input, signal, onText, onSessionBound) : outcome
-}
 
 export async function runInboxTurn(
   runtime: DeliveryRuntime,
@@ -213,6 +153,8 @@ export interface DeliveryRuntime {
   /** Wie Nachrichten zu einem Turn werden (agent-inbox/55); ohne startet jede einzeln und sofort. */
   bundling?: BundlePolicy | undefined
   now(): number
+  /** Vergangene Zeit in Millisekunden, die ein Verstellen der Uhr nicht ändert; ohne Angabe gilt `now`. */
+  elapsed?(): number
   uuid(): string
 }
 
@@ -261,8 +203,30 @@ export type ActiveTurn = {
   /** Der Turn setzt eine Session fort, die der Anbieter schon kennt. */
   resumes: boolean
   stop?: Stop
+  /** Wessen Aufträge ein Stopp zurücknimmt: die aller Nachrichten oder nur die der beendeten Ketten. */
+  canceled?: ReadonlySet<string> | 'all'
   grace?: NodeJS.Timeout
   completion?: Promise<void>
+}
+
+/** Was mit einer Zeile des Turns geschieht; ein Bündel endet nicht immer für alle gleich. */
+export type SettledRow = { row: DeliveryRecord } & FinalTurn
+
+/**
+ * Der Ausgang je Nachricht. Endete nur eine Kette, ist der gemeinsame Turn für die übrigen unterbrochen, nicht
+ * zurückgenommen: Sie bleiben sichtbar und lassen sich wiederholen. Nach einem Erfolg nennt jede die gemeinsame Antwort.
+ */
+export function settledRows(
+  { canceled }: Pick<ActiveTurn, 'canceled'>,
+  members: readonly DeliveryRecord[],
+  { row, ...result }: SettledRow
+): SettledRow[] {
+  const { responseId } = row
+  return [...members, row].map((entry) => {
+    if (result.status === 'completed') return { ...result, row: { ...entry, responseId } }
+    const interrupted = result.status === 'canceled' && canceled instanceof Set && !canceled.has(entry.correlationId)
+    return { row: entry, ...(interrupted ? { status: 'uncertain', reason: 'interrupted' } : result) }
+  })
 }
 
 function turnStop(turn: ActiveTurn, now: number): Stop | undefined {
