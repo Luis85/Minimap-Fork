@@ -57,6 +57,7 @@ async function build(standard: string | undefined) {
   }))
   const accounts = {
     of: () => state.standard,
+    isOn: () => true,
     hold: async (account: string | undefined) =>
       account ? state.holds.get(account) : { reason: 'account-missing' as const }
   }
@@ -95,6 +96,7 @@ describe('Inbox im Standardkonto', () => {
   it.each<[string, AccountHold]>([
     ['entfernt', { reason: 'account-missing' }],
     ['doppelt', { reason: 'account-duplicate' }],
+    ['im Projekt aus', { reason: 'account-off' }],
     ['nicht erreichbar', { reason: 'account-unreachable' }],
     ['am Limit', { reason: 'rate-limited', open: false }]
   ])('wartet mit dem Grund, wenn es %s ist, und fragt kein Konto', async (_name, hold) => {

@@ -27,6 +27,10 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function resume(id: SessionId) {
     return api.native.resume(id)
   }
+  /** Setzt mit der geänderten Anmeldung fort (mehrere-konten/20). */
+  function acceptLogin(id: SessionId) {
+    return api.native.acceptLogin(id)
+  }
   function saveDraft(input: NativeDraftWrite) {
     return api.native.saveDraft(input)
   }
@@ -84,6 +88,7 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     takeSendOnOpen,
     start,
     resume,
+    acceptLogin,
     interrupt,
     unsubscribe,
     saveAnswer

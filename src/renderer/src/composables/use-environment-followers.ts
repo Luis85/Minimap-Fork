@@ -12,6 +12,8 @@ import { useEditingStore } from '../stores/editing'
 import { useEntryMenuStore } from '../stores/entry-menu'
 import { useGitActionsStore } from '../stores/git-actions'
 import { useNewSessionStore } from '../stores/new-session'
+import { reportError } from '../errors/report-error'
+import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useNoticesStore } from '../stores/notices'
 import { useSessionMenuStore } from '../stores/session-menu'
 import { useNativeAutomations } from '../stores/native-automations'
@@ -81,8 +83,20 @@ function workflowFollower() {
   return { follow: () => runs.follow() }
 }
 
+/** Welche Konten im Projekt an sind, brauchen Kachel, Fußzeile und Chat von Anfang an (mehrere-konten/19). */
+function providerSettingsFollower() {
+  const settings = useProviderSettingsStore()
+  return {
+    follow: () => {
+      settings.load().catch((error: unknown) => reportError('Vorgaben der Anbieter lesen', error))
+      return () => undefined
+    }
+  }
+}
+
 function laterFollowers() {
   return [
+    providerSettingsFollower(),
     useEntryMenuStore(),
     useWorkflowBoardStore(),
     workflowFollower(),

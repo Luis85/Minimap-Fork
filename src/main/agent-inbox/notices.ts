@@ -27,6 +27,7 @@ const kinds: Record<InboxAttentionItem['kind'], NoticeKind> = {
   'account-missing': 'failure',
   'account-duplicate': 'failure',
   'account-unreachable': 'failure',
+  'account-off': 'failure',
   failed: 'failure',
   uncertain: 'failure'
 }
