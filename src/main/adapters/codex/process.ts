@@ -7,7 +7,6 @@ import { claimThread } from './thread-owner'
 import { killGroup, killWindowsTree } from '../platform/claude-print-process'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
 import type { Disposable } from '../../ports/disposable'
-import type { PlatformId } from '../../ports/host-platform'
 import type { SessionId } from '../../../shared/brands'
 import type { IssuedSessionServer, SessionServerFor } from '../../../shared/agent-api/session-server'
 import { codexServerValues } from '../../../shared/cli-calls/codex'
@@ -145,7 +144,7 @@ export interface ServerStart {
   plan: PreparedCall
   file: string
   home: string
-  platform: PlatformId
+  platform: string
   minimap?: IssuedSessionServer
 }
 
