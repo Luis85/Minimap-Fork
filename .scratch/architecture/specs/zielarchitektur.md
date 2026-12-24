@@ -397,7 +397,25 @@ Ein Lauf ohne Agenten (eine native Session aus dem Composer, ein Schritt eines W
 | Ein Agent schreibt an die Inbox des Nutzers, des Teams und anderer Agenten | offen (E32) |
 | Ein Agent startet eine direkte Session mit einem anderen Agenten und eigene Sub-Sessions | E30 |
 | Ein Agent schreibt eigene Werkzeuge | E29 |
-| Ein Agent kennt seine Umgebung durch das ECS und den Zustand von Minimap, und er steuert Minimap | E31 (über Katalog, Ereignisse und Tor); was das ECS als Weltbild umfasst, ist offen |
+| Ein Agent kennt seine Umgebung durch das ECS und den Zustand von Minimap, und er steuert Minimap | E31 (über Katalog, Ereignisse und Tor); das ECS ist heute keine Sicht auf die Umgebung, siehe „Begriffe und Ist-Stand“; was es als Weltbild umfasst, ist offen |
+
+### Begriffe und Ist-Stand
+
+Übernommen aus der Session „Minimap, ECS, Agents und Actors“ vom 23. Dezember 2026 (Erklärseite [Minimap, ECS, Agents, Actors](https://claude.ai/artifact/XoZv71ofPjLo9Ef5PNzYNA), Stand `main` `9abe6c218`). Die mit „geprüft“ markierten Befunde sind am 24. Dezember am Code dieses Branches nachgesehen, die übrigen stammen von dort.
+
+| Wort | Bedeutung |
+|---|---|
+| Agent | adressierbarer Beteiligter mit stabiler Identität; nicht dasselbe wie eine Session, die ein einzelnes Gespräch ist |
+| Akteur | Oberbegriff aus dem Produktstudio: ein Beteiligter mit Identität, der in einem System eine Rolle einnimmt (Mensch, Agent, System, Maschine). Jeder Agent, der an einer Aufgabe mitarbeitet, ist ein Akteur; nicht jeder Akteur ist ein Agent. Mit dem Actor-Modell (Akka, Erlang) hat das Wort nichts zu tun |
+| ECS | Entität ist eine Identität (Umgebung, Typ, ID, dazu eine Revision), Komponente sind Daten mit Schema, System ist eine Regel darüber. Es gibt keine zentrale Welt und keinen laufenden Takt; Regeln werden aufgerufen, wenn sie gebraucht werden. Eine Registrierung vergibt nie ein Recht (ADR `0041`) |
+
+Was das für die Agent-Runtime heißt:
+
+- **Eine Kennung für alle eigenen Sessions (geprüft):** Jede Session, die Minimap mit einem Token startet, gilt am Tor als der Agent `minimap` (`SESSION_AGENT_ID` in `src/shared/agent-api/caller-tokens.ts`, laut Kommentar „bis es eigene Minimap-Agenten gibt“). Ein erteilter Zugriff gilt deshalb in allen diesen Sessions derselben Umgebung. Für A16 braucht jeder Agent eine eigene Kennung am Tor; der Aufrufer trägt das Feld `agentId` schon, und `minimapAgentCaller` in `src/main/agent-api/callers.ts` ist für das Mini-Brain vorbereitet.
+- **ECS am Tor vorbei (geprüft):** `minimap ecs …` ruft `ecsCli` aus `src/shared/studio/ecs-operations.ts` direkt, ohne Tor; laut der Session gilt dasselbe für die `ecs_*`-Werkzeuge am MCP-Server `studio`. Sie lesen nur mitgelieferte Definitionen und übergebene Werte. Die Aufnahme in den Katalog planen studio-ecs/33 und 35; nach E31 ist das der Weg, auf dem ein Agent das ECS kennt.
+- **Gemeinsame Sicht nur in Tests (geprüft):** `createEcsProjection` (`src/main/studio/ecs-projection.ts`) hat außer seinem Test keinen Aufrufer. Eine Sicht auf Tickets, Flows und Prüfungen als ECS gibt es im Produkt nicht; produktiv entscheidet eine Regel (`studio:assignTarget`).
+- **Mini-Brain und ECS sind zwei Entwürfe:** Beide beschreiben Entscheidungen als Daten, die sich erklären lassen. Dass das Mini-Brain auf dem ECS läuft, ist nirgends festgelegt.
+- **Akteure:** In der App gibt es Alex, Robin und Sam als Interviewpartner mit festem Prompt; Rollen, Teams und simulierte Personas sind Clickdummy. Ein Agentenprofil (`.minimap/agents/<id>.md`) nennt Rollenprompt, Anbieter, Modell, erlaubte Empfänger und Rechte; wirksam ist nur die Schnittmenge mit dem, was der Nutzer lokal freigibt.
 
 ### Eingriffspunkte je Backend
 
@@ -599,7 +617,10 @@ G5 (Architektur) ist nicht eingetragen: Die Prüfung des ganzen Plans (`review-p
 - Ob ein zweiter Client eine Session übernehmen darf oder wie heute abgelehnt wird, und ob außerhalb von Minimap gestartete Sessions Einträge mit `holder: 'external'` werden.
 - Ob der Kern als Dienst mit dem System startet.
 - Projekt-Kit: welche Laufzeit es voraussetzen darf (Node als eine Datei, Shell und PowerShell, oder nur Skills ohne Programm) und ob es auch schreibt (Ticket anlegen, Spalte wechseln).
-- Agent-Runtime (E32), für das Grilling zu den Einzelheiten: Backlog, Inbox und Arbeitsordner je Agent; Nachrichten an Nutzer, Team und andere Agenten; mehrere Workflows und Autopilot je Agent; ob es neben Agenten im Projekt weiter Agenten unter den Nutzerdaten gibt (M8); was das ECS als Weltbild umfasst.
+- Agent-Runtime (E32), für das Grilling zu den Einzelheiten: Backlog, Inbox und Arbeitsordner je Agent; Nachrichten an Nutzer, Team und andere Agenten; mehrere Workflows und Autopilot je Agent; ob es neben Agenten im Projekt weiter Agenten unter den Nutzerdaten gibt (M8).
+- ECS als Weltbild des Agenten: ob die gemeinsame Sicht (`createEcsProjection`, heute nur in Tests) dafür gebaut wird, ob das Mini-Brain auf dem ECS läuft, und in welcher Reihenfolge die `ecs.*`-Operationen in den Katalog kommen (studio-ecs/33, 35).
+- Eigene Kennung je Agent am Tor statt der einen Kennung `minimap` für alle eigenen Sessions, und was aus den bestehenden Erteilungen wird.
+- Wie Akteur und Agent in der Agent-Runtime zusammenhängen: ob ein Mensch oder eine simulierte Persona dort ein Eintrag ist oder nur Agenten.
 - Wer einen Eingriff nach E26 entscheidet: feste Regeln des Harness, die Person oder das Mini-Brain.
 - Welche Stufe eigene Agenten halten, wenn sie Minimap steuern (E31); heute halten sie `view` ohne Erteilung.
 - Ob das Ereignisprotokoll der Backends AG-UI wird oder der eigene Ereigniskatalog bleibt (ADR `0027`); eigener Vergleich (E33).
