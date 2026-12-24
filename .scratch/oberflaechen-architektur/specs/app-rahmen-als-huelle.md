@@ -302,6 +302,8 @@ Die Seite einer Kern-Erweiterung steht schon heute in ihren Daten (`docs/howto/n
 69. **#357 wird als Plan gemergt** (Luis, 24.12.2026). Nach dem Push steht der Pull Request auf „ready“; Luis mergt ihn, sobald `CI grün` steht. Die offenen Gates G2, G3 und G5 hindern das nicht: Ticket 15 hält sie fest und blockiert alles ab Stufe 1. · betrifft Gates, Entscheidung 64
 70. **Der Umbau geht an den Autopilot** (Luis, 24.12.2026): „Ziel ist, den Umbau an einen Orchestrator abzugeben“. Tickets vom Typ `task` gehen mit `ready-for-orchestrator` in die Auslöserspalte, zuerst Stufe 0 und die Tickets 02, 03, 04 und 07. Die Tickets 12, 13, 14 und 44 laufen in Sitzungen mit dem Nutzer, die Gates 15 und 39 urteilt er selbst. · betrifft Stufen
 71. **„Gleich geladen“ erklärt die Ansicht selbst** (Luis, 24.12.2026), in ihren Daten und nur als Kern-Erweiterung. Ein Test hält die Liste auf dem heutigen Stand; jede neue Ausnahme braucht dort eine Zeile und muss das Budget des Einstiegs halten. · betrifft A9, Ticket 21
+72. **Auch ab Stufe 1 baut der Autopilot je Ticket** (Luis, 24.12.2026), nicht eine Sitzung je Stufe mit `implement-feature`. Der Preis ist bekannt: Er holt ein Ticket erst, wenn jeder Blocker geschlossen ist, und die längste Kette ist 17 Tickets tief. Übergeben ist am 24.12.2026 noch nichts: Der Bereich trägt `autopilot: true` erst, wenn Luis es sagt. · betrifft Stufen, Entscheidung 70
+
 
 
 ## Stufen
