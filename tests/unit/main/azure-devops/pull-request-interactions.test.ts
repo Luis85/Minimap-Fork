@@ -274,6 +274,13 @@ describe('Was die Rückfrage nennt', () => {
     expect(title).toMatch(/^#5 · Kim · Zeile \*\*eins\*\* x+$/)
     expect(title?.length).toBe('#5 · Kim · '.length + 120)
   })
+  it('fehlt, wenn eine Angabe die Grenzen verletzt; der PR bleibt lesbar', async () => {
+    const { azure, source } = setup()
+    azure.account.mockResolvedValue({ value: { id: 'ich', name: 'K'.repeat(600) } })
+    const answer = await source.inspect({ environment, call: 'c', number: 12 })
+    expect(answer).toHaveProperty('value.pr.title', 'CSV')
+    expect(answer).not.toHaveProperty('value.discussion')
+  })
   it('fehlt ohne ermitteltes Konto; ein Name, der eine Mailadresse ist, wird nicht gezeigt', async () => {
     const { azure, source } = setup()
     azure.account.mockResolvedValue({ value: { id: 'ich', name: 'kim@example.invalid' } })

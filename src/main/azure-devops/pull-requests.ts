@@ -3,11 +3,12 @@
  * nur hinaus, wenn die Verbindung auf diesem Rechner bestätigt ist und `origin` zu ihrem Projekt gehört. Was sie beim
  * Dienst ändert, steht in `pull-request-interactions.ts`.
  */
+import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import { azureOrigin, azureRepository, type AzureOrigin } from '../../shared/azure-devops/origin'
 import type { ImplOf } from '../../shared/capabilities'
-import type { PrDiscussion } from '../../shared/pr-remote'
+import { prDiscussionSchema, type PrDiscussion } from '../../shared/pr-remote'
 import {
   PULL_REQUESTS_AT_ONCE,
   type AzureAnswer,
@@ -40,7 +41,10 @@ interface Parts {
 const closedLast = (one: AzurePullRequest, other: AzurePullRequest): number =>
   (Date.parse(other.closedAt ?? '') || 0) - (Date.parse(one.closedAt ?? '') || 0) || other.number - one.number
 
-/** Was Kommentieren und Übertragen bestätigen; ohne ermitteltes Konto oder Commit gibt es nichts zu bestätigen. */
+/**
+ * Was Kommentieren und Übertragen bestätigen; ohne ermitteltes Konto oder Commit gibt es nichts zu bestätigen. Verletzt
+ * eine fremde Angabe die Grenzen des Vertrags, fehlt nur das Schreiben, nicht der ganze PR.
+ */
 function discussionOf(
   { number, head, description }: AzurePullRequest,
   origin: AzureOrigin,
@@ -49,7 +53,7 @@ function discussionOf(
 ): PrDiscussion | undefined {
   const login = loginOf(me)
   if (!me || !login || !head) return
-  return {
+  const discussion: PrDiscussion = {
     repository: azureRepository(origin),
     number,
     head,
@@ -62,6 +66,7 @@ function discussionOf(
       return [{ id, title: `#${id} · ${plainName(first.author.name) || '–'} · ${text}` }]
     })
   }
+  return v.is(prDiscussionSchema, discussion) ? discussion : undefined
 }
 
 export function createAzurePullRequests({ azure, writes, readOrigin, confirmed }: Parts) {

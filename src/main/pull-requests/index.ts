@@ -1,7 +1,7 @@
 import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
-import type { PrRemote } from '../../shared/pr-remote'
+import { checksBeforeResend, type PrRemote } from '../../shared/pr-remote'
 import { changeDependencies } from './dependencies'
 import { prChecks } from './checks'
 import { passed } from '../../shared/pr-checks'
@@ -266,6 +266,11 @@ export function createPullRequests(parts: PrParts) {
     const updated = await read(w.root, w.project)
     return 'reason' in updated ? updated : { value: updated.value.view }
   }
+  /** Beim Dienst steht es schon: Scheitert danach der eigene Stand, darf das nicht wie „nicht geschrieben“ klingen. */
+  async function saveSent(w: Workspace): Promise<PrResult<PrSnapshot>> {
+    const saved = await guarded(() => save(w))
+    return 'reason' in saved ? { reason: 'maybe-written' } : saved
+  }
   const synchronize = createSync({
     lock,
     async fetch(root, project, signal) {
@@ -315,7 +320,8 @@ export function createPullRequests(parts: PrParts) {
     if (w.view.revision !== revision) return { reason: 'stale' }
     try {
       const failed = await update(w, action)
-      return failed ? { reason: failed } : await save(w)
+      if (failed) return { reason: failed }
+      return action.kind === 'remote' && checksBeforeResend(action.request) ? await saveSent(w) : await save(w)
     } finally {
       // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
       if (['push', 'publish', 'merge', 'remote'].includes(action.kind)) synchronize.written(w.project)

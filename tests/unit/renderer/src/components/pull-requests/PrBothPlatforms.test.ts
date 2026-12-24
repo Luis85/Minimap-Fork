@@ -304,26 +304,28 @@ describe.each(['github', 'azure-devops'] as const)('PRs auf %s', (kind) => {
       request: { ...version, op: 'push', previous: 'Fern', local: 'Lokal' }
     })
   })
-  it('behalten bei unbekanntem Ausgang Text und Vorschau zum erneuten Senden', async () => {
+  it('behalten ohne Antwort Text und Vorschau; nur Azure DevOps verspricht nachzusehen', async () => {
     const { wrapper, api, button, press, open, answer } = await page(kind)
-    const version = { repository: platforms[kind].repository, number: 12, head, login: 'Kim', account: 'k' }
+    const version = {
+      repository: platforms[kind].repository,
+      number: 12,
+      head,
+      login: 'Kim',
+      ...(kind === 'azure-devops' && { account: 'k' })
+    }
     await open()
     await answer({ value: { ...inspected, login: 'Kim', discussion: { ...version, description: '', threads: [] } } })
     await press('Diskussion')
     await wrapper.get(`textarea[aria-label="Kommentar auf ${names[kind]}"]`).setValue('Hallo')
     await press('Kommentar vorschauen')
-    for (const reply of [
-      () => ({ reason: 'maybe-written' as const }),
-      () => {
-        throw Error('Verbindung weg')
-      }
-    ]) {
-      api.answer(pullRequests.change, reply)
-      await press(`Auf ${names[kind]} senden`)
-      expect(wrapper.text()).toContain('Ausgang unbekannt. Erneut senden prüft zuerst nach.')
-      expect(wrapper.text()).toContain('Hallo')
-      expect(button(`Auf ${names[kind]} senden`)).toBeDefined()
-    }
+    api.answer(pullRequests.change, () => {
+      throw Error('Verbindung weg')
+    })
+    await press(`Auf ${names[kind]} senden`)
+    const promise = 'Ausgang unbekannt. Erneut senden prüft zuerst nach.'
+    expect(wrapper.text().includes(promise)).toBe(kind === 'azure-devops')
+    expect(wrapper.text()).toContain('Hallo')
+    expect(button(`Auf ${names[kind]} senden`)).toBeDefined()
   })
   it('zeigen fremde Texte nur als Text', async () => {
     const { wrapper, open, answer } = await page(kind, {}, { title: 'CSV', blockers: [HTML] })

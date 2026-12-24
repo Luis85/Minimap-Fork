@@ -106,13 +106,16 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(Object.values(methods).map((one) => one.sync)).toEqual([false, false, false, false])
   })
 
-  it('nur deliver schreibt; sein Grund für „vielleicht“ ist uncertain (erweiterungen/35)', () => {
+  it('nur deliver und interact schreiben, jede mit eigenem Grund für „vielleicht“ (erweiterungen/35)', () => {
     const writing = specs.flatMap((spec) =>
       [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
         .filter(([, method]) => method.writes)
         .map(([name, method]) => [`${spec.name}.${name}`, method.writes?.maybe])
     )
-    expect(writing).toEqual([['message-delivery.deliver', 'uncertain']])
+    expect(Object.fromEntries(writing)).toEqual({
+      'message-delivery.deliver': 'uncertain',
+      'pull-request-source.interact': 'maybe-written'
+    })
   })
 
   it('CAPABILITY_SIDES nennt je Fähigkeit genau die Seiten des Katalogs', () => {

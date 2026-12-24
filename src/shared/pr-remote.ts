@@ -37,3 +37,10 @@ export type PrInteraction = Exclude<PrRemote, { op: 'pair' | 'unpair' }>
 
 /** Ob die Anfrage bei der Plattform schreibt: Bleibt dann die Antwort aus, ist der Ausgang unbekannt. */
 export const writesRemote = ({ op }: PrRemote): boolean => op === 'comment' || op === 'push'
+
+/**
+ * Ob ein zweiter Versuch zuerst nachsieht, was schon ankam: nur, wo die Anfrage die Kennung des Kontos nennt (Azure
+ * DevOps, ADR 0052). Nur dann darf nach einem Schreiben `maybe-written` stehen, denn dessen Text verspricht es.
+ */
+export const checksBeforeResend = (request: PrRemote): boolean =>
+  writesRemote(request) && 'account' in request && request.account !== undefined

@@ -70,7 +70,8 @@ export const pullRequestSource = defineCapability({
         input: v.object({ environment, call, request: interaction }),
         output: v.null(),
         reasons: prInteractionReasons,
-        sync: false
+        sync: false,
+        writes: { maybe: 'maybe-written' }
       }),
       cancel: method({ input: v.object({ call }), output: v.undefined(), reasons: [], sync: false })
     }

@@ -1,8 +1,7 @@
 /**
  * Die Plattform, die eine Erweiterung über `pull-request-source` anbindet (ADR 0052, azure-devops/06), in der Form des
  * Ports `PullRequestPlatform`. Der Anbieter wird bei jedem Aufruf neu gefragt: Ist seine Erweiterung aus, gilt
- * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge kommen mit
- * azure-devops/11.
+ * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge kommen mit azure-devops/11.
  */
 import { randomUUID } from 'node:crypto'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'

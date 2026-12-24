@@ -83,6 +83,7 @@ async function setup() {
   const version = { repository: REPOSITORY, number: 12, head, login: 'Kim', account: 'ich' }
   const merge = { kind: 'merge', id, head, base } as const
   return {
+    parts,
     commit,
     port,
     root,
@@ -146,12 +147,20 @@ it('kommentiert mit den Angaben der Rückfrage und holt die Beschreibung in den 
   expect(await record()).toContain('schema_version: 4')
 })
 it('gibt einen unbekannten Ausgang bis zum Aufrufer weiter', async () => {
-  const { writes, remote, pair, version } = await setup()
+  const { parts, writes, remote, pair, version } = await setup()
   ok(await remote(pair))
   const comment = { ...version, op: 'comment', body: 'Hallo', reply: null } as const
   writes.comment.mockResolvedValueOnce({ reason: 'maybe-written' })
   expect(await remote(comment)).toEqual({ reason: 'maybe-written' })
   writes.comment.mockRejectedValueOnce(new Error('weg'))
+  expect(await remote(comment)).toEqual({ reason: 'maybe-written' })
+  // Geschrieben, aber danach scheitert der eigene Stand.
+  writes.comment.mockImplementationOnce(async (_at, text) => {
+    vi.spyOn(parts.prProfile.records, 'change').mockImplementationOnce(() => {
+      throw Error('Platte voll')
+    })
+    return { value: { author: 'ich', text } }
+  })
   expect(await remote(comment)).toEqual({ reason: 'maybe-written' })
 })
 

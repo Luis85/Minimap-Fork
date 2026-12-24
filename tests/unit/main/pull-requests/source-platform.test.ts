@@ -173,6 +173,14 @@ it('nennt den Ausgang unbekannt, wenn der Anbieter beim Schreiben wirft oder ihn
   current.source = undefined
   expect(await platform.interact(pr, comment)).toEqual({ reason: 'switched-off' })
 })
+it('behält die Antwort, wenn die Erweiterung während des Schreibens ausgeht', async () => {
+  const { provider, current, platform } = setup()
+  provider.interact.mockImplementationOnce(async () => {
+    current.source = undefined
+    return { reason: 'maybe-written' }
+  })
+  expect(await platform.interact(pr, comment)).toEqual({ reason: 'maybe-written' })
+})
 it('veröffentlicht und mergt noch nicht', async () => {
   const { platform } = setup()
   const action = { kind: 'merge', id: 'eins', head, base, strategy: 'merge' } as const
