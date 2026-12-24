@@ -112,6 +112,7 @@ export async function setUp(options: Setup = {}) {
     extra: undefined as string[] | undefined,
     checking: false,
     blind: false,
+    hooks: false,
     /** Die Erweiterung, von der die Ereignisse kommen, ist an. */
     accepting: true
   }
