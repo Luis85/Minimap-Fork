@@ -30,3 +30,5 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 3, 4
   - Prüfung: critical · Test der Route · manual
 
 ## Comments
+
+- Gebaut in Welle 5 (4643686ce, 7057015a0, 51b39f68e, f8bf9f8b9), Prüfung am Ende. Von Hand offen: ein echter Start aus einer externen Session in der App.
