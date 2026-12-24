@@ -13,7 +13,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import type { BacklogState } from '@src/shared/azure-devops/backlog'
 import { azureDevOps } from '@src/shared/contract/azure-devops'
 import { fakeAppData } from '@tests/fakes/app-data'
-import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
+import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -57,6 +57,7 @@ function setUp(folder = '/repo') {
   const parts = {
     ports: {
       azureDevOps: openPort,
+      azurePullRequestWrites: () => fakeAzureWrites(),
       azureOrigin: async () => 'https://dev.azure.com/nordlicht/Nordlicht%20App/_git/app'
     },
     appFiles: { file: (name: string) => `/app-daten/${name}` },

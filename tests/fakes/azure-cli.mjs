@@ -17,7 +17,10 @@ const bodyFile = valueOf('in-file') ?? valueOf('body')?.replace(/^@/, '')
 const body = bodyFile && JSON.parse(readFileSync(bodyFile, 'utf8'))
 appendFileSync('calls.jsonl', `${JSON.stringify({ args, body, cwd: process.cwd(), env: process.env })}\n`)
 const answers = JSON.parse(readFileSync('az.json', 'utf8'))
-const words = valueOf('url')?.match(/\/_apis\/([^?]+)/)?.[1].split('/').filter((word) => /^[a-z]+$/i.test(word))
+const words = valueOf('url')
+  ?.match(/\/_apis\/([^?]+)/)?.[1]
+  .split('/')
+  .filter((word) => /^[a-z]+$/i.test(word))
 const restName = words?.[0] === 'git' ? words.at(-1) : words?.[0]
 const answer = answers[restName ?? valueOf('resource') ?? args[0]] ?? {}
 

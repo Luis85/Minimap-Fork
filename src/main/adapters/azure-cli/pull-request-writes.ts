@@ -26,7 +26,10 @@ const threadAnswer = v.pipe(
   v.transform(({ comments }) => written(comments[0]))
 )
 const replyAnswer = (parent: number) =>
-  v.pipe(v.object({ ...comment, parentCommentId: v.literal(parent) }), v.transform(written))
+  v.pipe(
+    v.object({ ...comment, parentCommentId: v.literal(parent) }),
+    v.transform((row) => written(row))
+  )
 const descriptionAnswer = (id: number) =>
   v.pipe(
     v.object({ pullRequestId: v.literal(id), description: v.nullish(v.string(), '') }),

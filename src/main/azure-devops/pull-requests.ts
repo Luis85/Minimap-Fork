@@ -1,15 +1,13 @@
 /**
  * Pull Requests des Repositorys aus `origin` (azure-devops/06): die Umsetzung von `pull-request-source`. Ein Aufruf geht
- * nur hinaus, wenn die Verbindung auf diesem Rechner bestätigt ist und `origin` zu ihrem Projekt gehört. Aus fremden
- * Texten werden hier Titel in einer Zeile und Namen ohne Mailadressen; Beschreibung und Kommentare bleiben Text.
+ * nur hinaus, wenn die Verbindung auf diesem Rechner bestätigt ist und `origin` zu ihrem Projekt gehört. Was sie beim
+ * Dienst ändert, steht in `pull-request-interactions.ts`.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { organizationUrl, sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
+import { sameConnection, type AzureConnection } from '../../shared/azure-devops/connection'
 import { azureOrigin, azureRepository, type AzureOrigin } from '../../shared/azure-devops/origin'
-import type { AzureReason } from '../../shared/azure-devops/reasons'
 import type { ImplOf } from '../../shared/capabilities'
-import type { prSourceReasons } from '../../shared/pr-source'
-import { prStages, type PullRequest } from '../../shared/pull-requests'
+import type { PrDiscussion } from '../../shared/pr-remote'
 import {
   PULL_REQUESTS_AT_ONCE,
   type AzureAnswer,
@@ -20,12 +18,12 @@ import {
   type AzureThread,
   type ReadOriginUrl
 } from '../ports/azure-devops'
+import type { AzurePullRequestWrites } from '../ports/azure-pull-request-writes'
 import type { Disposable } from '../ports/disposable'
 import { cleaned, oneLine, plainName } from './outside-text'
 import { readChecks } from './pull-request-checks'
-
-type SourceReason = (typeof prSourceReasons)[number] | 'unavailable'
-type Answer<T> = { value: T } | { reason: SourceReason }
+import { createInteractions } from './pull-request-interactions'
+import { baseOf, belongs, loginOf, refused, shownPullRequest, type Answer } from './pull-request-shape'
 
 /** So viele abgeschlossene und verworfene PRs stehen in der Liste. */
 const CLOSED_LIMIT = 200
@@ -34,78 +32,40 @@ const OPEN_LIMIT = 2000
 
 interface Parts {
   azure: AzureDevOps
+  writes: AzurePullRequestWrites
   readOrigin: ReadOriginUrl
   confirmed: (root: AbsolutePath) => Promise<{ connection: AzureConnection } | undefined>
-}
-
-const refused = (reason: AzureReason): { reason: SourceReason } => ({
-  reason: reason === 'too-many' ? 'unavailable' : reason
-})
-const branchOf = (ref: string): string => ref.replace(/^refs\/heads\//, '')
-const sameName = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase()
-
-function signalsOf(row: AzurePullRequest, me: AzurePerson | undefined, threads: readonly AzureThread[] | undefined) {
-  return {
-    ci: 'unknown' as const,
-    requested: row.reviewers.some(({ id, vote }) => id === me?.id && vote === 0),
-    changesRequested: row.reviewers.some(({ vote }) => vote < 0),
-    unresolved: threads?.filter(({ open }) => open).length ?? 0,
-    // Threads liest erst das Öffnen; davor ist ihre Zahl unbekannt.
-    partial: threads === undefined
-  }
-}
-
-function shownPullRequest(
-  row: AzurePullRequest,
-  origin: AzureOrigin,
-  me: AzurePerson | undefined,
-  threads?: readonly AzureThread[]
-): PullRequest {
-  const labels = row.labels.map(oneLine)
-  const path = [origin.project, '_git', origin.repository, 'pullrequest', String(row.number)]
-  return {
-    id: ['azure-devops', ...azureRepository(origin).toLowerCase().split('/').map(encodeURIComponent), row.number].join(
-      '--'
-    ),
-    title: oneLine(row.title),
-    description: cleaned(row.description),
-    stage: prStages.find((stage) => labels.includes('stage:' + stage)) ?? null,
-    // Azure DevOps kennt keine Zuweisungen.
-    assignees: [],
-    branch: branchOf(row.source),
-    base: branchOf(row.target),
-    contextId: null,
-    worktree: null,
-    platform: {
-      kind: 'azure-devops',
-      repository: azureRepository(origin),
-      number: row.number,
-      url: [organizationUrl(origin.organization), ...path.map(encodeURIComponent)].join('/'),
-      head: row.head ?? '',
-      draft: row.draft,
-      labels,
-      author: plainName(row.author.name),
-      ...(me && { own: row.author.id === me.id }),
-      ...(row.status === 'active' && { signals: signalsOf(row, me, threads) })
-    },
-    merged: row.status === 'completed',
-    closed: row.status !== 'active',
-    blockers: labels.includes('blocked') ? ['blocked'] : [],
-    tickets: [],
-    favorite: false,
-    notes: [],
-    approval: null,
-    local: false
-  }
 }
 
 const closedLast = (one: AzurePullRequest, other: AzurePullRequest): number =>
   (Date.parse(other.closedAt ?? '') || 0) - (Date.parse(one.closedAt ?? '') || 0) || other.number - one.number
 
-/** Der Name zum Zeigen: Ist er selbst eine Mailadresse, steht nur, dass es ein Konto gibt. */
-const loginOf = (me: AzurePerson | undefined): string | null => (me ? plainName(me.name) || '–' : null)
+/** Was Kommentieren und Übertragen bestätigen; ohne ermitteltes Konto oder Commit gibt es nichts zu bestätigen. */
+function discussionOf(
+  { number, head, description }: AzurePullRequest,
+  origin: AzureOrigin,
+  me: AzurePerson | undefined,
+  threads: readonly AzureThread[]
+): PrDiscussion | undefined {
+  const login = loginOf(me)
+  if (!me || !login || !head) return
+  return {
+    repository: azureRepository(origin),
+    number,
+    head,
+    login,
+    account: me.id,
+    description: cleaned(description),
+    threads: threads.flatMap(({ id, comments: [first] }) => {
+      if (!first) return []
+      const text = [...oneLine(first.text)].slice(0, 120).join('')
+      return [{ id, title: `#${id} · ${plainName(first.author.name) || '–'} · ${text}` }]
+    })
+  }
+}
 
-export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts) {
+export function createAzurePullRequests({ azure, writes, readOrigin, confirmed }: Parts) {
+  const interactions = createInteractions(azure, writes)
   const running = new Map<string, AbortController>()
 
   /** Verbindung und Repository, oder warum kein Aufruf hinausgeht. */
@@ -117,20 +77,40 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     return { value: { ...connection, repository: origin.repository } }
   }
 
+  /** Ein Aufruf, den `cancel` und `dispose` beenden; seine Antwort gilt, auch wenn der Abbruch dazwischen kam. */
   async function started<T>(
     environment: AbsolutePath,
     call: string,
-    work: (origin: AzureOrigin, signal: AbortSignal) => Promise<Answer<T>>
-  ): Promise<Answer<T>> {
+    work: (origin: AzureOrigin, signal: AbortSignal) => Promise<T>
+  ): Promise<T | Extract<Answer<never>, { reason: unknown }>> {
     const controller = new AbortController()
     running.set(call, controller)
     try {
       const origin = await originOf(environment)
       if ('reason' in origin) return origin
-      const answer = await work(origin.value, controller.signal)
-      return controller.signal.aborted ? { reason: 'cancelled' } : answer
+      return await work(origin.value, controller.signal)
     } finally {
       running.delete(call)
+    }
+  }
+
+  /** Beim Lesen zählt nach einem Abbruch keine Antwort mehr. */
+  const reading = <T>(
+    environment: AbsolutePath,
+    call: string,
+    work: (origin: AzureOrigin, signal: AbortSignal) => Promise<Answer<T>>
+  ): Promise<Answer<T>> =>
+    started(environment, call, async (origin, signal): Promise<Answer<T>> => {
+      const answer = await work(origin, signal)
+      return signal.aborted ? { reason: 'cancelled' } : answer
+    })
+
+  /** Was außerhalb des schreibenden Aufrufs wirft, hat nichts geschrieben; der fängt seine Fehler selbst. */
+  const changing = async <T>(work: () => Promise<T>): Promise<T | { reason: 'unavailable' }> => {
+    try {
+      return await work()
+    } catch {
+      return { reason: 'unavailable' }
     }
   }
 
@@ -150,9 +130,6 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     }
     return { value: rows }
   }
-
-  const belongs = (row: AzurePullRequest, { project, repository }: AzureOrigin): boolean =>
-    sameName(row.repository, repository) && (row.project === undefined || sameName(row.project, project))
 
   async function missing(origin: AzureOrigin, numbers: readonly number[], signal: AbortSignal) {
     const rows = await Promise.all(numbers.map((number) => azure.pullRequest(origin, number, signal)))
@@ -183,20 +160,12 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     return { value: { items: items.map((row) => shownPullRequest(row, origin, me)), login: loginOf(me) } }
   }
 
-  async function baseOf(origin: AzureOrigin, row: AzurePullRequest, signal: AbortSignal): Promise<Answer<string>> {
-    // Nach dem Abschluss enthält das Ziel den PR schon; dann zeigt nur der Stand von damals die Änderungen.
-    if (row.status !== 'active') return { value: row.mergedInto ?? '' }
-    const tip = await azure.branchTip(origin, origin.repository, branchOf(row.target), signal)
-    if ('reason' in tip) return refused(tip.reason)
-    return tip.value ? { value: tip.value } : { reason: 'not-found-or-denied' }
-  }
-
   async function inspect(origin: AzureOrigin, number: number, signal: AbortSignal) {
     const row = await azure.pullRequest(origin, number, signal)
     if ('reason' in row) return refused(row.reason)
     if (!belongs(row.value, origin)) return { reason: 'not-found-or-denied' as const }
     const [base, threads, account, checks] = await Promise.all([
-      baseOf(origin, row.value, signal),
+      baseOf(azure, origin, row.value, signal),
       azure.pullRequestThreads(origin, origin.repository, number, signal),
       azure.account(origin, signal),
       readChecks(azure, origin, origin.repository, row.value, signal)
@@ -205,17 +174,26 @@ export function createAzurePullRequests({ azure, readOrigin, confirmed }: Parts)
     if ('reason' in threads) return refused(threads.reason)
     const me = 'value' in account ? account.value : undefined
     const comments = threads.value.flatMap((thread) =>
-      thread.comments.map(({ author, text }) => `${plainName(author) || '–'} · ${cleaned(text)}`)
+      thread.comments.map(({ author, text }) => `${plainName(author.name) || '–'} · ${cleaned(text)}`)
     )
     const pr = shownPullRequest(row.value, origin, me, threads.value)
-    return { value: { pr, base: base.value, comments, login: loginOf(me), checks } }
+    const discussion = discussionOf(row.value, origin, me, threads.value)
+    return {
+      value: { pr, base: base.value, comments, login: loginOf(me), checks, ...(discussion && { discussion }) }
+    }
   }
 
   return {
     list: ({ environment, call, numbers }) =>
-      started(environment, call, (origin, signal) => list(origin, numbers, signal)),
+      reading(environment, call, (origin, signal) => list(origin, numbers, signal)),
     inspect: ({ environment, call, number }) =>
-      started(environment, call, (origin, signal) => inspect(origin, number, signal)),
+      reading(environment, call, (origin, signal) => inspect(origin, number, signal)),
+    pair: ({ environment, call, request, branch, base }) =>
+      changing(() =>
+        started(environment, call, (origin, signal) => interactions.pair(origin, request, { branch, base }, signal))
+      ),
+    interact: ({ environment, call, request }) =>
+      changing(() => started(environment, call, (origin, signal) => interactions.interact(origin, request, signal))),
     async cancel({ call }) {
       running.get(call)?.abort()
       return { value: undefined }

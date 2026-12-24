@@ -20,6 +20,7 @@ const pr: AzurePullRequest = {
   reviewers: [],
   labels: [],
   repository: 'app',
+  fork: false,
   repositoryId: 'r1'
 }
 const policy = (status: string, more: Partial<AzurePolicy> = {}): AzurePolicy => ({

@@ -1,10 +1,12 @@
 /**
  * Die Plattform, die eine Erweiterung über `pull-request-source` anbindet (ADR 0052, azure-devops/06), in der Form des
  * Ports `PullRequestPlatform`. Der Anbieter wird bei jedem Aufruf neu gefragt: Ist seine Erweiterung aus, gilt
- * `switched-off`, und es geht nichts hinaus. Schreiben kommt mit azure-devops/10 und 11.
+ * `switched-off`, und es geht nichts hinaus. Veröffentlichen und Merge kommen mit
+ * azure-devops/11.
  */
 import { randomUUID } from 'node:crypto'
 import { azureOrigin, azureRepository } from '../../shared/azure-devops/origin'
+import { writesRemote, type PrInteraction } from '../../shared/pr-remote'
 import { allPassed } from '../../shared/pr-checks'
 import { sameRepository } from '../../shared/pr-platform'
 import type { AbsolutePath } from '../../shared/brands'
@@ -25,7 +27,10 @@ function ciOf({ items, complete }: PrSourceDetails['checks']) {
 }
 
 /** Den Diff kennt nur Git; bis der Git-Adapter ihn ergänzt, fehlt er. */
-function inspectionOf({ pr, base, comments, login, checks }: PrSourceDetails, repository: string): PrInspection {
+function inspectionOf(
+  { pr, base, comments, login, checks, discussion }: PrSourceDetails,
+  repository: string
+): PrInspection {
   return {
     head: pr.platform?.head ?? '',
     base,
@@ -33,6 +38,8 @@ function inspectionOf({ pr, base, comments, login, checks }: PrSourceDetails, re
     description: pr.description,
     comments,
     ...(login !== null && { login }),
+    // Der Git-Adapter vergleicht mit der Schreibweise in `origin`, nicht mit der in der Verbindung.
+    ...(discussion && { discussion: { ...discussion, repository } }),
     diff: '',
     diffMissing: true,
     commits: [],
@@ -61,6 +68,14 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
       signal?.removeEventListener('abort', cancel)
     }
   }
+  /** Wirft der Anbieter, statt einen Grund zu nennen, kann schon etwas geschrieben sein. */
+  async function interacted(request: PrInteraction): Promise<PrReply<null>> {
+    try {
+      return await called(undefined, (provider, call) => provider.interact({ environment, call, request }))
+    } catch {
+      return { reason: writesRemote(request) ? 'maybe-written' : 'unavailable' }
+    }
+  }
   return {
     kind: 'azure-devops',
     repositoryOf(url) {
@@ -87,7 +102,19 @@ export function sourcePlatform(source: () => Source | undefined, environment: Ab
     },
     publish: unsupported,
     merge: unsupported,
-    pair: unsupported,
-    interact: unsupported
+    async pair(pr, request) {
+      const { branch, base } = pr
+      if (!branch || !base) return { reason: 'invalid' }
+      const found = await called(undefined, (provider, call) =>
+        provider.pair({ environment, call, request, branch, base })
+      )
+      return 'reason' in found ? found : { value: { ...pr, platform: found.value.platform, approval: null } }
+    },
+    async interact(pr, request) {
+      if (request.op !== 'comment' && (!pr.local || pr.description !== request.local)) return { reason: 'stale' }
+      const done = await interacted(request)
+      if ('reason' in done) return done
+      return { value: request.op === 'pull' ? { ...pr, description: request.previous, approval: null } : pr }
+    }
   }
 }

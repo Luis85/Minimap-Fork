@@ -1,17 +1,22 @@
 /**
  * `pull-request-source` (Haupt, ein Anbieter, nur Kern; ADR 0052, azure-devops/06): Pull Requests einer Plattform, die
  * eine Erweiterung anbindet. Der PR-Dienst nennt nur den Ordner; Verbindung und Repository ermittelt der Anbieter selbst
- * und prüft beide, bevor ein Aufruf hinausgeht. Diese Methoden lesen nur.
+ * und prüft beide, bevor ein Aufruf hinausgeht. Nur `interact` ändert etwas beim Dienst.
  *
  * - `list`: offene und zuletzt abgeschlossene PRs des Repositorys aus `origin`; `numbers` sind gekoppelte, die er
  *   einzeln nachliest, wenn sie darin fehlen. `login` ist `null`, wenn das Konto nicht zu ermitteln ist.
- * - `inspect`: ein PR mit voller Beschreibung, Spitze des Ziel-Branches und Threads.
+ * - `inspect`: ein PR mit voller Beschreibung, Spitze des Ziel-Branches und Threads; `discussion` nur, wenn das Konto
+ *   bekannt ist.
+ * - `pair`: prüft, dass der PR zu diesen Branches und Commits gehört, und nennt ihn (azure-devops/10).
+ * - `interact`: kommentieren sowie Beschreibung holen (`pull`) und senden (`push`). Bei jedem Grund außer `maybe-written`
+ *   ist nichts geschrieben.
  * - `cancel`: beendet den Aufruf, den der Aufrufer `call` genannt hat.
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
 import { platformCheckSchema } from '../pr-checks'
-import { prSourceReasons } from '../pr-source'
+import { prDiscussionSchema, type PrInteraction, type PrPairing } from '../pr-remote'
+import { prInteractionReasons, prSourceReasons } from '../pr-source'
 import type { PullRequest } from '../pull-requests'
 import { isRecord } from '../util/as-object'
 import { defineCapability, method } from './define'
@@ -23,12 +28,16 @@ const number = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 /** Nur der Typ: Der Katalog liegt im Einstieg des Renderers, und der Anbieter ist immer der Kern im selben Prozess. */
 const pullRequest = v.custom<PullRequest>(isRecord)
 
+const pairing = v.custom<PrPairing>(isRecord)
+const interaction = v.custom<PrInteraction>(isRecord)
+
 const details = v.object({
   pr: pullRequest,
   /** Spitze des Ziel-Branches beim Dienst; bei einem abgeschlossenen PR die beim Abschluss. */
   base: v.string(),
   comments: v.array(v.string()),
   login: v.nullable(v.string()),
+  discussion: v.exactOptional(prDiscussionSchema),
   /** `complete`: Alle Antworten kamen vollständig; sonst ist unbekannt, ob die Checks bestanden sind. */
   checks: v.object({ items: v.array(platformCheckSchema), complete: v.boolean() })
 })
@@ -49,6 +58,18 @@ export const pullRequestSource = defineCapability({
         input: v.object({ environment, call, number }),
         output: details,
         reasons: prSourceReasons,
+        sync: false
+      }),
+      pair: method({
+        input: v.object({ environment, call, request: pairing, branch: v.string(), base: v.string() }),
+        output: pullRequest,
+        reasons: prInteractionReasons,
+        sync: false
+      }),
+      interact: method({
+        input: v.object({ environment, call, request: interaction }),
+        output: v.null(),
+        reasons: prInteractionReasons,
         sync: false
       }),
       cancel: method({ input: v.object({ call }), output: v.undefined(), reasons: [], sync: false })

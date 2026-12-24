@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createAzurePullRequests } from '@src/main/azure-devops'
 import type { AzureDevOps, AzurePullRequest } from '@src/main/ports/azure-devops'
 import { absolutePath } from '@src/shared/brands'
-import { fakeAzureDevOps } from '@tests/fakes/azure-devops'
+import { fakeAzureDevOps, fakeAzureWrites } from '@tests/fakes/azure-devops'
 
 const environment = absolutePath('/repo')
 const connection = { organization: 'nordlicht', project: 'Nordlicht App' }
@@ -23,6 +23,7 @@ const row = (number: number, more: Partial<AzurePullRequest> = {}): AzurePullReq
   labels: [],
   repository: 'app',
   project: 'Nordlicht App',
+  fork: false,
   ...more
 })
 
@@ -40,6 +41,7 @@ function setup(rows: AzurePullRequest[] = [], origin: string | undefined = URL, 
   azure.account.mockResolvedValue({ value: me })
   const source = createAzurePullRequests({
     azure,
+    writes: fakeAzureWrites(),
     readOrigin: async () => origin,
     confirmed: async () => (confirmed ? { connection } : undefined)
   })
@@ -55,6 +57,11 @@ function setup(rows: AzurePullRequest[] = [], origin: string | undefined = URL, 
   }
   return { azure, source, list, inspect }
 }
+const said = (open: boolean, name: string, text: string) => ({
+  id: 1,
+  open,
+  comments: [{ id: 1, author: { id: name, name }, text }]
+})
 const called = (azure: AzureDevOps) =>
   Object.values(azure).some((method) => (method as unknown as { mock: { calls: unknown[] } }).mock.calls.length > 0)
 
@@ -116,7 +123,7 @@ describe('Pull Requests aus Azure DevOps', () => {
   })
   it('zeigt Namen, wie sie sind, und einen Strich statt einer Mailadresse', async () => {
     const { azure, inspect } = setup([row(1, { author: { id: 'x', name: 'Kim Nord [Contoso] <Extern>' } })])
-    const comment = (author: string) => ({ open: true, comments: [{ author, text: 'Hallo' }] })
+    const comment = (name: string) => said(true, name, 'Hallo')
     azure.pullRequestThreads.mockResolvedValue({ value: [comment('Jo [Contoso]'), comment('jo@example.invalid')] })
     const { pr, comments } = await inspect(1)
     expect(pr.platform?.author).toBe('Kim Nord [Contoso] <Extern>')
@@ -143,10 +150,7 @@ describe('Pull Requests aus Azure DevOps', () => {
     expect(completed?.platform).not.toHaveProperty('signals')
     expect(abandoned).toMatchObject({ merged: false, closed: true })
     azure.pullRequestThreads.mockResolvedValue({
-      value: [
-        { open: true, comments: [{ author: 'Alex Süd', text: 'Bitte ändern' }] },
-        { open: false, comments: [{ author: 'Kim Nord', text: 'Erledigt' }] }
-      ]
+      value: [said(true, 'Alex Süd', 'Bitte ändern'), said(false, 'Kim Nord', 'Erledigt')]
     })
     const details = await inspect(1)
     expect(details.pr.platform?.signals).toMatchObject({ unresolved: 1, partial: false })
@@ -180,7 +184,7 @@ describe('Pull Requests aus Azure DevOps', () => {
     const mail = 'alex@example.invalid'
     const { azure, source } = setup([row(1, { author: { id: 'x', name: mail } })])
     azure.account.mockResolvedValue({ value: { id: 'ich', name: mail } })
-    azure.pullRequestThreads.mockResolvedValue({ value: [{ open: true, comments: [{ author: mail, text: 'Hallo' }] }] })
+    azure.pullRequestThreads.mockResolvedValue({ value: [said(true, mail, 'Hallo')] })
     const answers = [
       await source.list({ environment, call: 'c', numbers: [] }),
       await source.inspect({ environment, call: 'c', number: 1 })

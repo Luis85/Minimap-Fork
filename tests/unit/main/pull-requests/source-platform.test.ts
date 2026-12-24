@@ -41,6 +41,8 @@ function setup() {
     inspect: vi.fn<Source['inspect']>(async () => ({
       value: { pr, base, comments: ['Alex · Gut'], login: 'Kim', checks }
     })),
+    pair: vi.fn<Source['pair']>(async () => ({ value: pr })),
+    interact: vi.fn<Source['interact']>(async () => ({ value: null })),
     cancel: vi.fn<Source['cancel']>(async () => ({ value: undefined }))
   }
   const current: { source: Source | undefined } = { source: provider }
@@ -120,7 +122,58 @@ it('gibt offene Threads und den Stand der Checks für die Liste mit', async () =
     expect(await platform.inspect(repository, pr)).toMatchObject({ value: { signals: { unresolved: 2, ci } } })
   }
 })
-it('schreibt noch nichts', async () => {
+const version = { repository, number: 12, login: 'Kim', account: 'ich', head }
+const comment = { ...version, op: 'comment', body: 'Hallo', reply: null } as const
+const push = { ...version, op: 'push', previous: 'Fern', local: pr.description } as const
+it('nennt das Repository der Rückfrage wie origin, auch wenn die Verbindung es anders schreibt', async () => {
+  const { provider, platform } = setup()
+  const { login, account } = version
+  const discussion = { ...version, login, account, repository: 'Nordlicht/app/app', description: '', threads: [] }
+  provider.inspect.mockResolvedValueOnce({ value: { pr, base, comments: [], login: 'Kim', checks, discussion } })
+  expect(await platform.inspect(repository, pr)).toMatchObject({
+    value: { discussion: { repository, account: 'ich' } }
+  })
+})
+it('koppelt mit Branch und Ziel des lokalen PRs und behält dessen Angaben', async () => {
+  const { provider, platform } = setup()
+  const own = { ...pr, id: 'lokal', title: 'Eigener', assignees: ['Kim'], platform: null, local: true, approval: 'x' }
+  const request = { op: 'pair', repository, number: 12, head, base } as const
+  expect(await platform.pair(own, request)).toEqual({ value: { ...own, platform: pr.platform, approval: null } })
+  expect(provider.pair.mock.calls[0]?.[0]).toMatchObject({
+    environment: root,
+    request,
+    branch: pr.branch,
+    base: 'main'
+  })
+  provider.pair.mockResolvedValueOnce({ reason: 'forbidden' })
+  expect(await platform.pair(own, request)).toEqual({ reason: 'forbidden' })
+  expect(await platform.pair({ ...own, base: null }, request)).toEqual({ reason: 'invalid' })
+})
+it('überträgt die Beschreibung nur beim bestätigten lokalen Text', async () => {
+  const { provider, platform } = setup()
+  const own = { ...pr, local: true, approval: 'x' }
+  expect(await platform.interact(pr, push)).toEqual({ reason: 'stale' })
+  expect(await platform.interact(own, { ...push, local: 'älter' })).toEqual({ reason: 'stale' })
+  expect(provider.interact).not.toHaveBeenCalled()
+  expect(await platform.interact(own, push)).toEqual({ value: own })
+  expect(await platform.interact(own, { ...push, op: 'pull' })).toEqual({
+    value: { ...own, description: 'Fern', approval: null }
+  })
+  expect(await platform.interact(pr, comment)).toEqual({ value: pr })
+})
+it('nennt den Ausgang unbekannt, wenn der Anbieter beim Schreiben wirft oder ihn so nennt', async () => {
+  const { provider, current, platform } = setup()
+  const own = { ...pr, local: true }
+  provider.interact.mockResolvedValueOnce({ reason: 'maybe-written' })
+  expect(await platform.interact(pr, comment)).toEqual({ reason: 'maybe-written' })
+  provider.interact.mockRejectedValue(new Error('weg'))
+  expect(await platform.interact(pr, comment)).toEqual({ reason: 'maybe-written' })
+  expect(await platform.interact(own, push)).toEqual({ reason: 'maybe-written' })
+  expect(await platform.interact(own, { ...push, op: 'pull' })).toEqual({ reason: 'unavailable' })
+  current.source = undefined
+  expect(await platform.interact(pr, comment)).toEqual({ reason: 'switched-off' })
+})
+it('veröffentlicht und mergt noch nicht', async () => {
   const { platform } = setup()
   const action = { kind: 'merge', id: 'eins', head, base, strategy: 'merge' } as const
   expect(await platform.merge(repository, pr, action)).toEqual({ reason: 'unsupported' })

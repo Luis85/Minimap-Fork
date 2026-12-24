@@ -239,15 +239,15 @@ export function writeRecord(item: PullRequest, original?: RecordContent) {
   const now = new Date().toISOString()
   const gh = githubOf(item)
   const azure = azureFields(item, original)
+  const schema_version = versionFor(azure, original)
   const meta = {
-    schema_version: 3,
+    schema_version,
     created_at: now,
     claim: { status: 'open', since: null },
     collaborators: [],
 
     worktree: null,
-    ...original?.meta,
-    schema_version: versionFor(azure, original),
+    ...(original && { ...original.meta, schema_version }),
     blocked_by: item.blockers.map(
       (ref) =>
         original?.meta.blocked_by.find((b) => b.ref === ref) ?? {

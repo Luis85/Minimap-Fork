@@ -107,7 +107,10 @@ describe('Datensatz mit Azure DevOps', () => {
     ['ein Block in Fassung 2', change('schema_version: 4', 'schema_version: 2')],
     ['Fassung 4 ohne Block', change('azure_devops:', 'anders:')],
     ['Fassung 4 mit leerem Block', writeRecord(local).replace('schema_version: 3', 'schema_version: 4\nazure_devops:')],
-    ['ein leerer Block in Fassung 3', writeRecord(local).replace('schema_version: 3', 'schema_version: 3\nazure_devops:')],
+    [
+      'ein leerer Block in Fassung 3',
+      writeRecord(local).replace('schema_version: 3', 'schema_version: 3\nazure_devops:')
+    ],
     ['auch ein Block für GitHub', change('github: null', 'github:\n  number: 7\n  url: u\n  state: open')],
     ['eine Adresse als Repository', change(azure.repository, 'https://evil.example/a/b')],
     ['ein Repository mit @', change(azure.repository, 'nordlicht/Nordlicht App/@geheim.txt')],

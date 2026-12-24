@@ -1,6 +1,7 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Azure DevOps: baut beim ersten Gebrauch die Dienste der Verbindungen (azure-devops/02)
- * und des Backlogs (azure-devops/03, 04, 05) aus den Ports `azureDevOps` und `azureOrigin`. Bestätigungen und Zeit des letzten
+ * und des Backlogs (azure-devops/03, 04, 05) aus den Ports `azureDevOps` und `azureOrigin`, dazu die Pull Requests
+ * (azure-devops/06, 10) mit dem schreibenden Port `azurePullRequestWrites`. Bestätigungen und Zeit des letzten
  * Abrufs liegen in den Daten der Erweiterung (`api.data`). Prüfung und Abruf enden mit dem Fenster, das sie begann, und
  * mit der Erweiterung; der Fortschritt geht an alle Fenster des Ordners, eine Rückfrage nur an das, das abruft.
  */
@@ -27,6 +28,7 @@ import type { AppFiles } from '../../../host'
 import { whileOpen, WindowPart, type ConnectionScopes } from '../../../page/connection-scope'
 import { publish } from '../../../page/publish'
 import type { AzureDevOps, ReadOriginUrl } from '../../../ports/azure-devops'
+import type { AzurePullRequestWrites } from '../../../ports/azure-pull-request-writes'
 import type { Connection } from '../../../ports/connection'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Logger } from '../../../ports/logger'
@@ -37,7 +39,11 @@ import { defineMainPlugin } from '../define'
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface AzureDevOpsCore {
-  ports: { azureDevOps(appFiles: Pick<AppFiles, 'file'>): AzureDevOps; azureOrigin: ReadOriginUrl }
+  ports: {
+    azureDevOps(appFiles: Pick<AppFiles, 'file'>): AzureDevOps
+    azurePullRequestWrites(appFiles: Pick<AppFiles, 'file'>): AzurePullRequestWrites
+    azureOrigin: ReadOriginUrl
+  }
   /** Der private Ordner für die Bodys der Aufrufe (azure-devops/03). */
   appFiles: Pick<AppFiles, 'file'>
   files: AzureConnectionsParts['files'] & BacklogFiles
@@ -51,7 +57,7 @@ type Context = CoreContext<AzureDevOpsCore, Record<never, never>, typeof azureDe
 
 export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
   fields: {
-    ports: { azureDevOps: true, azureOrigin: true },
+    ports: { azureDevOps: true, azurePullRequestWrites: true, azureOrigin: true },
     appFiles: { file: true },
     files: true,
     watcher: true,
@@ -94,6 +100,7 @@ export const azureDevOpsMain = defineMainPlugin(azureDevOpsWithContract, {
     const pullRequests = own(
       createAzurePullRequests({
         azure,
+        writes: core.ports.azurePullRequestWrites(core.appFiles),
         readOrigin: core.ports.azureOrigin,
         confirmed: (root) => connections.confirmed(root)
       })
