@@ -54,7 +54,7 @@ export function azurePullRequestWrites(runner: AzRunner): AzurePullRequestWrites
     if (!address) return { reason: 'unavailable' }
     const url = `--url=${address}${call.path}?api-version=${API_VERSION}`
     const args = ['rest', `--method=${call.method}`, `--resource=${AZURE_DEVOPS_RESOURCE}`, url]
-    const run = await runner.withBody(call.body, (file) => runner.run([...args, `--body=@${file}`], signal))
+    const run = await runner.withBody(call.body, (file) => runner.write([...args, `--body=@${file}`], signal))
     // Ohne die Datei lief nichts.
     if (!run) return { reason: 'unavailable' }
     if ('reason' in run) return { reason: run.started ? 'maybe-written' : run.reason }

@@ -12,7 +12,7 @@ import { createSlots } from './slots'
 
 /** Je Aufruf. */
 const TIMEOUT_MS = 90_000
-const CALLS_AT_ONCE = 2
+const READS_AT_ONCE = 2
 
 export interface AzureCliOptions {
   /** Ein eigener Ordner unter den App-Daten für die Bodys der Aufrufe; sein Inhalt gehört nur diesem Läufer. */
@@ -27,22 +27,30 @@ export interface AzureCliOptions {
 export interface AzRunner {
   /** Ein Aufruf mit JSON als Ausgabe, sobald ein Platz frei ist. */
   run(args: readonly string[], signal: AbortSignal): Promise<AzRun>
+  /**
+   * Wie `run`, für schreibende Aufrufe: einer zugleich auf einem eigenen Platz. Er wartet nicht hinter einem Abgleich,
+   * denn das Konto ist kurz vorher geprüft und soll beim Schreiben noch gelten.
+   */
+  write(args: readonly string[], signal: AbortSignal): Promise<AzRun>
   withBody: ReturnType<typeof createBodyFiles>
 }
 
 export function createAzRunner(system: PlatformId, options: AzureCliOptions): AzRunner {
   const { env = process.env, home = homedir(), timeoutMs = TIMEOUT_MS } = options
   const program = options.program ?? (() => azProgram(system, env, home))
-  const slot = createSlots(CALLS_AT_ONCE)
-  return {
-    async run(args, signal) {
+  const inLane =
+    (slot: ReturnType<typeof createSlots>): AzRunner['run'] =>
+    async (args, signal) => {
       const az = program()
       if (!az) return { reason: 'program-missing' }
       const run = await slot(signal, () =>
         runAz(az, [...args, '--output', 'json'], { system, cwd: home, env: azEnvironment(env), signal, timeoutMs })
       )
       return run ?? { reason: 'cancelled' }
-    },
+    }
+  return {
+    run: inLane(createSlots(READS_AT_ONCE)),
+    write: inLane(createSlots(1)),
     withBody: createBodyFiles(options.bodyFolder)
   }
 }

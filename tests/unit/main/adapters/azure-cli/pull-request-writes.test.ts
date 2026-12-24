@@ -78,6 +78,23 @@ describe('Schreiben an Pull Requests über az rest', () => {
     expect(JSON.stringify(calls().map((call) => call.args))).not.toContain('zitiert')
     expect(readdirSync(join(home, 'daten', 'azure-devops'))).toEqual([])
   })
+  it('wartet nicht auf lesende Aufrufe, auch wenn alle Plätze belegt sind und mehr warten', async () => {
+    writeFileSync(join(home, 'az.json'), JSON.stringify({ repos: { hang: true }, threads: thread('Hallo') }))
+    const program = () => ({ file: process.execPath, before: [standIn] })
+    const ports = azureCliPorts(system, { home, program })
+    const stop = new AbortController()
+    const { connection } = at
+    const reads = [1, 2, 3].map((number) => ports.azureDevOps(appFiles).pullRequest(connection, number, stop.signal))
+    try {
+      await vi.waitFor(() => expect(calls()).toHaveLength(2), { timeout: 20_000, interval: 50 })
+      const late = new Promise((resolve) => setTimeout(resolve, 20_000, 'wartet'))
+      const written = ports.azurePullRequestWrites(appFiles).comment(at, 'Hallo', stop.signal)
+      expect(await Promise.race([written, late])).toEqual({ value: { author: 'k', text: 'Hallo' } })
+    } finally {
+      stop.abort()
+      await Promise.all(reads)
+    }
+  })
   it('lässt einen Text, der mit @ und einer vorhandenen Datei beginnt, Text bleiben', async () => {
     const file = join(home, 'geheim.txt')
     writeFileSync(file, 'beispielwert-4711')
