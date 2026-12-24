@@ -70,7 +70,8 @@ nordlicht(({ openProject }) => {
         await openAccounts()
         await button('„E2E Arbeit“ entfernen').click()
         await button('Entfernen').click()
-        await expect(accounts().getByRole('listitem')).toHaveCount(1)
+        // Das erste Konto und das von Codex (mehrere-konten/11).
+        await expect(accounts().getByRole('listitem')).toHaveCount(2)
       })
 
       await test.step('Mit einem Konto nennt die Kachel nur den Anbieter', async () => {

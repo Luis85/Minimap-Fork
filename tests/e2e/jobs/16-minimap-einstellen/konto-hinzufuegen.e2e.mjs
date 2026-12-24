@@ -2,7 +2,7 @@
 // `accounts.json` und das Standardkonto in den App-Daten. Vorschlag, Gründe je Feld, Umbenennen, Tastatur und Fokus
 // prüft tests/unit/renderer/src/components/settings/SettingsAccounts.test.ts.
 import { readdir } from 'node:fs/promises'
-import { byRole, expect, inPage, page, test } from '../../support/harness.mjs'
+import { byRole, expect, inPage, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import {
   accountFolder,
@@ -34,7 +34,8 @@ nordlicht(({ openProject }) => {
     // 3. Einen Ordner eintragen, den es nicht gibt, „Hinzufügen“ → Minimap fragt, ob es ihn leer anlegt.
     // 4. „Anlegen“ → das Konto steht in der Liste, der Ordner ist da und leer.
     // 5. „Standardkonto · Dieser Ordner“ auf „E2E Arbeit“ → gespeichert, ohne Knopf.
-    // 6. „Entfernen“, bestätigen → die Zeile und das Standardkonto sind weg, der Ordner bleibt.
+    // 6. „Entfernen“, bestätigen → die Zeile ist weg, der Ordner bleibt; „Dieser Ordner“ steht auf „Entferntes Konto“.
+    // 7. Dort das Konto für alle Ordner wählen → mit einem Konto gibt es kein Standardkonto mehr zu wählen.
     test('Ein Konto mit neuem Ordner steht in der Liste und lässt sich als Standardkonto wählen; Entfernen lässt den Ordner stehen', async () => {
       const accounts = () => group('Anbieter / Konten')
       // Die letzte Zeile ist immer das eine Konto von Codex (mehrere-konten/11).
@@ -81,9 +82,15 @@ nordlicht(({ openProject }) => {
         await button('„E2E Arbeit“ entfernen').click()
         await button('Entfernen').click()
         await expect(rows()).toHaveCount(2)
-        await expect(page().getByText('Standardkonto', { exact: true })).not.toBeAttached()
-        expect(await storedFolderAccount()).toBeUndefined()
         expect(await readdir(accountFolder)).toEqual([])
+      })
+
+      await test.step('Das entfernte Standardkonto bleibt gewählt, bis der Nutzer ein anderes nimmt', async () => {
+        const here = selectNamed('Standardkonto\\s*Dieser Ordner', accounts())
+        await expect(here.locator('option:checked')).toHaveText('Entferntes Konto')
+        await here.selectOption('')
+        await expect(here).not.toBeAttached()
+        expect(await storedFolderAccount()).toBeUndefined()
       })
     })
   })

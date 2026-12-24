@@ -298,7 +298,7 @@ Die Journey setzt Abweichungen und gemerkte Wahl über die App zurück, stellt `
 Datei: `konto-hinzufuegen.e2e.mjs` (mehrere-konten/06)
 
 - **Auslöser:** Im Abschnitt „Anbieter / Konten“ „Konto hinzufügen …“, danach „Standardkonto“ für diesen Ordner und „Entfernen“.
-- **Ergebnis:** Das Konto steht mit Namen und Ordner in der Liste, sein fehlender Ordner ist nach einer Rückfrage leer angelegt; die Wahl des Standardkontos gilt sofort. Entfernen nimmt es aus der Liste, der Ordner bleibt.
+- **Ergebnis:** Das Konto steht mit Namen und Ordner in der Liste, sein fehlender Ordner ist nach einer Rückfrage leer angelegt; die Wahl des Standardkontos gilt sofort. Entfernen nimmt es aus der Liste, der Ordner bleibt. Als Standardkonto bleibt es gewählt, bis der Nutzer ein anderes nimmt.
 - **Grenzen:** `accounts.json` und `provider-settings.json` im Profil über IPC und Hauptprozess, der Konfigurationsordner auf der Platte.
 
 `useAccountState` entfernt danach jedes weitere Konto über die App und löscht den Ordner. Was darunter liegt: Vorschlag, Gründe je Feld, Umbenennen, laufende Sessions, Tastatur und Fokus (`tests/unit/renderer/src/components/settings/SettingsAccounts.test.ts`), Wörter und Feld je Grund (`tests/unit/renderer/src/settings/accounts.node.test.ts`), Register und Ordnerregeln (`tests/unit/main/providers/accounts.test.ts`), Kontozustand (`tests/unit/main/providers/account-states.test.ts`), Standardkonto und sein Rückfall (`tests/unit/main/providers/preferences.test.ts`).
@@ -310,7 +310,8 @@ Datei: `konto-hinzufuegen.e2e.mjs` (mehrere-konten/06)
 3. Einen Ordner eintragen, den es nicht gibt, „Hinzufügen“ → Minimap fragt, ob es ihn leer anlegt.
 4. „Anlegen“ → das Konto steht in der Liste, der Ordner ist da und leer.
 5. „Standardkonto · Dieser Ordner“ auf „E2E Arbeit“ → gespeichert, ohne Knopf.
-6. „Entfernen“, bestätigen → die Zeile und das Standardkonto sind weg, der Ordner bleibt.
+6. „Entfernen“, bestätigen → die Zeile ist weg, der Ordner bleibt; „Dieser Ordner“ steht auf „Entferntes Konto“.
+7. Dort das Konto für alle Ordner wählen → mit einem Konto gibt es kein Standardkonto mehr zu wählen.
 
 ## 16. Ein Konto an- und abmelden
 
