@@ -3,7 +3,7 @@ import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, sep } from 'node:path'
 import { promisify } from 'node:util'
-export type GitHubCall = (args: string[]) => Promise<unknown>
+export type GitHubCall = (args: string[], signal?: AbortSignal) => Promise<unknown>
 // Nur feste Installationsorte. Das Projekt ist weder Suchpfad noch Arbeitsordner der CLI.
 function executable() {
   const paths = ['/usr/local/bin/gh', '/opt/homebrew/bin/gh', '/usr/bin/gh']
@@ -47,7 +47,7 @@ function response(args: string[], stdout: string): unknown {
   if (args[0] === 'run') return stdout
   return JSON.parse(stdout)
 }
-export const systemGh: GitHubCall = async (args) => {
+export const systemGh: GitHubCall = async (args, signal) => {
   try {
     const path = executable()
     if (!path) return
@@ -56,6 +56,7 @@ export const systemGh: GitHubCall = async (args) => {
       cwd: homedir(),
       windowsHide: true,
       env,
+      ...(signal && { signal }),
       timeout: 25000,
       maxBuffer: 2 * 1024 * 1024,
       encoding: 'utf8'

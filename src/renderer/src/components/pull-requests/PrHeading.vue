@@ -22,14 +22,14 @@ const busy = computed(() => store.saving || store.loading)
       >{{ m.synced }} · {{ new Date(store.snapshot.syncedAt).toLocaleString(currentLocale()) }}</span
     >
     <button class="button" :disabled="busy" @click="emit('refresh')">{{ m.refresh }}</button>
-    <button class="button" :disabled="busy || !store.snapshot" @click="store.change({ kind: 'sync' })">
-      {{ m.sync }}
-    </button>
+    <button v-if="store.syncing" class="button" @click="store.cancel('sync')">{{ m.cancel }}</button>
+    <button v-else class="button" :disabled="!store.snapshot" @click="store.sync()">{{ m.sync }}</button>
     <button v-if="listing" class="button primary" :disabled="busy" @click="store.creating = true">
       {{ m.newPr }}
     </button>
   </header>
   <p v-if="busy" role="status">{{ store.loading ? m.loading : m.saving }}</p>
+  <p v-if="store.syncing" role="status">{{ m.syncing }}</p>
   <p v-if="store.problem" class="pr-warning" role="alert">{{ m.errors[store.problem] }}</p>
   <p v-if="store.snapshot?.invalid" class="pr-warning">{{ m.invalid }} · {{ store.snapshot.invalid }}</p>
 </template>

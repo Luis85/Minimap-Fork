@@ -28,3 +28,14 @@ it('nennt ohne Antwort weder Konto noch Spitze', async () => {
   expect(await client.account('org/example')).toBeUndefined()
   expect(await client.tip('org/example', 'main')).toBeUndefined()
 })
+
+it('reicht den Abbruch bis an gh weiter und beginnt danach keinen Aufruf mehr', async () => {
+  const stop = new AbortController()
+  const gh = vi.fn(async (_args: string[], signal?: AbortSignal): Promise<unknown> => {
+    expect(signal).toBe(stop.signal)
+    stop.abort()
+    return { login: 'Kim' }
+  })
+  expect(await createGitHubClient(gh).list('org/example', stop.signal)).toEqual({ reason: 'offline' })
+  expect(gh).toHaveBeenCalledOnce()
+})

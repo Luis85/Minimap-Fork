@@ -47,7 +47,10 @@ async function switchTab(tab: (typeof tabs)[number]) {
       {{ m.tabs[tab] }}
     </button>
   </nav>
-  <p v-if="store.inspecting" role="status">{{ m.loading }}</p>
+  <div v-if="store.inspecting" class="pr-row">
+    <span role="status">{{ m.loading }}</span>
+    <button class="button" @click="store.cancelInspection()">{{ m.cancel }}</button>
+  </div>
   <p v-if="store.inspectionProblem" class="pr-warning" role="alert">{{ m.errors[store.inspectionProblem] }}</p>
   <template v-if="store.tab === 'overview'">
     <PrNextStep :pr="pr" @prepare="prepare" />

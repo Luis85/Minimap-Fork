@@ -146,8 +146,8 @@ describe('PR-Aktionen an der Projektgrenze', () => {
     expect(await change({ ...merge, kind: 'push' })).toEqual({ reason: 'busy' })
   })
   it('verbindet und trennt GitHub unter Beibehaltung der lokalen ID und der Favoriten', async () => {
-    const { perform, change, remote } = setup()
-    const synced = value(await change({ kind: 'sync' }))
+    const { perform, change, remote, service } = setup()
+    const synced = value(await service.sync(root, new AbortController().signal))
     expect(synced.items).toHaveLength(2)
     await perform({ kind: 'favorite', id: 'foreign' })
     const linked = value(await change(pair))

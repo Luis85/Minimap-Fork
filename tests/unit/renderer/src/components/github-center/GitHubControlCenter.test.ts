@@ -57,6 +57,8 @@ async function page(
   useWorkContextsStore().loaded = true
   const snapshot: PrSnapshot = { items, revision: 7, login: 'Ada', syncedAt: 12345678, invalid: 0 }
   const change = vi.fn((_input: { revision: number; action: PrAction }) => ({ value: snapshot }))
+  const sync = vi.fn(() => ({ value: snapshot }))
+  api.answer(pullRequests.sync, sync)
   const inspect = vi.fn(() => ({
     value: {
       head,
@@ -86,7 +88,7 @@ async function page(
   const { wrapper } = mountWithApp(GitHubControlCenter, { api, pinia, language: 'en' })
   await flushPromises()
   const button = (label: string) => wrapper.findAll('button').find((b) => b.text().trim() === label)!
-  return { api, wrapper, store: usePullRequestsStore(), change, inspect, button }
+  return { api, wrapper, store: usePullRequestsStore(), change, sync, inspect, button }
 }
 describe('GitHub-Kontrollzentrum', () => {
   it('lädt Actions auf Wunsch und wiederholt fehlgeschlagene Jobs nur nach Bestätigung', async () => {
@@ -125,7 +127,7 @@ describe('GitHub-Kontrollzentrum', () => {
     expect(wrapper.get('.runs').text()).toContain('Rerun requested')
   })
   it('nutzt die bekannte Liste und synchronisiert erst auf Wunsch', async () => {
-    const { wrapper, change, inspect, button } = await page()
+    const { wrapper, change, sync, inspect, button } = await page()
     expect(wrapper.text()).toContain('@Ada')
     expect(wrapper.findAll('.request')).toHaveLength(2)
     await wrapper.get('.choices select').setValue('github')
@@ -140,7 +142,8 @@ describe('GitHub-Kontrollzentrum', () => {
     await button('Reset filters').trigger('click')
     expect(wrapper.findAll('.request')).toHaveLength(2)
     await button('Sync GitHub').trigger('click')
-    expect(change).toHaveBeenCalledWith({ revision: 7, action: { kind: 'sync' } })
+    expect(sync).toHaveBeenCalledOnce()
+    expect(change).not.toHaveBeenCalled()
   })
   it('behält Auswahl und Entwurf bei Dateidiff, Diskussion und Vorschau', async () => {
     const { wrapper, store, change, inspect, button } = await page()

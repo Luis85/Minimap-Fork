@@ -29,7 +29,10 @@ const last = computed(() => busy.value || peers(props.pr).at(-1) === props.pr.id
 const subtitle = computed(() =>
   [props.context, props.pr.assignees.join(', ') || props.pr.platform?.author].filter(Boolean).join(' · ')
 )
-const status = computed(() => m.value[prState(props.pr)])
+const status = computed(() => {
+  const platform = props.pr.platform && m.value.platforms[props.pr.platform.kind]
+  return [platform, m.value[prState(props.pr)]].filter(Boolean).join(' · ')
+})
 </script>
 <template>
   <div

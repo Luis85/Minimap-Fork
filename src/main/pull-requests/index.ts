@@ -24,7 +24,9 @@ import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
+import { createProjectLock } from './project-lock'
 import { newRecord } from './records'
+import { createSync } from './sync'
 import {
   pruneSelection,
   joinIdentity,
@@ -108,7 +110,7 @@ async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>
 
 export function createPullRequests(parts: PrParts) {
   const { files, git, workContexts, prProfile } = parts
-  const busy = new Set<string>()
+  const lock = createProjectLock()
   const remote = parts.ports.pullRequestGit
 
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
@@ -140,14 +142,11 @@ export function createPullRequests(parts: PrParts) {
       const bound = await workContexts.projectId(root)
       if (!('value' in bound)) return { reason: 'unavailable' }
       const project = bound.value
-      if (busy.has(project)) return { reason: 'busy' }
-      if (write) busy.add(project)
-      try {
+      const run = async (): Promise<PrResult<T>> => {
         const w = await read(root, project)
-        return 'reason' in w ? w : await work(w.value)
-      } finally {
-        if (write) busy.delete(project)
+        return 'reason' in w ? w : work(w.value)
       }
+      return write ? (lock.now(project, run) ?? { reason: 'busy' }) : run()
     })
   }
 
@@ -281,18 +280,25 @@ export function createPullRequests(parts: PrParts) {
     const order = w.view.favoriteOrder ?? []
     w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
   }
-  async function syncRemote(w: Workspace) {
-    const result = await remote.sync(w.root)
-    if ('reason' in result) return result.reason
-    w.state.remote = result.value.items
-    w.state.login = result.value.login
-    w.state.syncedAt = Date.now()
+  async function save(w: Workspace): Promise<PrResult<PrSnapshot>> {
+    if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
+    const updated = await read(w.root, w.project)
+    return 'reason' in updated ? updated : { value: updated.value.view }
   }
+  const synchronize = createSync({
+    lock,
+    fetch: (root, signal) => remote.sync(root, signal),
+    async store(root, project, list) {
+      const w = await read(root, project)
+      if ('reason' in w) return w
+      Object.assign(w.value.state, { remote: list.items, login: list.login, syncedAt: Date.now() })
+      return save(w.value)
+    }
+  })
 
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return priority(w, action.ids)
-    if (action.kind === 'sync') return syncRemote(w)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
@@ -306,11 +312,13 @@ export function createPullRequests(parts: PrParts) {
 
   async function change(w: Workspace, revision: number, action: PrAction): Promise<PrResult<PrSnapshot>> {
     if (w.view.revision !== revision) return { reason: 'stale' }
-    const failed = await update(w, action)
-    if (failed) return { reason: failed }
-    if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
-    const updated = await read(w.root, w.project)
-    return 'reason' in updated ? updated : { value: updated.value.view }
+    try {
+      const failed = await update(w, action)
+      return failed ? { reason: failed } : await save(w)
+    } finally {
+      // Auch nach einem Fehler: Der Dienst kann schon geschrieben haben.
+      if (['push', 'publish', 'merge', 'remote'].includes(action.kind)) synchronize.written(w.project)
+    }
   }
 
   async function existing(w: Workspace, input: PrCreate): Promise<PrResult<AbsolutePath>> {
@@ -393,15 +401,22 @@ export function createPullRequests(parts: PrParts) {
 
   return {
     list: (root: AbsolutePath) => using<PrSnapshot>(root, false, async (w) => ({ value: w.view })),
-    inspect: (root: AbsolutePath, id: string) =>
+    inspect: (root: AbsolutePath, id: string, signal?: AbortSignal) =>
       using<PrInspection>(root, false, async (w) => {
         const pr = w.view.items.find((item) => item.id === id)
         if (!pr) return { reason: 'missing' }
         if (w.catalog.conflicts.has(id)) return { reason: 'conflict' }
-        const result = await remote.inspect(root, pr)
+        const result = await remote.inspect(root, pr, signal)
+        if (signal?.aborted) return { reason: 'cancelled' }
         if ('reason' in result) return result
         const workflows = await prChecks(parts, root, pr, result.value.head)
         return { value: { ...result.value, workflows } }
+      }),
+    /** Hält die Sperre des Projekts erst beim Übernehmen, nicht während des Abrufs. */
+    sync: (root: AbsolutePath, signal: AbortSignal) =>
+      guarded<PrSnapshot>(async () => {
+        const bound = await workContexts.projectId(root)
+        return 'value' in bound ? synchronize.run(root, bound.value, signal) : { reason: 'unavailable' }
       }),
     change: (root: AbsolutePath, revision: number, action: PrAction) =>
       using<PrSnapshot>(root, true, (w) => change(w, revision, action)),

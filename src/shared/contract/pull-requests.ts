@@ -9,7 +9,7 @@ import {
   prSnapshotSchema,
   pullRequestSchema
 } from '../pull-requests'
-import { none, request } from './define'
+import { none, nothing, request } from './define'
 
 const refusal = v.object({ reason: v.picklist(prReasons) })
 const snapshot = v.union([v.object({ value: prSnapshotSchema }), refusal])
@@ -30,6 +30,14 @@ export const pullRequests = {
   inspect: request('pull-requests.inspect', {
     in: v.object({ id: v.string() }),
     out: v.union([v.object({ value: prInspectionSchema }), refusal]),
+    reads: true
+  }),
+  /** Liste und Stand bei der Plattform holen; währenddessen bleibt jeder PR änderbar. */
+  sync: request('pull-requests.sync', { in: none, out: snapshot }),
+  /** Bricht den Abgleich oder den Abruf der Details ab, den dieses Fenster begonnen hat. */
+  cancel: request('pull-requests.cancel', {
+    in: v.object({ read: v.picklist(['sync', 'inspect']) }),
+    out: nothing,
     reads: true
   }),
   change: request('pull-requests.change', {

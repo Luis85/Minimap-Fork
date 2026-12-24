@@ -20,7 +20,6 @@ const enabled = computed(() => running.value.has('pull-requests'))
 const branch = computed(() => requestBranch(props.revision, props.branch))
 const matching = computed(() => store.items.filter((pr) => active(pr) && (!branch.value || pr.branch === branch.value)))
 const busy = computed(() => store.saving || store.loading)
-const syncDisabled = computed(() => busy.value || !store.snapshot)
 const noResults = computed(() => store.snapshot && !matching.value.length)
 function toggle(event: Event) {
   if (event.target instanceof HTMLDetailsElement && event.target.open && !store.snapshot && !busy.value)
@@ -38,9 +37,8 @@ async function open(id?: string) {
     <div class="commands">
       <button class="button small" @click="open()">{{ words.allPullRequests }}</button>
       <PluginPageLink page="githubControlCenter" />
-      <button class="button small" :disabled="syncDisabled" @click="store.change({ kind: 'sync' })">
-        {{ words.sync }}
-      </button>
+      <button v-if="store.syncing" class="button small" @click="store.cancel('sync')">{{ words.cancel }}</button>
+      <button v-else class="button small" :disabled="!store.snapshot" @click="store.sync()">{{ words.sync }}</button>
     </div>
     <small v-if="store.snapshot?.syncedAt"
       >{{ words.synced }} · {{ new Date(store.snapshot.syncedAt).toLocaleString(currentLocale()) }}</small
@@ -48,6 +46,7 @@ async function open(id?: string) {
     <p role="alert" v-if="store.problem">
       {{ words.errors[store.problem] }} <button class="button small" @click="store.load">{{ words.refresh }}</button>
     </p>
+    <p v-else-if="store.syncing" role="status">{{ words.syncing }}</p>
     <p v-else-if="busy" role="status">{{ words.loading }}</p>
     <p v-else-if="noResults">{{ words.noResults }}</p>
     <button v-for="pr in matching" :key="pr.id" class="row" @click="open(pr.id)">

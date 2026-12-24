@@ -10,7 +10,9 @@ const absent: Requests = {
   list: unavailable,
   create: unavailable,
   inspect: unavailable,
-  change: unavailable
+  change: unavailable,
+  sync: unavailable,
+  cancel: async () => undefined
 }
 
 /** Der Vertrag kann beim Bau ohne die Erweiterung fehlen. Dann geht kein Aufruf an den Kern. */

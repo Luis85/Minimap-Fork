@@ -18,6 +18,7 @@ export const pullRequests: PullRequestsMessages = {
   saving: 'Saving …',
   refresh: 'Reload',
   sync: 'Sync GitHub',
+  syncing: 'Syncing …',
   synced: 'Last sync',
   invalid: 'Unreadable records',
   empty: 'No pull requests in this project',
@@ -35,7 +36,8 @@ export const pullRequests: PullRequestsMessages = {
   merged: 'Merged',
   includeClosed: 'Include closed',
   unpublished: 'Unpublished',
-  draft: 'GitHub draft',
+  draft: 'Draft',
+  platforms: { github: 'GitHub', 'azure-devops': 'Azure DevOps' },
   open: 'Open',
   priority: 'Priority · rank 1 first',
   restricted: 'Hidden PRs keep their rank',
@@ -164,7 +166,8 @@ export const pullRequests: PullRequestsMessages = {
     unapproved: 'Approval required.',
     stale: 'Review is outdated. Please reload.',
     forbidden: 'Permission denied.',
-    unsupported: 'Action unavailable.'
+    unsupported: 'Action unavailable.',
+    cancelled: 'Cancelled.'
   },
   actions: 'Actions',
   preview: 'Preview',

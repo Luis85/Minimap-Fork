@@ -16,6 +16,7 @@ export const pullRequests = {
   saving: 'Speichert …',
   refresh: 'Neu laden',
   sync: 'GitHub abgleichen',
+  syncing: 'Gleicht ab …',
   synced: 'Letzter Abgleich',
   invalid: 'Nicht lesbare Datensätze',
   empty: 'Keine Pull Requests im Projekt',
@@ -33,7 +34,8 @@ export const pullRequests = {
   merged: 'Gemergt',
   includeClosed: 'Abgeschlossene',
   unpublished: 'Unveröffentlicht',
-  draft: 'GitHub-Draft',
+  draft: 'Draft',
+  platforms: { github: 'GitHub', 'azure-devops': 'Azure DevOps' },
   open: 'Offen',
   priority: 'Priorität · Rang 1 zuerst',
   restricted: 'Ausgeblendete PRs behalten ihren Rang',
@@ -162,7 +164,8 @@ export const pullRequests = {
     unapproved: 'Die Freigabe fehlt.',
     stale: 'Prüfstand veraltet. Bitte neu laden.',
     forbidden: 'Berechtigung fehlt.',
-    unsupported: 'Aktion nicht verfügbar.'
+    unsupported: 'Aktion nicht verfügbar.',
+    cancelled: 'Abgebrochen.'
   },
   actions: 'Aktionen',
   preview: 'Vorschau',

@@ -16,8 +16,14 @@ export interface PullRequestPlatform {
   account(repository: string): Promise<string | undefined>
   /** Spitze eines Branches beim Dienst; `undefined`, wenn er dort fehlt oder nicht lesbar ist. */
   tip(repository: string, branch: string): Promise<string | undefined>
-  list(repository: string): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
-  inspect(repository: string, pr: PullRequest, local?: PrInspection): Promise<PrReply<PrInspection>>
+  /** `signal` beendet auch das Programm der Plattform. */
+  list(repository: string, signal?: AbortSignal): Promise<PrReply<{ items: PullRequest[]; login: string | null }>>
+  inspect(
+    repository: string,
+    pr: PullRequest,
+    local?: PrInspection,
+    signal?: AbortSignal
+  ): Promise<PrReply<PrInspection>>
   publish(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
   merge(repository: string, pr: PullRequest, action: PrWrite): Promise<PrReply<PullRequest>>
   pair(pr: PullRequest, request: Extract<PrRemote, { op: 'pair' }>): Promise<PrReply<PullRequest>>

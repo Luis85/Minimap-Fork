@@ -55,12 +55,12 @@ async function push(
 export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh: GitHubClient): PullRequestGit {
   const run = git(platform)
   const policy = git(platform, true)
-  async function inspect(env: string, pr: PullRequest): Promise<PrReply<PrInspection>> {
+  async function inspect(env: string, pr: PullRequest, signal?: AbortSignal): Promise<PrReply<PrInspection>> {
     const local = pr.local && paired(pr) ? await compare(run, env, pr, gh) : undefined
     if (!pr.platform) return localAccount(gh, local)
     const origin = await remote(run, env, gh)
     if (!origin) return local ?? { reason: 'unsupported' }
-    return gh.inspect(origin.repository, pr, local && 'value' in local ? local.value : undefined)
+    return gh.inspect(origin.repository, pr, local && 'value' in local ? local.value : undefined, signal)
   }
   function blocked(pr: PullRequest) {
     return pr.closed || pr.merged
@@ -102,11 +102,11 @@ export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh:
         return gh.workflows(origin.repository, input)
       }),
     interact: (env, pr, request) => guard(() => interact(run, gh, env, pr, request)),
-    inspect: (env, pr) => guard(() => inspect(env, pr)),
-    sync: (env) =>
+    inspect: (env, pr, signal) => guard(() => inspect(env, pr, signal)),
+    sync: (env, signal) =>
       guard(async () => {
         const origin = await remote(run, env, gh)
-        return origin ? gh.list(origin.repository) : { reason: 'unsupported' }
+        return origin ? gh.list(origin.repository, signal) : { reason: 'unsupported' }
       }),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }

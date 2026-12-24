@@ -2,8 +2,12 @@ import { requestClient } from '../pull-requests/client'
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { api } from '../app/api'
+import { reportError } from '../errors/report-error'
 import type { PrSnapshot, PrAction, PrInspection, PrReason } from '../../../shared/pull-requests'
 import { active, type Filter } from '../pull-requests/list'
+
+/** Ein eigener Abbruch ist kein Problem. */
+const shown = (reason: PrReason) => (reason === 'cancelled' ? undefined : reason)
 
 export const usePullRequestsStore = defineStore('pull-requests', () => {
   const snapshot = shallowRef<PrSnapshot>()
@@ -14,6 +18,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const loading = ref(false)
   const inspecting = ref(false)
   const saving = ref(false)
+  const syncing = ref(false)
   const problem = ref<PrReason>()
   const inspectionProblem = ref<PrReason>()
   const filter = ref<Filter>('all')
@@ -31,7 +36,13 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
   const ranks = computed(() => new Map(items.value.filter(active).map((p, i) => [p.id, i + 1])))
   let read = 0
   let inspectionRead = 0
+  function cancel(kind: 'sync' | 'inspect') {
+    void requestClient(api)
+      .cancel({ read: kind })
+      .catch((error: unknown) => reportError('Abruf abbrechen', error))
+  }
   function clearInspection() {
+    if (inspecting.value) cancel('inspect')
     inspectionRead++
     inspecting.value = false
     inspection.value = undefined
@@ -46,7 +57,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     try {
       const reply = await requestClient(api).inspect({ id: target })
       if (version !== inspectionRead) return
-      if ('reason' in reply) inspectionProblem.value = reply.reason
+      if ('reason' in reply) inspectionProblem.value = shown(reply.reason)
       else inspection.value = reply.value
     } catch {
       if (version === inspectionRead) inspectionProblem.value = 'unavailable'
@@ -55,7 +66,6 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     }
   }
   async function load() {
-    if (saving.value) return
     const version = ++read
     loading.value = true
     problem.value = undefined
@@ -70,6 +80,30 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (version === read) loading.value = false
     }
   }
+  /** Ein neuerer Stand; eine Liste, die noch unterwegs ist, gilt damit nicht mehr. */
+  function take(next: PrSnapshot) {
+    read++
+    loading.value = false
+    snapshot.value = next
+  }
+  /** Sperrt nichts: Während des Abgleichs bleiben alle PRs änderbar. */
+  async function sync() {
+    if (!snapshot.value || syncing.value) return
+    syncing.value = true
+    problem.value = undefined
+    try {
+      const reply = await requestClient(api).sync()
+      if ('reason' in reply) problem.value = shown(reply.reason)
+      else {
+        take(reply.value)
+        if (id.value && !inspecting.value) void inspect()
+      }
+    } catch {
+      problem.value = 'unavailable'
+    } finally {
+      syncing.value = false
+    }
+  }
   async function change(action: PrAction) {
     if (!snapshot.value || saving.value || loading.value) return false
     saving.value = true
@@ -80,8 +114,8 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         problem.value = reply.reason
         return false
       }
-      snapshot.value = reply.value
-      if (id.value && ['sync', 'merge', 'publish', 'push', 'remote', 'edit', 'dependencies'].includes(action.kind))
+      take(reply.value)
+      if (id.value && ['merge', 'publish', 'push', 'remote', 'edit', 'dependencies'].includes(action.kind))
         void inspect()
       return true
     } catch {
@@ -121,6 +155,10 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     id,
     loading,
     saving,
+    syncing,
+    sync,
+    cancel,
+    cancelInspection: clearInspection,
     inspecting,
     inspection,
     inspectionProblem,

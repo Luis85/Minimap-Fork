@@ -19,7 +19,8 @@ export const prReasons = [
   'unapproved',
   'stale',
   'forbidden',
-  'unsupported'
+  'unsupported',
+  'cancelled'
 ] as const
 export type PrReason = (typeof prReasons)[number]
 export type PrResult<T> = { value: T } | Refused<PrReason>
@@ -140,7 +141,6 @@ export const prActionSchema = v.union([
   v.object({ kind: v.literal('integrated'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('approve'), id: short, head: short, base: short }),
   v.object({ kind: v.literal('stage'), id: short, stage: v.picklist(prStages) }),
-  v.object({ kind: v.literal('sync') }),
   v.object({
     kind: v.picklist(['push', 'publish', 'merge']),
     id: short,
