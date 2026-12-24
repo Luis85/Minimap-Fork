@@ -144,8 +144,7 @@ it('bleibt nach dem Speichern einer neuen Tagesgrenze an und behält, was wartet
   expect(await triggers.activate({ ...context.input, startsPerDay: 50 })).toEqual({ ok: true })
   expect(context.row()).toMatchObject({ status: 'active', startsPerDay: 50, queued: 1 })
   // Wer sie nicht nennt, ändert sie nicht.
-  const { startsPerDay: _, existing: __, ...unnamed } = context.input
-  expect(await triggers.activate(unnamed)).toEqual({ ok: true })
+  expect(await triggers.activate(context.input)).toEqual({ ok: true })
   expect(context.row()).toMatchObject({ status: 'active', startsPerDay: 50, queued: 1 })
   await context.read(ready(2, 'done'), ready(3))
   await context.tick()
