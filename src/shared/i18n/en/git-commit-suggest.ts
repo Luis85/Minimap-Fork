@@ -19,6 +19,7 @@ export const gitCommitSuggest: typeof German = {
   },
   reasons: {
     'claude-missing': 'Claude Code not found',
+    'account-off': 'Default account off in this project',
     'no-repo': 'No Git repository',
     worktree: 'Only available in the main folder',
     'nothing-staged': 'No staged files',

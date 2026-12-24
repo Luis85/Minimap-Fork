@@ -11,6 +11,7 @@ import { useNewSessionStore } from '@src/renderer/src/stores/new-session'
 import { useSessionMenuStore } from '@src/renderer/src/stores/session-menu'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useAccountsStore } from '@src/renderer/src/stores/accounts'
+import { useProviderSettingsStore } from '@src/renderer/src/stores/provider-settings'
 import SessionTile from '@src/renderer/src/components/sessions/SessionTile.vue'
 import { FURTHER, twoAccounts } from '../../accounts.testutil'
 import { sid, sids } from '@tests/fakes/session-id'
@@ -341,6 +342,19 @@ describe('Kontoname auf der Kachel (mehrere-konten/14)', () => {
     accounts.accounts = [twoAccounts[0]!]
     await flushPromises()
     expect(badge(wrapper).get('.provider-name').text()).toBe('Claude')
+  })
+
+  it('sagt „Konto in diesem Projekt aus“ nur an Sessions des ausgeschalteten Kontos und bleibt zu öffnen (mehrere-konten/19)', async () => {
+    const { wrapper } = tile({ ...running, account: FURTHER })
+    const settings = useProviderSettingsStore()
+    settings.current = { folderAccounts: ['claude'] } as never
+    await flushPromises()
+    expect(wrapper.get('.tile-meta .account-off').text()).toBe('Konto in diesem Projekt aus')
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(1)
+    settings.current = { folderAccounts: [FURTHER] } as never
+    await flushPromises()
+    expect(wrapper.find('.account-off').exists()).toBe(false)
   })
 
   it('nennt ein Konto, das wie der Anbieter heißt, nicht doppelt', async () => {

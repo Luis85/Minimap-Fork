@@ -58,18 +58,20 @@ export function createProviderPreferences(
     if ('reason' in settings) return undefined
     return defaultAccountOf(settings.value)
   }
-  function validTargets({ primary, folder, account, folderAccount, expected }: SavePreferences) {
+  function validTargets({ primary, folder, account, folderAccount, folderAccounts, expected }: SavePreferences) {
     if (!known(primary) || (folder && !known(folder))) return false
     // Was schon gespeichert ist, darf bleiben: Sonst wechselte ein anderes Speichern still das Konto.
     if (account && account !== expected.account && !isAccount(account)) return false
     if (folderAccount && folderAccount !== expected.folderAccount && !isAccount(folderAccount)) return false
-    return true
+    const codex: string = targets.direct.instanceId
+    const kept = expected.folderAccounts ?? []
+    return (folderAccounts ?? []).every((id) => id === codex || kept.includes(id) || isAccount(id))
   }
   function save(root: AbsolutePath, input: SavePreferences): Reply {
     const previous = get(root)
     if ('reason' in previous) return previous
-    // Dateiwahl und letzte Auswahl werden separat gespeichert und hier nie überschrieben.
-    const { file: _file, last: _last, ...baseline } = previous.value
+    // Dateiwahl, letzte Auswahl und die Auswahl darüber werden separat gespeichert und hier nie überschrieben.
+    const { file: _file, last: _last, inheritedAccounts: _inherited, ...baseline } = previous.value
     const { confirm, expected } = input
     if (!isDeepStrictEqual(expected, baseline)) return { reason: 'stale' }
     if (!validTargets(input)) return invalid

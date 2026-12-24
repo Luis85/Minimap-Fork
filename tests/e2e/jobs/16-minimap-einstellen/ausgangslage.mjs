@@ -89,7 +89,7 @@ export function useAccountState() {
         const { value } = await providers.preferences()
         if (!value) return
         const { file: _file, last: _last, ...expected } = value
-        const { account: _account, folderAccount: _folder, ...rest } = expected
+        const { account: _account, folderAccount: _folder, folderAccounts: _chosen, ...rest } = expected
         const result = await providers.savePreferences({ ...rest, expected, confirm: true })
         if ('reason' in result) throw new Error(`Standardkonto nicht zurückgesetzt: ${result.reason}`)
       })
